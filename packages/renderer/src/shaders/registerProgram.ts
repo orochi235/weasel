@@ -119,9 +119,11 @@ export function getProgramSource(id: string): ProgramSource | null {
  * ```
  *
  * The kit's GLSL vertex shader exposes `v_uv`, `v_screen`, `v_world`
- * and `v_worldLocal` varyings plus `u_bounds`, `u_view` and `u_worldOrigin`
- * uniforms. Declare the kit uniforms your fragment shader reads with the
- * same types as in the vertex shader. The renderer supplies their values.
+ * and `v_worldLocal` varyings plus `u_bounds`, `u_view`, `u_screenToLocal`, and
+ * `u_worldOrigin` uniforms. Declare the kit uniforms your fragment shader reads
+ * with the vertex shader's type and precision: `uniform highp vec4 u_bounds;`, or
+ * without the qualifier under `precision highp float;`. A program declaring one
+ * at any other precision does not link. The renderer supplies their values.
  * Far from the origin `v_world` is as coarse as any float32 that
  * size; `v_worldLocal` is the same point measured from `u_worldOrigin`, a
  * world point near the bounds, and stays exact, so a shader drawing detail
@@ -151,9 +153,9 @@ export function getProgramSource(id: string): ProgramSource | null {
  *   renderer that compiled the old source recompiles on its next frame and
  *   deletes the program it replaces; a `<Canvas shaders>` naming the id repaints
  *   to show it. If the new source fails to compile, the renderer logs the error
- *   once and keeps drawing the old one. WebGPU reports a WGSL failure only after
- *   the frame that compiled it, so there the program logs the error once and
- *   draws nothing from then on.
+ *   once and keeps drawing the old one. WebGPU answers for a WGSL source only
+ *   after the frame that compiled it, so there the old one also draws until the
+ *   GPU has accepted the new one in every state the old one is drawn in.
  * - The registration lasts for the module's lifetime. To remove it later,
  *   register through `programSourceRegistry.register`, which returns the release.
  *

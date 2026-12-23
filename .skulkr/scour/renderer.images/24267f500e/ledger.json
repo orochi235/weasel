@@ -80,6 +80,61 @@
    "at": "2026-12-20T04:34:01.598Z",
    "matcher": "claude-opus-5-5",
    "findings": 5
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.30159210000000003,
+   "minutes": 0.9940333333333333,
+   "at": "2026-12-22T20:42:49.532Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.32981740000000004,
+   "minutes": 1.3227666666666669,
+   "at": "2026-12-22T20:44:09.766Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3309845,
+   "minutes": 1.3771333333333333,
+   "at": "2026-12-22T20:45:34.580Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3266943,
+   "minutes": 1.2920500000000001,
+   "at": "2026-12-22T20:46:53.390Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.2802667,
+   "minutes": 1.0871166666666667,
+   "at": "2026-12-22T20:48:00.176Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -511,6 +566,252 @@
      5
     ]
    }
+  },
+  {
+   "id": "D20",
+   "claim": "Switching image loaders changes the rasterizer for SVGs already cached",
+   "where": "packages/renderer/src/images/imageCache.ts:173 (loadInitial)",
+   "severity": "medium",
+   "scenario": "Install a worker SVG loader, load an SVG at its initial size, then restore the default loader and zoom in. The cached SVG calls the default loader on the next size request and fails because the worker has no Image constructor. The existing entry should continue rasterizing through the loader that decoded it, as promised by setImageLoader.",
+   "size": "function",
+   "cause": "cached rasterizer reads mutable global loader",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/images/imageCache.ts"
+   ]
+  },
+  {
+   "id": "D21",
+   "claim": "A busy thumbnail view repeatedly shrinks an SVG still needed at full size",
+   "where": "packages/renderer/src/images/vectorRaster.ts:69 (rasterTarget)",
+   "severity": "medium",
+   "scenario": "Draw the same SVG once at 512×512 and 120 times at 64×64 in each frame. The small reads clear the protection set after a previous regrowth and start a shrink in the same frame as the large read. Subsequent frames request growth and then repeat the cycle, allocating bitmaps and briefly drawing the large copy from the thumbnail raster. The active full-size read should keep the large raster.",
+   "fix": [
+    "packages/renderer/src/images/imageCache.ts",
+    "packages/renderer/src/images/vectorRaster.ts"
+   ],
+   "size": "design",
+   "cause": "per-read expiration treats same-frame consumers as elapsed time",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Releasing image patterns leaves their source strings in the readiness index",
+   "where": "packages/renderer/src/images/imageCache.ts:350 (releaseImage)",
+   "severity": "medium",
+   "scenario": "In a long-lived editor, draw image patterns from successive imported data URLs, let them finish loading, then release them in a batch. The registry entries and bitmaps go away, but the pattern resolver's seen set still holds the full URL strings until an unrelated image readiness event. Explicit release should retire that bookkeeping even if no more loads occur.",
+   "fix": [
+    "packages/renderer/src/patterns/resolveImage.ts"
+   ],
+   "size": "function",
+   "cause": "release unregisters the texture without retiring the readiness index entry",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "An SVG already rasterized at its cap can be rasterized again at the same dimensions",
+   "where": "packages/renderer/src/images/vectorRaster.ts:31 (createVectorRaster)",
+   "severity": "low",
+   "scenario": "A 9000×1001 SVG on a renderer with an 8192 texture-side limit initially decodes to 8192×911. When drawn at its natural size, the capped target is 8192/9000, which exceeds the recorded scale of 911/1001 because the initial dimensions were floored. The cache starts a second 8192×911 raster despite having those dimensions already.",
+   "fix": [
+    "packages/renderer/src/images/imageCache.ts",
+    "packages/renderer/src/images/imageLoader.ts"
+   ],
+   "size": "function",
+   "cause": "compares a continuous target to a scale reconstructed from rounded dimensions",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Invalid mesh colors still reserve the skipped patch's area in the bake",
+   "where": "packages/renderer/src/meshPaint/bake.ts:85 (bakeMesh)",
+   "severity": "low",
+   "scenario": "A mesh has one valid patch covering x=0 through 1 and a second patch covering x=1 through 10 with a mistyped CSS color. The second patch is skipped, but the valid patch is rasterized into a tenth of the bitmap width and can lose detail. The skipped patch should leave the same bake bounds and texel density as omitting it.",
+   "fix": [
+    "packages/renderer/src/meshPaint/meshPaint.ts"
+   ],
+   "size": "function",
+   "cause": "bake bounds include patches dropped during color parsing",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Coincident outlines punch holes in overlapping mesh patches",
+   "where": "packages/renderer/src/meshPaint/bake.ts:166 (composite)",
+   "severity": "medium",
+   "scenario": "Place a translucent patch over an opaque patch with the same rectangle, as in a layered mesh. Interior texels stay opaque under source-over, but on all four outer rows and columns the translucent patch replaces the opaque one. The outline exception should apply to an adjoining seam, while the overlapping outline should composite with the patch underneath.",
+   "size": "design",
+   "cause": "outline flags cannot distinguish overlapping patches from adjacent patches",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/meshPaint/bake.ts"
+   ]
+  },
+  {
+   "id": "D26",
+   "claim": "SVG re-rasterization can exceed the per-bitmap pixel ceiling",
+   "where": "packages/renderer/src/images/imageCache.ts:223 (maybeReraster)",
+   "severity": "low",
+   "scenario": "On a renderer with an 8192 texture-side limit, zoom a 4000 × 3000 SVG past its natural resolution. The pixel cap yields a target near 4729.65 × 3547.24, then independent rounding requests 4730 × 3547, or 16,777,310 pixels against the 16,777,216 ceiling. The later raster should honor the same hard ceiling as the initial raster.",
+   "size": "function",
+   "cause": "rounding after applying the area cap",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/images/imageLoader.ts"
+   ]
+  },
+  {
+   "id": "D27",
+   "claim": "A worker can treat a capped SVG raster as larger than it is",
+   "where": "packages/renderer/src/images/imageCache.ts:237 (maybeReraster)",
+   "severity": "medium",
+   "scenario": "A worker uses the repository's page-backed loader. Its page returns a smaller SVG raster when the page's texture limit is below the worker's. The cache records the requested scale as delivered, so reads at the same zoom never ask again even if the page's limiting renderer later goes away. Scale should reflect the delivered dimensions, with separate tracking to avoid immediately retrying an unmet request.",
+   "size": "design",
+   "cause": "requested scale stored as actual scale",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Exported line-painted screen markers can distort rounded corners differently from the renderer",
+   "where": "packages/renderer/src/markerCommands.ts:131 (placedDraw)",
+   "severity": "low",
+   "scenario": "Register a marker with a rounded polygon head, use the line paint and a pixel-sized marker, then place it under a nonuniform group scale. The renderer draws the rounded head through the inverse screen metric. The placed draw commands used by PDF export instead transform the polygon with the default transformPath behavior, replacing each corner radius with one scaled by the mean scale, then rebuilding the curve. The placed curve no longer matches the rendered curve.",
+   "size": "line",
+   "cause": "geometric marker placement transforms editable corner radii without expanding them",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A transient SVG resize failure disables that raster size for the life of the cache entry",
+   "where": "packages/renderer/src/images/imageCache.ts:246 (maybeReraster)",
+   "severity": "medium",
+   "scenario": "A worker's custom SVG loader fails a larger raster request during a temporary fetch failure. After the network recovers, drawing at the same zoom keeps the smaller raster indefinitely. Calling retryImage also leaves it unchanged because the entry remains ready.",
+   "fix": [
+    "packages/renderer/src/images/vectorRaster.ts"
+   ],
+   "size": "design",
+   "cause": "permanent failed-scale suppression with no retry path",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -533,7 +834,7 @@
   "lines": 5384
  },
  "firstArea": "renderer.part1_5",
- "reviewAt": "889e99243881a96cf6caac2eb7f6043618ca5380",
+ "reviewAt": "85726499d24c5a5d8ba64b95524ad6b85f83689a",
  "fixMoves": [
   {
    "run": 715,
@@ -548,6 +849,13 @@
    "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "to": "889e99243881a96cf6caac2eb7f6043618ca5380",
    "changed": true
+  },
+  {
+   "run": 899,
+   "after": 6,
+   "from": "889e99243881a96cf6caac2eb7f6043618ca5380",
+   "to": "aa9a60a9e0e85f9a053c16f37b1f6782c99fc8fd",
+   "changed": true
   }
  ],
  "drifts": [
@@ -557,6 +865,12 @@
    "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "kept": 0.936,
    "gained": 1
+  },
+  {
+   "after": 6,
+   "from": "aa9a60a9e0e85f9a053c16f37b1f6782c99fc8fd",
+   "to": "85726499d24c5a5d8ba64b95524ad6b85f83689a",
+   "kept": 1
   }
  ],
  "lines": 994,
@@ -568,6 +882,24 @@
    "after": 6,
    "from": "889e99243881a96cf6caac2eb7f6043618ca5380",
    "to": "889e99243881a96cf6caac2eb7f6043618ca5380",
+   "changed": false
+  },
+  {
+   "id": "D8",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "aa9a60a9e0e85f9a053c16f37b1f6782c99fc8fd",
+   "to": "aa9a60a9e0e85f9a053c16f37b1f6782c99fc8fd",
+   "changed": false
+  },
+  {
+   "id": "D9",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "aa9a60a9e0e85f9a053c16f37b1f6782c99fc8fd",
+   "to": "aa9a60a9e0e85f9a053c16f37b1f6782c99fc8fd",
    "changed": false
   }
  ]

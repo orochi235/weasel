@@ -113,7 +113,7 @@ adopts.
 | `imagePending(src)` | Whether a load, or a vector re-raster, is in flight. |
 | `imageLoadsSettled()` | Settles once every load in flight at the call has landed or failed, re-rasters included, with how many it waited for. Never rejects. |
 | `subscribeImageReady(cb)` | Calls `cb` after any load lands or fails. Returns the unsubscribe. |
-| `retryImage(src)` | Loads a failed `src` again. Does nothing in any other state; a failure otherwise lasts for the page's life. |
+| `retryImage(src)` | Loads a failed `src` again, or lets a loaded SVG ask again for a size its re-raster failed at. Does nothing in any other state; a failure otherwise lasts for the page's life. |
 | `releaseImage(src)` | Closes the bitmap, frees every renderer's textures for it (an image pattern's included), drops a decoded SVG, and abandons a load in flight. A later read loads it again. |
 | `setImageCacheBudget(bytes)` | Sets the decoded RGBA the cache aims to hold and returns the previous value. Default 256 MB; `Infinity` never drops. Takes effect when the next image lands. |
 | `holdImageBitmaps()` | Keeps every bitmap the cache drops open until the returned release is called. Release is idempotent. |
@@ -220,7 +220,8 @@ A group's `effects` run full-screen passes over the group's own pixels before it
 
 **How a group runs them.** The children draw into a pooled offscreen buffer, each pass reads the previous
 one's output, and the last is composited back under the group's `transform`, `alpha`, `colorMatrix`, and
-`composite`, inside the clip that encloses it.
+`composite`, inside the group's own `clip` and the clip that encloses it. An effect so reads what the children
+painted outside the group's `clip`; a clip on a child group hides it.
 
 - **The buffer covers what the group paints grown by `effectsReach`,** within the target it joins grown by as
   much. Content past the edge of the drawing buffer inside that reach is drawn, so a blur near the edge reads

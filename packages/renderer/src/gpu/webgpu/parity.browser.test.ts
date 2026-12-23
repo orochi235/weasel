@@ -190,6 +190,26 @@ describe('WebGL and WebGPU draw the same pixels', () => {
     } as DrawCommand], 2);
   });
 
+  it('text from a text layer, magnified far down from its first line', async () => {
+    const line = (y: number, text: string, fontSize: number, extra: object = {}) => ({
+      kind: 'text', x: 0.01, y, style: {},
+      runs: [{
+        text, fontFamily: FAMILY, fontSize, fontWeight: 400, fontStyle: 'normal',
+        fill: { paint: { kind: 'solid', color: '#222222' } }, letterSpacing: 0,
+        underline: false, strikethrough: false, overline: false, baselineShift: 0, ...extra,
+      }],
+    });
+    const far = 60000.013;
+    const texts = [
+      line(0, 'first', 0.1), line(far, 'far', 0.08), line(far + 0.08, 'slant', 0.06, { fontStyle: 'italic' }),
+      line(far + 0.05, 'turn', 0.05, { rotate: 25 }), line(far + 0.15, 'tiny tiny', 0.02),
+    ];
+    await expectParity('far text layer', [{
+      kind: 'group', transform: new Float64Array([256, 0, 0, 0, 256, 0, 0, -far * 256, 1]),
+      children: [{ kind: 'text-layer', texts }],
+    } as unknown as DrawCommand]);
+  });
+
   it('per-vertex colors', async () => {
     await expectParity('vertex colors', [{
       kind: 'path', path: { kind: 'rect', x: 4, y: 4, width: 56, height: 40 },

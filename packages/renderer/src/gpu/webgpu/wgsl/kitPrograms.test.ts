@@ -25,7 +25,7 @@ function glslNames(name: string): readonly string[] {
   if (name.startsWith('glyphLayer')) return GLYPH_LAYER_UNIFORMS;
   const table: Record<string, readonly string[]> = {
     pathFill: PATH_FILL_UNIFORMS, pathFillVColor: PATH_FILL_UNIFORMS, gradFill: GRAD_FILL_UNIFORMS,
-    patternFill: PATTERN_FILL_UNIFORMS, trimmedRibbon: TRIMMED_RIBBON_UNIFORMS,
+    patternFill: PATTERN_FILL_UNIFORMS, trimmedRibbon: TRIMMED_RIBBON_UNIFORMS, trimmedRibbonVColor: TRIMMED_RIBBON_UNIFORMS,
     glyphPattern: GLYPH_PATTERN_UNIFORMS, glyphGrad: GLYPH_GRAD_UNIFORMS, glyphTexture: GLYPH_TEXTURE_UNIFORMS,
     composite: COMPOSITE, idComposite: ID_COMPOSITE, blur: ['u_direction', 'u_radius'],
     vignette: ['u_amount', 'u_feather'], 'kit:mesh-gradient': MESH_UNIFORMS, 'test/own-draw': PATH_FILL_UNIFORMS,

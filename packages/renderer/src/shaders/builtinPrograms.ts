@@ -31,6 +31,8 @@ import {
 } from './gradFill';
 import {
   TRIMMED_RIBBON_VERT_SRC, TRIMMED_RIBBON_FRAG_SRC, TRIMMED_RIBBON_UNIFORMS, TRIMMED_RIBBON_ATTRIBUTES,
+  TRIMMED_RIBBON_VCOLOR_VERT_SRC, TRIMMED_RIBBON_VCOLOR_FRAG_SRC, TRIMMED_RIBBON_VCOLOR_ATTRIBUTES,
+  TRIMMED_RIBBON_LOCATIONS, TRIMMED_RIBBON_VCOLOR_LOCATIONS,
 } from './trimmedRibbon';
 import {
   PATTERN_VERT_SRC,
@@ -135,7 +137,11 @@ const BATCH_FILL_HULL_SPEC = batchSpec(BATCH_VERT_SRC, BATCH_HULL_FRAG_SRC, { ma
 const BATCH_FILL_MATRICES_HULL_SPEC = batchSpec(BATCH_VERT_SRC, BATCH_MATRICES_HULL_FRAG_SRC, { matrices: true, hulls: true, area: false });
 const TRIMMED_RIBBON_SPEC: ProgramSpec = {
   vert: TRIMMED_RIBBON_VERT_SRC, frag: TRIMMED_RIBBON_FRAG_SRC, wgsl: KIT_WGSL.trimmedRibbon.code,
-  uniforms: TRIMMED_RIBBON_UNIFORMS, attributes: TRIMMED_RIBBON_ATTRIBUTES,
+  uniforms: TRIMMED_RIBBON_UNIFORMS, attributes: TRIMMED_RIBBON_ATTRIBUTES, locations: TRIMMED_RIBBON_LOCATIONS,
+};
+const TRIMMED_RIBBON_VCOLOR_SPEC: ProgramSpec = {
+  vert: TRIMMED_RIBBON_VCOLOR_VERT_SRC, frag: TRIMMED_RIBBON_VCOLOR_FRAG_SRC, wgsl: KIT_WGSL.trimmedRibbonVColor.code,
+  uniforms: TRIMMED_RIBBON_UNIFORMS, attributes: TRIMMED_RIBBON_VCOLOR_ATTRIBUTES, locations: TRIMMED_RIBBON_VCOLOR_LOCATIONS,
 };
 /** The text layer's program (`shaders/glyphLayer.ts`): the point build, then the area build. */
 export const GLYPH_LAYER_SPECS: readonly [ProgramSpec, ProgramSpec] = [false, true].map((area): ProgramSpec => ({
@@ -203,8 +209,8 @@ export interface BatchVariants {
    * as its reference.
    */
   readonly trimClip: boolean;
-  /** The program that clip draws with (`shaders/trimmedRibbon.ts`). */
-  trimmedRibbon(): ShaderProgram;
+  /** The program that clip draws with (`shaders/trimmedRibbon.ts`), or its build with a color per vertex. */
+  trimmedRibbon(vertexColors?: boolean): ShaderProgram;
   /** The build for a run under several color matrices, holding a hull, or
    *  holding glyphs that need area coverage, in any combination. A run with
    *  none of them draws with `createBatchFill`'s. */
@@ -218,6 +224,7 @@ export class BatchVariantPrograms implements BatchVariants {
   readonly cuts = true;
   readonly trimClip = true;
   private readonly trimmed: LazyProgram;
+  private readonly trimmedVColor: LazyProgram;
   private readonly matrices: LazyProgram;
   private readonly hull: LazyProgram;
   private readonly matricesHull: LazyProgram;
@@ -230,6 +237,7 @@ export class BatchVariantPrograms implements BatchVariants {
     this.hull = new LazyProgram(gpu, BATCH_FILL_HULL_SPEC);
     this.matricesHull = new LazyProgram(gpu, BATCH_FILL_MATRICES_HULL_SPEC);
     this.trimmed = new LazyProgram(gpu, TRIMMED_RIBBON_SPEC);
+    this.trimmedVColor = new LazyProgram(gpu, TRIMMED_RIBBON_VCOLOR_SPEC);
     this.area = BATCH_AREA_SPECS.map((spec) => new LazyProgram(gpu, spec));
   }
 
@@ -239,11 +247,11 @@ export class BatchVariantPrograms implements BatchVariants {
     return (matrices ? this.matricesHull : this.hull).get();
   }
 
-  trimmedRibbon(): ShaderProgram {
-    return this.trimmed.get();
+  trimmedRibbon(vertexColors = false): ShaderProgram {
+    return (vertexColors ? this.trimmedVColor : this.trimmed).get();
   }
 
   lazy(): LazyProgram[] {
-    return [this.matrices, this.hull, this.matricesHull, this.trimmed, ...this.area];
+    return [this.matrices, this.hull, this.matricesHull, this.trimmed, this.trimmedVColor, ...this.area];
   }
 }

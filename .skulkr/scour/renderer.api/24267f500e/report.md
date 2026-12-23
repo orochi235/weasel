@@ -4,8 +4,8 @@ Repeated blind reviews of the area `renderer.api` (3 files, 921 lines) at the fr
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.28, or 40 occasions have run.
-Stopped: D20 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.22. `skulkr scour report renderer.api` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
+Stopped: the next defect would cost about $0.35, over the limit of $0.29 (4× the $0.07 going rate). The next defect should cost about $0.35. `skulkr scour report renderer.api` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -26,6 +26,10 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   9 | codex  |        5 |   2 |       25 |  16 |   2 |       81.9 |   56.9 |    33.7% | $0.35 |    $0.13 |     1.2 |
 |  10 | codex  |        4 |   1 |       26 |  16 |   2 |       83.6 |   57.6 |    31.1% | $0.41 |    $0.15 |     1.6 |
 |  11 | codex  |        5 |   2 |       28 |  17 |   3 |       71.8 |   43.8 |    29.9% | $0.42 |    $0.15 |     1.6 |
+|  12 | codex  |        5 |   5 |       33 |  22 |   3 |      106.9 |   73.9 |    35.8% | $0.49 |    $0.14 |     2.3 |
+|  13 | codex  |        2 |   2 |       35 |  24 |   3 |      123.6 |   88.6 |    37.9% | $0.65 |    $0.15 |     2.9 |
+|  14 | codex  |        2 |   1 |       36 |  24 |   4 |      102.9 |   66.9 |    36.6% | $0.41 |    $0.16 |     1.6 |
+|  15 | codex  |        3 |   1 |       37 |  23 |   6 |       78.1 |   41.1 |    33.1% | $0.49 |    $0.17 |     2.3 |
 
 ## Estimates
 
@@ -34,8 +38,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |       11 |       20.8 |    9.8 |    30.6% |       – |
-| all sources | Chao2     |        12 |       29 |       11.0 |   49.5 |    31.2% |       – |
+| codex       | Chao2     |         4 |        9 |       13.5 |    4.5 |    37.5% |       – |
+| all sources | Chao2     |        16 |       38 |       15.0 |   45.0 |    34.2% |       – |
 
 ## Defects
 
@@ -73,3 +77,12 @@ Each source's column counts the occasions that found the defect.
 | D28 | Disposing the final WebGL renderer leaves a canvas restore listener attached                                                                                                                                                                   | packages/renderer/src/WeaselRenderer.ts:187 (dispose)                           |    10 |     1 | low      |
 | D29 | Packed sprite documentation gives the wrong source origin for a mirrored cell                                                                                                                                                                  | packages/renderer/src/DrawCommand.ts:291 (SpritesDrawCommand)                   |    11 |     1 | medium   |
 | D30 | Rectangular ID reads on a collapsed renderer return NaN coordinates                                                                                                                                                                            | packages/renderer/src/WeaselRenderer.ts:293 (idFrame)                           |    11 |     1 | low      |
+| D31 | An effect can read pixels outside the group's own clip                                                                                                                                                                                         | packages/renderer/src/DrawCommand.ts:59 (GroupDrawCommand.clip)                 |    12 |     2 | medium   |
+| D32 | Canvas readback promises the last frame on contexts that discard it                                                                                                                                                                            | packages/renderer/src/WeaselRenderer.ts:283 (readPixels and readPixelsSync)     |    12 |     2 | low      |
+| D33 | Baking a tile can redirect the caller's canvas clear into an offscreen framebuffer                                                                                                                                                             | packages/renderer/src/WeaselRenderer.ts:87 (constructor tile bake cleanup)      |    12 |     1 | medium   |
+| D34 | Removing a target leaves the viewport at the renderer's configured size                                                                                                                                                                        | packages/renderer/src/WeaselRenderer.ts:156 (setTarget)                         |    12 |     1 | low      |
+| D35 | A group without a pick id can erase ids under a non-source-over composite                                                                                                                                                                      | packages/renderer/src/DrawCommand.ts:146 (GroupDrawCommand.pickId)              |    12 |     1 | low      |
+| D36 | Canvas readback reads whatever external WebGL framebuffer is bound instead of the canvas                                                                                                                                                       | packages/renderer/src/WeaselRenderer.ts:285 (readPixels and readPixelsSync)     |    13 |     1 | medium   |
+| D37 | The pickId contract promises id coverage for whole WGSL shaders that write only color and so never write ids                                                                                                                                   | packages/renderer/src/DrawCommand.ts:146 (GroupDrawCommand.pickId)              |    13 |     2 | medium   |
+| D38 | Pixel flattening tolerances use the nominal DPR after tile edge rounding, not the scale the tile is actually drawn at                                                                                                                          | packages/renderer/src/WeaselRenderer.ts:339 (frameContext)                      |    14 |     1 | low      |
+| D39 | The renderer can size its viewport and id buffer one pixel larger than its canvas                                                                                                                                                              | packages/renderer/src/WeaselRenderer.ts:148 (deviceRect)                        |    15 |     1 | medium   |

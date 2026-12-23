@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { cachedMarkerHeads } from './cache/markerCommandCache';
 import { markerDrawCommands } from './markerCommands';
-import { markerReach } from '@weasel-js/stroke';
+import { markerHeads, markerPlacementMap, markerPlacements, markerReach, markerShape, strokeMetricOf, type StrokeSpaces } from '@weasel-js/stroke';
 import { registerMarker, type MarkerEntry } from '@weasel-js/stroke';
-import { PATH_Z, PATH_M, PATH_L, pathFromD, type PolygonPath } from '@weasel-js/geom';
+import { PATH_Z, PATH_M, PATH_L, boundsOfPath, flatSubpaths, pathFromD, resolveCorners, transformPath, withCorner, type PolygonPath } from '@weasel-js/geom';
 import type { CommandStroke } from '@weasel-js/paint';
 
 const LINE: PolygonPath = {
@@ -226,4 +226,49 @@ it('recomputes a trimmed marker when alignment changes the curve flattening', ()
   const [fresh] = cachedMarkerHeads({ ...path }, inner, inner, 2, 0.1);
   expect(after.transform).toEqual(fresh.transform);
   expect(after.transform).not.toEqual(before.transform);
+});
+
+describe('a rounded head sized on screen', () => {
+  const SHAPE = pathFromD('M 0 -10 L 20 -10 L 20 10 L 0 10 Z') as PolygonPath;
+
+  // The renderer draws the head's own shape, its corners resolved, through the placement.
+  it.each([
+    ['a nonuniform scale', 3, 1],
+    ['a uniform scale', 4, 4],
+  ])('is placed under %s with the corners the renderer draws', (_, sx, sy) => {
+    const rounded = [1, 2].reduce((p, corner) => withCorner(p, corner, { shape: 'round', radius: 8 }), SHAPE);
+    const dispose = registerMarker({ id: 'app:rounded', path: () => rounded });
+    try {
+      const { metric, scale } = strokeMetricOf(sx, 0, 0, sy);
+      const spaces: StrokeSpaces = metric ? { end: { metric, pxPerUnit: scale } } : {};
+      const stroke: CommandStroke = { ...BASE, markerEnd: 'app:rounded' };
+      const [at] = markerPlacements(LINE, stroke, 2, undefined, spaces);
+      const drawn = transformPath(resolveCorners(markerShape(at.entry, at.size, stroke) as PolygonPath), markerPlacementMap(at));
+      const outline = (p: PolygonPath) => flatSubpaths(resolveCorners(p), 0.001).closed[0];
+      const want = outline(drawn as PolygonPath);
+      const [head] = markerHeads(LINE, stroke, 2, undefined, spaces);
+      const [command] = markerDrawCommands(LINE, stroke, 2, undefined, spaces);
+      for (const path of [head.path, expectPath(command).path as PolygonPath]) {
+        expect(boundsOfPath(path)).toEqual(boundsOfPath(drawn));
+        const got = outline(path);
+        // Every point of one outline lies on the other.
+        for (let i = 0; i < got.length; i += 2) expect(distanceTo(want, got[i], got[i + 1])).toBeLessThan(0.01);
+      }
+    } finally {
+      dispose();
+    }
+  });
+
+  /** From (`x`, `y`) to the closed polyline `points`. */
+  function distanceTo(points: readonly number[], x: number, y: number): number {
+    let best = Infinity;
+    for (let i = 0; i < points.length; i += 2) {
+      const j = (i + 2) % points.length;
+      const dx = points[j] - points[i], dy = points[j + 1] - points[i + 1];
+      const len2 = dx * dx + dy * dy;
+      const t = len2 > 0 ? Math.max(0, Math.min(1, ((x - points[i]) * dx + (y - points[i + 1]) * dy) / len2)) : 0;
+      best = Math.min(best, Math.hypot(points[i] + dx * t - x, points[i + 1] + dy * t - y));
+    }
+    return best;
+  }
 });

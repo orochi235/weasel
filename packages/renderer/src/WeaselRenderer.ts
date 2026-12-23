@@ -7,7 +7,7 @@ import { PaintScratch } from './paintScratch';
 import type { ImageMinification } from './cache/GLImageCache';
 import { GroupState } from './state/GroupState';
 import type { DrawCommand } from './DrawCommand';
-import { DEFAULT_FLATTEN_TOLERANCE_PX, inCssPixels, type FlattenTolerance } from './draw/flattenTolerance';
+import { inCssPixels, toleranceStamp, type FlattenTolerance } from './draw/flattenTolerance';
 import type { GlMat3, Rect } from '@weasel-js/geom';
 import { OUTLINE_MIN_SCREEN_PX, type DrawContext } from './draw';
 import { drawInPass, drawStream, now } from './drawStream';
@@ -21,6 +21,7 @@ import { RetainedSurfaces } from './retain/RetainedSurfaces';
 import { TileTextures } from './retain/TileTextures';
 import { BakedTiles, type RendererTiles } from './retain/bakeTile';
 import { ContextResources, startFrame } from './contextResources';
+import { deviceScaleFor, finestScale } from './deviceScale';
 import { watchContextLoss, type ContextLossWatch } from './contextLoss';
 import { canvasPassFor, deviceRectFor, sizeCanvas } from './targetRect';
 import { retainStampFor } from './retain/retainStamp';
@@ -78,18 +79,16 @@ export class WeaselRenderer {
       this.tiles = new BakedTiles(this.tileTextures, this.gpu, () => !this.disposed && !this.isContextLost(),
         () => {
           this.beginFrame();
-          this.res.textLayers.beginBake();
+          this.res.beginBake();
           this.effectTargets.beginBake();
-          this.res.imageCache.beginOffscreen();
         },
         (renderTarget, view) => ({ ...this.frameContext(view, undefined, undefined, { renderTarget, fragOrigin: [0, 0] }),
           flattenTolerance: inCssPixels(this.flattenTolerance, 1) }),
         () => {
-          this.res.imageCache.endOffscreen();
-          this.res.meshCache.freeTransient();
-          this.res.textLayers.endBake();
+          this.res.endBake();
           this.effectTargets.endBake();
-        });
+        },
+        () => this.gpu.restoreCanvasBinding?.(this.canvasPass()));
       this.paintScratch = new PaintScratch(this.gpu);
 
       // Bits 0-7 are load-bearing: bit 0 for even-odd fills and stenciled
@@ -153,8 +152,9 @@ export class WeaselRenderer {
     return canvasPassFor(this.deviceRect(), this.target, this.gpu);
   }
 
-  /** Confine this renderer to a rect of its drawing buffer, or pass null to
-   *  give it the whole buffer back. Takes effect from the next `render()`. */
+  /** Confine this renderer to a rect of its drawing buffer. `null` removes the offset and the scissor: it draws at its
+   *  own `width` and `height`, which only `resize()` changes, from the buffer's bottom left (the canvas's top left too
+   *  where the two are one size), and its clear covers the whole buffer. Takes effect from the next `render()`. */
   setTarget(target: RenderTarget | null): void {
     this.target = target;
   }
@@ -172,11 +172,12 @@ export class WeaselRenderer {
     // Every target and texture the pool held died with the context. `releaseAll` deletes handles that are already gone, which is a
     // no-op, and drops the bookkeeping that would otherwise hand a dead FBO to
     // the next group with effects.
-    this.effectTargets.releaseAll();
-    this.retained.releaseAll();
-    this.tileTextures.releaseAll();
-    this.paintScratch.release();
-    try { this.res.restore(this.imageMinification); } finally { this.programs.restore(); }
+    this.releasePools();
+    try {
+      this.res.restore(this.imageMinification);
+    } finally {
+      if (!this.res.isLost) this.programs.restore();
+    }
   }
 
   /** Free every GPU resource this renderer created and detach its
@@ -194,12 +195,16 @@ export class WeaselRenderer {
       this.res.dispose();
     } finally {
       this.programs.dispose();
-      this.effectTargets.releaseAll();
-      this.retained.releaseAll();
-      this.tileTextures.releaseAll();
-      this.paintScratch.release();
+      this.releasePools();
       this.gpu.dispose?.();
     }
+  }
+
+  private releasePools(): void {
+    this.effectTargets.releaseAll();
+    this.retained.releaseAll();
+    this.tileTextures.releaseAll();
+    this.paintScratch.release();
   }
 
   /**
@@ -219,11 +224,8 @@ export class WeaselRenderer {
     const gpu = this.gpu;
     this.res.imageCache.beginFrame();
     this.beginFrame();
-    const tolerance = this.flattenTolerance;
-    const worldTolerance = typeof tolerance === 'number';
-    const toleranceValue = worldTolerance ? tolerance : tolerance?.px ?? DEFAULT_FLATTEN_TOLERANCE_PX;
-    this.retained.beginFrame(retainStampFor([this.programs.epoch, this.tileTextures.released, worldTolerance, toleranceValue, this.widthCss, this.heightCss,
-      this.dpr, this.imageMinification]));
+    this.retained.beginFrame(retainStampFor([this.programs.epoch, this.tileTextures.released, ...toleranceStamp(this.flattenTolerance),
+      this.widthCss, this.heightCss, this.dpr, this.imageMinification]));
     // The effect buffer a frame that threw was drawing into, and whichever
     // offscreen buffer it had bound, are still out on loan.
     this.effectTargets.reclaim();
@@ -281,7 +283,11 @@ export class WeaselRenderer {
   }
 
   /** The canvas's pixels in `rect`, device px from its top-left, as the last
-   *  frame left them: RGBA, premultiplied, rows top-down. */
+   *  frame left them: RGBA, premultiplied, rows top-down. On a WebGL context the
+   *  caller made without `preserveDrawingBuffer: true` that holds only until the
+   *  browser presents the frame, and a later read can answer transparent black;
+   *  core's `CANVAS_CONTEXT_ATTRIBUTES` preserves it, as a context the renderer
+   *  opens itself does. */
   readPixels(rect: Rect): Promise<Uint8Array> { return readPixels(this.gpu, rect); }
 
   /** `readPixels` answered at once. Throws on WebGPU, which reads back only through `readPixels`. */
@@ -336,7 +342,8 @@ export class WeaselRenderer {
       heightCss: this.heightCss,
       clipDepth: 0,
       clipStack: [],
-      flattenTolerance: inCssPixels(this.flattenTolerance, this.dpr),
+      flattenTolerance: inCssPixels(this.flattenTolerance,
+        finestScale(deviceScaleFor(device.width, device.height, this.widthCss, this.heightCss), this.dpr)),
       textOutlineMinScreenSize: this.textOutlineMinScreenSize,
       viewMatrix, screenMatrix,
       effectTargets: this.effectTargets,

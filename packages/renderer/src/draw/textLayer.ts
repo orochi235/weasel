@@ -4,14 +4,14 @@ import {
 } from '@weasel-js/text';
 import {
   dynamicPageTextureId, ensureFontTexture, glyphFieldScale, glyphGeneration, glyphNeedsArea, hasFontOutlines,
-  syncDynamicPageTexture, textureCacheKey, GLYPH_MODE_MSDF, GLYPH_MODE_R8, SYNTH_BOLD_AMOUNT,
+  syncDynamicPageTexture, textureCacheKey, GLYPH_MODE_MSDF, GLYPH_MODE_R8,
   type GlyphPxPerUv,
 } from '@weasel-js/font';
 import { isSolidPaint, parseColor } from '@weasel-js/paint';
 import type { TextDrawCommand, TextLayerDrawCommand } from '../DrawCommand';
 import type { GpuBuffer, GpuDevice, GpuGeometry } from '../gpu/types';
 import { BATCH_TEXTURE_SLOTS, RAMP_SLOT, packSlot } from '../shaders/batchFill';
-import { GLYPH_INSTANCE_FLOATS, GLYPH_LAYER_LOCATIONS as L } from '../shaders/glyphLayer';
+import { GLYPH_BOLD_FLAG, GLYPH_INSTANCE_FLOATS, GLYPH_LAYER_LOCATIONS as L } from '../shaders/glyphLayer';
 import { glyphUvAxes, screenUvAxes } from '../glyphCorners';
 import { laidOutText } from '../textLayout';
 import type { DrawContext } from './drawContext';
@@ -70,8 +70,9 @@ interface Layer {
 /** No outline tier: the layer draws from atlases, and stands aside where the tier would take a glyph. */
 const NO_OUTLINES: PaintRunsOptions = { outlineMinSize: undefined };
 
-/** How far a text may sit from its span's origin, in layer units: a float32 offset here still holds a glyph's corners
- *  to 1/128 of a unit, where one past 1e9 is 64 units out. */
+/** How far a text may sit from its span's origin, in layer units. A glyph carries what its pen's float32 rounds off,
+ *  so this bounds only how coarse the `u_origin` a draw subtracts can be, 1/128 of a unit here: the draw's own
+ *  translation makes that up, and stays a few pixels at any zoom. */
 const SPAN_REACH = 65536;
 
 const generationNow = (): string => `${glyphGeneration()}:${textEngineGeneration()}`;
@@ -230,8 +231,7 @@ export class TextLayers {
         out.group(
           group.quadData, dx - origin[0], dy - origin[1],
           color[0], color[1], color[2], color[3] * opacity,
-          packSlot(slot + 1, canvas ? GLYPH_MODE_R8 : GLYPH_MODE_MSDF),
-          group.synthetic.bold ? SYNTH_BOLD_AMOUNT : 0,
+          packSlot(slot + 1, canvas ? GLYPH_MODE_R8 : GLYPH_MODE_MSDF) + (group.synthetic.bold ? GLYPH_BOLD_FLAG : 0),
           tanItalic,
         );
       }
@@ -299,7 +299,7 @@ class InstanceWriter {
 
   group(
     quads: ArrayLike<number>, ox: number, oy: number, r: number, g: number, b: number, a: number,
-    packed: number, bold: number, tanItalic: number,
+    packed: number, tanItalic: number,
   ): void {
     const n = quads.length / QUAD_STRIDE;
     this.reserve(this.count + n);
@@ -307,11 +307,14 @@ class InstanceWriter {
     const d = this.data;
     for (let at = 0; at < quads.length; at += QUAD_STRIDE) {
       const [cos, sin] = glyphTurn(quads[at + 10]);
-      d[i] = quads[at] + ox; d[i + 1] = quads[at + 1] + oy; d[i + 2] = quads[at + 2] + ox; d[i + 3] = quads[at + 3] + oy;
+      const baseline = quads[at + 8], pen = quads[at + 9];
+      const x = pen + ox, y = baseline + oy;
+      const nearX = Math.fround(x), nearY = Math.fround(y);
+      d[i] = quads[at] - pen; d[i + 1] = quads[at + 1] - baseline; d[i + 2] = quads[at + 2] - pen; d[i + 3] = quads[at + 3] - baseline;
       d[i + 4] = quads[at + 4]; d[i + 5] = quads[at + 5]; d[i + 6] = quads[at + 6]; d[i + 7] = quads[at + 7];
-      d[i + 8] = quads[at + 8] + oy; d[i + 9] = quads[at + 9] + ox; d[i + 10] = cos; d[i + 11] = sin;
+      d[i + 8] = nearX; d[i + 9] = nearY; d[i + 10] = cos; d[i + 11] = sin;
       d[i + 12] = r; d[i + 13] = g; d[i + 14] = b; d[i + 15] = a;
-      d[i + 16] = packed; d[i + 17] = bold; d[i + 18] = tanItalic; d[i + 19] = 0;
+      d[i + 16] = packed; d[i + 17] = tanItalic; d[i + 18] = x - nearX; d[i + 19] = y - nearY;
       i += GLYPH_INSTANCE_FLOATS;
     }
     this.count += n;

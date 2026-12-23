@@ -1,0 +1,294 @@
+{
+ "area": "renderer.draw.batching",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/renderer/src/draw/alignedRibbon.ts",
+  "packages/renderer/src/draw/batch.ts",
+  "packages/renderer/src/draw/batchMatrices.ts",
+  "packages/renderer/src/draw/batchRun.ts",
+  "packages/renderer/src/draw/clip.ts",
+  "packages/renderer/src/draw/clippedTrim.ts",
+  "packages/renderer/src/draw/closedBitmap.ts",
+  "packages/renderer/src/draw/colorGlyphs.ts",
+  "packages/renderer/src/draw/cornersResolved.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2365282,
+   "minutes": 0.20936666666666667,
+   "at": "2026-12-11T22:20:04.019Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.5672715,
+   "minutes": 2.6671,
+   "at": "2026-12-23T00:59:49.627Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.48460860000000006,
+   "minutes": 2.0498333333333334,
+   "at": "2026-12-23T01:01:58.551Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.5813429,
+   "minutes": 2.4732,
+   "at": "2026-12-23T01:04:28.187Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A clip's stencil pop is flattened at a different tolerance than its push, leaving stale clip bits",
+   "where": "packages/renderer/src/draw/clip.ts:239 (rasterizePathToStencil)",
+   "severity": "medium",
+   "scenario": "`rasterizePathToStencil` builds the clip mesh with `fillMesh(ctx, path)`, whose tolerance comes from `flattenToleranceOf(ctx)`, i.e. `ctx.state.transform` when it runs, not from the `model` the path is drawn under. Push and pop run under different states in two real cases. (1) `drawGroup` in `draw.ts:44-53`: a group with effects and a curved clip pushes the clip under `state.push({ transform: cmd.transform })` and pops it in `leaveClip` after that state is popped. With `cmd.transform` = scale(4) and the default `{ px }` tolerance, the push flattens the circle 4× finer than the pop. (2) `materializeClips`, run from `flushForOwnDraw`, `enterUncut` or a nested stencil clip under a scaled child group, pushes a rect, hull or plane clip under the child's transform. A curved convex plane clip is the case this hits. The clip is popped later under its own group's transform. In both cases the finer polygon covers pixels between the coarser polygon's chords; `clipPop` never clears the bit there, so it stays set. The next clip pushed at that depth adds its bit only where its own path covers, and draws there test `equal` on the ancestor mask, so they paint in that sliver outside their clip. Push and pop should rasterize the same mesh, flattened for `model`.",
+   "fix": [
+    "packages/renderer/src/draw/clip.ts",
+    "packages/renderer/src/draw/mesh.ts"
+   ],
+   "size": "function",
+   "cause": "tolerance read from live state instead of the clip's model",
+   "confidence": "likely",
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "carried": {
+    "area": "renderer.draw",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D3",
+    "sightings": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D2",
+   "claim": "A short interior trim takes its vertex colors from invisible stroke segments",
+   "where": "packages/renderer/src/draw/clippedTrim.ts:112 (markAndCover)",
+   "severity": "medium",
+   "scenario": "Give a long self-crossing stroke per-anchor colors, with the first pass through the crossing red and the later pass blue. Trim to a short interior span of the blue pass so clipWindow emits only ends geometry. The ends mark the crossing, but the full untrimmed ribbon is painted first and its earlier red segment consumes the stencil there. The crossing should take its color from the retained blue span. The same ordering error occurs with a shader-clipped body when an excluded segment covers the marked pixels.",
+   "size": "design",
+   "cause": "one coverage mask is shared by visible and excluded triangles",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/shaders/trimmedRibbon.ts"
+   ]
+  },
+  {
+   "id": "D3",
+   "claim": "A custom stroke paint can leave trim coverage in stencil bit 0",
+   "where": "packages/renderer/src/draw/clippedTrim.ts:127 (markAndCover)",
+   "severity": "medium",
+   "scenario": "Use a registered paint whose fragment shader discards part of a large trimmed stroke, then draw an even-odd fill over the discarded region. trimMark sets bit 0 even where the paint later discards. Those fragments never run the cover pass's stencil operation, and the successful bind path returns without clearing them. The next parity mask starts with those bits set and inverts them off inside its fill.",
+   "size": "line",
+   "cause": "cleanup assumes every marked sample survives the paint shader",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/draw/clippedTrim.ts"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "Corner expansion turns empty vertex color arrays into invalid colors",
+   "where": "packages/renderer/src/draw/cornersResolved.ts:26 (withCornersResolved)",
+   "severity": "medium",
+   "scenario": "Draw a polygon with rounded corners using a solid stroke with `vertexColors: []`, the default-equivalent stroke data used in packages/pdf/src/coverage.test.ts. The expansion copies absent entries into a nonempty array. pathPaint treats any nonempty array as active colors and interpolates undefined channels into NaNs. The ordinary path keeps the solid stroke when the color array is empty. The same remapping affects a direct draw command's empty fill color array.",
+   "size": "function",
+   "cause": "truthiness checks ignore empty color arrays",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A registered paint whose name ends in -gradient is wrongly given the ribbon's trim attribute",
+   "where": "packages/renderer/src/draw/clippedTrim.ts:125 (markAndCover)",
+   "severity": "low",
+   "scenario": "Register a custom gradient paint named app-gradient with a program reading the same vertex attribute location as a_trim. On a large center stroke the cover uses the trim-bearing geometry, so the shader reads arc lengths at that slot. On an ordinary path the slot is unbound. The custom kind should receive the position-only geometry used for other registered paints.",
+   "fix": [
+    "packages/renderer/src/draw/clippedTrim.ts"
+   ],
+   "size": "line",
+   "cause": "suffix test substitutes for the built-in kind list",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Large strokes clip a registered paint's vertex displacement to the original ribbon",
+   "where": "packages/renderer/src/draw/clippedTrim.ts:99 (markAndCover)",
+   "severity": "medium",
+   "scenario": "Register a paint with a vertex stage that shifts its geometry 10 CSS pixels perpendicular to a 2-pixel stroke, using the vertex entry point documented in packages/renderer/README.md. An ordinary ribbon draw uses the displaced geometry. A large ribbon goes through drawClippedTrim even with no trim. Its mark pass uses the built-in vertex program at the original position, so the displaced stroke fails the stencil test and disappears.",
+   "size": "design",
+   "cause": "coverage and paint use different vertex transforms",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "renderer.draw",
+ "carried": {
+  "area": "renderer.draw",
+  "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1721234,
+    "minutes": 0.16136666666666666,
+    "at": "2026-11-26T05:21:07.600Z",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 2.05183655,
+    "minutes": 4.202416666666667,
+    "at": "2026-11-26T17:34:51.516Z",
+    "findings": 2
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 1.51343095,
+    "minutes": 5.057716666666667,
+    "at": "2026-11-26T17:39:55.497Z",
+    "findings": 2
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 3.2182654000000004,
+    "minutes": 7.166216666666666,
+    "at": "2026-11-26T23:14:24.554Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 1.1312292000000002,
+    "minutes": 3.90595,
+    "at": "2026-11-26T23:18:19.147Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   }
+  ],
+  "lines": 5152
+ },
+ "firstArea": "renderer.draw_1",
+ "reviewAt": "0be345609a95354465a83cbb54c2f245934cbe7a",
+ "fixMoves": [
+  {
+   "run": 512,
+   "after": 0,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "eb5e3bb8b3dc9b87e1c7eb46607babb2609334ea",
+   "changed": true
+  }
+ ],
+ "lines": 1268,
+ "drifts": [
+  {
+   "after": 1,
+   "from": "eb5e3bb8b3dc9b87e1c7eb46607babb2609334ea",
+   "to": "0be345609a95354465a83cbb54c2f245934cbe7a",
+   "kept": 0.987,
+   "gained": 1
+  }
+ ]
+}

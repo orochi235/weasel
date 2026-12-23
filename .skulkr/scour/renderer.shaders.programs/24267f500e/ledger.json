@@ -6,8 +6,7 @@
   "packages/renderer/src/shaders/ShaderProgram.ts",
   "packages/renderer/src/shaders/batchFill.ts",
   "packages/renderer/src/shaders/builtinPrograms.ts",
-  "packages/renderer/src/shaders/customPrelude.ts",
-  "packages/renderer/src/shaders/extractUniformNames.ts"
+  "packages/renderer/src/shaders/customPrelude.ts"
  ],
  "occasions": [
   {
@@ -76,6 +75,50 @@
    "at": "2026-12-20T05:08:31.484Z",
    "matcher": "claude-opus-5-5",
    "findings": 6
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3573063,
+   "minutes": 1.4625166666666665,
+   "at": "2026-12-22T20:50:03.903Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.39057410000000004,
+   "minutes": 1.8869166666666668,
+   "at": "2026-12-22T20:52:05.060Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.37417290000000003,
+   "minutes": 1.6042666666666667,
+   "at": "2026-12-22T20:53:44.623Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3398099,
+   "minutes": 1.5547666666666666,
+   "at": "2026-12-22T20:55:23.462Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -393,6 +436,217 @@
      6
     ]
    }
+  },
+  {
+   "id": "D14",
+   "claim": "A released WGSL replacement can take over after its source has reverted",
+   "where": "packages/renderer/src/shaders/CustomPrograms.ts:114 (settlePending)",
+   "severity": "medium",
+   "scenario": "Draw source A, register replacement B with a release callback, and render once to queue B's compilation. Release B to reveal A before the next frame. If B has finished compiling by that frame, refresh installs B and deletes the working A before reading the registry. It then queues a fresh compile of A and draws the released B until A finishes.",
+   "fix": [
+    "packages/renderer/src/shaders/CustomPrograms.ts",
+    "packages/renderer/src/shaders/CustomPrograms.test.ts"
+   ],
+   "size": "function",
+   "cause": "pending candidates are promoted before checking the current source",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A rejected replacement can change where the previous shader is drawn",
+   "where": "packages/renderer/src/shaders/CustomPrograms.ts:167 (refresh)",
+   "severity": "medium",
+   "scenario": "Draw a retained group with a GLSL shader that reads raw gl_FragCoord. Replace its source with a fragment shader that omits gl_FragCoord and fails compilation. The renderer keeps the previous program, but paintedBounds.ts consults the replacement source for retention and bounds. The group can now draw the previous shader into an offset surface, shifting its pixel coordinates.",
+   "fix": [
+    "packages/renderer/src/paintedBounds.ts",
+    "packages/renderer/src/draw/retained.ts"
+   ],
+   "size": "design",
+   "cause": "bounds and retention follow the registered source while rendering follows the installed source",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "WGSL replacement can discard the working program before pipeline validation",
+   "where": "packages/renderer/src/shaders/CustomPrograms.ts:126 (settlePending)",
+   "severity": "medium",
+   "scenario": "Replace a working shader with a WGSL module whose vertex and fragment stages individually compile but disagree on the type carried at a varying location. Module compilation completes successfully, so refresh deletes the old program. The pipeline for the new program fails validation and subsequent draws using it disappear. The previous program should keep drawing when the replacement fails.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgpuProgram.ts",
+    "packages/renderer/src/gpu/webgpu/WebGPUDevice.ts",
+    "packages/renderer/src/gpu/webgpu/wgpuPipelines.ts"
+   ],
+   "size": "design",
+   "cause": "module compilation is treated as successful validation of the draw pipeline",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Invalid WGSL replacements are logged twice",
+   "where": "packages/renderer/src/shaders/CustomPrograms.ts:123 (settlePending)",
+   "severity": "low",
+   "scenario": "Replace a working WGSL shader with one that references an undeclared identifier. WgpuProgram logs the module error when the GPU reports it. The next frame catches that same failure and logs it again with the program id. Re-registration promises one error report.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgpuProgram.ts"
+   ],
+   "size": "function",
+   "cause": "both module compilation and replacement settlement report the failure",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Batched conic gradients use an undefined angle on their vertical axis",
+   "where": "packages/renderer/src/shaders/batchFill.ts:287 (batchFragSrc)",
+   "severity": "low",
+   "scenario": "Draw an angle-zero conic gradient with its center horizontally aligned to a pixel center. Samples directly above and below the center can give atan a zero second argument, which GLSL ES leaves undefined. They can sample the wrong ramp colors along the axis where the ramp position should be one-quarter or three-quarters.",
+   "fix": [
+    "packages/renderer/src/shaders/batchFill.ts",
+    "packages/renderer/src/shaders/gradFill.ts",
+    "packages/renderer/src/shaders/batchFill.test.ts"
+   ],
+   "size": "line",
+   "cause": "two-argument GLSL atan receives a zero x coordinate",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A static WebGPU canvas can keep showing the old shader after a successful replacement",
+   "where": "packages/renderer/src/shaders/CustomPrograms.ts:90 (install)",
+   "severity": "medium",
+   "scenario": "Replace a shader listed in the `shaders` prop of an idle WebGPU Canvas. The subscription in `useRedrawOnShaderSource` requests one repaint. That frame starts compilation and draws the predecessor. Compilation completes asynchronously, but promotion is polled only from `refresh` in another frame. The new shader stays invisible until an unrelated redraw.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgpuProgram.ts",
+    "packages/renderer/src/WeaselRenderer.ts",
+    "packages/core/src/canvas/useCanvasRenderer.ts",
+    "packages/core/src/canvas/canvasRenderer.ts"
+   ],
+   "size": "design",
+   "cause": "no redraw notification when a pending replacement finishes",
+   "confidence": "sure",
+   "recurs": "D12",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Skipped shader IDs accumulate even after their draws leave the scene",
+   "where": "packages/renderer/src/shaders/CustomPrograms.ts:182 (ensure)",
+   "severity": "low",
+   "scenario": "A long-lived renderer visits documents whose custom-shader commands reference different unavailable program IDs. After each document is removed, its missing IDs stay in `skipped`. With no successful program invalidation the set grows for the lifetime of the renderer, even if all current commands use built-in paint.",
+   "fix": [
+    "packages/renderer/src/WeaselRenderer.ts",
+    "packages/renderer/src/retain/RetainedSurfaces.ts"
+   ],
+   "size": "design",
+   "cause": "missed draws are tracked globally without a retained-surface lifetime or bound",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A documented kit uniform can make a mediump custom fragment fail to link",
+   "where": "packages/renderer/src/shaders/customPrelude.ts:13 (CUSTOM_VERT_SRC public contract)",
+   "severity": "low",
+   "scenario": "A custom fragment sets `precision mediump float;` and declares and reads `uniform vec4 u_bounds;` as documented. The default vertex stage declares the same active uniform with its implicit highp precision. GLSL ES requires matching uniform precision across stages, so the shader fails to link despite using the documented name and type. The contract should specify the required highp qualifier.",
+   "fix": [
+    "packages/renderer/src/shaders/registerProgram.ts"
+   ],
+   "size": "line",
+   "cause": "shared uniform precision omitted from the public contract",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -415,7 +669,7 @@
   "lines": 2068
  },
  "firstArea": "renderer.shaders_1",
- "reviewAt": "aedfe3bfaf7181327ad49fd485ccf08ea9da964a",
+ "reviewAt": "9e0dd699ec3644ad1805daf5f9bd0d92da4f7d2a",
  "fixMoves": [
   {
    "run": 765,
@@ -430,6 +684,13 @@
    "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "to": "aedfe3bfaf7181327ad49fd485ccf08ea9da964a",
    "changed": true
+  },
+  {
+   "run": 899,
+   "after": 6,
+   "from": "aedfe3bfaf7181327ad49fd485ccf08ea9da964a",
+   "to": "aa9a60a9e0e85f9a053c16f37b1f6782c99fc8fd",
+   "changed": true
   }
  ],
  "drifts": [
@@ -438,6 +699,12 @@
    "from": "d4d995f81233ff71b786a43a318831b75710de2c",
    "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "kept": 0.999
+  },
+  {
+   "after": 6,
+   "from": "aa9a60a9e0e85f9a053c16f37b1f6782c99fc8fd",
+   "to": "9e0dd699ec3644ad1805daf5f9bd0d92da4f7d2a",
+   "kept": 1
   }
  ],
  "lines": 1154,
@@ -458,6 +725,15 @@
    "after": 6,
    "from": "aedfe3bfaf7181327ad49fd485ccf08ea9da964a",
    "to": "aedfe3bfaf7181327ad49fd485ccf08ea9da964a",
+   "changed": false
+  },
+  {
+   "id": "D7",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "aa9a60a9e0e85f9a053c16f37b1f6782c99fc8fd",
+   "to": "aa9a60a9e0e85f9a053c16f37b1f6782c99fc8fd",
    "changed": false
   }
  ]

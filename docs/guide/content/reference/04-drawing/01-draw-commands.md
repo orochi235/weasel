@@ -107,7 +107,7 @@ leaves them as given; a gradient or pattern fill contributes only its opacity.
 | `transform` | `GlMat3` | identity | Maps the children into the parent's space. |
 | `alpha` | `number` | 1 | Multiplies every child's alpha. |
 | `colorMatrix` | `number[]` | identity | A 4×5 matrix, row-major, 20 numbers: `out = M₄ₓ₄ · in + bias`, on straight RGBA in 0..1. |
-| `clip` | `Path` | none | The children paint only inside it. |
+| `clip` | `Path` | none | The children paint only inside it. On a group with `effects`, `isolate`, or its own `composite`, it cuts the finished surface instead. |
 | `effects` | `readonly Effect[]` | none | Full-screen passes over this group's own pixels, in order, before it is composited. |
 | `isolate` | `boolean` | `false` | Draw the children into a buffer of their own and composite it once. |
 | `composite` | `CompositeOp | BlendFactors` | `'source-over'` | How the group's finished surface joins what is already drawn. |
@@ -118,7 +118,9 @@ leaves them as given; a gradient or pattern fill contributes only its opacity.
   and the renderer throws past the seventh level.
 - **`effects` make a render-target boundary.** The children draw into a buffer of their own, each effect
   reads the previous one's output, and the result is composited back under the group's `transform`,
-  `alpha`, `colorMatrix`, and the clip around it. A blur there blurs this group and nothing around it. An
+  `alpha`, `colorMatrix`, its own `clip`, and the clip around it. A blur there blurs this group and nothing
+  around it, and reads what the children painted outside the group's `clip`, as a CSS filter runs before
+  `clip-path`; to hide that from it, put the clip on a child group. An
   empty or absent list allocates nothing. An effect is a `program` handle, optional `uniforms`, and a
   `reach` in device pixels; registering one is §4.2.
 - **`isolate` changes what `alpha` and `colorMatrix` mean.** They apply to the finished surface, so
@@ -160,11 +162,15 @@ caching strategy is §4.12.
 
 - **The value is an integer from 1 to `MAX_PICK_ID`** (`0xffffff`, three bytes of one texel), or 0 to claim
   its pixels for nothing and hide the ids beneath. An id frame throws a `RangeError` for anything else.
-- **Absent inherits the enclosing group's.** Paint with no id above it carries none and leaves the ids beneath
-  as they were, so chrome drawn over a node does not hide it.
+- **Absent inherits the enclosing group's.** Paint with no id above it carries none and, drawn `'source-over'`,
+  leaves the ids beneath as they were, so chrome drawn over a node does not hide it.
+- **A `composite` that erases the drawing beneath erases its ids too,** whether or not the group carries one. An
+  operator that clears what the group left empty does so outside the group's own paint as well.
 - **A pixel holds the id of the last thing carrying one to paint it** with at least the frame's `minAlpha`
-  (default `1 / 255`). Custom shaders and effects claim what they paint: a blur claims the pixels it spreads
-  into, with the id its children left there, else its own group's.
+  (default `1 / 255`). Effects claim what they paint: a blur claims the pixels it spreads into, with the id its
+  children left there, else its own group's.
+- **A custom shader claims what it paints** where it is a WGSL `fragment()`, or GLSL with one `main` and a single
+  `vec4` output. Any other, a whole WGSL module included, writes no id and leaves the ids beneath.
 - **An ordinary frame ignores it.** Reading ids back (`renderIds`, `renderIdsAsync`, the `exclude` set) is §4.2.
 
 ## Text
@@ -279,7 +285,9 @@ A tile that was released or lost to a context loss draws nothing. Baking is §4.
 | `bounds` | `Rect` | Screen-space CSS pixels. The kit's vertex shader covers this rect and nothing outside it. |
 
 - **The kit sets `u_bounds`, `u_view`, `u_proj`, `u_screenToLocal`, `u_worldOrigin`, and, where the shader
-  declares it, `u_fragOrigin`.** Do not put those in `uniforms`.
+  declares it, `u_fragOrigin`.** Do not put those in `uniforms`. The kit's GLSL vertex shader declares all but
+  `u_fragOrigin` `highp`, and a program links only where both stages agree, so a fragment shader reading one
+  writes `uniform highp vec4 u_bounds;` or sets `precision highp float;`.
 - **No setup on the canvas.** Each renderer compiles the program the first time it draws one.
 - **The kit applies group alpha and color matrices** to WGSL `fragment()` and GLSL fragment shaders it can wrap. Full WGSL modules and GLSL shaders the kit cannot wrap apply them themselves.
 - **A `ShaderUniform`** is a `number`, a tuple of two to four numbers, a `readonly number[]`, a `Float32Array`
@@ -331,13 +339,16 @@ is up to seven nested rounded rects whose overlap builds the falloff.
 ## Culling
 
 ```ts
-cullDrawCommands(cmds: DrawCommand[], transform: GlMat3, rect: Rect, dpr: number): DrawCommand[]
+cullDrawCommands(cmds: DrawCommand[], transform: GlMat3, rect: Rect, dpr: number, lookup?: ProgramLookup): DrawCommand[]
 ```
 
 Returns `cmds` without the commands that cannot put a pixel inside `rect`. `transform` maps the commands'
 space to screen space (`viewToMat3(view)` for a world-space list) and `dpr` is device pixels per screen pixel.
 It returns `cmds` itself when nothing was dropped.
 
+- **Without `lookup` a custom shader reaches anywhere.** Only a renderer knows which source it draws a program
+  from while a replacement compiles or after one failed, so a group with `effects` or `retain` holding a shader
+  is kept unless its own clip is off `rect`.
 - **It is conservative.** A command goes only when a bound enclosing everything it can paint misses `rect`,
   grown by 1 screen pixel for antialiasing. A path is bounded by its control hull plus the farthest its stroke
   reaches, miter spikes, square caps, and marker heads included; an image, tile, or sprite run by its quads; a

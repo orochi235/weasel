@@ -128,6 +128,50 @@
    "at": "2026-12-22T16:29:30.366Z",
    "matcher": "claude-opus-5-6",
    "findings": 5
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.4881629,
+   "minutes": 2.287516666666667,
+   "at": "2026-12-23T04:18:35.390Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.6496044,
+   "minutes": 2.9429666666666665,
+   "at": "2026-12-23T04:21:47.854Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.40555640000000004,
+   "minutes": 1.64005,
+   "at": "2026-12-23T04:23:28.966Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.49478900000000003,
+   "minutes": 2.3237166666666664,
+   "at": "2026-12-23T04:25:59.074Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -799,6 +843,215 @@
      11
     ]
    }
+  },
+  {
+   "id": "D31",
+   "claim": "An effect can read pixels outside the group's own clip",
+   "where": "packages/renderer/src/DrawCommand.ts:59 (GroupDrawCommand.clip)",
+   "severity": "medium",
+   "scenario": "Put a solid shape just outside a group's clip and give the group a blur that reaches inside the clip. The clip contract says the children paint only where the clip covers. In the effects path, drawGroup in draw.ts installs this clip on the parent, then drawGroupWithEffects restarts the clip stack for the children and tests the original clip only at composite time. The outside shape can therefore blur into the clipped region. The public clip field needs to describe that ordering.",
+   "fix": [
+    "packages/renderer/src/DrawCommand.ts",
+    "packages/renderer/src/draw.ts",
+    "packages/renderer/src/draw/groupEffects.ts"
+   ],
+   "size": "design",
+   "cause": "clip contract omits the isolation boundary",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    14
+   ],
+   "sources": {
+    "codex": [
+     12,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Canvas readback promises the last frame on contexts that discard it",
+   "where": "packages/renderer/src/WeaselRenderer.ts:283 (readPixels and readPixelsSync)",
+   "severity": "low",
+   "scenario": "Supply a caller-owned WebGL2 context created with { stencil: true }, render, and read pixels after the browser has presented the frame. preserveDrawingBuffer defaults to false for that context, so the WebGL readback can return transparent black. The backend warns for this exact sequence, but the public methods promise the last frame's pixels without specifying the context requirement.",
+   "fix": [
+    "packages/renderer/src/WeaselRenderer.ts",
+    "docs/guide/content/reference/04-drawing/02-the-renderer.md"
+   ],
+   "size": "line",
+   "cause": "readback contract omits the preservation requirement",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Baking a tile can redirect the caller's canvas clear into an offscreen framebuffer",
+   "where": "packages/renderer/src/WeaselRenderer.ts:87 (constructor tile bake cleanup)",
+   "severity": "medium",
+   "scenario": "Use the documented shared WebGL context path with setTarget({ origin: { x: 0, y: 0 }, clear: false }). After a canvas frame, call tiles.bake between frames, then clear color and stencil with the caller's gl before the next frame. The tile resolve leaves its destination bound to DRAW_FRAMEBUFFER, and the renderer's bake cleanup leaves that binding in place. The clear hits the baked tile and the next canvas frame loads the old pixels. The bake needs to restore the framebuffer bindings used before it.",
+   "fix": [
+    "packages/renderer/src/retain/bakeTile.ts",
+    "packages/renderer/src/gpu/webgl/WebGLDevice.ts"
+   ],
+   "size": "function",
+   "cause": "offscreen bake cleanup omits framebuffer restoration",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Removing a target leaves the viewport at the renderer's configured size",
+   "where": "packages/renderer/src/WeaselRenderer.ts:156 (setTarget)",
+   "severity": "low",
+   "scenario": "On the shared-context configuration covered by WeaselRenderer.target.test.ts, an 820×400 drawing buffer hosts a 380×360 renderer. Calling setTarget(null) removes the scissor, but canvasPassFor still sets a 380×360 viewport. A caller following the promise of the whole buffer gets drawing confined to that smaller viewport. The API and renderer guide should say that the configured size still applies and null removes the target offset and scissor.",
+   "fix": [
+    "docs/guide/content/reference/04-drawing/02-the-renderer.md"
+   ],
+   "size": "line",
+   "cause": "target removal contract conflates viewport size and scissor",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A group without a pick id can erase ids under a non-source-over composite",
+   "where": "packages/renderer/src/DrawCommand.ts:146 (GroupDrawCommand.pickId)",
+   "severity": "low",
+   "scenario": "Draw a pickable path, then draw a group with composite: 'copy', no pickId, and a smaller rectangle. The field says a group with no inherited id leaves the underlying ids as they were. The id composite clears the prior ids where the copy operator leaves no destination contribution, including outside the rectangle. That matches the color composite clearing the prior drawing, so the pickId contract should qualify the promise it makes for untagged paint.",
+   "fix": [
+    "packages/renderer/src/DrawCommand.ts"
+   ],
+   "size": "line",
+   "cause": "pick id contract omits destination-clearing composites",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Canvas readback reads whatever external WebGL framebuffer is bound instead of the canvas",
+   "where": "packages/renderer/src/WeaselRenderer.ts:285 (readPixels and readPixelsSync)",
+   "severity": "medium",
+   "scenario": "A caller supplies a stencil-backed WebGL2 context, renders a frame, then binds its own framebuffer for a separate offscreen pass before asking the renderer for a canvas pixel. The renderer's cache still records the default framebuffer, so WebGLDevice.readCanvasSync skips binding it and reads the external framebuffer's color (or gets a GL error if its read attachment is unavailable). Both public read methods should read the canvas regardless of the caller's current framebuffer.",
+   "fix": [
+    "packages/renderer/src/gpu/webgl/WebGLDevice.ts",
+    "packages/renderer/src/gpu/webgl/glCache.ts"
+   ],
+   "size": "function",
+   "cause": "canvas readback trusts a cached framebuffer binding across caller GL work",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "The pickId contract promises id coverage for whole WGSL shaders that write only color and so never write ids",
+   "where": "packages/renderer/src/DrawCommand.ts:146 (GroupDrawCommand.pickId)",
+   "severity": "medium",
+   "scenario": "Put an opaque shader using the documented whole-WGSL-module form in a group with pickId 7, then ask renderIdsAsync for a pixel inside it. wgslModuleOf passes the module through, and idDrawn skips programs without the kit id uniform. The pixel keeps the underlying id or 0 despite the command contract saying that custom shaders claim what they paint. The API needs to describe which shader forms can write ids.",
+   "size": "line",
+   "cause": "pickId documentation omits the shader output requirement",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     13,
+     15
+    ]
+   },
+   "fix": [
+    "docs/guide/content/reference/04-drawing/01-draw-commands.md"
+   ]
+  },
+  {
+   "id": "D38",
+   "claim": "Pixel flattening tolerances use the nominal DPR after tile edge rounding, not the scale the tile is actually drawn at",
+   "where": "packages/renderer/src/WeaselRenderer.ts:339 (frameContext)",
+   "severity": "low",
+   "scenario": "Draw a curve into a 101 CSS-pixel-wide tile at DPR 1.25 and move its origin from x = 0 to x = 1. The rounded edge differences make the tile 126 device pixels wide before the move and 127 after it. In both frames frameContext divides the requested pixel tolerance by 1.25, even though the viewport scales the curve horizontally by 126/101 or 127/101. With a tolerance of 1.25 device pixels and a unit transform the tessellator receives 1 CSS pixel and can select that full error budget on both frames. In the 127-pixel tile this permits 127/101 device pixels of error, above the requested limit. The same calculation feeds id frames, although their read rect conversion already uses the actual per-axis scales.",
+   "fix": [
+    "packages/renderer/src/draw/flattenTolerance.ts"
+   ],
+   "size": "function",
+   "cause": "tolerance conversion ignores actual rounded viewport scale",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "The renderer can size its viewport and id buffer one pixel larger than its canvas",
+   "where": "packages/renderer/src/WeaselRenderer.ts:148 (deviceRect)",
+   "severity": "medium",
+   "scenario": "Create or resize a canvas-owned renderer to 82.5 CSS pixels wide at DPR 1.4. The product is 115.49999999999999. The constructor and resize use sizeCanvas, which rounds this to 115, while deviceRect rounds the near-tie to 116. The viewport and the id buffer cover 116 columns, so the rightmost id column has no corresponding canvas pixel, and the canvas clips the last column rather than fitting the drawing to its actual width.",
+   "fix": [
+    "packages/renderer/src/targetRect.ts"
+   ],
+   "size": "line",
+   "cause": "different rounding rules for canvas allocation and the drawing rect",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -821,7 +1074,7 @@
   "lines": 5384
  },
  "firstArea": "renderer.part1_1",
- "reviewAt": "2ef2346663e8e5fe69bca0eed554a032a7335823",
+ "reviewAt": "12c1239eff7889260708958c88e96e1a0c315d55",
  "fixMoves": [
   {
    "run": 710,
@@ -850,6 +1103,12 @@
    "from": "fd0abf01196c098522594b013d2e902f6ca5ad0a",
    "to": "2ef2346663e8e5fe69bca0eed554a032a7335823",
    "kept": 1
+  },
+  {
+   "after": 11,
+   "from": "ee7ad59ecdbb951980d52f0a0bdf966332210bad",
+   "to": "12c1239eff7889260708958c88e96e1a0c315d55",
+   "kept": 0.988
   }
  ],
  "lines": 921,
@@ -862,6 +1121,15 @@
    "from": "fd0abf01196c098522594b013d2e902f6ca5ad0a",
    "to": "fd0abf01196c098522594b013d2e902f6ca5ad0a",
    "changed": false
+  },
+  {
+   "id": "D20",
+   "run": null,
+   "verdict": "fixed",
+   "after": 11,
+   "from": "2ef2346663e8e5fe69bca0eed554a032a7335823",
+   "to": "ee7ad59ecdbb951980d52f0a0bdf966332210bad",
+   "changed": true
   }
  ]
 }

@@ -220,3 +220,20 @@ describe('a group composite operator, in a real context', () => {
     expect(at(1, 4)).toEqual([0, 0, 255, 255]);
   });
 });
+
+describe('a blur beside a clip', () => {
+  const clip = { kind: 'rect', x: 0, y: 0, width: 4, height: SIZE } as const;
+  const outside: DrawCommand = { ...RED, path: { kind: 'rect', x: 4, y: 0, width: 4, height: SIZE } };
+
+  it('reads what the group painted outside its own clip, and shows it only inside', () => {
+    const at = paint([{ kind: 'group', clip, effects: blur({ radius: 3 }), children: [outside] }]);
+    expect(at(3, 4)[3]).toBeGreaterThan(0);
+    expect(at(5, 4)).toEqual([0, 0, 0, 0]);
+  });
+
+  it('reads nothing a clip on a child group cut away', () => {
+    const at = paint([{ kind: 'group', effects: blur({ radius: 3 }), children: [{ kind: 'group', clip, children: [outside] }] }]);
+    expect(at(3, 4)).toEqual([0, 0, 0, 0]);
+    expect(at(5, 4)).toEqual([0, 0, 0, 0]);
+  });
+});
