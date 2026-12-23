@@ -5,7 +5,7 @@
 
 import type { Path } from '../path';
 import type { Point } from '../paths/cubicMath';
-import { evalSeg, nearestOnSeg } from '../booleans/contourSegments';
+import { bernsteinRoots, evalSeg, nearestOnSeg } from '../booleans/contourSegments';
 import { pathCrossings } from '../intersect/pathCrossings';
 import { pathSegments, type PathSegment } from '../intersect/pathSegments';
 import { perpendicularTsFrom, segmentExtremaT, segmentMidT, tangentTsFrom } from './segmentFeatures';
@@ -166,8 +166,8 @@ interface Spatial {
 
 const spatialOf = createPart<PathSnapIndex, Spatial>(() => ({ targets: new Map() }));
 
-/** The indices of `kind`'s targets inside `box`, ascending, so a tie keeps the order a scan gives. */
-function targetsIn(index: PathSnapIndex, kind: StaticPathSnapKind, box: readonly number[]): number[] {
+/** `kind`'s targets inside `box`, in the index's order, so a tie keeps the order a scan gives. */
+function targetsIn(index: PathSnapIndex, kind: StaticPathSnapKind, box: readonly number[]): PathSnapTarget[] {
   const sp = spatialOf(index);
   const list = index.targets(kind);
   let held = sp.targets.get(kind);
@@ -178,7 +178,7 @@ function targetsIn(index: PathSnapIndex, kind: StaticPathSnapKind, box: readonly
   }
   const out: number[] = [];
   held.tree.queryBox(box, (i) => { out.push(i); });
-  return out.sort((a, b) => a - b);
+  return out.sort((a, b) => a - b).map((i) => list[i]!);
 }
 
 /** The segments whose boxes meet `box`, as [path, segment] pairs in path then segment order. */
@@ -239,9 +239,7 @@ export function findPathSnaps(index: PathSnapIndex, probe: Point, query: PathSna
   const box = [probe.x - rx, probe.y - ry, probe.x + rx, probe.y + ry];
   for (const kind of STATIC_KINDS) {
     if (!kinds.has(kind)) continue;
-    const list = index.targets(kind);
-    for (const i of targetsIn(index, kind, box)) {
-      const t = list[i]!;
+    for (const t of targetsIn(index, kind, box)) {
       if (!t.paths.some(skip)) offer(kind, t.x, t.y, t.paths);
     }
   }
@@ -277,9 +275,34 @@ function onPoint(v: number, at: number): boolean {
   return Math.abs(v - at) <= Math.max(1e-9, 2 * Number.EPSILON * Math.abs(at));
 }
 
-/** The point of `pts` nearest `probe` under the distance `radius` is measured in: axes scaled by `sx` and `sy`. */
+/** The point of `pts` nearest `probe` under the distance `radius` is measured in: axes scaled by `sx` and `sy`.
+ *  Where an axis scaled to nothing leaves many tied, the one of them nearest unscaled. */
 function nearestInMetric(pts: Point[], probe: Point, sx: number, sy: number): Point {
-  if (sx === sy && sx > 0) return nearestOnSeg(pts, probe);
-  const scaled = pts.map((p) => ({ x: p.x * sx, y: p.y * sy }));
-  return evalSeg(pts, nearestOnSeg(scaled, { x: probe.x * sx, y: probe.y * sy }).t);
+  const most = Math.max(sx, sy);
+  if (sx === sy || !(most > 0)) return nearestOnSeg(pts, probe);
+  const kx = sx / most, ky = sy / most;
+  // Squared, an axis this much the smaller is nothing beside the other.
+  if (kx * kx === 0) return nearestAlong(pts, probe, 'y');
+  if (ky * ky === 0) return nearestAlong(pts, probe, 'x');
+  const scaled = pts.map((p) => ({ x: p.x * kx, y: p.y * ky }));
+  return evalSeg(pts, nearestOnSeg(scaled, { x: probe.x * kx, y: probe.y * ky }).t);
+}
+
+/** The point of `pts` nearest `probe` along one axis alone, the nearest in the plane among those that tie. */
+function nearestAlong(pts: Point[], probe: Point, axis: 'x' | 'y'): Point {
+  if (pts.every((p) => p[axis] === pts[0]![axis])) return nearestOnSeg(pts, probe);
+  const off = pts.map((p) => p[axis] - probe[axis]);
+  const slack = 1e-12 * Math.max(Math.abs(probe[axis]), ...pts.map((p) => Math.abs(p[axis])));
+  let best: Point | null = null;
+  let bestOff = Infinity, bestGap = Infinity;
+  for (const t of [0, 1, ...segmentExtremaT(pts), ...bernsteinRoots(off)]) {
+    const p = evalSeg(pts, t);
+    const o = Math.abs(p[axis] - probe[axis]), gap = Math.hypot(p.x - probe.x, p.y - probe.y);
+    if (o < bestOff - slack || (o <= bestOff + slack && gap < bestGap)) {
+      best = p;
+      bestOff = Math.min(o, bestOff);
+      bestGap = gap;
+    }
+  }
+  return best!;
 }

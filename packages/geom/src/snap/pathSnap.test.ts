@@ -181,6 +181,31 @@ describe('the nearest point under a scale', () => {
     // On screen the point at t sits (100t, 10t - 10) from the probe, shortest at t = 1 / 101.
     expect(hit!.x).toBeCloseTo(10 / 101, 9);
   });
+
+  it('breaks a tie along an axis scaled to nothing by the distance in the plane', () => {
+    const level = createPathSnapIndex([pathFromD('M0 0 L20 0')]);
+    const flat = { radius: 2, scale: { x: 0, y: 1 }, origin: { x: 0, y: 0 }, kinds: ['nearest'] as const };
+    expect(findPathSnap(level, { x: 10, y: 1 }, flat)).toMatchObject({ x: 10, y: 0, distance: 1 });
+    expect(findPathSnap(level, { x: 15, y: 9 }, { ...flat, scale: { x: 0, y: 0 } })).toMatchObject({ x: 15, y: 0, distance: 0 });
+    // An arch passes y = 5 twice; the probe is over its right leg.
+    const arch = createPathSnapIndex([pathFromD('M0 0 C0 20 20 20 20 0')]);
+    const hit = findPathSnap(arch, { x: 18, y: 5 }, flat)!;
+    expect(hit.distance).toBeLessThan(1e-9);
+    expect(hit.x).toBeGreaterThan(15);
+  });
+});
+
+describe('an index that lists its targets afresh on each call', () => {
+  it('is read once per kind for a query', () => {
+    const base = createPathSnapIndex([pathFromD('M0 0 L20 0')]);
+    let calls = 0;
+    const index = {
+      paths: base.paths, segments: base.segments,
+      targets: () => (calls++ === 0 ? [] : [{ kind: 'center' as const, x: 1, y: 1, paths: [0] }]),
+    };
+    expect(findPathSnaps(index, { x: 1, y: 1 }, { radius: 3, kinds: ['center'] })).toEqual([]);
+    expect(findPathSnaps(index, { x: 1, y: 1 }, { radius: 3, kinds: ['center'] })).toHaveLength(1);
+  });
 });
 
 describe('anchors as authored', () => {
