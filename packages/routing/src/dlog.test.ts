@@ -29,10 +29,15 @@ describe('isDebugEnabled', () => {
     expect(on(flag)).toBe(false);
   });
 
-  it('reads the next key when the first one is switched off', async () => {
+  it.each(['false', '', '  ', ' , '])('reads the next key when the first holds %j', async (flag) => {
     localStorage.setItem('weaseldraw.debug', 'tools');
-    const on = await enabledWith('false');
+    const on = await enabledWith(flag);
     expect(on('tools')).toBe(true);
+  });
+
+  it.each([' true ', ' 1', '* '])('turns on every namespace for %j, spaces and all', async (flag) => {
+    const on = await enabledWith(flag);
+    expect(on('history')).toBe(true);
   });
 });
 
