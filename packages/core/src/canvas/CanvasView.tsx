@@ -148,7 +148,7 @@ export function CanvasView(props: CanvasViewProps): null {
   useEffect(() => clearSubscribers, [clearSubscribers]);
   useImperativeHandle(cameraRef, () => ({ getView: camera, setView, subscribeView }), [camera, setView, subscribeView]);
 
-  const { viewApi, ingestionApi } = useViewOwnDeps(camera, setViewFromInput, rectNow, layerIsPainted, depRegistryRef);
+  const ownDeps = useViewOwnDeps(camera, setViewFromInput, rectNow, layerIsPainted, depRegistryRef);
 
   const { dispatcher, own, ruleInputs } = useViewDispatcher(selectionNow, camera);
   const inputsRef = useLatest(inputs);
@@ -176,7 +176,9 @@ export function CanvasView(props: CanvasViewProps): null {
     id, registry, inputs, camera, rectNow, drawnLayers, layerIsPainted, selectionNow, helpersRef, depRegistryRef,
   });
 
-  const dispatchDeps = useViewDispatchDeps(id, dispatcher, classifyTarget, depRegistryRef);
+  const dispatchDeps = useViewDispatchDeps({
+    viewId: id, dispatcher, classifyTarget, brought: () => live.current.deps, own: ownDeps, depRegistryRef,
+  });
 
   const registration = useMemo<ViewRegistration>(() => ({
     id,
@@ -200,18 +202,14 @@ export function CanvasView(props: CanvasViewProps): null {
       classifyTarget,
       clientToWorld: clientToWorldHere,
       clientToLocal: clientToLocalHere,
-      deps: () => ({
-        // The surface's snap; one the view brings replaces it.
-        ...dispatchDeps.snap(),
-        ...live.current.deps, view: viewApi, ingestion: ingestionApi, ...dispatchDeps.own,
-      }),
+      deps: dispatchDeps,
       // Action eligibility is chrome-caps evaluated against this view, so a
       // rule that hides an action in one panel cannot decline a gesture in
       // another.
       getRuleCtx: () => inputsRef.current?.chromeCaps?.ruleCtx(ruleInputs()),
     },
-  }), [id, parent, order, interactive, paint, held, aim, setAim, label, background, rectAt, cameraAt, viewApi,
-       affordanceAt, classifyTarget, clientToWorldHere, clientToLocalHere, ruleInputs, ingestionApi, drawnLayers,
+  }), [id, parent, order, interactive, paint, held, aim, setAim, label, background, rectAt, cameraAt,
+       affordanceAt, classifyTarget, clientToWorldHere, clientToLocalHere, ruleInputs, drawnLayers,
        layerIsPainted, inputsRef, helpersRef, frameIn, registry, live, dispatcher, toCanvas, dispatchDeps]);
 
   useEffect(() => {

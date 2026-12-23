@@ -2,6 +2,7 @@
 import { useMemo } from 'react';
 import type { View } from 'core/viewport/view';
 import { useViewAnimation } from 'core/viewport/useViewAnimation';
+import { useLatest } from '@weasel-js/react';
 import { useDecayLoop } from 'core/viewport/useDecayLoop';
 import { useViewDepSource } from './deps/view';
 import { hitAtOf } from './deps/dispatchSources';
@@ -44,29 +45,43 @@ export function useViewOwnDeps(
   return { viewApi, ingestionApi };
 }
 
+/** `snapDepIn` for `viewId`, answering one object for as long as it is asked about one surface's dep. */
+function snapsIn(viewId: string): (surface: SnapDep) => SnapDep {
+  let last: { surface: SnapDep; snap: SnapDep } | null = null;
+  return (surface) => {
+    if (last?.surface !== surface) last = { surface, snap: snapDepIn(surface, viewId) };
+    return last.snap;
+  };
+}
+
 /**
- * The deps a view's dispatcher answers for it, each one object until what it wraps changes, though they are asked for
- * on every event: `own` for a press here, and `snap`, the surface's, told which view casts the gesture.
+ * A dispatch record's `deps` for the view `viewId`: `own`, those the view brings, and the surface's snap told which view
+ * casts the gesture, which one the view brings replaces. Read on every event, yet each dep stays one object until what
+ * it wraps changes.
  */
 export function useViewDispatchDeps(
-  viewId: string,
-  dispatcher: Dispatcher,
-  classifyTarget: Parameters<typeof hitAtOf>[0],
-  depRegistryRef: { readonly current: DepRegistry | null },
-): { own: Pick<DepSchema, 'hitAt' | 'dispatcher'>; snap: () => { snap?: SnapDep } } {
-  const own = useMemo(() => ({
-    hitAt: hitAtOf(classifyTarget),
-    // An Escape here cancels what is in flight here.
-    dispatcher: { cancelAll: (reason) => dispatcher.cancelAll(reason) } satisfies DepSchema['dispatcher'],
-  }), [classifyTarget, dispatcher]);
-  const snap = useMemo(() => {
-    let last: { surface: SnapDep; snap: SnapDep } | null = null;
+  { viewId, dispatcher, classifyTarget, brought, own: { viewApi, ingestionApi }, depRegistryRef }: {
+    viewId: string;
+    dispatcher: Dispatcher;
+    classifyTarget: Parameters<typeof hitAtOf>[0];
+    brought: () => Partial<DepSchema> | undefined;
+    own: ReturnType<typeof useViewOwnDeps>;
+    depRegistryRef: { readonly current: DepRegistry | null };
+  },
+): () => Partial<DepSchema> {
+  const broughtRef = useLatest(brought);
+  return useMemo(() => {
+    const own: Partial<DepSchema> = {
+      view: viewApi,
+      ingestion: ingestionApi,
+      hitAt: hitAtOf(classifyTarget),
+      // An Escape here cancels what is in flight here.
+      dispatcher: { cancelAll: (reason) => dispatcher.cancelAll(reason) },
+    };
+    const snapOf = snapsIn(viewId);
     return () => {
       const surface = depRegistryRef.current?.get('snap');
-      if (!surface) return {};
-      if (last?.surface !== surface) last = { surface, snap: snapDepIn(surface, viewId) };
-      return { snap: last.snap };
+      return { ...(surface ? { snap: snapOf(surface) } : {}), ...broughtRef.current(), ...own };
     };
-  }, [viewId, depRegistryRef]);
-  return useMemo(() => ({ own, snap }), [own, snap]);
+  }, [viewId, dispatcher, classifyTarget, viewApi, ingestionApi, broughtRef, depRegistryRef]);
 }
