@@ -203,12 +203,13 @@ class Emitter {
 function expand(path: PolygonPath): ResolvedCorners {
   const contours = decodeContours(path);
   const e = new Emitter();
-  // The contours are in the path's own space; the expansion is stored measured from its origin again.
-  if (path.origin) e.b.setOrigin(path.origin.x, path.origin.y);
+  // The contours are in the path's own space; the expansion is stored measured from its origin again. Set even
+  // with none, since a builder left alone picks its own origin for a far-out path.
+  e.b.setOrigin(path.origin?.x ?? 0, path.origin?.y ?? 0);
   for (const c of contours) emitContour(e, c, contourCuts(path, c));
-  const { commands, coords, origin } = e.b.build();
+  const { commands, coords } = e.b.build();
   return {
-    path: { ...withoutCorners(path), commands, coords, ...(origin ? { origin } : {}) },
+    path: { ...withoutCorners(path), commands, coords },
     anchorSources: Uint32Array.from(e.sources),
   };
 }

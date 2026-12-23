@@ -24,3 +24,15 @@ describe('vertexWidths on a path with a cut corner', () => {
     expect(hi).toBeCloseTo(105, 4);
   });
 });
+
+describe('a stroke on a far-out path with a cut corner and no origin', () => {
+  it('draws where the path is', () => {
+    const path = withCorner(
+      new PathBuilder().setOrigin(0, 0).moveTo(20_000, 0).lineTo(20_100, 0).lineTo(20_100, 100).build(),
+      1, { shape: 'round', radius: 20 },
+    );
+    const mesh = tessellateStroke(path, base);
+    expect(mesh.origin).toBeUndefined();
+    expect(Math.min(...mesh.vertices.filter((_v, i) => i % 2 === 0))).toBeCloseTo(20_000, 1);
+  });
+});
