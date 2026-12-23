@@ -63,8 +63,12 @@ export function createDevtoolsHook(opts: { schedule?: DevtoolsSchedule } = {}): 
       if (prev?.root === root) {
         live.set(root.id, entry);
       } else {
-        // A root taking another's id replaces it, so a session drops what it held on the old one.
-        if (prev) rootEvents.emit({ removed: root.id });
+        // A root taking another's id replaces it: the old one leaves before sessions hear so, and they drop what they
+        // held on it.
+        if (prev) {
+          live.delete(root.id);
+          rootEvents.emit({ removed: root.id });
+        }
         live.set(root.id, entry);
         rootEvents.emit({ added: root });
       }

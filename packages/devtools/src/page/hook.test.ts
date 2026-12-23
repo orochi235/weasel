@@ -198,6 +198,24 @@ describe('the devtools hook', () => {
     expect(heard.slice(1).map((m) => m.type)).toEqual(['root-added', 'root-removed']);
   });
 
+  it('refuses a request about a replaced root that its panel sends on hearing it removed', () => {
+    const hook = createDevtoolsHook({ schedule: (f) => f() });
+    const first = root();
+    hook.register(first);
+    const { page, panel } = createInPageTransports();
+    hook.connect(page);
+    const heard: PageMessage[] = [];
+    panel.onMessage((m) => {
+      heard.push(m);
+      if (m.type === 'root-removed') {
+        panel.send({ type: 'set-overlays', protocol: DEVTOOLS_PROTOCOL, requestId: 7, rootId: m.rootId, overlays: { bounds: false } });
+      }
+    });
+    panel.send({ type: 'yo', protocol: DEVTOOLS_PROTOCOL });
+    hook.register({ ...root(), id: first.id });
+    expect(heard).toContainEqual(expect.objectContaining({ type: 'error', requestId: 7 }));
+  });
+
   it('stops listening to a transport once its panel says bye', () => {
     const hook = createDevtoolsHook();
     const { page, panel } = createInPageTransports();
