@@ -66,11 +66,14 @@ export function findConflicts(entries: readonly Contribution<unknown>[]): Confli
  *  beside them (a pair tying in one view, among three in another), is reported once with the rest. */
 class Reported {
   private list: { ids: ReadonlySet<string>; conflict: Conflict }[] = [];
+  /** Every tie found, folded or not, with the presses it is on. */
+  private ties: { ids: ReadonlySet<string>; presses: ReadonlySet<string> }[] = [];
 
   add(keyed: readonly Keyed[]): void {
     const within = (a: ReadonlySet<string>, b: ReadonlySet<string>): boolean => [...a].every((id) => b.has(id));
-    for (const { ids: found, conflict } of keyed) {
+    for (const { ids: found, conflict, presses } of keyed) {
       const ids = new Set(found);
+      this.ties.push({ ids, presses });
       if (this.list.some((r) => within(ids, r.ids))) continue;
       const at = this.list.findIndex((r) => within(r.ids, ids));
       if (at === -1) { this.list.push({ ids, conflict }); continue; }
@@ -78,9 +81,10 @@ class Reported {
     }
   }
 
-  /** Whether some conflict names both bindings. */
-  names(a: string, b: string): boolean {
-    return this.list.some(({ ids }) => ids.has(a) && ids.has(b));
+  /** Whether bindings `a` and `b` were found tying on every one of `presses` (`pressOn`). */
+  tiedOnAll(a: string, b: string, presses: readonly string[]): boolean {
+    const on = this.ties.filter(({ ids }) => ids.has(a) && ids.has(b));
+    return on.length > 0 && presses.every((p) => on.some((t) => t.presses.has(p)));
   }
 
   conflicts(): Conflict[] {
@@ -298,8 +302,8 @@ export function findScopedConflicts(scopes: ToolScopes): Conflict[] {
   const hotkey = [...held.keys(), ...hotkeyActions, ...gatedHotkey];
   if (hotkey.length > 1) add(findConflictsKeyed(hotkey, { rules, actionRules, bindingRule, modes, reorderable: new Set(held.keys()), held }));
   // A hotkey-tier action outranks whichever tool holds the active slot and every ambient entry. A pair of bindings
-  // already reported as a tie, a held tool's, is not reported again.
-  const tied = (a: string, b: string): boolean => reported.names(a, b);
+  // already reported as a tie on every press they share, a held tool's, is not reported again.
+  const tied = (a: string, b: string, shared: readonly string[]): boolean => reported.tiedOnAll(a, b, shared);
   const ruleOf = (e: Contribution<unknown>): Rule => rules.get(e) ?? ALWAYS;
   const shadows: Conflict[] = [];
   for (const action of [...hotkeyActions, ...gatedHotkey]) {
@@ -310,7 +314,8 @@ export function findScopedConflicts(scopes: ToolScopes): Conflict[] {
         bindingRuleFor(ruleOf(action), actionRules.get(a.actionId), bindingRule?.(a)),
         bindingRuleFor(ruleOf(lower), actionRules.get(b.actionId), bindingRule?.(b)), modes);
       const unreached = (b: RegistryEntry): boolean => !reachable(lower, b, tools.has(lower));
-      shadows.push(...shadowsOf(action, lower, (i, j, a, b) => unreached(b) || tied(bindingKeyOf(action, i), bindingKeyOf(lower, j)) || apart(a, b)));
+      shadows.push(...shadowsOf(action, lower, (i, j, a, b, shared) =>
+        unreached(b) || tied(bindingKeyOf(action, i), bindingKeyOf(lower, j), shared) || apart(a, b)));
     }
   }
 

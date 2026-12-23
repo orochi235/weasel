@@ -4,7 +4,7 @@ import type { ActiveMode } from '@weasel-js/modes';
 import { ALWAYS, ruleCanHoldIn, rulesExclusive, type Rule } from '../../../eligibility';
 import { buildRouteRegistry, phaseAtomsOf, type RegistryEntry, type GestureName } from './registry';
 import { phasesTie, PLATFORMS, sameOutcome, targetKey, typesMeet, type Platform } from './conflictKeys';
-import { pressesOf, UNNAMED_KEY, type Press } from './presses';
+import { pressesOf, pressOn, UNNAMED_KEY, type Press } from './presses';
 import { matchKey, specificity } from '@weasel-js/gestures';
 import { compositeKey, identityKeyOf } from '@weasel-js/registry';
 import type { heldModifierOf } from '../../../contributions/heldModifier';
@@ -53,7 +53,7 @@ export function findConflictsKeyed(entries: readonly Contribution<unknown>[], op
       rowIds.set(row, bindingKeyOf(owner, i));
     });
   }
-  const groups = new Map<string, { platform: Platform; arg: string; members: RegistryEntry[] }>();
+  const groups = new Map<string, { platform: Platform; arg: string; press: string; members: RegistryEntry[] }>();
   for (const entry of rows) {
     if (entry.gesture === 'hover') continue;
     // One bucket per press the binding takes (`pressesOf`), whatever spelling its spec gives it, and per rank, since
@@ -68,7 +68,7 @@ export function findConflictsKeyed(entries: readonly Contribution<unknown>[], op
         const key = compositeKey([platform, entry.gesture, press.id, targetKey(entry), rank]);
         const bucket = groups.get(key);
         if (bucket) { if (!bucket.members.includes(entry)) bucket.members.push(entry); }
-        else groups.set(key, { platform, arg: press.arg, members: [entry] });
+        else groups.set(key, { platform, arg: press.arg, press: pressOn(platform, press), members: [entry] });
       }
     }
   }
@@ -92,14 +92,14 @@ export function findConflictsKeyed(entries: readonly Contribution<unknown>[], op
   };
   const excused = (e: RegistryEntry, f: RegistryEntry): boolean => e.yields === true && (f.yields === true || !swappable(e, f));
   const conflicts: Conflicts = new Map();
-  for (const { platform, arg, members } of groups.values()) {
+  for (const { platform, arg, press, members } of groups.values()) {
     if (members.length < 2) continue;
     const ties = (i: number, j: number): boolean =>
       i !== j && !excused(members[Math.min(i, j)]!, members[Math.max(i, j)]!) && tie(members[i]!, members[j]!);
     for (const context of contextsOf(members, ruleOf, modes)) {
       for (const component of tieCliques(context.length, (i, j) => ties(context[i]!, context[j]!))) {
         const bucket = foldPlatformCopies(component.map((i) => members[context[i]!]!), platform);
-        addConflict(conflicts, bucket, platform, arg, (e) => rowIds.get(e)!);
+        addConflict(conflicts, bucket, { platform, arg, press }, (e) => rowIds.get(e)!);
       }
     }
   }
@@ -107,7 +107,7 @@ export function findConflictsKeyed(entries: readonly Contribution<unknown>[], op
     // Bindings that fire one thing and tie on one platform only are how an
     // action binds a key that `mod` covers there and not on the other.
     .filter(([, c]) => c.platforms.size === PLATFORMS.length || !sameOutcome(c.bucket))
-    .map(([, { ids, conflict }]) => ({ ids, conflict }));
+    .map(([, { ids, conflict, presses }]) => ({ ids, conflict, presses }));
 }
 
 /**
@@ -185,15 +185,18 @@ export interface TieOptions {
   reorderable?: ReadonlySet<Contribution<unknown>>;
 }
 
-/** A conflict and the ids of the bindings in it, the same in every pass `findScopedConflicts` makes. */
-export type Keyed = { ids: readonly string[]; conflict: Conflict };
+/** A conflict, the ids of the bindings in it, the same in every pass `findScopedConflicts` makes, and every press
+ *  they tie on (`pressOn`). */
+export type Keyed = { ids: readonly string[]; conflict: Conflict; presses: ReadonlySet<string> };
 
-type Conflicts = Map<string, { conflict: Conflict; ids: string[]; bucket: RegistryEntry[]; platforms: Set<Platform> }>;
+type Conflicts = Map<string, { conflict: Conflict; ids: string[]; bucket: RegistryEntry[]; platforms: Set<Platform>; presses: Set<string> }>;
 
-/** Record `bucket`, bindings that tie on `platform` pressing `arg` (a `Press`'s), in `conflicts`. */
-function addConflict(
-  conflicts: Conflicts, bucket: RegistryEntry[], platform: Platform, arg: string, idOf: (e: RegistryEntry) => string,
-): void {
+/** Where a bucket's bindings tie: the platform, the press (`pressOn`), and what it presses (a `Press`'s `arg`). */
+interface TiedOn { platform: Platform; arg: string; press: string }
+
+/** Record `bucket`, bindings that tie on `on`, in `conflicts`. */
+function addConflict(conflicts: Conflicts, bucket: RegistryEntry[], on: TiedOn, idOf: (e: RegistryEntry) => string): void {
+  const { platform, arg, press } = on;
   if (bucket.length < 2) return;
   const first = bucket[0]!;
   // Two bindings that tie in one modifier state usually tie in several, and on
@@ -202,7 +205,7 @@ function addConflict(
   const ids = bucket.map(idOf);
   const key = compositeKey(ids);
   const found = conflicts.get(key);
-  if (found) { found.platforms.add(platform); return; }
+  if (found) { found.platforms.add(platform); found.presses.add(press); return; }
   conflicts.set(key, {
     conflict: {
       phase: first.phase,
@@ -216,6 +219,7 @@ function addConflict(
     ids,
     bucket,
     platforms: new Set([platform]),
+    presses: new Set([press]),
   });
 }
 

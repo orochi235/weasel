@@ -12,6 +12,9 @@ export interface Press {
   mods: readonly string[];
 }
 
+/** A press named with its platform, so a set of them can hold both platforms' presses. */
+export const pressOn = (platform: Platform, press: Press): string => `${platform}\u0002${press.id}`;
+
 /** A character no binding names, standing for what a press of a physical key types on a layout weasel has no data
  *  for: it matches a spec naming the key's `code`, and, as a chord typing no Latin character, one naming the letter or
  *  digit the key bears (`chordKey`). */

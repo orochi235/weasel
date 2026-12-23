@@ -6615,3 +6615,6 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): `ToolScopes.ruleContext`, also an option on `useContributions` and `useTools`, says
   whether the dispatcher has a `getRuleCtx`. It defaults to true, as `<SceneCanvas>` mounts one. False, the route
   conflict check reads no `eligible` rule and no capability, and ties a gated binding with an ungated one.
+- 2026-12-23 (the fixer's call): a hotkey action and a held tool that tie on some presses, and meet on another where the
+  tool is the active one, report both the tie and the shadow, since they are different presses with different outcomes.
+  A shadow is left out only when every press the pair shares is one the tie was found on.

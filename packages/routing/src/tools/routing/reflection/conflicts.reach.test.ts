@@ -32,10 +32,16 @@ describe('findScopedConflicts — a tool held on a modifier key', () => {
     expect(owners(findScopedConflicts({ registry: [tool], actions: [action] }))).toEqual(['h,t shadows']);
   });
 
-  it('still reports one that ties with that key down', () => {
+  it('still reports one that ties with that key down, and the shadow on the bare press the tie never covers', () => {
     const tool = entry('t', { focus: true, offhand: 'shift' }, [bind(enter, 't.go')]);
     const shifted = { id: 'h', label: 'h', scope: 'hotkey', defaultBinding: { kind: 'key', key: 'Enter', mods: { shift: 'optional' } }, invoker: { timing: 'immediate', run: () => {} } } as never;
-    expect(owners(findScopedConflicts({ registry: [tool], actions: [shifted] }))).toEqual(['t,h']);
+    expect(owners(findScopedConflicts({ registry: [tool], actions: [shifted] }))).toEqual(['t,h', 'h,t shadows']);
+  });
+
+  it('reports a drag shadowed on the bare press beside its tie on Shift', () => {
+    const tool = entry('t', { focus: true, offhand: 'shift' }, [bind({ kind: 'drag', mods: { shift: 'optional' } }, 't.drag')]);
+    const drag = { id: 'h', label: 'h', scope: 'hotkey', defaultBinding: { kind: 'drag', mods: { shift: 'optional' } }, invoker: { timing: 'ongoing', start: () => ({}) } } as never;
+    expect(owners(findScopedConflicts({ registry: [tool], actions: [drag] }))).toEqual(['t,h', 'h,t shadows']);
   });
 });
 
@@ -105,7 +111,8 @@ describe('findScopedConflicts — held entries read as dispatch reads them', () 
     const act = { id: 'act', label: 'act', modifierRoles: { snap: { label: 'Snap', keys: ['shift'] } }, invoker: run } as never;
     const tool = entry('t', { focus: true, offhand: 'shift' }, [bind({ kind: 'drag' }, 'act', { roles: { snap: ['alt'] } })]);
     const c = findScopedConflicts({ registry: [tool], actions: [act, hotkeyDrag] });
-    expect(owners(c)).toEqual(['t,h']);
+    // Active, the tool's bare drag is the hotkey action's first: a press the held tie never covers.
+    expect(owners(c)).toEqual(['t,h', 'h,t shadows']);
     expect(c[0]!.modifiers).toEqual({ shift: 'optional', alt: 'optional' });
   });
 
