@@ -31,11 +31,17 @@ export interface OngoingAction<P = Record<string, unknown>> {
   cancel(): void;
 }
 
+/** What a control's edit is opened on: an action, in the registry in scope. */
+interface Source { id: string; reg: ActionsRegistry | null }
+
+const sameSource = (a: Source, b: Source): boolean => a.id === b.id && a.reg === b.reg;
+
 /**
  * Drive the ongoing action `actionId` from a UI control: {@link OngoingAction}.
  *
- * An edit left open when the control unmounts, or when `actionId` changes, is
- * committed — it is what the user was looking at when the control went away.
+ * An edit left open when the control unmounts, or when `actionId` or the
+ * actions registry in scope changes, is committed — it is what the user was
+ * looking at when the control went away.
  * On unmount that happens a microtask later.
  * The returned object is stable for the life of the component. Its params are
  * typed by `actionId` as `ActionsRegistry.begin`'s are.
@@ -44,13 +50,13 @@ export function useOngoingAction<Id extends string>(actionId: Id): OngoingAction
   const reg = useActionsRegistry();
   const regRef = useLatest<ActionsRegistry | null>(reg);
   const idRef = useLatest(actionId);
-  const ctrlRef = useRef<{ id: string; reg: ActionsRegistry; ctrl: UiOngoingControl<InvokeParams<Id>> } | null>(null);
+  const ctrlRef = useRef<(Source & { ctrl: UiOngoingControl<InvokeParams<Id>> }) | null>(null);
 
   const { edit, endFor } = useMemo(() => {
-    /** End the open edit, if it was opened on `id` (on any action when `id` is omitted). */
-    const endFor = (reason: 'commit' | 'cancel', id?: string): void => {
+    /** End the open edit, if it was opened on `from` (on anything when `from` is omitted). */
+    const endFor = (reason: 'commit' | 'cancel', from?: Source): void => {
       const open = ctrlRef.current;
-      if (!open || (id !== undefined && open.id !== id)) return;
+      if (!open || (from && !sameSource(open, from))) return;
       ctrlRef.current = null;
       open.ctrl.end(reason);
     };
@@ -58,16 +64,15 @@ export function useOngoingAction<Id extends string>(actionId: Id): OngoingAction
      *  have ended the one this control held, and one opened on an earlier id
      *  or in an earlier registry is committed rather than handed the new action's params. */
     const drive = (params: InvokeParams<Id>): boolean => {
-      const id = idRef.current;
-      const reg = regRef.current;
+      const now: Source = { id: idRef.current, reg: regRef.current };
       const open = ctrlRef.current;
-      if (open?.ctrl.active && open.id === id && open.reg === reg) {
+      if (open?.ctrl.active && sameSource(open, now)) {
         open.ctrl.update(params);
         return open.ctrl.active;
       }
       if (open?.ctrl.active) endFor('commit');
-      const ctrl = reg?.begin(id, params) ?? null;
-      ctrlRef.current = ctrl && reg ? { id, reg, ctrl } : null;
+      const ctrl = now.reg?.begin(now.id as Id, params) ?? null;
+      ctrlRef.current = ctrl ? { ...now, ctrl } : null;
       return ctrl?.active ?? false;
     };
     const edit: OngoingAction<InvokeParams<Id>> = {
@@ -84,21 +89,22 @@ export function useOngoingAction<Id extends string>(actionId: Id): OngoingAction
   }, [regRef, idRef]);
 
   // The commit waits a microtask so that StrictMode's rehearsal unmount, which
-  // remounts with the same id before then, does not end an edit opened in an effect.
-  const leaving = useRef<string | null>(null);
+  // remounts on the same source before then, does not end an edit opened in an effect.
+  const leaving = useRef<Source | null>(null);
   useEffect(() => {
+    const here: Source = { id: actionId, reg };
     const left = leaving.current;
     leaving.current = null;
-    if (left !== null && left !== actionId) endFor('commit', left);
+    if (left && !sameSource(left, here)) endFor('commit', left);
     return () => {
-      leaving.current = actionId;
+      leaving.current = here;
       queueMicrotask(() => {
-        if (leaving.current !== actionId) return;
+        if (leaving.current !== here) return;
         leaving.current = null;
         endFor('commit');
       });
     };
-  }, [endFor, actionId]);
+  }, [endFor, actionId, reg]);
 
   return edit;
 }

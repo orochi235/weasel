@@ -42,6 +42,17 @@ describe('useOngoingAction', () => {
     expect(log).toEqual(['a:begin fill', 'a:commit', 'b:begin fill']);
   });
 
+  it('commits an open edit as the control moves to another registry, before any further input', () => {
+    const log: string[] = [];
+    let edit!: OngoingAction;
+    const grab = (e: OngoingAction) => { edit = e; };
+    const view = render(<ActionsContext.Provider value={fakeRegistry('a', log)}><Control grab={grab} /></ActionsContext.Provider>);
+    act(() => { edit.input({}); });
+    view.rerender(<ActionsContext.Provider value={fakeRegistry('b', log)}><Control grab={grab} /></ActionsContext.Provider>);
+    edit.cancel();
+    expect(log).toEqual(['a:begin fill', 'a:commit']);
+  });
+
   it('says whether an input left an edit open', () => {
     const log: string[] = [];
     const refusing = { begin: () => null } as unknown as ActionsRegistry;

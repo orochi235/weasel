@@ -268,8 +268,8 @@ ongoing action through, the way a drag drives one through a gesture. It goes thr
   control renders the same with or without a canvas in scope.
 - An edit the dispatcher ended first (a tool switch, Escape, another control committing the same action) counts
   as not open: the next `input` opens a new one.
-- An edit left open when the control unmounts, or when `actionId` changes, is committed. On unmount that happens a
-  microtask later, so StrictMode's rehearsal unmount does not end an edit opened in an effect.
+- An edit left open when the control unmounts, or when `actionId` or the actions registry in scope changes, is
+  committed. On unmount that happens a microtask later, so StrictMode's rehearsal unmount does not end an edit opened in an effect.
 - A UI-driven start's `ctx.params` is set, even to `{}`: that is what marks it UI-driven. Its params arrive both
   there and in `opts.params`; each update arrives on `onMove`'s `ctx.params`.
 
