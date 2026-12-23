@@ -143,11 +143,11 @@ function wrapParams<F extends (...args: never[]) => unknown>(fn: F | undefined, 
   if (!layers) return fn;
   const inner = layers.inner as (...a: unknown[]) => unknown;
   const tunings = asTunings(layers.list);
-  const wrapped = ((...args: unknown[]) => {
+  const wrapped = function (this: unknown, ...args: unknown[]): unknown {
     const given = [...args];
     given[at] = tunedParams(tunings, given[at] as Record<string, unknown> | undefined);
-    return inner(...given);
-  }) as unknown as F;
+    return inner.apply(this, given);
+  } as unknown as F;
   FN_WRAPS.set(wrapped, { inner, params: layers.list });
   return wrapped;
 }
