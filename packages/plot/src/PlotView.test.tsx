@@ -22,6 +22,12 @@ describe('PlotView', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  it('is the positioned box its text editor is placed in', () => {
+    const { container } = render(<PlotView data={PIE} width={400} height={300} measure={measure} />);
+    const host = container.querySelector<HTMLElement>('[data-wzl-plot]')!;
+    expect(host.style.position).toBe('relative');
+  });
+
   it('redraws with a new measure', () => {
     const { rerender } = render(<PlotView data={PIE} width={400} height={300} measure={measure} />);
     const wider = vi.fn<PlotMeasure>((text) => ({ width: text.length * 9, height: 14 }));
