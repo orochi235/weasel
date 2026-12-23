@@ -93,6 +93,12 @@ describe('mesh gradients in SVG', () => {
     expect((parsed.nodes[0] as { fill: unknown }).fill).toEqual({ kind: 'solid', color: '#e2574c' });
   });
 
+  it.each(['wzl', 'WZL'])('takes the fallback color for a mesh under %s bound to another namespace', (prefix) => {
+    const svg = serializeSvg(meshSquare()).replaceAll('wzl:', `${prefix}:`)
+      .replace('xmlns:wzl="urn:weasel-js:svg"', `xmlns:${prefix}="urn:other"`);
+    expect((parseSvg(svg).nodes[0] as { fill: unknown }).fill).toEqual({ kind: 'solid', color: '#e2574c' });
+  });
+
   it('takes the fallback color when every patch is unreadable', () => {
     const svg = serializeSvg(meshSquare()).replace(/points="[^"]+"/, 'points="0,0"');
     // Nothing left to model, so the reference resolves to nothing and the

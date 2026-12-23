@@ -20,12 +20,15 @@ export const WEASEL_NS_PREFIX = 'wzl';
  * none (a document without `xmlns`), so `<s:rect>` bound to SVG is a `rect`. Outside the SVG
  * namespace, its lowercased prefix and local name (`:rect` with no prefix), which no SVG tag matches;
  * one in weasel's own namespace takes {@link WEASEL_NS_PREFIX} whatever prefix it was written with
- * (`wzl:conicgradient`).
+ * (`wzl:conicgradient`), and one in any other namespace written under that prefix is named as if it
+ * had none (`:conicgradient`), so only weasel's namespace ever yields a `wzl:` name.
  */
 export function tagOf(el: Element): string {
   const ns = el.namespaceURI;
   if (ns == null || ns === SVG_NS) return el.localName.toLowerCase();
-  return `${ns === WEASEL_NS ? WEASEL_NS_PREFIX : (el.prefix ?? '')}:${el.localName}`.toLowerCase();
+  if (ns === WEASEL_NS) return `${WEASEL_NS_PREFIX}:${el.localName}`.toLowerCase();
+  const prefix = (el.prefix ?? '').toLowerCase();
+  return `${prefix === WEASEL_NS_PREFIX ? '' : prefix}:${el.localName.toLowerCase()}`;
 }
 
 /** Every element below `root` whose {@link tagOf} is `tag`, in document order. */

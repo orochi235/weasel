@@ -61,6 +61,12 @@ describe('conic gradient serialization', () => {
     expect(paint.paint).toEqual(CONIC);
   });
 
+  it.each(['wzl', 'WZL'])('takes the fallback color for a gradient under %s bound to another namespace', (prefix) => {
+    const svg = serializeSvg(conicSquare()).replaceAll('wzl:', `${prefix}:`)
+      .replace('xmlns:wzl="urn:weasel-js:svg"', `xmlns:${prefix}="urn:other"`);
+    expect((parseSvg(svg).nodes[0] as { fill: { kind: string } }).fill.kind).toBe('solid');
+  });
+
   it('reads world units back', () => {
     const svg = serializeSvg([{
       kind: 'path',
