@@ -6,12 +6,17 @@ import { dropSlot, isDropPath } from './drop';
 import { hiddenAttrs, marksHidden } from './hidden';
 import './selection.css';
 import { getOwn } from '@weasel-js/registry';
+import { prefRootPage } from './schema';
 
 /** On the element a form draws for a leaf or a group, its dotted path. */
 export const PATH_ATTR = 'data-pref-path';
 
 /** On a rail entry, the dotted path of the group it opens; empty on the entry for the root's own leaves. */
 export const RAIL_ATTR = 'data-pref-rail';
+
+/** On the heading a rail form draws for the root's own page, which has no {@link PATH_ATTR}: every press in the form
+ *  lies in the root, and only its rail entry picks it. */
+const ROOT_ATTR = 'data-pref-root';
 
 /** On a form's root element. */
 export const FORM_ATTR = 'data-pref-form';
@@ -27,7 +32,7 @@ const FRAGMENT_MARK_ATTR = 'data-pref-marks';
 
 /** What `selection.css` draws the selection mark on. An open react-aria tab carries `data-selected` of its own, so a tab is marked by {@link tabAttrs}. */
 export const MARKED =
-  "[data-pref-path][data-selected]:not([role='tab'], [data-pref-fragment]), [data-pref-marks] > [data-pref-path]:not([data-pref-fragment]), [data-pref-path][data-pref-picked]";
+  "[data-pref-path][data-selected]:not([role='tab'], [data-pref-fragment]), [data-pref-marks] > [data-pref-path]:not([data-pref-fragment]), [data-pref-path][data-pref-picked], [data-pref-root][data-selected]";
 
 /** The attribute a fragment draws when its rows carry the mark, as `marks` says they do. */
 export function fragmentMarkAttrs(marks: boolean): Record<string, string | undefined> {
@@ -55,8 +60,9 @@ export function selectionAttrs(path: string, marks: PrefMarks, leaf = false): Re
   if (isDropPath(path)) return { 'data-drop-placeholder': dropSlot(path) };
   return {
     [PATH_ATTR]: path === '' ? undefined : path,
+    [ROOT_ATTR]: path === '' ? '' : undefined,
     'data-pref-leaf': leaf ? '' : undefined,
-    'data-selected': path !== '' && marks.selected?.includes(path) ? '' : undefined,
+    'data-selected': marks.selected?.includes(path) ? '' : undefined,
     ...hiddenAttrs(marksHidden(marks.hidden, path)),
   };
 }
@@ -69,10 +75,12 @@ export function tabAttrs(path: string, marks: PrefMarks, open: boolean): Record<
 
 /**
  * The path a form draws something for when asked for `path`: the path itself, or the leaf it lies inside,
- * since an object leaf's fields share its row. Null when `root` holds neither.
+ * since an object leaf's fields share its row. Null when `root` holds neither. The empty path is the root's own
+ * page, which only a form in a `rail` draws, and only where the root has one.
  */
-export function shownPath(root: PrefGroup | null, path: string | undefined): string | null {
-  if (root === null || path === undefined || path === '') return null;
+export function shownPath(root: PrefGroup | null, path: string | undefined, rail = false): string | null {
+  if (root === null || path === undefined) return null;
+  if (path === '') return rail && prefRootPage(root).length > 0 ? '' : null;
   const keys = path.split('.');
   let cursor = root;
   for (let i = 0; i < keys.length; i++) {
@@ -185,7 +193,9 @@ export function useSelectedRow(
   // Every render, because the element may arrive a render late: a rail opens the group that holds it first.
   useEffect(() => {
     if (!pending.current || shown === null || ref.current === null) return;
-    const found = drawnBy(ref.current, `[${PATH_ATTR}]`).find((x) => x.getAttribute(PATH_ATTR) === shown);
+    const found = shown === ''
+      ? drawnBy(ref.current, `[${ROOT_ATTR}]`)[0]
+      : drawnBy(ref.current, `[${PATH_ATTR}]`).find((x) => x.getAttribute(PATH_ATTR) === shown);
     if (found === undefined) return;
     const el = boxedFirst(found);
     pending.current = false;

@@ -5,7 +5,8 @@
    around a row of them reads as one more. */
 [data-pref-path][data-selected]:not([role='tab'], [data-pref-fragment]),
 [data-pref-marks] > [data-pref-path]:not([data-pref-fragment]),
-[data-pref-path][data-pref-picked] {
+[data-pref-path][data-pref-picked],
+[data-pref-root][data-selected] {
   background: color-mix(in oklab, var(--wzl-secondary) 12%, transparent);
   outline: 1px solid var(--wzl-secondary);
   outline-offset: 3px;

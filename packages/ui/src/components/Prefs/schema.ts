@@ -99,6 +99,12 @@ export function prefRailAbove(items: readonly PrefRailItem[], path: string): str
   return path.includes('.') && items.some((i) => i.path === '') ? '' : null;
 }
 
+/** What the root's own page in a rail holds: its leaves, and every top-level group that is not a page itself. Empty
+ *  when the root has no page, and so no entry. */
+export function prefRootPage(root: PrefGroup): Array<PrefLeaf | PrefGroup> {
+  return Object.values(root.children).filter((c) => isPrefLeaf(c) || (!prefGroupIsPage(c) && (!isFragment(c) || prefPageHasOwn(c))));
+}
+
 /** What the rail and pane call a root's loose leaves: the root's name, or `General` when it has none. */
 export function looseEntryName(rootName: string): string {
   return rootName === '' ? 'General' : rootName;
@@ -123,8 +129,7 @@ function countPrefLeaves(node: PrefLeaf | PrefGroup): number {
  */
 export function prefRailItems(root: PrefGroup): PrefRailItem[] {
   const items: PrefRailItem[] = [];
-  // The root's own page holds its leaves and every top-level group that is not a page itself.
-  const loose = Object.values(root.children).filter((c) => isPrefLeaf(c) || (!prefGroupIsPage(c) && (!isFragment(c) || prefPageHasOwn(c))));
+  const loose = prefRootPage(root);
   /** Lists a page's entry and then, through `inside`, those nested in it. */
   const list = (item: PrefRailItem, own: boolean, inside: () => void): void => {
     items.push(item);

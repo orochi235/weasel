@@ -138,7 +138,8 @@ export interface PrefsFormProps extends MarkHiddenProps, PrefSplitProps, HoldPro
   inheritHint?: (path: string) => string | undefined;
   /** Dotted paths of the leaves and groups to mark. Each time the last one
    *  changes the form brings it into view, and a rail opens the group that
-   *  holds it. A path the form does not draw marks nothing. */
+   *  holds it. The empty path marks the page of the root's own settings, where a rail has one.
+   *  A path the form does not draw marks nothing. */
   selected?: readonly string[];
   /** The reader pressed or focused into a leaf's row, a group, or a group's
    *  entry in a rail. The empty path is the root, from the rail entry for its
@@ -240,15 +241,16 @@ function PrefsFormBody(props: PrefsFormProps) {
   const fields = props.fields ?? own;
   const selected = props.selected ?? NO_SELECTION;
   // A selection the filter hides clears the filter, so the row selected comes into view.
-  const selectedKey = selected.join('\n');
+  const railed = layout === 'rail' && schema.as !== 'bar';
+  const selectedKey = JSON.stringify(selected);
   const [revealed, setRevealed] = useState(selectedKey);
   if (revealed !== selectedKey) {
     setRevealed(selectedKey);
-    if (query !== '' && selected.some((p) => shownPath(root, p) === null && shownPath(conditioned, p) !== null)) setQuery('');
+    if (query !== '' && selected.some((p) => shownPath(root, p, railed) === null && shownPath(conditioned, p, railed) !== null)) setQuery('');
   }
   const shown = useMemo(
-    () => selected.map((p) => shownPath(root, p)).filter((p): p is string => p !== null),
-    [root, selected],
+    () => selected.map((p) => shownPath(root, p, railed)).filter((p): p is string => p !== null),
+    [root, selected, railed],
   );
   const lead = shown.at(-1) ?? null;
   const selection = useSelectedRow(shown, lead, props.onSelect);
