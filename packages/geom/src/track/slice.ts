@@ -35,7 +35,7 @@ export function trackSlice(shape: TrackShape, from: number, to: number): TrackSh
       const g = options?.open ? f : clamp(f, 0, 1);
       const lift = lifts?.find((entry) => entry.f === g);
       if (lift) return options?.side === 'after' ? lift.after : lift.before;
-      return shape.at(lerp(lo, hi, g), { ...options, side: g === 0 && span > 0 ? 'after' : options?.side });
+      return shape.at(lerp(lo, hi, g), { ...options, side: g === 0 && span > 0 ? 'after' : g === 1 ? 'before' : options?.side });
     },
     nearest(p, options) {
       const bounded = nearestInStretch(shape, lo, hi, p);
@@ -73,6 +73,7 @@ const SLICE_SAMPLES = 64;
 
 /** The nearest foot in a bounded stretch, with its interior side at either end. */
 export function nearestInStretch(shape: TrackShape, lo: number, hi: number, p: { x: number; y: number }): TrackNearest {
+  if (lo === hi) return { f: lo, distance: distanceAt(shape, lo, p) };
   const foot = shape.nearest(p);
   if ((lo < foot.f && foot.f < hi) ||
     (foot.f === lo && foot.side !== 'before') ||

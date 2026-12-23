@@ -41,10 +41,7 @@ export function pathShape(path: Path, options: { flattenTolerance?: number } = {
     nearest(p: Point, opts) {
       const n = measure.nearest(p);
       const f = length === 0 ? 0 : n.s / length;
-      const lift = lifts.find((entry) => entry.f === f);
-      const matches = (s: PathStation) => s.point.x === n.point.x && s.point.y === n.point.y;
-      const bounded = lift ? { f, distance: n.distance, side: matches(lift.before) ? 'before' as const : 'after' as const }
-        : { f, distance: n.distance };
+      const bounded = n.side ? { f, distance: n.distance, side: n.side } : { f, distance: n.distance };
       if (!opts?.open || length === 0) return bounded;
       if (closed) return { f: f + Math.round((opts.about ?? 0.5) - f), distance: n.distance };
       let best = f;
