@@ -91,6 +91,14 @@ describe('createGuidesLayer', () => {
     expect([drawn('x', -2, 0), drawn('x', -5, 6), drawn('y', 105, 6)]).toEqual([0, 0, 0]);
   });
 
+  it('runs the ticks across a guide whose span has no length', () => {
+    const ends = (axis: 'x' | 'y') => coords(createGuidesLayer({
+      getGuides: () => [{ id: 'g', axis, offset: 50, span: { min: 20, max: 20 } }], ticks: 6,
+    }).draw(undefined, view, dims)[0]).slice(4, 8);
+    expect(ends('y')).toEqual([20, 47, 20, 53]);
+    expect(ends('x')).toEqual([47, 20, 53, 20]);
+  });
+
   it('projects a span through the view', () => {
     const guides: Guide[] = [{ id: 'g', axis: 'y', offset: 20, span: { min: 10, max: 60 } }];
     const tree = createGuidesLayer({ getGuides: () => guides, ticks: 0 })

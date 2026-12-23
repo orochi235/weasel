@@ -381,7 +381,8 @@ slot, laid over the selection chrome and the anchor overlay.
 
 A mark's own `color` wins. A point mark draws its `glyph` (a path-snap kind's; an unknown name draws as
 `anchor`) with `label` beside it. A gap or distance is a segment ticked at both ends with its `value`, rounded, on a
-pill at its middle. `tickedSegment`, `pillCommands`, and `measuredSegmentCommands` are those pieces, in screen px.
+pill at its middle. `tickedSegment`, `pillCommands`, and `measuredSegmentCommands` are those pieces, in screen px;
+an `along` axis passed last to either segment builder says which way one of no length runs.
 
 `createSnapOutcomeStore()` is `{ get, set, held, setHeld, subscribe }`; setting an empty list on an empty store
 notifies no one. The `snapReadout` dep (`SnapReadoutDep`, `{ store }`) is the canvas's store, so other writers share

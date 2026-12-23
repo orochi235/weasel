@@ -106,7 +106,7 @@ export function createGuidesLayer(opts: GuidesLayerOptions): RenderLayer<unknown
           const x = lo.x;
           if (x < -reach || x > dims.width + reach) continue;
           const path = span
-            ? tickedSegment(x, lo.y, x, viewWorldToScreen(view, { x: g.offset, y: span.max }).y, ticks)
+            ? tickedSegment(x, lo.y, x, viewWorldToScreen(view, { x: g.offset, y: span.max }).y, ticks, 'y')
             : tickedSegment(x, 0, x, dims.height, 0);
           out.push({ kind: 'path', path, stroke });
         } else {
@@ -114,7 +114,7 @@ export function createGuidesLayer(opts: GuidesLayerOptions): RenderLayer<unknown
           const y = lo.y;
           if (y < -reach || y > dims.height + reach) continue;
           const path = span
-            ? tickedSegment(lo.x, y, viewWorldToScreen(view, { x: span.max, y: g.offset }).x, y, ticks)
+            ? tickedSegment(lo.x, y, viewWorldToScreen(view, { x: span.max, y: g.offset }).x, y, ticks, 'x')
             : tickedSegment(0, y, dims.width, y, 0);
           out.push({ kind: 'path', path, stroke });
         }
@@ -123,7 +123,7 @@ export function createGuidesLayer(opts: GuidesLayerOptions): RenderLayer<unknown
       for (const g of gaps) {
         const a = viewWorldToScreen(view, g.axis === 'x' ? { x: g.min, y: g.at } : { x: g.at, y: g.min });
         const b = viewWorldToScreen(view, g.axis === 'x' ? { x: g.max, y: g.at } : { x: g.at, y: g.max });
-        out.push(...measuredSegmentCommands(a.x, a.y, b.x, b.y, ticks, gapStroke, format?.(g.max - g.min) ?? null, gapColor));
+        out.push(...measuredSegmentCommands(a.x, a.y, b.x, b.y, ticks, gapStroke, format?.(g.max - g.min) ?? null, gapColor, g.axis));
       }
       return out;
     },
