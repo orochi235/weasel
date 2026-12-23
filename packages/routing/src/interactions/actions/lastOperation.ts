@@ -284,7 +284,7 @@ export class LastOperationKeeper implements LastOperationStore {
       let driven = ctx.params;
       // A control's edit was offered with no point; its rerun is asked at the point its params carry, as `begin` asks.
       const where: GestureWhere | undefined = uiDriven ? undefined : {
-        at: ctx.world, viewId: ctx.viewId, carried: ctx.carry ? { items: [], carry: ctx.carry } : undefined,
+        at: ctx.gatePoint, viewId: ctx.viewId, carried: ctx.carry ? { items: [], carry: ctx.carry } : undefined,
       };
       const moved: OngoingHandle['onMove'] = (moveCtx) => {
         if (moveCtx.params) driven = moveCtx.params;

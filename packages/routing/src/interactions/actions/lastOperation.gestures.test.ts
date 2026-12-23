@@ -1,0 +1,59 @@
+/** Gestures kept as the last operation, driven through a dispatcher and adjusted, over a real history. */
+import { describe, expect, it } from 'vitest';
+import { createHistory, type Op } from '@weasel-js/history';
+import { pref } from '@weasel-js/prefs-schema';
+import { createDispatcher } from '../dispatcher/dispatcher';
+import type { InputEvent } from '../dispatcher/matcher';
+import { makeCtx } from '../dispatcher/testing/dispatcherStubs';
+import type { Action } from './action';
+import { ActionsNode } from './ActionsProvider';
+import { createDepRegistry } from './depNode';
+import type { DepName } from './depRegistry';
+import type { OngoingHandle } from './invoker';
+
+const NO_MODS = { altKey: false, ctrlKey: false, metaKey: false, shiftKey: false };
+const PARAMS = pref.group('Grow', { by: pref.number('By', 1, { min: 0, max: 10, step: 1 }) });
+const byOf = (p: Record<string, unknown> | undefined): number => (typeof p?.by === 'number' ? p.by : 1);
+
+function setup() {
+  const doc = { width: 0 };
+  const history = createHistory(doc);
+  const deps = createDepRegistry();
+  deps.register('history' as DepName, () => history as never);
+  const node = new ActionsNode(null, true, () => deps);
+  const dispatcher = createDispatcher();
+  const grow = (by: number): void => {
+    const op = (d: number): Op => ({ apply: () => { doc.width += d; }, invert: () => op(-d) });
+    history.applyOps([op(by)], 'Grow');
+  };
+  const send = (event: object): void => {
+    dispatcher.handleInput({ ...NO_MODS, ...event } as InputEvent, makeCtx({ actions: node.registry, depRegistry: deps }));
+  };
+  return { doc, history, node, registry: node.registry, grow, send };
+}
+
+/** An action held on K, whose release grows the document by its `by`. */
+const heldGrow = (grow: (by: number) => void, over: Partial<Action> = {}, handle: OngoingHandle = {}): Action => ({
+  id: 'grow', label: 'Grow', params: PARAMS,
+  defaultBinding: { kind: 'keyHeld', key: 'k' },
+  invoker: {
+    timing: 'ongoing',
+    start: () => ({ onEnd: (_c, reason) => { if (reason === 'commit') grow(1); }, replay: (p) => { grow(byOf(p)); }, ...handle }),
+  },
+  ...over,
+});
+
+const hold = (send: (event: object) => void): void => {
+  send({ kind: 'keyHeld', phase: 'down', key: 'k' });
+  send({ kind: 'keyHeld', phase: 'up', key: 'k' });
+};
+
+describe('adjusting a gesture', () => {
+  it('asks a held key again with no point, as its press was', () => {
+    const { doc, node, registry, grow, send } = setup();
+    registry.register(heldGrow(grow, { enabled: (_d, at) => (at ? 'not under a pointer' : true) }));
+    hold(send);
+    expect(node.lastOperation.adjust({ by: 5 })).toBe(true);
+    expect(doc.width).toBe(5);
+  });
+});

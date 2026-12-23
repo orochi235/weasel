@@ -71,6 +71,9 @@ Rules that bite:
   nothing in flight.
 - **An end's context** is built from the ending event, with `drag.points` a snapshot to keep. An end from
   `cancelAll` carries no event: `world` is `{ x: 0, y: 0 }`, no modifiers are held, and there is no `drag`.
+- **`world` is a stand-in without a position.** A key, a multitouch, and a UI-driven call carry none, and get
+  `{ x: 0, y: 0 }`. `gatePoint` is the point the action's `enabled` was asked at (a double-click's is its press),
+  absent where it was asked with none.
 - **`drag.points`** is live and growing during `onMove`: read it there, never retain it.
 - **`'pass'` counts only from a pointer drag** opened by a press. From a multitouch, carry, or UI-driven move it is
   ignored and the move counts as handled.

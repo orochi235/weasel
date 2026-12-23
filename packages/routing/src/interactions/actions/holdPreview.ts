@@ -62,8 +62,7 @@ function holding(
     invoker: {
       timing: 'ongoing',
       start: (ctx, opts): OngoingHandle => {
-        // A key carries no point: its `ctx.world` is a stand-in, which the dispatcher's own gate never asks at.
-        const at = ctx.key ? undefined : ctx.world;
+        const at = ctx.gatePoint;
         const params = resolveParams(opts?.params);
         const hide = showPreview(action, () => ctx.deps, params, (a, deps) => checkEnabled(a, deps, at, params, ctx.viewId).enabled);
         return {

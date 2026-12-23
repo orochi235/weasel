@@ -99,7 +99,12 @@ export interface DragSample extends WorldPoint {
  *  Gesture-kind-specific fields (`drag`, `wheel`, `multiTouch`, `key`) are
  *  populated only for matching gesture kinds. `P` is the params the action reads. */
 export interface InvocationCtx<P = Record<string, unknown>> {
+  /** Where the input landed, or (0, 0) for one with no position: a key, a
+   *  multitouch, a UI control. `gatePoint` tells the two apart. */
   world: WorldPoint;
+  /** The point the action's `enabled` was asked at for this input: where it
+   *  landed, but for a double-click its press. Absent where the gate had none. */
+  gatePoint?: WorldPoint;
   /**
    * The pointer in client/screen pixels, for an action that has to place DOM
    * at the pointer. Absent on every invocation whose event carries no client
