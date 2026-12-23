@@ -179,6 +179,30 @@ function sectionFold(
   });
 }
 
+/** How the whole panel folds, or `undefined` where it does not. A remembered root fold implies that it does, as a
+ *  controlled state does for every other fold; the sections' own `collapsed` keys and `onCollapse` do not, or a lab
+ *  remembering only sections would get one. */
+function panelFold({
+  collapsible,
+  defaultCollapsed,
+  collapsed,
+  onCollapse,
+  twisty,
+}: Pick<
+  ControlPanelProps<Record<string, unknown>>,
+  'collapsible' | 'defaultCollapsed' | 'collapsed' | 'onCollapse' | 'twisty'
+>): CollapseProps | undefined {
+  const held = collapsed === undefined ? undefined : getOwn(collapsed, '');
+  if (!(collapsible ?? (defaultCollapsed !== undefined || held !== undefined))) return undefined;
+  return {
+    collapsible: true,
+    twisty,
+    defaultCollapsed,
+    collapsed: collapsed ? (held ?? defaultCollapsed ?? false) : undefined,
+    onCollapsedChange: onCollapse ? (next: boolean) => onCollapse('', next) : undefined,
+  };
+}
+
 /** Render an instrument's config schema as a stack of controls, each writing
  *  back through `setConfig`. Built on the property rows, so a lab's controls
  *  are the same aligned, themed rows the rest of the kit uses. */
@@ -287,14 +311,9 @@ function PanelBody<TC extends Record<string, unknown>>({
       {body(resolved.group, '', rows, titled.path)}
     </PropertyList>
   );
-  // A remembered root fold implies the panel folds, as a controlled state does for every other fold; the
-  // sections' own `collapsed` keys and `onCollapse` do not, or a lab remembering only sections would get one.
-  const rootFold = collapsed === undefined ? undefined : getOwn(collapsed, '');
-  const panelFolds = collapsible ?? (defaultCollapsed !== undefined || rootFold !== undefined);
+  const rootFold = panelFold({ collapsible, defaultCollapsed, collapsed, onCollapse, twisty });
   const panel =
-    title === undefined &&
-    !Object.values(appearance).some((v) => v !== undefined) &&
-    !panelFolds ? (
+    title === undefined && !Object.values(appearance).some((v) => v !== undefined) && !rootFold ? (
       list
     ) : (
       <PropertyPanel
@@ -303,15 +322,7 @@ function PanelBody<TC extends Record<string, unknown>>({
         actions={title === undefined ? undefined : rootActions(titled.control, rows)}
         {...appearance}
         spacing={spacing}
-        {...(panelFolds
-          ? {
-              collapsible: true,
-              twisty,
-              defaultCollapsed,
-              collapsed: collapsed ? (rootFold ?? defaultCollapsed ?? false) : undefined,
-              onCollapsedChange: onCollapse ? (next: boolean) => onCollapse('', next) : undefined,
-            }
-          : {})}
+        {...rootFold}
       >
         {list}
       </PropertyPanel>
