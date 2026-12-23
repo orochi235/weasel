@@ -18,6 +18,9 @@ export interface LensSourceRequest<C> {
   factor: number;
   /** The interior, in CSS px. */
   size: { width: number; height: number };
+  /** Client px per CSS px of the interior on each axis, where an ancestor transform scales it: a source draws at the
+   *  factor over this, so the page shows the lens at `factor`. */
+  slotScale: { x: number; y: number };
   /** Null: the story as it is. */
   conditions: C | null;
   dpr: number;
@@ -38,7 +41,13 @@ export interface LensCapture {
   box: { width: number; height: number };
   /** The reticle in host px. */
   at: LoupePoint;
+  /** Interior CSS px the source's lens shows each host px at, on each axis, which what is drawn over it lines up with.
+   *  Omitted, the request's `factor`. */
+  drawn?: { x: number; y: number };
 }
+
+/** The lens a color is read through: its id, and where it aims in client px. */
+export type LensSampler = Pick<LensSourceRequest<unknown>, 'lensId' | 'reticle'>;
 
 /** A source attached to one lens cell: takes each new request, and lets go of the cell on `detach`. */
 export interface LensSourceHandle<C> {
@@ -60,8 +69,10 @@ export interface LensSourceBase<C> {
    *  take a capture queues its captures itself. */
   capture?(request: LensSourceRequest<C>): Promise<LensCapture | { reason: string }>;
   /** The color the source shows at `client` (client px) as `#rrggbb`, or null where it shows nothing or cannot say:
-   *  what the eyedropper picks. A source with none leaves the eyedropper to its host. */
-  sample?(client: LoupePoint): string | null;
+   *  what the eyedropper picks. A source with none leaves the eyedropper to its host. `through` names the lens that
+   *  shows `client`, for a pick inside one: a source that hands lenses to others answers from the one it handed that
+   *  lens to, whatever lies under `client` itself. */
+  sample?(client: LoupePoint, through?: LensSampler): string | null;
   /** Reads again whatever the source reads through a live getter, telling its subscribers when that changed. Its
    *  host calls it after each render, since a getter can start answering differently with no lens attached. */
   refresh?(): void;
@@ -84,6 +95,8 @@ export interface LensSlotProps<C> {
   sources: LensSources<C>;
   reticle: LoupePoint;
   size: { width: number; height: number };
+  /** Client px per CSS px of the interior, on each axis. */
+  slotScale: { x: number; y: number };
   describe: (c: C, at: LensDescribeContext) => string;
 }
 
@@ -193,6 +206,7 @@ export function requestsOf<C>(
   settings: LensSettings<C>,
   reticle: LoupePoint,
   size: { width: number; height: number },
+  slotScale: { x: number; y: number },
 ): LensSourceRequest<C>[] {
   const paired = settings.compare !== null && settings.view !== 'swap';
   const dprs =
@@ -203,6 +217,7 @@ export function requestsOf<C>(
     reticle,
     factor: settings.factor,
     size: { width: size.width / each.length, height: size.height },
+    slotScale,
     conditions: settings.compare,
     dpr,
   }));

@@ -37,18 +37,23 @@ export function useHostMoves(
 
 /**
  * Routes a lens that is up over a lab's regions again whenever what lies under its still reticle can change: the
- * host moving or resizing, and the lab's trials changing.
+ * host moving or resizing, and the lab's trials changing, which also samples the aim again: a hollow lens attaches
+ * nothing whose rerouting would say its color may have changed.
  */
 export function useRoutedRemeasure(
   routed: Remeasurable | null,
   host: RefObject<HTMLElement | null>,
   visible: boolean,
+  resample: () => void,
 ): void {
+  const resampleLatest = useLatest(resample);
   const trials = useContext(LabContext)?.trials;
   const on = visible && routed !== null;
   useHostMoves(host, on, () => routed?.remeasure());
   // biome-ignore lint/correctness/useExhaustiveDependencies: a change of trials can move what lies under the lens, and the effect's job is to re-run on it
   useEffect(() => {
-    if (on) routed?.remeasure();
-  }, [on, routed, trials]);
+    if (!on) return;
+    routed?.remeasure();
+    resampleLatest.current();
+  }, [on, routed, trials, resampleLatest]);
 }

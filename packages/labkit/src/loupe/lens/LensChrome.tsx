@@ -48,12 +48,13 @@ function useShownLabels<C>(
     settings,
     reticle,
     size,
-  }: Pick<LensSlotProps<C>, 'lens' | 'settings' | 'reticle' | 'size'>,
+    slotScale,
+  }: Pick<LensSlotProps<C>, 'lens' | 'settings' | 'reticle' | 'size' | 'slotScale'>,
   source: LensSource<C> | null,
   difference: boolean,
 ): string {
   const cells = useContext(LensCellsContext);
-  const requests = source ? requestsOf(source, lens, settings, reticle, size) : [];
+  const requests = source ? requestsOf(source, lens, settings, reticle, size, slotScale) : [];
   const shownLabels = () => {
     if (!source) return '';
     if (difference) return joinLabels(requests.map((r) => differenceLabel(source, r)));
@@ -86,6 +87,7 @@ export function LensChrome<C>({
   sources,
   reticle,
   size,
+  slotScale,
   describe,
   onFocus,
   hostReadouts = false,
@@ -109,7 +111,11 @@ export function LensChrome<C>({
   const { source } = useLensResolution(settings.source, sources);
   const shown = useShownSource(settings, sources);
   const difference = settings.compare !== null && settings.view === 'difference';
-  const labels = useShownLabels({ lens, settings, reticle, size }, shown.source, difference);
+  const labels = useShownLabels(
+    { lens, settings, reticle, size, slotScale },
+    shown.source,
+    difference,
+  );
   const grid = useSyncExternalStore(
     cells ? cells.subscribe : subscribeEmpty,
     cells ? cells.gridStatus : noGrid,

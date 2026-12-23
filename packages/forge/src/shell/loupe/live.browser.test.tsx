@@ -217,6 +217,7 @@ it('clips a popover opened in the copy to the lens, and paints it in the copy’
     reticle: center(open),
     factor: 2,
     size: { width: 200, height: 200 },
+    slotScale: { x: 1, y: 1 },
     conditions: { kind: 'custom', globals: { mode: 'dark' } },
     dpr: 1,
   });
@@ -286,6 +287,7 @@ it('backs a copy of an isolated story with the compared mode’s background, not
     reticle: center(host),
     factor: 2,
     size: { width: 200, height: 200 },
+    slotScale: { x: 1, y: 1 },
     conditions: { kind: 'opposite-mode' },
     dpr: 1,
   });

@@ -20,6 +20,7 @@ const request: LensSourceRequest<null> = {
   reticle: { x: 130, y: 70 },
   factor: 4,
   size: { width: 80, height: 40 },
+  slotScale: { x: 1, y: 1 },
   conditions: null,
   dpr: 1,
 };
@@ -99,7 +100,7 @@ describe('createPixelSource', () => {
     frames.shift()?.();
     expect(vi.mocked(drawSourceLens).mock.calls[0][1]).toMatchObject({
       aim: { x: 30, y: 20 },
-      factor: 4,
+      factor: { x: 4, y: 4 },
       source,
       box: { x: 0, y: 0, width: 200, height: 100 },
     });

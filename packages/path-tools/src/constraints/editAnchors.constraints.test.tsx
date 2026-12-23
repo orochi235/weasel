@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { createElement, type ReactNode } from 'react';
 import {
-  PathBuilder, pathAnchorPoints, pathToAnchors, polygonFromPoints, type PathConstraint, type PolygonPath,
+  PathBuilder, pathAnchorPoints, pathToAnchors, polygonFromPoints, type AnchorSet, type PathConstraint, type PolygonPath,
 } from '@weasel-js/geom';
 import type { ActionDeps, ImmediateInvoker, InvocationCtx, OngoingInvoker } from '@weasel-js/routing';
 import { DepRegistryProvider, useDepRegistry } from '@weasel-js/routing/react';
@@ -19,7 +19,8 @@ import {
 import { constrainAnchorsAction, deleteConstraintAction, unconstrainAnchorsAction } from './anchorConstraints';
 import { createConstraintsExtension, selectedConstraintOf, setConstraints } from './constraintsExtension';
 import { constraintConflictsOf } from './pathConstraints';
-import { constraintLinkNode } from './constraintLinks';
+import { PATH_TOOL_COLORS } from '../chromeColors';
+import { constraintLinkConflictsOf, constraintLinkNode } from './constraintLinks';
 import { spiroExtension } from '../spiro/spiroRepresentation';
 import { spiroNodeData, spiroOf } from '../spiro/spiroShape';
 
@@ -39,7 +40,7 @@ const SQUARE = polygonFromPoints([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y:
 function setup(
   constraints: PathConstraint[] = PARALLELOGRAM,
   pose: PolygonPath = SQUARE,
-  more: { extensions?: PathEditExtension[]; data?: object } = {},
+  more: { extensions?: PathEditExtension[]; data?: object; unconstrained?: boolean } = {},
 ) {
   const scene = createScene<Data, 'main', PolygonPath>({ composition: IDENTITY_POSE_COMPOSITION, systemLayers: [{ id: 'main' }] });
   const id = scene.add({
@@ -49,7 +50,7 @@ function setup(
   });
   let selected: ReadonlySet<number> = new Set();
   let selectedMark: PathEditMark | null = null;
-  const extensions = [createConstraintsExtension(), ...(more.extensions ?? [])];
+  const extensions = [...(more.unconstrained ? [] : [createConstraintsExtension()]), ...(more.extensions ?? [])];
   const state: EditAnchorsStateRef = {
     getEditingId: () => id,
     getStoredId: () => id,
@@ -238,6 +239,57 @@ describe('constrainAnchors and unconstrainAnchors', () => {
     expect(t.constraints()).toEqual([]);
   });
 
+  it('makes a new constraint hold with the links on its path, moving what they leave free', () => {
+    const short = new PathBuilder().moveTo(0, 0).lineTo(20, 0).build() as PolygonPath;
+    const tied = (constraint: PathConstraint, ...pose: [number, number, number, number]) => {
+      const t = setup([], short);
+      const [x0, y0, x1, y1] = pose;
+      const other = t.scene.add({ kind: 'mark', layer: 'main', pose: new PathBuilder().moveTo(x0, y0).lineTo(x1, y1).build() as PolygonPath, data: {} });
+      t.scene.add(constraintLinkNode<unknown>({ layer: 'main', nodes: [t.id, other], constraint }) as never);
+      t.scene.setLocked(other, true);
+      return { ...t, other };
+    };
+    const long: PathConstraint[] = [{ kind: 'length', segment: [0, 1], length: 40 }];
+
+    const met = tied({ kind: 'coincident', anchors: [0, 2] }, 0, 0, 0, 50);
+    expect(setConstraints(met.dep(), long, 'Constrain')).toEqual([]);
+    expect(met.points()[0].x).toBeCloseTo(0, 3);
+    expect(met.points()[1].x).toBeCloseTo(40, 3);
+
+    const held = tied({ kind: 'onPath', anchor: 0, segment: [2, 3] }, 0, -50, 0, 50);
+    expect(setConstraints(held.dep(), long, 'Constrain')).toEqual([]);
+    const [a, b] = held.points();
+    expect(a.x).toBeCloseTo(0, 3);
+    expect(Math.hypot(b.x - a.x, b.y - a.y)).toBeCloseTo(40, 3);
+    expect(constraintLinkConflictsOf(held.scene as unknown as AnyScene, held.id)).toEqual([]);
+
+    // With both ends tied to a locked node the length cannot hold: it is stored, and the path left alone.
+    const stuck = tied({ kind: 'coincident', anchors: [0, 2] }, 0, 0, 20, 0);
+    stuck.scene.add(constraintLinkNode<unknown>({
+      layer: 'main', nodes: [stuck.id, stuck.other], constraint: { kind: 'coincident', anchors: [1, 3] },
+    }) as never);
+    expect(setConstraints(stuck.dep(), long, 'Constrain')).toEqual([0]);
+    expect(stuck.points()).toEqual([{ x: 0, y: 0 }, { x: 20, y: 0 }]);
+    expect(stuck.constraints()).toEqual(long);
+  });
+
+  it('answers null and changes nothing when the list is not stored', () => {
+    const list: PathConstraint[] = [{ kind: 'horizontal', segment: [0, 1] }];
+    const bare = setup([], SQUARE, { unconstrained: true });
+    const was = bare.scene.getVersion();
+    expect(setConstraints(bare.dep(), list, 'Constrain')).toBeNull();
+    bare.select(0, 1);
+    expect(constrainAnchorsAction.enabled!(bare.deps(), undefined, undefined, { kind: 'horizontal' })).not.toBe(true);
+    expect(bare.scene.getVersion()).toBe(was);
+
+    const held: PathConstraint[] = [{ kind: 'vertical', segment: [1, 2] }];
+    const refusing = setup(held, SQUARE, { extensions: [{ id: 'refuses', finishEdit: () => null }] });
+    refusing.dep().setSelectedMark!({ owner: 'constraints', index: 0 });
+    expect(setConstraints(refusing.dep(), [...held, ...list], 'Constrain')).toBeNull();
+    expect(refusing.constraints()).toEqual(held);
+    expect(selectedConstraintOf(refusing.dep())).toBe(0);
+  });
+
   it('keeps a conflicting constraint unsolved and reports it, leaving the path as it was', () => {
     const held: PathConstraint[] = [
       { kind: 'fixed', anchor: 0 },
@@ -268,6 +320,39 @@ describe('constrainAnchors and unconstrainAnchors', () => {
     expect(setConstraints(t.dep(), [...held, { kind: 'vertical', segment: [0, 1] }], 'Constrain')).toEqual([0, 1, 3]);
     expect(constraintConflictsOf(t.scene.get(t.id))).toEqual([0, 1, 3]);
     expect(setConstraints(t.dep(), held, 'Unconstrain')).toEqual([]);
+  });
+
+  it('reports a length a path far from the origin misses, in the list, the marks, and what it answers', () => {
+    const far = new PathBuilder().moveTo(1e8, 0).lineTo(1e8 + 20, 0).build() as PolygonPath;
+    const long: PathConstraint[] = [{ kind: 'length', segment: [0, 1], length: 21 }];
+    const t = setup(long, far);
+    const node = t.scene.get(t.id)!;
+    expect(constraintConflictsOf(node)).toEqual([0]);
+    const [ext] = t.dep().extensions!;
+    const markColor = (path: PolygonPath) => {
+      const [mark] = ext.marks!({
+        id: t.id, node, path, anchors: pathToAnchors(path) as AnchorSet, view: { x: 0, y: 0, scale: { x: 1, y: 1 } },
+        toScreen: (p) => ({ x: p.x - 1e8, y: p.y }), isVisible: () => true, color: (role) => role.fallback, selected: null,
+      });
+      return (mark as { stroke: { paint: { color: string } } }).stroke.paint.color;
+    };
+    expect(markColor(far)).toBe(PATH_TOOL_COLORS.constraintConflict.fallback);
+    expect(setConstraints(t.dep(), long, 'Constrain')).toEqual([]);
+    const [a, b] = t.points();
+    expect(b.x - a.x).toBeCloseTo(21, 3);
+    expect(setConstraints(t.dep(), [...long, { kind: 'fixed', anchor: 0 }, { kind: 'fixed', anchor: 1 }, { kind: 'length', segment: [0, 1], length: 20 }], 'Constrain'))
+      .toContain(3);
+  });
+
+  it('reports an onPath across a square\'s diagonal, which is no segment of it, and leaves the path alone', () => {
+    const pinned = new PathBuilder().moveTo(0, 0).lineTo(100, 0).lineTo(100, 100).lineTo(0, 100).close().moveTo(50, 50).lineTo(60, 50).build() as PolygonPath;
+    const across: PathConstraint[] = [{ kind: 'onPath', anchor: 4, segment: [0, 2] }];
+    const t = setup(across, pinned);
+    expect(constraintConflictsOf(t.scene.get(t.id))).toEqual([0]);
+    const off: PathConstraint[] = [{ kind: 'onPath', anchor: 5, segment: [0, 2] }];
+    const before = t.points();
+    expect(setConstraints(t.dep(), off, 'Constrain')).toEqual([0]);
+    expect(t.points()).toEqual(before);
   });
 
   it('reports vertical on a horizontal edge as a conflict instead of collapsing the edge', () => {

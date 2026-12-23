@@ -8,7 +8,7 @@ import {
   constrainPathEdit,
   pathAnchorPoints,
   solvePathConstraints,
-  unsatisfiedConstraints,
+  unsatisfiedPathConstraints,
   type PathConstraint,
   type PointOrigin,
   type PolygonPath,
@@ -38,10 +38,9 @@ export function constraintAxisOf(node: EditableShape | null | undefined): number
  * together (`conflictingConstraints`). Sorted.
  */
 export function conflictsIn(path: PolygonPath, constraints: readonly PathConstraint[], axisAngle: number): number[] {
-  const points = pathAnchorPoints(path);
-  const failing = unsatisfiedConstraints(points, constraints, { axisAngle, float32: true });
+  const failing = unsatisfiedPathConstraints([path], constraints, { axisAngle });
   if (failing.length === 0) return [];
-  const set = new Set([...failing, ...conflictingConstraints(points, constraints, { axisAngle })]);
+  const set = new Set([...failing, ...conflictingConstraints(pathAnchorPoints(path), constraints, { axisAngle })]);
   return [...set].sort((a, b) => a - b);
 }
 
@@ -107,6 +106,8 @@ export function solveNodeConstraints(
   if (!path) return null;
   const axisAngle = constraintAxisOf(node);
   const solved = solvePathConstraints(path, constraints, { axisAngle });
-  if (solved.converged) return { path: solved.path, conflicts: [] };
+  if (solved.converged && unsatisfiedPathConstraints([solved.path], constraints, { axisAngle }).length === 0) {
+    return { path: solved.path, conflicts: [] };
+  }
   return { path, conflicts: conflictsIn(path, constraints, axisAngle) };
 }

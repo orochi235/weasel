@@ -4,6 +4,7 @@ import {
   type RefObject,
   useCallback,
   useContext,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -17,12 +18,14 @@ import { LoupeBubble } from './LoupeBubble';
 import { LoupeGestures } from './LoupeGestures';
 import { liteSourceOf } from './liteSource';
 import { useSecondLoupeWarning } from './secondLoupe';
-import { type LoupeOptions, type ResolvedLoupe, resolveLoupe } from './types';
+import { type LoupeLens, type LoupeOptions, type ResolvedLoupe, resolveLoupe } from './types';
 import { useRoutedRemeasure } from './useHostMoves';
 import { useLensDamage } from './useLensDamage';
 import { clientPointIn, useLitePlacement } from './useLitePlacement';
 import { useCarriedTheme, useLiteSlot } from './useLiteSlot';
 import { useLoupe } from './useLoupe';
+
+const UNSCALED: LoupePoint = { x: 1, y: 1 };
 
 /** Props for `<LiteLoupe>`. */
 export interface LiteLoupeProps extends LoupeOptions {
@@ -128,12 +131,14 @@ export function LiteLoupe({
   const routed = !source && regions ? liteSourceOf(regions, options.mode) : null;
   const shows = source ?? routed;
 
+  const lensId = useId();
   const sample = useCallback(
-    (p: LoupePoint) => {
-      const client = clientPointIn(hostLatest.current.current, p);
-      return shows?.sample?.(client) ?? null;
+    (p: LoupePoint, through?: LoupeLens) => {
+      const at = hostLatest.current.current;
+      const lens = through && { lensId, reticle: clientPointIn(at, through.shows) };
+      return shows?.sample?.(clientPointIn(at, p), lens) ?? null;
     },
-    [shows, hostLatest],
+    [shows, hostLatest, lensId],
   );
   const subscribeResample = useMemo(
     () => (shows ? (fn: () => void) => shows.subscribe(fn) : undefined),
@@ -150,17 +155,25 @@ export function LiteLoupe({
     onPick: onPick ?? loupeSwitch?.pick,
   });
 
-  useRoutedRemeasure(routed, host, loupe.visible);
+  useRoutedRemeasure(routed, host, loupe.visible, loupe.resample);
   const { center, width, height, factor, shape } = loupe.lens;
   const placement = useLitePlacement(host, loupe.visible, center, loupe.lens.shows);
   const reticle = placement?.reticle ?? loupe.lens.shows;
   const dpr = placement?.dpr ?? 1;
+  const slotScale = placement?.slotScale ?? UNSCALED;
   // The lens's box in the portal's px, the size the host shows it at.
   const drawn = {
     width: width * (placement?.scale.x ?? 1),
     height: height * (placement?.scale.y ?? 1),
   };
-  useLiteSlot(slot, options.hollow ? null : shows, { reticle, factor, dpr, ...drawn });
+  useLiteSlot(slot, options.hollow ? null : shows, {
+    lensId,
+    reticle,
+    factor,
+    slotScale,
+    dpr,
+    ...drawn,
+  });
   useCarriedTheme(slot, placement?.theme ?? null);
 
   // Outside the visibility gate: hold-to-peek is what raises a lens that is down.

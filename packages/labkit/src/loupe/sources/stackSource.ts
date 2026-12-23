@@ -1,9 +1,9 @@
-import { contentBoxOf } from '@weasel-js/core';
-import { createSampler, type LoupePoint } from '@weasel-js/loupe';
+import { createSampler } from '@weasel-js/loupe';
 import type { CanvasStackContextValue } from '../../canvas/CanvasStackContext';
 import { backingScaleOf, drawCanvasLens, lensSourceRect, stackSources } from '../canvasLens';
 import { captureRect, createCaptureSides, sideOf, wholePixels } from './captureRect';
 import { attachFrameCell, clearCell, screenDensity } from './frameCell';
+import { aimIn, lensAimIn, patchSize } from './lensAim';
 import type { LensCapture, LensSource, LensSourceRequest } from './lensSource';
 import { createRelay } from './relay';
 
@@ -20,12 +20,6 @@ export interface StackSourceOptions {
 /** Why a stack source cannot answer: nothing has registered a stack with it. */
 export const NO_STACK = 'no canvas stack here';
 
-/** The reticle in `el`'s own px. */
-function aimIn(el: HTMLElement, reticle: LoupePoint): LoupePoint {
-  const box = contentBoxOf(el);
-  return { x: (reticle.x - box.left) / box.scale.x, y: (reticle.y - box.top) / box.scale.y };
-}
-
 function readyStack(s: CanvasStackContextValue | null) {
   const surface = s?.surface;
   const el = surface?.element.current;
@@ -41,7 +35,7 @@ async function captureStack<C>(
 ): Promise<LensCapture | { reason: string }> {
   if (!ready) return { reason: NO_STACK };
   const { surface, el, canvases } = ready;
-  const aim = aimIn(el, request.reticle);
+  const { aim, factor } = lensAimIn(el, request);
   const images = surface.layers
     .filter((l) => l.visible)
     .map((l) => canvases.get(l.id))
@@ -50,7 +44,7 @@ async function captureStack<C>(
   const k = images[0]
     ? backingScaleOf(images[0], surface.size, surface.size.dpr)
     : { x: surface.size.dpr, y: surface.size.dpr };
-  const rect = wholePixels(lensSourceRect(aim, request.factor, request.size, k));
+  const rect = wholePixels(lensSourceRect(aim, 1, patchSize(request.size, factor), k));
   const bitmap = await captureRect(el.ownerDocument, images, rect);
   if (!bitmap) return { reason: 'the stack could not be read' };
   sides.keep(sideOf(request), bitmap);
@@ -59,6 +53,7 @@ async function captureStack<C>(
     dpr: k.x,
     box: { width: rect.sw / k.x, height: rect.sh / k.y },
     at: { x: aim.x - rect.sx / k.x, y: aim.y - rect.sy / k.y },
+    drawn: factor,
   };
 }
 
@@ -109,8 +104,7 @@ export function createStackSource<C>({ onFrame, stack, mode }: StackSourceOption
           if (!ready) return clearCell(ctx);
           const { s, surface, el, canvases } = ready;
           drawCanvasLens(ctx, {
-            aim: aimIn(el, r.reticle),
-            factor: r.factor,
+            ...lensAimIn(el, r),
             diameter: r.size,
             dpr,
             sourceDpr: surface.size.dpr,

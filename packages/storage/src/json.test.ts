@@ -28,7 +28,8 @@ it('calls a value with a key JSON skips unsafe: a symbol key, or a key that is n
 
 it('forgets a key once it holds nothing or a value JSON keeps, so it warns again if the key loses data later', () => {
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-  const check = jsonLossWarner('a test store');
+  const warner = jsonLossWarner('a test store');
+  const check = (key: string, value: unknown): void => warner.writing(key, value, () => true)();
   check('a', new Date(0));
   check('a', new Date(1));
   check('a', undefined);

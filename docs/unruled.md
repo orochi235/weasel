@@ -6599,6 +6599,17 @@ Calls the lanes made without a ruling:
 - 2026-12-22 (the fixer's call): Element ref hooks reconcile on owner commits and on child-list mutations in
   known roots. Suspended frame loops also reconcile on requests. A ref assignment with no DOM mutation, or an
   initial target mounted in a document that nothing yet names, needs an owner commit or an explicit frame request.
+## Audit scour fix 1203 (2026-12-23): storage
+
+- 2026-12-23 (the fixer's call): an edit to URL fragment storage made over an anchor, while `hashchange` events are
+  still to be delivered, is replayed over the records of the last fragment those events name, and the fragment is
+  written again. Keeping the edit on the older records it was made over was the alternative.
+- 2026-12-23 (the fixer's call): `cloneEqual` and `cloneEqualNow` count the order of an object's keys, and of an
+  array's named ones, as a structured clone keeps it and as JSON stores already do. Ignoring order was the alternative.
+- 2026-12-23 (the fixer's call): `pickFile` called while a pick from the same user gesture is open resolves null at
+  once with a warning, as it does with no gesture. The next trusted `pointerdown` or `keydown` lets another pick open,
+  without settling the one that never reported. Queuing the second pick until the first settles was the alternative.
+
 ## Audit scour fix 998 (2026-12-22): storage
 
 - 2026-12-22 (the fixer's call): URL fragment storage rejects writes when there is no window. Resolving without
@@ -7110,3 +7121,21 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): while a lock on a body or any of its rows keeps it from being laid out again, a theme
   colors its unlocked rows and changes no row's font; they catch up at the next theme after the lock is gone. Letting
   the unlocked rows grow in place was the alternative, and overlapped them (D15).
+
+## Audit scour fix 1205 (2026-12-23): path-tools' constraint links and marks
+
+- 2026-12-23 (the fixer's call): an edit that would renumber or drop a locked constraint link is refused, as a lock
+  refuses any other write to the node. Writing the renumbering past the lock was the alternative
+  (`path-tools.constraintLinks~b1` D25).
+
+## Audit scour fix 1206 (2026-12-23): the lite loupe
+
+- 2026-12-23 (the fixer's call): a lite lens seats in a themed host that has `overflow: hidden` and no containing block
+  for fixed boxes, since that overflow does not clip it. It used to seat past any such host. Only paint containment, or
+  overflow at or outside the containing block, sends it further out (`labkit.loupe.lite~b1` D24).
+- 2026-12-23 (the fixer's call): a lite lens stays on a still pointer while its host scrolls or moves under it, and goes
+  away once a hit test finds the host no longer there. It used to ride along with the host (`labkit.loupe.lite~b1` D34).
+- 2026-12-23 (the fixer's call): a lens's factor is client px per client px, whatever scales its host and the element it
+  is drawn in. `LensSourceRequest` and `LensSlotProps` gain a required `slotScale` for it, a breaking change; a
+  `LensCapture` that leaves out the new `drawn` is taken as drawn at `factor`, as forge's captures are
+  (`labkit.loupe.lite~b1` D26).

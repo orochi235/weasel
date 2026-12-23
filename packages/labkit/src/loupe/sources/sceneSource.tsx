@@ -1,5 +1,4 @@
 import {
-  contentBoxOf,
   type Scene,
   SceneViewCanvas,
   type SceneViewCanvasProps,
@@ -9,6 +8,7 @@ import {
   viewToTransform,
 } from '@weasel-js/core';
 import { loupeInnerView } from '@weasel-js/loupe';
+import { lensAimIn } from './lensAim';
 import type { LensSourceRequest } from './lensSource';
 import { createRenderSource, type RenderSource } from './renderSource';
 
@@ -47,14 +47,11 @@ export function sceneLensView<C>(
   host: HTMLElement,
   request: LensSourceRequest<C>,
 ): View {
-  const box = contentBoxOf(host);
-  const aim = {
-    x: (request.reticle.x - box.left) / box.scale.x,
-    y: (request.reticle.y - box.top) / box.scale.y,
-  };
+  const { aim, factor } = lensAimIn(host, request);
   const [wx, wy] = screenToWorld(aim.x, aim.y, viewToTransform(outer));
   const { width, height } = request.size;
-  return loupeInnerView({ x: wx, y: wy }, outer, { x: 0, y: 0, width, height }, request.factor);
+  const scale = { x: outer.scale.x * factor.x, y: outer.scale.y * factor.y };
+  return loupeInnerView({ x: wx, y: wy }, { ...outer, scale }, { x: 0, y: 0, width, height }, 1);
 }
 
 /**

@@ -5,8 +5,9 @@
  */
 
 import type { DrawCommand } from '@weasel-js/renderer';
-import { PathBuilder, pointSegmentDistance, type PathConstraint, type Point } from '@weasel-js/geom';
-import { constraintMarkStrokes, type InsideTest, type MarkStroke } from './constraintMarkLayout';
+import { PathBuilder, pointSegmentDistance, type ConstraintPoint, type PathConstraint, type Point } from '@weasel-js/geom';
+import { constraintMarkStrokes, type MarkStroke } from './constraintMarkLayout';
+import type { MarkedShape } from './constraintMarkPlaces';
 
 /** Colors for the constraint marks. */
 export interface ConstraintGlyphStyle {
@@ -45,19 +46,19 @@ function distanceTo(strokes: readonly MarkStroke[], p: Point): number {
  * `points`, one per constraint, in `style.conflictStroke` for those listed
  * in `unsatisfied` and `style.stroke` for the rest; the one at `selected` is
  * drawn heavier. A constraint naming an anchor `points` does not have draws
- * nothing. `contains` tests a screen point against the shape's fill, for the
- * side marks sit on.
+ * nothing. `shape` tells what is drawn between and around the anchors, for
+ * where marks sit.
  */
 export function constraintGlyphs(
-  points: readonly Point[],
+  points: readonly ConstraintPoint[],
   constraints: readonly PathConstraint[],
   unsatisfied: ReadonlySet<number>,
   style: ConstraintGlyphStyle,
   selected: number | null = null,
-  contains?: InsideTest,
+  shape?: MarkedShape,
 ): DrawCommand[] {
   const out: DrawCommand[] = [];
-  constraintMarkStrokes(points, constraints, contains).forEach((strokes, i) => {
+  constraintMarkStrokes(points, constraints, shape).forEach((strokes, i) => {
     if (!strokes) return;
     const color = unsatisfied.has(i) ? style.conflictStroke : style.stroke;
     out.push({ kind: 'path', path: pathOf(strokes), stroke: { paint: { kind: 'solid', color }, width: i === selected ? 3 : 1.5 } });
@@ -68,18 +69,18 @@ export function constraintGlyphs(
 /**
  * The index of the constraint whose drawn mark is nearest `p`, within
  * `radius` of its strokes, for marks drawn on anchors at the screen
- * positions `points` with the shape `contains` tests; -1 for none.
+ * positions `points` of `shape`; -1 for none.
  */
 export function constraintMarkAt(
-  points: readonly Point[],
+  points: readonly ConstraintPoint[],
   constraints: readonly PathConstraint[],
   p: Point,
   radius: number,
-  contains?: InsideTest,
+  shape?: MarkedShape,
 ): number {
   let best = -1;
   let bestD = radius;
-  constraintMarkStrokes(points, constraints, contains).forEach((strokes, i) => {
+  constraintMarkStrokes(points, constraints, shape).forEach((strokes, i) => {
     const d = strokes ? distanceTo(strokes, p) : Infinity;
     if (d <= bestD) {
       bestD = d;

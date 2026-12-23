@@ -13,6 +13,7 @@ import { DEFAULT_FRAME, resolveFrame, type WorldFrame, type WorldSpec } from '..
 import type { ViewTransform2D } from '../instrument/types';
 import { resolveLoupeSource } from './sourceLens';
 import { drawEnlarged } from './sources/captureRect';
+import { axesOf, type PerAxis, patchSize } from './sources/lensAim';
 
 /** The camera a lens of `size` shows a magnified region through, and
  *  the coordinate system it is read in — the instrument's own `WorldSpec`,
@@ -117,13 +118,49 @@ export function stackSources(
   return out;
 }
 
+/** Re-runs each visible layer into `ctx` through the lens's camera. */
+function drawLayers(
+  ctx: CanvasRenderingContext2D,
+  layers: readonly CanvasLayerDescriptor[],
+  lens: LensCamera,
+  { width, height }: { width: number; height: number },
+  density: { x: number; y: number },
+): void {
+  // Each layer on a surface of its own, as `<CanvasStack>` gives it: one compositing with `destination-out` erases
+  // only its own pixels, not the layers beneath.
+  const scratch = scratchFor(ctx);
+  for (const layer of layers) {
+    if (!layer.visible) continue;
+    if (!scratch) {
+      ctx.save();
+      try {
+        layer.render(ctx, lens.view, lens.frame);
+      } finally {
+        ctx.restore();
+      }
+      continue;
+    }
+    scratch.save();
+    try {
+      scratch.setTransform(1, 0, 0, 1, 0, 0);
+      scratch.clearRect(0, 0, scratch.canvas.width, scratch.canvas.height);
+      scratch.setTransform(density.x, 0, 0, density.y, 0, 0);
+      layer.render(scratch, lens.view, lens.frame);
+    } finally {
+      scratch.restore();
+    }
+    ctx.drawImage(scratch.canvas, 0, 0, width, height);
+  }
+}
+
 /** Redraw the stack into a lens' own canvas. `mode` decides whether the layers
  *  are re-run at the lens camera or their presented pixels are enlarged. */
 export function drawCanvasLens(
   ctx: CanvasRenderingContext2D,
   opts: {
     aim: LoupePoint;
-    factor: number;
+    /** Lens px per CSS px of the stack, for both axes or each. */
+    factor: PerAxis;
     diameter: LoupeSize;
     dpr: number;
     /** The density the stack's canvases are backed at, which a `pixel` lens copies from. Default `dpr`. */
@@ -153,46 +190,28 @@ export function drawCanvasLens(
         const canvas = canvases.get(layer.id);
         if (!canvas || canvas.width === 0 || canvas.height === 0) continue;
         const k = opts.sourceSize ? backingScaleOf(canvas, opts.sourceSize, sourceDpr) : sourceDpr;
-        const region = lensSourceRect(aim, factor, diameter, k);
+        const region = lensSourceRect(aim, 1, patchSize({ width, height }, factor), k);
         const scale = typeof k === 'number' ? { x: k, y: k } : k;
         drawEnlarged(ctx, canvas, region, scale, { aim, factor, size: { width, height }, dpr });
       }
       return;
     }
 
+    // A camera zooms both axes alike: the rest of an uneven factor stretches what it draws.
+    const { x: zoom, y } = axesOf(factor);
+    const stretch = y / zoom;
+    const extent = { width, height: height / stretch };
     const lens = lensCamera(
       aim,
       outer,
       opts.outerFrame ?? DEFAULT_FRAME,
-      factor,
-      diameter,
+      zoom,
+      extent,
       opts.worldSpec,
     );
-    // Each layer on a surface of its own, as `<CanvasStack>` gives it: one compositing with `destination-out` erases
-    // only its own pixels, not the layers beneath.
-    const scratch = scratchFor(ctx);
-    for (const layer of layers) {
-      if (!layer.visible) continue;
-      if (!scratch) {
-        ctx.save();
-        try {
-          layer.render(ctx, lens.view, lens.frame);
-        } finally {
-          ctx.restore();
-        }
-        continue;
-      }
-      scratch.save();
-      try {
-        scratch.setTransform(1, 0, 0, 1, 0, 0);
-        scratch.clearRect(0, 0, scratch.canvas.width, scratch.canvas.height);
-        scratch.setTransform(dpr, 0, 0, dpr, 0, 0);
-        layer.render(scratch, lens.view, lens.frame);
-      } finally {
-        scratch.restore();
-      }
-      ctx.drawImage(scratch.canvas, 0, 0, width, height);
-    }
+    const density = { x: dpr, y: dpr * stretch };
+    ctx.setTransform(density.x, 0, 0, density.y, 0, 0);
+    drawLayers(ctx, layers, lens, extent, density);
   } finally {
     ctx.restore();
   }

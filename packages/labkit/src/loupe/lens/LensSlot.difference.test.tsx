@@ -80,6 +80,7 @@ it('says so, and shows no earlier diff, when the captures could not be drawn', a
       sources={{ pixels }}
       reticle={{ x: 10, y: 20 }}
       size={{ width: 40, height: 40 }}
+      slotScale={{ x: 1, y: 1 }}
       describe={(c) => `vs ${c}`}
     />,
   );
@@ -113,6 +114,7 @@ it('drops a capture error once Pixels goes unavailable, rather than showing it a
       sources={{ pixels }}
       reticle={{ x: 10, y: 20 }}
       size={{ width: 40, height: 40 }}
+      slotScale={{ x: 1, y: 1 }}
       describe={(c) => `vs ${c}`}
     />,
   );
@@ -167,6 +169,7 @@ it('paints Difference from its own copies, though the source closes a capture wh
       sources={{ pixels }}
       reticle={{ x: 10, y: 20 }}
       size={{ width: 40, height: 40 }}
+      slotScale={{ x: 1, y: 1 }}
       describe={(c) => `vs ${c}`}
     />,
   );
@@ -217,6 +220,7 @@ it('closes the base capture copy when the compared capture throws before returni
       sources={{ pixels }}
       reticle={{ x: 10, y: 20 }}
       size={{ width: 40, height: 40 }}
+      slotScale={{ x: 1, y: 1 }}
       describe={(c) => `vs ${c}`}
     />,
   );
@@ -243,6 +247,7 @@ it('says why Difference is blank when its Pixels source answers but has no captu
       sources={{ pixels }}
       reticle={{ x: 10, y: 20 }}
       size={{ width: 40, height: 40 }}
+      slotScale={{ x: 1, y: 1 }}
       describe={(c) => `vs ${c}`}
     />,
   );
@@ -278,6 +283,7 @@ it('keeps drawing Difference over a source that publishes every frame, letting a
         sources={{ pixels }}
         reticle={{ x: 10, y: 20 }}
         size={{ width: 40, height: 40 }}
+        slotScale={{ x: 1, y: 1 }}
         describe={(c) => `vs ${c}`}
       />,
     );

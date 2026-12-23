@@ -152,7 +152,7 @@ describe('in the document', () => {
         ctx: { declarations: {}, modeGlobal: 'mode', prefersDark: false, labMode: 'light' },
       }));
       const request: LensSourceRequest<ForgeComparison> = {
-        lensId: 'a', reticle: { x: 1, y: 1 }, factor: 4, size: { width: 160, height: 160 }, conditions: null, dpr: 1,
+        lensId: 'a', reticle: { x: 1, y: 1 }, factor: 4, size: { width: 160, height: 160 }, slotScale: { x: 1, y: 1 }, conditions: null, dpr: 1,
       };
       let detach = () => {};
       act(() => {

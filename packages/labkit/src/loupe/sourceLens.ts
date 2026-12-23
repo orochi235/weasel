@@ -13,6 +13,7 @@ import {
 import { createPart } from '@weasel-js/registry';
 import { contentBoxOf } from '@weasel-js/routing';
 import { drawEnlarged } from './sources/captureRect';
+import { type PerAxis, patchSize } from './sources/lensAim';
 
 /** Anything a lens can be pointed at for its pixels: a `CanvasSource`, a
  *  canvas, or a context on one. */
@@ -76,7 +77,8 @@ export function drawSourceLens(
   ctx: CanvasRenderingContext2D,
   opts: {
     aim: LoupePoint;
-    factor: number;
+    /** Lens px per px of `box`'s, for both axes or each. */
+    factor: PerAxis;
     diameter: LoupeSize;
     dpr: number;
     source: CanvasSource;
@@ -95,7 +97,7 @@ export function drawSourceLens(
     drawEnlarged(
       ctx,
       frame,
-      sourceRegion(aim, factor, diameter, box, backing),
+      sourceRegion(aim, 1, patchSize({ width, height }, factor), box, backing),
       { x: backing.width / box.width, y: backing.height / box.height },
       { aim: { x: aim.x - box.x, y: aim.y - box.y }, factor, size: { width, height }, dpr },
     );

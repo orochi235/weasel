@@ -35,6 +35,7 @@ function Lens({
     sources: { pixels: source },
     reticle: { x: 10, y: 20 },
     size: { width: 160, height: 160 },
+    slotScale: { x: 1, y: 1 },
     describe: String,
   };
   return (

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { RecordChange } from './records';
+import { openRecords, type RecordChange } from './records';
 import { cloneEqual, cloneEqualNow } from './cloneEqual';
 import { createRemote, type RemoteOptions } from './remote';
 
@@ -30,9 +30,9 @@ describe('reconciling a contested record', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
-  it.each([1000, false] as const)('clears a failed read after an unchanged read-back (retryMs: %s)', async (retryMs) => {
+  it('clears a failed read after an unchanged read-back', async () => {
     const read = vi.fn<RemoteOptions['read']>().mockRejectedValueOnce(new Error('offline')).mockResolvedValue('A');
-    const { remote } = contestedRemote(new Map([['x', 'A']]), read, retryMs);
+    const { remote } = contestedRemote(new Map([['x', 'A']]), read);
     remote.settled('x');
     await vi.advanceTimersByTimeAsync(0);
     expect(remote.tracked()).toBeGreaterThan(0);
@@ -43,12 +43,18 @@ describe('reconciling a contested record', () => {
     expect(read).toHaveBeenCalledTimes(2);
   });
 
-  it('clears a failed read when taking a delete after the recent-write window', async () => {
-    const { remote } = contestedRemote(new Map(), async () => { throw new Error('offline'); }, false);
+  it('holds nothing for a failed read it will not retry, and takes the next change heard', async () => {
+    const read = vi.fn<RemoteOptions['read']>().mockRejectedValue(new Error('offline'));
+    const values = new Map<string, unknown>([['x', 'A']]);
+    const { remote } = contestedRemote(values, read, false);
     remote.settled('x');
-    await vi.advanceTimersByTimeAsync(30_000);
-    expect(remote.tracked()).toBe(1);
-    remote.apply([['p:x', undefined]]);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(remote.tracked()).toBe(0);
+    read.mockResolvedValue('B');
+    remote.apply([['p:x', 'B']]);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(values.get('x')).toBe('B');
+    expect(read).toHaveBeenCalledTimes(2);
     expect(remote.tracked()).toBe(0);
   });
 
@@ -182,6 +188,40 @@ function writtenRemote(values: Map<string, unknown>, read: RemoteOptions['read']
   remote.settled('x');
   return { remote, applied };
 }
+
+describe('an overruled listener that writes to another record of the batch', () => {
+  it.each([
+    ['sets', 'local'],
+    ['deletes', undefined],
+  ])('is not followed by the older remote value of a record it %s', async (_, edit) => {
+    const memory = new Map<string, unknown>();
+    let tell = (_changes: [string, unknown][]): void => {};
+    const cache = await openRecords({
+      prefix: 'p:',
+      storage: {
+        get: async (key) => memory.get(key),
+        list: async () => [...memory],
+        set: async (key, value) => void memory.set(key, value),
+        delete: async (key) => void memory.delete(key),
+        subscribe: (_prefix, on) => {
+          tell = on;
+          return () => {};
+        },
+      },
+    });
+    const heard: unknown[] = [];
+    cache.set('x', 'ours');
+    cache.subscribe((changes) => heard.push(...changes.map((c) => [c.name, c.value, c.origin])));
+    cache.onOverruled(() => cache.set('y', edit));
+    tell([['p:y', 'theirs'], ['p:x', 'theirs'], ['p:z', 'theirs']]);
+    expect(cache.get('y')).toBe(edit);
+    expect(heard).toEqual([
+      ['y', edit, 'local'],
+      ['z', 'theirs', 'remote'],
+    ]);
+    await cache.close();
+  });
+});
 
 describe('a read-back overtaken by a later one', () => {
   beforeEach(() => vi.useFakeTimers());
