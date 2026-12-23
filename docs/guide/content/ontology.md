@@ -367,7 +367,7 @@ Written up: [Pose descriptors](reference/03-the-scene/06-pose-descriptors.md).
 
 - **`PoseDescriptor<TPose>`.** Projects any pose onto the rect-driven machinery: `getBounds`, `remapBounds`,
   `fromBounds`, and optionally `translate` (with a `TranslateLead`), `lerp`, `axes`, the rotation trio
-  (`getRotation`, `supportsRotation`, `withRotation`), `forNode` (`poseDescriptorForNode`), and `forGesture`
+  (`getRotation`, `supportsRotation`, `withRotation`, `withTransform`), `forNode` (`poseDescriptorForNode`), and `forGesture`
   (`poseDescriptorForGesture`).
 - **Shipped descriptors.** `RECT_POSE_DESCRIPTOR`, `pathPoseDescriptor`, `AUTO_POSE_DESCRIPTOR` (the default,
   which picks between the two per pose: `isPathLike`, `isRectPose`), and kernel3d's `createPoseDescriptor`.
@@ -1828,7 +1828,7 @@ Written up: [Rigs and skins](reference/08-motion/07-rigs-and-skins.md).
   `setJointWeights`, `dropSkinJoints`).
 - **A rig in the scene.** `data.skeleton`, `data.skin`, `data.joint` (`RigNodeData`, `RigNodeParts`,
   `RigNodeSource`); `rigFromNode`, `rigMembersOf`, `placeSkeleton`, `unplaceSkeleton`, `dataRestPath`,
-  `useRigNode` (`UseRigNodeOptions`, `PaintedSkins`, `RigScene`, `SkinScene`, `RestPath`).
+  `useRigNode` (`UseRigNodeOptions`, `PaintedSkins`, `RigScene`, `SkinScene`, `RestPath`, `StorePath`).
 - **Editing a skinned path.** Weights carried through anchor edits (`remapSkin`).
 - **Where the blend runs, and what it costs.**
 

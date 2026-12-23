@@ -6995,3 +6995,23 @@ Calls the lanes made without a ruling:
   alternative, and left them silent on every page that did not read them.
 - 2026-12-23 (the fixer's call): a custom page's `Variants` for an isolated story shows the reason and link once,
   rather than once per value.
+
+## Audit scour fix 1187 (2026-12-23): rigs
+
+- 2026-12-23 (the fixer's call): `Rig.bake` throws, before it writes anything, when a skinned node is shown and the rig
+  has a `restPath` of its own with no `storePath` to put the bent path back where that reads it. Writing `data.path`
+  regardless was the alternative, and left the node showing its old outline. Posing and baking whole-node bindings still
+  need no `storePath`.
+- 2026-12-23 (the fixer's call): a `useRigNode` rig's `bake` stops every animation and hold on its target, and any still
+  running on a target it took over from, committing none of them. Letting them run on, relative to the baked rest, was the
+  alternative, and moved the nodes off the frame just baked. A `bindRig` or `useRig` rig's bake still leaves them running.
+- 2026-12-23 (the fixer's call): a `Skeleton` has an optional `frame`, a matrix ahead of every root joint, and
+  `placeSkeleton` sets it to the node's drawn box frame and leaves the binds as stored. Folding the frame into each root's
+  bind was the alternative, and a turn and two scales cannot hold the skew. A delta on a root joint now acts along the
+  node's axes, and a root the bone tool draws on a turned node is turned with it. `frame` is never written to node data.
+
+## Audit scour fix 1187 (2026-12-23): animating adapter wrappers
+
+- 2026-12-23 (the fixer's call): on an adapter without `poseTarget`, a `setPose` through an `animateLifecycle` wrapper
+  ends the node's entrance, and the pose written stands. Letting the entrance run on was the alternative, and wrote over
+  the pose on the next frame.

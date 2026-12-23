@@ -32,6 +32,7 @@ interface PoseDescriptor<TPose, TNode = unknown> {
   getRotation?(pose: TPose): number;
   supportsRotation?(pose: TPose): boolean;
   withRotation?(pose: TPose, rotation: number): TPose;
+  withTransform?(pose: TPose, transform: PoseLinear): TPose;
   forNode?(node: TNode): PoseDescriptor<TPose, TNode>;
   forGesture?(): PoseDescriptor<TPose, TNode>;
 }
@@ -48,6 +49,7 @@ interface PoseDescriptor<TPose, TNode = unknown> {
 | `getRotation(pose)` | No | The rotation in radians, about the center of `getBounds(pose)`. | 0 |
 | `supportsRotation(pose)` | No | Whether the pose can carry a rotation. The rotation handle hides when it is `false`. | The kit assumes `true`. |
 | `withRotation(pose, rotation)` | No | The pose with that rotation and the same bounds. | The rotate action leaves the pose alone. |
+| `withTransform(pose, transform)` | No | The pose drawn with that linear part, `[a, b, c, d]`, inside its rotation, with the same bounds. | A node riding a mirrored rig turns and is not mirrored. |
 | `forNode(node)` | No | A descriptor specialized to one node. | Every node is read through the descriptor as given. |
 | `forGesture()` | No | A descriptor for one gesture to use from press to release. | The gesture uses the descriptor as given. |
 
@@ -92,7 +94,7 @@ interface PoseDescriptor<TPose, TNode = unknown> {
 | `translate` | Adds to `x` and `y`. | `translatePath`. |
 | `lerp` | Interpolates the box, `rotation` the short way round, and `transform` component by component. | Two rects, or two polygons with one command stream. Anything else throws. |
 | `axes` | Nine: `x`, `y`, `width`, `height`, `rotation` (an angle), and the four numbers of `transform`. `null` when the box fields are not numbers. | A rect's four numbers, or a polygon's world coordinates. |
-| Rotation | `getRotation` reads `rotation ?? 0`; `withRotation` writes it. | None of the rotation members. |
+| Rotation | `getRotation` reads `rotation ?? 0`; `withRotation` writes it, and `withTransform` writes `transform`. | None of the rotation members. |
 
 - **`AUTO_POSE_DESCRIPTOR` is the default.** It asks `isPathLike(pose)` on every call, routes a `Path` to
   `pathPoseDescriptor`, and treats anything else as a rect pose. Its `supportsRotation` is `false` for a

@@ -140,7 +140,7 @@ function createChain(skeleton: Skeleton, pose: SkeletonPose, options: SolveIkOpt
   if (n === 0) return null;
 
   const rootParent = chain[0].parent;
-  const base = rootParent == null ? mat3.identity() : resolveSkeleton(skeleton, pose).get(rootParent)!;
+  const base = rootParent == null ? skeleton.frame ?? mat3.identity() : resolveSkeleton(skeleton, pose).get(rootParent)!;
   const limitOf = (i: number) => limits && getOwn(limits, chain[i].name);
   const rot = chain.map((joint, i) => clampAngle(wrapAngle(getOwn(pose, joint.name)?.rotation ?? 0, 'min'), limitOf(i)));
   const worlds: GlMat3[] = [];

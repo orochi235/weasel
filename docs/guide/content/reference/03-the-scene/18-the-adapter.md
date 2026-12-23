@@ -151,8 +151,8 @@ What it answers, where that is not what the document holds:
   passes none.
 
 Beyond the slices it carries the writes each kit op applies through (`removeNode`, `setData`, `setLayout`,
-`setLayer`, `setDependsOn`, `setHidden`, `setLocked`), `getRemovalClosure(ids)`, `definesFrame(id)`, and
-`pickIdOf(id)`. `composePose` is present only when the composition composes, and `childFrame` only when it
+`setLayer`, `setDependsOn`, `setHidden`, `setLocked`), `getRemovalClosure(ids)`, `definesFrame(id)`,
+`incarnation(id)` (the scene's own), and `pickIdOf(id)`. `composePose` is present only when the composition composes, and `childFrame` only when it
 can scroll; the render walk checks for each.
 
 ### The hook { .react }
@@ -199,10 +199,11 @@ it from the adapter's `poseTarget`.
 | `read()` | The pose the store holds for the node, or `undefined` once the node is gone. |
 | `write(pose)` | Writes the node's pose to the store. |
 | `descriptor` | Supplies the pose's axes. |
-| `onRest()` | Called each time the node comes to rest. |
+| `onRest()` | Called each time the node comes to rest after moving. |
 
 - While the node moves, the target keeps the committed pose itself and writes the store the pose on screen
   each frame. At rest the store holds the committed pose again.
+- A node deleted from the store mid-flight is not written back.
 - Something else writing the store mid-flight is not seen, and the next frame writes over it.
 - It answers `null` for a node the store does not hold, and for a pose with no axes.
 

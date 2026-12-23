@@ -1,9 +1,10 @@
-import { tweenPose, type PoseAnimationAdapter } from '../poseHelpers';
-import { defaultMotionMs } from '../motionMs';
+import type { PoseAnimationAdapter } from '../poseHelpers';
+import { createEntrances } from './entrances';
+import { createExits } from './exits';
 import { setPoseInstant } from './instantPose';
 import { overlayAdapter } from './overlayAdapter';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
-import type { AnimationHandle, Animator, KeyEasing } from '@weasel-js/animator';
+import type { Animator, KeyEasing } from '@weasel-js/animator';
 
 /** How nodes enter and leave. `enterFrom` derives the pose a new node starts
  *  at, given where it belongs; `exitTo` derives the pose a departing node
@@ -25,11 +26,22 @@ export interface LifecycleAnimation<TPose> {
 export interface LifecycleAdapter<TNode extends { id: string }, TPose> extends PoseAnimationAdapter<TPose> {
   insertNode(node: TNode, index?: number): void;
   removeNode(id: string): void;
+  /**
+   * Optional. A token for the node `id` names now: the same for as long as the node stays, whatever edits it takes,
+   * different each time the id enters the document again, and `undefined` while nothing has it. `Scene.incarnation`
+   * is one. With it, an exit ends when its node goes some other way (an undo, a direct removal), and a node put back
+   * under that id is left alone. Without it, the exit still ends by removing whatever the id then names.
+   */
+  incarnation?(id: string): unknown;
 }
 
 /** Wrap an adapter so inserts and removals animate — the scene-graph
  *  equivalent of CSS enter/leave transitions. The result is the adapter it
- *  was given, with `insertNode` and `removeNode` replaced. */
+ *  was given, with `insertNode`, `removeNode`, and `setPose` replaced.
+ *
+ *  On an adapter with `poseTarget` an exit is only shown: the document holds the
+ *  node's own pose until it goes. Elsewhere both are written each frame, a removal
+ *  puts the node's own pose back first, and a `setPose` ends an entrance. */
 export function animateLifecycle<
   TNode extends { id: string },
   TPose,
@@ -39,87 +51,31 @@ export function animateLifecycle<
   animator: Animator,
   opts: LifecycleAnimation<TPose>,
 ): A {
-  /** Each node whose exit is running, with what ends that exit and removes the node at once. */
-  const leaving = new Map<string, () => void>();
+  const entrances = createEntrances(adapter, animator, opts);
+  const exits = createExits(adapter, animator, opts);
 
   return overlayAdapter(adapter, {
     insertNode(object: TNode, index?: number): void {
       // A node back before its exit ended replaces the one leaving, which the adapter still holds.
-      leaving.get(object.id)?.();
+      exits.hasten(object.id);
       adapter.insertNode(object, index);
-      if (!opts.enterFrom) return;
-      const final = adapter.getPose(object.id);
-      const start = opts.enterFrom(final);
-      // A pose target shows the start pose itself; without one it has to be written.
-      const written = !adapter.poseTarget?.(object.id, opts.geometry);
-      if (written) setPoseInstant(adapter, object.id, start);
-      try {
-        tweenPose(animator, adapter, {
-          id: object.id,
-          from: start,
-          to: final,
-          ms: opts.ms ?? defaultMotionMs(),
-          easing: opts.easing,
-          geometry: opts.geometry,
-          recordOp: false,
-        });
-      } catch (error) {
-        if (written) setPoseInstant(adapter, object.id, final);
-        throw error;
-      }
+      entrances.end(object.id);
+      if (opts.enterFrom) entrances.start(object.id, opts.enterFrom);
     },
     removeNode(id: string): void {
-      if (!opts.exitTo) {
-        adapter.removeNode(id);
+      const entrance = entrances.written(id);
+      if (opts.exitTo) {
+        exits.start(id, opts.exitTo, entrance);
         return;
       }
-      if (leaving.has(id)) return;
-      let handle: AnimationHandle | undefined;
-      const target = adapter.poseTarget?.(id, opts.geometry);
-      const home = target?.committed();
-      const current = adapter.getPose(id);
-      const restore = (): void => {
-        if (target) target.commit(home as TPose);
-        else setPoseInstant(adapter, id, current);
-      };
-      let unwatch = (): void => {};
-      const remove = (): void => {
-        if (leaving.get(id) !== removeNow) return;
-        leaving.delete(id);
-        unwatch();
-        // The exit pose was only for show: the node is removed as it stood, so undo restores that.
-        restore();
-        adapter.removeNode(id);
-      };
-      const removeNow = (): void => {
-        remove();
-        handle?.cancel();
-      };
-      // Ids canceled before the tween call returned its handle, as a start listener can.
-      const early = new Set<AnimationHandle['id']>();
-      // A canceled tween never calls onDone, and the node still has to go.
-      unwatch = animator.watch((event) => {
-        if (event.type !== 'cancel' && event.type !== 'interrupt') return;
-        if (!handle) early.add(event.animation.id);
-        else if (event.animation.id === handle.id) remove();
-      });
-      leaving.set(id, removeNow);
-      try {
-        handle = tweenPose(animator, adapter, {
-          id,
-          to: opts.exitTo(current),
-          ms: opts.ms ?? defaultMotionMs(),
-          easing: opts.easing,
-          geometry: opts.geometry,
-          recordOp: false,
-          onDone: remove,
-        });
-      } catch (error) {
-        leaving.delete(id);
-        unwatch();
-        throw error;
-      }
-      if (early.has(handle.id)) remove();
+      entrances.end(id);
+      if (entrance) setPoseInstant(adapter, id, entrance.final);
+      adapter.removeNode(id);
+    },
+    setPose(id: string, pose: TPose): void {
+      // An entrance written frame by frame would write over it, and end at the pose it replaces.
+      entrances.end(id);
+      adapter.setPose(id, pose);
     },
   });
 }

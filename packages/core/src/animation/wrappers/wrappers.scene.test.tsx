@@ -109,4 +109,100 @@ describe('animateLifecycle over a scene', () => {
     act(() => { scene.undo(); });
     expect(scene.get(a)!.pose.width).toBe(10);
   });
+
+  const EXIT = { exitTo: (p: RectPose) => ({ ...p, x: p.x - 20, width: 0 }), ms: 100, easing: linear };
+
+  it('keeps the document at the pose the node has while it is shown leaving', () => {
+    const { animator, frame, scene, a, adapter, shown } = setup();
+    const wrapped = animateLifecycle(adapter, animator(), EXIT);
+    act(() => { wrapped.removeNode(a); });
+    frame(0);
+    frame(50);
+    expect(shown()).toEqual({ ...at(-10), width: 5 });
+    expect(scene.get(a)!.pose).toEqual(at(0));
+    expect(JSON.stringify(scene.toJSON().nodes)).toContain('"width":10');
+  });
+
+  it('leaves from where the node is shown and ends at the exit pose, however long a glide had left', () => {
+    const { animator, frame, scene, a, adapter, shown } = setup();
+    const gliding = animateOnSetPose(adapter, animator(), { ms: 1000, easing: linear });
+    const wrapped = animateLifecycle(gliding, animator(), EXIT);
+    act(() => { wrapped.setPose(a, at(100)); });
+    frame(0);
+    frame(500);
+    act(() => { wrapped.removeNode(a); });
+    expect(shown().x).toBeCloseTo(50);
+    frame(550);
+    expect(shown().x).toBeCloseTo((50 + 80) / 2);
+    frame(599.999);
+    expect(shown().x).toBeCloseTo(80, 2);
+    frame(600);
+    expect(scene.get(a)).toBeUndefined();
+    act(() => { scene.undo(); });
+    expect(scene.get(a)!.pose).toEqual(at(100));
+  });
+
+  it('restores the pose the node has on undo when its exit is canceled', () => {
+    for (const how of ['key', 'all'] as const) {
+      const { animator, frame, scene, a, adapter } = setup();
+      const wrapped = animateLifecycle(adapter, animator(), EXIT);
+      act(() => { wrapped.removeNode(a); });
+      expect(animator().isActive(`pose:${a}`)).toBe(true);
+      frame(0);
+      frame(50);
+      act(() => { if (how === 'key') animator().cancelKey(`pose:${a}`); else animator().cancelAll(); });
+      expect(scene.get(a)).toBeUndefined();
+      expect(animator().isActive()).toBe(false);
+      act(() => { scene.undo(); });
+      expect(scene.get(a)!.pose).toEqual(at(0));
+    }
+  });
+
+  it('ends the exit of a node deleted some other way, leaving one put back under its id alone', () => {
+    for (const how of ['undone', 'replaced in one batch', 'gone'] as const) {
+      const { animator, frame, scene, a, adapter, shown } = setup();
+      const wrapped = animateLifecycle(adapter, animator(), EXIT);
+      act(() => { wrapped.removeNode(a); });
+      frame(0);
+      frame(50);
+      act(() => {
+        if (how === 'replaced in one batch') {
+          scene.batch('replace', () => { scene.remove(a); scene.add({ ...node(a, at(7)), parent: undefined }); });
+        } else {
+          scene.remove(a);
+          if (how === 'undone') scene.undo();
+        }
+      });
+      frame(60);
+      expect(animator().isActive()).toBe(false);
+      frame(100);
+      frame(200);
+      if (how === 'gone') {
+        expect(scene.get(a)).toBeUndefined();
+        continue;
+      }
+      const stands = how === 'undone' ? at(0) : at(7);
+      expect([scene.get(a)!.pose, shown()]).toEqual([stands, stands]);
+      act(() => { wrapped.removeNode(a); });
+      frame(200);
+      frame(400);
+      expect(scene.get(a)).toBeUndefined();
+    }
+  });
+
+  it('leaves a node its exit\'s start listener inserts in its place alone', () => {
+    const { animator, frame, scene, a, adapter, shown } = setup();
+    const wrapped = animateLifecycle(adapter, animator(), EXIT);
+    let put = false;
+    animator().watch((e) => {
+      if (e.type !== 'start' || put) return;
+      put = true;
+      wrapped.insertNode(node(a, at(7)));
+    });
+    act(() => { wrapped.removeNode(a); });
+    for (const t of [0, 50, 100, 150]) {
+      frame(t);
+      expect([scene.get(a)!.pose, shown()]).toEqual([at(7), at(7)]);
+    }
+  });
 });

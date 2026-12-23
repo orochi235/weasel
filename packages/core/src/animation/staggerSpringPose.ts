@@ -3,6 +3,7 @@ import type {
   AnimationHandle, Animator, HoldHandle, SpringPresetName, StaggerDelay, StaggerOptions,
 } from '@weasel-js/animator';
 import { springPose, type PoseAnimationAdapter } from './poseHelpers';
+import { startWatched } from './watchedStart';
 
 /** Options for `staggerSpringPose`: the items and their delays, each item's destination, and
  *  the spring tuning. `cancelKey` and `label` belong to the stagger as a whole; each item's
@@ -56,18 +57,15 @@ export function staggerSpringPose<TItem, TPose>(
   const ids = items.map(itemId);
   const froms = opts.from ? items.map((item, i) => opts.from!(item, i)) : null;
   const waiting = new Map<number, HoldHandle>();
-  if (froms) {
-    ids.forEach((id, i) => {
-      const target = adapter.poseTarget?.(id, opts.geometry);
-      if (target) waiting.set(i, animator.hold({ target, value: froms[i]!, label: 'stagger from' }));
-    });
-  }
-  let unwatch: (() => void) | null = null;
-  const handle = animator.stagger(items, opts.delay).each(
+  const letGo = (end: (hold: HoldHandle) => void): void => {
+    const holds = [...waiting.values()];
+    waiting.clear();
+    for (const hold of holds) end(hold);
+  };
+  const start = (): AnimationHandle => animator.stagger(items, opts.delay).each(
     (item, i) => {
       waiting.get(i)?.release({ commit: false });
       waiting.delete(i);
-      if (waiting.size === 0) unwatch?.();
       return springPose(animator, adapter, {
         id: ids[i]!,
         to: opts.to(item, i),
@@ -84,14 +82,17 @@ export function staggerSpringPose<TItem, TPose>(
     },
     { cancelKey: opts.cancelKey, label: opts.label },
   );
-  if (waiting.size > 0) {
-    // The stagger ending with items still waiting was canceled; their holds go with it.
-    unwatch = animator.watch((e) => {
-      if (e.animation.id !== handle.id || e.type === 'start' || e.type === 'lap' || e.type === 'fire') return;
-      unwatch?.();
-      for (const hold of waiting.values()) hold.cancel();
-      waiting.clear();
+  if (!froms) return start();
+  try {
+    ids.forEach((id, i) => {
+      const target = adapter.poseTarget?.(id, opts.geometry);
+      if (target) waiting.set(i, animator.hold({ target, value: froms[i]!, label: 'stagger from' }));
     });
+    // The stagger ending with items still waiting was canceled; their holds go with it.
+    return startWatched(animator, start, () => letGo((hold) => hold.cancel())).handle;
+  } catch (error) {
+    // It never ran, so nothing it showed is committed.
+    letGo((hold) => hold.release({ commit: false }));
+    throw error;
   }
-  return handle;
 }

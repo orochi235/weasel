@@ -1,13 +1,14 @@
 import { getOwn, setOwn, sameList } from '@weasel-js/registry';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { transformPoint, poseFrameInverseOf, poseFrameOf, type Affine } from '@weasel-js/geom';
+import { boxFrameOf, invert, mat3, multiply, transformPoint, translate, type Affine } from '@weasel-js/geom';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
-import type { PoseDescriptor } from '../../core/geometry/poseDescriptor';
+import { framedBounds, type PoseDescriptor } from '../../core/geometry/poseDescriptor';
 import type { NodeId } from '../../core/scene/types';
+import { samePoseValue } from '../../core/scene/poseSnapshot';
 import type { BindRigOptions, Rig, RigScene } from './bindRig';
 import type { Skin } from '@weasel-js/animator';
 import type { Skeleton } from '@weasel-js/animator';
-import { resetSeat } from './rigSeat';
+import { bakeSeat, resetSeat } from './rigSeat';
 import { useRigSeat, useSeatedRig } from './useRig';
 import { rigFrames, type RigNodeSource } from './rigFrames';
 import { dataRestPath, type RestPath } from './skinBinding';
@@ -16,7 +17,7 @@ import { dataRestPath, type RestPath } from './skinBinding';
  *  under it a `skin` for a path that bends or a `joint` for a node that rides one whole. */
 export interface RigNodeData {
   /** Root joints relative to the node's pose (its box's top-left corner, turned as the node is); the rest
-   *  relative to their parents. */
+   *  relative to their parents. Kept with no `frame`: {@link placeSkeleton} gives it one. */
   skeleton?: Skeleton;
   skin?: Skin;
   joint?: string;
@@ -38,8 +39,13 @@ export interface RigNodeParts {
 }
 
 interface Reading extends RigNodeParts {
-  /** Every node, pose, and data object the parts were read from, to tell when they are stale. */
+  scene: unknown;
+  node: NodeId;
+  /** What the parts were read from: every node, its container, and its data, to tell when they are stale. */
   refs: unknown[];
+  /** What was resolved from elsewhere to read them, compared by content since each reading makes it anew: the
+   *  rig node's pose and each member's in the scene's space, and each path a custom `restPath` answered. */
+  resolved: unknown[];
   /** Each node under the rig that names a joint the skeleton lacks, and the joint: left out. */
   dangling: string[];
   /** Each node under the rig with a skin and no path for it to bend: left out. */
@@ -55,14 +61,12 @@ function skinOn(skin: Skin, names: ReadonlySet<string>): { kept: Skin; lost: str
   return { kept, lost };
 }
 
-const through = (m: Affine | null, x: number, y: number): [number, number] => (m ? transformPoint(m, x, y) : [x, y]);
-
 type Bind = Skeleton['joints'][number]['bind'];
 
-/** `bind` with its turn and scale carried through `m`'s linear part, keeping the sign of its `scaleX`. */
-function turnBind(bind: Bind, m: Affine | null): Pick<Bind, 'rotation' | 'scaleX' | 'scaleY'> {
+/** `bind` carried through `m`: its origin exactly, and its axes as near as a turn and two scales come, keeping the
+ *  sign of its `scaleX`. */
+function carryBind(bind: Bind, m: Affine): Bind {
   const { rotation, scaleX, scaleY } = bind;
-  if (!m) return { rotation, scaleX, scaleY };
   const cos = Math.cos(rotation), sin = Math.sin(rotation);
   const a = m[0] * cos * scaleX + m[2] * sin * scaleX;
   const b = m[1] * cos * scaleX + m[3] * sin * scaleX;
@@ -71,50 +75,53 @@ function turnBind(bind: Bind, m: Affine | null): Pick<Bind, 'rotation' | 'scaleX
   const sign = scaleX < 0 ? -1 : 1;
   const sx = sign * Math.hypot(a, b);
   const turned = Math.atan2(sign * b, sign * a) - rotation;
+  const [x, y] = transformPoint(m, bind.x, bind.y);
   return {
+    x, y,
     rotation: rotation + Math.atan2(Math.sin(turned), Math.cos(turned)),
     scaleX: sx,
     scaleY: sx === 0 ? scaleY : (a * d - b * c) / sx,
   };
 }
 
+/** The frame a rig node at `pose` keeps its root joints in: its box's, from the top-left corner, as it is drawn. */
+function rigFrameOf<TPose>(pose: TPose, descriptor: PoseDescriptor<TPose>): Affine {
+  const box = framedBounds(pose, descriptor);
+  return boxFrameOf(box) ?? translate(box.x, box.y);
+}
+
 /**
  * A skeleton as a rig node's data keeps it, moved to where `pose`, the node's, puts it, in the space that pose is in
- * (`worldPoseOf(scene, id, 'document')` for the scene's): its root
- * joints are offset from the pose box's top-left corner and turned, scaled, and mirrored as the
- * node is drawn. Joints under a root are relative to their parents and are left as they are.
+ * (`worldPoseOf(scene, id, 'document')` for the scene's). Its joints are left as they are, and its `frame` says where
+ * its roots are: offset from the pose box's top-left corner and turned, scaled, skewed, and mirrored as the node is
+ * drawn. So a pose's delta on a root joint moves it along the node's axes.
  */
 export function placeSkeleton<TPose>(
   skeleton: Skeleton,
   pose: TPose,
   descriptor: PoseDescriptor<TPose> = AUTO_POSE_DESCRIPTOR as PoseDescriptor<TPose>,
 ): Skeleton {
-  const box = descriptor.getBounds(pose);
-  const frame = poseFrameOf(pose);
-  return {
-    joints: skeleton.joints.map((joint) => {
-      if (joint.parent != null) return joint;
-      const [x, y] = through(frame, box.x + joint.bind.x, box.y + joint.bind.y);
-      return { ...joint, bind: { ...joint.bind, x, y, ...turnBind(joint.bind, frame) } };
-    }),
-  };
+  const at = mat3.fromAffine(rigFrameOf(pose, descriptor));
+  return { ...skeleton, frame: skeleton.frame ? mat3.multiply(at, skeleton.frame) : at };
 }
 
 /** The inverse of {@link placeSkeleton}: a skeleton in the space `pose` is in, as the node at
- *  `pose` would keep it in its data. */
+ *  `pose` would keep it in its data, with no `frame`. One placed by another pose, or by none, has its
+ *  roots carried over as near as a joint's turn and scales come. */
 export function unplaceSkeleton<TPose>(
   skeleton: Skeleton,
   pose: TPose,
   descriptor: PoseDescriptor<TPose> = AUTO_POSE_DESCRIPTOR as PoseDescriptor<TPose>,
 ): Skeleton {
-  const box = descriptor.getBounds(pose);
-  const inverse = poseFrameInverseOf(pose);
+  const at = rigFrameOf(pose, descriptor);
+  const { frame, ...own } = skeleton;
+  if (frame && sameList(mat3.toAffine(frame), at)) return own;
+  const { x, y } = descriptor.getBounds(pose);
+  const back = invert(at) ?? translate(-x, -y);
+  const by = frame ? multiply(back, mat3.toAffine(frame)) : back;
   return {
-    joints: skeleton.joints.map((joint) => {
-      if (joint.parent != null) return joint;
-      const [x, y] = through(inverse, joint.bind.x, joint.bind.y);
-      return { ...joint, bind: { ...joint.bind, x: x - box.x, y: y - box.y, ...turnBind(joint.bind, inverse) } };
-    }),
+    ...own,
+    joints: own.joints.map((joint) => (joint.parent == null ? { ...joint, bind: carryBind(joint.bind, by) } : joint)),
   };
 }
 
@@ -151,20 +158,24 @@ function read<TPose>(
   if (!local) throw new Error(`rigFromNode: node "${id}" has no skeleton in its data.`);
 
   const frames = rigFrames(scene);
-  const skeleton = placeSkeleton(local, frames.world(id), descriptor);
+  const at = frames.world(id);
+  const skeleton = placeSkeleton(local, at, descriptor);
 
   const names = new Set(skeleton.joints.map((joint) => joint.name));
   const out: Reading = {
-    skeleton, bindings: {}, skins: {}, refs: [descriptor, restPath, id, node.pose, node.data], dangling: [], pathless: [],
+    scene, node: id, skeleton, bindings: {}, skins: {}, refs: [scene, id, descriptor, restPath, node.data], resolved: [at], dangling: [], pathless: [],
   };
-  // A container above the rig carries its skeleton and its nodes.
-  for (let at = node.parent; at !== null; at = scene.get(at)?.parent ?? null) out.refs.push(at, scene.get(at)?.pose);
   for (const child of rigMembersOf(scene, id)) {
     const n = scene.get(child)!;
     const data = n.data as RigNodeData | null | undefined;
     const skin = painted.get(child) ?? data?.skin;
-    out.refs.push(child, n.parent, n.pose, n.data, skin);
-    if (skin && restPath && !restPath({ ...n, pose: frames.world(child) })) {
+    const pose = frames.world(child);
+    const path = skin && restPath?.({ ...n, pose });
+    out.refs.push(child, n.parent, n.data, skin);
+    out.resolved.push(pose);
+    // The default reader's path follows from the pose and the data.
+    if (restPath !== dataRestPath) out.resolved.push(path);
+    if (skin && restPath && !path) {
       out.pathless.push(child);
     } else if (skin) {
       // A joint renamed or removed from the skeleton, with the document still naming it.
@@ -182,8 +193,8 @@ function read<TPose>(
   return out;
 }
 
-const sameRefs = (a: Reading, b: Reading): boolean =>
-  a === b || sameList(a.refs, b.refs);
+const sameReading = (a: Reading, b: Reading): boolean =>
+  a === b || (sameList(a.refs, b.refs) && sameList(a.resolved, b.resolved, samePoseValue));
 
 /**
  * Read a rig out of the scene: the skeleton in `id`'s `data.skeleton`, placed by that node's
@@ -214,7 +225,7 @@ function useRigNodeWarnings(node: NodeId, parts: Reading): void {
 
 /** Options for `useRigNode`. */
 export interface UseRigNodeOptions<TPose>
-  extends Pick<BindRigOptions<TPose>, 'apply' | 'descriptor' | 'restPath'> {
+  extends Pick<BindRigOptions<TPose>, 'apply' | 'descriptor' | 'restPath' | 'storePath'> {
   scene: RigScene<TPose> & RigNodeSource<TPose> & {
     subscribe(listener: () => void): () => void;
     getVersion(): number;
@@ -228,18 +239,19 @@ export interface UseRigNodeOptions<TPose>
 
 /**
  * A {@link Rig} read from a node, as {@link rigFromNode} reads it. It is bound again when the rig node
- * or a node under it changes its pose or data, when a container above it is moved, or when nodes under
- * it come or go; an edit elsewhere in the scene leaves it alone. A rig bound again keeps its `target`,
+ * or a node under it changes its data or where it is, whatever moved it; when `restPath` answers another
+ * path; or when nodes under it come or go. An edit elsewhere in the scene leaves it alone. A rig bound again keeps its `target`,
  * with the animations running on it, its committed pose, and its placement, unless the skeleton's
  * joints were added, removed, renamed, or reordered. Then it has a new `target`, which takes over the
  * placement and the pose of every joint the skeleton still names. Animations go on running on the
  * target they were started on and show through the new one, so a joint that was renamed stops moving.
- * A bake leaves it at the bind pose and unplaced, since the nodes it binds then hold the baked frame
- * as their rest. A node with a skin and no path to bend is left out, with a warning. While the rig
- * node is deleted or has no skeleton, the last rig holds.
+ * A bake stops what is animating it and leaves it at the bind pose and unplaced, since the nodes it
+ * binds then hold the baked frame as their rest. A node with a skin and no path to bend is left out, with a warning. While the rig
+ * node is deleted, has no skeleton, or is flattened to nothing, the last rig holds. Given another `scene` or `node`, it starts
+ * afresh on that rig, as if just mounted.
  */
 export function useRigNode<TPose>(options: UseRigNodeOptions<TPose>): Rig {
-  const { scene, node, apply, descriptor, restPath, painting } = options;
+  const { scene, node, apply, descriptor, restPath, storePath, painting } = options;
   const version = useSyncExternalStore(scene.subscribe, scene.getVersion);
   // Called through `painting`, so a class implementing `PaintedSkins` keeps its `this`.
   const [listenPainted, readPainted] = useMemo(() => (painting
@@ -249,28 +261,35 @@ export function useRigNode<TPose>(options: UseRigNodeOptions<TPose>): Rig {
   const readNow = (): Reading =>
     read(scene, node, descriptor ?? (AUTO_POSE_DESCRIPTOR as PoseDescriptor<TPose>), painted, restPath ?? dataRestPath);
   const next = useMemo(
-    // A rig node deleted, or its skeleton taken away, keeps the last rig: an undo can bring it back.
-    () => ((scene.get(node)?.data as RigNodeData | null | undefined)?.skeleton ? readNow() : null),
+    () => {
+      if (!(scene.get(node)?.data as RigNodeData | null | undefined)?.skeleton) return null;
+      const reading = readNow();
+      // Flattened to nothing, the skeleton has no way back to bind by.
+      return mat3.invert(reading.skeleton.frame!) ? reading : null;
+    },
     // `version` is what says the scene may answer differently.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [scene, node, descriptor, restPath, version, painted],
   );
   // Each read makes new objects; the rig must outlive a read that found nothing changed.
   const [held, setHeld] = useState(() => next ?? readNow());
-  const parts = next === null || sameRefs(held, next) ? held : next;
+  let parts = held;
+  if (next !== null) parts = sameReading(held, next) ? held : next;
+  // A rig node deleted, flattened, or without its skeleton keeps the last rig: an undo can bring it back. A node this rig
+  // was never read from has no last rig, and throws as it would on mount.
+  else if (held.scene !== scene || held.node !== node) parts = readNow();
   if (parts !== held) setHeld(parts);
   useRigNodeWarnings(node, parts);
-  const seat = useRigSeat(parts.skeleton);
+  const seat = useRigSeat(parts.skeleton, scene, node);
   const rig = useSeatedRig({
-    scene, skeleton: parts.skeleton, bindings: parts.bindings, skins: parts.skins, apply, descriptor, restPath,
+    scene, skeleton: parts.skeleton, bindings: parts.bindings, skins: parts.skins, apply, descriptor, restPath, storePath,
   }, seat);
   // The baked frame is the document's now, which the next binding reads as its rest.
   return useMemo((): Rig => ({
     ...rig,
     bake(label) {
-      const shown = seat.shown;
-      rig.bake(label);
-      if (shown && !seat.shown) resetSeat(seat);
+      const baked = bakeSeat(seat, label);
+      if (baked) resetSeat(baked);
     },
   }), [rig, seat]);
 }

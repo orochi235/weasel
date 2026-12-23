@@ -116,4 +116,35 @@ describe('staggerSpringPose with `from`', () => {
     expect(scene.get(ids[1]!)!.pose.y).toBe(60);
     expect(animator().isActive()).toBe(false);
   });
+
+  it('commits every waiting item where it stands when a start listener cancels the stagger', () => {
+    const { animator, frame, scene, ids, adapter, below, home } = onScene();
+    animator().watch((e) => { if (e.type === 'start' && e.animation.kind === 'stagger') animator().cancelKey('fan'); });
+    act(() => {
+      staggerSpringPose(animator(), adapter, {
+        items: ids, delay: 200, from: (id) => below(id), to: (id) => home(id), recordOp: false, cancelKey: 'fan',
+      });
+    });
+    frame(0);
+    expect(animator().isActive()).toBe(false);
+    expect(ids.map((id) => scene.get(id)!.pose.y)).toEqual([60, 60]);
+    expect(ids.map((id) => scene.overrides.has(id))).toEqual([false, false]);
+  });
+
+  it('lets go of every item, committing nothing, when it cannot start', () => {
+    for (const fails of ['the first item', 'a hold'] as const) {
+      const { animator, frame, scene, ids, adapter, below, home } = onScene();
+      const failing: PoseAnimationAdapter<RectPose> = fails === 'a hold'
+        ? { ...adapter, poseTarget: (id, d) => { if (id === ids[1]) throw new Error('gone'); return adapter.poseTarget!(id, d); } }
+        : adapter;
+      expect(() => staggerSpringPose(animator(), failing, {
+        items: ids, delay: 200, from: (id) => below(id), recordOp: false,
+        to: (id) => { if (fails === 'the first item') throw new Error('gone'); return home(id); },
+      })).toThrow('gone');
+      frame(0);
+      expect(animator().isActive()).toBe(false);
+      expect(ids.map((id) => scene.get(id)!.pose.y)).toEqual([0, 0]);
+      expect(ids.map((id) => scene.overrides.has(id))).toEqual([false, false]);
+    }
+  });
 });

@@ -88,3 +88,17 @@ describe('dropSkinJoints', () => {
     expect(dropSkinJoints(skin, ['foot'])).toEqual({ hip: [1, 0] });
   });
 });
+
+describe('a skeleton in a frame', () => {
+  /** Stretched, skewed, mirrored, and moved. */
+  const FRAMED: Skeleton = { ...LEG, frame: mat3.fromAffine([-2, 0.5, 0.3, 1, 40, 60]) };
+
+  it('is edited in the space the frame puts it in, and keeps the frame', () => {
+    const moved = moveJoint(FRAMED, 'hip', 12, 34);
+    const { skeleton } = addJoint(moved, null, 5, 6, 'spine');
+    const kept = removeJoint(skeleton, 'foot').skeleton;
+    expect(kept.frame).toBe(FRAMED.frame);
+    const [hip, spine] = [at(kept, 'hip'), at(kept, 'spine')];
+    [...hip, ...spine].forEach((v, i) => expect(v).toBeCloseTo([12, 34, 5, 6][i]!, 9));
+  });
+});

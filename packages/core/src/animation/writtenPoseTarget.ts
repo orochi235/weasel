@@ -10,7 +10,7 @@ export interface WrittenPoseTargetOptions<TPose> {
   write(pose: TPose): void;
   /** Supplies the pose's axes, as for `createPoseTarget`. */
   descriptor?: PoseDescriptor<TPose>;
-  /** Called each time the node comes to rest. */
+  /** Called each time the node comes to rest after moving. */
   onRest?(): void;
 }
 
@@ -20,18 +20,30 @@ export interface WrittenPoseTargetOptions<TPose> {
  * committed pose is kept here and the store is written the pose on screen each frame; at rest
  * the store holds the committed pose again.
  *
- * Something else writing the store mid-flight is not seen, and the next frame writes over it.
+ * Something else writing the store mid-flight is not seen, and the next frame writes over it. A node
+ * deleted from the store is left out of it: nothing is written until `read` answers a pose again.
  * Null for a node the store does not hold, or a pose with no axes.
  */
 export function createWrittenPoseTarget<TPose>(opts: WrittenPoseTargetOptions<TPose>): Target<TPose> | null {
   const first = opts.read();
   if (first === undefined) return null;
-  let last = first;
-  /** The committed pose while it is apart from the store's; null while the store holds it. */
-  let committed: TPose | null = null;
+  /** The pose last committed, which a node gone from the store goes on answering with. */
+  let last: TPose = first;
+  /** Whether `last` is apart from the store's pose: the node is moving, and the store holds the pose on screen. */
+  let kept = false;
+  /** Whether it has moved since it last came to rest. */
+  let moved = false;
+  /** Whether the store still holds the node, taking up its pose where the store has the say. Asked ahead of every
+   *  write, which would put a deleted node back. */
+  const held = (): boolean => {
+    const stored = opts.read();
+    // Put back in the store, the node is where it was put, not where a move was taking it.
+    if (stored === undefined) kept = false;
+    else if (!kept) last = stored;
+    return stored !== undefined;
+  };
   const get = (): TPose => {
-    if (committed !== null) return committed;
-    last = opts.read() ?? last;
+    held();
     return last;
   };
   const axes = liveAxes(opts.descriptor, get);
@@ -40,22 +52,24 @@ export function createWrittenPoseTarget<TPose>(opts: WrittenPoseTargetOptions<TP
     axes,
     get,
     set(pose) {
-      if (target.active) {
-        committed = pose;
-        return;
-      }
-      committed = null;
-      opts.write(pose);
+      if (!held()) return;
+      last = pose;
+      kept = target.active;
+      if (kept) moved = true;
+      else opts.write(pose);
     },
     show(pose) {
       if (target.active) {
-        if (committed === null) committed = get();
+        moved = true;
+        if (!held()) return;
+        kept = true;
         opts.write(pose);
         return;
       }
-      const landed = committed;
-      committed = null;
-      if (landed !== null) opts.write(landed);
+      if (kept && held()) opts.write(last);
+      kept = false;
+      if (!moved) return;
+      moved = false;
       opts.onRest?.();
     },
   });

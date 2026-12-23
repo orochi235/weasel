@@ -163,7 +163,7 @@ describe('useRigTools', () => {
     const t = setup({ descriptor, state });
     t.select([t.rig]);
     const node = t.scene.get(t.rig)!;
-    const root = placeSkeleton(node.data.skeleton!, node.pose, descriptor).joints[0].bind;
+    const root = jointPositions(placeSkeleton(node.data.skeleton!, node.pose, descriptor)).get('root')!;
     expect(root.x).toBe(160);
     const pick = actionOf(t.tools().bone, 'bone.pick').invoker;
     if (pick?.timing !== 'immediate') throw new Error('bone.pick is not immediate');

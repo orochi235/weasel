@@ -27,7 +27,8 @@ export function toMat3(t: JointTransform): GlMat3 {
 
 /**
  * Resolve every joint's world transform by walking the skeleton once and
- * composing each joint onto its already-resolved parent.
+ * composing each joint onto its already-resolved parent, and each root onto
+ * `skeleton.frame` where there is one.
  *
  * `skeleton.joints` must be in topological order — a joint whose parent has not
  * been resolved yet throws rather than silently resolving against identity,
@@ -39,7 +40,7 @@ export function resolveSkeleton(skeleton: Skeleton, pose: SkeletonPose): Map<str
   for (const joint of skeleton.joints) {
     const local = toMat3(compose(joint.bind, getOwn(pose, joint.name)));
     if (joint.parent == null) {
-      out.set(joint.name, local);
+      out.set(joint.name, skeleton.frame ? mat3.multiply(skeleton.frame, local) : local);
       continue;
     }
     const parent = out.get(joint.parent);

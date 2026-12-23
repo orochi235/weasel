@@ -2,7 +2,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { stubReducedMotion } from '@weasel-js/react/testing/stubMatchMedia';
 import { renderHook, act } from '@testing-library/react';
 import { useAnimator } from '@weasel-js/animator/react';
-import { animateOnSetPose } from './animateOnSetPose';
+import { animateOnSetPose, type AnimateOnSetPoseOptions } from './animateOnSetPose';
+import { createWrittenPoseTarget } from '../writtenPoseTarget';
+import { RECT_POSE_DESCRIPTOR } from 'core/geometry/poseDescriptor';
 import type { Op } from 'core/ops/types';
 
 interface RectPose { x: number; y: number; width: number; height: number }
@@ -212,4 +214,54 @@ describe('animateOnSetPose over a class-based adapter', () => {
     act(() => clock.advance(100));
     expect(store.getPose('a').x).toBeCloseTo(100, 1);
   });
+});
+
+describe('animateOnSetPose over a written pose target', () => {
+  const at = (x: number): RectPose => ({ x, y: 0, width: 10, height: 10 });
+
+  function gliding(opts: AnimateOnSetPoseOptions<RectPose>) {
+    const clock = makeClock();
+    const poses = new Map([['a', at(0)]]);
+    const { base } = makeAdapter(poses);
+    const target = createWrittenPoseTarget<RectPose>({
+      read: () => poses.get('a'), write: (pose) => { poses.set('a', pose); }, descriptor: RECT_POSE_DESCRIPTOR,
+    })!;
+    const { result } = renderHook(() => useAnimator(clock));
+    const wrapped = animateOnSetPose({ ...base, poseTarget: () => target }, result.current, { ms: 100, ...opts } as AnimateOnSetPoseOptions<RectPose>);
+    wrapped.setPose('a', at(100));
+    clock.advance(0);
+    clock.advance(30);
+    /** The store's x after each of several more frames. */
+    const later = () => Array.from({ length: 6 }, () => { clock.advance(30); return poses.get('a')!.x; });
+    return { animator: result.current, wrapped, x: () => poses.get('a')!.x, later };
+  }
+
+  it('ends the glide at a write that is not to animate, which stands', () => {
+    const scope = new Set<string>();
+    for (const opts of [
+      { shouldAnimate: (_id: string, _from: RectPose, to: RectPose) => to.x !== 7 },
+      { skipDuringGesture: true, gestureScope: scope },
+    ]) {
+      scope.clear();
+      const t = gliding(opts);
+      scope.add('a');
+      t.wrapped.setPose('a', at(7));
+      expect(t.x()).toBe(7);
+      expect(t.later()).toEqual([7, 7, 7, 7, 7, 7]);
+    }
+  });
+
+  it('ends the glide at a write from inside another animation, which stands', () => {
+    const t = gliding({});
+    t.animator.tween({ from: 0, to: 1, ms: 0, onTick: () => t.wrapped.setPose('a', at(7)) });
+    expect(t.later()).toEqual([7, 7, 7, 7, 7, 7]);
+  });
+});
+
+it('takes a spring or a duration, not both', () => {
+  const duration: AnimateOnSetPoseOptions<RectPose> = { ms: 100 };
+  const spring: AnimateOnSetPoseOptions<RectPose> = { spring: { stiffness: 100 } };
+  // @ts-expect-error a spring has no duration
+  const both: AnimateOnSetPoseOptions<RectPose> = { ms: 100, spring: { stiffness: 100 } };
+  expect([duration, spring, both]).toHaveLength(3);
 });

@@ -14,7 +14,7 @@ is baked. The skeleton is 2D: a joint's transform is a translation, a rotation, 
 | Import | Carries | Needs |
 |---|---|---|
 | `@weasel-js/animator` | The skeleton: `Joint`, `JointTransform`, `Skeleton`, `SkeletonPose`, `IDENTITY_JOINT`, `resolveSkeleton`, `skeletonAxes`, `jointAxes`, `mirrorPose`, `solveIk` and its types (`SolveIkOptions`, `IkPoint`, `IkLimit`, `IkResult`). Skins: `Skin`, `skinPath`, `motionsFromRest`, `toSkinPolygon`, `autoSkin`, `AutoSkinOptions`. Edits: `addJoint`, `moveJoint`, `removeJoint`, `jointAt`, `jointPositions`, `dropSkinJoints`, `brushWeights`, `jointShares`, `setJointWeights`. | No React. |
-| `@weasel-js/core` | The rig on a scene: `bindRig`, `rigidRigApply`, `useRig`, `useRigNode`, `rigFromNode`, `rigMembersOf`, `placeSkeleton`, `unplaceSkeleton`, `dataRestPath`, `remapSkin`; the types `BindRigOptions`, `Rig`, `RigApply`, `RigApplyContext`, `RigScene`, `SkinScene`, `RestPath`, `RigNodeData`, `RigNodeParts`, `RigNodeSource`, `PaintedSkins`, and `UseRigNodeOptions`. | React as a peer, as all of core. |
+| `@weasel-js/core` | The rig on a scene: `bindRig`, `rigidRigApply`, `useRig`, `useRigNode`, `rigFromNode`, `rigMembersOf`, `placeSkeleton`, `unplaceSkeleton`, `dataRestPath`, `remapSkin`; the types `BindRigOptions`, `Rig`, `RigApply`, `RigApplyContext`, `RigScene`, `SkinScene`, `RestPath`, `StorePath`, `RigNodeData`, `RigNodeParts`, `RigNodeSource`, `PaintedSkins`, and `UseRigNodeOptions`. | React as a peer, as all of core. |
 
 None of it is on a subpath. `useRig` and `useRigNode` are hooks and need React; everything else runs without a
 component, and the animator half runs without a scene. `@weasel-js/rig` holds only the authoring tools.
@@ -33,7 +33,7 @@ Node data is [§3.2](../03-the-scene/02-nodes.md). The guide teaches this in
 |---|---|
 | `JointTransform` | `{ x, y, rotation, scaleX, scaleY }`, `rotation` in radians. Not the scene's `TPose`, which may have no rotation to compose through. |
 | `Joint` | `{ name, parent, bind }`: `parent` is a joint name or `null` for a root; `bind` is the local transform at rest. |
-| `Skeleton` | `{ joints: Joint[] }`, in topological order: every joint after its parent. |
+| `Skeleton` | `{ joints: Joint[], frame?: GlMat3 }`, the joints in topological order: every joint after its parent. `frame` is the frame the roots are in, resolved ahead of each. |
 | `SkeletonPose` | `Record<string, Partial<JointTransform>>`: deltas from the bind pose, by joint name. A joint or field left out is no change. |
 | `IDENTITY_JOINT` | `{ x: 0, y: 0, rotation: 0, scaleX: 1, scaleY: 1 }`. |
 
@@ -126,6 +126,7 @@ component's lifetime: its overrides are dropped on unmount.
 | `bindings` | `{}` | Joint name to the node or nodes that ride it whole. Each keeps the offset from its joint it has at the bind pose. |
 | `skins` | `{}` | Node id to the `Skin` its path bends by. |
 | `restPath` | `dataRestPath` | `RestPath<TPose>`: a skinned node's path at the bind pose, in the scene's space, or `null` for none. The node it is given has its `pose` in that space too. |
+| `storePath` | Writes `data.path` | `StorePath<TPose>`: `(node, path) => data`, the node's data with a baked path where `restPath` reads it. `path` is as `data.path` would hold it, for the `pose` the node is given with. |
 | `apply` | `rigidRigApply(descriptor)` | `RigApply<TPose>`: turns a joint's world transform into a bound node's pose. |
 | `descriptor` | `AUTO_POSE_DESCRIPTOR` | The pose descriptor the default `apply` and the skins' poses go through. |
 
@@ -136,7 +137,7 @@ component's lifetime: its overrides are dropped on unmount.
 | `pose(pose, root?)` | Commits `pose` and shows it now, beneath any run on the target. `root` replaces the placement, as `place` does. |
 | `place(root?)` | Places the rig in the world by `root`, a `GlMat3` that may mirror it, and shows the target there. It stays until placed again; with no `root` the rig goes back to where its skeleton puts it. |
 | `world()` | The joints' world transforms as last shown, root applied; computed from the target if never shown. |
-| `bake(label?)` | Writes the frame shown into the bound nodes' document poses, and each skinned node's bent path into its `data.path` with its pose, as one undo entry labeled `label` (default `'Bake rig pose'`). Then releases. Does nothing if nothing is shown. |
+| `bake(label?)` | Writes the frame shown into the bound nodes' document poses, and each skinned node's bent path into its `data.path`, or where `storePath` puts it, with its pose, as one undo entry labeled `label` (default `'Bake rig pose'`). Then releases. Does nothing if nothing is shown. |
 | `release()` | Drops the overrides; the nodes show their document poses until the rig is next shown. |
 
 Rules that bite:
@@ -147,20 +148,25 @@ Rules that bite:
 - **Everything animating the target adds.** Clips on one rig crossfade by weight, weights short of 1 leave the rest
   to the committed pose, and a `tween` or `spring` from another pose adds on top. A clip track names the rig as
   `rig:<name>` through `sceneClipTargets`' `rigs` ([§8.4](04-timelines-and-clips.md)).
+- **A custom `restPath` needs a `storePath` to bake.** Without one, `bake` throws an `Error` before it writes
+  anything if a skinned node is shown; posing needs none.
 - **Bake does not compound.** The rig's rest is read when it is bound, so frames after a bake stay relative to it.
 - **Nodes may be under any container.** Joints are in the scene's space, and each node's pose is stored in the frame
   of its container, taken where the rig shows that container if it moves it too. A gesture moving a container above
-  the rig carries the rig along. Under a container flattened to nothing, a node holds its last pose.
+  the rig carries the rig along. Under a container flattened to nothing, a node
+  shows its document pose, and a bake leaves it out.
 - **A node deleted since binding** is skipped; one an undo brings back shows again.
 - **`bindRig` throws** an `Error` for a joint in `bindings` or weighed by any key of a skin that the skeleton lacks,
   a joint singular at the bind pose, a node bound to two joints, a node both bound and skinned, a node the scene
   lacks, and a skinned node whose `restPath` answers `null`.
 
 **`useRig` rebinds** whenever an option's identity changes, reading every node's rest pose again, so hoist or
-memoize `skeleton`, `bindings`, and `skins`. A rebind keeps `target`, its committed pose, its placement, and the
+memoize `scene`, `skeleton`, `bindings`, and `skins`. A rebind keeps `target`, its committed pose, its placement, and the
 animations running on it while the skeleton's joints keep their names and order. When they change, the rig gets a
 new `target` that takes over the placement and the pose of every joint the new skeleton still names; animations go
-on running on the old target and show through the new one, so a renamed joint stops moving.
+on running on the old target and show through the new one, so a renamed joint stops moving. A `Rig` kept from before
+either acts on the rig as it is now, though its `skeleton` and `target` are its own. Given another `scene`, `useRig`
+starts afresh: a new `target` at the bind pose, unplaced, and what was animating the old one stopped.
 
 ### Applying a joint to a node
 
@@ -175,8 +181,9 @@ answers is in the scene's space.
 | `fromRest` | `world * inverse(restWorld)`: the joint's motion since the bind pose. Carrying `rest` by it welds the node to the joint. |
 
 `rigidRigApply(descriptor)` moves the center of `rest`'s bounds by `fromRest` (through `descriptor.translate`, else
-`remapBounds`) and, where the descriptor has `withRotation`, turns the pose with its x axis. Scale in the chain
-moves positions but not sizes; write an `apply` that reads `world` to size nodes by joint scale.
+`remapBounds`) and, where the descriptor has `withRotation`, turns the pose with its x axis. Under a mirrored joint
+it mirrors the pose too, through the descriptor's `withTransform`; a pose that cannot carry a reflection, or a
+descriptor without that method, only turns. Scale in the chain moves positions but not sizes; write an `apply` that reads `world` to size nodes by joint scale.
 
 ## Bindings and skins
 
@@ -218,7 +225,7 @@ motion of every joint any skin names, bends each path with `skinPath`, and sets 
 `path` and a `pose` made by `descriptor.fromBounds` from the path's bounds and the rest pose, stored in the node's
 container's frame. `dataRestPath(node)` is the default `restPath`: the node's `data.path` carried through its pose
 (`pathInWorld`), as it is painted, or `null` for a node with none. Given a node as `scene.get` answers it, the path is
-in its container's frame. `bake` writes the bent path into `data.path` (the rest of `data` spread through) and that pose.
+in its container's frame. `bake` writes the bent path into `data.path` (the rest of `data` spread through), or through `storePath`, and that pose.
 
 ## A rig in the scene
 
@@ -226,14 +233,14 @@ A rig can live in the document as node data, which `RigNodeData` types:
 
 | Field | On | Meaning |
 |---|---|---|
-| `skeleton` | The rig node | A `Skeleton` relative to the node's pose: root joints offset from its box's top-left corner and turned, scaled, and mirrored with the node. Joints under a root are relative to their parents. |
+| `skeleton` | The rig node | A `Skeleton` relative to the node's pose: root joints offset from its box's top-left corner and turned, scaled, skewed, and mirrored with the node, so a pose's delta on a root acts along the node's axes. Joints under a root are relative to their parents. |
 | `skin` | A path under it | The `Skin` its path bends by. |
 | `joint` | Any node under it | The joint it rides whole. A node with a `skin` is skinned, and its `joint` is not read. |
 
 | Function | Answers |
 |---|---|
-| `placeSkeleton(skeleton, pose, descriptor?)` | The skeleton moved by the rig node's `pose`, into the space that pose is in: the scene's, for `worldPoseOf(scene, id, 'document')`. |
-| `unplaceSkeleton(skeleton, pose, descriptor?)` | The inverse: a skeleton in the space `pose` is in, as the node would keep it. |
+| `placeSkeleton(skeleton, pose, descriptor?)` | The skeleton moved by the rig node's `pose`, into the space that pose is in: the scene's, for `worldPoseOf(scene, id, 'document')`. The joints are as stored; `frame` places them. |
+| `unplaceSkeleton(skeleton, pose, descriptor?)` | The inverse: a skeleton in the space `pose` is in, as the node would keep it, with no `frame`. |
 | `rigMembersOf(scene, id)` | The nodes under rig `id`, depth first, not descending into a node with a `skeleton` of its own. |
 | `rigFromNode(scene, id, descriptor?)` | `RigNodeParts`, `{ skeleton, bindings, skins }`, as `bindRig` takes them: the placed skeleton and every member with a `skin` or a `joint`. |
 | `useRigNode(options)` | A `Rig` read from a node and kept bound to it. |
@@ -248,21 +255,24 @@ bound, and a skin weighing it bends by its other joints. `RigNodeSource<TPose>` 
 | `scene` | Required | A `RigScene` and `RigNodeSource` with `subscribe` and `getVersion`. |
 | `node` | Required | The node whose data holds the skeleton. |
 | `painting` | None | A `PaintedSkins`: weights bound in place of a node's `data.skin` while it holds them. |
-| `apply`, `descriptor`, `restPath` | As `bindRig`'s | |
+| `apply`, `descriptor`, `restPath`, `storePath` | As `bindRig`'s | |
 
 `PaintedSkins` is `{ painted(): ReadonlyMap<NodeId, Skin>; listen(fn): () => void }`, a new map whenever the
 weights change. The weight tool's `RigEditState` is one, so a stroke bends the path as it is painted.
 
 Rules that bite:
 
-- **It rebinds on its own members only:** when the rig node or a member changes its pose or data, a container above
-  the rig is moved, members come or go, or the painted weights change. An edit elsewhere leaves it alone. A rebind keeps the target as `useRig`'s
+- **It rebinds on its own members only:** when the rig node or a member changes its data or its document pose in the scene, whether by an edit
+  to it, to a container above it, or to a node its `derivePose` reads; when a custom `restPath` answers another path; and
+  when members come or go or the painted weights change. An edit elsewhere leaves it alone. A rebind keeps the target as `useRig`'s
   does.
 - **Left out, with a warning.** A member naming a joint the skeleton lacks, and a member with a skin and no path
   for `restPath` to bend, are left out with a `console.warn`.
-- **The last rig holds** while the rig node is deleted or has no skeleton, so an undo can bring it back. On the
+- **The last rig holds** while the rig node is deleted, has no skeleton, or is drawn flat by a singular `transform`, so an undo can bring it back. On the
   first render there is no last rig, and it throws as `rigFromNode` does.
-- **A bake resets it.** Its `bake` leaves the rig at the bind pose and unplaced, since the nodes it binds then hold
+- **Another `scene` or `node` is another rig.** It starts afresh, as `useRig` does given another scene, and throws where
+  the scene lacks the node.
+- **A bake resets it.** Its `bake` stops whatever is animating the rig, committing none of it, and leaves the rig at the bind pose and unplaced, since the nodes it binds then hold
   the baked frame as their rest.
 
 ## Editing a skinned path

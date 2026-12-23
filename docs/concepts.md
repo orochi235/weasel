@@ -592,7 +592,7 @@ rect-driven machinery:
 - `remapBounds(pose, src, dst) → pose` — affine remap on resize.
 - `fromBounds(bounds, template) → pose` — a pose filling `bounds`.
 - Optional: `translate` (move and snap), `lerp`, and the rotation trio
-  `getRotation`, `supportsRotation`, `withRotation`.
+  `getRotation`, `supportsRotation`, `withRotation`, `withTransform`.
 
 `RECT_POSE_DESCRIPTOR` is the identity for rect poses; `pathPoseDescriptor`
 is the implementation for `Path`. `<SceneCanvas poseDescriptor>` gives the

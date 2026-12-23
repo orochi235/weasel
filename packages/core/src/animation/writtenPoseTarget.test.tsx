@@ -42,7 +42,7 @@ function setup() {
     setPose: (_id, pose) => write(pose),
     poseTarget: (): Target<Pose> => target,
   };
-  return { clock, animator: result.current, adapter, store, x: () => store.pose!.x, rests: () => rests };
+  return { clock, animator: result.current, adapter, target, store, x: () => store.pose!.x, rests: () => rests };
 }
 
 describe('createWrittenPoseTarget', () => {
@@ -90,5 +90,54 @@ describe('createWrittenPoseTarget', () => {
     clock.advance(200);
     clock.advance(16);
     expect(rests()).toBeGreaterThan(0);
+  });
+
+  it('never puts back a node deleted while it moves, whether the move lands or is canceled', () => {
+    for (const end of ['land', 'cancel'] as const) {
+      const { clock, animator, adapter, store, rests } = setup();
+      tweenPose(animator, adapter, { id: 'a', to: at(100), ms: 100, easing: linear, recordOp: false });
+      clock.advance(0);
+      clock.advance(50);
+      store.pose = undefined;
+      clock.advance(10);
+      expect(store.pose).toBeUndefined();
+      if (end === 'cancel') animator.cancelKey('pose:a');
+      clock.advance(100);
+      clock.advance(16);
+      expect(store.pose).toBeUndefined();
+      expect(rests()).toBe(1);
+    }
+  });
+
+  it('leaves a node put back mid-move at the pose it was put back with', () => {
+    const { clock, animator, adapter, store, x } = setup();
+    tweenPose(animator, adapter, { id: 'a', to: at(100), ms: 100, easing: linear, recordOp: false });
+    clock.advance(0);
+    store.pose = undefined;
+    clock.advance(50);
+    store.pose = at(7);
+    clock.advance(100);
+    clock.advance(16);
+    expect(x()).toBe(7);
+  });
+
+  it('reports a rest once for each move, and none for a commit at rest', () => {
+    const { clock, animator, adapter, target, x, rests } = setup();
+    target.commit(at(5));
+    target.commit(at(6));
+    expect([x(), rests()]).toEqual([6, 0]);
+
+    tweenPose(animator, adapter, { id: 'a', to: at(100), ms: 100, easing: linear });
+    clock.advance(0);
+    clock.advance(100);
+    clock.advance(16);
+    expect(rests()).toBe(1);
+
+    tweenPose(animator, adapter, { id: 'a', to: at(0), ms: 100, easing: linear });
+    clock.advance(50);
+    target.stop({ commit: false });
+    target.commit(at(3));
+    clock.advance(16);
+    expect([x(), rests()]).toEqual([3, 2]);
   });
 });
