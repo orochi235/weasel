@@ -43,10 +43,10 @@ export function pendingReads() {
   };
 }
 
-export type MissedEvent = 'change' | 'unlink';
+export type MissedEvent = 'add' | 'change' | 'unlink';
 
-/** What the watcher owes for a served file, with the file's modification time for a change. */
-export type Missed = { event: 'change'; mtime: number } | { event: 'unlink' };
+/** What the watcher owes for a served file, with the file's modification time where it exists. */
+export type Missed = { event: 'add' | 'change'; mtime: number } | { event: 'unlink' };
 
 /** What the watcher owes for a file, and whether it is past the time the watcher's own event could still arrive. */
 export interface Owed {
@@ -69,9 +69,12 @@ const provesAge = (file: string, owed: Missed, now: number) => {
   return time !== undefined && time <= now && now - time >= WATCH_LATENCY_MS;
 };
 
-/** The files vite has served, each module stamped with its file's modification time when vite read it. */
+/**
+ * The files vite has served, each module stamped with its file's modification time when vite read it, or `gone` once
+ * its deletion has been handled.
+ */
 export function servedFiles() {
-  const stamps = new Map<string, Map<string, number>>();
+  const stamps = new Map<string, Map<string, number> | 'gone'>();
   const fileOfUrl = new Map<string, string>();
   /** When each file's module was last read, which dates a dependency found only after the read. */
   const readAt = new Map<string, number>();
@@ -80,11 +83,15 @@ export function servedFiles() {
   /** Each file found owing an event: the state found, and when that state was first found. */
   const suspects = new Map<string, { state: number | 'gone'; since: number }>();
 
-  /** The event the watcher owes for a served file: `change` when it was modified since read, `unlink` when gone. */
+  /**
+   * The event the watcher owes for a served file: `change` when it was modified since read, `unlink` when gone, and
+   * `add` when it is back after its deletion was handled.
+   */
   const missed = (file: string): Missed | undefined => {
     const modules = stamps.get(file);
     if (!modules) return undefined;
     const now = fileTimeOf(file);
+    if (modules === 'gone') return typeof now === 'number' ? { event: 'add', mtime: now } : undefined;
     if (now === 'gone') return { event: 'unlink' };
     if (now === 'unknown') return undefined;
     for (const stamp of modules.values()) if (stamp !== now) return { event: 'change', mtime: now };
@@ -110,6 +117,15 @@ export function servedFiles() {
     return { event: found.event, due: now - seen.since >= WATCH_LATENCY_MS || (byAge && provesAge(file, found, now)) };
   };
 
+  /** Stops tracking `file` at all. */
+  const drop = (file: string) => {
+    suspects.delete(file);
+    stamps.delete(file);
+    readAt.delete(file);
+    deps.delete(file);
+    for (const [url, served] of fileOfUrl) if (served === file) fileOfUrl.delete(url);
+  };
+
   return {
     owed,
     fileAt: (url: string) => fileOfUrl.get(url),
@@ -120,7 +136,7 @@ export function servedFiles() {
     stamp(file: string, key: string, mtime: number, at: number, url?: string) {
       readAt.set(file, at);
       let modules = stamps.get(file);
-      if (!modules) {
+      if (!modules || modules === 'gone') {
         modules = new Map();
         stamps.set(file, modules);
       }
@@ -129,7 +145,8 @@ export function servedFiles() {
     },
     /**
      * Records `dep` as pulled in by `importer`, and stamps it the first time: as changed when it was modified after
-     * `importer` was read, since vite read it then, unseen, and names it only once every transform has run.
+     * `importer` was read, since vite read it then, unseen, and names it only once every transform has run, and as
+     * owing its deletion when it is already gone.
      */
     stampDep(importer: string, dep: string) {
       let pulled = deps.get(importer);
@@ -140,8 +157,8 @@ export function servedFiles() {
       pulled.add(dep);
       const at = readAt.get(importer);
       const now = fileTimeOf(dep);
-      if (stamps.has(dep) || at === undefined || typeof now !== 'number') return;
-      stamps.set(dep, new Map([['dep', now > at ? at : now]]));
+      if (stamps.has(dep) || at === undefined || now === 'unknown') return;
+      stamps.set(dep, new Map([['dep', now === 'gone' || now > at ? at : now]]));
     },
     /** The files `importer` pulled in that vite never loaded on their own. */
     depsOf: (importer: string): ReadonlySet<string> => deps.get(importer) ?? new Set(),
@@ -149,22 +166,28 @@ export function servedFiles() {
     files: () => [...stamps.keys()],
     /** Names `file` by another URL a request used for it, as an extensionless entry script's is. */
     alias(url: string, file: string) {
-      if (stamps.has(file)) fileOfUrl.set(url, file);
+      if (stamps.get(file) instanceof Map) fileOfUrl.set(url, file);
     },
+    /** Takes `file` as the watcher now has it, after its `add` or `change`; one back after its deletion is let go. */
     restamp(file: string) {
       suspects.delete(file);
       const modules = stamps.get(file);
+      if (modules === 'gone') return drop(file);
       const now = fileTimeOf(file);
       if (!modules || typeof now !== 'number') return;
       for (const key of modules.keys()) modules.set(key, now);
     },
-    forget(file: string) {
+    /** Marks `file`'s deletion handled: nothing is owed while it stays gone, and an `add` once it is back. */
+    gone(file: string) {
+      if (!stamps.has(file)) return;
       suspects.delete(file);
-      stamps.delete(file);
+      stamps.set(file, 'gone');
       readAt.delete(file);
       deps.delete(file);
-      for (const [url, served] of fileOfUrl) if (served === file) fileOfUrl.delete(url);
     },
+    /** The files whose deletion has been handled and that have not come back. */
+    goneFiles: () => [...stamps].flatMap(([file, modules]) => (modules === 'gone' ? [file] : [])),
+    drop,
     /** Each file owing an event that is due, by when it was found, and whether any found are not due yet. */
     sweep(now: number): { due: [string, MissedEvent][]; waiting: boolean } {
       const due: [string, MissedEvent][] = [];

@@ -163,6 +163,27 @@ describe('watchRecovery', () => {
     expect(warnings).toHaveLength(1);
   });
 
+  it('pushes a served file deleted and then made again with no event, with no request', async () => {
+    const { root, get, warnings } = await start([watchRecovery({ quietMs: QUIET_MS })], { 'part.ts': 'export const part = 0;\n' });
+    expect(await get('/part.ts')).toContain('part = 0');
+    rmSync(join(root, 'part.ts'));
+    await expect.poll(() => warnings, PUSHED).toEqual([expect.stringContaining('[watch] part.ts was deleted with no file event')]);
+    writeFileSync(join(root, 'part.ts'), 'export const part = 1;\n');
+    await expect.poll(() => warnings, PUSHED).toEqual([expect.anything(), expect.stringContaining('[watch] part.ts was created with no file event')]);
+    expect(await get('/part.ts')).toContain('part = 1');
+  });
+
+  it('drops a stylesheet another one imports when it is deleted before recovery first looks', async () => {
+    const files = { 'sheet.css': "@import './part.css';\n", 'part.css': '.part { top: 0px; }\n' };
+    const { root, get, warnings } = await start([watchRecovery({ quietMs: Infinity })], files, undefined, ['**/*.css']);
+    expect(await get('/sheet.css')).toContain('top: 0px');
+    rmSync(join(root, 'part.css'));
+    await new Promise((done) => setTimeout(done, WATCH_LATENCY_MS + 100));
+    expect(await get('/sheet.css')).not.toContain('top: 0px');
+    await get('/sheet.css');
+    expect(warnings).toEqual([expect.stringContaining('[watch] part.css was deleted with no file event')]);
+  });
+
   it('hands an importer that accepts the module a hot update rather than a reload', async () => {
     const { root, get, pushed } = await start([watchRecovery({ quietMs: QUIET_MS })], {
       'main.ts': `import { part } from './part.ts';\nconsole.log(part);\nimport.meta.hot?.accept(() => {});\n`,
@@ -281,6 +302,14 @@ describe('watchRecovery', () => {
     await new Promise((done) => setTimeout(done, WATCH_LATENCY_MS + 100));
     expect(await get('/part.ts')).toContain('part = 1');
     expect(warnings).toHaveLength(1);
+  });
+
+  it('stops serving a module whose deletion the watcher reported when the server has no HMR', async () => {
+    const { root, server, get } = await start([watchRecovery({ quietMs: Infinity })], { 'part.ts': 'export const part = 0;\n' }, false);
+    expect(await get('/part.ts')).toContain('part = 0');
+    rmSync(join(root, 'part.ts'));
+    server.watcher.emit('unlink', join(root, 'part.ts'));
+    expect(await get('/part.ts')).not.toContain('part = 0');
   });
 
   it('recovers once when a server is given it twice', async () => {

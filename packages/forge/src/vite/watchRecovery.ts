@@ -45,16 +45,26 @@ function startRecovery(server: ViteDevServer, quietMs: number) {
   let timer: ReturnType<typeof setInterval> | undefined;
   let recheck: ReturnType<typeof setTimeout> | undefined;
 
+  const invalidate = (file: string) => {
+    for (const environment of Object.values(server.environments)) environment.moduleGraph.onFileChange(file);
+  };
+
+  /** A deletion, reported or replayed. Vite's own unlink only unhooks importers: with HMR off the transform would stay. */
+  const deleted = (file: string) => {
+    invalidate(file);
+    served.gone(file);
+  };
+
   const recover = (file: string, event: MissedEvent, outcome: string) => {
     const name = relative(server.config.root, file);
-    // Vite's own unlink only unhooks importers, so with HMR off a deleted module's transform would still answer.
-    for (const environment of Object.values(server.environments)) environment.moduleGraph.onFileChange(file);
+    const { logger } = server.config;
     if (event === 'unlink') {
-      served.forget(file);
-      server.config.logger.warn(`[watch] ${name} was deleted with no file event; dropping it from the page`, { timestamp: true });
+      deleted(file);
+      logger.warn(`[watch] ${name} was deleted with no file event; dropping it from the page`, { timestamp: true });
     } else {
+      invalidate(file);
       served.restamp(file);
-      server.config.logger.warn(`[watch] ${name} changed with no file event; ${outcome}`, { timestamp: true });
+      logger.warn(`[watch] ${name} ${event === 'add' ? 'was created' : 'changed'} with no file event; ${outcome}`, { timestamp: true });
     }
     replaying = true;
     try {
@@ -70,14 +80,21 @@ function startRecovery(server: ViteDevServer, quietMs: number) {
   const learnDepsOf = (file: string) => {
     for (const environment of Object.values(server.environments)) {
       for (const mod of environment.moduleGraph.getModulesByFile(file) ?? []) {
-        for (const dep of mod.importedModules) if (dep.file && !skipped(dep.file)) served.stampDep(file, dep.file);
+        // Only a file-only entry, as a stylesheet's `@import` makes: a virtual module's id can look like a path.
+        for (const dep of mod.importedModules) {
+          if (dep.type === 'asset' && dep.file && !skipped(dep.file)) served.stampDep(file, dep.file);
+        }
       }
     }
   };
 
+  const graphed = (file: string) =>
+    Object.values(server.environments).some((environment) => environment.moduleGraph.getModulesByFile(file)?.size);
+
   const sweep = () => {
     const now = Date.now();
     if (now - lastEvent < quietMs) return;
+    for (const file of served.goneFiles()) if (!graphed(file)) served.drop(file);
     for (const file of served.files()) learnDepsOf(file);
     const { due, waiting } = served.sweep(now);
     for (const [file, event] of due) recover(file, event, 'pushing it to the page');
@@ -115,7 +132,7 @@ function startRecovery(server: ViteDevServer, quietMs: number) {
       if (replaying) return;
       lastEvent = Date.now();
       const file = normalizePath(path);
-      if (event === 'unlink') served.forget(file);
+      if (event === 'unlink') deleted(file);
       else served.restamp(file);
     };
     server.watcher.on(event, listener);
