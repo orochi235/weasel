@@ -6,7 +6,7 @@ import type { KeyReach } from '../dispatcherApi';
 import { keptByHeldKeymap } from './keymapHolders';
 import { keymapKeys } from './keymapKeys';
 import { keptByKeymap } from '../keymapRoute';
-import { bindsInKeymap } from '../predict';
+import { firesInKeymap } from '../predict';
 import { codeOf, keystrokeEvents, pressKeystroke } from './keystroke';
 import { passOn, type TakeKey } from './keyPeers';
 import { inModalOver } from './modal';
@@ -142,7 +142,7 @@ export function keyboardInput(
       if (isEditableTarget(e.target) || !core.keymaps()?.innermost()) return false;
       const { keyEv } = keystrokeEvents(e, keymapMods(e, true));
       const ctx = { ...core.ctxNow(), keyReach: { held: true, over } };
-      return keptByKeymap(keyEv, ctx, (ev) => bindsInKeymap(ev, ctx, NONE_ENGAGED));
+      return keptByKeymap(keyEv, ctx, (ev) => firesInKeymap(ev, ctx, NONE_ENGAGED));
     });
   };
 
