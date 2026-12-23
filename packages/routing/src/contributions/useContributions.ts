@@ -6,6 +6,7 @@ import { useActionsRegistry } from '../interactions/actions/ActionsProvider';
 import { reportRouteConflicts } from '../tools/routing/reflection/conflicts';
 import { NO_OVERRIDES } from '../interactions/actions/bindingOverrides';
 import { assembleEntries } from './assemble';
+import { withCheckedTags } from './checkTags';
 import { conflictSigOf } from './conflictSig';
 import { liveScope, type EligibilityState } from './eligibility';
 import { useOffhandAction } from './useOffhandAction';
@@ -106,7 +107,8 @@ export function useContributions<TOverlay = KernelOverlay>(
 
   // Consumers commonly rebuild the entry list every render; identity follows
   // its contents, so everything keyed on it below changes only when they do.
-  const entries = useStableByContent(opts.entries, sameList);
+  const listed = useStableByContent(opts.entries, sameList);
+  const entries = useMemo(() => withCheckedTags(listed), [listed]);
   const engaged = ctx.hotkeyStack;
 
   const setFocused = useCallback((id: string | null) => { ctx.setActive(id); }, [ctx]);

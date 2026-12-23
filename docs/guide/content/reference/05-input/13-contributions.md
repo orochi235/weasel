@@ -74,7 +74,7 @@ at once.
 | `offhand` | `HotkeyTrigger` | At `'hotkey'` while this key is held. |
 | `always` | `boolean` | At `'ambient'` regardless of what is focused. |
 | `claimed` | `true | readonly string[]` | At `'ambient'`, only for input that hit one of the entry's own affordances: one whose `owner` is the entry's id, or, given a list, one of those ids. Input that hit no affordance, a keystroke among it, never reaches it. |
-| `capabilities` | `CapabilityTag[]` | A filter: wherever the entry would otherwise be live, it is live only while the active mode allows every tag. |
+| `capabilities` | `CapabilityTag[]` | A filter: wherever the entry would otherwise be live, it is live only while the active mode allows every tag. Registering an entry with a malformed tag, `*.create` among them, throws. |
 | `keymap` | `true | { unbound?: KeymapUnbound }` | At `'hotkey'`, only while it is the innermost open keymap ([§5.11](11-keymaps.md)). |
 
 `HotkeyTrigger` is `'space' | 'alt' | 'ctrl' | 'meta' | 'shift'` or any `KeyboardEvent.key`, matched

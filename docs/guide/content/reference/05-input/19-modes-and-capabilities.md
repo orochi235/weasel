@@ -95,7 +95,7 @@ selector takes concrete tags too. The registry throws on a mode whose `allows` h
 | `capabilitiesBarring(patterns)` | `(readonly CapabilityPattern[]) => AllowedCapabilities` | Every well-formed tag matching none of `patterns`, and the implicit ones always. |
 | `isCapabilityTag(value)`, `isCapabilityPattern(value)` | `(string) => boolean`, narrowing | Whether `value` parses as one. |
 | `nounOf(tag)`, `verbOf(tag)` | `(CapabilityTag) => string`, `CapabilityVerb` | The tag's halves: `stoat:link` and `create` for `stoat:link.create`. |
-| `checkCapabilities(tags, owner, wild?)` | `(readonly string[], string, boolean?) => void` | Throws on the first that is not a tag (with `wild`, a pattern), naming `owner`. `defineTool` and `createModeRegistry` call it. |
+| `checkCapabilities(tags, owner, wild?)` | `(readonly string[], string, boolean?) => void` | Throws on the first that is not a tag (with `wild`, a pattern), naming `owner`. `defineTool`, `createModeRegistry`, `useContributions`, and `useGestureDispatcher` call it, the last two on each contribution's `eligibility.capabilities`. |
 | `isShippedTag(value)` | `(string) => value is ShippedTag` | False for an app's own tag, which is still a valid `CapabilityTag`. |
 
 A tool declares tags as `ToolDef.capabilities`; `defineTool` checks them and moves them to

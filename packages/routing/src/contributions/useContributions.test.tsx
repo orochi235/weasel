@@ -70,6 +70,27 @@ describe('useContributions', () => {
   });
 });
 
+describe('a malformed capability tag', () => {
+  const wild: Contribution = { id: 'app.stamp', eligibility: { always: true, capabilities: ['*.create'] } };
+  const message = /contribution "app\.stamp" names capability "\*\.create"/;
+
+  it('throws where the entry joins a canvas\'s registry', () => {
+    expect(() => renderHook(() => useContributions({ entries: [wild], focused: null }), { wrapper })).toThrow(message);
+  });
+
+  it('throws where the entry is handed straight to a dispatcher', () => {
+    const entriesById = new Map([[wild.id, wild]]);
+    const mount = () => renderHook(() => useGestureDispatcher({
+      canvasRef: { current: null }, actions: useActionsRegistry()!, entriesById,
+    }), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <ActiveToolContextProvider><DepRegistryProvider><ActionsProvider>{children}</ActionsProvider></DepRegistryProvider></ActiveToolContextProvider>
+      ),
+    });
+    expect(mount).toThrow(message);
+  });
+});
+
 describe('overlays follow the assembly the dispatcher routes by', () => {
   const held = (id: string): Contribution => withOverlay({ id, eligibility: { focus: true } });
 
