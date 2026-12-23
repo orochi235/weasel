@@ -26,12 +26,11 @@ const AXIS_ALIGNED_EPSILON = 1e-9;
 export function transformPath(path: Path, m: Affine, opts: TransformPathOptions = {}): Path {
   const [a, b, c, d, e, f] = m;
   if (path.kind === 'rect') {
+    const x0 = a * path.x + c * path.y + e, y0 = b * path.x + d * path.y + f;
     const xShift = Math.abs(c * path.height), yShift = Math.abs(b * path.width);
     if (xShift <= AXIS_ALIGNED_EPSILON * Math.abs(a * path.width) && yShift <= AXIS_ALIGNED_EPSILON * Math.abs(d * path.height)) {
       // Pure scale + translate — corners remain axis-aligned. The extent scales
       // on its own, so a far-out rect keeps a size its edges' difference would round away.
-      const x0 = a * path.x + e;
-      const y0 = d * path.y + f;
       const w = a * path.width;
       const h = d * path.height;
       return {
@@ -44,7 +43,6 @@ export function transformPath(path: Path, m: Affine, opts: TransformPathOptions 
     }
     // Rotation / shear — promote to polygon with the four rect corners, mapped
     // in doubles and measured from an origin only once they land.
-    const x0 = a * path.x + c * path.y + e, y0 = b * path.x + d * path.y + f;
     const ux = a * path.width, uy = b * path.width;
     const vx = c * path.height, vy = d * path.height;
     const mapped = [x0, y0, x0 + ux, y0 + uy, x0 + ux + vx, y0 + uy + vy, x0 + vx, y0 + vy];
