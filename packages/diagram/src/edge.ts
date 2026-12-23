@@ -29,7 +29,7 @@ import { CONTAINER_LAYOUTS } from './containers/layouts';
 import { DIAGRAM_LABEL, LABEL_DERIVE_POSE } from './label';
 import { centerOfBounds, frameFor } from './layoutFrame';
 import { DIAGRAM_OFF_PAGE_TAG, OFF_PAGE_TAG_DERIVE_POSE } from './offPage/tag';
-import { portSitesOf, portsOf, type PortsOptions } from './ports';
+import { facing, portSitesOf, portsOf, siteToward, type PortsOptions } from './ports';
 import { selfLoop } from './selfLoop';
 import { diagramEdgeOf, type EdgeEnd } from './edgeTrait';
 import { withHops } from './hops/draw';
@@ -54,11 +54,8 @@ export function resolveEnd<TPose>(
   allPorts: (d: DerivedDep<TPose>) => Port[],
 ): Port | undefined {
   if (end.port !== undefined) {
-    const sites = portSitesOf(dep.node as never, dep.pose, end.port, opts);
-    // A place counts only when it faces `toward` at all; else the port sits
-    // at `at`, as a self-loop's does.
-    const ahead = sites.filter((p) => p.normal !== null && p.normal.x * (toward.x - p.point.x) + p.normal.y * (toward.y - p.point.y) > 0);
-    if (sites.length > 0) return ahead.length > 0 ? facing(ahead, toward) : sites[0];
+    const site = siteToward(portSitesOf(dep.node as never, dep.pose, end.port, opts), toward);
+    if (site !== undefined) return site;
   }
   return facing(allPorts(dep), toward);
 }
@@ -79,27 +76,6 @@ export function endAims(
     from: route[0] ?? waypoints[0] ?? toCenter,
     to: route[route.length - 1] ?? waypoints[waypoints.length - 1] ?? fromCenter,
   };
-}
-
-/** The port pointing at `toward` most directly, tie-broken toward the closer. */
-function facing(ports: readonly Port[], toward: Vec2): Port | undefined {
-  let best: Port | undefined;
-  let bestScore = -Infinity;
-  for (const port of ports) {
-    const dx = toward.x - port.point.x;
-    const dy = toward.y - port.point.y;
-    const len = Math.hypot(dx, dy) || 1;
-    // Alignment with the port's own facing, tie-broken toward the closer port.
-    const aim = port.normal === null
-      ? 0
-      : (port.normal.x * dx + port.normal.y * dy) / len;
-    const score = aim - len / 1e6;
-    if (score > bestScore) {
-      bestScore = score;
-      best = port;
-    }
-  }
-  return best;
 }
 
 /** The router an edge is drawn with: the one it names, else `straight`. */
