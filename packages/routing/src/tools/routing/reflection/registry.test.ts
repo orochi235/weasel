@@ -214,6 +214,12 @@ describe('routesForSpec', () => {
     expect(routeToSpec(parseRoute(route!))).toMatchObject({ kind: 'key', key: '*' });
   });
 
+  it('routes a key spelled by a name the matcher reads, such as Space, Esc, or Asterisk', () => {
+    expect(routesForSpec({ kind: 'key', key: 'Space' } as GestureSpec)).toEqual(['[*:*] keyDown(Space)']);
+    expect(routesForSpec({ kind: 'key', key: 'Esc' } as GestureSpec)).toEqual(['[*:*] keyDown(Esc)']);
+    expect(routesForSpec({ kind: 'key', key: 'Asterisk' } as GestureSpec)).toEqual(['[*:*] keyDown(Asterisk)']);
+  });
+
   it('leaves out a route that would read back as another binding', () => {
     expect(routesForSpec({ kind: 'click', target: 'kind:rating+shift' })).toEqual([]);
     expect(routesForSpec({ kind: 'click', target: 'kind:vendor@2' })).toEqual([]);

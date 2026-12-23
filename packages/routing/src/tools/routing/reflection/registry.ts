@@ -1,5 +1,5 @@
 import type { Contribution } from '../../../contributions/types';
-import { keyRouteName, routeGestureForSpecKind, routeToSpec, specKindForRouteGesture } from '@weasel-js/gestures';
+import { keyRouteName, matchKey, routeGestureForSpecKind, routeToSpec, specKindForRouteGesture } from '@weasel-js/gestures';
 import type { GestureSpec, ModSpec, TargetSpec, PhaseSpec } from '@weasel-js/gestures';
 import type { ParsedModifiers, ModifierKey, PhaseAtom } from '../routeGrammar';
 import { formatRoute, parseRoute } from '../routeGrammar';
@@ -134,8 +134,8 @@ export function routesForSpec(spec: GestureSpec): readonly string[] {
   });
 }
 
-/** Whether `route` reads back to a spec with the target and key it was written from. A predicate target, which
- *  the grammar has no form for, is read as the wildcard. */
+/** Whether `route` reads back to a spec with the target and key it was written from, a key as the matcher reads it
+ *  (`Esc` is `Escape`). A predicate target, which the grammar has no form for, is read as the wildcard. */
 function readsBack(route: string, target: string | undefined, key: string | undefined): boolean {
   let back: GestureSpec;
   try {
@@ -146,7 +146,7 @@ function readsBack(route: string, target: string | undefined, key: string | unde
   }
   const backTarget = 'target' in back && typeof back.target === 'string' ? back.target : '*';
   if (target !== PREDICATE_TARGET && (target ?? '*') !== backTarget) return false;
-  return key === undefined || ('key' in back && back.key === key);
+  return key === undefined || ('key' in back && typeof back.key === 'string' && matchKey(back.key, key));
 }
 
 /** A row's `arg` as a route writes it: a key gesture's key by the name the grammar reads back (`Space`, `Asterisk`). */
