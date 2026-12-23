@@ -5,8 +5,12 @@ import { isPlainObject, isFiniteNumber } from '@weasel-js/registry';
 /** A family CSS reads bare: one identifier. Generic keywords (`sans-serif`) and `-apple-system` break if quoted, and all are one. */
 const BARE_FAMILY = /^-?[A-Za-z_][\w-]*$/;
 
-/** A `var()` or `env()` in a stack: CSS substitutes it, so it stays bare. */
-const SUBSTITUTION = /^(?:var|env)\([\s\S]*\)$/i;
+/** A `var()` or `env()` in a stack, which CSS substitutes, or a `generic()` family: it stays bare. */
+const FUNCTION = /^(?:var|env|generic)\([\s\S]*\)$/i;
+
+/** Families that are keywords only when bare: the generic ones, the system font's, and CSS-wide values. Quoted, each is a font of that name. */
+const KEYWORD_FAMILY =
+  /^(?:serif|sans-serif|monospace|cursive|fantasy|system-ui|math|emoji|fangsong|ui-(?:serif|sans-serif|monospace|rounded)|-apple-system|blinkmacsystemfont|inherit|initial|unset|revert|revert-layer|default)$/i;
 
 /** A family already quoted whole, its quotes balanced and unescaped. */
 const QUOTED_FAMILY = /^(['"])((?:\\[\s\S]|(?!\1)[^\\])*)\1$/;
@@ -14,7 +18,7 @@ const QUOTED_FAMILY = /^(['"])((?:\\[\s\S]|(?!\1)[^\\])*)\1$/;
 /** Quote, escaped, each family name that is not a bare identifier; leave the rest bare. */
 function fontStack(value: readonly (string | number)[]): string {
   return value
-    .map((f) => (typeof f === 'number' || BARE_FAMILY.test(f) || SUBSTITUTION.test(f) || QUOTED_FAMILY.test(f) ? String(f) : `'${String(f).replace(/[\\']/g, '\\$&').replace(/[\n\r\f]/g, (c) => `\\${c.charCodeAt(0).toString(16)} `)}'`))
+    .map((f) => (typeof f === 'number' || BARE_FAMILY.test(f) || FUNCTION.test(f) || QUOTED_FAMILY.test(f) ? String(f) : `'${String(f).replace(/[\\']/g, '\\$&').replace(/[\n\r\f]/g, (c) => `\\${c.charCodeAt(0).toString(16)} `)}'`))
     .join(', ');
 }
 
@@ -24,7 +28,15 @@ function escapedChar(hex: string): string {
   return cp === 0 || cp > 0x10ffff || (cp >= 0xd800 && cp <= 0xdfff) ? '\uFFFD' : String.fromCodePoint(cp);
 }
 
-/** A font stack's families, split at commas outside quotes and parentheses, a name quoted whole unescaped. */
+/** A family quoted whole as its name, or still quoted when `fontStack` would write that name as something other than a font's. */
+function unquoted(family: string): string {
+  const m = QUOTED_FAMILY.exec(family);
+  if (!m) return family;
+  const name = m[2]!.replace(/\\([0-9a-f]{1,6} ?|[\s\S])/gi, (_, e: string) => (/^[0-9a-f]/i.test(e) ? escapedChar(e) : e));
+  return KEYWORD_FAMILY.test(name) || FUNCTION.test(name) || QUOTED_FAMILY.test(name) ? family : name;
+}
+
+/** A font stack's families, split at commas outside quotes and parentheses, a name quoted whole unescaped unless that would change what it names. */
 function readFontStack(text: string): string[] {
   const pieces: string[] = [];
   let cur = '';
@@ -46,11 +58,7 @@ function readFontStack(text: string): string[] {
   }
   pieces.push(cur);
   return pieces
-    .map((p) => {
-      const f = p.trim();
-      const m = QUOTED_FAMILY.exec(f);
-      return m ? m[2]!.replace(/\\([0-9a-f]{1,6} ?|[\s\S])/gi, (_, e: string) => (/^[0-9a-f]/i.test(e) ? escapedChar(e) : e)) : f;
-    })
+    .map((p) => unquoted(p.trim()))
     .filter((f) => f !== '');
 }
 
