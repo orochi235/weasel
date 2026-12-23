@@ -39,6 +39,16 @@ describe('restoreCorners', () => {
     expect(anchorCount(back)).toBe(4);
   });
 
+  it('starts a contour at the anchor it started at when that anchor holds a corner', () => {
+    for (const radius of [3, 50]) {
+      const spec: CornerSpec = { shape: 'round', radius };
+      const source = withCorners('M0 0 L10 0 L10 10 L0 10 Z', { 0: spec, 1: spec, 2: spec, 3: spec });
+      const back = restoreCorners(resolveCorners(source), cornerTraces(source));
+      expect(pathToAnchors(back).anchors[0].map((a) => [a.x, a.y, a.corner])).toEqual(
+        [[0, 0, spec], [10, 0, spec], [10, 10, spec], [0, 10, spec]]);
+    }
+  });
+
   it('carries a curved edge on to the anchor it folds into', () => {
     const source = withCorners('M0 0 C3 -4 7 -4 10 0 L10 10', { 1: ROUND });
     const back = restoreCorners(resolveCorners(source), cornerTraces(source));

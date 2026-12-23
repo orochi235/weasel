@@ -176,16 +176,9 @@ type Fold = Rebuilt | { failed: Run[] };
 function foldContour(c: Contour, runs: readonly Run[], specs: readonly (CornerSpec | null)[], tol: number): Fold {
   const n = c.anchors.length;
   const runAt = new Map<number, Run>();
-  const inside = new Set<number>();
-  for (const run of runs) {
-    runAt.set(run.from, run);
-    for (const k of covered(run, n)) inside.add(k);
-  }
-  let begin = 0;
-  if (c.closed) {
-    const free = c.anchors.findIndex((_a, k) => !inside.has(k));
-    begin = free >= 0 ? free : runs[0]!.from;
-  }
+  for (const run of runs) runAt.set(run.from, run);
+  // A contour that starts on a corner's cut starts at that corner's anchor, and where two cuts meet, at the one ending there.
+  const begin = runs.find((run) => run.from !== 0 && covered(run, n).includes(0))?.from ?? 0;
   const nodes: Node[] = [];
   const exits: number[] = []; // anchor each node's outgoing segment leaves from
   let k = begin;
