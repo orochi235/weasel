@@ -30,3 +30,11 @@ export function offPageTagOf(node: { data: unknown }): OffPageTag | null {
   const { edge, end } = tag as Partial<OffPageTag>;
   return typeof edge === 'string' && (end === 'from' || end === 'to') ? { edge, end } : null;
 }
+
+/** The connector and end tag `node` serves: its trait's end, and its first dependency, which a copy re-points
+ *  while the trait's `edge` keeps naming the original. `null` for a node that is no tag, or depends on nothing. */
+export function offPageTagOwner(node: { data: unknown; dependsOn?: readonly string[] | 'children' }): OffPageTag | null {
+  const tag = offPageTagOf(node);
+  const edge = Array.isArray(node.dependsOn) ? node.dependsOn[0] : undefined;
+  return tag === null || typeof edge !== 'string' ? null : { edge, end: tag.end };
+}
