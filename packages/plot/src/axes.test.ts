@@ -35,7 +35,7 @@ describe('axisMarks', () => {
   });
 
   it('labels a denser tick count to its own step', () => {
-    const scale = linearScale({ domain: [0, 1], range: [200, 0] });
+    const scale = linearScale({ domain: [0, 1], range: [1000, 0] });
     const labels = axisMarks({ scale, side: 'left', at: 50, ticks: 20, theme, measure, key: 'y' })
       .filter((m) => m.key.startsWith('y:label:')).map((m) => m.data.text);
     expect(labels.slice(0, 4)).toEqual(['0', '0.05', '0.1', '0.15']);
@@ -46,6 +46,21 @@ describe('axisMarks', () => {
     const labels = axisMarks({ scale, side: 'left', at: 50, theme, measure, key: 'y' })
       .filter((m) => m.key.startsWith('y:label:')).map((m) => m.data.text);
     expect(labels.slice(0, 2)).toEqual(['0%', '20%']);
+  });
+
+  it('writes every first, second, third, … label that stands apart from the next, and keeps every tick', () => {
+    const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    const scale = bandScale({ domain: months, range: [0, 376] });
+    const marks = axisMarks({ scale, side: 'bottom', at: 0, theme, measure, key: 'x' });
+    expect(marks.filter((m) => m.key.startsWith('x:tick:'))).toHaveLength(12);
+    const labels = marks.filter((m) => m.key.startsWith('x:label:'));
+    expect(labels.length).toBeLessThan(12);
+    expect(labels[0]!.data.text).toBe('January');
+    for (let i = 1; i < labels.length; i++) {
+      expect(labels[i]!.pose.x).toBeGreaterThanOrEqual(labels[i - 1]!.pose.x + labels[i - 1]!.pose.width + 8 - 1e-9);
+    }
+    const tick = (key: string) => marks.find((m) => m.key === key.replace(':label:', ':tick:'))!.pose.x;
+    for (const l of labels) expect(l.pose.x + l.pose.width / 2).toBeCloseTo(tick(l.key));
   });
 
   it('a vertical title turns', () => {
@@ -81,8 +96,16 @@ describe('axisTicks', () => {
 
 describe('axisRoom', () => {
   it('holds the ticks, the widest label and the title', () => {
-    const scale = linearScale({ domain: [0, 1000], range: [0, 1] });
+    const scale = linearScale({ domain: [0, 1000], range: [0, 600] });
     expect(axisRoom({ scale, side: 'left', at: 0, theme, measure })).toBe(5 + 4 + 40);
     expect(axisRoom({ scale, side: 'bottom', at: 0, title: 'x', theme, measure })).toBe(5 + 4 + 20 + 24);
+  });
+
+  it('leaves no room for ticks and labels an axis with none does not draw', () => {
+    const scale = bandScale({ domain: [], range: [0, 200] });
+    expect(axisRoom({ scale, side: 'bottom', at: 0, theme, measure })).toBe(0);
+    expect(axisRoom({ scale, side: 'bottom', at: 0, title: 'Kind', theme, measure })).toBe(4 + 20);
+    const title = axisMarks({ scale, side: 'bottom', at: 100, title: 'Kind', theme, measure }).find((m) => m.key === 'axis:bottom:title')!;
+    expect(title.pose.y).toBe(104);
   });
 });

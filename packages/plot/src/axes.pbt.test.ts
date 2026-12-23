@@ -1,6 +1,6 @@
 /**
- * Axes on any scale: finite marks under distinct keys, a tick and a label per tick, each tick on the axis line
- * inside the range, and as much room reported as the labels and title take.
+ * Axes on any scale: finite marks under distinct keys, a tick per tick and a label at as many as stand apart, each
+ * tick on the axis line inside the range, and as much room reported as the labels and title take.
  */
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
@@ -29,7 +29,7 @@ const scale: fc.Arbitrary<Scale<unknown>> = fc.oneof(
 const side = fc.constantFrom<AxisSide>('top', 'bottom', 'left', 'right');
 
 describe('axisMarks', () => {
-  it('draws finite marks under distinct keys, a tick and a label per tick along the range', async () => {
+  it('draws finite marks under distinct keys, a tick per tick along the range and a label at some of them', async () => {
     const seen = tally();
     await fc.assert(fc.property(scale, side, fc.integer({ min: -500, max: 500 }), fc.option(fc.constantFrom('Title', ''), { nil: undefined }), fc.option(fc.integer({ min: 0, max: 20 }), { nil: undefined }), fc.boolean(), (s, where, at, title, ticks, grid) => {
       const opts = { scale: s, side: where, at, theme: PLOT_THEME, measure, ...(title !== undefined ? { title } : {}), ...(ticks !== undefined ? { ticks } : {}), ...(grid ? { gridTo: at + 100 } : {}) };
@@ -39,7 +39,11 @@ describe('axisMarks', () => {
       const values = s.ticks(ticks);
       const tickMarks = marks.filter((m) => m.key.includes(':tick:'));
       expect(tickMarks).toHaveLength(values.length);
-      expect(marks.filter((m) => m.key.includes(':label:'))).toHaveLength(values.length);
+      const labels = marks.filter((m) => m.key.includes(':label:'));
+      expect(labels.length).toBeLessThanOrEqual(values.length);
+      if (values.length > 0) expect(labels.length).toBeGreaterThan(0);
+      const tickKeys = new Set(tickMarks.map((m) => m.key.replace(':tick:', ':label:')));
+      expect(labels.every((m) => tickKeys.has(m.key))).toBe(true);
       const [lo, hi] = [Math.min(...s.range), Math.max(...s.range)];
       const horizontal = where === 'top' || where === 'bottom';
       for (const m of tickMarks) {
@@ -49,7 +53,7 @@ describe('axisMarks', () => {
       }
       if (values.length > 0) seen.count('ticked');
       const room = axisRoom(opts);
-      expect(Number.isFinite(room) && room > 0).toBe(true);
+      expect(Number.isFinite(room) && room >= 0).toBe(true);
       const reach = marks.filter((m) => !m.key.includes(':grid:')).reduce((most, m) => {
         // The box a rotated mark covers, about its center.
         const { x, y, width, height, rotation = 0 } = m.pose;
