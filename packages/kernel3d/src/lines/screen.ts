@@ -1,6 +1,6 @@
-import { lerp } from '@weasel-js/geom';
-import type { Mat4 } from '@weasel-js/geom/3d';
-import { layoutLine } from './head';
+import { transformPoint4, type Mat4 } from '@weasel-js/geom/3d';
+import { clipAt, depthSpan, type Clip } from '../screen';
+import { MITER_LIMIT, layoutLine } from './head';
 import { LINE_FLOATS, LINE_SHAPE, STARTS_SEGMENT, flagsAt, runEndAt } from './pack';
 
 /** Head length, segment end and start offsets, and head base and shaft cutoff offsets, all in screen pixels. */
@@ -53,12 +53,12 @@ export function writeRunScreenLengths(
   out.fill(0, first * SCREEN_FLOATS, segmentEnd * SCREEN_FLOATS);
   const maxShare = vertices[shape + 2]!;
   const aspect = vertices[shape + 3]!;
-  const { headLen, cutPx } = layoutLine(vertices[shape]!, Math.min(runPx, reach / maxShare), {
+  const { headLen, headHalf, shaftHalf, cutPx } = layoutLine(vertices[shape]!, Math.min(runPx, reach / maxShare), {
     lenRatio: vertices[shape + 1]!, maxShare, aspect,
   });
   const base = firstCrossing(segments, Math.min(headLen, reach));
   const cut = firstCrossing(segments, cutPx);
-  const cutOffset = insideHead(base, cut, headLen * aspect) ? cut.offset : base.offset;
+  const cutOffset = shaftTucked(segments, base, cut, headHalf, shaftHalf) ? cut.offset : base.offset;
   for (const segment of segments) {
     for (let i = segment.first; i < segment.end; i++) {
       const k = i * SCREEN_FLOATS;
@@ -99,42 +99,66 @@ function firstCrossing(segments: ScreenSegment[], radius: number) {
   return { x: 0, y: 0, offset: 0 };
 }
 
-function insideHead(base: { x: number; y: number }, cut: { x: number; y: number }, half: number): boolean {
+type OnRun = ReturnType<typeof firstCrossing>;
+
+/** Rounding a corner may stand past the head by, in pixels. */
+const TUCK_PX = 1e-3;
+
+/** Whether the shaft from the head's base on to `cut` stays under the head: the square end at `cut`, and each joint it
+ *  passes on the way, at the shaft's full width. */
+function shaftTucked(segments: readonly ScreenSegment[], base: OnRun, cut: OnRun, headHalf: number, shaftHalf: number): boolean {
   const length = Math.hypot(base.x, base.y);
   if (length === 0) return false;
   const x = base.x / length, y = base.y / length;
-  const along = cut.x * x + cut.y * y;
-  return along >= 0 && along <= length && Math.abs(cut.x * y - cut.y * x) <= half * (along / length);
+  const under = (px: number, py: number): boolean => {
+    const along = px * x + py * y;
+    return along >= 0 && along <= length + TUCK_PX && Math.abs(px * y - py * x) <= headHalf * (along / length) + TUCK_PX;
+  };
+  let tipward: { x: number; y: number } | null = null;
+  for (const { ax, ay, bx, by, offset, length: px } of segments) {
+    if (px === 0 || offset + px <= cut.offset) continue;
+    if (offset >= base.offset) break;
+    // Across the segment, half the shaft's width.
+    const across = { x: (ay - by) / px * shaftHalf, y: (bx - ax) / px * shaftHalf };
+    const at = tipward ? { x: bx, y: by } : cut;
+    for (const c of tipward ? jointCorners(tipward, across) : [across]) {
+      if (!under(at.x + c.x, at.y + c.y) || !under(at.x - c.x, at.y - c.y)) return false;
+    }
+    tipward = across;
+  }
+  return tipward !== null;
 }
 
-/** Projects the segment after clipping at the near plane, as the vertex shader does. */
+/** Where a joint's corners stand from it, one of each opposite pair: mitered as the vertex shader has it, or square to
+ *  both segments past the limit. */
+function jointCorners(p: { x: number; y: number }, q: { x: number; y: number }): { x: number; y: number }[] {
+  const x = p.x + q.x, y = p.y + q.y;
+  const width = Math.hypot(p.x, p.y);
+  const cosHalf = 0.5 * Math.hypot(x, y) / width;
+  if (!(cosHalf > 1 / MITER_LIMIT)) return [p, q];
+  const stretch = 0.5 / cosHalf ** 2;
+  return [{ x: x * stretch, y: y * stretch }];
+}
+
+/** Projects the segment after clipping at the near and far planes, as the vertex shader does. */
 function projectSegment(
   v: Float32Array, k: number, m: Mat4, half: { x: number; y: number }, out: { ax: number; ay: number; bx: number; by: number; clippedStart: boolean },
 ): boolean {
-  const ax = v[k]!, ay = v[k + 1]!, az = v[k + 2]!;
-  const bx = v[k + 3]!, by = v[k + 4]!, bz = v[k + 5]!;
-  let x0 = m[0]! * ax + m[4]! * ay + m[8]! * az + m[12]!;
-  let y0 = m[1]! * ax + m[5]! * ay + m[9]! * az + m[13]!;
-  const z0 = m[2]! * ax + m[6]! * ay + m[10]! * az + m[14]!;
-  let w0 = m[3]! * ax + m[7]! * ay + m[11]! * az + m[15]!;
-  let x1 = m[0]! * bx + m[4]! * by + m[8]! * bz + m[12]!;
-  let y1 = m[1]! * bx + m[5]! * by + m[9]! * bz + m[13]!;
-  const z1 = m[2]! * bx + m[6]! * by + m[10]! * bz + m[14]!;
-  let w1 = m[3]! * bx + m[7]! * by + m[11]! * bz + m[15]!;
-  const na = z0 + w0;
-  const nb = z1 + w1;
-  out.clippedStart = na < 0;
-  if (na < 0 && nb < 0) return false;
-  // The end past the near plane moves to where the segment crosses it, as the shader cuts it.
-  if (na < 0 || nb < 0) {
-    const t = na / (na - nb);
-    const cx = lerp(x0, x1, t), cy = lerp(y0, y1, t), cw = lerp(w0, w1, t);
-    if (na < 0) { x0 = cx; y0 = cy; w0 = cw; } else { x1 = cx; y1 = cy; w1 = cw; }
-  }
-  if (!(w0 > 0 && w1 > 0)) return false;
-  out.ax = x0 / w0 * half.x;
-  out.ay = y0 / w0 * half.y;
-  out.bx = x1 / w1 * half.x;
-  out.by = y1 / w1 * half.y;
+  const from = clipOf(m, v, k);
+  const to = clipOf(m, v, k + 3);
+  const span = depthSpan(from, to);
+  if (!span) return false;
+  const a = clipAt(from, to, span[0]);
+  const b = clipAt(from, to, span[1]);
+  if (!(a[3] > 0 && b[3] > 0)) return false;
+  out.clippedStart = span[0] > 0;
+  out.ax = a[0] / a[3] * half.x;
+  out.ay = a[1] / a[3] * half.y;
+  out.bx = b[0] / b[3] * half.x;
+  out.by = b[1] / b[3] * half.y;
   return true;
+}
+
+function clipOf(m: Mat4, v: Float32Array, k: number): Clip {
+  return transformPoint4(m, { x: v[k]!, y: v[k + 1]!, z: v[k + 2]! });
 }

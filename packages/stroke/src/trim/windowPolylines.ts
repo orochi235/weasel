@@ -1,7 +1,7 @@
 import {
-  closingAnchor, pathLengthTable, type CurvePosition, type CurveSpan, type LengthRun, type Path,
+  closingAnchor, curveBefore, lerp, pathLengthTable, type CurvePosition, type CurveSpan, type LengthRun, type Path,
 } from '@weasel-js/geom';
-import { type Polyline, polylineAtCurve, trimPolyline } from '@weasel-js/geom/tessellate';
+import { anchorParamsBetween, cutPolyline, type Polyline, polylineAtCurve, type PolylinePlace } from '@weasel-js/geom/tessellate';
 import type { StrokeTrim } from '@weasel-js/paint';
 import { polylinesLength } from '../tessellate/dash';
 import { endsOnClose } from '../tessellate/nib';
@@ -26,7 +26,9 @@ export interface WindowedRun {
  * in pen order, each cut on the exact curve point its position names. `runs`
  * is the path's `pathLengthTable` runs, for the curves' control points; the
  * polylines may be any flattening of that path, or a straight-edged copy of it
- * moved elsewhere. A run the window leaves uncut is the input polyline itself.
+ * moved elsewhere. A run the window leaves uncut is the input polyline itself,
+ * and one it cuts within a bend too small for the flattening to keep is a
+ * straight piece between the two curve points.
  */
 export function windowPolylines(
   polylines: readonly Polyline[], span: CurveSpan, runs?: readonly LengthRun[],
@@ -52,13 +54,17 @@ export function windowPolylines(
     const tail = r === span.to.run ? place(r, span.to) : null;
     const lo = head?.length ?? 0;
     const hi = tail?.length ?? total;
-    if (hi - lo <= EPS) continue;
+    if (hi - lo <= EPS) {
+      const polyline = shortStretch(pl, span, head, tail);
+      if (polyline) out.push({ polyline, fromClosed: pl.closed, dashPhase: lo });
+      continue;
+    }
     if (pl.closed && lo <= EPS && total - hi <= EPS) {
       out.push({ polyline: pl, fromClosed: true, dashPhase: 0 });
       continue;
     }
     const base = pl.closed ? opened(pl) : pl;
-    const cut = trimPolyline(base, lo, total - hi);
+    const cut = cutPolyline(base, lo, hi);
     if (!cut) continue;
     let dashPhase = lo;
     if (cut !== base) {
@@ -101,6 +107,53 @@ export function windowTrim(polylines: readonly Polyline[], path: Path, trim: Str
   return { span, runs, windowed: windowPolylines(polylines, span, runs) };
 }
 
+/**
+ * What `span` draws of `pl` where its two ends there come out at one length, or
+ * in reverse: the straight piece between the curve points, which lie in a bend
+ * smaller than the flattening's tolerance. `head` and `tail` are where the span
+ * starts and ends, null for the end of `pl` it passes. Null when it is empty.
+ */
+export function shortStretch(
+  pl: Polyline, span: CurveSpan, head: PolylinePlace | null, tail: PolylinePlace | null,
+): Polyline | null {
+  const line = pl.closed ? opened(pl) : pl;
+  const p = line.points;
+  const a = head ?? { length: 0, x: p[0], y: p[1] };
+  const b = tail ?? { length: Infinity, x: p[p.length - 2], y: p[p.length - 1] };
+  const drawn = head && tail ? curveBefore(span.from, span.to, EPS) : Math.hypot(b.x - a.x, b.y - a.y) > EPS;
+  if (!drawn) return null;
+  const from = chordAt(line, a.length), to = chordAt(line, b.length);
+  const ends = <T>(read: (at: ChordPlace) => T): [T, T] => [read(from), read(to)];
+  const { anchorA: A, anchorB: B, anchorT: T, widths: W, offsets: O } = line;
+  const params = ends(({ i, f }) => (A && B && T ? anchorParamsBetween(A[i], B[i], T[i], A[i + 1], B[i + 1], T[i + 1], f) : [0, 0, 0]));
+  const along = (xs: Float32Array) => Float32Array.from(ends(({ i, f }) => lerp(xs[i], xs[i + 1], f)));
+  return {
+    points: [a.x, a.y, b.x, b.y],
+    ...(line.origin ? { origin: line.origin } : {}),
+    closed: false,
+    anchorA: Uint32Array.from(params, (v) => v[0]),
+    anchorB: Uint32Array.from(params, (v) => v[1]),
+    anchorT: Float32Array.from(params, (v) => v[2]),
+    ...(W ? { widths: along(W) } : {}),
+    ...(O ? { offsets: along(O) } : {}),
+  };
+}
+
+/** A place on a polyline: `f` of the way along the chord from point `i`. */
+interface ChordPlace { i: number; f: number }
+
+/** Where open `pl`, of two points or more, is at `length`, its end past that. */
+function chordAt(pl: Polyline, length: number): ChordPlace {
+  const p = pl.points;
+  let at = 0;
+  for (let i = 0; i + 3 < p.length; i += 2) {
+    const chord = Math.hypot(p[i + 2] - p[i], p[i + 3] - p[i + 1]);
+    if (chord > 0 && length <= at + chord) return { i: i / 2, f: (length - at) / chord };
+    at += chord;
+  }
+  return { i: p.length / 2 - 2, f: 1 };
+}
+
 /** `pl` with its closing edge drawn out: the first point repeated at the end,
  *  as the anchor the closing edge reaches, or the closing sample already
  *  there (`endsOnClose`), which carries that anchor's own width. */
@@ -118,6 +171,7 @@ export function opened(pl: Polyline): Polyline {
   };
   return {
     points: ends ? pl.points.slice() : [...pl.points, pl.points[0], pl.points[1]],
+    ...(pl.origin ? { origin: pl.origin } : {}),
     closed: false,
     anchorA: grow(A ?? new Uint32Array(n), end),
     anchorB: grow(B ?? new Uint32Array(n), end),

@@ -6,12 +6,14 @@ import { QuantityText } from '../QuantityText';
 import { useFieldLocale } from '../../useFieldLocale';
 import { ReadoutsAlong } from './ReadoutsAlong';
 import { ReadoutsBelow } from './ReadoutsBelow';
+import { ReadoutsInline } from './ReadoutsInline';
 import s from './Slider.module.css';
 import { SliderBand } from './SliderBand';
 import { SliderStopLabels, SliderTicks, labeledStopsOf } from './SliderMarks';
 import { SliderThumb } from './SliderThumb';
 import { READOUT } from './stops';
 import { reachOf } from './thumbDragValues';
+import { thumbKey } from './thumbKey';
 import type { SliderProps, Thumb } from './types';
 import { useBoxes } from './useBoxes';
 import { trackCtxOf, useSliderGeometry } from './useSliderGeometry';
@@ -71,6 +73,7 @@ export function SliderBody<T extends Thumb = Thumb>(
   const placement = props.readoutPlacement ?? 'none';
   const locale = useFieldLocale();
   const readoutOf = (t: T, i: number) => (renderReadout ? renderReadout(t, i) : <QuantityText value={t.value} display={display ?? READOUT} locale={locale} mute />);
+  const readouts = placement === 'none' ? [] : thumbs.map((t, i) => ({ key: thumbKey(t, i), fraction: valueToFraction(t.value), content: readoutOf(t, i) }));
 
   const labeled = labeledStopsOf(stopList, props.stopLabels ?? 'all');
   const curved = geometry.curved && shape !== undefined;
@@ -81,18 +84,19 @@ export function SliderBody<T extends Thumb = Thumb>(
   // The tallest stop label's height, for the space below the track and the curved readouts to clear. Held as state, so
   // a label resizing on its own renders the readouts again and they restack where it moved them.
   const [stopLabelsH, reserveStopLabels] = useState<number | null>(null);
+  const stopLabelsRef = useRef<HTMLDivElement | null>(null);
 
   const marks = (
     <>
       {ticked && <SliderTicks stops={stops} valueToFraction={valueToFraction} geometry={geometry} />}
       {labeled.length > 0 && (
-        <SliderStopLabels labeled={labeled} selected={thumbs.map(t => t.value)} valueToFraction={valueToFraction} geometry={geometry} reserve={reserveStopLabels} />
+        <SliderStopLabels labeled={labeled} selected={thumbs.map(t => t.value)} valueToFraction={valueToFraction} geometry={geometry} reserve={reserveStopLabels} layer={stopLabelsRef} />
       )}
       {/* One keyed list, so a region keeps its element, and its focus, as thumbs come and go after it. */}
       {[...thumbs.flatMap((thumb, i) => [
         regions.at(i),
         <SliderThumb<T>
-          key={thumb.id === undefined ? `thumb-${i}` : `thumb:${thumb.id}`}
+          key={thumbKey(thumb, i)}
           thumb={thumb} first={i === 0}
           shape={thumb.shape ?? props.thumbShape}
           fraction={valueToFraction(thumb.value)}
@@ -122,7 +126,7 @@ export function SliderBody<T extends Thumb = Thumb>(
         {props.renderTrack && <div className={s.paintLayer} ref={paintRef}>{painted}</div>}
         {marks}
         {run && placement !== 'none' && (
-          <ReadoutsAlong readouts={thumbs.map((t, i) => ({ g: valueToFraction(t.value), content: readoutOf(t, i) }))} place={geometry.place} />
+          <ReadoutsAlong readouts={readouts} stopLabels={stopLabelsRef} place={geometry.place} />
         )}
       </div>,
     );
@@ -138,17 +142,9 @@ export function SliderBody<T extends Thumb = Thumb>(
           {marks}
         </div>
       </div>
-      {placement === 'inline-after' && (
-        <span data-readout="inline" className={s.readoutInline}>
-          {thumbs.map((t, i) => (
-            <span key={i}>{i > 0 ? ' / ' : ''}{readoutOf(t, i)}</span>
-          ))}
-        </span>
-      )}
+      {placement === 'inline-after' && <ReadoutsInline readouts={readouts} />}
       </div>
-      {placement === 'below-thumb' && (
-        <ReadoutsBelow readouts={thumbs.map((t, i) => ({ fraction: valueToFraction(t.value), content: readoutOf(t, i) }))} place={geometry.place} />
-      )}
+      {placement === 'below-thumb' && <ReadoutsBelow readouts={readouts} place={geometry.place} />}
     </div>,
   );
 }

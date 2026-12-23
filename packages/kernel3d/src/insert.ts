@@ -72,15 +72,15 @@ export type InsertOptions<TData = unknown, TLayer extends string = string> = {
   viewId?: string | null;
   /** Smallest footprint a click-sized drag produces. Default 0.25. */
   minExtent?: number;
-  /** The world the other deps were built from: its viewport, the up its snap and camera turn about, and the
-   *  scene a `node` factory's node goes into. */
-  world: Pick<World3d<TData, TLayer>, 'viewport' | 'up'> & { scene?: Scene3d<TData, TLayer> };
 } & (
   | {
+    /** The world the other deps were built from: its viewport, the up its snap and camera turn about, and the
+     *  scene the node goes into. */
+    world: Pick<World3d<TData, TLayer>, 'viewport' | 'up' | 'scene'>;
     /**
      * The node a footprint makes, or `null` to decline. The dep gives it an id and commits it to `world.scene`
      * as one undo step, with the selection change the insert asks for, as `<SceneCanvas insertNodeFactories>`
-     * does in 2D. Needs `world.scene`.
+     * does in 2D.
      */
     node(footprint: Footprint, extras: InsertExtras): InsertNode3d<TData, TLayer> | null;
     /** Where the insert's selection change lands, and undo puts it back. Default the scene's own selection, which
@@ -89,6 +89,8 @@ export type InsertOptions<TData = unknown, TLayer extends string = string> = {
     mint?: never;
   }
   | {
+    /** The world the other deps were built from: its viewport, and the up its snap and camera turn about. */
+    world: Pick<World3d<TData, TLayer>, 'viewport' | 'up'> & { scene?: Scene3d<TData, TLayer> };
     /** Makes the node and commits it. Given `select`, it commits that selection change with the node, in the
      *  same batch when it applies ops (`createCommitSelectionOps`). `node` does all of this for you. */
     mint: (footprint: Footprint, extras: InsertExtras, select?: CommitSelection) => NodeId | null;

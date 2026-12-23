@@ -39,18 +39,18 @@ activation carried across all three.
 | Yoke | `useYoke()` | `true` | Yes |
 | Scope | `<InputScope>`, which every `<SceneCanvas>` mounts | `false` | Only when it joins no yoke |
 
-**`descends`** is whether a read made at the node answers from the active child down. A root or a yoke reads
+**`descends`** is whether a read made at the node answers from the active node beneath it. A root or a yoke reads
 through its children, so chrome mounted at one reaches a canvas; a scope answers for itself, even with a scope
 nested inside it.
 
 | `ScopeNode` member | Does |
 |---|---|
 | `parent`, `descends` | Fixed at construction. |
-| `tree` | The `ScopeTree` every node of one tree shares: `version`, and `listeners`, an `Emitter`. |
+| `tree` | The `ScopeTree` every node of one tree shares: `version`; `listeners`, an `Emitter`; and `activated`, its activated nodes, the latest last. |
 | `changed()` | Bumps the tree's `version` and tells every listener in the tree. |
-| `mount()` | Joins the parent's children, newest last, and returns the leave. Leaving clears the parent's active child when it was this node. A root's `mount` does nothing. Double-leave safe. |
-| `activate()` | Makes this node the active child of its parent, and each ancestor the active child of its own, up to the root. Calls `changed()` only when something moved. |
-| `leaf()` | Where a lookup made here starts: down the active children, or, where none has been activated, the newest child. A yoke with no canvas under it, yet or any longer, is passed over. |
+| `mount()` | Joins the parent's children, newest last, and returns the leave. Leaving takes the node out of the activation order. A root's `mount` does nothing. Double-leave safe. |
+| `activate()` | Puts this node last in the tree's activation order. Calls `changed()` only when what the root resolves to moved. |
+| `leaf()` | Where a lookup made here starts: the node last activated of those mounted beneath, or, where none has been, the newest child, level by level. A scope last activated answers even with scopes nested in it, and a yoke answers from within. A yoke with no canvas under it, yet or any longer, is passed over. |
 | `start()` | `leaf()` for a node that descends; the node itself otherwise. |
 | `isActive()` | Whether the node is on the path a read from the root takes. |
 | `chain()` | The node, then each ancestor up to the root. |
@@ -124,11 +124,11 @@ its parent in all three trees.
 
 - **The outer canvas answers for itself.** Its scope does not descend, so its own dispatcher, actions, and
   tool read from its own node, whichever inner canvas was used last.
-- **A root reads through both.** From above, a lookup goes down the active children to the innermost scope
-  last activated, and the inner canvas resolves what it lacks from the outer one, then the root.
+- **A root reads the one last used.** From above, a lookup starts at whichever of the two was activated last.
+  An inner canvas resolves what it lacks from the outer one, then the root.
 - **Activation goes to the innermost surface.** A press, wheel, or context menu activates the scope of the
-  innermost surface that runs that channel ([§5.6](06-the-dispatcher.md)); activating an inner scope makes
-  the outer scope its ancestors' active child as well.
+  innermost surface that runs that channel ([§5.6](06-the-dispatcher.md)); a press on
+  the outer canvas, outside the inner one, activates the outer scope and takes the root's reads back from the inner.
 - **The inner canvas ranks its own deps.** The outer canvas's `children` render under `<DepRank rank={2}>`, but
   the inner canvas's scope starts its ranks afresh, so its presets still cover its own sources and its children
   cover both, as on a canvas of its own.
@@ -197,15 +197,16 @@ registry on a `pointerdown`, a `wheel`, or a `contextmenu` that landed in its su
 
 | `ActionsRegistry` member | Does |
 |---|---|
-| `activate(opts?)` | Takes the keys (unless `opts.keys` is `false`, as a dispatcher with its keyboard channel off asks), moves the scope's dep and tool nodes, then makes the scope active up to its root. |
+| `activate(opts?)` | Takes the keys (unless `opts.keys` is `false`, as a dispatcher with its keyboard channel off asks), moves the scope's dep and tool nodes, then puts the scope last in its tree's activation order. |
 | `isActive()` | Whether a lookup from the root of this registry's tree starts here. A dispatcher with no canvas asks it before handling a key. |
 | `holdsKeys()` | Whether this scope is the one last activated on the page, in any tree, of those still mounted ([§5.9](09-keys.md)). |
 | `dropKeys()` | Leaves the key order; the keys go back to the scope activated before it. |
 
 - The dep and tool nodes move before the actions node, so a subscriber told the actions changed reads the deps
   and tool of the canvas it was told of.
-- Unmounting a scope clears it as its parent's active child, drops it from the key order, and lets go of its
-  part in the last operation. The next read from above starts at the newest member left.
+- Unmounting a scope takes it out of the activation order and the key order, and lets go of its part in the last
+  operation. The next read from above starts at the scope activated before it, or at the newest member left where
+  none has been.
 - The actions, deps, and tools are three trees, and every node of one tree shares its version and listeners.
   Registering or releasing anywhere in a tree, or moving its active scope, tells every subscriber to that tree.
 

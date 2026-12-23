@@ -11,46 +11,50 @@ export function menuPointerOf(e: MouseEvent): number | null | undefined {
   return pointerType === '' || pointerId < 0 ? null : pointerId;
 }
 
-/**
- * The held pointer a native `contextmenu` stands for: the one it names, or,
- * from a browser that names none, one held within `tapPx` of where it opened.
- * `null` when it is none of theirs.
- */
-export function menuHeldPointer(
-  e: MouseEvent, held: ReadonlyMap<number, { clientX: number; clientY: number }>, tapPx: number,
-): number | null {
+/** A point in client pixels, as an event or a sample carries it. */
+interface ClientPoint { clientX: number; clientY: number }
+
+/** Whether `e` is the menu of the press `pointerId` made: by the pointer it names, or, from a browser that does not
+ *  say, by opening within `tapPx` of one of `points`. */
+function menuIsOf(e: MouseEvent, pointerId: number, points: readonly (ClientPoint | undefined)[], tapPx: number): boolean {
   const named = menuPointerOf(e);
-  if (named !== undefined) return named !== null && held.has(named) ? named : null;
-  for (const [id, at] of held) {
-    if (Math.abs(at.clientX - e.clientX) <= tapPx && Math.abs(at.clientY - e.clientY) <= tapPx) return id;
-  }
-  return null;
+  if (named !== undefined) return named === pointerId;
+  return points.some((at) => at !== undefined
+    && Math.abs(at.clientX - e.clientX) <= tapPx && Math.abs(at.clientY - e.clientY) <= tapPx);
 }
 
-/** How long after a secondary release its native menu can still arrive. */
-const MENU_AFTER_RELEASE_MS = 500;
+/** How long after a release what the browser raises for it can still arrive: a secondary press's menu, a tap's click. */
+export const MENU_AFTER_RELEASE_MS = 500;
 
 /**
- * The native `contextmenu` each secondary press this channel took also raises:
- * while it is held on macOS and Linux, just after its release on Windows. Either
- * is that press's, which has already opened its menu or dragged instead.
+ * Which held press, or secondary press just released, a native `contextmenu` belongs to. A secondary press raises one
+ * while it is held on macOS and Linux, just after its release on Windows; either is that press's, which has already
+ * opened its menu or dragged instead. `latest` holds each held pointer's last sample.
  */
-export function nativeMenus() {
-  const held = new Set<number>();
-  let released: { pointerId: number; x: number; y: number; at: number } | null = null;
+export function nativeMenus(latest: ReadonlyMap<number, ClientPoint>, tapPx: () => number) {
+  const held = new Map<number, { origin: ClientPoint; secondary: boolean }>();
+  let released: { pointerId: number; at: ClientPoint; time: number } | null = null;
+  const heldFor = (e: MouseEvent) =>
+    [...held].filter(([id, { origin }]) => menuIsOf(e, id, [origin, latest.get(id)], tapPx()));
   return {
-    pressed(pointerId: number): void { held.add(pointerId); released = null; },
-    ended(pointerId: number, up?: PointerEvent): void {
-      if (held.delete(pointerId) && up) released = { pointerId, x: up.clientX, y: up.clientY, at: up.timeStamp };
+    pressed({ pointerId, clientX, clientY }: ClientPoint & { pointerId: number }, secondary: boolean): void {
+      held.set(pointerId, { origin: { clientX, clientY }, secondary });
+      if (secondary) released = null;
     },
+    ended(pointerId: number, up?: PointerEvent): void {
+      const secondary = held.get(pointerId)?.secondary;
+      held.delete(pointerId);
+      if (secondary && up) released = { pointerId, at: { clientX: up.clientX, clientY: up.clientY }, time: up.timeStamp };
+    },
+    /** The held pointers `e` could stand for, in press order. */
+    heldFor: (e: MouseEvent): number[] => heldFor(e).map(([id]) => id),
+    /** Whether `e` is a secondary press's. A released press answers for one menu. */
     take(e: MouseEvent): boolean {
-      const named = menuPointerOf(e);
-      if (named === null) return false;
-      if (named !== undefined ? held.has(named) : held.size > 0) return true;
+      if (heldFor(e).some(([, { secondary }]) => secondary)) return true;
       const r = released;
-      if (r === null || (named !== undefined && named !== r.pointerId)) return false;
+      if (r === null || e.timeStamp - r.time >= MENU_AFTER_RELEASE_MS || !menuIsOf(e, r.pointerId, [r.at], tapPx())) return false;
       released = null;
-      return r.x === e.clientX && r.y === e.clientY && e.timeStamp - r.at < MENU_AFTER_RELEASE_MS;
+      return true;
     },
   };
 }

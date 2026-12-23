@@ -6,15 +6,15 @@ const LOW_WORD = new Uint8Array(new Uint16Array([1]).buffer)[0] === 1 ? 0 : 1;
 const KEY_SLACK = 2 ** -19;
 
 /**
- * Call `visit` for every pair of segments that cross more than `eps` from
- * every end of both, with how far along each the crossing lies; `visit`
+ * Call `visit` for every pair of segments that cross more than the larger of
+ * their two `eps` from every end of both, with how far along each the crossing lies; `visit`
  * returns `true` to stop. `ends` holds `n` segments as `x0, y0, x1, y1`. Of
  * each pair, `e` is the one whose smallest x is smaller.
  */
 export function forEachCrossing(
   ends: Float64Array,
   n: number,
-  eps: number,
+  eps: ArrayLike<number>,
   visit: (e: number, f: number, s: number, u: number) => boolean | void,
 ): void {
   const keys = sortedMinX(ends, n);
@@ -30,7 +30,7 @@ export function forEachCrossing(
       const fx0 = ends[f], fy0 = ends[f + 1], fx1 = ends[f + 2], fy1 = ends[f + 3];
       if (Math.max(ey0, ey1) < Math.min(fy0, fy1)) continue;
       if (Math.max(fy0, fy1) < Math.min(ey0, ey1)) continue;
-      const hit = crossingParams(ex0, ey0, ex1, ey1, fx0, fy0, fx1, fy1, eps);
+      const hit = crossingParams(ex0, ey0, ex1, ey1, fx0, fy0, fx1, fy1, Math.max(eps[ei], eps[fi]));
       if (hit && visit(ei, fi, hit[0], hit[1])) return;
     }
   }

@@ -13,6 +13,7 @@ import type { Camera3d, OrbitLimits } from './camera';
 /** The `camera3d` dep: the orbit camera a 3D host owns, which the camera
  *  actions read and replace. */
 export interface Camera3dDep {
+  /** The camera now. Cameras are compared by value, so a copy will do. */
   get(): Camera3d;
   set(camera: Camera3d): void;
   /** Pane size in CSS pixels — what turns a screen point into a ray. */

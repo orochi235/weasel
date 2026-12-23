@@ -460,31 +460,30 @@ describe('createPoseDescriptor', () => {
     expect(Math.abs(farMoved)).toBeGreaterThan(Math.abs(nearMoved));
   });
 
-  it('keeps dragging through the last camera that cast a ray while a preview is in flight, and only then', () => {
+  it('keeps one gesture moving through the last camera that cast a ray, its node descriptors included', () => {
+    let vp = viewport();
+    const descriptor = createPoseDescriptor(world(scene, () => vp));
+    const gesture = descriptor.forGesture!();
+    const node = scene.get(idsOf(scene)[0]!)!;
+    const start = node.pose;
+    const moved = gesture.translate!(start, 120, 0);
+    expect(moved).not.toEqual(start);
+    vp = viewport({ camera: createCamera({ distance: 0, target: { x: 0, y: 0.5, z: 0 } }) });
+    expect(gesture.translate!(start, 120, 0)).toEqual(moved);
+    expect(gesture.forNode!(node).translate!(start, 120, 0)).not.toBe(start);
+    // Neither a one-shot edit nor a gesture that starts now inherits it.
+    expect(descriptor.translate!(start, 120, 0)).toBe(start);
+    expect(descriptor.forGesture!().translate!(start, 120, 0)).toBe(start);
+  });
+
+  it('gives a gesture the camera it was pressed under, before its first move', () => {
     let vp = viewport();
     const descriptor = createPoseDescriptor(world(scene, () => vp));
     const start = pose3({ x: 0, y: 0.5, z: 0 });
     const moved = descriptor.translate!(start, 120, 0);
-
-    const preview = scene.overrides.hold();
-    preview.set([[idsOf(scene)[0]!, moved]]);
-    expect(descriptor.translate!(start, 120, 0)).toEqual(moved);
-    vp = viewport({ camera: createCamera({ distance: 0, target: { x: 0, y: 0.5, z: 0 } }) });
-    expect(descriptor.translate!(start, 120, 0)).toEqual(moved);
-    preview.drop();
-    expect(descriptor.translate!(start, 120, 0)).toBe(start);
-  });
-
-  it('casts afresh when that camera cast a ray before the preview in flight began', () => {
-    let vp = viewport();
-    const descriptor = createPoseDescriptor(world(scene, () => vp));
-    const start = pose3({ x: 0, y: 0.5, z: 0 });
-    descriptor.translate!(start, 120, 0);
-    const preview = scene.overrides.hold();
-    preview.set([[idsOf(scene)[1]!, start]]);
-    vp = viewport({ camera: createCamera({ distance: 0, target: { x: 0, y: 0.5, z: 0 } }) });
-    expect(descriptor.translate!(start, 120, 0)).toBe(start);
-    preview.drop();
+    const gesture = descriptor.forGesture!();
+    vp = viewport({ width: 0, height: 0 });
+    expect(gesture.translate!(start, 120, 0)).toEqual(moved);
   });
 
   it('leaves a pose where it is when no camera has cast a ray yet', () => {

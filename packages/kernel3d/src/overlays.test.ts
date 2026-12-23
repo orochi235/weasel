@@ -38,6 +38,24 @@ describe('collectOverlayBoxes', () => {
     expect(boxes).toEqual([{ x: 60, y: 40, width: 30, height: 20, tint: 'gesture' }]);
   });
 
+  it('draws a box for each copy the shape will also be drawn as, around where a turned one lands', () => {
+    const boxes = collectOverlayBoxes(
+      [handle({
+        kind: 'insertPreview',
+        shape: 'rect',
+        bounds: { x: 100, y: 60, width: 30, height: 20 },
+        copies: [[1, 0, 0, 1, 100, 0], [0, 1, -1, 0, 200, 0]],
+        extras: undefined,
+      } as OngoingOverlay)],
+      ORIGIN,
+    );
+    expect(boxes).toEqual([
+      { x: 60, y: 40, width: 30, height: 20, tint: 'gesture' },
+      { x: 160, y: 40, width: 30, height: 20, tint: 'gesture' },
+      { x: 80, y: 80, width: 20, height: 30, tint: 'gesture' },
+    ]);
+  });
+
   it('drops a marquee that has not moved', () => {
     expect(collectOverlayBoxes([handle(marquee({ x: 100, y: 60 }, { x: 100, y: 60 }))], ORIGIN))
       .toEqual([]);

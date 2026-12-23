@@ -2,7 +2,9 @@ import { CHORD_MODIFIERS, chordCodesFor, codeLetter, parseTargetSpec, usLayoutCh
 import { identityKeyOf } from '@weasel-js/registry';
 import type { ParsedModifiers } from '../routeGrammar';
 import { VALID_MOD_NAMES } from '../routeGrammar';
-import { PREDICATE_TARGET, type RegistryEntry } from './registry';
+import type { Contribution } from '../../../contributions/types';
+import { withBindingRoleMods, type ModifierRoles } from '../../../interactions/actions/modifierRoles';
+import { buildRouteRegistry, PREDICATE_TARGET, type RegistryEntry } from './registry';
 import { ruleCanHoldIn, rulesExclusive, type Rule } from '../../../eligibility';
 import type { ActiveMode } from '@weasel-js/modes';
 import { sameParams } from '../../../interactions/actions/bindingOpts';
@@ -10,6 +12,34 @@ import { sameParams } from '../../../interactions/actions/bindingOpts';
 /** The two ways `mod` resolves: to `meta` on a Mac, to `ctrl` elsewhere. */
 export type Platform = 'mac' | 'other';
 export const PLATFORMS: readonly Platform[] = ['mac', 'other'];
+
+/** A route-registry row as the detectors compare it. */
+export interface ConflictRow extends RegistryEntry {
+  /** Its modifiers on each platform, where a modifier role moved to another key widens them there. */
+  modifiersOn?: Readonly<Record<Platform, ParsedModifiers>>;
+}
+
+/** The modifiers a press on `platform` is held to by `row`. */
+export const rowModifiers = (row: ConflictRow, platform: Platform): ParsedModifiers => row.modifiersOn?.[platform] ?? row.modifiers;
+
+/** The modifier roles of each action that declares some, by id. */
+export type RolesByAction = ReadonlyMap<string, ModifierRoles>;
+
+/** `owner`'s rows, each letting a moved role's keys be held from the press on the platforms routing does. */
+export function conflictRowsOf(owner: Contribution<unknown>, roles?: RolesByAction): ConflictRow[] {
+  const rows: ConflictRow[] = buildRouteRegistry([owner]);
+  if (!roles || !owner.bindings?.some((b) => roles.has(b.actionId))) return rows;
+  const on = (platform: Platform): RegistryEntry[] => buildRouteRegistry([{
+    ...owner,
+    bindings: owner.bindings!.map((b) => {
+      const own = roles.get(b.actionId);
+      return own ? withBindingRoleMods(b, own, platform === 'mac') : b;
+    }),
+  }]);
+  const mac = on('mac');
+  const other = on('other');
+  return rows.map((row, i) => ({ ...row, modifiersOn: { mac: mac[i]!.modifiers, other: other[i]!.modifiers } }));
+}
 
 /** `mods` with `mod` folded into the key it stands for on `platform`. As in
  *  `matchModifiers`, the other key keeps its own field, and where `mod` and
@@ -34,8 +64,8 @@ export function sameOutcome(entries: readonly RegistryEntry[]): boolean {
  *  they share a state and that count, since the matcher ranks a required
  *  modifier above an optional one. `mod` is read as the key it resolves to on
  *  `platform`, so it meets a `ctrl` or `meta` spelled out beside it. */
-export function modifierTieKeys(entry: RegistryEntry, platform: Platform, chordsOnly = false): string[] {
-  const mods = resolveMod(entry.modifiers, platform);
+export function modifierTieKeys(entry: ConflictRow, platform: Platform, chordsOnly = false): string[] {
+  const mods = resolveMod(rowModifiers(entry, platform), platform);
   const optional = VALID_MOD_NAMES.filter((k) => mods[k] === 'optional');
   const required = VALID_MOD_NAMES.filter((k) => mods[k] === 'required');
   const keys: string[] = [];

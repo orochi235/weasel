@@ -14,7 +14,8 @@
   "packages/routing/src/tools/useToolLifecycle.ts",
   "packages/routing/src/tools/useToolOptionValues.ts",
   "packages/routing/src/tools/useToolShortcuts.ts",
-  "packages/routing/src/tools/useTools.ts"
+  "packages/routing/src/tools/useTools.ts",
+  "packages/routing/src/tools/wheelSteps.ts"
  ],
  "occasions": [
   {
@@ -72,6 +73,73 @@
    "at": "2026-12-06T01:38:43.223Z",
    "matcher": "gpt-6.2-sol",
    "findings": 14
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.1699522,
+   "minutes": 0.121,
+   "at": "2026-12-22T20:57:25.905Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+   "findings": 2
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.4669888,
+   "minutes": 2.41585,
+   "at": "2026-12-22T20:59:56.905Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.39089090000000004,
+   "minutes": 1.39995,
+   "at": "2026-12-22T21:01:26.874Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.35770099999999994,
+   "minutes": 1.40805,
+   "at": "2026-12-22T21:02:53.689Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.4107642,
+   "minutes": 1.70485,
+   "at": "2026-12-22T21:04:38.756Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.3535777,
+   "minutes": 1.2111333333333332,
+   "at": "2026-12-22T21:05:52.788Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -378,13 +446,15 @@
    "sightings": [
     3,
     4,
-    5
+    5,
+    7
    ],
    "sources": {
     "codex": [
      3,
      4,
-     5
+     5,
+     7
     ]
    },
    "fix": [
@@ -600,6 +670,809 @@
    "sources": {
     "codex": [
      5
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "`ToolsApi.hotkeyEngaged` can name another canvas's tool",
+   "where": "packages/routing/src/tools/useTools.ts:211 (useTools)",
+   "severity": "low",
+   "scenario": "`hotkeyEngaged = ctx.hotkeyStack.at(-1)` reads the whole hotkey stack. That stack can sit in a provider shared by several canvases (useTools' own unmount comment says so, and `toolOptionSteps`/`tuneToolOptions` filter it with `liveTool(slot, among)` for this reason). Holding Space on canvas 2's hand tool makes canvas 1's `tools.hotkeyEngaged` read canvas 2's tool id, which is not in canvas 1's `registry`. A palette that does `registry[hotkeyEngaged]` or highlights that id shows the wrong thing. It should be the newest held id that this registry holds, the same answer `liveTool(…, among)` gives. Two answers to one question.",
+   "fix": [
+    "packages/routing/src/tools/useTools.ts"
+   ],
+   "size": "line",
+   "cause": "hotkey stack not filtered to own registry",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.tools",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D2",
+    "sightings": [
+     1,
+     2,
+     7,
+     8,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A shared number option held at ±Infinity reads as the default instead of being clamped, for a tool whose leaf is not endless",
+   "where": "packages/routing/src/tools/toolOptions.ts:141 (readHeld)",
+   "severity": "low",
+   "scenario": "tools A (size leaf `max: 500, endless: 'max'`) and B (size leaf `max: 500`, no endless) share `size`. A steps size to `Infinity` (steppedOption does this at the endless end). B reads the shared slot: `readHeld` rejects a non-finite number its own leaf does not allow and returns `undefined`, so B's params fall back to B's default (say 10) rather than 500. toolOptionsPrefs documents that \"each tool reads it held to its own\" bounds, and steppedOption itself treats a non-finite value as at the leaf's max/min; a finite 10_000 would read 500 while Infinity reads 10. Pressing `]` in B then writes `default+step` over A's value.",
+   "fix": [
+    "packages/routing/src/tools/toolOptions.ts"
+   ],
+   "size": "line",
+   "cause": "non-finite rejected before clamping",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.tools",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D5",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "liveTool picks a held tool that the active mode bars, so tool options and step keys follow a tool that input does not route to",
+   "where": "packages/routing/src/tools/toolOptions.ts:116 (liveTool)",
+   "severity": "medium",
+   "scenario": "brush is active, and a tool `eraser` with options is held on its key (`tool.offhand` pushes it onto the hotkey stack with no mode check, `toolOffhand.ts:86`) while the active mode's capabilities bar it. `useContributions`' `routedTool` skips the barred hold and routes input to brush. But `liveTool` returns `eraser`: `tuneToolOptions` tunes brush's action with nothing (its `active()` is false) and the panel shows eraser's options, and `[` / `]` run `enabledFor('brush')`, which declines because `liveFrom` says `eraser`. So while the hold lasts, the brush's options no longer reach its strokes and its size keys do nothing. Both should use the same rule: the newest hold the mode allows, else the active tool if allowed (`ToolsApi.routed`).",
+   "fix": [
+    "packages/routing/src/tools/toolOptions.ts",
+    "packages/routing/src/tools/tuneToolOptions.ts",
+    "packages/routing/src/tools/toolOptionSteps.ts",
+    "packages/routing/src/contributions/useContributions.ts"
+   ],
+   "size": "design",
+   "cause": "two definitions of \"the live tool\", one ignoring mode eligibility",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.tools",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D7",
+    "sightings": [
+     4,
+     15,
+     23,
+     31
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "useToolOptionParams passes values.subscribe to useSyncExternalStore unbound, losing its `this`",
+   "where": "packages/routing/src/tools/useToolOptionValues.ts:33 (useToolOptionParams)",
+   "severity": "low",
+   "scenario": "a host implements `ToolOptionValues` as a class whose `subscribe` reads `this` (e.g. `this.listeners.add(l)`). That is valid against the public interface, but `useSyncExternalStore(values.subscribe, …)` calls it with `this` undefined, so the options row throws on mount. Every other call site goes through `values.get(...)` / `values.set(...)` as methods, so only this path breaks. Should pass `(l) => values.subscribe(l)`, memoized on `values`.",
+   "size": "line",
+   "cause": "method extracted from interface object",
+   "confidence": "likely",
+   "fix": [
+    "packages/routing/src/tools/useToolOptionValues.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.tools",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D8",
+    "sightings": [
+     4,
+     8,
+     30
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "toolOptionsPrefs silently ignores a host shared default whose key no tool names",
+   "where": "packages/routing/src/tools/toolOptionPrefs.ts:141 (toolOptionsPrefs)",
+   "severity": "low",
+   "scenario": "a host passes `shared: { fil: '#f00' }` (a typo for `fill`), or a key no mounted tool shares. The loop does `if (!leaf || !('kind' in leaf)) continue;`, so the default is dropped with no error. Every shape's `fill` then starts at the first tool's declared default. A default that a leaf rejects throws in the same function, so one bad host default is reported and the other is not.",
+   "size": "line",
+   "cause": "unmatched shared key skipped silently",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.tools",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D10",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "withoutTools gives an unlabeled tool set the heading \"<Id> without\"",
+   "where": "packages/routing/src/tools/toolSet.ts:77 (withoutTools)",
+   "severity": "low",
+   "scenario": "A set with no `label` is headed by its id, and `withoutTools` renames it `${id}-without`. Pass `withoutTools(SHAPE_TOOLS, 'line')` as `describeShortcuts`' `toolSets` (the form apps/draw passes as stacks) and the group heading becomes `groupTitle('shapes-without')`, which reads \"Shapes without\". It should still read as the set's own name. A label taken from the original id is missing.",
+   "fix": [
+    "packages/routing/src/tools/toolSet.ts"
+   ],
+   "size": "line",
+   "cause": "suffixed id leaks into the label fallback",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.tools",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D13",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "toolOptionsPrefs throws a misleading \"would share one place\" error when one tool is listed twice",
+   "where": "packages/routing/src/tools/toolOptionPrefs.ts:101 (placeToolGroup)",
+   "severity": "low",
+   "scenario": "a host builds the schema from every tool it mounts, e.g. `toolOptionsPrefs([...Object.values(registry), ...ambient])`. `useTools` explicitly allows the same tool object in both `registry` and `ambient`. On the second visit the tool's group already holds its own option keys, so the check fires: `tool \"brush\"'s option \"size\" and the tool \"brush.size\" would share one place`. The tool is the same object and nothing collides. Expected: a tool seen again under the same id is skipped (or merged idempotently), and the throw is kept for a real option/tool-id collision.",
+   "fix": [
+    "packages/routing/src/tools/toolOptionPrefs.ts"
+   ],
+   "size": "function",
+   "cause": "no dedupe of tools by id before placing groups",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.tools",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D15",
+    "sightings": [
+     15,
+     30
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A wheel reversal steps immediately or only after 60px of travel, depending on whether the leftover travel is exactly 0",
+   "where": "packages/routing/src/tools/toolOptionSteps.ts:113 (wheelSizeAction run)",
+   "severity": "low",
+   "scenario": "inside a burst, a reversal counts as a fresh burst only when `burst.travel !== 0`. After the first event (travel reset to 0), or after a run of deltas that used up its travel exactly (say +60 → one step, remainder 0), a reversed delta is not fresh. It is added to the travel and needs a full `WHEEL_SIZE_STEP_PX` before stepping. Had the remainder been +1px, the same reversal would step at once. One notch the other way right after a first notch (a mouse wheel at 120px per notch within 150 ms) therefore steps the reversed way only once the reversed travel reaches 60px, not on its first notch as \"the first event of a burst steps at once\" promises. The burst should carry its direction separately from `travel`.",
+   "fix": [
+    "packages/routing/src/tools/toolOptionSteps.ts"
+   ],
+   "size": "line",
+   "cause": "direction inferred from residual travel",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.tools",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D17",
+    "sightings": [
+     22,
+     31
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "ToolsScope remounts its children when `isolate` or an outer scope changes",
+   "where": "packages/routing/src/tools/toolsScope.tsx:53 (ToolsScope)",
+   "severity": "low",
+   "scenario": "`ToolsScope` returns a fragment when an outer slot is in scope and `isolate` is false, and a `ToolsSlotContext.Provider` otherwise. Toggling `isolate`, or an outer `ToolsScope` mounting or unmounting above it, swaps the element type at that position. React then unmounts and remounts the whole subtree: canvases lose their state, scene and GL contexts, and they re-publish. It should keep one element shape, for example always render the Provider with `value={outer && !isolate ? outer : own}`.",
+   "size": "line",
+   "cause": "conditional element type at a fixed tree position",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.tools",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D18",
+    "sightings": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "onSwitch can fire twice for one dropped tool",
+   "where": "packages/routing/src/tools/useToolLifecycle.ts:42 (useToolLifecycle effect)",
+   "severity": "low",
+   "scenario": "the active tool T leaves `entriesById` while `active` still reads `T`. `dropped` is true and `onSwitch` runs (ending T's in-flight handles), and `prevActiveRef` stays `T`. When the slot is later cleared or moved (`active` becomes `null` or U, which a host or the context does after a tool is removed), `switched` is true, so `onSwitch` runs a second time for the same outgoing tool and may end handles the incoming state already started. A drop should record that T's switch has been handled, for example by setting `prevActiveRef` to `null`.",
+   "size": "line",
+   "cause": "drop path leaves prevActiveRef pointing at the ended tool",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.tools",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D19",
+    "sightings": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "withToolOptionDefault installs a caller's starting value without checking it against the option's leaf",
+   "where": "packages/routing/src/tools/toolOptions.ts:85 (withToolOptionDefault)",
+   "severity": "low",
+   "scenario": "a tool hook's caller passes a starting `size: 0` (or a string, or 500) for a leaf with `min: 1, max: 100`. The value becomes `leaf.default` unrepaired. `toolOptionParams` hands that default straight to the action while nothing is held, and `stepOption` starts stepping from it. Every held value goes through `readHeld`/`repairPrefValue`, so only the default path skips bounds and kind checks.",
+   "size": "line",
+   "cause": "default not repaired against the leaf",
+   "confidence": "likely",
+   "fix": [
+    "packages/routing/src/tools/toolOptions.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.tools",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D20",
+    "sightings": [
+     23,
+     30
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A dotted tool id whose parent has no options gets a prefs group with an empty name",
+   "where": "packages/routing/src/tools/toolOptionPrefs.ts:84 (placeToolGroup)",
+   "severity": "low",
+   "scenario": "`toolOptionsPrefs([pathBrushTool])` where the id is `path.brush` and no tool `path` has options. The intermediate segment `path` gets a placeholder `{ name: '', children: {} }`, and nothing ever names it. A prefs panel drawing the schema then shows an untitled group holding the brush's options. The group should carry a name, such as the segment itself or the parent tool's label.",
+   "size": "line",
+   "cause": "placeholder group never named",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.tools",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D21",
+    "sightings": [
+     25,
+     28
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A shared number option's widened leaf keeps the first tool's clearable, scale, stops and step, which may not hold over the merged range",
+   "where": "packages/routing/src/tools/toolOptionPrefs.ts:58 (widenedNumber)",
+   "severity": "low",
+   "scenario": "tool A declares shared `size` as `{ min: 1, max: 100, scale: 'log' }`, tool B as `{ min: 0, max: 50, clearable: true }` → the shared leaf is `{ min: 0, max: 100, scale: 'log' }` without `clearable`: B clearing its field writes `undefined`, which the store's `repairNumber` reads as the default, so B can never clear; and the log scale now spans 0, which warns and draws linear. Widening widens bounds only; the other fields that constrain what a value may be are taken from whichever tool came first.",
+   "size": "function",
+   "cause": "only min/max/endless widened",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.tools",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D22",
+    "sightings": [
+     30
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Releasing a programmatic hotkey hold pops the last same-id entry, removing a later keyboard hold's priority",
+   "where": "packages/routing/src/tools/useTools.ts:244 (disengageHotkey)",
+   "severity": "medium",
+   "scenario": "Stack A(programmatic), B, A(key); releasing the programmatic A leaves A, B, so B wins while A's key is still down",
+   "cause": "API stores only the tool id; popHotkey removes the last match",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.tools",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D25",
+    "sightings": [
+     31
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "steppedOption's 12-significant-digit cleanup can move a large value by more than the step",
+   "where": "packages/routing/src/tools/toolOptions.ts:226 (steppedOption)",
+   "severity": "medium",
+   "scenario": "Step up from 1000000000009 with step 0.2; the result rounds to 1000000000010, a jump of 1",
+   "cause": "significant-digit cleanup rather than step-relative rounding",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.tools",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D26",
+    "sightings": [
+     31
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "steppedOption's rounding to twelve significant digits after grid snapping can make one step jump several grid points at large magnitudes",
+   "where": "packages/routing/src/tools/toolOptions.ts:226",
+   "severity": "low",
+   "scenario": "With a unit grid, a current value of 1000000000005 and a step of one can land at 1000000000010 instead of 1000000000006.",
+   "cause": "rounding to twelve significant digits after snapping, with a final guard that checks only direction and bounds",
+   "recurs": "D38",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Removing the mode registry leaves the mode's default tool active and its saved entry state stale",
+   "where": "packages/routing/src/tools/useModeDefaultTool.ts:32",
+   "severity": "low",
+   "scenario": "The registry is replaced with undefined while a mode is active; the effect exits without restoring the prior tool or clearing the saved mode, so the mode's default remains active and a later registry can reuse stale entry state.",
+   "cause": "the effect exits without restoring the prior tool or clearing the saved mode",
+   "recurs": "D7",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Nested numeric options cannot get step actions",
+   "where": "packages/routing/src/tools/toolOptions.ts:182 (toolOptionLeaf)",
+   "severity": "medium",
+   "scenario": "Declare a numeric tip.size in a prefs group and size: { option: 'tip.size', plus: 1 }. The action params and store support this path, but step registration looks for a literal top-level key, so brackets and Shift+wheel have no step action.",
+   "fix": [
+    "packages/routing/src/tools/toolOptionSteps.ts",
+    "packages/routing/src/tools/toolOptions.ts"
+   ],
+   "size": "function",
+   "cause": "flat leaf and current-value lookups",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Setting a nested option default silently keeps the old default",
+   "where": "packages/routing/src/tools/toolOptions.ts:138 (withToolOptionDefault)",
+   "severity": "medium",
+   "scenario": "Pass 'tip.size' and 12 to override a declared nested size default of 8. The helper keeps 8 because the lookup is flat. Even with a path-aware lookup, the returned schema would add a literal 'tip.size' to the root instead of updating tip.children.size.",
+   "size": "function",
+   "cause": "flat schema lookup and update",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Explicitly clearing a tool option restores its default",
+   "where": "packages/routing/src/tools/toolOptions.ts:275 (toolOptionParams)",
+   "severity": "medium",
+   "scenario": "Define a clearable enum defaulting to 'solid', pick 'dashed', then clear it in the last-operation panel. The write records undefined, but the read treats that like a missing key and returns 'solid'. Prefs explicitly pins a cleared leaf empty to distinguish it from its default.",
+   "fix": [
+    "packages/routing/src/tools/toolOptionPrefs.ts"
+   ],
+   "size": "design",
+   "cause": "explicit absence and missing entries collapse to the same value",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Dependent numeric bounds change with schema field order",
+   "where": "packages/routing/src/tools/toolOptions.ts:278 (toolOptionParams)",
+   "severity": "medium",
+   "scenario": "Store width 60, tip size 40 and inner size 30. Set tip.maxAt to width / 3 and inner.maxAt to tip. With inner declared before tip, inner stays 30 while tip reads 20, violating its cap. Declaring tip first gives inner 20.",
+   "size": "design",
+   "cause": "one in-place pass over dependencies",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Hotkey status attributes a shared hold to both canvases",
+   "where": "packages/routing/src/tools/useTools.ts:215 (useTools)",
+   "severity": "medium",
+   "scenario": "Two useTools instances sharing an active-tool provider both register the Hand tool. Call engageHotkey('hand') on the first instance. The second also reports hotkeyEngaged as 'hand', although the API says a hold made through another canvas does not count.",
+   "fix": [
+    "packages/routing/src/interactions/actions/activeToolContext.tsx"
+   ],
+   "size": "design",
+   "cause": "filters by tool id without tracking the hold's origin",
+   "confidence": "sure",
+   "recurs": "D24",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Host defaults bypass the choice list for encoded enums",
+   "where": "packages/routing/src/tools/toolOptionPrefs.ts:131 (takesUnrepaired)",
+   "severity": "medium",
+   "scenario": "A tool shares an encoded enum with choices 'solid' and 'dashed'. The host supplies 'doted' as its default. The schema builder accepts it because repairPrefValue passes encoded storage through, so the declared check that at least one tool takes the default fails to reject the typo.",
+   "size": "function",
+   "cause": "storage repair doubles as host-default validation",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Bound step actions reserve a public parameter name implicitly",
+   "where": "packages/routing/src/tools/toolOptionSteps.ts:56 (liveFrom)",
+   "severity": "low",
+   "scenario": "Trigger a brush step action with a parameter preset containing liveTool: 'brush' and no brush active. The enable predicate trusts the preset over the actual slot, allowing an inactive tool's options to change. The tuning supplies liveTool under caller parameters, so the preset also overrides a canvas's explicit routed null.",
+   "fix": [
+    "packages/routing/src/tools/tuneToolOptions.ts"
+   ],
+   "size": "design",
+   "cause": "routing authority passed as an overridable action parameter",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A held operation writes its tool settings into a replacement store",
+   "where": "packages/routing/src/tools/tuneToolOptions.ts:47 (tuneToolOptions)",
+   "severity": "medium",
+   "scenario": "Run an insertion with the canvas using document A's tool option store. Keep the canvas and its last-operation panel mounted while replacing toolOptionValues with document B's store. Editing the held run's fill writes to B, even though the tuning captured the originating tool for A's run.",
+   "size": "line",
+   "cause": "resolves the values store on write instead of binding it with the run",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Presentation leaves are passed to the action as option values",
+   "where": "packages/routing/src/tools/toolOptions.ts:223 (valueLeavesOf)",
+   "severity": "low",
+   "scenario": "Add a prefs label named 'tip' to explain a brush's options. A label has default: undefined, so toolOptionParams supplies tip: undefined to the action despite there being no tip setting. The form's presentation key can overwrite a tip parameter from the action's defaults.",
+   "size": "line",
+   "cause": "detects value leaves by the presence of a default property",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A panel edit that relaxes a sibling bound can revive an older value of the option that bound was limiting",
+   "where": "packages/routing/src/tools/toolOptions.ts:304 (writeParams)",
+   "severity": "medium",
+   "scenario": "A tool holds width 80 and limit 50, so the action panel shows width 50. A panel submission supplies width 50 and a new limit of 100. The write skips width because it compares against the old effective width of 50. After writing the limit, the action reads 80, losing the submitted width.",
+   "size": "function",
+   "cause": "change detection uses the old bounds for the entire submission",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Two canvases following a shared mode can restore the mode's own default tool on exit instead of the tool active before entry",
+   "where": "packages/routing/src/tools/useModeDefaultTool.ts:49 (useModeDefaultTool)",
+   "severity": "medium",
+   "scenario": "Two canvases share the active-tool scope and mode registry and both mount select and pen. Start in select, then enter a mode defaulting to pen. The first subscriber captures select and activates pen. The second reads that live slot, captures pen, and makes no change. On exit to a mode with no default, the first puts select back and the second immediately sets pen again.",
+   "fix": [
+    "packages/routing/src/tools/useTools.ts"
+   ],
+   "size": "design",
+   "cause": "per-canvas restoration state for a shared active slot",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Rapid three-line mouse-wheel notches periodically fail to step the size",
+   "where": "packages/routing/src/tools/toolOptionSteps.ts:108 (wheelSizeAction)",
+   "severity": "medium",
+   "scenario": "Turn a mouse wheel reporting three lines per notch while holding Shift. The wheel channel normalizes that to 48 px and preserves deltaMode 1. Four same-direction notches 50 ms apart produce size steps of 1, 0, 1, and 1, although the wheel stepper promises one step per mouse notch. The action ignores the line-mode information it receives.",
+   "size": "function",
+   "cause": "discrete line events treated as pixel travel",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   },
+   "fix": [
+    "packages/routing/src/tools/toolOptionSteps.ts",
+    "packages/routing/src/tools/wheelSteps.ts"
+   ]
+  },
+  {
+   "id": "D53",
+   "claim": "An imperative hold survives removal of its tool from the registry",
+   "where": "packages/routing/src/tools/useTools.ts:239 (useTools)",
+   "severity": "medium",
+   "scenario": "A canvas engages a temporary hand tool through engageHotkey, then removes that tool from its registry while the canvas stays mounted. Its hold remains on the shared stack until an explicit disengage or canvas unmount. Re-adding the tool makes the stale hold live again without another engage, and a sibling with the same tool id can see the stale hold while it is removed locally.",
+   "size": "function",
+   "cause": "hold lifetime follows canvas mount alone",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Declared shortcuts show duplicate chips for one activation key",
+   "where": "packages/routing/src/tools/toolShortcuts.ts:46 (declaredToolShortcuts)",
+   "severity": "low",
+   "scenario": "A host declares keybinding.key as ['v', 'V'] to name both event spellings of its select key. Matching is case insensitive. Outside an actions registry both chips appear because this path deduplicates raw strings. Inside one, bindingShortcuts deduplicates the two spellings and shows one chip.",
+   "size": "function",
+   "cause": "separate shortcut projection omits key normalization",
+   "confidence": "sure",
+   "recurs": "D5",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "A mode's late default can leave a removed tool in the active slot",
+   "where": "packages/routing/src/tools/useModeDefaultTool.ts:60 (useModeDefaultTool)",
+   "severity": "medium",
+   "scenario": "Enter a mode whose default tool is supplied by a lazy-loaded extension while Select is active. Switch to Hand and remove Select from the registry before the extension loads. The late default installs but records Select as its restore target. On leaving the mode, the missing Select is discarded and the mode's default stays active. The late activation should restore the available tool it displaced.",
+   "size": "function",
+   "cause": "late activation records the entry-time id even when it is no longer registered",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Shared numeric options lose the sibling values their persisted bounds need",
+   "where": "packages/routing/src/tools/toolOptionPrefs.ts:212 (toolOptionsPrefs)",
+   "severity": "medium",
+   "scenario": "A brush declares a shared size with `minAt: read => Number(read('minimum') ?? 1)` and a private minimum defaulting to 10. Schema generation moves size into `shared` while minimum stays with the brush. The prefs schema still applies the original callback at the new location, where it cannot read the brush's minimum. Runtime tool params resolve the sibling from the brush's options and clamp to 10, while the generated prefs schema exposes a lower minimum. The split layout must account for the changed bound scope.",
+   "size": "design",
+   "cause": "path-sensitive bounds survive schema relocation",
+   "confidence": "likely",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "Equivalent separately constructed tool options are rejected as conflicting",
+   "where": "packages/routing/src/tools/toolOptionPrefs.ts:209 (toolOptionsPrefs)",
+   "severity": "low",
+   "scenario": "Build two instances of the same polygon tool with the same sides and share arguments, then supply both to one host's prefs schema. The polygon hook constructs an options object for each instance via `withToolOptionDefault`. The schema builder throws that they declare different options even when their declarations match, although its contract places repeated declarations once.",
+   "size": "line",
+   "cause": "reference equality used to compare option declarations",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "An immediate invocation after switching tools uses the outgoing tool's options",
+   "where": "packages/routing/src/tools/useToolOptionValues.ts:57 (useToolOptionTunings)",
+   "severity": "medium",
+   "scenario": "A canvas host activates the star tool with `tools.setActive('star')` and invokes the shared insert action in the same event, before React renders. The active-tool node updates synchronously, but the tuning reads the last rendered `tools.routed` from its ref and still supplies the outgoing tool's params. The same sequence split across two renders uses the star's params.",
+   "fix": [
+    "packages/routing/src/tools/useToolOptionValues.ts",
+    "packages/routing/src/contributions/useContributions.ts",
+    "packages/core/src/canvas/SceneCanvas/useContributionRoles.ts"
+   ],
+   "size": "design",
+   "cause": "invocation-time tuning uses a render snapshot of routing",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "A single mouse wheel notch can resize by multiple steps",
+   "where": "packages/routing/src/tools/toolOptionSteps.ts:113 (wheelSizeAction)",
+   "severity": "medium",
+   "scenario": "A line-mode mouse wheel sends three lines per notch, which the dispatcher normalizes to 96 pixels and passes with deltaMode 1. Send three same-direction Shift-wheel notches within one burst. They produce one, one and two size steps. The wheel helper promises one step per mouse notch, but the size action discards the original wheel unit and applies the trackpad travel threshold to those notches.",
+   "fix": [
+    "packages/routing/src/tools/wheelSteps.ts"
+   ],
+   "size": "function",
+   "cause": "discrete wheel deltas interpreted as continuous travel",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
     ]
    }
   }
@@ -921,8 +1794,28 @@
     "matcher": "claude-opus-5-5",
     "findings": 8
    }
-  ]
+  ],
+  "lines": 2569
  },
  "lines": 1482,
- "firstArea": "routing.tools_2"
+ "firstArea": "routing.tools_2",
+ "reviewAt": "5e06bff002b6235e5fbd72c4e415d90d0d81d7f3",
+ "fixMoves": [
+  {
+   "run": 337,
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "4f7debf67cc80798edea10eb5a9a4b85b8502e88",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "4f7debf67cc80798edea10eb5a9a4b85b8502e88",
+   "to": "5e06bff002b6235e5fbd72c4e415d90d0d81d7f3",
+   "kept": 0.964,
+   "gained": 1
+  }
+ ]
 }

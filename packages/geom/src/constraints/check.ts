@@ -3,9 +3,11 @@
  * hold only by collapsing what they measure.
  */
 
-import { constraintApplies, FLOAT32_EPSILON, pack, type ConstraintPoint } from './points';
-import { frameAt, nearestParam, residualRows, writeResiduals, type ConstraintProjection } from './residuals';
-import { constraintSegments, type AnchorPair, type PathConstraint } from './types';
+import { constraintApplies, pack, type ConstraintPoint } from './points';
+import { projectionKey, projectPoint, type ConstraintProjections } from './projection';
+import { frameAt, nearestParam, residualRows, writeResiduals } from './residuals';
+import { storedRounding } from './rounding';
+import { segmentSlots, type PathConstraint } from './types';
 
 /** The residual, in the path's units, under which a constraint counts as holding. */
 export const CONSTRAINT_TOLERANCE = 1e-3;
@@ -18,24 +20,42 @@ export function residualSize(r: ArrayLike<number>, at: number, rows: number): nu
 const handleLength = (p: ConstraintPoint, h: { x: number; y: number } | undefined) =>
   (h ? Math.hypot(h.x - p.x, h.y - p.y) : 0);
 
-/** For each anchor, a representative shared by every anchor `pairs` join to it, directly or through others. */
-function joinedBy(pairs: readonly AnchorPair[]): (a: number) => number {
-  const parent = new Map<number, number>();
-  const find = (a: number): number => {
+/** For each key, a representative shared by every key joined to it, directly or through others. */
+class Joins<K> {
+  private readonly parent = new Map<K, K>();
+
+  find(a: K): K {
     let r = a;
-    for (let p = parent.get(r); p !== undefined && p !== r; p = parent.get(r)) r = p;
+    for (let p = this.parent.get(r); p !== undefined && p !== r; p = this.parent.get(r)) r = p;
     for (let at = a; at !== r;) {
-      const next = parent.get(at) ?? r;
-      parent.set(at, r);
+      const next = this.parent.get(at) ?? r;
+      this.parent.set(at, r);
       at = next;
     }
     return r;
-  };
-  for (const [a, b] of pairs) {
-    const [ra, rb] = [find(a), find(b)];
-    if (ra !== rb) parent.set(ra, rb);
   }
-  return find;
+
+  join(a: K, b: K): void {
+    const [ra, rb] = [this.find(a), this.find(b)];
+    if (ra !== rb) this.parent.set(ra, rb);
+  }
+}
+
+/** An anchor as a constraint names it: its index, and what {@link projectionKey} calls the map it is read through. */
+type NamedAnchor = readonly [anchor: number, map: string];
+
+/**
+ * Whether two named anchors are meant to meet, given the pairs that are. Two
+ * read through one map meet in the world, and so through any map; two read
+ * through different maps meet only as they are read.
+ */
+function meetings(pairs: readonly (readonly [NamedAnchor, NamedAnchor])[]): (a: NamedAnchor, b: NamedAnchor) => boolean {
+  const world = new Joins<number>();
+  for (const [[a, ma], [b, mb]] of pairs) if (ma === mb) world.join(a, b);
+  const read = new Joins<string>();
+  const key = ([a, map]: NamedAnchor) => `${world.find(a)}|${map}`;
+  for (const [a, b] of pairs) if (a[1] !== b[1]) read.join(key(a), key(b));
+  return (a, b) => read.find(key(a)) === read.find(key(b));
 }
 
 /**
@@ -54,18 +74,12 @@ export function collapsedBy(
   projections?: UnsatisfiedConstraintsOptions['projections'],
 ): number[] {
   const takes = (c: PathConstraint, i: number) => !skipped.has(i) && constraintApplies(c, from);
-  const root = joinedBy(constraints.flatMap((c, i) => {
+  const named = (anchor: number, i: number, slot: number): NamedAnchor => [anchor, projectionKey(projections?.[i]?.[slot])];
+  const meet = meetings(constraints.flatMap((c, i) => {
     if (!takes(c, i)) return [];
-    if (c.kind === 'coincident') return projections?.[i] ? [] : [c.anchors];
-    return c.kind === 'length' && c.length <= CONSTRAINT_TOLERANCE ? [c.segment] : [];
+    const pair = c.kind === 'coincident' ? c.anchors : c.kind === 'length' && c.length <= CONSTRAINT_TOLERANCE ? c.segment : null;
+    return pair ? [[named(pair[0], i, 0), named(pair[1], i, 1)] as const] : [];
   }));
-  const joined = ([a, b]: AnchorPair) => root(a) === root(b);
-  const len = (p: readonly ConstraintPoint[], [a, b]: AnchorPair) => Math.hypot(p[b].x - p[a].x, p[b].y - p[a].y);
-  // An `onPath` measures the drawn segment, which keeps extent while a handle does, even once its ends meet.
-  const curveExtent = (p: readonly ConstraintPoint[], [a, b]: AnchorPair) => {
-    const start = p[a];
-    return Math.max(...[start.outHandle, p[b].inHandle, p[b]].map((q) => (q ? Math.hypot(q.x - start.x, q.y - start.y) : 0)));
-  };
   const shrank = (was: number, now: number) => was > CONSTRAINT_TOLERANCE && now <= CONSTRAINT_TOLERANCE;
   const out: number[] = [];
   constraints.forEach((c, i) => {
@@ -76,8 +90,19 @@ export function collapsedBy(
         || shrank(handleLength(a, a.outHandle), handleLength(b, b.outHandle))) out.push(i);
       return;
     }
-    const extent = c.kind === 'onPath' ? curveExtent : len;
-    if (constraintSegments(c).some((s) => !joined(s) && shrank(extent(from, s), extent(to, s)))) out.push(i);
+    const maps = projections?.[i];
+    // An `onPath` measures the drawn segment, which keeps extent while a handle does, even once its ends meet.
+    const extent = (points: readonly ConstraintPoint[], [a, b]: readonly [number, number], slot: number) => {
+      const start = projectPoint(maps?.[slot], points[a]);
+      const { outHandle } = points[a];
+      const reach = [projectPoint(maps?.[slot + 1], points[b])];
+      if (c.kind === 'onPath' && outHandle) reach.push(projectPoint(maps?.[slot], outHandle));
+      if (c.kind === 'onPath' && points[b].inHandle) reach.push(projectPoint(maps?.[slot + 1], points[b].inHandle));
+      return Math.max(...reach.map((q) => Math.hypot(q.x - start.x, q.y - start.y)));
+    };
+    const collapsed = segmentSlots(c).some(({ segment, slot }) =>
+      !meet(named(segment[0], i, slot), named(segment[1], i, slot + 1)) && shrank(extent(from, segment, slot), extent(to, segment, slot)));
+    if (collapsed) out.push(i);
   });
   return out;
 }
@@ -87,8 +112,11 @@ export interface UnsatisfiedConstraintsOptions {
   axisAngle?: number;
   /** A frame per constraint, by index, over `axisAngle`. */
   axisAngles?: readonly (number | undefined)[];
-  /** Optional maps by constraint and then by anchor, for links made in a shared reference view. */
-  projections?: readonly (ReadonlyMap<number, ConstraintProjection> | undefined)[];
+  /**
+   * For links made in a shared reference view: per constraint, by index, a map for each anchor it names, in
+   * the order `constraintAnchors` lists them. Everything but `fixed` is then measured in that view.
+   */
+  projections?: readonly (ConstraintProjections | undefined)[];
   /** Where a `fixed` anchor belongs. Absent, a `fixed` constraint always holds. */
   reference?: readonly (ConstraintPoint | undefined)[];
   /** Default {@link CONSTRAINT_TOLERANCE}. */
@@ -103,6 +131,11 @@ export interface UnsatisfiedConstraintsOptions {
    * rounding is sized from the offset stored rather than the coordinate it decodes to. Absent, `(0, 0)`.
    */
   storedFrom?: readonly ({ x: number; y: number } | undefined)[];
+  /**
+   * The same for each anchor's `reference`, where the points are an edit of a stored path. A constraint whose
+   * anchors all left their references by one translation is then allowed the rounding they had there as well.
+   */
+  referenceFrom?: readonly ({ x: number; y: number } | undefined)[];
 }
 
 /**
@@ -116,7 +149,7 @@ export function unsatisfiedConstraints(
   opts: UnsatisfiedConstraintsOptions = {},
 ): number[] {
   const { tolerance = CONSTRAINT_TOLERANCE, reference } = opts;
-  const spaceOf = (i: number) => ({ frame: frameAt(opts.axisAngles?.[i] ?? opts.axisAngle), count: points.length, projection: opts.projections?.[i] });
+  const spaceOf = (i: number) => ({ frame: frameAt(opts.axisAngles?.[i] ?? opts.axisAngle), count: points.length, maps: opts.projections?.[i] });
   const packed = pack(points);
   // One slot past the points for an `onPath` parameter, set to the nearest point's each time.
   const x = new Float64Array(packed.length + 1);
@@ -124,20 +157,7 @@ export function unsatisfiedConstraints(
   const param = packed.length;
   const r = new Float64Array(2);
   const slack = new Float64Array(2);
-  const n = points.length;
-  // How far storing coordinate `v` as a float32 can move it: a handle's offset rounds with its anchor.
-  const from = (anchor: number) => {
-    const o = opts.storedFrom?.[anchor >> 1];
-    return o ? (anchor % 2 === 0 ? o.x : o.y) : 0;
-  };
-  const magnitude = (v: number) => {
-    if (v < 2 * n) return Math.abs(x[v] - from(v));
-    const anchor = 2 * Math.floor((v - 2 * n) / 4) + (v % 2);
-    return Math.abs(x[anchor] - from(anchor)) + Math.abs(x[anchor] + x[v] - from(anchor));
-  };
-  const rounding = opts.float32 && param > 0
-    ? (k: number, v: number, d: number) => { if (v < param) slack[k] += Math.abs(d) * magnitude(v) * FLOAT32_EPSILON / 2; }
-    : undefined;
+  const roundingFor = opts.float32 && param > 0 ? storedRounding(points, x, opts) : undefined;
   const out: number[] = [];
   constraints.forEach((c, i) => {
     if (!constraintApplies(c, points)) {
@@ -152,7 +172,10 @@ export function unsatisfiedConstraints(
     }
     if (c.kind === 'onPath') x[param] = nearestParam(c, x, points.length, opts.projections?.[i]);
     slack.fill(0);
-    writeResiduals(c, x, spaceOf(i), r, 0, rounding, param);
+    const rounding = roundingFor?.(c, opts.projections?.[i]);
+    writeResiduals(c, x, spaceOf(i), r, 0, rounding && ((k, v, d) => {
+      if (v < param) slack[k] += Math.abs(d) * rounding(v);
+    }), param);
     const rows = residualRows(c);
     if (!(residualSize(r, 0, rows) <= tolerance + residualSize(slack, 0, rows))) out.push(i);
   });

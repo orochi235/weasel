@@ -34,7 +34,7 @@ function pinningResolver() {
   };
 }
 
-function mount(): { canvas: Element; held: () => { on: string; kind: string; viewId: string | null | undefined }[] } {
+function mount(rootTakesDrags = false): { canvas: Element; pastedOn: () => string[]; held: () => { on: string; kind: string; viewId: string | null | undefined }[] } {
   const root = createDispatcher();
   const panel = createDispatcher();
   const seen: { on: string; ev: InputEvent; ctx: DispatcherContext }[] = [];
@@ -44,6 +44,7 @@ function mount(): { canvas: Element; held: () => { on: string; kind: string; vie
       return 'unhandled';
     });
   }
+  if (rootTakesDrags) vi.spyOn(root, 'resolveOnly').mockReturnValue({} as ReturnType<typeof root.resolveOnly>);
   const target: DispatcherViewTarget = {
     id: 'panel', dispatcher: panel,
     affordanceAt: undefined, classifyTarget: undefined, clientToWorld: undefined,
@@ -68,6 +69,7 @@ function mount(): { canvas: Element; held: () => { on: string; kind: string; vie
   const canvas = document.querySelector('[data-testid="c"]')!;
   return {
     canvas,
+    pastedOn: () => seen.filter((s) => s.ev.kind === 'paste').map((s) => s.on),
     held: () => seen
       .filter((s) => s.ev.kind === 'longpress' || s.ev.kind === 'contextmenu')
       .map((s) => ({ on: s.on, kind: s.ev.kind, viewId: s.ctx.viewId })),
@@ -106,5 +108,49 @@ describe('a long-press that fires after another pointer moved in a different vie
       canvas.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 150, clientY: 10 }));
     });
     expect(held()).toEqual(IN_PANEL);
+  });
+});
+
+describe('the view input with no point of its own goes to after a hold elsewhere', () => {
+  const paste = (): void => {
+    const file = new File(['x'], 'a.png', { type: 'image/png' });
+    act(() => {
+      window.dispatchEvent(Object.assign(new Event('paste', { cancelable: true }), { clipboardData: { files: [file], getData: () => '' } }));
+    });
+  };
+
+  it('stays the one last routed to when the hold fires from its timer', () => {
+    const { canvas, pastedOn, held } = mount();
+    pressInPanelThenHoverRoot(canvas);
+    act(() => { vi.advanceTimersByTime(500); });
+    expect(held()).toEqual(IN_PANEL);
+    paste();
+    expect(pastedOn()).toEqual(['root']);
+  });
+
+  it('stays the one last routed to when the platform reports the hold', () => {
+    const { canvas, pastedOn, held } = mount();
+    pressInPanelThenHoverRoot(canvas);
+    act(() => {
+      canvas.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 150, clientY: 10 }));
+    });
+    expect(held()).toEqual(IN_PANEL);
+    paste();
+    expect(pastedOn()).toEqual(['root']);
+  });
+
+  it("stays the one last routed to when a contextmenu is that of a press held for a secondary drag", () => {
+    const { canvas, pastedOn, held } = mount(true);
+    const at = (type: string, init: PointerEventInit): void => {
+      act(() => { canvas.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, clientY: 10, ...init })); });
+    };
+    at('pointerdown', { pointerId: 1, pointerType: 'pen', button: 0, buttons: 1, clientX: 150 });
+    at('pointerdown', { pointerId: 2, pointerType: 'mouse', button: 2, buttons: 2, clientX: 50 });
+    at('contextmenu', { pointerId: 2, pointerType: 'mouse', button: 2, clientX: 50 });
+    const before = held().length;
+    paste();
+    expect(pastedOn()).toEqual(['root']);
+    act(() => { vi.advanceTimersByTime(500); });
+    expect(held().slice(before)).toEqual(IN_PANEL);
   });
 });

@@ -200,7 +200,9 @@ describe('a 3D move through a camera that casts no ray', () => {
 });
 
 describe('a 3D move whose camera stops casting rays mid-drag', () => {
-  it('keeps moving through the last camera that did', () => {
+  /** A drag of the first solid whose pane collapses after its first move, left running, and what the full pane makes
+   *  of 40 px. */
+  function collapsedDrag() {
     const scene = createTestScene();
     const id = [...scene.renderOrder()][0]! as NodeId;
     let vp = viewport();
@@ -214,26 +216,32 @@ describe('a 3D move whose camera stops casting rays mid-drag', () => {
       deps: { operands: { get: () => [id], set: () => {} }, scene, poseDescriptor },
       drag: { start, current: { x: start.x + dx, y: start.y }, delta: { x: dx, y: 0 } },
     }) as unknown as InvocationCtx;
+    const before = scene.get(id)!.pose;
+    const expected = poseDescriptor.forNode!(scene.get(id)!).translate!(before, 40, 0);
     const handle = invoker.start({ ...at(0), drag: undefined } as unknown as InvocationCtx, undefined);
     handle.onMove!(at(20));
-    const expected = poseDescriptor.forNode!(scene.get(id)!).translate!(scene.get(id)!.pose, 40, 0);
     vp = { ...viewport(), width: 0, height: 0 };
     handle.onMove!(at(40));
-    handle.onEnd!(at(40), 'commit');
+    return { scene, id, poseDescriptor, before, expected, end: (reason: 'commit' | 'cancel') => handle.onEnd!(at(40), reason) };
+  }
+
+  it('keeps moving through the last camera that did, one move in', () => {
+    const { scene, id, expected, end } = collapsedDrag();
+    end('commit');
     expect(scene.get(id)!.pose.position.x).toBeCloseTo(expected.position.x, 9);
     expect(scene.get(id)!.pose.position.z).toBeCloseTo(expected.position.z, 9);
   });
-  it('casts a later nudge afresh while a preview holds another node, rather than through the gesture’s camera', () => {
-    const scene = createTestScene();
-    const [id, other] = [...scene.renderOrder()] as NodeId[];
-    let vp = viewport();
-    const poseDescriptor = createPoseDescriptor({ scene, viewport: () => vp, bounds: boundsOfTestNode });
-    drag({ operands: { get: () => [id!], set: () => {} }, scene, poseDescriptor }, { x: 40, y: 10 });
-    const moved = scene.get(id!)!.pose;
-    vp = { ...viewport(), width: 0, height: 0 };
-    scene.overrides.set(other!, { alpha: 0.5 } as never);
-    moveNodes({ scene, poseDescriptor } as never, [id!], { dx: 12, dy: -4 }, 'Nudge');
-    expect(scene.get(id!)!.pose).toEqual(moved);
+
+  it('casts a later nudge afresh, though another preview holds the same node', () => {
+    for (const reason of ['commit', 'cancel'] as const) {
+      const { scene, id, poseDescriptor, before, end } = collapsedDrag();
+      end(reason);
+      scene.overrides.set(id, { alpha: 0.5 } as never);
+      const rested = scene.get(id)!.pose;
+      if (reason === 'cancel') expect(rested).toEqual(before);
+      moveNodes({ scene, poseDescriptor } as never, [id], { dx: 12, dy: -4 }, 'Nudge');
+      expect(scene.get(id)!.pose).toEqual(rested);
+    }
   });
 });
 

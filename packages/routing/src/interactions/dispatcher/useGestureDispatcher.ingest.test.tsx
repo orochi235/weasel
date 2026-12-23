@@ -60,6 +60,9 @@ function makeDropEvent(
   return e;
 }
 
+/** What a browser says of a dragged PNG before the drop. */
+const pngDrag = { items: [{ kind: 'file', type: 'image/png', getAsFile: () => null }], files: [], types: ['Files'] };
+
 /** Flush the itemsFromDataTransfer materialization microtasks. */
 async function flushMicrotasks(): Promise<void> {
   await Promise.resolve();
@@ -116,7 +119,7 @@ describe('useGestureDispatcher — ingest channels', () => {
     const { container } = render(<Harness><Probe actionDef={action} /></Harness>);
     const canvas = container.querySelector('canvas')!;
     const dragOver = (effectAllowed: string) => {
-      const event = makeDropEvent({ dataTransfer: { items: [], effectAllowed } }, 'dragover');
+      const event = makeDropEvent({ dataTransfer: { ...pngDrag, effectAllowed } }, 'dragover');
       act(() => { canvas.dispatchEvent(event); });
       return event;
     };
@@ -147,7 +150,7 @@ describe('useGestureDispatcher — ingest channels', () => {
 
     // dragover with a dataTransfer → class added
     act(() => {
-      canvas.dispatchEvent(makeDropEvent({ dataTransfer: { items: [], files: [] } }, 'dragover'));
+      canvas.dispatchEvent(makeDropEvent({ dataTransfer: { ...pngDrag } }, 'dragover'));
     });
     expect(canvas.classList.contains('weasel-dropover')).toBe(true);
 
@@ -155,9 +158,9 @@ describe('useGestureDispatcher — ingest channels', () => {
     act(() => { canvas.dispatchEvent(makeDropEvent({}, 'dragleave')); });
     expect(canvas.classList.contains('weasel-dropover')).toBe(false);
 
-    // dragover then drop (empty dataTransfer is fine) → removed after drop
+    // dragover then drop (one with nothing in it is fine) → removed after drop
     act(() => {
-      canvas.dispatchEvent(makeDropEvent({ dataTransfer: { items: [], files: [] } }, 'dragover'));
+      canvas.dispatchEvent(makeDropEvent({ dataTransfer: { ...pngDrag } }, 'dragover'));
     });
     expect(canvas.classList.contains('weasel-dropover')).toBe(true);
     act(() => {
@@ -305,6 +308,17 @@ describe('useGestureDispatcher — which drags a canvas accepts', () => {
     expect(canvas.classList.contains('weasel-dropover')).toBe(true);
   });
 
+  it('leaves a drag of only an unadmitted type to the page, though its binding names no types', () => {
+    const canvas = mount([{ kind: 'drop' }]);
+    const items = [{ kind: 'string', type: 'application/x-app-row' }];
+    const over = dragOver(canvas, items, ['application/x-app-row']);
+    expect(over.defaultPrevented).toBe(false);
+    expect(canvas.classList.contains('weasel-dropover')).toBe(false);
+    const drop = makeDropEvent({ dataTransfer: { items, files: [], types: ['application/x-app-row'] }, clientX: 5, clientY: 5 });
+    act(() => { canvas.dispatchEvent(drop); });
+    expect(drop.defaultPrevented).toBe(false);
+  });
+
   it('drops the class when the drag turns into one it refuses', () => {
     const canvas = mount([{ kind: 'drop', types: ['image/*'] }]);
     dragOver(canvas, [{ kind: 'file', type: 'image/png' }]);
@@ -366,7 +380,7 @@ describe('two dispatchers on one canvas', () => {
   it('keeps the dropover class the first one set, when the second hears the drag it took', () => {
     const { container } = render(<Harness><Pair actionDef={makeProbeAction([{ kind: 'drop' }], vi.fn())} /></Harness>);
     const canvas = container.querySelector('canvas')!;
-    act(() => { canvas.dispatchEvent(makeDropEvent({ dataTransfer: { items: [], files: [] } }, 'dragover')); });
+    act(() => { canvas.dispatchEvent(makeDropEvent({ dataTransfer: { ...pngDrag } }, 'dragover')); });
     expect(canvas.classList.contains('weasel-dropover')).toBe(true);
     act(() => { canvas.dispatchEvent(makeDropEvent({}, 'dragleave')); });
     expect(canvas.classList.contains('weasel-dropover')).toBe(false);

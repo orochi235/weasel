@@ -1,5 +1,5 @@
 import type { ActionDeps, BindingOptions, InvocationCtx } from '@weasel-js/routing';
-import { operandMethods, unionAabb, nodeDescriptors, poseDescriptorOf, scenePoseFrame, type PoseFrame, drawnBoxesIn, type DrawnBoxes, createBareSnapSession, SNAP_ANGLE_STEP } from '@weasel-js/core/engine';
+import { operandMethods, unionAabb, nodeDescriptors, poseDescriptorForGesture, poseDescriptorOf, scenePoseFrame, type PoseFrame, drawnBoxesIn, type DrawnBoxes, createBareSnapSession, SNAP_ANGLE_STEP } from '@weasel-js/core/engine';
 import type { CommitSelectionMethods, GestureContext, RotateBehavior, PoseDescriptor, SnapBegin, SnapSession } from '@weasel-js/core/engine';
 import { pointerStateOf, transformFinisher, type TransformFinisher, sceneGestureFrames, gestureReaders, type GestureReaders, readRunLifecycle, runBehaviorStart, type RunLifecycle, carryPose, invertPlane, planeOf, shapeSources, withoutPageStructure, isNoInkExtents } from '@weasel-js/core';
 import { resolveParams } from '@weasel-js/routing';
@@ -137,9 +137,11 @@ export function captureTurn(
   deps: Pick<ActionDeps, 'view' | 'poseDescriptor' | 'boundsIncludeStroke' | 'drawnBoxes'>,
   pivot: 'union' | 'each',
   locked: 'refuse' | 'keep' = 'refuse',
+  /** What poses are read and written through: a drag passes its gesture's own. */
+  descriptor: PoseDescriptor<unknown> = poseDescriptorOf(deps.poseDescriptor),
 ): { turn: Turn; originPoses: Map<NodeId, unknown>; poseFrame: PoseFrame<unknown> } | null {
   const view = deps.view;
-  const descriptorOf = nodeDescriptors(scene, poseDescriptorOf(deps.poseDescriptor));
+  const descriptorOf = nodeDescriptors(scene, descriptor);
   // The pivot the pointer orbits is a world point, so every pose the
   // gesture turns is a world pose. Each turned result is stored back in
   // the node's own parent frame at preview and commit alike.
@@ -202,7 +204,10 @@ export function beginRotate(
   const ids = shapeSources(scene, selected) as NodeId[];
   if (ids.length === 0) return null;
 
-  const captured = captureTurn(scene, selected, ids, ctx.deps, params?.pivot === 'each' ? 'each' : 'union');
+  const captured = captureTurn(
+    scene, selected, ids, ctx.deps, params?.pivot === 'each' ? 'each' : 'union', 'refuse',
+    poseDescriptorForGesture(poseDescriptorOf(ctx.deps.poseDescriptor)),
+  );
   if (!captured) return null;
   const { turn, originPoses, poseFrame } = captured;
   const { origins, pivot } = turn;

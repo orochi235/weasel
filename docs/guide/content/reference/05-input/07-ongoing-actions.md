@@ -63,14 +63,17 @@ Rules that bite:
   dispatcher reads it as "matched but decided at runtime not to handle this" and walks on to the next candidate
   ([§5.6](06-the-dispatcher.md#the-walk)). Return `{}` from `start` for a missing dep, the wrong affordance, or
   the wrong selection. A handle with only `replay`, `params`, `autoPan`, or `previewHidesSource` is empty too.
-- **Deps come once.** `start`'s `ctx.deps` is the action's deps; every `onMove` and `onEnd` from a gesture gets an
-  empty bag, so close over what `start` was given. A UI-driven handle is the exception: its updates and end carry
-  the deps it began with.
+- **Deps come once.** `start`'s `ctx.deps` is the action's deps, so close over what it was given: every later
+  callback from a gesture gets an empty bag. A UI-driven handle's updates and end carry the deps it began with,
+  except when a cancel-all ends it, with an empty bag.
 - **The handle is out of flight before `onEnd` runs,** so an `onEnd` that reads the dispatcher sees it gone. A
   throw from `start`, `onMove`, `onWheel`, `onEnd`, or `subscribe` is logged with `console.error` and leaves
   nothing in flight.
 - **An end's context** is built from the ending event, with `drag.points` a snapshot to keep. An end from
   `cancelAll` carries no event: `world` is `{ x: 0, y: 0 }`, no modifiers are held, and there is no `drag`.
+- **`world` is a stand-in without a position.** A key, a multitouch, and a UI-driven call carry none, and get
+  `{ x: 0, y: 0 }`. `gatePoint` is the point the action's `enabled` was asked at (a double-click's is its press),
+  absent where it was asked with none.
 - **`drag.points`** is live and growing during `onMove`: read it there, never retain it.
 - **`'pass'` counts only from a pointer drag** opened by a press. From a multitouch, carry, or UI-driven move it is
   ignored and the move counts as handled.
@@ -115,9 +118,10 @@ A handle that answers `previewIds` has its displaced nodes drawn by `<SceneCanva
 
 ### Nodes a gesture would add
 
-`previewAdds` answers `ProposedNode`s: a `Scene.add` spec with its `id`, its pose in its parent's frame and of
-whatever type the scene's poses are. `index` is its place among the parent's children as `Scene.add` reads it, each
-proposed node going in in turn; without one it goes above them all. Its parent may be another proposed node.
+`previewAdds` answers `ProposedNode`s: a `Scene.add` spec with its `id` and any of its other fields (`hidden`,
+`clipFromPose`, `layout`, …), its pose in its parent's frame and of whatever type the scene's poses are. `index` is
+its place among the parent's children as `Scene.add` reads it, each proposed node going in in turn; without one it
+goes above them all. Its parent may be another proposed node.
 
 - **Where it draws.** In the gesture's own view it is part of the ghost: in its place among its siblings' ghosts,
   above the rest of the scene as every ghost is. Every other view of the scene, a `<SceneViewCanvas>` and a render
@@ -185,7 +189,7 @@ kit's transform actions follow this rule:
 
 **`replay` and the last operation.** A handle with `onEnd` and `replay`, run where there is history, becomes the
 last operation when its `onEnd('commit')` leaves exactly one history entry; only an edit made inside its own
-`start`, `onMove`, or `onEnd` counts. The keeper undoes that entry, restores the selection the gesture started on,
+`start`, `onMove`, `onWheel`, or `onEnd` counts. The keeper undoes that entry, restores the selection the gesture started on,
 and calls `replay(params)`, which may run any number of times. Recompute the commit from what the gesture
 recorded (its start state, the pointer as it ended or every move, the modifiers held), never the live pointer, and
 commit one entry as `onEnd` did. A gesture that cannot be recomputed faithfully leaves `replay` out, and its action
@@ -268,8 +272,8 @@ ongoing action through, the way a drag drives one through a gesture. It goes thr
   control renders the same with or without a canvas in scope.
 - An edit the dispatcher ended first (a tool switch, Escape, another control committing the same action) counts
   as not open: the next `input` opens a new one.
-- An edit left open when the control unmounts, or when `actionId` changes, is committed. On unmount that happens a
-  microtask later, so StrictMode's rehearsal unmount does not end an edit opened in an effect.
+- An edit left open when the control unmounts, or when `actionId` or the actions registry in scope changes, is
+  committed. On unmount that happens a microtask later, so StrictMode's rehearsal unmount does not end an edit opened in an effect.
 - A UI-driven start's `ctx.params` is set, even to `{}`: that is what marks it UI-driven. Its params arrive both
   there and in `opts.params`; each update arrives on `onMove`'s `ctx.params`.
 

@@ -1,0 +1,310 @@
+{
+ "run": 1142,
+ "areas": [
+  {
+   "area": "kernel3d_2",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "2a308073d05f799d7173a15a559c17e1ac15b116",
+     "defects": [
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/deps.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/move/action.ts",
+        "packages/kernel3d/src/deps.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/deps.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/createCameraDep.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/createCameraDep.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/snap/session3d.ts",
+        "packages/kernel3d/src/screenPose.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": true,
+       "files": [
+        "packages/kernel3d/src/insert.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/lines/cover.ts",
+        "packages/kernel3d/src/lines/pass.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/lines/head.ts",
+        "packages/kernel3d/src/lines/pass.glsl.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] viewport fallback loses the first valid drag sample (scour): fixed 1e3cd264f3. `PoseDescriptor` gains `forGesture()`, and move, resize, rotate, and clone each take one descriptor at press. The descriptor also remembers the press camera, so a pane that collapses before the first move is covered.",
+       "sha": "1e3cd264f3"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] a move loses its camera after the first preview frame (scour): fixed 1e3cd264f3",
+       "sha": "1e3cd264f3"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] a later nudge reuses an ended drag's camera (scour): fixed 1e3cd264f3",
+       "sha": "1e3cd264f3"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] batched camera input is lost when viewport reads return copies (scour): fixed 586cd0bf6f",
+       "sha": "586cd0bf6f"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] showing an intermediate camera discards a newer pending one (scour): fixed 586cd0bf6f. The value-comparison rule is recorded in `docs/unruled.md`.",
+       "sha": "586cd0bf6f"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] a move with the default 3D snap dep jumps past the far plane (scour): fixed a20e97436b, with a follow-up lint fix in c95cd81fea",
+       "sha": "a20e97436b"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] a node insert accepts a viewport-only world (scour): fixed f893fbd4b8. This is a type break; the changeset is `major` and includes the migration.",
+       "sha": "f893fbd4b8"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] an opaque line leaves the coverage bit set (scour): fixed aa1fc56b7d. Recorded in `docs/unruled.md`. The tests check the masks on a fake GL context, not in a real browser.",
+       "sha": "aa1fc56b7d"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] a zero-width arrowhead erases its line (scour): fixed d141fcd181. Added to the `HEAD_MIN_PX` entry in `docs/unruled.md`.",
+       "sha": "d141fcd181"
+      }
+     ],
+     "commits": 15,
+     "branch": "scour1142-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 60,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3239,
+       "total": 3239
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 2.7324336000000007,
+     "minutes": 15.021449999999998
+    }
+   ]
+  },
+  {
+   "area": "kernel3d.camera",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "2a308073d05f799d7173a15a559c17e1ac15b116",
+     "defects": [
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/axisMove/handles.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/axisMove/handles.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/axisMove/handles.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/axisMove/handles.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/axisMove/handles.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/aim.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/axisMove/action.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/snapDep.ts",
+        "packages/kernel3d/src/deps.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/camera.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] axis handles move an object other than the one they surround (scour): fixed 42da3d15eb",
+       "sha": "42da3d15eb"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] an axis handle's tip is drawn past the vanishing point (scour): fixed aa494a2458",
+       "sha": "aa494a2458"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] a handle disappears just inside the near plane (scour): fixed aa494a2458",
+       "sha": "aa494a2458"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] a compact gizmo loses its side-on handles (scour): fixed aa494a2458. The 12/80 foreshortening limit is recorded in `docs/unruled.md`.",
+       "sha": "aa494a2458"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] a press on overlapping shafts drags the other axis (scour): fixed 30c0286400. Recorded in `docs/unruled.md`.",
+       "sha": "30c0286400"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] a directionless world up disables aim on the ground (scour): fixed 8fb77e0f90",
+       "sha": "8fb77e0f90"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] axis movement bypasses `selection.transform` (scour): fixed 172ca39639. Core gains the chrome id `selection.axis-handles` and exports `isVisibleFrom`. `AxisMove.handleAt` still claims presses in every mode, so a host with its own dispatcher has to gate it. Recorded in `docs/unruled.md`.",
+       "sha": "172ca39639"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] a rejected host snap still shows its guides (scour): fixed 6e6a796d94",
+       "sha": "6e6a796d94"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] absolute and eye-relative camera matrices face different ways (scour): fixed 6d41628602. At distance 0 the matrix is still singular, as before.",
+       "sha": "6d41628602"
+      }
+     ],
+     "commits": 15,
+     "branch": "scour1142-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 60,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3239,
+       "total": 3239
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 2.7324336000000007,
+     "minutes": 15.021449999999998
+    }
+   ]
+  }
+ ],
+ "commit": "2a308073d05f799d7173a15a559c17e1ac15b116",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-23T08:47:33.218Z"
+}

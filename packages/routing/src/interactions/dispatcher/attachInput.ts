@@ -16,16 +16,18 @@ import { ingestInput } from './channels/ingest';
 import { pasteInput, pasteRelay } from './channels/paste';
 import { keyboardInput } from './channels/keyboard';
 import { joinSurface } from './channels/keyPeers';
-import { listKeymapHolder } from './channels/keymapHolders';
+import { heldByCanvas, listKeymapHolder } from './channels/keymapHolders';
 import { listenerSet, type ListenerSet } from './channels/listeners';
 import { pointerInput, type PointerInput, type PointerInputOptions } from './channels/pointer';
-import { webkitPinchInput, webkitPinchLive } from './channels/webkitPinch';
+import { copiesWebkitPinch, webkitPinchInput, type WebkitPinchInput } from './channels/webkitPinch';
 import { wheelInput } from './channels/wheel';
 
 /** What a listener set reads. Each thunk answers for the hook's latest render. */
 export interface InputSources
-  extends Pick<DispatchCoreSources, 'root' | 'views' | 'clientToLocal' | 'context' | 'actions' | 'yieldKeys'>,
+  extends Pick<DispatchCoreSources, 'root' | 'views' | 'clientToLocal' | 'context' | 'actions'>,
     Pick<PointerInputOptions, 'longPress' | 'kitSettings' | 'onClick' | 'onDoubleClick' | 'clicks' | 'controls' | 'presses'> {
+  /** See `UseGestureDispatcherOptions.yieldKeys`. */
+  yieldKeys: boolean;
   /** Every live dispatcher — what a cancel-everything has to reach. */
   dispatchers(): Dispatcher[];
   /** Whether a wheel that landed in a nested surface is this one's to take first. */
@@ -57,6 +59,8 @@ export function attachInput(
   channels: InputChannels,
   keysWindow?: Window | null,
 ): () => void {
+  // The canvas's own window, which an iframe or a popout's canvas does not share with this script.
+  const win: Window = canvas?.ownerDocument.defaultView ?? keysWindow ?? window;
   let disposed = false;
   let cursor: HoverCursorInput | null = null;
   const tracked = trackDispatchers(src, () => { if (!disposed) cursor?.changed(); }, () => disposed);
@@ -67,12 +71,12 @@ export function attachInput(
     clientToLocal: src.clientToLocal,
     context: src.context,
     actions: src.actions,
-    yieldKeys: src.yieldKeys,
+    yieldsKeys: () => src.yieldKeys && heldByCanvas(src.actions(), win),
     keys: channels.keyboard !== false,
     uses: tracked.uses,
     disposed: () => disposed,
   });
-  const keys = keyboardInput(core, { page: channels.keyboard === 'page', yieldToKeymaps: !canvas && src.yieldKeys === true });
+  const keys = keyboardInput(core, { page: channels.keyboard === 'page', yieldsOn: !canvas && src.yieldKeys ? win : undefined });
   const pinch = webkitPinchInput(core);
   const ingest = ingestInput(core);
   const held = canvas ? heldPointers(canvas) : null;
@@ -104,12 +108,10 @@ export function attachInput(
   };
 
   const listeners = listenerSet();
-  // The canvas's own window, which an iframe or a popout's canvas does not share with this script.
-  const win: Window = canvas?.ownerDocument.defaultView ?? keysWindow ?? window;
   if (channels.keyboard) listenKeys(listeners, win, channels.keyboard, keys);
   const paste = channels.ingest ? pasteInput(core) : null;
   const leaveSurfacePeers = canvas ? joinSurface(canvas, { key: channels.keyboard ? keys.take : undefined, paste: paste?.take }) : null;
-  const leaveKeymapHolders = canvas && channels.keyboard ? listKeymapHolder(keys.keeps) : null;
+  const leaveKeymapHolders = canvas && channels.keyboard ? listKeymapHolder({ win, actions: src.actions, keeps: keys.keeps }) : null;
   listeners.on(win, 'blur', onWindowBlur);
   // Ahead of the pointer channel's own listener, and whether or not that
   // channel is on: a press with any button makes this the scope chrome and
@@ -124,12 +126,8 @@ export function attachInput(
   } else if (channels.hover) {
     listenHover(listeners, canvas, win, core, hover, through);
   }
-  if (channels.wheel) listenWheel(listeners, canvas, wheelInput(core, () => webkitPinchLive(win.document), src.wheelFirst));
-  if (channels.pinch) {
-    listeners.on(canvas, 'gesturestart', pinch.onGestureStart);
-    listeners.on(canvas, 'gesturechange', pinch.onGestureChange);
-    listeners.on(canvas, 'gestureend', pinch.onGestureEnd);
-  }
+  if (channels.wheel) listenWheel(listeners, canvas, wheelInput(core, (e) => copiesWebkitPinch(win.document, e), src.wheelFirst));
+  if (channels.pinch) listenPinch(listeners, canvas, pinch);
   if (channels.contextMenu) {
     listeners.on(canvas, 'contextmenu', contextMenuInput(core, pointer.takeNativeHold, pointer.takeNativeMenu));
   }
@@ -215,8 +213,9 @@ function listenHover(
     core.routeAt(null, e.clientX, e.clientY);
     hover.moved(e);
   });
-  // The pointer channel's release does this when it is on.
-  listeners.on(canvas, 'pointerup', hover.released);
+  // The pointer channel does this when it is on.
+  listeners.on(canvas?.ownerDocument, 'pointerup', hover.released, true);
+  listeners.on(canvas?.ownerDocument, 'pointercancel', (e: PointerEvent) => { hover.canceled(e.pointerId); }, true);
 }
 
 /** The ingest channel's listeners: an OS drag over the canvas, and a paste on the window. */
@@ -232,6 +231,16 @@ function listenIngest(
   listeners.on(canvas, 'dragleave', ingest.onDragLeave);
   listeners.on(canvas, 'drop', ingest.onDrop);
   listeners.on(win, 'paste', onPaste);
+}
+
+/** The WebKit pinch channel's listeners, with the page's own ahead of them: a gesture that starts or ends where this
+ *  surface cannot hear it still ends the one before. */
+function listenPinch(listeners: ListenerSet, canvas: HTMLElement | null, pinch: WebkitPinchInput): void {
+  listeners.on(canvas?.ownerDocument, 'gesturestart', pinch.onPageStart, true);
+  listeners.on(canvas?.ownerDocument, 'gestureend', pinch.onPageEnd, true);
+  listeners.on(canvas, 'gesturestart', pinch.onGestureStart);
+  listeners.on(canvas, 'gesturechange', pinch.onGestureChange);
+  listeners.on(canvas, 'gestureend', pinch.onGestureEnd);
 }
 
 /** Listen for the wheel in the capture phase, for one that landed here, and in the bubble phase, for one that landed in a nested surface. */

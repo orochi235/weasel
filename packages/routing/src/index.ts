@@ -124,6 +124,15 @@ export type ActionTunings =
 // biome-ignore lint/suspicious/noEmptyInterface: a consumer's declaration merging fills it
 export interface OverlaySchema {} // eslint-disable-line @typescript-eslint/no-empty-object-type
 
+// ─── proposed node fields ─────────────────────────────────────────────────
+/**
+ * The optional fields a {@link ProposedNode} may state beyond the ones routing
+ * reads: what else a node of the host's scene can carry. The kernel merges its
+ * scene's in, the same way and for the same reason as {@link DepSchema}.
+ */
+// biome-ignore lint/suspicious/noEmptyInterface: the kernel's declaration merging fills it
+export interface ProposedNodeFields {} // eslint-disable-line @typescript-eslint/no-empty-object-type
+
 /** The overlay type merged into {@link OverlaySchema}; `unknown` when none is. */
 export type KernelOverlay = OverlaySchema extends { overlay: infer O } ? O : unknown;
 
@@ -151,7 +160,7 @@ export type {
   ActionParamsOf, DynamicActionId, EveryActionParams, InvokeParams, KnownActionId, NoParams,
 } from './interactions/actions/actionIds';
 export { defineAction } from './interactions/actions/defineAction';
-export type { ActionOf, ActionSettingsOf, ActionVariantOf } from './interactions/actions/defineAction';
+export type { ActionOf, ActionSettingsOf, ActionVariantOf, PreviewParamsOf } from './interactions/actions/defineAction';
 export { checkActive, checkEnabled } from './interactions/actions/actionEnabled';
 export type { ActionEnabledResult } from './interactions/actions/actionEnabled';
 export { createActionDeps } from './interactions/actions/buildDeps';
@@ -246,10 +255,10 @@ export {
   steppedOption, toolOptionActionIds, toolOptionLeaf, toolOptionNumberLeaf, toolOptionParams, toolOptionSlot, withToolOptionDefault,
 } from './tools/toolOptions';
 export type { ToolOptionsSpec, ToolOptionShare, ToolOptionStep, ToolOptionValues } from './tools/toolOptions';
-export { TOOL_GROUP, toolOptionSteps } from './tools/toolOptionSteps';
+export { stepToolOption, TOOL_GROUP, toolOptionSteps } from './tools/toolOptionSteps';
 export { createWheelSteps, WHEEL_BURST_MS, WHEEL_MAX_STEPS, WHEEL_STEP_PX } from './tools/wheelSteps';
 export { prefsToolOptionValues, toolOptionsPrefs } from './tools/toolOptionPrefs';
-export { declaredToolShortcuts, TOOL_ACTIVATE_ID, toolShortcutsOf } from './tools/toolShortcuts';
+export { declaredToolShortcuts, TOOL_ACTIVATE_ID, toolKeySpec, toolShortcutsOf } from './tools/toolShortcuts';
 export type { ToolShortcuts } from './tools/toolShortcuts';
 export { describeShortcuts } from './tools/describeShortcuts';
 export type { DescribeShortcutsOptions, ShortcutGroup, ShortcutRow, ShortcutsDescription, ShortcutTool } from './tools/describeShortcuts';
@@ -273,9 +282,9 @@ export { scratchKey, getScratch, setScratch, deleteScratch } from './interaction
 export type { ScratchKey, ScratchStore } from './interactions/scratchKey';
 export {
   INGEST_STRING_MIMES, admitIngestMime, itemsFromFiles, itemsFromDataTransfer, itemTypesFromDataTransfer, itemsFromClipboardData,
-  pendingKindOf, type PendingIngestItem,
+  pendingKindOf,
 } from './ingestion/ingestItems';
-export type { IngestItem } from '@weasel-js/gestures';
+export type { CarriedItem, IngestItem, PendingIngestItem } from '@weasel-js/gestures';
 export {
   canvasToClient, clientScaleOf, clientToCanvas, clientToCanvasRect, contentBoxOf, layoutBoxOf, scrolledPlaceOf, type LayoutBox, type ShownElement,
   type ShownScroller,

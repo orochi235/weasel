@@ -4,6 +4,7 @@ import { type ForgeComparison, resolveComparison } from './conditions';
 import { createLiveLenses } from './liveLenses';
 import { createLiveSource } from './liveSource';
 import { contrastAt } from './readouts';
+import { topmostIn } from './paintedColor';
 
 // The readouts read the main story when a lens compares nothing, so that story is what the source must hear from.
 
@@ -100,6 +101,21 @@ it('stays quiet when a readout reads a still story, and hears a change made besi
   read();
   await settle();
   expect(heard).toBe(1);
+});
+
+it('tells its readers nothing when a readout hit-tests the story or the copy, and still hears a change made beside one', async () => {
+  attach(100, null);
+  const copy = slot.querySelector<HTMLElement>('.fg-lens-live')!.appendChild(document.createElement('div'));
+  await settle();
+  heard = 0;
+  topmostIn(left, { x: 100, y: 10 });
+  topmostIn(copy, { x: 100, y: 10 });
+  await settle();
+  expect(heard).toBe(0);
+  topmostIn(left, { x: 100, y: 10 });
+  left.setAttribute('data-state', 'open');
+  await settle();
+  expect(heard).toBeGreaterThan(0);
 });
 
 it('follows the reticle to the story now under it', async () => {

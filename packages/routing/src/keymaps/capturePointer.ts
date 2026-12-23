@@ -1,8 +1,9 @@
 import {
   createPointerRecognizer, DOUBLE_CLICK_MAX_MS, pressButtonOf,
-  type DragSpec, type InputEvent, type PointerDownEvent, type PointerSample, type RecognizerClock,
+  type DragSpec, type InputEvent, type PointerSample, type RecognizerClock,
 } from '@weasel-js/gestures';
 import { after } from '@weasel-js/registry';
+import { capturedPresses } from './capturePresses';
 import { specOf, take, type CaptureKind, type CapturedSpec } from './captureSpec';
 
 /** The click-and-drag thresholds a capture reads, each defaulting to its constant. */
@@ -10,41 +11,6 @@ export interface CaptureThresholds {
   dragPx?: number;
   doubleClickMs?: number;
   doubleClickPx?: number;
-}
-
-/** What a browser follows a press with; taken too, or the page acts on a gesture already captured. */
-export const TRAILING = ['click', 'auxclick', 'dblclick', 'contextmenu'] as const;
-
-const RELEASE = ['pointermove', 'pointerup', 'pointercancel'] as const;
-
-/**
- * Keep taking, after a capture settles, the moves and release of each pointer
- * in `held` and what the browser follows them with, until the last comes up.
- * A fresh press ends it: a press means a release went missing.
- */
-export function guardRelease(target: EventTarget, held: ReadonlySet<number>): void {
-  const holding = new Set(held);
-  // Its own, so that another capture's guard ending removes only that one.
-  const trailing = (e: Event): void => { take(e); };
-  const end = (): void => {
-    for (const type of TRAILING) target.removeEventListener(type, trailing, true);
-    for (const type of RELEASE) target.removeEventListener(type, onPointer, true);
-    target.removeEventListener('pointerdown', end, true);
-  };
-  // The click and dblclick a release goes on to fire arrive in the same task.
-  const endSoon = (): void => { setTimeout(end, 0); };
-  function onPointer(e: Event): void {
-    const p = e as PointerEvent;
-    if (!holding.has(p.pointerId)) return;
-    take(p);
-    if (p.type === 'pointermove') return;
-    holding.delete(p.pointerId);
-    if (holding.size === 0) endSoon();
-  }
-  for (const type of TRAILING) target.addEventListener(type, trailing, true);
-  if (holding.size === 0) { endSoon(); return; }
-  for (const type of RELEASE) target.addEventListener(type, onPointer, true);
-  target.addEventListener('pointerdown', end, true);
 }
 
 const sampleOf = (e: PointerEvent): PointerSample => ({
@@ -60,8 +26,8 @@ const browserClock: RecognizerClock = {
 
 /** A running {@link capturePointer}. */
 export interface PointerCapture {
-  /** Stop listening; gives the pointers still pressed. */
-  stop(): ReadonlySet<number>;
+  /** Settle: recognize nothing more, and keep taking what is left of each press from the page. */
+  stop(): void;
   /** Settle on a click held back for a double click, if one is; whether one was. */
   flush(): boolean;
 }
@@ -114,17 +80,17 @@ export function capturePointer(
   listen: (type: string, fn: (e: Event) => void) => void,
   done: (spec: CapturedSpec) => void,
 ): PointerCapture {
-  const pressed = new Set<number>();
-  const secondary = new Set<number>();
-  let dragPress: PointerDownEvent | null = null;
   const hold = createClickHold(thresholds.doubleClickMs ?? DOUBLE_CLICK_MAX_MS, done);
 
   const recognized = (ev: InputEvent): 'handled' | 'unhandled' => {
     switch (ev.kind) {
-      case 'pointerdown':
+      case 'pointerdown': {
         // Without `stage` it is the press held back until it crossed the drag threshold.
-        if (!('stage' in ev && ev.stage === 'press')) dragPress = ev;
+        if (ev.pointerId === undefined || ('stage' in ev && ev.stage === 'press')) return 'unhandled';
+        const press = presses.get(ev.pointerId);
+        if (press) press.drag = ev;
         return 'unhandled';
+      }
       case 'click': {
         if (!kinds.has('click')) return 'unhandled';
         const spec = specOf('click', ev, apple);
@@ -153,65 +119,41 @@ export function capturePointer(
     sink: { dispatch: recognized, multiTouchInFlight: () => false },
   });
 
-  /** A pointer event for a press this capture holds, taken from the page; otherwise `null`. */
-  const held = (e: Event): PointerEvent | null => {
-    const p = e as PointerEvent;
-    if (recognizer.positionOf(p.pointerId) === undefined) return null;
-    take(p);
-    return p;
-  };
+  const presses = capturedPresses(target, {
+    moved: (e) => { recognizer.move(sampleOf(e)); },
+    released: (e, { drag }) => {
+      recognizer.release(sampleOf(e));
+      if (!drag || !kinds.has('drag')) return;
+      const spec: DragSpec = specOf('drag', drag, apple);
+      hold.settle(drag.pointerButton && drag.pointerButton !== 'primary' ? { ...spec, button: drag.pointerButton } : spec);
+    },
+    lost: (pointerId) => { recognizer.cancel(pointerId); },
+    menu: (e) => {
+      if (!kinds.has('contextMenu') || !e.composedPath().includes(target)) return;
+      take(e);
+      hold.settle(specOf('contextMenu', e, apple));
+    },
+  });
 
   listen('pointerdown', (e) => {
     const p = e as PointerEvent;
-    take(p);
     // Read as the dispatcher reads it: a pen's eraser is primary, and back and forward are the browser's.
     const button = pressButtonOf(p);
     if (!button) return;
-    pressed.add(p.pointerId);
-    if (button === 'secondary') secondary.add(p.pointerId);
-    // An element hears a held pointer's moves and release only while it captures them.
+    take(p);
+    presses.add(p, button);
+    // Keeps the moves coming while the pointer is over a frame or off the window.
     if (target instanceof Element) {
       try { target.setPointerCapture(p.pointerId); } catch { /* the pointer is already gone */ }
     }
     recognizer.press({ ...sampleOf(p), x: p.clientX, y: p.clientY, pointerType: p.pointerType, pointerButton: button });
   });
-  listen('pointermove', (e) => {
-    const p = held(e);
-    if (p) recognizer.move(sampleOf(p));
-  });
-  listen('pointerup', (e) => {
-    const p = held(e);
-    if (!p) return;
-    pressed.delete(p.pointerId);
-    secondary.delete(p.pointerId);
-    const drag = dragPress?.pointerId === p.pointerId ? dragPress : null;
-    if (drag) dragPress = null;
-    recognizer.release(sampleOf(p));
-    if (!drag || !kinds.has('drag')) return;
-    const spec: DragSpec = specOf('drag', drag, apple);
-    hold.settle(drag.pointerButton && drag.pointerButton !== 'primary' ? { ...spec, button: drag.pointerButton } : spec);
-  });
-  listen('pointercancel', (e) => {
-    const p = held(e);
-    if (!p) return;
-    pressed.delete(p.pointerId);
-    secondary.delete(p.pointerId);
-    if (dragPress?.pointerId === p.pointerId) dragPress = null;
-    recognizer.cancel(p.pointerId);
-  });
-  for (const type of TRAILING) {
-    listen(type, (e) => {
-      take(e);
-      // macOS and Linux fire it at a secondary press; the recognizer settles that press itself on release.
-      if (type === 'contextmenu' && kinds.has('contextMenu') && secondary.size === 0) hold.settle(specOf('contextMenu', e as MouseEvent, apple));
-    });
-  }
 
   return {
     stop: () => {
       hold.cancel();
       recognizer.reset();
-      return pressed;
+      presses.settle();
     },
     flush: hold.flush,
   };

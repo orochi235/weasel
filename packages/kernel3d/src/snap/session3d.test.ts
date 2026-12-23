@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import { IDENTITY_POSE_COMPOSITION, createScene, createSnapOutcomeStore, type ImmediateInvoker, type InvocationCtx, type NodeId, type OngoingInvoker, type SnapSource } from '@weasel-js/core';
+import { IDENTITY_POSE_COMPOSITION, createLodState, createScene, createSnapOutcomeStore, type ImmediateInvoker, type InvocationCtx, type NodeId, type OngoingInvoker, type SnapCollect, type SnapSource } from '@weasel-js/core';
 import { add, intersectRayPlane, pointOnRay, type Vec3 } from '@weasel-js/geom/3d';
 import { createKitSettingsStore } from '@weasel-js/react';
-import { MAX_PITCH, createCamera } from '../camera';
+import { MAX_PITCH, cameraBasis, createCamera } from '../camera';
 import { createPoseDescriptor, createSnap3dDep, screenBoxOf } from '../deps';
 import { createInsert3dDep, type Footprint } from '../insert';
 import { aabbOfPose, pose3, type Pose3 } from '../pose3';
@@ -82,6 +82,64 @@ describe('createSnap3dDep: a 3D move', () => {
     expect(out.marks).toContainEqual(expect.objectContaining({ kind: 'point', glyph: 'corner' }));
   });
 
+  describe('toward the far plane and the horizon', () => {
+    const FAR = 30;
+    const shallow = viewport(createCamera({ distance: 12, pitch: 0.15, far: FAR, target: { x: 0, y: 0.5, z: 0 } }));
+    const depthOf = (z: number) => Math.cos(0.15) * (12 * Math.cos(0.15) - z) + Math.sin(0.15) * (12 * Math.sin(0.15));
+    const sessionPose = (world: W, id: NodeId, press: Point, to: Point, sources: SnapSource<Vec3>[] = []) => {
+      const store = createSnapOutcomeStore<Vec3>();
+      const out = createSnap3dDep(world, { sources, store }).begin({ gesture: 'move', ids: [id], press }).at(to, FREE);
+      const pose = world.scene.get(id)!.pose;
+      return {
+        out, store,
+        pose: createPoseDescriptor(world).translate!(pose, to.x - press.x, to.y - press.y, undefined, out.landing),
+      };
+    };
+
+    it('lands an unsnapped move where the plain descriptor does, on both sides of each', () => {
+      const { world, ids } = worldOf([pose3({ x: 0, y: 0.5, z: 0 })], shallow);
+      const move = moveOf(world, ids[0]!);
+      for (const dy of [-40, -60, -75, -90, -120, -200, 60]) {
+        const to = { x: move.press.x + 15, y: move.press.y + dy };
+        const { pose } = sessionPose(world, ids[0]!, move.press, to);
+        const plain = move.landed(to);
+        for (const a of ['x', 'y', 'z'] as const) expect(pose.position[a]).toBeCloseTo(plain.position[a], 6);
+        expect(depthOf(pose.position.z)).toBeLessThan(FAR + 0.5);
+      }
+    });
+
+    it('is not caught by a source past the far plane', () => {
+      const { world, ids } = worldOf([pose3({ x: 0, y: 0.5, z: 0 })], shallow);
+      const move = moveOf(world, ids[0]!);
+      const to = { x: move.press.x, y: move.press.y - 200 };
+      const stopped = move.landed(to).position;
+      const sourceAt = (z: number): SnapSource<Vec3> => ({
+        id: 'wall',
+        roles: ['geometry'],
+        *collect(q) {
+          const p = q.probes.find((it) => it.id === 'center');
+          if (p) yield { probe: p.id, locus: { at: { x: 0, y: 0, z }, dirs: [{ x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }] }, mark: { kind: 'line', from: p.at, to: p.at } };
+        },
+      });
+      const near = sessionPose(world, ids[0]!, move.press, to, [sourceAt(stopped.z + 0.05)]);
+      expect(near.out.held).toBe(true);
+      const past = sessionPose(world, ids[0]!, move.press, to, [sourceAt(stopped.z - 0.05)]);
+      expect(past.out.held).toBe(false);
+      expect(past.store.get()).toEqual([]);
+      expect(past.pose.position.z).toBeCloseTo(stopped.z, 6);
+    });
+
+    it('moves a node already past the far plane as far out as it is', () => {
+      // The box reaches back over the far plane, so it still has a screen box.
+      const { world, ids } = worldOf([pose3({ x: 0, y: 0.5, z: -19.5 }, { x: 1, y: 1, z: 4 })], shallow);
+      const move = moveOf(world, ids[0]!);
+      const to = { x: move.press.x + 60, y: move.press.y };
+      const { pose } = sessionPose(world, ids[0]!, move.press, to);
+      expect(pose.position.x).toBeGreaterThan(1);
+      expect(pose.position.z).toBeCloseTo(-19.5, 6);
+    });
+  });
+
   it('snaps min-x to another box\'s min-x plane and leaves depth free', () => {
     const { world, ids } = worldOf([pose3({ x: 0, y: 0.5, z: 0 }), pose3({ x: 0.04, y: 0.5, z: -5 })]);
     const snap = createSnap3dDep(world, { sources: [alignPlaneSource(world)] });
@@ -129,6 +187,29 @@ describe('createSnap3dDep: a 3D move', () => {
     expect(behind.held).toBe(false);
     expect(behind.point.x).toBeCloseTo(move.press.x, 9);
     expect(behind.point.y).toBeCloseTo(move.press.y, 9);
+  });
+
+  it('holds an insert target just inside the far plane, and never one just past it', () => {
+    // A level move's far plane is the one `translate` stops at, which 'is not caught by a source past the far plane' holds.
+    const vp = viewport(createCamera({ distance: 12, pitch: 0.3, far: 20 }));
+    const { world } = worldOf([], vp);
+    const { eye, forward } = cameraBasis(vp.camera);
+    const h = { x: forward.x, y: 0, z: forward.z };
+    const k = Math.hypot(h.x, h.z);
+    // The ground point straight ahead at `depth` along the camera's forward.
+    const ahead = (depth: number): Vec3 => {
+      const t = (depth + eye.y * forward.y) / ((h.x * forward.x + h.z * forward.z) / k);
+      return { x: eye.x + (h.x / k) * t, y: 0, z: eye.z + (h.z / k) * t };
+    };
+    const press = projectPoint(ahead(15), vp)!;
+    const held = (depth: number) => createSnap3dDep(world, { sources: [{
+      id: 'probe', roles: ['pointer'], reachPx: Infinity,
+      *collect(q) {
+        for (const p of q.probes) yield { probe: p.id, locus: { at: ahead(depth), dirs: [] } };
+      },
+    }] }).begin({ gesture: 'point', press }).at(press, FREE).held;
+    expect(held(19.9)).toBe(true);
+    expect(held(20.1)).toBe(false);
   });
 
   /** A source offering the subject's center one target. */
@@ -324,6 +405,104 @@ describe('createSnap3dDep: a move along a line its camera looks down', () => {
     look(headOn);
     const out = session.at({ x: press.x + 40, y: press.y }, FREE);
     expect(out).toMatchObject({ point: snapped.point, landing: snapped.landing, held: false, marks: [] });
+  });
+});
+
+describe('createSnap3dDep: a point gesture', () => {
+  it('trails, once it reaches the ground from above the horizon, where a point placed there lands', () => {
+    const { world } = worldOf([], viewport(createCamera({ distance: 12, pitch: 0.2 })));
+    const vp = world.viewport();
+    const dep = createSnap3dDep(world, { sources: [groundGridSource({ world, step: 1 })] });
+    const sky = { x: 400, y: 5 };
+    expect(rayAt(vp, sky)!.direction.y).toBeGreaterThan(0);
+    const at = projectPoint({ x: 1.3, y: 0, z: 0.8 }, vp)!;
+    for (const [origin, constrain] of [
+      [undefined, false], [projectPoint({ x: -2, y: 0, z: 1 }, vp)!, false], [projectPoint({ x: -2, y: 0, z: 1 }, vp)!, true],
+    ] as const) {
+      const mods = { suspend: false, constrain };
+      const begin = (press: Point) => dep.begin({ gesture: 'point', press, constrain: { step: Math.PI / 6 }, ...(origin ? { origin } : {}) });
+      const trail = begin(sky);
+      expect(trail.at(sky, mods)).toMatchObject({ point: sky, held: false });
+      const out = trail.at(at, mods);
+      const placed = begin(at).at(at, mods);
+      expect(out.held).toBe(true);
+      expect(out).toEqual(placed);
+    }
+  });
+
+  it('holds no axis for a press with no point on the ground', () => {
+    const { world } = worldOf([], viewport(createCamera({ distance: 12, pitch: 0.2 })));
+    const at = projectPoint({ x: 1.3, y: 0, z: 0.8 }, world.viewport())!;
+    const run = (constrain: boolean) => createSnap3dDep(world, { sources: [groundGridSource({ world, step: 1 })] })
+      .begin({ gesture: 'point', press: { x: 400, y: 5 }, constrain: 'axis' }).at(at, { suspend: false, constrain });
+    expect(run(false).held).toBe(true);
+    expect(run(true)).toEqual(run(false));
+  });
+
+  it('lands a constrained point where it does with nothing to snap to while snapping is suspended', () => {
+    const { world } = worldOf([], viewport(createCamera({ distance: 12, pitch: 0.2, yaw: 0.7 })));
+    const press = { x: 400, y: 350 };
+    for (const constrain of ['axis', { step: 0.3 }] as const) {
+      const land = (suspend: boolean) => createSnap3dDep(world, { sources: [] })
+        .begin({ gesture: 'point', press, constrain }).at({ x: 520, y: 390 }, { suspend, constrain: true }).point;
+      expect(land(true)).toEqual(land(false));
+    }
+  });
+});
+
+describe('createSnap3dDep: a required plane the gesture runs along', () => {
+  const ground = (required: boolean): SnapSource<Vec3> => ({
+    id: 'ground', roles: ['pointer'], reachPx: Infinity,
+    *collect(q) {
+      for (const p of q.probes) {
+        yield {
+          probe: p.id, required, locus: { at: { x: 0, y: 0, z: 0 }, dirs: [{ x: 1, y: 0, z: 0 }, { x: 0, y: 0, z: 1 }] },
+          mark: { kind: 'point', at: p.at, glyph: 'center' },
+        };
+      }
+    },
+  });
+  const corner: SnapSource<Vec3> = {
+    id: 'corner', roles: ['pointer'],
+    *collect(q) {
+      const at = { x: 1, y: 0, z: 1 };
+      for (const p of q.probes) yield { probe: p.id, locus: { at, dirs: [] }, mark: { kind: 'point', at, glyph: 'corner' } };
+    },
+  };
+
+  it.each([[true, ['center', 'corner']], [false, ['corner']]])('is met, with its mark, only when required: %s', (required, glyphs) => {
+    const { world } = worldOf([]);
+    const press = projectPoint({ x: 1.01, y: 0, z: 1.01 }, world.viewport())!;
+    const out = createSnap3dDep(world, { sources: [ground(required), corner] }).begin({ gesture: 'point', press }).at(press, FREE);
+    expect(out.marks.map((m) => m.kind === 'point' && m.glyph)).toEqual(glyphs);
+    expect(cast(world.viewport(), out.point, 0).x).toBeCloseTo(1, 6);
+  });
+});
+
+describe('createSnap3dDep: a world whose level-of-detail record is replaced', () => {
+  it('offers sources what the new record drew, though both have finished one walk', () => {
+    const { world, ids } = worldOf([pose3({ x: 0, y: 0.5, z: 0 })]);
+    const pile = () => {
+      const group = world.scene.add({ kind: 'group', layer: 'solids', pose: pose3({ x: 0, y: 0, z: 0 }), data: {} });
+      const child = world.scene.add({ kind: 'mark', layer: 'solids', parent: group, pose: pose3({ x: 3, y: 0.5, z: 0 }), data: {} });
+      const lod = createLodState();
+      const walk = lod.begin('w');
+      walk.record(group, { rung: 'box', skip: true });
+      walk.end();
+      return { group, child, lod };
+    };
+    const [a, b] = [pile(), pile()];
+    const told: SnapCollect<Vec3>[] = [];
+    const spy: SnapSource<Vec3> = { id: 'spy', roles: ['geometry'], collect(q) { told.push(q); return []; } };
+    const move = moveOf(world, ids[0]!);
+    const session = createSnap3dDep(world, { sources: [spy] }).begin({ gesture: 'move', ids: [ids[0]!], press: move.press });
+    for (const { lod } of [a, b]) {
+      world.lod = lod;
+      session.at(move.press, FREE);
+    }
+    expect(told.map((q) => q.exclude)).toEqual([[ids[0], a.group], [ids[0], b.group]]);
+    expect(told.map((q) => [q.drawnAs!(a.child), q.drawnAs!(b.child)])).toEqual([[null, 'full'], ['full', null]]);
+    expect(told[0]!.drawnGeneration).not.toBe(told[1]!.drawnGeneration);
   });
 });
 

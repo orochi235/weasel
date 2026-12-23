@@ -6,7 +6,7 @@ import type { KeyReach } from '../dispatcherApi';
 import { keptByHeldKeymap } from './keymapHolders';
 import { keymapKeys } from './keymapKeys';
 import { keptByKeymap } from '../keymapRoute';
-import { bindsInKeymap } from '../predict';
+import { firesInKeymap } from '../predict';
 import { codeOf, keystrokeEvents, pressKeystroke } from './keystroke';
 import { passOn, type TakeKey } from './keyPeers';
 import { inModalOver } from './modal';
@@ -50,8 +50,9 @@ function keyView(core: DispatchCore) {
   return {
     set(e: PointerEvent): void { pointer = { pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY }; },
     clear(): void { pointer = null; },
-    run<T>(over: boolean, run: () => T): T {
-      if (!over || pointer === null) return run();
+    /** Run `run` in the view under the pointer, whichever bindings it asks. */
+    run<T>(run: () => T): T {
+      if (!core.pointerOver() || pointer === null) return run();
       const routed = core.routedView();
       core.routeAt(pointer.pointerId, pointer.clientX, pointer.clientY);
       try {
@@ -65,13 +66,13 @@ function keyView(core: DispatchCore) {
 
 /**
  * `page` for a channel listening in the document's bubble phase (`keyboard: 'page'`), which lets focused handlers act
- * first: a keystroke a peer hands on while capturing waits for this channel's own listener, and goes no further if a
- * handler prevented it meanwhile. `yieldToKeymaps` for a channel with no canvas under `yieldKeys`, which leaves a
- * keystroke to the canvas holding the keys when a keymap open there keeps it.
+ * first: a keystroke a peer hands on while capturing waits for that phase, and goes no further if a handler prevented
+ * it meanwhile. `yieldsOn` the window a channel with no canvas under `yieldKeys` listens on: it
+ * leaves a keystroke to the canvas holding the keys there when a keymap open on it keeps it.
  */
 export function keyboardInput(
   core: DispatchCore,
-  { page = false, yieldToKeymaps = false }: { page?: boolean; yieldToKeymaps?: boolean } = {},
+  { page = false, yieldsOn }: { page?: boolean; yieldsOn?: Window | undefined } = {},
 ): KeyboardInput {
   const view = keyView(core);
   const keymaps = keymapKeys(core.keymaps);
@@ -81,8 +82,6 @@ export function keyboardInput(
   const taken = new WeakSet<Event>();
   // Keystrokes this channel's own listener already offered its `over` bindings, which a peer's offer leaves.
   const askedOver = new WeakSet<Event>();
-  // Keystrokes a peer handed on while capturing, which this page-mode channel takes when its own listener hears them.
-  const owed = new WeakSet<Event>();
 
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key === 'Meta') keys.cmdDown();
@@ -92,13 +91,11 @@ export function keyboardInput(
     if (inModalOver(focused, core.canvas)) return;
     // A key a focused widget handled is its own; one another surface's dispatcher took is still down.
     if (e.defaultPrevented && !eventTaken(e)) return;
-    downKeys.set(physicalKey(e), downOf(e));
-    if (owed.delete(e) && !e.defaultPrevented) {
-      take(e);
-      return;
-    }
+    const physical = physicalKey(e);
+    // A repeat after Shift came up reports another `key`; the press is still the one that went down.
+    if (!e.repeat || !downKeys.has(physical)) downKeys.set(physical, downOf(e));
     if (e.defaultPrevented || taken.has(e)) return;
-    if (yieldToKeymaps && keptByHeldKeymap(e)) return;
+    if (yieldsOn && keptByHeldKeymap(e, yieldsOn)) return;
     // Every dispatcher hears keys on window. The one holding them acts, and so
     // does the one under the pointer, for its `over` bindings alone.
     const reach: KeyReach = { held: core.holdsKeys(), over: core.pointerOver() };
@@ -109,16 +106,14 @@ export function keyboardInput(
   };
 
   const take: TakeKey = (e) => {
-    if (page && e.eventPhase === Event.CAPTURING_PHASE) {
-      owed.add(e);
-      return;
-    }
     taken.add(e);
+    if (page && e.eventPhase === Event.CAPTURING_PHASE) return 'waits';
     consider(e, { held: true, over: core.pointerOver() && !askedOver.has(e) });
+    return 'had';
   };
 
   const consider = (e: KeyboardEvent, reach: KeyReach): void => {
-    view.run(reach.over, () => { considerHere(e, reach); });
+    view.run(() => { considerHere(e, reach); });
   };
 
   const quietRepeat = (e: KeyboardEvent): boolean => {
@@ -134,12 +129,12 @@ export function keyboardInput(
   const keeps = (e: KeyboardEvent): boolean => {
     if (!core.holdsKeys()) return false;
     const over = core.pointerOver();
-    return view.run(over, () => {
+    return view.run(() => {
       if (quietRepeat(e)) return true;
       if (isEditableTarget(e.target) || !core.keymaps()?.innermost()) return false;
       const { keyEv } = keystrokeEvents(e, keymapMods(e, true));
       const ctx = { ...core.ctxNow(), keyReach: { held: true, over } };
-      return keptByKeymap(keyEv, ctx, (ev) => bindsInKeymap(ev, ctx, NONE_ENGAGED));
+      return keptByKeymap(keyEv, ctx, (ev) => firesInKeymap(ev, ctx, NONE_ENGAGED));
     });
   };
 

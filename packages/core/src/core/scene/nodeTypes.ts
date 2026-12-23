@@ -160,6 +160,14 @@ export interface AddNodeSpec<TData, TLayer extends string, TPose = RectPose> ext
   layout?: LayoutStrategy<TPose>;
 }
 
+declare module '@weasel-js/routing' {
+  // eslint-disable-next-line @typescript-eslint/no-empty-object-type
+  interface ProposedNodeFields extends Readonly<Omit<
+    AddNodeSpec<unknown, string, unknown>,
+    'id' | 'kind' | 'layer' | 'parent' | 'index' | 'pose' | 'data'
+  >> {}
+}
+
 type Writable<T> = { -readonly [K in keyof T]: T[K] };
 
 /** A node as the scene stores it: the same fields as {@link Node}, writable.

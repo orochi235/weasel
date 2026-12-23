@@ -158,6 +158,34 @@ describe('solveConstraints', () => {
     expect(dist(a, b)).toBeCloseTo(10, 3);
   });
 
+  describe('two parallel edges made perpendicular', () => {
+    const edges = [P(0, 0), P(10, 0), P(0, 20), P(10, 20)];
+    const SQUARE: PathConstraint = { kind: 'perpendicular', segments: [[0, 1], [2, 3]] };
+    const turned = ([a, b, c, d]: ConstraintPoint[]) => {
+      expect(Math.abs(dot(a, b, c, d))).toBeLessThan(1e-2);
+      expect(dist(a, b)).toBeCloseTo(10, 3);
+      expect(dist(c, d)).toBeCloseTo(10, 3);
+    };
+
+    it('turns them with both their lengths held', () => {
+      const r = solveConstraints(edges, [
+        SQUARE, { kind: 'length', segment: [0, 1], length: 10 }, { kind: 'length', segment: [2, 3], length: 10 },
+      ]);
+      expect(r.converged).toBe(true);
+      turned(r.points);
+    });
+
+    it.each<[string, PathConstraint]>([
+      ['no anchor it shares', { kind: 'fixed', anchor: 9 }],
+      ['the fixed edge', { kind: 'length', segment: [0, 1], length: 50 }],
+    ])('turns the free one though a constraint on %s cannot hold', (_, hopeless) => {
+      const r = solveConstraints(edges, [SQUARE, { kind: 'fixed', anchor: 0 }, { kind: 'fixed', anchor: 1 }, hopeless]);
+      expect(r.converged).toBe(false);
+      expect(r.unsatisfied).toEqual([3]);
+      turned(r.points);
+    });
+  });
+
   it('lets a pair meant to meet meet', () => {
     const constraints: PathConstraint[] = [
       { kind: 'horizontal', segment: [0, 1] },
@@ -289,6 +317,25 @@ describe('onPath constraints', () => {
     expect(offCurve(r.points)).toBeLessThan(1e-4);
     expect(dist(r.points[1], P(0, 0))).toBeLessThan(0.5);
     expect(dist(r.points[2], P(100, 0))).toBeLessThan(0.5);
+  });
+
+  it('keeps a held anchor two segments bind on their crossing, leaving both where they are', () => {
+    const ends = [P(0, 0), P(100, 0), P(50, -50), P(50, 50)];
+    const onto: PathConstraint[] = [{ kind: 'onPath', anchor: 0, segment: [1, 2] }, { kind: 'onPath', anchor: 0, segment: [3, 4] }];
+    for (const constraints of [onto, [onto[1], onto[0]]]) {
+      const r = solveConstraints([P(70, 20), ...ends], constraints, { held: [0] });
+      expect(r.converged).toBe(true);
+      expect(dist(r.points[0], P(50, 0))).toBeLessThan(1e-4);
+      expect(r.points.slice(1)).toEqual(ends);
+    }
+  });
+
+  it('brings two segments that do not cross to a held anchor both bind', () => {
+    const pts = [P(50, 10), P(0, 0), P(100, 0), P(0, 30), P(100, 30)];
+    const onto: PathConstraint[] = [{ kind: 'onPath', anchor: 0, segment: [1, 2] }, { kind: 'onPath', anchor: 0, segment: [3, 4] }];
+    const r = solveConstraints(pts, onto, { held: [0] });
+    expect(r.converged).toBe(true);
+    expect(dist(r.points[0], pts[0])).toBeLessThan(1e-3);
   });
 
   it('stops an anchor at the end of its segment', () => {

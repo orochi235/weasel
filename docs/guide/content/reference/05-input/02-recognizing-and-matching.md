@@ -46,7 +46,7 @@ handling, key repeat, and shortcut legends are [§5.9](09-keys.md). Drop and pas
 | `'hover'` (`HoverEvent`) | `hover` | `x`, `y`, `clientX?`, `clientY?`, `affordance?`, `bodyTarget?`, `bodyKind?`, `from?` (`HoverWhere`), `off?`, `crossed?`, `held?` |
 | `'multitouch'` (`MultiTouchEvent`) | `multiTouch` | `fingers`, `centroid?`, `spread?`, `angle?`, `end?: 'commit' | 'cancel'` |
 | `'multitouchtap'` (`MultiTouchTapEvent`) | `multiTouchTap` | `fingers` |
-| `'drop'` (`DropEvent`) | `drop` | `items` (`IngestItem[]`), `x?`, `y?`, `clientX?`, `clientY?` |
+| `'drop'` (`DropEvent`) | `drop` | `items` (`CarriedItem[]`, all read once dispatched), `x?`, `y?`, `clientX?`, `clientY?` |
 | `'paste'` (`PasteEvent`) | `paste` | `items`; no point |
 | `'carry'` (`CarryEvent`) | `carry` | `stage: 'enter' | 'move' | 'drop' | 'leave'`, `pointerId?`, `type`, `value`, `x`, `y`, `clientX`, `clientY`, `affordance?`, `bodyTarget?`, `bodyKind?` |
 | `'pointermove'`, `'pointerup'`, `'pointercancel'` | nothing | Pump-only: they ride in the union so the dispatcher takes one shape, and drive the drag a `pointerdown` opened. |
@@ -92,7 +92,7 @@ DOM event. `@weasel-js/routing` builds them:
 | `itemsFromDataTransfer(dt)` | A drop's items, as a `Promise`. Call it during the `drop` event; it starts every string read at once. Files first in source order, then strings. |
 | `itemsFromClipboardData(cd)` | A paste's items, synchronously. A flavor the clipboard lists is kept even when its text is empty. |
 | `itemsFromFiles(files)` | `File`s from a picker. |
-| `itemTypesFromDataTransfer(dt)` | What a drag still in flight carries, kind and MIME only (`PendingIngestItem`), typed as `IngestItem` so a spec can be asked about it. Never read `file` or `text` off one. A file whose type the browser withholds is `UNKNOWN_MIME`. |
+| `itemTypesFromDataTransfer(dt)` | What a drag still in flight carries, kind and MIME only (`PendingIngestItem`), for asking a spec about it. A file whose type the browser withholds is `UNKNOWN_MIME`. |
 | `pendingKindOf(item)` | `'file'` or `'string'` for a pending item; `undefined` for a read one. |
 | `admitIngestMime(mime)` | Keep string flavors of `mime` beside `INGEST_STRING_MIMES` (`text/plain`, `text/html`, `text/uri-list`). Returns a release; counted, so the flavor stays while any admission is unreleased. |
 
@@ -203,6 +203,7 @@ own-channel atom does not. A spec's `phase` is checked first; a spec with none i
 
 | Part | Signature | Rule |
 |---|---|---|
+| `modRequirements` | `(mods: ModSpec | undefined, apple: boolean) => KeyRequirements` | What `mods` ask of each physical modifier, `'required'`, `'forbidden'`, or `'optional'`, with `mod` folded as `matchModifiers` folds it. |
 | `matchModifiers` | `(e: EventModifiers, mods?: ModSpec, apple?) => boolean` | Strict: a modifier not named must not be held. `mod` folds into `meta` on Apple and `ctrl` elsewhere, the stronger requirement winning ([§5.1](01-gestures.md#modifiers)). |
 | `matchKey` | `(eventKey, specKey: string | readonly string[]) => boolean` | Case-insensitive, any of a list. A spec key may use a route's names (`Space`, `Esc`, `Asterisk`). |
 | `matchKeyEvent` | `(e, specKey) => boolean` | `matchKey` on what was typed, or, for a chord (Alt, Ctrl, or Cmd held) that typed no Latin letter or digit, on the letter or digit its key bears (`chordKey`), so Ctrl+я on a Russian layout is Ctrl+Z. |

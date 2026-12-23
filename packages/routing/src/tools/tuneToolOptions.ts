@@ -4,7 +4,7 @@
 import type { ActionsRegistry } from '../interactions/actions/registry';
 import type { DepRegistry } from '../interactions/actions/depNode';
 import { keepToolOptions, liveTool, toolOptionActionIds, toolOptionParams } from './toolOptions';
-import { LIVE_TOOL_PARAM, toolOptionStepIds } from './toolOptionSteps';
+import { stepsWhile, toolOptionStepIds } from './toolOptionSteps';
 import type { Tool } from './types';
 
 /** Tune the actions each tool's options are params of with every option's
@@ -17,7 +17,8 @@ import type { Tool } from './types';
  *  are one setting: a value the panel sets is written back to the dep, for the
  *  tool whose options the panel's run showed as it was held (`ActionTuning.bindKeep`), active or not. The panel shows the live tool's options beside the
  *  action's own params (`ActionTuning.form`), so a shape's fill and stroke can be changed after it is drawn.
- *  `routed`, when given, names the tool input routes to (`ToolsApi.routed`), so a held tool the active mode leaves
+ *  A tool's step actions are enabled while it is the live one.
+ *  `routed`, when given, names the tool input routes to (`ToolsApi.routedNow`), so a held tool the active mode leaves
  *  out tunes nothing, as it routes nothing. Returns a release. */
 export function tuneToolOptions(
   registry: Pick<ActionsRegistry, 'tune'>,
@@ -36,21 +37,19 @@ export function tuneToolOptions(
     if (!options) continue;
     const active = () => live() === tool.id;
     for (const stepId of toolOptionStepIds(tool.id, options)) {
-      releases.push(registry.tune(stepId, { under: true, params: () => ({ [LIVE_TOOL_PARAM]: live() }) }));
+      releases.push(registry.tune(stepId, { under: true, enabled: stepsWhile(tool.id, live) }));
     }
     for (const actionId of toolOptionActionIds(options)) {
       releases.push(registry.tune(actionId, {
         under: true,
         params: () => (active() ? toolOptionParams(tool.id, options, deps?.get('toolOptionValues')) : {}),
         form: () => (active() ? options.prefs : null),
-        // Bound as the panel takes a run, to the tool whose options that run showed: a later run, a tool switch, or
-        // these tunings being made again cannot move where a change to it lands.
+        // Bound as the panel takes a run, to the tool whose options that run showed and the values it read: a later
+        // run, a tool switch, a host changing stores, or these tunings being made again cannot move where a change to
+        // it lands.
         bindKeep: () => {
-          if (!active()) return null;
-          return (params) => {
-            const values = deps?.get('toolOptionValues');
-            if (values) keepToolOptions(tool.id, options, values, params);
-          };
+          const values = active() ? deps?.get('toolOptionValues') : undefined;
+          return values ? (params) => keepToolOptions(tool.id, options, values, params) : null;
         },
       }));
     }

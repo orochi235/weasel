@@ -44,37 +44,38 @@ export function constraintAnchors(c: PathConstraint): number[] {
   }
 }
 
-/** The anchor pairs `c` measures as segments. */
-export function constraintSegments(c: PathConstraint): AnchorPair[] {
+/** The anchor pairs `c` measures as segments, each with its first anchor's place in {@link constraintAnchors}. */
+export function segmentSlots(c: PathConstraint): { segment: AnchorPair; slot: number }[] {
   switch (c.kind) {
     case 'fixed':
     case 'tangent':
     case 'coincident': return [];
     case 'horizontal':
     case 'vertical':
-    case 'onPath':
-    case 'length': return [c.segment];
-    default: return [...c.segments];
+    case 'length': return [{ segment: c.segment, slot: 0 }];
+    case 'onPath': return [{ segment: c.segment, slot: 1 }];
+    default: return [{ segment: c.segments[0], slot: 0 }, { segment: c.segments[1], slot: 2 }];
   }
 }
 
 /**
  * `c` with every anchor index passed through `to`, or null when `to` answers
  * `undefined` for any of them — the anchor is gone, and so is the constraint.
+ * `to` is also given each index's place in {@link constraintAnchors}.
  */
 export function mapConstraintAnchors(
   c: PathConstraint,
-  to: (anchor: number) => number | undefined,
+  to: (anchor: number, slot: number) => number | undefined,
 ): PathConstraint | null {
-  const pair = (p: AnchorPair): AnchorPair | null => {
-    const a = to(p[0]);
-    const b = to(p[1]);
+  const pair = (p: AnchorPair, slot = 0): AnchorPair | null => {
+    const a = to(p[0], slot);
+    const b = to(p[1], slot + 1);
     return a === undefined || b === undefined ? null : [a, b];
   };
   switch (c.kind) {
     case 'fixed':
     case 'tangent': {
-      const anchor = to(c.anchor);
+      const anchor = to(c.anchor, 0);
       return anchor === undefined ? null : { kind: c.kind, anchor };
     }
     case 'horizontal':
@@ -91,13 +92,13 @@ export function mapConstraintAnchors(
       return anchors && { kind: 'coincident', anchors };
     }
     case 'onPath': {
-      const anchor = to(c.anchor);
-      const segment = pair(c.segment);
+      const anchor = to(c.anchor, 0);
+      const segment = pair(c.segment, 1);
       return anchor === undefined || !segment ? null : { kind: 'onPath', anchor, segment };
     }
     default: {
       const first = pair(c.segments[0]);
-      const second = pair(c.segments[1]);
+      const second = pair(c.segments[1], 2);
       return first && second && { kind: c.kind, segments: [first, second] };
     }
   }

@@ -1,5 +1,5 @@
 import { LOG_DEPTH_GLSL } from '../logDepth';
-import { HEAD_OVERDRAW } from './head';
+import { HEAD_OVERDRAW, MITER_LIMIT } from './head';
 import { ROLE_JOIN, ROLE_SHAFT_END, ROLE_TIP } from './pack';
 
 /**
@@ -30,25 +30,33 @@ uniform mat4 u_viewProjection;
 uniform vec2 u_halfViewport;
 out vec4 v_color;
 const float OVERDRAW = ${HEAD_OVERDRAW.toFixed(3)};
-/* How far a bisector may stretch before the corner is let go for a bevel; a hairpin would run to infinity. */
-const float MITER_LIMIT = 4.0;
+const float MITER_LIMIT = ${MITER_LIMIT.toFixed(1)};
 const vec4 CULLED = vec4(0.0, 0.0, 2.0, 1.0);
 
 vec2 screenOf(vec4 c) { return c.xy / c.w * u_halfViewport; }
 
-/* This segment cut to its stretch in front of the near plane, as the pass measured it: false where none is. An uncut
+/* This segment cut to its stretch between the near and far planes, as the pass measured it: false where none is. An uncut
    end keeps its own clip position bit for bit, so the bevel at it, which reads the same point, agrees. Clip space is
    linear in the world, so the cut's fraction of the segment is its fraction of the segment's length too. */
 bool visibleOf(vec4 ca0, vec4 cb0, out vec4 ca, out vec4 cb, out bool cutFrom, out bool cutTo) {
-  float na = ca0.z + ca0.w;
-  float nb = cb0.z + cb0.w;
-  cutFrom = na < 0.0;
-  cutTo = nb < 0.0;
+  vec2 da = vec2(ca0.w + ca0.z, ca0.w - ca0.z);
+  vec2 db = vec2(cb0.w + cb0.z, cb0.w - cb0.z);
+  float t0 = 0.0;
+  float t1 = 1.0;
+  cutFrom = false;
+  cutTo = false;
   ca = ca0;
   cb = cb0;
-  if (cutFrom && cutTo) return false;
-  if (cutFrom) ca = mix(ca0, cb0, na / (na - nb));
-  if (cutTo) cb = mix(ca0, cb0, na / (na - nb));
+  for (int i = 0; i < 2; i++) {
+    float a = i == 0 ? da.x : da.y;
+    float b = i == 0 ? db.x : db.y;
+    if (a < 0.0 && b < 0.0) return false;
+    if (a < 0.0) { cutFrom = true; t0 = max(t0, a / (a - b)); }
+    else if (b < 0.0) { cutTo = true; t1 = min(t1, a / (a - b)); }
+  }
+  if (t0 > t1) return false;
+  if (cutFrom) ca = mix(ca0, cb0, t0);
+  if (cutTo) cb = mix(ca0, cb0, t1);
   return ca.w > 0.0 && cb.w > 0.0;
 }
 
@@ -106,10 +114,10 @@ vec4 headVertex(Layout l, vec4 ca0, vec4 cb0, bool isTip, float side) {
   return vec4(base / u_halfViewport * cBack.w, cBack.z, cBack.w);
 }
 
-/* A shaft vertex: a corner of its segment's quad, cut at the near plane and under the head. */
+/* A shaft vertex: a corner of its segment's quad, cut at the near and far planes and under the head. */
 vec4 shaftVertex(Layout l, vec4 ca0, vec4 cb0, bool atEnd, float side) {
   /* An end past the near plane projects through the eye, so a segment straddling it is clipped there, as
-     projectAabbToScreen clips a box's edges; one wholly past it is dropped. */
+     projectAabbToScreen clips a box's edges, and at the far plane alike; one wholly past either is dropped. */
   vec4 ca;
   vec4 cb;
   bool cutFrom;
@@ -128,19 +136,21 @@ vec4 shaftVertex(Layout l, vec4 ca0, vec4 cb0, bool atEnd, float side) {
   vec4 c = !atEnd ? ca : cut ? pointBack(ca, cb, l.cutPx - a_screen.y, a_screen.z - a_screen.y) : cb;
   vec2 miter = perp;
   float stretch = 1.0;
-  /* Only an end that meets its neighbor miters; a shaft cut short under the head, or at the near plane, stays square,
+  /* Only an end that meets its neighbor miters; a shaft cut short under the head, or at a clip plane, stays square,
      as does one past the miter limit, where the joint's bevel fills the outside of the turn. */
   /* A free end packs itself as its neighbor; that is read before projection, where the copies are equal bit for bit. */
   bool free = a_adj == (atEnd ? a_to : a_from);
   if (!free && (atEnd ? !cut && !cutTo : !cutFrom)) {
     vec4 cc = atEnd ? cb0 : ca0;
-    vec4 cj = u_viewProjection * vec4(a_adj, 1.0);
-    float nc = cc.z + cc.w;
-    float nj = cj.z + cj.w;
-    /* A neighbor past the near plane is taken where its segment crosses it, by the same sum that segment cuts itself
-       with, so both sides of the corner meet on one cross section. */
-    if (nj < 0.0) cj = atEnd ? mix(cc, cj, nc / (nc - nj)) : mix(cj, cc, nj / (nj - nc));
-    if (cj.w > 0.0) {
+    vec4 cj0 = u_viewProjection * vec4(a_adj, 1.0);
+    /* The neighbor is cut by the same sum its segment cuts itself with, so both sides of the corner meet on one cross
+       section. */
+    vec4 cn0;
+    vec4 cn1;
+    bool cutN0;
+    bool cutN1;
+    if (atEnd ? visibleOf(cc, cj0, cn0, cn1, cutN0, cutN1) : visibleOf(cj0, cc, cn0, cn1, cutN0, cutN1)) {
+      vec4 cj = atEnd ? cn1 : cn0;
       vec2 sj = screenOf(cj);
       vec2 e = atEnd ? sj - sb : sa - sj;
       float eL = length(e);
@@ -163,15 +173,16 @@ vec4 shaftVertex(Layout l, vec4 ca0, vec4 cb0, bool atEnd, float side) {
 /* A bevel vertex at the joint between this segment, from a_from, and the next, to a_adj. It fills the outside of the
    turn where the miter is let go, so it reads the corner exactly as the two shaft ends there do, and is dropped
    wherever they miter or either stops short of the joint. */
-vec4 joinVertex(Layout l, vec4 cp, vec4 cj, float side) {
-  vec4 cn = u_viewProjection * vec4(a_adj, 1.0);
-  float np = cp.z + cp.w;
-  float nj = cj.z + cj.w;
-  float nn = cn.z + cn.w;
-  if (nj < 0.0 || (l.cutPx > 0.0 && l.cutPx >= a_screen.y)) return CULLED;
-  if (np < 0.0) cp = mix(cp, cj, np / (np - nj));
-  if (nn < 0.0) cn = mix(cj, cn, nj / (nj - nn));
-  if (cp.w <= 0.0 || cj.w <= 0.0 || cn.w <= 0.0) return CULLED;
+vec4 joinVertex(Layout l, vec4 cp0, vec4 cj, float side) {
+  vec4 cn0 = u_viewProjection * vec4(a_adj, 1.0);
+  if (l.cutPx > 0.0 && l.cutPx >= a_screen.y) return CULLED;
+  vec4 cp;
+  vec4 cn;
+  vec4 joint;
+  bool jointCut;
+  bool otherCut;
+  if (!visibleOf(cp0, cj, cp, joint, otherCut, jointCut) || jointCut) return CULLED;
+  if (!visibleOf(cj, cn0, joint, cn, jointCut, otherCut) || jointCut) return CULLED;
   vec2 sj = screenOf(cj);
   vec2 dIn = sj - screenOf(cp);
   vec2 dOut = screenOf(cn) - sj;

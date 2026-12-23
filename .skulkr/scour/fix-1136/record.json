@@ -1,0 +1,215 @@
+{
+ "run": 1136,
+ "areas": [
+  {
+   "area": "geom.tessellate",
+   "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "5cb872a09d6a779d7d9e23ece7f0f9f9befb586c",
+     "defects": [
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/tessellate/polyline.ts",
+        "packages/geom/src/along/pathTable.ts",
+        "packages/geom/src/tessellate/atCurve.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/tessellate/atCurve.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/tessellate/mesh.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/flatten.ts",
+        "packages/geom/src/tessellate/atCurve.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/along/pathTable.ts",
+        "packages/geom/src/tessellate/polyline.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/tessellate/polyline.ts",
+        "packages/geom/src/tessellate/mesh.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": true,
+       "files": [
+        "packages/geom/src/tessellate/crossings.ts",
+        "packages/geom/src/tessellate/tessellate.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/tessellate/crossings.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/tessellate/tessellate.ts",
+        "packages/geom/src/tessellate/crossings.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/tessellate/tessellate.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/tessellate/evenOdd.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/geom/docs/guides/paths.md"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/tessellate/trim.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "- [D20] curve placement switches segment when flattening drops a closing loop (scour): fixed 6cc7da99eb. `Polyline` gains `closeAnchors`.",
+       "sha": "6cc7da99eb"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "- [D25] curve lookup reads unannotated subdivision vertices as segment ends (scour): fixed f9ad461e6c. Docs only, as the ruling directs.",
+       "sha": "f9ad461e6c"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "- [D21] stencil flag doc omits the unclosed-boundary fallback (scour): fixed e5f4201674",
+       "sha": "e5f4201674"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "- [D27] a flattened reversal erases a nonempty trim (scour): fixed 1c429b7ce2. The ribbon, clip window, and hit test now agree. It also covers a window that runs on into the next subpath. An existing test expected nothing drawn inside a dropped loop, and I changed it to expect the short piece.",
+       "sha": "1c429b7ce2"
+      },
+      {
+       "id": "D29",
+       "verdict": "not a defect",
+       "line": "- [D29] a dropped closing point erases a real Bézier from the length table (scour): not a defect (no longer applies). 643f44facf already builds `pathLengthTable` from the path's commands rather than its flattening, so the closing quadratic keeps its controls.",
+       "sha": null
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "- [D24] corner expansion changes the anchor numbering of tessellation results (scour): fixed dd01c5eab8. Adds the export `withAuthoredAnchors`; recorded in `docs/unruled.md`.",
+       "sha": "dd01c5eab8"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "- [D18] one touching pair sends the whole nonzero path through a quadratic scan (scour): fixed 4b7e7a69ad. The index is used from 1,024 edges up, because below roughly 400–1,600 edges it cost more than the scan or only matched it.",
+       "sha": "4b7e7a69ad"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "- [D28] coincident contours cost the square of their count (scour): fixed 4b7e7a69ad",
+       "sha": "4b7e7a69ad"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "- [D17] rebuilt boundaries use the wrong anchor colors at intersections (scour): fixed dc53dbc819, lint follow-up in 8fdd84d1c8. Recorded in `docs/unruled.md`. Two existing `tessellate.test.ts` tests changed: one probe point fell on a new interior edge, and one compared vertex order.",
+       "sha": "dc53dbc819"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "- [D19] corner expansion moves a fill by picking its own origin (scour): fixed e29f20d2c2",
+       "sha": "e29f20d2c2"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "- [D26] a distant contour erases a thin one (scour): fixed 6d2a08f4fd",
+       "sha": "6d2a08f4fd"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "- [D22] extracted polylines lose a rebased path's placement (scour): fixed 2200482f1d. `Polyline` gains `origin`; recorded in `docs/unruled.md`.",
+       "sha": "2200482f1d"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "- [D23] trimming discards a visible window on a long run (scour): fixed 8a0e5b061c. Adds the export `cutPolyline`.",
+       "sha": "8a0e5b061c"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour1136-geom.tessellate-b1",
+     "verify": {
+      "ok": true,
+      "files": 50,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5603,
+       "total": 5603
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 6.120403400000001,
+     "minutes": 55.115116666666665
+    }
+   ]
+  }
+ ],
+ "commit": "5cb872a09d6a779d7d9e23ece7f0f9f9befb586c",
+ "on": "main",
+ "started": "2026-12-23T07:11:29.070Z"
+}

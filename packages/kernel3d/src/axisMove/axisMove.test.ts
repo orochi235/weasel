@@ -3,7 +3,7 @@ import {
   IDENTITY_POSE_COMPOSITION, createScene, lastTransform, layerAffordance, type InvocationCtx, type NodeId, type OngoingInvoker,
 } from '@weasel-js/core';
 import { transformSelection, type SelectionTransform } from '@weasel-js/editing';
-import type { SnapDep } from '@weasel-js/core/engine';
+import { createOperandList, createSnapOutcomeStore, type SnapDep } from '@weasel-js/core/engine';
 import type { Point } from '@weasel-js/geom';
 import { add, scale, type Vec3 } from '@weasel-js/geom/3d';
 import { createCamera } from '../camera';
@@ -23,8 +23,10 @@ const Z_UP: Vec3 = { x: 0, y: 0, z: 1 };
 function rig(
   poses: readonly Pose3[], up?: Vec3,
   camera = createCamera({ distance: 12, pitch: 0.45, yaw: 0.6, target: { x: 0, y: 0, z: 0 } }),
+  pane: { width: number; height: number; lengthPx?: number } = { width: 800, height: 600 },
 ) {
-  const vp: Viewport3d = { camera, width: 800, height: 600 };
+  const { width, height, lengthPx } = pane;
+  const vp: Viewport3d = { camera, width, height };
   const scene: Scene3d<object, 'solids'> = createScene<object, 'solids', Pose3>({
     composition: IDENTITY_POSE_COMPOSITION,
     systemLayers: [{ id: 'solids' }],
@@ -34,7 +36,7 @@ function rig(
   const ids = [...scene.renderOrder()] as NodeId[];
   let selected: NodeId[] = [ids[0]!];
   const selection = { get: () => selected, set: (next: NodeId[]) => { selected = next; } };
-  const move = createAxisMove(world, { selection });
+  const move = createAxisMove(world, { selection, ...(lengthPx ? { lengthPx } : {}) });
   return { world, ids, move, selection, vp: { ...vp, ...(up ? { up } : {}) } };
 }
 
@@ -100,11 +102,57 @@ describe('axis handles', () => {
     expect(axisHandleAt([wide], { x: 49, y: 13 })).toBe(wide);
   });
 
+  it('takes the handle drawn on top where two overlap, and the nearest where neither is painted', () => {
+    const arrow = (axis: WorldAxis, y: number, tip = 80): AxisHandle => ({
+      axis, from: { x: 0, y }, to: { x: tip - 14, y }, color: '',
+      head: [{ x: tip, y }, { x: tip - 14, y: y + 5 }, { x: tip - 14, y: y - 5 }],
+    });
+    // Drawn on one line, but for rounding.
+    const [under, over] = [arrow('x', 0), arrow('z', 1e-13, 78)];
+    expect(axisHandleAt([under, over], { x: 40, y: 0 })).toBe(over);
+    expect(axisHandleAt([under, over], { x: 40, y: 4 })).toBe(over);
+    expect(axisHandleAt([under, over], { x: 79.5, y: 0 })).toBe(under);
+    // The top shaft paints a pixel to either side of its line.
+    expect(axisHandleAt([under, arrow('z', 0.9)], { x: 40, y: 0 })?.axis).toBe('z');
+    expect(axisHandleAt([under, arrow('z', 9)], { x: 40, y: 4 })).toBe(under);
+  });
+
+  it('takes the visible axis of two a level camera draws on one line', () => {
+    const r = rig([pose3({ x: 0, y: 0, z: 0 })], undefined, createCamera({ yaw: -Math.PI / 4 }));
+    const { from, to } = r.move.handles(r.vp).find((h) => h.axis === 'x')!;
+    expect(axisOfHit(r.move.handleAt({ x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }))).toBe('z');
+  });
+
   it('draws no arrow longer than its side-on length, however it is turned toward the camera', () => {
     const r = rig([pose3({ x: 0, y: 0, z: 0 })], undefined, createCamera({ yaw: Math.PI / 4 }));
     for (const h of r.move.handles({ ...r.vp, width: 200, height: 100 })) {
       expect(Math.hypot(h.head[0].x - h.from.x, h.head[0].y - h.from.y)).toBeLessThanOrEqual(80 + 1e-9);
     }
+  });
+
+  it('keeps every handle but one down the line of sight at any length', () => {
+    const r = rig([pose3({ x: 0, y: 0, z: 0 })], undefined, createCamera({}), { width: 800, height: 600, lengthPx: 10 });
+    expect(r.move.handles(r.vp).map((h) => h.axis)).toEqual(['x', 'y']);
+    const [tip] = r.move.handles(r.vp)[0]!.head;
+    expect(tip.x - 400).toBeCloseTo(10, 9);
+  });
+
+  it('draws an axis running toward the camera from just inside the near plane', () => {
+    const r = rig([pose3({ x: 0.5, y: 0, z: 10 - 1.00002 })], undefined, createCamera({ near: 1 }), { width: 1200, height: 800 });
+    expect(r.move.handles(r.vp).map((h) => h.axis)).toContain('z');
+  });
+
+  it('keeps an axis running away short of its vanishing point, where a drag still reaches', () => {
+    const r = rig([pose3({ x: 3, y: 0, z: 0 })], undefined, createCamera({ yaw: Math.PI }), { width: 200, height: 50 });
+    const away = r.move.handles(r.vp).find((h) => h.axis === 'z')!;
+    const [tip] = away.head;
+    // +z runs straight away from the eye, so it vanishes at the pane's middle.
+    const toVanishing = Math.abs(100 - away.from.x);
+    const drawn = Math.abs(tip.x - away.from.x);
+    expect(drawn).toBeGreaterThan(1);
+    expect(drawn).toBeLessThan(toVanishing);
+    dragFrom(r, away.from, tip);
+    expect(positionOf(r).z).toBeGreaterThan(1);
   });
 
   it('has none for a selection beyond the far clip plane', () => {
@@ -177,15 +225,32 @@ describe('the axis move', () => {
 
   it('passes over a host snap whose landing is not a 3D one', () => {
     const r = rig([pose3({ x: 0.25, y: 0.5, z: 0.25 })]);
+    const store = createSnapOutcomeStore();
+    const shownAfterFrame: boolean[] = [];
+    let ends = 0;
     const flat: SnapDep = {
       begin: () => ({
-        at: (p) => ({ point: p, held: true, marks: [], landing: { x: 4, y: 5 } }),
+        at: (p) => {
+          const marks = [{ kind: 'point' as const, at: p, glyph: 'corner' }];
+          store.set(marks);
+          store.setHeld(true);
+          return { point: p, held: true, marks, landing: { x: 4, y: 5 } };
+        },
         angle: (theta) => ({ theta, marks: [] }),
-        end() {},
+        end() {
+          ends++;
+          store.set([]);
+          store.setHeld(false);
+        },
       }),
     };
+    r.world.scene.overrides.subscribe(() => shownAfterFrame.push(store.held() || store.get().length > 0));
     dragAlong(r, 'y', 1.3, { snap: flat });
     expect(positionOf(r)).toEqual({ x: 0.25, y: expect.closeTo(1.8, 6), z: 0.25 });
+    // Its guides are down by the time the move previews, and it is ended once.
+    expect(shownAfterFrame.length).toBeGreaterThan(0);
+    expect(shownAfterFrame).not.toContain(true);
+    expect(ends).toBe(1);
   });
 
   it('runs a host snap through the camera of the view its handles are drawn in', () => {
@@ -195,6 +260,15 @@ describe('the axis move', () => {
     const r = { ...base, world, vp: detail, move: createAxisMove(world, { selection: base.selection, viewId: 'detail' }) };
     dragAlong(r, 'x', 1.3, { snap: createSnap3dDep(world) });
     expect(positionOf(r).x).toBeCloseTo(1.55, 6);
+  });
+
+  it('moves what the handles surround, whatever the operands dep names', () => {
+    for (const other of [[1], []]) {
+      const r = rig([pose3({ x: 0, y: 0, z: 0 }), pose3({ x: 3, y: 0, z: 0 })]);
+      dragAlong(r, 'y', 1.3, { operands: createOperandList(other.map((i) => r.ids[i]!)) });
+      expect(positionOf(r).y).toBeCloseTo(1.3, 6);
+      expect(r.world.scene.get(r.ids[1]!)!.pose.position).toEqual({ x: 3, y: 0, z: 0 });
+    }
   });
 
   it('repeats as the same world move, for Transform Again', () => {
@@ -230,5 +304,16 @@ describe("the axis move's layer", () => {
     expect(axisOfHit(hit)).toBe('y');
     expect(hit.strength).toBe('exclusive');
     expect(layer.hitTest!(-1000, -1000, undefined, view, r.vp)).toBeNull();
+  });
+
+  it('neither draws the handles nor takes a press on one where the chrome rules hide them', () => {
+    const r = rig([pose3({ x: 0, y: 0, z: 0 })]);
+    const tip = r.move.handles(r.vp)[0]!.head[0];
+    const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+    const { layer } = r.move;
+    const hidden = (id: string) => id !== 'selection.axis-handles';
+    expect(layer.draw({ getIsVisible: () => hidden }, view, { ...r.vp, dpr: 1 })).toEqual([]);
+    expect(layer.hitTest!(tip.x, tip.y, undefined, view, r.vp, hidden)).toBeNull();
+    expect(layer.hitTest!(tip.x, tip.y, undefined, view, r.vp)).not.toBeNull();
   });
 });

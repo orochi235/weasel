@@ -287,3 +287,24 @@ it('leaves a direct wheel that an ancestor already canceled', () => {
   container.firstElementChild!.dispatchEvent(new WheelEvent('wheel', { deltaY: 1, bubbles: true, cancelable: true }));
   expect(outer).not.toHaveBeenCalled();
 });
+
+describe('a wheel over a nested surface while the outer one changes whether it asks first', () => {
+  it('is offered to the outer surface once when it stops asking as it hears the wheel', () => {
+    let first = true;
+    const asked = vi.fn(() => first);
+    const outer = vi.fn(() => { first = false; return 'pass' as const; });
+    render(<Root><Nested outer={outer} outerFirst={asked} /></Root>);
+    wheel();
+    expect(outer).toHaveBeenCalledOnce();
+    expect(asked).toHaveBeenCalledOnce();
+  });
+
+  it('is still offered to the outer surface when it starts asking after leaving the wheel to the inner one', () => {
+    let first = false;
+    const outer = vi.fn();
+    render(<Root><Nested outer={outer} outerFirst={() => first} /></Root>);
+    document.querySelector('canvas')!.addEventListener('wheel', () => { first = true; });
+    wheel();
+    expect(outer).toHaveBeenCalledOnce();
+  });
+});

@@ -11,7 +11,7 @@ import { liveScope, type EligibilityState } from './eligibility';
 import { useOffhandAction } from './useOffhandAction';
 import { useInnermostKeymap } from '../keymaps/useInnermostKeymap';
 import type { Contribution, OverlayPosition } from './types';
-import { sameList, useStableByContent } from '@weasel-js/react';
+import { sameList, useLatest, useStableByContent } from '@weasel-js/react';
 import type { KernelOverlay } from '../index';
 import { compositeKey, identityKeyOf, isDev } from '@weasel-js/registry';
 
@@ -51,6 +51,9 @@ export interface ContributionsApi<TOverlay = KernelOverlay> {
   /** The tool input routes to now: the newest hold the active mode allows,
    *  else the focused entry if the mode allows it, else `null`. */
   routed: string | null;
+  /** {@link routed} as it is at the call, for a handler running after the slot or the mode moved and before React
+   *  has rendered it. */
+  routedNow: () => string | null;
   /** Overlays of every live entry declaring `position`, ordered active, then
    *  hotkey, then ambient. Live is what the dispatcher routes to: an entry the
    *  active mode bars draws nothing. */
@@ -112,13 +115,11 @@ export function useContributions<TOverlay = KernelOverlay>(
   const modeVersion = useSyncExternalStore(modes ? modes.subscribe : NO_SUBSCRIBE, readModeVersion, readModeVersion);
   const openKeymap = useInnermostKeymap()?.id ?? null;
   // biome-ignore lint/correctness/useExhaustiveDependencies: `modeVersion` is what changes, `modes` being one object for the registry's life; the callback reads the mode live.
-  const snapshot = useCallback(() => assembleEntries(entries, {
-    focusedId: focused,
-    hotkeyStack: engaged,
-    openKeymap,
-    ...(modes ? { allowedCapabilities: activeModeOf(modes.current()).allowedCapabilities } : {}),
+  const snapshot = useCallback(
+    () => assembledFor({ entries, modes, openKeymap }, { active: focused, hotkeyStack: engaged }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [entries, focused, engaged, openKeymap, modes, modeVersion]);
+    [entries, focused, engaged, openKeymap, modes, modeVersion],
+  );
 
   const overlays = useCallback((position: OverlayPosition = 'top'): TOverlay[] => {
     const { ordered, state } = snapshot();
@@ -139,6 +140,12 @@ export function useContributions<TOverlay = KernelOverlay>(
 
   const routed = useMemo(() => routedTool(snapshot(), focused), [snapshot, focused]);
 
+  const latest = useLatest({ entries, modes, openKeymap, ctx });
+  const routedNow = useCallback((): string | null => {
+    const slot = toolNode?.snapshot() ?? latest.current.ctx;
+    return routedTool(assembledFor(latest.current, slot), slot.active);
+  }, [toolNode, latest]);
+
   useOffhandAction(entries);
 
   useRouteConflictReport(entries, opts.modes);
@@ -147,9 +154,22 @@ export function useContributions<TOverlay = KernelOverlay>(
   // churn every render — which loops infinitely when the consumer setStates
   // from inside such an effect.
   return useMemo(
-    () => ({ entries, focused, routed, setFocused, overlays }),
-    [entries, focused, routed, setFocused, overlays],
+    () => ({ entries, focused, routed, routedNow, setFocused, overlays }),
+    [entries, focused, routed, routedNow, setFocused, overlays],
   );
+}
+
+/** `entries` as routing walks them for the tool `slot`, under the mode `modes` is in now. */
+function assembledFor<TOverlay>(
+  { entries, modes, openKeymap }: { entries: readonly Contribution<TOverlay>[]; modes: ModeRegistry | undefined; openKeymap: string | null },
+  slot: Pick<ActiveToolContextValue, 'active' | 'hotkeyStack'>,
+): { ordered: Contribution<TOverlay>[]; state: EligibilityState } {
+  return assembleEntries(entries, {
+    focusedId: slot.active,
+    hotkeyStack: slot.hotkeyStack,
+    openKeymap,
+    ...(modes ? { allowedCapabilities: activeModeOf(modes.current()).allowedCapabilities } : {}),
+  });
 }
 
 /** The first held entry the mode leaves live, newest first, else the focused one if live. */

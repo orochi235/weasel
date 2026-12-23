@@ -1,13 +1,14 @@
 import { gatherSnapCandidates, resolveHolding, resolvedSnapMarks, snapSourcesFor, type GatheredCandidate, type SnapBegin, type SnapCollect, type SnapOutcome, type SnapOutcomeStore, type SnapProbeAt, type SnapSession, type SnapSource } from '@weasel-js/core/engine';
-import { nearestOnFlat, resolveSnap, type Flat } from '@weasel-js/geom/nd';
+import { resolveSnap, type Flat } from '@weasel-js/geom/nd';
 import {
-  add, cross, dot, len, normalize, scale, sub, type Vec3,
+  add, cross, dot, len, normalize, scale, sub, transformPoint4, type Vec3,
 } from '@weasel-js/geom/3d';
 import { cameraBasis, unitUpFor } from '../camera';
 import { castOntoPlane, projectPoint, projectThrough, rectOf, viewProjectionOf, type Viewport3d } from '../project';
-import { projectAabbToScreen } from '../screen';
-import { lodStateOf, viewportOf, type World3d } from '../world';
-import { drawnAsIn } from '@weasel-js/core';
+import { inDepth, projectAabbToScreen } from '../screen';
+import { dragOnLevel, heldInReach, type LevelDrag } from '../screenPose';
+import { foldedIn, lodStateOf, viewportOf, type World3d } from '../world';
+import { drawnAsIn, type LodState } from '@weasel-js/core';
 import { inputFlat3d, planeBasis, tuple, vec3Of } from './plane';
 import { landingOf, type Landing3d } from './landing';
 import { boxProbes, subjectOf } from './probes3d';
@@ -44,6 +45,8 @@ interface Frame {
   /** The point the landing is measured from, given where the press cast. */
   from(anchorWorld: Vec3): Vec3;
   along?: Vec3;
+  /** The height a level move keeps, for a cast that stops where the camera's drawing does. */
+  level?: number;
   /** Where a move along a line lands before any cast has: where it began. */
   rest?: Landing3d;
 }
@@ -77,47 +80,53 @@ export function createSession3d<TData, TLayer extends string>(inputs: Session3dI
       if (!frame) return unsnapped(p);
       const vp = viewportOf(world, inputs.viewId);
       const plane = frame.plane(vp);
-      const screen = plane && frame.anchor(vp);
-      const anchor = screen && castOntoPlane(vp, screen, plane.normal, plane.offset);
-      const hit = screen && castOntoPlane(vp, { x: screen.x + p.x - req.press.x, y: screen.y + p.y - req.press.y }, plane.normal, plane.offset);
-      if (!plane || !screen || !anchor || !hit) return unsnapped(p);
-      const cast = sub(hit, anchor);
+      const found = plane && castFrom(req, frame, plane, vp, p);
+      if (!plane || !found) return unsnapped(p);
+      const { screen, base, drag, pressed } = found;
+      const anchor = drag.from;
+      const cast = sub(drag.to, anchor);
+      const inReach = (d: Vec3) => heldInReach(vp, drag, d);
       const delta0 = frame.along ? scale(frame.along, dot(cast, frame.along)) : cast;
       const origin = req.origin ? castOntoPlane(vp, req.origin, plane.normal, plane.offset) : null;
       const input = frame.along
         ? { at: [0, 0, 0], dirs: [tuple(frame.along)] }
-        : inputFlat3d(req.constrain, mods.constrain, basis, delta0, origin ? sub(origin, anchor) : ZERO);
+        : inputFlat3d(req.constrain, mods.constrain && (pressed || req.constrain !== 'axis'), basis, delta0, origin ? sub(origin, anchor) : ZERO);
       const probes = frame.probes(anchor);
-      let delta: Vec3;
+      const at = probes.map((q) => ({ id: q.id, at: tuple(q.at), role: q.role }));
+      const lens = { viewProjection: viewProjectionOf(vp), rect: rectOf(vp) };
+      const resolve = (kept: readonly GatheredCandidate<Vec3>[]) => resolveSnap({
+        probes: at,
+        input,
+        delta0: tuple(delta0),
+        candidates: kept,
+        toScreen: (w) => {
+          const s = projectThrough(vec3Of(w), lens.viewProjection, lens.rect);
+          return s ? [s.x, s.y] : [NaN, NaN];
+        },
+      });
+      // Where the input holds the move with nothing to snap to; the resolver measures reach from there.
+      const free = vec3Of(resolve([]).delta);
+      let delta = inReach(free);
       let held = false;
       let met: readonly { probe: string; locus: Flat }[] = [];
-      if (mods.suspend) {
-        delta = vec3Of(nearestOnFlat(input, tuple(delta0)));
-        store.set([]);
-        store.setHeld(false);
-      } else {
-        const at = probes.map((q) => ({ id: q.id, at: tuple(q.at), role: q.role }));
-        const lens = { viewProjection: viewProjectionOf(vp), rect: rectOf(vp) };
-        const res = resolveHolding(candidatesOf(inputs, offering(), sources, probes, delta0, lens, origin, input), (kept) => resolveSnap({
-          probes: at,
-          input,
-          delta0: tuple(delta0),
-          candidates: kept,
-          toScreen: (w) => {
-            const s = projectThrough(vec3Of(w), lens.viewProjection, lens.rect);
-            return s ? [s.x, s.y] : [NaN, NaN];
-          },
-        }), vec3Of);
-        delta = vec3Of(res.delta);
-        held = res.members.length > 0;
-        met = res.members;
-        store.set(resolvedSnapMarks(res.satisfied, delta));
-        store.setHeld(held);
+      let marks: Parameters<typeof store.set>[0] = [];
+      if (!mods.suspend) {
+        const res = resolveHolding(candidatesOf(inputs, offering(), sources, probes, free, lens, origin, input, drag.reach === Infinity), resolve, vec3Of);
+        const snapped = vec3Of(res.delta);
+        // A target past what the camera draws takes nothing there.
+        if (inReach(snapped) === snapped) {
+          delta = snapped;
+          held = res.members.length > 0;
+          met = res.members;
+          marks = resolvedSnapMarks(res.satisfied, delta);
+        }
       }
+      store.set(marks);
+      store.setHeld(held);
       const landed = projectPoint(add(anchor, delta), vp);
       if (!landed) return unsnapped(p);
       last = {
-        point: { x: req.press.x + landed.x - screen.x, y: req.press.y + landed.y - screen.y },
+        point: { x: base.x + landed.x - screen.x, y: base.y + landed.y - screen.y },
         landing: landingOf(frame.from(anchor), delta, input.dirs, probes, met),
       };
       return { ...last, held, marks: store.get() };
@@ -128,6 +137,37 @@ export function createSession3d<TData, TLayer extends string>(inputs: Session3dI
       store.setHeld(false);
     },
   };
+}
+
+/** The pointer's drag of `d` from the frame's anchor, in world: held to what the camera draws for a level move, as
+ *  `translate` holds it, and to nothing for the rest. */
+function dragOf(vp: Viewport3d, frame: Frame, plane: { normal: Vec3; offset: number }, screen: Point, d: Point): LevelDrag | null {
+  if (frame.level !== undefined) return dragOnLevel(vp, screen, d, plane.normal, frame.level);
+  const from = castOntoPlane(vp, screen, plane.normal, plane.offset);
+  const to = from && castOntoPlane(vp, { x: screen.x + d.x, y: screen.y + d.y }, plane.normal, plane.offset);
+  return from && to ? { from, to, reach: Infinity } : null;
+}
+
+/** What one frame's move is measured from: the pointer at `base` stands for the screen point `screen`, whose cast is
+ *  where `drag` begins. */
+interface Cast {
+  screen: Point;
+  base: Point;
+  drag: LevelDrag;
+  /** Whether `base` is the press. */
+  pressed: boolean;
+}
+
+/** The {@link Cast} of the pointer at `p`, or null when it meets no plane. A point gesture whose own press meets none
+ *  is measured from `p` itself, so it lands where one pressed there would. */
+function castFrom(req: SnapBegin, frame: Frame, plane: { normal: Vec3; offset: number }, vp: Viewport3d, p: Point): Cast | null {
+  const screen = frame.anchor(vp);
+  if (!screen) return null;
+  const drag = dragOf(vp, frame, plane, screen, { x: p.x - req.press.x, y: p.y - req.press.y });
+  if (drag) return { screen, base: req.press, drag, pressed: true };
+  if (req.gesture !== 'point') return null;
+  const at = castOntoPlane(vp, p, plane.normal, plane.offset);
+  return at && { screen: p, base: p, drag: { from: at, to: at, reach: Infinity }, pressed: false };
 }
 
 function frameOf<TData, TLayer extends string>(req: SnapBegin, world: World3d<TData, TLayer>, up: Vec3): Frame | null {
@@ -162,6 +202,7 @@ function frameOf<TData, TLayer extends string>(req: SnapBegin, world: World3d<TD
     };
   }
   return {
+    level: subject.anchor.height,
     plane: () => ({ normal: up, offset: subject.anchor.height }),
     anchor(vp) {
       const box = projectAabbToScreen(subject.anchor.box, viewProjectionOf(vp), rectOf(vp));
@@ -194,29 +235,27 @@ type Offering = Pick<SnapCollect<Vec3>, 'exclude' | 'drawnAs' | 'drawnGeneration
  *  same list while neither changes, so what is worked out from it can be kept. */
 function offeringOf<TData, TLayer extends string>({ req, world, viewId }: Session3dInputs<TData, TLayer>): () => Offering {
   const own = req.exclude ?? req.ids ?? [];
-  let last: { generation: number | undefined; offering: Offering } | null = null;
+  let last: { lod: LodState; generation: number | undefined; offering: Offering } | null = null;
   return () => {
     const lod = lodStateOf(world, viewId);
     if (!lod) return { exclude: own };
     const generation = lod.generation?.();
-    if (last && generation !== undefined && last.generation === generation) return last.offering;
-    const folded = [...lod.skipping()].map(([id]) => id);
+    if (last?.lod === lod && generation !== undefined && last.generation === generation) return last.offering;
+    const folded = Array.from(foldedIn(world.scene, lod), ([id]) => id);
     const offering: Offering = {
       exclude: folded.length > 0 ? [...own, ...folded] : own,
       drawnAs: drawnAsIn(world.scene as never, lod), drawnGeneration: generation ?? NaN,
     };
-    last = { generation, offering };
+    last = { lod, generation, offering };
     return offering;
   };
 }
 
 function candidatesOf<TData, TLayer extends string>(
   inputs: Session3dInputs<TData, TLayer>, offering: Offering, sources: readonly SnapSource<Vec3>[], probes: readonly SnapProbeAt<Vec3>[],
-  delta0: Vec3, lens: Lens3d, origin: Vec3 | null, input: Flat,
+  held: Vec3, lens: Lens3d, origin: Vec3 | null, input: Flat, clip: boolean,
 ): GatheredCandidate<Vec3>[] {
   const { req } = inputs;
-  // Gathered around where the input holds the move, as the resolver measures reach from there.
-  const held = vec3Of(nearestOnFlat(input, tuple(delta0)));
   const shifted = probes.map((q) => ({ ...q, at: add(q.at, held) }));
   const dirs = input.dirs.map(vec3Of);
   const found = gatherSnapCandidates(sources, shifted, (_source, offered, reachPx) => ({
@@ -226,7 +265,16 @@ function candidatesOf<TData, TLayer extends string>(
     ...(origin ? { origin } : {}),
     ...createSnapReach3d(lens, dirs, reachPx),
   }), { toVec: tuple, reachPx: inputs.reachPx, ...(origin ? { origin } : {}) });
-  return found.filter((c) => !parallel(c.locus, input));
+  const probeAt = new Map(probes.map((q) => [q.id, q.at]));
+  const kept = found.filter((c) => c.required || !parallel(c.locus, input));
+  // A level move's reach already lets go what lies past the far plane, measured as `translate` measures it.
+  if (!clip) return kept;
+  return kept.map((c) => (c.required ? c : {
+    ...c,
+    // `toScreen` still measures past the far plane, so a target the camera clips is let go here.
+    holds: (delta) => c.holds?.(delta) !== false
+      && inDepth(transformPoint4(lens.viewProjection, add(probeAt.get(c.probe)!, delta))),
+  }));
 }
 
 /** Whether `locus` is a plane every direction of `input` runs along: the

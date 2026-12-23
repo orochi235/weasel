@@ -55,9 +55,9 @@ export function hosts() {
   return { a, b };
 }
 
-/** A capture endpoint: GET says it is available, each POST is held until the test lets it answer. */
+/** A capture endpoint: GET says it is available, each POST is held until the test lets it answer, or refuses it. */
 export function endpoint() {
-  const posts: { body: CapturePayload; answer: () => void }[] = [];
+  const posts: { body: CapturePayload; answer: () => void; refuse: () => void }[] = [];
   const fetch = vi.fn(async (_url: string, init?: RequestInit) => {
     if (!init || init.method !== 'POST') return { ok: true, status: 200, json: async () => ({ available: true }) } as Response;
     const body = JSON.parse(String(init.body)) as CapturePayload;
@@ -66,6 +66,7 @@ export function endpoint() {
       posts.push({
         body,
         answer: () => resolve({ ok: true, status: 200, blob: async () => ({ label: `png ${body.story} #${n}` }) } as unknown as Response),
+        refuse: () => resolve({ ok: false, status: 503, json: async () => ({ reason: 'busy' }) } as unknown as Response),
       });
     });
   });
@@ -78,6 +79,8 @@ export function revisions() {
   return {
     revision: () => n,
     subscribeRevision: listeners.subscribe,
+    /** Whether anything listens for story edits: a source does while it holds anything for any side. */
+    heard: () => listeners.size > 0,
     bump() {
       n += 1;
       listeners.emit();

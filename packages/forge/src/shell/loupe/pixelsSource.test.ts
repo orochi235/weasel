@@ -3,7 +3,7 @@ import type { LensCapture } from '@weasel-js/labkit/loupe';
 import { type Bitmap, closed, endpoint, hosts, payload, request, revisions, settle, shown, stubBitmaps } from './pixels.fixture';
 import { LENS_REST_MS } from '@weasel-js/labkit/loupe';
 import { TAKE_DEADLINE_MS } from './captureClient';
-import { LOOSE_SHOTS } from './captureShots';
+import { LOOSE_SHOTS, STORY_CHANGED } from './captureShots';
 import { createPixelsSource } from './pixelsSource';
 import type { TrialHit } from './trialAt';
 
@@ -368,6 +368,95 @@ describe('createPixelsSource', () => {
     });
   });
 
+  describe('keeps nothing for a side no lens is attached for, beyond its shot', () => {
+    const start = () => {
+      hosts();
+      const { fetch, posts } = endpoint();
+      const rev = revisions();
+      return { posts, rev, source: createPixelsSource({ base: '/', payloadFor, fetch, ...rev }) };
+    };
+
+    it('once its capture is refused, or fails', async () => {
+      const { posts, rev, source } = start();
+      const refused = source.capture!(request(50));
+      await settle();
+      expect(rev.heard()).toBe(true);
+      posts[0]!.refuse();
+      expect(await refused).toEqual({ reason: expect.stringContaining('busy') });
+      expect(rev.heard()).toBe(false);
+
+      vi.stubGlobal('createImageBitmap', async () => Promise.reject(new Error('not an image')));
+      const failed = source.capture!(request(50));
+      await settle();
+      posts[1]!.answer();
+      await expect(failed).rejects.toThrow('not an image');
+      expect(rev.heard()).toBe(false);
+    });
+
+    it('once the story is edited, which closes the shot, and drops a capture still being taken', async () => {
+      const { posts, rev, source } = start();
+      const got = source.capture!(request(50));
+      await settle();
+      posts[0]!.answer();
+      await got;
+      expect(rev.heard()).toBe(true);
+      rev.bump();
+      expect(closed).toEqual(['png story-of-trial-a #1']);
+      expect(rev.heard()).toBe(false);
+
+      const late = source.capture!(request(50));
+      await settle();
+      rev.bump();
+      posts[1]!.answer();
+      expect(await late).toEqual({ reason: STORY_CHANGED });
+      expect(closed).toEqual(['png story-of-trial-a #1', 'png story-of-trial-a #2']);
+      expect(rev.heard()).toBe(false);
+    });
+  });
+
+  it('paints a lens as soon as a capture-only request for its side lands, and shares one capture between them', async () => {
+    vi.useFakeTimers();
+    hosts();
+    const { fetch, posts } = endpoint();
+    const rev = revisions();
+    const source = createPixelsSource({ base: '/', payloadFor, fetch, ...rev });
+    const slot = document.createElement('div');
+    const handle = source.attach(slot, request(50));
+    // Asked while the lens's own capture is on its way: the same one answers both.
+    const reading = source.capture!(request(50));
+    await settle();
+    expect(posts).toHaveLength(1);
+    posts[0]!.answer();
+    expect(await reading).toHaveProperty('bitmap');
+    expect(shown(slot)).toBe(true);
+    expect(closed).toEqual([]);
+
+    // Asked while the lens still waits for the reticle to rest.
+    rev.bump();
+    expect(shown(slot)).toBe(false);
+    void source.capture!(request(50));
+    await settle();
+    posts[1]!.answer();
+    await settle();
+    expect(shown(slot)).toBe(true);
+    await vi.advanceTimersByTimeAsync(LENS_REST_MS * 2);
+    expect(posts).toHaveLength(2);
+    handle.detach();
+  });
+
+  it('does not ask again for a lens whose capture was refused', async () => {
+    vi.useFakeTimers();
+    hosts();
+    const { fetch, posts } = endpoint();
+    const source = createPixelsSource({ base: '/', payloadFor, fetch, ...revisions() });
+    const handle = source.attach(document.createElement('div'), request(50));
+    await settle();
+    posts[0]!.refuse();
+    await vi.advanceTimersByTimeAsync(LENS_REST_MS * 4);
+    expect(posts).toHaveLength(1);
+    handle.detach();
+  });
+
   describe('closes each bitmap it lets go of, once, and none it still holds', () => {
     const from = (got: LensCapture | { reason: string }) => ((got as LensCapture).bitmap as unknown as Bitmap).from;
     const once = () => expect(new Set(closed).size).toBe(closed.length);
@@ -391,8 +480,9 @@ describe('createPixelsSource', () => {
       expect(from(await source.capture!(request(150)))).toBe(from(second));
       expect(closed).toEqual(['png story-of-trial-a #1']);
 
-      // A shot taken before an edit goes at the next write; with no lens attached, nothing else drops it.
+      // An edit drops a shot no lens is attached for.
       rev.bump();
+      expect(closed).toEqual(['png story-of-trial-a #1', 'png story-of-trial-b #2']);
       await take({ ...request(50), lensId: 'lens-1' });
       expect(closed).toEqual(['png story-of-trial-a #1', 'png story-of-trial-b #2']);
 

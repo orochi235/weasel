@@ -11,6 +11,7 @@
   "packages/kernel3d/src/index.ts",
   "packages/kernel3d/src/insert.ts",
   "packages/kernel3d/src/kitSettings.ts",
+  "packages/kernel3d/src/lines/cover.ts",
   "packages/kernel3d/src/lines/head.ts"
  ],
  "occasions": [
@@ -69,6 +70,61 @@
    "at": "2026-12-05T21:41:54.957Z",
    "matcher": "gpt-6.2-sol",
    "findings": 7
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3510343,
+   "minutes": 1.5314333333333332,
+   "at": "2026-12-22T21:43:32.527Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.40356770000000003,
+   "minutes": 1.6576,
+   "at": "2026-12-22T21:45:18.001Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3606292,
+   "minutes": 2.1699333333333333,
+   "at": "2026-12-22T21:47:40.415Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3052637,
+   "minutes": 1.2496833333333335,
+   "at": "2026-12-22T21:48:59.607Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3318179,
+   "minutes": 1.5534166666666667,
+   "at": "2026-12-22T21:50:37.194Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -401,6 +457,278 @@
      5
     ]
    }
+  },
+  {
+   "id": "D15",
+   "claim": "An opaque line can leave the translucent coverage bit set",
+   "where": "packages/kernel3d/src/lines/cover.ts:100 (drawLineSpans)",
+   "severity": "medium",
+   "scenario": "A WebGL2 host enters with the low stencil bit clear and stencil configured to increment on depth pass, as in a stencil counting pass. An opaque span runs under that state and writes the low bit. A later translucent span only replaces and clears the bit where it draws, leaving the opaque-only pixels marked despite the line pass's clear-on-return contract. On a subsequent draw those marks can also interfere with a host using the bit as scratch.",
+   "size": "design",
+   "cause": "opaque draws can write the reserved bit through the restored host mask",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     10
+    ]
+   },
+   "fix": [
+    "packages/kernel3d/src/lines/cover.ts",
+    "packages/kernel3d/src/lines/pass.ts"
+   ]
+  },
+  {
+   "id": "D16",
+   "claim": "A rotated nested group lets its children escape a flattened ancestor",
+   "where": "packages/kernel3d/src/composePose3.ts:37 (POSE3_COMPOSITION.compose)",
+   "severity": "medium",
+   "scenario": "Scale a root group to zero on X, put a child group at its origin rotated 90 degrees around Z, and put a mark one local Y unit from the child group's origin. The scene folds root down. The child group inherits the zero X scale but keeps its Z rotation, so its still-live Y axis now points along world X and the mark lands at world X = -1. A collapsed X frame should keep the whole subtree on world X = 0.",
+   "size": "design",
+   "cause": "the collapsed scale component is carried into the rotated child's local axes",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "packages/kernel3d/src/composePose3.ts",
+    "packages/core/src/core/scene/composeFrame.ts"
+   ]
+  },
+  {
+   "id": "D17",
+   "claim": "Batched camera input loses earlier deltas when viewport reads return camera copies",
+   "where": "packages/kernel3d/src/createCameraDep.ts:40 (createCameraDep.get)",
+   "severity": "medium",
+   "scenario": "A host reads its rendered camera by returning a camera snapshot from viewport(), and its set callback publishes the new camera on the next render. Send two wheel events before that render. The second get sees a fresh copy of the same rendered camera, clears the pending write and computes its dolly from the old distance, so only one wheel delta takes effect.",
+   "size": "design",
+   "cause": "pending camera reconciliation uses snapshot identity as a publication signal",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     10
+    ]
+   },
+   "fix": [
+    "packages/kernel3d/src/createCameraDep.ts"
+   ]
+  },
+  {
+   "id": "D18",
+   "claim": "Viewport fallback loses the first valid drag sample",
+   "where": "packages/kernel3d/src/deps.ts:53 (createCastableViewportReader)",
+   "severity": "medium",
+   "scenario": "Drag an object in a valid pane and let the pane collapse after the first motion sample. The move computes that sample before publishing its first pose override, so the cached viewport has an empty held list. The next sample sees the active override but rejects the fallback because the saved list was empty. translate returns the committed pose and the preview jumps back instead of continuing through the last valid camera.",
+   "size": "design",
+   "cause": "viewport ownership is inferred before the move publishes its first override",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     10
+    ]
+   },
+   "fix": [
+    "packages/kernel3d/src/deps.ts"
+   ]
+  },
+  {
+   "id": "D19",
+   "claim": "A node insert accepts a viewport-only world and throws during setup",
+   "where": "packages/kernel3d/src/insert.ts:77 (InsertOptions)",
+   "severity": "medium",
+   "scenario": "Reuse the viewport-only world accepted by the mint form, and switch to the node factory form to have the dep own the undo batch. The declaration accepts the call with no scene, then createInsert3dDep throws immediately. The node variant should require a scene in its world so this migration fails at type checking.",
+   "size": "design",
+   "cause": "both insert variants share a world with an optional scene",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/kernel3d/src/insert.ts"
+   ]
+  },
+  {
+   "id": "D20",
+   "claim": "A move can lose its camera after the first preview frame",
+   "where": "packages/kernel3d/src/deps.ts:57 (createCastableViewportReader)",
+   "severity": "medium",
+   "scenario": "Move a single selected solid with snapping off, then collapse its pane to zero width between the first and second drag updates. The move action installs its override after computing the first frame, so the cached viewport was recorded with no held IDs. The second frame refuses that viewport and translate returns the starting pose, instead of continuing through the camera that produced the preview.",
+   "fix": [
+    "packages/editing/src/actions/move/action.ts",
+    "packages/kernel3d/src/deps.ts"
+   ],
+   "size": "design",
+   "cause": "viewport lifetime inferred from overrides written after the cast",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "The published layoutLine signature cannot accept the documented tip segment",
+   "where": "packages/kernel3d/src/lines/head.ts:75 (layoutLine)",
+   "severity": "low",
+   "scenario": "Follow the kernel3d changelog's layoutLine API and pass the visible tip segment as a fourth argument for a perspective arrow. It fails typechecking because the exported function accepts three arguments. The pass supplies its own cap in lines/screen.ts, but the public helper offers no corresponding input.",
+   "fix": [
+    "packages/kernel3d/src/index.ts",
+    "packages/kernel3d/src/lines/screen.ts"
+   ],
+   "size": "function",
+   "cause": "documented tip input absent from the public layout helper",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A move with the default 3D snap dep can jump beyond the far plane",
+   "where": "packages/kernel3d/src/deps.ts:265 (createPoseDescriptor.translate)",
+   "severity": "medium",
+   "scenario": "In a shallow orbit view, move a visible cube toward the horizon until its pointer ray intersects the cube's level plane just beyond the far clip plane. With no snap dep, draggedOnLevel stops the cube at the visible reach. With createSnap3dDep(world) and no sources, the session still returns a world landing from the unbounded ray and translate applies it before checking reach, making the cube disappear. Moving slightly farther past the horizon removes the landing and brings the cube back.",
+   "fix": [
+    "packages/kernel3d/src/snap/session3d.ts",
+    "packages/kernel3d/src/screenPose.ts"
+   ],
+   "size": "function",
+   "cause": "snap landings bypass the move reach limit",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Publishing an intermediate camera discards a newer pending camera",
+   "where": "packages/kernel3d/src/createCameraDep.ts:40 (createCameraDep)",
+   "severity": "medium",
+   "scenario": "A deferred host initially publishes A. Two wheel samples set B and then C before the viewport updates. If the host publishes B while C is still pending, get() clears C and a third sample builds on B, losing one increment. The camera dep should keep accumulating from the latest pending write until it is published or superseded externally.",
+   "size": "function",
+   "cause": "any viewport identity change is treated as acknowledgment of the latest write",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A zero-width arrowhead erases the line it caps",
+   "where": "packages/kernel3d/src/lines/head.ts:78 (layoutLine)",
+   "severity": "low",
+   "scenario": "Supply a 4 px shaft and a custom head with lenRatio 8, maxShare 0.5, and aspect 0, a value included in the head-shape property-test generator. On a 100 px run the head has length 16 but zero area, and its zero width also reduces the shaft width to zero. A non-drawable head should leave the shaft running to the tip at its supplied width.",
+   "fix": [
+    "packages/kernel3d/src/lines/head.ts",
+    "packages/kernel3d/src/lines/pass.glsl.ts"
+   ],
+   "size": "function",
+   "cause": "the no-head fallback checks length only",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A later nudge can reuse an ended drag's camera when another override holds the same node",
+   "where": "packages/kernel3d/src/deps.ts:57 (createCastableViewportReader)",
+   "severity": "low",
+   "scenario": "Move a node for at least two samples so its ID enters the viewport cache. End the drag while an independent override on that node remains active, such as an opacity animation. Collapse the pane to zero size and nudge the node. The ID still has an override, so the nudge mutates the pose through the previous drag's camera even though a fresh cast cannot run.",
+   "size": "design",
+   "cause": "node IDs stand in for preview ownership",
+   "confidence": "sure",
+   "recurs": "D4",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/kernel3d/src/deps.ts"
+   ]
   }
  ],
  "target": 1000,
@@ -419,7 +747,38 @@
     "at": "2026-11-26T05:08:07.816Z",
     "findings": 1
    }
-  ]
+  ],
+  "lines": 4364
  },
- "lines": 824
+ "lines": 824,
+ "reviewAt": "abdbf3bf89f60791c4cdb9245c0640ef266f09d1",
+ "fixMoves": [
+  {
+   "run": 435,
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "c1db1f25c0c7ade741d73fa006f51e3d533cb1d4",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "c1db1f25c0c7ade741d73fa006f51e3d533cb1d4",
+   "to": "c083f6bf5f84e0c40591ee65c7ab006ad1b5de6f",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "c083f6bf5f84e0c40591ee65c7ab006ad1b5de6f",
+   "to": "abdbf3bf89f60791c4cdb9245c0640ef266f09d1",
+   "kept": 0.835,
+   "gained": 1
+  }
+ ]
 }

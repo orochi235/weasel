@@ -72,7 +72,7 @@ export const DRAW_OPTIONED_TOOLS: readonly OptionedTool[] = [
   { id: 'sand', options: SAND_TOOL_OPTIONS },
 ];
 
-const TOOL_OPTION_PREFS = toolOptionsPrefs(DRAW_OPTIONED_TOOLS, { shared: { fill: INITIAL_FILL, stroke: INITIAL_STROKE } });
+const TOOL_OPTION_PREFS = toolOptionsPrefs(DRAW_OPTIONED_TOOLS, { base: 'tools', shared: { fill: INITIAL_FILL, stroke: INITIAL_STROKE } });
 
 // Declared apart: inline, the schema's open `kind: string` leaf widens the literal
 // `kind` (dropping the path from `DrawPrefPath`) and rejects `source`.

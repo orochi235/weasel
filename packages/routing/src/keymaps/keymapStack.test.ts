@@ -157,4 +157,48 @@ describe('createKeymapStack', () => {
     s.batch(() => s.closeInnermost());
     expect(ids(s)).toEqual([]);
   });
+
+  it('closes the level that was innermost when asked, keeping one opened later in the input', () => {
+    const s = createKeymapStack();
+    s.push('a', 'A');
+    s.batch(() => { s.closeInnermost(); s.push('b', 'B'); });
+    expect(ids(s)).toEqual(['b']);
+  });
+
+  it('closes two levels for two closes in one input', () => {
+    const s = createKeymapStack();
+    for (const id of ['a', 'b', 'c']) s.push(id, id);
+    s.batch(() => { s.closeInnermost(); s.closeInnermost(); });
+    expect(ids(s)).toEqual(['a']);
+  });
+
+  it('leaves a keymap that started over after the close was asked for', () => {
+    const s = createKeymapStack();
+    s.push('a', 'A');
+    s.batch(() => { s.closeInnermost(); s.push('a', 'A'); });
+    expect(ids(s)).toEqual(['a']);
+  });
+
+  it('drops the closes still queued when a subscriber calls closeAll while they apply', () => {
+    const s = createKeymapStack();
+    s.push('a', 'A');
+    s.push('b', 'B');
+    let once = true;
+    s.subscribe(() => {
+      if (!once) return;
+      once = false;
+      s.closeAll();
+      s.push('c', 'C');
+    });
+    s.batch(() => { s.closeInnermost(); s.inputSeen(); s.closeInnermost(); });
+    expect(ids(s)).toEqual(['c']);
+  });
+
+  it('holds only what the last input opened, not a level opened outside one since', () => {
+    const s = createKeymapStack();
+    s.batch(() => {});
+    s.push('toolbar', 'Toolbar');
+    expect(s.holdOpened('key:KeyG')).toBe(false);
+    expect(s.innermost()?.heldBy).toBeUndefined();
+  });
 });

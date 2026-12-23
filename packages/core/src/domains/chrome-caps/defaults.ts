@@ -38,6 +38,9 @@ export const defaultVisibilityRules: VisibilityRules = {
     ],
   } as Rule,
 
+  // The arrows a 3D host moves the selection along an axis by. They stay through the drag, which reads along one.
+  'selection.axis-handles': { capability: 'selection.transform' } as Rule,
+
   // Transient action chrome — only shown during the matching action.
   'action.marquee':     { actionIs: 'marquee' } as Rule,
   'action.lasso':       { actionIs: 'lasso' } as Rule,

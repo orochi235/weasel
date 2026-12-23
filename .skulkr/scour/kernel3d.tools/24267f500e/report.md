@@ -4,8 +4,8 @@ Repeated blind reviews of the area `kernel3d.tools` (6 files, 898 lines) at the 
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
-Stopped: D1 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.14. `skulkr scour report kernel3d.tools` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
+Stopped: D14 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.36. `skulkr scour report kernel3d.tools` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -20,6 +20,12 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   3 | codex  |        9 |   4 |       12 |   7 |   4 |       16.1 |    4.1 |    24.7% | $0.35 |    $0.05 |     2.3 |
 |   4 | codex  |        8 |   1 |       13 |   6 |   2 |       19.8 |    6.8 |    18.9% | $0.27 |    $0.07 |     1.9 |
 |   5 | codex  |        6 |   0 |       13 |   6 |   0 |       25.0 |   12.0 |    17.0% | $0.21 |    $0.08 |     1.4 |
+|   6 | codex  |        4 |   4 |       17 |  10 |   0 |       54.5 |   37.5 |    26.6% | $0.40 |    $0.09 |     2.6 |
+|   7 | codex  |        6 |   4 |       21 |  12 |   2 |       51.9 |   30.9 |    27.1% | $0.44 |    $0.09 |     2.2 |
+|   8 | codex  |        5 |   1 |       22 |   9 |   6 |       27.9 |    5.9 |    16.1% | $0.29 |    $0.10 |     1.3 |
+|   9 | codex  |        3 |   0 |       22 |   9 |   3 |       34.0 |   12.0 |    16.6% | $0.34 |    $0.12 |     1.3 |
+|  10 | codex  |        5 |   2 |       24 |  11 |   2 |       51.2 |   27.2 |    19.2% | $0.36 |    $0.12 |     1.6 |
+|  11 | codex  |        5 |   0 |       24 |  10 |   3 |       39.2 |   15.2 |    15.7% | $0.36 |    $0.14 |     1.4 |
 
 ## Estimates
 
@@ -28,8 +34,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         6 |       13 |       25.5 |   12.5 |    17.4% |       – |
-| all sources | Chao2     |         6 |       13 |        5.0 |   12.5 |    17.4% |       – |
+| codex       | Chao2     |         6 |       11 |       13.2 |    2.2 |    11.0% |       – |
+| all sources | Chao2     |        12 |       24 |       11.0 |   15.3 |    15.8% |       – |
 
 ## Defects
 
@@ -50,3 +56,14 @@ Each source's column counts the occasions that found the defect.
 | D11 | An orbit drops part of the drag when an earlier camera write becomes visible.                                                        | packages/kernel3d/src/tools.ts:63 (cameraStepper)                      |     3 |     3 | medium   |
 | D12 | Orbit and pan ignore movement delivered with pointer release.                                                                        | packages/kernel3d/src/tools.ts:87 (dragCamera)                         |     3 |     1 | low      |
 | D13 | The same grid line has different coordinates depending on the approach.                                                              | packages/kernel3d/src/snap/sources.ts:182 (groundGridSource)           |     4 |     1 | low      |
+| D14 | The parallel-plane filter drops a required snap that the gesture already meets.                                                      | packages/kernel3d/src/snap/session3d.ts:229 (candidatesOf)             |     6 |     5 | medium   |
+| D15 | Hidden marks and their descendants still attract built-in snaps.                                                                     | packages/kernel3d/src/snap/session3d.ts:201 (offeringOf)               |     6 |     2 | medium   |
+| D16 | With a deferred camera host, an ongoing gesture can retain every intermediate camera.                                                | packages/kernel3d/src/tools.ts:76 (cameraStepper)                      |     6 |     4 | low      |
+| D17 | Camera getters that return snapshots cause a drag to rebase on its own writes.                                                       | packages/kernel3d/src/tools.ts:66 (cameraStepper)                      |     6 |     1 | low      |
+| D18 | A point trail that starts above the horizon cannot snap after it reaches the ground.                                                 | packages/kernel3d/src/snap/session3d.ts:82 (createSession3d)           |     7 |     2 | medium   |
+| D19 | A replacement LOD record with the same generation reuses the old fold exclusions.                                                    | packages/kernel3d/src/snap/session3d.ts:202 (offeringOf)               |     7 |     5 | medium   |
+| D20 | Returning to a previous orbit sample can be mistaken for a delayed camera write.                                                     | packages/kernel3d/src/tools.ts:65 (cameraStepper)                      |     7 |     4 | medium   |
+| D21 | World3d documentation promises snap targets on folded container boxes.                                                               | packages/kernel3d/src/world.ts:47 (World3d.lod)                        |     7 |     2 | medium   |
+| D22 | A snap can hold a point beyond the camera's far plane.                                                                               | packages/kernel3d/src/snap/session3d.ts:107 (createSession3d)          |     8 |     1 | medium   |
+| D23 | The box source yields non-finite corners and edges for an unbounded floor.                                                           | packages/kernel3d/src/snap/sources.ts:65 (boxLoci)                     |    10 |     1 | low      |
+| D24 | Suspending snapping changes the constrained direction's landing even with no targets present.                                        | packages/kernel3d/src/snap/session3d.ts:95 (createSession3d)           |    10 |     1 | medium   |

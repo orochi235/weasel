@@ -1,0 +1,251 @@
+{
+ "run": 1110,
+ "areas": [
+  {
+   "area": "forge.shell.loupe.pixels",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "f6b6c852517f0cc32fe7a493069f603a57f58aa8",
+     "defects": [
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/tokenChain.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/tokenChain.ts",
+        "packages/forge/src/shell/loupe/readouts.tsx"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/readouts.tsx",
+        "packages/forge/src/shell/loupe/tokenChain.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/readouts.tsx"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/readouts.tsx"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/tokenChain.ts",
+        "packages/forge/src/shell/loupe/liveSource.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/tokenChain.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/tokenChain.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/pixelsSource.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/pixelsSource.ts",
+        "packages/forge/src/shell/loupe/usePixelsSource.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/pixelsSource.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/pixelsSource.ts",
+        "packages/forge/src/shell/loupe/pixelsLens.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/trialAt.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/CaptureInputs.tsx",
+        "packages/forge/src/shell/loupe/captureContext.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "- [D25] Contrast against a black that a gradient covers (scour): fixed a51b112bc2",
+       "sha": "a51b112bc2"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "- [D16] Contrast against a color a gradient hides (scour): fixed a51b112bc2",
+       "sha": "a51b112bc2"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "- [D15] Contrast ignores element and group opacity (scour): fixed a51b112bc2",
+       "sha": "a51b112bc2"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "- [D14] Contrast keeps the previous aim's verdict (scour): fixed 5630d3b0bd",
+       "sha": "5630d3b0bd"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "- [D23] Contrast keeps a verdict from before a story edit, or after a trip to Live and back (scour): fixed 5630d3b0bd",
+       "sha": "5630d3b0bd"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "- [D22] Readout polling triggers its own notifications (scour): fixed be1f32b6f0",
+       "sha": "be1f32b6f0"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "- [D26] Token credits rules in an `@scope` that does not hold the element (scour): fixed 37f02bb21b",
+       "sha": "37f02bb21b"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "- [D17] Token's cache misses rules replaced in a nested block or mid-sheet (scour): fixed 37f02bb21b",
+       "sha": "37f02bb21b"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "- [D20] Story edits orphan the side keys of Difference captures (scour): fixed 0409fb40a2",
+       "sha": "0409fb40a2"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "- [D24] Difference-only captures outlive a story edit (scour): fixed 0409fb40a2",
+       "sha": "0409fb40a2"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "- [D13] Failed Difference captures leave entries behind (scour): fixed 0409fb40a2",
+       "sha": "0409fb40a2"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "- [D21] Contrast can keep a Pixels lens from painting its first capture (scour): fixed 0409fb40a2",
+       "sha": "0409fb40a2"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "- [D18] Live copies round fractional host sizes (scour): fixed 89cdc7a616",
+       "sha": "89cdc7a616"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "- [D19] A still Pixels lens misses a paused seek (scour): fixed 446a5ff8df",
+       "sha": "446a5ff8df"
+      }
+     ],
+     "commits": 9,
+     "branch": "scour1110-forge.shell.loupe.pixels-b1",
+     "verify": {
+      "ok": true,
+      "files": 30,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1,
+       "total": 1
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 4.4831048000000004,
+     "minutes": 25.2877
+    }
+   ]
+  }
+ ],
+ "commit": "f6b6c852517f0cc32fe7a493069f603a57f58aa8",
+ "on": "main",
+ "started": "2026-12-23T04:10:10.911Z",
+ "landing": "left out: scour1110-forge.shell.loupe.pixels-b1 is not in main; red: batch/2026-12-23-scour1110 and its branches kept; worktree /Users/mike/src/weasel/.worktrees/batch-2026-12-23-scour1110; logs in /Users/mike/.local/state/weasel-skulkr/scour/fix-1110; capstone repair: unattributed: scripts/core-inventory.test.ts; nothing to retest",
+ "relands": [
+  {
+   "attempt": 1,
+   "failures": 1,
+   "ok": true,
+   "commits": 0,
+   "verify": {
+    "ok": true,
+    "files": 31,
+    "testFiles": {
+     "failed": 0,
+     "passed": 275,
+     "total": 275
+    },
+    "gui": true
+   },
+   "costUsd": 0.27170320000000003,
+   "at": "2026-12-23T05:57:08.382Z"
+  }
+ ],
+ "finished": "2026-12-23T09:46:30.933Z",
+ "stopped": true,
+ "relanded": "2026-12-23T09:46:54.269Z"
+}

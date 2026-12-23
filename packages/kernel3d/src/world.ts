@@ -2,7 +2,7 @@
  *  viewport it is seen through, and how wide each node is. */
 
 import { nodeAsShown, type Scene, type SceneNode } from '@weasel-js/core/engine';
-import { worldPoses, type LodState, type PoseReading } from '@weasel-js/core';
+import { DRAWS_STAND_IN, drawnParts, partsAtRung, worldPoses, type LodState, type PoseReading } from '@weasel-js/core';
 import { type NodeId } from '@weasel-js/routing';
 import type { Aabb, Vec3 } from '@weasel-js/geom/3d';
 import { aabbOfPose, type Pose3 } from './pose3';
@@ -22,6 +22,7 @@ export type Node3d<TData, TLayer extends string> = SceneNode<TData, TLayer, Pose
  * or mid-gesture, that is not the pose the scene stores. `null` means the node
  * occupies nothing, so nothing picks it or snaps to it; a container that only
  * groups its children answers that.
+ * A side may be infinite, as a floor's are.
  *
  * Omitted, a mark is a unit cube carried by its pose and a group occupies
  * nothing.
@@ -43,9 +44,9 @@ export interface World3d<TData, TLayer extends string> {
    *  upright on screen. Default `+y`. */
   up?: Vec3;
   /** What the surface's view last drew each node as, and within it each `<CanvasView>`'s: `createLodState()`, kept as
-   *  long as the world is. `drawnNodes3d` writes it; picks, marquees and snaps read it, so what is drawn is what is
-   *  hit: a node it left out takes no hit, and a container drawn as one item takes the hits on its box. Absent,
-   *  everything is drawn in full. */
+   *  long as the world is. `drawnNodes3d` writes it; picks, marquees, and snaps read it. A node it left out takes no
+   *  hit and offers no snap. A container drawn as one item takes the picks and marquees that meet its box, but a snap
+   *  is offered neither that box nor anything inside it. Absent, everything is drawn in full. */
   lod?: LodState;
 }
 
@@ -54,6 +55,18 @@ export function lodStateOf<TData, TLayer extends string>(
   world: Pick<World3d<TData, TLayer>, 'lod'>, viewId: string | null | undefined,
 ): LodState | undefined {
   return viewId == null ? world.lod : world.lod?.within?.(viewId);
+}
+
+/** Each node the view that drew `lod` left out or drew in place of what it holds, with its rung. One that draws in place
+ *  of its children at every rung (`consumesChildren`) is not among them: it was drawn as itself. */
+export function* foldedIn<TData, TLayer extends string>(
+  scene: Scene3d<TData, TLayer>, lod: LodState,
+): Iterable<readonly [id: NodeId, rung: string]> {
+  for (const [key, rung] of lod.skipping()) {
+    const id = key as NodeId;
+    const node = scene.get(id);
+    if (rung === 'none' || (node && partsAtRung(drawnParts(node, true), { rung, skip: true }) & DRAWS_STAND_IN)) yield [id, rung];
+  }
 }
 
 export const DEFAULT_UP: Vec3 = { x: 0, y: 1, z: 0 };

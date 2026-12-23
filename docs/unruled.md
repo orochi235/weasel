@@ -73,9 +73,9 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-07 (my call, scour fix 346): a pointer pinned to a view that unmounts mid-gesture is routed to the root for
   the rest of that gesture (`createViewResolver`'s `at`), as the dispatcher's `views` option says, rather than hit-tested
   afresh, which sent its release to whatever view lay under it.
-- 2026-12-07 (my call, scour fix 339): `withRoleMods` reads a binding that sets `mod` as naming both Meta and Ctrl, so
-  moving a role to any of them never makes either optional there, and counts a declared `mod` role as admitted when the
-  binding admits `mod`, Meta, or Ctrl, whichever platform that is.
+- 2026-12-23 (the fixer's call): `withRoleMods` reads a binding's `mod`, and a role's, as the one key it is on this
+  platform, Meta on Apple and Ctrl elsewhere. A role moved to the other of the two can be held from the press, and one
+  moved to a key the binding names, through `mod` or by itself, leaves that key as the binding has it.
 - 2026-12-07 (my call, scour fix 339): a last-operation adjustment whose tuning `keep` throws logs the error and returns
   true, as the edit has landed, rather than letting it escape to the control.
 - 2026-12-07 (my call, scour fix 339): the ruling on a last operation's superseded branch asked for an internal way to
@@ -101,6 +101,9 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   dialog's: the canvas sits in an `inert` or `aria-hidden` element beside one holding the dialog, or, with no canvas,
   everything outside the dialog is hidden (scripts, styles, and `aria-live` regions aside). Any hidden ancestor of the
   canvas counting, as before, blocked keys from non-modal popovers.
+  Since 2026-12-23 (scour fix 1144), `aria-hidden="true"` on the canvas itself counts only when everything else outside
+  the dialog is hidden too, since an author may hide a canvas for good and describe it elsewhere. `inert` on the canvas
+  still counts alone.
 - 2026-11-27 (my call, scour fix 17): every window listener of a dispatcher (keydown with `keyboard: true` or `'first'`,
   keyup, blur, paste, and the hover cursor's modifier keys) is on the canvas's own window, so a canvas in an iframe or
   a popout no longer hears the window of the script that mounted it.
@@ -288,8 +291,16 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   the drag rebases onto it, even one it saw before (a `home` returning one camera object, pressed mid-drag). A host
   that lands its writes on its next render is still read by what it answers: a camera it showed at the previous move,
   or one the drag wrote that it has not shown yet, is taken for its lag.
+- 2026-12-23 (the fixer's call): `createCameraDep` compares cameras by value and keeps every write its viewport has yet
+  to show, so a host answering with copies, or showing an earlier write while a later one is pending, keeps
+  accumulating. A camera equal to neither the one shown when they began nor one of them is another writer's.
 - Open (kernel3d second property pass, 2026-11-11): such a lagging host cannot be told apart from another writer
-  setting that same camera object again; the drag then moves on from where it was and undoes the write.
+  setting that same camera again; the drag then moves on from where it was and undoes the write.
+- 2026-12-23 (the fixer's call, scour fix 1143): kernel3d compares cameras by value, not by object, so a dep may hand
+  out copies. On a lagging host, another writer's camera equal to one the drag wrote and has not seen land, or to the
+  one shown at the previous move, now reads as lag even where it is a different object.
+- 2026-12-23 (the fixer's call, scour fix 1143): a 3D snap lets go of a target that would carry its probe past the
+  camera's far plane, where nothing is drawn. A required target still holds, whatever the camera clips.
 - 2026-11-11 (my call, kernel3d second property pass): `orbitBy`, `dollyBy`, `panBy`, and `dollyToward` return the
   camera as it was for an input that is `NaN` or would carry its target, angles, or distance past the double range.
   An infinite or zero dolly factor still reaches the distance limits, as before.
@@ -636,11 +647,24 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   holds the drawn box to the mesh only for ellipses at least 8 px across.
 - 2026-12-22 (the fixer's call): kernel3d places the arrowhead base and shaft cutoff at the first crossings of
   their straight screen distances from the tip. The shaft stops at the base if the cutoff lies outside the
-  triangle. Heads across bends shift to meet the path, and a tightly coiled run or a share above 1 can shrink
+  triangle, or if the shaft between the two would show past the triangle at its full width (2026-12-23, scour fix
+  1143). Heads across bends shift to meet the path, and a tightly coiled run or a share above 1 can shrink
   the head to the visible tip piece's reach.
+- 2026-12-23 (the fixer's call): kernel3d drops an axis handle by foreshortening, under 12/80 of its side-on length at
+  its base, rather than under 12 px drawn, so `lengthPx` sets the gizmo's size and never which axes it has. An arrow
+  running away from the camera draws as long as its world segment projects, which can be only a few pixels.
+- 2026-12-23 (the fixer's call): a press on kernel3d's axis handles goes to the topmost one painted under it, and to the
+  nearest within `hitPx` only where none is. An axis another's arrow fully covers takes no press until the camera turns.
+- 2026-12-23 (the fixer's call): kernel3d's axis handles have a chrome id in core, `selection.axis-handles`, shown where
+  `selection.transform` is allowed and, unlike the resize handles, through a drag. `AxisMove.handleAt` reads no chrome
+  rules, so a host with a dispatcher of its own gates it itself; giving it a predicate was the alternative.
 - 2026-12-07 (my call, scour fix 322): kernel3d's line pass and `layoutLine` draw no head shorter than half a pixel
   (`HEAD_MIN_PX`), and its shaft runs to the end. A last segment foreshortened to nearly nothing leaves the cap such a
-  head, and the shaft cut for it was half the line.
+  head, and the shaft cut for it was half the line. Since 2026-12-23 (the fixer's call) a head whose base is under half a
+  pixel is not drawn either.
+- 2026-12-23 (the fixer's call): the stencil's bit 0 is reserved for kernel3d's whole line pass, opaque lines included. A
+  host drawing under its own stencil test has that bit withheld from its writes while the pass draws; its test, ops,
+  and other bits apply to opaque lines as before.
 - Ruled 2026-11-10 (my call, overnight sweep): kernel3d's `headFor` gives a head whose `maxShare` is 0 no length
   on a line of unknown (infinite) length, reading `0 · ∞` at its limit: a head allowed no share of the line has none.
 - Ruled 2026-11-10 (my call, overnight sweep): kernel3d's `aimSpace3d` unprojects onto the ground at height 0 when
@@ -1107,10 +1131,10 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 - 2026-10-18: A pin warp's map is smooth across its mesh (Clough–Tocher) where it was affine
   per triangle, so every pin-warped shape, saved ones included, redraws slightly differently:
   its bends lose their small corners.
-- 2026-11-20 (the fixer's call): Pin-warp pins that snap to one outline vertex (two pins off the shape on
-  one side, or two outline pins within a quarter of the mesh spacing) move it by the mean of their drags.
-  Giving each its own vertex is impossible where both snap to one point, and keeping the first pin's drag
-  left the second's handle moving with no effect on the shape.
+- 2026-11-20 (the fixer's call): Pin-warp pins that land on one outline point (two pins off the shape on
+  one side) move it by the mean of their drags. One point cannot hold two vertices, and keeping the first
+  pin's drag left the second's handle moving with no effect on the shape. Pins on distinct outline points
+  each hold their own (narrowed 2026-12-23, geom.warp D14).
 - 2026-10-19: Constraint links on whole-node transforms. The transformed nodes are held as
   transformed and every node a link reaches gives way, its own constraints kept; their own
   constraints are carried unsolved, as before, and so is a link whose nodes all moved. A link that
@@ -2348,6 +2372,22 @@ Calls the lanes made without a ruling:
 - A Mermaid flowchart keyword line's `;` inside double quotes doesn't end the line. Sequence participant ids hold no
   whitespace in messages, notes, and activations, as in declarations. Numbers past the double range are refused at
   read; `niceDomain` keeps an end that would overflow, and a span too fine to cut.
+- 2026-12-23 (the fixer's call): tool options that bound each other in a ring (`a`'s `maxAt` reads `b`, and `b`'s
+  reads `a`) are each read against what the other holds inside its own `min` and `max`, so neither depends on the
+  order the options are declared in. Throwing on a ring was the alternative.
+- 2026-12-23 (the fixer's call): a tool option held as `undefined` in its slot is cleared where its leaf is `clearable`
+  and reads `undefined` whatever its default, as a cleared pref does; a leaf that is not clearable still reads its
+  default. A clear from the last-operation panel is written even where the slot holds nothing.
+- 2026-12-23 (the fixer's call): a wheel event counted in lines or pages steps a tool's size, or the opacity scrub,
+  once however far it goes, so two notches a browser merged into one event count as one.
+- 2026-12-23 (the fixer's call): in `toolOptionsPrefs`' schema a shared option drops a `minAt`, `maxAt`, `showIf`, or
+  `enableIf` that reads an option its tools keep apart, since one tool's would restrict what the others write; each
+  tool still holds the value to its own bounds as it reads it. A condition over several options goes whole.
+- 2026-12-23 (the fixer's call): canvases sharing an active tool and a mode registry follow a mode's `defaultTool` as
+  one, so it is activated if any of them holds it, and the last of them to unmount restores the tool active before the
+  mode was entered; before, a canvas unmounting in the mode left its default tool active.
+- 2026-12-23 (the fixer's call): a tool's `keybinding` listing several keys is one binding of `tool.activate`,
+  `tool.activate.<tool>`, rather than one per key, so an override of that id replaces every key at once.
 - A clearable pref set to `undefined` is pinned empty, stored as its own record, and reads `undefined` whatever its
   default or Auto; only `reset` returns it to where its schema starts it (2026-12-06).
 - Open: negative stroke widths pass through the draw.io, DOT, and Mermaid readers unchanged.
@@ -6623,3 +6663,72 @@ Calls the lanes made without a ruling:
   longest a working endpoint takes, plus the 10 s a status ask allows for the transport: 30 s for Chromium to start
   (`LAUNCH_DEADLINE_MS`, Playwright's own default, now passed to it), then a full queue of 8 captures at 20 s each and
   1 s to close. A shorter limit would fail captures that are only waiting their turn.
+## Audit scour fix 1128 (2026-12-23): geom's warps and constraints
+
+- 2026-12-23 (the fixer's call): A perspective plane warp of a path whose outline reaches the map's horizon, where it
+  would divide by zero, warps bilinearly, as one with non-convex corners does. The alternative was a `RangeError`.
+  Shapes sharing one warp decide this each for themselves (geom.warp D16).
+- 2026-12-23 (the fixer's call): `applyPathWarp` warps a path's drawn outline, so a warped rounded corner is plain curves
+  and carries no corner spec; `warpPath` still keeps specs unless `expandCorners` is set. A held warp keeps its source's
+  specs, and one saved with them on its result still resolves; its next edit stores the new result (geom.warp D15).
+- 2026-12-23 (the fixer's call): A constraint link made in a reference frame measures everything but `fixed` in that frame:
+  horizontal, vertical, lengths, and angles as well as coincidence. A link whose anchors were level only in the world now
+  reads as broken where its projections differ (geom.constraints D49).
+- 2026-12-23 (the fixer's call): A dragged anchor that several `onPath` constraints bind settles where their segments
+  cross, near where it was dragged, and the segments stay put. Where they share no point it can reach, it stays where it
+  was dragged and their free ends move (geom.constraints D50).
+
+## Audit scour fix 1141 (2026-12-23): input still in progress when its view closes
+
+- 2026-12-23 (the fixer's call): a pending long-press, a multitouch, a WebKit pinch, or a carry's leave whose view has
+  closed runs on no view, unless the closed view's dispatcher still holds its handle, which then hears it. The first
+  three used to go on in the root view, or in a new view with the closed one's id.
+- 2026-12-23 (the fixer's call): `yieldKeys` stands aside for a canvas on its own registry only when that canvas is in
+  the same window, as it does for an open keymap.
+## Audit round scour 1129 (2026-12-23): keymaps
+
+- 2026-12-23 (the fixer's call): a `closeInnermost` queued in a raw input closes the level that was innermost when it
+  was called. A level opened later in that input stays open, even above the closed one.
+- 2026-12-23 (the fixer's call): `describeGesture` words a multitouch `Two-finger touch` and `Two-finger tap`, and a
+  drop, carry, and paste `Drop`, `Drag in`, and `Paste`. Hover alone has no word.
+- 2026-12-23 (the fixer's call): a keymap key's chip always names its keymap, whose leader's `shortcut` is absent when
+  the leader is unbound, needs Ctrl or Meta as such, or is a pointer gesture. `ShortcutInput.leader[].shortcut` is
+  optional for it, a breaking type change.
+- 2026-12-23 (the fixer's call): while `captureGesture` waits, a keyboard's context menu goes to the page unless
+  `contextMenu` is among its kinds. It takes only what a press it holds or just saw released raises, for up to 500 ms.
+
+## Audit scour fix 1145 (2026-12-23): actions, their scopes, and the last operation
+
+- 2026-12-23 (the fixer's call): a root or a yoke resolves through the mounted canvas activated last, so when the active
+  one unmounts the one used before it takes over, as it does for the keys, rather than the newest mounted. Using an
+  outer canvas after one nested in it makes the outer one active.
+- 2026-12-23 (the fixer's call): a gesture held as the last operation can be adjusted only while the descriptor it
+  started from is still the one registered. An action registered under its id since, a rebuilt copy included, refuses the
+  adjustment and dismisses the panel; a retune does not. A command's rerun still runs whatever is live for the id.
+
+## The loupe's color readouts
+
+- 2026-12-22 (the fixer's call, scour fix 1110): Token and Contrast read past an element whose `opacity`, or whose
+  ancestor's, is 0, to what is drawn beneath it, though a hit test finds the faded one first. Contrast takes
+  `-webkit-text-fill-color` for the text where it is set, since that is what paints it.
+
+## Audit scour fix 1144 (2026-12-23): Safari's trackpad pinch
+
+- 2026-12-23 (the ruling's direction): a claimed WebKit pinch holds back ctrl-wheel for 250 ms after its last sample, and
+  only over the surface it runs on, where it had held every ctrl-wheel in the page until `gestureend`. The end may never
+  come. The cost: after a pause longer than that, a wheel copy arriving ahead of the next `gesturechange` zooms once.
+- 2026-12-23 (the ruling's direction): a surface whose only pinch binding names a `direction` keeps Safari's page zoom off
+  for the whole gesture, in both directions, since a start is prevented before its direction is known. It claims the pinch
+  only at a change its binding takes, so a surface around it may still run the other direction.
+## Audit scour fix 1136 (2026-12-23): fill tessellation
+
+- 2026-12-23 (the fixer's call): `tessellate` and `tessellateStroke` number a mesh's `anchorA` and `anchorB` by the
+  path as authored. A point a cut corner adds is on that corner's anchor. `extractPolylines` keeps numbering the path
+  with its corners cut, since curve positions count that outline's segments; its doc says so.
+- 2026-12-23 (the fixer's call): a `Polyline` carries the `origin` its points are measured from, as `Mesh` and
+  `LengthTable` do, and `points` stay offsets from it. Adding the origin into the points was the alternative; the
+  readers that pair them with the path's origin would then count it twice.
+- 2026-12-23 (the fixer's call): where a rebuilt fill boundary passes from one outline's edge to another's, each edge
+  keeps its own anchors' colors to the corner, which takes two mesh vertices at one position. A triangle on both
+  edges is split at a point inside it that carries a neighboring corner's color. One vertex a corner, colored by
+  the edge leaving it, was the alternative; the arriving edge then blended toward the other outline's color.

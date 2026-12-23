@@ -1,0 +1,328 @@
+{
+ "run": 1129,
+ "areas": [
+  {
+   "area": "routing.keymaps",
+   "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "1e92a397463776a81ba49c3230be4bffb664607e",
+     "defects": [
+      {
+       "id": "D20",
+       "recurrent": true,
+       "files": [
+        "packages/routing/src/keymaps/capturePointer.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/keymaps/capturePointer.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/keymaps/capturePointer.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/keymaps/capturePointer.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/keymaps/capturePointer.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/keymaps/capturePointer.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/keymaps/capturePointer.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/keymaps/describeKeymap.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/keymaps/describeKeymap.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": true,
+       "files": [
+        "packages/routing/src/keymaps/describeKeymap.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/keymaps/describeKeymap.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/keymaps/describeKeymap.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/keymaps/keymapStack.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/keymaps/keymapStack.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/keymaps/keymapStack.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/keymaps/captureGesture.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "- [D20] losing pointer capture leaves trailing events blocked (scour): fixed ff1b68137f",
+       "sha": "ff1b68137f"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "- [D21] a second pointer's drag erases the first (scour): fixed ff1b68137f",
+       "sha": "ff1b68137f"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "- [D22] capture cancels the Back and Forward buttons (scour): fixed ff1b68137f",
+       "sha": "ff1b68137f"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "- [D35] a right press that lost its release hides later context menus (scour): fixed ff1b68137f",
+       "sha": "ff1b68137f"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "- [D28] a fresh press completes a drag whose release was lost (scour): fixed ff1b68137f",
+       "sha": "ff1b68137f"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "- [D31] pointer-only capture swallows keyboard activation (scour): fixed ff1b68137f",
+       "sha": "ff1b68137f"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "- [D38] a secondary drag is captured as a context menu (scour): fixed ff1b68137f. It recurs with D3: both came from the capture's own press bookkeeping, which one record per pointer now replaces.",
+       "sha": "ff1b68137f"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "- [D33] the hint omits touchscreen gestures (scour): fixed 36b741f3aa. Drop, carry, and paste had the same gap and are now worded too.",
+       "sha": "36b741f3aa"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "- [D37] relabeling one description's Escape row changes every keymap's (scour): fixed f55adf75dd",
+       "sha": "f55adf75dd"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "- [D24] the hint omits distinct keys of a multi-key binding (scour): fixed 4a3d73f2d3. Held keys and keys shown in words are covered too.",
+       "sha": "4a3d73f2d3"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "- [D25] a chip names a leader that registration removed (scour): fixed 3c70687a50",
+       "sha": "3c70687a50"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "- [D30] an unbound leader leaves inner keys shown as direct shortcuts (scour): fixed 99f8a13936. `ShortcutInput.leader[].shortcut` is now optional, a breaking type change with a `major` changeset.",
+       "sha": "99f8a13936"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "- [D34] a keymap opened from code is attributed to the previous input (scour): fixed 2ed9ef174d",
+       "sha": "2ed9ef174d"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "- [D26] a queued close pops a level opened later in the same input (scour): fixed 599d719908",
+       "sha": "599d719908"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "- [D39] `closeAll` leaves queued closes alive during notification (scour): fixed 599d719908",
+       "sha": "599d719908"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "- [D27] autorepeat of the captured key reaches the page (scour): fixed 1f5dd24e80",
+       "sha": "1f5dd24e80"
+      }
+     ],
+     "commits": 10,
+     "branch": "scour1129-routing.keymaps-b1",
+     "verify": {
+      "ok": true,
+      "files": 43,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4387,
+       "total": 4387
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 2.5821434,
+     "minutes": 11.183933333333334
+    },
+    {
+     "n": 2,
+     "on": "3cecbfce77ab2976039e6c0436d6a625c2830885",
+     "defects": [
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/keymaps/createKeymapContribution.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/bindingOverrides.ts",
+        "packages/routing/src/interactions/dispatcher/keymapRoute.ts",
+        "packages/routing/src/keymaps/createKeymapContribution.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/keymaps/captureSpec.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/actionShortcuts.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Escape validation accepts `Esc`, `escape`, and `code: 'Escape'` (scour): fixed e1156a0502",
+       "sha": "e1156a0502"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] The keymap hint advertises Escape overrides that cannot run (scour): fixed ca0d3f7268",
+       "sha": "ca0d3f7268"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Capture leaves other listeners on the same target able to act on the captured event (scour): fixed 9e8646376c. The autorepeat guard now listens from the capture's start, so repeats are covered too. A capture-phase listener added to the target before the capture still hears the event first; the guide says so.",
+       "sha": "9e8646376c"
+      },
+      {
+       "id": "D36",
+       "verdict": "not a defect",
+       "line": "[D36] A Ctrl or Meta leader disappears from the shortcut path (scour): not a defect (no longer applies). 60b9f00032 already gives every chip its keymap's step, with `shortcut` absent when no chip can draw the leader. The existing test \"keeps the path through a keymap whose leader no chip can draw\" covers a leader needing Ctrl and expects `Loupe ▸ 2`.",
+       "sha": null
+      }
+     ],
+     "commits": 3,
+     "branch": "scour1129-routing.keymaps-b2",
+     "verify": {
+      "ok": true,
+      "files": 43,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4387,
+       "total": 4387
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 1.2386828,
+     "minutes": 11.593983333333334
+    }
+   ]
+  }
+ ],
+ "commit": "1e92a397463776a81ba49c3230be4bffb664607e",
+ "on": "main",
+ "started": "2026-12-23T05:39:38.079Z",
+ "finished": "2026-12-23T09:46:30.951Z",
+ "stopped": true,
+ "relanded": "2026-12-23T09:46:54.105Z"
+}

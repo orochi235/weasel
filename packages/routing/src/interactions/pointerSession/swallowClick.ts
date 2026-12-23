@@ -42,7 +42,7 @@ export function swallowNextClick(target: EventTarget, opts?: SwallowClickOptions
 }
 
 /** The window whose input `target` hears: a node's or a document's, or `target` itself (a window). */
-function viewOf(target: EventTarget): EventTarget {
+export function viewOf(target: EventTarget): EventTarget {
   const n = target as Partial<Node>;
   if (n.nodeType === undefined) return target;
   const doc = n.nodeType === Node.DOCUMENT_NODE ? (target as Document) : n.ownerDocument;

@@ -1,11 +1,11 @@
 # kernel3d.camera: saturation
 
-Repeated blind reviews of the area `kernel3d.camera` (8 files, 859 lines) at the frozen commit
+Repeated blind reviews of the area `kernel3d.camera` (9 files, 859 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.48, or 40 occasions have run.
-Stopped: D1 has been found 8 times, so it goes to a spot fix first. The next defect should cost about $0.41. `skulkr scour report kernel3d.camera` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.21. `skulkr scour report kernel3d.camera` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -23,6 +23,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   6 | codex  |        9 |   1 |       20 |   9 |   2 |       36.9 |   16.9 |    15.9% | $0.48 |    $0.08 |     2.0 |
 |   7 | codex  |       10 |   0 |       20 |   7 |   3 |       27.0 |    7.0 |     9.9% | $0.53 |    $0.11 |     1.8 |
 |   8 | codex  |       11 |   0 |       20 |   6 |   2 |       27.9 |    7.9 |     7.5% | $0.51 |    $0.13 |     2.5 |
+|   9 | codex  |        4 |   4 |       24 |  10 |   2 |       46.2 |   22.2 |    12.4% | $0.43 |    $0.13 |     2.0 |
+|  10 | codex  |        5 |   4 |       28 |  13 |   3 |       53.4 |   25.4 |    15.1% | $0.38 |    $0.12 |     1.6 |
+|  11 | codex  |        4 |   2 |       30 |  14 |   3 |       59.7 |   29.7 |    15.6% | $0.39 |    $0.13 |     1.5 |
+|  12 | codex  |        4 |   2 |       32 |  15 |   4 |       57.8 |   25.8 |    15.9% | $0.34 |    $0.13 |     1.4 |
+|  13 | codex  |        4 |   1 |       33 |  15 |   4 |       59.0 |   26.0 |    15.3% | $0.37 |    $0.14 |     1.3 |
 
 ## Estimates
 
@@ -31,8 +36,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         9 |       20 |       28.0 |    8.0 |     7.6% |       – |
-| all sources | Chao2     |         9 |       20 |        8.0 |    8.0 |     7.6% |       – |
+| codex       | Chao2     |         5 |       13 |       29.2 |   16.2 |    38.6% |       – |
+| all sources | Chao2     |        14 |       33 |       13.0 |   26.1 |    15.3% |       – |
 
 ## Defects
 
@@ -60,3 +65,16 @@ Each source's column counts the occasions that found the defect.
 | D18 | Ctrl+mouse-wheel still dollies when the camera rig's wheel input is disabled.                                             | packages/kernel3d/src/cameraRig.ts:48 (createCameraRigActions)                                                                                                |     5 |     1 | medium   |
 | D19 | Creating an exact top-down orbit camera yields a singular view.                                                           | packages/kernel3d/src/camera.ts:56 (createCamera)                                                                                                             |     5 |     1 | medium   |
 | D20 | Adding a host snap dep makes an axis drag use a different, wrong camera.                                                  | packages/kernel3d/src/axisMove/action.ts:140 (alongAxis)                                                                                                      |     6 |     2 | medium   |
+| D21 | Screen-space axis arrows are hit-tested in world coordinates                                                              | packages/kernel3d/src/axisMove/layer.ts:34 (axisHandlesLayer)                                                                                                 |     9 |     5 | medium   |
+| D22 | A visible axis handle disappears just inside the near plane                                                               | packages/kernel3d/src/axisMove/handles.ts:90 (axisHandles)                                                                                                    |     9 |     3 | low      |
+| D23 | A rejected host snap still publishes snap guides during an axis drag                                                      | packages/kernel3d/src/axisMove/action.ts:157 (alongAxis)                                                                                                      |     9 |     1 | medium   |
+| D24 | Panning between 3D aim spaces with different up axes translates along the wrong world axis                                | packages/kernel3d/src/aim.ts:125 (aimOf3d.pannedIn)                                                                                                           |     9 |     1 | medium   |
+| D25 | Overlapping axis shafts make a press on one axis's shaft drag the other axis                                              | packages/kernel3d/src/axisMove/handles.ts:126 (axisHandleAt)                                                                                                  |    10 |     1 | medium   |
+| D26 | A gizmo configured to a compact size loses even its side-on handles                                                       | packages/kernel3d/src/axisMove/handles.ts:94 (axisHandles)                                                                                                    |    10 |     1 | low      |
+| D27 | Axis handles can move an object other than the one they surround                                                          | packages/kernel3d/src/axisMove/action.ts:104 (createAxisMove)                                                                                                 |    10 |     2 | medium   |
+| D28 | A directionless world up vector disables aim ground interaction                                                           | packages/kernel3d/src/aim.ts:105 (aimOf3d), packages/kernel3d/src/aim.ts:136 (aimSpace3d)                                                                     |    10 |     2 | medium   |
+| D29 | In short panes an axis handle's tip can be drawn beyond the axis's vanishing point                                        | packages/kernel3d/src/axisMove/handles.ts:87 (axisHandles)                                                                                                    |    11 |     1 | low      |
+| D30 | A 3D aim target projects and picks points beyond its camera's far clip plane                                              | packages/kernel3d/src/aim.ts:144 (aimSpace3d)                                                                                                                 |    11 |     1 | medium   |
+| D31 | Absolute and eye-relative camera matrices can face in different directions                                                | packages/kernel3d/src/camera.ts:144 (viewOf)                                                                                                                  |    12 |     1 | low      |
+| D32 | Dolly bindings accept both gesture payloads and silently discard the wheel delta                                          | packages/kernel3d/src/actionParamSchema.ts:8 (DollyParams)                                                                                                    |    12 |     1 | low      |
+| D33 | Axis movement bypasses the selection transform capability                                                                 | packages/kernel3d/src/axisMove/action.ts:95 (createAxisMove)                                                                                                  |    13 |     1 | medium   |

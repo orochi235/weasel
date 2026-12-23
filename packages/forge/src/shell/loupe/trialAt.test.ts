@@ -10,7 +10,7 @@ function host(id: string, opts: { copy?: boolean; rect: DOMRect; offsetWidth: nu
   if (opts.copy) el.setAttribute('data-fg-copy', '');
   el.getBoundingClientRect = () => opts.rect;
   Object.defineProperty(el, 'offsetWidth', { value: opts.offsetWidth });
-  Object.defineProperty(el, 'offsetHeight', { value: (opts.offsetWidth * opts.rect.height) / opts.rect.width });
+  Object.defineProperty(el, 'offsetHeight', { configurable: true, value: (opts.offsetWidth * opts.rect.height) / opts.rect.width });
   document.body.append(el);
   return el;
 }
@@ -30,6 +30,14 @@ describe('trialAt', () => {
     stack(child, main, document.body);
     const hit = trialAt({ x: 150, y: 80 });
     expect(hit).toEqual({ trialId: 't1', host: main, local: { x: 100, y: 60 }, scale: 0.5, width: 400, height: 300 });
+  });
+
+  it('reports a host’s fractional layout size, which offsetWidth rounds', () => {
+    const main = host('t1', { rect: new DOMRect(0, 0, 399.75, 300), offsetWidth: 400 });
+    Object.defineProperty(main, 'offsetHeight', { value: 300 });
+    main.style.cssText = 'box-sizing: border-box; width: 399.75px; height: 300px';
+    stack(main);
+    expect(trialAt({ x: 10, y: 20 })).toMatchObject({ width: 399.75, height: 300 });
   });
 
   it('skips copies when finding the trial under a point', () => {

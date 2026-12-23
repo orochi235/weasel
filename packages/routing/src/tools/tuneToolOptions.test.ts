@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createToolOptionValues, defineTool, type ActionTuning, type ToolOptionsSpec, type ToolOptionValues } from '../index';
+import { ActionDisabledReason, createToolOptionValues, defineTool, type ActionTuning, type ToolOptionsSpec, type ToolOptionValues } from '../index';
+import { tuneAction } from '../interactions/actions/tuning';
 import { tuneToolOptions } from './tuneToolOptions';
 
 const OPTIONS: ToolOptionsSpec = {
@@ -172,6 +173,22 @@ describe('tuneToolOptions', () => {
   });
 });
 
+describe('tuneToolOptions over a host that changes its option store', () => {
+  it('keeps a panel change in the store the held run read', () => {
+    const tunings: ActionTuning[] = [];
+    const registry = { tune: (_id: string, t: ActionTuning) => { tunings.push(t); return () => {}; } };
+    const [first, second] = [createToolOptionValues(), createToolOptionValues()];
+    let values = first;
+    const deps = { get: (name: string) => (name === 'toolOptionValues' ? values : { active: 'b' }) };
+    tuneToolOptions(registry, deps as never, [defineTool({ id: 'b', options: OPTIONS })]);
+    const keeps = hold(tunings);
+    values = second;
+    keepAll(keeps, { radiusPx: 30 });
+    expect(first.get('b')).toEqual({ radiusPx: 30 });
+    expect(second.get('b')).toEqual({});
+  });
+});
+
 describe('tuneToolOptions and the step actions', () => {
   it("enable a tool's step actions while a tool held from another canvas tops the hotkey stack", () => {
     const tunings = new Map<string, ActionTuning>();
@@ -181,9 +198,11 @@ describe('tuneToolOptions and the step actions', () => {
     const sized: ToolOptionsSpec = { ...OPTIONS, size: { option: 'radiusPx', plus: 1 } };
     const tool = defineTool({ id: 'b', options: sized });
     tuneToolOptions(registry, depsOf(values, activeTool) as never, [tool]);
-    const grow = tool.actions!.find((a) => a.id === 'b.grow')!;
-    const params = (tunings.get('b.grow')!.params as () => Record<string, unknown>)();
-    expect(grow.enabled!({ activeTool, toolOptionValues: values } as never, undefined, undefined, params)).toBe(true);
+    const grow = tuneAction(tool.actions!.find((a) => a.id === 'b.grow')!, [tunings.get('b.grow')!]);
+    const enabled = (params?: object) => grow.enabled!({ activeTool, toolOptionValues: values } as never, undefined, undefined, params as never);
+    expect(enabled()).toBe(true);
+    activeTool.active = 'select';
+    expect(enabled({ liveTool: 'b' })).toBe(ActionDisabledReason.NotApplicable);
   });
 
   it('follows the routed tool when given, so a held tool the mode leaves out tunes nothing', () => {
@@ -199,6 +218,7 @@ describe('tuneToolOptions and the step actions', () => {
     const read = () => Object.assign({}, ...tunings.get('brush')!.map((t) => (t.params as () => Record<string, unknown>)()));
     expect(read()).toEqual({ radiusPx: 25 });
     expect(tunings.get('brush')!.map((t) => (t.form as (p: object) => unknown)({}) !== null)).toEqual([true, false]);
-    expect((tunings.get('b.grow')![0]!.params as () => Record<string, unknown>)()).toEqual({ liveTool: 'b' });
+    const enabled = (id: string) => tunings.get(id)![0]!.enabled!({ toolOptionValues: values } as never);
+    expect([enabled('b.grow'), enabled('h.grow')]).toEqual([true, ActionDisabledReason.NotApplicable]);
   });
 });

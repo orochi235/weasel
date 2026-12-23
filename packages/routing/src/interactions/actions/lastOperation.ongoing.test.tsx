@@ -268,7 +268,7 @@ describe('a gesture as the last operation', () => {
     const invoker = registry.list().find((x) => x.id === 'stretch')!.invoker;
     if (invoker?.timing !== 'ongoing') throw new Error('timing');
     act(() => {
-      const handle = invoker.start({ ...ctxAt(1), viewId: 'main' }, { params: { factor: 2 } });
+      const handle = invoker.start({ ...ctxAt(1), gatePoint: { x: 1, y: 0 }, viewId: 'main' }, { params: { factor: 2 } });
       handle.onMove?.(ctxAt(5));
       handle.onEnd?.(ctxAt(5), 'commit');
     });

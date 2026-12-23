@@ -57,8 +57,8 @@ export function sceneLayerPaintedFrom(
   return (id) => shown.has(id) && paintsLayer(view, id);
 }
 
-/** This view's chrome-caps predicate, or `null` when the caller passed plain
- *  data — the layer then paints unconditionally. */
+/** Whether the view a layer's `data` came from shows a chrome element, asked by its id (`ChromeId`), or `null` when the
+ *  caller passed plain data — the layer then paints unconditionally. */
 export function isVisibleFrom(data: unknown): ((id: string) => boolean) | null {
   return thunk(data, 'getIsVisible')?.() ?? null;
 }

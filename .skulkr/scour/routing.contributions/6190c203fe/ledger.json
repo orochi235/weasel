@@ -46,6 +46,50 @@
    "at": "2026-12-20T05:10:41.043Z",
    "matcher": "claude-opus-5-5",
    "findings": 6
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3074333,
+   "minutes": 1.2885833333333332,
+   "at": "2026-12-22T21:18:10.661Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.5770485000000001,
+   "minutes": 2.438883333333333,
+   "at": "2026-12-22T21:20:39.929Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3577125,
+   "minutes": 1.4320666666666666,
+   "at": "2026-12-22T21:22:07.706Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.4168311,
+   "minutes": 1.8443333333333334,
+   "at": "2026-12-22T21:24:06.173Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -214,13 +258,17 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    4,
+    7
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     4,
+     7
     ]
    }
   },
@@ -425,13 +473,18 @@
    "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
-    3
+    3,
+    6
    ],
    "sources": {
     "codex": [
-     3
+     3,
+     6
     ]
-   }
+   },
+   "fix": [
+    "packages/routing/src/contributions/heldModifier.ts"
+   ]
   },
   {
    "id": "D17",
@@ -475,6 +528,217 @@
    "sources": {
     "codex": [
      3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "The older held tool's overlay draws over the newer held tool's",
+   "where": "packages/routing/src/contributions/useContributions.ts:134 (useContributions)",
+   "severity": "medium",
+   "scenario": "Hold two tools whose overlay layers overlap at the same position. Assembly puts the newest hold first, so its binding wins a specificity tie. The overlay collector also emits it first, so the older hold draws over it in the canvas layer stack. The newer hold should draw above the older hold while preserving the declared layer order within each tool.",
+   "size": "function",
+   "cause": "routing precedence reused as back-to-front draw order",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Merging equivalent offhand keys can retain stale capability restrictions",
+   "where": "packages/routing/src/contributions/useOffhandAction.ts:32 (mergedSpecs)",
+   "severity": "medium",
+   "scenario": "Two callers sharing an ActionsProvider declare Space for the same hand tool. The older caller updates its entry to permit the hold in the current mode, while the newer caller still lists a capability the mode bars. The merge discards the older caller's now-allowed hold because it compares only tool id and key, so only the barred candidate reaches matching. The allowed declaration should remain available for that mode.",
+   "size": "function",
+   "cause": "deduplication ignores capability gates",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "packages/routing/src/contributions/useOffhandAction.ts"
+   ]
+  },
+  {
+   "id": "D21",
+   "claim": "The overlay-position contract promises a collapse that changes paint order",
+   "where": "packages/routing/src/contributions/types.ts:81 (OverlayPosition)",
+   "severity": "low",
+   "scenario": "Render without a selection overlay, with an active tool's 'top' layer overlapping an ambient entry's 'before-selection' layer. If both positions collapsed to 'top' as documented, the ambient layer would draw after the active layer. The canvas instead appends the entire 'before-selection' bucket ahead of the 'top' bucket, so the active layer draws over it. The contract should describe the bucket order, or the canvas should merge buckets before ordering by scope.",
+   "size": "line",
+   "cause": "fallback documentation omits retained bucket ordering",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "An offhand shortcut that includes a modifier blocks the held tool's ordinary unmodified bindings",
+   "where": "packages/routing/src/contributions/heldModifier.ts:32 (heldModifierFor)",
+   "severity": "medium",
+   "scenario": "Use binding override sugar to rebind the hand tool's tool.offhand.hand to held('Shift+Space'). Press Shift+Space, keep both keys down and drag. The hold engages, but hand's unmodified drag refuses the Shift flag. The held tool should work during its configured chord, just as it does when held on Shift alone.",
+   "fix": [
+    "packages/routing/src/contributions/heldModifier.ts",
+    "packages/routing/src/contributions/assemble.ts",
+    "packages/routing/src/interactions/actions/toolOffhand.ts",
+    "packages/routing/src/interactions/actions/activeToolContext.tsx",
+    "packages/routing/src/tools/routing/reflection/conflicts.ts"
+   ],
+   "size": "design",
+   "cause": "held modifier inference reads only the trigger key",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Rebinding an offhand key mid-hold changes which modifier the existing hold tolerates",
+   "where": "packages/routing/src/contributions/assemble.ts:27 (scopeBindings)",
+   "severity": "medium",
+   "scenario": "In the modifier offhand picker setup in useContributions.offhandModifier.test.tsx, hold Alt to engage the picker and use ActionsRegistry.overrideBindings to move its trigger to Shift before releasing Alt. The current hold still belongs to the Alt keydown, but scopeBindings now allows Shift and refuses Alt, so the next otherwise ordinary Alt-held click stops reaching the picker. The existing hold should retain its press-time trigger semantics until it ends.",
+   "fix": [
+    "packages/routing/src/contributions/assemble.ts",
+    "packages/routing/src/interactions/actions/toolOffhand.ts",
+    "packages/routing/src/interactions/actions/activeToolContext.tsx"
+   ],
+   "size": "design",
+   "cause": "dispatch resolves the trigger from the current override instead of the active hold",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Holding Escape can leave a mode after only one physical press",
+   "where": "packages/routing/src/contributions/modeShortcuts.ts:89 (createModeShortcutsContribution)",
+   "severity": "medium",
+   "scenario": "Install the mode-machine shortcuts for PATH_EDIT, switch from its anchors default to another permitted tool, then press and hold Escape. The initial keydown returns to anchors as intended. A repeated keydown from that same press calls exit and closes path edit. The advertised two-step behavior requires a fresh press to leave after returning to the default.",
+   "fix": [
+    "packages/routing/src/contributions/modeShortcuts.ts"
+   ],
+   "size": "function",
+   "cause": "mode shortcut actions run on auto-repeat",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Two leaving shortcuts on the same chord silently shadow one another",
+   "where": "packages/routing/src/contributions/modeShortcuts.ts:90 (createModeShortcutsContribution)",
+   "severity": "low",
+   "scenario": "Give a soft mode both exit and discard on Escape and install the machine shortcuts. Both generated actions pass in the same mode and phase, so exit always wins and Escape never discards. The dev conflict checker excuses the pair because the earlier binding says it yields, although its enabled check always passes where discard's does. The conflict should be reported.",
+   "fix": [
+    "packages/routing/src/contributions/modeShortcuts.ts",
+    "packages/routing/src/tools/routing/reflection/conflictTies.ts"
+   ],
+   "size": "function",
+   "cause": "leaving bindings mark unconditional competitors as yielding",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Rebinding a mode shortcut drops its between-gestures safeguard",
+   "where": "packages/routing/src/contributions/modeShortcuts.ts:144 (shortcutAction)",
+   "severity": "medium",
+   "scenario": "Rebind the crop commit key with the supported key('Mod+Enter') override. The override replaces the full gesture spec, including BETWEEN_GESTURES, so the replacement can commit the crop transaction while a tool gesture is still in flight. The same mode action on its original key is filtered out during that gesture.",
+   "fix": [
+    "packages/routing/src/interactions/actions/bindingOverrides.ts"
+   ],
+   "size": "design",
+   "cause": "action lifecycle constraint stored only on a replaceable spec",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Two mode-entry shortcuts on the same chord go unreported as a conflict when both mode targets are available",
+   "where": "packages/routing/src/contributions/modeShortcuts.ts:81 (createModeShortcutsContribution)",
+   "severity": "low",
+   "scenario": "A mode machine declares Enter as the entry shortcut for two different editing modes, and its target resolver returns the selected node for both. From normal mode both gates pass. Registry order silently decides which mode enters because supplying any canEnter predicate marks every entry binding as yielding. The overlapping entry bindings should be diagnosed. A target resolver only makes yielding possible and does not establish that the two entry gates are exclusive.",
+   "fix": [
+    "packages/routing/src/tools/routing/reflection/conflicts.ts"
+   ],
+   "size": "design",
+   "cause": "one blanket yields flag covers both intentional fallback and competing entry actions",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
     ]
    }
   }
@@ -720,14 +984,40 @@
   "after": 21,
   "lines": 3449
  },
- "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "reviewAt": "a1d375d0907494c75da39932c06d85384d0c35e1",
  "drifts": [
   {
    "after": 0,
    "from": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
    "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "kept": 1
+  },
+  {
+   "after": 3,
+   "from": "041932b80303ce665a457cd4fd57c32895cbd9c0",
+   "to": "a1d375d0907494c75da39932c06d85384d0c35e1",
+   "kept": 1
   }
  ],
- "lines": 836
+ "lines": 836,
+ "fixMoves": [
+  {
+   "run": 815,
+   "after": 3,
+   "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "to": "041932b80303ce665a457cd4fd57c32895cbd9c0",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D7",
+   "run": null,
+   "verdict": "filed",
+   "after": 7,
+   "from": "a1d375d0907494c75da39932c06d85384d0c35e1",
+   "to": "a1d375d0907494c75da39932c06d85384d0c35e1",
+   "changed": false
+  }
+ ]
 }

@@ -32,7 +32,7 @@ import { LastOperationKeeper, type LastOperationHost } from './lastOperation';
 import { showPreview } from './showPreview';
 import { heldActionId, holdingLive } from './holdPreview';
 import { eligibleNow } from '../dispatcher/ranking';
-import { createScopeOperationHost, depsFor, enabledFor, pointOf, viewOf } from './scopeOperationHost';
+import { createScopeOperationHost, depsFor, enabledFor } from './scopeOperationHost';
 
 /** @internal Provided by `<ActionsProvider>`, `<InputScope>` and `<Yoke>`. */
 export const ActionsContext = createContext<ActionsRegistry | null>(null);
@@ -77,10 +77,16 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
   }
 
   private resolve(id: string): Action | undefined {
+    const a = this.registrant(id);
+    return a && this.live(a);
+  }
+
+  /** The descriptor live for `id` here as it was registered, before any tuning or wrapping. */
+  private registrant(id: string): Action | undefined {
     for (const n of this.chain()) {
       if (n.muted.has(id)) return undefined;
       const a = n.actions.get(id);
-      if (a) return this.live(a);
+      if (a) return a;
     }
     return undefined;
   }
@@ -121,6 +127,7 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
     return createScopeOperationHost({
       deps: () => this.start().deps(),
       resolve: (id) => this.start().resolve(id),
+      registrant: (id) => this.start().registrant(id),
       tuningsOf: (id) => this.tuningsOf(id),
     });
   }
@@ -266,7 +273,7 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
       const params = given as Record<string, unknown> | undefined;
       const leaf = this.start();
       const a = leaf.resolve(id);
-      return showPreview(a && leaf.eligibleNow(a) ? a : undefined, (it) => leaf.depsOf(it), params, pointOf(params), viewOf(params));
+      return showPreview(a && leaf.eligibleNow(a) ? a : undefined, (it) => leaf.depsOf(it), params, (it, deps) => enabledFor(it, deps, params));
     },
     subscribe: (listener: () => void) => this.tree.listeners.subscribe(listener),
     setDispatcher: (d: Dispatcher | null) => (d ? this.dispatchers.claim(d).release : () => {}),

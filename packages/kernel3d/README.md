@@ -235,7 +235,7 @@ Depth is tested against the bound buffer by default and never written; pass
 `{ depthTest: false }` to draw over everything. A translucent line covers each
 pixel once where it overlaps itself (under its head, at a sharp turn, where it
 crosses itself), through the stencil's lowest bit, which must be clear and is
-left clear; ask for `{ stencil: true }` when creating the context, or such a
+left clear, a host's own stencil writes on opaque lines included; ask for `{ stencil: true }` when creating the context, or such a
 line blends its overlaps twice. Opaque lines in a row share one draw; each
 translucent line takes two. The pass puts back the GL state it changes. A three.js host calls it after `renderer.render`, with
 `renderer.getContext()`, and then `renderer.resetState()`.

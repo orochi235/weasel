@@ -5,6 +5,7 @@
  * must agree with the dispatcher about what is under a point reads these, not
  * a picker of its own.
  */
+import { useMemo } from 'react';
 import type { BodyClassification, BodyTarget } from '@weasel-js/gestures';
 import type { DepSchema, LongPressState } from '@weasel-js/routing';
 import { useDepSource } from '@weasel-js/routing/react';
@@ -45,7 +46,8 @@ export function useDispatchDepSources(
   kindOfNode: { readonly current: ((id: string) => string | undefined) | undefined },
 ): void {
   useDepSource('longPress', () => longPress);
-  useDepSource('hitAt', () => classifyTarget && hitAtOf(classifyTarget));
+  const hitAt = useMemo(() => classifyTarget && hitAtOf(classifyTarget), [classifyTarget]);
+  useDepSource('hitAt', () => hitAt);
   // Read when the dep is, so a canvas with no routing kinds publishes none, as documented.
   useDepSource('kindOfNode', () => kindOfNode.current && ((id) => kindOfNode.current?.(id)));
 }

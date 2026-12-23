@@ -397,6 +397,39 @@
    "at": "2026-12-22T15:01:05.978Z",
    "matcher": "claude-opus-5-6",
    "findings": 8
+  },
+  {
+   "n": 37,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/37-codex.md",
+   "costUsd": 0.4441574,
+   "minutes": 2.043633333333333,
+   "at": "2026-12-22T22:00:45.099Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 38,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/38-codex.md",
+   "costUsd": 0.45701810000000004,
+   "minutes": 2.2659000000000002,
+   "at": "2026-12-22T22:03:06.764Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 39,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/39-codex.md",
+   "costUsd": 0.39170299999999997,
+   "minutes": 1.7885,
+   "at": "2026-12-22T22:04:57.396Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -1161,7 +1194,9 @@
     29,
     30,
     31,
-    33
+    33,
+    37,
+    39
    ],
    "sources": {
     "codex": [
@@ -1170,7 +1205,9 @@
      29,
      30,
      31,
-     33
+     33,
+     37,
+     39
     ]
    }
   },
@@ -1321,13 +1358,15 @@
    "sightings": [
     29,
     30,
-    31
+    31,
+    37
    ],
    "sources": {
     "codex": [
      29,
      30,
-     31
+     31,
+     37
     ]
    }
   },
@@ -1693,17 +1732,24 @@
    "firstOccasion": 33,
    "sightings": [
     33,
-    34
+    34,
+    37,
+    38,
+    39
    ],
    "sources": {
     "codex": [
      33,
-     34
+     34,
+     37,
+     38,
+     39
     ]
    },
    "fix": [
     "packages/routing/src/interactions/controlDrag/editRun.ts",
-    "packages/routing/src/interactions/sweep/sweep.ts"
+    "packages/routing/src/interactions/sweep/sweep.ts",
+    "packages/routing/src/interactions/controlDrag/controlDrag.ts"
    ]
   },
   {
@@ -1842,11 +1888,13 @@
    "confidence": "likely",
    "firstOccasion": 35,
    "sightings": [
-    35
+    35,
+    37
    ],
    "sources": {
     "codex": [
-     35
+     35,
+     37
     ]
    }
   },
@@ -1939,6 +1987,172 @@
      36
     ]
    }
+  },
+  {
+   "id": "D66",
+   "claim": "Removing the origin element of a drag that holds no pointer capture leaves the detached drag's session running",
+   "where": "packages/routing/src/interactions/pointerSession/pointerSession.ts:189 (onMove)",
+   "severity": "medium",
+   "scenario": "A threshold drag uses captureAt \"threshold\", and its row or container disappears before threshold without unmounting the component that owns the drag. No capture was taken, so no lostpointercapture event will report the removal. Subsequent document moves can activate the detached drag and pointerup can commit it. The session should cancel when its origin disappears.",
+   "size": "function",
+   "cause": "origin connectivity checked only on lostpointercapture",
+   "confidence": "sure",
+   "firstOccasion": 37,
+   "sightings": [
+    37
+   ],
+   "sources": {
+    "codex": [
+     37
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "Holding Escape can cancel several concurrent drags on one press",
+   "where": "packages/routing/src/interactions/pointerSession/escapeTakers.ts:23 (offerEscape)",
+   "severity": "low",
+   "scenario": "Start two drags with two pointers and hold Escape. The initial keydown cancels the newer drag, then a repeating keydown cancels the older one without a second physical press. The promised one-drag-per-press behavior should leave the older drag running.",
+   "size": "line",
+   "cause": "key auto-repeat treated as another press",
+   "confidence": "sure",
+   "recurs": "D36",
+   "firstOccasion": 37,
+   "sightings": [
+    37,
+    39
+   ],
+   "sources": {
+    "codex": [
+     37,
+     39
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "A move callback that throws on release leaves the carry surface open",
+   "where": "packages/routing/src/interactions/carry/carry.ts:164 (startCarry)",
+   "severity": "medium",
+   "scenario": "A surface enters and shows its drop preview. On pointerup over the same surface, step sends a final move and the surface throws while updating the preview. The source hears onEnd, but the surface hears neither drop nor leave, so its preview or ongoing action can remain after the pointer session was torn down.",
+   "size": "function",
+   "cause": "release cleanup covers the source callback alone",
+   "confidence": "sure",
+   "firstOccasion": 37,
+   "sightings": [
+    37,
+    38,
+    39
+   ],
+   "sources": {
+    "codex": [
+     37,
+     38,
+     39
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "Sticky handle coordinates drift when the body's overflow is propagated to the viewport",
+   "where": "packages/routing/src/interactions/handleDrag/handleDrag.ts:88 (scrollersOf)",
+   "severity": "medium",
+   "scenario": "In standards mode, leave html overflow visible and set body overflow-y to auto, so that overflow is applied to the viewport. Drag a handle inside a top-sticky header and scroll after the header sticks. The code assigns the sticky correction to body and then adds the page scroll from html separately. The header stays visually fixed, but the reported local pointer position advances with the page scroll.",
+   "size": "function",
+   "cause": "propagated body overflow treated as independent scroller",
+   "confidence": "likely",
+   "firstOccasion": 37,
+   "sightings": [
+    37,
+    38
+   ],
+   "sources": {
+    "codex": [
+     37,
+     38
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "A carry's final move on release can invalidate the target surface, which still receives the drop",
+   "where": "packages/routing/src/interactions/carry/carry.ts:164 (startCarry)",
+   "severity": "low",
+   "scenario": "Release while over a registered target whose move callback synchronously hides its element or opens an overlay covering it. The release calls step, which sends move, then drops on the saved target because its registration still exists. The drop should go to the surface under the release point after that move callback.",
+   "size": "function",
+   "cause": "cached destination survives a callback that changes hit testing",
+   "confidence": "sure",
+   "firstOccasion": 38,
+   "sightings": [
+    38
+   ],
+   "sources": {
+    "codex": [
+     38
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "A drag cancel that throws leaves the Escape unconsumed, so the same press also closes the enclosing dialog",
+   "where": "packages/routing/src/interactions/pointerSession/escapeTakers.ts:23 (offerEscape)",
+   "severity": "low",
+   "scenario": "A carry inside a dialog has an active target whose leave handler throws, a failure case already exercised by carry.test.ts. Press Escape. The pointer session closes and its cancel callback throws through the taker before the Escape listener stops propagation or prevents default. A dialog or another key listener can then react to the same Escape that already canceled the carry.",
+   "size": "function",
+   "cause": "event consumption runs only after the cancel callback returns",
+   "confidence": "sure",
+   "firstOccasion": 38,
+   "sightings": [
+    38
+   ],
+   "sources": {
+    "codex": [
+     38
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "A dispatcher-driven sweep enters the items across the gap to the pointer's later position after a release it never saw",
+   "where": "packages/routing/src/interactions/sweep/sweep.ts:216 (createSweepAction)",
+   "severity": "medium",
+   "scenario": "Start a sweep through createSweepAction, release outside the document, then return with no button held over another item. The dispatcher ends the open gesture at that returning move and the action travels to end.world, entering every sampled item in the gap. The control sweep already commits at the last held point in this sequence, as ruled in docs/unruled.md on December 22.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/pointer.ts",
+    "packages/gestures/src/recognizer/pointerRecognizer.ts"
+   ],
+   "size": "design",
+   "cause": "the action's release context loses the missed-release distinction",
+   "confidence": "sure",
+   "firstOccasion": 38,
+   "sightings": [
+    38
+   ],
+   "sources": {
+    "codex": [
+     38
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "A handle slotted into a closed shadow root misses the scrolling of a scroller inside that root, so its drag coordinates ignore that scroll",
+   "where": "packages/routing/src/interactions/handleDrag/handleDrag.ts:83 (scrollersOf)",
+   "severity": "low",
+   "scenario": "Render a handle as a light-DOM child assigned to a slot inside a closed web component's scroll container. Start a handle drag and scroll that container before moving or releasing. The handle's assignedSlot is hidden, so flatParentOf jumps to the host and scrollersOf never records the container. The reported local point uses the pre-scroll origin even as the handle moves on screen.",
+   "size": "design",
+   "cause": "closed slot omitted from scroll ancestry",
+   "confidence": "sure",
+   "recurs": "D42",
+   "firstOccasion": 39,
+   "sightings": [
+    39
+   ],
+   "sources": {
+    "codex": [
+     39
+    ]
+   }
   }
  ],
  "lines": 1164,
@@ -1984,12 +2198,21 @@
    "from": "068a4db86a19829019398ab5bdbfdf09f64b7b1c",
    "to": "068a4db86a19829019398ab5bdbfdf09f64b7b1c",
    "changed": false
+  },
+  {
+   "id": "D47",
+   "run": null,
+   "verdict": "fixed",
+   "after": 36,
+   "from": "d4f45a2a079ce910ee5088b24f9e285a720dfdad",
+   "to": "d4f45a2a079ce910ee5088b24f9e285a720dfdad",
+   "changed": false
   }
  ],
  "spotTried": [
   "D9"
  ],
- "reviewAt": "4edbc35f7907d9f4aaa340c0042e929f65f611b0",
+ "reviewAt": "881d2ce188b350ab34a7e7ec9be4f1ed3a1afa92",
  "fixMoves": [
   {
    "run": 371,
@@ -2004,6 +2227,13 @@
    "from": "b6d8fbede03dc408ddcacdc05c519a16768170ca",
    "to": "89fbfcaca877cc8f2264bd26b583e4e6a0908f9e",
    "changed": true
+  },
+  {
+   "run": 936,
+   "after": 36,
+   "from": "4edbc35f7907d9f4aaa340c0042e929f65f611b0",
+   "to": "d4f45a2a079ce910ee5088b24f9e285a720dfdad",
+   "changed": true
   }
  ],
  "drifts": [
@@ -2013,6 +2243,12 @@
    "to": "4edbc35f7907d9f4aaa340c0042e929f65f611b0",
    "kept": 0.707,
    "gained": 7
+  },
+  {
+   "after": 36,
+   "from": "d4f45a2a079ce910ee5088b24f9e285a720dfdad",
+   "to": "881d2ce188b350ab34a7e7ec9be4f1ed3a1afa92",
+   "kept": 1
   }
  ]
 }

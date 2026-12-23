@@ -55,7 +55,7 @@ function assembleScopedBindings(ctx: DispatcherContext, event?: InputEvent): Sco
   const result: ScopedBinding[] = scopeBindings(ordered, state, overrides)
     .filter((sb) => live(sb.binding));
   const actions = ctx.actions.list();
-  if (ctx.keymapPass === 'only') return withRoles(result.filter((sb) => sb.ownerId === openKeymap), actions);
+  if (ctx.keymapPass === 'only') return withRoles(result.filter((sb) => sb.ownerId === openKeymap), actions, ctx.apple);
 
   // Actions have no owning tool — `'&'`-channel phase atoms on their
   // bindings won't match.
@@ -67,18 +67,18 @@ function assembleScopedBindings(ctx: DispatcherContext, event?: InputEvent): Sco
     }
   }
 
-  return withRoles(result, actions);
+  return withRoles(result, actions, ctx.apple);
 }
 
 /** `bindings` with each one's spec letting a modifier role a tuning or its `opts.roles` moved be held from the press
  *  on its new keys, as it let the declared ones ({@link withBindingRoleMods}). */
-function withRoles(bindings: ScopedBinding[], actions: readonly Action[]): ScopedBinding[] {
+function withRoles(bindings: ScopedBinding[], actions: readonly Action[], apple: boolean): ScopedBinding[] {
   const roled = new Map(actions.filter((a) => a.modifierRoles).map((a) => [a.id, a.modifierRoles!]));
   if (roled.size === 0) return bindings;
   return bindings.map((sb) => {
     const roles = roled.get(sb.binding.actionId);
     if (!roles) return sb;
-    const binding = withBindingRoleMods(sb.binding, roles);
+    const binding = withBindingRoleMods(sb.binding, roles, apple);
     return binding === sb.binding ? sb : { ...sb, binding };
   });
 }

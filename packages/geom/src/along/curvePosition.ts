@@ -20,6 +20,12 @@ export interface CurveSpan {
   to: CurvePosition;
 }
 
+/** Whether `a` comes before `b`, both in one run, by more than `slack` segments. Unlike a comparison of their lengths
+ *  along a flattening, it holds where the curve doubles back by less than the flattening's tolerance. */
+export function curveBefore(a: CurvePosition, b: CurvePosition, slack = 0): boolean {
+  return b.segment - a.segment + (b.t - a.t) > slack;
+}
+
 /** How many segments run `r` of `t` has: its closing edge included when closed, and 0 for an `r` naming no run. */
 export function runSegments(t: LengthTable, r: number): number {
   const c = Number.isInteger(r) ? tableInternals(t).cum[r] : undefined;

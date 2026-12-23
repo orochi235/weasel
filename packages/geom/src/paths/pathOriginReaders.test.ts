@@ -26,6 +26,7 @@ import { pointAtLength } from '../along/positions';
 import { pathFromD } from './pathFromD';
 import { ORIGIN_THRESHOLD, joinPaths, originFor, worldCoords } from './pathOrigin';
 import { pathToD } from './pathToD';
+import { tessellate } from '../tessellate/tessellate';
 import { translatePath } from './transform';
 import { transformPath } from './transformPath';
 import { pathUnion } from '../booleans';
@@ -108,6 +109,24 @@ describe('readers of a path measured from an origin', () => {
     expect(boundsOfPath(drawn).x).toBeCloseTo(X, 6);
     expect(Math.max(...worldCoords(drawn).filter((_, i) => i % 2 === 0))).toBeCloseTo(X + 1, 5);
     expect(cornerFrames(p).find((f) => f.index === 1)!.x).toBeCloseTo(X + 1, 6);
+  });
+
+  it('gives an expansion its source\'s origin, or none', () => {
+    const far = (b: PathBuilder) => ({
+      ...b.moveTo(20_000, 0).lineTo(20_100, 0).lineTo(20_100, 100).lineTo(20_000, 100).close().build(),
+      corners: [{ shape: 'round', radius: 20 } as const],
+    });
+    const none = far(new PathBuilder().setOrigin(0, 0));
+    expect(none.origin).toBeUndefined();
+    expect(resolveCorners(none).origin).toBeUndefined();
+    const own = far(new PathBuilder());
+    expect(own.origin).toBeDefined();
+    expect(resolveCorners(own).origin).toEqual(own.origin);
+
+    const mesh = tessellate(none);
+    expect(mesh.origin).toBeUndefined();
+    expect(Math.min(...mesh.vertices.filter((_v, i) => i % 2 === 0))).toBeCloseTo(20_000, 0);
+    expect(pointAtLength(pathLengthTable(none), 0).point[0]).toBeCloseTo(20_020, 2);
   });
 
   it('moves and turns the origin, not the coords', () => {

@@ -224,4 +224,22 @@ describe('createSession2d', () => {
     const steady: SnapSource = { ...fickle, *collect(q) { for (const p of q.probes) yield { probe: p.id, locus: { at: TARGET, dirs: [] }, holds: () => true }; } };
     expect(session({ sources: [grid, steady] }).s.at({ x: 52, y: 46 }, FREE).point).toEqual(TARGET);
   });
+
+  it('lands a constrained point where it does with nothing to snap to while suspended, in a view that scales its axes apart', () => {
+    const view: View = { x: 0, y: 0, scale: { x: 1, y: 4 } };
+    for (const constrain of ['axis', { step: Math.PI / 6 }] as const) {
+      const land = (suspend: boolean) => session({ req: { constrain }, sources: [], view }).s
+        .at({ x: 30, y: 18 }, { suspend, constrain: true }).point;
+      near(land(true), land(false));
+    }
+  });
+
+  it('gathers around where the input holds the gesture on screen', () => {
+    const view: View = { x: 0, y: 0, scale: { x: 1, y: 4 } };
+    const asked: Point[] = [];
+    const spy: SnapSource = { id: 'spy', roles: ['pointer'], collect(q) { asked.push(q.delta0); return []; } };
+    const { s } = session({ req: { constrain: 'axis' }, sources: [spy], view });
+    const landed = s.at({ x: 30, y: 18 }, { suspend: false, constrain: true }).point;
+    near(asked[0]!, landed);
+  });
 });

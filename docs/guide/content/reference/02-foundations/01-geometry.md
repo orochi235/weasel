@@ -263,7 +263,7 @@ can be kept in scene data. An `AnchorPair` is two indices: the line from the fir
 | `constrainPathsEdit(items, links?)` | Several paths solved together, tied by `PathLink`s: constraints naming anchors of more than one path. |
 | `unsatisfiedConstraints(points, constraints, opts?)` | Indices of the constraints that do not hold, within `CONSTRAINT_TOLERANCE` (`1e-3`) by default. |
 | `conflictingConstraints(points, constraints, opts?)` | For each group of constraints sharing anchors that cannot all hold, a smallest subset that still cannot, plus every constraint that cannot apply at all. |
-| `anchorsBefore(before, after, origins)`, `remapConstraints(constraints, wasAnchor, after?)` | Constraints carried through an edit that renumbers anchors. One naming a removed anchor is dropped. |
+| `anchorsBefore(before, after, origins)`, `remapConstraints(constraints, before, after, origins)` | Constraints carried through an edit that renumbers, copies, or reverses anchors. Each segment stays on the curve it named. One naming a removed anchor is dropped, and so is an `onPath` whose segment was split. |
 
 - **`constrainPathEdit` holds what the edit moved.** Moved anchors and handles stay put where they can, `fixed`
   anchors go back, and the rest move the least they must. Its `origins` option is what
@@ -400,8 +400,9 @@ the inputs the piece came from.
 | Function | Answers |
 |---|---|
 | `tessellate(path, { flattenTolerance? })` | The fill as a triangle `Mesh`: curves flattened, then triangulated by `earcut`. |
-| `extractPolylines(path, { flattenTolerance?, offset? })` | Each contour as a `Polyline`: interleaved `points`, `closed`, and per-point anchor parameters. `offset` is how far out a stroke's edge sits, so that edge stays within tolerance too. |
+| `extractPolylines(path, { flattenTolerance?, offset? })` | Each contour as a `Polyline`: interleaved `points`, `closed`, per-point anchor parameters, and the `origin` the points are measured from, when the path has one. `offset` is how far out a stroke's edge sits, so that edge stays within tolerance too. |
 | `trimPolyline(pl, startInset, endInset)` | An open polyline shortened from either end. `pl` itself when there is nothing to do or it is closed; `null` when the insets consume the whole run. |
+| `cutPolyline(pl, from, to)` | The part of an open polyline between two distances along it, at double precision. `pl` itself when neither end is cut; `null` when nothing lies between. |
 | `polylineAtCurve(pl, segment, t, run?)` | Where a curve position falls on one flattening: `{ length, x, y }`. |
 
 | `Mesh` field | What it is |
@@ -424,8 +425,8 @@ again later.
 
 | Function | Answers |
 |---|---|
-| `warpPath(path, map, { tolerance = 0.5 })` | The path carried through any point map and refitted as cubics. Every anchor stays an anchor, and a segment the map keeps straight stays straight. |
-| `applyPathWarp(source, warp, tolerance = 0.5)`, `pathWarpMap(warp, source)` | `source` warped by `PathWarp` data, and the point map that data makes. |
+| `warpPath(path, map, { tolerance = 0.5, expandCorners = false })` | The path carried through any point map and refitted as cubics. Every anchor stays an anchor, and a segment the map keeps straight stays straight. `expandCorners` warps corner specs as the curves they draw rather than keeping them on their anchors. |
+| `applyPathWarp(source, warp, tolerance = 0.5)`, `pathWarpMap(warp, source)` | `source`'s drawn outline warped by `PathWarp` data, and the point map that data makes. |
 | `warpControls(warp)`, `moveWarpControl(warp, index, to)` | The points a user drags, and the warp with one moved. |
 | `resizeCloth(warp, rows, cols)`, `meshGridOver(box, rows, cols)` | A cloth warp at a new resolution, and an even grid over a box. |
 | `pinWarpMesh(path, pins, { vertices = 400 })`, `createArapSolver(mesh, pinned)` | The triangle mesh a pin warp deforms, and the as-rigid-as-possible solve behind it. |

@@ -1,12 +1,13 @@
 import { Profiler, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
+import { stubRect } from './testing/stubRect';
 
 // The Playground writes its thumb count back through `useArgs`; a host component stands in for forge.
 let updateArgs: (patch: { thumbCount: number }) => void = () => {};
 vi.mock('@weasel-js/forge/preview-api', () => ({ useArgs: () => [{}, (patch: { thumbCount: number }) => updateArgs(patch)] }));
 
-const { default: meta, Playground, RegionsOnALogScale } = await import('./Slider.stories');
+const { default: meta, ActiveRangeHatch, EndlessEnd, Pair, Playground, RegionsOnALogScale, Single } = await import('./Slider.stories');
 
 /** The Playground with its thumb count held as forge would hold the arg, and other args as its controls set them. */
 function PlaygroundHost(controls: Record<string, unknown> = {}) {
@@ -15,6 +16,33 @@ function PlaygroundHost(controls: Record<string, unknown> = {}) {
   const args = { ...meta.args, ...Playground.args, ...controls, thumbCount } as never;
   return Playground.render!(args, {} as never);
 }
+
+const values = () => screen.getAllByRole('slider').map((el) => Number(el.getAttribute('aria-valuenow')));
+
+/** `story` drawn with its own args and `controls` over them. */
+const drawn = (story: typeof Single, controls: Record<string, unknown> = {}) => <>{story.render!({ ...meta.args, ...story.args, ...controls } as never, {} as never)}</>;
+
+describe('Slider stories, their controls edited', () => {
+  it('keeps a thumb inside a range shrunk under it', () => {
+    const { rerender } = render(drawn(Single));
+    rerender(drawn(Single, { max: 0.2 }));
+    expect(values()).toEqual([0.2]);
+  });
+
+  it.each([['Pair', Pair], ['ActiveRangeHatch', ActiveRangeHatch]] as const)('puts the thumbs of %s that crossed while free in value order when switched to ordered', (_, story) => {
+    const { rerender } = render(drawn(story, { constraint: 'free' }));
+    fireEvent.keyDown(screen.getAllByRole('slider')[0]!, { key: 'End' });
+    expect(values()).toEqual([1, 0.75]);
+    rerender(drawn(story, { constraint: 'ordered' }));
+    expect(values()).toEqual([0.75, 1]);
+  });
+
+  it('leaves a thumb at the endless end at infinity', () => {
+    const { rerender } = render(drawn(EndlessEnd));
+    rerender(drawn(EndlessEnd, { max: 1000 }));
+    expect(screen.getByText('never')).toBeTruthy();
+  });
+});
 
 describe('Slider Playground story', () => {
   it('never commits a thumb count the slider has not caught up with', () => {
@@ -51,8 +79,6 @@ describe('Slider Playground story', () => {
 });
 
 describe('Slider Playground story, its range edited', () => {
-  const values = () => screen.getAllByRole('slider').map((el) => Number(el.getAttribute('aria-valuenow')));
-
   it('keeps its thumbs, and any it adds, inside a range shrunk under them', () => {
     const { rerender } = render(<PlaygroundHost />);
     rerender(<PlaygroundHost max={0.2} />);
@@ -72,7 +98,53 @@ describe('Slider Playground story, its constraint switched', () => {
   });
 });
 
+describe('Slider Playground story, a thumb held or focused while its list changes', () => {
+  /** Presses the thumb at `index` on a 100 px rail, and answers a move of the pointer to a fraction of it. */
+  const press = (index: number) => {
+    const thumb = screen.getAllByRole('slider')[index]!;
+    stubRect(thumb.parentElement!, { left: 0, width: 100, right: 100 });
+    fireEvent.pointerDown(thumb, { clientX: values()[index]! * 100, clientY: 12, pointerId: 1, button: 0 });
+    return (to: number) => fireEvent.pointerMove(document, { clientX: to * 100, clientY: 12, pointerId: 1 });
+  };
+
+  it('keeps moving the held thumb after one is added before it', () => {
+    render(<PlaygroundHost />);
+    const moveTo = press(2);
+    moveTo(0.9);
+    fireEvent.click(screen.getByRole('button', { name: /Add/ }));
+    moveTo(0.8);
+    expect(values()).toEqual([0, 0.25, 0.5, 0.8]);
+  });
+
+  it('keeps moving the held thumb after a switch to ordered moves it in the list', () => {
+    const { rerender } = render(<PlaygroundHost constraint="free" />);
+    fireEvent.keyDown(screen.getAllByRole('slider')[0]!, { key: 'End' });
+    const moveTo = press(0);
+    moveTo(0.7);
+    rerender(<PlaygroundHost constraint="ordered" />);
+    expect(values()).toEqual([0.5, 0.7, 1]);
+    moveTo(0.8);
+    expect(values()).toEqual([0.5, 0.8, 1]);
+  });
+
+  it('keeps focus on the same thumb when one is added before it', () => {
+    render(<PlaygroundHost />);
+    screen.getAllByRole('slider')[1]!.focus();
+    fireEvent.click(screen.getByRole('button', { name: /Add/ }));
+    expect(values()).toEqual([0, 0.25, 0.5, 1]);
+    expect(document.activeElement).toBe(screen.getAllByRole('slider')[2]);
+  });
+});
+
 describe('Slider RegionsOnALogScale story', () => {
+  it.each([
+    [{ min: 1, max: 1000 }, ['1–10', '10–100', '100–1000']],
+    [{ min: 0.01, max: 0.1 }, ['0.01–0.0215', '0.0215–0.0464', '0.0464–0.1']],
+  ])('labels each region with its own edges on %o', (domain, labels) => {
+    render(drawn(RegionsOnALogScale, domain));
+    expect(screen.getAllByText(/^[\d.]+–[\d.]+$/).map((el) => el.textContent)).toEqual(labels);
+  });
+
   it('keeps a domain its log scale can take when Min is set to 0', () => {
     const args = { ...meta.args, ...RegionsOnALogScale.args, min: 0 } as never;
     expect(() => render(<>{RegionsOnALogScale.render!(args, {} as never)}</>)).not.toThrow();

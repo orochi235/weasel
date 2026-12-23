@@ -3,8 +3,11 @@ import type { ParsedModifiers, PhaseAtom } from '../routeGrammar';
 import type { ActiveMode } from '@weasel-js/modes';
 import { specificity } from '@weasel-js/gestures';
 import { ALWAYS, type Rule } from '../../../eligibility';
-import { buildRouteRegistry, phaseAtomsOf, type RegistryEntry, type GestureName } from './registry';
-import { argKeysOf, chordArgsOf, modifierTieKeys, phasesTie, PLATFORMS, rulesCanHoldTogether, modifiersOf, sameOutcome, shiftArgsOf, targetKey, viewsTie, type Platform } from './conflictKeys';
+import { phaseAtomsOf, type GestureName } from './registry';
+import {
+  argKeysOf, chordArgsOf, conflictRowsOf, modifierTieKeys, phasesTie, PLATFORMS, rowModifiers, rulesCanHoldTogether, modifiersOf, sameOutcome, shiftArgsOf, targetKey, viewsTie,
+  type ConflictRow, type Platform, type RolesByAction,
+} from './conflictKeys';
 import { compositeKey, identityKeyOf } from '@weasel-js/registry';
 import { heldModifierOf, withHeldModifier } from '../../../contributions/heldModifier';
 
@@ -33,16 +36,16 @@ export interface Conflict {
  * predicate target prints as one token), so `findScopedConflicts` dedupes on the bindings.
  */
 export function findConflictsKeyed(entries: readonly Contribution<unknown>[], opts: TieOptions): Keyed[] {
-  const { rules, actionRules, modes, reorderable, heldOn, together } = opts;
-  const rows: RegistryEntry[] = [];
-  const rowRules = new Map<RegistryEntry, Rule>();
+  const { rules, actionRules, modes, reorderable, heldOn, together, roles } = opts;
+  const rows: ConflictRow[] = [];
+  const rowRules = new Map<ConflictRow, Rule>();
   // A binding's id is the same in every pass `findScopedConflicts` makes over its owner.
-  const rowIds = new Map<RegistryEntry, string>();
-  const rowOwners = new Map<RegistryEntry, Contribution<unknown>>();
-  const rowHeld = new Map<RegistryEntry, HeldModifier>();
+  const rowIds = new Map<ConflictRow, string>();
+  const rowOwners = new Map<ConflictRow, Contribution<unknown>>();
+  const rowHeld = new Map<ConflictRow, HeldModifier>();
   for (const owner of entries) {
     const held = heldOn?.get(owner);
-    buildRouteRegistry([held ? heldAs(owner, held) : owner]).forEach((row, i) => {
+    conflictRowsOf(held ? heldAs(owner, held) : owner, roles).forEach((row, i) => {
       rows.push(row);
       rowOwners.set(row, owner);
       if (held) rowHeld.set(row, held);
@@ -50,7 +53,7 @@ export function findConflictsKeyed(entries: readonly Contribution<unknown>[], op
       rowIds.set(row, bindingKeyOf(owner, i));
     });
   }
-  const groups = new Map<string, { platform: Platform; arg: string; members: RegistryEntry[] }>();
+  const groups = new Map<string, { platform: Platform; arg: string; members: ConflictRow[] }>();
   for (const entry of rows) {
     if (entry.gesture === 'hover') continue;
     // One bucket per arg the binding answers to, not one per display token:
@@ -79,24 +82,24 @@ export function findConflictsKeyed(entries: readonly Contribution<unknown>[], op
       }
     }
   }
-  const ruleOf = (entry: RegistryEntry): Rule => rowRules.get(entry)!;
-  const ownersLive = (e: RegistryEntry, f: RegistryEntry): boolean => {
+  const ruleOf = (entry: ConflictRow): Rule => rowRules.get(entry)!;
+  const ownersLive = (e: ConflictRow, f: ConflictRow): boolean => {
     const a = rowOwners.get(e)!;
     const b = rowOwners.get(f)!;
     return a === b || together === undefined || together(a, b);
   };
   // A binding of a gated action outranks every ungated one of its tier while its rule holds (`preferContextual`).
-  const gated = (e: RegistryEntry): boolean => actionRules?.has(e.actionId) === true;
-  const tie = (e: RegistryEntry, f: RegistryEntry): boolean => viewsTie(e.views, f.views) && phasesTie(e, f)
+  const gated = (e: ConflictRow): boolean => actionRules?.has(e.actionId) === true;
+  const tie = (e: ConflictRow, f: ConflictRow): boolean => viewsTie(e.views, f.views) && phasesTie(e, f)
     && gated(e) === gated(f) && rulesCanHoldTogether(ruleOf(e), ruleOf(f), modes) && ownersLive(e, f);
   // Members are in declaration order, and a pair led by a binding that yields is ordered on purpose, unless the
   // dispatcher can walk the two owners either way round: then only a pair that both yield is.
-  const swappable = (e: RegistryEntry, f: RegistryEntry): boolean => {
+  const swappable = (e: ConflictRow, f: ConflictRow): boolean => {
     const a = rowOwners.get(e)!;
     const b = rowOwners.get(f)!;
     return a !== b && reorderable?.has(a) === true && reorderable.has(b);
   };
-  const excused = (e: RegistryEntry, f: RegistryEntry): boolean => e.yields === true && (f.yields === true || !swappable(e, f));
+  const excused = (e: ConflictRow, f: ConflictRow): boolean => e.yields === true && (f.yields === true || !swappable(e, f));
   const conflicts: Conflicts = new Map();
   for (const { platform, arg, members } of groups.values()) {
     const ties = (i: number, j: number): boolean =>
@@ -146,6 +149,8 @@ export interface TieOptions {
   /** The `eligible` rule of each gated action, by id. A binding firing one is live only under it as well, and ties
    *  only with other such bindings. */
   actionRules?: ReadonlyMap<string, Rule>;
+  /** The modifier roles of each action declaring some, by id: a binding of one takes a moved role's keys. */
+  roles?: RolesByAction;
   /** Entries held on a modifier key, by the key: their bindings take it as the dispatcher reads them while held
    *  (`withHeldModifier`), and only a press with it down reaches them. */
   heldOn?: ReadonlyMap<Contribution<unknown>, HeldModifier>;
@@ -159,11 +164,11 @@ export interface TieOptions {
 /** A conflict and the ids of the bindings in it, the same in every pass `findScopedConflicts` makes. */
 export type Keyed = { ids: readonly string[]; conflict: Conflict };
 
-type Conflicts = Map<string, { conflict: Conflict; ids: string[]; bucket: RegistryEntry[]; platforms: Set<Platform> }>;
+type Conflicts = Map<string, { conflict: Conflict; ids: string[]; bucket: ConflictRow[]; platforms: Set<Platform> }>;
 
 /** Record `bucket`, bindings that tie on `platform` pressing `arg` (an `argKeysOf` key), in `conflicts`. */
 function addConflict(
-  conflicts: Conflicts, bucket: RegistryEntry[], platform: Platform, arg: string, idOf: (e: RegistryEntry) => string,
+  conflicts: Conflicts, bucket: ConflictRow[], platform: Platform, arg: string, idOf: (e: ConflictRow) => string,
 ): void {
   if (bucket.length < 2) return;
   const first = bucket[0]!;
@@ -181,7 +186,7 @@ function addConflict(
       gesture: first.gesture,
       arg: first.argAlternatives?.find((a) => a.toLowerCase() === arg) ?? first.arg,
       target: first.target,
-      modifiers: first.modifiers,
+      modifiers: rowModifiers(first, platform),
       ownerIds: bucket.map((e) => e.ownerId),
     },
     ids,
@@ -191,12 +196,12 @@ function addConflict(
 }
 
 /** Whether `mod` in an entry's spec makes it a different press on each platform. */
-function platformBound(e: RegistryEntry): boolean {
+function platformBound(e: ConflictRow): boolean {
   return modifierTieKeys(e, 'mac').join() !== modifierTieKeys(e, 'other').join();
 }
 
 /** Whether two entries of one bucket share a modifier state and rank on `platform`. */
-function tieOn(e: RegistryEntry, f: RegistryEntry, platform: Platform): boolean {
+function tieOn(e: ConflictRow, f: ConflictRow, platform: Platform): boolean {
   const mac = platform === 'mac';
   if (specificity(e.spec, mac).join() !== specificity(f.spec, mac).join()) return false;
   const theirs = modifierTieKeys(f, platform);
@@ -238,9 +243,9 @@ function tieCliques(n: number, ties: (i: number, j: number) => boolean): number[
  * ctrl+wheel bindings would otherwise both be named beside a binding they
  * collide with, and the conflict would read as a second one per platform.
  */
-function foldPlatformCopies(bucket: RegistryEntry[], platform: Platform): RegistryEntry[] {
+function foldPlatformCopies(bucket: ConflictRow[], platform: Platform): ConflictRow[] {
   const elsewhere: Platform = platform === 'mac' ? 'other' : 'mac';
-  const out: RegistryEntry[] = [];
+  const out: ConflictRow[] = [];
   for (const e of bucket) {
     // Copies that tie on both platforms are a plain duplicate, not a platform's copy.
     const i = out.findIndex((k) => sameOutcome([k, e]) && platformBound(k) !== platformBound(e) && !tieOn(k, e, elsewhere));

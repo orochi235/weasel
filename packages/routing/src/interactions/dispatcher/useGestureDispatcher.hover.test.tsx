@@ -288,6 +288,7 @@ describe('the hover channel on its own', () => {
       invoker: { timing: 'ongoing', start: () => ({ onMove: () => {}, onEnd: () => {} }) },
     }], () => 'empty', HOVER_ONLY);
     const canvas = document.querySelector('canvas')!;
+    canvas.getBoundingClientRect = () => DOMRect.fromRect({ x: 0, y: 0, width: 200, height: 100 });
     fire('pointermove', { clientX: 5, clientY: 5 });
     expect(canvas.style.cursor).toBe('grab');
     fire('pointerdown', { clientX: 5, clientY: 5, button: 0, buttons: 1 });
@@ -335,12 +336,13 @@ describe('a hover that a modifier key dispatches', () => {
       <DepRegistryProvider><ActiveToolContextProvider><ActionsProvider><Views /></ActionsProvider></ActiveToolContextProvider></DepRegistryProvider>,
     );
     const canvas = container.querySelector('canvas')!;
-    const fire = (on: EventTarget, type: string, x: number): void => {
-      act(() => { on.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, clientX: x, clientY: 10, buttons: type === 'pointerup' ? 0 : 1 })); });
+    canvas.getBoundingClientRect = () => DOMRect.fromRect({ x: 0, y: 0, width: 200, height: 100 });
+    const fire = (type: string, x: number): void => {
+      act(() => { canvas.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, clientX: x, clientY: 10, buttons: type === 'pointerup' ? 0 : 1 })); });
     };
-    fire(canvas, 'pointerdown', 150);
-    fire(document, 'pointermove', 50);
-    fire(document, 'pointerup', 50);
+    fire('pointerdown', 150);
+    fire('pointermove', 50);
+    fire('pointerup', 50);
     seen.length = 0;
     act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift', shiftKey: true })); });
     expect(seen).toEqual([null]);

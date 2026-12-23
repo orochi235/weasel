@@ -26,7 +26,7 @@ import { ActionDisabledReason, defineAction, type ActionDeps } from '@weasel-js/
 import {
   couldClaim, handlersFor, runIngest, type ContentHandlerEntry, type IngestCtx, type RunIngestOptions,
 } from '@weasel-js/core';
-import type { IngestItem } from '@weasel-js/routing';
+import type { CarriedItem } from '@weasel-js/routing';
 import { MOVE_NODES_REQUIRES } from '@weasel-js/core';
 import { previewIngest } from '../../ingest/ghost';
 import { defaultCommitAdapter, operandMethods } from '@weasel-js/core/engine';
@@ -95,7 +95,7 @@ export function ingestFromEvent(
  *  `handlers` (the registry's when omitted): refused when none could claim any
  *  of it. An invocation that carries nothing, a trigger, is taken. */
 export function claimable(
-  carried: { items: readonly IngestItem[] } | undefined,
+  carried: { items: readonly CarriedItem[] } | undefined,
   handlers?: readonly ContentHandlerEntry[],
 ): true | ActionDisabledReason {
   return !carried || couldClaim(carried.items, handlers) ? true : ActionDisabledReason.NotApplicable;

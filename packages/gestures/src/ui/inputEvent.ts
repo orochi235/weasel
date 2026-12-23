@@ -1,3 +1,4 @@
+import type { CarriedItem, IngestItem } from './ingestItem';
 import type { BodyClassification, BodyKind, BodyTarget, DoubleClickBody } from './bodyClassification';
 
 export type { BodyClassification, BodyKind, BodyTarget, DoubleClickBody };
@@ -337,20 +338,11 @@ export interface MultiTouchTapEvent extends EventModifiers {
   fingers: number;
 }
 
-/**
- * One piece of external content arriving via OS drop, clipboard paste, or a
- * file picker — fully materialized (string contents already read), so it is
- * safe to hold past the originating DOM event. `File` is a lib.dom type;
- * no runtime DOM dependency.
- */
-export type IngestItem =
-  | { kind: 'file'; mime: string; file: File }
-  | { kind: 'string'; mime: string; text: string };
-
-/** External content dropped onto the canvas (OS drag-and-drop). */
+/** External content dropped onto the canvas (OS drag-and-drop). Dispatched, its items are all read; one built to ask
+ *  what a drag in flight would match has them pending. */
 export interface DropEvent extends EventModifiers {
   kind: 'drop';
-  items: readonly IngestItem[];
+  items: readonly CarriedItem[];
   /** World-space drop point (post view transform). */
   x?: number;
   y?: number;

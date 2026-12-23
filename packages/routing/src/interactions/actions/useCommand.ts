@@ -7,7 +7,7 @@ import type { ActionUnavailable } from './action';
 import type { ActionSettingsState } from './actionSettings';
 import type { BoundGesture } from './binding';
 import type { ActionParamsOf } from './actionIds';
-import { defineAction, type ActionOf, type ActionSettingsOf, type ActionVariantOf } from './defineAction';
+import { defineAction, type ActionOf, type ActionSettingsOf, type ActionVariantOf, type PreviewParamsOf } from './defineAction';
 import { useAction } from './ActionsProvider';
 
 /** What a command offers besides its id, label and callback, its params typed `P`: its id's `ActionParamSchema`
@@ -20,7 +20,7 @@ export interface CommandOptions<P = Record<string, unknown>> {
   active?: (params?: Readonly<Partial<P>>) => boolean;
   /** Show what running it with `params` would do, and change nothing; returns what takes that down. Read each
    *  time it is asked. See `Action.preview`. */
-  preview?: (params?: Readonly<Partial<P>>) => (() => void) | void;
+  preview?: (params?: Readonly<Partial<PreviewParamsOf<P>>>) => (() => void) | void;
   /** A form of the settings it changes: `read` gives the values now, and each change runs it with the params
    *  the change makes. `read` and `params` are read each time they are asked. See `Action.settings`. */
   settings?: CommandSettings<P>;
@@ -133,8 +133,9 @@ function sameKeys(a: unknown, b: unknown, comparing = new Map<object, Set<unknow
 }
 
 /** `value` with each function in it replaced by one calling the function at the same place in `at()`, its own
- *  fields (a predicate's `readsAffordance`) kept. A value met again inside itself is its copy, so a cycle stays one. */
-function live<T>(value: T, at: () => unknown, copies = new Map<object, unknown>()): T {
+ *  fields (a predicate's `readsAffordance`) kept. A value met again inside itself is its copy, so a cycle stays one;
+ *  `open` holds only the values being copied, since a copy's functions read the one place it was copied for. */
+function live<T>(value: T, at: () => unknown, open = new Map<object, unknown>()): T {
   if (typeof value === 'function') {
     const own = value as unknown as Fn;
     return Object.assign((...args: unknown[]) => {
@@ -143,20 +144,22 @@ function live<T>(value: T, at: () => unknown, copies = new Map<object, unknown>(
     }, value) as T;
   }
   if (!Array.isArray(value) && !isPlainObject(value)) return value;
-  if (copies.has(value)) return copies.get(value) as T;
+  if (open.has(value)) return open.get(value) as T;
   if (Array.isArray(value)) {
     const out: unknown[] = [];
-    copies.set(value, out);
-    value.forEach((v, i) => { out.push(live(v, () => (at() as unknown[] | undefined)?.[i], copies)); });
+    open.set(value, out);
+    value.forEach((v, i) => { out.push(live(v, () => (at() as unknown[] | undefined)?.[i], open)); });
+    open.delete(value);
     return out as T;
   }
   const out: Record<string, unknown> = {};
-  copies.set(value, out);
+  open.set(value, out);
   for (const [k, v] of Object.entries(value)) {
     setOwn(out, k, live(v, () => {
       const now = at();
       return now !== null && typeof now === 'object' ? getOwn(now as Record<string, unknown>, k) : undefined;
-    }, copies));
+    }, open));
   }
+  open.delete(value);
   return out as T;
 }

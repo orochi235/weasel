@@ -141,6 +141,59 @@ describe('the contact tolerance', () => {
   });
 });
 
+describe('a thin contour beside a distant one', () => {
+  const rect = (x0: number, y0: number, x1: number, y1: number) => [x0, y0, x1, y0, x1, y1, x0, y1];
+  /** The filled area of `flat`'s boundary left of x = 1000. */
+  const near = (c: FlattenedContours) => Math.abs(signedArea({ ...c, coords: c.coords.map((v, i, all) => (all[i - (i % 2)] > 1000 ? 0 : v)) }));
+
+  it.each([['nonzero'], ['evenodd']])('resolves as it does alone, %s', (rule) => {
+    const boundary = (flat: FlattenedContours) => (rule === 'nonzero' ? nonzeroContours(flat).contours : resolveEvenOdd(flat)!);
+    const thin = rect(0, 0, 10, 0.0005), over = rect(4, -1, 5, 1);
+    const far = rect(1e6, 0, 1e6 + 10, 10);
+    for (const nearby of [[thin], [thin, over]]) {
+      const alone = near(boundary(contours(...nearby)));
+      expect(alone).toBeGreaterThan(0.004);
+      expect(near(boundary(contours(...nearby, far)))).toBeCloseTo(alone, 9);
+    }
+  });
+});
+
+describe('copies of one outline', () => {
+  const ring = [0, 0, 10, 0, 10, 10, 0, 10];
+  const back = [0, 0, 0, 10, 10, 10, 10, 0];
+  // A corner of it overlapped, so the boundary has to be rebuilt whatever the copies come to.
+  const corner = [8, 8, 14, 8, 14, 14, 8, 14];
+  const area = (flat: FlattenedContours) => Math.abs(signedArea(flat));
+
+  it.each([
+    ['in one direction', [ring, ring, ring], 132, 128],
+    ['in both, one left over', [back, ring, ring], 132, 128],
+    ['in both, canceling out', [ring, back], 36, 36],
+    ['twice over', [ring, ring], 132, 36],
+  ])('fill by how often they wind, %s', (_name, copies, nonzero, evenOdd) => {
+    const flat = contours(...copies, corner);
+    expect(area(nonzeroContours(flat).contours)).toBeCloseTo(nonzero, 9);
+    expect(area(resolveEvenOdd(flat)!)).toBeCloseTo(evenOdd, 9);
+  });
+});
+
+describe('an outline among a thousand others', () => {
+  it('resolves as it does alone', () => {
+    let seed = 5;
+    const random = () => {
+      seed = (seed * 48271) % 2147483647;
+      return seed / 2147483647;
+    };
+    const apart = Array.from({ length: 300 }, (_v, i) => [2000 + i * 20, 0, 2010 + i * 20, 0, 2010 + i * 20, 10, 2000 + i * 20, 10]);
+    for (let k = 0; k < 20; k++) {
+      const outline = [0, 1].map(() => Array.from({ length: 16 }, () => Math.floor(random() * 1000)));
+      const alone = nonzeroContours(contours(...outline)).contours;
+      const among = nonzeroContours(contours(...outline, ...apart)).contours;
+      expect(signedArea(among)).toBeCloseTo(signedArea(alone) + 300 * 100, 3);
+    }
+  });
+});
+
 describe('the even-odd work limit', () => {
   it('counts the cuts where outlines touch, not only where they cross', () => {
     // 1024 edges and no crossing, but each long side is cut at hundreds of others' corners.

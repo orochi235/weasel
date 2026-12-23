@@ -22,14 +22,18 @@ export const HEAD: HeadShape = { lenRatio: 8, maxShare: 0.5, aspect: 7 / 16 };
 
 /**
  * How far the shaft runs on under the head, as a share of the head's length:
- * enough to close the seam between them. If a bend puts the cutoff outside
- * the triangle, the shaft stops at the base.
+ * enough to close the seam between them. If a bend would show that stretch of
+ * the shaft, at its full width, past the triangle, the shaft stops at the base.
  */
 export const HEAD_OVERDRAW = 0.1;
 
+/** How far a shaft's corner may stretch along its bisector, in shaft widths, before it is let go for a bevel; a hairpin
+ *  would run to infinity. */
+export const MITER_LIMIT = 4;
+
 /**
- * The shortest head drawn, in pixels. A shorter one cannot be seen, and its shaft runs to the end rather than stopping
- * under it.
+ * The least length and base of a head drawn, in pixels. A smaller one cannot be seen, and its shaft runs to the end at
+ * its full width rather than stopping under it.
  */
 export const HEAD_MIN_PX = 0.5;
 
@@ -69,12 +73,12 @@ export interface LineLayout extends HeadSize {
 
 /**
  * How a run `runPx` long on screen, summed over its segments, splits between shaft and head. A run with no head
- * (`head` null), no length on screen, or a head under half a pixel runs its shaft to the tip. The line pass lays a run
+ * (`head` null), no length on screen, or a head under half a pixel long or wide runs its shaft to the tip. The line pass lays a run
  * out the same way, with its head length also capped at the visible tip piece’s reach from the tip.
  */
 export function layoutLine(shaftHalf: number, runPx: number, head: HeadShape | null): LineLayout {
   if (!head || !(runPx > 0)) return { headLen: 0, headHalf: 0, shaftHalf, cutPx: 0 };
   const size = headFor(shaftHalf, runPx, head);
-  if (size.headLen < HEAD_MIN_PX) return { headLen: 0, headHalf: 0, shaftHalf, cutPx: 0 };
+  if (size.headLen < HEAD_MIN_PX || 2 * size.headHalf < HEAD_MIN_PX) return { headLen: 0, headHalf: 0, shaftHalf, cutPx: 0 };
   return { ...size, cutPx: size.headLen * (1 - HEAD_OVERDRAW) };
 }

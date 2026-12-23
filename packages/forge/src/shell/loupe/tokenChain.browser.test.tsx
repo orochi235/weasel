@@ -110,6 +110,68 @@ describe('tokenChain', () => {
     }
   });
 
+  /** The chain of a `.fg-tc-aim` in `body` under `css`, as the properties after the first. */
+  function tokensUnder(css: string, body: string): string[] {
+    const sheet = document.createElement('style');
+    sheet.textContent = `:root { --wzl-one: rgb(1, 1, 1); --wzl-two: rgb(2, 2, 2); --wzl-three: rgb(3, 3, 3) } ${css}`;
+    document.head.append(sheet);
+    document.body.insertAdjacentHTML('beforeend', body);
+    const element = document.querySelector('.fg-tc-aim')!;
+    const value = getComputedStyle(element).color;
+    try {
+      const chain = tokenChain({ element, property: 'color', value });
+      // Whatever the chain names has to be the color the browser shows.
+      expect(chain.at(-1)?.declared).toBe(value);
+      return chain.slice(1).map((l) => l.property);
+    } finally {
+      sheet.remove();
+    }
+  }
+
+  const PLAIN = '.fg-tc-aim { color: var(--wzl-one) }';
+
+  it.each([
+    ['outside it', '<p class="fg-tc-aim">Hi</p>', '--wzl-one'],
+    ['inside it', '<div class="card"><p class="fg-tc-aim">Hi</p></div>', '--wzl-two'],
+    ['past its limit', '<div class="card"><div class="slot"><p class="fg-tc-aim">Hi</p></div></div>', '--wzl-one'],
+    ['in a scope inside its limit', '<div class="card"><div class="slot"><div class="card"><p class="fg-tc-aim">Hi</p></div></div></div>', '--wzl-two'],
+  ])('credits a rule in an @scope to an element %s only where the scope holds it', (_name, body, token) => {
+    expect(tokensUnder(`${PLAIN} @scope (.card) to (.slot) { .fg-tc-aim { color: var(--wzl-two) } }`, body)).toEqual([token]);
+  });
+
+  it.each([
+    [':scope as the root', '@scope (.card) { :scope > .fg-tc-aim { color: var(--wzl-two) } }', '--wzl-two'],
+    [':scope as the root, not a parent inside it', '@scope (.page) { :scope > .fg-tc-aim { color: var(--wzl-two) } }', '--wzl-one'],
+    ['& as the root', '@scope (.card) { & > .fg-tc-aim { color: var(--wzl-two) } }', '--wzl-two'],
+    ['a selector opening on a combinator', '@scope (.card) { > .fg-tc-aim { color: var(--wzl-two) } }', '--wzl-two'],
+    ['a limit relative to the root', '@scope (.card) to (> .fg-tc-aim) { .fg-tc-aim { color: var(--wzl-two) } }', '--wzl-one'],
+    ['the nearer of two roots, over source order', '@scope (.card) { .fg-tc-aim { color: var(--wzl-two) } } @scope (.page) { .fg-tc-aim { color: var(--wzl-three) } }', '--wzl-two'],
+    ['nested scopes that both hold', '@scope (.page) { @scope (.card) { .fg-tc-aim { color: var(--wzl-two) } } }', '--wzl-two'],
+    ['nested scopes the outer of which does not', '@scope (.other) { @scope (.card) { .fg-tc-aim { color: var(--wzl-two) } } }', '--wzl-one'],
+    ['no start, in a sheet of the head', '@scope { .fg-tc-aim { color: var(--wzl-two) } }', '--wzl-one'],
+  ])('reads %s in an @scope', (_name, css, token) => {
+    expect(tokensUnder(`${PLAIN} ${css}`, '<div class="page"><div class="card"><p class="fg-tc-aim">Hi</p></div></div>')).toEqual([token]);
+  });
+
+  it('walks again when a rule inside an active @media block is replaced by one computing to the same color', () => {
+    const root = story();
+    const style = document.createElement('style');
+    style.textContent = '@media (min-width: 1px) { .fg-tc-root .fg-tc-text { color: var(--wzl-fg) } }';
+    document.head.append(style);
+    try {
+      const element = root.querySelector('.fg-tc-text')!;
+      const at: ColorAt = { element, property: 'color', value: getComputedStyle(element).color };
+      expect(tokenChain(at)[1]?.property).toBe('--wzl-fg');
+      const block = style.sheet!.cssRules[0] as CSSMediaRule;
+      block.deleteRule(0);
+      block.insertRule('.fg-tc-root .fg-tc-text { color: var(--wzl-gray-900) }', 0);
+      expect(getComputedStyle(element).color).toBe(at.value);
+      expect(tokenChain(at)[1]?.property).toBe('--wzl-gray-900');
+    } finally {
+      style.remove();
+    }
+  });
+
   it('reads text that takes no pointer, as it is drawn over what does', () => {
     const root = story();
     const text = root.querySelector<HTMLElement>('.fg-tc-text')!;

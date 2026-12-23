@@ -128,7 +128,7 @@ export function useContributionRoles(
     }
     return () => { for (const u of unregisters) u(); };
   }, [registry, toolRegistry, ambient]);
-  useToolOptionTunings(registry, toolRegistry, tools.routed);
+  useToolOptionTunings(registry, toolRegistry, tools.routedNow);
 
   const menuHost = useMenuHost();
   useEffect(() => {
