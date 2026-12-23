@@ -177,20 +177,21 @@ export function createWalkMemo(): WalkMemo {
 const paramsOfMatch = (match: MatchResult): Record<string, unknown> | undefined =>
   resolveParams(bindingOptionsOf(match.binding)?.params);
 
-/** The binding options besides params that an ongoing action's `start` is handed or begins under. */
-function invocationOf(match: MatchResult): unknown {
+/** What `match`'s binding hands `action`'s invoker besides params: the options an ongoing action's `start` is handed or
+ *  begins under, or the roles an immediate one's `run` is told of, where it declares any. */
+function invocationOf(match: MatchResult, action: Action): unknown {
   const o = bindingOptionsOf(match.binding);
+  if (action.invoker?.timing !== 'ongoing') return { roles: action.modifierRoles && o?.roles };
   return { behaviors: o?.behaviors, roles: o?.roles, dragThresholdPx: o?.dragThresholdPx, over: o?.over };
 }
 
-/** The step `match` repeats, if any: a variant whose gate declined, or one that already ran with the same
- *  invocation options. An ongoing action's `start` may decline under one binding's options and start under another's,
- *  so a binding with options of its own is run again, its gate not asked again. */
+/** The step `match` repeats, if any: a variant whose gate declined or that fired, or one that already ran with the
+ *  same invocation options. An action may decline to run under one binding's options and run under another's, so a
+ *  binding with options of its own is run again, its gate not asked again. */
 function repeated(judged: Judged | undefined, match: MatchResult, action: Action | undefined): WalkedStep | undefined {
   if (judged === undefined) return undefined;
-  if (judged.settled) return judged.settled;
-  if (action?.invoker?.timing !== 'ongoing') return judged.ran[0]?.walked;
-  const invocation = invocationOf(match);
+  if (judged.settled || !action) return judged.settled;
+  const invocation = invocationOf(match, action);
   return judged.ran.find((r) => sameParams(r.invocation, invocation))?.walked;
 }
 
@@ -259,13 +260,14 @@ export function walk(
     }
     // Pushed ahead of the attempt, whose step is filled in once it answers.
     const walked = push({ kind: 'outranked' });
-    judged.ran.push({ invocation: invocationOf(match), walked });
+    judged.ran.push({ invocation: invocationOf(match, action), walked });
     if (stop !== 'exhausted') continue;
     if (attempt && attempt(match, action, deps, params) === 'empty-handle') {
       walked.step = { kind: 'empty-handle' };
       continue;
     }
     walked.step = { kind: attempt ? 'fired' : 'would-fire' };
+    judged.settled = walked;
     winner ??= { match, action, params };
     if (!isBroadcast(event)) stop = 'fired';
   }

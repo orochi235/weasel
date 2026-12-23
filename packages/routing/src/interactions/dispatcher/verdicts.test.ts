@@ -21,7 +21,7 @@ describe('resolveAll and params thunks', () => {
     const reached = vi.fn(() => ({ sides: 5 }));
     const below = vi.fn(() => ({ sides: 6 }));
     const thunked = (id: string, params: () => Record<string, unknown>): Action =>
-      ({ ...immediateAction(id, 'a'), defaultBinding: { spec: { kind: 'key', key: 'a' }, opts: { params } } });
+      ({ ...immediateAction(id, 'a'), defaultBinding: [{ spec: { kind: 'key', key: 'a' }, opts: { params } }] });
     expect(verdicts(keyAEvent, [thunked('first', reached), thunked('second', below)]))
       .toEqual([['first', { kind: 'would-fire' }], ['second', { kind: 'shadowed' }]]);
     expect(reached).toHaveBeenCalledOnce();

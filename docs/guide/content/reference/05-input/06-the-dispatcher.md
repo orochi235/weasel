@@ -119,9 +119,9 @@ Rules that bite:
 - **Deps are built before the gate**, through `createActionDeps`, and the winner's invoker reuses the same bag.
 - **Variants.** Each action is asked once per variant, by its binding's resolved params
   ([§5.5](05-bindings.md#options)), across every pass of one input. A second binding of a variant whose gate
-  declined, or of an immediate one that ran, is a `'duplicate'`. An ongoing action that passed its gate may be
-  started again under a binding with other `behaviors`, `roles`, `dragThresholdPx`, or `over`, since its `start`
-  may decline under one binding's options and accept another's; its gate is not asked again.
+  declined, or that fired, is a `'duplicate'`. An action that passed its gate and declined to run may be run again
+  under a binding that hands it something else: other `behaviors`, `roles`, `dragThresholdPx`, or `over` for an
+  ongoing one, other `roles` for an immediate one. Its gate is not asked again.
 - **Thunked params below a winner stay unread** (`'not-asked'`), since they may read state the winner changed.
 - **A throw is contained.** A throw from `run`, `start`, `subscribe`, `onMove`, `onWheel`, or `onEnd` is logged
   with `console.error`; the input counts as handled and nothing is left in flight.
