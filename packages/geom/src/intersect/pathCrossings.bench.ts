@@ -46,7 +46,7 @@ for (const [item, run] of ITEMS) {
     for (let i = 0; i < per; i++) run();
     return ((performance.now() - t) * 1000) / per;
   });
-  console.log(`${item}: ${[...us].sort((a, b) => a - b)[BATCHES >> 1]!.toFixed(2)} µs`);
+  process.stdout.write(`${item}: ${[...us].sort((a, b) => a - b)[BATCHES >> 1]!.toFixed(2)} µs\n`);
   const out = arg('out');
   if (out) {
     appendFileSync(out, `${JSON.stringify({
