@@ -18,7 +18,7 @@ import type { Scene } from 'core/scene/types';
 import type { OperandsDep } from 'interactions/actions/operands';
 import type { Op } from 'core/ops/types';
 import type { ClipboardIngestCtx, InsertDep, SnapDep, SvgIngestOptions } from 'interactions/actions/depSchema';
-import { admitIngestMime, type ActionDeps, type IngestItem } from '@weasel-js/routing';
+import { admitIngestMime, type ActionDeps, type CarriedItem, type IngestItem } from '@weasel-js/routing';
 import { createReflectable, createValuesReader, type Reflection } from '@weasel-js/registry';
 import type { Rect } from '@weasel-js/geom';
 
@@ -232,11 +232,11 @@ function entryMatches(entry: ContentHandlerEntry, item: IngestItem): boolean {
  * declares no types. With no handlers, nothing can be claimed.
  */
 export function couldClaim(
-  items: readonly IngestItem[],
+  items: readonly CarriedItem[],
   handlers: readonly ContentHandlerEntry[] = registered(),
 ): boolean {
   return items.some((item) => {
-    if ((item as { kind?: string }).kind !== undefined) return handlers.some((h) => entryMatches(h, item));
+    if (item.kind !== undefined) return handlers.some((h) => entryMatches(h, item));
     if (item.mime === UNKNOWN_MIME) return handlers.length > 0;
     return handlers.some((h) => {
       const globs = typeof h.match === 'function' ? h.types : [h.match].flat();

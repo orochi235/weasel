@@ -347,10 +347,25 @@ export type IngestItem =
   | { kind: 'file'; mime: string; file: File }
   | { kind: 'string'; mime: string; text: string };
 
-/** External content dropped onto the canvas (OS drag-and-drop). */
+/**
+ * What a drag still in flight says of one piece of content: whether it is a
+ * file or a string, and its MIME. A browser withholds the rest until the drop,
+ * so it has no `kind`, `file`, or `text`.
+ */
+export interface PendingIngestItem {
+  readonly kind?: undefined;
+  readonly pending: 'file' | 'string';
+  readonly mime: string;
+}
+
+/** What a drag or a drop carries: content already read, which has a `kind`, or not yet, which has `pending`. */
+export type CarriedItem = IngestItem | PendingIngestItem;
+
+/** External content dropped onto the canvas (OS drag-and-drop). Dispatched, its items are all read; one built to ask
+ *  what a drag in flight would match has them pending. */
 export interface DropEvent extends EventModifiers {
   kind: 'drop';
-  items: readonly IngestItem[];
+  items: readonly CarriedItem[];
   /** World-space drop point (post view transform). */
   x?: number;
   y?: number;

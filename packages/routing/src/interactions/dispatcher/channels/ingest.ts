@@ -4,7 +4,7 @@
  * on the event stack; dispatch happens when materialization resolves.
  */
 import { captureDrop, itemTypesFromDataTransfer } from '../../../ingestion/ingestItems';
-import { isNode, type IngestItem } from '@weasel-js/gestures';
+import { isNode, type CarriedItem, type IngestItem } from '@weasel-js/gestures';
 import { createPart } from '@weasel-js/registry';
 import { eventTaken, takeEvent, type DispatchCore, type SavedRoute } from '../dispatchCore';
 import type { InputEvent } from '../matcher';
@@ -45,7 +45,7 @@ export function ingestInput(core: DispatchCore): {
   const dropOver = (on: boolean): void => { showDropOver(canvas, self, on); };
 
   // Routes to the point, so the routed view is the one under the drag after.
-  const resolveDrag = (e: DragEvent, items: readonly IngestItem[]) => {
+  const resolveDrag = (e: DragEvent, items: readonly CarriedItem[]) => {
     routeAt(null, e.clientX, e.clientY);
     const w = toWorld(e.clientX, e.clientY);
     const event: Extract<InputEvent, { kind: 'drop' }> = {

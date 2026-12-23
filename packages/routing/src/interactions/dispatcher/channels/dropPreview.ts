@@ -3,7 +3,7 @@
  * action its drop would run shows what that would do, through `Action.preview`.
  * A dragover never invokes the action, so this is the only place it is asked.
  */
-import type { IngestItem } from '@weasel-js/gestures';
+import type { CarriedItem } from '@weasel-js/gestures';
 import { pendingKindOf } from '../../../ingestion/ingestItems';
 import { deepEqual } from '@weasel-js/registry';
 import { createActionDeps } from '../../actions/buildDeps';
@@ -24,7 +24,7 @@ export interface DropPreview {
 function shownWith(params: Record<string, unknown>) {
   const { items, ...rest } = params;
   const flavors = Array.isArray(items)
-    ? items.map((item: IngestItem) => ({ kind: pendingKindOf(item) ?? item.kind, mime: item.mime }))
+    ? items.map((item: CarriedItem) => ({ kind: pendingKindOf(item) ?? item.kind, mime: item.mime }))
     : [];
   return { params: rest, flavors };
 }

@@ -12,13 +12,13 @@ import type { ActionSettings } from './actionSettings';
 import type { PrefGroup } from '@weasel-js/prefs-schema';
 import type { BindingSource } from './binding';
 import type { DepName } from '../../index';
-import type { IngestItem } from '@weasel-js/gestures';
+import type { CarriedItem } from '@weasel-js/gestures';
 import type { Grade } from '@weasel-js/registry';
 
 /** What content being routed brings to `Action.enabled`: a drop's or a
- *  paste's items, or a carry's payload with no items. */
+ *  paste's items, those of a drag still in flight pending, or a carry's payload with no items. */
 export interface Carried {
-  items: readonly IngestItem[];
+  items: readonly CarriedItem[];
   carry?: { type: string; value: unknown };
 }
 
@@ -209,6 +209,9 @@ export interface ActionDispatch extends BindingSource {
    * `ActionsRegistry.preview`, and calls what this returns when that ends.
    * Asked only while `enabled` says yes, with the deps and params `run`
    * would get. Omitted = the action has nothing to show.
+   *
+   * An OS drag over the canvas asks too, of the action its drop would run:
+   * its `items` are then `PendingIngestItem`s, a kind and a MIME each.
    */
   preview?: (deps: ActionDeps, params?: Record<string, unknown>) => (() => void) | void;
   /**

@@ -2,7 +2,7 @@
  * `defineAction`: the authoring path that reads an action's params from `ActionParamSchema` by its id, so its
  * invoker, gates, variants and bindings are typed without a cast.
  */
-import type { GestureSpec } from '@weasel-js/gestures';
+import type { CarriedItem, GestureSpec, IngestItem } from '@weasel-js/gestures';
 import type { CursorSpec } from '@weasel-js/cursor';
 import type { PrefGroup } from '@weasel-js/prefs-schema';
 import type { Action, ActionUnavailable, ActionVariant, Carried } from './action';
@@ -20,6 +20,11 @@ export interface ActionVariantOf<P> extends Omit<ActionVariant, 'params'> {
 export interface ActionSettingsOf<P> extends Omit<ActionSettings, 'params'> {
   params?(path: string, value: unknown): Partial<P> | null;
 }
+
+/** `P` as `Action.preview` reads it: a drag still in flight previews with `items` it has not read. */
+export type PreviewParamsOf<P> = { [K in keyof P]: K extends 'items' ? CarriedItems<P[K]> : P[K] };
+
+type CarriedItems<T> = T extends readonly IngestItem[] ? readonly CarriedItem[] : T;
 
 /**
  * An action descriptor for the id `Id`, every member that reads params reading `P`: its
@@ -41,7 +46,7 @@ export interface ActionOf<Id extends string, P = ActionParamsOf<Id>> extends Omi
     viewId?: string | null,
   ) => true | ActionUnavailable;
   active?: (deps?: ActionDeps, params?: Readonly<Partial<P>>) => boolean;
-  preview?: (deps: ActionDeps, params?: Partial<P>) => (() => void) | void;
+  preview?: (deps: ActionDeps, params?: Partial<PreviewParamsOf<P>>) => (() => void) | void;
   cursor?: CursorSpec | ((params: Partial<P> | undefined) => CursorSpec | undefined);
   variants?: readonly ActionVariantOf<P>[];
   defaultBinding?: GestureSpec | BoundGesture<P>[];
