@@ -200,6 +200,7 @@ export function indexProgram(
         ...(metaId === undefined ? {} : { metaId }),
         // An empty name falls through, as the loader's does, so the tree and the trial name a story alike.
         name:
+          borrowed?.name ||
           stringOf(prop(spec, 'name', bindings, wrappers), bindings) ||
           stringOf(prop(spec, 'storyName', bindings, wrappers), bindings) ||
           storyNameFromExport(name),

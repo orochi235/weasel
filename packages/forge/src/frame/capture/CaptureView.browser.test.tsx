@@ -78,7 +78,7 @@ it("renders an index page's story cells before it says it has painted", async ()
     config: f.schema({}) as LoadedStory['config'],
     render: () => <p className="fg-capture-test-cell">cell</p>,
   };
-  const bundle: IndexBundle = { title: 'ui/Tall', library: 'ui', galleries: [], labs: [], stories: [cell], descriptions: {}, render: null };
+  const bundle: IndexBundle = { title: 'ui/Tall', library: 'ui', galleries: [], labs: [], pages: new Map(), failures: [], stories: [cell], descriptions: {}, render: null };
   let rendered = false;
   const { container } = render(
     <CaptureView

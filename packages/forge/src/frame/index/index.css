@@ -140,6 +140,12 @@
   padding: 0;
 }
 
+.fg-index-cell__apart {
+  max-width: 48ch;
+  margin: 0;
+  color: var(--wzl-fg-muted);
+}
+
 .fg-index-cell__label {
   margin-top: var(--wzl-space-3);
   font-family: var(--wzl-font-mono);

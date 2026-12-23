@@ -45,6 +45,22 @@ describe('useStoryLoads, as what an entry loads from changes', () => {
     expect(storiesOf(result.current.loaded.get(page.id))).toEqual(['A', 'D']);
   });
 
+  it("reloads the page of a component whose meta names an id, as its file is edited, and when another component's id moves", async () => {
+    const named = { ...entry('A'), id: 'mine--a', metaId: 'mine' };
+    const other = { ...entry('B', '/y.stories.tsx'), title: 'Y' };
+    const own: IndexEntry = { ...page, id: 'mine:index' };
+    const importers = { '/x.stories.tsx': () => Promise.resolve({ A: {} }) };
+    const { result } = renderHook(() => useStoryLoads(source([named, other, own], importers)));
+    const open = () => act(async () => { result.current.request(own); await tick(); });
+    await open();
+    expect(storiesOf(result.current.loaded.get(own.id))).toEqual(['A']);
+    act(() => result.current.reload('/x.stories.tsx'));
+    expect(result.current.loaded.has(own.id)).toBe(false);
+    await open();
+    act(() => result.current.prune([named, { ...other, metaId: 'why' }, own]));
+    expect(result.current.loaded.has(own.id)).toBe(false);
+  });
+
   it('drops a loaded index page when one of its story files leaves the index', async () => {
     const before = [entry('A'), entry('D', '/x2.stories.tsx'), page];
     const after = [entry('A'), page];

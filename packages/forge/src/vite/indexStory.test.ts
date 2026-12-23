@@ -108,6 +108,34 @@ export const Apart = story({ isolate: 'imports a global stylesheet', render: () 
       { exportName: 'Apart', isolate: 'imports a global stylesheet', viewport: undefined, tags: undefined },
     ]);
   });
+
+  it("names an imported or re-exported story as its declaration does, through a rename on the way, else by its export", async () => {
+    const files: Record<string, string> = {
+      ...mixed,
+      [STORY]: `import { meta } from '@weasel-js/forge';
+import { Solo } from './solo';
+export default meta({ title: 'ui/Mixed' });
+export { Solo };
+export { Solo as Compact, Plain as Bare } from './solo';
+export { Renamed } from './shared';
+`,
+      [`${ROOT}/src/solo.ts`]: `import { story } from '@weasel-js/forge';
+export const Solo = story({ name: 'Compact with icon', render: () => null });
+export const Plain = story({ render: () => null });
+`,
+      [`${ROOT}/src/shared.ts`]: `import { Solo } from './solo';
+const Renamed = Solo;
+export { Renamed };
+`,
+    };
+    const { entries } = await indexStoryResolved(files[STORY] as string, STORY, source, resolveMixed, createWrapperResolver((path) => files[path] ?? ''));
+    expect(entries.map((e) => [e.exportName, e.name])).toEqual([
+      ['Solo', 'Compact with icon'],
+      ['Compact', 'Compact with icon'],
+      ['Bare', 'Bare'],
+      ['Renamed', 'Compact with icon'],
+    ]);
+  });
 });
 
 describe('indexStoryResolved, with a helper holding its own forge', () => {
