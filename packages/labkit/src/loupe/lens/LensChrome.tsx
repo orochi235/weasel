@@ -1,16 +1,21 @@
 import { useActionsRegistry } from '@weasel-js/core';
 import { SegmentedBar } from '@weasel-js/ui/components/Segmented';
 import { useCallback, useContext, useSyncExternalStore } from 'react';
-import { type LensSlotProps, readoutStatus, requestsOf } from '../sources/lensSource';
+import {
+  type LensSlotProps,
+  type LensSource,
+  readoutStatus,
+  requestsOf,
+} from '../sources/lensSource';
 import { lensSides } from './compare';
-import { requestsForSide, useLensResolution, useShownSource } from './LensSlot';
+import { differenceLabel, requestsForSide, useLensResolution, useShownSource } from './LensSlot';
 import { LENS_ACTION_IDS } from './lensActionDefs';
-import { LensCellsContext } from './lensCells';
+import { type GridStatus, joinLabels, LensCellsContext } from './lensCells';
 import type { LensReadout, LensSourceKind, LensView } from './lensTypes';
-import { GRID_NEEDS } from './pixelGrid';
+import { GRID_NEEDS, GRID_NOT_IN_DIFFERENCE } from './pixelGrid';
 
 const subscribeEmpty = () => () => {};
-const noGrid = () => false;
+const noGrid = () => null;
 
 const SOURCE_TOGGLES: readonly { kind: LensSourceKind; label: string; id: string }[] = [
   { kind: 'live', label: 'Live', id: LENS_ACTION_IDS.live },
@@ -28,6 +33,47 @@ const READOUT_TOGGLES: readonly { readout: LensReadout; label: string; id: strin
   { readout: 'contrast', label: 'Contrast', id: LENS_ACTION_IDS.contrast },
   { readout: 'grid', label: 'Grid', id: LENS_ACTION_IDS.grid },
 ];
+
+/** What the Grid toggle says while it is on: why it draws nothing, where that is known. */
+function gridLabel(status: GridStatus | null, difference: boolean, pixels: boolean): string {
+  if (difference) return GRID_NOT_IN_DIFFERENCE;
+  if (!pixels || status?.state === 'coarse') return GRID_NEEDS;
+  return status?.state === 'failed' ? `Grid: ${status.reason}` : 'Grid';
+}
+
+/** What the lens's cells are labeled: as they report it, or worked out from its settings where nothing reports. */
+function useShownLabels<C>(
+  {
+    lens,
+    settings,
+    reticle,
+    size,
+  }: Pick<LensSlotProps<C>, 'lens' | 'settings' | 'reticle' | 'size'>,
+  source: LensSource<C> | null,
+  difference: boolean,
+): string {
+  const cells = useContext(LensCellsContext);
+  const requests = source ? requestsOf(source, lens, settings, reticle, size) : [];
+  const shownLabels = () => {
+    if (!source) return '';
+    if (difference) return joinLabels(requests.map((r) => differenceLabel(source, r)));
+    return joinLabels(
+      lensSides(settings).flatMap((side) =>
+        requestsForSide(requests, side).map((r) => source.label(r)),
+      ),
+    );
+  };
+  // A routed source can hand a still lens to another region, which changes the label and nothing else.
+  const subscribeShown = useCallback(
+    (fn: () => void) => source?.subscribe(fn) ?? (() => {}),
+    [source],
+  );
+  return useSyncExternalStore(
+    cells ? cells.subscribe : subscribeShown,
+    cells ? cells.labels : shownLabels,
+    shownLabels,
+  );
+}
 
 /**
  * The strip on a lens: the source it actually shows (after any fallback, and
@@ -63,28 +109,10 @@ export function LensChrome<C>({
   const { source } = useLensResolution(settings.source, sources);
   const shown = useShownSource(settings, sources);
   const difference = settings.compare !== null && settings.view === 'difference';
-  const shownRequests = shown.source ? requestsOf(shown.source, lens, settings, reticle, size) : [];
-  const shownLabels = () =>
-    (difference
-      ? shownRequests
-      : lensSides(settings).flatMap((side) => requestsForSide(shownRequests, side))
-    )
-      .map((r) => shown.source?.label(r) ?? '')
-      .join(' · ');
-  // A routed source can hand a still lens to another region, which changes the label and nothing else.
-  const subscribeShown = useCallback(
-    (fn: () => void) => shown.source?.subscribe(fn) ?? (() => {}),
-    [shown.source],
-  );
-  const readCells = !difference && cells;
-  const labels = useSyncExternalStore(
-    readCells ? readCells.subscribe : subscribeShown,
-    readCells ? readCells.labels : shownLabels,
-    shownLabels,
-  );
-  const gridOk = useSyncExternalStore(
-    readCells ? readCells.subscribe : subscribeEmpty,
-    readCells ? readCells.gridFits : noGrid,
+  const labels = useShownLabels({ lens, settings, reticle, size }, shown.source, difference);
+  const grid = useSyncExternalStore(
+    cells ? cells.subscribe : subscribeEmpty,
+    cells ? cells.gridStatus : noGrid,
     noGrid,
   );
   const readoutToggles = READOUT_TOGGLES.filter(
@@ -133,8 +161,8 @@ export function LensChrome<C>({
               value: t.readout,
               disabled: !registered.has(t.id),
               label:
-                t.readout === 'grid' && settings.readouts.includes('grid') && !gridOk
-                  ? GRID_NEEDS
+                t.readout === 'grid' && settings.readouts.includes('grid')
+                  ? gridLabel(grid, difference, shown.source?.kind === 'pixels')
                   : t.label,
             }))}
             value={settings.readouts}

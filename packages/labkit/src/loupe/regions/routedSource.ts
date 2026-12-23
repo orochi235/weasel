@@ -10,7 +10,7 @@ import type {
 } from '../sources/lensSource';
 import { NO_CAPTURE } from '../sources/lensSource';
 import type { LensRegions } from './lensRegions';
-import { LENS_COPY_ATTR, probeUnderLens } from './probeUnderLens';
+import { elementsBeneath } from './probeUnderLens';
 
 /** Why a routed source has nothing to show: no region offers its kind, and it has no fallback. */
 export const noRegionOffers = (kind: LensSourceKind): string => `nothing here offers ${kind}`;
@@ -32,12 +32,7 @@ function chooseAt<C>(
   slot: HTMLElement | null,
   client: LoupePoint,
 ): LensSource<C> | null {
-  const stack = probeUnderLens(
-    anchorOf(doc, slot),
-    'beneath',
-    () => doc.elementsFromPoint?.(client.x, client.y) ?? [],
-  );
-  const top = stack.find((el) => !el.closest(`[${LENS_COPY_ATTR}]`)) ?? null;
+  const top = elementsBeneath(anchorOf(doc, slot), doc, client)[0] ?? null;
   for (let r = regions.regionOf(top); r; r = regions.regionOf(r.element.parentElement)) {
     const source = r.sources[kind];
     if (source && !(slot && r.element.contains(slot))) return source;

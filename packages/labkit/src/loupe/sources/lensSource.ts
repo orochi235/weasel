@@ -55,7 +55,9 @@ export interface LensSourceBase<C> {
   subscribe(listener: () => void): () => void;
   attach(slot: HTMLElement, request: LensSourceRequest<C>): LensSourceHandle<C>;
   /** Required when `produces` is `'pixels'`. Answers why when there is no capture to give. The bitmap stays the
-   *  source's; see `LensCapture`. */
+   *  source's; see `LensCapture`. Calls overlap, for different lenses, sides and DPRs: Difference asks for both of its
+   *  sides at once. Each answers for its own request's `conditions`, so a source that changes a renderer it shares to
+   *  take a capture queues its captures itself. */
   capture?(request: LensSourceRequest<C>): Promise<LensCapture | { reason: string }>;
   /** The color the source shows at `client` (client px) as `#rrggbb`, or null where it shows nothing or cannot say:
    *  what the eyedropper picks. A source with none leaves the eyedropper to its host. */

@@ -1,7 +1,7 @@
 import { type Op, sceneToAdapter } from '@weasel-js/core';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { HANDLE_SLOP, hitBoxesOf } from './lensHitBoxes';
-import { addLensOps, createLensScene, setAimOps } from './lensScene';
+import { HANDLE_SLOP, hitBoxesOf, lensStack } from './lensHitBoxes';
+import { addLensOps, createLensScene, setAimOps, setLensOps } from './lensScene';
 import { BODY_SIZE, type LensScene } from './lensTypes';
 
 let scene: LensScene<string>;
@@ -70,5 +70,27 @@ describe('hitBoxesOf', () => {
   it('gives a Follow reticle no box, since it sits under the pointer', () => {
     apply(setAimOps(scene, 'a', 'follow'));
     expect(hitBoxesOf(scene, new Set()).map((b) => b.role)).toEqual(['lens-body']);
+  });
+});
+
+describe('lensStack', () => {
+  it('puts each interior over its own body and seam, and under its reticle and every later lens', () => {
+    apply(addLensOps(scene, 'b', { body: { x: 400, y: 200 }, reticle: { x: 100, y: 300 } }));
+    apply(setLensOps(scene, 'a', { compare: 'x', view: 'split' }));
+    const boxes = hitBoxesOf(scene, new Set());
+    const stack = lensStack(boxes);
+    const order = boxes.flatMap((b) => [
+      { name: `${b.nodeId} ${b.role}`, z: stack.box(b) },
+      ...(b.role === 'lens-body' ? [{ name: `${b.nodeId} interior`, z: stack.interior(b) }] : []),
+    ]);
+    expect(order.sort((p, q) => p.z - q.z).map((o) => o.name)).toEqual([
+      'a:body lens-body',
+      'a:body lens-seam',
+      'a:body interior',
+      'a:reticle lens-reticle',
+      'b:body lens-body',
+      'b:body interior',
+      'b:reticle lens-reticle',
+    ]);
   });
 });

@@ -12,6 +12,9 @@ export const GRID_MIN_FACTOR = 8;
  *  `GRID_MIN_FACTOR` per captured pixel, the lens's factor over the capture's DPR. */
 export const GRID_NEEDS = `Grid needs Pixels at ${GRID_MIN_FACTOR}× per captured pixel (zoom ÷ DPR)`;
 
+/** What the Grid toggle says in Difference, which draws no grid at any zoom. */
+export const GRID_NOT_IN_DIFFERENCE = 'Grid does not show in Difference';
+
 const LINE_ALPHA = 0.3;
 const TINT_ALPHA = 0.35;
 

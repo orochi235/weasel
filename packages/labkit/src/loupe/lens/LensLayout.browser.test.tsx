@@ -168,3 +168,24 @@ test('keeps a readout inside a round lens’s circle, however long its text', as
     expect(Math.hypot(x - cx, y - cy)).toBeLessThanOrEqual(body.width / 2 + 0.5);
   }
 });
+
+test.each(['circle', 'square'] as const)(
+  'keeps a readout clear of why a %s lens fell back to another source',
+  async (shape) => {
+    sceneToAdapter(scene).applyOps(
+      setLensOps(scene, 'a', { shape, source: 'pixels', readouts: ['token'] }),
+      'fallback',
+    );
+    const interior = await mount(() => <span>--wzl-surface</span>, {
+      live: red,
+      pixels: { ...pixels, status: () => 'install playwright' },
+    });
+    const reason = requireValue(interior.querySelector('.lk-lens-reason')).getBoundingClientRect();
+    const readout = requireValue(
+      interior.querySelector('.lk-lens-readouts'),
+    ).getBoundingClientRect();
+    expect(readout.height).toBeGreaterThan(0);
+    expect(reason.height).toBeGreaterThan(0);
+    expect(readout.top).toBeGreaterThanOrEqual(reason.bottom);
+  },
+);
