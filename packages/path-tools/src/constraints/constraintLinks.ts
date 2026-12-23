@@ -177,7 +177,7 @@ export function finishLinkedEdit(
       constraints: k === 0 && own ? own : constraintsOf(node.data),
       axisAngle: constraintAxisOf(node),
       locked: ctx.locked?.(id),
-      ...(k === 0 ? { origins } : own ? { yields: true } : {}),
+      ...(k === 0 ? { origins, replaces: own !== undefined } : own ? { yields: true } : {}),
     });
   }
   const pathLinks: PathLink[] = links.map((l) => ({ constraint: l.constraint, paths: l.nodes.map((n) => nodes.indexOf(n)), projections: l.projections }));

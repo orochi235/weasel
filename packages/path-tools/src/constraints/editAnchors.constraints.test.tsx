@@ -20,7 +20,7 @@ import { constrainAnchorsAction, deleteConstraintAction, unconstrainAnchorsActio
 import { createConstraintsExtension, selectedConstraintOf, setConstraints } from './constraintsExtension';
 import { constraintConflictsOf } from './pathConstraints';
 import { PATH_TOOL_COLORS } from '../chromeColors';
-import { constraintLinkNode } from './constraintLinks';
+import { constraintLinkConflictsOf, constraintLinkNode } from './constraintLinks';
 import { spiroExtension } from '../spiro/spiroRepresentation';
 import { spiroNodeData, spiroOf } from '../spiro/spiroShape';
 
@@ -237,6 +237,40 @@ describe('constrainAnchors and unconstrainAnchors', () => {
     t.scene.undo();
     expect(pathAnchorPoints(t.scene.get(other)!.pose)[0]).toEqual({ x: 100, y: 50 });
     expect(t.constraints()).toEqual([]);
+  });
+
+  it('makes a new constraint hold with the links on its path, moving what they leave free', () => {
+    const short = new PathBuilder().moveTo(0, 0).lineTo(20, 0).build() as PolygonPath;
+    const tied = (constraint: PathConstraint, ...pose: [number, number, number, number]) => {
+      const t = setup([], short);
+      const [x0, y0, x1, y1] = pose;
+      const other = t.scene.add({ kind: 'mark', layer: 'main', pose: new PathBuilder().moveTo(x0, y0).lineTo(x1, y1).build() as PolygonPath, data: {} });
+      t.scene.add(constraintLinkNode<unknown>({ layer: 'main', nodes: [t.id, other], constraint }) as never);
+      t.scene.setLocked(other, true);
+      return { ...t, other };
+    };
+    const long: PathConstraint[] = [{ kind: 'length', segment: [0, 1], length: 40 }];
+
+    const met = tied({ kind: 'coincident', anchors: [0, 2] }, 0, 0, 0, 50);
+    expect(setConstraints(met.dep(), long, 'Constrain')).toEqual([]);
+    expect(met.points()[0].x).toBeCloseTo(0, 3);
+    expect(met.points()[1].x).toBeCloseTo(40, 3);
+
+    const held = tied({ kind: 'onPath', anchor: 0, segment: [2, 3] }, 0, -50, 0, 50);
+    expect(setConstraints(held.dep(), long, 'Constrain')).toEqual([]);
+    const [a, b] = held.points();
+    expect(a.x).toBeCloseTo(0, 3);
+    expect(Math.hypot(b.x - a.x, b.y - a.y)).toBeCloseTo(40, 3);
+    expect(constraintLinkConflictsOf(held.scene as unknown as AnyScene, held.id)).toEqual([]);
+
+    // With both ends tied to a locked node the length cannot hold: it is stored, and the path left alone.
+    const stuck = tied({ kind: 'coincident', anchors: [0, 2] }, 0, 0, 20, 0);
+    stuck.scene.add(constraintLinkNode<unknown>({
+      layer: 'main', nodes: [stuck.id, stuck.other], constraint: { kind: 'coincident', anchors: [1, 3] },
+    }) as never);
+    expect(setConstraints(stuck.dep(), long, 'Constrain')).toEqual([0]);
+    expect(stuck.points()).toEqual([{ x: 0, y: 0 }, { x: 20, y: 0 }]);
+    expect(stuck.constraints()).toEqual(long);
   });
 
   it('keeps a conflicting constraint unsolved and reports it, leaving the path as it was', () => {

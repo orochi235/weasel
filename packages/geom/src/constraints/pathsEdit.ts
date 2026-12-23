@@ -44,6 +44,11 @@ export interface PathsEditItem extends ConstrainPathEditOptions {
   /** `before` as the edit left it; `before` itself for a path the edit did not touch. */
   after: PolygonPath;
   constraints: readonly PathConstraint[];
+  /**
+   * `constraints` is a new list for the path rather than the one `before` was kept true to: every one of
+   * them has to hold after the edit, whether or not it held before.
+   */
+  replaces?: boolean;
   /** For a path the edit left alone: its anchors give way as freely as any the edit did not move, rather than only when the edited paths cannot. */
   yields?: boolean;
   /** The path must stay at its after geometry, as it does in a whole-node transform or when locked. */
@@ -76,7 +81,7 @@ export interface ConstrainedPathsEdit {
    * names, or when it names an anchor its paths never had or a path that is not one of the items.
    */
   links: { constraint: PathConstraint | null; satisfied: boolean }[];
-  /** Whether every constraint that held before the edit holds after it. */
+  /** Whether every constraint that held before the edit holds after it, and every one of a list it `replaces`. */
   converged: boolean;
 }
 
@@ -141,10 +146,12 @@ function numbered(items: readonly PathsEditItem[], links: readonly PathLink[], c
   const angles: (number | undefined)[] = [];
   // One naming an anchor its own path lacks stays out of the solve, and comes back as it was, failing.
   const misfit = new Map<number, { item: number; c: PathConstraint }>();
+  const replaced = new Set<number>();
   items.forEach((it, i) => {
     for (const c of it.constraints) {
       const mapped = constraintFits(c, counts[i]) && mapConstraintAnchors(c, (a) => offsets[i] + a);
       if (!mapped) misfit.set(all.length, { item: i, c });
+      if (it.replaces) replaced.add(all.length);
       all.push(mapped || { kind: 'fixed', anchor: -1 });
       angles.push(it.axisAngle);
     }
@@ -159,7 +166,7 @@ function numbered(items: readonly PathsEditItem[], links: readonly PathLink[], c
     }) ?? { kind: 'fixed', anchor: -1 });
     angles.push(0);
   });
-  return { all, angles, misfit, ownCount, places };
+  return { all, angles, misfit, replaced, ownCount, places };
 }
 
 /**
@@ -169,7 +176,8 @@ function numbered(items: readonly PathsEditItem[], links: readonly PathLink[], c
  * (`after === before`), except one held on a segment or on a path that
  * `yields`; `fixed` anchors go
  * back to where they were, and the rest move the least they must. A constraint
- * that did not hold before the edit is left out of the solve, and reported.
+ * that did not hold before the edit is left out of the solve, and reported,
+ * unless its path's list is one the edit `replaces`.
  * Each item's own `horizontal` and `vertical` read its own `axisAngle`.
  */
 export function constrainPathsEdit(items: readonly PathsEditItem[], links: readonly PathLink[] = []): ConstrainedPathsEdit {
@@ -184,7 +192,7 @@ export function constrainPathsEdit(items: readonly PathsEditItem[], links: reado
     return map.map((old) => (old === undefined ? undefined : wasStart[i] + old));
   });
 
-  const { all, angles, misfit, ownCount, places } = numbered(items, links, was.map((p) => p.length), wasStart);
+  const { all, angles, misfit, replaced, ownCount, places } = numbered(items, links, was.map((p) => p.length), wasStart);
   /** The maps constraint `i` of `all` reads its anchors through, those at `slots` of the ones it named, when given. */
   const mapsOf = (i: number, slots?: readonly number[]): ConstraintProjections | undefined => {
     const l = i - ownCount;
@@ -197,7 +205,7 @@ export function constrainPathsEdit(items: readonly PathsEditItem[], links: reado
   const wasFrom = items.flatMap((it, i) => was[i].map(() => it.before.origin));
   const broken = new Set(unsatisfiedConstraints(wasAll, all, {
     axisAngles: angles, projections: all.map((_, i) => mapsOf(i)), float32: true, storedFrom: wasFrom,
-  }));
+  }).filter((i) => !replaced.has(i)));
   const remapped = remapThrough(all, {
     wasAnchor,
     turned: items.flatMap((it, i) => (it.origins ? anchorsTurned(it.after, it.origins) : now[i].map(() => false))),
