@@ -136,7 +136,7 @@ export type { StrategyView } from '../core/scene/strategyView';
 export { hasChildren, isLeaf } from '../core/scene/treeShape';
 export type { DefaultLayer, UseSceneTrivialOptions } from '../core/scene/trivialScene';
 export { asNodeId } from '../core/scene/types';
-export type { Scene } from '../core/scene/types';
+export type { Scene, SceneHistory } from '../core/scene/types';
 export { useEditingSession } from '../core/scene/useEditingSession';
 export type { QuantizeRule, SceneOptions, SceneQuantize, UseSceneOptions } from '../core/scene/useSceneOptions';
 export { localizeInScene, localizeWorldPoses, worldPosesOf } from '../core/scene/worldSave';

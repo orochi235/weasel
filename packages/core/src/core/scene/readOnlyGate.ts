@@ -4,9 +4,8 @@
  * these lists, so a new one has to be placed.
  */
 import { setOwn } from '@weasel-js/registry';
-import type { History } from '@weasel-js/history';
 import type { SceneEditPass, SceneEditPassOptions } from './editPass';
-import type { Scene } from './types';
+import type { Scene, SceneHistory } from './types';
 
 type AnyScene = Scene<unknown, string, unknown>;
 type Method = (...args: unknown[]) => unknown;
@@ -37,11 +36,11 @@ const SCENE_INSTALLS = {
 export const HISTORY_WRITES = [
   'apply', 'applyOps', 'clear', 'goto', 'prune', 'dropRedo', 'dropBranch', 'switchBranch', 'restore', 'recordEntry',
   'beginJournal', 'resumeJournal',
-] as const satisfies readonly (keyof History)[];
+] as const satisfies readonly (keyof SceneHistory)[];
 
 const HISTORY_ANSWERS = {
-  undo: undefined, redo: undefined, seal: undefined, canUndo: false, canRedo: false, activeJournal: null,
-} as const satisfies Partial<Record<keyof History, unknown>>;
+  undo: undefined, redo: undefined, seal: undefined, canUndo: false, canRedo: false, activeJournal: null, openJournals: [],
+} as const satisfies Partial<Record<keyof SceneHistory, unknown>>;
 
 /** Every gated method, for the test that asks whether a new one has been placed. */
 export const GATED_SCENE_METHODS: readonly string[] =
@@ -91,7 +90,7 @@ export function readOnlyGate(session: AnyScene, readOnly: () => boolean): Proper
     history: {
       value: Object.create(history, gates(history, readOnly, {
         ...throwing('History', HISTORY_WRITES), ...answering(HISTORY_ANSWERS),
-      })) as History,
+      })) as SceneHistory,
     },
   };
 }

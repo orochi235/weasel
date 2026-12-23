@@ -109,20 +109,28 @@ describe('<TrialSceneCanvas> tool slot', () => {
 
 describe('useSceneToolSlot after a request', () => {
   it('writes nothing back from a canvas that has not yet reached the tool it was asked for', () => {
-    const canvas = (active: string) => {
-      const t = { active, registry: { select: {}, pen: {}, ellipse: {} }, setActive: vi.fn() };
-      return t as unknown as ToolsApi;
+    let live = 'select';
+    const setActive = (id: string) => {
+      live = id;
     };
+    const report = (active: string) =>
+      ({
+        active,
+        activeNow: () => live,
+        registry: { select: {}, pen: {}, ellipse: {} },
+        setActive,
+      }) as unknown as ToolsApi;
     let slot = { activeToolId: 'select', setActiveTool: vi.fn() };
     const { result, rerender } = renderHook(() => useSceneToolSlot(slot));
-    result.current(canvas('select'));
+    result.current(report('select'));
     slot = { ...slot, activeToolId: 'pen' };
     rerender();
     // A report from before the request, naming a tool that is neither side's now.
-    result.current(canvas('ellipse'));
+    result.current(report('ellipse'));
     expect(slot.setActiveTool).not.toHaveBeenCalled();
-    result.current(canvas('pen'));
-    result.current(canvas('ellipse'));
+    result.current(report('pen'));
+    setActive('ellipse');
+    result.current(report('ellipse'));
     expect(slot.setActiveTool).toHaveBeenCalledWith('ellipse');
   });
 });
