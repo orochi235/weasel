@@ -8,12 +8,16 @@
  * clips intersect and the renderer allows seven.
  */
 import {
-  asPolygonPath, boundsOfPath, growRect, joinPaths, rectPath, rectsOverlap, unionRects, type Path, type Rect,
+  asPolygonPath, boundsOfPath, growRect, joinPaths, rectPath, rectsEqual, rectsOverlap, unionRects,
+  type Path, type Rect, type Scale2,
 } from '@weasel-js/geom';
 import { multiPolygonToPath, pathToMultiPolygon, pathUnion } from '@weasel-js/geom/booleans';
 import type { DrawCommand } from '@weasel-js/renderer';
-import { isNodeHidden, sceneLayerPaintedFrom, type DrawnBoundsScene, type NodeId } from '@weasel-js/core';
-import { edgeOfReach, inkReachOf, type EdgeCache, type ShapeOutlineReads } from './shapeOutline';
+import { isNodeHidden, sceneLayerPaintedFrom, sceneLayerRankFrom, type DrawnBoundsScene, type NodeId } from '@weasel-js/core';
+import type { OutlineReach } from './outlineReach';
+import { banded, growRectBy, inkAreaOf, inkReachOf } from './inkReach';
+import { createPoseWatch } from './poseWatch';
+import { edgeOfReach, type EdgeCache, type ShapeOutlineReads } from './shapeOutline';
 
 /** A shapes scene a mask can read: paint order and a version to key on. */
 export type MaskScene = DrawnBoundsScene & Required<Pick<DrawnBoundsScene, 'renderOrderNodes' | 'getVersion'>>;
@@ -23,6 +27,8 @@ export interface MaskReads extends ShapeOutlineReads {
   scene: MaskScene;
   /** Whether the view paints scene layer `id`. Default: every layer. */
   paints?: (layer: string) => boolean;
+  /** Where layer `id` comes in the view's own paint order. Default: the scene's order. */
+  rank?: (layer: string) => number | undefined;
 }
 
 /** `scene` as a {@link MaskScene}, or a throw naming what `outline.mask` is missing. */
@@ -36,40 +42,44 @@ export function requireMaskScene(scene: DrawnBoundsScene): MaskScene {
 }
 
 /**
- * The ids painted after `id` whose ink meets `area`, a world rect, and the
- * region each covers, in paint order. `id`'s own subtree is part of it and
+ * The ids the view paints after `id` whose ink meets `area`, a world rect, and the
+ * region each covers. `id`'s own subtree is part of it and
  * covers nothing; a group covers with its members, which come after it.
  */
 export function occludersOf(
-  id: string, area: Rect, reads: MaskReads, scale: number, edges: EdgeCache,
+  id: string, area: Rect, reads: MaskReads, scale: Scale2, edges: EdgeCache,
 ): { ids: string[]; regions: Path[] } {
   const { scene } = reads;
   const order = scene.renderOrderNodes();
   const ids: string[] = [];
   const regions: Path[] = [];
-  let at = order.findIndex((n) => n.id === id);
+  const at = order.findIndex((n) => n.id === id);
   if (at < 0) return { ids, regions };
   const own = subtreeOf(scene, id as NodeId);
-  for (at++; at < order.length; at++) {
-    const other = order[at]!.id;
-    if (own.has(other)) continue;
+  const ground = rankOf(reads, scene.get(id as NodeId));
+  // In the scene's own order nothing before the node paints over it.
+  for (let i = reads.rank ? 0 : at + 1; i < order.length; i++) {
+    const other = order[i]!.id;
+    if (i === at || own.has(other)) continue;
     const node = scene.get(other);
+    const rank = rankOf(reads, node);
+    if (rank === undefined || ground === undefined || rank === ground ? i < at : rank < ground) continue;
     if (!node || node.kind === 'group' || isNodeHidden(scene, other)) continue;
     if (reads.paints && !reads.paints(node.layer)) continue;
-    const inked = inkReachOf(other, node, reads, scale);
-    if (!inked || (!inked.filled && inked.distance <= 0)) continue;
-    // An unfilled shape covers only what its stroke paints, so its region is the band an open run's would be.
-    const reach = inked.filled ? inked : { ...inked, open: true };
-    // A closed edge stays within its silhouette's box grown by the reach at a
-    // miter's default limit; an open one's heads can reach further, so it is built.
-    if (!reach.open && !rectsOverlap(growRect(boundsOfPath(reach.silhouette), reach.distance * 4), area)) continue;
-    const region = edgeOfReach(other, reach, reads, scale, edges);
+    const reach = inkReachOf(other, node, reads, scale);
+    if (!reach || (!reach.filled && !banded(reach))) continue;
+    // An open run's heads can reach past its box, so its region is built.
+    if (!reach.open && !rectsOverlap(inkAreaOf(reach), area)) continue;
+    const region = edgeOfReach(other, reach, 'drawn', reads, edges);
     if (!region || !rectsOverlap(boundsOfPath(region), area)) continue;
     ids.push(other);
     regions.push(region);
   }
   return { ids, regions };
 }
+
+const rankOf = (reads: MaskReads, node: { layer: string } | undefined): number | undefined =>
+  (node ? reads.rank?.(node.layer) : undefined);
 
 function subtreeOf(scene: DrawnBoundsScene, id: NodeId): Set<string> {
   const out = new Set<string>();
@@ -89,8 +99,8 @@ const FLATTEN_PX = 0.25;
 
 /**
  * A clip that keeps out of `regions`: a frame round them and `area` with their
- * union cut out. Each region is flattened to {@link FLATTEN_PX} at `scale`
- * first, which a clip cannot tell from the curve and which unites in
+ * union cut out. Each region is flattened to {@link FLATTEN_PX} at `scale`,
+ * the view's larger one, first, which a clip cannot tell from the curve and which unites in
  * milliseconds where a curve-kept union of a few hundred ellipses takes a
  * tenth of a second.
  */
@@ -119,7 +129,9 @@ export interface MaskClips {
 interface HeldMask {
   version: number;
   generation: number;
-  scale: number;
+  poses: number;
+  scale: Scale2;
+  reach: OutlineReach;
   layers: string;
   inked: Rect;
   clip: MaskClips | null;
@@ -128,34 +140,39 @@ interface HeldMask {
 
 /**
  * A per-layer builder of outline masks. Each outlined id's clip is kept until
- * the scene's version or override generation moves, the view's scale or
- * painted layers change, or its own edge is rebuilt; each occluder's region
+ * the scene's version or override generation moves, a node is previewed or
+ * resolved somewhere new, the view's scale or painted layers change, or its
+ * own edge is rebuilt; each occluder's region
  * is kept as the outliner keeps an edge.
  */
 export function createOutlineMasker(): {
   /** The clip for the outline of each of `ids`, whose ink lies within the
    *  world rect at the same index in `areas`, or `null` where nothing covers
-   *  it. `reachPx` is how far the stroke reaches past its edge on screen. */
-  clips(ids: readonly string[], areas: readonly Rect[], reads: MaskReads, scale: number, reachPx: number): (MaskClips | null)[];
+   *  it. `reach` is how far the stroke paints past its edge. */
+  clips(ids: readonly string[], areas: readonly Rect[], reads: MaskReads, scale: Scale2, reach: OutlineReach): (MaskClips | null)[];
 } {
   const held = new Map<string, HeldMask>();
   const regions: EdgeCache = new Map();
+  const watchPoses = createPoseWatch();
   return {
-    clips(ids, areas, reads, scale, reachPx) {
+    clips(ids, areas, reads, scale, reach) {
       const version = reads.scene.getVersion();
       const generation = reads.scene.overrides?.getGeneration() ?? 0;
+      const poses = watchPoses(reads);
       const layers = paintedKey(reads);
+      const sx = Math.abs(scale.x), sy = Math.abs(scale.y);
+      const by = { x: (reach.px + 1) / sx + reach.world, y: (reach.px + 1) / sy + reach.world };
       let rebuilt = false;
       const out = ids.map((id, i) => {
         const inked = areas[i]!;
         const h = held.get(id);
-        if (h && h.version === version && h.generation === generation && h.scale === scale
-          && h.layers === layers && sameRect(h.inked, inked)) return h.clip;
+        if (h && h.version === version && h.generation === generation && h.poses === poses && h.scale.x === scale.x && h.scale.y === scale.y
+          && h.reach.px === reach.px && h.reach.world === reach.world && h.layers === layers && rectsEqual(h.inked, inked)) return h.clip;
         rebuilt = true;
-        const area = growRect(inked, (reachPx + 1) / scale);
+        const area = growRectBy(inked, by);
         const found = occludersOf(id, area, reads, scale, regions);
-        const clip = masksOf(found.regions, area, scale);
-        held.set(id, { version, generation, scale, layers, inked, clip, occluders: found.ids });
+        const clip = masksOf(found.regions, area, Math.max(sx, sy));
+        held.set(id, { version, generation, poses, scale, reach, layers, inked, clip, occluders: found.ids });
         return clip;
       });
       if (rebuilt || held.size > ids.length) prune(held, regions, ids);
@@ -164,12 +181,9 @@ export function createOutlineMasker(): {
   };
 }
 
-const sameRect = (a: Rect, b: Rect): boolean =>
-  a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
-
 function paintedKey(reads: MaskReads): string {
   if (!reads.paints) return '';
-  return (reads.scene.layers ?? []).map((l) => (reads.paints!(l.id) ? '1' : '0')).join('');
+  return (reads.scene.layers ?? []).map((l) => (reads.paints!(l.id) ? reads.rank?.(l.id) ?? '+' : '-')).join();
 }
 
 function prune(held: Map<string, HeldMask>, regions: EdgeCache, ids: readonly string[]): void {
@@ -180,21 +194,33 @@ function prune(held: Map<string, HeldMask>, regions: EdgeCache, ids: readonly st
   for (const id of regions.keys()) if (!used.has(id)) regions.delete(id);
 }
 
-/** Which scene layers the view drawing `data` paints, as {@link MaskReads.paints}. */
-export function viewPaints(data: unknown, scene: DrawnBoundsScene): Pick<MaskReads, 'paints'> {
+/** Which scene layers the view drawing `data` paints, and in what order, as {@link MaskReads} takes them. */
+export function viewPaints(data: unknown, scene: DrawnBoundsScene): Pick<MaskReads, 'paints' | 'rank'> {
   if (!scene.layers) return {};
-  return { paints: sceneLayerPaintedFrom(data, scene.layers.map((l) => ({ id: l.id, visible: true }))) };
+  const paints = sceneLayerPaintedFrom(data, scene.layers.map((l) => ({ id: l.id, visible: true })));
+  const asked = sceneLayerRankFrom(data);
+  if (!asked) return { paints };
+  // Asked once a layer rather than once a node, and dropped where it is the scene's own order.
+  const ranks = new Map(scene.layers.map((l) => [l.id as string, asked(l.id)]));
+  const inView = [...ranks.values()].filter((r) => r !== undefined);
+  if (inView.every((r, i) => i === 0 || r >= inView[i - 1]!)) return { paints };
+  return { paints, rank: (layer) => ranks.get(layer) };
+}
+
+/** What covers each of a frame's outlines, `null` for one nothing does, and
+ *  how opaque the covered part is drawn, 0 for not at all. */
+export interface OutlineMask {
+  readonly clips: readonly (MaskClips | null)[];
+  readonly hidden: number;
 }
 
 /** Outline commands for `count` outlines, `draw` making those of the indices
- *  it is given under a clip: those nothing covers in one group, and each
- *  covered one under its outside clip, then, with `hidden` over 0, again at
- *  that alpha under its inside one. */
+ *  it is given under a clip: those nothing covers together, and each covered
+ *  one under its outside clip, then again, faintly, under its inside one. */
 export function maskedOutlineCommands(
   count: number,
   draw: (which: readonly number[], clip?: Path) => DrawCommand[],
-  clips: readonly (MaskClips | null)[],
-  hidden = 0,
+  { clips, hidden }: OutlineMask = { clips: [], hidden: 0 },
 ): DrawCommand[] {
   const open: number[] = [];
   for (let i = 0; i < count; i++) if (clips[i] == null) open.push(i);

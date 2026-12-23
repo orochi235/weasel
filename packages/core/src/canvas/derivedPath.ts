@@ -319,6 +319,8 @@ const drawnScenes = createPart((scene: Scene<unknown, string, unknown>): DrawnBo
       const node = scene.get(id);
       // A root's painted turn is its own, which a pose handed in for a preview carries and the stored one does not.
       if (node?.parent == null || !composesFrames(scene.composition)) return pose;
+      // An override's path is given in the node's own box, so every turn is still to come.
+      if (scene.overrides.read(id)?.path !== undefined) return pose;
       return derivedFramePose(pose, ownPoseOf(node));
     },
     get: (id) => shown.get(id) as never,

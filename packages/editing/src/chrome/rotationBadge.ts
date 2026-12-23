@@ -8,7 +8,28 @@ import type { Bounds } from '@weasel-js/core';
 import type { View } from '@weasel-js/core';
 import { viewToTransform } from '@weasel-js/core/engine';
 import { worldToScreen } from '@weasel-js/core/engine';
-import type { ResolvedHandles } from './handleCommands';
+import type { SelectionHandleStyle } from '@weasel-js/core';
+import { handleSizeOf, type ResolvedHandles } from './handleCommands';
+
+/** The badge's parts by its size, the arc's radius: an arrowhead's length and
+ *  width, and the arc's thickness by the handle outline's. */
+const HEAD_LENGTH = 0.6;
+const HEAD_WIDTH = 0.4;
+const ARC_WEIGHT = 1.5;
+
+const arcWidthOf = (outline: CommandStroke | undefined): number =>
+  resolveScreenLength(outline?.width ?? 1, 1) * ARC_WEIGHT;
+
+/** How far from its center the badge paints, in screen pixels: the arc's outer
+ *  edge, or an arrowhead's tip or base corner, whichever is furthest. */
+export function rotationBadgeReach(style: SelectionHandleStyle | undefined): number {
+  const size = handleSizeOf(style);
+  return Math.max(
+    size + arcWidthOf(style?.outline) / 2,
+    size * Math.hypot(1, HEAD_LENGTH),
+    size * (1 + HEAD_WIDTH / 2),
+  );
+}
 
 /** GL helper: emit a curved double-headed arrow, the rotate badge above the
  *  rect. The arc opens *toward* the object (apex on top, mouth pointing
@@ -27,10 +48,9 @@ export function rotationHandleCommands(
   const arcRadius = size;
   const ARC_HALF_ANGLE = (Math.PI * 240) / 360 / 2; // 120°
   const N_SEGS = 18;
-  const arcWidth = resolveScreenLength(handles.outline.width ?? 1, 1) * 1.5;
   const stroke: CommandStroke = {
     paint: handles.fill.paint,
-    width: arcWidth,
+    width: arcWidthOf(handles.outline),
     cap: 'round',
     join: 'round',
   };
@@ -58,8 +78,8 @@ export function rotationHandleCommands(
   };
   // Arrowheads: small filled triangles at each endpoint, pointing along
   // the tangent (away from the arc body).
-  const headLen = size * 0.6;
-  const headWidth = size * 0.4;
+  const headLen = size * HEAD_LENGTH;
+  const headWidth = size * HEAD_WIDTH;
   const arrowHead = (endX: number, endY: number, tx: number, ty: number): PolygonPath => {
     // Normalize tangent.
     const len = Math.hypot(tx, ty) || 1;

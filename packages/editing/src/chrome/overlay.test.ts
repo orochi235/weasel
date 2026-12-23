@@ -185,6 +185,27 @@ describe('composeSelectionPose with containers', () => {
     expect(resolve('g1')).toEqual({ x: 0, y: 0, width: 60, height: 60 });
   });
 
+  it('resize overlay on a nested container reaches its parent, its subgroups, and its leaves', () => {
+    const { getChildren, isContainer } = makeContainerTree({ outer: ['mid', 'c'], mid: ['inner'], inner: ['a', 'b'] });
+    const overlayA: Pose = { x: 0, y: 0, width: 30, height: 30 };
+    const overlayB: Pose = { x: 30, y: 30, width: 30, height: 30 };
+    const resolve = composeSelectionPose<Pose>({
+      resizeOverlay: {
+        id: 'mid',
+        currentPose: { x: 0, y: 0, width: 60, height: 60 },
+        leafPoses: new Map([['a', overlayA], ['b', overlayB]]),
+      },
+      getStoredPose,
+      getChildren,
+      isContainer,
+    });
+    expect(resolve('mid')).toEqual({ x: 0, y: 0, width: 60, height: 60 });
+    expect(resolve('inner')).toEqual({ x: 0, y: 0, width: 60, height: 60 });
+    expect(resolve('outer')).toEqual({ x: 0, y: 0, width: 105, height: 60 });
+    expect(resolve('b')).toBe(overlayB);
+    expect(resolve('c')).toBe(stored.c);
+  });
+
   it('resize overlay on a container without leafPoses falls back to stored', () => {
     const { getChildren, isContainer } = makeContainerTree({ g1: ['a', 'b'] });
     const resolve = composeSelectionPose<Pose>({
@@ -259,6 +280,18 @@ describe('createSelectionOverlayLayer', () => {
     const twoTree = twoOutlines.draw(undefined, { x: 0, y: 0, scale: { x: 1, y: 1 } }, DIMS);
     // Adding one more outline id should add exactly one more drawcommand.
     expect(twoTree.length - oneTree.length).toBe(1);
+  });
+
+  it('getOutlineIds draws when the handle pass has nothing to draw', () => {
+    const outlined = (selection: string[], suppressed: string[]) => createSelectionOverlayLayer<Pose>({
+      getSelection: () => selection.map(asNodeId),
+      getOutlineIds: () => [asNodeId('a')],
+      getSuppressedIds: () => new Set(suppressed),
+      getPose: () => ({ x: 0, y: 0, width: 10, height: 10 }),
+    }).draw(undefined, { x: 0, y: 0, scale: { x: 1, y: 1 } }, DIMS).length;
+    expect(outlined([], [])).toBe(1);
+    expect(outlined(['b'], ['b'])).toBe(1);
+    expect(outlined([], ['a'])).toBe(0);
   });
 
   it('getOutlineIds defaults to getSelection when omitted', () => {

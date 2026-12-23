@@ -66,14 +66,15 @@ export interface SelectionOverlayLayerOptions<TPose>
    */
   getPose?: (id: string) => TPose | null;
   /** The outline's stroke, its width in screen pixels. `follow: 'shape'`
-   *  traces each node's silhouette from its drawn edge outward, where `pad`
-   *  does not apply; a group, or a node with no silhouette, keeps its box.
+   *  follows the edge of each node's ink, where `pad` does not apply: round
+   *  the outside of a filled shape, and both sides of a stroke with no fill;
+   *  a group, or a node with no silhouette, keeps its box.
    *  Needs `shapes` or `scene`. Default `'box'`.
    *
    *  `mask: true` lets what paints in front of an outlined node cover its
    *  outline: each node after it in paint order covers the outline with the
-   *  region its ink reaches, its silhouette grown past its stroke, filled or
-   *  not. Needs `follow: 'shape'` and a `shapes` scene that answers
+   *  ink it paints, its fill and its stroke as dashed and trimmed, and nothing
+   *  where it is hollow. Needs `follow: 'shape'` and a `shapes` scene that answers
    *  `renderOrderNodes` and `getVersion`, as a `Scene` does; the layer throws
    *  without them. `mask: { hidden }` draws the covered part too, at `hidden`
    *  opacity (0 to 1), so a selection behind a translucent node still shows.

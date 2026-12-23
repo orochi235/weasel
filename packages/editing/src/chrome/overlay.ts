@@ -29,11 +29,11 @@ import { viewToTransform } from '@weasel-js/core/engine';
 import { worldToScreen } from '@weasel-js/core/engine';
 import { PATH_L, PATH_M, PATH_Z } from '@weasel-js/geom';
 import { effectivePoseFrom, previewPoseIn, previewSourcesFrom } from '@weasel-js/core';
-import { rotationHandleCommands } from './rotationBadge';
+import { rotationBadgeReach, rotationHandleCommands } from './rotationBadge';
 import { createShapeOutlinePass } from './shapeOutlinePass';
 import { hiddenAlphaOf, requireMaskScene } from './outlineMask';
 import {
-  handleCommandsFor, handleSizeOf, rectPathFor, resolveHandles,
+  handleCommandsFor, rectPathFor, resolveHandles,
 } from './handleCommands';
 
 export { composeSelectionPose, type ComposeSelectionPoseOptions } from './selectionPose';
@@ -114,24 +114,57 @@ function outlineCommandsFor(
   return out;
 }
 
+interface Point { x: number; y: number }
+/** A stretch of a line: from `a` to `b`, along the unit vector `u`. */
+interface Span { a: Point; b: Point; u: Point }
+
+/** How thin a parallelogram is drawn as a line, in screen pixels. */
+const COLLINEAR_PX = 1e-6;
+
+/** The stretch a parallelogram's corners cover when they lie on one line, as a
+ *  singular frame or a side of no length puts them, or `null` when they don't. */
+function collinearSpan(q: readonly Point[]): Span | null {
+  const s = { x: q[1].x - q[0].x, y: q[1].y - q[0].y }, t = { x: q[3].x - q[0].x, y: q[3].y - q[0].y };
+  const longer = Math.hypot(s.x, s.y) >= Math.hypot(t.x, t.y) ? s : t;
+  const length = Math.hypot(longer.x, longer.y);
+  if (length <= COLLINEAR_PX) return { a: q[0], b: q[0], u: { x: 1, y: 0 } };
+  if (Math.abs(s.x * t.y - s.y * t.x) / length > COLLINEAR_PX) return null;
+  const u = { x: longer.x / length, y: longer.y / length };
+  const along = (p: Point) => p.x * u.x + p.y * u.y;
+  const inOrder = [...q].sort((p, r) => along(p) - along(r));
+  return { a: inOrder[0], b: inOrder[3], u };
+}
+
+/** The rectangle `pad` around a line's stretch, past both its ends. */
+function rectAlong({ a, b, u }: Span, pad: number): Point[] {
+  const ux = u.x * pad, uy = u.y * pad;
+  return [
+    { x: a.x - ux + uy, y: a.y - uy - ux }, { x: b.x + ux + uy, y: b.y + uy - ux },
+    { x: b.x + ux - uy, y: b.y + uy + ux }, { x: a.x - ux - uy, y: a.y - uy + ux },
+  ];
+}
+
 /**
  * A framed target's corners on screen, TL/TR/BR/BL, each pushed `pad` screen
- * pixels out from both edges that meet there.
+ * pixels out from both edges that meet there; the rectangle `pad` around it
+ * when it lands on a line.
  */
 function screenCorners(
   worldB: Bounds,
   xf: TargetTransform,
   view: View,
   pad: number,
-): { x: number; y: number }[] {
+): Point[] {
   const t = viewToTransform(view);
   const q = targetCorners(worldB, xf).map((w) => {
     const [x, y] = worldToScreen(w.x, w.y, t);
     return { x, y };
   });
   if (pad === 0) return q;
+  const line = collinearSpan(q);
+  if (line) return rectAlong(line, pad);
   const [ccx, ccy] = worldToScreen(worldB.x + worldB.width / 2, worldB.y + worldB.height / 2, t);
-  const normal = (a: { x: number; y: number }, b: { x: number; y: number }) => {
+  const normal = (a: Point, b: Point) => {
     let nx = -(b.y - a.y), ny = b.x - a.x;
     const l = Math.hypot(nx, ny) || 1;
     nx /= l; ny /= l;
@@ -174,7 +207,7 @@ function buildSelectionLayer<TPose>(
   const maskScene = opts.outline?.mask && shapes ? requireMaskScene(shapes) : null;
   const shapePass = shapes ? createShapeOutlinePass({
     stroke: given,
-    reachPx: resolveScreenLength(given.width ?? 1, 1),
+    widthPx: resolveScreenLength(given.width ?? 1, 1),
     mask: maskScene ? { scene: maskScene, hidden: hiddenAlphaOf(opts.outline?.mask) } : null,
   }) : null;
   const rotationHandleDistance = passes.handles
@@ -191,15 +224,15 @@ function buildSelectionLayer<TPose>(
       // and its hit region stay in agreement. With no chromeState on the
       // draw envelope, fall through to the supplied resolver.
       const chromeState = asChromeState(data);
-      const allIds = opts.getSelection
-        ? opts.getSelection()
-        : chromeSelectionIds(chromeState);
-      if (allIds.length === 0) return [];
       const suppressed = opts.getSuppressedIds?.();
-      const ids = suppressed && suppressed.size > 0
-        ? allIds.filter((id) => !suppressed.has(id as unknown as string))
-        : allIds;
-      if (ids.length === 0) return [];
+      const shown = (all: readonly NodeId[]) => (suppressed && suppressed.size > 0
+        ? all.filter((id) => !suppressed.has(id))
+        : all);
+      const ids = shown(opts.getSelection ? opts.getSelection() : chromeSelectionIds(chromeState));
+      const outlineIds: readonly string[] = !passes.outline ? []
+        : opts.getOutlineIds ? shown(opts.getOutlineIds())
+          : opts.getSelection ? ids : shown(chromeState?.selection ?? []);
+      if (ids.length === 0 && outlineIds.length === 0) return [];
       // Chrome-caps: gate each pass on its canonical id. When no
       // `getIsVisible` is wired, every pass runs.
       const isVisible = asIsVisible(data);
@@ -221,23 +254,21 @@ function buildSelectionLayer<TPose>(
       const handles = handlesEnabled ? resolveHandles(opts.handles || undefined, data) : null;
       const out: DrawCommand[] = [];
       if (showOutline) {
-        const outlineIdsRaw = opts.getOutlineIds
-          ? opts.getOutlineIds()
-          : (opts.getSelection ? ids : (chromeState?.selection ?? ids));
-        const outlineIds = suppressed && suppressed.size > 0
-          ? outlineIdsRaw.filter((id) => !suppressed.has(id as unknown as string))
-          : outlineIdsRaw;
-        let boxed = outlineIds as readonly string[];
+        let boxed = outlineIds;
         if (shapePass && shapes) {
           const previews = previewSourcesFrom(data);
           const reads = {
             scene: shapes,
             poseOf: (id: string) => effectivePoseFrom(data, id) ?? getPose?.(id as never) ?? shapes.get(id as NodeId)?.pose,
             inFlight: (id: string) => previewPoseIn(previews, id) != null,
+            unversioned: previews.length > 0 || getPose !== undefined,
           };
-          const traced = shapePass.draw(boxed, { stroke, reads, view, dpr: dims.dpr, data });
+          // An id `getPose` skips has no shape to follow; an occluder it skips still masks where it is stored.
+          const skipped = getPose ? outlineIds.filter((id) => getPose(id) === null) : [];
+          const followed = skipped.length > 0 ? outlineIds.filter((id) => !skipped.includes(id)) : outlineIds;
+          const traced = shapePass.draw(followed, { stroke, reads, view, dpr: dims.dpr, data });
           for (const cmd of traced.cmds) out.push(cmd);
-          boxed = traced.boxed;
+          boxed = skipped.length > 0 ? [...skipped, ...traced.boxed] : traced.boxed;
         }
         for (const cmd of outlineCommandsFor(boxed, resolveTargetBounds, stroke, pad, view)) out.push(cmd);
       }
@@ -261,8 +292,8 @@ function buildSelectionLayer<TPose>(
   };
 }
 
-/** Where the overlay paints its rotate badge and how big it is, in screen
- *  pixels, or `null` when it paints none. The badge's grab region and its
+/** Where the overlay paints its rotate badge and how far from its center the
+ *  paint reaches, in screen pixels, or `null` when it paints none. The badge's grab region and its
  *  slops halo read this too, so all three agree on it. */
 export function rotationBadgeOf(
   opts: Pick<SelectionOverlayLayerOptions<unknown>, 'handles' | 'rotationHandle'>,
@@ -271,7 +302,7 @@ export function rotationBadgeOf(
   if (!r || opts.handles === false) return null;
   return {
     distancePx: r === true ? DEFAULT_ROTATION_HANDLE_DISTANCE : r.distance ?? DEFAULT_ROTATION_HANDLE_DISTANCE,
-    sizePx: handleSizeOf(opts.handles || undefined),
+    sizePx: rotationBadgeReach(opts.handles || undefined),
   };
 }
 /**

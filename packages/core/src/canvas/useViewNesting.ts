@@ -8,7 +8,7 @@ import type { Dims, RenderLayer } from 'core/layers/render';
 import type { View } from 'core/viewport/view';
 import type { SelectionApi } from '@weasel-js/routing';
 import type { CanvasViewProps, ViewRect } from './canvasViewProps';
-import { createSceneLayerGate, viewPaintedLayers } from './sceneLayerPaint';
+import { createSceneLayerGate, sceneLayerRank, viewPaintedLayers } from './sceneLayerPaint';
 import type { ViewRegistration, ViewRegistry } from './viewRegistry';
 
 export const NO_RECT: ViewRect = { x: 0, y: 0, width: 0, height: 0 };
@@ -120,7 +120,10 @@ export function useViewNesting(
     return ofParent((reg) => reg.layerIsPainted(layerId))?.value ?? false;
   }, [registry, sceneLayerGate, live, ofParent, ofFollowed]);
 
+  /** `ChromeState.layerRank`: a scene layer's place among {@link drawnLayers}. */
+  const layerRank = useCallback((layerId: string) => sceneLayerRank(drawnLayers(), layerId), [drawnLayers]);
+
   /** The selection this view acts on: its surface's. */
   const selectionNow = useCallback(() => live.current.shared, [live]);
-  return { frameIn, rectAt, derivedAt, drawnLayers, layerIsPainted, selectionNow };
+  return { frameIn, rectAt, derivedAt, drawnLayers, layerIsPainted, layerRank, selectionNow };
 }

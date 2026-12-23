@@ -17,7 +17,7 @@ export const RECT_FALLBACK_PAINTER: NodeShapeEntry<unknown, RectPose> = {
   silhouette: (_node, p) => ({ kind: 'rect', x: p.x, y: p.y, width: p.width, height: p.height }),
   ink: (node, pose, ctx) => {
     const ink = SHAPE_PAINTER.ink!(node, pose, ctx);
-    return ink && { ...ink, filled: true };
+    return ink && { ...ink, filled: true, ...(ink.filled ? {} : { hollow: true }) };
   },
   bounds: SHAPE_PAINTER.bounds!,
   drawnBounds: SHAPE_PAINTER.drawnBounds!,

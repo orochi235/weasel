@@ -69,7 +69,7 @@ export function useScenePicking<TData, TLayer extends string, TPose>(args: {
   }, [enteredGroup, scene, consumerInteractive]);
 
   const surfaceViewRegistry = useOptionalViewRegistry();
-  const viewLayerGate = useViewLayerGate(
+  const { layerIsPainted: viewLayerGate } = useViewLayerGate(
     layerVisibility, layerOrder, () => surfaceViewRegistry?.surface()?.layers() ?? [],
   );
 

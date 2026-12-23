@@ -7143,6 +7143,15 @@ Calls the lanes made without a ruling:
   `LensCapture` that leaves out the new `drawn` is taken as drawn at `factor`, as forge's captures are
   (`labkit.loupe.lite~b1` D26).
 
+## Audit scour fix 1230 (2026-12-23): the selection outline and its mask
+
+- 2026-12-23 (the fixer's call): a shape-following outline goes round the ink a node paints, so a stroke with no fill is
+  outlined inside as well as outside, and a hollow shape in front masks only where its stroke, as dashed and trimmed,
+  paints. A shape with neither is outlined by its silhouette and masks nothing. Outlining the silhouette's outside alone
+  was the alternative (`editing.chrome~b1` D18).
+- 2026-12-23 (the fixer's call): with `outline.mask`, selected nodes still share one outline, so a selected node's ink
+  also removes the faint copy `mask.hidden` draws of another's outline beneath it, as an unmasked selection does.
+  Showing the faint copy through a selected node in front was the alternative (`editing.chrome~b1` D14).
 ## Audit scour fix 1204 (2026-12-23): text on a canvas
 
 - 2026-12-23 (the fixer's call): `startEdit` on the node already being edited moves the caret where `caret` says and

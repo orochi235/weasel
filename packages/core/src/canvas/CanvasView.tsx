@@ -129,7 +129,7 @@ export function CanvasView(props: CanvasViewProps): null {
   });
 
   const {
-    frameIn, rectAt, derivedAt, drawnLayers, layerIsPainted, selectionNow,
+    frameIn, rectAt, derivedAt, drawnLayers, layerIsPainted, layerRank, selectionNow,
   } = useViewNesting(registry, live);
 
   /** The rect for the surface's current frame — what a client point and a
@@ -164,6 +164,7 @@ export function CanvasView(props: CanvasViewProps): null {
     ...own,
     selection: () => selectionNow().current,
     layerIsPainted,
+    layerRank,
     drawnNow: inputs?.drawnNow && (() => inputs.drawnNow!(id)),
     chromeColor,
     getIsVisible: () => inputsRef.current?.chromeCaps?.isVisible(ruleInputs()) ?? ALWAYS_VISIBLE,

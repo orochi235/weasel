@@ -114,7 +114,7 @@ function CanvasInner<TPose>(
     getScale: () => viewRef.current.scale,
     selection: () => props.selection?.current ?? NO_SELECTION,
     getIsVisible: () => gateRef.current.getIsVisible?.() ?? alwaysVisible,
-    layerIsPainted: useViewLayerGate(layerVisibility, layerOrder, () => layers),
+    ...useViewLayerGate(layerVisibility, layerOrder, () => layers),
     drawnNow: props.drawnNow && (() => props.drawnNow!(null)),
     chromeColor: chrome.color,
   });
