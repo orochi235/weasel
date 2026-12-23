@@ -2,6 +2,8 @@
  "area": "diagram.routing",
  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
  "files": [
+  "packages/diagram/src/ports.ts",
+  "packages/diagram/src/radial.ts",
   "packages/diagram/src/reconnect.ts",
   "packages/diagram/src/regionEditing.ts",
   "packages/diagram/src/regionSync.ts",
@@ -31,6 +33,61 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "8ae91537ceade8d22f17bf42201d4db12559feae",
    "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.4398879,
+   "minutes": 1.89455,
+   "at": "2026-12-22T23:27:42.309Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.4540164,
+   "minutes": 2.7404333333333337,
+   "at": "2026-12-22T23:30:43.012Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 13
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3977694,
+   "minutes": 1.8054833333333333,
+   "at": "2026-12-22T23:32:45.550Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.37337810000000005,
+   "minutes": 1.7431999999999999,
+   "at": "2026-12-22T23:34:32.586Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.342584,
+   "minutes": 1.4371500000000001,
+   "at": "2026-12-22T23:36:04.718Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
   }
  ],
  "defects": [
@@ -71,6 +128,474 @@
      1
     ]
    }
+  },
+  {
+   "id": "D3",
+   "claim": "Reconnect anchors a fixed multi-site port at its primary site",
+   "where": "packages/diagram/src/reconnect.ts:121 (fixedEndOf)",
+   "severity": "medium",
+   "scenario": "A connector uses the alternate site of its fixed named port → dragging its other end starts the preview at the primary site, even when the resolved edge endpoint is still on the alternate site.",
+   "fix": [
+    "packages/diagram/src/reconnect.ts",
+    "packages/diagram/src/edgeEndLayer.ts"
+   ],
+   "size": "function",
+   "cause": "primary-site lookup replaces resolved endpoint",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Orthogonal edges can enter through the back of a named port",
+   "where": "packages/diagram/src/routers.ts:47 (orthogonal)",
+   "severity": "medium",
+   "scenario": "A source's east port and a destination's east port are horizontally aligned, with the destination on the right → the straight leg enters the destination's east port from its left, crossing the destination body and pointing the arrow outward. The final leg should approach from the east.",
+   "fix": [
+    "packages/diagram/src/routers.ts"
+   ],
+   "size": "function",
+   "cause": "aligned shortcut and axis selection ignore facing sign",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Router commands allow a connector marked locked by the participant source",
+   "where": "packages/diagram/src/routerCommands.ts:76 (routerPlan)",
+   "severity": "medium",
+   "scenario": "A host marks a selected straight connector locked in its participant source, with the underlying scene node unlocked → the Curved command enables and calls the commit even though Reset route respects that same participant lock.",
+   "fix": [
+    "packages/diagram/src/routerCommands.ts"
+   ],
+   "size": "function",
+   "cause": "participant lock discarded",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Layered port selection skips an available compass port",
+   "where": "packages/diagram/src/route.ts:114 (layeredPorts)",
+   "severity": "medium",
+   "scenario": "A node with just a south midpoint port is the source of a down-rank edge → layout omits its source port because the node has no north port, even though the edge only needs the south port.",
+   "fix": [
+    "packages/diagram/src/route.ts"
+   ],
+   "size": "function",
+   "cause": "eligibility requires both directions at every endpoint",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Sliding a framed reorder item displaces its children twice",
+   "where": "packages/diagram/src/reorderSlide.ts:56 (slideOthers)",
+   "severity": "medium",
+   "scenario": "In a composing scene, reorder a boxed container that is itself a member of a reorderable container and contains a shape. The cluster reorder supplies both ids via carriedWith. Moving the outer member 30 units writes 30 into both its local pose and the shape's local pose, so the shape draws 60 units away instead of staying in place inside the moved box. For a rotated parent, adding the world-axis delta directly to the stored member pose also moves it along the wrong axis.",
+   "fix": [
+    "packages/diagram/src/reorderSlide.ts",
+    "packages/diagram/src/reorder.ts"
+   ],
+   "size": "function",
+   "cause": "world displacement added independently to stored poses",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A synchronous reorder commit keeps obsolete preview poses over the new order",
+   "where": "packages/diagram/src/reorder.ts:200 (createReorderAction)",
+   "severity": "medium",
+   "scenario": "A slide reorder's commit synchronously updates the scene with the new item positions → finish calls the commit before keep subscribes, missing the scene change that should clear the preview. The dragged item stays at its pointer pose over the already-updated scene until another change or the 500 ms timer.",
+   "fix": [
+    "packages/diagram/src/reorder.ts",
+    "packages/diagram/src/reorderSlide.ts"
+   ],
+   "size": "function",
+   "cause": "release subscription installed after commit",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Reorder keeps an obsolete permission verdict through release",
+   "where": "packages/diagram/src/reorder.ts:173 (createReorderAction)",
+   "severity": "medium",
+   "scenario": "A host's canDrop depends on current document state, as the effect editor's callbacks do. Hover over a refused gap, then change the document so the drop is allowed while keeping the drag open. Returning to that gap and releasing still refuses it. The inverse transition can call commit for a move the current predicate forbids.",
+   "fix": [
+    "packages/diagram/src/reorder.ts"
+   ],
+   "size": "function",
+   "cause": "drop permission memoized by gap for the whole gesture",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Renderer measurement gives a multiline row one line of height",
+   "where": "packages/diagram/src/rendererMeasure.ts:18 (rendererMeasure)",
+   "severity": "medium",
+   "scenario": "A diagram body has a label row with the string \"First\\nSecond\", followed by another row → the renderer measures the two-line text, but the body stacks the next row after a single line because only the returned width is used.",
+   "fix": [
+    "packages/diagram/src/rendererMeasure.ts",
+    "packages/diagram/src/rowMeasure.ts"
+   ],
+   "size": "function",
+   "cause": "measured height discarded",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Layout can write one label's reserved position onto another label",
+   "where": "packages/diagram/src/routeWrites.ts:73 (routeWrites)",
+   "severity": "medium",
+   "scenario": "A layout uses a participant source that lists the second of two middle labels first, or omits the first scene label. buildGraph reserves room for the first label in that source, then routeWrites applies the position to the first eligible label in scene render order. The intended label keeps its old position and a differently sized label can be inserted into its reserved gap.",
+   "fix": [
+    "packages/diagram/src/routeWrites.ts",
+    "packages/diagram/src/graph.ts",
+    "packages/diagram/src/layout.ts",
+    "packages/diagram/src/layoutAction.ts"
+   ],
+   "size": "design",
+   "cause": "label identity lost between planning and writing",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Route removal can fall through to an obscured connector",
+   "where": "packages/diagram/src/routeCommands.ts:77 (createRemoveWaypointAction)",
+   "severity": "medium",
+   "scenario": "Two selected connectors have overlapping handles. The claimed handle on top is an insert handle, and the underlying handle is a removable waypoint. The handler sees the claimed insert handle, cannot remove it, then scans all the handles and deletes the obscured waypoint. A double-click on a handle that removes nothing should decline, so other features such as label editing can handle it.",
+   "fix": [
+    "packages/diagram/src/routeCommands.ts"
+   ],
+   "size": "function",
+   "cause": "position-based fallback overrides claimed handle identity",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Reconnect uses the registry default instead of an edge's own router for its preview",
+   "where": "packages/diagram/src/reconnect.ts:182 (createReconnectAction)",
+   "severity": "medium",
+   "scenario": "An edge's derivePath has a private router registry with a custom router key, and the reconnect contribution uses default options. The endpoint handles follow the custom path because createEdgeEnds reads the edge's derivePath options. Dragging a handle previews a straight connector because reconnect resolves the key again without that registry, and release switches back to the custom path.",
+   "fix": [
+    "packages/diagram/src/reconnect.ts",
+    "packages/diagram/src/edgeEndLayer.ts"
+   ],
+   "size": "function",
+   "cause": "preview ignores per-edge routing options",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Curved routes can reverse at the middle of an axis-aligned waypoint jog",
+   "where": "packages/diagram/src/routers.ts:190 (through)",
+   "severity": "low",
+   "scenario": "A curved connector has three consecutive waypoints at (10, 20), (50, 20), and (10, 20), for example after dragging a bend back along its previous leg. At the middle waypoint the outgoing run wins, so its negative-x tangent is applied to the incoming leg too. The incoming cubic overshoots x=50 and doubles back before reaching the waypoint. A tangent derived from the two runs needs to account for their reversal.",
+   "fix": [
+    "packages/diagram/src/routers.ts"
+   ],
+   "size": "function",
+   "cause": "outgoing axis run takes precedence over opposing incoming run",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "An aligned orthogonal connector bypasses perpendicular port normals",
+   "where": "packages/diagram/src/routers.ts:47 (orthogonal)",
+   "severity": "medium",
+   "scenario": "Connect two side-by-side boxes using their north ports at the same height. The aligned shortcut draws directly from one port to the other along their top edges, with a horizontal arrowhead. It should leave north and approach the second port from above.",
+   "size": "function",
+   "cause": "aligned-stop shortcut ignores port axes",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Reconnecting an edge that becomes locked during the drag throws on release",
+   "where": "packages/diagram/src/reconnect.ts:100 (commitReconnectToScene)",
+   "severity": "medium",
+   "scenario": "Start dragging an unlocked connector end, lock the connector through a scene edit before releasing, then drop on a valid new port. The action still invokes the default commit, which tries to edit the locked node and hits the scene's lock refusal. The drag should decline the edit on release.",
+   "size": "line",
+   "cause": "edge lock checked at handle acquisition only",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Rotated port normals produce snap guides off the port's axis",
+   "where": "packages/diagram/src/routeSnapSource.ts:29 (portAxes)",
+   "severity": "medium",
+   "scenario": "Rotate a shape with an east port by 45 degrees and drag a route bend near that port's diagonal. The source substitutes a horizontal or vertical line, so it misses a bend close to the diagonal and can snap to a point far from it. The port-facing target should follow its resolved normal.",
+   "size": "function",
+   "cause": "dominant-axis quantization of resolved normals",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/routeSnapSource.ts"
+   ]
+  },
+  {
+   "id": "D18",
+   "claim": "A reorder can commit on a release outside its handoff region",
+   "where": "packages/diagram/src/reorder.ts:185 (createReorderAction)",
+   "severity": "medium",
+   "scenario": "Drag an item within its container and release at a different world point outside the container without an intervening move there. The move handler alone checks the region, and the end handler uses the outside point to choose and commit a gap. The outside release should not commit a reorder.",
+   "size": "line",
+   "cause": "drop does not recheck region eligibility",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/reorder.ts"
+   ]
+  },
+  {
+   "id": "D19",
+   "claim": "A connector drawn straight with an unknown router has no active router command",
+   "where": "packages/diagram/src/routerCommands.ts:72 (selectedEdges)",
+   "severity": "low",
+   "scenario": "Open a diagram whose edge names a custom router that is unavailable in this host. The edge renderer falls back to straight, but the Straight menu action is inactive and enabled as though the connector were currently on another router. The menu's documented active state should agree with the router in use.",
+   "size": "design",
+   "cause": "commands compare stored router keys without the renderer's registry and fallback",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     6
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/routerCommands.ts",
+    "packages/diagram/src/contribution.ts"
+   ]
+  },
+  {
+   "id": "D20",
+   "claim": "Layout writes a region's compass port onto an endpoint inside it",
+   "where": "packages/diagram/src/routeWrites.ts:67 (routeWrites)",
+   "severity": "medium",
+   "scenario": "Lay out an edge from a shape inside a boxed region to a shape below the region. Give the inner shape a custom port named s at its right edge and leave the connector's port automatic. buildGraph substitutes the region for the source when ranking, so the plan can name the region's south port. routeWrites writes s to the original inner endpoint, binding the edge to the custom side port even though layout never verified that port against the inner shape.",
+   "fix": [
+    "packages/diagram/src/graph.ts",
+    "packages/diagram/src/route.ts"
+   ],
+   "size": "design",
+   "cause": "ranked endpoint identity lost before writing port names",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
   }
  ],
  "target": 2600,
@@ -89,8 +614,28 @@
     "at": "2026-11-25T21:16:35.457Z",
     "findings": 1
    }
-  ]
+  ],
+  "lines": 3736
  },
  "lines": 1865,
- "firstArea": "diagram.part4_1"
+ "firstArea": "diagram.part4_1",
+ "reviewAt": "d9d3f90b5d2e1f3b3d88bb9d17fe15febbae37ce",
+ "fixMoves": [
+  {
+   "run": 618,
+   "after": 1,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "2cf36a52d78f0910d00c5ffba87378a61c9bb59c",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 1,
+   "from": "2cf36a52d78f0910d00c5ffba87378a61c9bb59c",
+   "to": "d9d3f90b5d2e1f3b3d88bb9d17fe15febbae37ce",
+   "kept": 0.994,
+   "gained": 2
+  }
+ ]
 }
