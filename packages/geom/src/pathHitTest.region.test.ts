@@ -148,3 +148,23 @@ it('a canceled contour contributes no closed fill', () => {
   expect(pathContainsPoint(path, 0, 0)).toBe(false);
   expect(pathIntersectsRect(path, { x: -2, y: 4, width: 2, height: 2 })).toBe(false);
 });
+
+it('checks the entire length of a segment for fill containment', () => {
+  const path = { ...pathFromD('M0 0H20V20H0Z M8 8H12V12H8Z'), fillRule: 'evenodd' as const };
+  for (const rect of [{ x: 4, y: 10, width: 12, height: 0 }, { x: 10, y: 4, width: 0, height: 12 }]) {
+    expect(pathContainsRect(path, rect)).toBe(false);
+    expect(pathContainsPolygon(path, corners(rect).filter((_, i) => i === 0 || i === 2))).toBe(false);
+  }
+  expect(pathContainsRect(path, { x: 4, y: 6, width: 12, height: 0 })).toBe(true);
+});
+
+it('checks filled shape interiors against a lasso with a hole', () => {
+  const lasso = [[0, 0], [20, 0], [20, 20], [0, 20], [0, 0], [8, 8],
+    [12, 8], [12, 12], [8, 12], [8, 8], [0, 0]].map(([x, y]) => ({ x, y }));
+  const rect = { kind: 'rect', x: 4, y: 4, width: 12, height: 12 } as const;
+  for (const path of [rect, pathFromD('M4 4H16V16H4Z')]) {
+    expect(polygonContainsPath(lasso, path)).toBe(false);
+    expect(polygonContainsPath(lasso, path, { filled: false })).toBe(true);
+  }
+  expect(polygonContainsPath(lasso, pathFromD('M2 2H6V6H2Z'))).toBe(true);
+});

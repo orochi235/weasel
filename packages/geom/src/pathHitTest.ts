@@ -23,8 +23,8 @@ import type { Affine } from './affine';
 import type { Point } from './paths/cubicMath';
 import { capsuleWithinPx, isSimilarity, stretchOf, type Linear2 } from './screenBand';
 import { lerp } from './scalar';
-import { type HitRegion, polygonRegion, rectRegion, segmentEnters, segmentLeaves, segmentMeets } from './hitRegion';
-import { fillRings, fillRingsContain } from './resolvedFill';
+import { type HitRegion, compoundRegion, polygonRegion, rectRegion, segmentEnters, segmentLeaves, segmentMeets } from './hitRegion';
+import { fillRings, fillComponents, resolveFlatFill } from './resolvedFill';
 
 
 /** Options for the path hit-tests. */
@@ -172,23 +172,24 @@ function anyEdge(runs: Runs, closed: boolean, visit: SegmentVisit): boolean {
 
 const rectRing = (r: Rect): Runs => [rectRegion(r).ring];
 
-/** Whether the region `q` lies wholly in `path`'s fill, boundary included. */
+function regionContains(outer: HitRegion, inner: HitRegion): boolean {
+  const innerEdges = inner.boundaries ?? [inner.ring];
+  if (anyEdge(innerEdges, true, (ax, ay, bx, by) => segmentLeaves(outer, ax, ay, bx, by))) return false;
+  const probe = inner.interiorPoint();
+  if (!probe) return true;
+  return outer.inside(probe.x, probe.y) &&
+    !anyEdge(outer.boundaries ?? [outer.ring], true, (ax, ay, bx, by) => segmentEnters(inner, ax, ay, bx, by));
+}
+
+/** Whether the query lies wholly in the resolved fill, boundary included. */
 function fillContains(path: PolygonPath, q: HitRegion, opts: PathHitTestOptions): boolean {
-  const closed = closedSubpaths(path, opts);
-  if (closed.length === 0) return false;
-  const ring = q.ring;
-  for (let i = 0; i < ring.length; i += 2) {
-    if (!pathContainsPoint(path, ring[i], ring[i + 1], opts)) return false;
-  }
-  const enters: SegmentVisit = (ax, ay, bx, by) => segmentEnters(q, ax, ay, bx, by);
-  const inner = q.interiorPoint();
-  // With no contour inside, the region's interior is all filled or all not.
-  if (!anyEdge(closed, true, enters)) return inner === null || pathContainsPoint(path, inner.x, inner.y, opts);
-  // A contour reaching in leaves part unfilled only where it bounds the fill,
-  // which a same-direction contour nested under nonzero does not.
   const rings = fillRings(path, opts);
-  if (anyEdge(rings, true, enters)) return false;
-  return inner === null || fillRingsContain(rings, inner.x, inner.y);
+  if (rings.length === 0) return false;
+  const outer = compoundRegion(rings);
+  const pieces = q.ring.length >= 6 ? resolveFlatFill([q.ring], 'evenodd') : [];
+  return pieces.length
+    ? pieces.every((piece) => regionContains(outer, compoundRegion(piece)))
+    : regionContains(outer, q);
 }
 
 /** Whether the region `q` shares any point with `path`'s fill or with an open subpath's line, which encloses nothing. */
@@ -282,8 +283,13 @@ export function polygonContainsPath(
   const { closed, open } = drawnRuns(path, opts.filled !== false, opts);
   if (closed.length === 0 && open.length === 0) return false;
   const q = polygonRegion(polygon);
-  const leaves: SegmentVisit = (ax, ay, bx, by) => segmentLeaves(q, ax, ay, bx, by);
-  return !anyEdge(closed, true, leaves) && !anyEdge(open, false, leaves);
+  const pieces = resolveFlatFill([q.ring], 'evenodd');
+  const outer = pieces.length ? compoundRegion(pieces.flat()) : q;
+  const leaves: SegmentVisit = (ax, ay, bx, by) => segmentLeaves(outer, ax, ay, bx, by);
+  if (anyEdge(open, false, leaves)) return false;
+  if (opts.filled === false) return !anyEdge(closed, true, leaves);
+  if (path.kind === 'rect') return regionContains(outer, rectRegion(path));
+  return fillComponents(path, opts).every((piece) => regionContains(outer, compoundRegion(piece)));
 }
 
 /**

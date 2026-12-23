@@ -13,6 +13,7 @@ import { polygonContainsPoint, segmentsCross } from './polyline';
 /** A closed region: the ring of its boundary, interleaved, the closing edge implicit. */
 export interface HitRegion {
   readonly ring: readonly number[];
+  readonly boundaries?: readonly (readonly number[])[];
   readonly minX: number;
   readonly minY: number;
   readonly maxX: number;
@@ -54,7 +55,24 @@ export function polygonRegion(polygon: readonly Point[]): HitRegion {
     ring, minX, minY, maxX, maxY,
     covers: (x, y) => polygonContainsPoint(ring, x, y) || onRing(ring, x, y),
     inside: (x, y) => polygonContainsPoint(ring, x, y) && !onRing(ring, x, y),
-    interiorPoint: () => ringInteriorPoint(ring),
+    interiorPoint: () => ringInteriorPoint([ring], (x, y) => polygonContainsPoint(ring, x, y) && !onRing(ring, x, y)),
+  };
+}
+
+/** Resolved closed boundaries, with interior determined by parity. */
+export function compoundRegion(boundaries: readonly (readonly number[])[]): HitRegion {
+  const onBoundary = (x: number, y: number): boolean => boundaries.some((ring) => onRing(ring, x, y));
+  const parity = (x: number, y: number): boolean => {
+    let filled = false;
+    for (const ring of boundaries) if (polygonContainsPoint(ring, x, y)) filled = !filled;
+    return filled;
+  };
+  return {
+    ring: [], boundaries,
+    minX: -Infinity, minY: -Infinity, maxX: Infinity, maxY: Infinity,
+    covers: (x, y) => parity(x, y) || onBoundary(x, y),
+    inside: (x, y) => parity(x, y) && !onBoundary(x, y),
+    interiorPoint: () => ringInteriorPoint(boundaries, (x, y) => parity(x, y) && !onBoundary(x, y)),
   };
 }
 
@@ -69,34 +87,38 @@ export function onRing(ring: readonly number[], x: number, y: number): boolean {
 }
 
 /** Search between vertex heights, where the set of crossing edges is constant. */
-function ringInteriorPoint(ring: readonly number[]): Point | null {
-  const heights = [...new Set(ring.filter((_, i) => i % 2 === 1))].sort((a, b) => a - b);
+function ringInteriorPoint(rings: readonly (readonly number[])[], inside: (x: number, y: number) => boolean): Point | null {
+  const heights = [...new Set(rings.flatMap((ring) => ring.filter((_, i) => i % 2 === 1)))].sort((a, b) => a - b);
   for (let i = 1; i < heights.length; i++) {
     const low = heights[i - 1], high = heights[i];
-    const middle = interiorAtHeight(ring, low + (high - low) / 2);
+    const middle = interiorAtHeight(rings, low + (high - low) / 2, inside);
     if (middle) return middle;
     // A non-retraced edge can coincide with each other edge at most once in this band.
-    const probes = ring.length / 2;
+    const probes = rings.reduce((n, ring) => n + ring.length / 2, 0);
     for (let j = 0; j < probes; j++) {
-      const point = interiorAtHeight(ring, low + (high - low) * (j + 1) / (probes + 1));
+      const point = interiorAtHeight(rings, low + (high - low) * (j + 1) / (probes + 1), inside);
       if (point) return point;
     }
   }
   return null;
 }
 
-function interiorAtHeight(ring: readonly number[], y: number): Point | null {
+function interiorAtHeight(
+  rings: readonly (readonly number[])[], y: number, inside: (x: number, y: number) => boolean,
+): Point | null {
   const xs: number[] = [];
-  for (let i = 0; i < ring.length; i += 2) {
-    const j = (i + 2) % ring.length;
-    const ay = ring[i + 1], by = ring[j + 1];
-    if ((ay > y) === (by > y)) continue;
-    xs.push(ring[i] + ((ring[j] - ring[i]) * (y - ay)) / (by - ay));
+  for (const ring of rings) {
+    for (let i = 0; i < ring.length; i += 2) {
+      const j = (i + 2) % ring.length;
+      const ay = ring[i + 1], by = ring[j + 1];
+      if ((ay > y) === (by > y)) continue;
+      xs.push(ring[i] + ((ring[j] - ring[i]) * (y - ay)) / (by - ay));
+    }
   }
   xs.sort((a, b) => a - b);
   for (let i = 0; i + 1 < xs.length; i += 2) {
     const x = xs[i] + (xs[i + 1] - xs[i]) / 2;
-    if (xs[i] < x && x < xs[i + 1] && polygonContainsPoint(ring, x, y) && !onRing(ring, x, y)) return { x, y };
+    if (xs[i] < x && x < xs[i + 1] && inside(x, y)) return { x, y };
   }
   return null;
 }
@@ -148,18 +170,20 @@ function somePiece(
     const t = ((x - ax) * ux + (y - ay) * uy) / len2;
     if (t > 0 && t < 1) cuts.push(t);
   };
-  const r = q.ring, n = r.length;
-  for (let i = 0; i < n; i += 2) {
-    const j = (i + 2) % n;
-    const cx = r[i], cy = r[i + 1], vx = r[j] - cx, vy = r[j + 1] - cy;
-    const den = ux * vy - uy * vx;
-    const wx = cx - ax, wy = cy - ay;
-    if (den !== 0) {
-      const t = (wx * vy - wy * vx) / den, s = (wx * uy - wy * ux) / den;
-      if (t > 0 && t < 1 && s >= 0 && s <= 1) cuts.push(t);
-    } else if (wx * uy - wy * ux === 0) {
-      along(cx, cy);
-      along(r[j], r[j + 1]);
+  for (const r of q.boundaries ?? [q.ring]) {
+    const n = r.length;
+    for (let i = 0; i < n; i += 2) {
+      const j = (i + 2) % n;
+      const cx = r[i], cy = r[i + 1], vx = r[j] - cx, vy = r[j + 1] - cy;
+      const den = ux * vy - uy * vx;
+      const wx = cx - ax, wy = cy - ay;
+      if (den !== 0) {
+        const t = (wx * vy - wy * vx) / den, s = (wx * uy - wy * ux) / den;
+        if (t > 0 && t < 1 && s >= 0 && s <= 1) cuts.push(t);
+      } else if (wx * uy - wy * ux === 0) {
+        along(cx, cy);
+        along(r[j], r[j + 1]);
+      }
     }
   }
   cuts.sort((a, b) => a - b);
