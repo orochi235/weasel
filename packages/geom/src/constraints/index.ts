@@ -8,7 +8,7 @@ export {
   constraintAnchors, constraintFits, mapConstraintAnchors,
   type AnchorPair, type PathConstraint, type PathConstraintKind,
 } from './types';
-export type { ConstraintProjection } from './residuals';
+export type { ConstraintProjection, ConstraintProjections } from './projection';
 export { solveConstraints, type SolveConstraintsOptions, type SolveConstraintsResult } from './solve';
 export { CONSTRAINT_TOLERANCE, unsatisfiedConstraints, type UnsatisfiedConstraintsOptions } from './check';
 export { constraintApplies, type ConstraintPoint, type HandleRef } from './points';

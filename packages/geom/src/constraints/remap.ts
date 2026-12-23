@@ -8,7 +8,7 @@
 import type { PolygonPath } from '../path';
 import { anchorPointIndices, type PointOrigin } from '../paths/anchorOrigins';
 import { anchorsBefore, nextAnchors } from './pathConstraints';
-import { constraintAnchors, mapConstraintAnchors, type AnchorPair, type PathConstraint } from './types';
+import { constraintAnchors, mapConstraintAnchors, segmentSlots, type AnchorPair, type PathConstraint } from './types';
 
 /** What an edit did to the anchors constraints name. */
 export interface AnchorEdit {
@@ -78,11 +78,11 @@ export function remapThrough(constraints: readonly PathConstraint[], edit: Ancho
     const bySlot = new Map<number, number>();
     const chosen = new Map<number, number>();
     let run: AnchorPair | undefined;
-    for (const first of segmentSlots(c)) {
-      const [a, b] = [slots[first], slots[first + 1]];
-      const at = followSegment([a, b], copies, edit);
+    for (const { segment, slot } of segmentSlots(c)) {
+      const [a, b] = segment;
+      const at = followSegment(segment, copies, edit);
       if (!at) continue;
-      bySlot.set(first, at.named[0]).set(first + 1, at.named[1]);
+      bySlot.set(slot, at.named[0]).set(slot + 1, at.named[1]);
       if (!chosen.has(a)) chosen.set(a, at.named[0]);
       if (!chosen.has(b)) chosen.set(b, at.named[1]);
       run = at.run;
@@ -94,20 +94,6 @@ export function remapThrough(constraints: readonly PathConstraint[], edit: Ancho
     const flipped = run[0] !== constraint.segment[0] || run[1] !== constraint.segment[1];
     return [{ constraint: { ...constraint, segment: run }, from, slots: flipped ? [0, 2, 1] : [0, 1, 2] }];
   });
-}
-
-/** Where in {@link constraintAnchors} each segment of `c` starts. */
-function segmentSlots(c: PathConstraint): number[] {
-  switch (c.kind) {
-    case 'fixed':
-    case 'tangent':
-    case 'coincident': return [];
-    case 'onPath': return [1];
-    case 'horizontal':
-    case 'vertical':
-    case 'length': return [0];
-    default: return [0, 2];
-  }
 }
 
 /**

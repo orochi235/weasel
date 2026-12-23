@@ -15,6 +15,7 @@
  */
 import {
   constrainPathsEdit,
+  constraintAnchors,
   pathAnchorPoints,
   unsatisfiedConstraints,
   type ConstraintPoint,
@@ -243,15 +244,12 @@ export interface BrokenConstraintLink {
 export function linkHolds(
   paths: readonly PolygonPath[], constraint: PathConstraint, projections?: Link['projections'],
 ): boolean {
-  const maps = new Map<number, ConstraintProjection>();
-  const points: ConstraintPoint[] = [];
-  const storedFrom = paths.flatMap((path, i) => pathAnchorPoints(path).map((point) => {
-    const map = projections?.[i];
-    if (map) maps.set(points.length, map);
-    points.push(point);
-    return path.origin;
-  }));
-  return unsatisfiedConstraints(points, [constraint], { projections: [maps], float32: true, storedFrom }).length === 0;
+  const anchors = paths.flatMap((path, i) => pathAnchorPoints(path).map((point) => ({ point, from: path.origin, map: projections?.[i] })));
+  return unsatisfiedConstraints(anchors.map((a) => a.point), [constraint], {
+    projections: [constraintAnchors(constraint).map((a) => anchors[a]?.map)],
+    float32: true,
+    storedFrom: anchors.map((a) => a.from),
+  }).length === 0;
 }
 
 function pointsInLinkFrame(path: PolygonPath, map: ConstraintProjection | null | undefined): ConstraintPoint[] {

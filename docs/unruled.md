@@ -6604,3 +6604,6 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): `applyPathWarp` warps a path's drawn outline, so a warped rounded corner is plain curves
   and carries no corner spec; `warpPath` still keeps specs unless `expandCorners` is set. A held warp keeps its source's
   specs, and one saved with them on its result still resolves; its next edit stores the new result (geom.warp D15).
+- 2026-12-23 (the fixer's call): A constraint link made in a reference frame measures everything but `fixed` in that frame:
+  horizontal, vertical, lengths, and angles as well as coincidence. A link whose anchors were level only in the world now
+  reads as broken where its projections differ (geom.constraints D49).
