@@ -33,8 +33,19 @@ export function copiesWebkitPinch(page: Document, e: WheelEvent): boolean {
   return isElement(landed) && containsComposed(owner.surface, landed);
 }
 
+// Events a surface prevented only to keep the page from zooming, which any surface may still take.
+const HELD_FROM_PAGE = new WeakSet<Event>();
+
+function holdFromPage(e: Event): void {
+  HELD_FROM_PAGE.add(e);
+  e.preventDefault();
+}
+
 /** Whether a surface nested inside took `e`, or a widget handling the pinch itself prevented it. */
-const takenElsewhere = (e: Event): boolean => eventTaken(e) || e.defaultPrevented;
+const takenElsewhere = (e: Event): boolean => eventTaken(e) || (e.defaultPrevented && !HELD_FROM_PAGE.has(e));
+
+/** A step just out and one just in, which a binding of that `direction` matches. */
+const EITHER_WAY = [1.01, 0.99];
 
 interface PinchSample { scale: number; rotation: number }
 
@@ -115,10 +126,12 @@ export function webkitPinchInput(core: DispatchCore): WebkitPinchInput {
   let last: PinchSample | null = null;
   /** This surface's claim on the gesture. */
   let own: PinchOwner | null = null;
+  /** Whether a binding here takes the gesture in one direction only, so the page must not zoom before it is known. */
+  let oneWay = false;
   /** Whether `end` was called during the gesture, claimed or not. */
   let halted = false;
   let released = false;
-  /** The `gestureend` of a gesture this surface had claimed. */
+  /** The `gestureend` of a gesture this surface had claimed or held from the page. */
   let ending: Event | null = null;
 
   const forget = (): void => {
@@ -126,6 +139,7 @@ export function webkitPinchInput(core: DispatchCore): WebkitPinchInput {
     own = null;
     last = null;
     halted = false;
+    oneWay = false;
     target.reset();
   };
 
@@ -141,6 +155,9 @@ export function webkitPinchInput(core: DispatchCore): WebkitPinchInput {
     e.preventDefault();
   };
 
+  const binds = (e: Event, scale: number): boolean =>
+    dispatcherNow().resolveOnly(target.eventOf(e, scale, 0), ctxNow()) !== null;
+
   /** Whether another surface runs the gesture. One halted and since silent no longer does. */
   const elsewhere = (): boolean => {
     const owner = owners.get(page);
@@ -155,14 +172,17 @@ export function webkitPinchInput(core: DispatchCore): WebkitPinchInput {
     onGestureStart(e) {
       last = { scale: 1, rotation: 0 };
       if (takenElsewhere(e)) return;
-      // Claimed up front, with a probe at unit scale: Safari starts its own
-      // page zoom from an unprevented start, before any change arrives.
-      // `direction`-filtered bindings cannot match a unit step, so they are
-      // resolved per change instead and do not claim the start.
-      const probe = target.eventOf(e, 1, 0);
-      if (dispatcherNow().resolveOnly(probe, ctxNow()) === null) return;
-      claim();
-      take(e);
+      // Decided up front: Safari starts its own page zoom from an unprevented
+      // start, before any change arrives. `direction`-filtered bindings cannot
+      // match a unit step, so they hold the start from the page unclaimed, and
+      // the first change one takes claims the rest.
+      if (binds(e, 1)) {
+        claim();
+        take(e);
+      } else if (EITHER_WAY.some((scale) => binds(e, scale))) {
+        oneWay = true;
+        holdFromPage(e);
+      }
     },
     onGestureChange(e) {
       // Every sample moves the baseline, those another surface took included, so a step is always from the last one.
@@ -170,6 +190,7 @@ export function webkitPinchInput(core: DispatchCore): WebkitPinchInput {
       last = sampleOf(e, from);
       if (own) own.heardAt = performance.now();
       if (takenElsewhere(e)) return;
+      if (oneWay) holdFromPage(e);
       if (halted) {
         if (own) take(e);
         return;
@@ -186,7 +207,7 @@ export function webkitPinchInput(core: DispatchCore): WebkitPinchInput {
       if (handled || claimed) take(e);
     },
     onPageEnd(e) {
-      ending = own ? e : null;
+      ending = own || oneWay ? e : null;
       forget();
       owners.delete(page);
     },

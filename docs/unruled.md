@@ -6619,3 +6619,6 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the ruling's direction): a claimed WebKit pinch holds back ctrl-wheel for 250 ms after its last sample, and
   only over the surface it runs on, where it had held every ctrl-wheel in the page until `gestureend`. The end may never
   come. The cost: after a pause longer than that, a wheel copy arriving ahead of the next `gesturechange` zooms once.
+- 2026-12-23 (the ruling's direction): a surface whose only pinch binding names a `direction` keeps Safari's page zoom off
+  for the whole gesture, in both directions, since a start is prevented before its direction is known. It claims the pinch
+  only at a change its binding takes, so a surface around it may still run the other direction.

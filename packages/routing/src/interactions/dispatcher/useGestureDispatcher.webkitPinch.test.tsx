@@ -199,3 +199,28 @@ describe('a WebKit pinch a widget inside the surface handles itself', () => {
     expect(onWheel).toHaveBeenCalledOnce();
   });
 });
+
+describe('a WebKit pinch bound in one direction', () => {
+  it('holds the page still from its start, in either direction', () => {
+    const onStep = vi.fn();
+    const { getByTestId } = render(<Surface name="a" onStep={onStep} spec={OUTWARD} />);
+    const a = getByTestId('a');
+    expect(gesture(a, 'gesturestart')).toBe(true);
+    expect(gesture(a, 'gesturechange', 0.5)).toBe(true);
+    expect(onStep).not.toHaveBeenCalled();
+    expect(gesture(a, 'gesturechange', 1)).toBe(true);
+    expect(onStep.mock.calls).toEqual([[[2, 0]]]);
+  });
+
+  it('is stepped by the surface around it in the direction it leaves', () => {
+    const [onInner, onOuter] = [vi.fn(), vi.fn()];
+    const inward = { kind: 'pinch', direction: 'in' } as const;
+    const { getByTestId } = render(
+      <Surface name="outer" onStep={onOuter} spec={inward}><Surface name="inner" onStep={onInner} spec={OUTWARD} /></Surface>,
+    );
+    const inner = getByTestId('inner');
+    gesture(inner, 'gesturestart');
+    gesture(inner, 'gesturechange', 0.5);
+    expect([onInner.mock.calls.length, onOuter.mock.calls.length]).toEqual([0, 1]);
+  });
+});
