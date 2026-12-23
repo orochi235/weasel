@@ -91,13 +91,13 @@ function startRecovery(server: ViteDevServer, quietMs: number) {
     }
   };
 
-  /** Replays what a request finds missed; a change younger than the watcher's latency is left to the watcher. */
+  /** Replays what a request finds missed and due, leaving to the watcher what its own event may still report. */
   const check = (file: string) => {
     learnDepsOf(file);
+    const now = Date.now();
     for (const each of [file, ...served.depsOf(file)]) {
-      const missed = served.missed(each);
-      if (!missed || (missed.event === 'change' && Date.now() - missed.mtime < WATCH_LATENCY_MS)) continue;
-      recover(each, missed.event, 'serving the new text');
+      const owed = served.owed(each, now, true);
+      if (owed?.due) recover(each, owed.event, 'serving the new text');
     }
   };
 

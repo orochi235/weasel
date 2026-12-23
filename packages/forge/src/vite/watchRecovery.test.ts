@@ -254,8 +254,33 @@ describe('watchRecovery', () => {
     const { root, get, warnings } = await start([watchRecovery({ quietMs: Infinity })], { 'part.ts': 'export const part = 0;\n' }, false);
     expect(await get('/part.ts')).toContain('part = 0');
     rmSync(join(root, 'part.ts'));
+    await new Promise((done) => setTimeout(done, WATCH_LATENCY_MS + 100));
     expect(await get('/part.ts')).not.toContain('part = 0');
     expect(warnings).toEqual([expect.stringContaining('[watch] part.ts was deleted with no file event')]);
+  });
+
+  it('leaves a deletion under half a second old to the watcher on a request, as a file replaced by rename is', async () => {
+    const { root, get, warnings } = await start([watchRecovery({ quietMs: Infinity })], { 'part.ts': 'export const part = 0;\n' });
+    expect(await get('/part.ts')).toContain('part = 0');
+    rmSync(join(root, 'part.ts'));
+    await get('/part.ts');
+    expect(warnings).toEqual([]);
+    writeFileSync(join(root, 'part.ts'), 'export const part = 1;\n');
+    await new Promise((done) => setTimeout(done, WATCH_LATENCY_MS + 100));
+    expect(await get('/part.ts')).toContain('part = 1');
+    expect(warnings).toEqual([expect.stringContaining('[watch] part.ts changed with no file event')]);
+  });
+
+  it("serves an edit dated ahead of the server's clock half a second after a request first finds it", async () => {
+    const { root, get, warnings } = await start([watchRecovery({ quietMs: Infinity })], { 'part.ts': 'export const part = 0;\n' });
+    expect(await get('/part.ts')).toContain('part = 0');
+    writeFileSync(join(root, 'part.ts'), 'export const part = 1;\n');
+    const later = new Date(Date.now() + 60_000);
+    utimesSync(join(root, 'part.ts'), later, later);
+    expect(await get('/part.ts')).toContain('part = 0');
+    await new Promise((done) => setTimeout(done, WATCH_LATENCY_MS + 100));
+    expect(await get('/part.ts')).toContain('part = 1');
+    expect(warnings).toHaveLength(1);
   });
 
   it('recovers once when a server is given it twice', async () => {
@@ -373,6 +398,21 @@ describe('watchRecovery stamps', () => {
     transform(file);
     edit(file, 'export const part = 1;\n');
     vi.advanceTimersByTime(30_000);
+    expect(warnings).toEqual([]);
+    vi.advanceTimersByTime(500);
+    expect(warnings).toEqual([expect.stringContaining('part.ts changed with no file event; pushing it to the page')]);
+  });
+
+  it('gives a file saved again before its recheck the full wait from that save', () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'] });
+    cleanups.push(async () => void vi.useRealTimers());
+    const { file, load, transform, warnings } = drive(30_000);
+    load(file);
+    transform(file);
+    edit(file, 'export const part = 1;\n');
+    vi.advanceTimersByTime(30_400);
+    edit(file, 'export const part = 2;\n');
+    vi.advanceTimersByTime(100);
     expect(warnings).toEqual([]);
     vi.advanceTimersByTime(500);
     expect(warnings).toEqual([expect.stringContaining('part.ts changed with no file event; pushing it to the page')]);

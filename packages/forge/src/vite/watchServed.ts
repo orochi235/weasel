@@ -1,4 +1,5 @@
 import { statSync } from 'node:fs';
+import { dirname } from 'node:path';
 
 const STALE_READ_MS = 60_000;
 // Longer than a healthy watcher takes to report a write: fsevents runs ~100 ms late, `settledWatch` holds one 50 ms.
@@ -47,6 +48,27 @@ export type MissedEvent = 'change' | 'unlink';
 /** What the watcher owes for a served file, with the file's modification time for a change. */
 export type Missed = { event: 'change'; mtime: number } | { event: 'unlink' };
 
+/** What the watcher owes for a file, and whether it is past the time the watcher's own event could still arrive. */
+export interface Owed {
+  event: MissedEvent;
+  due: boolean;
+}
+
+/** The modification time of the nearest directory above `file` that exists, which a deletion in it moved. */
+const parentTimeOf = (file: string): number | undefined => {
+  for (let dir = dirname(file); ; dir = dirname(dir)) {
+    const time = fileTimeOf(dir);
+    if (typeof time === 'number') return time;
+    if (time === 'unknown' || dirname(dir) === dir) return undefined;
+  }
+};
+
+/** Whether `owed`'s file shows by its own clock that the change is older than the watcher's latency. */
+const provesAge = (file: string, owed: Missed, now: number) => {
+  const time = owed.event === 'unlink' ? parentTimeOf(file) : owed.mtime;
+  return time !== undefined && time <= now && now - time >= WATCH_LATENCY_MS;
+};
+
 /** The files vite has served, each module stamped with its file's modification time when vite read it. */
 export function servedFiles() {
   const stamps = new Map<string, Map<string, number>>();
@@ -55,8 +77,8 @@ export function servedFiles() {
   const readAt = new Map<string, number>();
   /** The files each served file pulled in that vite never loaded on their own, as a stylesheet's `@import`s. */
   const deps = new Map<string, Set<string>>();
-  /** Each file a quiet check found changed, and when it first did; it is replayed once the watcher is past due. */
-  const suspects = new Map<string, number>();
+  /** Each file found owing an event: the state found, and when that state was first found. */
+  const suspects = new Map<string, { state: number | 'gone'; since: number }>();
 
   /** The event the watcher owes for a served file: `change` when it was modified since read, `unlink` when gone. */
   const missed = (file: string): Missed | undefined => {
@@ -69,8 +91,27 @@ export function servedFiles() {
     return undefined;
   };
 
+  /**
+   * What the watcher owes `file`, due once the state found has stood `WATCH_LATENCY_MS` unreported, or at once,
+   * `byAge`, when the file's own clock shows the change is older than that.
+   */
+  const owed = (file: string, now: number, byAge: boolean): Owed | undefined => {
+    const found = missed(file);
+    if (!found) {
+      suspects.delete(file);
+      return undefined;
+    }
+    const state = found.event === 'unlink' ? 'gone' : found.mtime;
+    let seen = suspects.get(file);
+    if (seen?.state !== state) {
+      seen = { state, since: now };
+      suspects.set(file, seen);
+    }
+    return { event: found.event, due: now - seen.since >= WATCH_LATENCY_MS || (byAge && provesAge(file, found, now)) };
+  };
+
   return {
-    missed,
+    owed,
     fileAt: (url: string) => fileOfUrl.get(url),
     /**
      * Stamps module `key` of `file`, read at `at`; `url` is how a request names it, for a module the client is
@@ -124,22 +165,14 @@ export function servedFiles() {
       deps.delete(file);
       for (const [url, served] of fileOfUrl) if (served === file) fileOfUrl.delete(url);
     },
-    /**
-     * Notes each file whose event is missing, and returns those still missing `WATCH_LATENCY_MS` after a check first
-     * found them, and whether any found are not due yet.
-     */
+    /** Each file owing an event that is due, by when it was found, and whether any found are not due yet. */
     sweep(now: number): { due: [string, MissedEvent][]; waiting: boolean } {
       const due: [string, MissedEvent][] = [];
       let waiting = false;
       for (const file of stamps.keys()) {
-        const event = missed(file)?.event;
-        const since = suspects.get(file);
-        if (!event) suspects.delete(file);
-        else if (since !== undefined && now - since >= WATCH_LATENCY_MS) due.push([file, event]);
-        else {
-          if (since === undefined) suspects.set(file, now);
-          waiting = true;
-        }
+        const found = owed(file, now, false);
+        if (found?.due) due.push([file, found.event]);
+        else if (found) waiting = true;
       }
       return { due, waiting };
     },
