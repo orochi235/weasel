@@ -12,14 +12,12 @@ import { lerpPathData, shapePath } from '@weasel-js/svg/internal';
 import { deepEqual, getOwn, setOwn } from '@weasel-js/registry';
 import { mintId, type ReadCtx } from './context';
 import { outlineOf, type Outline } from './geometry';
-import { keyRowsOf, mapProp, readScalar, trackOf, valueAt, type Prop } from './keys';
-import type { RawGroup, RawGroupTransform, RawShape, RawTrim } from './json';
+import { keyRowsOf, mapProp, readScalar, trackOf, type Prop } from './keys';
+import type { RawGroup, RawGroupTransform, RawShape } from './json';
 import { drawnIn, readStyle, type Frame, type Style } from './styles';
 import { chainOf } from './transform';
+import { readTrim, trimEdges, type Trim } from './trim';
 import { checkKeys, SHAPE_KEYS } from './vocabulary';
-
-/** A trim item: its edges and offset, in percent and degrees, and whether it lays several shapes end to end (`m: 2`) or cuts each. */
-interface Trim { s: Prop<number>; e: Prop<number>; o: Prop<number>; together: boolean }
 
 /** A shape a paint reaches, and the trims cutting it, outermost first. */
 interface Reached { outline: Outline; trims: readonly Trim[] }
@@ -39,15 +37,6 @@ interface Walk {
   readonly tracks: ClipTrack[];
   /** The styles that have drawn their first leaf, which carries the style's id. */
   readonly placed: Set<Style>;
-}
-
-function readTrim(item: RawTrim, ctx: ReadCtx, what: string): Trim {
-  return {
-    s: readScalar(item.s, 0, ctx, `${what}'s start`),
-    e: readScalar(item.e, 100, ctx, `${what}'s end`),
-    o: readScalar(item.o, 0, ctx, `${what}'s offset`),
-    together: item.m === 2,
-  };
 }
 
 /** Outlines `reached` joined into one path's data, keyed where any of them moves. */
@@ -71,57 +60,16 @@ function joined(reached: readonly Reached[], ctx: ReadCtx, what: string): Outlin
   };
 }
 
-/**
- * Trim edges `s` and `e` as the lesser and the greater at every time, as lottie-web draws from one to
- * the other. Edges that cross are keyed at each key and crossing, straight between, with a warning.
- */
-function ordered(s: Prop<number>, e: Prop<number>, ctx: ReadCtx, what: string): [Prop<number>, Prop<number>] {
-  if (!s.keys && !e.keys) return s.rest <= e.rest ? [s, e] : [e, s];
-  const at = (p: Prop<number>, t: number): number => valueAt(mapProp(p, (v) => [v]), t)[0];
-  const gap = (t: number): number => Math.sign(at(e, t) - at(s, t));
-  const times = [...new Set([...(s.keys ?? []), ...(e.keys ?? [])].map((k) => k.t))].sort((a, b) => a - b);
-  if (times.every((t) => gap(t) >= 0)) return [s, e];
-  if (times.every((t) => gap(t) <= 0)) return [e, s];
-  ctx.warn(`${what}'s trim edges cross as they move; the import keys them at each key and crossing, straight between`);
-  const all = [...times];
-  for (let n = 1; n < times.length; n++) {
-    let [a, b] = [times[n - 1], times[n]];
-    if (gap(a) * gap(b) >= 0) continue;
-    for (let k = 0; k < 40; k++) {
-      const m = (a + b) / 2;
-      if (gap(m) === gap(a)) a = m;
-      else b = m;
-    }
-    all.push((a + b) / 2);
-  }
-  all.sort((a, b) => a - b);
-  const edge = (pick: (x: number, y: number) => number): Prop<number> => {
-    const keys = all.map((t) => ({ t, value: pick(at(s, t), at(e, t)), ease: [] }));
-    return { rest: keys[0].value, keys };
-  };
-  return [edge(Math.min), edge(Math.max)];
-}
-
-/** The trim edges a stroke leaf takes, as fractions, with tracks for those that move; null for no trim. */
-function trimFor(trims: readonly Trim[], id: string, count: number, walk: Walk, what: string): { start: number; end: number } | null {
-  if (trims.length === 0) return null;
-  const { ctx, tracks } = walk;
-  if (trims.length > 1) ctx.warn(`${what} is cut by ${trims.length} trims, which the import does not stack; the innermost cuts it`);
-  const trim = trims[trims.length - 1];
-  if (!trim.together && count > 1) ctx.warn(`${what} trims each of its shapes on its own, which the import does not carry; they are trimmed as one path`);
-  if (trim.o.keys) ctx.warn(`${what}'s trim offset moves, which the import does not carry; it holds its first value`);
-  const shift = trim.o.rest / 360;
-  const edge = (p: Prop<number>) => mapProp(p, (v) => v / 100 + shift);
-  const [s, e] = ordered(edge(trim.s), edge(trim.e), ctx, what);
-  const values = (p: Prop<number>): number[] => [p.rest, ...(p.keys ?? []).map((k) => k.value)];
-  if (Math.max(...values(e)) > 1 || Math.min(...values(s)) < 0) {
-    ctx.warn(`${what}'s trim wraps past the end of its path, which the import does not carry; it is cut off there`);
-  }
-  for (const [name, p] of [['start', s], ['end', e]] as const) {
+/** The trim a stroke leaf takes at rest, its edges as fractions, with tracks for those that move; undefined for none or for one that cuts nothing. */
+function trimFor(trims: readonly Trim[], id: string, count: number, { ctx, tracks }: Walk, what: string): { start: number; end: number } | undefined {
+  const edges = trimEdges(trims, count, ctx, what);
+  if (!edges) return undefined;
+  const [start, end] = edges;
+  for (const [name, p] of [['start', start], ['end', end]] as const) {
     const track = trackOf(`${id}.trim.${name}`, p, ctx, `${what}'s trim ${name}`);
     if (track) tracks.push(track);
   }
-  return { start: s.rest, end: e.rest };
+  return start.rest !== 0 || end.rest !== 1 ? { start: start.rest, end: end.rest } : undefined;
 }
 
 /** The leaf `style` draws over the shapes it reaches in one group, or null where they draw nothing. */
@@ -143,12 +91,12 @@ function leafOf(style: Style, reached: readonly Reached[], { gid, frame }: Place
   const sameTrims = reached.every((r) => r.trims.length === trims.length && r.trims.every((t, k) => t === trims[k]));
   if (!sameTrims) ctx.warn(`${what} paints shapes cut by different trims; each is cut as the first is`);
   if (style.kind === 'fill' && trims.length > 0) ctx.warn(`${what} fills a trimmed shape, which the import does not cut; it is filled whole`);
-  const trim = style.kind === 'stroke' ? trimFor(trims, id, reached.length, walk, what) : null;
+  const trim = style.kind === 'stroke' ? trimFor(trims, id, reached.length, walk, what) : undefined;
   const { paint, stroke, animatedFrom } = drawnIn(style, frame, ctx, what);
   return {
     kind: 'path', id, path,
     fill: style.kind === 'fill' ? paint : { kind: 'none' },
-    ...(stroke ? { stroke: { ...stroke, ...(trim && (trim.start !== 0 || trim.end !== 1) ? { trim } : {}) } } : {}),
+    ...(stroke ? { stroke: { ...stroke, ...(trim ? { trim } : {}) } } : {}),
     ...(animatedFrom ? { animatedFrom } : {}),
   };
 }
