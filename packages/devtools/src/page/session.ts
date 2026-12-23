@@ -11,6 +11,7 @@ import {
 import { isPanelMessage } from './messageShape';
 import { describeThrown } from './serialize';
 import type { DevtoolsRoot } from './root';
+import { runAll } from './teardown';
 import type { LayOverride } from './overrides';
 import type { PageTransport } from './transport';
 
@@ -30,7 +31,8 @@ export interface SessionHost {
 export interface DevtoolsSession {
   /** Answer `message`, which may be anything posted to the page: one that is not a panel's message is refused. */
   receive(message: unknown): void;
-  /** End the session. With `reason`, a panel it greeted first hears it as an error about no request. */
+  /** End the session. With `reason`, a panel it greeted first hears it as an error about no request. A canvas that
+   *  throws while the session lets go of it is reported to `console.error`, and the rest are still let go. */
   close(reason?: string): void;
 }
 
@@ -80,35 +82,26 @@ export function openSession(host: SessionHost, transport: PageTransport, onClose
     host.lay(root, me, next);
   };
 
+  /** Stop following `rootIds` and take away what the session laid over them. */
+  const release = (rootIds: readonly string[] = [...new Set([...notices.ids(), ...overrides.keys()])]): void =>
+    runAll(rootIds.flatMap((id) => [() => notices.unfollow(id), () => dropOverride(id)]));
+
   const offRoots = host.onRoots((event) => {
     if (!greeted) return;
     if ('added' in event) {
       notices.follow(event.added);
       send({ type: 'root-added', protocol: DEVTOOLS_PROTOCOL, root: event.added.info() });
     } else {
-      notices.unfollow(event.removed);
-      dropOverride(event.removed);
+      release([event.removed]);
       send({ type: 'root-removed', protocol: DEVTOOLS_PROTOCOL, rootId: event.removed });
     }
   });
 
-  const release = (): void => {
-    for (const rootId of notices.ids()) notices.unfollow(rootId);
-    for (const rootId of [...overrides.keys()]) dropOverride(rootId);
-  };
 
   const close = (reason?: string): void => {
     if (closed) return;
     closed = true;
-    try {
-      try {
-        offRoots();
-      } finally {
-        release();
-      }
-    } finally {
-      onClose?.();
-    }
+    runAll([offRoots, release, () => onClose?.()]);
     if (reason !== undefined && greeted) {
       try { fail(null, reason); } catch { /* The transport may already be disconnected. */ }
     }

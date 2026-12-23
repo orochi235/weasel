@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { afterAll, beforeEach, describe, it, expect, vi } from 'vitest';
 import { createDispatchTrace, createTraceRing } from '@weasel-js/routing';
 import { createScene, type NodeId } from '@weasel-js/core';
 import type { CoordTraceEntry } from '@weasel-js/core';
@@ -225,6 +225,52 @@ describe('devtools session', () => {
     t.panel.send({ type: 'yo', protocol: P });
     expect(t.setOverride).toHaveBeenLastCalledWith(null);
     expect(t.heard.filter((m) => m.type === 'sup')).toHaveLength(2);
+  });
+
+  describe('with a root that throws while it lets go', () => {
+    /** Two overridden roots, the first refusing to be reset. */
+    function twoRoots() {
+      const t = setup();
+      const second = vi.fn();
+      const other = createDevtoolsRoot({ ...t.root.source, probes: undefined, setOverride: second });
+      t.hook.register(other);
+      t.panel.send({ type: 'yo', protocol: P });
+      t.result({ type: 'highlight', ids: [t.leaf] });
+      t.result({ type: 'highlight', ids: [t.leaf], rootId: other.id });
+      t.setOverride.mockImplementation(() => { throw new Error('disposed'); });
+      return { ...t, second };
+    }
+    const reported = vi.spyOn(console, 'error');
+    beforeEach(() => { reported.mockReset().mockImplementation(() => {}); });
+    afterAll(() => { reported.mockRestore(); });
+
+    it('still clears the other canvases when it closes', () => {
+      const t = twoRoots();
+      expect(() => t.close()).not.toThrow();
+      expect(t.second).toHaveBeenLastCalledWith(null);
+      expect(reported).toHaveBeenCalledTimes(1);
+      expect(t.trace.recording()).toBe(false);
+    });
+
+    it('still greets a new panel, over canvases cleared of the last one', () => {
+      const t = twoRoots();
+      t.panel.send({ type: 'yo', protocol: P, session: 'next' });
+      expect(t.second).toHaveBeenLastCalledWith(null);
+      expect(t.heard.at(-1)).toMatchObject({ type: 'sup', session: 'next' });
+    });
+
+    it('still drops overrides and its other watches when one watch will not end', () => {
+      const t = setup();
+      const watch = t.trace.watch;
+      t.trace.watch = () => { watch(); return () => { throw new Error('gone'); }; };
+      t.panel.send({ type: 'yo', protocol: P });
+      t.result({ type: 'highlight', ids: [t.leaf] });
+      expect(t.coords.recording()).toBe(true);
+      t.close();
+      expect(t.coords.recording()).toBe(false);
+      expect(t.setOverride).toHaveBeenLastCalledWith(null);
+      expect(reported).toHaveBeenCalledTimes(1);
+    });
   });
 
   it('keeps the overrides of a panel whose own session says yo again', () => {
