@@ -319,7 +319,9 @@ export interface Dispatcher {
    * handle in the in-flight map so `inFlight()` reports it.
    *
    * Returns `null` if `actionId` is unknown, the action's invoker is not
-   * ongoing, or `start` returned an empty handle.
+   * ongoing, or `start` returned an empty handle. `null` too when the action
+   * was begun again while this was starting it: the later begin keeps the
+   * action, and what this one started is ended.
    *
    * If a UI-driven handle for the same `actionId` is already in flight,
    * it is committed (`end('commit')`) before the new one starts.

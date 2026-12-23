@@ -31,23 +31,60 @@ describe('a UI-driven handle', () => {
     expect(d.inFlight().size).toBe(0);
   });
 
-  it('commits a handle a reentrant start of the same action opened, leaving one in flight', () => {
-    let nested = true;
-    const onEnd = vi.fn();
-    const action = ongoing('scrub', () => {
-      if (nested) {
-        nested = false;
-        d.beginUiOngoing('scrub', {});
-      }
-      return { onEnd };
+  describe('begun again from inside a begin of the same action', () => {
+    /** Each handle started, with its `onEnd`, where `hook` may begin the action once more from one of its callbacks. */
+    function scrubbing(hook: (at: 'start' | 'subscribe' | 'unsubscribe' | 'end', nth: number, again: () => void) => void) {
+      const ends: Array<ReturnType<typeof vi.fn>> = [];
+      const again = (): void => { d.beginUiOngoing('scrub', {}); };
+      const action = ongoing('scrub', () => {
+        const nth = ends.length;
+        const onEnd = vi.fn(() => { hook('end', nth, again); });
+        ends.push(onEnd);
+        hook('start', nth, again);
+        return {
+          onEnd,
+          subscribe: () => {
+            hook('subscribe', nth, again);
+            return () => { hook('unsubscribe', nth, again); };
+          },
+        };
+      });
+      const d = dispatcherFor(action);
+      return { d, ends };
+    }
+
+    /** One handle is in flight, a last begin's, and every other ended once. */
+    function expectOneLive(d: ReturnType<typeof dispatcherFor>, ends: Array<ReturnType<typeof vi.fn>>): void {
+      expect(d.inFlight().size).toBe(1);
+      expect(ends.filter((e) => e.mock.calls.length === 0)).toHaveLength(1);
+      d.beginUiOngoing('scrub', {})?.end('commit');
+      expect(d.inFlight().size).toBe(0);
+      for (const e of ends) expect(e).toHaveBeenCalledOnce();
+    }
+
+    it('from its start, keeps the later handle and cancels the one start returns', () => {
+      const { d, ends } = scrubbing((at, nth, again) => { if (at === 'start' && nth === 0) again(); });
+      expect(d.beginUiOngoing('scrub', {})).toBeNull();
+      expect(ends[0].mock.calls).toEqual([[expect.anything(), 'cancel']]);
+      expectOneLive(d, ends);
     });
-    const d = dispatcherFor(action);
-    const outer = d.beginUiOngoing('scrub', {});
-    expect(onEnd).toHaveBeenCalledOnce();
-    expect(onEnd.mock.calls[0][1]).toBe('commit');
-    expect([...d.inFlight().keys()]).toEqual([outer?.gestureId]);
-    d.beginUiOngoing('scrub', {});
-    expect(d.inFlight().size).toBe(1);
+
+    it('from its subscription, keeps the later handle and commits the earlier', () => {
+      const { d, ends } = scrubbing((at, nth, again) => { if (at === 'subscribe' && nth === 0) again(); });
+      expect(d.beginUiOngoing('scrub', {})).toBeNull();
+      expect(ends[0].mock.calls).toEqual([[expect.anything(), 'commit']]);
+      expectOneLive(d, ends);
+    });
+
+    for (const at of ['unsubscribe', 'end'] as const) {
+      it(`from the prior handle's ${at}, keeps the later handle and starts no third`, () => {
+        const { d, ends } = scrubbing((now, nth, again) => { if (now === at && nth === 0) again(); });
+        d.beginUiOngoing('scrub', {});
+        expect(d.beginUiOngoing('scrub', {})).toBeNull();
+        expect(ends).toHaveLength(2);
+        expectOneLive(d, ends);
+      });
+    }
   });
 
   it("shows its action's active cursor", () => {

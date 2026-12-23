@@ -180,8 +180,8 @@ call's `DispatcherContext`, so the dispatcher holds no state but its gestures in
 | `getActiveAction()` | `{ kind, id }` | The newest gesture's `OngoingHandle.kind` and gesture id; `null`s with none. |
 | `beginUiOngoing(actionId, deps, params?, action?, admit?)` | `UiOngoingControl | null` | Start an ongoing action from a UI control (a slider) rather than a gesture. |
 
-`beginUiOngoing` returns `null` for an unknown id, an action that is not ongoing, an empty handle, or `admit()`
-answering `false`. A UI handle already in flight for the same action is committed first, and `admit` is asked
+`beginUiOngoing` returns `null` for an unknown id, an action that is not ongoing, an empty handle, `admit()`
+answering `false`, or a begin of the same action from inside this one, which keeps the action. A UI handle already in flight for the same action is committed first, and `admit` is asked
 after that commit. The `UiOngoingControl` it returns has `gestureId`, `active`, `update(params?)` (calls
 `onMove` with a context rebuilt from the params), and `end(reason)`, which is idempotent; both do nothing once
 `active` is false.

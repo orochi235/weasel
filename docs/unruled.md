@@ -6610,3 +6610,6 @@ Calls the lanes made without a ruling:
   may have several, since a dispatch runs them all. `resolveOnly` and the record's `fired` name the first.
 - 2026-12-23 (the fixer's call): an ongoing action started by a drop or a paste reads its items from a new
   `InvocationCtx.arrival`, `{ items, via }`. How long such a handle stays in flight is unchanged.
+- 2026-12-23 (the fixer's call): when an action is begun again from inside a `beginUiOngoing` of it (from its `start`, a
+  subscription, or the prior handle's end), the later begin keeps the action and the earlier returns `null`. A nested
+  begin inside `start` used to be committed in favor of the outer one.
