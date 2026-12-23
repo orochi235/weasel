@@ -290,6 +290,31 @@ describe('readLottie', () => {
     expect(eased.warnings).toEqual([expect.stringMatching(/keyed at every frame there/)]);
   });
 
+  it('draws a path that starts empty from the key that draws it, hidden until then, before its first key too', () => {
+    const none = [{ c: true, v: [], i: [], o: [] }];
+    const flat = [[0, 0], [0, 0], [0, 0]];
+    const triangle = [{ c: true, v: [[0, 0], [20, 0], [20, 20]], i: flat, o: flat }];
+    const sh = { ty: 'sh', ks: { a: 1, k: [{ t: 0, s: none, h: 1 }, { t: 15, s: triangle }] } };
+    const layer = shapeLayer({ ip: -20, shapes: [sh, shapeLayer({}).shapes[1]] });
+    const alphaAt = (json: unknown, frames: number[]) => {
+      const played = playLottie(json);
+      const id = played.idOf(leaves(played.imported.nodes)[0].id!);
+      const seen = frames.map((f) => {
+        played.at((f / 30) * 1000);
+        return played.scene.overrides.read(id)?.alpha ?? 1;
+      });
+      played.at(1000);
+      const { x, y, width, height } = worldPoseOf(played.scene, id)!;
+      expect({ x, y, width, height }).toEqual({ x: 0, y: 0, width: 20, height: 20 });
+      played.dispose();
+      return seen;
+    };
+    expect(alphaAt(anim([layer]), [0, 14, 16])).toEqual([0, 0, 1]);
+    expect(alphaAt(anim([{ ty: 0, nm: 'pre', refId: 'inner', ip: 0, op: 60, st: 10 }], { op: 60, assets: [{ id: 'inner', layers: [{ ...layer, op: 60 }] }] }), [0, 5, 20, 26])).toEqual([0, 0, 0, 1]);
+    // One that never draws is left out.
+    expect(leaves(readLottie(anim([shapeLayer({ shapes: [{ ty: 'sh', ks: still(none[0]) }, shapeLayer({}).shapes[1]] })])).nodes)).toEqual([]);
+  });
+
   it('records no moving transform for a group that draws nothing', () => {
     const turning = { a: 1, k: [{ t: 0, s: [0], o: { x: [0], y: [0] }, i: { x: [1], y: [1] } }, { t: 20, s: [90] }] };
     const empty = { ty: 'gr', nm: 'empty', it: [{ ty: 'rc', hd: true, p: still([0, 0]), s: still([10, 10]), r: still(0) }, shapeLayer({}).shapes[1], { ty: 'tr', r: turning }] };

@@ -12,7 +12,7 @@ import { getOwn, setOwn } from '@weasel-js/registry';
 import { mintId, type ReadCtx } from './context';
 import { outlineOf, type Outline } from './geometry';
 import { flattened, laneOf } from './flatten';
-import { mapProp, readScalar, trackOf, type Prop } from './keys';
+import { heldFromStart, mapProp, readScalar, trackOf, type Prop } from './keys';
 import type { RawGroup, RawGroupTransform, RawShape, RawTrim } from './json';
 import { readStyle, type Style } from './styles';
 import { chainOf } from './transform';
@@ -112,8 +112,11 @@ function trimFor(trims: readonly Trim[], id: string, count: number, walk: Walk, 
 function leafOf(style: Style, reached: readonly Reached[], gid: string, ctm: Affine, walk: Walk, what: string): SvgPathNode | null {
   const { ctx, tracks } = walk;
   const outline = joined(reached, ctx, what);
-  let path = shapePath('path', { d: outline.rest }, IDENTITY, () => {});
-  if (!path) return null;
+  // One that starts with nothing to draw is laid down as it is first drawn, and its track's first key shows the nothing.
+  const lowered = (d: string) => shapePath('path', { d }, IDENTITY, () => {});
+  const drawn = [outline.rest, ...(outline.keys ?? []).map((k) => k.value)].find((d) => lowered(d) !== null);
+  if (drawn === undefined) return null;
+  let path = lowered(drawn)!;
   if (style.evenOdd && path.kind === 'polygon') path = { ...path, fillRule: 'evenodd' };
   const first = !walk.placed.has(style);
   walk.placed.add(style);
@@ -121,9 +124,10 @@ function leafOf(style: Style, reached: readonly Reached[], gid: string, ctm: Aff
   if (!first && style.widthMoves) ctx.warn(`${what}'s width moves on the first group it strokes only`);
   if (outline.keys) {
     const keyed: Prop<string> = { rest: outline.rest, keys: outline.keys.map((k) => ({ t: k.t, value: k.value, ease: [k.ease] })) };
-    tracks.push(trackOf(`${id}.d`, keyed, ctx, what, 'svg-path')!);
+    const track = trackOf(`${id}.d`, keyed, ctx, what, 'svg-path')!;
+    tracks.push(drawn === outline.rest ? track : heldFromStart(track, ctx));
   }
-  if (outline.keys || (first && style.widthMoves)) setOwn(ctx.shapes, id, { tag: 'path', geometry: outline.keys ? { d: outline.rest } : {}, matrix: ctm });
+  if (outline.keys || (first && style.widthMoves)) setOwn(ctx.shapes, id, { tag: 'path', geometry: outline.keys ? { d: drawn } : {}, matrix: ctm });
   const trims = reached[0].trims;
   const sameTrims = reached.every((r) => r.trims.length === trims.length && r.trims.every((t, k) => t === trims[k]));
   if (!sameTrims) ctx.warn(`${what} paints shapes cut by different trims; each is cut as the first is`);

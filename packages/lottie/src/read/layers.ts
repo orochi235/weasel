@@ -182,7 +182,9 @@ const DRAWN = new Set([0, 1, 4]);
 const KINDS: Record<number, string> = { 2: 'an image', 5: 'a text', 6: 'an audio', 13: 'a camera', 15: 'a data' };
 
 /** Composition `comp`'s layers drawn under `ctm`: its nodes bottom first, as Lottie draws its first layer on top. */
-export function compOf(comp: Comp, ctm: Affine, ctx: ReadCtx): CompRead {
+export function compOf(comp: Comp, ctm: Affine, read: ReadCtx): CompRead {
+  // A frame early, so rounding never leaves the clock before it.
+  const ctx: ReadCtx = { ...read, start: comp.span[0] < 0 ? msOf(comp.span[0] - 1, read.fr) : 0 };
   const placed = comp.layers.map((raw): Placed => ({ raw, id: mintId(ctx, `${comp.prefix}${raw.nm ?? `layer ${raw.ind}`}`) }));
   const byInd = new Map(placed.filter((p) => p.raw.ind !== undefined).map((p) => [p.raw.ind!, p]));
   const nodes: SvgNode[] = [];

@@ -185,14 +185,14 @@ function warnUnmorphable(keys: NonNullable<Outline['keys']>, ctx: ReadCtx, what:
 /** A path (`sh`) item's outline: its bezier, or its keyed beziers. */
 function pathOutline(item: RawPath, ctx: ReadCtx, what: string): Outline | null {
   const prop = readProp<string>(item.ks, '', pathData, ctx, what);
-  if (!prop.rest) return null;
+  if (![prop.rest, ...(prop.keys ?? []).map((k) => k.value)].some(Boolean)) return null;
   if (!prop.keys) return { rest: prop.rest };
   const keys = prop.keys.map((k) => ({ t: k.t, value: k.value, ease: k.ease[0] }));
   warnUnmorphable(keys, ctx, what);
   return { rest: prop.rest, keys };
 }
 
-/** The outline of shape item `item`, or null where it has none. */
+/** The outline of shape item `item`, or null where it never has one. */
 export function outlineOf(item: RawPath | RawBuilt, ctx: ReadCtx, what: string): Outline | null {
   return item.ty === 'sh' ? pathOutline(item, ctx, what) : builtOutline(item, ctx, what);
 }

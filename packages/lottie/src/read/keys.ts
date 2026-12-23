@@ -142,3 +142,10 @@ export function trackOf<T extends ClipValue>(target: string, prop: Prop<T>, ctx:
   if (keys[0].t > 0) keys.unshift({ t: 0, value: keys[0].value });
   return { kind: 'sampled', target, keys, ...(prop.spatial ? { pace: 'stop' } : {}), ...(interpolate ? { interpolate } : {}) };
 }
+
+/** `track` with its first value held from the start of its composition's clock, for a node laid down as it does not open:
+ *  before a track's first key, its node shows as it was laid down. */
+export function heldFromStart(track: ClipSampledTrack, ctx: ReadCtx): ClipSampledTrack {
+  const [first] = track.keys;
+  return first.t <= ctx.start ? track : { ...track, keys: [{ t: ctx.start, value: first.value }, ...track.keys] };
+}

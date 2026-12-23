@@ -6619,3 +6619,5 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): where parameters of a built shape, or shapes joined into one path, move in a way no one
   easing of the outline says, `readLottie` keys the outline at every whole frame of the file, straight between frames, and
   warns. The other choice was to keep the file's sparse keys, wrong between them, with the same warning.
+- 2026-12-23 (the fixer's call): a Lottie path whose first key has no vertices is laid down as the first key that draws and
+  hidden until then, where lottie-web throws on one. An importer reports or draws what it reads, never drops it unsaid.

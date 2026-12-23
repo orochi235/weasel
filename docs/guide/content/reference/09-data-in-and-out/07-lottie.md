@@ -173,7 +173,8 @@ bottom first. A paint's first leaf takes the paint's id; a leaf in a later group
 A fill with `r: 2` is even-odd.
 
 **Moving outlines.** A path whose bezier is keyed, or a built shape whose parameters are, becomes a track
-`<leaf id>.d` with `interpolate: 'svg-path'`, recorded in `animatedShapes`. Shapes joined into one leaf, or
+`<leaf id>.d` with `interpolate: 'svg-path'`, recorded in `animatedShapes`. One whose first key draws nothing is
+laid down as the first key that draws, and its track shows nothing until then. Shapes joined into one leaf, or
 parameters of one built shape, that move apart are keyed wherever any of them is. A span keeps one easing where that
 says exactly what each does: they share it, and the outline runs straight between its ends, as it does for a
 position, an ellipse's or a rectangle's size, and a corner radius its size does not cap. Any other span is keyed at
