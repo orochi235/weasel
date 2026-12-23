@@ -1,4 +1,5 @@
 import { createEmitter, type Emitter } from '@weasel-js/registry';
+import type { Point } from '../recognizer/multiTouch';
 import { composedParentOf } from './domNode';
 
 /**
@@ -69,8 +70,6 @@ export function subscribePortalHosts(from: Element, onChange: () => void): () =>
   };
 }
 
-type Vec = { x: number; y: number };
-
 /**
  * Where a `position: fixed` element following the pointer mounts: `host`, the
  * client-space point its `left: 0; top: 0` lands on, and how an ancestor
@@ -83,31 +82,31 @@ export interface FixedSeat {
   left: number;
   top: number;
   /** Where one CSS px along `left` and along `top` is drawn, in client px: the linear part of the host's transform. */
-  axes: { x: Vec; y: Vec };
+  axes: { x: Point; y: Point };
   /** The length of each of `axes`, the client px a CSS px is drawn at along it, negative on an axis a reflection
    *  (`scaleX(-1)`) runs backward. For a width or height, not for placing a point. */
   scale: { x: number; y: number };
   /** The `left` and `top`, in CSS px, at which a fixed box in `host` is drawn at client point (`x`, `y`). */
-  toLocal(x: number, y: number): Vec;
+  toLocal(x: number, y: number): Point;
 }
 
 /** How far, in layout px on each axis, `fixedSeat` places its probes from the origin. */
 const PROBE_SPAN = 100;
 
 /** An axis the probes cannot measure, as with no layout or a flattened transform, reads as unscaled. */
-function axisOf(origin: Vec, far: Vec, unit: Vec): Vec {
+function axisOf(origin: Point, far: Point, unit: Point): Point {
   const v = { x: (far.x - origin.x) / PROBE_SPAN, y: (far.y - origin.y) / PROBE_SPAN };
   return Number.isFinite(v.x) && Number.isFinite(v.y) && (v.x !== 0 || v.y !== 0) ? v : unit;
 }
 
-const UNIT_X: Vec = { x: 1, y: 0 };
-const UNIT_Y: Vec = { x: 0, y: 1 };
+const UNIT_X: Point = { x: 1, y: 0 };
+const UNIT_Y: Point = { x: 0, y: 1 };
 
 /**
  * Where a `position: fixed` box placed at each of `at`'s offsets inside `host` is drawn, in client px. The browser
  * resolves the containing block, its transforms, zoom, border, scroll, and any reflection.
  */
-function probeFixed(host: HTMLElement, at: readonly Vec[]): Vec[] {
+function probeFixed(host: HTMLElement, at: readonly Point[]): Point[] {
   const probes = at.map(({ x, y }) => {
     const probe = host.ownerDocument.createElement('wzl-seat-probe');
     // Measuring needs these exact values on the probe, whatever the page's stylesheets say about its parent's
@@ -128,13 +127,13 @@ function probeFixed(host: HTMLElement, at: readonly Vec[]): Vec[] {
 }
 
 /** The seat at client `origin` with linear map `axes`, read as unscaled where the map cannot be inverted. */
-function seatOf(host: HTMLElement, origin: Vec, measured: { x: Vec; y: Vec }): FixedSeat {
+function seatOf(host: HTMLElement, origin: Point, measured: { x: Point; y: Point }): FixedSeat {
   const det0 = measured.x.x * measured.y.y - measured.y.x * measured.x.y;
   const invertible = Number.isFinite(det0) && Math.abs(det0) > 1e-9;
   const axes = invertible ? measured : { x: UNIT_X, y: UNIT_Y };
   const det = invertible ? det0 : 1;
   const { x: ax, y: ay } = axes;
-  const length = (v: Vec, diagonal: number) => Math.hypot(v.x, v.y) * (diagonal < 0 ? -1 : 1);
+  const length = (v: Point, diagonal: number) => Math.hypot(v.x, v.y) * (diagonal < 0 ? -1 : 1);
   return {
     host,
     left: origin.x,
