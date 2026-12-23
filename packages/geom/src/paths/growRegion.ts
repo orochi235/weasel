@@ -114,7 +114,7 @@ interface Grown {
 
 function growContour(segs: readonly Seg[], ctx: Ctx): Grown[] {
   const out: Grown[] = segs.map((s) => ({
-    pieces: offsetSeg(s, ctx, 0),
+    pieces: offsetSeg(s, ctx),
     join: [],
   }));
   for (let i = 0; i < segs.length; i++) {
