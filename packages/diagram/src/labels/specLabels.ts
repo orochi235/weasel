@@ -6,7 +6,7 @@
 import type { RectPose } from '@weasel-js/core';
 import type { Vec2 } from '@weasel-js/core/math';
 import { diagramContainerOf } from '../containers/trait';
-import { edgeRouter } from '../edge';
+import { drawnEdgeRouter } from '../edge';
 import { diagramEdgeOf } from '../edgeTrait';
 import type { DiagramSpec } from '../dataTypes';
 import { diagramClusterOf } from '../clusterBox';
@@ -15,7 +15,7 @@ import { diagramNodeOf } from '../trait';
 import { specDeps, specWorldPoses } from '../specWorld';
 import { placeLabels, type LabelPlacements, type PlaceLabel, type PlaceLabelsInput, type PlaceLabelsOptions, type PlaceRoute } from './place';
 
-const routeOf = edgeRouter<RectPose>();
+const routeOf = drawnEdgeRouter<RectPose>();
 
 /** What placement reads off `specs`: every label moving. */
 function inputOf(specs: readonly DiagramSpec[]): PlaceLabelsInput {

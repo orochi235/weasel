@@ -5,7 +5,7 @@
  */
 import type { RectPose } from '@weasel-js/core';
 import type { Vec2 } from '@weasel-js/core/math';
-import { edgeRouter } from '../edge';
+import { drawnEdgeRouter } from '../edge';
 import { diagramEdgeOf } from '../edgeTrait';
 import type { DiagramSpec } from '../dataTypes';
 import { edgeHops } from './crossings';
@@ -16,7 +16,7 @@ import { specDeps, specWorldPoses } from '../specWorld';
  *  `r`, edges hopping those earlier in the list. An edge split across pages,
  *  or hidden itself or by a spec it sits in, takes no part. */
 export function createSpecHops(r: number): (specs: readonly DiagramSpec[]) => DiagramSpec[] {
-  const route = edgeRouter<RectPose>();
+  const route = drawnEdgeRouter<RectPose>();
   return (specs) => {
     const dep = specDeps(specs, specWorldPoses(specs));
     const byId = new Map(specs.map((spec) => [spec.id as string, spec]));

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createScene, derivedDepOf, type RectPose, type Scene } from '@weasel-js/core';
-import { EDGE_DERIVE_PATH, withDiagramRegistry } from '../edge';
+import { EDGE_DERIVE_PATH, edgeDerivePath, straight, withDiagramRegistry, type Router } from '../edge';
 import type { DiagramEdge } from '../edgeTrait';
 import { installHops } from './install';
 import { HOPS_DOC_KEY } from './types';
@@ -189,6 +189,25 @@ describe('line jumps in a scene', () => {
     move('a', 0, 40);
     move('b', 400, 40);
     expect(hopsOf(scene, 'cd')).toBeUndefined();
+  });
+
+  it('routes each connector by its own registered path, though two share a router key', () => {
+    const under: Router = ({ from, to }) => [from.point, { x: from.point.x, y: 500 }, { x: to.point.x, y: 500 }, to.point];
+    const direct = edgeDerivePath<RectPose>({ routers: { mine: straight } });
+    const detour = edgeDerivePath<RectPose>({ routers: { mine: under } });
+    const via = (id: string, from: string, to: string, derivePath: unknown) =>
+      ({ ...connector(id, from, to), data: { diagram: { from: {}, to: {}, router: 'mine' } }, derivePath });
+    const scene: HopScene = createScene<unknown, 'main', RectPose>({
+      systemLayers: [{ id: 'main' }],
+      registry: withDiagramRegistry({ derivePath: { direct, detour } }),
+      initial: [
+        box('a', 0, 0), box('b', 400, 0), box('c', 200, -200), box('d', 200, 200),
+        via('direct', 'a', 'b', direct), via('detour', 'a', 'b', detour), connector('cd', 'c', 'd'),
+      ] as never,
+    });
+    installHops(scene);
+    scene.doc.set(HOPS_DOC_KEY, { size: 5 });
+    expect(hopsOf(scene, 'cd')).toEqual([{ at: { x: 250, y: 30 }, over: ['direct'], r: 5 }]);
   });
 
   it('leaves a hidden connector out: nothing hops over it, and hiding or showing it recomputes its neighbors', () => {

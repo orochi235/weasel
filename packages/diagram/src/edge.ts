@@ -228,6 +228,29 @@ export function edgeRouter<TPose>(
   };
 }
 
+type EdgeRouter<TPose> = ReturnType<typeof edgeRouter<TPose>>;
+
+/**
+ * Routes each edge the way its own `derivePath` draws it, by the options
+ * {@link edgeDerivePath} made that path with; an edge with any other
+ * `derivePath`, or none, routes by `defaults`. `combine` answers the options
+ * for an edge whose path recorded some, by default those alone.
+ */
+export function drawnEdgeRouter<TPose>(
+  defaults: EdgeRouteOptions<TPose> = {},
+  combine: (recorded: EdgeRouteOptions<TPose>) => EdgeRouteOptions<TPose> = (recorded) => recorded,
+): (node: { data: unknown; derivePath?: unknown }, deps: readonly (DerivedDep<TPose> | undefined)[]) => RoutedEdge | null {
+  const byDefault = edgeRouter(defaults);
+  const byOptions = new WeakMap<object, EdgeRouter<TPose>>();
+  return (node, deps) => {
+    const recorded = edgeRouteOptionsOf<TPose>(node.derivePath);
+    if (recorded === null) return byDefault(node, deps);
+    let route = byOptions.get(recorded);
+    if (route === undefined) byOptions.set(recorded, (route = edgeRouter(combine(recorded))));
+    return route(node, deps);
+  };
+}
+
 /** Registry key for {@link EDGE_DERIVE_PATH}. */
 export const DIAGRAM_EDGE = 'diagram:edge';
 

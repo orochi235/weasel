@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import type { RectPose } from '@weasel-js/core';
+import { edgeDerivePath } from '../edge';
 import type { DiagramEdge } from '../edgeTrait';
 import { diagramScene, edgeIdOf, type DiagramData, type DiagramSpec } from '../fromData';
 import { createSpecHops } from './specHops';
@@ -33,6 +35,15 @@ describe('createSpecHops', () => {
     };
     const specs = createSpecHops(6)(diagramScene(data, { layout: 'none' }));
     expect(edgeOf(specs, CD).hops).toEqual([{ at: { x: 250, y: 20 }, over: [AB], r: 6 }]);
+  });
+
+  it('finds crossings on the route an edge\'s own derivePath draws', () => {
+    // `a -> b` goes round below `d`, so nothing crosses it.
+    const derivePath = edgeDerivePath<RectPose>({
+      routers: { straight: ({ from, to }) => [from.point, { x: from.point.x, y: 500 }, { x: to.point.x, y: 500 }, to.point] },
+    });
+    const specs = diagramScene(DATA, { layout: 'none' }).map((s) => (s.id === AB ? { ...s, derivePath } : s)) as DiagramSpec[];
+    expect(edgeOf(createSpecHops(6)(specs), CD).hops).toBeUndefined();
   });
 
   it('drops hops a spec carried once its edges no longer cross', () => {

@@ -4,7 +4,7 @@
  */
 import { AUTO_POSE_DESCRIPTOR, documentPose, type DerivedDep, type Op, type AnyScene } from '@weasel-js/core';
 import type { Vec2 } from '@weasel-js/core/math';
-import { edgeRouter, type EdgeRouteOptions } from '../edge';
+import { drawnEdgeRouter, type EdgeRouteOptions } from '../edge';
 import { diagramEdgeOf, type DiagramEdge } from '../edgeTrait';
 import type { EdgeHop } from './types';
 import { sameList } from '@weasel-js/registry';
@@ -33,11 +33,12 @@ export function sceneEdges(scene: AnyScene): SceneEdge[] {
 }
 
 /** A function from a connector to the points it is routed through, as its
- *  `derivePath` routes it before drawing any hop; null where it draws nothing,
+ *  `derivePath` routes it before drawing any hop (by `opts` where that path
+ *  is not one `edgeDerivePath` made); null where it draws nothing,
  *  and for a connector split across pages: its stubs are shorter than a hop's
  *  clearance from their ends, and the run between them is not drawn. */
 export function edgePolylines<TPose>(scene: AnyScene, opts: EdgeRouteOptions<TPose> = {}): (edge: SceneEdge) => Vec2[] | null {
-  const route = edgeRouter<unknown>({ poseDescriptor: AUTO_POSE_DESCRIPTOR, ...(opts as EdgeRouteOptions<unknown>) });
+  const route = drawnEdgeRouter<unknown>({ poseDescriptor: AUTO_POSE_DESCRIPTOR, ...(opts as EdgeRouteOptions<unknown>) });
   const dep = (id: string): DerivedDep<unknown> | undefined => {
     const node = scene.get(id as never);
     return node === undefined ? undefined : ({ node, pose: documentPose(scene, node as never), path: null } as DerivedDep<unknown>);

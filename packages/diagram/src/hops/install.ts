@@ -14,8 +14,9 @@ import { hopFollower } from './follower';
 import { edgePolylines, hopDataOps, placedByChildren, reroutedBy, sceneEdges, type AnyScene, type SceneEdge } from './sceneEdges';
 import { HOPS_DOC_KEY, type EdgeHop, type HopsDocValue } from './types';
 
-/** Options for {@link installHops} and `useHops`: how a connector routes, as
- *  its own `derivePath` does. */
+/** Options for {@link installHops} and `useHops`: how a connector routes whose
+ *  `derivePath` is not one `edgeDerivePath` made. One it made always routes by
+ *  the options it was made with, so its hops lie on the route drawn. */
 export type HopsOptions<TPose> = EdgeRouteOptions<TPose>;
 
 /** Line jumps installed on a scene. */
