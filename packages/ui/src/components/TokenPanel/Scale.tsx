@@ -1,4 +1,5 @@
-import { useMemo } from 'react';
+import { useMemo, type CSSProperties } from 'react';
+import { maxOf } from '@weasel-js/geom';
 import { SegmentedBar, type SegmentedBarItem } from '../Segmented';
 import { AmountField } from './AmountField';
 import { amountGrid } from './amountGrid';
@@ -70,6 +71,10 @@ function ScaleRuleControls({
   );
 }
 
+/** The width a step's cell keeps for the longest of `units` beside its field. */
+const unitRoom = (units: ReadonlySet<string>) =>
+  ({ '--tp-unit-room': `calc(${maxOf([...units], (u) => u.length)}ch + var(--wzl-space-1))` }) as CSSProperties;
+
 /** A group of sizes: its name on the rail, a slider with a thumb per step under it and a field per step under that,
  *  and its base and rule beside the name when it is generated. */
 export function Scale({
@@ -133,7 +138,7 @@ export function Scale({
           />
         ) : null}
         {/* A typed step is a token edit, where a dragged one may refit the rule's factors. */}
-        <div className={s.steps}>
+        <div className={s.steps} style={unit === null ? unitRoom(units) : undefined}>
           {tokens.map((t, i) => (
             <ScaleStep key={t.name} token={t} label={labels[i] ?? t.name} showUnit={unit === null} onChange={onChange} />
           ))}

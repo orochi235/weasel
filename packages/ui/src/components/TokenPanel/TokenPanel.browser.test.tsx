@@ -58,6 +58,27 @@ test('a scale draws its thumbs as dots centered on the track', () => {
   expect(box.top + box.height / 2).toBeCloseTo(track.top + track.height / 2, 1);
 });
 
+test.each([
+  ['one unit', ['8px', '16px', '32px', '120px', '64px', '96px']],
+  ['mixed units', ['8px', '1rem', '32px', '120px', '64px', '96px']],
+])('an overridden step shows all its digits, its field no wider or narrower for its reset: %s', (_, values) => {
+  const panel = (overridden: boolean) => (
+    <div style={{ width: 300 }}>
+      <TokenPanel tokens={values.map((value, i) => ({ name: `--s-${i}`, type: 'dimension', group: 's', value, overridden: overridden && i === 3 }))} onChange={() => {}} />
+    </div>
+  );
+  const { rerender } = renderWithIcons(panel(false));
+  const input = () => screen.getByRole<HTMLInputElement>('textbox', { name: '--s-3 value' });
+  const before = input().getBoundingClientRect();
+  rerender(panel(true));
+  const after = input().getBoundingClientRect();
+  screen.getByRole('button', { name: 'Reset --s-3' });
+  expect(input().value).toBe('120');
+  expect(input().scrollWidth).toBeLessThanOrEqual(input().clientWidth);
+  expect(after.left).toBeCloseTo(before.left, 1);
+  expect(after.width).toBeCloseTo(before.width, 1);
+});
+
 test('a token overridden to an empty value draws its name as overridden', () => {
   renderWithIcons(
     <TokenPanel
