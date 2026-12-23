@@ -298,3 +298,25 @@ test('hears a scroll inside the shadow tree a clipped element is in', () => {
   expect(observe).toHaveBeenCalledOnce();
   host.remove();
 });
+
+test("observes through the target's own window where the hook's has no observer", () => {
+  vi.stubGlobal('IntersectionObserver', undefined);
+  const iframe = document.body.appendChild(document.createElement('iframe'));
+  (iframe.contentWindow as unknown as { IntersectionObserver: unknown }).IntersectionObserver = class {
+    constructor(cb: (entries: Entry[]) => void) { report = cb; }
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+  const doc = iframe.contentDocument!;
+  const container = doc.body.appendChild(doc.createElement('div'));
+  const view = render(<Probe />, { container });
+  const shown = () => container.firstElementChild!.getAttribute('data-near');
+  try {
+    act(() => report([{ isIntersecting: false, rootBounds: ROOT, boundingClientRect: rect(2000, 2080) }]));
+    expect(shown()).toBe('false');
+  } finally {
+    view.unmount();
+    iframe.remove();
+  }
+});
