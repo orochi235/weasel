@@ -149,7 +149,7 @@ active-tool node in scope (`<ActiveToolContextProvider>`, `<WeaselProvider>`, or
 |---|---|---|
 | `entries` | required | Every entry, in declaration order. Rebuilt every render is fine: identity follows content. |
 | `focused` | required | The focused entry wanted, or `null`. First mount wins: it seeds the shared slot only when the slot is still empty. |
-| `modes` | none | The `ModeRegistry`. The active mode gates overlays as it gates bindings; the dev conflict check reads every mode. Without one nothing is barred and the check uses `DEFAULT_MODES`. |
+| `modes` | none | The `ReadonlyModeRegistry`. The active mode gates overlays as it gates bindings; the dev conflict check reads every mode. Without one nothing is barred and the check uses `DEFAULT_MODES`. |
 
 | `ContributionsApi` member | Shape |
 |---|---|

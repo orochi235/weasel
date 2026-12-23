@@ -1,6 +1,6 @@
 // src/contributions/useContributions.ts
 import { useCallback, useContext, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
-import { activeModeOf, type ModeRegistry } from '@weasel-js/modes';
+import { activeModeOf, type ReadonlyModeRegistry } from '@weasel-js/modes';
 import { ActiveToolNodeContext, useActiveToolContext, type ActiveToolContextValue } from '../interactions/actions/activeToolContext';
 import { useActionsRegistry } from '../interactions/actions/ActionsProvider';
 import { reportRouteConflicts } from '../tools/routing/reflection/conflicts';
@@ -36,7 +36,7 @@ export interface UseContributionsOptions<TOverlay = KernelOverlay> {
    *  entries draw their overlays, and the dev-time route-conflict check reads
    *  them all to decide whether two gated actions can ever compete; without a
    *  registry nothing is barred and the check uses the kit's `DEFAULT_MODES`. */
-  modes?: ModeRegistry;
+  modes?: ReadonlyModeRegistry;
   /** Whether the dispatcher these entries route through has a rule context (`getRuleCtx`), which the dev-time
    *  route-conflict check reads as `ToolScopes.ruleContext`. Default: true. */
   ruleContext?: boolean;
@@ -164,7 +164,7 @@ export function useContributions<TOverlay = KernelOverlay>(
 
 /** `entries` as routing walks them for the tool `slot`, under the mode `modes` is in now. */
 function assembledFor<TOverlay>(
-  { entries, modes, openKeymap }: { entries: readonly Contribution<TOverlay>[]; modes: ModeRegistry | undefined; openKeymap: string | null },
+  { entries, modes, openKeymap }: { entries: readonly Contribution<TOverlay>[]; modes: ReadonlyModeRegistry | undefined; openKeymap: string | null },
   slot: Pick<ActiveToolContextValue, 'active' | 'hotkeyStack'>,
 ): { ordered: Contribution<TOverlay>[]; state: EligibilityState } {
   return assembleEntries(entries, {
@@ -194,7 +194,7 @@ function routedTool(
  * is assembled, so this is where it looks.
  */
 function useRouteConflictReport(
-  entries: readonly Contribution<unknown>[], modesRegistry: ModeRegistry | undefined, ruleContext: boolean,
+  entries: readonly Contribution<unknown>[], modesRegistry: ReadonlyModeRegistry | undefined, ruleContext: boolean,
 ): void {
   const actionsRegistry = useActionsRegistry();
   // Dev-only, and deduped on a signature of what it compares (each entry's
@@ -202,7 +202,7 @@ function useRouteConflictReport(
   // consumers usually rebuild the entry list each render. Actions are read
   // inside the effect, after child effects' registrations have landed, and the
   // registry is watched so a later registration or override is checked too.
-  const lastConflictSigRef = useRef<{ sig: string; modes: ModeRegistry | undefined; ruleContext: boolean } | null>(null);
+  const lastConflictSigRef = useRef<{ sig: string; modes: ReadonlyModeRegistry | undefined; ruleContext: boolean } | null>(null);
   useEffect(() => {
     if (!isDev()) return;
     const entrySig = conflictSigOf(entries.map((e) => [e.id, e.eligibility, e.bindings]));

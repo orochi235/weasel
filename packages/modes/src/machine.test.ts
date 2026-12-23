@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, expectTypeOf } from 'vitest';
 import { enterModeOn } from './enterModeOn';
 import { createModeMachine } from './machine';
 import { DEFAULT_MODES } from './presets/default';
@@ -144,6 +144,12 @@ describe('createModeMachine', () => {
     m.cancelMode();
     expect(m.registry.current().id).toBe('normal');
     expect(state.n).toBe(0);
+  });
+
+  it('hands out its modes to read, with no way to set one behind the machine', () => {
+    const { m } = counter();
+    expect('setMode' in m.registry).toBe(false);
+    expectTypeOf(m.registry).not.toHaveProperty('setMode');
   });
 
   it('enterMode("normal") is a no-op', () => {

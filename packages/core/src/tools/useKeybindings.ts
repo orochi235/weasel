@@ -2,7 +2,7 @@
 import { useEffect, useRef } from 'react';
 import { useActionsRegistry } from '@weasel-js/routing/react';
 import { useLatest } from '@weasel-js/react';
-import { eligibleForMode, type ModeRegistry } from '@weasel-js/modes';
+import { eligibleForMode, type ReadonlyModeRegistry } from '@weasel-js/modes';
 import {
   createToolActivateAction,
   buildToolActivateBindings,
@@ -30,7 +30,7 @@ export interface UseKeybindingsOptions {
    *
    * Omit for consumers with no mode registry: every tool stays activatable.
    */
-  modes?: ModeRegistry;
+  modes?: ReadonlyModeRegistry;
 }
 
 /** Wire the single-key tool-activation shortcuts (V, P, T, …) and Escape to

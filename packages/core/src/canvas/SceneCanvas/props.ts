@@ -1,5 +1,5 @@
 import type { TileOptions } from 'core/layers/tiles';
-import type { ModeRegistry } from '@weasel-js/modes';
+import type { ReadonlyModeRegistry } from '@weasel-js/modes';
 import type { PathEditHost, PathEditOpening } from './pathEditHost';
 import type { SceneCanvasGeometry } from './geometryProps';
 import type { SceneCanvasHit, SceneCanvasPointerProps } from './pointerProps';
@@ -325,7 +325,7 @@ export type SceneCanvasProps<TData, TLayer extends string, TPose> =
      * check. Omitted, the canvas behaves as the kit's normal mode and nothing
      * revokes anchor editing.
      */
-    modes?: ModeRegistry;
+    modes?: ReadonlyModeRegistry;
 
     /** Hands which path is being anchor-edited to the host. See {@link PathEditHost}. */
     pathEdit?: PathEditHost;

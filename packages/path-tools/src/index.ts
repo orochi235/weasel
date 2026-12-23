@@ -199,7 +199,7 @@ export {
   type PathEditToolId, type PathToolId,
 } from './toolSets';
 export {
-  createPathEditHost, type PathEditHostOptions, type PathEditModes, type PathEditStore, type PathEditModeTarget,
+  createPathEditHost, type PathEditHostOptions, type PathEditModeReader, type PathEditModes, type PathEditStore, type PathEditModeTarget,
 } from './host/createPathEditHost';
 export { createMachinePathEditHost, type MachinePathEditHostOptions } from './host/createMachinePathEditHost';
 export { usePathEditMode, type PathEditMode, type UsePathEditModeOptions } from './host/usePathEditMode';

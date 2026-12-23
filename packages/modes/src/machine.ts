@@ -1,4 +1,4 @@
-import { createModeRegistry, type ModeRegistry } from './registry';
+import { createModeRegistry, type ReadonlyModeRegistry } from './registry';
 import { modeLabel, type ModeDefinition } from './modeDefinition';
 import type { History, Journal } from '@weasel-js/history';
 import { beginHistorySession, type HistorySession } from './historySession';
@@ -31,7 +31,8 @@ export interface EnterModeArgs {
 
 /** Enters, leaves, commits, and cancels an app's modes. A strict mode's edits, and a journaled soft mode's, land on the history as one undo step; a soft mode left unjournaled (`journalSoftModes()` false) records each edit as its own. */
 export interface ModeMachine {
-  readonly registry: ModeRegistry;
+  /** The machine's modes, to read: only entering and leaving a mode changes which is active. */
+  readonly registry: ReadonlyModeRegistry;
   /** The open mode's journal, or null — also null in a soft mode that records to `history`. */
   getActiveJournal(): Journal | null;
   getActiveTargetId(): string | null;
@@ -61,7 +62,7 @@ interface OpenMode {
 /** A mode machine over `opts.modes`, recording to `opts.history`, open in `opts.initial` or normal. */
 export function createModeMachine(opts: CreateModeMachineOptions): ModeMachine {
   const { history } = opts;
-  const registry = createModeRegistry({
+  const { setMode, ...registry } = createModeRegistry({
     modes: opts.modes,
     initial: 'normal',
   });
@@ -108,7 +109,7 @@ export function createModeMachine(opts: CreateModeMachineOptions): ModeMachine {
     const mode: OpenMode = { def: registry.byId(id), targetId: args.targetId ?? null };
     if (attached) record(mode);
     open = mode;
-    registry.setMode(id);
+    setMode(id);
   }
 
   function close(outcome: Outcome): void {
@@ -117,7 +118,7 @@ export function createModeMachine(opts: CreateModeMachineOptions): ModeMachine {
     // A listener told of the journal closing may have closed the mode itself, and opened another.
     if (open !== closing) return;
     open = null;
-    registry.setMode('normal');
+    setMode('normal');
   }
 
   if (opts.initial !== undefined) enterMode(opts.initial, { targetId: opts.initialTargetId ?? null });

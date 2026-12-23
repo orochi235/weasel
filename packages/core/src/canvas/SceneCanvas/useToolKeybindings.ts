@@ -1,4 +1,4 @@
-import type { ModeRegistry } from '@weasel-js/modes';
+import type { ReadonlyModeRegistry } from '@weasel-js/modes';
 import { useKeybindings } from 'tools/useKeybindings';
 import type { ToolsApi } from '../../tools/overlayBinding';
 import type { CanvasExtensionApi } from '../canvasExtension';
@@ -29,7 +29,7 @@ export function useToolKeybindings({
   /** The surface's own entries installed beside a takeover. */
   surface?: readonly SurfaceContribution[];
   enableKeybindings: boolean;
-  modes?: ModeRegistry;
+  modes?: ReadonlyModeRegistry;
   canvasApi: CanvasExtensionApi | null;
   versionCheck?: VersionCheck;
 }): void {

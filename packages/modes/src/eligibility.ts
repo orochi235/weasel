@@ -1,4 +1,4 @@
-import type { ModeRegistry } from './registry';
+import type { ReadonlyModeRegistry } from './registry';
 import type { CapabilityTag } from './capabilities';
 import { eligibleForMode } from './modeDefinition';
 
@@ -14,7 +14,7 @@ export interface ToolLike {
  *  `ToolDef`, whose tags are `capabilities`; an assembled `Tool` keeps them under
  *  `eligibility.capabilities` and answers true here in every mode, so gate one
  *  with {@link isContributionEligible}. */
-export function isToolEligible(reg: ModeRegistry, tool: ToolLike): boolean {
+export function isToolEligible(reg: ReadonlyModeRegistry, tool: ToolLike): boolean {
   return eligibleForMode(reg.current(), tool.capabilities ?? []);
 }
 
@@ -26,6 +26,6 @@ export interface ContributionLike {
 }
 
 /** True iff a contribution is usable in the registry's active mode. */
-export function isContributionEligible(reg: ModeRegistry, entry: ContributionLike): boolean {
+export function isContributionEligible(reg: ReadonlyModeRegistry, entry: ContributionLike): boolean {
   return eligibleForMode(reg.current(), entry.eligibility?.capabilities ?? []);
 }

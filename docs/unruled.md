@@ -6970,3 +6970,9 @@ Calls the lanes made without a ruling:
   alternative, and left them silent on every page that did not read them.
 - 2026-12-23 (the fixer's call): a custom page's `Variants` for an isolated story shows the reason and link once,
   rather than once per value.
+
+## Audit scour fix 1191 (2026-12-23): soft modes and the mode machine
+
+- 2026-12-23 (the fixer's call): a mode machine is the only writer of its mode. `ModeMachine.registry` is a
+  `ReadonlyModeRegistry` with no `setMode`, in the type and at runtime, and everything that only reads a mode takes
+  that type. Making `setMode` on a machine's registry enter and leave modes was the alternative (`modes~b1` D18).

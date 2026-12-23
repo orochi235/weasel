@@ -1,6 +1,6 @@
 // src/tools/useTools.ts
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import type { ModeRegistry } from '@weasel-js/modes';
+import type { ReadonlyModeRegistry } from '@weasel-js/modes';
 import { getOwn, setOwn } from '@weasel-js/registry';
 import { dlog } from '../dlog';
 import type { AnyTool, Tool } from './types';
@@ -35,7 +35,7 @@ export interface UseToolsOptions<TOverlay = KernelOverlay> {
    *  as the mode is entered, and the tool it replaced comes back as the mode
    *  is left. The dev-time route-conflict check reads them too; without a
    *  registry it checks against the kit's `DEFAULT_MODES`. */
-  modes?: ModeRegistry;
+  modes?: ReadonlyModeRegistry;
   /** Whether the dispatcher these tools route through has a rule context (`getRuleCtx`); see
    *  `UseContributionsOptions.ruleContext`. Default: true. */
   ruleContext?: boolean;

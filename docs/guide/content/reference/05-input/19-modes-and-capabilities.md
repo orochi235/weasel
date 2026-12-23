@@ -188,18 +188,21 @@ is registered: to change what a mode allows, register a changed copy.
 |---|---|
 | `current()` | The active `ModeDefinition`. |
 | `list()` | Every mode, in registration order. |
-| `setMode(id)` | Makes `id` active and bumps the version; the same mode again does nothing. Throws on an unknown id. |
+| `setMode(id)` | On a registry you made, not on a machine's. Makes `id` active and bumps the version; the same mode again does nothing. Throws on an unknown id. |
 | `byId(id)` | The mode; throws on an unknown id. |
 | `getVersion()` | A monotonic counter, for render-cache invalidation. |
 | `subscribe(listener)` | Notified on each change; returns the unsubscribe. |
 | `reflection` | A `Reflection<ModeDefinition>` named `'modes'`, keyed by id, sharing the registry's version. |
 
+Everything that only reads which mode is active takes a **`ReadonlyModeRegistry`**, a `ModeRegistry` without
+`setMode`, so a registry of your own and a machine's both fit.
+
 | Function | Signature | Returns |
 |---|---|---|
-| `isToolEligible(reg, tool)` | `(ModeRegistry, ToolLike) => boolean` | `eligibleForMode(reg.current(), tool.capabilities ?? [])`. `ToolLike` is `{ id, capabilities? }`: a `ToolDef` satisfies it. |
-| `isContributionEligible(reg, entry)` | `(ModeRegistry, ContributionLike) => boolean` | The same over `entry.eligibility?.capabilities`. `ContributionLike` is `{ id, eligibility?: { capabilities? } }`: an assembled `Tool` satisfies it. |
+| `isToolEligible(reg, tool)` | `(ReadonlyModeRegistry, ToolLike) => boolean` | `eligibleForMode(reg.current(), tool.capabilities ?? [])`. `ToolLike` is `{ id, capabilities? }`: a `ToolDef` satisfies it. |
+| `isContributionEligible(reg, entry)` | `(ReadonlyModeRegistry, ContributionLike) => boolean` | The same over `entry.eligibility?.capabilities`. `ContributionLike` is `{ id, eligibility?: { capabilities? } }`: an assembled `Tool` satisfies it. |
 | `activeModeOf(mode)` | `(ModeDefinition) => ActiveMode` | `{ id, allowedCapabilities }`: the shape a canvas gates on. `allowedCapabilities` is an `AllowedCapabilities`, `{ has(tag) }`, compiled once from the mode's patterns, with no list to give. |
-| `createActiveModeReader(registry)` | `(ModeRegistry) => () => ActiveMode` | A reader returning the same object until the registry's version changes. `<SceneCanvas modes>` builds one. |
+| `createActiveModeReader(registry)` | `(ReadonlyModeRegistry) => () => ActiveMode` | A reader returning the same object until the registry's version changes. `<SceneCanvas modes>` builds one. |
 
 **Pass an assembled `Tool` to `isContributionEligible`, not `isToolEligible`.** A `Tool` keeps its tags under
 `eligibility`, so `isToolEligible` reads no tags from it and answers true in every mode.
@@ -232,7 +235,7 @@ How a mode records its edits:
 
 | `ModeMachine` member | Behavior |
 |---|---|
-| `registry` | The machine's `ModeRegistry`; its active mode is the machine's. |
+| `registry` | The machine's modes as a `ReadonlyModeRegistry`: only entering and leaving a mode changes which is active. |
 | `getActiveJournal()` | The open mode's journal, or `null`, which it also is in a soft mode recording straight to `history`. |
 | `getActiveTargetId()` | The open mode's target, or `null`. |
 | `enterMode(id, { targetId? })` | Enters `id` on `targetId` (default `null`). `'normal'` does nothing. **Throws while any mode other than normal is open**, and on an unknown id. |
@@ -348,7 +351,7 @@ Wire it to `<SceneCanvas alphaFor>`, `isPointerInteractive`, and `redrawOn`. It 
 
 ### `<SceneCanvas modes>`
 
-`modes?: ModeRegistry`. Given one, the canvas:
+`modes?: ReadonlyModeRegistry`. Given one, the canvas:
 
 - gates every tool and contribution on the active mode's tags, for routing and for drawing overlays: an entry the
   mode bars has no live bindings and draws nothing;
@@ -369,7 +372,7 @@ editing. The canvas does not enter or leave modes: install the shortcut and trig
 ### Mode shortcuts
 
 ```ts
-function createModeShortcutsContribution(registry: ModeRegistry, handlers: ModeShortcutHandlers): Contribution<never>
+function createModeShortcutsContribution(registry: ReadonlyModeRegistry, handlers: ModeShortcutHandlers): Contribution<never>
 function createModeMachineShortcuts(machine: ModeMachine, opts?: { target?: (id) => string | null | undefined }): Contribution<never>
 function modeShortcutSpec(shortcut: string): KeySpec
 ```
@@ -414,7 +417,7 @@ is the key.
 ### Double-click triggers
 
 ```ts
-function createModeTriggersContribution(registry: ModeRegistry, handlers: ModeTriggerHandlers): Contribution<never>
+function createModeTriggersContribution(registry: ReadonlyModeRegistry, handlers: ModeTriggerHandlers): Contribution<never>
 ```
 
 An always-on contribution, id `'modes.triggers'`. For each mode whose `entry.trigger` is
