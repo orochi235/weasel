@@ -1,9 +1,6 @@
-/** Keeping a gitgraph's cherry-picks on the commits they name across an edit that moves commands. */
-import { replayGitGraph } from './replay';
+/** Keeping a gitgraph's cherry-picks on the commits they name across an edit that renumbers or moves commands. */
+import { gitCommitIds, givenId } from './replay';
 import type { GitCommand, GitGraphData } from './types';
-
-/** Each replayed commit's id by the index of the command that made it. */
-const idsByCommand = (data: GitGraphData): Map<number, string> => new Map(replayGitGraph(data).commits.map((c) => [c.command, c.id]));
 
 /** `id` marked as naming a removed commit, made unlike every id `taken` holds. */
 const goneName = (id: string, taken: ReadonlySet<string>): string => {
@@ -12,48 +9,33 @@ const goneName = (id: string, taken: ReadonlySet<string>): string => {
   return name;
 };
 
-/** Every id the commands of `data` give. The replay gives the rest as `#n`, which no `goneName` can be. */
-const givenIds = (data: GitGraphData): Set<string> =>
-  new Set(data.commands.flatMap((c) => ((c.kind === 'commit' || c.kind === 'merge') && c.id !== undefined ? [c.id] : [])));
-
-const renamedPick = (c: GitCommand, renames: ReadonlyMap<string, string>): GitCommand => {
-  if (c.kind !== 'cherry-pick') return c;
-  const id = renames.get(c.id);
-  const parent = c.parent === undefined ? undefined : renames.get(c.parent);
-  return id === undefined && parent === undefined ? c : { ...c, ...(id !== undefined ? { id } : {}), ...(parent !== undefined ? { parent } : {}) };
-};
-
-const sameRenames = (a: ReadonlyMap<string, string>, b: ReadonlyMap<string, string>): boolean =>
-  a.size === b.size && [...a].every(([k, v]) => b.get(k) === v);
-
 /**
- * `after`, an edit of `before` that put command `k` at `placeOf(k)` (`undefined` for one it took out or replaced), with
- * every cherry-pick it kept naming, as its commit and parent, the ids the replay now gives the commits it named before.
- * A commit given no id is named by its place, so without this an insertion would quietly point a pick at another commit.
- * A pick naming a commit the edit took out is renamed to an id no commit holds, `#2 (removed)`, so the replay stops at
- * it rather than copying whichever commit took the old id.
+ * `after`, an edit of `before` that put command `k` at `placeOf(k)` (`undefined` for one it took out, or left making no
+ * commit), with every cherry-pick it left alone still naming, as its commit and parent, the commands it named before.
+ * A commit given no id is numbered by its place and by the ids other commands give, so without this an edit elsewhere
+ * would quietly point a pick at another commit. A pick naming a commit the edit took out is renamed to an id no commit
+ * holds, `#2 (removed)`, so the replay stops at it; one the edit itself wrote keeps what it was given.
  */
 export function withPicksKept(before: GitGraphData, after: GitGraphData, placeOf: (k: number) => number | undefined): GitGraphData {
-  const was = idsByCommand(before);
-  const kept = new Set<number>();
-  for (let k = 0; k < before.commands.length; k++) { const p = placeOf(k); if (p !== undefined) kept.add(p); }
-  const taken = givenIds(after);
-  const gone = [...was].flatMap(([k, id]) => (placeOf(k) === undefined ? [[id, goneName(id, taken)] as const] : []));
-  let out = after;
-  let renames = new Map<string, string>();
-  // A pick that names a shifted commit may stop the replay until it is renamed, hiding the commits past it; each pass
-  // reaches further, and the passes stop once the renames settle.
-  for (let pass = 0; pass <= after.commands.length; pass++) {
-    const now = idsByCommand(out);
-    const next = new Map<string, string>(gone);
-    for (const [k, id] of was) {
-      const p = placeOf(k);
-      const moved = p === undefined ? undefined : now.get(p);
-      if (moved !== undefined && moved !== id) next.set(id, moved);
-    }
-    if (sameRenames(next, renames)) return out;
-    renames = next;
-    out = { ...after, commands: after.commands.map((c, i) => (kept.has(i) ? renamedPick(c, renames) : c)) };
-  }
-  return out;
+  const commandOf = new Map<string, number>();
+  gitCommitIds(before).forEach((id, k) => { if (id !== undefined && !commandOf.has(id)) commandOf.set(id, k); });
+  const now = gitCommitIds(after);
+  const taken = new Set(after.commands.flatMap((c) => givenId(c) ?? []));
+  const renamed = (id: string): string => {
+    const k = commandOf.get(id);
+    if (k === undefined) return id;
+    const p = placeOf(k);
+    return (p === undefined ? undefined : now[p]) ?? goneName(id, taken);
+  };
+  let commands: GitCommand[] | undefined;
+  before.commands.forEach((c, k) => {
+    const p = placeOf(k);
+    if (c.kind !== 'cherry-pick' || p === undefined || after.commands[p] !== c) return;
+    const id = renamed(c.id);
+    const parent = c.parent === undefined ? undefined : renamed(c.parent);
+    if (id === c.id && parent === c.parent) return;
+    commands ??= [...after.commands];
+    commands[p] = { ...c, id, ...(parent !== undefined ? { parent } : {}) };
+  });
+  return commands === undefined ? after : { ...after, commands };
 }

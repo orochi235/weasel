@@ -32,8 +32,8 @@ export const journeyEditor: PlotEditor<JourneyData> = {
   text(data, datum, text) {
     const t = text.trim();
     if (datum.edit === 'title') return withTitle(data, text);
-    if (datum.edit === 'section' && typeof datum.section === 'number' && data.sections[datum.section] !== undefined && t !== '') {
-      return setJourneySectionName(data, datum.section, t);
+    if (datum.edit === 'section' && typeof datum.section === 'number' && data.sections[datum.section] !== undefined) {
+      return setJourneySectionName(data, datum.section, text);
     }
     const step = datum.edit === 'task' ? stepOf(data, datum) : null;
     return step === null || t === '' ? data : setJourneyTaskName(data, step.section, step.task, t);

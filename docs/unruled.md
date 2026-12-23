@@ -1639,6 +1639,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   each cherry-pick on the commit it named, renaming it to the id the replay now gives that commit. A pick naming a
   commit the edit takes out is renamed to an id no commit holds (`#2 (removed)`), so the replay stops at it; dropping
   the pick with its commit was the alternative (2026-12-15).
+- 2026-12-23 (the fixer's call): a git graph command that changes kind between commit, merge, and cherry-pick still
+  makes the commit at its place, so the cherry-picks naming it follow it to its new id. Only a change to a branch or a
+  checkout marks them `(removed)`. `setGitCommand` treats the command it replaces the same way.
 - 2026-12-07 (my call, scour fix 349): a git graph commit with no id skips every `#n` a commit or merge command gives
   as its id, later ones too, so clearing or adding an id never makes a later explicit id collide. A graph whose later
   explicit `#n` used to stop the replay now runs, and its anonymous commits before that point can take other ids.
@@ -1744,6 +1747,13 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   in. A sankey in a box narrower than a node starts every column at the box's left edge.
 - 2026-12-22 (the fixer’s call): when a timeline’s event stack exceeds the available height below its title, all
   rows, gaps, and their labels shrink together so the full stack remains in its section.
+- 2026-12-23 (the fixer's call): a journey, pie, or radar legend takes at most a third of the width inside the
+  chart's padding, the gap beside it included, as a git graph's branch names do. One that does not fit that and the
+  height at any number of columns shrinks its text, swatches, and gaps together until it does. One with no room at all
+  is not drawn.
+- 2026-12-23 (the fixer's call): journey section headings too wide for their steps stagger onto rows, as step names do,
+  each with its colored span, the first nearest the plot. Heading rows past the first and the step name rows together
+  take at most half the plot's room; past that, headings overlap rather than being cut.
 - 2026-11-10 (property tests): A log axis over more decades than twice its tick count keeps every `n`th decade, about
   twice the count, rather than one tick a decade. A tick label past the places `toFixed` writes (below 1e-100) takes
   an exponent (`1e-300`), in linear and log scales. A linear span among the subnormals is ticked at multiples of

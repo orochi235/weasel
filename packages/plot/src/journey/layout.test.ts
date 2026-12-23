@@ -57,4 +57,40 @@ describe('compileJourney layout', () => {
     }
     expect(new Set(swatches.map((p) => p.x)).size).toBeGreaterThan(1);
   });
+
+  it('keeps the dots of a narrow step\'s actors apart, inside the step', () => {
+    const tasks = Array.from({ length: 36 }, () => ({ name: '', score: 3, actors: ['Design', 'Support'] }));
+    const { marks, layout } = compile({ kind: 'journey', sections: [{ tasks }] }, { width: 320, height: 300 });
+    const dots = marks.filter((m) => m.key.startsWith('task:actor:')).map((m) => m.pose);
+    expect(layout.steps.step).toBeLessThan(9);
+    expect(dots).toHaveLength(72);
+    dots.slice(1).forEach((p, i) => expect(p.x).toBeGreaterThan(dots[i]!.x + dots[i]!.width));
+  });
+
+  it('staggers section headings so none overlaps another, each centered on its own span', () => {
+    const heads = ['Finding the product', 'Paying for the order', 'Waiting for delivery', 'Unboxing'];
+    const sections = [{ tasks: [{ name: 'z', score: 3, actors: [] }] }, ...heads.map((name, k) => ({
+      name, tasks: Array.from({ length: k === 1 ? 2 : 1 }, () => ({ name: 'a', score: 3, actors: [] })),
+    }))];
+    const { layout, get } = compile({ kind: 'journey', sections }, { width: 600, height: 400 });
+    const labels = heads.map((_, k) => get(`section:label:${k + 1}`).pose);
+    labels.forEach((a, i) => {
+      const span = get(`section:${i + 1}`).pose;
+      expect(a.x + a.width / 2).toBeCloseTo(span.x + span.width / 2);
+      expect(a.y).toBeGreaterThanOrEqual(span.y);
+      expect(a.y + a.height).toBeLessThanOrEqual(span.y + span.height);
+      expect(span.y).toBeGreaterThanOrEqual(0);
+      expect(span.y + span.height).toBeLessThan(layout.plot.y);
+      for (const b of labels.slice(i + 1)) {
+        expect(a.x + a.width <= b.x || a.y + a.height <= b.y || b.y + b.height <= a.y).toBe(true);
+      }
+    });
+    expect(new Set(labels.map((p) => p.y)).size).toBe(2);
+  });
+
+  it('keeps half a short chart for the plot however long the headings and names', () => {
+    const sections = Array.from({ length: 8 }, (_, k) => ({ name: `Heading ${k} ${'h'.repeat(40)}`, tasks: [{ name: 'n'.repeat(60), score: 3, actors: [] }] }));
+    const { layout } = compile({ kind: 'journey', sections }, { width: 400, height: 260 });
+    expect(layout.plot.height).toBeGreaterThanOrEqual((260 - 12 - 24 - (12 + 26)) / 2);
+  });
 });
