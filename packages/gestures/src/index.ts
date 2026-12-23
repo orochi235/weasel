@@ -43,6 +43,7 @@ export type {
   ChannelRef,
 } from './grammar/routeGrammar';
 
+export { modifierOfKey } from './grammar/modifierNames';
 export { collapseShiftPairs } from './grammar/collapseShiftPairs';
 
 // Key-route grammar
