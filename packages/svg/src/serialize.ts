@@ -29,9 +29,10 @@ import { frameGroupXml, isFrameGroup, withFramesWrapped } from './framedWrite';
 import { alignedPathCopyXml, drawsAlignedCopy } from './alignedPathStroke';
 import { withDashesResolved, withoutInherited } from './resolvedDashes';
 import { headsEatShaft } from './seatCut';
+import { writesOutlineOn, writesOutlines } from './outlinedStroke';
 import { type SeatedPathNode, withSeatedHeads } from './seatedHeads';
 import {
-  writesOutline, strokeGroupXml, strokeOutlineXml, outlinedStrokeAttrs, writesOutlines, privateMidMarker, strokeMarksXml,
+  strokeGroupXml, strokeOutlineXml, outlinedStrokeAttrs, privateMidMarker, strokeMarksXml,
 } from './strokeOutlineSvg';
 import { textXml } from './serializeText';
 import { fontFacesXml, withTextMode } from './textModes';
@@ -392,7 +393,7 @@ function pathXml(
   const headFill = (p: SvgPaint): string[] => paintAttrs(p, 'fill', registry);
   const copied = outlined && drawsAlignedCopy(node.stroke);
   if (outlined && !copied && node.stroke && typeof node.stroke.width === 'object') {
-    warn(`a ${node.stroke.width.px}px stroke with per-vertex widths, a nib, a trim, or a marker is written as its outline, whose width scales with the SVG`);
+    warn(`a ${node.stroke.width.px}px stroke with per-vertex widths, a nib, a trim, or a marker, or a see-through one SVG would draw in parts, is written as its outline, whose width scales with the SVG`);
   }
   const evenOdd = node.path.kind === 'polygon' && node.path.fillRule === 'evenodd';
   const copy = () => alignedPathCopyXml(
@@ -406,9 +407,9 @@ function pathXml(
   return opacity ? strokeGroupXml(opacity, xml + after) : xml + after;
 }
 
-/** Whether `node`'s stroke is written as its outline: one SVG cannot draw, or heads that eat the whole line. */
+/** Whether `node`'s stroke is written as its outline: one SVG cannot draw or would draw in parts, or heads that eat the whole line. */
 const drawsOutline = (node: SeatedPathNode): boolean =>
-  writesOutline(node.stroke) || (!node.seat && headsEatShaft(node.path, node.stroke));
+  writesOutlineOn(node.path, node.stroke) || (!node.seat && headsEatShaft(node.path, node.stroke));
 
 /** `transform="rotate(...)"` about the center of `path`, or null. */
 function rotationAttr(rotation: number | undefined, path: Path): string | null {

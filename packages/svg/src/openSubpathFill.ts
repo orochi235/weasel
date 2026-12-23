@@ -8,16 +8,13 @@ import { paintToLocalUnits } from '@weasel-js/core';
 import {
   boundsOfPath, fillsOpenSubpaths, rotateAboutPoint, splitByClosure, splitSubpaths, worldCoords, type Path, type PolygonPath,
 } from '@weasel-js/geom';
-import { writesOutline } from './strokeOutlineSvg';
+import { marked, seeThrough, writesOutlineOn } from './outlinedStroke';
 import { pathBounds } from './serializeBounds';
 import { withoutInherited } from './resolvedDashes';
 import type { SvgGroupNode, SvgPaint, SvgPathNode, SvgStroke } from './types';
 
 const capsEnds = (stroke: SvgStroke | undefined): boolean =>
   stroke?.markerStart !== undefined || stroke?.markerEnd !== undefined;
-
-const marked = (stroke: SvgStroke | undefined): boolean =>
-  capsEnds(stroke) || stroke?.markerMid !== undefined;
 
 /** `stroke` with no start or end marker, as a closed subpath takes it. */
 export function withoutEndMarkers(stroke: SvgStroke): SvgStroke {
@@ -61,7 +58,8 @@ function partsOf(path: PolygonPath): { subs: PolygonPath[]; closed: PolygonPath 
  * since SVG draws one start and one end marker per `<path>` and a mid marker
  * on every vertex between them, subpath joins included. An unmarked one stays
  * whole unless its fill covers `closed` alone, which then takes its own part
- * where that keeps the strokes in the path's order. A stroke written as its
+ * where that keeps the strokes in the path's order and the stroke hides what
+ * it overlaps. A stroke written as its
  * outline stays whole, as the outline places markers, widths, and a trim by
  * subpath as the renderer does.
  */
@@ -70,11 +68,12 @@ function strokeParts(
   { subs, closed, open, closedFirst }: ReturnType<typeof partsOf>,
 ): Piece[] {
   const none: SvgPaint = { kind: 'none' };
-  if (writesOutline(stroke)) return [{ path, fill: none, stroke: open ? stroke : closedStroke(stroke) }];
+  if (writesOutlineOn(path, stroke)) return [{ path, fill: none, stroke: open ? stroke : closedStroke(stroke) }];
   if (marked(stroke) && subs.length > 1) {
     return subs.map((sub) => ({ path: sub, fill: none, stroke: isClosed(sub) ? closedStroke(stroke) : stroke }));
   }
-  if (closed && open && filled === closed && closedFirst) {
+  // A see-through stroke stays whole, as two would darken where they meet.
+  if (closed && open && filled === closed && closedFirst && !(stroke && seeThrough(stroke))) {
     return [{ path: closed, fill: none, stroke: closedStroke(stroke) }, { path: open, fill: none, stroke }];
   }
   return [{ path, fill: none, stroke: open ? stroke : closedStroke(stroke) }];
