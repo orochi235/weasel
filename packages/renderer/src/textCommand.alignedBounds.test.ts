@@ -4,6 +4,7 @@ import { registerFont, FIXTURE_FONT } from '@weasel-js/font';
 import { _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
 import { textCommand, textCommandFromRuns } from './textCommand';
 import type { TextDrawCommand } from './DrawCommand';
+import { laidOutText } from './textLayout';
 
 beforeAll(async () => {
   global.fetch = vi.fn().mockImplementation((url: string) => Promise.resolve(url.endsWith('.json')
@@ -31,6 +32,15 @@ describe('a bounds paint on text with no width', () => {
       expect(to - from, align).toBeGreaterThan(10);
       expect(from + (to - from) * at, align).toBeCloseTo(100);
     }
+  });
+
+  it('holds every glyph when tight tracking carries the pen back', () => {
+    const style = { fontFamily: 'inter', fontSize: 32 };
+    const cmd = textCommandFromRuns(0, 0, [{ text: 'A', fill: { paint: grad } }, { text: 'B', letterSpacing: -35 }], style);
+    const [line] = laidOutText(cmd).laid.lines;
+    const b = line.glyphs[1];
+    expect(line.x1).toBeLessThan(b.x);
+    expect(span(cmd)).toEqual({ from: 0, to: b.x + b.advance });
   });
 
   it('does the same for runs', () => {
