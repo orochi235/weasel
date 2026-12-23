@@ -1,0 +1,228 @@
+{
+ "run": 1197,
+ "areas": [
+  {
+   "area": "diagram.hops",
+   "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "28288ab551111907cca6ee2c6a60fa791bcd8a27",
+     "defects": [
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/hops/install.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/hops/install.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/hops/install.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/hops/install.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/hops/install.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": true,
+       "files": [
+        "packages/diagram/src/hops/install.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/hops/install.ts",
+        "packages/diagram/src/editSummary.ts",
+        "packages/core/src/core/scene/editPass.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/hops/specHops.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/hops/specHops.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/hops/specHops.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/hops/crossings.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": true,
+       "files": [
+        "packages/diagram/src/hops/draw.ts",
+        "packages/diagram/src/hops/crossings.ts",
+        "packages/diagram/src/hops/types.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/hops/hops.bench.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/hops/sceneEdges.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "- [D3] pasted connector keeps its jumps while jumps are off (scour): fixed 51ba3607d0",
+       "sha": "51ba3607d0"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "- [D16] untracked switch-off leaves stored jumps (scour): fixed 51ba3607d0",
+       "sha": "51ba3607d0"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "- [D8] data replacement erases hops and they are not restored (scour): fixed 51ba3607d0",
+       "sha": "51ba3607d0"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "- [D4] removed locked connector leaves its deferred ID behind (scour): fixed 51ba3607d0. The deferred-ID set is gone. The leak had no visible effect, so its test (unlock and remove in one edit) also passes on the old code.",
+       "sha": "51ba3607d0"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "- [D12] reinstall keeps missing or outdated hops (scour): fixed 51ba3607d0",
+       "sha": "51ba3607d0"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "- [D7] undo loses the deferred clear (scour): fixed 51ba3607d0",
+       "sha": "51ba3607d0"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "- [D15] departed or reordered children leave jumps on an old route (scour): fixed 2b5981a8ba",
+       "sha": "2b5981a8ba"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "- [D14] spec hops ignore an edge's own router (scour): fixed 016ade6af1. The spec label placer had the same fault and is fixed in the same commit.",
+       "sha": "016ade6af1"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "- [D13] spec hops ignore the composition (scour): fixed 137f4a1868. `createSpecLabelPlacer` takes the same new option.",
+       "sha": "137f4a1868"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "- [D9] nested specs put the jump on the lower connector (scour): fixed ad5ba324ea",
+       "sha": "ad5ba324ea"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "- [D11] crossing at a lower connector's bend loses its hop (scour): fixed f7c5b1f9f7",
+       "sha": "f7c5b1f9f7"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "- [D5] one hop draws on two legs of a hairpin (scour): fixed 67da71fbd9",
+       "sha": "67da71fbd9"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "- [D6] benchmark reports the upper middle sample as the median (scour): fixed c9d4614d1b",
+       "sha": "c9d4614d1b"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "- [D10] two registered edge routers give hops off the drawn routes (scour): fixed 016ade6af1",
+       "sha": "016ade6af1"
+      }
+     ],
+     "commits": 8,
+     "branch": "scour1197-diagram.hops-b1",
+     "verify": {
+      "ok": true,
+      "files": 27,
+      "testFiles": {
+       "failed": 0,
+       "passed": 375,
+       "total": 375
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 2.4314754,
+     "minutes": 15.241283333333334
+    }
+   ]
+  }
+ ],
+ "commit": "28288ab551111907cca6ee2c6a60fa791bcd8a27",
+ "on": "main",
+ "started": "2026-12-23T19:54:51.607Z",
+ "ready": "scour1197-diagram.hops-b1",
+ "finished": "2026-12-23T20:10:08.471Z",
+ "landing": "main merged d03aa9cf87 by hand"
+}

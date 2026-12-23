@@ -1,0 +1,228 @@
+{
+ "run": 1196,
+ "areas": [
+  {
+   "area": "editing.actions.edit",
+   "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "a82c4d35d045ea3ef52d8b0666fc4440c5d94525",
+     "defects": [
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/edit/createPaintAction.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/edit/createPaintAction.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/edit/createPaintAction.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": true,
+       "files": [
+        "packages/editing/src/actions/edit/createPaintAction.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/edit/createPaintAction.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": true,
+       "files": [
+        "packages/editing/src/actions/edit/group.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/edit/group.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": true,
+       "files": [
+        "packages/editing/src/actions/edit/group.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/edit/duplicate.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/edit/duplicate.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/edit/selectAll.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/edit/selectAll.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/defaults/copySubtree.ts",
+        "packages/editing/src/actions/transformAgain/action.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/edit/paintInheritance.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "- [D16] painting three generations makes the innermost store its own paint (scour): fixed 9fa3b4f723",
+       "sha": "9fa3b4f723"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "- [D13] paint previews mask edits to other data fields (scour): fixed 9fa3b4f723",
+       "sha": "9fa3b4f723"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "- [D15] an open paint gesture writes to a replacement node with the same id (scour): fixed 9fa3b4f723",
+       "sha": "9fa3b4f723"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "- [D3] paint commit skips a child that stopped inheriting mid-gesture (scour): fixed 9fa3b4f723",
+       "sha": "9fa3b4f723"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "- [D8] a paint gesture writes to targets locked after it started (scour): fixed 9fa3b4f723. Call recorded in `docs/unruled.md`.",
+       "sha": "9fa3b4f723"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "- [D7] grouping inheriting members loses their paint (scour): fixed 4a2b58e33e. Call recorded in `docs/unruled.md`.",
+       "sha": "4a2b58e33e"
+      },
+      {
+       "id": "D5",
+       "verdict": "not a defect",
+       "line": "- [D5] ungrouping nested groups moves inner members above siblings (scour): not a defect. The outer container is emptied first, which moves the inner one to the landing parent, so the inner members' `before` anchor is found when their ops apply. On the original code, `Outer[a, Inner[b], c]` under Cover, three levels deep, and a surviving group in between all kept their order. Undo also restored every slot in the first two. I committed no code or test for it.",
+       "sha": null
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "- [D6] ungrouping removes the paint children inherited from the group (scour): fixed 4a2b58e33e. Call recorded in `docs/unruled.md`.",
+       "sha": "4a2b58e33e"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "- [D10] Duplicate and nudge use different leaders (scour): fixed 892e330c6e. Core now exports `leadingTarget` and `subtreeIds`.",
+       "sha": "892e330c6e"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "- [D14] Duplicate is enabled where a lock refuses the copies (scour): fixed b38b89c7b8. Transform Again uses the same check.",
+       "sha": "b38b89c7b8"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "- [D12] Select All selects a group that shows nothing (scour): fixed eba75f3a8b. A group with some visible content is still selected whole, as directed. Call recorded in `docs/unruled.md`.",
+       "sha": "eba75f3a8b"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "- [D11] Select All leaves an out-of-scope selection when nothing qualifies (scour): fixed 4d47e34a72. Call recorded in `docs/unruled.md`.",
+       "sha": "4d47e34a72"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "- [D9] Duplicate leaves the copy's stored path at the source (scour): fixed 04dc415a42. This also covers Transform Again and the Alt-drag clone with its preview. It is a breaking change to core: the `copyOps` callback now returns `{ pose, data? }`, and `CopyPose` is replaced by `PlaceCopy` and `CopyPlacement`.",
+       "sha": "04dc415a42"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "- [D4] painting an inherited unpainted stroke drops its width and dash (scour): fixed d79e3efdac",
+       "sha": "d79e3efdac"
+      }
+     ],
+     "commits": 9,
+     "branch": "scour1196-editing.actions.edit-b1",
+     "verify": {
+      "ok": true,
+      "files": 44,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1,
+       "total": 1
+      },
+      "gui": true,
+      "flaky": [
+       "packages/svg/src/smilChromium.browser.test.ts"
+      ],
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 3.836397199999999,
+     "minutes": 23.840333333333334
+    }
+   ]
+  }
+ ],
+ "commit": "a82c4d35d045ea3ef52d8b0666fc4440c5d94525",
+ "on": "main",
+ "started": "2026-12-23T19:39:50.982Z",
+ "ready": "scour1196-editing.actions.edit-b1",
+ "finished": "2026-12-23T20:05:17.424Z",
+ "landing": "main merged dd66142be5 by hand"
+}
