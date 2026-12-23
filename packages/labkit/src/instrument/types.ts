@@ -246,16 +246,35 @@ export type PaletteItem = { id: string; label: string; data?: unknown };
 export type DragFeedback = { ok: boolean; reason?: string };
 
 /**
- * An instrument: one self-contained interactive experiment a lab can host.
+ * The camera an instrument draws through, of which a trial has one: a `canvas`, with or without a `stage` as its
+ * overlay; a `stage` alone; an `orbit`; or none. Only a canvas takes a drop, so `dragDrop` goes with `canvas`.
  *
- * It owns two pieces of data — `config`, the settings the control panel edits,
- * and `state`, what the experiment is currently doing — and renders from both.
- * The optional capability fields declare what else it wants from the runtime:
- * a canvas, a layer list, palette drag-and-drop. Declaring a capability is
- * what makes the trial provide the corresponding chrome. Undo is the
- * exception: every trial has it unless the instrument declares `undo: false`.
+ * `orbit: false` says the instrument draws 3D with a camera of its own, which silences the warning a 3D view in a
+ * trial with no orbit raises.
  */
-export interface Instrument<TS = unknown, TC = unknown, TItem = unknown> {
+export type CameraDeclaration<TS = unknown, TC = unknown> =
+  | {
+      canvas: CanvasCapability<TS, TC>;
+      stage?: StageCapability<TS, TC>;
+      /** A palette to drag from onto the canvas. */
+      dragDrop?: DragDropCapability<TS, TC>;
+      orbit?: false;
+    }
+  | {
+      canvas?: undefined;
+      stage?: StageCapability<TS, TC>;
+      dragDrop?: undefined;
+      orbit?: false;
+    }
+  | {
+      orbit: OrbitCapability<TS, TC>;
+      canvas?: undefined;
+      stage?: undefined;
+      dragDrop?: undefined;
+    };
+
+/** What an instrument declares beside its camera. */
+export interface InstrumentCore<TS = unknown, TC = unknown, TItem = unknown> {
   /** The id a trial record names its instrument by. */
   name: string;
   /** What a trial of this instrument and the add-trial menu read. Default: `name`. */
@@ -292,14 +311,7 @@ export interface Instrument<TS = unknown, TC = unknown, TItem = unknown> {
   migrateConfig?: (stored: unknown) => unknown;
   serialize?: (state: TS) => unknown;
   deserialize?: (data: unknown, config: TC) => TS;
-  canvas?: CanvasCapability<TS, TC>;
-  stage?: StageCapability<TS, TC>;
-  /** `false` says the instrument draws 3D with a camera of its own, which
-   *  silences the warning a 3D view in a trial with no orbit raises. */
-  orbit?: OrbitCapability<TS, TC> | false;
   layers?: LayerCapability;
-  /** A palette to drag from onto the canvas; needs `canvas`, and throws without one. */
-  dragDrop?: DragDropCapability<TS, TC>;
   /** Undo and redo, on by default: the trial snapshots `state` and `config`
    *  together on the events `UndoCapability.snapshotOn` names. `false` turns them off. */
   undo?: UndoCapability | false;
@@ -322,6 +334,23 @@ export interface Instrument<TS = unknown, TC = unknown, TItem = unknown> {
    *  unmount and on a `key` change, and renders progress into the trial. */
   job?: JobCapability<TS, TC, TItem>;
 }
+
+/**
+ * An instrument: one self-contained interactive experiment a lab can host.
+ *
+ * It owns two pieces of data — `config`, the settings the control panel edits,
+ * and `state`, what the experiment is currently doing — and renders from both.
+ * The optional capability fields declare what else it wants from the runtime:
+ * a canvas, a layer list, palette drag-and-drop. Declaring a capability is
+ * what makes the trial provide the corresponding chrome. Undo is the
+ * exception: every trial has it unless the instrument declares `undo: false`.
+ */
+export type Instrument<TS = unknown, TC = unknown, TItem = unknown> = InstrumentCore<
+  TS,
+  TC,
+  TItem
+> &
+  CameraDeclaration<TS, TC>;
 
 /** Instruments as a lab receives them. `any` rather than `unknown` because
  *  parameter contravariance keeps a `defineInstrument<TS, TC>` result out of
