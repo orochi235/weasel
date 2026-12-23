@@ -7181,3 +7181,9 @@ Calls the lanes made without a ruling:
   every change of the trace, one made in another chart included; the pair is no longer documented as the way to share.
 - 2026-12-23 (the fixer's call): `IsoTile`'s props refuse `onClick` without a `name` or a `title`, a breaking type change
   (D23). A generic fallback name was the alternative, and would have hidden the omission.
+## Audit scour fix 1238 (2026-12-23): React hooks and their test helpers
+
+- 2026-12-23 (the ruling's direction, built by the fixer): `actSettled` lets animation frames run while its function
+  does, and holds only those still due once the function settles. Documenting that a function must not await a frame was
+  the alternative (`react.hooks~b1` D57). When a held frame throws after `act` itself failed, the frame's error is logged
+  and `act`'s is the one thrown (D64).

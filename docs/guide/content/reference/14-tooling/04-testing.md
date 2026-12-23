@@ -137,7 +137,7 @@ consumer copies what it needs.
 | Import | Name | Does |
 |---|---|---|
 | `renderSettled` | `renderSettled(ui, options?)` | `render` inside an async `act` that also covers the microtasks the mount queued, so a store that publishes on a microtask (every windease container) re-renders inside it. |
-| | `actSettled(fn)` | An async `act` that holds every animation frame requested while it runs, then runs them in a sync `act`. Without it an `act` over a tree that re-renders every frame, such as a playing transport, may never return on a loaded machine. |
+| | `actSettled(fn)` | An async `act` that lets animation frames run while `fn` does, holds those still due once it settles, then runs them in a sync `act`. Without it an `act` over a tree that re-renders every frame, such as a playing transport, may never return on a loaded machine. |
 | `giveKeys` | `giveKeys(canvas?)`, `renderWithKeys(ui, options?)` | Give a canvas the keyboard the way a user does, by pressing in it: a middle-button press and release that starts no gesture. Keys reach the canvas last pressed or scrolled, and none before that. `canvas` defaults to the first `<canvas>`; throws when there is none. |
 | `abandonRender` | `renderThenAbandon(a, b, view)`, `Hang` | Commit `view(a)`, then start a transition to `view(b)` that suspends for good, so React renders `b` and throws it away. Whatever `b` left behind is the bug. |
 | `leakProbe` | `installLeakProbe()`, `grownSince(before, after)`, `LEAK_KINDS` | Count what a tree registers with something that outlives it: listeners, timeouts, intervals, frames, observers, and media-query listeners. `LeakProbe` is `{ live(), flush(rounds?), restore() }`. |
