@@ -187,7 +187,7 @@ export {
   multiTouchGestureId, pointerGestureId, createDispatcher, createDispatchTrace, createTraceRing,
 } from './interactions/dispatcher/dispatcher';
 export type {
-  DispatchTrace, ModeSwitchLogEntry, TraceLogEntry, TraceRing, DispatcherContext, KeyReach, UiOngoingControl,
+  DispatchTrace, ModeSwitchLogEntry, TraceLogEntry, TraceRing, DispatcherContext, KeyReach, UiOngoingControl, UiOngoingStart,
   ResolveOnlyResult, ResolvedCandidate, ResolveAllOptions, CancelAllOptions, Dispatcher,
 } from './interactions/dispatcher/dispatcher';
 export * from './interactions/dispatcher/dispatchRecord';

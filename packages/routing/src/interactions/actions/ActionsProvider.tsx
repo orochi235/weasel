@@ -20,7 +20,7 @@ import {
 } from './depRegistry';
 import type { ActionDeps } from './invoker';
 import { dynamicActionId, type ActionParamsOf, type InvokeParams } from './actionIds';
-import type { Dispatcher } from '../dispatcher/dispatcher';
+import type { Dispatcher, UiOngoingStart } from '../dispatcher/dispatcher';
 import { validateActionBindings, validateActionId, validateActionDefaultBinding, type ActionsRegistry, type UiOngoingControl } from './registry';
 import { createMenuHost, menuHostView, sameMenuHost, type MenuHost } from '../../menus/menuHost';
 import { MenuHostContext } from '../../menus/MenuHostContext';
@@ -212,6 +212,16 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
     return null;
   }
 
+  /** What a `begin` of `id` starts now, and the dispatcher it starts on; `null` where it may not. */
+  private admission(id: string, params: Record<string, unknown> | undefined): (UiOngoingStart & { dispatcher: Dispatcher }) | null {
+    const leaf = this.start();
+    const action = leaf.resolve(id);
+    const dispatcher = leaf.dispatcher();
+    if (!dispatcher || action?.invoker?.timing !== 'ongoing' || !leaf.eligibleNow(action)) return null;
+    const deps = leaf.depsOf(action);
+    return enabledFor(action, deps, params) ? { action, deps, dispatcher } : null;
+  }
+
   override mount(): () => void {
     const leave = super.mount();
     return () => {
@@ -271,16 +281,20 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
     subscribe: (listener: () => void) => this.tree.listeners.subscribe(listener),
     setDispatcher: (d: Dispatcher | null) => (d ? this.dispatchers.claim(d).release : () => {}),
     begin: <Id extends string>(id: Id, params?: InvokeParams<Id>) => {
-      const leaf = this.start();
-      const a = leaf.resolve(id);
-      const disp = leaf.dispatcher();
-      if (!a || !disp || !leaf.eligibleNow(a)) return null;
       const given = params as Record<string, unknown> | undefined;
-      const deps = leaf.depsOf(a);
-      if (!enabledFor(a, deps, given)) return null;
-      // Asked again once the action's prior handle has committed, against what that commit left.
-      const admit = (): boolean => leaf.eligibleNow(a) && enabledFor(a, leaf.depsOf(a), given);
-      return disp.beginUiOngoing(id, deps, given, a, admit) as UiOngoingControl<InvokeParams<Id>> | null;
+      const first = this.admission(id, given);
+      if (!first) return null;
+      let moved = false;
+      // Resolved afresh once the action's prior handle has committed, against what that commit left.
+      const admit = (): UiOngoingStart | null => {
+        const now = this.admission(id, given);
+        moved = now !== null && now.dispatcher !== first.dispatcher;
+        return moved ? null : now;
+      };
+      const control = first.dispatcher.beginUiOngoing(id, first.deps, given, first.action, admit);
+      // That commit made another scope the active one, whose dispatcher runs the edit.
+      if (moved) return this.registry.begin(id, params);
+      return control as UiOngoingControl<InvokeParams<Id>> | null;
     },
     activate: (opts?: { keys?: boolean }) => this.activate(opts),
     isActive: () => this.isActive(),

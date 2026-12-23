@@ -5650,7 +5650,7 @@ Calls the lanes made without a ruling:
   intersection of every action's params, since an inlined one stopped checking union ids and a private alias failed
   `check:unnameable` (routing.interactions.actions.bindings D10, 8074684812).
 - 2026-12-10 (the fixer's call, minor changeset): `Dispatcher.beginUiOngoing` takes an optional `admit` callback
-  (routing.interactions.actions.bindings D21, 3ee26059b7).
+  (routing.interactions.actions.bindings D21, 3ee26059b7). What it answers changed on 2026-12-23, below.
 - 2026-12-10 (the fixer's call): a held shortcut's run params, and a direct shortcut's through `immediateRunParams`,
   carry `viewId: null` when no view is routed (routing.interactions.actions.bindings D9, fea6083448).
 
@@ -6613,3 +6613,9 @@ Calls the lanes made without a ruling:
   longest a working endpoint takes, plus the 10 s a status ask allows for the transport: 30 s for Chromium to start
   (`LAUNCH_DEADLINE_MS`, Playwright's own default, now passed to it), then a full queue of 8 captures at 20 s each and
   1 s to close. A shorter limit would fail captures that are only waiting their turn.
+
+## Audit scour fix 1146 (2026-12-23): routing's actions and bindings
+
+- 2026-12-23 (the fixer's call, major changeset): `Dispatcher.beginUiOngoing`'s `admit` answers the action and deps to
+  start, or `null`, where it answered a boolean. When the prior handle's commit makes another scope active, the edit
+  begins there, on that scope's dispatcher (routing.interactions.actions.bindings D36, D37).

@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ActionsNode } from './ActionsProvider';
 import { dynamicActionId } from './actionIds';
-import { ActionDisabledReason } from './action';
+import { ActionDisabledReason, type Action } from './action';
+import { createDepRegistry } from './depNode';
+import type { DepName } from '../../index';
 import { createDispatcher } from '../dispatcher/dispatcher';
 
 describe('ActionsRegistry.begin', () => {
@@ -53,5 +55,79 @@ describe('ActionsRegistry.begin over a handle in flight', () => {
     expect(node.registry.begin(dynamicActionId('test.consume'))).toBeNull();
     expect(selected).toBe(0);
     expect(start).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('ActionsRegistry.begin after the first handle’s commit changes what it would start', () => {
+  const id = dynamicActionId('test.edit');
+  const setup = () => {
+    const deps = createDepRegistry();
+    const node = new ActionsNode(null, true, () => deps);
+    node.registry.setDispatcher(createDispatcher());
+    let committed = (): void => {};
+    const started: unknown[] = [];
+    const editing = (label: string, dep: DepName): Action => ({
+      id, label, requires: [dep],
+      invoker: {
+        timing: 'ongoing',
+        start: (ctx) => {
+          started.push([label, ctx.deps[dep]]);
+          return {
+            onMove: () => { started.push([`${label} moved`, ctx.deps[dep]]); },
+            onEnd: (_end, reason) => { if (reason === 'commit') committed(); },
+          };
+        },
+      },
+    });
+    const one = 'one' as DepName;
+    deps.register(one, () => 1 as never);
+    node.registry.register(editing('First', one));
+    const onCommit = (fn: () => void) => { committed = () => { committed = () => {}; fn(); }; };
+    return { deps, registry: node.registry, started, editing, one, onCommit };
+  };
+
+  it('starts nothing once the commit mutes the action', () => {
+    const r = setup();
+    r.registry.begin(id);
+    r.onCommit(() => { r.registry.mute(id); });
+    expect(r.registry.begin(id)).toBeNull();
+    expect(r.started).toHaveLength(1);
+  });
+
+  it('starts the replacement the commit registered, with the deps it requires', () => {
+    const r = setup();
+    const two = 'two' as DepName;
+    r.deps.register(two, () => 2 as never);
+    r.registry.begin(id);
+    r.onCommit(() => { r.registry.register(r.editing('Second', two)); });
+    r.registry.begin(id)!.update();
+    expect(r.started).toEqual([['First', 1], ['Second', 2], ['Second moved', 2]]);
+  });
+
+  it('starts with the dep value the commit left', () => {
+    const r = setup();
+    r.registry.begin(id);
+    r.onCommit(() => { r.deps.register(r.one, () => 10 as never); });
+    r.registry.begin(id);
+    expect(r.started).toEqual([['First', 1], ['First', 10]]);
+  });
+
+  it('starts on the scope the commit made active, through its dispatcher', () => {
+    const root = new ActionsNode(null, true, () => null);
+    const scope = (name: string, onCommit: () => void) => {
+      const node = new ActionsNode(root, false, () => null);
+      node.mount();
+      const dispatcher = createDispatcher();
+      node.registry.setDispatcher(dispatcher);
+      node.registry.register({ id, label: name, invoker: { timing: 'ongoing', start: () => ({ kind: name, onEnd: onCommit }) } });
+      return { node, dispatcher };
+    };
+    const b = scope('b', () => {});
+    const a = scope('a', () => { b.node.activate(); });
+    a.node.activate();
+    root.registry.begin(id);
+    expect(root.registry.begin(id)?.active).toBe(true);
+    expect(a.dispatcher.inFlight().size).toBe(0);
+    expect(b.dispatcher.getActiveAction().kind).toBe('b');
   });
 });

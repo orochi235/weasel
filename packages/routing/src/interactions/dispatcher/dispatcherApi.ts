@@ -112,6 +112,12 @@ export interface UiOngoingControl<P = Record<string, unknown>> {
   end(reason: 'commit' | 'cancel'): void;
 }
 
+/** What `Dispatcher.beginUiOngoing` starts: an ongoing action and the deps it runs with. */
+export interface UiOngoingStart {
+  action: Action;
+  deps: ActionDeps;
+}
+
 /**
  * Successful `Dispatcher.resolveOnly` prediction: the binding + action that
  * would fire if `event` were dispatched for real.
@@ -317,14 +323,15 @@ export interface Dispatcher {
    *
    * `action` is the descriptor to start, when the caller has already
    * resolved and admitted one; otherwise `getAction` looks `actionId` up.
-   * `admit`, when given, is asked after that commit and before `start`, so a
-   * gate reads what the prior handle's commit left; `false` returns `null`.
+   * `admit`, when given, is asked after that commit for the action to start and
+   * the deps to start it with, in place of `action` and `deps`, so both are read
+   * from what the commit left; `null` starts nothing.
    */
   beginUiOngoing(
     actionId: string,
     deps: ActionDeps,
     params?: Record<string, unknown>,
     action?: Action,
-    admit?: () => boolean,
+    admit?: () => UiOngoingStart | null,
   ): UiOngoingControl | null;
 }
