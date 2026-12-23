@@ -17,8 +17,9 @@ function mount(html: string, shadow = ''): Element {
 function landing(from: Element, x: number, y: number): { x: number; y: number } {
   const seat = fixedSeat(from);
   const box = document.createElement('div');
-  box.style.cssText = `position: fixed; margin: 0; width: 0; height: 0; left: ${(x - seat.left) / seat.scale.x}px; `
-    + `top: ${(y - seat.top) / seat.scale.y}px`;
+  // Important, so a test's stylesheet moving the host's children leaves this box where it is put.
+  box.style.cssText = ['all: initial', 'position: fixed', 'margin: 0', 'width: 0', 'height: 0',
+    `left: ${(x - seat.left) / seat.scale.x}px`, `top: ${(y - seat.top) / seat.scale.y}px`].map((d) => `${d} !important`).join('; ');
   seat.host.appendChild(box);
   const r = box.getBoundingClientRect();
   box.remove();
@@ -78,6 +79,17 @@ describe('fixedSeat, in a browser', () => {
     expect(seat.left).toBeCloseTo(50, 3);
     expect(seat.top).toBeCloseTo(40, 3);
     expect(seat.scale.x).toBeCloseTo(2, 6);
+    expectLands(from);
+  });
+});
+
+describe('fixedSeat, against the page\'s stylesheets', () => {
+  it('lands where asked when a rule moves a host\'s children with !important', () => {
+    const from = mount(
+      '<style>#h > * { position: relative !important; inset: auto !important; transform: translate(7px, 9px) !important }</style>'
+        + '<div data-wzl-theme="x" id="h" class="box" style="position: absolute; left: 40px; top: 30px; transform: scale(2)">'
+        + '<i id="from"></i></div>',
+    );
     expectLands(from);
   });
 });

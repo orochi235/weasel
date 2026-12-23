@@ -78,9 +78,10 @@ const spanScale = (client: number): number => (client === 0 || !Number.isFinite(
 function probeFixed(host: HTMLElement, at: readonly number[]): { left: number; top: number }[] {
   const probes = at.map((offset) => {
     const probe = host.ownerDocument.createElement('wzl-seat-probe');
-    // Measuring needs these exact values on the probe, whatever the page's stylesheets say about its parent's children.
-    probe.style.cssText = `all: initial; position: fixed; left: ${offset}px; top: ${offset}px; width: 0; height: 0; `
-      + 'margin: 0; visibility: hidden; pointer-events: none';
+    // Measuring needs these exact values on the probe, whatever the page's stylesheets say about its parent's
+    // children, even with `!important`: an inline important declaration outranks a stylesheet's.
+    probe.style.cssText = ['all: initial', 'position: fixed', `left: ${offset}px`, `top: ${offset}px`, 'width: 0',
+      'height: 0', 'margin: 0', 'visibility: hidden', 'pointer-events: none'].map((d) => `${d} !important`).join('; ');
     host.appendChild(probe);
     return probe;
   });
