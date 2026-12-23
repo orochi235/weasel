@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { imeKey, moveItems, movedIndex, nudgeGap, nudgeOf } from '@weasel-js/ui-input';
+import { activeNear, focusIsNowhere } from '../../focusNear';
 import { useReorderDragList, type ReorderDragHandlers, type ReorderItem } from '../../useReorderDragList';
 
 /** Where focus goes once the list has committed an edit. `removed`: the entry that held it is gone. */
@@ -27,13 +28,20 @@ function targetOf({ at, to }: FocusRequest, { inputs, handles, removes, add }: F
   return usable(removes[at], add, handles[at]);
 }
 
+/** Whether focus went somewhere of its own since `held` had it. Once `held` is gone, focus on the `add` control is
+ *  what choosing from its menu left there. */
+function focusMoved(held: Element | null, add: HTMLElement): boolean {
+  const now = activeNear(add);
+  return now !== held && !focusIsNowhere(add) && (held?.isConnected === true || now !== add);
+}
+
 /** A request waiting for the list to commit the edit that made it. */
 type Pending = FocusRequest & { before: readonly unknown[]; held: Element | null };
 
 /**
  * Refs for each entry's focusable parts, and a request that moves focus once an edit has rendered: once `value`
- * is no longer the list it was made on, since a host may commit the edit later. Focus moved meanwhile from an
- * element still there stays where it went.
+ * is no longer the list it was made on, since a host may commit the edit later. Focus moved meanwhile stays where it
+ * went.
  */
 export function useListFocus(value: readonly unknown[]) {
   const inputs = useRef<(HTMLInputElement | null)[]>([]);
@@ -44,16 +52,14 @@ export function useListFocus(value: readonly unknown[]) {
 
   useEffect(() => {
     if (focus === null || focus.before === value) return;
-    const { held } = focus;
-    const now = held?.ownerDocument.activeElement;
-    const moved = held?.isConnected === true && now !== held && now !== held.ownerDocument.body;
-    if (!moved) targetOf(focus, { inputs: inputs.current, handles: handles.current, removes: removes.current, add: add.current })?.focus();
+    const refs = { inputs: inputs.current, handles: handles.current, removes: removes.current, add: add.current };
+    if (refs.add && !focusMoved(focus.held, refs.add)) targetOf(focus, refs)?.focus();
     // eslint-disable-next-line react-hooks/set-state-in-effect -- consumes a one-shot focus request once its edit has committed
     setFocus(null);
   }, [focus, value]);
 
   const request = (r: FocusRequest): void =>
-    setFocus({ ...r, before: value, held: (add.current?.ownerDocument ?? document).activeElement });
+    setFocus({ ...r, before: value, held: activeNear(add.current) });
   return { inputs, handles, removes, add, request };
 }
 

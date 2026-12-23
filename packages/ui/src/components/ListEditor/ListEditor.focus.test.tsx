@@ -34,6 +34,21 @@ describe('ListEditor focus', () => {
     expect(first).toHaveFocus();
   });
 
+  it('leaves focus outside the list when a removal lands after it moved there', () => {
+    const list = (value: string[]) => (
+      <>
+        <ListEditor aria-label="Glob" onChange={() => {}} value={value} />
+        <button type="button">Elsewhere</button>
+      </>
+    );
+    const { rerender } = renderWithIcons(list(['a', 'b']));
+    press('Remove Glob 2');
+    const elsewhere = screen.getByRole('button', { name: 'Elsewhere' });
+    elsewhere.focus();
+    rerender(list(['a']));
+    expect(elsewhere).toHaveFocus();
+  });
+
   it('passes over a disabled field when the entry after it is removed', () => {
     renderWithIcons(<Globs initial={['a', 'b']} entryDisabled={(i) => i === 0} />);
     press('Remove Glob 2');
