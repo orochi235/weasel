@@ -11,6 +11,7 @@ import {
   prefDrawsSeveral,
 } from '@weasel-js/prefs';
 import type { BarCell, BarLeafNode } from '../PrefsBar/barNodes';
+import { drawn } from '../MotifFrame/root';
 import type { ControlForm } from '../ActionButton/controlForm';
 import { aliasDisabledAt } from './aliasDisabledAt';
 import { prefDrawsActionRow } from './registeredActions';
@@ -21,6 +22,7 @@ import { leafAtValues } from './leafAtValues';
 import { ObjectLeaf } from './ObjectLeaf';
 import { controlIsGroup, PropertyControl } from '../Properties/PropertyField';
 import { PropertyRow } from '../Properties/PropertyRow';
+import { BareRow } from '../Properties/rowError';
 import { RowScope } from '../Properties/rowScope';
 import { leafRendererOf, rendererOf } from '../PrefsSource/rendererOf';
 import type { LiveControl } from './commitPolicy';
@@ -220,11 +222,12 @@ function LeafRow({ ctx, path: own, pref, at }: { ctx: WalkCtx; path: string; pre
   // `block` leaves own their chrome (embedded editors with their own
   // header), and an action's button reads its own label — no label/tooltip row.
   if (pref.block || (!custom && prefDrawsActionRow(pref))) {
+    const error = ctx.errors?.get(path);
     return (
-      <div className={s.rowSlot} data-wide="" {...selectionAttrs(own, ctx, true)}>
+      <div className={s.rowSlot} data-wide="" data-invalid={drawn(error) ? '' : undefined} {...selectionAttrs(own, ctx, true)}>
         {marked && <HiddenBadge lead />}
         {split && <SplitHead state={split} onToggle={toggleSplit} />}
-        {control}
+        <BareRow error={error}>{control}</BareRow>
         {members}
       </div>
     );
