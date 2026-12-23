@@ -90,8 +90,10 @@ export function createCallbackGate(): { hold(state: ControlAccess['state']): voi
   const callbacks: HeldCallbacks = (given, { looks = [], free = [] } = {}) => {
     const out: Record<string, unknown> = Object.assign<Record<string, unknown>, object>({}, given);
     onCancel = undefined;
+    const gone = new Set(made.keys());
     for (const [name, raw] of Object.entries(given) as [string, unknown][]) {
       if (typeof raw !== 'function' || !CALLBACK.test(name) || (free as readonly string[]).includes(name)) continue;
+      gone.delete(name);
       const call = raw as Callback;
       const role = CANCEL.test(name) ? 'cancel' : (looks as readonly string[]).includes(name) ? 'look' : 'edit';
       if (role === 'cancel') onCancel = call;
@@ -103,6 +105,8 @@ export function createCallbackGate(): { hold(state: ControlAccess['state']): voi
       }
       setOwn(out, name, entry.gated);
     }
+    // What a callback no longer given closes over must not be kept for as long as the control is.
+    for (const name of gone) made.delete(name);
     return out as typeof given;
   };
   const hold = (next: ControlAccess['state']): void => {
