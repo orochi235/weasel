@@ -21,6 +21,8 @@ function setup() {
     routeAt: (_pointerId: number | null, x: number) => { routed = x < 100 ? 'A' : 'B'; },
     routedView: () => routed,
     setRoutedView: (id: string) => { routed = id; },
+    saveRoute: () => ({ id: routed, dispatcher }),
+    restoreRoute: (view: { id: string }) => { routed = view.id; return true; },
     dispatch: (event: InputEvent) => { sent.push({ view: routed, event }); return 'unhandled'; },
     disposed: () => false,
   } as unknown as DispatchCore;

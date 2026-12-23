@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DispatcherViewTarget } from '../gestureDispatcherOptions';
+import type { SavedRoute } from '../dispatchCore';
+import type { Dispatcher } from '../dispatcherApi';
 import type { InputEvent } from '../matcher';
 import { hoverReports, type Hover } from './hoverFacts';
 
@@ -8,6 +10,7 @@ import { hoverReports, type Hover } from './hoverFacts';
 function twoViews(pointersHeld: () => number = () => 0) {
   let routed: string | null = 'A';
   const sent: { ev: InputEvent; view: string | null }[] = [];
+  const open = new Map<string | null, Dispatcher>([['A', {} as Dispatcher], ['B', {} as Dispatcher]]);
   const core = {
     toWorld: (x: number, y: number) => ({ x: routed === 'B' ? x - 100 : x, y }),
     target: () => ({
@@ -16,13 +19,19 @@ function twoViews(pointersHeld: () => number = () => 0) {
     dispatch: (ev: InputEvent) => { sent.push({ ev, view: routed }); return 'unhandled' as const; },
     routedView: () => routed,
     setRoutedView: (id: string | null) => { routed = id; },
+    saveRoute: () => ({ id: routed, dispatcher: open.get(routed)! }),
+    restoreRoute: (view: SavedRoute) => {
+      if (open.get(view.id) !== view.dispatcher) return false;
+      routed = view.id;
+      return true;
+    },
   };
   const reports = hoverReports(core, pointersHeld);
   const at = (clientX: number): Hover => {
     routed = clientX < 100 ? 'A' : 'B';
     return { clientX, clientY: 0, altKey: false, ctrlKey: false, metaKey: false, shiftKey: false };
   };
-  return { reports, sent, at, core };
+  return { reports, sent, at, core, open };
 }
 
 describe('hoverReports', () => {
@@ -74,5 +83,44 @@ describe('hoverReports', () => {
     reports.leave(out);
     expect(sent).toHaveLength(1);
     expect(sent[0]!.ev).toMatchObject({ kind: 'hover', off: true, clientX: 80, bodyTarget: 'empty', from: { bodyTarget: 'unselected-body' } });
+  });
+
+  it('owes no hover-off to a view it only let go in', () => {
+    const { reports, sent, at } = twoViews(() => 1);
+    reports.hover(at(10));
+    reports.unheard();
+    const up = at(150);
+    reports.released(up);
+    sent.length = 0;
+    reports.leave(up);
+    expect(sent).toEqual([]);
+  });
+
+  it('leaves with the modifiers held now, not those the last hover had', () => {
+    const { reports, sent, at } = twoViews();
+    const shifted = { ...at(10), shiftKey: true };
+    reports.hover(shifted);
+    reports.leave({ ...shifted, shiftKey: false });
+    expect(sent.at(-1)!.ev).toMatchObject({ off: true, shiftKey: false, from: { bodyTarget: 'unselected-body' } });
+  });
+
+  it.each([['closed', undefined], ['was replaced by one with its id', {} as Dispatcher]])(
+    'sends no hover-off once the hovered view %s', (_how, successor) => {
+      const { reports, sent, at, open } = twoViews();
+      reports.hover(at(10));
+      if (successor) open.set('A', successor);
+      else open.delete('A');
+      sent.length = 0;
+      reports.hover(at(150));
+      expect(sent.map(({ ev, view }) => [view, 'off' in ev])).toEqual([['B', false]]);
+    });
+
+  it('hovers from nothing in a view that replaced the hovered one under its id', () => {
+    const { reports, sent, at, open } = twoViews();
+    reports.hover(at(10));
+    open.set('A', {} as Dispatcher);
+    sent.length = 0;
+    reports.hover(at(20));
+    expect(sent.map(({ ev }) => ['off' in ev, 'from' in ev])).toEqual([[false, false]]);
   });
 });
