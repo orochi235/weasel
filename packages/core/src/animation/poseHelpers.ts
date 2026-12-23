@@ -69,14 +69,18 @@ export interface SpringPoseOptions<TPose> {
 /** The cancel key every move of node `id`'s pose shares. */
 export const poseKey = (id: string): string => `pose:${id}`;
 
+let rewinds = 0;
+
 function recordTransformOp<TPose>(
   adapter: PoseAnimationAdapter<TPose>,
-  opts: { id: string; to: TPose; recordOp?: boolean; opLabel?: string },
+  opts: { id: string; to: TPose; recordOp?: boolean; opLabel?: string; rewind?: boolean },
   from: TPose,
 ): void {
   if (!(opts.recordOp ?? true) || !adapter.applyOps) return;
   const { id, to, opLabel: label = 'animate' } = opts;
-  adapter.applyOps([createSetPoseOp<TPose>({ id, from, to, label })], label);
+  // A rewinding move follows its own undo, so its entry never merges with another move's.
+  const coalesceKey = opts.rewind ? `transform:${id}:rewind:${++rewinds}` : undefined;
+  adapter.applyOps([createSetPoseOp<TPose>({ id, from, to, label, coalesceKey })], label);
 }
 
 /** Where a move whose op is recorded goes: the pose the op left stored, which the scene may have rounded,

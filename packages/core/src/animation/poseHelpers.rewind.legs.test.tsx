@@ -246,4 +246,27 @@ describe('rewinding moves that overlap', () => {
     expect(shown().x).toBe(100);
     expect(done).toBe(1);
   });
+
+  it('are undone one at a time, however close together', () => {
+    const { frame, scene, a, shown, spring } = setup({ coalesceWindowMs: 60_000 });
+    const entries = scene.historyEntries().length;
+    spring();
+    for (let t = 0; t <= 96; t += 16) frame(t);
+    spring({ to: at(200) });
+    expect(scene.historyEntries().length).toBe(entries + 2);
+    frame(112);
+    const before = shown().x;
+    scene.undo();
+    expect(scene.get(a)!.pose.x).toBe(100);
+    frame(128);
+    expect(Math.abs(shown().x - before)).toBeLessThan(20);
+  });
+
+  it('merge into one undo without `rewind`, as nudges do', () => {
+    const { scene, tween } = setup({ coalesceWindowMs: 60_000 });
+    const entries = scene.historyEntries().length;
+    tween({ rewind: false });
+    tween({ rewind: false, to: at(200) });
+    expect(scene.historyEntries().length).toBe(entries + 1);
+  });
 });

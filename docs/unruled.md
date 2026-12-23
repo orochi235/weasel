@@ -6966,3 +6966,5 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): a pose animation that records its op travels to the pose the scene stored for it, which a
   `quantize` rule may have rounded. Its own unrecorded commit used to write the unrounded pose over that. With
   `recordOp: false` the pose is written as given, since edit passes run on recorded edits only.
+- 2026-12-23 (the fixer's call): each `rewind` move records an entry of its own that no coalesce window merges, since it
+  follows its own undo. A move without `rewind` still merges with the last one on the node, as nudges do.
