@@ -27,6 +27,9 @@ export const PORT_REACH = 0.4;
  * The two ends are not symmetric: `outNormal` points the way the curve departs,
  * while `inNormal` points out of the receiving port, so `c2` is pushed *along* it
  * to arrive against it.
+ *
+ * Throws a `RangeError` when `b` or a normal has a different number of
+ * components than `a`.
  */
 export function portControls(
   a: readonly number[],
@@ -35,6 +38,7 @@ export function portControls(
   inNormal: readonly number[] | null | undefined,
   reach: number = PORT_REACH,
 ): [number[], number[]] {
+  sameSize('portControls', a, 'a', { b, outNormal, inNormal });
   const span = reachOf(a, b, reach);
 
   const c1: number[] = [];
@@ -46,6 +50,17 @@ export function portControls(
     c2.push(inNormal == null ? toward(bi, ai, reach) : held(bi + inNormal[i]! * span));
   }
   return [c1, c2];
+}
+
+/** Throws a `RangeError` naming the first of `others` whose length is not `first`'s; a null one is skipped. */
+function sameSize(
+  fn: string, first: readonly number[], name: string, others: Readonly<Record<string, readonly number[] | null | undefined>>,
+): void {
+  for (const [key, v] of Object.entries(others)) {
+    if (v != null && v.length !== first.length) {
+      throw new RangeError(`${fn}: ${key} has ${v.length} components, but ${name} has ${first.length}`);
+    }
+  }
 }
 
 /** `|b − a| · reach`, held to the double range: a chord past that range, or one whose square underflows,
@@ -77,7 +92,7 @@ function toward(from: number, to: number, t: number): number {
 const held = (v: number): number => Math.max(-Number.MAX_VALUE, Math.min(Number.MAX_VALUE, v));
 
 /** A port curve sampled into `samples` points, excluding its start. Throws a `RangeError` when `samples` is
- *  not a non-negative safe integer. */
+ *  not a non-negative safe integer, or when `b` or a normal has a different number of components than `a`. */
 export function portCurvePoints(
   a: readonly number[],
   b: readonly number[],
@@ -95,7 +110,8 @@ export function portCurvePoints(
   return out;
 }
 
-/** A cubic evaluated at `t`, component-wise, in whatever dimension it was given. */
+/** A cubic evaluated at `t`, component-wise, in whatever dimension it was given. Throws a `RangeError` when
+ *  the four points do not have the same number of components. */
 export function cubicPointAt(
   p0: readonly number[],
   p1: readonly number[],
@@ -103,6 +119,7 @@ export function cubicPointAt(
   p3: readonly number[],
   t: number,
 ): number[] {
+  sameSize('cubicPointAt', p0, 'p0', { p1, p2, p3 });
   const u = 1 - t;
   const a = u * u * u;
   const b = 3 * u * u * t;
