@@ -1,9 +1,15 @@
-import { describe, expect, test } from 'vitest';
-import { segmentExtremaT } from './segmentFeatures';
+import { expect, test } from 'vitest';
+import { perpendicularTsFrom, tangentTsFrom } from './segmentFeatures';
 
-describe('segmentExtremaT', () => {
-  test('a cusp, where both axes turn at a double root, is listed once', () => {
-    const cusp = [{ x: 0, y: 0 }, { x: 100, y: 100 }, { x: 0, y: 100 }, { x: 100, y: 0 }];
-    expect(segmentExtremaT(cusp)).toEqual([0.5]);
-  });
+test('finds tangent contacts within the same sampling interval', () => {
+  const roots = tangentTsFrom([{ x: 0, y: 0 }, { x: 50, y: 0 }, { x: 100, y: 100 }], { x: 51, y: 26.0099 });
+  expect(roots).toHaveLength(2);
+  expect(roots[0]).toBeCloseTo(0.509, 8);
+  expect(roots[1]).toBeCloseTo(0.511, 8);
+});
+
+test('includes perpendicular feet at either endpoint', () => {
+  const line = [{ x: 0, y: 0 }, { x: 10, y: 0 }];
+  expect(perpendicularTsFrom(line, { x: 0, y: 1 })).toEqual([0]);
+  expect(perpendicularTsFrom(line, { x: 10, y: 1 })).toEqual([1]);
 });

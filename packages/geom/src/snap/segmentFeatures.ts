@@ -6,7 +6,8 @@
 
 import type { Point } from '../paths/cubicMath';
 import { quadraticRoots } from '../curve';
-import { evalSeg, derivSeg, type Seg } from '../booleans/contourSegments';
+import { polynomialRoots01 } from '../polyRoots';
+import { type Seg } from '../booleans/contourSegments';
 import { flatPoints, segmentLength, segmentTAtLength } from '../paths/segmentLength';
 
 /** The parameter at the middle of `s` by arc length. */
@@ -39,43 +40,47 @@ export function segmentExtremaT(s: Seg): number[] {
   return ts.filter((t, i) => i === 0 || t - ts[i - 1] > 1e-9);
 }
 
-/** Roots of `f` on [0, 1]: sign changes between samples, closed by bisection. */
-function rootsOn(f: (t: number) => number, samples = 48): number[] {
-  const out: number[] = [];
-  let t0 = 0, f0 = f(0);
-  if (f0 === 0) out.push(0);
-  for (let k = 1; k <= samples; k++) {
-    const t1 = k / samples, f1 = f(t1);
-    if (f1 === 0) out.push(t1);
-    else if (f0 !== 0 && (f0 < 0) !== (f1 < 0)) {
-      let lo = t0, hi = t1, flo = f0;
-      for (let i = 0; i < 60; i++) {
-        const mid = (lo + hi) / 2, fm = f(mid);
-        if ((fm < 0) === (flo < 0)) { lo = mid; flo = fm; } else hi = mid;
-      }
-      out.push((lo + hi) / 2);
+/** Coefficients of the segment relative to the query point, in ascending powers of its parameter. */
+function relativePowers(s: Seg, o: Point): Point[] {
+  const p = s[0];
+  const q = s[1];
+  const powers = [{ x: p.x - o.x, y: p.y - o.y }];
+  const degree = s.length - 1;
+  powers.push({ x: degree * (q.x - p.x), y: degree * (q.y - p.y) });
+  if (s.length >= 3) {
+    const r = s[2]!;
+    const x = (r.x - q.x) - (q.x - p.x);
+    const y = (r.y - q.y) - (q.y - p.y);
+    const scale = s.length === 3 ? 1 : 3;
+    powers.push({ x: scale * x, y: scale * y });
+    if (s.length === 4) {
+      const end = s[3];
+      powers.push({ x: (end.x - r.x) - (r.x - q.x) - x, y: (end.y - r.y) - (r.y - q.y) - y });
     }
-    t0 = t1; f0 = f1;
   }
-  return out;
+  return powers;
+}
+
+function contactRoots(s: Seg, o: Point, product: (a: Point, b: Point) => number): number[] {
+  const powers = relativePowers(s, o);
+  const coefficients = Array<number>(2 * powers.length - 2).fill(0);
+  for (const [i, a] of powers.entries()) {
+    for (let j = 1; j < powers.length; j++) {
+      coefficients[i + j - 1] += j * product(a, powers[j]!);
+    }
+  }
+  return polynomialRoots01(coefficients).map((t) => t === 0 ? 0 : t);
 }
 
 /** Parameters where a line from `o` touches curved segment `s` at a tangent.
  *  None on a line, whose tangent is everywhere its own direction. */
 export function tangentTsFrom(s: Seg, o: Point): number[] {
-  if (s.length === 2) return [];
-  return rootsOn((t) => {
-    const p = evalSeg(s, t), d = derivSeg(s, t);
-    return (p.x - o.x) * d.y - (p.y - o.y) * d.x;
-  });
+  return s.length === 2 ? [] : contactRoots(s, o, (a, b) => a.x * b.y - a.y * b.x);
 }
 
 /** Parameters where a line from `o` meets `s` at a right angle: the feet of
  *  the perpendiculars dropped from `o`, ends of the segment excepted unless
  *  the right angle falls exactly there. */
 export function perpendicularTsFrom(s: Seg, o: Point): number[] {
-  return rootsOn((t) => {
-    const p = evalSeg(s, t), d = derivSeg(s, t);
-    return (p.x - o.x) * d.x + (p.y - o.y) * d.y;
-  });
+  return contactRoots(s, o, (a, b) => a.x * b.x + a.y * b.y);
 }
