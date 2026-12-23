@@ -124,6 +124,17 @@ describe('kitWeaselJsonHandler.handle — paste', () => {
     expect(xs).toEqual([13, 25, 37]);
   });
 
+  it('pastes the first flavor holding a usable copy when an earlier one is unusable', async () => {
+    const adapter = stubAdapter();
+    const c = ctx({ clipboard: { adapter } });
+    await kitWeaselJsonHandler.handle([
+      stringItem('', WEASEL_CLIPBOARD_MIME),
+      stringItem(buildWeaselClipboardText(NODES), 'text/plain'),
+    ], c);
+    expect(adapter.commitPaste).toHaveBeenCalledTimes(1);
+    expect(c.applyOps).toHaveBeenCalledTimes(1);
+  });
+
   it('lands a drop at its point: ctx.point is threaded to commitPaste as dropPoint', async () => {
     const adapter = stubAdapter();
     const c = ctx({ clipboard: { adapter }, point: { x: 300, y: 200 } });

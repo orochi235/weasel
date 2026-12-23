@@ -18,6 +18,7 @@
  * flavor parses, so they never land as text.
  */
 import type { NodeId, ContentHandlerEntry, IngestCtx } from '@weasel-js/core';
+import type { IngestItem } from '@weasel-js/routing';
 import type { ClipboardSnapshot } from '@weasel-js/core/engine';
 import { dwarn } from '@weasel-js/core';
 // Direct module import (not the ./index barrel) to avoid a cycle — the
@@ -41,6 +42,20 @@ const lastPasted = new WeakMap<object, { text: string; items: unknown[] }>();
 
 /** Whether this arrival's canvas can paste a weasel copy; with no ctx, as `couldClaim` asks, it could. */
 const canPaste = (ctx: IngestCtx | undefined): boolean => ctx === undefined || !!ctx.clipboard?.adapter.commitPaste;
+
+/** The first of `items` holding a usable weasel copy, its payload text and parsed nodes; null when none does. */
+function firstUsable(
+  items: readonly IngestItem[],
+  reviver: ((key: string, value: unknown) => unknown) | undefined,
+): { text: string; nodes: unknown[] } | null {
+  for (const item of items) {
+    if (item.kind !== 'string') continue;
+    const text = sniffSvgText(item.text) ? extractWeaselClipboardFromSvg(item.text) : item.text;
+    const nodes = text === null ? null : parseWeaselClipboardText(text, reviver);
+    if (text !== null && nodes !== null) return { text, nodes };
+  }
+  return null;
+}
 
 /** The content handler that pastes nodes a kit canvas copied, from the clipboard's weasel JSON or an SVG carrying it. */
 export const kitWeaselJsonHandler: ContentHandlerEntry = {
@@ -68,23 +83,12 @@ export const kitWeaselJsonHandler: ContentHandlerEntry = {
     // A canvas that can paste weasel copies owns this one, pasted or not: kit:svg's text/plain fallback declines its
     // SVG flavor. WARNING: no `await` before this — the flag must be written before lower handlers' microtasks run.
     ctx.consumedWeaselPayload = true;
-    const item = items.find((it) => it.kind === 'string');
-    if (!item || item.kind !== 'string') return;
-    // The metadata-bearing-SVG flavor: unwrap the embedded payload before
-    // parsing. Extraction was already verified at match time, so a null here
-    // is the same inert-decline class as a corrupt custom-MIME payload.
-    const text = sniffSvgText(item.text)
-      ? extractWeaselClipboardFromSvg(item.text)
-      : item.text;
-    if (text === null) {
-      dwarn('clipboard', 'weasel payload vanished from the SVG metadata between match and handle — declining');
+    const usable = firstUsable(items, clipboard.reviver);
+    if (usable === null) {
+      dwarn('clipboard', 'weasel payload unusable in every flavor — declining (see prior warning if a parse threw)');
       return;
     }
-    const nodes = parseWeaselClipboardText(text, clipboard.reviver);
-    if (nodes === null) {
-      dwarn('clipboard', 'weasel payload unusable — declining (see prior warning if the parse threw)');
-      return;
-    }
+    const { text, nodes } = usable;
     // A drop lands at its point; a paste (`ctx.point` null) at the cascade offset, stepped on from the last paste
     // of the same payload.
     const adapter = clipboard.adapter;
