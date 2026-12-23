@@ -20,6 +20,7 @@ import {
   type ColorSourceContext,
 } from './colorListItems.ts';
 import { getOwn } from '@weasel-js/registry';
+import { expandVars } from './boxShadow.ts';
 import { resolveCurrentColor } from './currentColor.ts';
 
 /** The name the tint list answers to: `{ ref: 'tint', index: 2 }` is the third tint, wrapping. */
@@ -31,9 +32,12 @@ const NO_PALETTE: Palette = { entries: [] };
 
 const tintsOf = (ctx: ColorSourceContext): ColorList => ctx.tints ?? themeTints(ctx.theme);
 
-function parsed(css: string): ColorLiteral | null {
+/** A CSS color as the theme's root would compute it: its `var()`s from the resolved tokens and `currentColor` as the theme's text. */
+function parsed(css: string, ctx: ColorSourceContext): ColorLiteral | null {
+  const tokens = ctx.resolved as Readonly<Record<string, string>>;
   try {
-    return cssColorLiteral(css);
+    const value = expandVars(css, tokens);
+    return cssColorLiteral(/currentcolor/i.test(value) ? resolveCurrentColor(value, expandVars('var(--wzl-fg)', tokens)) : value);
   } catch {
     return null;
   }
@@ -49,12 +53,7 @@ function propertyOf(ref: ColorRef, ctx: ColorSourceContext): string | null {
 
 function tokenLiteral(property: string, ctx: ColorSourceContext): ColorLiteral | null {
   const value = getOwn(ctx.resolved as Readonly<Record<string, string>>, property);
-  if (value === undefined) return null;
-  try {
-    return parsed(resolveCurrentColor(value, ctx.resolved['--wzl-fg']));
-  } catch {
-    return null;
-  }
+  return value === undefined ? null : parsed(value, ctx);
 }
 
 const isRef = (source: ColorSource): source is ColorRef => typeof source !== 'function' && 'ref' in source;
@@ -63,7 +62,7 @@ function tintSource(index: number, ctx: ColorSourceContext): ColorSource | null 
   const tints = tintsOf(ctx);
   if (isRamp(tints)) return tokenLiteral(rampProperty(tints, index, ctx.theme), ctx);
   const item = colorItemAt(tints, index);
-  return typeof item === 'string' ? parsed(item) : item;
+  return typeof item === 'string' ? parsed(item, ctx) : item;
 }
 
 function themeSource(ref: ColorRef, ctx: ColorSourceContext): ColorSource | null {

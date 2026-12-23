@@ -2,7 +2,7 @@ import { colorLiteralToHex, cssColorLiteral, type ColorSource, type Palette } fr
 import { describe, expect, it } from 'vitest';
 import { colorSourceCss, colorSourceLiteral, TINT_REF, type ColorSourceContext } from './colorSource';
 import { resolveTheme } from './resolveTheme';
-import { weaselTheme } from './theme';
+import { defineTheme, weaselTheme } from './theme';
 
 const at = (mode: string, extra: Partial<ColorSourceContext> = {}): ColorSourceContext => ({
   theme: weaselTheme,
@@ -38,6 +38,14 @@ describe('a ref to a theme token', () => {
     const muted = colorSourceLiteral({ ref: 'fg-muted' }, dark);
     expect(muted?.alpha).toBeLessThan(1);
     expect(colorLiteralToHex({ ...muted!, alpha: 1 })).toBe(tokenHex(dark, '--wzl-fg'));
+  });
+
+  it('follows a var() in a token, or in a tint written as CSS', () => {
+    const theme = defineTheme({ name: 'x', pins: { badge: 'var(--wzl-accent)' }, tints: ['var(--wzl-badge)'] });
+    const ctx: ColorSourceContext = { theme, resolved: resolveTheme(theme) };
+    expect(hexOf({ ref: 'badge' }, ctx)).toBe(tokenHex(dark, '--wzl-accent'));
+    expect(colorSourceCss({ ref: 'badge' }, ctx)).toBe('var(--wzl-badge)');
+    expect(hexOf({ ref: 'tint', index: 0 }, ctx)).toBe(tokenHex(dark, '--wzl-accent'));
   });
 
   it('answers null for a token that is not a color, and for a name the theme lacks', () => {
