@@ -358,8 +358,8 @@ export const PREF_KINDS: Record<PrefKind, true> = {
 /** Which row each pairing among `leaves` puts a path on: a `key` the row's
  *  members share (the first declaring leaf's path) and the `label` it reads. A
  *  leaf a row already holds that declares a pair of its own adds its partners
- *  to that row, so a chain of pairs is one row. A path no `pair` names is
- *  absent. `leaves` are given by the path each surface reads and writes them
+ *  to that row, so a chain of pairs is one row. Of two leaves naming one path
+ *  the later takes it, being the nearer. A path no `pair` names is absent. `leaves` are given by the path each surface reads and writes them
  *  at, so references resolve in its terms. */
 export function prefPairRows(
   leaves: Iterable<readonly [path: string, leaf: PrefLeaf]>,
@@ -370,7 +370,7 @@ export function prefPairRows(
     const row = rows.get(path) ?? { key: path, label: leaf.pair.label ?? leaf.name };
     rows.set(path, row);
     const partners = typeof leaf.pair.with === 'string' ? [leaf.pair.with] : leaf.pair.with;
-    for (const partner of partners) if (!rows.has(partner)) rows.set(partner, row);
+    for (const partner of partners) rows.set(partner, row);
   }
   return rows;
 }

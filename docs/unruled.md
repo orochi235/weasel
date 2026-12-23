@@ -7045,3 +7045,8 @@ Calls the lanes made without a ruling:
   alternative (`modes~b1` D11).
 - 2026-12-23 (the fixer's call): `History.dropBranch(id)` cuts a kept branch at entry `id` wherever along it that
   entry is, where it had done nothing unless the branch started there (`modes~b1` D25).
+## Audit scour fix 1199 (2026-12-23): the prefs schema
+
+- 2026-12-23 (the fixer's call): where two leaves declare a `pair` with the same later leaf, that leaf joins the row of
+  the later of the two, which can neighbor it (`prefPairRows`). Rejecting the schema as conflicting was the alternative
+  (`prefs-schema.scope~b1` D25).
