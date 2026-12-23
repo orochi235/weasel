@@ -4,7 +4,7 @@ import type { ActiveMode } from '@weasel-js/modes';
 import { ALWAYS, type Rule } from '../../../eligibility';
 import { buildRouteRegistry, phaseAtomsOf, type RegistryEntry, type GestureName } from './registry';
 import { phasesTie, PLATFORMS, rulesCanHoldTogether, sameOutcome, targetKey, typesMeet, viewsTie, type Platform } from './conflictKeys';
-import { pressesOf, UNNAMED_KEY } from './presses';
+import { pressesOf, UNNAMED_KEY, type Press } from './presses';
 import { matchKey, specificity } from '@weasel-js/gestures';
 import { compositeKey, identityKeyOf } from '@weasel-js/registry';
 import type { heldModifierOf } from '../../../contributions/heldModifier';
@@ -34,7 +34,7 @@ export interface Conflict {
  * predicate target prints as one token), so `findScopedConflicts` dedupes on the bindings.
  */
 export function findConflictsKeyed(entries: readonly Contribution<unknown>[], opts: TieOptions): Keyed[] {
-  const { rules, actionRules, bindingRule, modes, reorderable, held: heldForms, together, reaches } = opts;
+  const { rules, actionRules, bindingRule, modes, reorderable, held: heldForms, together, reaches, pressReaches } = opts;
   const rows: RegistryEntry[] = [];
   const rowRules = new Map<RegistryEntry, Rule>();
   // A binding's id is the same in every pass `findScopedConflicts` makes over its owner.
@@ -64,6 +64,7 @@ export function findConflictsKeyed(entries: readonly Contribution<unknown>[], op
       const held = rowHeld.get(entry);
       for (const press of pressesOf(entry, platform)) {
         if (held !== undefined && !press.mods.includes(held)) continue;
+        if (pressReaches && !pressReaches(entry, press)) continue;
         const key = compositeKey([platform, entry.gesture, press.id, targetKey(entry), rank]);
         const bucket = groups.get(key);
         if (bucket) { if (!bucket.members.includes(entry)) bucket.members.push(entry); }
@@ -146,6 +147,8 @@ export interface TieOptions {
   held?: ReadonlyMap<Contribution<unknown>, HeldForm>;
   /** Whether any input can reach `row` of `owner` in this pass; absent, every row is reachable. */
   reaches?: (owner: Contribution<unknown>, row: RegistryEntry) => boolean;
+  /** Whether `press` can reach `row` in this pass; absent, every press its spec matches does. */
+  pressReaches?: (row: RegistryEntry, press: Press) => boolean;
   /** Whether two entries of the pass can be live for one input; absent, any two can. */
   together?: (a: Contribution<unknown>, b: Contribution<unknown>) => boolean;
   /** Entries the dispatcher walks in no fixed order among themselves (held tools, newest hold first), so a

@@ -11,6 +11,7 @@ import { bindingKeyOf, bindingRuleFor, findConflictsKeyed, type Conflict, type H
 import type { RegistryEntry } from './registry';
 import type { GestureSpec } from '@weasel-js/gestures';
 import { shadowsOf } from './shadows';
+import type { Press } from './presses';
 import { routeArgShown } from './registry';
 import { heldModifierFor, withHeldModifier } from '../../../contributions/heldModifier';
 import { TOOL_OFFHAND_ID } from '../../../interactions/actions/toolOffhand';
@@ -108,6 +109,12 @@ function reachable(owner: Contribution<unknown>, row: RegistryEntry, asTool: boo
   if (!el?.claimed || el.always) return true;
   if (asTool && (el.focus === true || offhandOf(owner) !== undefined)) return true;
   return !HITS_NO_AFFORDANCE.has(row.spec.kind);
+}
+
+/** Whether `press` reaches a keymap's binding: the router takes a plain Escape keystroke before the keymap's own pass,
+ *  to cancel a gesture in flight or close the keymap (`routeThroughKeymap`). */
+function keymapReaches(row: RegistryEntry, press: Press): boolean {
+  return row.spec.kind !== 'key' || press.arg !== 'Escape' || press.mods.length > 0;
 }
 
 /** The rule a `tool.offhand` binding is live under: dispatch skips it while the mode allows not all the capabilities
@@ -246,8 +253,12 @@ export function findScopedConflicts(scopes: ToolScopes): Conflict[] {
   // With no modes there is no mode system, and the dispatcher lets every offhand binding in.
   const bindingRule = scopes.modes ? offhandRule : undefined;
   const tools = new Set(registry);
+  const keymapSet = new Set(keymaps);
   for (const tool of [...registry, ...ambient, ...keymaps, ...gatedActions, ...hotkeyActions, ...gatedHotkey]) {
-    add(findConflictsKeyed([tool], { rules, actionRules, bindingRule, modes, reaches: (o, row) => reachable(o, row, tools.has(o)) }));
+    add(findConflictsKeyed([tool], {
+      rules, actionRules, bindingRule, modes, reaches: (o, row) => reachable(o, row, tools.has(o)),
+      ...(keymapSet.has(tool) ? { pressReaches: keymapReaches } : {}),
+    }));
   }
   // Ambient tools and ambient actions are all live together. A binding firing a gated action, an action's own or an
   // entry's, ties only with another such binding (`actionRules`).
