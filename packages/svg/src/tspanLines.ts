@@ -22,6 +22,13 @@ export const LINES_ATTR = 'data-weasel-lines';
  *  cannot where there is one line or a layout placed them. */
 export const LINE_HEIGHT_ATTR = 'data-weasel-line-height';
 
+/** The `<text>` attribute keeping an alignment SVG's `text-anchor` cannot: `justify`, or under an auto direction a
+ *  relative `start` or `end`. */
+export const ALIGN_ATTR = 'data-weasel-align';
+
+/** The `<text>` attribute saying its written `direction` was resolved from an auto direction, which reads back. */
+export const DIRECTION_ATTR = 'data-weasel-direction';
+
 /** Whether weasel wrote `text`: it states the box, which no other writer does. */
 export const writtenByWeasel = (text: Element): boolean => text.hasAttribute('data-weasel-width');
 
