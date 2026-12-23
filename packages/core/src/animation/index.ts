@@ -58,5 +58,5 @@ export {
 } from './rig';
 export type {
   BindRigOptions, PaintedSkins, RestPath, Rig, RigApply, RigApplyContext, RigNodeData, RigNodeParts, RigNodeSource,
-  RigScene, SkinScene, UseRigNodeOptions,
+  RigScene, SkinScene, StorePath, UseRigNodeOptions,
 } from './rig';

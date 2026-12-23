@@ -6970,3 +6970,10 @@ Calls the lanes made without a ruling:
   alternative, and left them silent on every page that did not read them.
 - 2026-12-23 (the fixer's call): a custom page's `Variants` for an isolated story shows the reason and link once,
   rather than once per value.
+
+## Audit scour fix 1187 (2026-12-23): rigs
+
+- 2026-12-23 (the fixer's call): `Rig.bake` throws, before it writes anything, when a skinned node is shown and the rig
+  has a `restPath` of its own with no `storePath` to put the bent path back where that reads it. Writing `data.path`
+  regardless was the alternative, and left the node showing its old outline. Posing and baking whole-node bindings still
+  need no `storePath`.

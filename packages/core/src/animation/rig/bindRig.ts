@@ -9,7 +9,9 @@ import type { Skin } from '@weasel-js/animator';
 import { createRigSeat, type RigBinding, type RigSeat } from './rigSeat';
 import { carryBoxPath } from '../../core/scene/depFrame';
 import { depthOf, rigFrames } from './rigFrames';
-import { dataRestPath, skinMembers, type RestPath, type RigMember, type SkinScene } from './skinBinding';
+import {
+  dataRestPath, skinMembers, storePathOf, type RestPath, type RigMember, type SkinScene, type StorePath,
+} from './skinBinding';
 
 /** The part of a scene a rig writes to. */
 export interface RigScene<TPose> extends SkinScene<TPose> {
@@ -46,8 +48,12 @@ export interface BindRigOptions<TPose> {
    *  through the node's pose override, posed at the path's bounds. */
   skins?: Readonly<Record<NodeId, Skin>>;
   /** Where a skinned node's path is drawn when the rig is bound. Default
-   *  {@link dataRestPath}: the node's `data.path`, through its pose. */
+   *  {@link dataRestPath}: the node's `data.path`, through its pose. One that reads elsewhere
+   *  needs a `storePath` for the rig to bake. */
   restPath?: RestPath<TPose>;
+  /** A skinned node's data with its bent path in it, for a bake to write: what puts the path
+   *  where `restPath` reads it. Default: `data.path`, which goes with the default `restPath`. */
+  storePath?: StorePath<TPose>;
   /** Default: {@link rigidRigApply} over `descriptor`. */
   apply?: RigApply<TPose>;
   /** The descriptor the default `apply` reads and writes poses through.
@@ -82,7 +88,8 @@ export interface Rig {
   world(): ReadonlyMap<string, GlMat3>;
   /** Write the current frame into the document poses of the nodes showing it, as one
    *  undo entry, and drop the overrides. A skinned node's bent path goes into
-   *  its `data.path`. Later frames stay relative to the bind-time rest, so
+   *  its `data.path`, or where `storePath` puts it; without one, a rig given its own
+   *  `restPath` throws and writes nothing. Later frames stay relative to the bind-time rest, so
    *  baking does not compound. */
   bake(label?: string): void;
   /** Drop the overrides; the nodes show their document poses again until the
@@ -250,10 +257,14 @@ export function bindRigOn<TPose>(
     bake(label = 'Bake rig pose') {
       const shown = members.filter((m) => scene.overrides.has(m.node, m.entry));
       if (shown.length === 0) return;
+      const writes = shown.map(({ node, entry }) => {
+        const pose = entry.pose!;
+        return { node, pose, data: entry.path && storePathOf(options)({ ...scene.get(node)!, pose }, entry.path) };
+      });
       scene.batch(label, () => {
-        for (const { node, entry: { path, pose } } of shown) {
-          if (path !== undefined) scene.update(node, { data: { ...(scene.get(node)!.data as object), path } as never });
-          scene.setPose(node, pose!);
+        for (const { node, pose, data } of writes) {
+          if (data !== undefined) scene.update(node, { data: data as never });
+          scene.setPose(node, pose);
         }
       });
       release();

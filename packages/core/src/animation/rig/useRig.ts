@@ -27,12 +27,12 @@ export function useRigSeat(skeleton: Skeleton): RigSeat {
 
 /** {@link useRig} on a seat that outlives a rebind. */
 export function useSeatedRig<TPose>(options: BindRigOptions<TPose>, seat: RigSeat): Rig {
-  const { scene, skeleton, bindings, skins, restPath, apply, descriptor } = options;
+  const { scene, skeleton, bindings, skins, restPath, storePath, apply, descriptor } = options;
   const made = useMemo(() => {
-    const bound = bindRigOn({ scene, skeleton, bindings, skins, restPath, apply, descriptor }, seat);
+    const bound = bindRigOn({ scene, skeleton, bindings, skins, restPath, storePath, apply, descriptor }, seat);
     seat.binding ??= bound.binding;
     return { seat, ...bound };
-  }, [scene, skeleton, bindings, skins, restPath, apply, descriptor, seat]);
+  }, [scene, skeleton, bindings, skins, restPath, storePath, apply, descriptor, seat]);
   useEffect(() => {
     seatBinding(made.seat, made.binding);
     return () => {

@@ -1828,7 +1828,7 @@ Written up: [Rigs and skins](reference/08-motion/07-rigs-and-skins.md).
   `setJointWeights`, `dropSkinJoints`).
 - **A rig in the scene.** `data.skeleton`, `data.skin`, `data.joint` (`RigNodeData`, `RigNodeParts`,
   `RigNodeSource`); `rigFromNode`, `rigMembersOf`, `placeSkeleton`, `unplaceSkeleton`, `dataRestPath`,
-  `useRigNode` (`UseRigNodeOptions`, `PaintedSkins`, `RigScene`, `SkinScene`, `RestPath`).
+  `useRigNode` (`UseRigNodeOptions`, `PaintedSkins`, `RigScene`, `SkinScene`, `RestPath`, `StorePath`).
 - **Editing a skinned path.** Weights carried through anchor edits (`remapSkin`).
 - **Where the blend runs, and what it costs.**
 

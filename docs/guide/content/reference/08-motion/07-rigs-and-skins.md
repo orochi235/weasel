@@ -14,7 +14,7 @@ is baked. The skeleton is 2D: a joint's transform is a translation, a rotation, 
 | Import | Carries | Needs |
 |---|---|---|
 | `@weasel-js/animator` | The skeleton: `Joint`, `JointTransform`, `Skeleton`, `SkeletonPose`, `IDENTITY_JOINT`, `resolveSkeleton`, `skeletonAxes`, `jointAxes`, `mirrorPose`, `solveIk` and its types (`SolveIkOptions`, `IkPoint`, `IkLimit`, `IkResult`). Skins: `Skin`, `skinPath`, `motionsFromRest`, `toSkinPolygon`, `autoSkin`, `AutoSkinOptions`. Edits: `addJoint`, `moveJoint`, `removeJoint`, `jointAt`, `jointPositions`, `dropSkinJoints`, `brushWeights`, `jointShares`, `setJointWeights`. | No React. |
-| `@weasel-js/core` | The rig on a scene: `bindRig`, `rigidRigApply`, `useRig`, `useRigNode`, `rigFromNode`, `rigMembersOf`, `placeSkeleton`, `unplaceSkeleton`, `dataRestPath`, `remapSkin`; the types `BindRigOptions`, `Rig`, `RigApply`, `RigApplyContext`, `RigScene`, `SkinScene`, `RestPath`, `RigNodeData`, `RigNodeParts`, `RigNodeSource`, `PaintedSkins`, and `UseRigNodeOptions`. | React as a peer, as all of core. |
+| `@weasel-js/core` | The rig on a scene: `bindRig`, `rigidRigApply`, `useRig`, `useRigNode`, `rigFromNode`, `rigMembersOf`, `placeSkeleton`, `unplaceSkeleton`, `dataRestPath`, `remapSkin`; the types `BindRigOptions`, `Rig`, `RigApply`, `RigApplyContext`, `RigScene`, `SkinScene`, `RestPath`, `StorePath`, `RigNodeData`, `RigNodeParts`, `RigNodeSource`, `PaintedSkins`, and `UseRigNodeOptions`. | React as a peer, as all of core. |
 
 None of it is on a subpath. `useRig` and `useRigNode` are hooks and need React; everything else runs without a
 component, and the animator half runs without a scene. `@weasel-js/rig` holds only the authoring tools.
@@ -126,6 +126,7 @@ component's lifetime: its overrides are dropped on unmount.
 | `bindings` | `{}` | Joint name to the node or nodes that ride it whole. Each keeps the offset from its joint it has at the bind pose. |
 | `skins` | `{}` | Node id to the `Skin` its path bends by. |
 | `restPath` | `dataRestPath` | `RestPath<TPose>`: a skinned node's path at the bind pose, in the scene's space, or `null` for none. The node it is given has its `pose` in that space too. |
+| `storePath` | Writes `data.path` | `StorePath<TPose>`: `(node, path) => data`, the node's data with a baked path where `restPath` reads it. `path` is as `data.path` would hold it, for the `pose` the node is given with. |
 | `apply` | `rigidRigApply(descriptor)` | `RigApply<TPose>`: turns a joint's world transform into a bound node's pose. |
 | `descriptor` | `AUTO_POSE_DESCRIPTOR` | The pose descriptor the default `apply` and the skins' poses go through. |
 
@@ -136,7 +137,7 @@ component's lifetime: its overrides are dropped on unmount.
 | `pose(pose, root?)` | Commits `pose` and shows it now, beneath any run on the target. `root` replaces the placement, as `place` does. |
 | `place(root?)` | Places the rig in the world by `root`, a `GlMat3` that may mirror it, and shows the target there. It stays until placed again; with no `root` the rig goes back to where its skeleton puts it. |
 | `world()` | The joints' world transforms as last shown, root applied; computed from the target if never shown. |
-| `bake(label?)` | Writes the frame shown into the bound nodes' document poses, and each skinned node's bent path into its `data.path` with its pose, as one undo entry labeled `label` (default `'Bake rig pose'`). Then releases. Does nothing if nothing is shown. |
+| `bake(label?)` | Writes the frame shown into the bound nodes' document poses, and each skinned node's bent path into its `data.path`, or where `storePath` puts it, with its pose, as one undo entry labeled `label` (default `'Bake rig pose'`). Then releases. Does nothing if nothing is shown. |
 | `release()` | Drops the overrides; the nodes show their document poses until the rig is next shown. |
 
 Rules that bite:
@@ -147,6 +148,8 @@ Rules that bite:
 - **Everything animating the target adds.** Clips on one rig crossfade by weight, weights short of 1 leave the rest
   to the committed pose, and a `tween` or `spring` from another pose adds on top. A clip track names the rig as
   `rig:<name>` through `sceneClipTargets`' `rigs` ([§8.4](04-timelines-and-clips.md)).
+- **A custom `restPath` needs a `storePath` to bake.** Without one, `bake` throws an `Error` before it writes
+  anything if a skinned node is shown; posing needs none.
 - **Bake does not compound.** The rig's rest is read when it is bound, so frames after a bake stay relative to it.
 - **Nodes may be under any container.** Joints are in the scene's space, and each node's pose is stored in the frame
   of its container, taken where the rig shows that container if it moves it too. A gesture moving a container above
@@ -219,7 +222,7 @@ motion of every joint any skin names, bends each path with `skinPath`, and sets 
 `path` and a `pose` made by `descriptor.fromBounds` from the path's bounds and the rest pose, stored in the node's
 container's frame. `dataRestPath(node)` is the default `restPath`: the node's `data.path` carried through its pose
 (`pathInWorld`), as it is painted, or `null` for a node with none. Given a node as `scene.get` answers it, the path is
-in its container's frame. `bake` writes the bent path into `data.path` (the rest of `data` spread through) and that pose.
+in its container's frame. `bake` writes the bent path into `data.path` (the rest of `data` spread through), or through `storePath`, and that pose.
 
 ## A rig in the scene
 
@@ -249,7 +252,7 @@ bound, and a skin weighing it bends by its other joints. `RigNodeSource<TPose>` 
 | `scene` | Required | A `RigScene` and `RigNodeSource` with `subscribe` and `getVersion`. |
 | `node` | Required | The node whose data holds the skeleton. |
 | `painting` | None | A `PaintedSkins`: weights bound in place of a node's `data.skin` while it holds them. |
-| `apply`, `descriptor`, `restPath` | As `bindRig`'s | |
+| `apply`, `descriptor`, `restPath`, `storePath` | As `bindRig`'s | |
 
 `PaintedSkins` is `{ painted(): ReadonlyMap<NodeId, Skin>; listen(fn): () => void }`, a new map whenever the
 weights change. The weight tool's `RigEditState` is one, so a stroke bends the path as it is painted.

@@ -5,4 +5,4 @@ export { placeSkeleton, rigFromNode, rigMembersOf, unplaceSkeleton, useRigNode }
 export type { PaintedSkins, RigNodeData, RigNodeParts, UseRigNodeOptions } from './rigNode';
 export type { RigNodeSource } from './rigFrames';
 export { dataRestPath, remapSkin } from './skinBinding';
-export type { RestPath, SkinScene } from './skinBinding';
+export type { RestPath, SkinScene, StorePath } from './skinBinding';

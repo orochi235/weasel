@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { act, render } from '@testing-library/react';
-import { linear, mat3, type Path } from '@weasel-js/geom';
+import { linear, mat3, type Path, type PolygonPath } from '@weasel-js/geom';
 import { type Animator, type Skeleton, type Skin } from '@weasel-js/animator';
 import { useAnimator } from '@weasel-js/animator/react';
 import { createScene } from '../../core/scene/scene';
 import type { RectPose } from '../../core/scene/types';
 import type { Rig } from './bindRig';
-import { useRigNode } from './rigNode';
+import { useRigNode, type UseRigNodeOptions } from './rigNode';
+import { dataRestPath } from './skinBinding';
 
-type Data = { skeleton?: Skeleton; skin?: Skin; joint?: string; path?: Path };
+type Data = { skeleton?: Skeleton; skin?: Skin; joint?: string; path?: Path; outline?: Path };
 
 const ARM: Skeleton = {
   joints: [
@@ -19,7 +20,7 @@ const ARM: Skeleton = {
 const BOX: RectPose = { x: 100, y: 50, width: 100, height: 100 };
 
 /** A rig node with one skinned sleeve, a mounted `useRigNode`, and an animator the test steps. */
-function mounted() {
+function mounted(more: Partial<UseRigNodeOptions<RectPose>> = {}) {
   const scene = createScene<Data, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
   const node = scene.add({ kind: 'group', layer: 'main', pose: BOX, data: { skeleton: ARM } });
   const sleeve = scene.add({
@@ -36,7 +37,7 @@ function mounted() {
       requestFrame: (cb) => { cbs.push(cb); return cbs.length; },
       cancelFrame: () => {},
     });
-    rigs.push(useRigNode({ scene, node }));
+    rigs.push(useRigNode({ scene, node, ...more }));
     return null;
   }
   render(<Probe />);
@@ -183,6 +184,20 @@ describe('useRigNode binding again', () => {
     act(() => { before.place(mat3.translated(mat3.identity(), 20, 0)); before.pose({ lower: { rotation: 1 } }); });
     act(() => { rig().release(); });
     expect(scene.overrides.has(sleeve)).toBe(false);
+  });
+
+  it('rests on what a bake stored through `storePath` once bound again', () => {
+    const outlineOf = (data: unknown) => (data as Data).outline ?? (data as Data).path;
+    const { rig, scene, sleeve } = mounted({
+      restPath: ({ pose, data }) => dataRestPath({ pose, data: { path: outlineOf(data) } }),
+      storePath: ({ data }, path) => ({ ...(data as Data), outline: path }),
+    });
+    act(() => { rig().pose({ lower: { rotation: Math.PI / 2 } }); });
+    act(() => { rig().bake(); });
+    expect(scene.get(sleeve)!.data.path).toMatchObject({ kind: 'rect' });
+    act(() => { rig().pose({}); });
+    const bent = scene.overrides.read(sleeve)!.path as PolygonPath;
+    expect(Array.from(bent.coords, Math.round)).toEqual([0, 45, 55, 100, 45, 100, 0, 55]);
   });
 
   it('stands at its bind pose once a bake is bound again, so the bake does not compound', () => {

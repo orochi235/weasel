@@ -214,7 +214,7 @@ function useRigNodeWarnings(node: NodeId, parts: Reading): void {
 
 /** Options for `useRigNode`. */
 export interface UseRigNodeOptions<TPose>
-  extends Pick<BindRigOptions<TPose>, 'apply' | 'descriptor' | 'restPath'> {
+  extends Pick<BindRigOptions<TPose>, 'apply' | 'descriptor' | 'restPath' | 'storePath'> {
   scene: RigScene<TPose> & RigNodeSource<TPose> & {
     subscribe(listener: () => void): () => void;
     getVersion(): number;
@@ -239,7 +239,7 @@ export interface UseRigNodeOptions<TPose>
  * node is deleted or has no skeleton, the last rig holds.
  */
 export function useRigNode<TPose>(options: UseRigNodeOptions<TPose>): Rig {
-  const { scene, node, apply, descriptor, restPath, painting } = options;
+  const { scene, node, apply, descriptor, restPath, storePath, painting } = options;
   const version = useSyncExternalStore(scene.subscribe, scene.getVersion);
   // Called through `painting`, so a class implementing `PaintedSkins` keeps its `this`.
   const [listenPainted, readPainted] = useMemo(() => (painting
@@ -262,7 +262,7 @@ export function useRigNode<TPose>(options: UseRigNodeOptions<TPose>): Rig {
   useRigNodeWarnings(node, parts);
   const seat = useRigSeat(parts.skeleton);
   const rig = useSeatedRig({
-    scene, skeleton: parts.skeleton, bindings: parts.bindings, skins: parts.skins, apply, descriptor, restPath,
+    scene, skeleton: parts.skeleton, bindings: parts.bindings, skins: parts.skins, apply, descriptor, restPath, storePath,
   }, seat);
   // The baked frame is the document's now, which the next binding reads as its rest.
   return useMemo((): Rig => ({
