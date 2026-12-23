@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import { moveItems, movedIndex, nudgeGap, nudgeOf } from '@weasel-js/ui-input';
+import { imeKey, moveItems, movedIndex, nudgeGap, nudgeOf } from '@weasel-js/ui-input';
 import { useReorderDragList, type ReorderDragHandlers, type ReorderItem } from '../../useReorderDragList';
 
 /** Where focus goes once the list has committed an edit. `removed`: the entry that held it is gone. */
@@ -90,7 +90,7 @@ export function useEntryMoves<T>(
   });
   const move = (e: KeyboardEvent, at: number): void => {
     const by = nudgeOf(e);
-    if (!enabled || by === null || e.defaultPrevented) return;
+    if (!enabled || by === null || e.defaultPrevented || imeKey(e.nativeEvent)) return;
     e.preventDefault();
     const gap = nudgeGap([at], by, value.length);
     if (gap === null) return;
