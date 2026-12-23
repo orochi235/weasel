@@ -31,9 +31,6 @@ function paintOrderOf(store: SelectionStore): (() => Iterable<NodeId>) | undefin
   return typeof renderOrder === 'function' ? () => renderOrder.call(store) : undefined;
 }
 
-const sameIds = (x: readonly NodeId[], y: readonly NodeId[]): boolean =>
-  x.length === y.length && x.every((id, i) => id === y[i]);
-
 /**
  * The kit's selection over `store`, with its click policy (single, or multi with an extend and a range key)
  * read from `options()` at each write: the {@link SelectionFactory} editing's presets hand a canvas. Not a
@@ -41,6 +38,8 @@ const sameIds = (x: readonly NodeId[], y: readonly NodeId[]): boolean =>
  */
 export const createSelection: SelectionFactory = (store, options) => {
   // The id the last click anchored on, and the selection that click left: a selection set since starts afresh.
+  // Compared by identity: a store keeps its array while nothing changes, so equal ids that went away and came
+  // back, by an undo say, are a selection set since.
   let anchor: { id: NodeId; ids: readonly NodeId[] } | null = null;
   const policy = () => {
     const { mode = 'single', extend = modKey(), lock = false, order } = options();
@@ -80,7 +79,7 @@ export const createSelection: SelectionFactory = (store, options) => {
       if (lock) return;
       const ids = get();
       // A selection something else set — a marquee, an undo, a replacement — ranges from its last id.
-      const from = anchor !== null && sameIds(anchor.ids, ids) ? anchor.id : (ids.at(-1) ?? null);
+      const from = anchor !== null && anchor.ids === ids ? anchor.id : (ids.at(-1) ?? null);
       const intent = intentOfMods(modifiers);
       const next = select({ ids, anchor: from }, id, intent, intent === 'range' ? rangeContext(between, walk) : {});
       set([...next.ids]);

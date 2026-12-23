@@ -350,6 +350,35 @@ describe('useSelection range', () => {
     expect(result.current.current).toEqual([b, c, d]);
   });
 
+  describe.each([
+    ['the hook\'s own store', () => undefined],
+    ['a scene', () => sceneWithNodes()],
+  ])('over %s', (_name, makeScene) => {
+    it('ranges from the last id once the selection went away and came back by set', () => {
+      const scene = makeScene();
+      const { result } = renderHook(() => useSelection({ mode: 'multiple', extend: 'meta', range: 'shift', order, ...(scene ? { scene } : {}) }));
+      act(() => result.current.applyClick(b, NO_MODS));
+      act(() => result.current.applyClick(c, SHIFT));
+      act(() => result.current.set([a]));
+      act(() => result.current.set([b, c]));
+      act(() => result.current.applyClick(d, SHIFT));
+      expect(result.current.current).toEqual([c, d]);
+    });
+  });
+
+  it('ranges from the last id once an undo brings back the selection a range click left', () => {
+    const scene = sceneWithNodes();
+    const { result } = renderHook(() => useSelection({ mode: 'multiple', extend: 'meta', range: 'shift', order, scene }));
+    act(() => result.current.applyClick(b, NO_MODS));
+    act(() => result.current.applyClick(c, SHIFT));
+    act(() => { scene.setLocked(a, true); });
+    act(() => { scene.setLocked(c, true); });
+    act(() => { scene.undo(); scene.undo(); });
+    expect(scene.getSelection()).toEqual([b, c]);
+    act(() => result.current.applyClick(d, SHIFT));
+    expect(result.current.current).toEqual([c, d]);
+  });
+
   it('walks a scene in the order it paints when handed no order', () => {
     const scene = createScene<object, 'main'>({ systemLayers: [{ id: 'main' }] });
     const box = { x: 0, y: 0, width: 1, height: 1 };
