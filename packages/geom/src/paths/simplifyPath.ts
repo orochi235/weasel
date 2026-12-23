@@ -3,6 +3,7 @@ import { anchorsToPath, pathToAnchors, type PenAnchor } from './anchors';
 import { cubicPointAt, type Point } from './cubicMath';
 import { fitPointRun, fitTolerance, keepCorner } from './fitRun';
 import { DEG_TO_RAD } from '../angle';
+import { cornerTrims, edgeLength, type CornerTrims } from './refitCorners';
 
 /** Options for {@link simplifyPath}. */
 export interface SimplifyPathOptions {
@@ -52,7 +53,7 @@ export function simplifySubpath(
 ): PenAnchor[] {
   if (sub.length < 2) return sub.slice();
   const { tol, cosCorner } = fitParams(tolerance, opts);
-  const { anchors: m, breaks } = prepare(sub, closed, cosCorner, tol);
+  const { anchors: m, breaks, trims } = prepare(sub, closed, cosCorner, tol);
   // Every anchor on one point leaves nothing to fit.
   if (m.length < 2) return sub.slice();
   const stops = [...breaks].sort((a, b) => a - b);
@@ -64,7 +65,7 @@ export function simplifySubpath(
     keepCorner(result[0], m[0]);
     return result;
   }
-  fitStops(m, closed ? [...stops, stops[0] + m.length] : stops, tol, result, closed);
+  fitStops(m, closed ? [...stops, stops[0] + m.length] : stops, trims.trim, tol, result, closed);
   return result;
 }
 
@@ -111,17 +112,24 @@ interface Prepared {
   /** The merged anchor each original anchor went into. */
   at: number[];
   breaks: Set<number>;
+  /** The cuts the merged anchors' corners draw, which the refit keeps. */
+  trims: CornerTrims;
 }
 
 function prepare(sub: PenAnchor[], closed: boolean, cosCorner: number, tol: number): Prepared {
   const { anchors, at } = mergeRepeats(sub, closed);
-  return { anchors, at, breaks: anchors.length < 2 ? new Set() : breaksOf(anchors, closed, cosCorner, tol) };
+  if (anchors.length < 2) return { anchors, at, breaks: new Set(), trims: { trim: [0], clamped: [false] } };
+  const trims = cornerTrims(anchors, closed);
+  const breaks = breaksOf(anchors, closed, cosCorner, tol);
+  // A clamped cut keeps its length only while the segment that clamps it does.
+  trims.clamped.forEach((c, k) => { if (c) breaks.add(k).add((k + 1) % anchors.length); });
+  return { anchors, at, breaks, trims };
 }
 
 /** `fitSpan` of `prep`, merged from `sub`, between `sub`'s anchors `from` and `to`. */
 function fitSpan(prep: Prepared, sub: PenAnchor[], from: number, to: number, tol: number): PenAnchor[] {
   const n = sub.length;
-  const { anchors: m, at, breaks } = prep;
+  const { anchors: m, at, breaks, trims } = prep;
   const mf = at[from % n];
   let mt = mf;
   for (let k = from + 1; k <= to; k++) if (at[k % n] !== at[(k - 1) % n]) mt++;
@@ -135,7 +143,7 @@ function fitSpan(prep: Prepared, sub: PenAnchor[], from: number, to: number, tol
     const stops = [mf];
     for (let k = mf + 1; k < mt; k++) if (breaks.has(k % m.length)) stops.push(k);
     stops.push(mt);
-    fitStops(m, stops, tol, result, false);
+    fitStops(m, stops, trims.trim, tol, result, false);
   }
   // The ends keep their own corners: one merged with an anchor inside the span never takes that anchor's.
   const end = result[result.length - 1];
@@ -213,18 +221,58 @@ function breaksOf(sub: PenAnchor[], closed: boolean, cosCorner: number, tol: num
 
 /** Fit each run between consecutive `stops` of `sub`, distinct points every
  *  one, and append it to `out`. With `closing`, the last run ends on the
- *  subpath's first anchor. */
-function fitStops(sub: PenAnchor[], stops: readonly number[], tol: number, out: PenAnchor[], closing: boolean): void {
+ *  subpath's first anchor. A single segment is kept as it is, and so is a run
+ *  whose fit would put an anchor within a corner's `trim`. */
+function fitStops(
+  sub: PenAnchor[], stops: readonly number[], trim: readonly number[], tol: number, out: PenAnchor[], closing: boolean,
+): void {
   const n = sub.length;
   if (out.length === 0) {
     out.push({ x: sub[stops[0] % n].x, y: sub[stops[0] % n].y });
     keepCorner(out[0], sub[stops[0] % n]);
   }
   for (let k = 0; k + 1 < stops.length; k++) {
-    const pts = sampleRun(sub, stops[k], stops[k + 1], tol);
+    const from = stops[k], to = stops[k + 1];
     const closes = closing && k + 2 === stops.length;
-    fitPointRun(pts, unit(sub2(pts[1], pts[0])), unit(sub2(pts[pts.length - 2], pts[pts.length - 1])), tol, out, closes);
-    if (!closes) keepCorner(out[out.length - 1], sub[stops[k + 1] % n]);
+    const before = out.length;
+    if (to - from > 1) {
+      const pts = sampleRun(sub, from, to, tol);
+      fitPointRun(pts, unit(sub2(pts[1], pts[0])), unit(sub2(pts[pts.length - 2], pts[pts.length - 1])), tol, out, closes);
+    }
+    if (to - from === 1 || cutsIntoCorner(out, before, closes, trim[from % n], trim[to % n])) {
+      out.length = before;
+      copyRun(sub, from, to, out, closes);
+    }
+    if (!closes) keepCorner(out[out.length - 1], sub[to % n]);
+  }
+}
+
+/** Whether the segments appended to `out` from index `before` leave less room
+ *  beside either end than its corner cuts, `trimFrom` and `trimTo`. */
+function cutsIntoCorner(out: PenAnchor[], before: number, closes: boolean, trimFrom: number, trimTo: number): boolean {
+  if (!(trimFrom > 0 || trimTo > 0)) return false;
+  const ends = [...out.keys()].filter((i) => i >= before - 1);
+  if (closes) ends.push(0);
+  const first = edgeLength(out[ends[0]], out[ends[1]]);
+  if (ends.length === 2) return first < trimFrom + trimTo;
+  return first < trimFrom || edgeLength(out[ends[ends.length - 2]], out[ends[ends.length - 1]]) < trimTo;
+}
+
+/** Append `sub`'s anchors after `from` through `to` to `out` as they are, the
+ *  last folded into `out[0]` when `closes`. */
+function copyRun(sub: PenAnchor[], from: number, to: number, out: PenAnchor[], closes: boolean): void {
+  const n = sub.length;
+  for (let i = from; i < to; i++) {
+    const a = sub[i % n], b = sub[(i + 1) % n];
+    const prev = out[out.length - 1];
+    if (a.outHandle) prev.outHandle = { ...a.outHandle };
+    else delete prev.outHandle;
+    if (closes && i + 1 === to) {
+      if (b.inHandle) out[0].inHandle = { ...b.inHandle };
+      else delete out[0].inHandle;
+      return;
+    }
+    out.push(b.inHandle ? { x: b.x, y: b.y, inHandle: { ...b.inHandle } } : { x: b.x, y: b.y });
   }
 }
 

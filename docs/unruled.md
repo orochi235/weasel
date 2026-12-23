@@ -1053,6 +1053,10 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 - 2026-12-05 (my call, scour fix 220): `fitCubicWithTangents` throws a `RangeError` for no samples, which left its
   control points undefined, and for a `passes` that is not a whole number of at least 0, where `Infinity` refined
   forever.
+- 2026-12-23 (my call, scour fix 1153): `simplifyPath` and `resamplePath` keep the cut each corner draws, its stored
+  setback as the segments beside it clamp it: the anchor at the far end of a clamping segment is kept, and no new anchor
+  lands within a corner's cut, so they can keep more anchors than asked. Keeping the anchor was chosen over lowering
+  the stored radius to the drawn cut, which would lose the radius a later edit of the neighbors gives room for.
 - 2026-12-23 (my call, scour fix 1153): `resamplePath` never emits a piece that misses its `tolerance`. A piece that
   misses is split at the original anchor inside it where the path turns, nearest its middle, else in half, until it
   holds or is no longer than the tolerance, where its chord holds it; there is no cap on how many splits that takes.
