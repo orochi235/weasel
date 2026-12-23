@@ -1,5 +1,7 @@
 import type { Op } from './op';
-import { appliedHalves, createApplier, recordedOps, stepOf } from './entryOps';
+import { appliedHalves, recordedOps, stepOf } from './entryOps';
+import { createApplier } from './replay';
+import type { Halves } from './runs';
 import { createStackView } from './stackView';
 import { createWalk } from './walk';
 import { createVersionClock } from './versionClock';
@@ -15,7 +17,7 @@ import { snapshotFault } from './snapshotShape';
 import type { CreateHistoryOptions, History, RecordEntryOptions } from './historyTypes';
 
 export { touchedIdsOf } from './serialized';
-export type { HistoryLogger, SerializedHistory, SerializedHistoryEntry, SerializedOp } from './serialized';
+export type { HistoryLogger, SerializedHistory, SerializedHistoryEntry, SerializedOp, SerializedRun } from './serialized';
 export { HistoryRestoreError } from './restore';
 export type {
   HistoryRecovery, HistoryRestoreReport, RebuildContext, RebuildOp, RestoreOptions, UnresolvableOp, UnresolvedOp,
@@ -29,7 +31,7 @@ export type {
  *  of every applied entry, and a way to record both on its parent. */
 interface JournalAccess {
   appliedOps(): ReturnType<typeof appliedHalves>;
-  record(forwardOps: Op[], baseOps: Op[], label: string, options?: RecordEntryOptions): void;
+  record(halves: Halves, label: string, options?: RecordEntryOptions): void;
   /** Undo or redo to `depth` entries, as far as the stacks reach, past a journal still open on this history. */
   returnTo(depth: number): void;
 }
@@ -42,9 +44,6 @@ export function _journalAccessInternal(history: History): JournalAccess {
   if (!access) throw new Error('Not a history built by createHistory');
   return access;
 }
-
-/** One list as both halves of an entry nothing coalesced into. */
-const twice = (ops: Op[]): [Op[], Op[]] => [ops, ops];
 
 /** Silent default — keeps every call site unconditional. */
 const SILENT: HistoryLogger = { log: () => {}, warn: () => {} };
@@ -113,14 +112,14 @@ export function createHistory(adapter: unknown, options: CreateHistoryOptions = 
 
   const forks = createForks({ undoStack, redoStack, branching: options.branching ?? false, branchLimit: historyLimit, onEvict: options.onEvict, logger });
 
-  const applyAllOrNothing = createApplier(adapter, logger);
+  const { applyBatch, stepRuns } = createApplier(adapter, logger);
 
   const { walkTo, walkOrReturn, reported, readSelection } = createWalk({
-    undoStack, redoStack, selection, applyAllOrNothing, logger, report: clock.bump,
+    undoStack, redoStack, selection, stepRuns, logger, report: clock.bump,
   });
 
   const recorder = createRecorder({
-    undoStack, forks, clock, applyAllOrNothing, readSelection, now, coalesceWindowMs, historyLimit, logger,
+    undoStack, forks, clock, applyBatch, readSelection, now, coalesceWindowMs, historyLimit, logger,
   });
   const { pushOrCoalesce, record } = recorder;
 
@@ -165,7 +164,8 @@ export function createHistory(adapter: unknown, options: CreateHistoryOptions = 
     serialize: () => snapshot({ undoStack, redoStack, ...forks.state(), nextEntryId: recorder.nextEntryId() }, logger),
     recordEntry(ops: Op[], label: string, options?: RecordEntryOptions): void {
       journals.refuse();
-      record(...twice(recordedOps(ops, undefined, false)), label, options);
+      const ran = recordedOps(ops, undefined, false);
+      record({ forwardOps: ran, baseOps: ran }, label, options);
     },
     nextEntryId: recorder.nextEntryId,
     beginJournal: (opts) => journals.begin(history, opts),

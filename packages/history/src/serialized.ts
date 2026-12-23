@@ -3,6 +3,7 @@
  */
 import { reachableBranches } from './branchReachability';
 import type { Op } from './op';
+import { isPlain, keptRun, plainRun, runsOf, type Run } from './runs';
 
 export interface Entry {
   /** Monotonic id assigned at first push. Stable across coalesce merges
@@ -16,6 +17,8 @@ export interface Entry {
    *  Preserved across coalesces so undo always returns to the original
    *  pre-edit state, no matter how many coalesces happened. */
   baseOps: Op[];
+  /** The runs the halves were recorded in, end to end making up each. Present exactly when they differ. */
+  runs?: readonly Run[];
   label: string;
   /** `now()` at last push or coalesce: gates the coalesce window, and is the
    *  entry's place in time for `depthAt` and `prune`. */
@@ -60,6 +63,22 @@ export interface SerializedHistoryEntry {
   timestamp?: number;
   selectionBefore?: readonly string[];
   selectionAfter?: readonly string[];
+  /** How the halves divide into the runs they were recorded in, in order, and which op of one stands for the same
+   *  edit as which of the other. Absent when the halves are the same ops, and in snapshots that predate it. It counts
+   *  and indexes the ops, so a reader that rewrites them one for one keeps it as it is. */
+  runs?: SerializedRun[];
+}
+
+/** One run of a {@link SerializedHistoryEntry}'s ops. */
+export interface SerializedRun {
+  /** How many of the entry's `forwardOps`, and of its `baseOps`, it covers. */
+  forward: number;
+  base: number;
+  /** For each forward op, the index within the run of the base op it stands for, or null for none. Absent when the
+   *  run's ops are the same in both halves. */
+  pairs?: (number | null)[];
+  /** The ops' coalesce keys did not tell them all apart, so `pairs` goes by their order. */
+  repeated?: true;
 }
 
 /** Snapshot of an entire `History` instance. Designed to live alongside the
@@ -211,35 +230,49 @@ function opToSerial(op: Op): SerializedOp | null {
   return state === undefined ? { name: op.name, args: op.args } : { name: op.name, args: op.args, state };
 }
 
+/** Each op of `ops` in its wire form, or `null` when one can't be serialized. */
+function opsToSerial(ops: readonly Op[], e: Entry, half: 'forwardOp' | 'baseOp', logger: HistoryLogger): SerializedOp[] | null {
+  const out: SerializedOp[] = [];
+  for (const op of ops) {
+    const s = opToSerial(op);
+    if (s === null) {
+      logger.log(`serialize: dropping entry id=${e.id} "${e.label}" — ${half} without name`);
+      return null;
+    }
+    out.push(s);
+  }
+  return out;
+}
+
+const savedOp = (op: Op): boolean => !op.sessionOnly;
+
+/** `run` without its `sessionOnly` ops. */
+function savedRun(run: Run): Run {
+  if (run.forwardOps.every(savedOp) && (isPlain(run) || run.baseOps.every(savedOp))) return run;
+  if (isPlain(run)) return plainRun(run.forwardOps.filter(savedOp));
+  return keptRun(run, (i) => savedOp(run.forwardOps[i]!), (j) => savedOp(run.baseOps[j]!));
+}
+
+function runToSerial({ forwardOps, baseOps, pairs, repeated }: Run): SerializedRun {
+  return { forward: forwardOps.length, base: baseOps.length, ...(pairs ? { pairs: [...pairs] } : {}), ...(repeated ? { repeated } : {}) };
+}
+
 /** Project a runtime entry to its serialized form, its `sessionOnly` ops left out, or `null` if any other op in
  *  the entry can't be serialized (we drop the whole entry then — a partially
  *  serializable entry would invert against the wrong baseline on undo). */
 function entryToSerial(e: Entry, logger: HistoryLogger): SerializedHistoryEntry | null {
-  const forwardOps: SerializedOp[] = [];
-  for (const op of e.forwardOps) {
-    if (op.sessionOnly) continue;
-    const s = opToSerial(op);
-    if (s === null) {
-      logger.log(`serialize: dropping entry id=${e.id} "${e.label}" — forwardOp without name`);
-      return null;
-    }
-    forwardOps.push(s);
-  }
-  // An entry nothing coalesced into holds one list as both halves, and so does its wire form.
-  const baseOps: SerializedOp[] = e.baseOps === e.forwardOps ? forwardOps : [];
-  for (const op of baseOps === forwardOps ? [] : e.baseOps) {
-    if (op.sessionOnly) continue;
-    const s = opToSerial(op);
-    if (s === null) {
-      logger.log(`serialize: dropping entry id=${e.id} "${e.label}" — baseOp without name`);
-      return null;
-    }
-    baseOps.push(s);
-  }
+  const runs = runsOf(e).map(savedRun).filter((run) => run.forwardOps.length + run.baseOps.length > 0);
+  const forwardOps = opsToSerial(runs.flatMap((run) => run.forwardOps), e, 'forwardOp', logger);
+  if (forwardOps === null) return null;
+  // An entry whose halves are the same ops holds one list as both, and so does its wire form.
+  const split = !runs.every(isPlain);
+  const baseOps = split ? opsToSerial(runs.flatMap((run) => run.baseOps), e, 'baseOp', logger) : forwardOps;
+  if (baseOps === null) return null;
   return {
     id: e.id, label: e.label, forwardOps, baseOps, pushes: e.pushes, timestamp: e.timestamp,
     ...(e.selectionBefore ? { selectionBefore: e.selectionBefore } : {}),
     ...(e.selectionAfter ? { selectionAfter: e.selectionAfter } : {}),
+    ...(split ? { runs: runs.map(runToSerial) } : {}),
   };
 }
 

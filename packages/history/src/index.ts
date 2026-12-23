@@ -12,6 +12,7 @@ export type {
   HistoryEntry,
   EvictedEntry,
   SerializedOp,
+  SerializedRun,
   SerializedHistoryEntry,
   SerializedHistory,
   HistoryLogger,

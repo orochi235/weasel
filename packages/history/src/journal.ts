@@ -275,10 +275,10 @@ export function createJournalInternal(
       // Coalescing splits an entry in two: the forward half is the latest
       // push, the base half the first, and undo inverts the base.
       // A session made only of one keyed run carries its key, so it continues that run on the parent.
-      const { forwardOps, baseOps, coalesceKey } = _journalAccessInternal(inner).appliedOps();
+      const { coalesceKey, ...halves } = _journalAccessInternal(inner).appliedOps();
       // Closed first: the parent's listeners hear the push and may edit the parent in turn.
       close();
-      _journalAccessInternal(parent).record(forwardOps, baseOps, label, { selectionBefore, coalesceKey });
+      _journalAccessInternal(parent).record(halves, label, { selectionBefore, coalesceKey });
       bump();
     },
     cancel(): void {

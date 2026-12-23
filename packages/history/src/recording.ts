@@ -4,7 +4,9 @@
  * ran. Owns the id the next entry takes.
  */
 import type { Op } from './op';
-import { coalesceEntry, foldEntry, recordedOps, sameCoalesceKeys, stepOf, type createApplier } from './entryOps';
+import { coalesceEntry, foldEntry, recordedOps, sameCoalesceKeys, stepOf } from './entryOps';
+import type { Applier } from './replay';
+import type { Halves } from './runs';
 import { entryTouchedIds, touchedIdsOf, type Entry, type HistoryLogger } from './serialized';
 import type { Forks } from './forks';
 import type { VersionClock } from './versionClock';
@@ -14,7 +16,7 @@ export interface RecorderEnv {
   undoStack: Entry[];
   forks: Pick<Forks, 'forkPoint' | 'retireRedo' | 'evictPast' | 'takeEvictions'>;
   clock: VersionClock;
-  applyAllOrNothing: ReturnType<typeof createApplier>;
+  applyBatch: Applier['applyBatch'];
   readSelection(): readonly string[] | undefined;
   now(): number;
   coalesceWindowMs: number | (() => number);
@@ -27,7 +29,7 @@ function coalesceStep(top: Entry, applied: readonly Op[]): HistoryStep {
 }
 
 export function createRecorder(env: RecorderEnv) {
-  const { undoStack, forks, clock, applyAllOrNothing, readSelection, now, coalesceWindowMs, historyLimit, logger } = env;
+  const { undoStack, forks, clock, applyBatch, readSelection, now, coalesceWindowMs, historyLimit, logger } = env;
   let nextEntryId = 1;
 
   /** Coalesce eligibility: inside the window, which a clock set back since (a machine waking to a corrected
@@ -54,10 +56,9 @@ export function createRecorder(env: RecorderEnv) {
   function pushOrCoalesce(applied: Op[], label: string, owned = false): void {
     if (applied.length === 0) return;
     const selectionBefore = readSelection();
-    const idle = new Set<number>();
-    const anyMutated = applyAllOrNothing(applied, undefined, idle);
-    const ops = recordedOps(applied, idle, owned);
-    if (!anyMutated) {
+    const moved = applyBatch(applied);
+    const ops = recordedOps(applied, moved, owned);
+    if (moved.length === 0) {
       // Every op reported `false`/`'noop'`. Skip the push so undo stays
       // tied to real state changes. Surfaced through the kit's debug
       // flag so the upstream caller can consider avoiding the dispatch
@@ -89,7 +90,7 @@ export function createRecorder(env: RecorderEnv) {
 
   /** Record ops that already ran, folding them into the top entry when it
    *  carries the same `coalesceKey` and the window is still open. */
-  function record(forwardOps: Op[], baseOps: Op[], label: string, options: RecordEntryOptions = {}): void {
+  function record({ forwardOps, baseOps, runs }: Halves, label: string, options: RecordEntryOptions = {}): void {
     if (forwardOps.length === 0) return;
     const key = options.coalesceKey;
     const top = undoStack[undoStack.length - 1];
@@ -99,7 +100,7 @@ export function createRecorder(env: RecorderEnv) {
       return;
     }
     push({
-      id: nextEntryId++, forwardOps, baseOps, label, timestamp: now(), pushes: 1,
+      id: nextEntryId++, forwardOps, baseOps, ...(runs ? { runs } : {}), label, timestamp: now(), pushes: 1,
       touchedIds: entryTouchedIds(forwardOps, baseOps),
       ...(options.selectionBefore ? { selectionBefore: [...options.selectionBefore] } : {}),
       ...(key !== undefined ? { coalesceKey: key } : {}),

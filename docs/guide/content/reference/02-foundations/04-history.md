@@ -198,6 +198,9 @@ options?)` replaces the stacks with a snapshot's contents.
   entries on both sides of it stay.
 - **Op `args` are carried by reference**, so the snapshot is as serializable as they are. An entry nothing coalesced into
   holds one list as both `forwardOps` and `baseOps`.
+- **A coalesced entry also saves its `runs`**: how its two lists divide, and which op of one stands for the same edit as
+  which of the other, by count and index. Code that rewrites a snapshot's ops one for one keeps it as it is; code that
+  adds, removes, or reorders ops deletes it.
 - **The engine knows no op registry.** `restore` rebuilds each op through `rebuildOp(name, args, context)`,
   from the restore's options first and then the history's. It returns the op, `null` for a name it does not
   know, or `{ unresolved: reason }` for one it knows but cannot make usable.
