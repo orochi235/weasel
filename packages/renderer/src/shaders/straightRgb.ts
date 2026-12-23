@@ -5,6 +5,6 @@
  */
 export const STRAIGHT_RGB_GLSL = /* glsl */ `
 vec3 straightRgb(vec4 premultiplied) {
-  return premultiplied.rgb / max(premultiplied.a, 0.0001);
+  return premultiplied.a > 0.0 ? premultiplied.rgb / premultiplied.a : vec3(0.0);
 }
 `;
