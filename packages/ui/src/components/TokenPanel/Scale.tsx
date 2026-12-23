@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { SegmentedBar, type SegmentedBarItem } from '../Segmented';
 import { AmountField } from './AmountField';
+import { resetTokens } from './items';
 import { Reset, shortName, stepLabels, tipOf } from './parts';
 import { ScaleSlider } from './ScaleSlider';
 import type { ScaleDragCallbacks } from './useScaleEdits';
@@ -73,7 +74,7 @@ function ScaleRuleControls({
 export function Scale({
   group,
   tokens,
-  panelTokens = tokens,
+  panelTokens,
   generator,
   prefix,
   onChange,
@@ -82,9 +83,8 @@ export function Scale({
 }: {
   group: string;
   tokens: readonly TokenEntry[];
-  /** The group's tokens across the panel, which a rule switch fits to, though another section draws some. Default
-   *  `tokens`. */
-  panelTokens?: readonly TokenEntry[];
+  /** The group's tokens across the panel, some of which another section may draw: what the group's rule and reset cover. */
+  panelTokens: readonly TokenEntry[];
   generator?: TokenScale;
   prefix: string;
   onChange: OnTokenChange;
@@ -95,7 +95,7 @@ export function Scale({
   // CSS units are case-insensitive, so 4PX and 8px share one.
   const units = new Set(tokens.map((t) => (splitUnit(t.value)?.unit ?? '').toLowerCase()));
   const unit = units.size === 1 ? [...units][0]! : null;
-  const overridden = tokens.filter((t) => t.overridden);
+  const overridden = resetTokens('scale', tokens, panelTokens, generator);
   // A step the panel leaves out, as a filter does, refits from what the rule gives it.
   const generated = generator ? generatedAmounts(generator) : [];
   return (
@@ -122,6 +122,7 @@ export function Scale({
           <ScaleSlider
             group={group}
             tokens={tokens}
+            panelTokens={panelTokens}
             labels={labels}
             unit={unit}
             generator={generator}

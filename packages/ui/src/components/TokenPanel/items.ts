@@ -54,6 +54,13 @@ export function itemsOf(
   return items;
 }
 
+/** The tokens a group's reset covers from a section drawing `drawn` of it as `kind`: those, and any the panel draws in
+ *  other sections that would join them in one. */
+export function resetTokens(kind: FamilyKind, drawn: readonly TokenEntry[], group: readonly TokenEntry[], generator?: TokenScale): TokenEntry[] {
+  const names = new Set([...drawn.map((t) => t.name), ...(generator?.tokens ?? [])]);
+  return group.filter((t) => t.overridden && (names.has(t.name) || familyKindOf(t) === kind));
+}
+
 type RunLabel = { group: string; step: string; leadShown: boolean };
 
 /** Rows standing together that share a group, each named by what it adds to the group's name, so the name is read

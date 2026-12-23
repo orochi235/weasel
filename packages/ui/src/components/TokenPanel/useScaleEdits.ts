@@ -31,6 +31,8 @@ export interface ScaleDragCallbacks {
 export interface ScaleEditArgs extends ScaleDragCallbacks {
   group: string;
   tokens: readonly TokenEntry[];
+  /** The group's tokens across the panel, which a rule's edit regenerates with these. */
+  panelTokens: readonly TokenEntry[];
   amounts: readonly number[];
   unit: string;
   /** An amount rounded to the places the slider writes. */
@@ -92,11 +94,14 @@ function stepPart(name: string): EditPart<ScaleState, StepPart> {
   };
 }
 
-/** Whether every shown step stands where the rule puts it. A factor drag regenerates every step, so it is the way only then. */
-function isGenerated(rule: TokenScale | undefined, tokens: readonly TokenEntry[], amounts: readonly number[]): boolean {
-  return rule !== undefined && generatedAmounts(rule).every((made, i) => {
-    const at = tokens.findIndex((t) => t.name === rule.tokens[i]);
-    return at < 0 || (made !== undefined && shownAlike(amounts[at]!, made));
+/** Whether every step the panel holds stands, in `unit`, where the rule puts it. A factor drag regenerates every step, so
+ *  it is the way only then. */
+function isGenerated(rule: TokenScale, tokens: readonly TokenEntry[], unit: string): boolean {
+  return generatedAmounts(rule).every((made, i) => {
+    const token = tokens.find((t) => t.name === rule.tokens[i]);
+    if (!token) return true;
+    const held = splitUnit(token.value);
+    return made !== undefined && held !== null && held.unit.toLowerCase() === unit && shownAlike(held.amount, made);
   });
 }
 
@@ -106,9 +111,9 @@ function isGenerated(rule: TokenScale | undefined, tokens: readonly TokenEntry[]
  * range that followed the thumbs would move the track under the pointer.
  */
 export function useScaleEdits(a: ScaleEditArgs) {
-  const { group, tokens, amounts, unit, round, finest, generator, onChange, onScaleChange } = a;
+  const { group, tokens, panelTokens, amounts, unit, round, finest, generator, onChange, onScaleChange } = a;
   const gesture = useRef<Gesture | null>(null);
-  const value: ScaleState = { overrides: Object.fromEntries(tokens.map((t) => [t.name, t.overridden ? t.value : null])), rule: generator };
+  const value: ScaleState = { overrides: Object.fromEntries(panelTokens.map((t) => [t.name, t.overridden ? t.value : null])), rule: generator };
   const preview = (next: ScaleState): void => {
     const was = gesture.current!;
     const { start, told, name } = was;
@@ -134,6 +139,9 @@ export function useScaleEdits(a: ScaleEditArgs) {
     if (override !== overrideOf(start, name)) onChange([{ name, value: override }]);
   };
   const { shown, edits } = useControlEdits<ScaleState>(value, { onInput: a.onInput && preview, onChange: commit, onCancel: a.onCancel });
+
+  /** Whether an edit goes to the rule's factors rather than to one step. */
+  const byFactors = (): boolean => onScaleChange !== undefined && generator !== undefined && isGenerated(generator, panelTokens, unit);
 
   const [held, setHeld] = useState<Gesture | null>(null);
   const slider = edits.nested('slider', () => {
@@ -172,7 +180,7 @@ export function useScaleEdits(a: ScaleEditArgs) {
       if (i < 0) return null;
       gesture.current = {
         edit: null, name: tokens[i]!.name, amount: amounts[i]!, thumb: Math.log2(amounts[i]!), start: value, told: value,
-        byFactor: onScaleChange !== undefined && isGenerated(generator, tokens, amounts), range: a.range,
+        byFactor: byFactors(), range: a.range,
       };
     }
     const thumb = next.find((t) => t.id === gesture.current!.name);
@@ -185,7 +193,7 @@ export function useScaleEdits(a: ScaleEditArgs) {
     const now = 2 ** thumb.value;
     const base = generator?.base ?? 0;
     const factor = factorAt(value, thumb.id);
-    const byFactor = onScaleChange !== undefined && base > 0 && factor !== undefined && isGenerated(generator, tokens, amounts);
+    const byFactor = base > 0 && factor !== undefined && byFactors();
     const written = (n: number) => (byFactor ? roundFit(n / base) : n);
     const by = byFactor ? Math.max(finest, base * FACTOR_PLACE) : finest;
     for (let k = 1; k <= 3; k++) {

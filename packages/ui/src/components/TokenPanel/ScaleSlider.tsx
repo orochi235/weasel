@@ -19,6 +19,7 @@ const BARE = { render: () => null };
 export function ScaleSlider({
   group,
   tokens,
+  panelTokens,
   labels,
   unit,
   generator,
@@ -28,6 +29,8 @@ export function ScaleSlider({
 }: {
   group: string;
   tokens: readonly TokenEntry[];
+  /** The group's tokens across the panel, which a rule's edit regenerates with these. */
+  panelTokens: readonly TokenEntry[];
   labels: readonly string[];
   unit: string;
   generator?: TokenScale;
@@ -45,7 +48,7 @@ export function ScaleSlider({
   const lowest = minOf(amounts);
   const fit = [Math.log2(Math.min(lowest, Math.max(finest, lowest / MARGIN))), Math.log2(maxOf(amounts) * MARGIN)] as const;
   const { amounts: drawn, range: [min, max], ...edits } = useScaleEdits({
-    group, tokens, amounts, unit, round, finest, generator, onChange, onScaleChange, range: fit, ...drag,
+    group, tokens, panelTokens, amounts, unit, round, finest, generator, onChange, onScaleChange, range: fit, ...drag,
   });
 
   const thumbs: StepThumb[] = tokens.map((t, i) => ({

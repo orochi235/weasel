@@ -6,7 +6,7 @@ import { holdScope, useControlAccess, type HoldProps } from '../Disabled';
 import { Unheld } from '../Disabled/Disabled';
 import { useHeldCallbacks } from '../Disabled/heldCallbacks';
 import { Tooltip, TooltipTrigger } from '../Tooltip';
-import { type ItemKind, itemsOf, rowRuns } from './items';
+import { type ItemKind, itemsOf, resetTokens, rowRuns } from './items';
 import { familyStepName, Reset, shortName, stepLabels, tipOf } from './parts';
 import { Scale } from './Scale';
 import type { ScaleDragCallbacks } from './useScaleEdits';
@@ -112,6 +112,7 @@ const TokenRow = memo(
 function Family({
   group,
   tokens,
+  panelTokens,
   prefix,
   picked,
   onPick,
@@ -119,6 +120,8 @@ function Family({
 }: {
   group: string;
   tokens: readonly TokenEntry[];
+  /** The group's tokens across the panel. */
+  panelTokens: readonly TokenEntry[];
   prefix: string;
   /** The swatch picked, which its section keeps so a fold does not forget it. */
   picked: string | null;
@@ -128,7 +131,7 @@ function Family({
   const labels = useMemo(() => stepLabels(tokens.map((t) => shortName(t.name, prefix))), [tokens, prefix]);
   const at = tokens.findIndex((t) => t.name === picked);
   const token = tokens[at] ?? null;
-  const overridden = tokens.filter((t) => t.overridden);
+  const overridden = resetTokens('family', tokens, panelTokens);
   return (
     <div className={s.family} role="group" aria-label={group} {...groupMark(group)}>
       <span className={s.name} title={group}>
@@ -192,7 +195,7 @@ function Section({
   scales?: Readonly<Record<string, TokenScale>>;
   /** What the group being edited stays drawn in; see `itemsOf`. */
   kept?: ReadonlyMap<string, ItemKind>;
-  /** Every token in the panel, by group, for a scale whose steps other sections hold too. */
+  /** Every token in the panel, by group, for a group other sections hold some of too. */
   byGroup: ReadonlyMap<string, readonly TokenEntry[]>;
   onChange: OnChange;
   onScaleChange?: (group: string, scale: TokenScale) => void;
@@ -234,7 +237,7 @@ function Section({
                 key={`scale:${item.group}`}
                 group={item.group}
                 tokens={item.tokens}
-                panelTokens={byGroup.get(item.group)}
+                panelTokens={byGroup.get(item.group) ?? item.tokens}
                 generator={scales && getOwn(scales, item.group)}
                 prefix={prefix}
                 onChange={onChange}
@@ -246,6 +249,7 @@ function Section({
                 key={`family:${item.group}`}
                 group={item.group}
                 tokens={item.tokens}
+                panelTokens={byGroup.get(item.group) ?? item.tokens}
                 prefix={prefix}
                 picked={picked.get(item.group) ?? null}
                 onPick={(name) => pick(item.group, name)}
