@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { canQueryLocalFonts, enableLocalFontOutlines, parseFontStyle, registerLocalFontOutlines } from './localFonts';
-import { glyphOutline, listFontOutlines, loadFontOutlines, outlineCssSource, registerFontOutlines, _resetFontOutlinesForTests } from './outlineRegistry';
+import { subscribeGlyphReady } from '../glyphReady';
+import { glyphOutline, listFontOutlines, loadFontOutlines, outlineCssSource, registerFontOutlines, unregisterFontOutlines, _resetFontOutlinesForTests } from './outlineRegistry';
 import { synthesizeCollection } from './fontFiles.fixture';
 import { writeFont } from './writtenFont.fixture';
 
@@ -240,6 +241,27 @@ describe('enableLocalFontOutlines', () => {
     expect(listFontOutlines().map((face) => face.family)).toEqual(['Inter']);
     first.release();
     expect(listFontOutlines()).toEqual([]);
+  });
+
+  it('registers the rest when a glyph-ready subscriber drops or takes over a face as it lands', async () => {
+    vi.stubGlobal('queryLocalFonts', vi.fn(async () => [
+      fontData('Inter', 'Regular'), fontData('Inter', 'Bold'), fontData('Inter', 'Italic'),
+    ]));
+    let reconciled = false;
+    const stop = subscribeGlyphReady(() => {
+      if (outlineCssSource('Inter', 400, 'normal')) unregisterFontOutlines('Inter');
+      if (!reconciled && outlineCssSource('Inter', 700, 'normal')) {
+        reconciled = true;
+        registerFontOutlines('Inter', { weight: 700 }, 'https://example.com/inter-bold.ttf');
+      }
+    });
+    const held = await registerLocalFontOutlines({}, true);
+    stop();
+    expect(listFontOutlines().map((f) => [f.weight, f.style])).toEqual([[400, 'italic'], [700, 'normal']]);
+    // The subscriber's own face is the app's, to keep.
+    expect(await enableLocalFontOutlines()).toMatchObject({ faces: 2, kept: 1 });
+    held.release();
+    expect(outlineCssSource('Inter', 700, 'normal')).toHaveProperty('url');
   });
 
   it('honors a family filter', async () => {

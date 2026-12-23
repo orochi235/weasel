@@ -19,7 +19,7 @@
 
 import type { FontStyle } from '../fontStyle';
 import { createOpenTypeParser } from './opentypeParser';
-import { outlineCssSource, registerFontOutlines, type OutlineFaceInfo } from './outlineRegistry';
+import { outlineCssSource, registerOutlineFace, type OutlineFaceInfo } from './outlineRegistry';
 import { cssString } from '../cssFamily';
 
 /**
@@ -255,7 +255,7 @@ export async function registerLocalFontOutlines(
       releases.push(retain(held));
       continue;
     }
-    const release = registerFontOutlines(family, variant, () => font.blob(), {
+    const { registration, release } = registerOutlineFace(family, variant, () => font.blob(), {
       // The PostScript name is how a member is picked out of a `.ttc`
       // collection, which is what most macOS system families ship as.
       parser: createOpenTypeParser(font.postscriptName || undefined),
@@ -263,7 +263,6 @@ export async function registerLocalFontOutlines(
       // the collection file a second time.
       cssSrc: font.postscriptName ? `local(${cssString(font.postscriptName)})` : undefined,
     });
-    const registration = outlineCssSource(family, variant.weight, variant.style)!.registration;
     registeredHere.add(registration);
     faces++;
     if (share) {
