@@ -271,8 +271,10 @@ From `@weasel-js/prefs/react`.
 | `KitSettingsFromPrefs` | Hands the store's values under `at` to `KitSettingsProvider`, and with `css` writes them as `--wzl-kit-*` properties. [§12.3](03-kit-settings.md). |
 
 `usePrefToggle` and `usePrefChoice` show the value through the leaf's `encoding` and write through it, and show the
-default where the store reads nothing, so a control is never handed `undefined`. `PrefPathHolding<S, V>` is the paths
-of `S` whose leaf holds a `V`, which types their `path`.
+default where the store reads nothing, so a control is never handed `undefined`. `PrefControlPath<S, V>` is the paths
+of `S` whose leaf shows a `V` in its control, which types their `path`; `PrefPathHolding<S, V>` is those whose leaf
+stores a `V`. `PrefControlValue<L>` is the value a control over the leaf `L` works in, and `PrefChoiceValue<L>` adds
+`null` where the leaf can hold no selection.
 
 ### A store per component
 

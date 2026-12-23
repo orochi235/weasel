@@ -5,6 +5,15 @@
  * @packageDocumentation
  */
 export { usePref, usePrefGroup, usePrefsState, type PrefGroupPatch, type PrefsFormBinding } from './hooks';
-export { usePrefChoice, usePrefToggle, type PrefChoiceBinding, type PrefPathHolding, type PrefToggleBinding } from './prefBindings';
+export {
+  usePrefChoice,
+  usePrefToggle,
+  type PrefChoiceBinding,
+  type PrefChoiceValue,
+  type PrefControlPath,
+  type PrefControlValue,
+  type PrefPathHolding,
+  type PrefToggleBinding,
+} from './prefBindings';
 export { usePrefsStore, type UsePrefsStoreOptions } from './usePrefsStore';
 export { KitSettingsFromPrefs } from './KitSettingsFromPrefs';

@@ -6,27 +6,26 @@ import type { PrefsStore } from './store';
 /** The paths of `S` whose leaf holds a `V`. */
 export type PrefPathHolding<S, V> = { [P in PrefPath<S>]: PrefValueAt<S, P> extends V ? P : never }[PrefPath<S>];
 
-type ControlValue<L> =
+/** The value a control over the leaf `L` works in: the leaf's decoded form, where it has an `encoding`. */
+export type PrefControlValue<L> =
   L extends { kind: 'boolean' } ? boolean
     : L extends { kind: 'enum'; options: readonly { value: infer V }[] } ? V
     : L extends { kind: 'string' | 'color' | 'field' } ? string
     : L extends { kind: 'number' } ? number
     : never;
 
-type ControlPath<S, V> = {
-  [P in PrefPath<S>]: [ControlValue<PrefAtPath<S, P>>] extends [never] ? never
-    : ControlValue<PrefAtPath<S, P>> extends V ? P : never
+/** The paths of `S` whose leaf shows a `V` in its control, whatever form it is stored in. */
+export type PrefControlPath<S, V> = {
+  [P in PrefPath<S>]: [PrefControlValue<PrefAtPath<S, P>>] extends [never] ? never
+    : PrefControlValue<PrefAtPath<S, P>> extends V ? P : never
 }[PrefPath<S>];
 
-type ChoiceValue<L> = ControlValue<L> | (
-  L extends { clearable: true } ? null
-    : L extends { default: infer D } ? undefined extends D ? null : EmptyEncodingValue<L>
-    : EmptyEncodingValue<L>
-);
-
-type EmptyEncodingValue<L> = L extends { encoding: { read: (...args: never[]) => infer V } }
-  ? undefined extends V ? null : never
-  : never;
+/** What a pick-one control over the leaf `L` shows: its value, or `null` where the leaf can hold no selection. */
+export type PrefChoiceValue<L> =
+  | PrefControlValue<L>
+  | (L extends { clearable: true } ? null : never)
+  | (L extends { default: infer D } ? undefined extends D ? null : never : never)
+  | (L extends { encoding: { read: (...args: never[]) => infer V } } ? undefined extends V ? null : never : never);
 
 /** A boolean leaf's props for an on/off control: spread onto a `Checkbox` or a `Switch`. */
 export interface PrefToggleBinding {
@@ -63,7 +62,7 @@ function storedFor(leaf: PrefLeaf | undefined, value: unknown): unknown {
 
 /** Binds an on/off control to a boolean leaf of `store`, so its setting outlives a reload:
  *  `<Checkbox {...usePrefToggle(store, 'view.collapse')}>Collapse</Checkbox>`. */
-export function usePrefToggle<S extends PrefGroup, P extends ControlPath<S, boolean> & PrefPath<S>>(
+export function usePrefToggle<S extends PrefGroup, P extends PrefControlPath<S, boolean> & PrefPath<S>>(
   store: PrefsStore<S>,
   path: P,
 ): PrefToggleBinding {
@@ -78,11 +77,11 @@ export function usePrefToggle<S extends PrefGroup, P extends ControlPath<S, bool
 /** Binds a pick-one control to a leaf of `store` holding a string or a number, an `enum` most often, so its
  *  setting outlives a reload: `<SegmentedBar items={…} {...usePrefChoice(store, 'view.order')} />`. A value the
  *  leaf does not allow is repaired by the store, as any write is. */
-export function usePrefChoice<S extends PrefGroup, P extends ControlPath<S, string | number> & PrefPath<S>>(
+export function usePrefChoice<S extends PrefGroup, P extends PrefControlPath<S, string | number> & PrefPath<S>>(
   store: PrefsStore<S>,
   path: P,
-): PrefChoiceBinding<ChoiceValue<PrefAtPath<S, P>>> {
-  type Value = ChoiceValue<PrefAtPath<S, P>>;
+): PrefChoiceBinding<PrefChoiceValue<PrefAtPath<S, P>>> {
+  type Value = PrefChoiceValue<PrefAtPath<S, P>>;
   const value = (useShown(store, path) ?? null) as Value;
   const onChange = useCallback(
     (next: Value | null) => {
