@@ -112,7 +112,7 @@ export interface EulerSegment extends EulerFit {
 /** `fit` placed so it runs from `p0` to `p1`. */
 export function placeEulerSegment(fit: EulerFit, p0: Point, p1: Point): EulerSegment {
   const chord = Math.hypot(p1.x - p0.x, p1.y - p0.y);
-  const length = fit.ratio > 1e-9 ? chord / fit.ratio : chord;
+  const length = fit.ratio > 0 ? chord / fit.ratio : chord;
   const rotation = Math.atan2(p1.y - p0.y, p1.x - p0.x) - fit.chordAngle;
   return { ...fit, p0, p1, length, rotation };
 }

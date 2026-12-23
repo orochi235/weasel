@@ -35,6 +35,12 @@ describe('fitEulerSegment', () => {
     }
   });
 
+  it('reaches the far end when the arc is far longer than its chord', () => {
+    const at = Math.PI - 1e-9;
+    const seg = placeEulerSegment(fitEulerSegment(-at, at), { x: 0, y: 0 }, { x: 10, y: 0 });
+    expect(eulerPointAt(seg, 1).x).toBeCloseTo(10, 6);
+  });
+
   it('leaves and arrives at the angles it was asked for', () => {
     const seg = placeEulerSegment(fitEulerSegment(0.7, 0.2), { x: 0, y: 0 }, { x: 100, y: 0 });
     expect(eulerAngleAt(seg, 0)).toBeCloseTo(0.7, 6);
