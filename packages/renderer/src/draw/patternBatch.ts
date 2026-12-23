@@ -11,6 +11,7 @@ import { flushBatch } from './flushBatch';
 import { stageImage } from './batch';
 import { openRun, runTakes, slotForAtlas, takeHulls, takeMatrix } from './batchRun';
 import { gradientSpaceInverse } from './gradient';
+import { uploadBitmap } from './uploadTexture';
 import { texturedUnder } from './foldColor';
 
 /** A pattern a run can carry: its tile coordinate, in tiles, affine in the
@@ -96,7 +97,7 @@ function stagePattern(
 ): { slot: number; tint: readonly [number, number, number, number] } {
   if (paint.weak) {
     const bitmap = paint.source as ImageBitmap;
-    ctx.imageCache.upload(bitmap, bitmap);
+    uploadBitmap(ctx, bitmap);
     return stageImage(ctx, bitmap, 'linear', false, 'repeat', vertices);
   }
   const under = texturedUnder(ctx, false);

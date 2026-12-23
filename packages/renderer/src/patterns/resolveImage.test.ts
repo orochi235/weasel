@@ -159,6 +159,22 @@ describe('drawing an image pattern', () => {
     r.dispose();
   });
 
+  it.each([false, true])('redraws a retained runtime pattern after close (stenciled: %s)', (stenciled) => {
+    const bitmap = { width: 8, height: 4 };
+    const paint = resolvePaintPattern({ kind: 'image', src: bitmapSrc(bitmap as ImageBitmap) });
+    const rec = createGLRecorder();
+    const r = new WeaselRenderer({ gl: rec.gl, width: 100, height: 100, dpr: 1 });
+    const path = stenciled ? SQUARE : { ...SQUARE, commands: SQUARE.commands.slice(0, 5), coords: SQUARE.coords.slice(0, 8), fillRule: 'nonzero' as const };
+    const cmds: DrawCommand[] = [{ kind: 'group', retain: 'pattern', children: [{ kind: 'path', path, fill: { paint: paint as import('@weasel-js/paint').CommandPaint } }] }];
+    r.render(cmds);
+    r.render(cmds);
+    expect(r.lastFrameStats().retained.composited).toBe(1);
+    bitmap.width = bitmap.height = 0;
+    r.render(cmds);
+    expect(r.lastFrameStats().retained.redrawn).toBe(1);
+    r.dispose();
+  });
+
   it('asks for a vector picture rastered at the device pixels one tile spans', async () => {
     const SVG = 'data:image/svg+xml,%3Csvg%3E';
     const sizes: ({ width: number; height: number } | undefined)[] = [];

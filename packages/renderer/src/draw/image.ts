@@ -4,6 +4,7 @@ import { deviceScaleOf, type DrawContext } from './drawContext';
 import { enterUncut, leaveUncut, retryUncut } from './clip';
 import { flushBatch } from './flushBatch';
 import { stageImage, stageTexture } from './batch';
+import { uploadBitmap } from './uploadTexture';
 import { closed } from './closedBitmap';
 
 /**
@@ -36,8 +37,7 @@ const drawsWhole = (image: ImageBitmap, src: ImageDrawCommand['source']): boolea
 
 export function drawImage(ctx: DrawContext, cmd: ImageDrawCommand): void {
   if (closed(cmd.image)) return;
-  ctx.retainedBitmaps?.add(cmd.image);
-  ctx.imageCache.upload(cmd.image, cmd.image);
+  uploadBitmap(ctx, cmd.image);
   const whole = drawsWhole(cmd.image, cmd.source);
   if (whole && ctx.imageCache.lacksMipmaps(cmd.image)
       && isMinified(ctx, cmd)) {
@@ -80,9 +80,7 @@ export function drawSprites(ctx: DrawContext, cmd: SpritesDrawCommand): void {
   const data = cmd.sprites;
   const count = Math.floor(data.length / SPRITE_STRIDE);
   if (count === 0 || closed(cmd.image)) return;
-  ctx.retainedBitmaps?.add(cmd.image);
-
-  ctx.imageCache.upload(cmd.image, cmd.image);
+  uploadBitmap(ctx, cmd.image);
   const sampling = cmd.sampling ?? 'linear';
   // Sprites sample cells of a sheet, which mipmaps would blend with their neighbors.
   const stage = () => stageImage(ctx, cmd.image, sampling, false);
