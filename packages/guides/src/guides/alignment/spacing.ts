@@ -11,16 +11,21 @@ const lo = (b: Bounds, a: Axis): number => (a === 'x' ? b.x : b.y);
 const hi = (b: Bounds, a: Axis): number => (a === 'x' ? b.x + b.width : b.y + b.height);
 const cross = (a: Axis): Axis => (a === 'x' ? 'y' : 'x');
 
-/** The shared range of two boxes on `axis`, or null when they share none. Boxes with extent there must
- *  share some of it, not merely touch; one with none, a line across the axis, shares its point with a box
- *  whose range holds it. */
-function overlap(a: Bounds, b: Bounds, axis: Axis): [number, number] | null {
-  const min = Math.max(lo(a, axis), lo(b, axis));
-  const max = Math.min(hi(a, axis), hi(b, axis));
+type Range = [min: number, max: number];
+const rangeOf = (b: Bounds, a: Axis): Range => [lo(b, a), hi(b, a)];
+
+/** What two ranges share, or null when they share nothing. Ranges with extent must share some of it, not merely
+ *  touch; one with none, a line across the axis, shares its point with a range that holds it. */
+function sharedRange(a: Range, b: Range): Range | null {
+  const min = Math.max(a[0], b[0]);
+  const max = Math.min(a[1], b[1]);
   if (max - min > EPS) return [min, max];
-  const flat = hi(a, axis) - lo(a, axis) <= EPS || hi(b, axis) - lo(b, axis) <= EPS;
+  const flat = a[1] - a[0] <= EPS || b[1] - b[0] <= EPS;
   return flat && max - min >= -EPS ? [min, Math.max(min, max)] : null;
 }
+
+/** The shared range of two boxes on `axis`. */
+const overlap = (a: Bounds, b: Bounds, axis: Axis): Range | null => sharedRange(rangeOf(a, axis), rangeOf(b, axis));
 
 function gapBetween(a: Bounds, b: Bounds, axis: Axis): SpacingGap | null {
   const shared = overlap(a, b, cross(axis));
@@ -29,10 +34,8 @@ function gapBetween(a: Bounds, b: Bounds, axis: Axis): SpacingGap | null {
 }
 
 /** Whether `b` covers any of the strip a gap marks out. */
-function hitsStrip(g: SpacingGap, b: Bounds, span: [number, number]): boolean {
-  const c = cross(g.axis);
-  return lo(b, g.axis) < g.max - EPS && hi(b, g.axis) > g.min + EPS
-    && lo(b, c) < span[1] - EPS && hi(b, c) > span[0] + EPS;
+function hitsStrip(g: SpacingGap, b: Bounds, span: Range): boolean {
+  return lo(b, g.axis) < g.max - EPS && hi(b, g.axis) > g.min + EPS && sharedRange(span, rangeOf(b, cross(g.axis))) !== null;
 }
 
 /**
@@ -48,7 +51,7 @@ export function measureGaps(targets: readonly Bounds[], axis: 'x' | 'y'): Spacin
 }
 
 /** A measured gap, and the stretch of the other axis its two boxes share. */
-export interface MeasuredGap { gap: SpacingGap; span: [number, number] }
+export interface MeasuredGap { gap: SpacingGap; span: Range }
 
 /** `measureGaps`, keeping each gap's shared span: what `referenceGaps`
  *  filters. Quadratic in `targets`, so a caller matching every frame keeps

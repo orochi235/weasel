@@ -173,6 +173,12 @@ describe('matchSpacing reference gaps where the box lands', () => {
   });
 });
 
+describe('who a box is spaced from', () => {
+  it('a line in the row blocks a gap between lines', () => {
+    expect(measureGaps([bx(0, 10, 5, 0), bx(5, 20, 5, 0), bx(30, 10, 5, 0)], 'x')).toEqual([{ axis: 'x', min: 25, max: 30, at: 5 }]);
+  });
+});
+
 describe('neighbors tied within rounding', () => {
   const a = bx(0, 100, 0, 100);
   const b = bx(130, 50, 0, 40);
