@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { setDefaultOpenFill } from '../openFill';
 import { withCorner } from '../paths/cornerSpec';
 import { PathBuilder } from '../paths/builder';
 import type { Point } from '../paths/cubicMath';
@@ -290,4 +291,22 @@ it('snaps a pin outside the visible rounded corner to the outline', () => {
   const mesh = pinWarpMesh(shape, [{ x: 2, y: 2 }]);
   const i = 2 * mesh.pinVertex[0];
   expect(mesh.vertices[i] + mesh.vertices[i + 1]).toBeCloseTo(60 - 30 * Math.SQRT2, 0);
+});
+
+it('follows a change of the default open fill, for a path that names no rule', () => {
+  const triangle = new PathBuilder().moveTo(0, 0).lineTo(100, 0).lineTo(50, 80).build();
+  const pins = [
+    { from: { x: 20, y: 10 }, to: { x: 40, y: 10 } },
+    { from: { x: 80, y: 10 }, to: { x: 80, y: 50 } },
+  ];
+  const p = { x: 80, y: 10 };
+  const filled = pinWarpMap(triangle, pins)(p);
+  close(filled, { x: 80, y: 50 });
+  try {
+    setDefaultOpenFill('none');
+    close(pinWarpMap(triangle, pins)(p), { x: 100, y: 10 });
+  } finally {
+    setDefaultOpenFill('close');
+  }
+  close(pinWarpMap(triangle, pins)(p), filled);
 });
