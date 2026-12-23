@@ -258,3 +258,9 @@ it('emits a hole even when its ring runs in the same direction as its shell', ()
     expect(pathContainsPoint(path, 50, 50)).toBe(false);
   }
 });
+
+it('resolves a single self-crossing nonzero contour into simple shells', () => {
+  const mp = pathToMultiPolygon(poly([[0, 0, 8, 8, 0, 8, 8, 0]], 'nonzero'));
+  expect(mp).toHaveLength(2);
+  expect(mp.map(([shell]) => shell.length)).toEqual([4, 4]);
+});
