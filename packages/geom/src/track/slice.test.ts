@@ -97,3 +97,9 @@ describe('trackSlice', () => {
     }
   });
 });
+
+test('keeps the station frame of a zero-width line slice', () => {
+  const line = lineShape({ x: 0, y: 0 }, { x: 0, y: 100 });
+  const slice = trackSlice(line, 0.5, 0.5);
+  expect(slice.at(0)).toEqual(line.at(0.5));
+});

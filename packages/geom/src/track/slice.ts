@@ -15,7 +15,7 @@ export function trackSlice(shape: TrackShape, from: number, to: number): TrackSh
   const lo = clamp(Math.min(from, to), 0, 1);
   const hi = clamp(Math.max(from, to), 0, 1);
   if (lo === 0 && hi === 1) return shape;
-  if (shape.kind === 'line') return lineShape(shape.at(lo).point, shape.at(hi).point);
+  if (shape.kind === 'line' && hi > lo) return lineShape(shape.at(lo).point, shape.at(hi).point);
   const span = hi - lo;
   const curved = hi > lo ? curvedSlice(shape, lo, hi) : null;
   // A stretch too short for its end directions to part rebuilds as the whole curve; it is read through instead.
