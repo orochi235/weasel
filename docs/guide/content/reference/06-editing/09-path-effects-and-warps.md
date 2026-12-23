@@ -309,7 +309,7 @@ From `@weasel-js/geom/warp`. Every map takes and answers points in the same spac
 | `planeOver(box, mode = 'free')` | A plane warp over `box` that leaves it where it is. |
 | `clothOver(box, rows, cols, mapping = 'bicubic')` | A cloth warp of `rows` × `cols` patches over `box` that leaves it where it is. |
 | `resizeCloth(warp, rows, cols)` | `warp` resampled to a new grid; `warp` itself when the size is unchanged. |
-| `pathWarpMap(warp, source)` | The point map. A perspective plane warp whose corners are not strictly convex falls back to bilinear until they are. Only a pin warp reads `source`. |
+| `pathWarpMap(warp, source)` | The point map. A perspective plane warp whose corners are not strictly convex falls back to bilinear until they are, and so does one over a `source` whose outline reaches the map's horizon. Only those and a pin warp read `source`. |
 | `applyPathWarp(source, warp, tolerance = 0.5)` | `source` warped and refit (`warpPath`). |
 | `warpControls(warp)` | The points a user drags: corners, mesh points, or each pin's `to`. |
 | `moveWarpControl(warp, index, to)` | `warp` with control `index` at `to`; `warp` unchanged for an index out of range. |

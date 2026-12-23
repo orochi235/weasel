@@ -111,6 +111,34 @@ describe('warpPath', () => {
   });
 });
 
+describe('a perspective warp of a path past its horizon', () => {
+  // The projective map onto these corners divides by 1 + y.
+  const warp = {
+    ...planeOver({ x: 0, y: 0, width: 1, height: 1 }, 'perspective'),
+    corners: [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 0.75, y: 1 }, { x: 0.25, y: 1 }] as Quad,
+  };
+  const free = { ...warp, mode: 'free' as const };
+  const line = (y0: number, y1: number) => new PathBuilder().moveTo(0.5, y0).lineTo(0.25, y1).build();
+  const at = { x: 0.25, y: 0.5 };
+
+  it('warps bilinearly a path that reaches the horizon or lies beyond it', () => {
+    const bulge = new PathBuilder().moveTo(0, 0).curveTo(0, -1.4, 1, -1.4, 1, 0).build();
+    for (const path of [line(-1, 0), line(-3, 0), line(-3, -2), bulge]) {
+      expect(pathWarpMap(warp, path)(at)).toEqual(pathWarpMap(free, path)(at));
+      expect(applyPathWarp(path, warp, 0.01)).toEqual(applyPathWarp(path, free, 0.01));
+    }
+  });
+
+  it('stays projective for a path outside the box but short of it, though a handle reaches past', () => {
+    const bulge = new PathBuilder().moveTo(0, 0).curveTo(0, -1.2, 1, -1.2, 1, 0).build();
+    for (const path of [line(-0.5, 0), bulge]) {
+      const p = pathWarpMap(warp, path)(at);
+      close(p, { x: 1 / 3, y: 2 / 3 });
+      expect(p).not.toEqual(pathWarpMap(free, path)(at));
+    }
+  });
+});
+
 describe('path warps', () => {
   const box = { x: 0, y: 0, width: 100, height: 50 };
   const area = square(0, 0, 50);

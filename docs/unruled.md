@@ -6595,3 +6595,9 @@ Calls the lanes made without a ruling:
 - 2026-12-22 (the fixer's call): A WebGL target keeps its logical dimensions when either dimension is zero and
   allocates at least one texel on that axis, matching WebGPU. When its attachment formats share no multisample
   count, WebGL uses single-sample storage.
+
+## Audit scour fix 1128 (2026-12-23): geom's warps and constraints
+
+- 2026-12-23 (the fixer's call): A perspective plane warp of a path whose outline reaches the map's horizon, where it
+  would divide by zero, warps bilinearly, as one with non-convex corners does. The alternative was a `RangeError`.
+  Shapes sharing one warp decide this each for themselves (geom.warp D16).
