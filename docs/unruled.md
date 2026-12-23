@@ -7039,3 +7039,6 @@ Calls the lanes made without a ruling:
   a field showing nothing starts from no value, so any landing is a step: with `minValue={0}`, ArrowDown, the wheel, and
   Decrease all commit 0 there. A step with nowhere to go is refused by all three, and text typed stays for blur or
   Escape. Refusing 0 from an empty field, as the wheel and the button did, was the alternative.
+- 2026-12-23 (the fixer's call): a required `UnitField` with no committed value is invalid even while it shows typed
+  text, with the browser's own message for an empty field, so a `requestSubmit` from a shortcut is refused rather than
+  submitting nothing. Submitting the typed text was the alternative; it may not read, or the caller may refuse it.

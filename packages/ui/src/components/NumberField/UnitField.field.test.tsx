@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { NumberField } from './NumberField';
@@ -123,6 +124,23 @@ describe('UnitField, as NumberField', () => {
     expect(form.checkValidity()).toBe(true);
     rerender(<form><UnitField label="Width" required name="w" mixed value={Number.NaN} onChange={none} /></form>);
     expect(form.checkValidity()).toBe(true);
+  });
+
+  // A shortcut's `requestSubmit` leaves the text uncommitted, and the form would submit an empty value under it.
+  it.each(['12', 'x'])('keeps a form from submitting while required with nothing committed but text typed (%o)', (text) => {
+    function Form() {
+      const [value, setValue] = useState(Number.NaN);
+      return <form><UnitField label="Width" required name="w" settleWhenIdle={false} value={value} onChange={setValue} /></form>;
+    }
+    const { container } = render(<Form />);
+    const form = container.querySelector('form')!;
+    const input = screen.getByRole('spinbutton');
+    fireEvent.change(input, { target: { value: text } });
+    expect(form.checkValidity()).toBe(false);
+    fireEvent.change(input, { target: { value: '12' } });
+    fireEvent.blur(input);
+    expect(form.checkValidity()).toBe(true);
+    expect(new FormData(form).get('w')).toBe('12');
   });
 
   it('marks itself required', () => {

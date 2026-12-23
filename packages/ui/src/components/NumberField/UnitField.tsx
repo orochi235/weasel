@@ -12,6 +12,7 @@ import { useNativeHold, type NativeHold } from '../Disabled/nativeHold';
 import type { ControlSizeProps } from '../ControlSize';
 import { useFieldSizeClass } from '../Field/fieldSize';
 import { Steppers } from './Steppers';
+import { useRequiredValue } from './useRequiredValue';
 import { useUnitTyping } from './useUnitTyping';
 import { useFieldLocale } from '../../useFieldLocale';
 import { WHEEL_LINE_PX, wheelPixels } from '@weasel-js/ui-input';
@@ -205,6 +206,7 @@ function UnitFieldBody({
     callbacks: callbacks({ onChange, onInput, onCancel, onOffset, onClear }),
   });
 
+  useRequiredValue(input, !!required && !mixed && Number.isNaN(value) && !!typing.draft);
   useImperativeHandle(settleRef, () => typing.settle);
 
   // The latest `spin` and `spent`, for the listeners below, which outlive a render.
