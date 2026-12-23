@@ -246,6 +246,7 @@ function mount(
       sources={sources}
       reticle={{ x: 10, y: 10 }}
       size={SIZE}
+      slotScale={{ x: 1, y: 1 }}
       describe={String}
       interior={interior}
     />,
@@ -375,6 +376,7 @@ describe('ContrastReadout over Pixels, as the lens changes', () => {
       sources={sources}
       reticle={{ x, y: 10 }}
       size={SIZE}
+      slotScale={{ x: 1, y: 1 }}
       describe={String}
       interior={null}
     />
@@ -433,6 +435,7 @@ describe('ContrastReadout over Pixels, while a new capture is on its way', () =>
       sources={sources}
       reticle={{ x, y: 10 }}
       size={SIZE}
+      slotScale={{ x: 1, y: 1 }}
       describe={String}
       interior={null}
     />
@@ -505,6 +508,7 @@ describe('TokenReadout', () => {
       sources: { live: liveSource() },
       reticle: { x: 10, y: 10 },
       size: SIZE,
+      slotScale: { x: 1, y: 1 },
       describe: String,
       interior: null,
     };

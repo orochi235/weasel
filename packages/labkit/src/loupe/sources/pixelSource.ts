@@ -4,10 +4,8 @@ import {
   canvasPixelSource,
   createSampler,
   imageSizeOf,
-  type LoupePoint,
   sourceRegion,
 } from '@weasel-js/loupe';
-import { contentBoxOf } from '@weasel-js/routing';
 import {
   drawSourceLens,
   hasArea,
@@ -18,6 +16,7 @@ import {
 import { createCanvasHold } from './canvasHold';
 import { captureRect, createCaptureSides, sideOf, wholePixels } from './captureRect';
 import { attachFrameCell, clearCell, screenDensity } from './frameCell';
+import { aimIn, lensAimIn, patchSize } from './lensAim';
 import type { LensCapture, LensSource, LensSourceRequest } from './lensSource';
 
 /** Options for {@link createPixelSource}. */
@@ -39,13 +38,6 @@ export const NO_FRAME = 'the canvas has no frame yet';
 
 export { CAPTURE_HOLD_MS } from './canvasHold';
 
-/** The reticle in the px `box` is measured in: `host`'s own, or client px with no host. */
-function aimIn(host: HTMLElement | null, reticle: LoupePoint): LoupePoint {
-  if (!host) return reticle;
-  const b = contentBoxOf(host);
-  return { x: (reticle.x - b.left) / b.scale.x, y: (reticle.y - b.top) / b.scale.y };
-}
-
 /** Backing px per CSS px of `src` over `box`. */
 const densityOf = (src: CanvasSource, box: Rect) =>
   box.width > 0 ? imageSizeOf(src.frame() ?? src.canvas).width / box.width : 1;
@@ -60,10 +52,10 @@ async function capturePixels<C>(
 ): Promise<LensCapture | { reason: string }> {
   const frame = src.frame();
   if (!frame) return { reason: NO_FRAME };
-  const aim = aimIn(el, request.reticle);
+  const { aim, factor } = lensAimIn(el, request);
   // Read now: the canvas can be resized while the bitmap is made, and the crop is taken at this size.
   const backing = imageSizeOf(frame);
-  const rect = wholePixels(sourceRegion(aim, request.factor, request.size, box, backing));
+  const rect = wholePixels(sourceRegion(aim, 1, patchSize(request.size, factor), box, backing));
   const { sx, sy, sw, sh } = rect;
   const bitmap = await captureRect(el?.ownerDocument, [frame], rect);
   if (!bitmap) return { reason: NO_FRAME };
@@ -75,6 +67,7 @@ async function capturePixels<C>(
     dpr: kx,
     box: { width: sw / kx, height: sh / ky },
     at: { x: aim.x - box.x - sx / kx, y: aim.y - box.y - sy / ky },
+    drawn: factor,
   };
 }
 
@@ -135,8 +128,7 @@ export function createPixelSource<C>({
           if ('reason' in current) return clearCell(ctx);
           const { src, el, box } = current;
           drawSourceLens(ctx, {
-            aim: aimIn(el, r.reticle),
-            factor: r.factor,
+            ...lensAimIn(el, r),
             diameter: r.size,
             dpr,
             source: src,

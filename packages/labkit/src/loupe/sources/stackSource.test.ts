@@ -15,6 +15,7 @@ const request: LensSourceRequest<null> = {
   reticle: { x: 130, y: 70 },
   factor: 4,
   size: { width: 80, height: 60 },
+  slotScale: { x: 1, y: 1 },
   conditions: null,
   dpr: 2,
 };
@@ -112,7 +113,7 @@ describe('createStackSource', () => {
     frames.shift()?.();
     expect(vi.mocked(drawCanvasLens).mock.calls[0][1]).toMatchObject({
       aim: { x: 30, y: 20 },
-      factor: 4,
+      factor: { x: 4, y: 4 },
       mode: 'vector',
       dpr: 2,
     });

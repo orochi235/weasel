@@ -4,6 +4,7 @@ import { createPart } from '@weasel-js/registry';
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { type ThemeColorSpec, useThemeColors } from '../../canvas/useThemeColors';
 import { captureOrigin } from '../sources/captureRect';
+import { axesOf } from '../sources/lensAim';
 import type { LensCapture, LensSource, LensSourceRequest } from '../sources/lensSource';
 import { type GridStatus, LensCellsContext } from './lensCells';
 import { drawPixelGrid, gridFits, readBitmap, softEdgeMask } from './pixelGrid';
@@ -26,6 +27,8 @@ interface Read<C> extends Answered<C> {
   /** The capture's own pixels per host px on each axis, whatever the request asked: a canvas stretched unevenly
    *  has pixels that are not square. */
   dpr: { x: number; y: number };
+  /** CSS px each host px is shown at, on each axis. */
+  drawn: { x: number; y: number };
   mask: Uint8Array | null;
   /** The capture's size in its own pixels. */
   columns: number;
@@ -54,6 +57,8 @@ const answers = <C,>(
   read.asked.factor === request.factor &&
   read.asked.size.width === request.size.width &&
   read.asked.size.height === request.size.height &&
+  read.asked.slotScale.x === request.slotScale.x &&
+  read.asked.slotScale.y === request.slotScale.y &&
   read.asked.dpr === request.dpr;
 
 /** A capture's pixels per host px on each axis, from its bitmap over its box; its `dpr` where the box has no extent. */
@@ -97,7 +102,7 @@ export function GridCanvas<C>({
   }, []);
   const [read, setRead] = useState<Read<C> | Refusal<C> | null>(null);
   const latest = useLatest(request);
-  const { reticle, factor, size, conditions, dpr } = request;
+  const { reticle, factor, size, slotScale, conditions, dpr } = request;
   const { width: w, height: h } = size;
   // The screen's density, which the buffer is sized for; `dpr` is the capture's.
   const { dpr: sd } = useDeviceProfile();
@@ -117,6 +122,7 @@ export function GridCanvas<C>({
         setRead({
           at: got.at,
           dpr: densityOf(got),
+          drawn: axesOf(got.drawn ?? asked.factor),
           mask: maskOf(got.bitmap),
           columns: got.bitmap.width,
           rows: got.bitmap.height,
@@ -126,12 +132,12 @@ export function GridCanvas<C>({
       },
       failed: (reason) => setRead({ reason, asked: latest.current, source }),
     },
-    [source, reticle.x, reticle.y, factor, w, h, conditions, dpr],
+    [source, reticle.x, reticle.y, factor, w, h, slotScale.x, slotScale.y, conditions, dpr],
   );
   const answer = read && answers(read, source, request) ? read : null;
   const reason = answer && 'reason' in answer ? answer.reason : null;
   const landed = answer && !('reason' in answer) ? answer : null;
-  const current = landed && gridFits(source.kind, factor, landed.dpr) ? landed : null;
+  const current = landed && gridFits(source.kind, landed.drawn, landed.dpr) ? landed : null;
   const status = useMemo((): GridStatus => {
     if (reason !== null) return { state: 'failed', reason };
     if (current) return FITS;
@@ -152,18 +158,19 @@ export function GridCanvas<C>({
       ctx.clearRect(0, 0, w, h);
       return;
     }
+    const { drawn } = current;
     const view = {
-      factor,
+      factor: drawn,
       dpr: current.dpr,
       columns: current.columns,
       rows: current.rows,
       size: { width: w, height: h },
     };
     const origin = {
-      x: captureOrigin(w, current.at.x, factor, sd),
-      y: captureOrigin(h, current.at.y, factor, sd),
+      x: captureOrigin(w, current.at.x, drawn.x, sd),
+      y: captureOrigin(h, current.at.y, drawn.y, sd),
     };
     drawPixelGrid(ctx, { ...view, origin }, current.mask, colors);
-  }, [colors, current, factor, sd, w, h]);
+  }, [colors, current, sd, w, h]);
   return <canvas ref={attach} className="lk-lens-grid" />;
 }

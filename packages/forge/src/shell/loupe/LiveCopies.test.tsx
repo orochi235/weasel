@@ -91,7 +91,7 @@ function request(
   reticle: { x: number; y: number },
   conditions: ForgeComparison | null = DARK_B,
 ): LensSourceRequest<ForgeComparison> {
-  return { lensId: 'a', reticle, factor: 4, size: { width: 160, height: 160 }, conditions, dpr: 1 };
+  return { lensId: 'a', reticle, factor: 4, size: { width: 160, height: 160 }, slotScale: { x: 1, y: 1 }, conditions, dpr: 1 };
 }
 
 /** The Live source attached to `slot`, as a lens slot would attach it. */

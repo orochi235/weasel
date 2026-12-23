@@ -93,6 +93,7 @@ describe('a hollow lens on a bordered host', () => {
     );
     const at = hostPointOf(el, {
       over: true,
+      host: el,
       client: { clientX: 54, clientY: 54 },
       peeking: false,
     });

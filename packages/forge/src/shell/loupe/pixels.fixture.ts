@@ -93,6 +93,7 @@ export const request = (x: number): LensSourceRequest<ForgeComparison> => ({
   reticle: { x, y: 50 },
   factor: 4,
   size: { width: 160, height: 160 },
+  slotScale: { x: 1, y: 1 },
   conditions: null,
   dpr: 1,
 });

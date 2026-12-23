@@ -203,7 +203,7 @@ function usePixelsContrast(source: Source | null, request: Request | undefined):
 }
 
 /** The Contrast readout: the WCAG ratio of what lies under the aim, and whether it passes AA and AAA. */
-export function ContrastReadout({ lens, settings, sources, reticle, size, interior }: LensReadoutProps<ForgeComparison>) {
+export function ContrastReadout({ lens, settings, sources, reticle, size, slotScale, interior }: LensReadoutProps<ForgeComparison>) {
   const { source } = useShownSource(settings, sources);
   const kind = source?.kind;
   const subscribe = useCallback((fn: () => void) => source?.subscribe(fn) ?? (() => {}), [source]);
@@ -214,7 +214,7 @@ export function ContrastReadout({ lens, settings, sources, reticle, size, interi
     return textOf('unavailable' in aim ? aim : contrastAt('live', aim));
   });
   // The cell's own request, so a change to anything it is taken from (a DPR, the size) captures again.
-  const request = kind === 'pixels' ? requestsOf(source, lens, settings, reticle, size)[0] : undefined;
+  const request = kind === 'pixels' ? requestsOf(source, lens, settings, reticle, size, slotScale)[0] : undefined;
   const pixels = usePixelsContrast(source, request);
   const text = pixels ? textOf(pixels) : live;
   return text ? <span className="fg-lens-contrast">{text}</span> : null;
