@@ -18,6 +18,7 @@ struct IdOut {
 
 // The alpha a straight color shows at, once the groups around the parent map it.
 fn owedAlpha(rgb: vec3f, a: f32) -> f32 {
+  if (a <= 0.0) { return 0.0; }
   return saturate(dot(u.u_owed, vec4f(rgb, a)) + u.u_owedTail.x) * u.u_owedTail.y;
 }
 
