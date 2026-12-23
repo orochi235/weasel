@@ -71,7 +71,11 @@ describe('a move held to an angle step about an origin off its anchor', () => {
       .at(pointer, { suspend, constrain: true });
     expect(out.held).toBe(!suspend);
     const { from, to } = landing3dOf(out.landing)!;
-    expect(to.x).toBeCloseTo(x, 9);
+    // Suspended, the move lands where it would with nothing to snap to (session3d.test.ts).
+    const free = createSnap3dDep(world, { sources: [] })
+      .begin({ gesture: 'move', ids: [id], press, origin, constrain: { step: Math.PI / 2 } })
+      .at(pointer, { constrain: true });
+    expect(to.x).toBeCloseTo(suspend ? landing3dOf(free.landing)!.to.x : x, 9);
     expect(to.y).toBe(0.5);
     expect(to.z).toBeCloseTo(2, 9);
     const drawn = projectPoint(add(anchor, sub(to, from)), vp)!;
