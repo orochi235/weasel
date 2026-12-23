@@ -164,7 +164,7 @@
   top: 0;
   left: 0;
   visibility: hidden;
-  font-size: calc(1em / var(--key-legend-scale, 1));
+  font-size: calc(100% / var(--key-legend-scale, 1));
   line-height: 1;
   white-space: pre;
   transform: scale(0);
