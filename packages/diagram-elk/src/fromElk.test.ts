@@ -23,4 +23,15 @@ describe('fromElk', () => {
     };
     expect(fromElk(laid, index).routes.get('ab')).toEqual([p(40, 40), p(40, 70), p(40, 100), p(40, 200)]);
   });
+
+  it('leaves out a label ELK did not place', () => {
+    const graph = graphOf([node('a'), node('b')], [{ id: 'ab', from: 'a', to: 'b', label: { width: 30, height: 12 } }]);
+    const { root, index } = toElk(graph, {});
+    const laid: ElkNode = {
+      ...root,
+      children: [{ id: 'n0', x: 0, y: 0 }, { id: 'n1', x: 0, y: 200 }],
+      edges: root.edges!.map((e) => ({ ...e, sections: [{ id: 's', startPoint: { x: 40, y: 40 }, endPoint: { x: 40, y: 200 } }] })),
+    };
+    expect(fromElk(laid, index).labels.has('ab')).toBe(false);
+  });
 });
