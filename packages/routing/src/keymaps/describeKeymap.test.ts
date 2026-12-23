@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { formatShortcut, held, key } from '@weasel-js/gestures';
+import { formatShortcut, held, key, type GestureSpec } from '@weasel-js/gestures';
 import type { Action } from '../interactions/actions/action';
 import { resolveBindingOverrides } from '../interactions/actions/bindingOverrides';
 import { dynamicActionId } from '../interactions/actions/actionIds';
@@ -125,6 +125,15 @@ describe('describeKeymap', () => {
     expect(d.rows.map((r) => r.label)).toEqual(['Close', 'Zoom in', 'Peek']);
     expect(d.rows[1]!.shortcut?.key).toBe('=');
   });
+
+  it('leaves out the plain Escape an override names, which closes the keymap instead', () => {
+    const d = describeKeymap(level, actions, resolveBindingOverrides([{
+      'loupe#0': { kind: 'key', key: ['Esc', '='] }, 'loupe#1': key('Shift+Escape'), 'loupe#2': held('Escape'),
+    }]));
+    expect(d.rows.map((r) => [r.label, formatShortcut(r.shortcut, { platform: 'windows' })])).toEqual([
+      ['Close', 'Esc'], ['Zoom in', '='], ['Pin', 'Shift+Esc'],
+    ]);
+  });
 });
 
 describe('keymapShortcuts', () => {
@@ -144,6 +153,18 @@ describe('keymapShortcuts', () => {
   it('follows an override of the leader', () => {
     const o = resolveBindingOverrides([{ 'keymap.loupe.leader': key('M') }]);
     expect(keymapShortcuts(def, o).get('zoom')![0]!.leader?.[0]?.shortcut?.key).toBe('M');
+  });
+
+  it('leaves out the plain Escape an override names', () => {
+    const keysUnder = (spec: GestureSpec) => {
+      const o = resolveBindingOverrides([{ 'loupe#0': spec }]);
+      const chips = keymapActionShortcuts(def, actions[0]!, undefined, o);
+      expect(keymapShortcuts(def, o).get('zoom') ?? []).toEqual(chips);
+      return chips.map((c) => c.key);
+    };
+    expect(keysUnder(key('Escape'))).toEqual([]);
+    expect(keysUnder({ kind: 'key', key: ['Escape', '='] })).toEqual(['=']);
+    expect(keysUnder(key('Shift+Escape'))).toEqual(['Escape']);
   });
 
   it('keeps the path through a keymap whose leader no chip can draw', () => {

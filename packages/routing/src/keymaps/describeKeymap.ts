@@ -9,6 +9,7 @@ import { bindingShortcuts, boundVariant, keycapsOf, keySpecShortcut, keySpecShor
 import { NO_OVERRIDES, overriddenBindings, overrideActionBindings, withoutOwnerChannel, type ResolvedBindingOverrides } from '../interactions/actions/bindingOverrides';
 import { keymapLeaderId, leaderBindings, type KeymapDef } from './createKeymapContribution';
 import type { OpenKeymap } from './keymapStack';
+import { withoutPlainEscape } from './reservedEscape';
 
 /** One row of a keymap's hint: a key chip, or a pointer gesture in words, and what it does. */
 export interface KeymapRow {
@@ -103,6 +104,13 @@ export interface DescribeKeymapOptions {
 const perKeycap = (spec: GestureSpec): GestureSpec[] =>
   spec.kind === 'key' || spec.kind === 'keyHeld' ? keycapsOf(spec.key).map((key) => ({ ...spec, key })) : [spec];
 
+/** `keymap`'s bindings under `overrides`, less the plain Escape an override may name, which never runs one. */
+const runnableBindings = (keymap: Pick<KeymapDef, 'id' | 'bindings'>, overrides: ResolvedBindingOverrides): GestureBinding[] =>
+  overriddenBindings(keymap.bindings, keymap.id, overrides).flatMap((b) => {
+    const spec = withoutPlainEscape(b.spec);
+    return spec ? [{ ...b, spec }] : [];
+  });
+
 /** The rows a hint lists for an open keymap, under the overrides in force. */
 export function describeKeymap(
   level: OpenKeymap,
@@ -119,7 +127,7 @@ export function describeKeymap(
     return boundVariant(action, b.opts)?.label ?? action.label;
   };
   const rows: KeymapRow[] = [escapeRow()];
-  for (const b of overriddenBindings(level.bindings, level.id, overrides)) {
+  for (const b of runnableBindings(level, overrides)) {
     const label = labelOf(b);
     for (const spec of perKeycap(b.spec)) {
       const shortcut = spec.kind === 'key' ? keySpecShortcut(spec) : undefined;
@@ -155,7 +163,7 @@ export function keymapShortcuts(
 ): ReadonlyMap<string, readonly ShortcutInput[]> {
   const leader = [leaderStepOf(def, overrides)];
   const out = new Map<string, ShortcutInput[]>();
-  for (const b of overriddenBindings(def.bindings, def.id, overrides)) {
+  for (const b of runnableBindings(def, overrides)) {
     if (b.spec.kind !== 'key') continue;
     const chips = keySpecShortcuts(b.spec).map((chip) => ({ ...chip, leader }));
     if (chips.length > 0) out.set(b.actionId, [...(out.get(b.actionId) ?? []), ...chips]);
@@ -175,6 +183,6 @@ export function keymapActionShortcuts(
   overrides: ResolvedBindingOverrides = NO_OVERRIDES,
 ): readonly ShortcutInput[] {
   const leader = [leaderStepOf(def, overrides)];
-  const bindings = overriddenBindings(def.bindings, def.id, overrides).filter((b) => b.actionId === action.id);
+  const bindings = runnableBindings(def, overrides).filter((b) => b.actionId === action.id);
   return bindingShortcuts(action, bindings, params, 'key').map((chip) => ({ ...chip, leader }));
 }
