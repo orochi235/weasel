@@ -200,6 +200,31 @@ export function moveHandlesSymmetric(
   return changed;
 }
 
+/**
+ * Remove each handle `handles` names and every image of it under `syms`, so a
+ * path that was its own image under each of them still is. Returns whether any
+ * handle was removed.
+ */
+export function removeHandlesSymmetric(
+  set: AnchorSet,
+  handles: readonly { flat: number; side: Side }[],
+  syms: readonly AnchorSymmetry[],
+): boolean {
+  const keys = new Set<HandleKey>();
+  for (const { flat, side } of handles) {
+    keys.add(keyOf(flat, side));
+    for (const s of syms) keys.add(keyOf(s.partners[flat], sideUnder(s, flat, side)));
+  }
+  let changed = false;
+  for (const key of keys) {
+    const { anchor, name } = partOf(set, key);
+    if (!anchor?.[name]) continue;
+    delete anchor[name];
+    changed = true;
+  }
+  return changed;
+}
+
 type HandleKey = `${number}:${Side}`;
 
 const keyOf = (flat: number, side: Side): HandleKey => `${flat}:${side}`;

@@ -8,6 +8,8 @@ import {
 import type { AnchorSet } from './anchorEdits';
 import { pathToAnchors } from './anchors';
 import { pathFromD } from './pathFromD';
+import { anchorSymmetry } from './anchorSymmetry';
+import { convertSegments, isSegmentStraight } from './segmentType';
 
 /** One curved segment from (0, 0) to (100, 0) whose handles both lean up
  *  toward a corner at (50, 50), the first reaching 40% of the way there and
@@ -41,10 +43,27 @@ describe('scaleSegmentHandles', () => {
     expect(b.outHandle).toEqual({ x: 130, y: -30 });
   });
 
-  it('holds at zero below it', () => {
+  it('holds at zero below it, where it removes both handles and leaves a line', () => {
     const set = lopsided();
-    scaleSegmentHandles(set, 0, 0, -2);
-    expect(set.anchors[0][0].outHandle).toEqual({ x: 0, y: 0 });
+    expect(scaleSegmentHandles(set, 0, 0, -2)).toBe(true);
+    const [a, b] = set.anchors[0];
+    expect(a.outHandle).toBeUndefined();
+    expect(b.inHandle).toBeUndefined();
+    expect(b.outHandle).toEqual({ x: 130, y: -30 });
+    expect(convertSegments(set, [{ sub: 0, segIdx: 0 }])).toBe(true);
+    expect(isSegmentStraight(set, { sub: 0, segIdx: 0 })).toBe(false);
+  });
+
+  it('removes the images of retracted handles under a mirror', () => {
+    // M0 0 C20 20 80 20 100 0, its own image across x = 50.
+    const set: AnchorSet = {
+      anchors: [[{ x: 0, y: 0, outHandle: { x: 20, y: 20 } }, { x: 100, y: 0, inHandle: { x: 80, y: 20 } }]],
+      closed: [false],
+    };
+    const mirror = anchorSymmetry(set, [-1, 0, 0, 1, 100, 0])!;
+    expect(scaleSegmentHandles(set, 0, 0, 0, [mirror])).toBe(true);
+    expect(set.anchors[0][0].outHandle).toBeUndefined();
+    expect(set.anchors[0][1].inHandle).toBeUndefined();
   });
 });
 

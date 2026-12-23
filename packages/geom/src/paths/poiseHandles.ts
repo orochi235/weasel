@@ -1,6 +1,6 @@
 import { flatAnchorIndex, type AnchorSet } from './anchorEdits';
 import { isStraightSegment, segmentEnds, type PenAnchor } from './anchors';
-import { moveHandlesSymmetric, type AnchorSymmetry } from './anchorSymmetry';
+import { moveHandlesSymmetric, removeHandlesSymmetric, type AnchorSymmetry } from './anchorSymmetry';
 import type { Point } from './cubicMath';
 import { distance } from '../points2';
 import { lerp } from '../scalar';
@@ -80,7 +80,8 @@ const GRIP_STILL = 1e-6;
  * Scale both handles of segment `(sub, segIdx)` by `factor`, each along its
  * own direction, so the segment keeps its end tangents. A smooth anchor at
  * either end stays smooth: its other handle points the same way as before.
- * `factor` below zero counts as zero, which retracts both handles.
+ * `factor` at or below zero retracts both handles: it removes them, and their
+ * images under `syms`, leaving the segment straight.
  *
  * Under `syms`, as `anchorSymmetries` gives them, every image of either handle
  * moves to the image of where that handle goes, the way `moveHandlesSymmetric`
@@ -105,10 +106,14 @@ export function scaleSegmentHandles(
   const out = scaledFrom(a, a.outHandle!, k);
   const into = scaledFrom(b, b.inHandle!, k);
   const next = segIdx + 1 === set.anchors[sub].length ? 0 : segIdx + 1;
-  return moveHandlesSymmetric(set, [
-    { flat: flatAnchorIndex(set, sub, segIdx), side: 'out', ...out },
-    { flat: flatAnchorIndex(set, sub, next), side: 'in', ...into },
+  const outFlat = flatAnchorIndex(set, sub, segIdx);
+  const inFlat = flatAnchorIndex(set, sub, next);
+  const moved = moveHandlesSymmetric(set, [
+    { flat: outFlat, side: 'out', ...out },
+    { flat: inFlat, side: 'in', ...into },
   ], true, syms);
+  if (k > 0) return moved;
+  return removeHandlesSymmetric(set, [{ flat: outFlat, side: 'out' }, { flat: inFlat, side: 'in' }], syms);
 }
 
 /**
