@@ -15,7 +15,12 @@ const clickAt = (x: number, y: number, mods: PointerEventInit = {}): void => {
   fire('click', { clientX: x, clientY: y, ...mods });
 };
 
-afterEach(() => { vi.useRealTimers(); });
+// A settled capture goes on taking what follows its last release, so let that end before the next test's input.
+afterEach(async () => {
+  if (vi.isFakeTimers()) vi.runOnlyPendingTimers();
+  vi.useRealTimers();
+  await new Promise((r) => setTimeout(r, 0));
+});
 
 describe('captureGesture', () => {
   it('captures a click, with Cmd as Mod on an Apple platform', async () => {
@@ -154,7 +159,7 @@ describe('captureGesture', () => {
 
   it('captures a context menu opened from the keyboard, with no press', async () => {
     const got = captureGesture(window, { kinds: ['click', 'contextMenu'] });
-    fire('contextmenu', { button: 0 });
+    fire('contextmenu', { button: 0, pointerId: -1, pointerType: '' });
     expect(await got).toEqual({ kind: 'contextMenu' });
   });
 
@@ -432,6 +437,31 @@ describe('the presses captureGesture takes', () => {
     expect(await isSettled(got)).toBe(false);
     fire('contextmenu', { button: 0, pointerId: -1, pointerType: '' });
     expect(await got).toEqual({ kind: 'contextMenu' });
+  });
+});
+
+describe('what captureGesture takes', () => {
+  it('reaches no listener added to the target while it waits, whether it settles the capture or follows it', async () => {
+    const heard: string[] = [];
+    const listener = (e: Event): void => { heard.push(e.type); };
+    const listen = (...types: string[]): void => {
+      for (const type of types) window.addEventListener(type, listener, true);
+      onTestFinished(() => { for (const type of types) window.removeEventListener(type, listener, true); });
+    };
+    const press = (init: KeyboardEventInit = {}): void => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 's', code: 'KeyS', ctrlKey: true, cancelable: true, ...init }));
+    };
+
+    const chord = captureGesture(window, { kinds: ['key'] });
+    listen('keydown');
+    press();
+    press({ repeat: true });
+    await chord;
+    const click = captureGesture(window, { kinds: ['click'] });
+    listen('pointerdown', 'pointerup', 'click');
+    clickAt(10, 10);
+    await click;
+    expect(heard).toEqual([]);
   });
 });
 

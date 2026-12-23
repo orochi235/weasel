@@ -289,7 +289,8 @@ matching union of spec types.
   browser cancels it, the pointer is pressed again, a move shows its button already up, or the window loses focus.
 - **A click waits for a double click** only when both kinds are asked for; a key pressed meanwhile, Escape
   included, settles on the click.
-- **What it takes is kept from the page** (`preventDefault` and `stopPropagation`, in the capture phase): the
+- **What it takes is kept from the page** (`preventDefault` and `stopImmediatePropagation`, in the capture phase), so no
+  other listener on `target` hears it but a capture-phase one added before the capture: the
   `click`, `auxclick`, `dblclick`, and `contextmenu` a browser follows a press with, and the rest of a press,
   or the autorepeat of the key, still held when it settles. A back or forward button's press, and a click made by
   a key or a script, go to the page. It leaves the pointer alone when no pointer kind is asked for, and keys other than

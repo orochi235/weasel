@@ -77,12 +77,14 @@ export function captureGesture(target: EventTarget, opts: CaptureGestureOptions 
       if (settled) return;
       settled = true;
       capture?.stop();
+      repeats.settle();
       opts.signal?.removeEventListener('abort', onAbort);
       for (const [type, fn] of listeners) target.removeEventListener(type, fn, true);
       resolve(spec);
     };
     const onAbort = (): void => { done(null); };
 
+    const repeats = guardRepeats(target);
     opts.signal?.addEventListener('abort', onAbort);
     listen('keydown', (e) => {
       const k = e as KeyboardEvent;
@@ -97,7 +99,7 @@ export function captureGesture(target: EventTarget, opts: CaptureGestureOptions 
       const escape = k.key === 'Escape' && !k.metaKey && !k.ctrlKey && !k.altKey && !k.shiftKey;
       if (!escape && !keyKind) return;
       take(k);
-      guardRepeats(target, k);
+      repeats.hold(k);
       done(escape || !keyKind ? null : { ...specOf(keyKind, chord, apple), key: typed });
     });
     if (pointer) capture = capturePointer(target, kinds, apple, opts, listen, done);
