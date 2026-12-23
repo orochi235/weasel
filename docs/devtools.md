@@ -145,7 +145,7 @@ contributions or `routing` change.
 
 A binding is `{ actionId, spec, routes, opts }`, where `routes` is the spec in the route grammar.
 `enabled` and `active` are asked with the deps each action requires at the moment of the request;
-`changed` does not announce them, so a panel showing them re-reads on `selection` or `scene`.
+`changed` does not announce them, so a panel showing them polls.
 
 ## History
 

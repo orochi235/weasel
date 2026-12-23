@@ -283,7 +283,7 @@ Picking another root starts every view fresh. With no root, the body says "No ca
 |---|---|---|---|
 | Scene (`scene`) | `get-children` a level at a time; `get-node` for the node picked | On `scene` notices | `select` the picked node; hovering a row sends `highlight` |
 | State (`state`) | `get-state` | On `selection`, `view`, and `tool` notices, and every 500 ms, since flags and probes announce nothing | `set-tool`; `set-overlays` for each flag |
-| Registry (`registry`) | `get-registry`, filtered by name beside the entry picked | On `registry`, `selection`, and `scene` notices, since an action's `enabled` and `active` move with them | |
+| Registry (`registry`) | `get-registry`, filtered by name beside the entry picked | On `registry`, `selection`, `scene`, and `tool` notices, and every 500 ms, since an action's `enabled` and `active` can change with no notice | |
 | Dispatch (`dispatch`) | `get-trace` through `followTrace`; coordinate records behind a toggle | On `trace` notices and every 250 ms, since the live prediction moves with the pointer; keeps the last 200 of each | |
 | History (`history`) | `get-history` through `followHistory`; every stack entry behind a toggle | On `history` notices; keeps the last 200 steps | |
 | Frame (`frame`) | `get-state` for the `fps` flag; `get-frame` | Every 500 ms, the frame only while `fps` is on | `set-overlays { fps }` |

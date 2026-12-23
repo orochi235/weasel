@@ -8,15 +8,13 @@ import { DEBUG_FEATURES } from '@weasel-js/core';
 import { Code } from '@weasel-js/ui/components/Code';
 import { Select } from '@weasel-js/ui/components/Select';
 import { CheckboxGroup } from '@weasel-js/ui/components/CheckboxGroup';
-import { usePoll, useRootQuery } from '../hooks';
+import { REREAD_MS, usePoll, useRootQuery } from '../hooks';
 import type { DevtoolsViewProps } from '../tabs';
 import { ValueView } from './ValueView';
 import s from './StateView.module.css';
 
 /** The tool picker's value for "no tool": a select key cannot be null. */
 const NO_TOOL = '\u0000none';
-
-const POLL_MS = 500;
 
 export function StateView({ client, rootId }: DevtoolsViewProps): ReactElement {
   const steered = useRef(new Map<string, { settled: boolean }>());
@@ -26,7 +24,7 @@ export function StateView({ client, rootId }: DevtoolsViewProps): ReactElement {
     const snapshot = await client.request(rootId, { type: 'get-state' });
     return { snapshot, acknowledged };
   });
-  usePoll(state.refresh, POLL_MS, true);
+  usePoll(state.refresh, REREAD_MS, true);
   useLayoutEffect(() => {
     for (const [flag, write] of state.data?.acknowledged ?? []) {
       if (steered.current.get(flag) === write) steered.current.delete(flag);
