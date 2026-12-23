@@ -129,7 +129,8 @@ it('keeps the canvas column, the seam, and the panels one height in a short, nar
     canvas.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 1, isPrimary: true, button: 0, buttons: 0, clientX: canvas.getBoundingClientRect().left + 300, clientY: canvas.getBoundingClientRect().top + 250 }));
   }
   const log = view.getByRole('list', { name: 'Dispatches' });
-  await expect.poll(() => log.querySelectorAll('li').length).toBeGreaterThan(5);
+  // The log full: it keeps the newest five records.
+  await expect.poll(() => log.querySelectorAll('li').length).toBe(5);
   const main = view.container.querySelector<HTMLElement>('.stoat-main')!;
   const seam = view.getByRole('separator', { name: 'Resize panels' });
   const panels = view.getByRole('complementary', { name: 'Panels' });
