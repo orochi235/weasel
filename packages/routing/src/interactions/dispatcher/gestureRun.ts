@@ -88,15 +88,14 @@ function endCtxFor(run: GestureRun, event: InputEvent, gestureId: string): Invoc
 
 /** End one in-flight gesture. It is out of flight before its `onEnd` runs,
  *  so an `onEnd` that throws, or that reads the dispatcher, sees it gone. */
-function endGesture(run: GestureRun, gestureId: string, event: InputEvent, reason: Reason): boolean {
-  if (!run.inFlight.handles.has(gestureId)) return false;
+function endGesture(run: GestureRun, gestureId: string, event: InputEvent, reason: Reason): void {
+  if (!run.inFlight.handles.has(gestureId)) return;
   const endCtx = endCtxFor(run, event, gestureId);
   // Ahead of `take`, whose unsubscribe may open a fresh drag in this slot with facts of its own.
   run.facts.drop(gestureId);
   run.opened.delete(gestureId);
   const handle = run.inFlight.take(gestureId)!;
   runOnEnd(gestureId, handle, endCtx, reason);
-  return true;
 }
 
 /** A drag ended by a pass: the press that opened it and its keymap pass, every action not to offer it to, and the
@@ -129,12 +128,10 @@ export function notePassed(run: GestureRun, event: InputEvent, passed: Passed): 
   run.facts.resumeTrail(gestureId, passed.trail.slice(0, -1));
 }
 
-function endMultiTouch(run: GestureRun, event: InputEvent, reason: Reason, except?: string): boolean {
-  let ended = false;
+function endMultiTouch(run: GestureRun, event: InputEvent, reason: Reason): void {
   for (const id of [...run.inFlight.handles.keys()]) {
-    if (isMultiTouchGestureId(id) && id !== except) ended = endGesture(run, id, event, reason) || ended;
+    if (isMultiTouchGestureId(id)) endGesture(run, id, event, reason);
   }
-  return ended;
 }
 
 /** End every gesture in flight, with a context that carries no event. */
@@ -151,96 +148,112 @@ export function endAllGestures(run: GestureRun, reason: Reason, keep?: (gestureI
   for (const [gestureId, handle] of ending) runOnEnd(gestureId, handle, stubCtx, reason);
 }
 
-/** Whether `event` presses a key already held in flight, which a dispatch takes and runs no action for. */
-export function isHeldAgain(run: GestureRun, event: InputEvent): boolean {
-  return event.kind === 'keyHeld' && event.phase === 'down' && run.inFlight.handles.has(gestureIdFor(event));
+/**
+ * What a dispatch of `event` comes to by the gestures in flight alone, before any binding is ranked, or `undefined`
+ * when it goes on to the bindings. Runs nothing, so prediction asks it too, and a wheel answers `undefined`: only
+ * a handle's `onWheel` says whether it takes one. A key's release that carries `reach` ends only a gesture whose
+ * binding that reach covers, as its press would have started one.
+ */
+export function settledInFlight(run: GestureRun, event: InputEvent, reach?: KeyReach): Outcome | undefined {
+  const { inFlight } = run;
+  const gestureId = gestureIdFor(event);
+  const live = inFlight.handles.get(gestureId);
+  const taken = live ? 'handled' : undefined;
+  switch (event.kind) {
+    case 'keyHeld':
+      // A press of a key already held is a no-op. Autorepeat keydowns would otherwise fire `start()` again: each
+      // start pushes an offhand hotkey, only one keyup ever fires onEnd, so the stack would leak.
+      if (event.phase === 'down') return taken;
+      if (reach !== undefined && !(inFlight.openedOver(gestureId) ? reach.over : reach.held)) return 'unhandled';
+      return taken ?? 'unhandled';
+    case 'pointermove':
+      return live?.onMove ? 'handled' : 'unhandled';
+    case 'pointerup':
+    case 'pointercancel':
+      return taken ?? 'unhandled';
+    case 'carry':
+      // A move or a release with none in flight may still be taken by the walk.
+      if (event.stage === 'enter') return undefined;
+      return taken ?? (event.stage === 'leave' ? 'unhandled' : undefined);
+    case 'multitouch':
+      // The id carries the finger count the gesture opened with, which the hand has just left, so an end is matched
+      // by prefix.
+      if (event.end !== undefined) return [...inFlight.handles.keys()].some(isMultiTouchGestureId) ? 'handled' : 'unhandled';
+      return event.centroid !== undefined ? taken : undefined;
+    default:
+      return undefined;
+  }
 }
 
-/**
- * Feed `event` to the gesture it continues. `undefined` when it continues
- * none and may start one. A key's release that carries `reach` ends only a
- * gesture whose binding that reach covers, as its press would have started one.
- */
+/** Feed `event` to the gesture it continues. `undefined` when it continues none and may start one. */
 export function pumpGesture(run: GestureRun, event: InputEvent, reach?: KeyReach): Pumped | undefined {
-  const { inFlight } = run;
-  const ended = (reason: Reason): Outcome =>
-    (endGesture(run, gestureIdFor(event), event, reason) ? 'handled' : 'unhandled');
-
-  if (event.kind === 'keyHeld' && event.phase === 'up') {
-    if (reach !== undefined && !(inFlight.openedOver(gestureIdFor(event)) ? reach.over : reach.held)) return 'unhandled';
-    return ended('commit');
+  if (event.kind === 'wheel') return claimWheel(run, event);
+  const settled = settledInFlight(run, event, reach);
+  if (event.kind === 'pointermove') return pumpMove(run, event) ? 'pass' : settled;
+  if (settled === 'handled') pumpSettled(run, event);
+  // A hand is doing one multitouch gesture at a time, but the gesture id
+  // carries the finger count — so a finger landing mid-gesture names a
+  // different one, and the handle the hand has left is canceled here. (A
+  // finger lifting arrives as an `end` event.)
+  if (settled === undefined && event.kind === 'multitouch' && event.centroid !== undefined) {
+    endMultiTouch(run, event, 'cancel');
   }
+  return settled;
+}
 
-  // A key-held DOWN for an already-engaged key is a no-op. Autorepeat
-  // keydowns would otherwise fire `start()` again — each start pushes an
-  // offhand hotkey, only one keyup ever fires onEnd, so the stack would leak.
-  if (event.kind === 'keyHeld' && event.phase === 'down') return isHeldAgain(run, event) ? 'handled' : undefined;
-
-  if (event.kind === 'pointermove') {
-    const gestureId = gestureIdFor(event);
-    const handle = inFlight.handles.get(gestureId);
-    if (!handle) return 'unhandled';
-    run.facts.sample(gestureId, event);
-    if (!handle.onMove) return 'unhandled';
-    const said = feed(gestureId, 'onMove', () => handle.onMove!(ctxFor(run, event, {}, gestureId)));
-    // The pass is the handle's that heard the move, not a drag its callback opened in the same slot.
-    const passed = said === 'pass' && inFlight.handles.get(gestureId) === handle && run.opened.has(gestureId);
-    return passed ? 'pass' : 'handled';
-  }
-
-  // A wheel continues no gesture of its own, but one in flight may claim it.
-  // The newest first, as with the cursor; one a newer handle's callback ended is skipped.
-  if (event.kind === 'wheel') {
-    for (const [gestureId, handle] of [...inFlight.handles].reverse()) {
-      if (inFlight.handles.get(gestureId) !== handle) continue;
-      if (feed(gestureId, 'onWheel', () => handle.onWheel?.(ctxFor(run, event, {}, gestureId))) === true) {
-        return 'handled';
-      }
-    }
-    return undefined;
-  }
-
-  if (event.kind === 'carry') return pumpCarry(run, event);
-
-  if (event.kind === 'pointerup') return ended('commit');
-  if (event.kind === 'pointercancel') return ended('cancel');
-
-  // The id carries the finger count the gesture opened with, which the hand
-  // has just left, so a multitouch gesture ends by prefix.
-  if (event.kind === 'multitouch' && event.end !== undefined) {
-    return endMultiTouch(run, event, event.end) ? 'handled' : 'unhandled';
-  }
-
-  if (event.kind === 'multitouch' && event.centroid !== undefined) {
-    const gestureId = gestureIdFor(event);
-    const handle = inFlight.handles.get(gestureId);
-    if (handle) {
-      run.facts.turn(gestureId, event);
-      feed(gestureId, 'onMove', () => handle.onMove?.(ctxFor(run, event, {}, gestureId)));
-      return 'handled';
-    }
-    // A hand is doing one multitouch gesture at a time, but the gesture id
-    // carries the finger count — so a finger landing mid-gesture names a
-    // different one, and the handle the hand has left is canceled here. (A
-    // finger lifting arrives as an `end` event, above.)
-    endMultiTouch(run, event, 'cancel', gestureId);
-    // With no handle in flight, the first multitouch event can start one.
+/** A wheel continues no gesture of its own, but one in flight may claim it.
+ *  The newest first, as with the cursor; one a newer handle's callback ended is skipped. */
+function claimWheel(run: GestureRun, event: InputEvent): 'handled' | undefined {
+  const { handles } = run.inFlight;
+  for (const [gestureId, handle] of [...handles].reverse()) {
+    if (handles.get(gestureId) !== handle) continue;
+    if (feed(gestureId, 'onWheel', () => handle.onWheel?.(ctxFor(run, event, {}, gestureId))) === true) return 'handled';
   }
   return undefined;
 }
 
-/** A carry's moves, release and leave go to the handle it started. A move or
- *  a release with none in flight may still be taken by the walk. */
-function pumpCarry(run: GestureRun, event: InputEvent & { kind: 'carry' }): Outcome | undefined {
-  if (event.stage === 'enter') return undefined;
+/** Feed a move to its pointer's drag, answering whether the handle passed the drag on. */
+function pumpMove(run: GestureRun, event: InputEvent & { kind: 'pointermove' }): boolean {
+  const { handles } = run.inFlight;
   const gestureId = gestureIdFor(event);
-  const handle = run.inFlight.handles.get(gestureId);
-  if (!handle) return event.stage === 'leave' ? 'unhandled' : undefined;
-  if (event.stage === 'move') {
-    feed(gestureId, 'onMove', () => handle.onMove?.(ctxFor(run, event, {}, gestureId)));
-    return 'handled';
+  const handle = handles.get(gestureId);
+  if (!handle) return false;
+  run.facts.sample(gestureId, event);
+  if (!handle.onMove) return false;
+  const said = feed(gestureId, 'onMove', () => handle.onMove!(ctxFor(run, event, {}, gestureId)));
+  // The pass is the handle's that heard the move, not a drag its callback opened in the same slot.
+  return said === 'pass' && handles.get(gestureId) === handle && run.opened.has(gestureId);
+}
+
+/** Feed, or end by, an event a gesture in flight takes ({@link settledInFlight}). */
+function pumpSettled(run: GestureRun, event: InputEvent): void {
+  const gestureId = gestureIdFor(event);
+  const move = (): void => {
+    const handle = run.inFlight.handles.get(gestureId);
+    feed(gestureId, 'onMove', () => handle?.onMove?.(ctxFor(run, event, {}, gestureId)));
+  };
+  switch (event.kind) {
+    case 'keyHeld':
+      if (event.phase === 'up') endGesture(run, gestureId, event, 'commit');
+      return;
+    case 'pointerup':
+      endGesture(run, gestureId, event, 'commit');
+      return;
+    case 'pointercancel':
+      endGesture(run, gestureId, event, 'cancel');
+      return;
+    case 'carry':
+      if (event.stage === 'move') move();
+      else endGesture(run, gestureId, event, event.stage === 'drop' ? 'commit' : 'cancel');
+      return;
+    case 'multitouch':
+      if (event.end !== undefined) {
+        endMultiTouch(run, event, event.end);
+        return;
+      }
+      run.facts.turn(gestureId, event);
+      move();
   }
-  return endGesture(run, gestureId, event, event.stage === 'drop' ? 'commit' : 'cancel') ? 'handled' : 'unhandled';
 }
 
 /** Run the candidate the walk chose, one whose invoker fits the input, for `event` routed under `routed`, an immediate one with the `params` its gate passed. */

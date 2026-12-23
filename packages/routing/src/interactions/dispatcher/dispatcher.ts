@@ -28,7 +28,7 @@ import type { Action } from '../actions/action';
 import { reportDeadClaim, type InputEvent } from './matcher';
 import { buildDispatchRecord } from './buildDispatchRecord';
 import { createGestureFacts } from './gestureFacts';
-import { endAllGestures, invokeAction, isHeldAgain, pumpGesture, type GestureRun } from './gestureRun';
+import { endAllGestures, invokeAction, pumpGesture, settledInFlight, type GestureRun } from './gestureRun';
 import { handOff } from './handOff';
 import { createInFlightGestures } from './inFlightGestures';
 import { createUiOngoing } from './uiOngoing';
@@ -200,15 +200,18 @@ export function createDispatcher(opts?: {
 
   return {
     handleInput: handleInputWithNotify,
-    // A press of a key already held is taken with no action run, before any keymap or walk.
-    resolveOnly: (event, ctx) =>
-      (isHeldAgain(run, event) ? null : resolveOnly(event, ctx, inFlight.engagedOwners(), inFlight.handles.size > 0)),
-    resolveAll: (event, ctx, resolveOpts) => (isHeldAgain(run, event)
+    resolveOnly: (event, ctx) => (settledInFlight(run, event, ctx.keyReach) !== undefined
+      ? null
+      : resolveOnly(event, ctx, inFlight.engagedOwners(), inFlight.handles.size > 0)),
+    resolveAll: (event, ctx, resolveOpts) => (settledInFlight(run, event, ctx.keyReach) !== undefined
       ? []
       : resolveAll(event, ctx, inFlight.engagedOwners(), inFlight.handles.size > 0, resolveOpts)),
-    explain: (event, ctx, explainOpts) => (isHeldAgain(run, event)
-      ? unwalkedRecord(event, ctx, inFlight.engagedOwners(), true, 'handled')
-      : explain(event, ctx, inFlight.engagedOwners(), inFlight.handles.size > 0, explainOpts)),
+    explain: (event, ctx, explainOpts) => {
+      const settled = settledInFlight(run, event, ctx.keyReach);
+      return settled !== undefined
+        ? unwalkedRecord(event, ctx, inFlight.engagedOwners(), true, settled)
+        : explain(event, ctx, inFlight.engagedOwners(), inFlight.handles.size > 0, explainOpts);
+    },
     cancelAll: cancelAllWithNotify,
     inFlight: () => inFlight.handles,
     inFlightCursor: inFlight.cursor,

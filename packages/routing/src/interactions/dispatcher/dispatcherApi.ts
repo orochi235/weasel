@@ -210,7 +210,9 @@ export interface Dispatcher {
    * first candidate `handleInput`'s walk would fire, or `null` when the event
    * would go unhandled. Pure query: no invoker runs, no in-flight state
    * changes, no trace-log entry. An open keymap routes it as a dispatch
-   * would, without closing the keymap or noting the input.
+   * would, without closing the keymap or noting the input. `null` too for an
+   * event a gesture in flight takes, or one that only ends a gesture: a
+   * dispatch asks no binding.
    *
    * Known divergence from a real dispatch: an ongoing invoker that matches
    * but returns an empty handle at `start()` (runtime bail) makes the real
@@ -232,7 +234,8 @@ export interface Dispatcher {
    * than given a verdict; `explain` lists those in its record's `dropped`, filter `'claim'`.
    * Pure query, and it shares `resolveOnly`'s known divergence from a real
    * dispatch. An input an open keymap withholds (a key it swallows, a press
-   * kept for the click it binds) lists none.
+   * kept for the click it binds) lists none, nor does one a gesture in flight
+   * takes or one that only ends a gesture.
    *
    * `resolveOnly` is the first `would-fire` entry of this list, and the only one but for a hover.
    *

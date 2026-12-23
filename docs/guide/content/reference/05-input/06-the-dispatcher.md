@@ -213,8 +213,9 @@ builds its own.
 ## Prediction
 
 `resolveOnly`, `resolveAll`, and `explain` rank and walk exactly as `handleInput` does, through any open keymap,
-with no invoker run, no in-flight change, and no trace entry. A press of a key already held is taken with no action run, so `resolveOnly` answers `null` and
-`resolveAll` an empty list.
+with no invoker run, no in-flight change, and no trace entry. Input a gesture in flight takes (a held key pressed again, a
+carry's or a multitouch's next step) or that only ends one (a release, a multitouch `end`, a carry's `'leave'`) asks no
+binding, so `resolveOnly` answers `null` and `resolveAll` an empty list.
 
 | `ResolvedCandidate.verdict` | Meaning |
 |---|---|
