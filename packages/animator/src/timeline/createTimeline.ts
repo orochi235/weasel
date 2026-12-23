@@ -112,13 +112,13 @@ export function createTimeline(
 
   // Every cancel path inside the animator routes through here, so a timeline
   // canceled by key or by `cancelAll` is as dead as one canceled by hand.
-  const onCancel = (): void => {
+  const onCancel = (commit = true): void => {
     const first = !canceled;
     canceled = true;
     entry.retire();
     crossings.retract();
     try {
-      sampler.release();
+      sampler.release(commit);
     } finally {
       if (first) playbackChanged();
     }
@@ -142,7 +142,7 @@ export function createTimeline(
   return {
     ...entry.base,
     // Not just `onCancel`: canceling a finished timeline never reaches the animator, yet a seek must not revive it.
-    cancel() { onCancel(); entry.base.cancel(); },
+    cancel(o) { onCancel(o?.commit !== false); entry.base.cancel(o); },
     pause() { entry.pause(); crossings.retract(); crossings.halt(); playbackChanged(); },
     // A finished timeline turned toward the end it stands away from plays again.
     resume() { entry.resume(); rearm(); playbackChanged(); },

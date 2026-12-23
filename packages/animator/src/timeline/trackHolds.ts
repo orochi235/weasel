@@ -30,8 +30,8 @@ export interface TrackSampler {
   apply(tracks: Track[], t: number): void;
   /** After an edit: what sampling built from the keys is stale. */
   edited(): void;
-  /** Lets go of every target, each committing what it was showing. */
-  release(): void;
+  /** Lets go of every target, each committing what it was showing unless `commit` is false. */
+  release(commit?: boolean): void;
 }
 
 /** What a hold was opened with: an edit that changes any of it reopens the hold. */
@@ -227,14 +227,14 @@ export function createTrackSampler(open?: OpenTrackHold, gone: () => boolean = (
       caches = new WeakMap();
       edit += 1;
     },
-    release() {
+    release(commit = true) {
       // Every hold lets go though a target's setter throws as one commits; the first throw goes on after.
       each([...held.values()].flatMap((runs) => [...runs.values()]), (h) => {
         const { hold } = h;
         if (!hold) return;
         h.hold = null;
         h.where = null;
-        hold.leave(true);
+        hold.leave(commit);
       });
     },
   };

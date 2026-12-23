@@ -380,7 +380,8 @@ the next animation given a destination. Under one `cancelKey` a new
 animation still interrupts the old, and a spring starts at the velocity of what
 it interrupts; `interrupt: false` shares the key and adds. When something else
 writes the committed value mid-flight, call `target.stop({ commit: false })` so
-the writer wins.
+the writer wins. To drop one animation and leave the target's others going,
+call its handle's `cancel({ commit: false })`.
 
 A pose move can follow an undo instead: `tweenPose` and `springPose` given
 `rewind: true` travel back to where they began when the move is undone mid-flight,

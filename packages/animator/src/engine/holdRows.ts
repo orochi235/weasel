@@ -85,7 +85,7 @@ export function startHoldRows(ctx: AnimationContext, o: HoldRowsOptions): RowsHo
     if (layer) leave(false);
     throw error;
   }
-  seed.onCancel = () => leave(true);
+  seed.onCancel = (commit = true) => leave(commit);
   seed.tick = () => {
     if (!ctx.tripwire()) return false;
     leave(true);

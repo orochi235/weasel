@@ -206,7 +206,7 @@ export function startOffsetPhysics<T>(
   /** Counts each `setTarget` and `setVelocity`, so a tick can tell its `onTick` steered it. */
   let steered = 0;
   if (!o.onTick) seed.due = 0;
-  seed.onCancel = () => leave(true);
+  seed.onCancel = (commit = true) => leave(commit);
   seed.stopsAt = (at) => (left ? at : stoppedAt(ax, at, behind, voices.own().value, voices.moved()));
   seed.tick = (nowMs, scale) => {
     if (ctx.tripwire()) { leave(true); return true; }

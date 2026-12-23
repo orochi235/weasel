@@ -4,6 +4,7 @@ import type { Supervisor, SupervisorFactory, WatchCompletion } from './superviso
 import type {
   AnimationHandle,
   Animator,
+  CancelOptions,
   StaggerBuilder,
   StaggerDelay,
   StaggerFactory,
@@ -55,7 +56,7 @@ class CompositeHandle implements AnimationHandle {
   ) {
     this.id = supervisor.id;
     this.outstanding = totalItems;
-    supervisor.setOnCancel(() => this.handleSupervisorCancel());
+    supervisor.setOnCancel((o) => this.handleSupervisorCancel(o));
     supervisor.setOnRate((paused, timeScale) => {
       if (paused) this.applyPause();
       else this.applyResume();
@@ -66,7 +67,7 @@ class CompositeHandle implements AnimationHandle {
 
   /** Invoked when the supervisor is canceled externally (animator.cancel /
    *  cancelKey) OR via this composite's own `cancel`. */
-  private handleSupervisorCancel(): void {
+  private handleSupervisorCancel(opts: CancelOptions): void {
     if (this.canceled) return;
     this.canceled = true;
     this.pending = [];
@@ -75,7 +76,7 @@ class CompositeHandle implements AnimationHandle {
     // would mutate this.children mid-iteration. Every child is canceled though one throws.
     const kids = this.children.slice();
     this.children = [];
-    each(kids, (c) => c.cancel());
+    each(kids, (c) => c.cancel(opts));
   }
 
   noteChildDone(h: AnimationHandle): void {
@@ -171,11 +172,11 @@ class CompositeHandle implements AnimationHandle {
     this.supervisor.sleep(next - virtualNow);
   }
 
-  cancel(): void {
+  cancel(opts?: CancelOptions): void {
     // Route through the supervisor so the animator's id table is kept in
     // sync. The supervisor's onCancel forwards back to
     // handleSupervisorCancel which actually tears down children + waiting items.
-    this.supervisor.cancel();
+    this.supervisor.cancel(opts);
   }
 
   pause(): void {
