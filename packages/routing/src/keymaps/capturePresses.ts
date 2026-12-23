@@ -1,4 +1,4 @@
-import { pressButtonOf, type PointerButton, type PointerDownEvent } from '@weasel-js/gestures';
+import { pressButtonOf, TAP_THRESHOLD_PX, type PointerButton, type PointerDownEvent } from '@weasel-js/gestures';
 import { MENU_AFTER_RELEASE_MS, menuPointerOf, nativeMenus } from '../interactions/dispatcher/channels/nativeMenus';
 import { isMissedRelease, reportsButtons } from '../interactions/pointerSession/pointerSession';
 import { viewOf } from '../interactions/pointerSession/swallowClick';
@@ -82,7 +82,9 @@ function releasedPresses(changed: () => void) {
 export function capturedPresses(target: EventTarget, on: PressHandlers): CapturedPresses {
   const view = viewOf(target);
   const live = new Map<number, CapturedPress>();
-  const menus = nativeMenus();
+  /** Each held press's last point, which a menu from a browser naming no pointer opens near. */
+  const latest = new Map<number, { clientX: number; clientY: number }>();
+  const menus = nativeMenus(latest, () => TAP_THRESHOLD_PX);
   let settled = false;
   const listeners: [string, (e: Event) => void][] = [];
   const stopWhenIdle = (): void => {
@@ -96,6 +98,7 @@ export function capturedPresses(target: EventTarget, on: PressHandlers): Capture
     const press = live.get(id);
     if (!press) return undefined;
     live.delete(id);
+    latest.delete(id);
     menus.ended(id, up);
     if (up) released.add(up);
     return press;
@@ -126,7 +129,10 @@ export function capturedPresses(target: EventTarget, on: PressHandlers): Capture
   });
   listenHeld('pointermove', (e, press) => {
     if (reportsButtons(press) && isMissedRelease(e, press)) lose(e.pointerId, e);
-    else if (!settled) on.moved(e);
+    else {
+      latest.set(e.pointerId, { clientX: e.clientX, clientY: e.clientY });
+      if (!settled) on.moved(e);
+    }
   });
   listenHeld('pointerup', (e, press) => {
     end(e.pointerId, e);
@@ -152,7 +158,7 @@ export function capturedPresses(target: EventTarget, on: PressHandlers): Capture
   return {
     add: (e, button) => {
       live.set(e.pointerId, { button, buttons: e.buttons, drag: null });
-      if (button === 'secondary') menus.pressed(e.pointerId);
+      menus.pressed(e, button === 'secondary');
     },
     get: (id) => live.get(id),
     settle: () => {

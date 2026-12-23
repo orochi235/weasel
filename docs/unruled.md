@@ -101,6 +101,9 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   dialog's: the canvas sits in an `inert` or `aria-hidden` element beside one holding the dialog, or, with no canvas,
   everything outside the dialog is hidden (scripts, styles, and `aria-live` regions aside). Any hidden ancestor of the
   canvas counting, as before, blocked keys from non-modal popovers.
+  Since 2026-12-23 (scour fix 1144), `aria-hidden="true"` on the canvas itself counts only when everything else outside
+  the dialog is hidden too, since an author may hide a canvas for good and describe it elsewhere. `inert` on the canvas
+  still counts alone.
 - 2026-11-27 (my call, scour fix 17): every window listener of a dispatcher (keydown with `keyboard: true` or `'first'`,
   keyup, blur, paste, and the hover cursor's modifier keys) is on the canvas's own window, so a canvas in an iframe or
   a popout no longer hears the window of the script that mounted it.
@@ -6698,3 +6701,12 @@ Calls the lanes made without a ruling:
 - 2026-12-22 (the fixer's call, scour fix 1110): Token and Contrast read past an element whose `opacity`, or whose
   ancestor's, is 0, to what is drawn beneath it, though a hit test finds the faded one first. Contrast takes
   `-webkit-text-fill-color` for the text where it is set, since that is what paints it.
+
+## Audit scour fix 1144 (2026-12-23): Safari's trackpad pinch
+
+- 2026-12-23 (the ruling's direction): a claimed WebKit pinch holds back ctrl-wheel for 250 ms after its last sample, and
+  only over the surface it runs on, where it had held every ctrl-wheel in the page until `gestureend`. The end may never
+  come. The cost: after a pause longer than that, a wheel copy arriving ahead of the next `gesturechange` zooms once.
+- 2026-12-23 (the ruling's direction): a surface whose only pinch binding names a `direction` keeps Safari's page zoom off
+  for the whole gesture, in both directions, since a start is prevented before its direction is known. It claims the pinch
+  only at a change its binding takes, so a surface around it may still run the other direction.

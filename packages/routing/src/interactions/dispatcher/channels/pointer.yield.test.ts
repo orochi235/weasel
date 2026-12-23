@@ -3,12 +3,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { KitSettingsStore } from '@weasel-js/react';
 import { openPointerSession } from '../../pointerSession';
 import type { PointerDispatchCore } from '../dispatchCore';
+import type { InputEvent } from '../matcher';
 import { pointerInput } from './pointer';
 
 afterEach(() => { document.body.replaceChildren(); });
 
 /** A surface with an item in it, its pointer channel pressed by a mouse that the item's own session then takes on a move. */
-function pressInput(onClick?: () => void) {
+function pressInput(onClick?: () => void, onDispatch?: (ev: InputEvent) => void) {
   const surface = document.body.appendChild(document.createElement('div'));
   surface.getBoundingClientRect = () => DOMRect.fromRect({ x: 0, y: 0, width: 200, height: 100 });
   const item = surface.appendChild(document.createElement('div'));
@@ -18,7 +19,7 @@ function pressInput(onClick?: () => void) {
     routeAt: () => {}, routeDown: () => {}, routeRelease, routedView: () => null, setRoutedView: () => {},
     toWorld: (x: number, y: number) => ({ x, y }), toViewLocal: (x: number, y: number) => ({ x, y }),
     toCanvasLocal: (x: number, y: number) => ({ x, y }), target: () => ({ id: null }),
-    dispatch: () => 'unhandled', dispatcherNow: () => ({ resolveOnly: () => null, inFlight: () => new Map() }),
+    dispatch: (ev: InputEvent) => { onDispatch?.(ev); return 'unhandled'; }, dispatcherNow: () => ({ resolveOnly: () => null, inFlight: () => new Map() }),
     ctxNow: () => ({}), disposed: () => false,
   } as unknown as PointerDispatchCore;
   const released = vi.fn();
@@ -86,4 +87,26 @@ it('releases the view pin when a click observer throws', () => {
     listeners.mockRestore();
     input.dispose();
   }
+});
+
+describe('held pointers canceled by an action one of their repeated moves runs', () => {
+  it.each(['modifiersChanged', 'repeatHeld'] as const)('are neither moved nor held after %s', (how) => {
+    let cancel = false;
+    const moved: number[] = [];
+    const { input, surface } = pressInput(undefined, (ev) => {
+      if (!cancel || ev.kind !== 'pointermove') return;
+      moved.push(ev.pointerId ?? -1);
+      input.cancelHeld();
+    });
+    surface.addEventListener('pointerdown', input.onPointerDown);
+    for (const pointerId of [1, 2]) {
+      surface.dispatchEvent(new PointerEvent('pointerdown', { pointerId, button: 0, buttons: 1, pointerType: 'mouse', bubbles: true }));
+    }
+    cancel = true;
+    if (how === 'repeatHeld') input.repeatHeld();
+    else input.modifiersChanged(new KeyboardEvent('keydown', { key: 'Shift', shiftKey: true }));
+    expect(moved).toEqual([1]);
+    expect(input.heldAt()).toBeNull();
+    input.dispose();
+  });
 });

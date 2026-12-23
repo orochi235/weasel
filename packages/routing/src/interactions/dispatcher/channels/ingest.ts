@@ -9,6 +9,7 @@ import { createPart } from '@weasel-js/registry';
 import { eventTaken, takeEvent, type DispatchCore, type SavedRoute } from '../dispatchCore';
 import type { InputEvent } from '../matcher';
 import { dropPreview } from './dropPreview';
+import { inSavedView } from './inView';
 
 /** Toggled on the canvas while an OS drag hovers it; consumers style it. */
 export const DROPOVER_CLASS = 'weasel-dropover';
@@ -129,14 +130,10 @@ export function ingestInput(core: DispatchCore): {
       if (core.disposed() || items.length === 0) return;
       // The routed view is whatever moved under the cursor since; the drop
       // runs on the one it landed in, dispatcher and context both.
-      const routedNow = core.routedView();
-      // A view closed meanwhile takes the drop with it: its point means nothing to another.
-      if (!core.restoreRoute(dropView)) return;
-      try {
-        dispatch({ ...landed, items });
-      } finally {
-        core.setRoutedView(routedNow);
-      }
+      inSavedView(core, dropView, (closed) => {
+        // A view closed meanwhile takes the drop with it: its point means nothing to another.
+        if (!closed) dispatch({ ...landed, items });
+      });
     }).catch(failed);
   };
 

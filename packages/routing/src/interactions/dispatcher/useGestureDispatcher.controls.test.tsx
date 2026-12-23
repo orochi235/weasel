@@ -108,6 +108,16 @@ describe("useGestureDispatcher — controls: 'take'", () => {
     expect(start).toHaveBeenCalledTimes(1);
   });
 
+  it('never captures a press on a control that travels without opening a drag', () => {
+    const { getByTestId, getByText } = render(<Harness><TakeProbe actions={[]} /></Harness>);
+    const host = getByTestId('host');
+    const capture = vi.fn();
+    host.setPointerCapture = capture;
+    const button = getByText('control');
+    act(() => { press(button, 'pointerdown', 0); press(button, 'pointermove', 5); press(button, 'pointerup', 5); });
+    expect(capture).not.toHaveBeenCalled();
+  });
+
   it('never captures a press on a control released in place, so the control keeps its click', () => {
     const { getByTestId, getByText } = render(<Harness><TakeProbe actions={[]} /></Harness>);
     const host = getByTestId('host');

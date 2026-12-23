@@ -1,0 +1,226 @@
+/** Whose a WebKit pinch is: which surface steps it, from which sample, and which ctrl-wheels and page zooms it holds back. */
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, render } from '@testing-library/react';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { useGestureDispatcher } from './useGestureDispatcher';
+import { ActiveToolContextProvider } from '../actions/activeToolContext';
+import { DepRegistryProvider } from '../actions/depRegistry';
+import { ActionsProvider, useActionsRegistry } from '../actions/ActionsProvider';
+import type { Action } from '../actions/action';
+
+type Step = [scale: number, rotation: number];
+
+interface SurfaceProps {
+  name: string;
+  onStep?: (step: Step) => void;
+  onWheel?: () => void;
+  spec?: Action['defaultBinding'];
+  children?: ReactNode;
+}
+
+const NO_ENTRIES = new Map();
+
+function Bound({ name, onStep, onWheel, spec, children }: SurfaceProps): ReactNode {
+  const registry = useActionsRegistry()!;
+  const ref = useRef<HTMLDivElement | null>(null);
+  useEffect(() => (onStep ? registry.register({
+    id: 'test.pinch', label: 'pinch', defaultBinding: spec ?? { kind: 'pinch' },
+    invoker: {
+      timing: 'immediate',
+      run: (_deps, params) => {
+        const { scale, rotation } = params as { scale: number; rotation: number };
+        onStep([Number(scale.toFixed(6)), rotation]);
+      },
+    },
+  }) : undefined), [registry, onStep, spec]);
+  useEffect(() => (onWheel ? registry.register({
+    id: 'test.wheel', label: 'wheel', defaultBinding: { kind: 'wheel', mods: { ctrl: true } },
+    invoker: { timing: 'immediate', run: () => { onWheel(); } },
+  }) : undefined), [registry, onWheel]);
+  useGestureDispatcher({ canvasRef: ref, actions: registry, entriesById: NO_ENTRIES });
+  return <div ref={ref} data-testid={name}>{children}</div>;
+}
+
+const Surface = (props: SurfaceProps): ReactNode => (
+  <DepRegistryProvider><ActionsProvider><ActiveToolContextProvider><Bound {...props} /></ActiveToolContextProvider></ActionsProvider></DepRegistryProvider>
+);
+
+/** Send a stand-in for WebKit's event to `el`; whether the page's own zoom was prevented. */
+function gesture(el: Element, type: 'gesturestart' | 'gesturechange' | 'gestureend', scale = 1, rotation = 0): boolean {
+  const e = Object.assign(new Event(type, { bubbles: true, cancelable: true }), { scale, rotation, clientX: 0, clientY: 0 });
+  act(() => { el.dispatchEvent(e); });
+  return e.defaultPrevented;
+}
+
+function ctrlWheel(el: Element): void {
+  act(() => { el.dispatchEvent(new WheelEvent('wheel', { deltaY: 1, ctrlKey: true, bubbles: true, cancelable: true })); });
+}
+
+/** Hold the clock at a time the returned function moves on. */
+function clock(): (ms: number) => void {
+  let t = 1000;
+  vi.spyOn(performance, 'now').mockImplementation(() => t);
+  return (ms) => { t += ms; };
+}
+
+const OUTWARD = { kind: 'pinch', direction: 'out' } as const;
+
+afterEach(() => { vi.restoreAllMocks(); });
+
+describe('a WebKit pinch whose start the surface did not hear', () => {
+  it('steps from the first sample it hears', () => {
+    const onStep = vi.fn();
+    const { getByTestId } = render(<Surface name="a" onStep={onStep} />);
+    const a = getByTestId('a');
+    expect(gesture(a, 'gesturechange', 1.5, 30)).toBe(false);
+    expect(onStep).not.toHaveBeenCalled();
+    gesture(a, 'gesturechange', 3, 40);
+    expect(onStep.mock.calls).toEqual([[[2, 10]]]);
+  });
+
+  it('steps from its own first sample, not the last of a pinch whose end was missed', () => {
+    const onStep = vi.fn();
+    const { getByTestId } = render(<><Surface name="a" onStep={onStep} /><p data-testid="page" /></>);
+    const a = getByTestId('a');
+    gesture(a, 'gesturestart');
+    gesture(a, 'gesturechange', 4);
+    onStep.mockClear();
+    gesture(getByTestId('page'), 'gesturestart');
+    gesture(a, 'gesturechange', 1.5);
+    gesture(a, 'gesturechange', 3);
+    expect(onStep.mock.calls).toEqual([[[2, 0]]]);
+  });
+});
+
+describe('a WebKit pinch whose end never reached the surface', () => {
+  it('stops holding ctrl-wheel once its changes have stopped', () => {
+    const pass = clock();
+    const onWheel = vi.fn();
+    const { getByTestId } = render(<Surface name="a" onStep={vi.fn()} onWheel={onWheel} />);
+    const a = getByTestId('a');
+    gesture(a, 'gesturestart');
+    pass(200);
+    gesture(a, 'gesturechange', 1.5);
+    pass(200);
+    ctrlWheel(a);
+    expect(onWheel).not.toHaveBeenCalled();
+    pass(100);
+    ctrlWheel(a);
+    expect(onWheel).toHaveBeenCalledOnce();
+  });
+
+  it('keeps the pinch through a pause', () => {
+    const pass = clock();
+    const onStep = vi.fn();
+    const { getByTestId } = render(<Surface name="a" onStep={onStep} />);
+    const a = getByTestId('a');
+    gesture(a, 'gesturestart');
+    pass(5000);
+    expect(gesture(a, 'gesturechange', 2)).toBe(true);
+    expect(onStep).toHaveBeenCalledOnce();
+  });
+
+  it('is over when a widget inside kept the end to itself', () => {
+    const onWheel = vi.fn();
+    const { getByTestId } = render(<Surface name="a" onStep={vi.fn()} onWheel={onWheel}><p data-testid="widget" /></Surface>);
+    const widget = getByTestId('widget');
+    widget.addEventListener('gestureend', (e) => { e.stopPropagation(); });
+    gesture(widget, 'gesturestart');
+    gesture(widget, 'gestureend');
+    ctrlWheel(widget);
+    expect(onWheel).toHaveBeenCalledOnce();
+  });
+
+  it('leaves later changes to another surface once a halt has run out', () => {
+    const pass = clock();
+    const onStep = vi.fn();
+    const { getByTestId } = render(<><Surface name="a" onStep={vi.fn()} /><Surface name="b" onStep={onStep} /></>);
+    const b = getByTestId('b');
+    gesture(getByTestId('a'), 'gesturestart');
+    act(() => { window.dispatchEvent(new Event('blur')); });
+    gesture(b, 'gesturechange', 1.5);
+    gesture(b, 'gesturechange', 2);
+    expect(onStep).not.toHaveBeenCalled();
+    pass(300);
+    gesture(b, 'gesturechange', 4);
+    expect(onStep.mock.calls).toEqual([[[2, 0]]]);
+  });
+});
+
+describe('a WebKit pinch action that ends its own surface\'s part in it', () => {
+  it('leaves ctrl-wheel to the surfaces that remain when it unmounts the surface', () => {
+    const onWheel = vi.fn();
+    const step = { run: (): void => {} };
+    const onStep = (): void => { step.run(); };
+    const { getByTestId, unmount } = render(<Surface name="a" onStep={onStep} />);
+    const other = render(<Surface name="outer" onWheel={onWheel}><p data-testid="host" /></Surface>);
+    const host = other.getByTestId('host');
+    const a = getByTestId('a');
+    host.append(a.parentElement!);
+    step.run = unmount;
+    gesture(a, 'gesturestart');
+    gesture(a, 'gesturechange', 1.5);
+    ctrlWheel(host);
+    expect(onWheel).toHaveBeenCalledOnce();
+  });
+
+  it('dispatches nothing more after a blur during the step that claims it', () => {
+    const onStep = vi.fn(() => { window.dispatchEvent(new Event('blur')); });
+    const { getByTestId } = render(<Surface name="a" onStep={onStep} spec={OUTWARD} />);
+    const a = getByTestId('a');
+    gesture(a, 'gesturestart');
+    gesture(a, 'gesturechange', 1.5);
+    expect(gesture(a, 'gesturechange', 2)).toBe(true);
+    expect(onStep).toHaveBeenCalledOnce();
+  });
+});
+
+describe('a ctrl-wheel during a WebKit pinch', () => {
+  it('runs on a surface beside the one the pinch is on', () => {
+    const [onA, onB] = [vi.fn(), vi.fn()];
+    const { getByTestId } = render(<><Surface name="a" onStep={vi.fn()} onWheel={onA} /><Surface name="b" onWheel={onB} /></>);
+    gesture(getByTestId('a'), 'gesturestart');
+    ctrlWheel(getByTestId('b'));
+    ctrlWheel(getByTestId('a'));
+    expect([onA.mock.calls.length, onB.mock.calls.length]).toEqual([0, 1]);
+  });
+});
+
+describe('a WebKit pinch a widget inside the surface handles itself', () => {
+  it('neither steps the surface nor is claimed by it', () => {
+    const [onStep, onWheel] = [vi.fn(), vi.fn()];
+    const { getByTestId } = render(<Surface name="a" onStep={onStep} onWheel={onWheel}><p data-testid="widget" /></Surface>);
+    const widget = getByTestId('widget');
+    for (const type of ['gesturestart', 'gesturechange']) widget.addEventListener(type, (e) => { e.preventDefault(); });
+    gesture(widget, 'gesturestart');
+    gesture(widget, 'gesturechange', 1.5);
+    ctrlWheel(widget);
+    expect(onStep).not.toHaveBeenCalled();
+    expect(onWheel).toHaveBeenCalledOnce();
+  });
+});
+
+describe('a WebKit pinch bound in one direction', () => {
+  it('holds the page still from its start, in either direction', () => {
+    const onStep = vi.fn();
+    const { getByTestId } = render(<Surface name="a" onStep={onStep} spec={OUTWARD} />);
+    const a = getByTestId('a');
+    expect(gesture(a, 'gesturestart')).toBe(true);
+    expect(gesture(a, 'gesturechange', 0.5)).toBe(true);
+    expect(onStep).not.toHaveBeenCalled();
+    expect(gesture(a, 'gesturechange', 1)).toBe(true);
+    expect(onStep.mock.calls).toEqual([[[2, 0]]]);
+  });
+
+  it('is stepped by the surface around it in the direction it leaves', () => {
+    const [onInner, onOuter] = [vi.fn(), vi.fn()];
+    const inward = { kind: 'pinch', direction: 'in' } as const;
+    const { getByTestId } = render(
+      <Surface name="outer" onStep={onOuter} spec={inward}><Surface name="inner" onStep={onInner} spec={OUTWARD} /></Surface>,
+    );
+    const inner = getByTestId('inner');
+    gesture(inner, 'gesturestart');
+    gesture(inner, 'gesturechange', 0.5);
+    expect([onInner.mock.calls.length, onOuter.mock.calls.length]).toEqual([0, 1]);
+  });
+});

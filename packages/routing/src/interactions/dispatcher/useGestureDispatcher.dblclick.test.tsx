@@ -6,8 +6,10 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 import { act, render } from '@testing-library/react';
-import { useRef, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { useGestureDispatcher } from './useGestureDispatcher';
+import { createDispatcher } from './dispatcher';
 import { ActiveToolContextProvider } from '../actions/activeToolContext';
 import { DepRegistryProvider } from '../actions/depRegistry';
 import { ActionsProvider, useActionsRegistry } from '../actions/ActionsProvider';
@@ -64,5 +66,47 @@ describe('the native dblclick after a dispatched doubleclick', () => {
 
   it('is left alone when nothing acted on it', () => {
     expect(doubleClick(mount()).defaultPrevented).toBe(false);
+  });
+});
+
+describe('the native dblclick when the observer comes or goes during the double click', () => {
+  /** A canvas whose observer is there from the start, and leaves as it runs, or arrives as the double click dispatches. */
+  function mountChanging(starts: boolean): { canvas: Element; observer: ReturnType<typeof vi.fn> } {
+    const observer = vi.fn();
+    const dispatcher = createDispatcher();
+    let setOn = (_on: boolean): void => {};
+    vi.spyOn(dispatcher, 'handleInput').mockImplementation((ev) => {
+      if (ev.kind === 'doubleclick' && !starts) flushSync(() => { setOn(true); });
+      return 'unhandled';
+    });
+    function Changing(): ReactNode {
+      const canvasRef = useRef<HTMLCanvasElement | null>(null);
+      const [on, set] = useState(starts);
+      setOn = set;
+      const onDoubleClick = (): void => {
+        observer();
+        flushSync(() => { set(false); });
+      };
+      useGestureDispatcher({
+        canvasRef, actions: useActionsRegistry()!, entriesById: new Map(), dispatcher, ...(on ? { onDoubleClick } : {}),
+      });
+      return <canvas ref={canvasRef} data-testid="c" />;
+    }
+    render(
+      <DepRegistryProvider><ActiveToolContextProvider><ActionsProvider><Changing /></ActionsProvider></ActiveToolContextProvider></DepRegistryProvider>,
+    );
+    return { canvas: document.querySelector('[data-testid="c"]')!, observer };
+  }
+
+  it('is marked handled by an observer that removed itself as it ran', () => {
+    const { canvas, observer } = mountChanging(true);
+    expect(doubleClick(canvas).defaultPrevented).toBe(true);
+    expect(observer).toHaveBeenCalledOnce();
+  });
+
+  it('is left alone by an observer added too late to hear the double click', () => {
+    const { canvas, observer } = mountChanging(false);
+    expect(doubleClick(canvas).defaultPrevented).toBe(false);
+    expect(observer).not.toHaveBeenCalled();
   });
 });
