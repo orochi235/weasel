@@ -111,3 +111,11 @@ it('backwards rectangles use normalized bounds', () => {
     expect(pathContainsRect(path, box)).toBe(false);
   }
 });
+
+it('collinear line and point marquees hit an open path', () => {
+  const path = pathFromD('M0 0H10');
+  expect(pathIntersectsRect(path, { x: 3, y: 0, width: 4, height: 0 })).toBe(true);
+  expect(pathIntersectsRect(path, { x: 3, y: 0, width: 0, height: 0 })).toBe(true);
+  expect(pathIntersectsPolygon(path, [{ x: 3, y: 0 }, { x: 7, y: 0 }])).toBe(true);
+  expect(pathIntersectsRect(pathFromD('M0 0V10'), { x: 0, y: 3, width: 0, height: 4 })).toBe(true);
+});

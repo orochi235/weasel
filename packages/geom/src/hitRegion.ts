@@ -110,6 +110,9 @@ export function segmentMeets(q: HitRegion, ax: number, ay: number, bx: number, b
   const r = q.ring, n = r.length;
   for (let i = 0; i < n; i += 2) {
     const j = (i + 2) % n;
+    const x = r[i], y = r[i + 1];
+    if ((bx - ax) * (y - ay) === (by - ay) * (x - ax) &&
+      (x - ax) * (x - bx) <= 0 && (y - ay) * (y - by) <= 0) return true;
     if (segmentsCross(ax, ay, bx, by, r[i], r[i + 1], r[j], r[j + 1])) return true;
   }
   return false;
