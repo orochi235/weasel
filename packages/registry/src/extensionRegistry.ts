@@ -243,20 +243,21 @@ function createEntryReader<V>(
   store: Reflectable<V>, parent: ExtensionRegistry<V> | null, readLeans: () => ReadonlyMap<string, Lean<V>> | undefined,
   getVersion: () => number, refreshParent?: () => void, orderOf?: (id: string) => number | undefined,
 ) {
-  let cached: { version: number; entries: readonly ReflectedEntry<V>[] } | null = null;
-  return {
-    clear(): void { cached = null; },
-    read(): readonly ReflectedEntry<V>[] {
-      const version = getVersion();
-      if (cached?.version === version) return cached.entries;
-      refreshParent?.();
-      const mine = store.entries();
-      const inherited = (parent?.entries() ?? []).filter((entry) => !store.has(entry.key));
-      const all = [...inherited, ...mine, ...droppedHolds(readLeans(), store, inherited)];
-      if (orderOf) all.sort((a, b) => (orderOf(a.key) ?? 0) - (orderOf(b.key) ?? 0));
-      cached = { version, entries: Object.freeze(all) };
-      return cached.entries;
-    },
+  // Held weakly: nothing tells a registry without listeners that its parent dropped an entry, and a reader that no
+  // longer has the array cannot tell a rebuilt one from it.
+  let cached: { version: number; entries: WeakRef<readonly ReflectedEntry<V>[]> } | null = null;
+  return (): readonly ReflectedEntry<V>[] => {
+    const version = getVersion();
+    const known = cached?.version === version ? cached.entries.deref() : undefined;
+    if (known) return known;
+    refreshParent?.();
+    const mine = store.entries();
+    const inherited = (parent?.entries() ?? []).filter((entry) => !store.has(entry.key));
+    const all = [...inherited, ...mine, ...droppedHolds(readLeans(), store, inherited)];
+    if (orderOf) all.sort((a, b) => (orderOf(a.key) ?? 0) - (orderOf(b.key) ?? 0));
+    const entries = Object.freeze(all);
+    cached = { version, entries: new WeakRef(entries) };
+    return entries;
   };
 }
 
@@ -301,14 +302,12 @@ export function createExtensionRegistry<V>(options: ExtensionRegistryOptions<V>)
   const leans = parent ? createLeans(parent, same, {
     batch: (fn) => { store.batch(fn); },
     take(id, lean) {
-      entries.clear();
       held.set(id, lean.holding);
       since.set(id, lean.order);
       store.set(id, lean.value, lean.source !== undefined ? { source: lean.source } : undefined);
     },
     holds: (id, lean) => held.get(id) === lean.holding,
     untake: (id, lean) => {
-      entries.clear();
       untake(store, held, since, id, lean.holding);
     },
   }) : null;
@@ -331,7 +330,6 @@ export function createExtensionRegistry<V>(options: ExtensionRegistryOptions<V>)
     if (leaning && leans?.get(id)?.holding !== holding) return;
     if (--holding.count > 0) return;
     if (leaning) return keepingOrder(id, () => { leans!.drop(id); });
-    entries.clear();
     held.delete(id);
     const live = store.stack(id).at(-1);
     // Queue both order cleanups before the store notifies listeners.
@@ -345,7 +343,7 @@ export function createExtensionRegistry<V>(options: ExtensionRegistryOptions<V>)
     own: store.reflection,
     get,
     has: (id) => store.has(id) || (parent?.has(id) ?? false) || leans?.get(id) !== undefined,
-    entries: entries.read,
+    entries,
     subscribe,
     getVersion,
     hasOtherHolders(id, owners) {
@@ -369,7 +367,6 @@ export function createExtensionRegistry<V>(options: ExtensionRegistryOptions<V>)
       }
       if (have !== undefined && !same(have, value) && !opts.replace) throw new ExtensionConflictError(kind, id);
       if (foreignParent) seeParent();
-      entries.clear();
       // An id already resolved keeps the place it has, so the parent dropping it later moves nothing.
       const place = orderOf(id);
       const next: Holding = { token: {}, count: 1 };
@@ -380,7 +377,6 @@ export function createExtensionRegistry<V>(options: ExtensionRegistryOptions<V>)
       return releases.create(id, next);
     },
     clear() {
-      entries.clear();
       held.clear();
       freeing.clear();
       const leaned = leans?.clear() ?? false;

@@ -1,3 +1,5 @@
+import { setFlagsFromString } from 'node:v8';
+import { runInNewContext } from 'node:vm';
 import { describe, expect, it, vi } from 'vitest';
 import { createExtensionRegistry, ExtensionConflictError, type ExtensionRegistry } from './extensionRegistry';
 
@@ -405,4 +407,30 @@ it('agrees with the parent on order after a listener queues a registration', asy
   await Promise.resolve();
   expect(parent.entries().map((e) => e.key)).toEqual(['b', 'a']);
   expect(child.entries().map((e) => e.key)).toEqual(['b', 'a']);
+});
+
+it('lets go of a value its parent dropped, with nothing reading or listening since', async () => {
+  setFlagsFromString('--expose-gc');
+  const gc = runInNewContext('gc') as () => void;
+  const parent = createExtensionRegistry<object>({ kind: 'thing' });
+  const child = createExtensionRegistry({ kind: 'thing', parent });
+  const registered = (() => {
+    const value = {};
+    const off = parent.register('a', value);
+    expect(child.entries()).toHaveLength(1);
+    off();
+    return new WeakRef(value);
+  })();
+  await new Promise((resolve) => { setTimeout(resolve, 0); });
+  gc();
+  expect(registered.deref()).toBeUndefined();
+  expect(child.entries()).toHaveLength(0);
+});
+
+it('gives the same entries while a reader holds them and nothing changes', () => {
+  const parent = createExtensionRegistry<string>({ kind: 'thing' });
+  const child = createExtensionRegistry({ kind: 'thing', parent });
+  parent.register('a', 'v');
+  const read = child.entries();
+  expect(child.entries()).toBe(read);
 });
