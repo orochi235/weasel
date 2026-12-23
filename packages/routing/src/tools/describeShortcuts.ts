@@ -11,7 +11,7 @@ import type { Action } from '../interactions/actions/action';
 import { actionBindings } from '../interactions/actions/binding';
 import { NO_OVERRIDES, overriddenBindings, type ResolvedBindingOverrides } from '../interactions/actions/bindingOverrides';
 import { actionItemTitle, type ActionItem } from '../interactions/actions/actionItems';
-import { bindingShortcuts, boundParams, paramsMatch } from '../interactions/actions/actionShortcuts';
+import { bindingShortcuts, boundParams, boundVariant } from '../interactions/actions/actionShortcuts';
 import type { BindingOptions } from '../interactions/actions/bindingOpts';
 import { TOOL_OFFHAND_ID } from '../interactions/actions/toolOffhand';
 import { TOOL_ACTIVATE_ID, toolShortcutsOf } from './toolShortcuts';
@@ -100,15 +100,15 @@ function describeTools(
 type KeyBinding = { spec: GestureSpec; opts?: BindingOptions<object> };
 
 /** The rows `bindings` of `kind` give `action`: one per variant, whatever the action's timing, then the action itself
- *  for the bindings that pick no variant (every one, when it has none). */
+ *  for the bindings that pick no variant (every one, when it has none). A binding is listed under the variant it picks
+ *  (`boundVariant`), the first whose params it carries, as the keymap shows it. */
 function rowsOf(action: Action, bindings: readonly KeyBinding[], kind: 'key' | 'keyHeld'): ShortcutRow[] {
   const rows: ShortcutRow[] = [];
-  const variants = action.variants ?? [];
-  const plain = bindings.filter((b) => !variants.some((v) => paramsMatch(boundParams(action, b.opts), v.params)));
-  const own = bindingShortcuts(action, plain, undefined, kind);
+  const picked = bindings.map((b) => boundVariant(action, b.opts));
+  const own = bindingShortcuts(action, bindings.filter((_, i) => picked[i] === undefined), undefined, kind);
   if (own.length > 0) rows.push(entryRow({ key: action.id, action, label: action.label, icon: action.icon, tags: [] }, own));
-  for (const v of variants) {
-    const keys = bindingShortcuts(action, bindings, v.params, kind);
+  for (const v of action.variants ?? []) {
+    const keys = bindingShortcuts(action, bindings.filter((_, i) => picked[i] === v), undefined, kind);
     if (keys.length > 0) rows.push(entryRow({ key: `${action.id}:${v.key}`, action, label: v.label, icon: v.icon ?? action.icon, tags: [] }, keys));
   }
   return rows;
