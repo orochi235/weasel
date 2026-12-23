@@ -1,4 +1,5 @@
 import '@weasel-js/theme/tokens.css';
+import type { CSSProperties } from 'react';
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, test } from 'vitest';
 import { InlineRange } from '@weasel-js/ui/components/InlineRange';
@@ -39,6 +40,23 @@ describe('InlineRange marks', () => {
     expect(rtl.at).not.toBe(ltr.at);
     expect(paint('ltr', 'rtl')).toEqual(rtl);
     expect(paint('rtl', 'ltr')).toEqual(ltr);
+  });
+
+  // `getComputedStyle` answers for a native range's track with the input's own style, so this reads the rules Chromium
+  // parsed for the track, and what the input resolves them from.
+  test('on an unfilled track are drawn on the track as well, above its paint and its full height', () => {
+    const { container } = render(
+      <InlineRange aria-label="Width" value={40} fill={false} marks={[0.5]} style={{ '--wzl-range-track-bg': 'rgb(0, 0, 255)' } as CSSProperties} onChange={() => {}} />,
+    );
+    const el = container.querySelector('input')!;
+    const track = [...document.styleSheets]
+      .flatMap((sheet) => [...sheet.cssRules])
+      .filter((rule): rule is CSSStyleRule => rule instanceof CSSStyleRule && rule.selectorText.endsWith('::-webkit-slider-runnable-track'))
+      .filter((rule) => el.matches(rule.selectorText.slice(0, -'::-webkit-slider-runnable-track'.length)))
+      .map((rule) => rule.style.getPropertyValue('background'))
+      .filter((value) => value !== '');
+    expect(track.at(-1)).toMatch(/^var\(--wzl-range-stop-marks\), var\(\s*--wzl-range-track-bg/);
+    expect(getComputedStyle(el).getPropertyValue('--wzl-range-track-stop-size').trim()).toBe('1px 100%');
   });
 
   test('measure the fill over the content box, where the thumb travels', () => {

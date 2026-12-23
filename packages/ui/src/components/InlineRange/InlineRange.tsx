@@ -40,6 +40,8 @@ function marksStyle(marks: readonly number[]): Record<string, string> {
     '--wzl-range-stop-at': marks.map(place).join(', '),
     // Per layer, since a shorter list repeats over the fill layer `.filled.marks` adds after them.
     '--wzl-range-stop-size': marks.map(() => '1px 75%').join(', '),
+    // On an unfilled range's track, which paints over the box: the track's full height.
+    '--wzl-range-track-stop-size': marks.map(() => '1px 100%').join(', '),
     '--wzl-range-stop-origin': marks.map(() => 'content-box').join(', '),
   };
 }
