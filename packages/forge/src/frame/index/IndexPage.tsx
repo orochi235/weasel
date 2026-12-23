@@ -34,11 +34,31 @@ export { type IndexEnv, IndexEnvContext } from './envContext';
 /** How far past the viewport a cell stays mounted. */
 const NEAR_MARGIN = '100%';
 
+/** In place of an isolated story's specimen, which would lack the document the story says it needs. */
+function OwnDocument({ story, label }: Pick<IndexStoryProps, 'story' | 'label'>) {
+  return (
+    <figure className="fg-index-cell">
+      <p className="fg-index-cell__apart">
+        This story renders in a document of its own: {story.isolate}.{' '}
+        <OpenLink className="fg-index-deps__link" id={story.id}>
+          Open {story.name}
+        </OpenLink>
+      </p>
+      {label === undefined ? null : <figcaption className="fg-index-cell__label">{label}</figcaption>}
+    </figure>
+  );
+}
+
+/** One story, interactive, or for an isolated one a link to it. */
+export function IndexStory(props: IndexStoryProps) {
+  return props.story.isolate === null ? <StoryCell {...props} /> : <OwnDocument {...props} />;
+}
+
 /**
  * One story at its defaults with `config` over them. It keeps its own config and state, so it stays interactive, and
  * it mounts only while near the viewport, so a page of canvas stories stays under the browser's WebGL context cap.
  */
-export function IndexStory({ story, config: over, label }: IndexStoryProps) {
+function StoryCell({ story, config: over, label }: IndexStoryProps) {
   const env = useEnv();
   const [seed, setSeed] = useState({ story, over, revision: 0 });
   if (seed.story !== story || !deepEqual(seed.over, over)) {
@@ -95,6 +115,7 @@ export function IndexVariants({ story }: { story: LoadedStory }) {
   const rows = useMemo(() => variantRows(story.config), [story]);
   const defaults = useMemo(() => story.config.defaults(), [story]);
   if (rows.length === 0) return null;
+  if (story.isolate !== null) return <OwnDocument story={story} />;
   return (
     <div className="fg-index-variants">
       {rows.map((row) => (
@@ -266,13 +287,14 @@ function FailedStories({ failures }: { failures: readonly IndexFailure[] }) {
   return failures.map((failure) => <FailedStory key={failure.id} failure={failure} />);
 }
 
-/** Which of `stories` show their variants: the first of each set of controls, leaving out labs. Stories of one CSF
+/** Which of `stories` show their variants: the first of each set of controls, leaving out labs
+ *  and isolated stories, which the page does not embed. Stories of one CSF
  *  file share their meta's controls, and the same rows under every story would only repeat. */
 function firstOfEachControlSet(stories: readonly LoadedStory[], labs: readonly string[]): Set<string> {
   const seen = new Set<string>();
   const shown = new Set<string>();
   for (const story of stories) {
-    if (labs.includes(story.id)) continue;
+    if (labs.includes(story.id) || story.isolate !== null) continue;
     const key = JSON.stringify(variantRows(story.config));
     if (seen.has(key)) continue;
     seen.add(key);

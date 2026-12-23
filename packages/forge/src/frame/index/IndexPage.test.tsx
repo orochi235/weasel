@@ -143,6 +143,48 @@ describe('IndexPage', () => {
     expect(within(plainSection).getByRole('region', { name: `${plain?.name}: Dense` })).toBeTruthy();
   });
 
+  describe('for a story that needs a document of its own', () => {
+    const config = f.schema({ dense: f.boolean(false) });
+    const [apart, plain] = loadNativeModule(
+      {
+        default: meta({ title: 'ui/Menu' }),
+        Edge: story({ config, isolate: 'opens against the window edge', render: () => <p>edge specimen</p> }),
+        Plain: story({ config, render: () => <p>specimen</p> }),
+      },
+      'ui/Menu',
+    );
+    const env = () => envOf({ title: 'ui/Menu', stories: [apart!, plain!] });
+
+    it('gives its reason and a link in place of the specimen, leaving the variants to the next story', async () => {
+      const own = env();
+      render(<IndexPage env={own} render={null} />);
+      expect((await screen.findAllByText('specimen')).length).toBe(3);
+      expect(screen.queryByText('edge specimen')).toBeNull();
+      const section = within(screen.getByRole('region', { name: 'Edge' }));
+      expect(section.getByText(/opens against the window edge/)).toBeTruthy();
+      expect(section.queryByRole('region', { name: 'Edge: Dense' })).toBeNull();
+      fireEvent.click(section.getByRole('link', { name: 'Open Edge' }));
+      expect(own.open).toHaveBeenCalledWith('ui-menu--edge');
+    });
+
+    it("does the same in a custom page's Story and Variants", () => {
+      const { container } = render(
+        <IndexPage
+          env={env()}
+          render={({ stories: [first], Story, Variants }) => (
+            <>
+              <Story story={first!} label="At the edge" />
+              <Variants story={first!} />
+            </>
+          )}
+        />,
+      );
+      expect(screen.getAllByRole('link', { name: 'Open Edge' })).toHaveLength(2);
+      expect(screen.getByText('At the edge')).toBeTruthy();
+      expect(container.querySelector('.fg-index-cell__stage')).toBeNull();
+    });
+  });
+
   it('shows each story that failed to load in its place, with its error, and ahead of a custom page', () => {
     const failures = [
       { id: 'ui-dialog--early', name: 'Early', error: new Error('no early'), before: 0 },

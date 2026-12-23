@@ -164,7 +164,8 @@ workshop page, not the host.
 
 A story that needs a document of its own says why with `isolate: '<reason>'` (CSF: `parameters.forge.isolate`) and
 renders in an iframe of `/frame.html`, which talks to the workshop over a `MessagePort`. The value must be a string
-literal. The frame path gains no new features: `npm run check:forge-isolate` fails when the number of isolated stories
+literal. The component's index page, a custom one included, shows the reason and a link to the story rather than a
+specimen. The frame path gains no new features: `npm run check:forge-isolate` fails when the number of isolated stories
 rises above the one the script holds, so the count only goes down.
 
 ### Config modules

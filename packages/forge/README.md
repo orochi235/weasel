@@ -43,7 +43,8 @@ export const Interactive = story({ isolate: 'asserts placement against the windo
 // CSF: parameters: { forge: { isolate: 'asserts placement against the window edge' } }
 ```
 
-It then renders in an iframe. The frame path
+It then renders in an iframe. Its component's index page, a custom one included,
+shows the reason and a link to the story rather than a specimen. The frame path
 gets no new features; `npm run check:forge-isolate`
 lists the isolated stories and fails when their number goes above the one the
 script holds, so the count only goes down. The value is read from the source
