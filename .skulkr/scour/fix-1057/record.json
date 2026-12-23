@@ -1,0 +1,351 @@
+{
+ "run": 1057,
+ "areas": [
+  {
+   "area": "renderer.effects",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "838a1475289a41f168038807c4e4c4e587712790",
+     "defects": [
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/images/imageCache.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/images/imageCache.ts",
+        "packages/core/src/canvas/lateContent.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": true,
+       "files": [
+        "packages/renderer/src/effects/builtins.test.ts",
+        "packages/renderer/src/effects/builtins.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/shaders/registerProgram.ts",
+        "packages/renderer/src/index.ts",
+        "packages/renderer/src/effects/types.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/draw/effects.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/draw/text.ts",
+        "packages/renderer/src/cache/outlineStrokeMeshCache.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/images/bitmapNames.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Shared bitmap ownership, scour | fixed `6f118e119c`",
+       "sha": null
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Retired bitmaps in baked tiles, scour | fixed `19cca5130d`",
+       "sha": null
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Zero-feather vignette falloff, scour | fixed `9877fffa11`",
+       "sha": null
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] Ordinary shader handles accepted as effects, scour | fixed `3791794d47`",
+       "sha": null
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Effect passes inherit omitted uniforms, scour | fixed `053487d686`",
+       "sha": null
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Per-anchor color changes glyph stroke geometry, scour | fixed `e49d840b6d`",
+       "sha": null
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Finalized bitmap names leave stale retained pixels, scour | fixed `19cca5130d`",
+       "sha": null
+      }
+     ],
+     "commits": 23,
+     "branch": "scour1057-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 53,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3565,
+       "total": 3565
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.2723577176470589,
+     "minutes": 10.542542156862746
+    }
+   ]
+  },
+  {
+   "area": "renderer.culling",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "838a1475289a41f168038807c4e4c4e587712790",
+     "defects": [
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/paintedBounds.ts",
+        "packages/renderer/src/textBounds.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/paintedBounds.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/WeaselRenderer.ts",
+        "packages/renderer/src/contextLoss.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/draw/idRender.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/cullTree.fixture.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/cullDrawCommands.pbt.test.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/dropShadow.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Grouped text culled while fonts load, scour | fixed `ace45a981f`",
+       "sha": null
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Empty bounds treated as unknown, scour | fixed `b61dce06d2`",
+       "sha": null
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Failed GPU rebuild leaves renderer available, scour | fixed `c1628e4a62`",
+       "sha": null
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Effect reach uses the wrong vertical scale, scour | fixed `9e911df8b2`",
+       "sha": null
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Degenerate triangles count as painted area, scour | fixed `0e2ebee7c6`",
+       "sha": null
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Rotated clip corners count as painted area, scour | fixed `0e2ebee7c6`",
+       "sha": null
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Inherited opacity changes blurred shadow density, scour | fixed `23af49f1c8`",
+       "sha": null
+      }
+     ],
+     "commits": 23,
+     "branch": "scour1057-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 53,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3565,
+       "total": 3565
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.2723577176470589,
+     "minutes": 10.542542156862746
+    }
+   ]
+  },
+  {
+   "area": "renderer.draw.effects",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "838a1475289a41f168038807c4e4c4e587712790",
+     "defects": [
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/shaders/registerProgram.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgpu/wgsl/idComposite.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/cullDrawCommands.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Shader commands inherit omitted uniforms, scour | fixed `053487d686`",
+       "sha": null
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Erased pixels can claim a pick ID, scour | fixed `105340342f`",
+       "sha": null
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Rounded buffers lose effect pixels in rectangular ID reads, scour | fixed `9e911df8b2`",
+       "sha": null
+      }
+     ],
+     "commits": 23,
+     "branch": "scour1057-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 53,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3565,
+       "total": 3565
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.5452961647058823,
+     "minutes": 4.518232352941176
+    }
+   ]
+  }
+ ],
+ "commit": "838a1475289a41f168038807c4e4c4e587712790",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-23T00:51:43.469Z",
+ "landing": "left out: scour1057-group-b1 is not in main; red: the preflight failed on batch/2026-12-23-scour1057, which is kept; logs in /Users/mike/.local/state/weasel-skulkr/scour/fix-1057; capstone repair: unattributed: scripts/core-inventory.test.ts; nothing to retest",
+ "relands": [
+  {
+   "attempt": 1,
+   "failures": 1,
+   "ok": true,
+   "commits": 1,
+   "verify": {
+    "ok": true,
+    "files": 51,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3573,
+     "total": 3573
+    },
+    "gui": true
+   },
+   "costUsd": 0.1855692,
+   "at": "2026-12-23T02:58:11.583Z"
+  }
+ ]
+}

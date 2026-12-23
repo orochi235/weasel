@@ -9,6 +9,7 @@
   "packages/renderer/src/draw/flattenTolerance.ts",
   "packages/renderer/src/draw/flushBatch.ts",
   "packages/renderer/src/draw/foldColor.ts",
+  "packages/renderer/src/draw/glyphArea.ts",
   "packages/renderer/src/draw/gradient.ts",
   "packages/renderer/src/draw/groupEffects.ts",
   "packages/renderer/src/draw/idComposite.ts",
@@ -82,6 +83,39 @@
    "at": "2026-12-05T20:58:30.728Z",
    "matcher": "gpt-6.2-sol",
    "findings": 9
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.42679770000000006,
+   "minutes": 2.0661666666666667,
+   "at": "2026-12-22T16:44:50.234Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.5187079,
+   "minutes": 2.222716666666667,
+   "at": "2026-12-22T16:47:04.781Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.5224660999999999,
+   "minutes": 2.628216666666667,
+   "at": "2026-12-22T16:49:45.919Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -422,7 +456,8 @@
    "scenario": "Draw an untagged isolated group containing an id 7 shape with alpha 0.25, set the group's matrix to multiply alpha by four, and pick with minAlpha 0.5. The child fails the threshold in the offscreen pass. The final opaque pixel passes the composite threshold, but the child id has already been lost and the composite has no group id to substitute.",
    "fix": [
     "packages/renderer/src/draw/groupEffects.ts",
-    "packages/renderer/src/draw/idComposite.ts"
+    "packages/renderer/src/draw/idComposite.ts",
+    "packages/renderer/src/draw/idFrame.ts"
    ],
    "size": "design",
    "cause": "pick threshold applied before effect and group alpha mapping",
@@ -431,13 +466,15 @@
    "sightings": [
     3,
     4,
-    5
+    5,
+    9
    ],
    "sources": {
     "codex": [
      3,
      4,
-     5
+     5,
+     9
     ]
    }
   },
@@ -635,6 +672,132 @@
      6
     ]
    }
+  },
+  {
+   "id": "D23",
+   "claim": "Nested isolated color matrices are composed for picking without the intermediate alpha clamping, so pick coverage can differ from what is drawn",
+   "where": "packages/renderer/src/draw/idFrame.ts:28 (composeMapping)",
+   "severity": "medium",
+   "scenario": "Nest two isolated groups with alpha-channel matrix scales of 0.5 outside and 2 inside. An opaque child reaches visible alpha 0.5 because the inner composite clamps to 1. With minAlpha 0.75, the composed pick mapping instead gives alpha 1 and lets that pixel claim an ID.",
+   "fix": [
+    "packages/renderer/src/draw/idComposite.ts",
+    "packages/renderer/src/shaders/idOutput.ts",
+    "packages/renderer/src/gpu/webgpu/wgsl/idComposite.ts"
+   ],
+   "size": "design",
+   "cause": "matrix composition loses intermediate clamps",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A nested destination-out group can make erased pixels pickable",
+   "where": "packages/renderer/src/draw/idComposite.ts:135 (ID_COMPOSITE_FRAG)",
+   "severity": "medium",
+   "scenario": "Inside a group with a blur and a color matrix that adds 0.5 to alpha, cut a small hole in an opaque fill with an opaque destination-out group that has its own ID. Both blend contributions are zero in the hole, but the ID shader maps the zero source contribution through the outer alpha bias and writes the eraser's ID. The outer blur spreads the surrounding fill back into the hole, and the outer composite now reports the eraser there instead of falling back to the outer group's ID.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgsl/idComposite.ts"
+   ],
+   "size": "function",
+   "cause": "outer bias applied to zero blend contributions",
+   "confidence": "sure",
+   "recurs": "D7",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Rectangular ID reads can cull visible effect pixels on rounded buffers",
+   "where": "packages/renderer/src/draw/idRender.ts:67 (drawIdFrame)",
+   "severity": "low",
+   "scenario": "At DPR 1.25, a 100 × 5 CSS pixel canvas can have a 125 × 6 device buffer. An effect that shifts its source upward 64 device pixels can bring a shape below the canvas into its bottom row. The vertical reach is 64 / 1.2 CSS pixels, while the culler allows only 64 / 1.25 plus one CSS pixel of slack. A shape starting 52.5 CSS pixels below the canvas can appear in a full-frame ID read and be omitted from a read of the bottom row alone.",
+   "fix": [
+    "packages/renderer/src/cullDrawCommands.ts"
+   ],
+   "size": "function",
+   "cause": "scalar cull scale on an anisotropic buffer",
+   "confidence": "sure",
+   "recurs": "D3",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A custom shader command that omits a uniform inherits the value an earlier draw set",
+   "where": "packages/renderer/src/draw/customShader.ts:198 (drawShader)",
+   "severity": "medium",
+   "scenario": "A shader exposes a float tint strength. Draw one command with strength 1, then another command for the same program with an empty uniforms map. The second command reads strength 1, while drawing that command by itself after compilation reads the GPU's initial zero. Removing the first command or changing draw order changes the second command's pixels.",
+   "fix": [
+    "packages/renderer/src/shaders/registerProgram.ts"
+   ],
+   "size": "design",
+   "cause": "partial command uniforms mutate persistent program state",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Nested isolated opacity is applied on the wrong side of an outer alpha matrix when mappings are composed for picking, so pick coverage differs from what is drawn",
+   "where": "packages/renderer/src/draw/idFrame.ts:28 (composeMapping)",
+   "severity": "medium",
+   "scenario": "Put an opaque path with a child pick ID inside an isolated group with alpha 0.5, then inside another isolated group whose color matrix doubles alpha. At minAlpha 0.75 the rendered pixel is opaque, but the inner ID composite evaluates clamp(2 × 1) × 0.5 and suppresses the child ID. The outer composite can only use its fallback ID.",
+   "fix": [
+    "packages/renderer/src/draw/idComposite.ts",
+    "packages/renderer/src/shaders/idOutput.ts",
+    "packages/renderer/src/gpu/webgpu/wgsl/idComposite.ts"
+   ],
+   "size": "design",
+   "cause": "collapsed mappings lose the order of opacity and intermediate clamps",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -695,7 +858,8 @@
     "matcher": "claude-opus-5-5",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 5152
  },
  "lines": 1359,
  "spotFixes": [
@@ -707,8 +871,44 @@
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "ddbdb16ed5f56421806b1afa93ec6aa9d46846b8",
    "changed": true
+  },
+  {
+   "id": "D5",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "eb5e3bb8b3dc9b87e1c7eb46607babb2609334ea",
+   "to": "4d453f9f6132df84086ccab4ae22090eb66d025f",
+   "changed": false
+  },
+  {
+   "id": "D7",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "4d453f9f6132df84086ccab4ae22090eb66d025f",
+   "to": "4d453f9f6132df84086ccab4ae22090eb66d025f",
+   "changed": false
   }
  ],
- "reviewAt": "ddbdb16ed5f56421806b1afa93ec6aa9d46846b8",
- "firstArea": "renderer.draw_2"
+ "reviewAt": "2241175b7d5b06b1efd9897d28107b5535625910",
+ "firstArea": "renderer.draw_2",
+ "fixMoves": [
+  {
+   "run": 513,
+   "after": 6,
+   "from": "ddbdb16ed5f56421806b1afa93ec6aa9d46846b8",
+   "to": "eb5e3bb8b3dc9b87e1c7eb46607babb2609334ea",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 6,
+   "from": "4d453f9f6132df84086ccab4ae22090eb66d025f",
+   "to": "2241175b7d5b06b1efd9897d28107b5535625910",
+   "kept": 0.863,
+   "gained": 1
+  }
+ ]
 }
