@@ -32,6 +32,9 @@
      surrounding line's bottom edge, not its baseline. */
   vertical-align: bottom;
   flex-wrap: wrap;
+  /* Shortcut notation runs left to right in any prose: its ▸ points from the leader to the key. */
+  direction: ltr;
+  unicode-bidi: isolate;
 }
 
 /* In a line of prose: shorter keys, and the row on the text's baseline rather
@@ -71,12 +74,16 @@
 /* A keymap's label before its keys, `Loupe ▸ 2`: plain text, centered on the keys like `.sep`. */
 .leader,
 .leaderSep {
-  display: inline-flex;
-  align-items: center;
+  display: inline-block;
   height: var(--key-h);
   font-size: var(--key-font-size);
-  line-height: 1;
+  line-height: var(--key-h);
   white-space: nowrap;
+}
+
+/* A label in a right-to-left script reads in its own direction. A flex box would not pass this on to its text. */
+.leader {
+  unicode-bidi: plaintext;
 }
 
 .leaderSep {
