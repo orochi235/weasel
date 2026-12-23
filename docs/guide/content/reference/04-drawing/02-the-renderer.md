@@ -203,7 +203,7 @@ recommended form. A source with neither language throws.
 - **`gl_FragCoord` counts from whatever buffer the draw lands in**: a renderer confined to part of a canvas,
   a group's effects, and a retained surface each move it. Declare `uniform vec2 u_fragOrigin;` and read
   `gl_FragCoord.xy - u_fragOrigin`, the device pixel from the bottom-left of the renderer's own buffer. A
-  retained group holding a program that reads `gl_FragCoord` without it is drawn straight through.
+  retained group holding a program that reads device-pixel components of `gl_FragCoord` without directly subtracting the origin from each read is drawn straight through.
 - **Uniform values** are `ShaderUniform`s ([§4.1](01-draw-commands.md#shader-quad)).
 
 ### Re-registering

@@ -91,17 +91,37 @@ function wgslBounded(wgsl: ShaderSource | undefined): boolean {
   return !wgsl || (wgsl.vert === undefined && !declaresEntryPoints(wgsl.frag) && !wgslRawFragPosition(wgsl));
 }
 
+/** An unrecognized read must stay in the original buffer's coordinate system. */
+function readsRawPosition(code: string, position: RegExp, correction: RegExp): boolean {
+  const member = /^\s*\.\s*([a-zA-Z_][\w]*)/;
+  for (const read of code.matchAll(position)) {
+    const tail = code.slice(read.index + read[0].length);
+    const swizzle = member.exec(tail);
+    const axes = swizzle?.[1] ?? '';
+    if (/^(?:[zw]+|[ba]+|[pq]+)$/.test(axes)) continue;
+    if (!/^(?:xy|x|y)$/.test(axes)) return true;
+    const offset = correction.exec(tail.slice(swizzle![0].length));
+    if (!offset || (axes === 'xy' ? offset[1] !== undefined : offset[1] !== axes)) return true;
+    const before = code.slice(0, read.index).trimEnd();
+    if (/[*/%+!~\-]$/.test(before)) return true;
+  }
+  return false;
+}
+
+const glslCorrection = /^\s*(?:\)\s*)*-\s*(?:\(\s*)*u_fragOrigin\b(?:\s*\.\s*([xy])\b)?(?!\s*[.\[*/%])/;
+const wgslCorrection = /^\s*(?:\)\s*)*-\s*(?:\(\s*)*kit\s*\.\s*fragOrigin\b(?:\s*\.\s*([xy])\b)?(?!\s*[.\[*/%])/;
+
 function glslRawFragPosition(glsl: ShaderSource): boolean {
   const frag = glsl.frag.replace(/\/\*[\s\S]*?\*\/|\/\/[^\r\n]*/g, ' ');
   const code = frag.replace(/\buniform\b[^;]*;/g, ' ');
-  return /\bgl_FragCoord\b/.test(code) && !/\bu_fragOrigin\b/.test(code);
+  return readsRawPosition(code, /\bgl_FragCoord\b/g, glslCorrection);
 }
 
 /** A fragment reads its position as `.position` of the `Varyings` it is handed. */
 function wgslRawFragPosition(wgsl: ShaderSource): boolean {
   const frag = wgslReaderSource(wgsl.frag);
   if (declaresEntryPoints(frag)) return fragmentHasPositionInput(frag);
-  return /\.position\b/.test(frag) && !/\bfragOrigin\b/.test(frag);
+  return readsRawPosition(frag, /\b\w+\s*\.\s*position\b/g, wgslCorrection);
 }
 
 /** Program sources' verdicts, by children array, with the registry version they were reached under. */

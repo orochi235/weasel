@@ -132,7 +132,7 @@ export function getProgramSource(id: string): ProgramSource | null {
  * it. A fragment shader reading it declares `uniform vec2 u_fragOrigin;` and
  * reads `gl_FragCoord.xy - u_fragOrigin`, the device pixel from the bottom
  * left of the renderer's own drawing buffer. A retained layer holding a
- * program that reads `gl_FragCoord` without declaring `u_fragOrigin` is drawn
+ * program that reads device-pixel components of `gl_FragCoord` without directly subtracting `u_fragOrigin` from each read is drawn
  * straight through rather than retained.
  *
  * **IMPORTANT — Premultiplied alpha:**

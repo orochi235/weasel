@@ -150,7 +150,7 @@ it pays for a group of a few hundred commands or more that holds still; below th
 
 `retain` is ignored, and the group drawn as usual, inside another retained group, where it or anything in it
 composites with something other than `'source-over'`, or where it holds a custom shader that reads
-`gl_FragCoord` without `u_fragOrigin`. The surface is freed at the end of any frame that does not draw its id,
+device-pixel components of `gl_FragCoord` without directly subtracting `u_fragOrigin` from each read. The surface is freed at the end of any frame that does not draw its id,
 and the renderer's `retainBudget` caps what all of them hold. The budget and the statistics are §4.2;
 caching strategy is §4.12.
 

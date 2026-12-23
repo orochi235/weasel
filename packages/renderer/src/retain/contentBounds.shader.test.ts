@@ -75,3 +75,19 @@ it('recognizes a renamed fragment position in a WGSL module', () => {
   ` } });
   expect(holdsRawFragShader([{ ...cmd, program }])).toBe(true);
 });
+
+it('finds a raw GLSL read beside an origin-corrected read', () => {
+  const cmd = shader('mixed-glsl', '', 'uniform vec2 u_fragOrigin; void main() { vec2 p = gl_FragCoord.xy - u_fragOrigin; float y = gl_FragCoord.y; }');
+  expect(holdsRawFragShader([cmd])).toBe(true);
+  expect(bound(cmd)).toEqual({ x: 0, y: 0, width: W, height: H });
+});
+
+it.each([
+  'let p = in.position.xy - kit.fragOrigin; return vec4f(in.position.y);',
+  'return vec4f(in. /* device pixel */ position.x);',
+])('finds a raw WGSL read in %s', (body) => {
+  const program = registerProgram('raw-wgsl', { wgsl: { frag: `fn fragment(in: Varyings) -> vec4f { ${body} }` } });
+  const cmd = { ...shader('wgsl-base', '', FILL), program };
+  expect(holdsRawFragShader([cmd])).toBe(true);
+  expect(bound(cmd)).toEqual({ x: 0, y: 0, width: W, height: H });
+});
