@@ -10,6 +10,7 @@ import type { Entry, HistoryLogger } from './serialized';
 import type { HistorySelection, HistoryStep } from './historyTypes';
 import { stepOf } from './entryOps';
 import { rollBack } from './rollback';
+import { logStep, type WriteScope } from './writeLog';
 
 /** The entries a walk moved, in the order moved, and what it applied for each. */
 export interface Walked {
@@ -24,6 +25,8 @@ export interface WalkEnv {
   selection: HistorySelection | undefined;
   stepRuns: Applier['stepRuns'];
   logger: HistoryLogger;
+  /** Where a journal's history logs what it writes. */
+  writes: WriteScope | undefined;
   /** Tells the history's listeners of a step. */
   report(step: HistoryStep): void;
 }
@@ -55,7 +58,7 @@ function restoreAfterRecovery(
 }
 
 export function createWalk(env: WalkEnv) {
-  const { undoStack, redoStack, selection, stepRuns } = env;
+  const { undoStack, redoStack, selection, stepRuns, writes } = env;
 
   /** Copy on read: the caller's array is theirs to mutate. */
   function readSelection(): readonly string[] | undefined {
@@ -65,7 +68,8 @@ export function createWalk(env: WalkEnv) {
   function applyMove(entry: Entry, into: Walked, back: boolean, recovering: boolean): void {
     const trace: ApplyTrace = { applied: [], recovered: true };
     try {
-      stepRuns(runsOf(entry), back, trace);
+      const moved = stepRuns(runsOf(entry), back, trace);
+      if (writes) logStep(writes, moved, back);
       if (recovering && trace.applied.length !== (back ? entry.baseOps : entry.forwardOps).length) into.recovered = false;
     } catch (err) {
       if (!trace.recovered) into.recovered = false;

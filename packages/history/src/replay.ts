@@ -14,7 +14,7 @@ export interface ApplyTrace {
 }
 
 /** `ops` inverted, newest first. */
-const inverses = (ops: readonly Op[]): Op[] => ops.map((op) => op.invert()).reverse();
+export const inverses = (ops: readonly Op[]): Op[] => ops.map((op) => op.invert()).reverse();
 
 /** Build what a history applies ops through, against `adapter`. */
 export function createApplier(adapter: unknown, logger: HistoryLogger) {

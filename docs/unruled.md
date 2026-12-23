@@ -410,6 +410,13 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 
 ## Scene, move, and history
 
+- 2026-12-23 (the fixer's call, scour fix 1179): `Journal.cancel` is all or nothing. When an op, or writing the
+  selection, throws partway, the edits already taken back are made again, the journal stays active, suspended journals
+  inside it stay suspended, and the throw propagates. A second throw while making the edits again is logged, and the
+  rest are still made. It had left a suspended journal inside it resumed.
+- 2026-12-23 (the fixer's call, scour fix 1179): an observer of a journal hears its cancel as one `'goto'` step, once every
+  journal has closed, whose `applied` is what undoing that journal's entries would apply. The ops that ran may be other
+  ones with the same net effect, since a cancel takes back undone and interleaved edits too.
 - 2026-11-25 (my call, audit round 89, history lane): `History.restore` refuses a snapshot naming a negative id, floor,
   fork point or `nextEntryId` as malformed, since a history counting up from one could reach the floor's id 0. Lifting
   the counter above 0 on restore and keeping the negative ids was the alternative.

@@ -3,7 +3,7 @@
  */
 import { reachableBranches } from './branchReachability';
 import type { Op } from './op';
-import { isPlain, keptRun, plainRun, runsOf, type Run } from './runs';
+import { isPlain, keptRun, plainRun, type Run } from './runs';
 
 export interface Entry {
   /** Monotonic id assigned at first push. Stable across coalesce merges
@@ -230,10 +230,11 @@ function opToSerial(op: Op): SerializedOp | null {
   return state === undefined ? { name: op.name, args: op.args } : { name: op.name, args: op.args, state };
 }
 
-/** Each op of `ops` in its wire form, or `null` when one can't be serialized. */
+/** Each op of `ops` a snapshot saves in its wire form, or `null` when one can't be serialized. */
 function opsToSerial(ops: readonly Op[], e: Entry, half: 'forwardOp' | 'baseOp', logger: HistoryLogger): SerializedOp[] | null {
   const out: SerializedOp[] = [];
   for (const op of ops) {
+    if (op.sessionOnly) continue;
     const s = opToSerial(op);
     if (s === null) {
       logger.log(`serialize: dropping entry id=${e.id} "${e.label}" — ${half} without name`);
@@ -248,7 +249,7 @@ const savedOp = (op: Op): boolean => !op.sessionOnly;
 
 /** `run` without its `sessionOnly` ops. */
 function savedRun(run: Run): Run {
-  if (run.forwardOps.every(savedOp) && (isPlain(run) || run.baseOps.every(savedOp))) return run;
+  if (run.forwardOps.every(savedOp) && run.baseOps.every(savedOp)) return run;
   if (isPlain(run)) return plainRun(run.forwardOps.filter(savedOp));
   return keptRun(run, (i) => savedOp(run.forwardOps[i]!), (j) => savedOp(run.baseOps[j]!));
 }
@@ -261,12 +262,12 @@ function runToSerial({ forwardOps, baseOps, pairs, repeated }: Run): SerializedR
  *  the entry can't be serialized (we drop the whole entry then — a partially
  *  serializable entry would invert against the wrong baseline on undo). */
 function entryToSerial(e: Entry, logger: HistoryLogger): SerializedHistoryEntry | null {
-  const runs = runsOf(e).map(savedRun).filter((run) => run.forwardOps.length + run.baseOps.length > 0);
-  const forwardOps = opsToSerial(runs.flatMap((run) => run.forwardOps), e, 'forwardOp', logger);
+  const forwardOps = opsToSerial(e.forwardOps, e, 'forwardOp', logger);
   if (forwardOps === null) return null;
+  const runs = e.runs?.map(savedRun).filter((run) => run.forwardOps.length + run.baseOps.length > 0);
   // An entry whose halves are the same ops holds one list as both, and so does its wire form.
-  const split = !runs.every(isPlain);
-  const baseOps = split ? opsToSerial(runs.flatMap((run) => run.baseOps), e, 'baseOp', logger) : forwardOps;
+  const split = runs !== undefined && !runs.every(isPlain);
+  const baseOps = split ? opsToSerial(e.baseOps, e, 'baseOp', logger) : forwardOps;
   if (baseOps === null) return null;
   return {
     id: e.id, label: e.label, forwardOps, baseOps, pushes: e.pushes, timestamp: e.timestamp,

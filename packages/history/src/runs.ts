@@ -67,7 +67,8 @@ export function pairedRun(forwardOps: readonly Op[], baseOps: readonly Op[]): Ru
  *  batch, so the pairing it had usually still holds. */
 export function coalescedRun(run: Run, ops: readonly Op[]): Run {
   const { forwardOps, baseOps, pairs, repeated } = run;
-  if (ops.length !== forwardOps.length || ops.some((op, i) => op.coalesceKey !== forwardOps[i]!.coalesceKey)) return pairedRun(ops, baseOps);
+  if (ops.length !== forwardOps.length) return pairedRun(ops, baseOps);
+  for (let i = 0; i < ops.length; i++) if (ops[i]!.coalesceKey !== forwardOps[i]!.coalesceKey) return pairedRun(ops, baseOps);
   if (pairs) return { forwardOps: ops, baseOps, pairs, ...(repeated ? { repeated } : {}) };
   return { forwardOps: ops, baseOps, pairs: ops.map((_, i) => i), ...(repeatsKey(ops) ? { repeated: true as const } : {}) };
 }

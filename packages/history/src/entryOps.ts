@@ -56,13 +56,23 @@ export function foldEntry(top: Entry, ops: Op[], at: number): void {
   top.touchedIds = merged;
 }
 
-/** The ops a push records out of the `applied` batch, `moved` of which changed
- *  something: the elidable ones that did not dropped, and each op that names what it caused replaced by
- *  those. A copy unless the caller `owned` the batch. */
-export function recordedOps(applied: Op[], moved: readonly number[] | undefined, owned: boolean): Op[] {
-  const changed = moved && moved.length < applied.length ? new Set(moved) : undefined;
-  const kept = !changed ? applied : applied.filter((op, i) => !op.elideNoop || changed.has(i));
-  return anyCaused(kept) ? kept.flatMap((op) => op.caused?.() ?? [op]) : owned || kept !== applied ? kept : kept.slice();
+/** What a push records out of the `applied` batch, `moved` of which changed something (all, when omitted): `ops`, with
+ *  the elidable ones that did not dropped and each op that names what it caused replaced by those, and `changed`, the
+ *  ones of them that did. A copy unless the caller `owned` the batch. */
+export function recordedOps(applied: Op[], moved: readonly number[] | undefined, owned: boolean): { ops: Op[]; changed: Op[] } {
+  if (moved && moved.length < applied.length) {
+    const ran = new Set(moved);
+    const ops: Op[] = [], changed: Op[] = [];
+    applied.forEach((op, i) => {
+      if (op.elideNoop && !ran.has(i)) return;
+      const left = op.caused?.() ?? [op];
+      ops.push(...left);
+      if (ran.has(i)) changed.push(...left);
+    });
+    return { ops, changed };
+  }
+  const ops = anyCaused(applied) ? applied.flatMap((op) => op.caused?.() ?? [op]) : owned ? applied : applied.slice();
+  return { ops, changed: ops };
 }
 
 /** Coalesce a batch of `ops` into `top`, replacing its
