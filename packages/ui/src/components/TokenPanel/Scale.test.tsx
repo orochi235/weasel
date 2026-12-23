@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { renderWithIcons } from '../../testing/withIcons';
 import { describeEditProtocol } from '../../testing/describeEditProtocol.fixtures';
+import { I18nProvider } from '../../useFieldLocale';
 import { TokenPanel } from './TokenPanel';
 import type { OnTokenChange, TokenChange, TokenEntry, TokenScale } from './tokenTypes';
 
@@ -94,6 +95,13 @@ describe('Scale slider', () => {
   it('matches its common unit however the steps spell it', () => {
     renderWithIcons(<TokenPanel tokens={[...px('s', [4], 'PX'), ...px('s', [8, 16]).map((t, i) => ({ ...t, name: `--t-${i}` }))]} onChange={() => {}} />);
     expect(within(screen.getByRole('group', { name: 's' })).getAllByRole('slider')).toHaveLength(3);
+  });
+
+  it('writes its amounts as the fields under it do in their locale', () => {
+    renderWithIcons(<I18nProvider locale="de-DE"><TokenPanel tokens={px('s', [1.25, 2, 4], 'rem')} onChange={() => {}} /></I18nProvider>);
+    expect(screen.getByRole('textbox', { name: '--s-0 value' })).toHaveValue('1,25');
+    expect(slider('s', '--s-0')).toHaveAttribute('aria-valuetext', '1,25rem');
+    expect(screen.getByText('1,25')).toBeInTheDocument();
   });
 
   it('starts its track no lower than the smallest amount it can write', () => {

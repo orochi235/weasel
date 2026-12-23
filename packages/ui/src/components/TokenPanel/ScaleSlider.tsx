@@ -1,7 +1,9 @@
+import { useMemo } from 'react';
+import { useFieldLocale } from '../../useFieldLocale';
 import { Slider } from '../Slider';
 import type { AmountGrid } from './amountGrid';
 import own from './Scale.module.css';
-import type { OnTokenChange, TokenEntry, TokenScale } from './tokenTypes';
+import { NUMBER_FORMAT, type OnTokenChange, type TokenEntry, type TokenScale } from './tokenTypes';
 import type { ScaleDragCallbacks } from './useScaleEdits';
 import { type StepThumb, useScaleEdits } from './useScaleEdits';
 
@@ -43,12 +45,17 @@ export function ScaleSlider({
     group, tokens, panelTokens, amounts, unit, grid, generator, onChange, onScaleChange, ...drag,
   });
 
+  // As the steps' number fields write them.
+  const locale = useFieldLocale();
+  const format = useMemo(() => new Intl.NumberFormat(locale, NUMBER_FORMAT), [locale]);
+  const shown = drawn.map((n) => format.format(n));
+
   const thumbs: StepThumb[] = tokens.map((t, i) => ({
     id: t.name,
     value: Math.log2(drawn[i]!),
     label: t.name,
     shape: BARE,
-    valueText: `${drawn[i]}${unit}`,
+    valueText: `${shown[i]}${unit}`,
   }));
 
   return (
@@ -64,7 +71,7 @@ export function ScaleSlider({
         renderReadout={(_, i) => (
           <span className={own.readout} data-overridden={tokens[i]?.overridden ? '' : undefined}>
             <span className={own.label}>{labels[i]}</span>
-            <span className={own.amount}>{drawn[i]}</span>
+            <span className={own.amount}>{shown[i]}</span>
           </span>
         )}
         onInput={edits.onInput}
