@@ -25,6 +25,7 @@ import {
   segmentEnds,
   type PenAnchor,
 } from './anchors';
+import { copyOf } from './anchorCopies';
 import { editAnchorSetTracked } from './anchorOrigins';
 import { cubicPointAt, splitCubicPoints, type Point } from './cubicMath';
 import { fitCubicThroughDeletion } from './spanFit';
@@ -310,8 +311,10 @@ export function openSubpathAt(set: AnchorSet, flatIndex: number): boolean {
   if (!set.closed[loc.sub]) return false;
   const sub = set.anchors[loc.sub];
   if (!sub) return false;
-  const { inHandle, ...start } = sub[loc.idx];
-  const end: PenAnchor = { x: start.x, y: start.y, ...(inHandle ? { inHandle } : {}) };
+  const cut = sub[loc.idx];
+  const { inHandle, ...rest } = cut;
+  const start: PenAnchor = copyOf(rest, cut);
+  const end: PenAnchor = copyOf({ x: cut.x, y: cut.y, ...(inHandle ? { inHandle } : {}) }, cut);
   set.anchors[loc.sub] = [start, ...sub.slice(loc.idx + 1), ...sub.slice(0, loc.idx), end];
   set.closed[loc.sub] = false;
   return true;

@@ -3,7 +3,7 @@ import { PATH_L } from '../commands';
 import type { PolygonPath } from '../path';
 import { countPathAnchors } from './anchors';
 import { PathBuilder } from './builder';
-import { deleteAnchorsAt, insertAnchorOnSegment, moveHandleTo, openSubpathAt, translateAnchorBy } from './anchorEdits';
+import { type AnchorSet, deleteAnchorsAt, insertAnchorOnSegment, moveHandleTo, openSubpathAt, translateAnchorBy } from './anchorEdits';
 import { anchorPointIndices, editAnchorSetTracked, remapPointValues } from './anchorOrigins';
 import { anchorOriginsOf, remapAnchorValues } from './anchorValues';
 import { pathFromD } from './pathFromD';
@@ -223,5 +223,40 @@ describe('which way a subpath runs after an edit that also deletes', () => {
     expect(flags(ngon(6), (set) => deleteAnchorsAt(set, [1, 3, 5]))).toEqual([[0, false], [2, false], [4, false]]);
     expect(flags(ngon(6), (set) => deleteAnchorsAt(set, [0, 1]))).toEqual([[2, false], [3, false], [4, false], [5, false]]);
     expect(flags(ngon(6), (set) => { setSubpathStart(set, 3); deleteAnchorsAt(set, [1, 3]); })).toEqual([[3, false], [5, false], [1, false], [2, false]]);
+  });
+});
+
+describe('anchors an edit replaces with copies', () => {
+  const fresh = (set: AnchorSet, s: number) => { set.anchors[s] = structuredClone(set.anchors[s]); };
+
+  it('reverses each of several subpaths that share a place, or are the same, with its own values', () => {
+    const touching = pathFromD('M0 0 L10 0 L10 10 M0 0 L-10 0 L-10 -10');
+    expect(carried(touching, (set) => reverseSubpaths(set))).toEqual([2, 1, 0, 5, 4, 3]);
+    const twins = pathFromD('M0 0 L10 0 L10 10 M0 0 L10 0 L10 10');
+    expect(carried(twins, (set) => reverseSubpaths(set))).toEqual([2, 1, 0, 5, 4, 3]);
+  });
+
+  it("trades an anchor's two handles that sit at one place", () => {
+    // Closed, two anchors: the second's handles are both at (20, 10).
+    const cusp = pathFromD('M0 0 C0 5 20 10 10 0 C20 10 0 -5 0 0 Z');
+    expect(carried(cusp, (set) => reverseSubpaths(set))).toEqual([6, 5, 4, 3, 2, 1, 0]);
+  });
+
+  it('keeps the values of an anchor cut where another of its subpath sits', () => {
+    // Anchors 0 and 3 share (0, 0).
+    const eight = pathFromD('M0 0 L10 0 L10 10 L0 0 L-10 0 L-10 -10 Z');
+    expect(carried(eight, (set) => openSubpathAt(set, 3))).toEqual([3, 4, 5, 0, 1, 2, 3]);
+  });
+
+  it('finds copies an edit makes itself in the subpath holding the most of their places, or else at their index', () => {
+    const touching = pathFromD('M0 0 L10 0 L10 10 M0 0 L-10 0 L-10 -10');
+    expect(carried(touching, (set) => fresh(set, 1))).toEqual([0, 1, 2, 3, 4, 5]);
+    const twins = pathFromD('M0 0 L10 0 L10 10 M0 0 L10 0 L10 10');
+    expect(carried(twins, (set) => { fresh(set, 0); fresh(set, 1); })).toEqual([0, 1, 2, 3, 4, 5]);
+  });
+
+  it('trades coincident handles of copies an edit makes itself when it turns them around', () => {
+    const cusp = pathFromD('M0 0 C0 5 20 10 10 0 C20 10 0 -5 0 0 Z');
+    expect(carried(cusp, (set) => { reverseSubpaths(set); fresh(set, 0); })).toEqual([6, 5, 4, 3, 2, 1, 0]);
   });
 });

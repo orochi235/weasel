@@ -6,6 +6,7 @@
 import type { PolygonPath } from '../path';
 import { decodeAnchors, pathToAnchors, writeAnchors, type PenAnchor } from './anchors';
 import type { AnchorSet } from './anchorEdits';
+import { AnchorSources, type Held } from './anchorSources';
 import type { Point } from './cubicMath';
 import { worldCoords } from './pathOrigin';
 import { lerp } from '../scalar';
@@ -24,19 +25,6 @@ export interface PointOrigin {
   reversed?: true;
 }
 
-/** The points of the path before the edit that one anchor held. */
-interface Held {
-  point: number;
-  in?: number;
-  out?: number;
-  /** Where the anchor sat before the edit: its subpath and its index there. */
-  sub: number;
-  idx: number;
-  /** On a closed subpath's first anchor: the point its closing curve ended on, a second
-   *  point at the same place that per-anchor arrays count as an anchor of its own. */
-  closing?: number;
-}
-
 /** The point `h` has where its subpath, `reversed` or not, now leaves it or arrives at it: the two differ only on an
  *  anchor that held a closing curve's end beside its own point. -1 where no command stored one. */
 export function pointOn(h: Held, side: 'leaving' | 'arriving', reversed = false): number {
@@ -44,7 +32,6 @@ export function pointOn(h: Held, side: 'leaving' | 'arriving', reversed = false)
 }
 
 const at = (x: number): Point => ({ x, y: x });
-const keyOf = (p: Point): string => `${p.x},${p.y}`;
 
 /**
  * Which point of `path` each anchor of `set` was decoded from. `pathToAnchors` runs again
@@ -144,13 +131,13 @@ function blended(
  * through it: of the anchors of its old subpath that this one still holds, those either side of
  * it follow it in the old walk more often backward than forward, or, where they say neither
  * (each of the two left of a closed subpath both follows and leads the other), its handles
- * swapped sides. An anchor the edit made takes the answer of the nearest kept anchor before it.
+ * swapped sides, or where it has none that tell, those of another from there did. An anchor the edit made takes the answer of the nearest kept anchor before it.
  */
 function runsBackward(
   sub: readonly (Held | undefined)[],
   closed: boolean,
   wasClosed: readonly boolean[],
-  swapped: readonly boolean[],
+  swapped: readonly (boolean | null)[],
 ): boolean[] {
   const left = new Map<number, Set<number>>();
   for (const h of sub) if (h) left.set(h.sub, (left.get(h.sub) ?? new Set()).add(h.idx));
@@ -165,10 +152,11 @@ function runsBackward(
     if (!x || !y || x.sub !== y.sub) return 0;
     return follows(x, y) - follows(y, x);
   };
+  const turned = new Set(sub.filter((_, i) => swapped[i]).map((h) => h!.sub));
   const own = sub.map((h, i) => {
     if (!h) return null;
     const sum = step(sub[neighbor(sub, closed, i, -1)], h) + step(h, sub[neighbor(sub, closed, i, 1)]);
-    return sum < 0 || (sum === 0 && swapped[i]);
+    return sum < 0 || (sum === 0 && (swapped[i] ?? turned.has(h.sub)));
   });
   return own.map((flag, i) => {
     if (flag !== null) return flag;
@@ -178,39 +166,15 @@ function runsBackward(
   });
 }
 
-/** What an anchor the edit put exactly where one was holds: that anchor's point, and each
- *  handle that is where one of its handles was. `byPlace` files each place under its old
- *  subpath (`<sub>|<place>`) and, first anchor there winning, under the place alone; one in
- *  subpath `sub` is looked up there first. */
-function copied(anchor: PenAnchor, byPlace: ReadonlyMap<string, Held>, sub: number | undefined): Held | undefined {
-  const scope = sub !== undefined && byPlace.has(`${sub}|${keyOf(anchor)}`) ? `${sub}|` : '';
-  const was = byPlace.get(scope + keyOf(anchor));
-  if (!was) return undefined;
-  const handle = (h: Point | undefined) => (h ? byPlace.get(`${scope}${keyOf(anchor)}:${keyOf(h)}`)?.point : undefined);
-  return { ...was, in: handle(anchor.inHandle), out: handle(anchor.outHandle) };
-}
-
-/** Whether `anchor`, holding `h`, now has the handle it had out on its in side, or the reverse. */
-function handlesSwapped(
-  anchor: PenAnchor,
-  h: Held | undefined,
-  heldAt: ReadonlyMap<number, Held>,
-  byHandle: ReadonlyMap<Point, number>,
-): boolean {
-  const was = h && heldAt.get(h.point);
-  if (!h || !was || was.in === was.out) return false;
-  const inNow = (anchor.inHandle && byHandle.get(anchor.inHandle)) ?? h.in;
-  const outNow = (anchor.outHandle && byHandle.get(anchor.outHandle)) ?? h.out;
-  return (inNow !== undefined && inNow === was.out) || (outNow !== undefined && outNow === was.in);
-}
-
 /**
  * `editAnchorSet`, answering also where each point of the new path came from.
  *
- * An anchor the edit kept, moved or not, keeps its points. One the edit put exactly where an
- * anchor was takes that anchor's, each handle by where it is, so a subpath turned around
- * keeps its weights. A handle an edit gave an anchor that had none takes the anchor's point. An anchor the edit made is a blend of the nearest kept anchors either side
- * of it in its subpath, by its distance to each, or a copy of the one it has, marked `made`;
+ * An anchor the edit kept, moved or not, keeps its points, and so does one `reverseAnchors` or
+ * `openSubpathAt` copied. Any other the edit put exactly where an anchor was takes that
+ * anchor's, each handle by where it is, so a subpath turned around keeps its weights; where
+ * several subpaths had an anchor there, the one most of its subpath came from. A handle an edit
+ * gave an anchor that had none takes the anchor's point. An anchor the edit made is a blend of
+ * the nearest kept anchors either side of it in its subpath, by its distance to each, or a copy of the one it has, marked `made`;
  * its origin is `null` when its subpath has none.
  */
 export function editAnchorSetTracked(
@@ -218,39 +182,17 @@ export function editAnchorSetTracked(
   edit: (set: AnchorSet) => boolean | void,
 ): { path: PolygonPath; origins: (PointOrigin | null)[] } | null {
   const set: AnchorSet = { ...pathToAnchors(path), origin: path.origin };
-  const byAnchor = new Map<PenAnchor, Held>();
-  const byPlace = new Map<string, Held>();
-  // An edit that swaps or hands over handle objects (a subpath reversed in place) moves their points with them.
-  const byHandle = new Map<Point, number>();
-  const heldAt = new Map<number, Held>();
-  for (const [s, sub] of heldBy(path, set).entries()) sub.forEach((held, i) => {
-    const anchor = set.anchors[s][i];
-    if (anchor.inHandle && held.in !== undefined) byHandle.set(anchor.inHandle, held.in);
-    if (anchor.outHandle && held.out !== undefined) byHandle.set(anchor.outHandle, held.out);
-    // An anchor no point stores is one the edit makes, written as a blend of its neighbors.
-    if (held.point < 0) return;
-    heldAt.set(held.point, held);
-    byAnchor.set(anchor, held);
-    for (const scope of [`${s}|`, '']) {
-      if (byPlace.has(scope + keyOf(anchor))) continue;
-      // Handles are filed under where they are, for an anchor that comes back as a copy.
-      if (anchor.inHandle) byPlace.set(`${scope}${keyOf(anchor)}:${keyOf(anchor.inHandle)}`, { ...held, point: held.in! });
-      if (anchor.outHandle) byPlace.set(`${scope}${keyOf(anchor)}:${keyOf(anchor.outHandle)}`, { ...held, point: held.out! });
-      byPlace.set(scope + keyOf(anchor), { point: held.point, sub: held.sub, idx: held.idx, closing: held.closing });
-    }
-  });
-
+  const sources = new AnchorSources(set.anchors, heldBy(path, set));
   const wasClosed = [...set.closed];
   if (edit(set) === false) return null;
 
   const held: (Held | undefined)[] = [];
   const own: (PointOrigin | null)[] = [];
   set.anchors.forEach((sub, s) => {
-    // A copy resolves within the old subpath the rest of its new one came from, where subpaths share a place.
-    const from = sub.map((a) => byAnchor.get(a)?.sub).find((was) => was !== undefined);
-    const subHeld = sub.map((a) => byAnchor.get(a) ?? copied(a, byPlace, from));
-    const swapped = sub.map((a, i) => handlesSwapped(a, subHeld[i], heldAt, byHandle));
-    const flipped = runsBackward(subHeld, set.closed[s], wasClosed, swapped);
+    const found = sources.heldIn(sub, s);
+    const swapped = sub.map((a, i) => sources.swapped(a, found[i]));
+    const flipped = runsBackward(found, set.closed[s], wasClosed, swapped);
+    const subHeld = flipped.includes(true) ? sources.heldIn(sub, s, flipped) : found;
     sub.forEach((_, i) => {
       const h = subHeld[i];
       held.push(h);
@@ -262,15 +204,15 @@ export function editAnchorSetTracked(
     });
   });
 
-  return writeTrackedAnchors(path, set, held, own, byHandle);
+  return writeTrackedAnchors(path, set, held, own, sources);
 }
 
 export function writeTrackedAnchors(
   path: PolygonPath, set: AnchorSet, held: readonly (Held | undefined)[],
-  own: readonly (PointOrigin | null)[], byHandle?: ReadonlyMap<Point, number>,
+  own: readonly (PointOrigin | null)[], sources?: AnchorSources,
 ): { path: PolygonPath; origins: (PointOrigin | null)[] } {
   const flat = set.anchors.flat();
-  const handleOf = (h: Point | undefined, side: number | undefined) => (h && byHandle?.get(h)) ?? side;
+  const handleOf = (h: Point | undefined, side: number | undefined) => sources?.handle(h) ?? side;
   /** The origin of an anchor's point where its subpath arrives at it. */
   const arriving = (anchor: number): PointOrigin | null => {
     const o = own[anchor], h = held[anchor];
