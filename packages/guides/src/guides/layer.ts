@@ -99,10 +99,12 @@ export function createGuidesLayer(opts: GuidesLayerOptions): RenderLayer<unknown
       const out: DrawCommand[] = [];
       for (const g of guides) {
         const span = spanned ? g.span : undefined;
+        // How far to each side of the line its drawing goes, with some to spare.
+        const reach = lineWidth + (span ? Math.max(0, ticks) / 2 : 0);
         if (g.axis === 'x') {
           const lo = viewWorldToScreen(view, { x: g.offset, y: span?.min ?? 0 });
           const x = lo.x;
-          if (x < -lineWidth || x > dims.width + lineWidth) continue;
+          if (x < -reach || x > dims.width + reach) continue;
           const path = span
             ? tickedSegment(x, lo.y, x, viewWorldToScreen(view, { x: g.offset, y: span.max }).y, ticks)
             : tickedSegment(x, 0, x, dims.height, 0);
@@ -110,7 +112,7 @@ export function createGuidesLayer(opts: GuidesLayerOptions): RenderLayer<unknown
         } else {
           const lo = viewWorldToScreen(view, { x: span?.min ?? 0, y: g.offset });
           const y = lo.y;
-          if (y < -lineWidth || y > dims.height + lineWidth) continue;
+          if (y < -reach || y > dims.height + reach) continue;
           const path = span
             ? tickedSegment(lo.x, y, viewWorldToScreen(view, { x: span.max, y: g.offset }).x, y, ticks)
             : tickedSegment(0, y, dims.width, y, 0);
