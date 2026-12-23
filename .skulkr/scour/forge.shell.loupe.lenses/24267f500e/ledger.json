@@ -89,6 +89,61 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
    "findings": 2
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.401961,
+   "minutes": 1.7947333333333333,
+   "at": "2026-12-22T20:41:49.580Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3513754,
+   "minutes": 1.4300666666666666,
+   "at": "2026-12-22T20:43:18.043Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.4001621,
+   "minutes": 1.8807,
+   "at": "2026-12-22T20:45:13.522Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.49137,
+   "minutes": 2.065033333333333,
+   "at": "2026-12-22T20:47:18.555Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.4262609,
+   "minutes": 2.0482666666666667,
+   "at": "2026-12-22T20:49:23.045Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -301,6 +356,318 @@
      7
     ]
    }
+  },
+  {
+   "id": "D10",
+   "claim": "A refused Pixels capture leaves the lens blank or showing an old image",
+   "where": "packages/forge/src/shell/loupe/pixelsLens.ts:123 (attachPixelsLens)",
+   "severity": "medium",
+   "scenario": "A slow POST returns 503 after a newer status poll has reported availability. captureClient ignores the older answer for source status but still resolves the POST to null. The cell stays mounted with a blank canvas or the previous image and silently ignores the refusal. The cell should show the failed capture, as the one-shot capture path does.",
+   "fix": [
+    "packages/forge/src/shell/loupe/pixelsSource.ts"
+   ],
+   "size": "function",
+   "cause": "refused capture discarded",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A Live Contrast readout can continuously invalidate itself while the story is idle",
+   "where": "packages/forge/src/shell/loupe/liveSource.ts:57 (createWatcher)",
+   "severity": "medium",
+   "scenario": "Enable Contrast on a stationary Live lens. Contrast runs topmostIn, which adds and removes data-fg-color-probe inside the DOM subtree the source observes. The next scheduled notification causes another Contrast snapshot and its subscription increments a React state counter even on Live. The resulting probe mutations schedule the next notification, so the readout keeps hit-testing and rerendering on idle frames.",
+   "size": "function",
+   "cause": "observer treats readout probe attributes as story changes",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   },
+   "fix": [
+    "packages/forge/src/shell/loupe/liveSource.ts",
+    "packages/forge/src/shell/loupe/tokenChain.ts"
+   ]
+  },
+  {
+   "id": "D12",
+   "claim": "A Pixels cell reuses a stale capture when only an input object's rendering order (key order) changes",
+   "where": "packages/forge/src/shell/loupe/pixelsLens.ts:46 (aim)",
+   "severity": "medium",
+   "scenario": "Point a lens successively at two trials of the same story whose config contains the same entries in different insertion order, such as a story rendering a list from Object.entries. Their server capture keys differ and their lists render in different order. aim sorts object keys, so the lens considers the previous image fresh and keeps displaying the first trial's order.",
+   "size": "line",
+   "cause": "lens key discards JSON property order",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     11,
+     12
+    ]
+   },
+   "fix": [
+    "packages/forge/src/shell/loupe/pixelsLens.ts"
+   ]
+  },
+  {
+   "id": "D13",
+   "claim": "An oversized Pixels target stops being watched for the resize that would make it capturable",
+   "where": "packages/forge/src/shell/loupe/pixelsLens.ts:151 (attachPixelsLens)",
+   "severity": "medium",
+   "scenario": "Pin a Pixels lens on a large trial at 3× until the host exceeds the device-pixel limit. Shrink the trial within the same lab body while keeping its host under the reticle. The failed aim discarded the host and disconnected the per-host ResizeObserver. If the pane resize leaves the body, window, reticle and published story inputs unchanged, the lens stays on the size-limit message after the host fits.",
+   "size": "function",
+   "cause": "payload failure discards the measured host",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/forge/src/shell/loupe/pixelsLens.ts"
+   ]
+  },
+  {
+   "id": "D14",
+   "claim": "A superseded Pixels capture retries even while the grid is already capturing the same image",
+   "where": "packages/forge/src/shell/loupe/pixelsLens.ts:128 (attachPixelsLens)",
+   "severity": "medium",
+   "scenario": "Open a Pixels lens with Pixel grid enabled and let the cell's POST start just before the grid's POST for the same side and payload. If the cell's answer arrives first, keep discards it because the grid asked later. measure then schedules another capture even though the grid's shot is already in flight. If the grid's answer takes longer than LENS_REST_MS, the retry supersedes it in turn and the grid and cell can end up using different captures of an animated story.",
+   "fix": [
+    "packages/forge/src/shell/loupe/pixelsLens.ts",
+    "packages/forge/src/shell/loupe/pixelsSource.ts"
+   ],
+   "size": "design",
+   "cause": "attached cells and capture readers do not share in-flight work",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A stalled capture blocks retries for an unchanged Pixels target",
+   "where": "packages/forge/src/shell/loupe/pixelsLens.ts:171 (attachPixelsLens)",
+   "severity": "medium",
+   "scenario": "A dev-server capture POST starts but its response or PNG body stalls, for example while a local proxy connection hangs. The capture client gives POST no deadline. Remeasuring the same trial and payload, even by moving the reticle within it, always finds the pending token and skips scheduling a retry. The lens stays blank or shows the previous capture indefinitely.",
+   "fix": [
+    "packages/forge/src/shell/loupe/pixelsLens.ts",
+    "packages/forge/src/shell/loupe/captureClient.ts"
+   ],
+   "size": "function",
+   "cause": "a pending request suppresses retries without a deadline",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Capture can erase a state field that the story uses as a presence flag",
+   "where": "packages/forge/src/shell/loupe/capturePayload.ts:93 (capturePayload)",
+   "severity": "low",
+   "scenario": "A typechecked story with state { hovered?: string | undefined } initializes { hovered: undefined }, the shape already exercised by capturePayload.test.ts. It checks Object.hasOwn(state, 'hovered') to choose a rendering branch. The main story takes the present branch but captureSnapshot removes the field before checking the JSON round trip, so Pixels renders the absent branch instead of reporting that the state cannot be reproduced.",
+   "fix": [
+    "packages/forge/src/shell/loupe/capturePayload.ts",
+    "packages/forge/src/shell/loupe/capturePayload.test.ts"
+   ],
+   "size": "function",
+   "cause": "state normalization erases own-property presence before validation",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Repeated measures keep postponing a Pixels capture even when its target stays fixed",
+   "where": "packages/forge/src/shell/loupe/pixelsLens.ts:171 (measure)",
+   "severity": "medium",
+   "scenario": "After a lens has captured once, its aimed payload changes and a rest timer starts. Further measures with the same payload before the timer fires cancel and restart it because pending tracks only a running capture. Repeated scroll or resize notifications can postpone the capture of a stationary target indefinitely.",
+   "size": "function",
+   "cause": "the same-target guard ignores the queued capture",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12
+    ]
+   },
+   "fix": [
+    "packages/forge/src/shell/loupe/pixelsLens.ts"
+   ]
+  },
+  {
+   "id": "D18",
+   "claim": "The live lens registry retains the IDs of closed trials that never had a lens",
+   "where": "packages/forge/src/shell/loupe/liveLenses.ts:51 (forTrial)",
+   "severity": "low",
+   "scenario": "Open and close trials repeatedly in a workshop without opening a Live lens. Each trial's LiveCopies or LiveFrameCopies reads its unique ID through forTrial. The registry stores the ID with the shared empty array and never removes it because no lens request changes. Return the stable empty array without caching the ID.",
+   "size": "line",
+   "cause": "empty results are cached by trial ID",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A pending Pixels capture can finish under the wrong side after a comparison toggle",
+   "where": "packages/forge/src/shell/loupe/pixelsLens.ts:171 (measure)",
+   "severity": "low",
+   "scenario": "While a 1× Pixels capture is pending, select a 1× comparison in Swap view. The rendered payload is unchanged, and LensSlot preserves the cell because its source and DPR are unchanged. The pending guard suppresses the compared side's request. The first capture is then stored under the base side and the lens waits through the rest timer and a second identical POST before the compared side paints.",
+   "size": "function",
+   "cause": "pending capture identity omits the side",
+   "confidence": "sure",
+   "recurs": "D6",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Pixels capture reinitializes a story whose current state is null instead of capturing that null state",
+   "where": "packages/forge/src/shell/loupe/capturePayload.ts:104 (capturePayload)",
+   "severity": "medium",
+   "scenario": "An in-document story uses initialState to start with a selected item and calls its StoryContext setState(null) to clear the selection. StoryTrial seeds only at mount and Live copies show the cleared selection. The Pixels payload sends null, which CapturedStory treats as an instruction to call initialState again, so the screenshot shows the selected item.",
+   "fix": [
+    "packages/forge/src/vite/capture/payload.ts",
+    "packages/forge/src/frame/capture/CaptureView.tsx",
+    "packages/forge/src/shell/loupe/capturePayload.ts"
+   ],
+   "size": "design",
+   "cause": "explicit null state shares the capture protocol's initialization sentinel",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A transparent overlay can hide visible text from Live color readouts",
+   "where": "packages/forge/src/shell/loupe/loupe.css:73 (color probe selector)",
+   "severity": "medium",
+   "scenario": "Place an absolutely positioned, transparent pointer-events:none decoration over a story's text, such as a selection overlay whose only paint is its border. Aim Token or Contrast inside the border at the text. The probe makes the entire overlay box hittable, and topmostIn selects it. Contrast reports no text and Token can report the host background even though the text is unobscured.",
+   "fix": [
+    "packages/forge/src/shell/loupe/tokenChain.ts"
+   ],
+   "size": "function",
+   "cause": "forced pointer hit testing selects a transparent box before checking what paints there",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Pixel grid and capture use different spacing for fractional screenshot bounds",
+   "where": "packages/forge/src/shell/loupe/pixelsLens.ts:65 (paint)",
+   "severity": "low",
+   "scenario": "Inspect a host with a fractional CSS width, such as the 320.25 px box covered by capturePayload.test.ts, at capture DPR 2 with the pixel grid enabled. The screenshot has a whole number of raster columns. GridCanvas derives each column's width from the exact CSS box divided by that integer count, but paint uses exactly 1 / 2 host px per column. The lines drift relative to the displayed pixel boundaries, particularly near the right edge at higher magnification.",
+   "fix": [
+    "packages/forge/src/shell/loupe/pixelsLens.ts",
+    "packages/labkit/src/loupe/lens/GridCanvas.tsx"
+   ],
+   "size": "function",
+   "cause": "nominal capture DPR and measured bitmap density are used independently",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -319,11 +686,12 @@
     "at": "2026-11-25T21:18:07.263Z",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 2416
  },
  "lines": 896,
  "firstArea": "forge.shell.loupe_2",
- "reviewAt": "514c53bbef9d30fe48667bb00ea4f9de00b28f00",
+ "reviewAt": "85726499d24c5a5d8ba64b95524ad6b85f83689a",
  "fixMoves": [
   {
    "run": 384,
@@ -331,6 +699,13 @@
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "b41d0593672dee42afbe2e065c350266ce2167ab",
    "changed": true
+  },
+  {
+   "run": 673,
+   "after": 7,
+   "from": "514c53bbef9d30fe48667bb00ea4f9de00b28f00",
+   "to": "b47950166f3d30f54a3e38a2c96761678b8074ec",
+   "changed": false
   }
  ],
  "spotFixes": [
@@ -342,6 +717,14 @@
    "from": "b41d0593672dee42afbe2e065c350266ce2167ab",
    "to": "514c53bbef9d30fe48667bb00ea4f9de00b28f00",
    "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 7,
+   "from": "b47950166f3d30f54a3e38a2c96761678b8074ec",
+   "to": "85726499d24c5a5d8ba64b95524ad6b85f83689a",
+   "kept": 0.95
   }
  ]
 }

@@ -43,6 +43,50 @@
    "at": "2026-12-20T03:50:25.477Z",
    "matcher": "claude-opus-5-5",
    "findings": 6
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3992759,
+   "minutes": 1.6739333333333333,
+   "at": "2026-12-23T01:14:42.504Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.4143018,
+   "minutes": 1.7484666666666668,
+   "at": "2026-12-23T01:16:31.774Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.42840710000000004,
+   "minutes": 1.7622499999999999,
+   "at": "2026-12-23T01:18:29.554Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3534326,
+   "minutes": 1.4605666666666668,
+   "at": "2026-12-23T01:19:58.767Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -292,6 +336,179 @@
      3
     ]
    }
+  },
+  {
+   "id": "D13",
+   "claim": "A stalled capture POST can hold a lens request open indefinitely",
+   "where": "packages/forge/src/shell/loupe/captureClient.ts:93 (take)",
+   "severity": "medium",
+   "scenario": "Switch a lens to Pixels while the dev-server connection stalls after accepting the POST, or while its response body stops arriving. The capture promise stays pending and the lens cannot consume a result or an error from it. The deadline around the GET leaves both the POST and its body read pending.",
+   "size": "function",
+   "cause": "capture requests have no deadline",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "packages/forge/src/shell/loupe/captureClient.ts"
+   ]
+  },
+  {
+   "id": "D14",
+   "claim": "Successful availability probes erase a Chromium launch failure",
+   "where": "packages/forge/src/shell/loupe/captureClient.ts:67 (ask)",
+   "severity": "medium",
+   "scenario": "Playwright is installed but Chromium cannot launch, for example because a system library is missing. A capture POST sets the 503 reason correctly. Opening another lens triggers a new GET, whose installation check succeeds without launching Chromium. That answer overwrites the launch failure with available, and a Pixels lens tries the failing capture again. Availability should retain the launch failure until a check can establish recovery.",
+   "fix": [
+    "packages/forge/src/vite/capture/endpoint.ts"
+   ],
+   "size": "function",
+   "cause": "GET checks a weaker capability than POST",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "The DPR menu and comparison label disagree when Difference has no available browser",
+   "where": "packages/forge/src/shell/loupe/CompareMenu.tsx:137 (showsPixels)",
+   "severity": "low",
+   "scenario": "In a dev workshop without Chromium, pick Difference and open the compare menu. A Pixels source object exists, so all DPR choices are enabled. Picking one displays the unavailable Difference state and a comparison label that says “Pixels only,” because LensChrome resolves the unavailable source to null and ForgeLoupe uses that result. The menu and label should use the same criterion for whether the comparison can affect the displayed view.",
+   "fix": [
+    "packages/forge/src/shell/loupe/ForgeLoupe.tsx",
+    "packages/forge/src/shell/loupe/CompareMenu.test.ts",
+    "packages/forge/src/shell/loupe/CompareMenu.tsx",
+    "packages/labkit/src/loupe/lens/LensChrome.tsx",
+    "packages/labkit/src/loupe/sources/lensSource.ts"
+   ],
+   "size": "function",
+   "cause": "menu tests source presence while chrome tests resolved availability",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A copy can lose the trial's scroll position when its content grows after mount",
+   "where": "packages/forge/src/shell/loupe/LiveCopies.tsx:145 (LensCopy)",
+   "severity": "medium",
+   "scenario": "Scroll a tall story and open a Live lens over it. If the second render initially shows a short loading state and its own child state later expands the content, the initial scroll assignment clamps to zero. That child update does not rerun the sibling AfterCommit effect, and the main scroller has not moved. The lens stays at the wrong scroll offset until another relevant commit or a main scroll.",
+   "size": "function",
+   "cause": "scroll sync misses content updates committed below the copy",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     7
+    ]
+   },
+   "fix": [
+    "packages/forge/src/shell/loupe/LiveCopies.tsx"
+   ]
+  },
+  {
+   "id": "D17",
+   "claim": "Live copies can change the original trial's clock",
+   "where": "packages/forge/src/shell/loupe/LiveCopies.tsx:54 (StoryCopy)",
+   "severity": "medium",
+   "scenario": "A timeline story uses the documented useTimeline().setSpan control in an effect when one of its args changes. Open a Live lens and compare that arg. The copy's effect calls override on the original trial's ClockHandle, so choosing a comparison can change the original timeline instead of leaving the copy a reader of that clock. The copy role only suppresses CSF reporting and does not intercept timeline writes.",
+   "fix": [
+    "packages/forge/src/timeline/context.ts"
+   ],
+   "size": "design",
+   "cause": "the copy receives the writable trial clock handle",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Seeking a paused timeline leaves a stationary Pixels lens on the old frame",
+   "where": "packages/forge/src/shell/loupe/CaptureInputs.tsx:33 (CaptureInputs)",
+   "severity": "medium",
+   "scenario": "Park a Pixels lens over the Playhead story, pause it, then seek with the trial transport while leaving the lens and its reticle alone. The published playhead getter reads the new time if asked, but a seek changes neither the clock handle nor any publish effect dependency. The Pixels source gets no input-change notification to recapture the paused frame. The same issue applies when pausing after a capture was taken while playing.",
+   "fix": [
+    "packages/forge/src/shell/loupe/CaptureInputs.tsx",
+    "packages/forge/src/shell/loupe/usePixelsSource.ts",
+    "packages/forge/src/shell/loupe/captureContext.ts"
+   ],
+   "size": "design",
+   "cause": "publication follows clock identity without following capture-relevant clock changes",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A Live lens caption can retain an isolated story's previous global declaration",
+   "where": "packages/forge/src/shell/loupe/ForgeLoupe.tsx:91 (ForgeLoupe)",
+   "severity": "low",
+   "scenario": "In a built workshop, put a Live lens with an existing color-mode comparison over an isolated story whose next frame-ready report changes its declared mode. The updated instrument can render the lens against the previous published inputs because CaptureInputs publishes in a passive effect. ForgeLoupe only reads the registry and does not subscribe to publication changes, so the caption can keep naming the old mode until another lens render.",
+   "size": "function",
+   "cause": "caption reads an external registry without subscribing",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -315,7 +532,7 @@
  },
  "lines": 739,
  "firstArea": "forge.shell.loupe_1",
- "reviewAt": "588d0292a13cdc349ea6ef2c9484afdf72961b8e",
+ "reviewAt": "5467e0cabc7a945bc3a2547d5bedb1498defd58c",
  "fixMoves": [
   {
    "run": 646,
@@ -330,6 +547,13 @@
    "from": "5748f3436b62e742daf37fbb07f90e433bb82d52",
    "to": "588d0292a13cdc349ea6ef2c9484afdf72961b8e",
    "changed": true
+  },
+  {
+   "run": 781,
+   "after": 3,
+   "from": "588d0292a13cdc349ea6ef2c9484afdf72961b8e",
+   "to": "9e1d2197689ed439b3afe1000254e802c7a99de6",
+   "changed": true
   }
  ],
  "drifts": [
@@ -337,6 +561,12 @@
    "after": 1,
    "from": "799578004598d49b24ccc11bdebefee74bc6b74d",
    "to": "5748f3436b62e742daf37fbb07f90e433bb82d52",
+   "kept": 1
+  },
+  {
+   "after": 3,
+   "from": "9e1d2197689ed439b3afe1000254e802c7a99de6",
+   "to": "5467e0cabc7a945bc3a2547d5bedb1498defd58c",
    "kept": 1
   }
  ]
