@@ -42,6 +42,26 @@ describe('sceneParticipants on a stand-in', () => {
 });
 
 describe('createPortLayer', () => {
+  it('hit-tests a port where a scrolled container paints its child', () => {
+    const scene = createScene<Data, 'main', Rect>({ systemLayers: [{ id: 'main' }] });
+    scene.add({ id: 'g' as never, kind: 'group', layer: 'main', pose: { x: 0, y: 0, width: 300, height: 300 }, data: {} });
+    scene.add({ id: 'a' as never, kind: 'mark', layer: 'main', parent: 'g' as never, pose: { x: 0, y: 100, width: 100, height: 40 }, data: { diagram: {} } });
+    const source = sceneParticipants(scene);
+    const layer = createPortLayer(source);
+    const state = {
+      selection: [], multiActive: false, boundsOf: () => null, unionBounds: null,
+      modifiers: { alt: false, shift: false, meta: false, ctrl: false },
+    };
+    const hitAt = (y: number) => layer.hitTest!(100, y, state, { x: 0, y: 0, scale: { x: 1, y: 1 } }, { width: 400, height: 400 });
+    expect(hitAt(120)).not.toBeNull();
+    scene.scroll.set('g' as never, { x: 0, y: 50 });
+    const painted = [...source()].find((p) => p.node.id === 'a')!.pose;
+    expect(painted.y).not.toBe(100);
+    expect(hitAt(painted.y + 20)).not.toBeNull();
+    expect(hitAt(120)).toBeNull();
+  });
+
+
   it('hit-tests a port and reports it under the layer id the binding names', () => {
     const layer = createPortLayer(sceneParticipants(sceneWith()));
     expect(layer.id).toBe(PORT_LAYER_ID);

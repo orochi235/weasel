@@ -59,7 +59,8 @@ export interface ParticipantScene<TPose> {
  * user can see the node is not.
  *
  * One source answers both the ports and the graph. A scene with versions
- * gives it a `generation`, so the port layer hit-tests through an index.
+ * gives it a `generation` (its version, its overrides', and its scroll's), so
+ * the port layer hit-tests through an index.
  */
 export function sceneParticipants<TPose>(
   scene: ParticipantScene<TPose>,
@@ -84,7 +85,7 @@ export function sceneParticipants<TPose>(
   const getGeneration = scene.overrides.getGeneration;
   if (getVersion === undefined || getGeneration === undefined) return each;
   return Object.assign(each, {
-    generation: () => [getVersion.call(scene), getGeneration.call(scene.overrides)] as const,
+    generation: () => [getVersion.call(scene), getGeneration.call(scene.overrides), scene.scroll?.getGeneration() ?? 0] as const,
   });
 }
 

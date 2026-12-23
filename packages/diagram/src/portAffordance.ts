@@ -77,8 +77,8 @@ export function offersPorts(
  *  With `generation`, the ports are read once per generation, so a frame paints
  *  them without reading any, and a press is tested against an index of them
  *  rather than every one: it must answer differently whenever the thunk can yield
- *  something different (`sceneParticipants` answers the scene's version and
- *  its overrides' generation). */
+ *  something different (`sceneParticipants` answers the scene's version,
+ *  its overrides' generation, and its scroll's). */
 export type ParticipantSource<TPose> = (() => Iterable<ParticipantPose<TPose>>) & {
   generation?: () => readonly unknown[];
 };
