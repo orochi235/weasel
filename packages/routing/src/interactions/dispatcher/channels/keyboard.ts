@@ -92,7 +92,9 @@ export function keyboardInput(
     if (inModalOver(focused, core.canvas)) return;
     // A key a focused widget handled is its own; one another surface's dispatcher took is still down.
     if (e.defaultPrevented && !eventTaken(e)) return;
-    downKeys.set(physicalKey(e), downOf(e));
+    const physical = physicalKey(e);
+    // A repeat after Shift came up reports another `key`; the press is still the one that went down.
+    if (!e.repeat || !downKeys.has(physical)) downKeys.set(physical, downOf(e));
     if (owed.delete(e) && !e.defaultPrevented) {
       take(e);
       return;

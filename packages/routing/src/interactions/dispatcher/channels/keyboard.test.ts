@@ -154,6 +154,28 @@ describe('keyboardInput replaying a key as the pointer arrives', () => {
   });
 });
 
+describe('keyboardInput recording a key down', () => {
+  const arrivesAs = (input: ReturnType<typeof channel>['input'], calls: Call[]) => {
+    calls.length = 0;
+    input.arrive(new PointerEvent('pointerenter'));
+    return calls.map((c) => c.ev.kind === 'keyHeld' && c.ev.key);
+  };
+
+  it('replays the key as it went down though an autorepeat has since reported it without Shift', () => {
+    const { input, calls } = channel({ held: false });
+    input.onKeyDown(keydown({ key: 'A', code: 'KeyA', shiftKey: true }));
+    input.onKeyDown(keydown({ key: 'a', code: 'KeyA', repeat: true }));
+    expect(arrivesAs(input, calls)).toEqual(['A']);
+  });
+
+  it('replays the later press of a key whose keyup never came', () => {
+    const { input, calls } = channel({ held: false });
+    input.onKeyDown(keydown({ key: 'A', code: 'KeyA', shiftKey: true }));
+    input.onKeyDown(keydown({ key: 'a', code: 'KeyA' }));
+    expect(arrivesAs(input, calls)).toEqual(['a']);
+  });
+});
+
 describe('keyboardInput in page mode, handed a keystroke by a peer listening while capturing', () => {
   /** A page-mode peer, handed each keydown by a window capture listener, as a `keyboard: 'first'` holder does. */
   function pagePeer(widgetPrevents: boolean) {
