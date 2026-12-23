@@ -123,8 +123,9 @@ interface CubicFit {
  *
  * `params` is the curve parameter each sample starts at, chord length when
  * omitted; `passes` is how many times those are refined and the lengths
- * solved again. Throws a `RangeError` for no samples, or a `passes` that is
- * not a whole number of at least 0.
+ * solved again. Throws a `RangeError` for no samples, a `params` that does
+ * not hold one value per sample, or a `passes` that is not a whole number of
+ * at least 0.
  */
 export function fitCubicWithTangents(
   samples: ReadonlyArray<Point>,
@@ -133,6 +134,9 @@ export function fitCubicWithTangents(
   opts: { params?: ReadonlyArray<number>; passes?: number } = {},
 ): { cp1: Point; cp2: Point } {
   if (samples.length === 0) throw new RangeError('fitCubicWithTangents: no samples to fit');
+  if (opts.params && opts.params.length !== samples.length) {
+    throw new RangeError(`fitCubicWithTangents: params holds ${opts.params.length} values for ${samples.length} samples`);
+  }
   const passes = opts.passes ?? 4;
   if (!(Number.isInteger(passes) && passes >= 0)) {
     throw new RangeError(`fitCubicWithTangents: passes must be a whole number of at least 0, not ${passes}`);
