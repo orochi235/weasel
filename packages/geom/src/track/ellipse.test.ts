@@ -200,3 +200,15 @@ describe('ellipseShape from 0 to 360', () => {
     }
   });
 });
+
+test('arc and ellipse tracks keep their construction geometry', () => {
+  const spec = { center: { x: 0, y: 0 }, radius: 50, radiusX: 50, radiusY: 25, start: 0, end: 90 };
+  const shapes = [arcShape(spec), ellipseShape(spec)];
+  const paths = shapes.map((shape) => trackShapeD(shape));
+  const stations = shapes.map((shape) => shape.at(0));
+  spec.center.x = 25;
+  spec.radius = 100;
+  spec.radiusX = 100;
+  expect(shapes.map((shape) => trackShapeD(shape))).toEqual(paths);
+  expect(shapes.map((shape) => shape.at(0))).toEqual(stations);
+});

@@ -136,7 +136,8 @@ function footBetween(e: Param, p: Point, lo: number, hi: number, n: number, late
  * An elliptical arc track, addressed by fraction of its length; its normal points away from the center, square to the
  * ellipse, whichever way it runs. With equal radii it is `arcShape`'s arc.
  */
-export function ellipseShape(spec: EllipseTrackSpec): EllipseTrackShape {
+export function ellipseShape(input: EllipseTrackSpec): EllipseTrackShape {
+  const spec = { ...input, center: { ...input.center } };
   const { center, radiusX: a, radiusY: b } = spec;
   const sign = spec.direction === 'ccw' ? -1 : 1;
   const param = (seenDeg: number) => Math.atan2(b * Math.sin(seenDeg * DEG_TO_RAD), a * Math.cos(seenDeg * DEG_TO_RAD)) / DEG_TO_RAD;

@@ -49,7 +49,9 @@ export interface TrackShape {
 }
 
 /** A straight track from `from` to `to`; its normal is the left of travel. */
-export function lineShape(from: Point, to: Point): TrackShape {
+export function lineShape(start: Point, end: Point): TrackShape {
+  const from = { ...start };
+  const to = { ...end };
   const dx = to.x - from.x;
   const dy = to.y - from.y;
   const length = Math.hypot(dx, dy);
