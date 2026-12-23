@@ -4,6 +4,8 @@ import type { DevtoolsNodeSummary } from '../protocol';
 import { Tree, type TreeNode } from '@weasel-js/ui/components/Tree';
 import type { DevtoolsViewProps } from '../tabs';
 import { NodeDetail } from './NodeDetail';
+import { REREAD_MS, usePoll } from '../hooks';
+import { isBranch } from './sceneTreeReader';
 import { useSceneTree } from './useSceneTree';
 import s from './SceneView.module.css';
 
@@ -38,12 +40,13 @@ function toNodes(
     label: <span data-node-id={row.id}>{row.id}</span>,
     trailing: <RowFacts row={row} />,
     muted: row.hidden,
-    ...(row.kind === 'group' && row.childCount > 0 ? { children: toNodes(levels, row.id, seen) } : {}),
+    ...(isBranch(row) ? { children: toNodes(levels, row.id, seen) } : {}),
   }));
 }
 
 export function SceneView({ client, rootId }: DevtoolsViewProps): ReactElement {
   const tree = useSceneTree(client, rootId);
+  usePoll(tree.retry, REREAD_MS, tree.failing);
   const [selected, setSelected] = useState<string | null>(null);
   const hovered = useRef<string | null>(null);
 
@@ -73,6 +76,7 @@ export function SceneView({ client, rootId }: DevtoolsViewProps): ReactElement {
   return (
     <div className={s.split}>
       <div ref={treePane} className={s.treePane} data-pane="tree" onPointerOver={onPointerOver} onPointerLeave={() => highlight(null)}>
+        {tree.branchErrors.map((message) => <p key={message} className={s.note} role="alert">{message}</p>)}
         <Tree
           aria-label="Scene nodes"
           nodes={toNodes(tree.levels, '')}
