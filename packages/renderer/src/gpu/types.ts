@@ -287,6 +287,10 @@ export interface GpuDevice {
 
   createProgram(source: GpuProgramSource, options?: GpuProgramOptions): GpuProgram;
   deleteProgram(program: GpuProgram): void;
+  /** Hold `candidate` in trial to take over from `predecessor`: until the trial ends with `null`, its `ready()` waits
+   *  for the GPU's answer in every state `predecessor` draws in, and its `settle()` throws a refusal in any, which
+   *  the program does not log. Absent where `settle()` alone already answers whether a program draws. */
+  holdInTrial?(candidate: GpuProgram, predecessor: GpuProgram | null): void;
 
   createBuffer<K extends GpuBuffer['kind']>(kind: K, init: number | ArrayBufferView, usage: GpuBufferUsage): GpuBuffer<K>;
   /** Respecify the whole buffer: `init` bytes of nothing, or this data. */

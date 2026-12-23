@@ -2,7 +2,8 @@
  * A stand-in `GPUDevice` for jsdom tests of the WebGPU layer: every object it
  * hands out records what was called on it, and nothing draws. Tests read
  * which buffers and textures were destroyed, what each encoder encoded, and
- * steer the promises a real device settles (`lose`, `failMaps`, `failPipelines`).
+ * steer the promises a real device settles (`lose`, `failMaps`, `failPipelines`,
+ * `failModules`).
  */
 
 import { TextureUsage } from '../gpu/webgpu/flags';
@@ -33,6 +34,8 @@ export interface FakeGpuDevice {
   failMaps: boolean;
   /** Report a validation error for every later pipeline made. */
   failPipelines: boolean;
+  /** Report a compile error for every later shader module made, and refuse every pipeline made from one. */
+  failModules: boolean;
 }
 
 export function fakeGpuDevice(width = 64, height = 64): FakeGpuDevice {
@@ -47,7 +50,7 @@ export function fakeGpuDevice(width = 64, height = 64): FakeGpuDevice {
     settleLost({ reason, message });
   };
   const scopes: { filter: GPUErrorFilter; error: GPUError | null }[] = [];
-  const state = { failMaps: false, failPipelines: false };
+  const state = { failMaps: false, failPipelines: false, failModules: false };
   const events = new EventTarget();
   const raise = (filter: GPUErrorFilter, error: GPUError): void => {
     for (let i = scopes.length - 1; i >= 0; i--) {
@@ -106,9 +109,12 @@ export function fakeGpuDevice(width = 64, height = 64): FakeGpuDevice {
     createBindGroupLayout: () => ({}),
     createBindGroup: () => ({}),
     createPipelineLayout: () => ({}),
-    createShaderModule: () => ({ getCompilationInfo: () => Promise.resolve({ messages: [] }) }),
-    createRenderPipeline: () => {
-      if (state.failPipelines) raise('validation', { message: 'invalid pipeline' });
+    createShaderModule: () => {
+      const messages = state.failModules ? [{ type: 'error', lineNum: 1, linePos: 1, message: 'unresolved identifier' }] : [];
+      return { broken: state.failModules, getCompilationInfo: () => Promise.resolve({ messages }) };
+    },
+    createRenderPipeline: (desc: GPURenderPipelineDescriptor) => {
+      if (state.failPipelines || (desc.vertex.module as { broken?: boolean }).broken) raise('validation', { message: 'invalid pipeline' });
       return { getBindGroupLayout: () => ({}) };
     },
     pushErrorScope: (filter: GPUErrorFilter) => { scopes.push({ filter, error: null }); },
@@ -137,6 +143,8 @@ export function fakeGpuDevice(width = 64, height = 64): FakeGpuDevice {
     set failMaps(v) { state.failMaps = v; },
     get failPipelines() { return state.failPipelines; },
     set failPipelines(v) { state.failPipelines = v; },
+    get failModules() { return state.failModules; },
+    set failModules(v) { state.failModules = v; },
   };
 }
 

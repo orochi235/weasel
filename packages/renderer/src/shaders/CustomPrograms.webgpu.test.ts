@@ -1,0 +1,67 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { DrawCommand } from '../DrawCommand';
+import { fakeGpuDevice } from '../testing/fakeGpuDevice';
+import { WeaselRenderer } from '../WeaselRenderer';
+import { registerProgram, _resetProgramRegistryForTests } from './registerProgram';
+
+const source = (color: string) => ({ wgsl: { frag: `fn fragment(in: Varyings) -> vec4f { return ${color}; }` } });
+const settled = () => new Promise((r) => setTimeout(r, 0));
+
+/** A renderer on a fake device drawing the program `fx`, and the pipeline its last frame drew it with. */
+async function drawing() {
+  const fake = fakeGpuDevice();
+  const canvas = { width: 64, height: 64 };
+  const r = new WeaselRenderer({
+    gpu: { device: fake.device, canvas: canvas as unknown as HTMLCanvasElement, context: fake.contextOf(canvas) },
+    width: 64, height: 64, dpr: 1,
+  });
+  const program = registerProgram('fx', source('vec4f(1.0)'));
+  const commands: DrawCommand[] = [{ kind: 'shader', program, uniforms: {}, bounds: { x: 0, y: 0, width: 8, height: 8 } }];
+  const frame = async () => {
+    fake.passCalls.length = 0;
+    r.render(commands);
+    await settled();
+    return fake.passCalls.filter(([m]) => m === 'setPipeline').at(-1)?.[1];
+  };
+  await frame();
+  return { fake, frame, working: await frame() };
+}
+
+describe('a custom program replaced on WebGPU', () => {
+  beforeEach(() => {
+    _resetProgramRegistryForTests();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+  });
+  afterEach(() => { vi.mocked(console.error).mockRestore(); });
+
+  it('takes over once the GPU has accepted the pipelines its predecessor drew with', async () => {
+    const { frame, working } = await drawing();
+    expect(working).toBeDefined();
+    registerProgram('fx', source('vec4f(0.5)'), { replace: true });
+    for (let i = 0; i < 3; i++) await frame();
+    const now = await frame();
+    expect(now).toBeDefined();
+    expect(now).not.toBe(working);
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
+  it.each(['failPipelines', 'failModules'] as const)('keeps its predecessor drawing and reports once, by id, under %s', async (fault) => {
+    const { fake, frame, working } = await drawing();
+    fake[fault] = true;
+    registerProgram('fx', source('vec4f(0.5)'), { replace: true });
+    for (let i = 0; i < 4; i++) expect(await frame()).toBe(working);
+    expect(console.error).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(console.error).mock.calls[0][0]).toContain('"fx"');
+  });
+
+  it('reports a source that fails its first compile once', async () => {
+    const { fake, frame } = await drawing();
+    _resetProgramRegistryForTests();
+    await frame();
+    fake.failModules = true;
+    registerProgram('fx', source('undeclared'));
+    vi.mocked(console.error).mockClear();
+    for (let i = 0; i < 3; i++) await frame();
+    expect(console.error).toHaveBeenCalledTimes(1);
+  });
+});

@@ -13,6 +13,7 @@ import { createUniformBlock, type UniformBlock } from './wgslUniforms';
 import { reflectEntries, type WgslEntries } from './wgslEntries';
 import { declaredTextureName, KIT_WGSL_ALIASES as ALIASES, wgslTextureArrays } from './wgslNames';
 import { HULL_COVERAGE_WGSL } from './wgsl/hullCoverage';
+import type { PipelineSlot } from './wgpuPipelines';
 import type { WgpuTexture } from './wgpuResources';
 import { getOwn } from '@weasel-js/registry';
 import { checkSamplerIndex } from '../samplerIndex';
@@ -87,15 +88,18 @@ export class WgpuProgram implements GpuProgram {
   /** Bind groups 0 and 1, each binding in order. */
   readonly groups: readonly (readonly Binding[])[];
   readonly usesNdc: boolean;
-  /** A key's pipeline, or `null` once the GPU refused to make it. */
-  readonly pipelines = new Map<string, GPURenderPipeline | null>();
+  readonly pipelines = new Map<string, PipelineSlot>();
   /** Pipelines whose error scope has not settled, each drawn in a submit of its own until it does. */
   readonly unsettled = new Set<GPURenderPipeline>();
-  /** The GPU refused the module, which was reported: a draw with it would
-   *  void every command submitted beside it. */
+  /** The GPU refused the module: a draw with it would void every command
+   *  submitted beside it. */
   refused = false;
+  /** Set while the program is held in trial (`GpuDevice.holdInTrial`), whose holder reports its failures: makes the
+   *  pipelines the trial asks for, and answers whether the GPU has settled them all. */
+  trial: (() => boolean) | null = null;
   private reportedPipeline = false;
   private compiled = false;
+  private readonly compilation: Promise<void>;
   private failure: ShaderCompileError | null = null;
   private readonly targetHeight: Member | null;
   /** The names `lookupUniforms` and `lookupUniformArrays` were given: the only ones the program is written through. */
@@ -111,14 +115,14 @@ export class WgpuProgram implements GpuProgram {
   constructor(private readonly host: WgpuProgramHost, readonly code: string) {
     const device = host.device;
     this.module = device.createShaderModule({ code });
-    void this.module.getCompilationInfo().then((info) => {
+    this.compilation = this.module.getCompilationInfo().then((info) => {
       this.compiled = true;
       const errors = info.messages.filter((m) => m.type === 'error');
       if (errors.length > 0) {
         this.refused = true;
         const log = errors.map((m) => `${m.lineNum}:${m.linePos} ${m.message}`).join('\n');
         this.failure = new ShaderCompileError('link', log);
-        console.error(`weasel: a WGSL program failed to compile:\n${log}`);
+        if (!this.trial) console.error(`weasel: a WGSL program failed to compile:\n${log}`);
       }
     }, () => { this.compiled = true; });
     this.entries = reflectEntries(code);
@@ -180,14 +184,21 @@ export class WgpuProgram implements GpuProgram {
     }
   }
 
-  /** Stop drawing with the pipeline of `key` once the GPU's refusal of it
+  /** Stop drawing with the pipeline in `slot` once the GPU's refusal of it
    *  arrives, reporting the program's first refusal. The program's other
    *  pipelines, made for other geometry or state, still draw. */
-  refusePipeline(key: string, message: string): void {
-    this.pipelines.set(key, null);
+  refusePipeline(slot: PipelineSlot, message: string): void {
+    slot.pipeline = null;
+    if (this.trial) {
+      this.failure ??= new ShaderCompileError('link', message);
+      return;
+    }
     if (this.reportedPipeline) return;
     this.reportedPipeline = true;
-    console.error(`weasel: the GPU refused a pipeline of a WGSL program, whose draws with that layout and state then draw nothing: ${message}`);
+    // A module that failed to compile is refused a pipeline too, and has its own report.
+    void this.compilation.then(() => {
+      if (!this.refused) console.error(`weasel: the GPU refused a pipeline of a WGSL program, whose draws with that layout and state then draw nothing: ${message}`);
+    });
   }
 
   /** The member `name` names: a kit name's member of the prelude's group-0 block, else the program's own
@@ -229,10 +240,14 @@ export class WgpuProgram implements GpuProgram {
   }
 
   lookupAttributes(): void {}
-  /** Whether the GPU has answered for the module, as `getCompilationInfo` does after the call that made it. */
-  ready(): boolean { return this.compiled; }
+  /** Whether the GPU has answered for the module, as `getCompilationInfo` does after the call that made it, and in
+   *  trial for the pipelines it needs too. */
+  ready(): boolean {
+    if (!this.compiled || this.failure || !this.trial) return this.compiled;
+    return this.trial();
+  }
 
-  /** Throw the module's compile failure once the GPU has reported one. WebGPU cannot be waited on here, so before
+  /** Throw the module's compile failure, or the refusal of a pipeline tried, once the GPU has reported one. WebGPU cannot be waited on here, so before
    *  `ready()` this returns as if it compiled. */
   settle(): void {
     if (this.failure) throw this.failure;

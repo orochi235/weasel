@@ -50,7 +50,7 @@ export class CustomPrograms {
    *  reported once and not compiled again every frame. */
   private readonly declined = new Map<string, ProgramSource>();
   private sourceVersion = programSourceRegistry.getVersion();
-  /** A replacement still compiling for each id, which the program it replaces draws in place of until it has. */
+  /** A replacement in trial for each id, which the program it replaces draws in place of until the trial ends. */
   private readonly pending = new Map<string, { src: ProgramSource; program: ShaderProgram }>();
 
   constructor(private readonly gpu: GpuDevice) {}
@@ -81,16 +81,20 @@ export class CustomPrograms {
     return waiting !== undefined && sameProgramSource(src, waiting.src);
   }
 
-  /** Draw `id` with `program` from now on; one replacing a program and still compiling waits in `pending`, the
-   *  replaced one drawing until it is known to have compiled. */
+  /** Draw `id` with `program` from now on; one replacing a program and not yet known to draw what that one draws
+   *  waits in `pending`, the replaced one drawing until then. */
   private install(id: string, src: ProgramSource, program: ShaderProgram): void {
     this.discardPending(id);
     const previous = this.registry.get(id);
-    if (previous && !program.ready()) {
-      this.pending.set(id, { src, program });
-      return;
+    if (previous) {
+      this.gpu.holdInTrial?.(program, previous);
+      if (!program.ready()) {
+        this.pending.set(id, { src, program });
+        return;
+      }
+      this.gpu.holdInTrial?.(program, null);
+      this.gpu.deleteProgram(previous);
     }
-    if (previous) this.gpu.deleteProgram(previous);
     if (previous || this.declined.has(id)) this.epoch++;
     this.registry.set(id, program);
     this.sources.set(id, src);
@@ -104,7 +108,7 @@ export class CustomPrograms {
     this.pending.delete(id);
   }
 
-  /** Swap in each pending replacement that has compiled, and decline each that failed, its predecessor still
+  /** Swap in each pending replacement known to draw, and decline each that failed, its predecessor still
    *  drawing. One whose source is no longer the registered one is dropped, whatever became of it. */
   private settlePending(): void {
     for (const [id, { src, program }] of [...this.pending]) {
