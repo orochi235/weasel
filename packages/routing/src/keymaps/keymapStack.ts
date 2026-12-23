@@ -45,7 +45,8 @@ export interface KeymapStack {
    *  tapped ones beneath it if input arrived meanwhile, else leave it open
    *  for one more input. */
   release(heldBy: string): void;
-  /** Close the innermost level: Escape. */
+  /** Close the innermost level: Escape. Inside `batch` that is the innermost now which no earlier close of the
+   *  input took; levels opened after the call stay. */
   closeInnermost(): void;
   /** One of the keymaps took this input, or a pointer gesture went past them.
    *  Marks held levels used and closes once-levels down to the innermost held one. */
@@ -59,6 +60,7 @@ export interface KeymapStack {
   cascaded(): void;
   /** What the keymaps made of the input in progress. */
   verdict(): KeymapVerdict;
+  /** Close every level and drop queued closes. */
   closeAll(): void;
   /** Run `fn` as one raw input: closes made inside apply when it returns. Nests. */
   batch<T>(fn: () => T): T;
@@ -72,7 +74,16 @@ interface Level {
   bindings: readonly GestureBinding[];
   heldBy?: string;
   usedWhileHeld: boolean;
+  /** Which push opened it: ids repeat, and an edit replaces the object. */
+  opening: number;
   openedIn: number;
+}
+
+/** Work held until the raw input ends. */
+interface Deferred {
+  run: () => void;
+  /** The level it closes, by its `opening`. */
+  closes?: number;
 }
 
 /** An empty {@link KeymapStack}. `useGestureDispatcher` makes one per surface. */
@@ -82,18 +93,19 @@ export function createKeymapStack(): KeymapStack {
   const changed = createEmitter();
   let depth = 0;
   let serial = 0;
-  let pending: (() => void)[] = [];
+  let openings = 0;
+  let pending: Deferred[] = [];
   let verdict: KeymapVerdict = null;
   let snapshot: readonly OpenKeymap[] = [];
 
   const notify = (): void => {
-    snapshot = levels.map(({ openedIn: _, ...rest }) => Object.freeze({ ...rest }));
+    snapshot = levels.map(({ openedIn: _, opening: __, ...rest }) => Object.freeze({ ...rest }));
     version++;
     changed.emit();
   };
-  const later = (op: () => void): void => {
+  const later = (op: Deferred): void => {
     if (depth > 0) pending.push(op);
-    else op();
+    else op.run();
   };
 
   /** Count input against every held level `counts`; true when one had none yet. */
@@ -126,7 +138,7 @@ export function createKeymapStack(): KeymapStack {
       // Opening a keymap that is already open starts it over rather than stacking a copy.
       const open = levels.findIndex((l) => l.id === id);
       if (open !== -1) levels = levels.slice(0, open);
-      levels = [...levels, { id, label, bindings, ...(heldBy !== undefined ? { heldBy } : {}), usedWhileHeld: false, openedIn: serial }];
+      levels = [...levels, { id, label, bindings, ...(heldBy !== undefined ? { heldBy } : {}), usedWhileHeld: false, opening: ++openings, openedIn: serial }];
       if (depth > 0) verdict = 'taken';
       notify();
     },
@@ -153,19 +165,26 @@ export function createKeymapStack(): KeymapStack {
     },
     closeInnermost: () => {
       if (depth > 0) verdict = 'taken';
-      later(() => {
-        if (levels.length === 0) return;
-        levels = levels.slice(0, -1);
-        notify();
+      const target = levels.filter((l) => !pending.some((op) => op.closes === l.opening)).at(-1);
+      if (!target) return;
+      const { opening } = target;
+      later({
+        closes: opening,
+        run: () => {
+          const left = levels.filter((l) => l.opening !== opening);
+          if (left.length === levels.length) return;
+          levels = left;
+          notify();
+        },
       });
     },
     inputSeen: () => {
       if (depth > 0) verdict ??= 'taken';
-      later(settle);
+      later({ run: settle });
     },
     cascaded: () => {
       if (depth > 0) verdict = 'cascaded';
-      later(settle);
+      later({ run: settle });
     },
     swallowed: () => {
       if (markUsed()) notify();
@@ -191,7 +210,8 @@ export function createKeymapStack(): KeymapStack {
         if (depth === 0) {
           // Applied as part of this input, so a level it opened is still exempt.
           depth = 1;
-          try { drain(() => { const ops = pending; pending = []; return ops; }); } finally { depth = 0; pending = []; }
+          // One at a time off the live queue: a subscriber may queue more, or drop the rest with `closeAll`.
+          try { for (let op = pending.shift(); op; op = pending.shift()) op.run(); } finally { depth = 0; pending = []; }
           verdict = null;
         }
       }
@@ -205,11 +225,6 @@ function dropUndefinedHeld(l: Level): Level {
   if (l.heldBy !== undefined) return l;
   const { heldBy: _, ...rest } = l;
   return rest;
-}
-
-/** Run the ops `next` hands over until it hands over none: one may queue more, through a subscriber it notifies. */
-function drain(next: () => readonly (() => void)[]): void {
-  for (let ops = next(); ops.length > 0; ops = next()) for (const op of ops) op();
 }
 
 /** `levels` with input counted against every held one `counts`, or `levels` itself when each had some already. */

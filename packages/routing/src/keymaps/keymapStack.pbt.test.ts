@@ -1,6 +1,7 @@
 /**
  * Stateful property test of the keymap stack: random pushes, holds, releases, Escapes, inputs, swallows,
- * cascades, and closes, bare and inside raw inputs (`batch`, nested too), against a model of its levels. After
+ * cascades, and closes, bare, inside raw inputs (`batch`, nested too), and from a subscriber as an input's closes
+ * apply, against a model of its levels. After
  * every step the open levels, the verdict, and the change notifications must agree with the model.
  */
 import { describe, expect, it } from 'vitest';
@@ -8,18 +9,21 @@ import * as fc from 'fast-check';
 import { runs, tally, timeoutFor } from '../pbt.fixture';
 import { createKeymapStack, KEYMAP_HOLD, type KeymapStack, type KeymapVerdict } from './keymapStack';
 
-interface MLevel { id: string; heldBy?: string; used: boolean; openedIn: number }
+interface MLevel { id: string; heldBy?: string; used: boolean; opening: number; openedIn: number }
 
 class Model {
   levels: MLevel[] = [];
   serial = 0;
   depth = 0;
-  pending: (() => void)[] = [];
+  openings = 0;
+  pending: { run: () => void; closes?: number }[] = [];
+  /** What a subscriber does at the first change an input's closes make. */
+  intrude: (() => void) | null = null;
   verdict: KeymapVerdict = null;
 
-  private later(op: () => void): void {
-    if (this.depth > 0) this.pending.push(op);
-    else op();
+  private later(run: () => void, closes?: number): void {
+    if (this.depth > 0) this.pending.push({ run, closes });
+    else run();
   }
   private popTapped(): void {
     while (this.levels.length > 0 && this.levels.at(-1)!.heldBy === undefined) this.levels.pop();
@@ -34,7 +38,7 @@ class Model {
   push(id: string, heldBy?: string): void {
     const at = this.levels.findIndex((l) => l.id === id);
     if (at !== -1) this.levels.splice(at);
-    this.levels.push({ id, ...(heldBy !== undefined ? { heldBy } : {}), used: false, openedIn: this.serial });
+    this.levels.push({ id, ...(heldBy !== undefined ? { heldBy } : {}), used: false, opening: ++this.openings, openedIn: this.serial });
     if (this.depth > 0) this.verdict = 'taken';
   }
   holdOpened(heldBy: string): boolean {
@@ -54,7 +58,9 @@ class Model {
   }
   closeInnermost(): void {
     if (this.depth > 0) this.verdict = 'taken';
-    this.later(() => { this.levels.pop(); });
+    const claimed = this.pending.map((op) => op.closes);
+    const target = this.levels.filter((l) => !claimed.includes(l.opening)).at(-1);
+    if (target) this.later(() => { this.levels = this.levels.filter((l) => l.opening !== target.opening); }, target.opening);
   }
   inputSeen(): void {
     if (this.depth > 0) this.verdict ??= 'taken';
@@ -80,9 +86,12 @@ class Model {
     if (this.depth > 0) return;
     this.depth = 1;
     while (this.pending.length > 0) {
-      const ops = this.pending;
-      this.pending = [];
-      for (const op of ops) op();
+      const before = JSON.stringify(this.levels);
+      this.pending.shift()!.run();
+      if (JSON.stringify(this.levels) === before) continue;
+      const intrude = this.intrude;
+      this.intrude = null;
+      intrude?.();
     }
     this.depth = 0;
     this.verdict = null;
@@ -130,17 +139,26 @@ const opOver = (ids: readonly string[]): fc.Arbitrary<Op> => fc.oneof(
 const stepOver = (ids: readonly string[]) => {
   const op = opOver(ids);
   return fc.oneof(
-    op.map((o) => ({ ops: [o], batch: false, nested: [] as Op[] })),
-    fc.record({ ops: fc.array(op, { minLength: 1, maxLength: 4 }), batch: fc.constant(true), nested: fc.array(op, { maxLength: 2 }) }),
+    op.map((o) => ({ ops: [o], batch: false, nested: [] as Op[], intrude: [] as Op[] })),
+    fc.record({
+      ops: fc.array(op, { minLength: 1, maxLength: 4 }), batch: fc.constant(true), nested: fc.array(op, { maxLength: 2 }),
+      intrude: fc.array(op, { maxLength: 3 }),
+    }),
   );
 };
-type Step = { ops: Op[]; batch: boolean; nested: Op[] };
+type Step = { ops: Op[]; batch: boolean; nested: Op[]; intrude: Op[] };
 
 function play(steps: readonly Step[]): void {
   const m = new Model();
   const s = createKeymapStack();
   const r: Real = { s, notified: 0 };
-  s.subscribe(() => { r.notified++; });
+  let intrude: (() => void) | null = null;
+  s.subscribe(() => {
+    r.notified++;
+    const now = intrude;
+    intrude = null;
+    now?.();
+  });
   for (const st of steps) {
     const before = { version: s.getVersion(), open: s.open().map(({ id, heldBy, usedWhileHeld }) => ({ id, ...(heldBy !== undefined ? { heldBy } : {}), usedWhileHeld })) };
     if (!st.batch) {
@@ -161,8 +179,14 @@ function play(steps: readonly Step[]): void {
           s.batch(() => { for (const o of st.nested) expect(o.real(s)).toEqual(o.model(m)); });
           m.end();
         }
+        if (st.intrude.length > 0) {
+          intrude = () => { t.hit('intruded'); for (const o of st.intrude) o.real(s); };
+          m.intrude = () => { for (const o of st.intrude) o.model(m); };
+        }
       });
       m.end();
+      expect(intrude === null).toBe(m.intrude === null);
+      intrude = m.intrude = null;
     }
     check(m, r, before);
   }
@@ -171,7 +195,7 @@ function play(steps: readonly Step[]): void {
 describe('createKeymapStack', () => {
   it('keeps the levels, verdict, and notifications a model of the stack predicts', async () => {
     await fc.assert(fc.property(fc.array(stepOver(IDS), { maxLength: 25 }), play), runs(300));
-    t.expectHit('open', 'used', 'stacked');
+    t.expectHit('open', 'used', 'stacked', 'intruded');
   }, timeoutFor(300, 5));
 
   it('keeps to the model through runs of up to 200 steps over ids named like Object.prototype members', async () => {

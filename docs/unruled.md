@@ -6595,3 +6595,8 @@ Calls the lanes made without a ruling:
 - 2026-12-22 (the fixer's call): A WebGL target keeps its logical dimensions when either dimension is zero and
   allocates at least one texel on that axis, matching WebGPU. When its attachment formats share no multisample
   count, WebGL uses single-sample storage.
+
+## Audit round scour 1129 (2026-12-23): keymaps
+
+- 2026-12-23 (the fixer's call): a `closeInnermost` queued in a raw input closes the level that was innermost when it
+  was called. A level opened later in that input stays open, even above the closed one.
