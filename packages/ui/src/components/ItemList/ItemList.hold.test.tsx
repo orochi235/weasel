@@ -150,3 +150,14 @@ it('exposes the disabled reason alongside the grid’s own description', () => {
   expect(grid).toHaveAttribute('aria-disabled', 'true');
   expect(grid).toHaveAccessibleDescription('Layers Busy');
 });
+
+it("keeps a row's own aria-disabled while the list itself is not held", () => {
+  render(
+    <ItemList
+      rows={[{ id: 'a', label: 'Alpha', rowProps: { 'aria-disabled': true } }, { id: 'b', label: 'Beta' }]}
+      selectionMode="multiple" containerProps={{ 'aria-label': 'Items' }} onAction={() => {}}
+    />,
+  );
+  expect(option('Alpha')).toHaveAttribute('aria-disabled', 'true');
+  expect(option('Beta')).not.toHaveAttribute('aria-disabled');
+});

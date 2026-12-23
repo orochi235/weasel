@@ -18,13 +18,15 @@
   color: var(--wzl-fg);
 }
 
-/* The caption is positioned against this box, and clipped with the canvas when the page's corner leaves it. */
+/* The canvas fills this box, 560 by 320 where there is room for it and narrower where there is not. The caption is
+   positioned against it, and clipped with the canvas when the page's corner leaves it: `clip`, so nothing scrolls it. */
 .stoat-stage {
   position: relative;
   flex-shrink: 0;
-  align-self: flex-start;
-  width: fit-content;
-  overflow: hidden;
+  width: 100%;
+  max-width: 560px;
+  height: 320px;
+  overflow: clip;
 }
 
 /* Stoat has no host around its canvas, so the canvas is the workspace: the theme's stripes where the page is not. */
@@ -53,11 +55,29 @@
   min-height: 0;
 }
 
-/* The sidebar is as wide as its seam was last dragged, and its panels scroll when they outgrow it. */
+/* The sidebar is as wide as its seam was last dragged, border included, and its panels scroll when they outgrow it.
+   The scrollbar's room is kept whether or not it shows, so what the panels get stays the same. */
 .stoat-side {
+  box-sizing: border-box;
   width: var(--stoat-side);
   flex-shrink: 0;
   overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+/* When the frame is too narrow for the least canvas, the seam, and the narrowest sidebar, the panels go under the
+   canvas. */
+.stoat-body[data-stacked] {
+  display: block;
+  flex: none;
+}
+
+.stoat-body[data-stacked] .stoat-seam {
+  display: none;
+}
+
+.stoat-body[data-stacked] .stoat-side {
+  width: 100%;
 }
 
 /* The color slider's track, a fixed length on its toolbar row. */
@@ -78,14 +98,14 @@
   padding-inline-start: calc(var(--wzl-space-4) + var(--stoat-depth) * var(--wzl-space-7));
 }
 
-/* The canvas, with the dispatch log under it, no wider than the canvas. The log takes the height the canvas leaves.
-   The room the column leaves goes after it, so the sidebar sits at the right edge and its seam moves as it widens. */
+/* The canvas, with the dispatch log under it, in the width the sidebar leaves. The log takes the height the canvas
+   leaves. */
 .stoat-main {
   display: flex;
   flex-direction: column;
   gap: var(--wzl-space-2);
-  width: min-content;
-  margin-inline-end: auto;
+  flex: 1;
+  min-width: 0;
   min-height: 0;
 }
 

@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useElementSize } from '@weasel-js/routing/react';
 import {
   HOME_VIEW, SceneCanvas, WeaselProvider, asNodeId, createPagesLayer, defaultCommitAdapter, defineAction, fitViewToPage, nodeShapesOf,
   useAction, useDepSource, useScene, type AddNodeSpec, type NodeId, type Paint, type PlacedPage, type SceneCanvasApi,
@@ -58,8 +59,15 @@ const FIRST_GRID = 20;
  *  duplicating, grouping, and nudging it. */
 const FEATURES = [outline, del, duplicate, group, nudge];
 
-/** How narrow and how wide the sidebar may be dragged, in CSS pixels. */
-const SIDE = { min: 200, max: 480 };
+/** How narrow and how wide the sidebar may be dragged, in CSS pixels, and the width of the seam that drags it. */
+const SIDE = { min: 200, max: 480, seam: 4 };
+
+/** The widest the sidebar may be in a body `bodyWidth` wide: what the canvas and the seam leave, within `SIDE`. A body
+ *  not measured yet, at 0, leaves it at its own maximum. */
+function sideMaxIn(bodyWidth: number): number {
+  if (bodyWidth === 0) return SIDE.max;
+  return Math.min(SIDE.max, Math.max(SIDE.min, bodyWidth - CANVAS.width - SIDE.seam));
+}
 
 /** The scene's layers, bottom first. */
 export type StoatLayer = 'backdrop' | 'boxes';
@@ -142,8 +150,11 @@ function StoatEditor() {
   // The rest of Stoat's commands: saving and opening, zooming, fitting, recoloring, and moving the group, each an
   // action. Open reports what it did to the status line.
   useCommands({ scene, canvas, group: ID.group, report: setFileStatus, onOpen });
-  // The sidebar's width, which the seam beside it sets.
+  // The sidebar's width, which the seam beside it sets, held to the room the canvas leaves as the frame narrows.
   const [side, setSide] = useState(260);
+  const body = useRef<HTMLDivElement>(null);
+  const sideMax = sideMaxIn(useElementSize(body).width);
+  const sideWidth = Math.min(side, sideMax);
   return (
     <div className="stoat">
       {/* File, Edit, Arrange, and View: every command Stoat has, each row an action's label and its state. */}
@@ -194,7 +205,7 @@ function StoatEditor() {
           <output aria-label="File status">{fileStatus}</output>
         </Bar.Readout>
       </Bar>
-      <div className="stoat-body">
+      <div className="stoat-body" ref={body}>
         {/* --8<-- [start:scene-canvas] */}
         <div className="stoat-main">
           <div className="stoat-stage">
@@ -221,8 +232,8 @@ function StoatEditor() {
         </div>
         {/* --8<-- [end:scene-canvas] */}
         {/* The seam between the canvas and the panels: a drag or the arrow keys set the sidebar's width. */}
-        <ResizeHandle invert value={side} {...SIDE} onInput={setSide} aria-label="Resize panels" />
-        <Sidebar side="right" aria-label="Panels" className="stoat-side" style={{ '--stoat-side': `${side}px` } as CSSProperties}>
+        <ResizeHandle invert value={sideWidth} min={SIDE.min} max={sideMax} onInput={setSide} aria-label="Resize panels" />
+        <Sidebar side="right" aria-label="Panels" className="stoat-side" style={{ '--stoat-side': `${sideWidth}px` } as CSSProperties}>
           <SidebarPanel title="Boxes">
             <SelectionList scene={scene} selection={selection} />
           </SidebarPanel>

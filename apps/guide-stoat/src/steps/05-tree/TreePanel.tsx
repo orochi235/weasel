@@ -5,8 +5,12 @@ import type { StoatLayer } from './Stoat';
 
 type StoatScene = Scene<StoatData, StoatLayer>;
 
-/** What a scene layer's row id starts with. A node's row has the node's id, and a layer may share a node's name. */
+/** What a row id starts with, by what the row stands for. Both kinds carry one, because a node's id may be any string,
+ *  a layer's name or prefix included. */
 const LAYER_ROW = 'layer:';
+const NODE_ROW = 'node:';
+const layerRowId = (id: StoatLayer) => `${LAYER_ROW}${id}`;
+const nodeRowId = (id: NodeId) => `${NODE_ROW}${id}`;
 
 /** A node's row, and under it its children on the same layer, in child order. Its toggles show the node's own
  *  flags. */
@@ -14,7 +18,7 @@ function nodeRow(scene: StoatScene, id: NodeId): LayerListItem {
   const node = scene.get(id)!;
   const children = scene.childrenOf(id).filter((child) => scene.get(child)?.layer === node.layer);
   return {
-    id, label: id, visible: !node.hidden, locked: node.locked === true,
+    id: nodeRowId(id), label: id, visible: !node.hidden, locked: node.locked === true,
     ...(children.length > 0 ? { children: children.map((child) => nodeRow(scene, child)) } : {}),
   };
 }
@@ -25,7 +29,7 @@ function layerRow(scene: StoatScene, layer: StoatScene['layers'][number]): Layer
   const roots = scene.nodesOnLayer(layer.id)
     .filter((node) => node.parent === null || scene.get(node.parent)?.layer !== layer.id);
   return {
-    id: `${LAYER_ROW}${layer.id}`, label: `${layer.id} layer`, visible: layer.visible, locked: layer.locked,
+    id: layerRowId(layer.id), label: `${layer.id} layer`, visible: layer.visible, locked: layer.locked,
     children: roots.map((node) => nodeRow(scene, node.id)),
   };
 }
@@ -41,7 +45,7 @@ export function TreePanel({ scene }: { scene: StoatScene }) {
   ) => {
     for (const [row, on] of Object.entries(changes)) {
       if (row.startsWith(LAYER_ROW)) layer(row.slice(LAYER_ROW.length) as StoatLayer, on);
-      else node(asNodeId(row), on);
+      else node(asNodeId(row.slice(NODE_ROW.length)), on);
     }
   };
   return (
