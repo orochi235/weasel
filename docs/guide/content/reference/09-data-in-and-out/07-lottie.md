@@ -119,8 +119,9 @@ first, its transform groups taking ids from `<id>^<ancestor id>`. A loop of pare
 **Opacity.** The layer's `ks.o`, in percent, becomes the group's `opacity` (a fraction) and, where keyed, a track
 `<id>.opacity`.
 
-**Warned and drawn without:** masks (`hasMask`), a track matte (`tt`), and effects (`ef`). A 3D layer (`ddd: 1`) is
-drawn flat, and a blend mode (`bm`) as normal. Auto-orient (`ao: 1`) is not carried where the position's x and y move apart.
+**Warned and drawn without:** masks (a `masksProperties` list that is not empty, unless `hasMask` is `false`), a
+track matte (`tt`), and effects (`ef`). A 3D layer (`ddd: 1`) is drawn flat, and a blend mode (`bm`) as normal.
+Auto-orient (`ao: 1`) is not carried where the position's x and y move apart.
 
 **Precompositions** that nest deeper than 32, or that name an asset the file does not hold, are skipped with a
 warning.
@@ -193,7 +194,7 @@ reaches every leaf.
 | `o`, opacity, in percent | The paint's `opacity`, a fraction | `<id>.fill-opacity` or `<id>.stroke-opacity` |
 | `w`, stroke width, default 1 | `stroke.width` | `<id>.stroke-width`, on the first leaf the stroke paints only; a later leaf warns |
 | `lc`, `lj` | Cap and join: 1 butt or miter, 2 round, 3 square or bevel. Missing, round. | |
-| `ml` | `miterLimit`, default 4 | |
+| `ml2`, else `ml` | `miterLimit`, default 4 | Held at its first value, warned where `ml2` moves |
 | `d`, dashes | `dash` from the lengths, `dashOffset` from the `o` entry | Held at their first values, warned where they move |
 | `g`, gradient stops | `g.p` color stops of offset, r, g, b, then opacity stops of offset, alpha, merged on every offset | Held at the first value, warned where `g`, `s`, or `e` moves |
 | `s`, `e` of a gradient | Linear: from and to. Radial: center at `s`, radius the distance to `e`. | |

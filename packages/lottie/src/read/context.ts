@@ -11,16 +11,18 @@ export interface ReadCtx {
   readonly warn: Warn;
   /** The fields no vocabulary names, gathered for one warning at the end of the read. */
   readonly unread: Warnings;
-  /** Each leaf whose geometry or stroke width a track moves, by id. */
+  /** Each leaf whose geometry a track moves, by id. */
   readonly shapes: Record<string, AnimatedShape>;
   /** Each group whose transform a track moves, by id. */
   readonly transforms: Record<string, AnimatedTransform>;
+  /** Each group faded out at rest because its first frame has no size, by id. */
+  readonly concealed: Set<string>;
   /** Every id given out so far. */
   readonly taken: Set<string>;
 }
 
 export function createReadCtx(fr: number, warn: Warn): ReadCtx {
-  return { fr, start: 0, warn, unread: new Warnings(), shapes: {}, transforms: {}, taken: new Set() };
+  return { fr, start: 0, warn, unread: new Warnings(), shapes: {}, transforms: {}, concealed: new Set(), taken: new Set() };
 }
 
 /** `frames` at `fr` frames a second, in ms. */
