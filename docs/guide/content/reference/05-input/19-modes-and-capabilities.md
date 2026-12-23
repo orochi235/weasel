@@ -284,7 +284,8 @@ function useModeId(machine: ModeMachine): string
 ```
 
 `ModeMachineHost` is `{ history, setActiveJournalAccessor(fn | null) }`, which a scene is.
-`UseModeMachineOptions` is `CreateModeMachineOptions` without `history`.
+`UseModeMachineOptions` is `CreateModeMachineOptions` without `history` and `detached`: the hook attaches the
+machine while it is mounted.
 
 `useModeMachine` makes the machine detached, so a render may make it twice, and attaches it in an effect, where
 it also hands `host` an accessor so the scene's edits go to the open mode's journal. Unmounting detaches it,

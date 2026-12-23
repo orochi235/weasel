@@ -3,7 +3,7 @@ import { StrictMode, useLayoutEffect } from 'react';
 import { createHistory, type Journal } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_MODES } from './presets/default';
-import { useModeMachine, type ModeMachineHost } from './useModeMachine';
+import { useModeMachine, type ModeMachineHost, type UseModeMachineOptions } from './useModeMachine';
 
 function host(): ModeMachineHost & { accessor: (() => Journal | null) | null } {
   const h = {
@@ -35,6 +35,12 @@ describe('useModeMachine', () => {
     rerender({ journal: false });
     result.current.enterMode('path-edit', { targetId: 'p' });
     expect(result.current.getActiveJournal()).toBeNull();
+  });
+
+  it('takes no `detached`, since mounting is what attaches the machine', () => {
+    // @ts-expect-error the hook owns attachment
+    const opts: UseModeMachineOptions = { modes: DEFAULT_MODES, detached: true };
+    expect(opts.modes).toBe(DEFAULT_MODES);
   });
 
   it('closes the open journal on unmount, keeping its edits and the mode, and lets go of the host', () => {

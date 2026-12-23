@@ -10,8 +10,9 @@ export interface ModeMachineHost {
   setActiveJournalAccessor(fn: (() => Journal | null) | null): void;
 }
 
-/** Options for {@link useModeMachine}: the machine's, less the history `host` gives it. */
-export type UseModeMachineOptions = Omit<CreateModeMachineOptions, 'history'>;
+/** Options for {@link useModeMachine}: the machine's, less the history `host` gives it and `detached`, since
+ *  the hook attaches the machine while it is mounted. */
+export type UseModeMachineOptions = Omit<CreateModeMachineOptions, 'history' | 'detached'>;
 
 /**
  * A mode machine on `host`'s history, made once per history and set of modes, open in `initial`
