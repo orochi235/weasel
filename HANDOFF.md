@@ -22,9 +22,7 @@ session and just fucking do it that way", then "time how long it takes". The clo
 - **Pushed** 2026-12-23 ~11:20 EST at 5cd25e20e7 (Mike: "tidy. push. keep landing fixes. pass the baton as necessary"). Tidied:
   every batch worktree and `batch/2026-12-23-*` branch removed; skulkr's `audit-scour-fix*` and `.spare-*` are its own, left alone.
 - **Batch 4** landed at ca16cc5870 (not pushed): 1171 diagram.offPage-b2, 1172 devtools.page.handlers-b2, 1173 editing.engine-b1.
-- **Batch 5, in flight:** `.worktrees/batch-hand-5` (`batch/2026-12-23-hand-5`, tip 539c1dda87) = 1174 ui.components.part4_3-b1,
-  1176 group-b1, 1177 text-dom.harness-b1. Preflight log `/private/tmp/claude-501/s/880979271931/scratchpad/hand5-preflight.log`
-  (pid 46064). Then `npm run test:batch` there, green → ff `main`, remove the worktree and branch.
+- **Batch 5** landed at 8d3b0fafbf (not pushed): 1174 ui.components.part4_3-b1, 1176 group-b1, 1177 text-dom.harness-b1.
 - **Left out of batch 5: 1175 editing.booleans-b2.** It reworks paste cascades with its own `PasteRun` (`clipboard/pasteRun.ts`),
   against the `pasteAgainSource`/`rememberPaste` design already on `main` in `clipboardOps.ts` and `weaselJsonHandler.ts`.
   That's a redesign, not a merge fix: one of the two designs has to be picked, or the fix redone on `main`.
