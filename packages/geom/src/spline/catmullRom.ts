@@ -39,7 +39,7 @@ export function segmentSampleAt(
   const t3 = t2 + knot(p2, p3, alpha);
 
   // Degenerate: coincident p1/p2 → linear interpolation fallback.
-  if (t2 - t1 === 0) {
+  if ((p1.x === p2.x && p1.y === p2.y) || t2 - t1 === 0) {
     return { x: lerp(p1.x, p2.x, t), y: lerp(p1.y, p2.y, t) };
   }
 
