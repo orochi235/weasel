@@ -1,5 +1,7 @@
-/** The scene an open edit belongs to: the one it opened on, whatever scene its host has been handed since. */
+/** What an open edit holds to: the scene it opened on, whatever its host has been handed since, and a node there that
+ *  can still be edited. */
 import { useEffect, useMemo, useRef } from 'react';
+import { asNodeId, effectsShowing, type Scene } from '@weasel-js/core';
 import type { UseTextEditReturn } from '@weasel-js/text-dom';
 
 /** The scene of the open edit, or the host's while none is open. */
@@ -35,4 +37,29 @@ export function useCancelOnSceneSwap<S extends object>(
   useEffect(() => {
     if (edited.open !== null && edited.open !== scene) cancelEdit();
   }, [scene, edited, editingId, cancelEdit]);
+}
+
+/** End `edit` once its node can no longer be edited: canceled when the node locks, which takes no write, and committed
+ *  when it stops showing, which does not make it read-only. A removed node keeps its edit, since an undo brings it back. */
+export function useEndWhenUneditable<TData, TLayer extends string, TPose>(
+  edited: EditScene<Scene<TData, TLayer, TPose>>,
+  { editingId, cancelEdit, commitEdit }: Pick<UseTextEditReturn, 'cancelEdit' | 'commitEdit' | 'editingId'>,
+): void {
+  useEffect(() => {
+    const scene = edited.open;
+    if (editingId === null || scene === null) return undefined;
+    const id = asNodeId(editingId);
+    // A path effect that hides its text shows it, and is where it is edited.
+    const shows = (): boolean => !scene.isHidden(id) || effectsShowing(scene, id, 'items').some((fx) => !scene.isHidden(fx));
+    let shown = shows();
+    const check = (): void => {
+      if (scene.get(id) === undefined) return;
+      if (scene.isLocked(id)) return cancelEdit();
+      const was = shown;
+      shown = shows();
+      if (was && !shown) commitEdit();
+    };
+    check();
+    return scene.subscribe(check);
+  }, [edited, editingId, cancelEdit, commitEdit]);
 }

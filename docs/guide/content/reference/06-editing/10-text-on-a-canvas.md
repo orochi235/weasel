@@ -204,7 +204,9 @@ It answers `useTextEdit`'s return ([§7.5](../07-text/05-editing-text-in-the-dom
   CSS zoom, which keeps run-level `fontSize` and `letterSpacing` right at any zoom.
 - **Text that `fit` shrinks** is edited at its own size, under a zoom smaller by the fit and in a box larger by
   it, so it shows at the drawn size and writes its own sizes back.
-- **A node removed or locked during the edit** takes no write, and the edit still ends. Replacing the `scene`
+- **A node locked during the edit**, itself or through a parent or its layer, cancels it, and **one hidden** commits
+  it: what was typed is kept. Text a path effect hides goes on being edited while the effect shows. A node removed
+  takes no write, and its edit goes on in case the removal is undone. Replacing the `scene`
   cancels any open edit, since a node of the same id in the new scene is another node.
 - `drawOneWithoutEditedText(editingId, base = defaultDrawOne)` and `withoutText(cmds)` are the pieces: the
   second drops every text command at any depth, the bars the ladder draws for small text, and any group left

@@ -7062,3 +7062,7 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): `startEdit` on the node already being edited moves the caret where `caret` says and
   focuses the overlay, keeping the draft and its undo history. With no `caret` it leaves the selection alone, rather
   than selecting the whole text as an opening edit does (`text-tools~b1` D19).
+- 2026-12-23 (the fixer's call): a text edit ends when its node, a parent, or its layer locks or hides: a lock cancels
+  it, since a locked node takes no write, and a hide commits what was typed. Undoing a change so that the node hides
+  commits too, which drops the redo stack. Canceling on both was the alternative, and would lose typed text
+  (`text-tools~b1` D12, D21).

@@ -13,7 +13,7 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useLatest } from '@weasel-js/react';
 import { drawOneWithoutEditedText, type EditingDrawOne } from './editingDrawOne';
-import { useCancelOnSceneSwap, useEditScene } from './openEdit';
+import { useCancelOnSceneSwap, useEditScene, useEndWhenUneditable } from './openEdit';
 import { textHitAt } from './textHitAt';
 import { registerHostTextEditor, type HostTextEditorHandle } from './hostTextEditors';
 import { editedData, sceneTextDrafts } from './sceneTextDrafts';
@@ -302,6 +302,7 @@ export function useSceneTextEditor<
   });
 
   useCancelOnSceneSwap(scene, edited, edit);
+  useEndWhenUneditable(edited, edit);
 
   const textAt = useCallback(
     (at: Point2) => {
