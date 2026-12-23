@@ -1,0 +1,432 @@
+{
+ "area": "renderer.draw.paint",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/renderer/src/draw/image.ts",
+  "packages/renderer/src/draw/mesh.ts",
+  "packages/renderer/src/draw/modelScale.ts",
+  "packages/renderer/src/draw/paintBind.ts",
+  "packages/renderer/src/draw/pathPaint.ts",
+  "packages/renderer/src/draw/patternBatch.ts",
+  "packages/renderer/src/draw/quad.ts",
+  "packages/renderer/src/draw/retained.ts",
+  "packages/renderer/src/draw/scratchPass.ts",
+  "packages/renderer/src/draw/stencil.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.1414962,
+   "minutes": 0.07683333333333334,
+   "at": "2026-12-23T01:02:09.495Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.48020890000000005,
+   "minutes": 2.228833333333333,
+   "at": "2026-12-23T01:04:24.519Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.4708817,
+   "minutes": 2.2547333333333333,
+   "at": "2026-12-23T01:06:45.663Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3389757,
+   "minutes": 1.3872166666666665,
+   "at": "2026-12-23T01:08:15.751Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.4760375,
+   "minutes": 2.220216666666667,
+   "at": "2026-12-23T01:10:31.448Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Renderer disposal never deletes the cached quad VAOs (no deleteGeometry call), leaking them on a context that outlives the renderer",
+   "where": "packages/renderer/src/draw/quad.ts:23",
+   "severity": "low",
+   "scenario": "renderer disposed while its WebGL context survives; VAOs and their buffer references stay allocated until collection",
+   "fix": [
+    "packages/renderer/src/draw/quad.ts"
+   ],
+   "size": "function",
+   "cause": "cached geometry handles not reachable from disposal",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.draw",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A retained group nested in an effects buffer inside another retained group's tile reuses the scratch buffer that tile is still drawing into",
+   "where": "packages/renderer/src/draw/retained.ts:61 (drawRetainedGroup)",
+   "severity": "medium",
+   "scenario": "retained group B is drawn single-sampled (it sits inside an effects buffer, or the canvas is not multisampled), so `drawInto` renders B's tile into the `samples`-keyed scratch target S. One of B's children C has effects: `drawGroupWithEffects` sets `ctx.renderTarget` to a fresh object that is not in `scratchTargets`. A retained descendant D of C then finds `inScratch` false, asks for a surface with the same `multisample === false`, and `RetainedSurfaces` hands it the same scratch target S (one scratch per sample count). D's `drawInto` begins a pass on S with `clear: { color: true, stencil: true }`, draws, and resolves. That wipes B's partly drawn tile and its clip bits. When control returns, B goes on drawing into S and resolves a tile missing everything it drew before C. Expected: the guard against drawing one retained surface inside another should hold through nested render targets, either as a depth flag or by marking the scratch target itself rather than the `renderTarget` wrapper.",
+   "fix": [
+    "packages/renderer/src/draw/retained.ts",
+    "packages/renderer/src/draw/groupEffects.ts"
+   ],
+   "size": "function",
+   "cause": "scratch-in-use guard keyed on renderTarget object identity",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.draw",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D5",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Renderer disposal deletes the quad's vertex and index buffers but never the cached quad geometry (vertex arrays), leaking them on a shared WebGL context",
+   "where": "packages/renderer/src/draw/quad.ts:25",
+   "severity": "low",
+   "scenario": "Recreating renderers on a shared WebGL context leaves the cached quad vertex arrays allocated until the context is released",
+   "cause": "contextResources disposal has no geometry deletion for the cached quad geometry",
+   "recurs": "D1",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "An image source rect that extends out of bounds but covers the full image understates minification, so the wrong sampling level is chosen",
+   "where": "packages/renderer/src/draw/image.ts:46 (drawImage)",
+   "severity": "low",
+   "scenario": "Draw a 256-pixel-wide bitmap into 200 device pixels with source x = -128 and width = 512 and automatic mipmaps. The source covers the whole bitmap, but its in-bounds pixels occupy only 100 device pixels. The code tests 256 texels over 200 pixels and skips mipmaps, even though the sampled region exceeds the two-texels-per-pixel threshold.",
+   "size": "line",
+   "cause": "minification measures the bitmap extent instead of the sampled span",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A retained runtime bitmap pattern keeps showing pixels after its bitmap is closed",
+   "where": "packages/renderer/src/draw/patternBatch.ts:99 (stagePattern)",
+   "severity": "medium",
+   "scenario": "Render a retained group filled with an image pattern whose source is a bitmapSrc name. Close the bitmap while keeping the commands. The retained draw never records the bitmap, and closing it does not change the name generation, so RetainedSurfaces keeps reusing pixels from a source whose contents are gone. The standalone pattern binder also omits the dependency.",
+   "fix": [
+    "packages/renderer/src/draw/paintBind.ts",
+    "packages/renderer/src/draw/uploadTexture.ts",
+    "packages/renderer/src/draw/patternBatch.ts",
+    "packages/renderer/src/retain/RetainedSurfaces.ts"
+   ],
+   "size": "function",
+   "cause": "weak texture uploads bypass retained bitmap tracking",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A closed runtime bitmap can reach a pattern texture upload",
+   "where": "packages/renderer/src/draw/patternBatch.ts:99 (stagePattern)",
+   "severity": "medium",
+   "scenario": "Give an image pattern a bitmapSrc name, close the bitmap before its first draw on a renderer, and render a filled rectangle. The owner still resolves the name to the closed bitmap and the rectangle attempts to upload it, which can throw. Image commands skip closed bitmaps. The standalone pattern path has the same missing check.",
+   "fix": [
+    "packages/renderer/src/draw/paintBind.ts",
+    "packages/renderer/src/patterns/resolveImage.ts",
+    "packages/renderer/src/draw/patternBatch.ts"
+   ],
+   "size": "function",
+   "cause": "weak texture resolution accepts a closed bitmap",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Retained path fills can restart a registered paint's screen pattern at each tile",
+   "where": "packages/renderer/src/draw/retained.ts:62 (drawRetainedGroup)",
+   "severity": "medium",
+   "scenario": "Register a GLSL paint kind with screenAnchored enabled and compute one color from gl_FragCoord.x modulo seven. Fill a large path inside a retained group. The raw fragment-coordinate check only examines shader commands, so the fill runs in the retained tiles and the stripe phase depends on tile origin. The documented screen-anchored paint should agree with the same path drawn directly.",
+   "fix": [
+    "packages/renderer/src/paintedBounds.ts",
+    "packages/renderer/src/paintKinds.ts",
+    "packages/renderer/src/draw/retained.ts"
+   ],
+   "size": "design",
+   "cause": "retained eligibility ignores path paint shaders",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Atlas glyphs shift the phase of a registered paint that reads fragment coordinates",
+   "where": "packages/renderer/src/draw/scratchPass.ts:68 (renderPaintToScratch)",
+   "severity": "medium",
+   "scenario": "Use a registered GLSL screen-anchored paint whose gl_FragCoord.x produces seven-pixel stripes. Draw text away from the left edge in the atlas tier. Scratch rendering starts at x = 0 and masks the resulting stripes onto the glyphs, so the stripes follow the scratch region's left edge. The same paint on a path or on outline text uses the drawing buffer's x coordinate.",
+   "fix": [
+    "packages/renderer/src/draw/text.ts",
+    "packages/renderer/src/paintKinds.ts",
+    "packages/renderer/src/draw/scratchPass.ts"
+   ],
+   "size": "design",
+   "cause": "scratch viewport changes the documented paint coordinate",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Pattern raster size uses the horizontal pixel ratio for both axes",
+   "where": "packages/renderer/src/draw/patternBatch.ts:81 (noteTileDrawnAt)",
+   "severity": "low",
+   "scenario": "A fractional CSS canvas size rounds its backing dimensions independently, yielding different horizontal and vertical scales. An axis-aligned image pattern reports its height using the horizontal scale, and a rotated tile reports both edge lengths with the wrong weighting. Its owner consequently chooses a raster size from dimensions different from the rendered tile.",
+   "size": "function",
+   "cause": "scalar device scale applied to two-dimensional edge vectors",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/draw/patternBatch.ts"
+   ]
+  },
+  {
+   "id": "D10",
+   "claim": "Automatic mipmap detection misses minification under shear",
+   "where": "packages/renderer/src/draw/image.ts:24 (minifiedLimits)",
+   "severity": "low",
+   "scenario": "Draw a whole bitmap at its natural dimensions under a group transform x'=x+4y, y'=y. Both transformed basis vectors have length at least one, so auto mode skips mipmaps. Moving one device pixel along y nevertheless moves four texels along source x, so fine vertical stripes can alias under a transform that qualifies by its actual screen-to-texture footprint.",
+   "size": "function",
+   "cause": "forward axis lengths used in place of inverse sampling derivatives",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Registered image textures can stay stale inside retained groups after an image reload",
+   "where": "packages/renderer/src/draw/retained.ts:94 (drawRetainedGroup)",
+   "severity": "medium",
+   "scenario": "Register a loaded HTMLImageElement, use its handle for a pattern in a retained group, then change the element's src and render the same immutable child array after load → the group composites its old pixels while an ordinary group uploads the loaded replacement. GLTextureCache checks currentSrc when drawing, and the reload leaves the texture registry version and retained key unchanged.",
+   "fix": [
+    "packages/renderer/src/retain/retainStamp.ts",
+    "packages/renderer/src/textures/registerTexture.ts"
+   ],
+   "size": "design",
+   "cause": "retained reuse skips detection of in-place image source changes",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "renderer.draw",
+ "carried": {
+  "area": "renderer.draw",
+  "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1721234,
+    "minutes": 0.16136666666666666,
+    "at": "2026-11-26T05:21:07.600Z",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 2.05183655,
+    "minutes": 4.202416666666667,
+    "at": "2026-11-26T17:34:51.516Z",
+    "findings": 2
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 1.51343095,
+    "minutes": 5.057716666666667,
+    "at": "2026-11-26T17:39:55.497Z",
+    "findings": 2
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 3.2182654000000004,
+    "minutes": 7.166216666666666,
+    "at": "2026-11-26T23:14:24.554Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 1.1312292000000002,
+    "minutes": 3.90595,
+    "at": "2026-11-26T23:18:19.147Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   }
+  ],
+  "lines": 5152
+ },
+ "firstArea": "renderer.draw_3",
+ "reviewAt": "abf2608c35e904293187d86748236dc6ffebee51",
+ "fixMoves": [
+  {
+   "run": 514,
+   "after": 0,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "eb5e3bb8b3dc9b87e1c7eb46607babb2609334ea",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 0,
+   "from": "eb5e3bb8b3dc9b87e1c7eb46607babb2609334ea",
+   "to": "abf2608c35e904293187d86748236dc6ffebee51",
+   "kept": 0.98
+  }
+ ],
+ "lines": 1260
+}
