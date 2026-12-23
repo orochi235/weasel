@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { createGLRecorder } from './glRecorder';
 import { pathFromD } from '@weasel-js/geom';
-import { cutsOf, edgesOf, paint } from './trimClip';
+import { cutsOf, edgesOf, offCuts, paint } from './trimClip';
 
 let lost = 0;
 const loseContext = (): void => { lost++; };
@@ -46,4 +46,21 @@ it('only excuses edges on the visible side of a trim window', () => {
   const edges = edgesOf(path, { width: 4, cap: 'butt', paint: { color: '#fff' }, trim: { end: 0.23 } });
   const xs = edges.filter((_, i) => i % 2 === 0);
   expect(Math.max(...xs)).toBeCloseTo(23);
+});
+
+it('excuses a curved cut outline without hiding missing interior pixels', () => {
+  const expected = new Uint8Array(200 * 160 * 4);
+  const actual = expected.slice();
+  const row = (159 - 50) * 200;
+  actual[(row + 46) * 4] = 255;
+  actual[(row + 50) * 4] = 255;
+  const cut = { x: 50, y: 50.5, reach: 4.5, drift: 0.75, outlines: [50, 46, 50, 55] };
+  expect(offCuts(actual, expected, [cut], [], 1 / 16)).toEqual(['46.5,50.5']);
+});
+
+it('rejects unequal frame lengths in either order', () => {
+  const row = new Uint8Array(800);
+  const frame = new Uint8Array(1600);
+  expect(() => offCuts(row, frame, [], [], 0)).toThrow(RangeError);
+  expect(() => offCuts(frame, row, [], [], 0)).toThrow(RangeError);
 });

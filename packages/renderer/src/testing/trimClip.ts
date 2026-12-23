@@ -1,3 +1,4 @@
+import { trimCutBands, type CutBand } from './trimCutBands';
 import { trimSeam } from '../draw/clippedTrim';
 /**
  * A trimmed stroke clipped from its cached ribbon in the shader, against the
@@ -111,6 +112,12 @@ export function edgesOf(
   return out;
 }
 
+function bandsOf(path: Path, stroke: CommandStroke, trim: StrokeTrim, view: Affine = [1, 0, 0, 1, 0, 0]): CutBand[] {
+  const { cmd, spaces } = resolveStrokeLengths(mat3.fromAffine(view), { kind: 'path', path, stroke });
+  const ribbon = clipRibbon(path, cmd.stroke, { flattenTolerance: TOLERANCE, metric: spaces.ribbon?.metric });
+  return trimCutBands(path, trim, ribbon, view);
+}
+
 function fromEdges(edges: number[], x: number, y: number): number {
   let best = Infinity;
   for (let i = 0; i < edges.length; i += 4) {
@@ -123,9 +130,9 @@ function fromEdges(edges: number[], x: number, y: number): number {
 }
 
 /** Pixels where `a` and `b` differ by more than `tolerance` in a channel, other than within `near` of one of `edges`,
- *  or on a curve within `reach` of a cut, as "x,y". */
+ *  or within a curved cut end’s outline band, as "x,y". */
 export function offCuts(
-  a: Uint8Array, b: Uint8Array, cuts: ReturnType<typeof cutsOf>, edges: number[], near: number, reach: number,
+  a: Uint8Array, b: Uint8Array, cuts: CutBand[], edges: number[], near: number,
   tolerance = 0,
 ): string[] {
   if (a.length !== b.length) throw new RangeError('trim comparison requires equal frame lengths');
@@ -136,7 +143,9 @@ export function offCuts(
     if (d <= tolerance) continue;
     const p = i / 4;
     const x = p % W + 0.5, y = H - 1 - Math.floor(p / W) + 0.5;
-    const excused = cuts.some((c) => Math.hypot(x - c.x, y - c.y) <= reach) || fromEdges(edges, x, y) <= near;
+    const excused = fromEdges(edges, x, y) <= near || cuts.some((c) =>
+      Math.hypot(x - c.x, y - c.y) <= c.reach + c.drift + near
+      && fromEdges(c.outlines, x, y) <= c.drift + near);
     if (!excused) out.push(`${x},${y}`);
   }
   return out;
@@ -162,7 +171,7 @@ export function capCases(antialias: boolean): void {
           expect(inked(clipped.px)).toBeGreaterThan(0);
           const near = antialias ? 0.75 : 1 / 16;
           const edges = edgesOf(path, stroke);
-          expect(offCuts(clipped.px, rebuilt.px, cutsOf(path, trim), edges, near, curved ? 14 : 0), JSON.stringify(trim)).toEqual([]);
+          expect(offCuts(clipped.px, rebuilt.px, curved ? bandsOf(path, stroke, trim) : [], edges, near), JSON.stringify(trim)).toEqual([]);
         }
       });
     }
@@ -221,7 +230,7 @@ export function paintCases(antialias: boolean): void {
           expect(inked(clipped.px)).toBeGreaterThan(0);
           const near = antialias ? 0.75 : 1 / 16;
           const edges = edgesOf(path, stroke);
-          const off = offCuts(clipped.px, rebuilt.px, cutsOf(path, trim), edges, near, curved ? 14 : 0, tolerance);
+          const off = offCuts(clipped.px, rebuilt.px, curved ? bandsOf(path, stroke, trim) : [], edges, near, tolerance);
           expect(off.slice(0, 8).map((at) => `${at} ${pixelAt(clipped.px, at)} vs ${pixelAt(rebuilt.px, at)}`), JSON.stringify(trim)).toEqual([]);
         }
       });
@@ -257,9 +266,9 @@ export function metricCases(antialias: boolean): void {
           expect(clipped.programs, JSON.stringify(trim)).toBe(1);
           expect(inked(clipped.px)).toBeGreaterThan(0);
           const edges = edgesOf(path, stroke, {}, metric ?? undefined, STRETCH, seam);
-          const cuts = cutsOf(path, trim).map(({ x, y }) => ({ x: a * x + c * y, y: b * x + d * y }));
+          const cuts = curved ? bandsOf(path, stroke, trim, STRETCH) : [];
           const near = antialias ? 0.75 : 1 / 16;
-          const off = offCuts(clipped.px, rebuilt.px, cuts, edges, near, curved ? 14 : 0, 1);
+          const off = offCuts(clipped.px, rebuilt.px, cuts, edges, near, 1);
           expect(off.slice(0, 8).map((at) => `${at} ${pixelAt(clipped.px, at)} vs ${pixelAt(rebuilt.px, at)}`), JSON.stringify(trim)).toEqual([]);
         }
       });
@@ -295,7 +304,7 @@ export function wholeCases(antialias: boolean): void {
           for (const trim of [{}, { start: 0, end: 1 }]) {
             const whole = paint(at({ ...stroke, trim }), antialias, true);
             expect(whole.programs).toBe(1);
-            expect(offCuts(whole.px, untrimmed.px, [], [], 0, 0), `${JSON.stringify(trim)}${view ? ' stretched' : ''}`).toEqual([]);
+            expect(offCuts(whole.px, untrimmed.px, [], [], 0), `${JSON.stringify(trim)}${view ? ' stretched' : ''}`).toEqual([]);
           }
         }
       });
@@ -338,7 +347,7 @@ export function stencilCases(antialias: boolean): void {
           expect(rebuilt.px[alpha], `reference fill at ${x},${y}`).toBeGreaterThan(0);
         }
         const near = antialias ? 0.75 : 1 / 16;
-        const off = offCuts(clipped.px, rebuilt.px, cutsOf(zigzag, trim), edgesOf(zigzag, stroke), near, 0, 1);
+        const off = offCuts(clipped.px, rebuilt.px, [], edgesOf(zigzag, stroke), near, 1);
         expect(off.slice(0, 8).map((at) => `${at} ${pixelAt(clipped.px, at)} vs ${pixelAt(rebuilt.px, at)}`), JSON.stringify(trim)).toEqual([]);
       }
     });
