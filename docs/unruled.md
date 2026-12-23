@@ -407,6 +407,11 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   anywhere and scaled by 1/4 to 8 (property tested), but drawn at a millionth of its size its lines merge and its
   gaps vanish. Whether they should scale with the boxes, or the view, is undecided.
 
+- 2026-12-23 (the fixer's call): a 3D snap's landing stays on the gesture's plane or line by moving the axes no
+  target pins. Where a target pins every axis, or the plane or line runs so nearly across the free ones that they
+  would move more than ten times the gap, the target's own coordinates win, and the landing may stand off the
+  plane by the resolver's tolerance (1e-6).
+
 ## Scene, move, and history
 
 - 2026-11-25 (my call, audit round 89, history lane): `History.restore` refuses a snapshot naming a negative id, floor,
@@ -898,6 +903,11 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 - 2026-11-11 (my call, core canvas second pass): a marquee rect with a negative width or height (`rectRegion`,
   `hitTestArea`) is the same rect named from its other corner, as the marquee drag's `rectBetween` already makes it,
   rather than an empty area (5f06b1f0d).
+
+- 2026-12-23 (the fixer's call): kernel3d's `remapBounds` and `fromBounds` answer the pose whose drawn box is the
+  rectangle, perspective included, found by iteration, with the pose's position held at its camera depth. A remap
+  matches the rectangle's middle and the geometric mean of its sides. Where none is found (the box would reach the
+  near plane, or the rectangle is too thin for the view), they read the rectangle flat on the view plane, as before.
 
 ## Text
 

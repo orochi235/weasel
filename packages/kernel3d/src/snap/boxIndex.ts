@@ -1,5 +1,5 @@
 /** The world boxes a snap source reads, as the document holds them, narrowed
- *  by a BVH to the ones a query can reach. Keyed on the scene's version and
+ *  by a BVH to the ones a query can reach. Keyed on the scene, its version and
  *  the world's `bounds`: `NodeBounds` is a function of the node alone, and a
  *  move's overrides leave the version alone, so one index serves every frame
  *  of a drag. The first query at a new key scans and records it; the second
@@ -57,20 +57,29 @@ function build<TData, TLayer extends string>(world: World3d<TData, TLayer>): Bui
 }
 
 function current<TData, TLayer extends string>(world: World3d<TData, TLayer>): Built | null {
-  return cacheOf(world).read([world.scene.getVersion(), world.bounds], () => build(world));
+  return cacheOf(world).read([world.scene, world.scene.getVersion(), world.bounds], () => build(world));
 }
 
-const excludedSets = createPart((_exclude: readonly string[]): { scene: unknown; version: number; ids: Set<string> } =>
-  ({ scene: null, version: -1, ids: new Set() }));
+interface Excluded {
+  scene: unknown;
+  version: number;
+  /** What `exclude` held when `ids` was worked out: a host may refill the array it passes. */
+  of: readonly string[];
+  ids: ReadonlySet<string>;
+}
+
+const excludedSets = createPart((_exclude: readonly string[]): Excluded => ({ scene: null, version: -1, of: [], ids: new Set() }));
 
 /** `exclude` and everything under it, kept while the scene stands and a gesture hands the same list each frame: what a
  *  view drew folded can be most of the scene. */
 function excludedOf<TData, TLayer extends string>(world: World3d<TData, TLayer>, exclude: readonly string[]): ReadonlySet<string> {
   const held = excludedSets(exclude);
   const version = world.scene.getVersion();
-  if (held.scene !== world.scene || held.version !== version) {
+  const same = held.of.length === exclude.length && held.of.every((id, i) => id === exclude[i]);
+  if (!same || held.scene !== world.scene || held.version !== version) {
     held.scene = world.scene;
     held.version = version;
+    held.of = exclude.slice();
     held.ids = withDescendants(world.scene, exclude);
   }
   return held.ids;

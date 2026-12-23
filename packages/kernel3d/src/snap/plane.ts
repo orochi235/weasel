@@ -1,6 +1,6 @@
 import { SNAP_AXIS_STEP, type SnapConstrain } from '@weasel-js/core/engine';
 import { stepLine, type Flat } from '@weasel-js/geom/nd';
-import { cross, dot, normalize, scale, sub, type Vec3 } from '@weasel-js/geom/3d';
+import { add, cross, dot, normalize, scale, sub, type Vec3 } from '@weasel-js/geom/3d';
 
 const ZERO: Vec3 = { x: 0, y: 0, z: 0 };
 
@@ -28,5 +28,7 @@ export function inputFlat3d(
   const [u, v] = basis;
   if (!held || c === undefined || c === 'aspect') return { at: [0, 0, 0], dirs: [tuple(u), tuple(v)] };
   const step = c === 'axis' ? SNAP_AXIS_STEP : c.step;
-  return stepLine(tuple(c === 'axis' ? ZERO : about), tuple(delta0), [tuple(u), tuple(v)], step);
+  // Through the basis, so rounding in the cast leaves `about` no height off the plane.
+  const on = add(scale(u, dot(about, u)), scale(v, dot(about, v)));
+  return stepLine(tuple(c === 'axis' ? ZERO : on), tuple(delta0), [tuple(u), tuple(v)], step);
 }

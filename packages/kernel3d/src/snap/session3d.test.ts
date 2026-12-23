@@ -221,6 +221,49 @@ describe('createSnap3dDep: a 3D move', () => {
     expect(held(20.1)).toBe(false);
   });
 
+  it('moves a tall solid whose middle is above the horizon, by translate and a snap session alike', () => {
+    const vp = viewport(createCamera({ distance: 10, pitch: 0, target: { x: 0, y: 1, z: 0 } }));
+    const { world, ids } = worldOf([pose3({ x: 0, y: 0, z: 0 })], vp);
+    world.bounds = ({ pose }) => aabbOfPose(pose, { min: { x: -0.5, y: 0, z: -0.5 }, max: { x: 0.5, y: 6, z: 0.5 } });
+    const id = ids[0]!;
+    const press = projectPoint({ x: 0, y: 0, z: 0 }, vp)!;
+    const pointer = projectPoint({ x: 1.02, y: 0, z: 0 }, vp)!;
+    const node = world.scene.get(id)!;
+    const translate = (p: Point, landing?: unknown) =>
+      createPoseDescriptor(world).forNode!(node).translate!(node.pose, p.x - press.x, p.y - press.y, undefined, landing as never).position;
+    expect(translate(pointer).x).toBeCloseTo(1.02, 9);
+
+    const session = createSnap3dDep(world, { sources: [groundGridSource({ world, step: 0.5 })] }).begin({ gesture: 'move', ids: [id], press });
+    const free = session.at(pointer, { suspend: true, constrain: false });
+    expect(translate(free.point).x).toBeCloseTo(translate(free.point, free.landing).x, 9);
+    expect(translate(free.point).x).toBeCloseTo(1.02, 9);
+    const out = session.at(pointer, FREE);
+    expect(out.held).toBe(true);
+    expect(translate(out.point).x).toBeCloseTo(1, 6);
+    expect(translate(out.point, out.landing).x).toBe(1);
+  });
+
+  it('never picks a landing past the far plane, though a target anchored past it may hold one before it', () => {
+    const vp = viewport(createCamera({ distance: 10, pitch: 0.3, target: { x: 0, y: 0, z: 0 }, far: 14 }));
+    const { world } = worldOf([], vp);
+    const run = (locus: { at: number[]; dirs: number[][] }, at: Vec3) => {
+      const source: SnapSource<Vec3> = {
+        id: 'probe', roles: ['pointer'], reachPx: Infinity,
+        *collect(q) {
+          for (const p of q.probes) {
+            yield { probe: p.id, locus: { at: { x: locus.at[0]!, y: locus.at[1]!, z: locus.at[2]! }, dirs: locus.dirs.map(([x, y, z]) => ({ x: x!, y: y!, z: z! })) } };
+          }
+        },
+      };
+      const press = projectPoint(at, vp)!;
+      return createSnap3dDep(world, { sources: [source] }).begin({ gesture: 'point', press }).at(press, FREE);
+    };
+    const probe = { x: 0, y: 0, z: -3 };
+    expect(run({ at: [0, 0, -3.5], dirs: [] }, probe).held).toBe(true);
+    expect(run({ at: [0, 0, -5], dirs: [] }, probe).held).toBe(false);
+    expect(run({ at: [0.2, 0, -60], dirs: [[0, 0, 1]] }, probe).held).toBe(true);
+  });
+
   /** A source offering the subject's center one target. */
   const centerTo = (target: Vec3, id = 'probe', reachPx?: number): SnapSource<Vec3> => ({
     id, roles: ['geometry'], ...(reachPx === undefined ? {} : { reachPx }),
