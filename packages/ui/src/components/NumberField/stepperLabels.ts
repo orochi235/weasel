@@ -1,9 +1,12 @@
 import { getOwn } from '@weasel-js/registry';
 
-/** A stepper's accessible name in one locale, given the name of the field it steps. */
+/** A stepper's accessible name, given the name of the field it steps. */
+export type StepperLabel = (a: { fieldLabel: string }) => string;
+
+/** A field's stepper names in one locale. */
 interface StepperLabels {
-  increase: (a: { fieldLabel: string }) => string;
-  decrease: (a: { fieldLabel: string }) => string;
+  increase: StepperLabel;
+  decrease: StepperLabel;
 }
 
 // React Aria's own strings for its NumberField's buttons, so the two fields' steppers read alike in every locale.
@@ -43,6 +46,9 @@ const LABELS: Readonly<Record<string, StepperLabels>> = {
   'zh-CN': { increase: a => `提高 ${a.fieldLabel}`, decrease: a => `降低 ${a.fieldLabel}` },
   'zh-TW': { increase: a => `放大 ${a.fieldLabel}`, decrease: a => `縮小 ${a.fieldLabel}` },
 };
+
+/** Whether `label` puts the field's name ahead of its own words, as German does. */
+export const startsWithField = (label: StepperLabel): boolean => label({ fieldLabel: '#' }).startsWith('#');
 
 /** The stepper labels for `locale`: its own, else the first for its language, else US English. */
 export function stepperLabelsFor(locale: string): StepperLabels {

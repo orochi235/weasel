@@ -2,14 +2,13 @@ import { useId, type RefObject } from 'react';
 import s from './NumberField.module.css';
 import { useStepRepeat } from './useStepRepeat';
 import { isPrimaryPress } from '@weasel-js/gestures';
-import { stepperLabelsFor } from './stepperLabels';
+import { startsWithField, stepperLabelsFor, type StepperLabel } from './stepperLabels';
 
-/** Whom a `UnitField`'s steppers name, in which locale: the field's `aria-label`, else the element `labelledBy` names. */
-export interface StepperNaming {
-  locale: string;
-  fieldLabel: string;
-  labelledBy?: string;
-}
+/** Whom a `UnitField`'s steppers name, in which locale: the elements naming its input, else the text that does. */
+export type StepperNaming = { locale: string } & (
+  | { labelledBy: string; fieldLabel?: undefined }
+  | { labelledBy?: undefined; fieldLabel: string }
+);
 
 /** A `UnitField`'s up and down buttons: each steps once on a tap and repeats while held. `spin` steps by an
  *  arrow key's name, and `spent` says whether that key has nowhere left to step to. Each is named as React Aria's
@@ -24,10 +23,10 @@ export function Steppers({ spin, spent, disabled, atMax, atMin, naming }: {
 }) {
   const labels = stepperLabelsFor(naming.locale);
   const ids = { up: useId(), down: useId() };
-  const named = (id: string, label: string) => ({
+  const named = (id: string, label: StepperLabel) => ({
     id,
-    'aria-label': label.trim(),
-    'aria-labelledby': naming.labelledBy === undefined ? undefined : `${id} ${naming.labelledBy}`,
+    'aria-label': label({ fieldLabel: naming.fieldLabel ?? '' }).trim(),
+    'aria-labelledby': naming.labelledBy && (startsWithField(label) ? `${naming.labelledBy} ${id}` : `${id} ${naming.labelledBy}`),
   });
   const repeat = useStepRepeat(spin, spent);
   const stepper = (key: 'ArrowUp' | 'ArrowDown', name: StepperName, glyph: string, atBound: boolean) => (
@@ -42,8 +41,8 @@ export function Steppers({ spin, spent, disabled, atMax, atMin, naming }: {
   );
   return (
     <div className={s.steppers}>
-      {stepper('ArrowUp', named(ids.up, labels.increase(naming)), '▲', atMax)}
-      {stepper('ArrowDown', named(ids.down, labels.decrease(naming)), '▼', atMin)}
+      {stepper('ArrowUp', named(ids.up, labels.increase), '▲', atMax)}
+      {stepper('ArrowDown', named(ids.down, labels.decrease), '▼', atMin)}
     </div>
   );
 }

@@ -13,6 +13,7 @@ import type { ControlSizeProps } from '../ControlSize';
 import { useFieldSizeClass } from '../Field/fieldSize';
 import { Steppers } from './Steppers';
 import { useRequiredValue } from './useRequiredValue';
+import { useNativeLabel } from './useNativeLabel';
 import { useUnitTyping } from './useUnitTyping';
 import { useFieldLocale } from '../../useFieldLocale';
 import { WHEEL_LINE_PX, wheelPixels } from '@weasel-js/ui-input';
@@ -210,6 +211,9 @@ function UnitFieldBody({
   useRequiredValue(input, !!required && !mixed && Number.isNaN(value) && !!typing.draft);
   useImperativeHandle(settleRef, () => typing.settle);
 
+  const { 'aria-label': ariaLabel, 'aria-labelledby': labelledBy } = field;
+  const nativeLabel = useNativeLabel(input, !!steppers && !labelledBy && !ariaLabel);
+
   // The latest `spin` and `spent`, for the listeners below, which outlive a render.
   const latestSpin = useRef(typing.spin);
   const latestSpent = useRef(typing.spent);
@@ -263,11 +267,7 @@ function UnitFieldBody({
           disabled={disabled}
           atMax={typing.atMax}
           atMin={typing.atMin}
-          naming={{
-            locale: locale.locale,
-            fieldLabel: field['aria-label'] ?? '',
-            labelledBy: field['aria-label'] ? undefined : field['aria-labelledby'],
-          }}
+          naming={{ locale: locale.locale, ...(labelledBy ? { labelledBy } : { fieldLabel: ariaLabel || nativeLabel }) }}
         />
       )}
     </div>
