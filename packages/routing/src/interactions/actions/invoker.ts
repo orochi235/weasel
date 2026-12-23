@@ -250,8 +250,8 @@ export interface OngoingHandle<P = Record<string, unknown>> {
    * that takes it starts as if it had won the press, then sees this move. With
    * no taker the drag is over. A drag never returns to an action that passed it.
    */
-  onMove?(ctx: InvocationCtx): void | 'pass';
-  onEnd?(ctx: InvocationCtx, reason: 'commit' | 'cancel'): void;
+  onMove?(ctx: InvocationCtx<P>): void | 'pass';
+  onEnd?(ctx: InvocationCtx<P>, reason: 'commit' | 'cancel'): void;
 
   /**
    * Commit this gesture again, as it ended, with `params` in place of the ones it read: what lets a drag of an
@@ -348,7 +348,7 @@ export interface OngoingHandle<P = Record<string, unknown>> {
    * (the viewport's zoom or pan) sees it; anything else lets it through.
    * Omit it and the wheel goes to the bindings as usual.
    */
-  onWheel?(ctx: InvocationCtx): boolean | void;
+  onWheel?(ctx: InvocationCtx<P>): boolean | void;
 }
 
 /** Fire-once invocation. Runs to completion synchronously (or fires off an
