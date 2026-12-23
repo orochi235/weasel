@@ -118,7 +118,8 @@ export function createSceneJournals(env: SceneHistoryEnv): SceneJournals {
       // The raw journal can close without the wrapper: cancelled with a journal it was opened in that was not opened here.
       unwatch.set(wrapped, raw.subscribe(() => {
         if (raw.isActive()) suspended.delete(wrapped);
-        else if (!suspended.has(wrapped)) open.close(wrapped);
+        // A suspended one hears nothing more until it resumes, unless it closes with the journal it was opened in.
+        else if (!suspended.has(wrapped) || (parent && !parent.isActive())) open.close(wrapped);
       }));
       return wrapped;
     },
