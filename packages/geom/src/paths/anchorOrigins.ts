@@ -30,8 +30,8 @@ interface Held {
   in?: number;
   out?: number;
   /** Where the anchor sat before the edit: its subpath and its index there. */
-  sub?: number;
-  idx?: number;
+  sub: number;
+  idx: number;
   /** On a closed subpath's first anchor: the point its closing curve ended on, a second
    *  point at the same place that per-anchor arrays count as an anchor of its own. */
   closing?: number;
@@ -141,30 +141,33 @@ function blended(
 
 /**
  * For each anchor of a subpath after an edit, whether the subpath now runs the other way
- * through it: its neighbors in the new walk follow it in the old one more often backward than
- * forward, or, where they say neither (each of a two-anchor loop's anchors both follows and
- * leads the other), its handles swapped sides. An anchor the edit made takes the answer of the
- * nearest kept anchor before it.
+ * through it: of the anchors of its old subpath that this one still holds, those either side of
+ * it follow it in the old walk more often backward than forward, or, where they say neither
+ * (each of the two left of a closed subpath both follows and leads the other), its handles
+ * swapped sides. An anchor the edit made takes the answer of the nearest kept anchor before it.
  */
 function runsBackward(
   sub: readonly (Held | undefined)[],
   closed: boolean,
-  before: { lengths: readonly number[]; closed: readonly boolean[] },
+  wasClosed: readonly boolean[],
   swapped: readonly boolean[],
 ): boolean[] {
-  const nextWas = (h: Held): number => {
-    const n = before.lengths[h.sub!];
-    return h.idx! + 1 < n ? h.idx! + 1 : before.closed[h.sub!] ? 0 : -1;
-  };
+  const left = new Map<number, Set<number>>();
+  for (const h of sub) if (h) left.set(h.sub, (left.get(h.sub) ?? new Set()).add(h.idx));
+  // Per old subpath, the index still held after each one held.
+  const nextLeft = new Map([...left].map(([s, held]) => {
+    const idxs = [...held].sort((x, y) => x - y);
+    return [s, new Map(idxs.map((idx, k) => [idx, idxs[k + 1] ?? (wasClosed[s] ? idxs[0] : -1)]))];
+  }));
+  const follows = (x: Held, y: Held): number => (nextLeft.get(x.sub)!.get(x.idx) === y.idx ? 1 : 0);
   // +1 when `y`, after `x` in the new walk, came after it in the old one too; -1 when before it.
   const step = (x: Held | undefined, y: Held | undefined): number => {
-    if (x?.sub === undefined || y?.sub === undefined || x.sub !== y.sub) return 0;
-    return (nextWas(x) === y.idx ? 1 : 0) - (nextWas(y) === x.idx ? 1 : 0);
+    if (!x || !y || x.sub !== y.sub) return 0;
+    return follows(x, y) - follows(y, x);
   };
-  const at = (i: number) => (closed ? sub[(i + sub.length) % sub.length] : sub[i]);
   const own = sub.map((h, i) => {
     if (!h) return null;
-    const sum = step(at(i - 1), h) + step(h, at(i + 1));
+    const sum = step(sub[neighbor(sub, closed, i, -1)], h) + step(h, sub[neighbor(sub, closed, i, 1)]);
     return sum < 0 || (sum === 0 && swapped[i]);
   });
   return own.map((flag, i) => {
@@ -231,13 +234,13 @@ export function editAnchorSetTracked(
     for (const scope of [`${s}|`, '']) {
       if (byPlace.has(scope + keyOf(anchor))) continue;
       // Handles are filed under where they are, for an anchor that comes back as a copy.
-      if (anchor.inHandle) byPlace.set(`${scope}${keyOf(anchor)}:${keyOf(anchor.inHandle)}`, { point: held.in! });
-      if (anchor.outHandle) byPlace.set(`${scope}${keyOf(anchor)}:${keyOf(anchor.outHandle)}`, { point: held.out! });
+      if (anchor.inHandle) byPlace.set(`${scope}${keyOf(anchor)}:${keyOf(anchor.inHandle)}`, { ...held, point: held.in! });
+      if (anchor.outHandle) byPlace.set(`${scope}${keyOf(anchor)}:${keyOf(anchor.outHandle)}`, { ...held, point: held.out! });
       byPlace.set(scope + keyOf(anchor), { point: held.point, sub: held.sub, idx: held.idx, closing: held.closing });
     }
   });
 
-  const before = { lengths: set.anchors.map((sub) => sub.length), closed: [...set.closed] };
+  const wasClosed = [...set.closed];
   if (edit(set) === false) return null;
 
   const held: (Held | undefined)[] = [];
@@ -247,7 +250,7 @@ export function editAnchorSetTracked(
     const from = sub.map((a) => byAnchor.get(a)?.sub).find((was) => was !== undefined);
     const subHeld = sub.map((a) => byAnchor.get(a) ?? copied(a, byPlace, from));
     const swapped = sub.map((a, i) => handlesSwapped(a, subHeld[i], heldAt, byHandle));
-    const flipped = runsBackward(subHeld, set.closed[s], before, swapped);
+    const flipped = runsBackward(subHeld, set.closed[s], wasClosed, swapped);
     sub.forEach((_, i) => {
       const h = subHeld[i];
       held.push(h);

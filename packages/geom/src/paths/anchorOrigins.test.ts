@@ -8,7 +8,7 @@ import { anchorPointIndices, editAnchorSetTracked, remapPointValues } from './an
 import { anchorOriginsOf, remapAnchorValues } from './anchorValues';
 import { pathFromD } from './pathFromD';
 import { reverseAnchors } from './nearestAnchor';
-import { reverseSubpaths } from './pathStructure';
+import { reverseSubpaths, setSubpathStart } from './pathStructure';
 
 /** Closed square, points 0..3 at its corners. */
 function square(): PolygonPath {
@@ -203,5 +203,25 @@ describe("a closing curve's endpoint, stored apart from the first point it lands
   it('is what an anchor put on the closing curve blends toward', () => {
     expect(anchorsCarried(loop(), (set) => { insertAnchorOnSegment(set, { sub: 0, segIdx: 1, t: 0.5 }); })).toEqual([0, 1, 1.5, 2]);
     expect(anchorsCarried(loop(), (set) => { insertAnchorOnSegment(set, { sub: 0, segIdx: 0, t: 0.5 }); })).toEqual([0, 0.5, 1, 2]);
+  });
+});
+
+describe('which way a subpath runs after an edit that also deletes', () => {
+  const ngon = (n: number) => pathFromD(`M0 0 ${Array.from({ length: n - 1 }, (_, i) => `L${(i + 1) * 10} ${(i % 3) * 7 + 1}`).join(' ')} Z`);
+  const flags = (path: PolygonPath, edit: Parameters<typeof editAnchorSetTracked>[1]) => {
+    const tracked = editAnchorSetTracked(path, edit)!;
+    return anchorOriginsOf(path, tracked.path, tracked.origins).map((o) => [o!.a, o!.reversed === true]);
+  };
+
+  it('is backward for a reversal that keeps no two neighbors together', () => {
+    const line = pathFromD('M0 0 L10 5 L20 0 L30 5 L40 0');
+    expect(flags(line, (set) => { reverseSubpaths(set); deleteAnchorsAt(set, [1, 3]); })).toEqual([[4, true], [2, true], [0, true]]);
+    expect(flags(ngon(6), (set) => { reverseSubpaths(set); deleteAnchorsAt(set, [1, 3, 5]); })).toEqual([[0, true], [4, true], [2, true]]);
+  });
+
+  it('is forward for a deletion alone, wherever the subpath starts', () => {
+    expect(flags(ngon(6), (set) => deleteAnchorsAt(set, [1, 3, 5]))).toEqual([[0, false], [2, false], [4, false]]);
+    expect(flags(ngon(6), (set) => deleteAnchorsAt(set, [0, 1]))).toEqual([[2, false], [3, false], [4, false], [5, false]]);
+    expect(flags(ngon(6), (set) => { setSubpathStart(set, 3); deleteAnchorsAt(set, [1, 3]); })).toEqual([[3, false], [5, false], [1, false], [2, false]]);
   });
 });
