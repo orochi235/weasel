@@ -4,6 +4,7 @@ import { type RefObject, useCallback, useContext, useEffect, useMemo, useRef, us
 import { StoryRoleContext } from '../csf/argsContext';
 import type { FrameSetup } from '../frame/FrameController';
 import type { StoryGlobals } from '../protocol/messages';
+import { openingState } from '../story/openingState';
 import type { LoadedStory } from '../story/types';
 import { ClockContext } from '../timeline/context';
 import { frameDecorators } from '../frame/frameDecorators';
@@ -34,10 +35,7 @@ export function StoryTrial({ story, setup, ctx, hostRef, onRendered, onError }: 
   const config = storyConfig(ctx.config, heldConfig);
   if (config !== heldConfig) setHeldConfig(config);
 
-  const [seed] = useState(() => {
-    const initialize = story.initialState;
-    return ctx.state === null && initialize ? () => initialize(config) : null;
-  });
+  const [seed] = useState(() => (ctx.state === null && story.initialState ? () => openingState(story, config) : null));
   const [initialization, setInitialization] = useState<
     { kind: 'pending' } | { kind: 'ready' } | { kind: 'fault'; error: unknown }
   >({ kind: seed ? 'pending' : 'ready' });

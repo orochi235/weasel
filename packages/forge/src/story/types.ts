@@ -84,10 +84,10 @@ export interface IndexStoryProps {
 export type IndexRender = (ctx: IndexContext) => ReactNode;
 
 /** What `story()` takes. `config` declares the story's controls; `initialState`, given, seeds its state from the config. */
-export interface StorySpec<C = Record<string, never>, S = undefined> {
+export interface StorySpec<C = Record<string, never>, S = null> {
   name?: string;
   config?: ConfigSchema<C>;
-  /** The state a trial of this story opens on, from its config. */
+  /** The state a trial of this story opens on, from its config; without it the state is `null`. */
   initialState?: (config: C) => S;
   render: (ctx: StoryContext<C, S>) => ReactNode;
   decorators?: Decorator[];

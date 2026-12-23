@@ -12,6 +12,7 @@ import {
 } from 'react';
 import { formatRoute } from '../../route/url';
 import { indexId } from '../../story/indexPages';
+import { openingState } from '../../story/openingState';
 import type { IndexContext, IndexStoryProps, LoadedStory, StoryContext } from '../../story/types';
 import { StoryBoundary, StoryHost } from '../StoryHost';
 import { useNearViewport, watchResize } from '@weasel-js/react';
@@ -72,7 +73,7 @@ export function IndexStory({ story, config: over, label }: IndexStoryProps) {
 function IndexSpecimen({ story, over, near }: { story: LoadedStory; over: IndexStoryProps['config']; near: boolean }) {
   const env = useEnv();
   const [config, setConfig] = useState(() => mergeConfig(story.config.defaults(), over));
-  const [state, setState] = useState<unknown>(() => story.initialState?.(config) ?? null);
+  const [state, setState] = useState<unknown>(() => openingState(story, config));
   const ctx: StoryContext = {
     config,
     setConfig: (path, value) => setConfig((prev: unknown) => withValueAt(prev, path, value)),
