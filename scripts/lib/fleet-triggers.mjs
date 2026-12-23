@@ -63,6 +63,7 @@ export const TREE_READERS = [
   'packages/core/src/index.barrel.test.ts',
   'packages/diagram-formats/src/diagramTypeNotation.test.ts',
   'packages/editing/src/integration/core/canvas/SceneCanvas/kitActionParams.test.tsx',
+  'packages/forge/src/vite/watchProbe.test.ts',
   'packages/icons/scripts/gen-icons.test.ts',
   'packages/labkit/src/lab/LabBoundary.test.tsx',
   'packages/paint-kinds/src/icons.refs.test.ts',

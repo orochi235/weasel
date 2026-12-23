@@ -30,7 +30,7 @@ const ALLOWED = new Map([
   ['packages/ui/src/components/CurveEditor/createKeyframeLayer.tsx', 'not a loop: an arrow that re-sorts a key waits one frame for the plot to draw it before moving focus after it'],
   ['packages/labkit/src/lab/still.ts', 'not a loop: a still waits a bounded number of frames after its fonts settle before announcing it painted'],
   ['packages/forge/src/vite/watchProbe.ts', ['not a frame loop: the dev server rewrites a probe file in its Node process until the file watcher reports it or a deadline passes', 2]],
-  ['packages/forge/src/vite/watchRecovery.ts', ['not a frame loop: an unref\'d timer in the dev server\'s Node process stats served files while the file watcher is quiet', 2]],
+  ['packages/forge/src/vite/watchRecovery.ts', ['not a frame loop: an unref\'d timer in the dev server\'s Node process stats served files while the file watcher is quiet', 1]],
   ['packages/forge/src/vite/gitRefs.ts', ['not a frame loop: an unref\'d timer in the dev server\'s Node process stats git\'s refs for a move no file event reported', 2]],
   ['packages/devtools/src/page/hook.ts', ['not a loop: a devtools session waits one frame to send the change notices that frame gathered as one, where the platform has frames', 2]],
   ['apps/chart/src/testing/pointer.ts', 'test helper, not a loop: waits a given number of frames for a dispatched pointer event to paint'],
