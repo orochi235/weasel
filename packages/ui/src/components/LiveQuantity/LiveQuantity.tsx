@@ -67,6 +67,16 @@ export function LiveQuantity({ reading, display, unit, locale: localeProp, mute,
     setState(current);
   }
   const { shown, now } = current;
+
+  // Rendering cannot read the clock, so a replacement drawn as of the last draw is brought up to now before the paint.
+  const drawn = useRef(reading);
+  useLayoutEffect(() => {
+    if (drawn.current === reading) return;
+    drawn.current = reading;
+    const t = performance.now();
+    setState((s) => (t > s.now ? { ...s, now: t } : s));
+  }, [reading]);
+
   const loop = useVisibleRaf(() => {
     const t = performance.now();
     setState((s) => (t > s.now ? { ...s, now: t } : s));

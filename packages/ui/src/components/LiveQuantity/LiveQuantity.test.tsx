@@ -146,3 +146,11 @@ it('mounts on a hold its first reading carries, and runs on once the line catche
   advance(100);
   expect(text(container)).toBe('0:11');
 });
+
+it('draws a replacement measured a while ago as of now, with no frame run', () => {
+  const props = { display: duration(), locale: 'en-US' };
+  const { container, rerender } = render(<LiveQuantity reading={{ value: 0, at: performance.now(), rate: 0 }} {...props} />);
+  advance(10_000);
+  rerender(<LiveQuantity reading={{ value: 20, at: performance.now() - 2000, rate: seconds }} {...props} />);
+  expect(text(container)).toBe('0:22');
+});
