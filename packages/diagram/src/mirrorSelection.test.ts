@@ -74,11 +74,11 @@ describe('useMirroredSelection', () => {
   });
 
   it('pushes an unchanged prop into a store swapped in, and reports a later change in it once', async () => {
-    const store = (current: string[]) => {
+    const store = (current: readonly string[]) => {
       const listeners = new Set<() => void>();
       return {
         get: () => current as never[],
-        set: vi.fn((ids: string[]) => { current = ids; listeners.forEach((l) => l()); }),
+        set: vi.fn((ids: readonly string[]) => { current = ids; listeners.forEach((l) => l()); }),
         subscribe: (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; },
       };
     };
