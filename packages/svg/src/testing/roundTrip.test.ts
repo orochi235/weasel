@@ -48,5 +48,7 @@ describe('normalizePair', () => {
     expect(b).toEqual(a);
     const apart = normalizePair([image(0)], [image(0.002)]);
     expect(apart.b).not.toEqual(apart.a);
+    const sameStep = normalizePair([image(10.0004)], [image(9.9996)]);
+    expect(sameStep.b).not.toEqual(sameStep.a);
   });
 });
