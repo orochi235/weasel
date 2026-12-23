@@ -57,13 +57,21 @@ function meets(n: Node, px: number, py: number, dx: number, dy: number, len: num
 }
 
 /**
- * Each triangle of the mesh as a closed ring, with every mesh vertex lying on
- * one of its edges inserted into that edge, so that neighbors meeting along
- * an edge share its points exactly. `triangles` holds three vertex indices
+ * Each triangle of the mesh as a closed ring, with vertices from overlapping neighboring
+ * edges inserted so that neighbors share their edge points exactly. `triangles` holds three vertex indices
  * per triangle, into `vertices` as x, y pairs.
  */
 export function junctionRings(vertices: ArrayLike<number>, triangles: readonly number[]): Ring[] {
-  const used = [...new Set(triangles)];
+  const neighbors = new Map<number, Set<number>>();
+  for (let i = 0; i < triangles.length; i += 3) {
+    const face = triangles.slice(i, i + 3);
+    for (const vertex of face) {
+      const adjacent = neighbors.get(vertex) ?? new Set<number>();
+      for (const other of face) if (other !== vertex) adjacent.add(other);
+      neighbors.set(vertex, adjacent);
+    }
+  }
+  const used = [...neighbors.keys()];
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
   for (const i of used) {
     const x = vertices[i * 2], y = vertices[i * 2 + 1];
@@ -82,6 +90,13 @@ export function junctionRings(vertices: ArrayLike<number>, triangles: readonly n
     const len = Math.sqrt(len2);
     const m = Math.max(Math.abs(px), Math.abs(py), Math.abs(px + dx), Math.abs(py + dy));
     const eps = f32 ? ON_EDGE_ULPS * ulp32(m) : m * ON_EDGE_64;
+    const sharesEdge = (i: number): boolean => {
+      for (const j of neighbors.get(i)!) {
+        const wx = vertices[j * 2] - px, wy = vertices[j * 2 + 1] - py;
+        if (Math.abs(wx * dy - wy * dx) / len <= eps) return true;
+      }
+      return false;
+    };
     const hits: { i: number; t: number }[] = [];
     const visit = (node: Node): void => {
       if (!meets(node, px, py, dx, dy, len, eps)) return;
@@ -91,7 +106,7 @@ export function junctionRings(vertices: ArrayLike<number>, triangles: readonly n
         const vx = vertices[i * 2] - px, vy = vertices[i * 2 + 1] - py;
         const t = (vx * dx + vy * dy) / len2;
         if (t * len <= eps || (1 - t) * len <= eps) continue;
-        if (Math.abs(vx * dy - vy * dx) / len <= eps) hits.push({ i, t });
+        if (Math.abs(vx * dy - vy * dx) / len <= eps && sharesEdge(i)) hits.push({ i, t });
       }
     };
     visit(root);

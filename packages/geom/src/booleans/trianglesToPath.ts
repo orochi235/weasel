@@ -13,8 +13,8 @@ import type { PolygonPath } from '../path';
 /**
  * Union the triangles of an indexed mesh (`vertices` as x, y pairs; `indices`
  * three per triangle) into canonical, non-overlapping rings. Overlaps count
- * once, triangles with no area are skipped, and a vertex lying on another
- * triangle's edge joins it there rather than leaving a crack. The result
+ * once, triangles with no area are skipped, and neighboring triangles
+ * sharing part of an edge use the same vertices along their shared edge. The result
  * holds only M/L/Z.
  */
 export function trianglesToPath(vertices: ArrayLike<number>, indices: ArrayLike<number>): PolygonPath {

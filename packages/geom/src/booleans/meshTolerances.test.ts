@@ -60,3 +60,12 @@ it('preserves the width of a narrow ring translated along its long axis', () => 
     expect(Math.abs(pathSignedArea(path))).toBe(64);
   }
 });
+
+it('does not bend a mesh edge toward a nearby triangle tip', () => {
+  for (const height of [-1, 0, 1]) {
+    const mesh = new Float32Array([0, 0, 100, 0, 0, -100, 50, height, 40, 20, 60, 20].map((v) => v + 10_000_000));
+    const out = trianglesToPath(mesh, [0, 1, 2, 3, 4, 5]);
+    const area = 5000 + 10 * (20 - height) - (height < 0 ? 10 / 21 : 0);
+    expect(Math.abs(pathSignedArea(out))).toBeCloseTo(area, 3);
+  }
+});
