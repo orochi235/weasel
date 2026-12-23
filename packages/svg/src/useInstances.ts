@@ -25,8 +25,13 @@ export function leaveUse(): void {
 
 /** `el`'s parent as the copy being drawn inherits: the `<use>` drawing it, for the element a `<use>` references. */
 export function instanceParentOf(el: Element): Element | null {
-  const at = targets.lastIndexOf(el);
-  return at >= 0 ? drawing[at] : el.parentElement;
+  return drawingUseOf(el) ?? el.parentElement;
+}
+
+/** The `<use>` drawing `target` now, if one is: the copy it draws is sized by it. */
+export function drawingUseOf(target: Element): Element | null {
+  const at = targets.lastIndexOf(target);
+  return at >= 0 ? drawing[at]! : null;
 }
 
 /** Whether referencing `target` would put an element above itself in the instance tree. */

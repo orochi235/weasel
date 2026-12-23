@@ -178,6 +178,19 @@ describe('<use>', () => {
     expect((out.nodes[0] as SvgPathNode).path).toMatchObject({ width: 50 });
   });
 
+  it.each<[string, string, string, { width: number; height: number }]>([
+    ['a symbol by the <use>\'s size', '<symbol id="s"><rect width="100%" height="100%"/></symbol>', 'width="40" height="20"', { width: 40, height: 20 }],
+    ['a symbol by its own size', '<symbol id="s" width="30" height="10"><rect width="100%" height="100%"/></symbol>', '', { width: 30, height: 10 }],
+    ['a symbol by the <use>\'s size over its own', '<symbol id="s" width="30" height="10"><rect width="100%" height="100%"/></symbol>', 'width="40"', { width: 40, height: 10 }],
+    ['a symbol by a percentage of the viewport the <use> is in', '<symbol id="s"><rect width="100%" height="100%"/></symbol>', 'width="50%" height="auto"', { width: 200, height: 200 }],
+    ['an <svg> by the <use>\'s size over its own', '<svg id="s" width="30" height="10"><rect width="100%" height="100%"/></svg>', 'width="40"', { width: 40, height: 10 }],
+  ])('resolves a percentage in an instance of %s', (_what, target, size, box) => {
+    const out = parseSvg(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200"><defs>${target}</defs><use href="#s" ${size}/></svg>`,
+    );
+    expect((out.nodes[0] as SvgPathNode).path).toMatchObject(box);
+  });
+
   /** `<defs>` of `target`, whose undrawn part is a tenth of the budget, then twenty references to it and one to a rect. */
   const heavy = (target: (inert: string) => string): string => `<defs>${target('<rect/>'.repeat(USE_ELEMENT_BUDGET / 10))}<rect id="seen" width="1" height="1"/></defs>`
     + `${'<use href="#t"/>'.repeat(20)}<use href="#seen"/>`;

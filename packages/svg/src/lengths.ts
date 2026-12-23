@@ -15,7 +15,7 @@ import { styleAt } from './styleAt';
 import { parseViewBoxAttr } from './viewBox';
 import { isViewportUnit, viewportUnitPx } from './viewportUnits';
 import { tagOf } from './svgTag';
-import { instanceParentOf } from './useInstances';
+import { drawingUseOf, instanceParentOf } from './useInstances';
 
 const LENGTH = /^\s*([-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?)\s*([a-z%]*)\s*$/i;
 
@@ -40,9 +40,7 @@ function viewportFrom(start: Element | null): Viewport | undefined {
     const box = parseViewBoxAttr(e.getAttribute('viewBox'));
     if (box) return { width: box.width, height: box.height };
     if (tag === 'marker') return markerViewport(e);
-    // A symbol without a viewBox is sized by its `<use>`, which is not modeled: it reads as 100% of the viewport around it.
-    if (tag === 'symbol') continue;
-    if (!hasSvgAbove(e)) return orUndefined(outerViewportOf(e));
+    if (tag === 'svg' && !hasSvgAbove(e)) return orUndefined(outerViewportOf(e));
     let outer: Viewport | undefined | null = null;
     const around = (): Viewport | undefined => {
       if (outer === null) outer = viewportOf(e);
@@ -102,16 +100,26 @@ function outerSide(root: Element, name: 'width' | 'height', fontSize?: number): 
   return Number.isFinite(n) && n >= 0 ? n : NaN;
 }
 
-/** An `<svg>`'s `width` or `height`: absent or `auto` is `100%`, and a percentage
+/** A nested `<svg>`'s or a `<symbol>`'s `width` or `height`: absent or `auto` is `100%`, and a percentage
  *  is of the viewport it sits in; `NaN` where there is none. */
-function viewportSide(svg: Element, name: 'width' | 'height', around: () => Viewport | undefined): number {
-  const own = geometryAttribute(svg, name);
-  const raw = own == null || own.trim().toLowerCase() === 'auto' ? '100%' : own;
+function viewportSide(el: Element, name: 'width' | 'height', around: () => Viewport | undefined): number {
+  const { owner, raw: given } = sideOf(el, name);
+  const raw = given ?? '100%';
   const m = LENGTH.exec(raw);
-  if (m?.[2] !== '%') return resolveLength(raw, svg, name, name === 'width' ? 'x' : 'y', NaN, () => {});
+  if (m?.[2] !== '%') return resolveLength(raw, owner, name, name === 'width' ? 'x' : 'y', NaN, () => {});
   const outer = around();
   return outer ? (Number(m[1]) / 100) * outer[name] : NaN;
 }
+
+/** Where a viewport's side is given: a `<use>` drawing it sizes it over its own `width` and `height`. */
+function sideOf(el: Element, name: 'width' | 'height'): { owner: Element; raw: string | null } {
+  const use = drawingUseOf(el);
+  const byUse = use && given(geometryAttribute(use, name));
+  if (use && byUse != null) return { owner: use, raw: byUse };
+  return { owner: el, raw: given(geometryAttribute(el, name)) };
+}
+
+const given = (v: string | null): string | null => (v == null || v.trim().toLowerCase() === 'auto' ? null : v);
 
 /** `fontSize` is `el`'s computed font size where the caller has the cascade it
  *  draws under, which a `<use>`'s target takes from the `<use>`, not from its
