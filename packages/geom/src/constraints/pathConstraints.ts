@@ -4,7 +4,7 @@
  */
 
 import type { PolygonPath } from '../path';
-import { anchorPointIndices, type PointOrigin } from '../paths/anchorOrigins';
+import { anchorPointIndices, heldBy, type PointOrigin } from '../paths/anchorOrigins';
 import { anchorAt, editAnchorSet } from '../paths/anchorEdits';
 import { isOneAnchorLoop, pathToAnchors } from '../paths/anchors';
 import type { ConstraintPoint } from './points';
@@ -78,7 +78,8 @@ export function withAnchorPoints(
 
 /**
  * For each anchor of `after`, the anchor of `before` it is: the one whose
- * point `origins` says it was copied from. An anchor the edit made has none,
+ * point `origins` says it was copied from, either of the two a closed curve
+ * written out to its start stores for its first. An anchor the edit made has none,
  * even one that copies its only kept neighbor.
  * `origins` is what `editAnchorSetTracked` answered for the edit.
  */
@@ -88,8 +89,9 @@ export function anchorsBefore(
   origins: readonly (PointOrigin | null)[],
 ): (number | undefined)[] {
   const anchorOfPoint = new Map<number, number>();
-  anchorPointIndices(before).forEach((point, anchor) => {
+  heldBy(before, pathToAnchors(before)).flat().forEach(({ point, closing }, anchor) => {
     if (point >= 0) anchorOfPoint.set(point, anchor);
+    if (closing !== undefined) anchorOfPoint.set(closing, anchor);
   });
   return anchorPointIndices(after).map((point) => {
     const o = origins[point];

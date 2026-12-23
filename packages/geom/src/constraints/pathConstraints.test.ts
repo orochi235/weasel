@@ -235,6 +235,14 @@ describe('anchorsBefore', () => {
     expect(anchorsBefore(before, appended.path, appended.origins)).toEqual([0, 1, 2, undefined]);
   });
 
+  it('answers a closed curve\'s first anchor for either point it stores there', () => {
+    const loop = new PathBuilder().moveTo(0, 0).curveTo(30, -40, 70, -40, 100, 0).curveTo(70, 80, 30, 80, 0, 0).close().build() as PolygonPath;
+    const cut = new PathBuilder().moveTo(0, 0).curveTo(30, -40, 70, -40, 100, 0).curveTo(70, 80, 30, 80, 0, 0).build() as PolygonPath;
+    const own = Array.from({ length: 7 }, (_, a) => ({ a, b: a, t: 0 }));
+    expect(anchorsBefore(loop, cut, own)).toEqual([0, 1, 0]);
+    expect(anchorsBefore(loop, cut, [...own.slice(0, 6), own[0]])).toEqual([0, 1, 0]);
+  });
+
   it('keeps a fixed anchor\'s constraint on it when the edit adds one before it', () => {
     const before = open();
     const edit = editAnchorSetTracked(before, (set) => { set.anchors[0].unshift({ x: -50, y: 20 }); })!;
