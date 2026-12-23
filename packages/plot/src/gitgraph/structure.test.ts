@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { compilePlot } from '../plotData';
 import { PLOT_THEME } from '../theme';
 import {
-  gitBranchNames, insertGitCommand, moveGitCommand, removeGitCommand, setGitCommandField, setGitCommandKind, setGitMainBranch,
+  gitBranchNames, insertGitCommand, moveGitCommand, removeGitCommand, setGitCommand, setGitCommandField, setGitCommandKind, setGitMainBranch,
   setGitOrientation,
 } from './structure';
 import { replayGitGraph } from './replay';
@@ -153,5 +153,55 @@ describe('gitgraph structure', () => {
     const h = replayGitGraph(removed);
     expect(h.commits.some((c) => c.source !== undefined)).toBe(false);
     expect(h.error?.message).toMatch(/no such commit/);
+  });
+
+  const pickError = (d: GitGraphData) => replayGitGraph(d).error?.message;
+
+  it('keeps a cherry-pick moved ahead of its commit naming that commit, whatever follows', () => {
+    const d: GitGraphData = { kind: 'gitgraph', commands: [
+      { kind: 'commit', id: 'A' }, { kind: 'branch', name: 'side' }, { kind: 'commit' }, { kind: 'commit' }, { kind: 'checkout', name: 'main' },
+      { kind: 'cherry-pick', id: '#1' },
+    ] };
+    for (const more of [[], [{ kind: 'commit' as const }]]) {
+      const graph = { ...d, commands: [...d.commands, ...more] };
+      const last = graph.commands.length - 1;
+      const moved = moveGitCommand(graph, 2, last);
+      expect(pickError(moved)).toMatch(/no such commit/);
+      expect(moveGitCommand(moved, last, 2)).toEqual(graph);
+    }
+  });
+
+  it('keeps cherry-picks on their commits when an id given elsewhere is changed', () => {
+    const d: GitGraphData = { kind: 'gitgraph', commands: [
+      { kind: 'commit', id: 'A' }, { kind: 'branch', name: 'side' }, { kind: 'commit' }, { kind: 'commit' }, { kind: 'checkout', name: 'main' },
+      { kind: 'cherry-pick', id: '#3' }, { kind: 'commit', id: '#1' },
+    ] };
+    const renamed = setGitCommandField(d, 6, 'id', 'release');
+    expect(renamed.commands[5]).toEqual({ kind: 'cherry-pick', id: '#2' });
+    expect(pickError(renamed)).toBeUndefined();
+    expect(setGitCommand(d, 6, { kind: 'commit', id: 'release' })).toEqual(renamed);
+  });
+
+  it('keeps cherry-picks on a commit turned into a merge', () => {
+    const d: GitGraphData = { kind: 'gitgraph', commands: [
+      { kind: 'commit', id: 'A' }, { kind: 'branch', name: 'feature' }, { kind: 'commit', id: 'B' }, { kind: 'branch', name: 'side' },
+      { kind: 'commit', id: 'S' }, { kind: 'checkout', name: 'main' }, { kind: 'commit', id: 'C' }, { kind: 'merge', branch: 'feature', id: 'D' },
+      { kind: 'checkout', name: 'side' }, { kind: 'cherry-pick', id: 'D', parent: 'C' },
+    ] };
+    expect(pickError(d)).toBeUndefined();
+    const merged = setGitCommandKind(d, 6, 'merge');
+    expect(merged.commands[9]).toEqual(d.commands[9]);
+    expect(pickError(merged)).toBeUndefined();
+  });
+
+  it('finds a commit to pick past an earlier pick whose id a later command settles', () => {
+    const d: GitGraphData = { kind: 'gitgraph', commands: [
+      { kind: 'commit' }, { kind: 'branch', name: 'feature' }, { kind: 'commit' }, { kind: 'checkout', name: 'main' }, { kind: 'cherry-pick', id: '#2' },
+      { kind: 'branch', name: 'side' }, { kind: 'commit', id: 'S' }, { kind: 'checkout', name: 'main' }, { kind: 'commit' }, { kind: 'commit', id: '#0' },
+    ] };
+    expect(pickError(d)).toBeUndefined();
+    const picked = setGitCommandKind(d, 8, 'cherry-pick');
+    expect(picked.commands[8]).toEqual({ kind: 'cherry-pick', id: 'S' });
+    expect(pickError(picked)).toBeUndefined();
   });
 });

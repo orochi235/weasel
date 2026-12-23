@@ -40,8 +40,29 @@ interface ReplayState {
   byId: Map<string, GitCommit>;
   branches: Map<string, GitBranch & { created: number }>;
   current: string;
-  /** The ids the commands give their commits, which no commit given none takes. */
-  given: ReadonlySet<string>;
+  /** The id each command's commit takes, by the command's index. */
+  ids: readonly (string | undefined)[];
+}
+
+/** Whether a command of `kind` makes a commit. */
+export const makesCommit = (kind: GitCommand['kind']): boolean => kind !== 'branch' && kind !== 'checkout';
+
+/** The id `c` gives the commit it makes, where it gives one; a cherry-pick's `id` names the commit it copies. */
+export const givenId = (c: GitCommand): string | undefined => (c.kind === 'commit' || c.kind === 'merge' ? c.id : undefined);
+
+/** The id of the commit each command makes, by the command's index, whether or not the replay reaches it; none for a
+ *  branch or a checkout. A commit given no id takes the first `#n` from its place on that no commit before it holds and
+ *  no command gives. */
+export function gitCommitIds({ commands }: GitGraphData): (string | undefined)[] {
+  const taken = new Set(commands.flatMap((c) => givenId(c) ?? []));
+  let seq = 0;
+  return commands.map((c) => {
+    if (!makesCommit(c.kind)) return undefined;
+    const id = givenId(c) ?? freshId('#', taken, { sep: '', from: seq });
+    taken.add(id);
+    seq++;
+    return id;
+  });
 }
 
 /** A branch's latest commit, else the one it forked from. */
@@ -53,10 +74,9 @@ const headOf = (s: ReplayState, branch: string): string | undefined => {
 };
 
 /** Adds a commit to the current branch. Returns why it cannot, or `null`. */
-function add(s: ReplayState, command: number, id: string | undefined, rest: Omit<GitCommit, 'command' | 'id' | 'branch' | 'seq'>): string | null {
+function add(s: ReplayState, command: number, rest: Omit<GitCommit, 'command' | 'id' | 'branch' | 'seq'>): string | null {
   const seq = s.history.commits.length;
-  // A commit given no id takes the first `#n` from its place on that no commit holds and no command gives.
-  const name = id ?? freshId('#', { has: (n) => s.byId.has(n) || s.given.has(n) }, { sep: '', from: seq });
+  const name = s.ids[command]!;
   if (s.byId.has(name)) return `a commit "${name}" already exists`;
   const commit: GitCommit = { command, id: name, branch: s.current, seq, ...rest };
   s.history.commits.push(commit);
@@ -74,7 +94,7 @@ function merge(s: ReplayState, k: number, cmd: Extract<GitCommand, { kind: 'merg
   const theirs = headOf(s, other);
   if (theirs === undefined) return `cannot merge "${other}": it has no commits`;
   if (theirs === head) return `cannot merge "${other}" into "${s.current}": both have the same head`;
-  return add(s, k, cmd.id, { parents: [head, theirs], type: cmd.type ?? 'NORMAL' });
+  return add(s, k, { parents: [head, theirs], type: cmd.type ?? 'NORMAL' });
 }
 
 function cherryPick(s: ReplayState, k: number, cmd: Extract<GitCommand, { kind: 'cherry-pick' }>): string | null {
@@ -87,7 +107,7 @@ function cherryPick(s: ReplayState, k: number, cmd: Extract<GitCommand, { kind: 
     return `cherry-picking the merge "${cmd.id}" needs a parent, one of ${source.parents.map((p) => `"${p}"`).join(', ')}`;
   }
   if (source.parents.length <= 1 && cmd.parent !== undefined) return `"${cmd.id}" is not a merge, so takes no parent`;
-  return add(s, k, undefined, { parents: [head], type: 'NORMAL', source: source.id });
+  return add(s, k, { parents: [head], type: 'NORMAL', source: source.id });
 }
 
 /** Runs one command. Returns why it cannot, or `null`. */
@@ -95,7 +115,7 @@ function step(s: ReplayState, k: number, cmd: GitCommand): string | null {
   switch (cmd.kind) {
     case 'commit': {
       const head = headOf(s, s.current);
-      return add(s, k, cmd.id, { parents: head === undefined ? [] : [head], type: cmd.type ?? 'NORMAL' });
+      return add(s, k, { parents: head === undefined ? [] : [head], type: cmd.type ?? 'NORMAL' });
     }
     case 'branch': {
       if (s.branches.has(cmd.name)) return `a branch "${cmd.name}" already exists; check it out instead`;
@@ -116,15 +136,16 @@ function step(s: ReplayState, k: number, cmd: GitCommand): string | null {
   }
 }
 
-/** Replays `data`'s commands from an empty main branch, stopping at the first one that cannot run, as Mermaid does. */
-export function replayGitGraph(data: GitGraphData): GitHistory {
+/** Replays `data`'s commands before `end` from an empty main branch, stopping at the first one that cannot run: the
+ *  history they make, its commits named as in the whole graph's, and the branch they leave checked out. */
+export function replayGitCommands(data: GitGraphData, end: number): { history: GitHistory; current: string } {
   const main = data.mainBranch ?? 'main';
   const s: ReplayState = {
     history: { commits: [], branches: [] }, byId: new Map(), current: main,
-    given: new Set(data.commands.flatMap((c) => ((c.kind === 'commit' || c.kind === 'merge') && c.id !== undefined ? [c.id] : []))),
+    ids: gitCommitIds(data),
     branches: new Map([[main, { name: main, created: 0, commits: [] }]]),
   };
-  for (let k = 0; k < data.commands.length; k++) {
+  for (let k = 0; k < Math.min(end, data.commands.length); k++) {
     const error = step(s, k, data.commands[k]!);
     if (error !== null) {
       s.history.error = { command: k, message: error };
@@ -137,8 +158,11 @@ export function replayGitGraph(data: GitGraphData): GitHistory {
   s.history.branches = [...s.branches.values()]
     .sort((a, b) => rank(a) - rank(b) || a.created - b.created)
     .map(({ created: _, ...b }) => b);
-  return s.history;
+  return { history: s.history, current: s.current };
 }
+
+/** Replays `data`'s commands from an empty main branch, stopping at the first one that cannot run, as Mermaid does. */
+export const replayGitGraph = (data: GitGraphData): GitHistory => replayGitCommands(data, data.commands.length).history;
 
 /** The commit command `command` makes when `data` replays; none for one that makes no commit or that the replay does
  *  not reach. */

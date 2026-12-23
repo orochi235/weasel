@@ -1633,6 +1633,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   each cherry-pick on the commit it named, renaming it to the id the replay now gives that commit. A pick naming a
   commit the edit takes out is renamed to an id no commit holds (`#2 (removed)`), so the replay stops at it; dropping
   the pick with its commit was the alternative (2026-12-15).
+- 2026-12-23 (the fixer's call): a git graph command that changes kind between commit, merge, and cherry-pick still
+  makes the commit at its place, so the cherry-picks naming it follow it to its new id. Only a change to a branch or a
+  checkout marks them `(removed)`. `setGitCommand` treats the command it replaces the same way.
 - 2026-12-07 (my call, scour fix 349): a git graph commit with no id skips every `#n` a commit or merge command gives
   as its id, later ones too, so clearing or adding an id never makes a later explicit id collide. A graph whose later
   explicit `#n` used to stop the replay now runs, and its anonymous commits before that point can take other ids.
