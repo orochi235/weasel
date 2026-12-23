@@ -24,10 +24,13 @@ export interface TooltipParts extends TooltipFields {
 }
 
 /** Tooltip content for an item, or `undefined` for none. An item held for a `reason` (disabled or read-only) reads
- *  its name and the reason. */
+ *  its name and the reason, which is plain text, so it is an element that the tooltip does not read as markdown. */
 export function tooltipContent(item: TooltipParts & { reason?: string }): ReactNode | undefined {
   const name = item.description || (item.ariaLabel ?? (typeof item.label === 'string' ? item.label : undefined));
-  if (item.reason) return name ? `${name}: ${item.reason}` : item.reason;
+  if (item.reason) {
+    const why = <span key="reason">{item.reason}</span>;
+    return name ? [`${name}: `, why] : why;
+  }
   if (item.tooltip !== undefined) return item.tooltip;
   if (!item.shortcut) return item.description || undefined;
   return name ? `${name} (${item.shortcut})` : item.shortcut;

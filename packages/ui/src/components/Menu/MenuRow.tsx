@@ -1,4 +1,4 @@
-import { useRef, type MouseEvent, type PointerEvent } from 'react';
+import { useRef, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import { isChoosable, type MenuController, type MenuEntry } from '@weasel-js/menu';
 import { formatShortcut } from '@weasel-js/gestures';
 import { Caret } from '../Caret';
@@ -21,11 +21,18 @@ export function disabledReasonText(e: MenuEntry | undefined): string | undefined
     ? reasonLabel(e.disabledReason) : undefined;
 }
 
-/** What a row's tip reads: why it is disabled, else what it does, or `undefined` for a row with nothing to say. */
-export function rowTipText(e: MenuEntry | undefined): string | undefined {
+/** What describes a row: why it is disabled, else what it does, or `undefined` for a row with nothing to say. */
+function rowTipText(e: MenuEntry | undefined): string | undefined {
   const why = disabledReasonText(e);
   if (why !== undefined) return why;
   return (e?.kind === 'item' || e?.kind === 'submenu') && e.description ? e.description : undefined;
+}
+
+/** {@link rowTipText} as the row's tooltip draws it: a reason is plain text, which an element keeps from being read as
+ *  markdown. */
+export function rowTip(e: MenuEntry | undefined): ReactNode | undefined {
+  const why = disabledReasonText(e);
+  return why === undefined ? rowTipText(e) : <span>{why}</span>;
 }
 
 /** One line of a panel. Rows are `div`s: the panel owns focus and points at

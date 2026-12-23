@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TOOLTIP_DELAY_MS } from '../Tooltip/Tooltip';
 import { useState, type ReactNode } from 'react';
+import { Input } from '../Input';
 import { useHoldReason } from './HoldReason';
 
 function Held({ as, reason = 'Locked' }: { as: 'input' | 'button'; reason?: string | undefined }) {
@@ -62,6 +63,14 @@ describe('useHoldReason', () => {
     expect(screen.getByRole('tooltip')).toHaveTextContent('Saving');
     rerender(<Held as="input" reason="Offline" />);
     expect(screen.getByRole('tooltip')).toHaveTextContent('Offline');
+  });
+
+  it('shows a reason holding markdown punctuation as written, as its description does', () => {
+    const reason = 'Expected * in the `file` name*';
+    render(<Input aria-label="Field" disabled disabledReason={reason} />);
+    act(() => { screen.getByRole('textbox').focus(); });
+    expect(tip()!.textContent).toBe(reason);
+    expect(screen.getByRole('textbox')).toHaveAccessibleDescription(reason);
   });
 
   it('closes once the focused element is removed, by the control\'s own render or a child\'s alone', async () => {

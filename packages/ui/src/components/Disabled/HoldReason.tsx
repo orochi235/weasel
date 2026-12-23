@@ -55,7 +55,7 @@ export function useHoldReason(held: string | undefined): HoldReasonParts {
       <>
         {node}
         {reason && <span ref={note} id={id} hidden>{reason}</span>}
-        {reason && <Tooltip triggerRef={target as RefObject<Element>} open={open} onOpenChange={(next) => tooltip.current?.bubble(next)}>{reason}</Tooltip>}
+        {reason && <Tooltip triggerRef={target as RefObject<Element>} open={open} onOpenChange={(next) => tooltip.current?.bubble(next)}><span>{reason}</span></Tooltip>}
       </>
     ),
   };

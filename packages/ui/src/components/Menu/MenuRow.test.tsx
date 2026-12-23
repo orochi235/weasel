@@ -36,7 +36,7 @@ describe('a disabled item row in a DOM menu', () => {
     vi.useFakeTimers();
     const menu = open([
       { kind: 'item', key: 'cut', label: 'Cut', run },
-      { kind: 'item', key: 'dup', label: 'Duplicate', shortcut, disabled: true, disabledReason: 'Select something first', run },
+      { kind: 'item', key: 'dup', label: 'Duplicate', shortcut, disabled: true, disabledReason: 'Select *something* first', run },
     ]);
     const dup = screen.getByRole('menuitem', { name: /Duplicate/ });
     for (let i = 0; i < 2 && menu.getAttribute('aria-activedescendant') !== dup.id; i++) {
@@ -45,7 +45,7 @@ describe('a disabled item row in a DOM menu', () => {
     expect(menu.getAttribute('aria-activedescendant')).toBe(dup.id);
     expect(screen.queryByRole('tooltip')).toBeNull();
     act(() => { vi.advanceTimersByTime(REST_MS); });
-    expect(screen.getByRole('tooltip').textContent).toContain('Select something first');
+    expect(screen.getByRole('tooltip').textContent).toContain('Select *something* first');
   });
 
   it('has nothing to say while enabled, whatever reason it carries', () => {
