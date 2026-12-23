@@ -69,6 +69,18 @@ describe('createMenuWidget links', () => {
   });
 });
 
+it("resolves and follows a link in the canvas's window", () => {
+  const assign = vi.fn();
+  const frame = { document: { baseURI: 'https://frame.test/app/' }, location: { assign } } as unknown as Window;
+  const w = createMenuWidget({
+    open: { ...open, source: 'keyboard', entries: [{ kind: 'item', key: 'docs', label: 'Docs', href: 'docs', run }] },
+    close: () => {}, toCanvas: (p) => p, canvasSize: () => ({ width: 800, height: 600 }), canvasWindow: () => frame,
+    measure: measureBy((t) => t.length * 7), onChange: () => {},
+  });
+  w.onKey!(keydown('Enter'));
+  expect(assign).toHaveBeenCalledExactlyOnceWith('https://frame.test/app/docs');
+});
+
 describe('createMenuWidget', () => {
   it('places its panel at the open point and claims every gesture', () => {
     const { w } = widget();

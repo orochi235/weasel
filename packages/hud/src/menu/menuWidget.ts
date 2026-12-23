@@ -31,6 +31,9 @@ export interface MenuWidgetOptions {
    *  then opens at the canvas's corner, or without the box it opened under. */
   toCanvas(client: Point): Point | null;
   canvasSize(): { width: number; height: number };
+  /** The window the canvas is in, which a row's `href` resolves against and navigates. Read as the row is chosen;
+   *  absent or null, the window this script runs in. */
+  canvasWindow?(): Window | null;
   /** How a run of text lays out in the family the hud draws with: what sizes the panels and places a caret.
    *  Defaults to {@link textLine}, the layout the text is drawn with. */
   measure?: TextMeasure;
@@ -134,8 +137,9 @@ export function createMenuWidget(opts: MenuWidgetOptions): MenuWidget {
   const rev = createRevision(() => { opts.onChange(); edits.emit(); });
   const pick = (entries: readonly MenuEntry[]) => withColorPickers(
     withLinks(entries, (href) => {
-      const url = URL.parse(href, window.document.baseURI);
-      if (url) window.location.assign(url.href);
+      const view = opts.canvasWindow?.() ?? window;
+      const url = URL.parse(href, view.document.baseURI);
+      if (url) view.location.assign(url.href);
     }), opts.palette ?? DEFAULT_MENU_PALETTE, () => c,
   );
   let pickers = pick(opts.open.entries);

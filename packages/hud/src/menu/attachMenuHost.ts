@@ -62,7 +62,7 @@ export function attachMenuHost(hud: Hud, host: MenuHost, options: AttachMenuHost
     // A canvas a transform flattens shows no menu, so none opens on it.
     if (!opts.toCanvas(open.client)) { host.close(); return; }
     const w = createMenuWidget({
-      ...opts, open,
+      ...opts, open, canvasWindow: hud.canvasWindow,
       close: () => { if (host.current()?.seq === open.seq) host.close(); },
       onChange: () => hud.requestRedraw(),
     });
