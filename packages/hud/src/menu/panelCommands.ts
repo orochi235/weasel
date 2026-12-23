@@ -14,7 +14,7 @@ import { boxShadowCommands } from '../boxShadow';
 import { iconCommands } from '../glyph';
 import type { HudDrawCtx, WidgetBounds } from '../widget';
 import { startX } from '../measureEnv';
-import { colorCommands, endAlign, numberCommands, swatchCommand, textCommands, typingCommands, valueEdge, valueRowWidth } from './valueRows';
+import { colorCommands, endAlign, numberCommands, swatchCommand, textCommands, typingCommands, valueEdge, valueRowWidth, openedColor, type ColorOf } from './valueRows';
 import { ellipsize, textLine, type TextMeasure } from './textWidth';
 import { menuMeasureEnv } from './menuEnv';
 import { cutEdges, rowWindow, scrollMarkCommands, type PanelView } from './menuScroll';
@@ -34,14 +34,14 @@ const caretRoom = (e: MenuEntry, m: MenuPanelMetrics): number => (e.kind === 'su
 /** `entries` as `measureMenuPanel` reads them: each row's label, and its trailing column, which is a value row's
  *  value, a shortcut, or a submenu's caret with any shortcut before it. `measure` gives the width of a run of a row's text. */
 export function menuFace(
-  entries: readonly MenuEntry[], m: MenuPanelMetrics, measure: (text: string) => number, locale?: string,
+  entries: readonly MenuEntry[], m: MenuPanelMetrics, measure: (text: string) => number, locale?: string, colorOf?: ColorOf,
 ): MenuPanelFace {
   return {
     rows: entries.map((e): MenuRowFace => {
       if (e.kind === 'separator') return { kind: 'separator' };
       const shortcut = shortcutOf(e);
       const opens = e.kind !== 'submenu' ? undefined : shortcut ? measure(shortcut) + caretRoom(e, m) : MENU_CARET_SIZE;
-      const trailing = valueRowWidth(e, m, measure, locale) ?? opens ?? shortcut;
+      const trailing = valueRowWidth(e, m, measure, locale, colorOf) ?? opens ?? shortcut;
       const current = e.kind === 'item' && e.current === true;
       return { kind: 'row', label: e.label, ...(trailing !== undefined ? { trailing } : {}), ...(current ? { current } : {}) };
     }),
@@ -50,10 +50,10 @@ export function menuFace(
 
 /** A panel of `entries` at its own size, measured in `env`, or held to `c`. */
 export function measurePanel(
-  entries: readonly MenuEntry[], env: MeasureEnv, c: Constraints = UNBOUNDED, locale?: string,
+  entries: readonly MenuEntry[], env: MeasureEnv, c: Constraints = UNBOUNDED, locale?: string, colorOf?: ColorOf,
 ): Measured<MenuPanelLayout> {
   const m = menuPanelMetrics(env);
-  return measureMenuPanel(menuFace(entries, m, (t) => env.text(t, m.font).width, locale), c, env);
+  return measureMenuPanel(menuFace(entries, m, (t) => env.text(t, m.font).width, locale, colorOf), c, env);
 }
 
 const rect = (x: number, y: number, width: number, height: number, color: string): DrawCommand => ({
@@ -89,6 +89,8 @@ const PANEL_SHADOW = 'var(--wzl-bevel-raised, 0 8px 24px var(--wzl-shadow))';
 export interface MenuDrawValues {
   number(e: MenuNumberEntry): number | undefined;
   text(e: MenuTextEntry): string | undefined;
+  /** Defaults to the color the row opened with. */
+  color?: ColorOf;
   editing?: HudTextEdit | null;
   /** The color a row draws as a swatch in its icon column, in place of its icon or check. */
   swatch?(e: MenuEntry): string | undefined;
@@ -115,7 +117,9 @@ const panelText = new WeakMap<MenuPanelLayout, {
   rows: RowText[];
 }>();
 
-export function fitRows(entries: readonly MenuEntry[], layout: MenuPanelLayout, family: string, measure: TextMeasure): RowText[] {
+export function fitRows(
+  entries: readonly MenuEntry[], layout: MenuPanelLayout, family: string, measure: TextMeasure, colorOf: ColorOf = openedColor,
+): RowText[] {
   const cached = panelText.get(layout);
   if (cached?.entries === entries && cached.family === family && cached.measure === measure) return cached.rows;
   const m = layout.metrics;
@@ -127,7 +131,7 @@ export function fitRows(entries: readonly MenuEntry[], layout: MenuPanelLayout, 
       ? (s: string) => measure(s, m.font.size, family, m.currentFont.weight)
       : lineOf;
     const label = ellipsize(e.label, box.label.width - m.labelPad, m.font.size, family, labelLine);
-    const end = e.kind === 'color' ? e.value ?? '—' : shortcutOf(e);
+    const end = e.kind === 'color' ? colorOf(e) ?? '—' : shortcutOf(e);
     return {
       label,
       labelWidth: m.direction === 'rtl' ? labelLine(label).width : 0,
@@ -154,10 +158,10 @@ export function panelCommands(
   const radius = tokenPx('--wzl-radius-md', t);
   const measure = values.measure ?? textLine;
   const panel = layout ?? measurePanel(
-    entries, menuMeasureEnv(t, ctx.defaultFont, (s, size, weight) => measure(s, size, ctx.defaultFont, weight).width, ctx.direction), exactly(b.width, b.height), values.locale,
+    entries, menuMeasureEnv(t, ctx.defaultFont, (s, size, weight) => measure(s, size, ctx.defaultFont, weight).width, ctx.direction), exactly(b.width, b.height), values.locale, values.color,
   ).layout;
   const { rows, metrics: m } = panel;
-  const fitted = fitRows(entries, panel, ctx.defaultFont, measure);
+  const fitted = fitRows(entries, panel, ctx.defaultFont, measure, values.color);
   const rtl = m.direction === 'rtl';
   const font = { fontFamily: ctx.defaultFont, fontSize: m.font.size };
   const shadow = boxShadowCommands(b, radius, parseBoxShadow(expandVars(PANEL_SHADOW, t)), fg,
@@ -214,7 +218,7 @@ export function panelCommands(
     }
     const ink = { fg, muted, border: t['--wzl-border'], font };
     if (e.kind === 'number') drawn.push(...numberCommands(rb, r, e, values.number(e), m, ink, box.trailing?.width ?? 0, values.locale, lineOf));
-    if (e.kind === 'color' && box.trailing) drawn.push(...colorCommands(rb, r, e, m, ink, box.trailing, trailing));
+    if (e.kind === 'color' && box.trailing) drawn.push(...colorCommands(rb, r, (values.color ?? openedColor)(e), m, ink, box.trailing, trailing));
     if (e.kind === 'text') {
       const edit = values.editing?.entry === e ? values.editing : undefined;
       drawn.push(...(edit

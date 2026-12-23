@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { MenuEntry, MenuNumberEntry } from '@weasel-js/menu';
+import type { MenuEntry } from '@weasel-js/menu';
 import type { HudKeyEvent } from '../widget';
 import { THEME_METRICS as m, measureBy } from './menu.fixture';
 import { createMenuWidget, type MenuWidget } from './menuWidget';
@@ -44,22 +44,21 @@ describe('a HUD menu redrawn while one of its rows is in use', () => {
 
   it('ends a chip hold when a sibling submenu puts a row of the same key under the pointer', () => {
     vi.useFakeTimers();
-    const opacity = (): MenuNumberEntry & { set: ReturnType<typeof vi.fn> } =>
-      ({ kind: 'number', key: 'opacity', label: 'Opacity', value: 5, set: vi.fn() });
-    const a = opacity(), b = opacity();
+    const opacity = (set: (v: number) => void): MenuEntry => ({ kind: 'number', key: 'opacity', label: 'Opacity', value: 5, set });
+    const a = vi.fn(), b = vi.fn();
     // Each submenu is as tall as the canvas, so both sit at its top.
     const rest = () => Array.from({ length: 20 }, (_, i) => item(`i${i}`));
-    const w = widget([sub('a', [a, ...rest()]), sub('b', [b, ...rest()])], 240);
+    const w = widget([sub('a', [opacity(a), ...rest()]), sub('b', [opacity(b), ...rest()])], 240);
     const top = w.bounds;
     type(w, 'ArrowRight');
     const x = top.x + top.width, width = w.bounds.x + w.bounds.width - x;
     const plus = numberChips(width, m).plus;
     w.onPointer({ type: 'down', x: x + plus.x + plus.width / 2, y: m.padY + m.rowHeight / 2, native: null });
-    expect(a.set).toHaveBeenCalledTimes(1);
+    expect(a).toHaveBeenCalledTimes(1);
     type(w, 'ArrowLeft', 'ArrowDown', 'ArrowRight');
     vi.advanceTimersByTime(2000);
-    expect(a.set).toHaveBeenCalledTimes(1);
-    expect(b.set).not.toHaveBeenCalled();
+    expect(a).toHaveBeenCalledTimes(1);
+    expect(b).not.toHaveBeenCalled();
   });
 
   it('keeps a chip hold on its redrawn row', () => {

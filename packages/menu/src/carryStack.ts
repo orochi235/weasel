@@ -23,8 +23,12 @@ export function carryStack(before: readonly MenuEntry[], after: readonly MenuEnt
   return next;
 }
 
+/** The color row a picker edits, or `e` itself. */
+const edited = (e: MenuEntry): MenuEntry => (e.kind === 'submenu' && e.edits) || e;
+
 /** Each row of `before` paired with the row of `after` it is redrawn as: the first of the same key and kind at its
- *  level, as {@link carryStack} matches them, inside a submenu that is itself carried. A row that is gone is left out. */
+ *  level, as {@link carryStack} matches them, inside a submenu that is itself carried. A color row and the picker that
+ *  edits it are one row, paired by that color row. A row that is gone is left out. */
 export function carriedRows(
   before: readonly MenuEntry[], after: readonly MenuEntry[], into = new Map<MenuEntry, MenuEntry>(),
 ): Map<MenuEntry, MenuEntry> {
@@ -32,7 +36,10 @@ export function carriedRows(
   for (const e of after) if (isRow(e) && !byKey.has(e.key)) byKey.set(e.key, e);
   for (const was of before) {
     const now = isRow(was) ? byKey.get(was.key) : undefined;
-    if (!now || now.kind !== was.kind) continue;
+    if (!now) continue;
+    const from = edited(was), to = edited(now);
+    if (from.kind === 'color' && to.kind === 'color') into.set(from, to);
+    if (now.kind !== was.kind) continue;
     into.set(was, now);
     if (was.kind === 'submenu' && now.kind === 'submenu') carriedRows(was.entries, now.entries, into);
   }

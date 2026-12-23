@@ -163,4 +163,18 @@ describe('createMenuWidget: a color row', () => {
     type(['End', 'Enter', 'z', 'Enter']);
     expect(hexRow().label).toBe('Hex: #ff0000');
   });
+
+  it('keeps the color picked when a redraw brings the row back as it opened, writable or not', () => {
+    const { w, type } = widget([fill('#000000')]);
+    type(['ArrowDown', 'ArrowRight', 'ArrowDown', 'Enter']);
+    const label = () => w.accessibleTree!.read().children![0]!.label;
+    expect(label()).toBe('Fill: #1e88e5');
+    w.setEntries([fill('#000000')]);
+    expect(label()).toBe('Fill: #1e88e5');
+    w.setEntries([{ kind: 'color', key: 'fill', label: 'Fill', value: '#000000' }]);
+    expect(label()).toBe('Fill: #1e88e5');
+    expect(draws(w, '#1e88e5')).toBe(true);
+    w.setEntries([fill('#e53935')]);
+    expect(label()).toBe('Fill: #e53935');
+  });
 });

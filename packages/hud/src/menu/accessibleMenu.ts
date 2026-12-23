@@ -6,7 +6,7 @@ import { shortcutOf } from './panelCommands';
  *  or a submenu's label and the shortcut drawn beside it. */
 function labelOf(c: MenuController, e: MenuRowEntry, swatchOf?: (e: MenuEntry) => string | undefined, locale?: string): string {
   if (e.kind === 'number') return `${e.label}: ${menuNumberText(c.numberValue(e), e, locale)}`;
-  if (e.kind === 'color') return `${e.label}: ${e.value ?? '—'}`;
+  if (e.kind === 'color') return `${e.label}: ${c.colorValue(e) ?? '—'}`;
   if (e.kind === 'text') return `${e.label}: ${c.textValue(e) ?? '—'}`;
   if (e.kind === 'submenu' && swatchOf?.(e) !== undefined) return `${e.label}: ${swatchOf(e)}`;
   const shortcut = shortcutOf(e);

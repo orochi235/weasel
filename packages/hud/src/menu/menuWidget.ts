@@ -194,7 +194,7 @@ export function createMenuWidget(opts: MenuWidgetOptions): MenuWidget {
       panels.adopt(ctx);
       textInput.drawn();
       const values = {
-        number: c.numberValue, text: texts.textValue, editing: typing.current(), swatch: pickers.swatchOf,
+        number: c.numberValue, text: texts.textValue, color: c.colorValue, editing: typing.current(), swatch: pickers.swatchOf,
         measure, locale,
       };
       return placed().flatMap(({ rect, layout, scroll, height }, level) => panelCommands(

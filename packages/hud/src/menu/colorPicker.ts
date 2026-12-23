@@ -82,7 +82,7 @@ export function withColorPickers(
     };
     hexes.add(hex);
     const sub: MenuEntry = {
-      kind: 'submenu', key: e.key, label: e.label, ...(e.access ? { access: e.access } : {}),
+      kind: 'submenu', key: e.key, label: e.label, ...(e.access ? { access: e.access } : {}), edits: e,
       entries: [...rows, { kind: 'separator', key: `${e.key}/|` }, hex],
     };
     swatches.set(sub, now);

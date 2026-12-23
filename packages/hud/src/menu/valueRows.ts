@@ -61,11 +61,19 @@ export function chipInSpans(x: number, { minus, plus }: ReturnType<typeof number
   return inside(plus) ? 1 : inside(minus) ? -1 : null;
 }
 
+/** What a color row holds now. */
+export type ColorOf = (e: MenuColorEntry) => string | undefined;
+
+/** The color each row opened with. */
+export const openedColor: ColorOf = (e) => e.value;
+
 /** A value row's trailing column's width, for sizing the panel; undefined for any other row. `measure` gives the
  *  width of a run of the row's text. */
-export function valueRowWidth(e: MenuEntry, m: MenuPanelMetrics, measure: (text: string) => number, locale?: string): number | undefined {
+export function valueRowWidth(
+  e: MenuEntry, m: MenuPanelMetrics, measure: (text: string) => number, locale?: string, colorOf: ColorOf = openedColor,
+): number | undefined {
   if (e.kind === 'number') return numberChips(0, m, numberCell(e, m, measure, locale)).width;
-  if (e.kind === 'color') return measure(e.value ?? '—');
+  if (e.kind === 'color') return measure(colorOf(e) ?? '—');
   // Room to type into, as the DOM menu's 12ch field gives.
   if (e.kind === 'text') return Math.max(measure(e.value ?? '—') + CARET_ROOM, m.font.size * 7);
   return undefined;
@@ -230,12 +238,12 @@ export function swatchCommand(
   };
 }
 
-/** The swatch a color row draws in its icon column, and its hex at the row's end. */
+/** The swatch a color row holding `color` draws in its icon column, and its hex, `text`, at the row's end. */
 export function colorCommands(
-  b: WidgetBounds, r: { y: number; height: number }, e: MenuColorEntry, m: MenuPanelMetrics, ink: ValueInk,
+  b: WidgetBounds, r: { y: number; height: number }, color: string | undefined, m: MenuPanelMetrics, ink: ValueInk,
   trailing: Span, text: string,
 ): DrawCommand[] {
-  const out: DrawCommand[] = e.value === undefined ? [] : [swatchCommand(b, r, e.value, m, ink.border)];
+  const out: DrawCommand[] = color === undefined ? [] : [swatchCommand(b, r, color, m, ink.border)];
   out.push(textCommandFromRuns(
     b.x + trailing.x, b.y + r.y, [{ text, fill: solidFill(ink.muted) }],
     { ...ink.font, align: endAlign(m) }, undefined, r.height, 'center', undefined, trailing.width,
