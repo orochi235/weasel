@@ -143,6 +143,8 @@ it('keeps the panels in a narrow frame, and fits the whole page beside them', as
   // The seam at its left end asks for the widest sidebar.
   fireEvent.keyDown(view.getByRole('separator', { name: 'Resize panels' }), { key: 'End' });
   await expect.poll(() => canvas.getBoundingClientRect().width).toBe(stage.clientWidth);
+  // The canvas learns its new size from a resize observer, a frame after layout; Fit page fits the size it knows.
+  await expect.poll(() => canvas.width).toBe(Math.round(stage.clientWidth * devicePixelRatio));
   expect(stage.clientWidth).toBeLessThan(560);
   expect(panels.getBoundingClientRect().right).toBeLessThanOrEqual(600);
 
