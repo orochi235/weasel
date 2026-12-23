@@ -153,11 +153,16 @@ function crossingPieces(
   const pieces = extensionPieces(frame, extent, mode, opts);
   let best: { d: number; i: number; t: number } | null = null;
   let walked = 0;
+  let along: PathSegment[] = [];
   for (let i = 0; i < pieces.length && best === null; i++) {
     const coords = flatPoints(pieces[i].pts);
-    for (const { stroke: s, origin } of all) {
-      for (const h of segmentCrossings(pieces[i].pts, s.pts)) {
-        if (own.includes(s) && isOwnContact(s, frameStroke, end, h, endRoundoff)) continue;
+    const found = all.map(({ stroke, origin }) => ({ stroke, origin, hits: segmentCrossings(pieces[i].pts, stroke.pts) }));
+    const run = runAlong(pieces[i].pts, found, along, (s, origin, h) =>
+      i === 0 && (h.ta === 0 || alreadyTouching(frame.point, endRoundoff, s, origin, h)));
+    along = run.next;
+    for (const { stroke: s, origin, hits } of found) {
+      for (const h of hits) {
+        if (run.skip.has(h) || (own.includes(s) && isOwnContact(s, frameStroke, end, h, endRoundoff))) continue;
         const d = walked + segmentLength(coords, 2, 0, h.ta);
         if (!(d > 0 && d <= limit) || (best && d >= best.d)) continue;
         if (alreadyTouching(frame.point, endRoundoff, s, origin, h)) continue;
@@ -170,6 +175,42 @@ function crossingPieces(
   // The end goes where the search met the stroke: the same pieces, cut at the crossing, not a curve redrawn for its length.
   return { pieces: piecesTo(pieces, best.i, best.t), distance: best.d };
 }
+
+/**
+ * The overlaps on straight `pts` that continue the contact the end already
+ * has: a stroke it lies along from where it leaves, or from where the piece
+ * before ran along `carried` to its end, and a collinear stroke sharing a
+ * vertex where that one leaves off. Their far edges are where the contact
+ * ends, not a meeting. Answers those hits, and the strokes still run along at
+ * the piece's end.
+ */
+function runAlong(
+  pts: readonly Point[],
+  found: readonly { stroke: PathSegment; origin: Point; hits: SegmentCrossing[] }[],
+  carried: readonly PathSegment[],
+  atEnd: (s: PathSegment, origin: Point, h: SegmentCrossing) => boolean,
+): { skip: Set<SegmentCrossing>; next: PathSegment[] } {
+  const skip = new Set<SegmentCrossing>();
+  const next: PathSegment[] = [];
+  if (pts.length !== 2) return { skip, next };
+  // Two lines cross twice only at the ends of the stretch they share.
+  const overlaps = found.filter((f) => f.stroke.pts.length === 2 && f.hits.length === 2)
+    .sort((a, b) => a.hits[0].ta - b.hits[0].ta);
+  const joined: PathSegment[] = [];
+  let reached = 0;
+  for (const { stroke, origin, hits: [lo, hi] } of overlaps) {
+    const continues = lo.ta <= reached && joined.some((c) => sharesVertex(c, stroke));
+    if (!(continues || (lo.ta === 0 && carried.includes(stroke)) || atEnd(stroke, origin, lo))) continue;
+    joined.push(stroke);
+    skip.add(lo).add(hi);
+    reached = Math.max(reached, hi.ta);
+    if (hi.ta === 1) next.push(stroke);
+  }
+  return { skip, next };
+}
+
+const sharesVertex = (a: PathSegment, b: PathSegment): boolean =>
+  [a.pts[0], a.pts[1]].some((p) => [b.pts[0], b.pts[1]].some((q) => p.x === q.x && p.y === q.y));
 
 /**
  * Whether a crossing with the end's own strokes is where the end already sits:

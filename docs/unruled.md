@@ -581,6 +581,10 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 - Ruled 2026-11-10 (my call, overnight sweep): `reachToMeet` takes an end on a stroke within the float32 rounding of
   both paths' stored coordinates as already meeting it, so a second Reach is disabled rather than recording
   an invisible step, after the Align ruling above.
+- 2026-12-23 (my call, scour fix 1153): an end lying along a straight stroke meets it once, where it leaves: reaching on
+  along that stroke, and along a collinear stroke sharing its vertex, meets nothing until the extension leaves it, so its
+  far edge is where that contact ends, not a meeting. Another stroke crossing that stretch still counts, and so does an
+  overlap starting ahead of the end, at its near edge.
 - Ruled 2026-11-10 (my call, overnight sweep): `toolStacksOf` reports no stack for a stacked set that names no tool, as
   `withoutTools` leaves one cut to nothing: a palette has no button to draw for it.
 - 2026-11-14 (my call, singular frames): `PoseComposition.decompose` answers `null` under a frame with no inverse:
