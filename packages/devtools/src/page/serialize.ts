@@ -48,7 +48,9 @@ export interface SerializeLimits {
   depth?: number;
   /** Array, map, set and object entries past this many are cut, with a note of how many. */
   items?: number;
-  /** Strings longer than this many UTF-16 units are cut, ending in `…`, never inside a surrogate pair. */
+  /** Strings longer than this many UTF-16 units are cut, ending in `…`, never inside a surrogate pair. Object keys,
+   *  class and function names, symbol descriptions, and a bigint's digits count as strings. Keys that read the same
+   *  once cut are told apart by a number: `long…`, `long… (2)`. */
   chars?: number;
 }
 
@@ -91,12 +93,22 @@ function isTyped(value: object): value is ArrayBufferView {
 
 const tagged = (tag: SerializedTag): SerializedValue => tag as SerializedValue;
 
+/** A function's or class's name, or null for none: a class's static `name` can be anything, a throwing getter included. */
+function nameOf(fn: unknown): string | null {
+  try {
+    const name = (fn as { name?: unknown } | undefined)?.name;
+    return typeof name === 'string' && name ? name : null;
+  } catch {
+    return null;
+  }
+}
+
 /** The name `$class` gives `obj`: its constructor's, or failing that its built-in tag; none for a plain object. */
 function classOf(obj: object, tag: string): string | null {
   const proto = Object.getPrototypeOf(obj) as object | null;
   if (proto !== null && proto !== Object.prototype) {
-    const name = (proto.constructor as { name?: unknown } | undefined)?.name;
-    if (typeof name === 'string' && name && name !== 'Object') return name;
+    const name = nameOf(proto.constructor);
+    if (name && name !== 'Object') return name;
   }
   return tag === 'Object' ? null : tag;
 }
@@ -121,16 +133,16 @@ class Writer {
         return Number.isFinite(v) ? v : tagged({ $type: 'number', value: String(v) as 'NaN' | 'Infinity' | '-Infinity' });
       case 'boolean': return v;
       case 'undefined': return undefined;
-      case 'bigint': return tagged({ $type: 'bigint', value: v.toString() });
-      case 'symbol': return tagged({ $type: 'symbol', value: v.toString() });
-      case 'function': return tagged({ $type: 'function', name: v.name || 'anonymous' });
+      case 'bigint': return tagged({ $type: 'bigint', value: this.clip(v.toString()) });
+      case 'symbol': return tagged({ $type: 'symbol', value: `Symbol(${this.clip(v.description ?? '')})` });
+      case 'function': return tagged({ $type: 'function', name: this.clip(nameOf(v) ?? 'anonymous') });
     }
     if (v === null) return null;
     if (v instanceof Threw) return tagged({ $type: 'threw', value: this.clip(describeThrown(v.error)) });
     const obj = v as object;
     if (this.open.has(obj)) return tagged({ $type: 'cycle' });
     if (level >= this.depth) return tagged({ $type: 'depth' });
-    if (isTyped(obj)) return tagged({ $type: tagOf(obj), length: (obj as unknown as { length: number }).length });
+    if (isTyped(obj)) return tagged({ $type: this.clip(tagOf(obj)), length: (obj as unknown as { length: number }).length });
     if (obj instanceof Entries) return this.list(obj, level);
     const ordinary = isOrdinary(obj);
     const time = ordinary ? undefined : timeOf(obj);
@@ -153,6 +165,14 @@ class Writer {
 
   private clip(s: string): string {
     return s.length > this.chars ? `${s.slice(0, codePointFloor(s, this.chars))}…` : s;
+  }
+
+  /** The key `out` takes for an own key: clipped, then escaped, and numbered when another key already reads the same. */
+  private keyIn(out: { [key: string]: SerializedValue }, key: string): string {
+    const clipped = this.clip(key);
+    let free = escapeKey(clipped);
+    for (let n = 2; Object.hasOwn(out, free); n++) free = escapeKey(`${clipped} (${n})`);
+    return free;
   }
 
   private array(obj: readonly unknown[], level: number): SerializedValue[] {
@@ -180,12 +200,15 @@ class Writer {
     const tag = tagOf(obj);
     const out: { [key: string]: SerializedValue } = {};
     const name = classOf(obj, tag);
-    if (name) out.$class = name;
+    if (name) out.$class = this.clip(name);
     const { props = [], held }: BuiltinState = ordinary ? {} : builtinState(obj, tag);
     for (const [key, value] of held ? [...props, held] : props) setOwn(out, key, this.walk(value, level + 1));
     // A boxed string's characters are own keys, listed first.
     const keys = Object.keys(obj).slice(typeof held?.[1] === 'string' ? held[1].length : 0);
-    for (const key of keys.slice(0, this.items)) setOwn(out, escapeKey(key), this.walk(read(obj, key), level + 1));
+    for (const key of keys.slice(0, this.items)) {
+      const repeats = props.some(([prop]) => prop === key);
+      setOwn(out, repeats ? key : this.keyIn(out, key), this.walk(read(obj, key), level + 1));
+    }
     if (keys.length > this.items) out.$more = keys.length - this.items;
     return out;
   }

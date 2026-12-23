@@ -6970,3 +6970,9 @@ Calls the lanes made without a ruling:
   alternative, and left them silent on every page that did not read them.
 - 2026-12-23 (the fixer's call): a custom page's `Variants` for an isolated story shows the reason and link once,
   rather than once per value.
+
+## Audit scour fix 1189 (2026-12-23): devtools' transport, session, and serializer
+
+- 2026-12-23 (the fixer's call): object keys count toward `serialize`'s `chars` limit, and keys that read the same once
+  cut are numbered (`long…`, `long… (2)`), so no entry is lost. Leaving keys whole, past the stated cap, was the
+  alternative.

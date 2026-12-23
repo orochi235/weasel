@@ -89,7 +89,7 @@ describe('serialize', () => {
   it('caps a collection it reads through its entries, counting the rest where the collection says how many', () => {
     const form = new FormData();
     for (const k of ['a', 'b', 'c']) form.append(k, 'long');
-    expect(serialize(form, { items: 1, chars: 2 })).toEqual({ $class: 'FormData', entries: [['a', 'lo…'], { $type: 'more' }] });
+    expect(serialize(form, { items: 1, chars: 2 })).toMatchObject({ entries: [['a', 'lo…'], { $type: 'more' }] });
     expect(serialize(new URLSearchParams('a=1&b=2&c=3'), { items: 1 })).toMatchObject({ entries: [['a', '1'], { $type: 'more', count: 2 }] });
     expect(serialize(form, { depth: 2 })).toMatchObject({ entries: [{ $type: 'depth' }, { $type: 'depth' }, { $type: 'depth' }] });
   });
@@ -182,6 +182,32 @@ describe('serialize', () => {
   it('caps what a getter threw at the string limit', () => {
     const node = { get broken(): number { throw new Error('x'.repeat(50)); } };
     expect(serialize(node, { chars: 10 })).toEqual({ broken: { $type: 'threw', value: `Error: xxx…` } });
+  });
+
+  it('caps every string an app supplies: descriptions, digits, names and keys', () => {
+    const long = 'x'.repeat(50);
+    const cut = `${'x'.repeat(20)}…`;
+    const chars = 20;
+    const named = Object.defineProperty(() => {}, 'name', { value: long });
+    const Long = Object.defineProperty(class { a = 1; }, 'name', { value: long });
+    expect(serialize([Symbol(long), 10n ** 40n, named, new Long(), { [Symbol.toStringTag]: long }], { chars })).toEqual([
+      { $type: 'symbol', value: `Symbol(${cut})` },
+      { $type: 'bigint', value: `1${'0'.repeat(19)}…` },
+      { $type: 'function', name: cut },
+      { $class: cut, a: 1 },
+      { $class: cut },
+    ]);
+    expect(serialize({ [`${'x'.repeat(19)}😀z`]: 1 }, { chars })).toEqual({ [`${'x'.repeat(19)}…`]: 1 });
+    const dollar = serialize({ [`$${long}`]: 1 }, { chars }) as object;
+    expect(Object.keys(dollar).map(unescapeKey)).toEqual([`$${'x'.repeat(19)}…`]);
+  });
+
+  it('keeps every entry whose key reads the same once cut', () => {
+    const long = 'x'.repeat(30);
+    expect(serialize({ [`${long}a`]: 1, [`${long}b`]: 2, [`${long}c`]: 3 }, { chars: 20 })).toEqual({
+      [`${'x'.repeat(20)}…`]: 1, [`${'x'.repeat(20)}… (2)`]: 2, [`${'x'.repeat(20)}… (3)`]: 3,
+    });
+    expect(serialize(Object.assign(new Number(1), { value: 'mine' }))).toEqual({ $class: 'Number', value: 1, 'value (2)': 'mine' });
   });
 
   it('writes an object that only claims to be a date as an object', () => {

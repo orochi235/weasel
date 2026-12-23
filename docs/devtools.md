@@ -121,7 +121,7 @@ Values a panel did not author — node data, poses, probes, trace records — pa
 What JSON cannot say arrives as an object tagged with `$type`: functions `{ $type: 'function', name }`,
 typed arrays `{ $type, length }`, maps and sets `{ $type, size, entries }`, cycles `{ $type: 'cycle' }`.
 A plain object's own keys starting with `$` get one more `$`, and depth, length and string size are
-capped.
+capped, keys and names included.
 
 ## Traces
 

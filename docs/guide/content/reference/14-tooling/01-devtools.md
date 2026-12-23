@@ -231,7 +231,7 @@ keys). `serializedNumber` reads a number or a tagged non-finite one back.
 |---|---|---|
 | `depth` | 6 | A `depth` tag. |
 | `items` | 100 | Entries cut, with a `more` tag or `$more` count. A `more` tag has no `count` when only reading every entry would tell. |
-| `chars` | 1000 | The string cut, ending in `…`, never inside a surrogate pair. |
+| `chars` | 1000 | The string cut, ending in `…`, never inside a surrogate pair. Keys, class and function names, symbol descriptions, and a bigint's digits count; keys that read the same once cut are numbered, `long…` and `long… (2)`. |
 
 Trace records and frame stats are served at depth 12 with no item limit. A history op's args are summarized at depth
 4, 20 items, and 200 characters, and a history record keeps at most 50 entries and 50 ops per entry
