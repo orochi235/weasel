@@ -8,7 +8,7 @@ import { createRevision, type HudAccessibleTree, type HudTextInput, type HudKeyE
 import { accessibleMenu, UNNAMED_MENU } from './accessibleMenu';
 import { menuRowSpans, type InlineDirection } from '@weasel-js/ui-logic';
 import { panelCommands, type MenuIcons } from './panelCommands';
-import { rowUnder, scrollShowing, shownSpan } from './menuScroll';
+import { rowUnder, shownSpan } from './menuScroll';
 import { createMenuPointer, fieldEdge, rowOf } from './menuPointer';
 import { createMenuPanels, type MenuPanels } from './menuPanels';
 import { textLine, type TextMeasure } from './textWidth';
@@ -164,13 +164,15 @@ export function createMenuWidget(opts: MenuWidgetOptions): MenuWidget {
   const chips = createChipHold(c, (x, y) => chipUnder(c, placed(), metrics(), x, y), opts.repeat);
   // Leaving an edit runs its row's setter, which may throw with the menu already changed.
   c.subscribe(() => { try { leaveHidden(c, typing); } finally { panels.replace(); rev.changed(); } });
-  /** Scroll `level` to `y`, redrawing when its rows moved. */
-  const scrollTo = (level: number, y: number) => { if (panels.scrollTo(level, y)) rev.changed(); };
-  /** Scroll the level the keys move in to show its highlighted row. */
-  const showHighlight = () => {
-    const level = c.stack().length - 1, at = c.stack()[level], p = placed()[level];
-    if (at != null && p) scrollTo(level, scrollShowing(c.entriesAt(level), metrics(), p, at));
+  // A menu opened by keyboard shows its first row from the start, and again once the first draw lays it out in the
+  // hud's own font and theme, unless the wheel has scrolled it by then. After that only a key or the wheel scrolls it.
+  let settled = false;
+  panels.reveal();
+  const scrollTo = (level: number, y: number) => {
+    settled = true;
+    if (panels.scrollTo(level, y)) rev.changed();
   };
+  const showHighlight = () => { if (panels.reveal()) rev.changed(); };
   const pointer = createMenuPointer({ c, typing, chips, placed, metrics, lineOf, scrollTo, changed: rev.changed, closed: () => disposed });
   const textInput = createMenuTextInput(c, typing, panels, edits);
 
@@ -197,6 +199,7 @@ export function createMenuWidget(opts: MenuWidgetOptions): MenuWidget {
     deps: (ctx) => [...rev.deps(), ctx.defaultFont, ctx.tokens, ctx.direction, faceGeneration(), textEngineGeneration(), opts.icons?.getVersion()],
     draw: (ctx) => {
       panels.adopt(ctx);
+      if (!settled) { settled = true; panels.reveal(); }
       textInput.drawn();
       const values = {
         number: c.numberValue, text: texts.textValue, color: c.colorValue, editing: typing.current(), swatch: pickers.swatchOf,

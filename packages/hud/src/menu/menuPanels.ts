@@ -4,6 +4,7 @@ import { resolveTheme, weaselTheme, type ResolvedTheme } from '@weasel-js/theme'
 import { menuPanelMetrics, type InlineDirection, type MenuPanelMetrics } from '@weasel-js/ui-logic';
 import type { HudDrawCtx } from '../widget';
 import { menuMeasureEnv } from './menuEnv';
+import { scrollShowing } from './menuScroll';
 import { createPlacer, type PlacedPanel, type PlaceOptions } from './placePanels';
 import type { TextLine } from './textWidth';
 
@@ -22,6 +23,8 @@ export interface MenuPanels {
   adopt(ctx: HudDrawCtx): void;
   /** Scroll `level` to `y`. Whether its rows moved. */
   scrollTo(level: number, y: number): boolean;
+  /** Scroll each level to show the row it stands on. Whether any row moved. */
+  reveal(): boolean;
 }
 
 const metricsByDirection = createPart((tokens: ResolvedTheme): Record<InlineDirection, MenuPanelMetrics> => ({
@@ -43,6 +46,11 @@ export function createMenuPanels(c: MenuController, opts: PlaceOptions & { dir: 
   const metrics = () => metricsByDirection(tokens)[direction];
   const replace = () => { placed = place(c, family, tokens, direction); rects = placed.map((p) => p.rect); };
   replace();
+  const scrollTo = (level: number, y: number): boolean => {
+    if (!place.scrollTo(level, y)) return false;
+    replace();
+    return true;
+  };
   return {
     placed: () => placed,
     rects: () => rects,
@@ -56,10 +64,14 @@ export function createMenuPanels(c: MenuController, opts: PlaceOptions & { dir: 
       direction = opts.dir ?? ctx.direction ?? 'ltr';
       replace();
     },
-    scrollTo(level, y) {
-      if (!place.scrollTo(level, y)) return false;
-      replace();
-      return true;
+    scrollTo,
+    reveal() {
+      let moved = false;
+      c.stack().forEach((at, level) => {
+        const p = placed[level];
+        if (at !== null && p && scrollTo(level, scrollShowing(c.entriesAt(level), metrics(), p, at))) moved = true;
+      });
+      return moved;
     },
   };
 }

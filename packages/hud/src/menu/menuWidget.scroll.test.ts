@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { MenuColorEntry } from '@weasel-js/menu';
+import type { MenuColorEntry, MenuEntry } from '@weasel-js/menu';
 import type { HudDrawCtx, HudKeyEvent } from '../widget';
 import { scrollMark } from './menuScroll';
 import { createMenuWidget } from './menuWidget';
@@ -27,6 +27,15 @@ function openPicker() {
   type(['ArrowDown', 'ArrowRight']);
   w.draw(ctx);
   return { w, type };
+}
+
+/** A menu opened by keyboard whose one command lies below more separators than the canvas is tall. */
+function openBelowRules() {
+  const rules = Array.from({ length: 60 }, (_, i): MenuEntry => ({ kind: 'separator', key: `s${i}` }));
+  return createMenuWidget({
+    open: { seq: 1, source: 'keyboard', client: { x: 100, y: 20 }, entries: [...rules, { kind: 'item', key: 'cut', label: 'Cut', run: vi.fn() }] },
+    close: vi.fn(), toCanvas: (p) => p, canvasSize: () => CANVAS, measure: measureBy((t) => t.length * 7), onChange: () => {},
+  });
 }
 
 /** Where the hex row's caret is, once typing into it has started: on the canvas, below the swatches. */
@@ -76,5 +85,22 @@ describe('a HUD menu taller than its canvas', () => {
     const { rect, label: still } = w.textInput!.read()!;
     expect(still).toBe(label);
     expect(rect).toMatchObject({ y: CANVAS.height - scrollMark(m) - 1, height: 1 });
+  });
+
+  it('shows the first row from the start when opened by keyboard, and leaves a later wheel scroll be', () => {
+    const w = openBelowRules();
+    const at = { x: 120, y: CANVAS.height - m.padY - m.rowHeight / 2 };
+    expect(w.cursorAt!(at.x, at.y)).toBe('pointer');
+    w.draw(ctx);
+    expect(w.cursorAt!(at.x, at.y)).toBe('pointer');
+    w.onPointer({ type: 'wheel', ...at, deltaX: 0, deltaY: -1000, native: null });
+    w.draw(ctx);
+    expect(w.cursorAt!(at.x, at.y)).toBe('default');
+  });
+
+  it('shows the first row in the theme it is first drawn in', () => {
+    const w = openBelowRules();
+    w.draw({ ...ctx, tokens: menuTokens({ '--wzl-control-h-sm': '80px' }) });
+    expect(w.cursorAt!(120, CANVAS.height - m.padY - 70)).toBe('pointer');
   });
 });
