@@ -122,6 +122,7 @@ lives there ([§5.10](10-input-scopes.md#the-active-tool-in-a-tree)).
 | `ToolsApi` member | Meaning |
 |---|---|
 | `active` | The active tool's id, or `null`. |
+| `activeNow()` | `active` as it is at the call: a `setActive` earlier in the same event shows here. |
 | `setActive(id)` | Sets the slot, or clears it with `null`. Throws for an id not in `registry`. The dispatcher cancels any gesture in flight. |
 | `routed` | The tool input routes to and whose cursor shows: the newest held tool the active mode allows, else the active tool if the mode allows it, else `null`. |
 | `routedNow()` | `routed` as it is at the call: a `setActive` or a mode change earlier in the same event shows here. |
