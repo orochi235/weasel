@@ -1,4 +1,4 @@
-import { forwardRef, useContext, useMemo, useState, type Ref } from 'react';
+import { forwardRef, useContext, useId, useMemo, useState, type Ref } from 'react';
 import {
   NumberField as RACNumberField,
   NumberFieldStateContext,
@@ -6,6 +6,8 @@ import {
   Input as RACInput,
   Group,
   Button as RACButton,
+  ButtonContext,
+  useSlottedContext,
   useLocale,
   type NumberFieldProps as RACNumberFieldProps,
 } from 'react-aria-components';
@@ -18,7 +20,7 @@ import type { ControlSizeProps } from '../ControlSize';
 import { useFieldSizeClass } from '../Field/fieldSize';
 import { useRacField } from '../Field/racField';
 import { shows } from '../Field/fieldSemantics';
-import { stepperLabelsFor, type StepperLabel } from './stepperLabels';
+import { stepperLabelsFor, stepperName, type StepperLabel } from './stepperLabels';
 import f from '../Field/Field.module.css';
 import s from './NumberField.module.css';
 
@@ -87,7 +89,6 @@ export const NumberField = forwardRef(function NumberField(
   const [own, setOwn] = useState(defaultValue ?? Number.NaN);
   const { locale } = useLocale();
   const labels = useMemo(() => stepperLabelsFor(locale), [locale]);
-  const stepperName = (label: StepperLabel): string => label({ fieldLabel: rest['aria-label'] ?? '' }).trim();
   const sized = useFieldSizeClass(size, className);
   const field = useRacField({ id: rest.id, 'aria-label': rest['aria-label'], 'aria-labelledby': rest['aria-labelledby'], 'aria-describedby': hold.rac['aria-describedby'], invalid, required, labeled: shows(label) });
   return hold.wrap(
@@ -110,8 +111,8 @@ export const NumberField = forwardRef(function NumberField(
         <RACInput ref={ref} {...hold.focus} placeholder={mixed ? MIXED_HINT : placeholder} />
         {!hideSteppers && (
           <div className={s.steppers}>
-            <RACButton slot="increment" aria-label={rest.incrementAriaLabel || stepperName(labels.increase)} className={s.stepper} data-wzl-subordinate="">▲</RACButton>
-            <RACButton slot="decrement" aria-label={rest.decrementAriaLabel || stepperName(labels.decrease)} className={s.stepper} data-wzl-subordinate="">▼</RACButton>
+            <Stepper slot="increment" label={labels.increase} own={rest.incrementAriaLabel} labelledBy={field['aria-labelledby']} fieldLabel={rest['aria-label']} glyph="▲" />
+            <Stepper slot="decrement" label={labels.decrease} own={rest.decrementAriaLabel} labelledBy={field['aria-labelledby']} fieldLabel={rest['aria-label']} glyph="▼" />
           </div>
         )}
       </Group>
@@ -120,6 +121,25 @@ export const NumberField = forwardRef(function NumberField(
     </RACNumberField>,
   );
 });
+
+/** One of React Aria's stepper buttons, called `own` if given, else worded by `label` around the field's name:
+ *  the elements `labelledBy`, else `fieldLabel`, else the visible label React Aria has the button refer to. */
+function Stepper({ slot, label, own, labelledBy, fieldLabel, glyph }: {
+  slot: 'increment' | 'decrement';
+  label: StepperLabel;
+  own: string | undefined;
+  labelledBy: string | undefined;
+  fieldLabel: string | undefined;
+  glyph: string;
+}) {
+  const context = useSlottedContext(ButtonContext, slot);
+  const ownId = useId();
+  const id = context?.id ?? ownId;
+  const visible = context?.['aria-labelledby']?.split(' ').filter((ref) => ref !== id).join(' ');
+  const refs = labelledBy || (fieldLabel ? undefined : visible);
+  const name = own ? { 'aria-label': own } : stepperName(label, id, refs ? { labelledBy: refs } : { fieldLabel: fieldLabel ?? '' });
+  return <RACButton slot={slot} className={s.stepper} data-wzl-subordinate="" {...name}>{glyph}</RACButton>;
+}
 
 /** The number a form submits. React Aria draws its own beside the field, where the hold reason's tooltip would take it
  *  for the control. */

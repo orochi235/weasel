@@ -2,13 +2,10 @@ import { useId, useMemo, type RefObject } from 'react';
 import s from './NumberField.module.css';
 import { useStepRepeat, type StepKey } from './useStepRepeat';
 import { isPrimaryPress } from '@weasel-js/gestures';
-import { startsWithField, stepperLabelsFor, type StepperLabel } from './stepperLabels';
+import { stepperLabelsFor, stepperName, type SteppedField } from './stepperLabels';
 
-/** Whom a `UnitField`'s steppers name, in which locale: the elements naming its input, else the text that does. */
-export type StepperNaming = { locale: string } & (
-  | { labelledBy: string; fieldLabel?: undefined }
-  | { labelledBy?: undefined; fieldLabel: string }
-);
+/** Whom a `UnitField`'s steppers name, and in which locale. */
+export type StepperNaming = { locale: string } & SteppedField;
 
 /** A `UnitField`'s up and down buttons: each steps once on a tap and repeats while held. `spin` steps by an
  *  arrow key's name, and `spent` says whether that key has nowhere left to step to. Each is named as React Aria's
@@ -23,14 +20,9 @@ export function Steppers({ spin, spent, disabled, atMax, atMin, naming }: {
 }) {
   const labels = useMemo(() => stepperLabelsFor(naming.locale), [naming.locale]);
   const ids = { up: useId(), down: useId() };
-  const named = (id: string, label: StepperLabel) => ({
-    id,
-    'aria-label': label({ fieldLabel: naming.fieldLabel ?? '' }).trim(),
-    'aria-labelledby': naming.labelledBy && (startsWithField(label) ? `${naming.labelledBy} ${id}` : `${id} ${naming.labelledBy}`),
-  });
   const off = { ArrowUp: disabled || atMax, ArrowDown: disabled || atMin };
   const hold = useStepRepeat(spin, spent, off);
-  const stepper = (key: StepKey, name: StepperName, glyph: string) => (
+  const stepper = (key: StepKey, name: ReturnType<typeof stepperName>, glyph: string) => (
     <Stepper
       name={name}
       glyph={glyph}
@@ -42,20 +34,14 @@ export function Steppers({ spin, spent, disabled, atMax, atMin, naming }: {
   );
   return (
     <div className={s.steppers}>
-      {stepper('ArrowUp', named(ids.up, labels.increase), '▲')}
-      {stepper('ArrowDown', named(ids.down, labels.decrease), '▼')}
+      {stepper('ArrowUp', stepperName(labels.increase, ids.up, naming), '▲')}
+      {stepper('ArrowDown', stepperName(labels.decrease, ids.down, naming), '▼')}
     </div>
   );
 }
 
-interface StepperName {
-  id: string;
-  'aria-label': string;
-  'aria-labelledby': string | undefined;
-}
-
 interface StepperProps {
-  name: StepperName;
+  name: ReturnType<typeof stepperName>;
   glyph: string;
   disabled: boolean;
   onHold: (down: PointerEvent) => void;

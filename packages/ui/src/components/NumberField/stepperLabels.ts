@@ -46,8 +46,21 @@ const LABELS: Readonly<Record<string, StepperLabels>> = {
   'zh-TW': { increase: a => `放大 ${a.fieldLabel}`, decrease: a => `縮小 ${a.fieldLabel}` },
 };
 
-/** Whether `label` puts the field's name ahead of its own words, as German does. */
-export const startsWithField = (label: StepperLabel): boolean => label({ fieldLabel: '#' }).startsWith('#');
+/** Whom a field's steppers name: the elements naming its input, else the text that does. */
+export type SteppedField =
+  | { labelledBy: string; fieldLabel?: undefined }
+  | { labelledBy?: undefined; fieldLabel: string };
+
+/** The attributes naming stepper `id` by `label` and its field, in the order `label` puts them: German has the
+ *  field's name first. */
+export function stepperName(label: StepperLabel, id: string, { labelledBy, fieldLabel = '' }: SteppedField) {
+  const fieldFirst = label({ fieldLabel: '#' }).startsWith('#');
+  return {
+    id,
+    'aria-label': label({ fieldLabel }).trim(),
+    'aria-labelledby': labelledBy && (fieldFirst ? `${labelledBy} ${id}` : `${id} ${labelledBy}`),
+  };
+}
 
 /** The stepper labels for `locale`, a BCP 47 tag in any case and with any extensions: of the entries in its language,
  *  those in its script if any are, the one for its region, else the first. US English for any other tag. */

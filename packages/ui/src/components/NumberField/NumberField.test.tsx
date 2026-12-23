@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, fireEvent } from '@testing-library/react';
 import { I18nProvider } from 'react-aria';
 import { NumberField } from './NumberField';
+import { Field } from '../Field/Field';
 import s from './NumberField.module.css';
 
 describe('NumberField', () => {
@@ -99,21 +100,38 @@ describe('NumberField steppers', () => {
         <NumberField label="Breite" defaultValue={1} />
       </I18nProvider>,
     );
-    expect(getByRole('button', { name: 'erhöhen Breite' })).toBeTruthy();
-    expect(getByRole('button', { name: 'verringern Breite' })).toBeTruthy();
+    expect(getByRole('button', { name: 'Breite erhöhen' })).toBeTruthy();
+    expect(getByRole('button', { name: 'Breite verringern' })).toBeTruthy();
   });
 
   it.each([
     ['a visible label', { label: 'Širina' }],
     ['aria-label', { 'aria-label': 'Širina' }],
+    ['aria-labelledby', { 'aria-labelledby': 'w' }],
   ])('tell the decrement to decrease in Slovenian, named by %s', (_, naming) => {
     const { getByRole } = render(
       <I18nProvider locale="sl-SI">
+        <span id="w">Širina</span>
         <NumberField {...naming} defaultValue={1} />
       </I18nProvider>,
     );
     expect(getByRole('button', { name: 'Povečajte Širina' })).toBeTruthy();
     expect(getByRole('button', { name: 'Zmanjšajte Širina' })).toBeTruthy();
+  });
+
+  it('are named by the Field around them', () => {
+    const { getByRole } = render(<Field label="Width"><NumberField defaultValue={1} /></Field>);
+    expect(getByRole('button', { name: 'Increase Width' })).toBeTruthy();
+  });
+
+  it('are named as the input is, by aria-labelledby over aria-label', () => {
+    const { getByRole } = render(
+      <I18nProvider locale="de-DE">
+        <span id="w">Breite</span>
+        <NumberField aria-labelledby="w" aria-label="Maß" defaultValue={1} />
+      </I18nProvider>,
+    );
+    expect(getByRole('button', { name: 'Breite erhöhen' })).toBeTruthy();
   });
 
   it('take a name of their own where one is given', () => {
