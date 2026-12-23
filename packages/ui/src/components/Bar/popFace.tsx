@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Caret } from '../Caret';
 import s from './Bar.module.css';
+import type { Orientation } from '../Run';
 
 /** What a bar's popover or menu button reads: its glyph, its name and a caret. */
 export function PopFace({ icon, label }: { icon?: ReactNode; label: string }) {
@@ -13,5 +14,6 @@ export function PopFace({ icon, label }: { icon?: ReactNode; label: string }) {
   );
 }
 
-/** The attribute marking a bar's popover or menu button that has a glyph, which a vertical bar shows it by alone. */
-export const popIconAttr = (icon: ReactNode) => ({ 'data-icon': icon == null ? undefined : '' });
+/** The attributes of a bar's popover or menu button: the way its run goes, and whether it has a glyph, which stands for
+ *  it alone down a vertical bar. */
+export const popAttrs = (icon: ReactNode, orientation: Orientation) => ({ 'data-orientation': orientation, 'data-icon': icon == null ? undefined : '' });

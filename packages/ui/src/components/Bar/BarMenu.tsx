@@ -11,7 +11,7 @@ import { DockBarContext } from '../ToolbarDock/dockContext';
 import { useBarLead } from './barLeadHandle';
 import { useMenuLeast } from './useMenuLeast';
 import { useRun } from '../Run';
-import { PopFace, popIconAttr } from './popFace';
+import { PopFace, popAttrs } from './popFace';
 import { useControlAccess, useDisabled } from '../Disabled';
 import { useHeldCallbacks } from '../Disabled/heldCallbacks';
 import s from './Bar.module.css';
@@ -86,7 +86,7 @@ export function BarMenu({ label, icon, description, schema, values, onChange, ov
           id={trigger.id}
           type="button"
           className={`${f.frame} ${s.popTrigger}`}
-          {...popIconAttr(icon)}
+          {...popAttrs(icon, orientation)}
           aria-haspopup="menu"
           aria-expanded={trigger.open}
           {...(off ? { 'aria-disabled': true, 'data-disabled': '' } : {})}
