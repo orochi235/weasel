@@ -149,15 +149,22 @@ export function svgClipBinder(
   const spreadOf = (name: string, id: string, attribute: SvgAnimatedPaint): Target<unknown> | undefined => {
     if (spreads.has(name)) return spreads.get(name);
     const own = tree.bySource(id);
-    const nodes = drafts.filter((d) => d === own || d.animatedFrom?.[attribute]?.id === id).map((d) => d.id);
+    const dashScaleOf = (d: SvgSceneDraft<unknown> | undefined): number => d?.animatedFrom?.[attribute]?.dashScale ?? 1;
+    // The first is read for the value they share, which one a `pathLength` of 0 keeps solid does not hold.
+    const nodes = drafts.filter((d) => d === own || d.animatedFrom?.[attribute]?.id === id)
+      .sort((a, b) => Number(dashScaleOf(a) === 0) - Number(dashScaleOf(b) === 0)).map((d) => d.id);
     const dashes = attribute === 'stroke-dasharray' ? longestKeyIn(parsed.clip?.tracks ?? [], name) : 0;
     const opacityOf = (node: string): number => {
       if (attribute !== 'fill' && attribute !== 'stroke') return 1;
       const alpha = drafts.find((d) => d.id === node)?.animatedFrom?.[attribute]?.alpha ?? 1;
       return paintOpacityOf(scene.get(node as NodeId)?.data ?? {}, attribute, alpha);
     };
-    const latentOf = (node: string) => drafts.find((d) => d.id === node)?.animatedFrom?.[attribute]?.latent;
-    const lensOf = (node: string) => paintLensFor(attribute, scaleOf(node, attribute), dashes, opacityOf(node), latentOf(node))!;
+    const lensOf = (node: string) => {
+      const draft = drafts.find((d) => d.id === node);
+      return paintLensFor(attribute, {
+        scale: scaleOf(node, attribute), dashScale: dashScaleOf(draft), dashes, opacity: opacityOf(node), latent: draft?.animatedFrom?.[attribute]?.latent,
+      })!;
+    };
     const target = createSpreadTarget(scene, nodes, lensOf) as Target<unknown> | undefined;
     spreads.set(name, target);
     return target;

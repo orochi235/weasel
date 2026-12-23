@@ -6,7 +6,9 @@ import { ReorderHandle } from '../ReorderHandle/ReorderHandle';
 import f from '../Field/Field.module.css';
 import { AddEntry, type ListEntryKind } from './AddEntry';
 import { useEntryDraft } from './entryDraft';
+import { useEntryIds } from './entryIds';
 import { useEntryMoves, useListFocus } from './listEntries';
+import { useListEdits } from './listEdits';
 import s from './ListEditor.module.css';
 import { holdScope, useControlAccess, type HoldProps } from '../Disabled';
 import { useHeldCallbacks } from '../Disabled/heldCallbacks';
@@ -23,7 +25,8 @@ export interface ListEditorProps<T = string> extends HoldProps {
   /** Draws one entry's control, named `name` for assistive tech. Without it
    *  the entries are strings, each a text field. */
   renderEntry?: (entry: T, set: (next: T) => void, name: string, index: number) => ReactNode;
-  /** What an added entry starts as. Several kinds make the add button a menu of them, each by its label. */
+  /** What an added entry starts as. Several kinds make the add button a menu of them, each by its
+   *  label, which Enter in a text entry opens too. */
   newEntry?: (() => T) | readonly ListEntryKind<T>[];
   /** Entries can be moved: each has a handle to drag, and Alt+Up / Alt+Down anywhere in an entry moves it. */
   reorder?: boolean;
@@ -71,8 +74,9 @@ function dropAttrs(i: number, count: number, { targetIndex, draggedIds }: Reorde
  * An editable list: one control per entry, a remove button beside each, and
  * an add button under them. Entries are strings in text fields unless
  * `renderEntry` draws them. A text field holds what is typed until blur,
- * Enter or a rest, like any typed field; Enter adds an entry after it and
- * Backspace in an empty one removes it. With `reorder`, entries move by
+ * Enter or a rest, like any typed field; Enter adds an entry after it, chosen
+ * from the add menu where there are several kinds, and Backspace in an empty
+ * one removes it. With `reorder`, entries move by
  * their handles or Alt+Up / Alt+Down.
  */
 export function ListEditor(props: ListEditorProps): ReactNode;
@@ -97,34 +101,28 @@ export function ListEditor<T>({
   const access = useControlAccess(hold);
   const disabled = access.state !== 'enabled';
   const { onChange } = useHeldCallbacks(access)({ onChange: report });
-  const focus = useListFocus(value);
   const kinds = useMemo(() => kindsOf(newEntry, addLabel), [newEntry, addLabel]);
-  const entries = useEntryDraft(value, onChange, settleWhenIdle, disabled);
+  const { entries: held, write } = useEntryIds(value, onChange);
+  const { ids } = held;
+  const focus = useListFocus(held.focus);
+  const entries = useEntryDraft(held, write, settleWhenIdle, disabled);
   const list = entries.typed;
 
-  const insert = (at: number, make: () => T): void => {
-    if (disabled || list.length >= maxItems) return entries.settle();
-    entries.write([...list.slice(0, at), make(), ...list.slice(at)]);
-    focus.request({ at, to: 'input' });
-  };
-  const remove = (at: number): void => {
-    if (disabled || list.length <= minItems) return;
-    entries.write(list.filter((_, i) => i !== at));
-    focus.request({ at: Math.max(0, at - 1), to: 'removed' });
-  };
-  const { drag, move } = useEntryMoves(list, entries.write, focus, reorder && !disabled);
+  const { insert, remove, set, menu } = useListEdits({ entries: held, write, draft: entries, focus, canAdd: !disabled && value.length < maxItems, canRemove: !disabled && value.length > minItems });
+  const { drag, move } = useEntryMoves(list, ids, entries.write, focus, reorder && !disabled);
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>, at: number): void => {
     if (imeKey(e.nativeEvent)) return;
     if (e.key === 'Enter') {
       e.preventDefault();
-      if (kinds[0]) insert(at + 1, kinds[0].make); else entries.settle();
+      if (kinds.length > 1) menu.openAfter(at);
+      else if (kinds[0]) insert(at + 1, kinds[0].make);
+      else entries.settle();
     } else if (e.key === 'Backspace' && entries.shown(at) === '') {
       e.preventDefault();
       remove(at);
     } else entries.keyDown(e);
   };
   const name = (i: number): string => `${ariaLabel ?? 'Entry'} ${i + 1}`;
-  const set = (at: number, next: T): void => entries.write(list.map((v, j) => (j === at ? next : v)));
 
   return holdScope(hold, (
     <div className={[s.editor, className].filter(Boolean).join(' ')} role="group" aria-label={ariaLabel}>
@@ -134,9 +132,8 @@ export function ListEditor<T>({
         // Safari drops the implicit role of a list drawn without markers.
         <ul className={s.list} role="list" ref={drag.containerProps.ref}>
           {value.map((entry, i) => (
-            // Entries have no identity beyond their position, and two may be equal.
             <li
-              key={i}
+              key={ids[i]}
               className={s.entry}
               {...dropAttrs(i, value.length, drag.state)}
               onKeyDown={(e) => move(e, i)}
@@ -154,7 +151,7 @@ export function ListEditor<T>({
                 />
               )}
               {renderEntry ? (
-                <div className={s.control}>{renderEntry(entry, (next) => set(i, next), name(i), i)}</div>
+                <div className={s.control}>{renderEntry(entry, (next) => set(ids[i]!, next), name(i), i)}</div>
               ) : (
                 <input
                   ref={(el) => {
@@ -192,7 +189,8 @@ export function ListEditor<T>({
           label={addLabel}
           disabled={disabled || value.length >= maxItems}
           disabledReason={access.reason}
-          onAdd={(make) => insert(value.length, make)}
+          onAdd={menu.add}
+          onMenuClose={menu.closed}
           addRef={focus.add}
         />
       </div>

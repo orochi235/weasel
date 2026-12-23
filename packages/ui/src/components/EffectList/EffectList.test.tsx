@@ -152,6 +152,16 @@ describe('EffectList', () => {
     expect(field).toHaveFocus();
   });
 
+  it("leaves an input method's Alt+arrows to it", () => {
+    const onItems = vi.fn();
+    renderWithIcons(<Held onItems={onItems} />);
+    const field = screen.getByRole('textbox', { name: 'Name of card 1' });
+    for (const init of [{ isComposing: true }, { keyCode: 229 }]) {
+      expect(fireEvent.keyDown(field, { key: 'ArrowDown', altKey: true, ...init })).toBe(true);
+    }
+    expect(onItems).not.toHaveBeenCalled();
+  });
+
   it('leaves focus where it went after a keyboard move the owner did not make', () => {
     const list = (label: string) => (
       <>

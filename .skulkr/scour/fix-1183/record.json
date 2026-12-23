@@ -1,0 +1,414 @@
+{
+ "run": 1183,
+ "areas": [
+  {
+   "area": "svg.part4_3",
+   "ledgerCommit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "2b24609ac24b24afef15988ff27254418bfa990c",
+     "defects": [
+      {
+       "id": "D76",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/strokeOutlineSvg.ts"
+       ]
+      },
+      {
+       "id": "D90",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/strokeOutlineSvg.ts"
+       ]
+      },
+      {
+       "id": "D93",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/strokeOutlineSvg.ts"
+       ]
+      },
+      {
+       "id": "D89",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/strokeOutlineSvg.ts"
+       ]
+      },
+      {
+       "id": "D92",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/strokeOutlineSvg.ts"
+       ]
+      },
+      {
+       "id": "D96",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/strokeOutlineSvg.ts"
+       ]
+      },
+      {
+       "id": "D75",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/strokeOutlineSvg.ts"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/strokeOutlineSvg.ts"
+       ]
+      },
+      {
+       "id": "D88",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/smilValues.ts",
+        "packages/svg/src/attributeValue.ts"
+       ]
+      },
+      {
+       "id": "D84",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/smilValues.ts"
+       ]
+      },
+      {
+       "id": "D85",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/attributeValue.ts"
+       ]
+      },
+      {
+       "id": "D77",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cssAnimation.ts"
+       ]
+      },
+      {
+       "id": "D70",
+       "recurrent": true,
+       "files": [
+        "packages/svg/src/statedLength.ts"
+       ]
+      },
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/attributeValue.ts",
+        "packages/svg/src/cssAnimation.ts",
+        "packages/svg/src/parseLeaf.ts",
+        "packages/svg/src/statedLength.ts",
+        "packages/svg/src/smilShapes.ts",
+        "packages/svg/src/smilBinder.ts",
+        "packages/svg/src/smilPaints.ts"
+       ]
+      },
+      {
+       "id": "D91",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/parseLeaf.ts",
+        "packages/svg/src/groupPaint.ts"
+       ]
+      },
+      {
+       "id": "D94",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/strokeAttrs.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D76",
+       "verdict": "fixed",
+       "line": "[D76] outlined marker callback sees a different opacity (scour): fixed 00bb6fa7a8",
+       "sha": "00bb6fa7a8"
+      },
+      {
+       "id": "D90",
+       "verdict": "fixed",
+       "line": "[D90] own-painted outlined head loses its even-odd holes (scour): fixed 3ede22da24",
+       "sha": "3ede22da24"
+      },
+      {
+       "id": "D93",
+       "verdict": "fixed",
+       "line": "[D93] a head's own fill covers its line-painted outline (scour): fixed 3ede22da24",
+       "sha": "3ede22da24"
+      },
+      {
+       "id": "D89",
+       "verdict": "fixed",
+       "line": "[D89] a zero-width outlined stroke still paints a sized head (scour): fixed 3ede22da24",
+       "sha": "3ede22da24"
+      },
+      {
+       "id": "D92",
+       "verdict": "fixed",
+       "line": "[D92] an outlined head's own gradient does not turn with the head (scour): fixed 3ede22da24",
+       "sha": "3ede22da24"
+      },
+      {
+       "id": "D96",
+       "verdict": "fixed",
+       "line": "[D96] a head outline's gradient uses the expanded ring's box (scour): fixed 3ede22da24",
+       "sha": "3ede22da24"
+      },
+      {
+       "id": "D75",
+       "verdict": "fixed",
+       "line": "[D75] unwrapping a stroke group drops its clip (scour): fixed 6be8677ccc",
+       "sha": "6be8677ccc"
+      },
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "[D71] export loses `varyingWidthJoinThreshold: Infinity` (scour): fixed 763d82f366",
+       "sha": "763d82f366"
+      },
+      {
+       "id": "D88",
+       "verdict": "fixed",
+       "line": "[D88] two-axis blur cannot animate (scour): fixed 363efcf184. Its changeset is `major`: a `stdDeviation` track's keys are now `[x, y]`. `baseFrequency`, `radius`, and `kernelUnitLength` read the same way.",
+       "sha": "363efcf184"
+      },
+      {
+       "id": "D84",
+       "verdict": "fixed",
+       "line": "[D84] malformed animated number lists accepted (scour): fixed a50dbab383. An animated `points` now starts from the points the static reader draws.",
+       "sha": "a50dbab383"
+      },
+      {
+       "id": "D85",
+       "verdict": "fixed",
+       "line": "[D85] `currentColor` animation keys dropped (scour): fixed 51c08d51ca",
+       "sha": "51c08d51ca"
+      },
+      {
+       "id": "D77",
+       "verdict": "fixed",
+       "line": "[D77] a dash between `none` and a list is interpolated (scour): fixed 71407487af, with 7ee91f4a98 as a lint follow-up. The new comparison with Chromium has not been run.",
+       "sha": "71407487af"
+      },
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "[D70] an empty `pathLength` removes dashes (scour): fixed 20cbb996de",
+       "sha": "20cbb996de"
+      },
+      {
+       "id": "D74",
+       "verdict": "fixed",
+       "line": "[D74] an animated dash loses the `pathLength` conversion (scour): fixed a5dc8ab1c7. A warning remains only where a dashed shape's own geometry also animates. `animatedFrom` entries gain an optional `dashScale`.",
+       "sha": "a5dc8ab1c7"
+      },
+      {
+       "id": "D91",
+       "verdict": "fixed",
+       "line": "[D91] a leaf loses its calibrated dashes when it inherits a group's stroke (scour): fixed a5dc8ab1c7",
+       "sha": "a5dc8ab1c7"
+      },
+      {
+       "id": "D94",
+       "verdict": "fixed",
+       "line": "[D94] a zero-width text stroke disappears on round trip (scour): fixed 226101a054. An existing test in `readRuns.stroke.test.ts` pinned `stroke=\"none\"` for a zero-width run; I changed it to `stroke-width=\"0\"` as the ruling says, and it now covers an unpainted run for `stroke=\"none\"`.",
+       "sha": "226101a054"
+      }
+     ],
+     "commits": 13,
+     "branch": "scour1183-svg.part4_3-b1",
+     "verify": {
+      "ok": true,
+      "files": 70,
+      "testFiles": {
+       "failed": 0,
+       "passed": 801,
+       "total": 801
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 4.7297313999999995,
+     "minutes": 16.83685
+    },
+    {
+     "n": 2,
+     "on": "9e8c3f5b1ee3d616071d9d64bd8a9148bca91906",
+     "defects": [
+      {
+       "id": "D72",
+       "recurrent": true,
+       "files": [
+        "packages/svg/src/stylesheet.ts"
+       ]
+      },
+      {
+       "id": "D95",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/stylesheet.ts"
+       ]
+      },
+      {
+       "id": "D80",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/stylesheet.ts"
+       ]
+      },
+      {
+       "id": "D78",
+       "recurrent": true,
+       "files": [
+        "packages/svg/src/cascade.ts",
+        "packages/svg/src/stylesheet.ts"
+       ]
+      },
+      {
+       "id": "D86",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/specificity.ts"
+       ]
+      },
+      {
+       "id": "D79",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/specificity.ts"
+       ]
+      },
+      {
+       "id": "D81",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/groupPaintXml.ts",
+        "packages/svg/src/readPaint.ts"
+       ]
+      },
+      {
+       "id": "D82",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/styleAt.ts"
+       ]
+      },
+      {
+       "id": "D73",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cssScan.ts"
+       ]
+      },
+      {
+       "id": "D83",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cssAnimationList.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "- `[D72]` escaped dot in a layer name collides with a sublayer (scour): fixed 0fe532607d",
+       "sha": "0fe532607d"
+      },
+      {
+       "id": "D95",
+       "verdict": "fixed",
+       "line": "- `[D95]` escaped at-rule name drops its styles (scour): fixed 767ba5ae18",
+       "sha": "767ba5ae18"
+      },
+      {
+       "id": "D80",
+       "verdict": "fixed",
+       "line": "- `[D80]` `@import` URL with a semicolon hides later imports (scour): fixed 767ba5ae18",
+       "sha": "767ba5ae18"
+      },
+      {
+       "id": "D78",
+       "verdict": "fixed",
+       "line": "- `[D78]` layered keyframes override the unlayered ones (scour): fixed 8b1ee095da",
+       "sha": "8b1ee095da"
+      },
+      {
+       "id": "D86",
+       "verdict": "fixed",
+       "line": "- `[D86]` dropped pseudo-element branch still wins specificity (scour): fixed a791ef32e0",
+       "sha": "a791ef32e0"
+      },
+      {
+       "id": "D79",
+       "verdict": "fixed",
+       "line": "- `[D79]` escaped `of` loses its selector specificity (scour): fixed 767ba5ae18",
+       "sha": "767ba5ae18"
+      },
+      {
+       "id": "D81",
+       "verdict": "fixed",
+       "line": "- `[D81]` group with a non-finite dash reads back as a different stroke (scour): fixed 7561050a54",
+       "sha": "7561050a54"
+      },
+      {
+       "id": "D82",
+       "verdict": "not a defect",
+       "line": "- `[D82]` em-sized viewport in a `<use>` takes the definition's font size (scour): not a defect (no longer applies). 05bb1ff485 already made `styleAt` and `ownValueOf` climb through `instanceParentOf`. A throwaway test of the scenario, and of a nested `<use>`, gave the expected width of 100. I added no permanent test for it.",
+       "sha": null
+      },
+      {
+       "id": "D73",
+       "verdict": "fixed",
+       "line": "- `[D73]` comment in a compound selector becomes a descendant combinator (scour): fixed 767ba5ae18",
+       "sha": "767ba5ae18"
+      },
+      {
+       "id": "D83",
+       "verdict": "fixed",
+       "line": "- `[D83]` escaped keyframes name not found by its plain name (scour): fixed 767ba5ae18",
+       "sha": "767ba5ae18"
+      }
+     ],
+     "commits": 5,
+     "branch": "scour1183-svg.part4_3-b2",
+     "verify": {
+      "ok": true,
+      "files": 70,
+      "testFiles": {
+       "failed": 0,
+       "passed": 801,
+       "total": 801
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 2.3757314,
+     "minutes": 15.9185
+    }
+   ]
+  }
+ ],
+ "commit": "2b24609ac24b24afef15988ff27254418bfa990c",
+ "on": "main",
+ "started": "2026-12-23T17:31:35.702Z",
+ "ready": "scour1183-svg.part4_3-b2",
+ "finished": "2026-12-23T18:12:32.110Z",
+ "landing": "main merged 8246833eaf by hand"
+}

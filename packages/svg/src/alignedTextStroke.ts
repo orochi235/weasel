@@ -31,22 +31,24 @@ const WHITE_FILL = 'fill="#ffffff"';
 const alignOf = (s: Stroke | undefined): Align | null =>
   s?.paint && (s.align === 'inner' || s.align === 'outer') ? s.align : null;
 
-/** The alignments `node`'s strokes take, its runs' included. */
 /** Whether `node` is written as a `<g>` around its glyphs and their inner or outer stroke. */
 export const writesStrokeGroup = (node: SvgTextNode): boolean => alignsOf(node).size > 0;
 
+const strokesOf = (node: SvgTextNode): (Stroke | undefined)[] => [node.stroke, ...(node.runs ?? []).map((r) => r.stroke)];
+
+/** The alignments the strokes `node` draws take, its runs' included. */
 function alignsOf(node: SvgTextNode): Set<Align> {
   const out = new Set<Align>();
-  for (const s of [node.stroke, ...(node.runs ?? []).map((r) => r.stroke)]) {
+  for (const s of strokesOf(node)) {
     const a = alignOf(s);
-    if (a) out.add(a);
+    if (a && widthOf(s!) > 0) out.add(a);
   }
   return out;
 }
 
-/** Whether any stroke of `node` is aligned off its glyph edges. */
+/** Whether any stroke of `node` is aligned off its glyph edges, one of no width included. */
 export function hasAlignedTextStroke(node: SvgTextNode): boolean {
-  return alignsOf(node).size > 0;
+  return strokesOf(node).some((s) => alignOf(s) !== null);
 }
 
 const widthOf = (s: Stroke): number => {
@@ -87,7 +89,7 @@ function repainted(node: SvgTextNode, fill: SvgTextNode['fill'], stroke: (s: Str
 const marked = (xml: string, attrs: string): string => xml.replace(/^<text /, `<text ${attrs} `);
 
 /** `node` written with its aligned strokes drawn on their own side of the glyphs,
- *  or `null` when it has none, for `textXml` to write as it is. */
+ *  or `null` when it draws none, for `textXml` to write as it is. */
 export function alignedTextXml(
   node: SvgTextNode, registry: PaintServerRegistry, namespaces: Record<string, string>, warn: Warn,
   layout?: TextPoseLayout | null, families?: ReadonlyMap<string, string>,
@@ -99,7 +101,7 @@ export function alignedTextXml(
   const write = (n: SvgTextNode): string => textXml(n, registry, namespaces, warn, layout, families);
   const parts = [write(flat)];
   const glyphs = repainted(flat, BLACK, () => undefined);
-  const widest = Math.max(0, maxOf([node.stroke, ...(node.runs ?? []).map((r) => r.stroke)], (s) => (s ? widthOf(s) : 0)));
+  const widest = Math.max(0, maxOf(strokesOf(node), (s) => (s ? widthOf(s) : 0)));
   for (const align of aligns) {
     const id = registry.mintId('textcut');
     const copy = write(repainted(flat, null, (s) => strokeFor(s, align)));

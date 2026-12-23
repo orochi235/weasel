@@ -5,24 +5,26 @@
  */
 import { sampleTrack, type ClipKey, type SampledTrack } from '@weasel-js/animator';
 import { reversedEasing, type CssAnimation, type CssEasing } from './cssTiming';
+import { switchedHalfway } from './dashSwitch';
 import type { SmilValue } from './smilValues';
 import { cutEasing, easingPastCut } from './smilLayout';
 
 /** One stop of a `@keyframes` for one property: offset 0..1, value as written, and the easing out of
  *  it, null for the animation's own. `under` marks a stop that is the element's own value, where the
- *  rule gives none at 0% or 100%. */
-export interface Stop { offset: number; raw: string; easing: CssEasing | undefined | null; under?: boolean }
+ *  rule gives none at 0% or 100%, and `switches` one that turns over to the next halfway there. */
+export interface Stop { offset: number; raw: string; easing: CssEasing | undefined | null; under?: boolean; switches?: boolean }
 
 const STEP: ClipKey['easing'] = { steps: 1 };
 
 /** One pass's keys, 0 to `duration`, forward or backward, eased by each stop or else by `a`. */
 function passKeys(values: SmilValue[], stops: Stop[], a: CssAnimation, backward: boolean): ClipKey[] {
-  const keys = stops.map((s, i): ClipKey => {
+  const eased = stops.map((s, i): ClipKey => {
     const key: ClipKey = { t: s.offset * a.duration, value: values[i] };
     const into = i > 0 ? (stops[i - 1].easing === null ? a.easing : stops[i - 1].easing) : undefined;
     if (into) key.easing = into;
     return key;
   });
+  const keys = switchedHalfway(eased, new Set(stops.flatMap((s, i) => (s.switches ? [i] : []))));
   if (!backward) return keys;
   return keys.map((_k, i, all): ClipKey => {
     const from = all[all.length - 1 - i];

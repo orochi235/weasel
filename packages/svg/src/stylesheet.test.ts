@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { ownProp } from './cascade';
-import { specificityFor } from './specificity';
+import { keyframesOf, ownProp } from './cascade';
+import { selectorText } from './cssScan';
+import { specificity, specificityFor } from './specificity';
+import { parseStylesheet } from './stylesheet';
 
 /** The fill the cascade gives `<rect id="r">` under `css`, its other attributes `attrs`. */
 const fill = (css: string, attrs = ''): string | null => {
@@ -23,6 +25,44 @@ describe('stylesheet scanning', () => {
   });
 });
 
+describe('stylesheet tokens', () => {
+  it('reads a comment in a selector as no whitespace', () => {
+    expect(fill('rect/**/.accent { fill: #f00 }', 'class="accent"')).toBe('#f00');
+    expect(fill('svg/**/ /**/rect { fill: #f00 }')).toBe('#f00');
+  });
+
+  it('keeps two names a comment parts from reading as one', () => {
+    expect(selectorText('re/**/ct')).toBe('re/**/ct');
+    expect(selectorText('.a\\31/**/ b')).toBe('.a\\31/**/ b');
+    expect(fill('re/**/ct { fill: #f00 }')).toBeNull();
+  });
+
+  it('reads an at-rule whose name is escaped', () => {
+    expect(fill('@m\\65 dia all { rect { fill: #f00 } }')).toBe('#f00');
+  });
+
+  it('reads an escaped property name', () => {
+    expect(fill('rect { f\\69 ll: #f00 }')).toBe('#f00');
+  });
+
+  it('ends a prelude only outside url() and brackets', () => {
+    const warnings: string[] = [];
+    parseStylesheet(
+      '@import url(data:text/css;charset=utf-8,rect%7B{fill:red%7D); @import "theme.css";', 0, { onWarn: (m) => warnings.push(m) },
+    );
+    expect(warnings).toEqual([
+      expect.stringContaining('url(data:text/css;charset=utf-8,rect%7B{fill:red%7D) is'), expect.stringContaining('"theme.css"'),
+    ]);
+    expect(fill('@media (a;b{c}) { rect { fill: #0f0 } } rect { fill: #f00 }')).toBe('#f00');
+  });
+
+  it('names keyframes by what an escaped or quoted name spells', () => {
+    const names: string[] = [];
+    parseStylesheet('@keyframes f\\61 de {} @keyframes "f\\61 de" {} @-webkit-keyframes/**/x {}', 0, { onKeyframes: (n) => names.push(n) });
+    expect(names).toEqual(['fade', 'fade', 'x']);
+  });
+});
+
 describe('layer names', () => {
   it('opens a layer whose name starts with a double hyphen', () => {
     expect(fill('@layer --theme { rect { fill: #f00 } }')).toBe('#f00');
@@ -31,6 +71,28 @@ describe('layer names', () => {
   it('opens one layer for a name and its escaped spelling', () => {
     expect(fill('@layer th\\65 me { rect { fill: #f00 } }')).toBe('#f00');
     expect(fill('@layer th\\65 me; @layer other { rect { fill: #0f0 } } @layer theme { rect { fill: #f00 } }')).toBe('#0f0');
+  });
+});
+
+describe('a layer name holding an escaped dot', () => {
+  it('is a layer apart from the nested one its text spells', () => {
+    const rules = '@layer ui\\.buttons { rect { fill: #f00 } } @layer mid { rect { fill: #0f0 } } @layer ui.buttons { rect { fill: #00f } }';
+    expect(fill(`@layer ui\\.buttons, mid, ui.buttons; ${rules}`)).toBe('#00f');
+    expect(fill(`@layer ui.buttons, mid, ui\\.buttons; ${rules}`)).toBe('#f00');
+    expect(fill('@layer ui\\.buttons, mid, ui.buttons; @layer ui\\.buttons { rect { fill: #f00 } } @layer mid { rect { fill: #0f0 } }')).toBe('#0f0');
+  });
+});
+
+describe('keyframes in layers', () => {
+  const body = (...sheets: string[]): string | undefined => keyframesOf(new DOMParser().parseFromString(
+    `<svg xmlns="http://www.w3.org/2000/svg">${sheets.map((css) => `<style>${css}</style>`).join('')}</svg>`, 'image/svg+xml',
+  ), 'k')?.trim();
+
+  it('takes the definition in the highest layer, then the last', () => {
+    expect(body('@keyframes k { plain } @layer a { @keyframes k { a } }')).toBe('plain');
+    expect(body('@layer a, b; @layer b { @keyframes k { b } } @layer a { @keyframes k { a } }')).toBe('b');
+    expect(body('@layer a, b;', '@layer b { @keyframes k { b } }', '@layer a { @keyframes k { a } }')).toBe('b');
+    expect(body('@layer a { @keyframes k { first } @keyframes k { last } }')).toBe('last');
   });
 });
 
@@ -44,5 +106,13 @@ describe('selector validity', () => {
     expect(specificityFor(':is(rect, #unused:no-such-pseudo)', (s) => !s.includes('no-such'))).toEqual([0, 0, 1]);
     expect(specificityFor(':not(rect, #a)', (s) => !s.includes('#'))).toEqual([1, 0, 0]);
     expect(fill('rect.active { fill: #00f } :is(rect, #unused:no-such-pseudo) { fill: #f00 }', 'class="active"')).toBe('#00f');
+  });
+
+  it('drops a pseudo-element from a forgiving list, where it is never valid', () => {
+    const css = (list: string) => `rect.item.hot { fill: #00f } ${list} { fill: #f00 }`;
+    for (const list of [':is(.item, #unused::before)', ':is(.item, #unused:before)', ':is(.item, :is(rect, #unused::before))']) {
+      expect(fill(css(list), 'class="item hot"')).toBe('#00f');
+    }
+    expect(specificity('rect::before')).toEqual([0, 0, 2]);
   });
 });

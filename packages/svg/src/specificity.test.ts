@@ -16,4 +16,10 @@ describe('specificity escapes', () => {
     expect(specificity(':w\\68 ere(rect)')).toEqual([0, 0, 0]);
     expect(specificity(':\\69 s(#a, rect)')).toEqual([1, 0, 0]);
   });
+
+  it('adds the selector list after an escaped of', () => {
+    expect(specificity(':nth-child(1 \\6f f #r)')).toEqual([1, 1, 0]);
+    expect(specificity(':nth-child(1/**/of#r)')).toEqual([1, 1, 0]);
+    expect(specificity(':nth-child(2n+1)')).toEqual([0, 1, 0]);
+  });
 });

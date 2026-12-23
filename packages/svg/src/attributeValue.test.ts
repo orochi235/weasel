@@ -15,12 +15,25 @@ describe('animated stroke values', () => {
       '<style>@keyframes k { from { stroke-dasharray: NONE } to { stroke-dasharray: 4 2 } } #p { animation: k 1s linear forwards }</style>'
       + '<path id="p" d="M0 0L9 0" stroke="#000"/>',
       'p.stroke-dasharray',
-    )).toEqual([[0, 0], [4, 2]]);
+    )).toEqual([[0, 0], [4, 2], [4, 2]]);
   });
 
   it('reads display none in any case as hidden', () => {
     expect(smilValue('display', ' NONE ')).toBe(0);
     expect(valuesOf('<rect id="r" width="5" height="5"><set attributeName="display" to="NONE" dur="1s"/></rect>', 'r.display')?.[0]).toBe(0);
+  });
+
+  it('reads currentColor as the target\'s color, in SMIL and in CSS keyframes, and as the inherited one for color', () => {
+    const [red, green, blue] = [[1, 0, 0, 1], [0, 1, 0, 1], [0, 0, 1, 1]];
+    const smil = (attr: string) => valuesOf(
+      `<g color="lime"><rect id="r" width="5" height="5" color="red"><animate attributeName="${attr}" from="currentColor" to="blue" dur="1s" fill="freeze"/></rect></g>`, `r.${attr}`,
+    );
+    expect(smil('fill')).toEqual([red, blue]);
+    expect(smil('color')).toEqual([green, blue]);
+    expect(valuesOf(
+      '<style>@keyframes k { from { stroke: CurrentColor } to { stroke: blue } } #r { color: red; animation: k 1s linear forwards }</style><rect id="r" width="5" height="5"/>',
+      'r.stroke',
+    )).toEqual([red, blue]);
   });
 
   it('repeats an odd dash list, so it interpolates to an even one', () => {

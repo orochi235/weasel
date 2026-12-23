@@ -102,6 +102,12 @@ describe('a clip and a path length', () => {
     ]) expect(only<Extract<SvgNode, { kind: 'group' }>>(CLIP + body).clip, body).toBeDefined();
   });
 
+  it('leaves dashes in user units where pathLength is no number, and strokes solid where it is 0', () => {
+    const dashAt = (length: string) => only<SvgPathNode>(`<path d="M0 0H100" pathLength="${length}" stroke="red" stroke-dasharray="1 2"/>`).stroke?.dash;
+    expect(['', ' ', '0x10', '10px', '-5'].map(dashAt)).toEqual(new Array(5).fill([1, 2]));
+    expect(dashAt(' 0 ')).toBeUndefined();
+  });
+
   it('measures dashes by the length the path states', () => {
     const { stroke } = only<SvgPathNode>('<path d="M0 0H100" pathLength="10" stroke="red" stroke-dasharray="1 2" stroke-dashoffset="3"/>');
     expect(stroke).toMatchObject({ dash: [10, 20], dashOffset: 30 });
