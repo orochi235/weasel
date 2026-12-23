@@ -2,6 +2,7 @@
 import { DEBUG_FEATURES, type AnyNode, type AnyScene, type DebugFlags, type NodeId } from '@weasel-js/core';
 import { setOwn } from '@weasel-js/registry';
 import type { DevtoolsRoot } from './root';
+import { NO_NODE } from './protocol';
 import type {
   DevtoolsNodeDetail, DevtoolsNodeSummary, DevtoolsOverlays, DevtoolsRequest, DevtoolsResult,
   DevtoolsRootState, DevtoolsTraceSlice,
@@ -27,9 +28,16 @@ function summaryOf(scene: AnyScene, node: AnyNode): DevtoolsNodeSummary {
   };
 }
 
+/** A refusal whose reply carries a `code` beside its message. */
+export class CodedRefusal extends Error {
+  constructor(readonly code: string, message: string) {
+    super(message);
+  }
+}
+
 function requireNode(scene: AnyScene, id: string): AnyNode {
   const node = scene.get(id as NodeId);
-  if (!node) throw new Error(`no node "${id}"`);
+  if (!node) throw new CodedRefusal(NO_NODE, `no node "${id}"`);
   return node;
 }
 

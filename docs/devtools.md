@@ -86,8 +86,9 @@ roots' constructors (`installDevtoolsHook`, `createDevtoolsHook`, `createDevtool
 
 ## Messages
 
-Every message carries `protocol` (now `1`). Requests also carry `requestId` and `rootId`; the reply
-is a `result` or `error` with the same `requestId`. A message in another protocol gets an `error`
+Every message carries `protocol` (now `2`). Requests also carry `requestId` and `rootId`; the reply
+is a `result` or `error` with the same `requestId`. An `error` naming a node the scene does not hold
+carries `code: 'no-node'`. A message in another protocol gets an `error`
 naming both versions, and the panel decides how far to degrade.
 
 A `yo` may name a `session`, which the client does with a fresh id on each open. The page tags every

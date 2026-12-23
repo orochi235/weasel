@@ -8,6 +8,9 @@ import type { SerializedValue } from './serialize';
 /** Bumped on any change a panel built against the previous number would misread. */
 export const DEVTOOLS_PROTOCOL = 2;
 
+/** An `error` reply's `code` when the request names a node the scene does not hold. */
+export const NO_NODE = 'no-node';
+
 /** The areas of a root a `changed` notice reports. */
 export type DevtoolsArea = 'scene' | 'selection' | 'view' | 'tool' | 'trace' | 'registry' | 'history';
 
@@ -60,8 +63,9 @@ export type PageMessage = { session?: string } & (
   /** Each changed area with its new version. At most one per root per frame. */
   | { type: 'changed'; protocol: number; rootId: string; areas: Partial<Record<DevtoolsArea, number>> }
   | { type: 'result'; protocol: number; requestId: number; result: DevtoolsResult }
-  /** `requestId` is null for a message that was not a request. */
-  | { type: 'error'; protocol: number; requestId: number | null; message: string }
+  /** `requestId` is null for a message that was not a request. `code` names a refusal a panel acts on, such as
+   *  {@link NO_NODE}; a page that predates codes sends none, and a newer one may send others. */
+  | { type: 'error'; protocol: number; requestId: number | null; message: string; code?: string }
 );
 
 /** One child row of the scene tree. `nodeId` absent asks for the top level. */

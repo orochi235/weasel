@@ -3,7 +3,7 @@
  * change notices, and the overrides the panel holds, which go when it does.
  */
 import { VERSION } from '@weasel-js/core';
-import { answer } from './handlers';
+import { CodedRefusal, answer } from './handlers';
 import { createNotices, type DevtoolsSchedule } from './notices';
 import {
   DEVTOOLS_PROTOCOL, type DevtoolsOverlays, type DevtoolsResult, type PageMessage,
@@ -52,8 +52,8 @@ export function openSession(host: SessionHost, transport: PageTransport, onClose
   // The `session` the panel's `yo` named, tagged on everything sent it so a panel sharing the channel ignores it.
   let tag: string | undefined;
   const send = (m: PageMessage): void => transport.send(tag === undefined ? m : { ...m, session: tag });
-  const fail = (requestId: number | null, message: string): void =>
-    send({ type: 'error', protocol: DEVTOOLS_PROTOCOL, requestId, message });
+  const fail = (requestId: number | null, message: string, code?: string): void =>
+    send({ type: 'error', protocol: DEVTOOLS_PROTOCOL, requestId, message, ...(code === undefined ? {} : { code }) });
 
   let greeted = false;
   let closed = false;
@@ -161,7 +161,7 @@ export function openSession(host: SessionHost, transport: PageTransport, onClose
       try {
         result = answer(root, message, (change) => steer(root, change));
       } catch (err) {
-        return fail(requestId, err instanceof Error ? err.message : describeThrown(err));
+        return fail(requestId, err instanceof Error ? err.message : describeThrown(err), err instanceof CodedRefusal ? err.code : undefined);
       }
       send({ type: 'result', protocol: DEVTOOLS_PROTOCOL, requestId: message.requestId, result });
     },

@@ -39,6 +39,16 @@ export interface DevtoolsClientState {
   error: string | null;
 }
 
+/** What a request the page refused rejects with. */
+export class DevtoolsRequestError extends Error {
+  override readonly name = 'DevtoolsRequestError';
+
+  /** `code` is the page's, such as `NO_NODE`; undefined where the page gave none. */
+  constructor(message: string, readonly code?: string) {
+    super(message);
+  }
+}
+
 /** One open connection to a page's devtools hook, from the panel's side. */
 export interface DevtoolsClient {
   state(): DevtoolsClientState;
@@ -46,7 +56,8 @@ export interface DevtoolsClient {
   subscribe(listener: () => void): () => void;
   /** Hear a root's `changed` notices, with the areas each names. Returns the unsubscribe. */
   onChanged(listener: (rootId: string, areas: DevtoolsArea[]) => void): () => void;
-  /** Send `body` about `rootId`. Rejects with the page's message when it refuses. */
+  /** Send `body` about `rootId`. Rejects with a {@link DevtoolsRequestError} holding the page's message, and its
+   *  code if it gave one, when it refuses. */
   request<B extends DevtoolsRequestBody>(rootId: string, body: B): Promise<DevtoolsResultMap[B['type']]>;
   /** Say `yo` and start listening. Called again after {@link DevtoolsClient.close}, it reconnects. A `yo` whose send
    *  throws leaves the client in `error`, holding the transport's message, and a later call tries again. A page that
@@ -133,7 +144,7 @@ function handlePageMessage(m: PageMessage, handlers: PageMessageHandlers): void 
       return;
     case 'error':
       if (m.requestId === null) return end(m.message);
-      pending.get(m.requestId)?.reject(new Error(m.message));
+      pending.get(m.requestId)?.reject(new DevtoolsRequestError(m.message, m.code));
       pending.delete(m.requestId);
       return;
   }

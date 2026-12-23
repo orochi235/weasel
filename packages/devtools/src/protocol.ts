@@ -6,7 +6,7 @@
  *
  * @packageDocumentation
  */
-export { DEVTOOLS_PROTOCOL } from './page/protocol';
+export { DEVTOOLS_PROTOCOL, NO_NODE } from './page/protocol';
 export { isPageMessage, isPanelMessage } from './page/messageShape';
 export type {
   DevtoolsActionEntry, DevtoolsArea, DevtoolsBinding, DevtoolsDepEntry, DevtoolsHistoryOp, DevtoolsHistoryRecord,
