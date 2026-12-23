@@ -52,6 +52,21 @@ function contentXml(
   return out;
 }
 
+/** The `id` and `xml:id` of every element `meta` holds, at any depth, as they are written, added to `out`. */
+export function idsInMeta(meta: NamespaceMeta | undefined, out: string[] = []): string[] {
+  const element = (el: NamespacedElement): void => {
+    for (const name of ['id', 'xml:id']) {
+      const id = getOwn(el.attrs, name);
+      if (id !== undefined) out.push(id);
+    }
+    if (el.children) for (const list of Object.values(el.children)) list.forEach(element);
+  };
+  for (const bucket of Object.values(meta ?? {})) {
+    if (bucket.elements) for (const list of Object.values(bucket.elements)) list.forEach(element);
+  }
+  return out;
+}
+
 /** Each `prefix:name="value"` attribute `meta` holds, in `namespaces`' order. */
 export function metaAttrList(meta: NamespaceMeta | undefined, namespaces: Record<string, string>): string[] {
   if (!meta) return [];
