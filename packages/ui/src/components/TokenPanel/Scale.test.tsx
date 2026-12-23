@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { renderWithIcons } from '../../testing/withIcons';
 import { describeEditProtocol } from '../../testing/describeEditProtocol.fixtures';
 import { TokenPanel } from './TokenPanel';
-import type { OnTokenChange, TokenEntry, TokenScale } from './tokenTypes';
+import type { OnTokenChange, TokenChange, TokenEntry, TokenScale } from './tokenTypes';
 
 const px = (group: string, amounts: readonly number[], unit = 'px'): TokenEntry[] =>
   amounts.map((n, i) => ({ name: `--${group}-${i}`, type: 'dimension', group, value: `${n}${unit}` }));
@@ -27,10 +27,13 @@ function rail(thumb: HTMLElement, lo: number, hi: number) {
 /** A consumer holding its tokens, previews included: a value overrides a step, and null puts back the one it started with. */
 function Live({ start, onChange }: { start: readonly TokenEntry[]; onChange?: OnTokenChange }) {
   const [held, setHeld] = useState(start);
-  const write: OnTokenChange = (name, value) => {
-    onChange?.(name, value);
+  const write: OnTokenChange = (changes) => {
+    onChange?.(changes);
     setHeld((was) =>
-      was.map((t, i) => (t.name !== name ? t : value === null ? start[i]! : { ...t, value, overridden: true })),
+      was.map((t, i) => {
+        const change = changes.find(({ name }) => name === t.name);
+        return !change ? t : change.value === null ? start[i]! : { ...t, value: change.value, overridden: true };
+      }),
     );
   };
   return <TokenPanel tokens={held} onInput={write} onChange={write} />;
@@ -38,6 +41,7 @@ function Live({ start, onChange }: { start: readonly TokenEntry[]; onChange?: On
 
 const AMOUNTS = [8, 16, 32, 32];
 type Overrides = Record<string, string | null>;
+const byName = (changes: readonly TokenChange[]): Overrides => Object.fromEntries(changes.map(({ name, value }) => [name, value]));
 const NONE: Overrides = { '--s-0': null, '--s-1': null, '--s-2': null, '--s-3': null };
 const scaleAt = (amount: number) => {
   const { clientX, clientY } = rail(slider('s', '--s-1'), 8 / 1.5, 32 * 1.5)(amount);
@@ -50,7 +54,7 @@ describeEditProtocol<Overrides>('TokenPanel, a step of a scale,', {
   render: (value, { onInput, onChange, onCancel }, hold) => (
     <TokenPanel
       tokens={px('s', AMOUNTS).filter((t) => t.name in value).map((t) => ({ ...t, value: value[t.name] ?? t.value, overridden: value[t.name] !== null }))}
-      onInput={onInput && ((name, to) => onInput({ ...value, [name]: to }))} onChange={(name, to) => onChange!({ ...value, [name]: to })}
+      onInput={onInput && ((changes) => onInput({ ...value, ...byName(changes) }))} onChange={(changes) => onChange!({ ...value, ...byName(changes) })}
       onCancel={onCancel} {...hold}
     />
   ),
@@ -146,7 +150,7 @@ describe('Scale slider', () => {
     rerender(<TokenPanel tokens={[a!, b!, { ...c!, value: '40px' }]} onChange={onChange} />);
     fireEvent.pointerMove(document, at(10));
     fireEvent.pointerUp(document, at(10));
-    expect(onChange.mock.calls).toEqual([['--s-0', '10px']]);
+    expect(onChange.mock.calls).toEqual([[[{ name: '--s-0', value: '10px' }]]]);
   });
 
   it('writes only the step it drags when the host reorders the steps mid-drag', () => {
@@ -158,7 +162,7 @@ describe('Scale slider', () => {
     rerender(<TokenPanel tokens={[{ ...b!, value: '18px' }, a!, c!]} onChange={onChange} />);
     fireEvent.pointerMove(document, at(10));
     fireEvent.pointerUp(document, at(10));
-    expect(onChange.mock.calls).toEqual([['--s-0', '10px']]);
+    expect(onChange.mock.calls).toEqual([[[{ name: '--s-0', value: '10px' }]]]);
   });
 
   it('drops the override a drag wrote when it ends where it began', () => {
@@ -169,7 +173,7 @@ describe('Scale slider', () => {
     fireEvent.pointerMove(document, at(20));
     fireEvent.pointerMove(document, at(16));
     fireEvent.pointerUp(document, at(16));
-    expect(onChange.mock.calls).toEqual([['--s-1', '20px'], ['--s-1', null]]);
+    expect(onChange.mock.calls).toEqual([[[{ name: '--s-1', value: '20px' }]], [[{ name: '--s-1', value: null }]]]);
     expect(screen.queryByRole('button', { name: 'Reset --s-1' })).toBeNull();
   });
 
@@ -199,7 +203,7 @@ describe('Scale slider on a generated scale', () => {
     renderWithIcons(<TokenPanel tokens={tokens} onChange={onChange} scales={{ f: stock }} onScaleChange={onScaleChange} />);
     fireEvent.keyDown(slider('f', '--f-2'), { key: 'ArrowRight' });
     expect(onScaleChange).not.toHaveBeenCalled();
-    expect(onChange.mock.calls).toEqual([['--f-2', '19px']]);
+    expect(onChange.mock.calls).toEqual([[[{ name: '--f-2', value: '19px' }]]]);
   });
 
   it('leaves no step overridden when Escape cancels a factor drag of a stock scale', () => {
@@ -214,8 +218,15 @@ describe('Scale slider on a generated scale', () => {
         value: over[name] ?? `${stock.base * factors[i]!}px`,
         overridden: name in over,
       }));
-      const write: OnTokenChange = (name, value) =>
-        setOver(({ [name]: _, ...rest }) => (value === null ? rest : { ...rest, [name]: value }));
+      const write: OnTokenChange = (changes) =>
+        setOver((was) => {
+          const next = { ...was };
+          for (const { name, value } of changes) {
+            if (value === null) delete next[name];
+            else next[name] = value;
+          }
+          return next;
+        });
       const regenerate = (_: string, next: TokenScale) => {
         if (next.rule.kind !== 'factors') return;
         const { base, rule } = next;
@@ -257,10 +268,10 @@ describe('Scale slider with onInput', () => {
     fireEvent.pointerDown(slider('s', '--s-1'), { ...at(16), button: 0 });
     fireEvent.pointerMove(document, at(18));
     fireEvent.pointerMove(document, at(20));
-    expect(onInput.mock.calls).toEqual([['--s-1', '18px'], ['--s-1', '20px']]);
+    expect(onInput.mock.calls).toEqual([[[{ name: '--s-1', value: '18px' }]], [[{ name: '--s-1', value: '20px' }]]]);
     expect(onChange).not.toHaveBeenCalled();
     fireEvent.pointerUp(document, at(20));
-    expect(onChange.mock.calls).toEqual([['--s-1', '20px']]);
+    expect(onChange.mock.calls).toEqual([[[{ name: '--s-1', value: '20px' }]]]);
   });
 
   it('puts back an abandoned drag’s previews and commits nothing', () => {
@@ -271,7 +282,7 @@ describe('Scale slider with onInput', () => {
     fireEvent.pointerMove(document, at(20));
     fireEvent.keyDown(slider('s', '--s-1'), { key: 'Escape' });
     fireEvent.pointerUp(document, at(20));
-    expect(onInput.mock.calls.at(-1)).toEqual(['--s-1', null]);
+    expect(onInput.mock.calls.at(-1)).toEqual([[{ name: '--s-1', value: null }]]);
     expect(onCancel).toHaveBeenCalledTimes(1);
     expect(onChange).not.toHaveBeenCalled();
   });

@@ -118,19 +118,20 @@ export function useScaleEdits(a: ScaleEditArgs) {
       a.onScaleInput?.(group, next.rule!);
       if (factor === factorAt(start, name)) {
         // A host regenerates a refit scale's steps as overrides, so the rule put back puts back their own state too.
-        for (const step of next.rule!.tokens) if (Object.hasOwn(start.overrides, step)) a.onInput?.(step, start.overrides[step]!);
+        const steps = next.rule!.tokens.filter((step) => Object.hasOwn(start.overrides, step));
+        if (steps.length > 0) a.onInput?.(steps.map((step) => ({ name: step, value: overrideOf(start, step) })));
         return;
       }
     }
     const override = overrideOf(next, name);
-    if (override !== overrideOf(told, name)) a.onInput?.(name, override);
+    if (override !== overrideOf(told, name)) a.onInput?.([{ name, value: override }]);
   };
   const commit = (next: ScaleState): void => {
     const { start, name } = gesture.current!;
     // The rule first, since a host regenerates the steps from it.
     if (factorAt(next, name) !== factorAt(start, name)) onScaleChange?.(group, next.rule!);
     const override = overrideOf(next, name);
-    if (override !== overrideOf(start, name)) onChange(name, override);
+    if (override !== overrideOf(start, name)) onChange([{ name, value: override }]);
   };
   const { shown, edits } = useControlEdits<ScaleState>(value, { onInput: a.onInput && preview, onChange: commit, onCancel: a.onCancel });
 

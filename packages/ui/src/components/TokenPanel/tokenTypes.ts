@@ -15,7 +15,13 @@ export interface TokenEntry {
 }
 
 /** A token's new value, or null to drop its override. */
-export type OnTokenChange = (name: string, value: string | null) => void;
+export interface TokenChange {
+  name: string;
+  value: string | null;
+}
+
+/** Every change one edit makes, each token at most once: a group's reset drops all its overrides in one call. */
+export type OnTokenChange = (changes: readonly TokenChange[]) => void;
 
 /** How the panel's number fields show an amount. */
 export const NUMBER_FORMAT = { maximumFractionDigits: 4, useGrouping: false } as const;

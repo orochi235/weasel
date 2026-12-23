@@ -105,12 +105,7 @@ export function Scale({
         {unit ? <span className={s.unit}> {unit}</span> : null}
       </span>
       {overridden.length > 0 ? (
-        <Reset
-          name={group}
-          onPress={() => {
-            for (const t of overridden) onChange(t.name, null);
-          }}
-        />
+        <Reset name={group} onPress={() => onChange(overridden.map(({ name }) => ({ name, value: null })))} />
       ) : null}
       <div className={s.scaleBody}>
         {generator && onScaleChange ? (
@@ -164,9 +159,9 @@ function ScaleStep({
     <div className={s.step} role="group" aria-label={token.name} title={tipOf(token)} data-overridden={token.overridden ? '' : undefined}>
       <span className={s.stepLabel}>{label}</span>
       <span className={s.stepEdit}>
-        <AmountField label={`${token.name} value`} value={split.amount} onChange={(amount) => onChange(token.name, `${amount}${split.unit}`)} />
+        <AmountField label={`${token.name} value`} value={split.amount} onChange={(amount) => onChange([{ name: token.name, value: `${amount}${split.unit}` }])} />
         {showUnit && split.unit ? <span className={s.unit}>{split.unit}</span> : null}
-        {token.overridden ? <Reset name={token.name} onPress={() => onChange(token.name, null)} /> : null}
+        {token.overridden ? <Reset name={token.name} onPress={() => onChange([{ name: token.name, value: null }])} /> : null}
       </span>
     </div>
   );

@@ -14,7 +14,7 @@ function Live({ start, infers = false }: { start: readonly TokenEntry[]; infers?
   return (
     <TokenPanel
       tokens={tokens.map((t) => (infers ? { ...t, type: inferTokenType(t.value) } : t))}
-      onChange={(name, value) => setTokens((was) => was.map((t) => (t.name === name ? { ...t, value: value ?? '' } : t)))}
+      onChange={([change]) => setTokens((was) => was.map((t) => (t.name === change?.name ? { ...t, value: change.value ?? '' } : t)))}
     />
   );
 }

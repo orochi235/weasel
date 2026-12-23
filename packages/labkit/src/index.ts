@@ -76,6 +76,7 @@ export type { SelectProps } from '@weasel-js/ui/components/Select';
 export { Select } from '@weasel-js/ui/components/Select';
 export type {
   TokenCategory,
+  TokenChange,
   TokenEntry,
   TokenPanelProps,
   TokenScale,

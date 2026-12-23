@@ -6920,3 +6920,6 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): while focus is in a `TokenPanel` group's rows, or its swatch family, each of the group's
   tokens stays in the section and the arrangement it was drawn in, whatever its value or type now says, until focus leaves
   them. A window that loses focus does not end this.
+- 2026-12-23 (the fixer's call): `TokenPanel`'s `onChange` and `onInput` take a list of `{ name, value }` changes, one call
+  per edit, rather than a call per token. A second, optional callback for group resets was the alternative, and would have
+  left the per-token path losing resets in a host that writes from its rendered state.

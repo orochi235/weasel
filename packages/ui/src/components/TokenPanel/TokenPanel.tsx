@@ -26,7 +26,7 @@ import {
  *  nothing reaches `onChange` or `onScaleChange`; sections still fold, and a swatch still picks the step it shows. */
 export interface TokenPanelProps extends HoldProps {
   tokens: readonly TokenEntry[];
-  /** A token's new value, or null to drop its override. Keep it stable: rows re-render only when it or their token changes. */
+  /** An edit's new values, each null to drop that token's override, to apply together as one step. Keep it stable: rows re-render only when it or their token changes. */
   onChange: OnChange;
   /** Sections held closed, by category. Omit to let the panel keep that state itself. */
   collapsed?: Readonly<Partial<Record<TokenCategory, boolean>>>;
@@ -70,7 +70,7 @@ const TokenRow = memo(
     leadHidden?: boolean;
     onChange: OnChange;
   }) {
-    const set = useCallback((value: string) => onChange(token.name, value), [onChange, token.name]);
+    const set = useCallback((value: string) => onChange([{ name: token.name, value }]), [onChange, token.name]);
     return (
       <div
         className={s.row}
@@ -91,7 +91,7 @@ const TokenRow = memo(
         <div className={s.edit}>
           <TokenControl token={token} set={set} />
         </div>
-        {token.overridden ? <Reset name={token.name} onPress={() => onChange(token.name, null)} /> : null}
+        {token.overridden ? <Reset name={token.name} onPress={() => onChange([{ name: token.name, value: null }])} /> : null}
       </div>
     );
   },
@@ -158,12 +158,7 @@ function Family({
         ))}
       </div>
       {overridden.length > 0 ? (
-        <Reset
-          name={group}
-          onPress={() => {
-            for (const t of overridden) onChange(t.name, null);
-          }}
-        />
+        <Reset name={group} onPress={() => onChange(overridden.map(({ name }) => ({ name, value: null })))} />
       ) : null}
       {token ? (
         <TokenRow token={token} label={familyStepName(shortName(group, prefix), shortName(token.name, prefix), labels[at] ?? '')} onChange={onChange} />

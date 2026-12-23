@@ -16,7 +16,7 @@ describe('TokenControl', () => {
   it('still offers a weight outside the nine after another is picked over it', () => {
     function Live() {
       const [value, setValue] = useState('450');
-      return <TokenPanel tokens={lone(value, 'fontWeight')} onChange={(_, next) => setValue(next ?? '')} />;
+      return <TokenPanel tokens={lone(value, 'fontWeight')} onChange={([change]) => setValue(change?.value ?? '')} />;
     }
     renderWithIcons(<Live />);
     const pick = (weight: string) => {
@@ -36,7 +36,7 @@ describe('TokenControl', () => {
     type('1.234');
     type('1.2346');
     act(() => field.blur());
-    expect(onChange.mock.calls).toEqual([['--x', '1.2346em']]);
+    expect(onChange.mock.calls).toEqual([[[{ name: '--x', value: '1.2346em' }]]]);
     type('5');
     rerender(<TokenPanel tokens={lone('2.34567em')} onChange={onChange} />);
     act(() => field.blur());
@@ -52,6 +52,6 @@ describe('TokenControl', () => {
       fireEvent.change(field, { target: { value: '0.0001' } });
       fireEvent.blur(field);
     });
-    expect(onChange).toHaveBeenCalledWith('--x', '0.0001em');
+    expect(onChange).toHaveBeenCalledWith([{ name: '--x', value: '0.0001em' }]);
   });
 });
