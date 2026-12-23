@@ -9,7 +9,7 @@ import { accessibleMenu } from './accessibleMenu';
 import { menuRowSpans, type InlineDirection } from '@weasel-js/ui-logic';
 import { panelCommands, type MenuIcons } from './panelCommands';
 import { rowUnder, scrollShowing } from './menuScroll';
-import { createMenuPointer, fieldEdge } from './menuPointer';
+import { createMenuPointer, fieldEdge, rowOf } from './menuPointer';
 import { createMenuPanels, type MenuPanels } from './menuPanels';
 import { textLine, type TextMeasure } from './textWidth';
 import { caretX } from './valueRows';
@@ -93,19 +93,9 @@ function createMenuTextInput(
 
 /** A widget drawing one open menu, which a redraw of that menu hands its new entries. */
 export interface MenuWidget extends Widget {
-  /** Draw `entries` in place of the menu's, keeping its highlight, open submenus, and what is being typed, each on
-   *  the row with the same `key` (`MenuController.setEntries`). */
+  /** Draw `entries` in place of the menu's, keeping its highlight, open submenus, held number chip, and what is being
+   *  typed, each on the row with the same `key` in the same submenu (`MenuController.setEntries`). */
   setEntries(entries: readonly MenuEntry[]): void;
-}
-
-/** The row keyed `key` anywhere in `entries`. */
-function entryWithKey(entries: readonly MenuEntry[], key: string): MenuEntry | undefined {
-  for (const e of entries) {
-    if (e.key === key) return e;
-    const found = e.kind === 'submenu' ? entryWithKey(e.entries, key) : undefined;
-    if (found) return found;
-  }
-  return undefined;
 }
 
 /** A key pressed while the menu is open: the text row being typed into takes it first, then the menu, after which
@@ -136,7 +126,7 @@ function menuKey(
  *  its panel unmounts. */
 function leaveHidden(c: Pick<MenuController, 'stack' | 'entriesAt'>, typing: ReturnType<typeof createTextEditor>): void {
   const edit = typing.current();
-  if (edit && !c.stack().some((_, level) => c.entriesAt(level).includes(edit.entry))) typing.leave();
+  if (edit && !rowOf(c, edit.entry)) typing.leave();
 }
 
 /** A widget that draws `open` as one panel per open level, driven by a menu controller it owns. Its panels are
@@ -155,6 +145,7 @@ export function createMenuWidget(opts: MenuWidgetOptions): MenuWidget {
   let pickers = pick(opts.open.entries);
   const c = createMenuController({
     entries: pickers.entries, highlightFirst: opts.open.source === 'keyboard', onClose: opts.close,
+    onCarry: (carried) => { typing.follow((e) => carried.get(e)); pointer.carry(carried); },
   });
   const texts = pickerTexts({ unheld: (e) => pickers.unheld(e) }, () => c);
   const under = opts.open.under && underOnCanvas(opts.open.under, opts.toCanvas);
@@ -177,7 +168,7 @@ export function createMenuWidget(opts: MenuWidgetOptions): MenuWidget {
     const level = c.stack().length - 1, at = c.stack()[level], p = placed()[level];
     if (at != null && p) scrollTo(level, scrollShowing(c.entriesAt(level), metrics(), p, at));
   };
-  const pointer = createMenuPointer({ c, typing, chips, placed, metrics, lineOf, scrollTo, changed: rev.changed });
+  const pointer = createMenuPointer({ c, typing, chips, placed, metrics, lineOf, scrollTo, changed: rev.changed, closed: () => disposed });
   const textInput = createMenuTextInput(c, typing, panels, edits);
 
   const accessibleTree: HudAccessibleTree = { read: () => accessibleMenu({ ...c, ...texts }, pickers.swatchOf, locale), subscribe: c.subscribe };
@@ -186,8 +177,6 @@ export function createMenuWidget(opts: MenuWidgetOptions): MenuWidget {
     setEntries(entries) {
       if (disposed) return;
       pickers = pick(entries);
-      // The row being typed into keeps its draft on the redrawn row of the same key; it commits only as the menu closes.
-      typing.follow((e) => entryWithKey(pickers.entries, e.key));
       c.setEntries(pickers.entries);
     },
     id: `weasel-menu-${opts.open.seq}`,

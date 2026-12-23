@@ -102,4 +102,18 @@ describe('setEntries', () => {
     c.setEntries([redrawn]);
     expect(c.numberValue(redrawn)).toBe(12);
   });
+
+  it('hands onCarry each row that is still there, by submenu, before any subscriber hears the redraw', () => {
+    const rows = () => [sub('a', [item('x')]), sub('b', [item('x'), item('gone')])];
+    const before = rows(), after = rows().map((e) => (e.kind === 'submenu' ? { ...e, entries: e.entries.slice(0, 1) } : e));
+    const heard: unknown[] = [];
+    const c = createMenuController({ entries: before, onClose: () => {}, onCarry: (carried) => heard.push(carried) });
+    c.subscribe(() => heard.push('redrawn'));
+    c.setEntries(after);
+    const inside = (es: MenuEntry[], i: number) => (es[i] as { entries: MenuEntry[] }).entries[0]!;
+    expect(heard).toEqual([new Map([
+      [before[0], after[0]], [inside(before, 0), inside(after, 0)], [before[1], after[1]], [inside(before, 1), inside(after, 1)],
+    ]), 'redrawn']);
+    expect((heard[0] as Map<MenuEntry, MenuEntry>).get(inside(before, 1))).toBe(inside(after, 1));
+  });
 });
