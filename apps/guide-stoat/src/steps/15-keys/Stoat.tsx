@@ -24,7 +24,7 @@ import { ACTIONS } from './bindings';
 import { useCommands } from './commands';
 import { BOX_PAINTER, GROUP_BORDER, GROUP_FACTORIES, LABEL_PAINTER, type StoatData } from './drawBox';
 import { addBox, canAddBox } from './edits';
-import { DispatchLog } from './DispatchLog';
+import { DispatchLog, WatchTrace } from './DispatchLog';
 import { HistoryPanel } from './HistoryPanel';
 import { icon } from '../../icons.gen';
 import { MENU_BAR } from './menus';
@@ -259,6 +259,7 @@ function StoatEditor() {
               layers={{
                 grid: { layer: gridLayer },
                 page: { layer: pageLayer, before: 'grid' },
+              <WatchTrace />
               }}
               claimKeys
               ambient={ARRANGE}
@@ -288,7 +289,9 @@ function StoatEditor() {
                 insertNodeFactories={GROUP_FACTORIES}
                 defaultView={OVERVIEW_FIT}
                 layers={{ page: { layer: pageLayer, before: 'scene' } }}
-              />
+              >
+                <WatchTrace />
+              </SceneCanvas>
             </div>
           </SidebarPanel>
           {/* --8<-- [end:sidebar-panel] */}

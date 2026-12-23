@@ -64,14 +64,26 @@ function candidatesOf(r: DispatchRecord): Candidate[] {
 
 const droppedClass = (c: Candidate) => (c.dropped ? 'stoat-dropped' : undefined);
 
+/** The dispatch trace a lookup from here reaches: a canvas's own from inside it, and the active canvas's from the root.
+ *  A canvas publishes its trace as a dep once its dispatcher mounts. */
+function useDispatchTrace() {
+  const deps = useDepRegistry();
+  return useSyncExternalStore(deps.subscribe ?? noSubscribe, () => deps.get('dispatchTrace') ?? null);
+}
+
+/** Rendered inside a canvas, keeps that canvas's trace recording in any build, not only in development. Each canvas has
+ *  one from mount, so the log holds even the press that makes a canvas active. */
+export function WatchTrace() {
+  const trace = useDispatchTrace();
+  useEffect(() => trace?.watch(), [trace]);
+  return null;
+}
+
 /** Every input the canvas's dispatcher resolved, newest first: each binding that matched it, in rank order, with
  *  why it ranked there and what the walk did with it. */
 export function DispatchLog() {
-  const deps = useDepRegistry();
-  // The canvas publishes its trace as a dep once its dispatcher mounts; the root registry answers from the canvas.
-  const trace = useSyncExternalStore(deps.subscribe ?? noSubscribe, () => deps.get('dispatchTrace') ?? null);
+  const trace = useDispatchTrace();
   useSyncExternalStore(trace?.subscribe ?? noSubscribe, () => trace?.since(Infinity).cursor ?? 0);
-  useEffect(() => trace?.watch(), [trace]);
   const read = trace?.since(0);
   const records = (read?.entries ?? [])
     .flatMap((record, index) => isDispatch(record) && record.matched.length > 0

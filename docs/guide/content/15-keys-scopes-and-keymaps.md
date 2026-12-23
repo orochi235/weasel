@@ -96,7 +96,8 @@ on a tree with two other kinds of tier above them:
 A lookup made from a scope answers from that scope, then its yoke, then the root, and never from another scope. A
 lookup made from the root, such as Stoat's buttons asking for an action, answers from the **active scope**: the
 one last pressed, scrolled, or given the keys. So Delete on the toolbar deletes through whichever canvas was
-used last, and Chapter 13's dispatch log follows it too.
+used last, and Chapter 13's dispatch log follows it too. `WatchTrace`, a child of each canvas, keeps that canvas's trace
+recording from mount, so the log has even the press that switches canvases.
 
 ```mermaid
 flowchart TB
