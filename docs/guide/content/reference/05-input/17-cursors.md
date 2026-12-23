@@ -84,7 +84,11 @@ interface CursorSink {
 }
 function createCursorSink(target: CursorSinkTarget): CursorSink;
 interface CursorSinkTarget {
-  element: () => { style: { cursor: string } } | null | undefined;
+  element: () => { style: {
+    cursor: string;
+    getPropertyPriority?(name: string): string;
+    setProperty?(name: string, value: string, priority: string): void;
+  } } | null | undefined;
   painted: () => PaintedCursorState | undefined;
 }
 ```
@@ -109,17 +113,14 @@ shows its fallback.
 
 ```ts
 type CursorSpec = string | CursorGlyphSpec;
-interface CursorGlyphSpec {
-  glyph: CursorGlyphName;
-  mark?: CursorMarkName;
-  size?: number;
-  worldRadius?: number;
-  angle?: number;
-  fallback?: string;
-}
+type CursorGlyphSpec = CursorGlyphSelection & (
+  | { size?: number; worldRadius?: undefined }
+  | { worldRadius: number; size?: undefined }
+) & { angle?: number; fallback?: string };
 ```
 
-A bare string is a CSS cursor value and passes through untouched.
+A bare string is a CSS cursor value and passes through untouched. A mark requires a glyph with a mark slot.
+Choose either a fixed size or a world radius. For untyped callers, a valid world radius takes precedence.
 
 | Field | Default | Rule |
 |---|---|---|
@@ -169,7 +170,7 @@ The shipped glyphs are `GLYPHS` (pencil, pen, eyedropper, brush, crosshair, resi
 A cursor that says what a tool does is two glyphs: the one you aim with, and a mark in its corner naming the
 operation. A glyph that can carry one declares a `CursorMarkSlot`: the center `x`, `y` and `size` the mark's box
 is scaled to, and a `shift` that moves the glyph, hotspot included, to make room. `markedGlyph(glyph, mark)`
-returns the glyph shifted with the mark scaled into the slot as an `over` layer, so its halo separates it from
+returns the glyph shifted with the mark scaled into the slot as the last layer in the ordered `over` array, so its halo separates it from
 the glyph; a glyph with no slot throws. `placeCursorPath(d, k, dx, dy)` is the path transform it uses.
 
 ### Baking

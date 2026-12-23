@@ -1884,6 +1884,15 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 - 2026-11-25 (my call, cursor audit 89): `brushRing(r, 'world')` and `resolveCursor` throw a `RangeError` for a finite
   world radius whose drawn size at a zoom of 1 overflows to infinity, as the px unit refuses that overflow, where the
   layer drew no cursor at all. A zoom that carries a valid radius past the double range still draws nothing.
+- 2026-12-22 (cursor audit 1018): A cursor sink restores the inline cursor's value and priority. A change to
+  either transfers ownership to the other writer.
+- 2026-12-22 (cursor audit 1018): Cursor overlays are ordered layers. Each layer paints its own halo and ink
+  before the next layer, and a composed mark occupies the last layer.
+- 2026-12-22 (cursor audit 1018): Baked glyphs with fixed chrome line weight get whole-pixel padding when
+  their paint extends beyond the box. The image and viewBox grow together to preserve the glyph scale.
+- 2026-12-22 (cursor audit 1018): Cursor types allow marks only on glyphs with slots and allow either a fixed
+  size or a world radius. Runtime resolution still rejects an invalid mark from an untyped caller and gives
+  a valid world radius precedence over a fixed size.
 - Open (dither second pass, 2026-11-11): `dither()` takes an output grid whose pitch is 0, `NaN`, or infinite, as
   `deviceGrid` gives for a view scaled to 0, and passes it to the shader, which divides by it. No ruling on whether
   it throws, draws nothing, or falls back to the screen grid.

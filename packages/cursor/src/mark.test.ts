@@ -42,7 +42,7 @@ describe('markedGlyph', () => {
     expect(g.hotspot).toEqual([10, 11]);
     expect(g.paths[0]!.d).toBe('M 2 3 L 10 3 L 10 11 Z');
     // A 10 box into a slot of 6 centered at (18, 18): (5, 2)..(5, 8) lands at (18, 16.2)..(18, 19.8).
-    expect(g.over).toEqual([{ role: 'stroke', d: 'M 18 16.2 L 18 19.8', width: 1.2 }]);
+    expect(g.over).toEqual([[{ role: 'stroke', d: 'M 18 16.2 L 18 19.8', width: 1.2 }]]);
     expect(g.mark).toBeUndefined();
   });
 
@@ -52,9 +52,12 @@ describe('markedGlyph', () => {
   });
 
   it("keeps the glyph's own over layer, moved by the slot's shift, under the mark", () => {
-    const own = { role: 'ink', d: 'M 6 6 L 8 6 L 8 8 Z' } as const;
-    const out = markedGlyph({ ...BASE, over: [own] }, DOT);
+    const own = { role: 'ink', d: 'M 18 17 L 21 17 L 21 20 Z' } as const;
+    const out = markedGlyph({ ...BASE, over: [[own]] }, DOT);
     expect(out.over).toHaveLength(2);
-    expect(out.over![0]).toEqual({ ...own, d: 'M 4 5 L 6 5 L 6 7 Z' });
+    expect(out.over![0]).toEqual([{ ...own, d: 'M 16 16 L 19 16 L 19 19 Z' }]);
+    expect(cursorPaintOps(out).map((o) => o.fill ?? o.stroke?.color)).toEqual([
+      CURSOR_HALO, CURSOR_INK, CURSOR_HALO, CURSOR_INK, CURSOR_HALO, CURSOR_INK,
+    ]);
   });
 });

@@ -109,3 +109,9 @@ describe('the fit guards’ dialect', () => {
     expect(() => haloFitsInBox(glyph(24, 'M 2 12 A -3 4 0 0 1 2 14 Z'))).toThrow(/elliptical/);
   });
 });
+
+it('fits the painted sweep of a short arc on a large circle', () => {
+  const arc = glyph(24, 'M 8 12 A 20 20 0 0 1 16 12');
+  expect(haloFitsInBox(arc)).toBe(true);
+  expect(rotationFitsInBox(arc)).toBe(true);
+});

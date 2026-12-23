@@ -177,6 +177,16 @@ export const GLYPHS = {
 /** Every glyph name in the set. */
 export type CursorGlyphName = keyof typeof GLYPHS;
 
+/** Built-in glyph names with a mark slot. */
+export type SlottedCursorGlyphName = {
+  [Name in CursorGlyphName]: (typeof GLYPHS)[Name] extends { mark: unknown } ? Name : never;
+}[CursorGlyphName];
+
+/** A named glyph together with a mark that fits its slot, when present. */
+export type CursorGlyphSelection =
+  | { readonly glyph: SlottedCursorGlyphName; readonly mark?: CursorMarkName | undefined }
+  | { readonly glyph: CursorGlyphName; readonly mark?: undefined };
+
 /** Every built-in mark, by name: what a glyph with a mark slot can carry in it. */
 export const MARKS = {
   "add": {

@@ -22,8 +22,8 @@ describe('cursor baking, shrunk', () => {
     for (const w of widths) expect(w > 2 * Math.SQRT2 * 24 && w < 1e6).toBe(true);
   });
 
-  it('draws a brush ring too small to round to a pixel at one, not at the default 24', () => {
+  it('draws a brush ring too small to round to a pixel at one before halo padding, not at the default 24', () => {
     const r = resolveCursor(brushRing(0));
-    expect(r.kind === 'css' && r.css).toMatch(/width%3D%221%22/);
+    expect(r.kind === 'css' && r.css).toMatch(/width%3D%227%22/);
   });
 });

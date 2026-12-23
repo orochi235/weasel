@@ -137,7 +137,7 @@ describe('markedGlyph', () => {
       const k = slot.size / mark.box;
       mark.paths.forEach((p, i) => {
         const placed = placeCursorPath(p.d, k, slot.x - (mark.box / 2) * k, slot.y - (mark.box / 2) * k);
-        expect(out.over![i]!.d).toBe(placed);
+        expect(out.over!.flat()[i]!.d).toBe(placed);
       });
     }), runs(60));
   });

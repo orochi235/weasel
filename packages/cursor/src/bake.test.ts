@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { GLYPHS } from './glyphs';
 import { bakeCursor } from './bake';
 import type { CursorGlyph } from './types';
 
@@ -176,4 +177,31 @@ describe('bakeCursor rotation', () => {
       bakeCursor(ARROW, { angle: (3 * Math.PI) / 2 }),
     );
   });
+});
+
+it.each([[1, 7], [10, 14], [23, 25], [24, 24], [10.5, 14.5]])(
+  'fits the halo of a %spx brush ring in a %spx image', (size, imageSize) => {
+    const css = decodeURIComponent(bakeCursor(GLYPHS.brush, { size }));
+    const center = Math.round(imageSize / 2);
+    expect(css).toContain(`width="${imageSize}" height="${imageSize}"`);
+    expect(css).toContain(`") ${center} ${center}, default`);
+  },
+);
+
+it.each([
+  'image-set(), auto',
+  'image-set("a.png",), auto',
+  'image-set(,"a.png"), auto',
+  'image-set(linear-gradient(white, black) 1x), auto',
+  'image-set(linear-gradient(rgb(255, 255, 255), black) 1x), auto',
+])('rejects malformed or unsupported image sets in %s', (fallback) => {
+  expect(() => bakeCursor(PENCIL, { fallback })).toThrow(RangeError);
+});
+
+it.each([
+  'url("a.png"), /* keyword */ crosshair',
+  'url(a.png) 1/**/2, auto',
+  'image-set(/* image */ "a.png" calc((1 + 2) * 1x)), auto',
+])('keeps valid fallback tokens in %s', (fallback) => {
+  expect(bakeCursor(PENCIL, { fallback })).toContain(fallback);
 });

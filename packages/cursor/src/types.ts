@@ -23,7 +23,11 @@ export interface CursorGlyph {
    * Paths drawn after `paths`, halo and all, so their halo separates them from
    * what is under them: the mark `markedGlyph` sets in the slot.
    */
-  readonly over?: readonly CursorPath[];
+  readonly over?: readonly (readonly CursorPath[])[];
+}
+
+function glyphPaths(glyph: CursorGlyph): readonly CursorPath[] {
+  return [...glyph.paths, ...(glyph.over ?? []).flat()];
 }
 
 /** Where a glyph leaves room for a mark, in its own units. */
@@ -78,20 +82,12 @@ export const CURSOR_ANGLE_STEPS = 16;
  */
 export const CURSOR_MAX_CSS_PX = 128;
 
-/**
- * Visits the discs that bound an authored `d` string, for the fit guards below:
- * a vertex as a disc of radius 0, an arc as the whole circle it lies on.
- *
- * An arc is bounded by the whole circle it lies on. Expanding the arc's
- * *endpoint* by the radii instead over-reports whenever an endpoint sits at an
- * extreme of the circle, which is where the half-circle idiom these glyphs use
- * puts it.
- *
- * The authored dialect is absolute `M`/`L`/`A`/`Z` with circular arcs, as
- * `placeCursorPath` reads it. Anything else would be measured wrong, a relative
- * command as if absolute and an `H` as no point at all, so it throws.
- */
-function walk(d: string, see: (x: number, y: number, r: number) => void): void {
+/** Visits endpoints and the requested extrema of absolute M, L, A, and Z paths. */
+function walk(
+  d: string,
+  see: (x: number, y: number) => void,
+  extrema: (x: number, y: number) => readonly number[],
+): void {
   let cx = 0;
   let cy = 0;
   let sx = 0;
@@ -117,7 +113,7 @@ function walk(d: string, see: (x: number, y: number, r: number) => void): void {
         if (rx === 0 || ry === 0 || (x === cx && y === cy)) {
           cx = x;
           cy = y;
-          see(cx, cy, 0);
+          see(cx, cy);
           continue;
         }
         if (Math.abs(rx) !== Math.abs(ry)) throw new Error(`cursor glyph path has an elliptical arc (${rx} by ${ry}): ${d}`);
@@ -133,7 +129,15 @@ function walk(d: string, see: (x: number, y: number, r: number) => void): void {
         const uy = half > 0 ? dx / (half * 2) : 0;
         const ox = (cx + x) / 2 + sign * off * ux;
         const oy = (cy + y) / 2 + sign * off * uy;
-        see(ox, oy, r);
+        const start = Math.atan2(cy - oy, cx - ox);
+        const end = Math.atan2(y - oy, x - ox);
+        const direction = sweep ? 1 : -1;
+        const turn = 2 * Math.PI;
+        const distance = (angle: number): number => ((direction * (angle - start) % turn) + turn) % turn;
+        for (const angle of extrema(ox, oy)) {
+          if (distance(angle) <= distance(end)) see(ox + r * Math.cos(angle), oy + r * Math.sin(angle));
+        }
+        see(x, y);
         cx = x;
         cy = y;
       }
@@ -147,7 +151,7 @@ function walk(d: string, see: (x: number, y: number, r: number) => void): void {
         sx = cx;
         sy = cy;
       }
-      see(cx, cy, 0);
+      see(cx, cy);
     }
   }
 }
@@ -168,22 +172,27 @@ function reach(p: CursorPath): number {
   }
 }
 
-/**
- * True when every authored path's paint, halo included, sits inside the
- * viewBox. A clipped halo is invisible at proof size and flattens the glyph's
- * outline at cursor size.
- */
-export function haloFitsInBox(glyph: CursorGlyph): boolean {
-  let ok = true;
-  for (const p of [...glyph.paths, ...(glyph.over ?? [])]) {
-    const margin = reach(p);
-    walk(p.d, (x, y, r) => {
-      for (const v of [x, y]) {
-        if (v - r < margin - FIT_EPSILON || v + r > glyph.box - margin + FIT_EPSILON) ok = false;
-      }
-    });
+/** Maximum paint overflow beyond the box, in glyph units. */
+export function cursorOverflow(glyph: CursorGlyph, lineScale: number, angle = 0): number {
+  const c = glyph.box / 2;
+  const cos = Math.cos(angle);
+  const sin = Math.sin(angle);
+  let overflow = 0;
+  for (const p of glyphPaths(glyph)) {
+    const margin = reach(p) * lineScale;
+    walk(p.d, (x, y) => {
+      const dx = x - c;
+      const dy = y - c;
+      overflow = Math.max(overflow, Math.abs(cos * dx - sin * dy) + margin - c,
+        Math.abs(sin * dx + cos * dy) + margin - c);
+    }, () => [0, Math.PI / 2, Math.PI, -Math.PI / 2].map((axis) => axis - angle));
   }
-  return ok;
+  return overflow;
+}
+
+/** True when every authored path's paint, halo included, sits inside the viewBox. */
+export function haloFitsInBox(glyph: CursorGlyph): boolean {
+  return cursorOverflow(glyph, 1) <= FIT_EPSILON;
 }
 
 /**
@@ -197,11 +206,11 @@ export function haloFitsInBox(glyph: CursorGlyph): boolean {
 export function rotationFitsInBox(glyph: CursorGlyph): boolean {
   const c = glyph.box / 2;
   let ok = true;
-  for (const p of [...glyph.paths, ...(glyph.over ?? [])]) {
+  for (const p of glyphPaths(glyph)) {
     const limit = c - reach(p);
-    walk(p.d, (x, y, r) => {
-      if (Math.hypot(x - c, y - c) + r > limit + FIT_EPSILON) ok = false;
-    });
+    walk(p.d, (x, y) => {
+      if (Math.hypot(x - c, y - c) > limit + FIT_EPSILON) ok = false;
+    }, (x, y) => [Math.atan2(y - c, x - c)]);
   }
   return ok;
 }

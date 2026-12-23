@@ -28,7 +28,11 @@ export interface CursorSink {
 /** What a {@link CursorSink} writes to: an element's `cursor` style and the painted-cursor state. */
 export interface CursorSinkTarget {
   /** The element whose `cursor` style is written, read at each write. */
-  element: () => { style: { cursor: string } } | null | undefined;
+  element: () => { style: {
+    cursor: string;
+    getPropertyPriority?(name: string): string;
+    setProperty?(name: string, value: string, priority: string): void;
+  } } | null | undefined;
   /** The painted tier's state, read at each write. Without one, a painted cursor shows its fallback. */
   painted: () => PaintedCursorState | undefined;
 }
@@ -51,7 +55,13 @@ const shown = (cursor: ResolvedCursor | null): ResolvedCursor | null =>
  * set on the old one are cleared.
  */
 export function createCursorSink(target: CursorSinkTarget): CursorSink {
-  type El = { style: { cursor: string } };
+  type El = NonNullable<ReturnType<CursorSinkTarget['element']>>;
+  type Declaration = { css: string; priority: string };
+  const read = (el: El): Declaration => ({
+    css: el.style.cursor,
+    priority: el.style.getPropertyPriority?.('cursor') ?? '',
+  });
+  const matches = (a: Declaration, b: Declaration): boolean => a.css === b.css && a.priority === b.priority;
   let base: ResolvedCursor | null = null;
   let rest = '';
   let override: ResolvedCursor | null = null;
@@ -60,14 +70,16 @@ export function createCursorSink(target: CursorSinkTarget): CursorSink {
    *  has written one since. */
   let paintedOverride: { wrote: PaintedOverride; prior: PaintedOverride } | null = null;
   /** The element the sink last wrote, what it showed before, and what the sink wrote there. */
-  let written: { el: El; prior: string; css: string } | null = null;
+  let written: { el: El; prior: Declaration; wrote: Declaration } | null = null;
   let paintedTo: PaintedCursorState | undefined;
 
   const giveBack = (): void => {
     if (!written) return;
-    const { el, prior, css } = written;
+    const { el, prior, wrote } = written;
     written = null;
-    if (el.style.cursor === css) el.style.cursor = prior;
+    if (!matches(read(el), wrote)) return;
+    if (prior.priority && el.style.setProperty) el.style.setProperty('cursor', prior.css, prior.priority);
+    else el.style.cursor = prior.css;
   };
 
   const dropOverride = (painted: PaintedCursorState): void => {
@@ -91,8 +103,9 @@ export function createCursorSink(target: CursorSinkTarget): CursorSink {
       const prior = ownsBase ? null : paintedOverride && now === paintedOverride.wrote ? paintedOverride.prior : now;
       // A CSS override silences the layer too, or a painted base keeps drawing
       // under the native cursor.
-      painted.setOverride(override.kind === 'painted' ? override : 'none');
-      paintedOverride = { wrote: painted.getOverride(), prior };
+      const wrote = override.kind === 'painted' ? override : 'none';
+      paintedOverride = { wrote, prior };
+      painted.setOverride(wrote);
     } else if (ownsBase || paintedOverride) {
       dropOverride(painted);
     }
@@ -110,10 +123,11 @@ export function createCursorSink(target: CursorSinkTarget): CursorSink {
       return;
     }
     // Other code wrote over the sink's cursor since: that is what to put back now.
-    const prior = written && el.style.cursor === written.css ? written.prior : el.style.cursor;
+    const current = read(el);
+    const prior = written && matches(current, written.wrote) ? written.prior : current;
     el.style.cursor = css;
     // The style hands back its own serialization (`'Grab '` reads `'grab'`), which is what later reads compare.
-    written = { el, prior, css: el.style.cursor };
+    written = { el, prior, wrote: read(el) };
   };
 
   return {
