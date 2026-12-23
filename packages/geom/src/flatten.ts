@@ -23,7 +23,7 @@ const MIN_FLATTEN_TOLERANCE = 1e-6;
  *  bounds the other one, coordinates large enough that reaching 1e-6 takes
  *  hundreds of levels. Error falls roughly 4x per level, so 16 is far beyond
  *  any tolerance a caller can mean. */
-const MAX_FLATTEN_DEPTH = 16;
+export const MAX_FLATTEN_DEPTH = 16;
 
 function usableTolerance(tolerance: number): number {
   return tolerance > 0 ? tolerance : MIN_FLATTEN_TOLERANCE;
