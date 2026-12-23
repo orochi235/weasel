@@ -3,6 +3,6 @@
 "@weasel-js/stroke": patch
 ---
 
-A marker head with rounded corners, sized in screen pixels under a stretched group, keeps the corner shape the canvas draws in exported commands, `markerHeads`, and `strokeToPath`.
+A pixel-sized marker head with rounded corners exports with the corner shape the canvas draws, under a stretched group too.
 
 <!-- entry: fix visual -->

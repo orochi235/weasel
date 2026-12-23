@@ -2,6 +2,6 @@
 "@weasel-js/renderer": patch
 ---
 
-An SVG drawn past its natural size is never rasterized over the 4096×4096-pixel ceiling, and one already at its limit is not rasterized again at the same size.
+An SVG is never rasterized past 4096×4096 pixels, nor again at the size it already holds.
 
 <!-- entry: fix perf -->
