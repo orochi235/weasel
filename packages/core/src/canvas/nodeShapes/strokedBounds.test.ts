@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { boundsOfPath, PathBuilder, pathFromD, transformPath } from '@weasel-js/geom';
-import { strokedBounds, strokedPoseBox, strokedPosePathBounds } from './strokedBounds';
+import { boundsOfPath, ellipsePath, PathBuilder, pathFromD, transformPath } from '@weasel-js/geom';
+import { poseOutlineDrawnBounds, strokedBounds, strokedPoseBox, strokedPosePathBounds } from './strokedBounds';
 
 const LINE = new PathBuilder().moveTo(0, 0).lineTo(100, 0).build();
 const PAINT = { color: '#000' };
@@ -104,5 +104,27 @@ describe('strokedBounds of an outer stroke', () => {
     const b = strokedBounds(rect, { ...outer, vertexWidths: [20, 20, 20, 20] }, 1)!;
     expect(b.x).toBeCloseTo(-20, 4);
     expect(b.width).toBeCloseTo(140, 4);
+  });
+});
+
+describe('poseOutlineDrawnBounds under a broad nib', () => {
+  const pose = { x: 0, y: 0, width: 100, height: 60 };
+  const rectAt = (p: typeof pose) => ({ kind: 'rect' as const, ...p });
+  const nibbed = (angle: number) => ({ paint: PAINT, width: 20, join: 'bevel', nib: { angle, ratio: 0.1 } }) as const;
+  const past = (b: { x: number; y: number }) => ({ x: -b.x, y: -b.y });
+
+  it('reaches past each side of a rect as far as the nib is wide across it', () => {
+    const flat = past(poseOutlineDrawnBounds({ data: {} }, pose, nibbed(0), undefined, 'rect', rectAt));
+    expect(flat.x).toBeCloseTo(10, 3);
+    expect(flat.y).toBeCloseTo(1, 3);
+    const turned = past(poseOutlineDrawnBounds({ data: {} }, pose, nibbed(Math.PI / 4), undefined, 'rect', rectAt));
+    expect(turned.x).toBeCloseTo(turned.y, 3);
+    expect(turned.x).toBeLessThan(10);
+  });
+
+  it('measures an ellipse from its ribbon', () => {
+    const b = past(poseOutlineDrawnBounds({ data: {} }, pose, nibbed(0), undefined, 'ellipse', (p) => ellipsePath(p)));
+    expect(b.x).toBeCloseTo(10, 0);
+    expect(b.y).toBeLessThan(3);
   });
 });
