@@ -1322,6 +1322,7 @@
     "StarGenerator": "type",
     "StatedNodeFields": "type",
     "SteppedTimeline": "type",
+    "StorePath": "type",
     "StrategyView": "type",
     "StreamSceneOptions": "type",
     "Stroke": "type",
