@@ -96,10 +96,10 @@ export function imageLoader(): ImageLoader {
   return loader;
 }
 
-/** Load through {@link loader}, a synchronous throw read as a rejection so the entry settles. */
-function load(src: string, size?: ImageRasterSize): Promise<ImageBitmap> {
+/** Load through `from`, a synchronous throw read as a rejection so the entry settles. */
+function load(from: ImageLoader, src: string, size?: ImageRasterSize): Promise<ImageBitmap> {
   try {
-    return loader(src, size);
+    return from(src, size);
   } catch (error) {
     return Promise.reject(error);
   }
@@ -163,14 +163,15 @@ export function setImageCacheBudget(bytes: number): number {
 }
 
 async function loadInitial(src: string): Promise<{ bitmap: ImageBitmap; vector?: VectorRaster }> {
-  if (!isVectorImageSrc(src)) return { bitmap: await load(src) };
-  const currentLoader = loader;
-  const decoded = currentLoader === loadImageBitmap ? await decodeVector(src) : undefined;
+  // The entry keeps the loader it started with: a later `setImageLoader` is for sources not loaded yet.
+  const from = loader;
+  if (!isVectorImageSrc(src)) return { bitmap: await load(from, src) };
+  const decoded = from === loadImageBitmap ? await decodeVector(src) : undefined;
   const natural = decoded?.natural;
   const bitmap = decoded && natural
     ? await decoded.rasterize(firstVectorRasterSize(natural.width, natural.height))
-    : await load(src);
-  const rasterize = decoded?.rasterize ?? ((size: ImageRasterSize) => load(src, size));
+    : await load(from, src);
+  const rasterize = decoded?.rasterize ?? ((size: ImageRasterSize) => load(from, src, size));
   return { bitmap, vector: createVectorRaster(bitmap, natural, rasterize) };
 }
 

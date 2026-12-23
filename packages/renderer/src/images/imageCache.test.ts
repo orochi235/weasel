@@ -343,10 +343,21 @@ describe('imageCache — vector sources re-raster at their drawn size', () => {
     await imageLoadsSettled();
   });
 
-  it('gives up the bucket of a re-raster whose loader throws rather than rejects', async () => {
+  it('goes on rasterizing through the loader a source was loaded with', async () => {
     const requests = manualLoader();
     await primeNatural(requests, 100, 50);
-    __setImageLoaderForTests(() => { throw new Error('too big'); });
+    __setImageLoaderForTests(() => Promise.reject(new Error('no window')));
+    getImageBitmap(SVG, { width: 200, height: 100 });
+    expect(requests[1]?.size).toEqual({ width: 200, height: 100 });
+  });
+
+  it('gives up the bucket of a re-raster whose loader throws rather than rejects', async () => {
+    __setImageLoaderForTests((_src, size) => {
+      if (size) throw new Error('too big');
+      return Promise.resolve(sized(100, 50));
+    });
+    getImageBitmap(SVG);
+    await flush();
     getImageBitmap(SVG, { width: 300, height: 150 });
     await flush();
 
