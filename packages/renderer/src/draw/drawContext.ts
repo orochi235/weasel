@@ -19,6 +19,7 @@ import type { FlattenTolerance } from './flattenTolerance';
 import type { IdFrame } from './idFrame';
 import type { TextLayers } from './textLayer';
 import type { GpuBuffer, GpuDevice, GpuPassDesc, GpuTexture } from '../gpu/types';
+import type { ProgramLookup } from '../paintedBounds';
 
 export interface DrawContext {
   /** The GPU layer every draw goes through. */
@@ -42,6 +43,8 @@ export interface DrawContext {
   programRegistry: Map<string, ShaderProgram>;
   /** Compile-on-first-use for a registered paint kind's program. Absent when
    *  a caller drives `dispatch` without a renderer behind it. */
+  drawnProgramSource?: ProgramLookup;
+  drawnProgramEpoch?: number;
   ensureProgram?(id: string): ShaderProgram | null;
   /** The program atlas glyphs under a texture paint draw with, compiled on
    *  first use. Absent without a renderer behind the context, and then such

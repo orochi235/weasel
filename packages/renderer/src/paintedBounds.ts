@@ -18,14 +18,16 @@ import { scaleXOf, scaleYOf, type DeviceScale } from './deviceScale';
 /** An axis-aligned box in screen space, CSS pixels. */
 export interface ScreenBox { minX: number; minY: number; maxX: number; maxY: number }
 
+export type ProgramLookup = typeof getProgramSource;
+
 const EMPTY: ScreenBox = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
 const ANYWHERE: ScreenBox = { minX: -Infinity, minY: -Infinity, maxX: Infinity, maxY: Infinity };
 
 /** `scale` is device pixels to the unit of the space `m` maps into, which an effect's reach is measured in. */
-export function listBox(cmds: readonly DrawCommand[], m: GlMat3, scale: DeviceScale): ScreenBox {
+export function listBox(cmds: readonly DrawCommand[], m: GlMat3, scale: DeviceScale, lookup: ProgramLookup = getProgramSource): ScreenBox {
   let acc = EMPTY;
   for (const cmd of cmds) {
-    acc = union(acc, commandBox(cmd, m, scale));
+    acc = union(acc, commandBox(cmd, m, scale, lookup));
     if (acc === ANYWHERE) break;
   }
   return acc;
@@ -41,13 +43,13 @@ export function commandsBox(cmds: readonly DrawCommand[]): Rect | null {
   return Object.values(box).every(Number.isFinite) ? box : null;
 }
 
-export function commandBox(cmd: DrawCommand, m: GlMat3, scale: DeviceScale): ScreenBox {
+export function commandBox(cmd: DrawCommand, m: GlMat3, scale: DeviceScale, lookup: ProgramLookup = getProgramSource): ScreenBox {
   switch (cmd.kind) {
     case 'group': {
       const inner = cmd.transform ? mat3.multiply(m, cmd.transform) : m;
       let box = cmd.composite !== undefined && isOwnComposite(cmd.composite) && !leavesUncovered(cmd.composite)
         ? ANYWHERE
-        : listBox(cmd.children, inner, scale);
+        : listBox(cmd.children, inner, scale, lookup);
       if (cmd.effects && cmd.effects.length > 0) {
         const reach = effectsReach(cmd.effects);
         box = grown(box, reach / scaleXOf(scale), reach / scaleYOf(scale));
@@ -64,7 +66,7 @@ export function commandBox(cmd: DrawCommand, m: GlMat3, scale: DeviceScale): Scr
     case 'text-layer':
       return textLayerBox(cmd, m) ?? EMPTY;
     case 'shader':
-      return shaderBox(cmd) ?? ANYWHERE;
+      return shaderBox(cmd, lookup) ?? ANYWHERE;
   }
 }
 
@@ -76,8 +78,8 @@ export function commandBox(cmd: DrawCommand, m: GlMat3, scale: DeviceScale): Scr
  * the wrong pixel in a surface that does not start at the drawing buffer's
  * corner. Both languages answer, since either backend may draw it.
  */
-function shaderBox(cmd: ShaderDrawCommand): ScreenBox | null {
-  const src = getProgramSource(cmd.program.id);
+function shaderBox(cmd: ShaderDrawCommand, lookup: ProgramLookup): ScreenBox | null {
+  const src = lookup(cmd.program.id);
   if (!src || !glslBounded(src.glsl) || !wgslBounded(src.wgsl)) return null;
   const { x, y, width: w, height: h } = cmd.bounds;
   return { minX: Math.min(x, x + w), minY: Math.min(y, y + h), maxX: Math.max(x, x + w), maxY: Math.max(y, y + h) };
@@ -125,24 +127,33 @@ function wgslRawFragPosition(wgsl: ShaderSource): boolean {
 }
 
 /** Program sources' verdicts, by children array, with the registry version they were reached under. */
-const rawFragMemo = new WeakMap<readonly DrawCommand[], { holds: boolean; version: number }>();
+interface FragmentMemo { holds: boolean; version: number; epoch: number }
+
+const rawFragMemos = new WeakMap<ProgramLookup, WeakMap<readonly DrawCommand[], FragmentMemo>>();
 
 /**
  * Whether a custom shader in `cmds`, at any depth, reads its fragment's position without the frag origin, in either
  * language: it counts from the corner of the buffer it lands in, so it draws right only in a buffer that starts at the
  * drawing buffer's corner and holds it whole.
  */
-export function holdsRawFragShader(cmds: readonly DrawCommand[]): boolean {
+export function holdsRawFragShader(
+  cmds: readonly DrawCommand[], lookup: ProgramLookup = getProgramSource, epoch = 0,
+): boolean {
+  let rawFragMemo = rawFragMemos.get(lookup);
+  if (!rawFragMemo) {
+    rawFragMemo = new WeakMap();
+    rawFragMemos.set(lookup, rawFragMemo);
+  }
   const version = programSourceRegistry.getVersion();
   const known = rawFragMemo.get(cmds);
-  if (known?.version === version) return known.holds;
+  if (known?.version === version && known.epoch === epoch) return known.holds;
   const holds = cmds.some((cmd) => {
-    if (cmd.kind === 'group') return holdsRawFragShader(cmd.children);
+    if (cmd.kind === 'group') return holdsRawFragShader(cmd.children, lookup, epoch);
     if (cmd.kind !== 'shader') return false;
-    const src = getProgramSource(cmd.program.id);
+    const src = lookup(cmd.program.id);
     return !!src && ((!!src.glsl && glslRawFragPosition(src.glsl)) || (!!src.wgsl && wgslRawFragPosition(src.wgsl)));
   });
-  rawFragMemo.set(cmds, { holds, version });
+  rawFragMemo.set(cmds, { holds, version, epoch });
   return holds;
 }
 

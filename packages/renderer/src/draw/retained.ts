@@ -59,7 +59,7 @@ export function drawRetainedGroup(
   if (!store || !width || !height) return false;
   const inScratch = drawingRetained(ctx).depth > 0;
   // A shader reading raw gl_FragCoord would restart its pattern at each tile of the surface.
-  if (inScratch || isOwnComposite(cmd.composite) || readsBackdrop(cmd.children) || holdsRawFragShader(cmd.children)) {
+  if (inScratch || isOwnComposite(cmd.composite) || readsBackdrop(cmd.children) || holdsRawFragShader(cmd.children, ctx.drawnProgramSource, ctx.drawnProgramEpoch)) {
     store.decline();
     return false;
   }
@@ -101,7 +101,7 @@ export function drawRetainedGroup(
       // Inside an effects buffer, what it holds, which may reach past the
       // drawing buffer: a blur there reads what lies just past the edge.
       const window = key.window ?? found.window;
-      const box = contentBox(drawn, ctx.state.transform, clips, scale);
+      const box = contentBox(drawn, ctx.state.transform, clips, scale, ctx.drawnProgramSource);
       const draw = store.reserve(id, width, height, boxWithin(box, window), multisample, pans ? { box, window } : undefined);
       if (!draw) return false;
       // Staged geometry belongs to the buffer underneath.
@@ -144,7 +144,7 @@ function drawInto(
   const parentBitmaps = ctx.retainedBitmaps;
   ctx.retainedBitmaps = bitmaps;
   const scale = deviceScaleFor(width, height, ctx.widthCss, ctx.heightCss);
-  const tree = tiles.length > 1 ? boxTree(children, ctx.state.transform, scale) : null;
+  const tree = tiles.length > 1 ? boxTree(children, ctx.state.transform, scale, ctx.drawnProgramSource) : null;
 
   // Inside the buffer, the frame's own projection; reaching past it, one aimed
   // at the whole surface. Either way every tile shares it, its viewport slid

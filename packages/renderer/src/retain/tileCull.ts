@@ -2,6 +2,7 @@ import { mat3, type GlMat3, type Rect } from '@weasel-js/geom';
 import type { DrawCommand, GroupDrawCommand } from '../DrawCommand';
 import { isOwnComposite } from '../effects/compositeOp';
 import { contentBox, type DeviceBox } from './contentBounds';
+import type { ProgramLookup } from '../paintedBounds';
 import type { DeviceScale } from '../deviceScale';
 
 /** The device boxes of a list of commands, and of the children of each group
@@ -21,16 +22,16 @@ function whole(cmd: GroupDrawCommand): boolean {
 
 /** `cmds` drawn under `transform`, boxed in device pixels at `scale`, every
  *  leaf once. A group's clip is left out of its box, which can only keep more. */
-export function boxTree(cmds: readonly DrawCommand[], transform: GlMat3, scale: DeviceScale): BoxTree {
+export function boxTree(cmds: readonly DrawCommand[], transform: GlMat3, scale: DeviceScale, lookup?: ProgramLookup): BoxTree {
   const boxes: DeviceBox[] = [];
   const inner: (BoxTree | null)[] = [];
   for (const cmd of cmds) {
     if (cmd.kind !== 'group' || whole(cmd)) {
-      boxes.push(contentBox([cmd], transform, [], scale));
+      boxes.push(contentBox([cmd], transform, [], scale, lookup));
       inner.push(null);
       continue;
     }
-    const sub = boxTree(cmd.children, cmd.transform ? mat3.multiply(transform, cmd.transform) : transform, scale);
+    const sub = boxTree(cmd.children, cmd.transform ? mat3.multiply(transform, cmd.transform) : transform, scale, lookup);
     let box: DeviceBox = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
     for (const b of sub.boxes) {
       box = { x0: Math.min(box.x0, b.x0), y0: Math.min(box.y0, b.y0), x1: Math.max(box.x1, b.x1), y1: Math.max(box.y1, b.y1) };

@@ -57,6 +57,8 @@ export class CustomPrograms {
 
   constructor(private readonly gpu: GpuDevice) {}
 
+  readonly drawnSource = (id: string): ProgramSource | null => this.sources.get(id) ?? getProgramSource(id);
+
   /** Compile `id`'s registered source, unless the program held is already
    *  built from it. Throws when there is none, or on a compile failure. */
   register(id: string): void {

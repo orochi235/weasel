@@ -48,7 +48,7 @@ export function effectsWindow(
   let rect: Rect;
   if (Number.isFinite(reach)) {
     const read = growRect(window, Math.ceil(reach));
-    const box = contentBox([{ ...cmd, clip: undefined }], transform, [], scale);
+    const box = contentBox([{ ...cmd, clip: undefined }], transform, [], scale, ctx.drawnProgramSource);
     rect = boxWithin(box, read);
   } else {
     rect = { x: 0, y: 0, width, height };
