@@ -58,6 +58,20 @@ describe('createPixelsSource', () => {
     handle.detach();
   });
 
+  it('captures again for a config that differs only in the order of its keys, which a story can render in', async () => {
+    hosts();
+    const { fetch, posts } = endpoint();
+    const configs: Record<string, unknown> = { 'trial-a': { list: { x: 1, y: 2 } }, 'trial-b': { list: { y: 2, x: 1 } } };
+    const source = createPixelsSource({ base: '/', payloadFor: (hit) => ({ ...payload('s'), config: configs[hit.trialId] }), fetch, ...revisions() });
+    void source.capture!(request(50));
+    await settle();
+    posts[0]!.answer();
+    await settle();
+    void source.capture!(request(150));
+    await settle();
+    expect(posts.map((p) => JSON.stringify(p.body.config))).toEqual(['{"list":{"x":1,"y":2}}', '{"list":{"y":2,"x":1}}']);
+  });
+
   it('drops its last image on a revision bump', async () => {
     vi.useFakeTimers();
     hosts();

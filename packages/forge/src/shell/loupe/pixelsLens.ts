@@ -1,8 +1,8 @@
 import { messageOf } from '../../messageOf';
 import { watchDevicePixelRatio } from '@weasel-js/core';
 import { LENS_REST_MS, type LensSourceHandle, type LensSourceRequest, unavailableText } from '@weasel-js/labkit/loupe';
-import { stableStringify } from '../../protocol/messages';
 import type { CapturePayload } from '../../vite/capture/payload';
+import { orderedKey } from '../readyKey';
 import type { ForgeComparison } from './conditions';
 import { NOTHING_UNDER } from './liveSource';
 import { createSizeWatcher, type TrialHit, trialAt } from './trialAt';
@@ -35,7 +35,8 @@ export interface PixelsShared {
 /** One lens side: its lens, its DPR, and whether it shows the comparison or the story as it is. */
 export const sideOf = (r: Request): string => `${r.lensId}:${r.dpr}${r.conditions === null ? '' : ':compared'}`;
 
-/** What a lens aims at: the payload it sends for the trial under its reticle, keyed by its content, or why none. */
+/** What a lens aims at: the payload it sends for the trial under its reticle, keyed by its content in its own key order,
+ *  which a story can render in, or why none. */
 export type Aimed = { hit: TrialHit; payload: CapturePayload; key: string } | { reason: string };
 
 export function aim(shared: PixelsShared, request: Request, doc: Document): Aimed {
@@ -43,7 +44,7 @@ export function aim(shared: PixelsShared, request: Request, doc: Document): Aime
   if (!hit) return { reason: NOTHING_UNDER };
   const payload = shared.payloadFor(hit, request.dpr, request.conditions);
   if ('unavailable' in payload) return { reason: unavailableText('pixels', payload.unavailable) };
-  return { hit, payload, key: stableStringify(payload) };
+  return { hit, payload, key: orderedKey(payload) };
 }
 
 /** Whether `shot` is a capture of `key` taken since the last story edit. */
