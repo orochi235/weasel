@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { createScene, overlaysOf, type InvocationCtx, type OngoingHandle } from '@weasel-js/core';
 import { createReconnectAction, createDiagramEdgeEndsContribution, type EndChange, type ReconnectOptions } from './reconnect';
 import { EDGE_END_AFFORDANCE_KIND, createEdgeEndAffordance, createEdgeEnds } from './edgeEndLayer';
-import { EDGE_DERIVE_PATH, edgeDerivePath, orthogonal } from './edge';
+import { EDGE_DERIVE_PATH, edgeDerivePath, edgeRouter, orthogonal } from './edge';
 import { routeStateOf } from './waypointLayer';
 import type { GraphNodeLike } from './graph';
 import type { LayoutFrame } from './layoutFrame';
@@ -191,6 +191,21 @@ describe('createReconnectAction', () => {
     expect(previewPoints(handle)[0]).toEqual({ x: 50, y: 0 });
     handle.onMove!(ctxAt(200, 100));
     expect(previewPoints(handle)[0]).toEqual({ x: 50, y: 40 });
+  });
+
+  it('previews a multi-site landing at the site the completed connector uses', () => {
+    const participants = () => PARTICIPANTS().map((p) => p.node.id !== 'C' ? p : {
+      ...p,
+      node: { ...p.node, data: { diagram: {
+        ports: [{ id: 'w', at: { u: 0.5, v: 1 }, sites: [{ u: 0.5, v: 0 }] }],
+      } } },
+    });
+    const handle = open({ participants });
+    handle.onMove!(ctxAt(350, 240));
+    const [a, , c, edge] = participants();
+    const route = edgeRouter<Rect>()(edge!.node, [a, c] as never);
+    expect(route?.to.point).toEqual({ x: 350, y: 200 });
+    expect(previewPoints(handle)).toEqual(route?.points);
   });
 
   it('aims a fixed body end at the first waypoint, as the committed edge does, not at the pointer', () => {
