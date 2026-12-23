@@ -1,3 +1,4 @@
+import { createEmitter } from '@weasel-js/registry';
 import { parse } from './json';
 import type { StorageChange } from './types';
 import { decodeUrlHash, encodeUrlHash } from './urlHash';
@@ -26,17 +27,19 @@ interface EarlyEdits {
   edits: Map<string, string | undefined>;
 }
 
-interface Subscriber {
+/** The records as one subscriber knows them. */
+interface View {
   prefix: string;
-  on(changes: StorageChange[]): void;
-  /** What it was last told, with this page's own edits. */
+  /** What the subscriber was last told, with this page's own edits. */
   last: Records;
 }
 
 /** `changed` hears the records each time another writer replaces them. */
 export function createUrlHashRecords(changed: (records: ReadonlyMap<string, string>) => void): UrlHashRecords {
   let records: Records = new Map();
-  const subscribers = new Set<Subscriber>();
+  const views = new Set<View>();
+  /** Hands each subscriber the changes to its own view. */
+  const told = createEmitter<[ReadonlyMap<View, StorageChange[]>]>();
   let early: EarlyEdits[] = [];
   // The href of the last event heard or of our last write. Any other one means navigations are still to be heard.
   let settled: string | null = null;
@@ -68,7 +71,7 @@ export function createUrlHashRecords(changed: (records: ReadonlyMap<string, stri
     // Nothing to remove: a fragment someone else wrote, an anchor say, stays as it is.
     if (raw !== undefined || held) writeFragment(next);
     records = next;
-    for (const { last } of subscribers) apply(last, key, raw);
+    for (const { last } of views) apply(last, key, raw);
     if (early.length === 0 && seen === settled) settled = window.location.href;
     else noteEarly(seen, base, key, raw);
   }
@@ -117,24 +120,17 @@ export function createUrlHashRecords(changed: (records: ReadonlyMap<string, stri
     if (next) deliver(next);
   }
 
-  /** Tell each subscriber what changed. Every one's `last` is brought up to date before any is called, since a callback
-   *  may write. */
+  /** Tell each subscriber what changed. Every view is brought up to date before any subscriber is called, since a
+   *  callback may write. */
   function deliver(next: Records): void {
     records = next;
     changed(next);
-    const due = [...subscribers].map((sub) => {
-      const changes = changesUnder(sub.prefix, sub.last, next);
-      sub.last = new Map(next);
-      return { sub, changes };
-    });
-    for (const { sub, changes } of due) {
-      if (changes.length === 0 || !subscribers.has(sub)) continue;
-      try {
-        sub.on(changes);
-      } catch (error) {
-        reportError(error);
-      }
+    const due = new Map<View, StorageChange[]>();
+    for (const view of views) {
+      due.set(view, changesUnder(view.prefix, view.last, next));
+      view.last = new Map(next);
     }
+    told.emit(due);
   }
 
   return {
@@ -142,10 +138,15 @@ export function createUrlHashRecords(changed: (records: ReadonlyMap<string, stri
     edit,
     subscribe: (prefix, on) => {
       if (typeof window === 'undefined') return () => {};
-      const sub: Subscriber = { prefix, on, last: new Map(read()) };
-      subscribers.add(sub);
+      const view: View = { prefix, last: new Map(read()) };
+      views.add(view);
+      const off = told.subscribe((due) => {
+        const changes = due.get(view);
+        if (changes?.length) callReporting(on, changes);
+      });
       return () => {
-        subscribers.delete(sub);
+        off();
+        views.delete(view);
       };
     },
   };
@@ -159,6 +160,14 @@ function replay(came: Records, early: EarlyEdits[]): Records {
     for (const [key, raw] of edits) apply(next, key, raw);
   }
   return next;
+}
+
+function callReporting(on: (changes: StorageChange[]) => void, changes: StorageChange[]): void {
+  try {
+    on(changes);
+  } catch (error) {
+    reportError(error);
+  }
 }
 
 /** Thrown on its own, as a throwing event listener's error is, so what follows still runs. */
