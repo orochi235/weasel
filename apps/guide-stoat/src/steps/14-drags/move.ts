@@ -19,18 +19,16 @@ export const moveBoxesAction = defineAction({
       const ids = ctx.deps.operands?.get() ?? [];
       // An empty handle declines the drag, and the dispatcher offers it to the next binding.
       if (!scene || ids.length === 0) return {};
-      // Where each node stood at the press: every frame's poses are worked out from these, never from the last frame.
-      const from = new Map<NodeId, RectPose>();
-      const incarnations = new Map<NodeId, number | undefined>();
-      for (const id of ids) {
-        from.set(id, scene.get(id)!.pose);
-        incarnations.set(id, scene.incarnation(id));
-      }
-      const canMove = (id: NodeId) => scene.get(id) && scene.incarnation(id) === incarnations.get(id)
-        && !scene.isLocked(id);
+      // The node each id named at the press: an undo or a load can put another node under the same id.
+      const pressed = new Map<string, number | undefined>(ids.map((id) => [id, scene.incarnation(id)]));
       let delta = { x: 0, y: 0 };
-      const movedPose = (id: NodeId): RectPose => {
-        const pose = from.get(id)!;
+      // Worked out from the scene as it is now, so an edit made mid-drag stands, and a node removed, locked, or hidden
+      // since the press stays where it is.
+      const movedPose = (id: string): RectPose | null => {
+        const incarnation = pressed.get(id);
+        if (incarnation === undefined || scene.incarnation(id as NodeId) !== incarnation) return null;
+        if (scene.isLocked(id as NodeId) || scene.isHidden(id as NodeId)) return null;
+        const pose = scene.get(id as NodeId)!.pose;
         return { ...pose, x: pose.x + delta.x, y: pose.y + delta.y };
       };
       return {
@@ -38,13 +36,18 @@ export const moveBoxesAction = defineAction({
         onMove(move) {
           if (move.drag) delta = move.drag.delta;
         },
-        previewIds: () => ids.filter(canMove),
-        previewPose: (id) => (from.has(id as NodeId) ? movedPose(id as NodeId) : null),
+        previewIds: () => ids.filter((id) => movedPose(id) !== null),
+        previewPose: movedPose,
         onEnd(end, reason) {
           if (reason === 'cancel') return;
           if (end.drag) delta = end.drag.delta;
+          const moved = ids.flatMap((id) => {
+            const pose = movedPose(id);
+            return pose ? [{ id, pose }] : [];
+          });
+          if (moved.length === 0) return;
           scene.batch('Move', () => {
-            for (const id of ids.filter(canMove)) scene.setPose(id, movedPose(id));
+            for (const { id, pose } of moved) scene.setPose(id, pose);
           });
         },
       };

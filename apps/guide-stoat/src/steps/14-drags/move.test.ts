@@ -31,3 +31,23 @@ it('does not write a captured box after an ancestor is locked', () => {
   expect(scene.get(box)?.pose.x).toBe(10);
   expect(scene.historyIndex()).toBe(history);
 });
+
+it.each(['box', 'group'] as const)('writes nothing once the %s is hidden mid-drag', (which) => {
+  const { scene, start, ...nodes } = setup();
+  const release = start([nodes.box]);
+  scene.setHidden(nodes[which], true);
+  const history = scene.historyIndex();
+  release();
+  expect(scene.get(nodes.box)?.pose).toMatchObject({ x: 10, y: 10 });
+  expect(scene.historyIndex()).toBe(history);
+});
+
+it('adds the travel to a pose edited mid-drag, and undoes back to the edit', () => {
+  const { scene, box, start } = setup();
+  const release = start([box]);
+  scene.batch('Nudge', () => scene.setPose(box, { ...pose, x: 20 }));
+  release();
+  expect(scene.get(box)?.pose.x).toBe(50);
+  scene.undo();
+  expect(scene.get(box)?.pose.x).toBe(20);
+});
