@@ -175,8 +175,8 @@ operands, applier, poseDescriptor?)` answers those reads over the latest values 
 |---|---|
 | `applyBooleanOp(adapter, op, opts?)` | Runs `op` over `getSelection()` and commits ([The commit](#the-commit)): a `BooleanOpResult`. |
 | `previewBooleanOp(adapter, op, opts?)` | What `applyBooleanOp` would make, minting and committing nothing: `{ kind: 'pieces', pieces }` of `BooleanPreviewPiece` (`path`, `sourceId`, `paint?`), or the `noop` or `failed` result. |
-| `resolveBooleanOperands(adapter, opts?, ids?)` | The operands among `ids` (default the selection), back to front: `BooleanOperands` (`selection`, `sources` of `BooleanSource`: `id`, `path` in world, `paint?`), or why there are fewer than two. |
-| `commitBooleanPieces(adapter, operands, pieces, label)` | Replaces `operands`' sources with `pieces` (`BooleanCommitPiece`: `path`, `source` index, `producedBy`) as the Pathfinder commits, labeled `label`: `{ kind: 'applied', resultIds }`. An empty `pieces` deletes every source. |
+| `resolveBooleanOperands(adapter, opts?, ids?)` | The operands among `ids` (default the selection), back to front: `BooleanOperands` (`selection`, `options` it resolved with, `sources` of `BooleanSource`: `id`, `path` in world, `paint?`), or why there are fewer than two. |
+| `commitBooleanPieces(adapter, operands, pieces, label)` | Replaces `operands`' sources with `pieces` (`BooleanCommitPiece`: `path`, `source` index, `producedBy`) as the Pathfinder commits, labeled `label`: `{ kind: 'applied', resultIds }`. An empty `pieces` deletes every source. Each source is resolved again first: when one is gone, no longer an operand, or gives another path or paint, nothing changes and it answers `operands-changed`. A rename or a restack still commits. |
 
 `resolveBooleanOperands` and `commitBooleanPieces` are the seam for an operation of your own: resolve, cut the
 sources' paths as you like, and commit. The Shape Builder is built on them.
@@ -187,6 +187,7 @@ sources' paths as you like, and commit. The Shape Builder is built on them.
 | `{ kind: 'noop', reason: 'no-paths' }` | Fewer than two operands, or none. |
 | `{ kind: 'noop', reason: 'too-few-for-subtract' }` | Subtract with one operand. |
 | `{ kind: 'noop', reason: 'empty-result' }` | The operation left no piece. |
+| `{ kind: 'noop', reason: 'operands-changed' }` | `commitBooleanPieces` found a source changed since its operands were read. Nothing changed: the pieces were cut from the old geometry. |
 | `{ kind: 'failed', reason: 'outlines', error }` | An operand's outline could not be built (`NodeOutlineError`). Nothing changed: dropping the operand would commit a different shape than asked. |
 
 ### `useBooleans` { .react }

@@ -4,10 +4,11 @@
  * caller cut from those operands, as one undo step.
  */
 import type { Path } from '@weasel-js/geom';
-import type { PathPaint, NodeId } from '@weasel-js/core';
+import { NodeOutlineError, type PathPaint, type NodeId } from '@weasel-js/core';
+import { deepEqual } from '@weasel-js/registry';
 import { resolveEntries, type BooleanEntry, type BooleanOpResult, type BooleansAdapter, type BooleansReads } from './booleans';
 import { commitPieces, type BooleanCommitPiece } from './commit';
-import type { BooleanOpOptions } from './operands';
+import { resolveOperand, type BooleanOperand, type BooleanOpOptions } from './operands';
 
 /** One selected node's operand. */
 export interface BooleanSource {
@@ -26,6 +27,8 @@ export interface BooleanOperands {
   selection: readonly NodeId[];
   /** Back to front. */
   sources: readonly BooleanSource[];
+  /** The options they were resolved with, which a commit resolves each source again with. */
+  options: BooleanOpOptions;
 }
 
 /**
@@ -44,6 +47,7 @@ export function resolveBooleanOperands(
   if ('kind' in entries) return entries;
   return {
     selection,
+    options: { ...opts },
     sources: entries.map(({ id, operand: { path, paint } }) => (paint ? { id, path, paint } : { id, path })),
   };
 }
@@ -53,18 +57,48 @@ export function resolveBooleanOperands(
  * and select what was made. Each piece is minted from the source it names, as
  * `BooleansAdapter.createPathNode` says, and stacks in that source's slot. An
  * empty `pieces` deletes every source.
+ *
+ * Changes nothing, answering `operands-changed`, when a source is gone, is no
+ * longer an operand, or gives another path or paint than it did: the pieces
+ * were cut from what it was. An edit that leaves both alone, a rename or a
+ * restack, still commits.
  */
 export function commitBooleanPieces(
   adapter: BooleansAdapter,
   operands: BooleanOperands,
   pieces: readonly BooleanCommitPiece[],
   label: string,
-): Extract<BooleanOpResult, { kind: 'applied' }> {
+): Extract<BooleanOpResult, { kind: 'applied' } | { reason: 'operands-changed' | 'outlines' }> {
+  let current: (BooleanOperand | undefined)[];
+  try {
+    current = operands.sources.map(({ id }) => resolveOperand(adapter, id, operands.options));
+  } catch (err) {
+    if (err instanceof NodeOutlineError) return { kind: 'failed', reason: 'outlines', error: err };
+    throw err;
+  }
   const entries = operands.sources.map(({ id, path, paint }): BooleanEntry => ({
     id,
     operand: paint ? { path, paint } : { path },
   }));
+  if (!entries.every((e, i) => sameOperand(e.operand, current[i]))) return { kind: 'noop', reason: 'operands-changed' };
   return { kind: 'applied', resultIds: commitPieces(adapter, entries, pieces, label) };
 }
+
+function sameOperand(was: BooleanOperand, now: BooleanOperand | undefined): boolean {
+  return now !== undefined && samePath(was.path, now.path) && deepEqual(was.paint, now.paint, { undefinedAsAbsent: true });
+}
+
+function samePath(a: Path, b: Path): boolean {
+  if (a.kind === 'rect' || b.kind === 'rect') return deepEqual(a, b, { undefinedAsAbsent: true });
+  const { commands: ac, coords: ax, ...ra } = a;
+  const { commands: bc, coords: bx, ...rb } = b;
+  return sameArray(ac, bc) && sameArray(ax, bx) && deepEqual(ra, rb, { undefinedAsAbsent: true });
+}
+
+const sameArray = (a: ArrayLike<number>, b: ArrayLike<number>): boolean => {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (!Object.is(a[i], b[i])) return false;
+  return true;
+};
 
 export type { BooleanCommitPiece };

@@ -96,6 +96,9 @@ export type BooleansAdapter = BooleansReads & NodeReplaceCommit;
 export type BooleanOpResult =
   | { kind: 'applied'; resultIds: string[] }
   | { kind: 'noop'; reason: 'no-paths' | 'too-few-for-subtract' | 'empty-result' }
+  /** A source of saved operands is gone, no longer an operand, or gives another path or paint than it did when
+   *  they were read. Nothing was changed: pieces cut from the old geometry would overwrite the edit. */
+  | { kind: 'noop'; reason: 'operands-changed' }
   /** An operand's outline could not be built. Nothing was changed: an op that
    *  quietly dropped the operand would commit a different shape than asked. */
   | { kind: 'failed'; reason: 'outlines'; error: NodeOutlineError };

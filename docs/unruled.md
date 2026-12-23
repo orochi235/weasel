@@ -6891,3 +6891,7 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call, scour fix 1175): under `strokes: 'unfilled'`, an unfilled operand whose stroke inks
   nothing (no paint, or a ribbon that covers nothing) keeps its path, so an unpainted cutter shape still cuts in the
   Pathfinder actions. Under `'include'` the same operand gives nothing.
+- 2026-12-23 (the fixer's call, scour fix 1175): `commitBooleanPieces` refuses saved operands whose sources changed
+  since they were resolved, answering `noop` with `operands-changed`: each source is resolved again with the options
+  it was read with, and its path and paint compared by value. Recomputing the pieces was not open, since the caller
+  cut them; committing them anyway would overwrite the edit.

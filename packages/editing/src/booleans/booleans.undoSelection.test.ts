@@ -130,4 +130,22 @@ describe('a custom Boolean commit over saved operands', () => {
     h.scene.undo();
     expect(h.sel()).toEqual([asNodeId('c')]);
   });
+
+  it('changes nothing when a source moved or was deleted since the operands were read', () => {
+    for (const edit of ['move', 'delete'] as const) {
+      const h = setup('applyBatch');
+      const operands = saved(h);
+      if (edit === 'move') h.scene.setPose(asNodeId('b'), { x: 50, y: 0, width: 60, height: 60 });
+      else h.scene.remove(asNodeId('b'));
+      expect(commitBooleanPieces(h.adapter, operands, piece(operands), 'Cut')).toEqual({ kind: 'noop', reason: 'operands-changed' });
+      expect(h.scene.get(asNodeId('a'))).toBeDefined();
+    }
+  });
+
+  it('still commits after an edit that leaves the geometry and paint alone', () => {
+    const h = setup('applyBatch');
+    const operands = saved(h);
+    h.scene.update(asNodeId('b'), { data: { path: { kind: 'rect', x: 0, y: 0, width: 60, height: 60 } as Path, fill: '#888' } });
+    expect(commitBooleanPieces(h.adapter, operands, piece(operands), 'Cut').kind).toBe('applied');
+  });
 });
