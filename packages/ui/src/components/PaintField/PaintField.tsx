@@ -91,7 +91,8 @@ export function PaintField(props: PaintFieldProps): ReactElement {
         aria-label={ariaLabel}
         isDisabled={hold.rac.isDisabled}
         aria-describedby={hold.rac['aria-describedby']}
-        {...(hold.access.state === 'disabled' && hold.access.reachable ? { 'data-held': 'disabled', 'aria-disabled': true } : {})}
+        {...(hold.access.state === 'disabled' && hold.access.reachable ? { 'data-held': 'disabled' } : {})}
+        {...hold.focus}
         {...(unset ? { 'data-unset': '' } : {})}
         {...(mixed ? { 'data-mixed': '' } : {})}
       >

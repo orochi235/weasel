@@ -7,7 +7,7 @@ import {
   type SwitchProps as RACSwitchProps,
 } from 'react-aria-components';
 import type { HoldProps } from '../Disabled';
-import { useRacHold } from '../Disabled/racHold';
+import { useRacHeldRef, useRacHold } from '../Disabled/racHold';
 import { shows, useFieldControl } from '../Field/fieldSemantics';
 import { modifiersOf, type ToggleModifiers } from '../toggleModifiers';
 import s from './Switch.module.css';
@@ -47,12 +47,13 @@ export const Switch = forwardRef(function Switch(
 ) {
   // A SwitchContext is merged here, not in RACSwitch, so a selection it gives reaches the state held below.
   const [props, contextLabel] = useContextProps(given, null, SwitchContext);
-  const { rest: { children, className, rootRef, inputRef, onChange, onClickCapture, indeterminate = false, isSelected, defaultSelected = false, ...rest }, rac, wrap } = useRacHold(props);
+  const { rest: { children, className, rootRef, inputRef, onChange, onClickCapture, indeterminate = false, isSelected, defaultSelected = false, ...rest }, access, rac, wrap } = useRacHold(props);
   const label = useObjectRef(useMemo(() => mergeRefs(rootRef, contextLabel), [rootRef, contextLabel]));
   // Held here rather than by React Aria, whose own flip would turn a mixed switch held selected off.
   const [own, setOwn] = useState(defaultSelected);
   const selected = isSelected ?? own;
   const input = useObjectRef(useMemo(() => mergeRefs(ref, inputRef), [ref, inputRef]));
+  useRacHeldRef(input, access);
   // ARIA gives `switch` no mixed state, so a mixed one speaks as a checkbox. React Aria writes no aria-checked, and
   // writes its role only when the role it renders changes, so neither is put back under this.
   useEffect(() => {

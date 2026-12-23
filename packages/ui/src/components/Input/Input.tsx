@@ -93,7 +93,7 @@ export const Input = forwardRef(function Input(
       {shows(label) && <Label className={f.label}>{label}</Label>}
       <div className={`${f.frame} ${s.frame}`} onPointerDown={pressFrame}>
         {shows(leadingAdornment) && <Adornment>{leadingAdornment}</Adornment>}
-        <RACInput ref={input} enterKeyHint={enterKeyHint} autoCapitalize={autoCapitalize} placeholder={mixed ? MIXED_HINT : placeholder} />
+        <RACInput ref={input} {...hold.focus} enterKeyHint={enterKeyHint} autoCapitalize={autoCapitalize} placeholder={mixed ? MIXED_HINT : placeholder} />
         {shows(trailingAdornment) && <Adornment>{trailingAdornment}</Adornment>}
       </div>
       <FieldFoot description={description} errorMessage={errorMessage} />

@@ -44,6 +44,7 @@ export function BarPopover(props: BarPopoverProps) {
         isDisabled={hold.rac.isDisabled}
         aria-describedby={hold.rac['aria-describedby']}
         {...(off && hold.access.reachable ? { 'data-held': 'disabled' } : {})}
+        {...hold.focus}
         className={[f.frame, s.popTrigger, className].filter(Boolean).join(' ')} {...popIconAttr(icon)}>
         <PopFace icon={icon} label={label} />
       </RACButton>)}
