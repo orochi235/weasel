@@ -263,7 +263,7 @@ can be kept in scene data. An `AnchorPair` is two indices: the line from the fir
 | `constrainPathsEdit(items, links?)` | Several paths solved together, tied by `PathLink`s: constraints naming anchors of more than one path. |
 | `unsatisfiedConstraints(points, constraints, opts?)` | Indices of the constraints that do not hold, within `CONSTRAINT_TOLERANCE` (`1e-3`) by default. |
 | `conflictingConstraints(points, constraints, opts?)` | For each group of constraints sharing anchors that cannot all hold, a smallest subset that still cannot, plus every constraint that cannot apply at all. |
-| `anchorsBefore(before, after, origins)`, `remapConstraints(constraints, wasAnchor, after?)` | Constraints carried through an edit that renumbers anchors. One naming a removed anchor is dropped. |
+| `anchorsBefore(before, after, origins)`, `remapConstraints(constraints, before, after, origins)` | Constraints carried through an edit that renumbers, copies, or reverses anchors. Each segment stays on the curve it named. One naming a removed anchor is dropped, and so is an `onPath` whose segment was split. |
 
 - **`constrainPathEdit` holds what the edit moved.** Moved anchors and handles stay put where they can, `fixed`
   anchors go back, and the rest move the least they must. Its `origins` option is what
