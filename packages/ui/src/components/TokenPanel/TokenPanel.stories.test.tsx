@@ -13,6 +13,6 @@ describe('the Default story', () => {
     renderWithIcons(<Story tokens={[{ name: '--brand', type: 'string', group: 'brand', value: 'bold' }]} onChange={onChange} />);
     expect(screen.queryByRole('group', { name: '--gray-50' })).toBeNull();
     fireEvent.change(screen.getByRole('textbox', { name: '--brand value' }), { target: { value: 'light' } });
-    expect(onChange).toHaveBeenCalledWith('--brand', 'light');
+    expect(onChange).toHaveBeenCalledWith([{ name: '--brand', value: 'light' }]);
   });
 });
