@@ -121,6 +121,10 @@ describe('readLottie', () => {
     // Edges that cross halfway.
     expect(trimAt(stroked({ s: linear(0, 100), e: linear(100, 0) }), 750)).toMatchObject({ start: expect.closeTo(0.25, 3), end: expect.closeTo(0.75, 3) });
     expect(trimAt(stroked({ s: linear(0, 100), e: linear(100, 0) }), 250)).toMatchObject({ start: expect.closeTo(0.25, 3), end: expect.closeTo(0.75, 3) });
+    // A held edge the other passes stays put until its next key.
+    const held = { a: 1, k: [{ t: 0, s: [50], h: 1 }, { t: 30, s: [0] }] };
+    expect(trimAt(stroked({ s: held, e: linear(0, 100) }), 250)).toMatchObject({ start: expect.closeTo(0.25, 3), end: expect.closeTo(0.5, 3) });
+    expect(trimAt(stroked({ s: held, e: linear(0, 100) }), 900)).toMatchObject({ start: expect.closeTo(0.5, 3), end: expect.closeTo(0.9, 3) });
     // A moving edge the offset pushes past the end wraps, which is warned of as a still one is.
     expect(playLottie(stroked({ e: linear(0, 100), o: still(180) })).warnings.join('\n')).toMatch(/wraps past the end/);
   });

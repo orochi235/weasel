@@ -5,7 +5,7 @@
  * those shapes' path data joined into one path, drawn beneath that group's own paints.
  */
 import type { ClipTrack } from '@weasel-js/animator';
-import type { Affine } from '@weasel-js/geom';
+import { lerp, type Affine } from '@weasel-js/geom';
 import type { SvgNode, SvgPathNode } from '@weasel-js/svg';
 import { lerpPathData, pathPartsOf, sameCommands, shapePath } from '@weasel-js/svg/internal';
 import { getOwn, setOwn } from '@weasel-js/registry';
@@ -62,31 +62,25 @@ function joined(reached: readonly Reached[], ctx: ReadCtx, what: string): Outlin
 
 /**
  * Trim edges `s` and `e` as the lesser and the greater at every time, as lottie-web draws from one to
- * the other. Edges that cross are keyed at each key and crossing, straight between, with a warning.
+ * the other. Edges that cross are keyed as `flattened` keys them and at each crossing, with a warning.
  */
 function ordered(s: Prop<number>, e: Prop<number>, ctx: ReadCtx, what: string): [Prop<number>, Prop<number>] {
   if (!s.keys && !e.keys) return s.rest <= e.rest ? [s, e] : [e, s];
-  const lanes = new Map([s, e].map((p) => [p, laneOf(p)]));
-  const at = (p: Prop<number>, t: number): number => lanes.get(p)!.at(t);
-  const gap = (t: number): number => Math.sign(at(e, t) - at(s, t));
-  const times = [...new Set([...(s.keys ?? []), ...(e.keys ?? [])].map((k) => k.t))].sort((a, b) => a - b);
-  if (times.every((t) => gap(t) >= 0)) return [s, e];
-  if (times.every((t) => gap(t) <= 0)) return [e, s];
-  ctx.warn(`${what}'s trim edges cross as they move; the import keys them at each key and crossing, straight between`);
-  const all = [...times];
-  for (let n = 1; n < times.length; n++) {
-    let [a, b] = [times[n - 1], times[n]];
-    if (gap(a) * gap(b) >= 0) continue;
-    for (let k = 0; k < 40; k++) {
-      const m = (a + b) / 2;
-      if (gap(m) === gap(a)) a = m;
-      else b = m;
-    }
-    all.push((a + b) / 2);
-  }
-  all.sort((a, b) => a - b);
+  const gap = ([a, b]: number[]): number => b - a;
+  // Edges on one curve cross where the curve says, so only a straight span has its crossing keyed.
+  const { rows } = flattened([laneOf(s), laneOf(e)], ctx.fr, (from, to, ease) => ease === undefined || gap(from) * gap(to) >= 0);
+  if (rows.every((r) => gap(r.values) >= 0)) return [s, e];
+  if (rows.every((r) => gap(r.values) <= 0)) return [e, s];
+  ctx.warn(`${what}'s trim edges cross as they move; the import keys them at each key and crossing, and at every frame where they ease apart`);
+  const all = rows.flatMap((row, n) => {
+    const before = rows[n - 1] as (typeof rows)[number] | undefined;
+    if (!before || row.ease !== undefined || gap(before.values) * gap(row.values) >= 0) return [row];
+    const u = gap(before.values) / (gap(before.values) - gap(row.values));
+    const met = lerp(before.values[0], row.values[0], u);
+    return [{ t: lerp(before.t, row.t, u), values: [met, met], ease: undefined }, row];
+  });
   const edge = (pick: (x: number, y: number) => number): Prop<number> => {
-    const keys = all.map((t) => ({ t, value: pick(at(s, t), at(e, t)), ease: [] }));
+    const keys = all.map(({ t, values: [a, b], ease }) => ({ t, value: pick(a, b), ease: [ease] }));
     return { rest: keys[0].value, keys };
   };
   return [edge(Math.min), edge(Math.max)];

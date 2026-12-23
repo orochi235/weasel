@@ -201,7 +201,8 @@ reaches every leaf.
 
 A trim item's `s` and `e` (percent, defaults 0 and 100) and `o` (degrees, default 0) become a stroke's trim edges,
 as fractions: `edge / 100 + o / 360`. The lesser edge is the start at every time, as lottie-web draws from one to the
-other; edges that cross as they move are keyed at each key and each crossing, straight between, warned. Moving edges
+other; edges that cross as they move are keyed at each key and each crossing, and at every whole frame of a span where they
+ease apart, warned. Moving edges
 are tracks `<leaf id>.trim.start` and `<leaf id>.trim.end`; a trim other than 0..1 sets `stroke.trim`. Bind them with
 `svgClipBinder`'s `trims` option ([§8.11](../08-motion/11-motion-from-files.md#playing-what-was-read)).
 
