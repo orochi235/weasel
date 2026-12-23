@@ -106,7 +106,21 @@ That is his OK to run fix and triage drains (normally each round needs it).
   fit, in legendGrid + journey/pie/radar). Filed in Scour filings: forge.shell.loupe.lenses D16/D20 (0639054015),
   geom.warp D19 (835b3a1075). Rulings form: q100 (Along.textRuns D61), q101 (dispatcher.matching D59); next is q102.
   No new answers from Mike since 2026-12-17.
-- **Watching:** `/private/tmp/claude-501/s/316670524811/scratchpad/watch.sh` (session 5's copy; its `watch.seen` and `take.sh` beside it) under Monitor (30 min, re-arm on expiry) prints new
+- **Session 6 (21:47Z–01:15Z):** took ~45 triaged areas into the fix drain. Landed and pushed: plot.editing,
+  GradientEditor, quantity.units, audio.testing, svg.paintServers, apps.shared, renderer.gpu group, storage, history,
+  renderer.meshPaint + renderer.api (ee7ad59ecd); in landing at handoff: renderer.testing.parity + react.hooks +
+  renderer.patterns/batch/cache (one train). Open defects rose 724 → 1319 over 114 areas (01:14Z): delve (67657) and
+  triage (43117) still run and add faster than landings clear. Ruled: channels_1 D73 fix (precedent 1ddac59175),
+  reflection D44 fix (6e1bb858f1), devtools.page.transport D44 fix (total serialize budget, 10,000). Filed: kernel3d_2
+  D16 (Pose3 linear part, 4538dd33e4), geom.booleans.curves D12 (folded into the P2 extent-tolerance entry,
+  b012c8d472), reflection D61 (route grammar `code`, e441ec44aa), editing.booleans D11 (Paths & booleans, f4583bb9cb).
+  Rulings form: q102 was taken by an astv card from another session, so plot.part1_1 D12 is **q103**; next is q104.
+  **In flight:** cursor (fix 1018) landed red on `scripts/core-inventory.test.ts` "is written sorted" (main passes it):
+  the branch recorded `SlottedCursorGlyphName` among the Cursor names. I committed the move on `scour1018-cursor-b1`
+  (c602915a39) just as skulkr began its own "reland 1" repair of that branch; check its outcome in fix-cursor.log
+  and, if it trips over the moved branch, `sk scour fix cursor --land`. Lanes read "N of 3": another session raised
+  the cap and runs targeted `scour fix --defects` jobs (dnd_2, layout.grid_3); leave them.
+- **Watching:** `/private/tmp/claude-501/s/202498528247/scratchpad/watch.sh` (session 6's copy; its `watch.seen` and `take.sh` beside it) under Monitor (30 min, re-arm on expiry) prints new
   starts, landings, deaths, gave-ups, and asks from the drain logs and each run's log. Copy it into the new session's scratchpad.
 
 ## In flight: working towards a release (2026-12-18)
