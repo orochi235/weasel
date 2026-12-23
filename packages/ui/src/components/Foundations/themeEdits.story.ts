@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 
 /** Counts theme changes: `applyTheme` restamps its element's `data-wzl-*` attributes on every application, and a
- *  stylesheet's text changes in `<head>`, where forge writes a CSS variable's override. */
+ *  stylesheet's text changes in `<head>`, where forge writes a CSS variable's override. It counts one once mounted,
+ *  for whatever was applied before it watched. */
 export function useThemeEdits(): number {
   const [edits, setEdits] = useState(0);
   useEffect(() => {
@@ -11,6 +12,8 @@ export function useThemeEdits(): number {
       attributeFilter: ['data-wzl-theme', 'data-wzl-variant', 'data-wzl-mode', 'data-wzl-density', 'style', 'class'],
     });
     watch.observe(document.head, { subtree: true, childList: true, characterData: true });
+    // Providers above apply their themes in layout effects, after their children sampled and before this watch.
+    setEdits((n) => n + 1);
     return () => watch.disconnect();
   }, []);
   return edits;
