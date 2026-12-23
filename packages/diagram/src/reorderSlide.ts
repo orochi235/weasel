@@ -60,7 +60,7 @@ export function slideOthers(scene: AnyScene, slots: ReorderSlots, carried: strin
     drop: () => hold.drop(),
     /** Held until the host's new specs land, so the items do not jump back for
      *  the frames in between; a host that keeps the old order gets it back shortly after. */
-    keep(): void {
+    keep(): () => void {
       const release = () => {
         stop();
         clearTimeout(timer);
@@ -68,6 +68,7 @@ export function slideOthers(scene: AnyScene, slots: ReorderSlots, carried: strin
       };
       const stop = scene.subscribe(release);
       const timer = setTimeout(release, RELEASE_MS);
+      return release;
     },
   };
 }
