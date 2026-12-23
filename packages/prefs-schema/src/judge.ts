@@ -4,7 +4,7 @@ import { getOwn } from '@weasel-js/registry';
 import { prefConditionHolds, prefConditionReadsItem, type PrefCondition, type PrefConditionReader } from './condition';
 import type { PrefGroup, PrefSection } from './groups';
 import { isPrefLeaf, isPrefSection, prefHoldsValue, prefSectionLeaves, prefValueAt } from './helpers';
-import { fieldHolding, prefEntrySplit, prefFirstEntrySplit, prefSchemaHolding } from './holding';
+import { fieldHolding, prefEntrySplits, prefSchemaHolding } from './holding';
 import { prefObjectField, prefObjectOf } from './object';
 import { prefIsClearable, prefValueAbsent } from './leafValue';
 import { prefListHeld, type PrefList } from './list';
@@ -170,9 +170,9 @@ function fieldValue(leaf: PrefLeaf, value: unknown, rest: string, read: Read): u
 function entryAt(leaf: PrefLeaf, value: unknown, rest: string, read: Read): unknown {
   const { item } = leaf as Partial<PrefList | PrefMap>;
   if (item === undefined || typeof value !== 'object' || value === null) return prefValueAt(value, rest);
-  let [key, inner] = prefEntrySplit(leaf, rest);
-  if (!Object.hasOwn(value, key)) [key, inner] = prefFirstEntrySplit(leaf, rest);
-  if (!Object.hasOwn(value, key)) return undefined;
+  const split = prefEntrySplits(leaf, rest).find(([key]) => Object.hasOwn(value, key));
+  if (split === undefined) return undefined;
+  const [key, inner] = split;
   return entryValue({ item, value: getOwn(value as Record<string, unknown>, key) }, inner ?? '', read);
 }
 

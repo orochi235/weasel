@@ -1,0 +1,58 @@
+import { describe, expect, it } from 'vitest';
+import type { PrefGroup } from './groups';
+import { prefJudge, prefReader } from './judge';
+import type { PrefLeaf, PrefObject } from './schema';
+import type { PrefUnion } from './union';
+
+const toggle = (read: (stored: unknown, siblings: Record<string, unknown> | undefined) => boolean): PrefLeaf =>
+  ({ kind: 'boolean', name: '', description: '', default: false, encoding: { read, write: (on: boolean) => on } }) as PrefLeaf;
+const width: PrefLeaf = { kind: 'number', name: '', description: '', default: 0 };
+const object = (children: PrefObject['children'], fromScalar?: PrefObject['fromScalar']): PrefObject =>
+  ({ kind: 'object', name: '', description: '', default: {}, children, ...(fromScalar ? { fromScalar } : {}) });
+const isOn = (schema: PrefGroup, values: unknown, path: string): boolean =>
+  prefJudge(schema, prefReader(schema, values))({ path, is: true }, 'showIf');
+
+describe('a condition on an encoded field of a map entry', () => {
+  const on = toggle((stored) => stored === 'on');
+  const cards = { kind: 'map', name: '', description: '', default: {}, item: object({ enabled: on, 'details.enabled': on }) } as PrefLeaf;
+  const schema: PrefGroup = { name: '', children: { cards } };
+  const holds = (held: unknown): boolean => isOn(schema, { cards: held }, 'cards.card.details.enabled');
+
+  it('decodes it under whichever key the map holds, the longest where it holds both', () => {
+    expect(holds({ card: { details: { enabled: 'on' } } })).toBe(true);
+    expect(holds({ 'card.details': { enabled: 'on' } })).toBe(true);
+    expect(holds({ card: { details: { enabled: 'on' } }, 'card.details': { enabled: 'off' } })).toBe(false);
+    expect(holds({ card: { details: { enabled: 'off' } }, 'card.details': { enabled: 'on' } })).toBe(true);
+  });
+
+  it('hands it the siblings of the entry it is in', () => {
+    const wide = toggle((stored, siblings) => stored === siblings?.width);
+    const item = object({ on: wide, width, details: object({ on: wide, width }) });
+    const maps: PrefGroup = { name: '', children: { cards: { ...cards, item } as PrefLeaf } };
+    const own = { on: 4, width: 4 };
+    const other = { on: 4, width: 5 };
+    expect(isOn(maps, { cards: { card: { ...other, details: own } } }, 'cards.card.details.on')).toBe(true);
+    expect(isOn(maps, { cards: { card: { details: other }, 'card.details': own } }, 'cards.card.details.on')).toBe(true);
+    expect(isOn(maps, { cards: { 'card.details': own } }, 'cards.card.details.on')).toBe(true);
+  });
+});
+
+describe('the siblings a condition decodes a field with', () => {
+  const matches = toggle((stored, siblings) => stored === siblings?.width);
+
+  it('are lifted by the variant held, not the first one declared', () => {
+    const body = (by: number): PrefObject =>
+      object({ body: object({ on: matches, width }, (n) => ({ on: (n as number) * 2, width: (n as number) * by })) });
+    const shape: PrefUnion = { kind: 'union', name: '', description: '', tag: 'type', default: undefined, variants: { p: body(3), q: body(2) } };
+    const schema: PrefGroup = { name: '', children: { shape } };
+    expect(isOn(schema, { shape: { type: 'q', body: 5 } }, 'shape.body.on')).toBe(true);
+    expect(isOn(schema, { shape: { type: 'p', body: 5 } }, 'shape.body.on')).toBe(false);
+  });
+
+  it('are lifted from a tuple the object is stored as', () => {
+    const stroke = object({ on: matches, width }, (t) => ({ on: (t as number[])[0], width: (t as number[])[1] }));
+    const schema: PrefGroup = { name: '', children: { stroke } };
+    expect(isOn(schema, { stroke: [4, 4] }, 'stroke.on')).toBe(true);
+    expect(isOn(schema, { stroke: [4, 5] }, 'stroke.on')).toBe(false);
+  });
+});
