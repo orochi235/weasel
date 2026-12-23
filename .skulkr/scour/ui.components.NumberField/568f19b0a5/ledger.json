@@ -10,6 +10,7 @@
   "packages/ui/src/components/NumberField/UnitField.stories.tsx",
   "packages/ui/src/components/NumberField/UnitField.tsx",
   "packages/ui/src/components/NumberField/index.ts",
+  "packages/ui/src/components/NumberField/stepperLabels.ts",
   "packages/ui/src/components/NumberField/useStepRepeat.ts",
   "packages/ui/src/components/NumberField/useUnitTyping.ts"
  ],
@@ -134,6 +135,73 @@
    "at": "2026-11-29T02:11:23.429Z",
    "matcher": "claude-opus-5-5",
    "findings": 7
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.1528242,
+   "minutes": 0.09646666666666667,
+   "at": "2026-12-23T01:24:03.345Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 1
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.2970802,
+   "minutes": 1.0969333333333333,
+   "at": "2026-12-23T01:25:11.205Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.3451538,
+   "minutes": 1.3692833333333334,
+   "at": "2026-12-23T01:26:36.259Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.3714241,
+   "minutes": 1.5444666666666667,
+   "at": "2026-12-23T01:28:10.403Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.3240544,
+   "minutes": 1.3864166666666666,
+   "at": "2026-12-23T01:29:35.239Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.31849380000000005,
+   "minutes": 1.2131166666666666,
+   "at": "2026-12-23T01:30:50.305Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
   }
  ],
  "defects": [
@@ -590,6 +658,539 @@
      9
     ]
    }
+  },
+  {
+   "id": "D19",
+   "claim": "The idle settle timer commits a parseable draft while an IME composition is still in progress, because the composition guard covers only keyboard commands",
+   "where": "packages/ui/src/components/NumberField/useUnitTyping.ts:56 (useUnitTyping, idle settle)",
+   "severity": "medium",
+   "scenario": "With idle settlement enabled, an input method publishes intermediate numeric text and the user pauses mid-composition; the idle timer settles the parseable draft and commits an edit, which stands even if the composition is then cancelled",
+   "cause": "the composition guard applies only to keyboard commands, not to input changes or the idle timer",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "An unrelated pointer's release or cancel ends another pointer's held stepper repeat",
+   "where": "packages/ui/src/components/NumberField/Steppers.tsx:81 (Stepper)",
+   "severity": "medium",
+   "scenario": "Hold Increment with one finger, then tap Decrement with another and release that second finger. Both buttons share one stop callback and the release has no pointer ownership check, so the second finger can stop the first finger's repeat while it is still held.",
+   "fix": [
+    "packages/ui/src/components/NumberField/useStepRepeat.ts"
+   ],
+   "size": "function",
+   "cause": "release handlers lack pointer identity",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A completed step repeat can leave its window blur listener attached",
+   "where": "packages/ui/src/components/NumberField/useStepRepeat.ts:33 (useStepRepeat)",
+   "severity": "low",
+   "scenario": "Hold Increment until it reaches max and the button becomes disabled. If the disabled button misses pointer-up, the timer stops itself on the spent check, but the window's blur listener remains until a later blur, another hold, or unmount.",
+   "fix": [
+    "packages/ui-input/src/stepRepeat.ts"
+   ],
+   "size": "function",
+   "cause": "internal repeat stop bypasses listener cleanup",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "An idle commit can leave the draft showing a value the controller rejected",
+   "where": "packages/ui/src/components/NumberField/useUnitTyping.ts:71 (useUnitTyping)",
+   "severity": "medium",
+   "scenario": "A controlled field shows 10 and its onChange rejects 20 for an application rule. Type 20 and wait. The hook marks 20 as settled before calling the host and keeps showing 20 even after the host renders 10 again. A subsequent arrow steps from 20, although the controller still supplies 10.",
+   "fix": [
+    "packages/ui/src/components/NumberField/UnitField.tsx"
+   ],
+   "size": "function",
+   "cause": "draft masking an authoritative value after settlement",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Several wheel notches can step from the same draft, so steps are lost",
+   "where": "packages/ui/src/components/NumberField/useUnitTyping.ts:83 (useUnitTyping)",
+   "severity": "medium",
+   "scenario": "With 20 typed and still in the draft, two full upward wheel events arrive before React renders again. The first sends 21, and the second still reads the draft as 20, ignoring the carried 21. The second notch sends 21 again or is suppressed instead of reaching 22.",
+   "size": "function",
+   "cause": "render-captured draft takes priority over carried step",
+   "confidence": "sure",
+   "recurs": "D13",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A stepper's accessible name can name a different field than the input it changes",
+   "where": "packages/ui/src/components/NumberField/UnitField.tsx:254 (UnitFieldBody)",
+   "severity": "medium",
+   "scenario": "Give a field aria-labelledby pointing at a visible Width label and aria-label=\"Dimension\" as a fallback. The input's accessible name is Width, but the buttons say Increase Dimension and Decrease Dimension.",
+   "size": "line",
+   "cause": "stepper naming reverses accessible-name precedence",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "An inherited invalid state suppresses the field's own error message",
+   "where": "packages/ui/src/components/NumberField/UnitField.tsx:134 (UnitField)",
+   "severity": "medium",
+   "scenario": "Put a UnitField with errorMessage=\"Width is required\" inside an invalid Field and omit UnitField's invalid prop. The input is announced invalid and its frame is styled invalid, but its error slot gets no ID and the message does not render.",
+   "size": "function",
+   "cause": "slot IDs use local invalidity while the control uses effective invalidity",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A fitted field can clip its steppers in a narrow layout",
+   "where": "packages/ui/src/components/NumberField/NumberField.module.css:112 (.fit .frame input)",
+   "severity": "medium",
+   "scenario": "Put a fitted field with visible steppers in a 75px property cell and set --wzl-number-field-width to 12ch. The frame caps its width and hides overflow, but the input cannot shrink, so with steppers at the end the input can leave both buttons completely outside the visible frame. The input should yield room to the controls.",
+   "size": "line",
+   "cause": "inflexible input inside capped overflow-hidden frame",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Valid uppercase locale tags can produce English stepper names",
+   "where": "packages/ui/src/components/NumberField/stepperLabels.ts:51 (stepperLabelsFor)",
+   "severity": "low",
+   "scenario": "Set locale=\"FR-FR\" on a UnitField. Intl accepts the case-insensitive tag and the field formats in French, but both the exact key and language fallback miss, so the steppers speak English. The equivalent fr-FR gets French labels.",
+   "size": "line",
+   "cause": "case-sensitive locale lookup",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A partial wheel gesture's accumulated remainder can carry across reaching a bound",
+   "where": "packages/ui/src/components/NumberField/UnitField.tsx:286 (useWheelSteps)",
+   "severity": "low",
+   "scenario": "Accumulate 40 px upward in a focused field with a 48 px threshold, use ArrowUp to reach the maximum, continue scrolling upward, then use ArrowDown to leave the maximum. An 8 px upward movement now steps the value because the handler left the old 40 px intact while it passed wheel input through to the page at the bound.",
+   "size": "line",
+   "cause": "pass-through at the bound leaves old travel in the accumulator",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A native external label names the input but leaves its steppers with generic names",
+   "where": "packages/ui/src/components/NumberField/UnitField.tsx:253 (UnitFieldBody)",
+   "severity": "medium",
+   "scenario": "Use the documented id prop with an external label for Width and enable steppers. The input is named Width through the native label, but the buttons are named only Increase and Decrease. In a form with several externally labeled fields, the stepper names should identify their respective fields.",
+   "fix": [
+    "packages/ui/src/components/NumberField/Steppers.tsx"
+   ],
+   "size": "function",
+   "cause": "stepper naming only uses explicit ARIA attributes",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A named required field can submit an empty value while its draft is nonempty",
+   "where": "packages/ui/src/components/NumberField/UnitField.tsx:148 (UnitField)",
+   "severity": "medium",
+   "scenario": "Start with an empty required field and use a form whose keyboard shortcut calls requestSubmit without moving focus. Type 12 and submit before idle settlement. Native validation checks the visible draft and passes, but FormData gets an empty string from the hidden input. Submission should validate and serialize the same value.",
+   "size": "design",
+   "cause": "native validation and successful form control use different values",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/NumberField/useUnitTyping.ts"
+   ]
+  },
+  {
+   "id": "D31",
+   "claim": "A decimal keypad is shown where offset syntax is supported, so the offset characters cannot be typed",
+   "where": "packages/ui/src/components/NumberField/UnitField.tsx:264 (keypadReads)",
+   "severity": "low",
+   "scenario": "On a touch device, use a default-display field with minValue={0} and no onOffset callback. The field supports applying +=5 to its value by contract, but requests a decimal keypad that cannot enter the offset operator. Presence of onOffset changes where offsets go and has no effect on whether their syntax is supported.",
+   "size": "design",
+   "cause": "keypad capability check equates offset support with a callback",
+   "confidence": "sure",
+   "recurs": "D18",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A second touch can replace the active stepper hold",
+   "where": "packages/ui/src/components/NumberField/Steppers.tsx:77 (Stepper)",
+   "severity": "medium",
+   "scenario": "Hold increment with one finger and put a second finger on decrement → both touches report button 0, so isPrimaryPress accepts the second touch, which immediately decrements and replaces the existing hold.",
+   "fix": [
+    "packages/ui/src/components/NumberField/useStepRepeat.ts"
+   ],
+   "size": "function",
+   "cause": "primary button test does not establish pointer ownership",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A released hold can restart after a bound is lifted",
+   "where": "packages/ui/src/components/NumberField/useStepRepeat.ts:30 (useStepRepeat)",
+   "severity": "medium",
+   "scenario": "Press increment at 9 with a max of 10 and release while the button is disabled at 10, in a browser that suppresses pointerup on disabled buttons. If the host raises max to 20 before the repeat delay ends, the timer finds the step available again and keeps stepping after release.",
+   "fix": [
+    "packages/ui/src/components/NumberField/Steppers.tsx"
+   ],
+   "size": "function",
+   "cause": "repeat waits to check the bound and relies on the disabled button to hear release",
+   "confidence": "likely",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    17
+   ],
+   "sources": {
+    "codex": [
+     15,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Relative temperature edits add the absolute unit origin",
+   "where": "packages/ui/src/components/NumberField/useUnitTyping.ts:188 (offsetIn)",
+   "severity": "medium",
+   "scenario": "Show kelvins with accepts={{ degC: { factor: 1, offset: 273.15 } }} and type +=2degC → the field applies or reports an increase of 275.15 K. A two-degree Celsius difference is a two-kelvin difference.",
+   "fix": [
+    "packages/ui/src/components/NumberField/UnitField.tsx"
+   ],
+   "size": "function",
+   "cause": "an offset uses the absolute quantity reader",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "An empty bounded input can step by keyboard in a direction its button disables",
+   "where": "packages/ui/src/components/NumberField/useUnitTyping.ts:113 (useUnitTyping)",
+   "severity": "medium",
+   "scenario": "Start with an empty or mixed field with minValue=0 and no onOffset. ArrowDown commits 0, but Decrease is disabled for that same transition and the wheel passes it through.",
+   "size": "function",
+   "cause": "the stepper and wheel compare against the synthetic zero while the keyboard compares against the missing value",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Slovenian decrement labels use the wrong verb",
+   "where": "packages/ui/src/components/NumberField/stepperLabels.ts:38 (LABELS)",
+   "severity": "low",
+   "scenario": "In sl-SI, the decrement stepper announces Upadati followed by the field name, an intransitive verb meaning to decline or fall, where the action should say to decrease the named value, as in Zmanjšajte.",
+   "size": "line",
+   "cause": "incorrect localized action string",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Relative edits after an idle commit can be computed from a value the caller did not keep",
+   "where": "packages/ui/src/components/NumberField/useUnitTyping.ts:69 (useUnitTyping)",
+   "severity": "medium",
+   "scenario": "A controlled field's onChange rounds to the nearest even integer. Type 13 and pause so the caller keeps 14, then replace the draft with +=2 and blur. The retained typing baseline is 13, so the field calls onChange with 15 instead of 16. The baseline after the pause should be the value the caller kept.",
+   "size": "function",
+   "cause": "idle settle stores the requested number as the accepted baseline",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "An arrow key at a bound discards an unreadable draft, while the stepper button refuses the same step",
+   "where": "packages/ui/src/components/NumberField/useUnitTyping.ts:100 (useUnitTyping)",
+   "severity": "low",
+   "scenario": "With value=maxValue=10, type \"1x\" and press ArrowUp. The stepper is disabled and upward wheel input does not step because the fallback starting value is already 10. ArrowUp still treats the identical result as a step, clears the draft and prevents the default key action. All three paths should agree whether a step is available.",
+   "size": "function",
+   "cause": "spin accepts a result that spent rejects",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "German steppers put the field name after the verb when a visible label names the field",
+   "where": "packages/ui/src/components/NumberField/Steppers.tsx:30 (Steppers)",
+   "severity": "low",
+   "scenario": "With locale de-DE and label=\"Breite\", the increment button's accessible name is assembled as \"erhöhen Breite\". The same field named with aria-label=\"Breite\" gets \"Breite erhöhen\", the order specified by the German template.",
+   "fix": [
+    "packages/ui/src/components/NumberField/stepperLabels.ts"
+   ],
+   "size": "design",
+   "cause": "external label reference is always appended after the localized verb",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Escape from a typing edit also reaches the enclosing keyboard handler",
+   "where": "packages/ui/src/components/NumberField/useUnitTyping.ts:167 (fieldKey)",
+   "severity": "medium",
+   "scenario": "In a dialog with an Escape key handler on an ancestor, edit the field and press Escape. The field cancels the draft and blurs, and the same key still reaches the dialog handler and can close the dialog. The edit callback conventions say Escape ending an edit goes no further.",
+   "size": "function",
+   "cause": "Escape cancellation does not consume the key event",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Settling an offset and immediately blurring can apply it twice",
+   "where": "packages/ui/src/components/NumberField/useUnitTyping.ts:132 (useUnitTyping)",
+   "severity": "medium",
+   "scenario": "Type \"+=2\" with onOffset supplied, then have a host finish the edit with settleRef.current() and move focus from the input in the same event. Settling clears the typing ref and queues a draft reset, but the synchronous blur still reads the previous render's draft and calls onOffset(2) again. The offset should apply once.",
+   "size": "function",
+   "cause": "blur reads a stale draft after explicit settlement",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A region's numbering extension can change its stepper labels to another region's",
+   "where": "packages/ui/src/components/NumberField/stepperLabels.ts:49 (stepperLabelsFor)",
+   "severity": "low",
+   "scenario": "A zh-TW field with locale=\"zh-TW-u-nu-latn\" uses zh-CN stepper strings (\"提高\"/\"降低\") because the full tag misses and zh-CN is the first language match. Choosing Latin digits should preserve the zh-TW button strings (\"放大\"/\"縮小\").",
+   "size": "function",
+   "cause": "regional lookup fails to strip locale extensions",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
   }
  ],
  "lines": 891,
@@ -639,5 +1240,23 @@
    "to": "17690fcaeaf2a642b6bd6b1cc85257d4f3de855f"
   }
  ],
- "reviewAt": "17690fcaeaf2a642b6bd6b1cc85257d4f3de855f"
+ "reviewAt": "277bcf8a96208055b01db0576057aee2c99ae7d9",
+ "fixMoves": [
+  {
+   "run": 143,
+   "after": 11,
+   "from": "17690fcaeaf2a642b6bd6b1cc85257d4f3de855f",
+   "to": "d84d80fcfa589fb171ac235343e319211b7f07c1",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 11,
+   "from": "d84d80fcfa589fb171ac235343e319211b7f07c1",
+   "to": "277bcf8a96208055b01db0576057aee2c99ae7d9",
+   "kept": 0.935,
+   "gained": 1
+  }
+ ]
 }

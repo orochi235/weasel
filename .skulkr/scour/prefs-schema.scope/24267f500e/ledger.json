@@ -77,6 +77,50 @@
    "at": "2026-12-05T19:03:26.443Z",
    "matcher": "gpt-6.2-sol",
    "findings": 8
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.2945699,
+   "minutes": 1.0395666666666665,
+   "at": "2026-12-23T01:29:58.886Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.2738715,
+   "minutes": 0.9366166666666668,
+   "at": "2026-12-23T01:30:56.199Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3176325,
+   "minutes": 1.1178,
+   "at": "2026-12-23T01:32:04.765Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.28855129999999996,
+   "minutes": 0.86155,
+   "at": "2026-12-23T01:33:00.220Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -533,6 +577,187 @@
      6
     ]
    }
+  },
+  {
+   "id": "D20",
+   "claim": "Conditions lift scalar siblings with the first variant's object schema",
+   "where": "packages/prefs-schema/src/shown.ts:70 (siblingsOf)",
+   "severity": "medium",
+   "scenario": "Two variants describe body as an object with different fromScalar conversions. The second variant is active and holds a scalar body. For a condition on body’s encoded child, shownReaderOver finds the second variant’s child encoding, then lifts the siblings with the first variant’s conversion. An encoding that compares a stored dash array to its sibling width can therefore return the wrong option. The siblings should use the same active variant as the child read.",
+   "fix": [
+    "packages/prefs-schema/src/shown.ts"
+   ],
+   "size": "function",
+   "cause": "sibling schema lookup ignores variant guards",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Conditions skip the scalar lift for array-backed objects",
+   "where": "packages/prefs-schema/src/shown.ts:69 (siblingsOf)",
+   "severity": "medium",
+   "scenario": "An object leaf represents a legacy tuple as named fields through fromScalar. When the reader returns the array at the object path and a lifted value at the child path, an encoded child receives the array as siblings. An encoding using a named field such as width sees undefined, whereas prefObjectOf supplies the lifted width.",
+   "fix": [
+    "packages/prefs-schema/src/shown.ts"
+   ],
+   "size": "function",
+   "cause": "object detection differs from prefObjectOf",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A nested override supplied by the declaration stops being scoped after one write",
+   "where": "packages/prefs-schema/src/scope.ts:226 (writeDeclared)",
+   "severity": "medium",
+   "scenario": "Declare size per mode and density, with a record override for dark mode containing a density scope with compact 2 and roomy 8. With no stored dark override, prefScopeMember reads that declared scope. Editing dark and compact to 3 writes dark as the plain value 3, so dark and roomy also becomes 3. An existing nested override stored in $in keeps its other density value on the same edit.",
+   "fix": [
+    "packages/prefs-schema/src/scope.ts"
+   ],
+   "size": "function",
+   "cause": "write only checks stored own values for an existing nested scope",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Weighted reads can throw on a compact shared scope",
+   "where": "packages/prefs-schema/src/scope.ts:167 (scaled)",
+   "severity": "low",
+   "scenario": "Give a preference an empty nested scope with 20 two-option selectors and positive weights for both options of each selector. prefScopedDefault creates only 20 scope objects, but weighScope enumerates over a million fallback alternatives and spreads them into Math.max, exceeding the JavaScript engine's argument limit. The weighted read should resolve the fallback.",
+   "fix": [
+    "packages/prefs-schema/src/scope.ts"
+   ],
+   "size": "function",
+   "cause": "unbounded argument spread over weighted alternatives",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "The open leaf type lets incomplete built-in schemas reach built-in handlers",
+   "where": "packages/prefs-schema/src/schema.ts:389 (PrefLeaf)",
+   "severity": "medium",
+   "scenario": "A caller annotates a group as PrefGroup and adds a union child with kind, name, description, default and tag, forgetting variants. The permissive PrefCustom arm accepts it, isBuiltinPref reports true, and repairing a stored object with a string tag throws when prefVariantOf tests the missing variants table. The schema type should reject this declaration where the group is defined.",
+   "fix": [
+    "packages/prefs-schema/src/schema.ts"
+   ],
+   "size": "design",
+   "cause": "custom kind includes built-in discriminants",
+   "confidence": "sure",
+   "recurs": "D14",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Pair declarations that share a later field assign conflicting rows",
+   "where": "packages/prefs-schema/src/schema.ts:373 (prefPairRows)",
+   "severity": "medium",
+   "scenario": "Three siblings appear in order a, b, c. Both a and b declare a pair with c, satisfying the declared ordering requirement. The result puts a and c on a's row and leaves b on a separate row, silently dropping b's declared pairing. The declarations need to resolve to one row or be rejected as conflicting.",
+   "fix": [
+    "packages/prefs-schema/src/schema.ts"
+   ],
+   "size": "function",
+   "cause": "previously assigned partner never merges its row",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Conditions skip encoding when a map field resolves through the fallback key",
+   "where": "packages/prefs-schema/src/shown.ts:55 (shownReaderOver)",
+   "severity": "medium",
+   "scenario": "A map's object item declares an encoded boolean at both `enabled` and `details.enabled`. The map holds only key `card`. For `cards.card.details.enabled`, the schema lookup picks the longest possible key `card.details`, while the stored reader notices that key is absent and falls back to `card`, reading the string held at `details.enabled`. The shown reader tests existence against `card.details` and returns the string, so a condition comparing the toggle to true fails even when the encoding reads it as on.",
+   "fix": [
+    "packages/prefs-schema/src/holding.ts",
+    "packages/prefs-schema/src/judge.ts",
+    "packages/prefs-schema/src/shown.ts"
+   ],
+   "size": "design",
+   "cause": "decoding and stored reads resolve map keys independently",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -601,8 +826,47 @@
     "at": "2026-11-26T16:16:43.987Z",
     "findings": 4
    }
-  ]
+  ],
+  "lines": 3544
  },
  "lines": 893,
- "firstArea": "prefs-schema_3"
+ "firstArea": "prefs-schema_3",
+ "reviewAt": "b2a622662755e3269f1778cdea9d4da9a7478292",
+ "fixMoves": [
+  {
+   "run": 401,
+   "after": 6,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "adf5a172d3de5cdf990e5820c1d052ea2f97fb98",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "adf5a172d3de5cdf990e5820c1d052ea2f97fb98",
+   "to": "8e54a24a35c5dfb84c98ad06a779ae7fd0e7bd61",
+   "changed": false
+  },
+  {
+   "id": "D4",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "8e54a24a35c5dfb84c98ad06a779ae7fd0e7bd61",
+   "to": "9696c0781d66a1254ff06d26420cbc95ea0841a3",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 6,
+   "from": "9696c0781d66a1254ff06d26420cbc95ea0841a3",
+   "to": "b2a622662755e3269f1778cdea9d4da9a7478292",
+   "kept": 0.991
+  }
+ ]
 }

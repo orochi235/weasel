@@ -1,0 +1,138 @@
+{
+ "run": 1199,
+ "areas": [
+  {
+   "area": "prefs-schema.scope",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "e220107cf3994e60ba55cb8fa4848b5b4b964ca1",
+     "defects": [
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-schema/src/holding.ts",
+        "packages/prefs-schema/src/judge.ts",
+        "packages/prefs-schema/src/shown.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-schema/src/shown.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-schema/src/shown.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-schema/src/schema.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-schema/src/schema.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-schema/src/scope.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-schema/src/scope.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "- `[D26]` conditions skip encoding when a map field resolves through the fallback key (scour): fixed 4f260dfb1e",
+       "sha": "4f260dfb1e"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "- `[D21]` conditions skip the scalar lift for array-backed objects (scour): fixed 4f260dfb1e",
+       "sha": "4f260dfb1e"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "- `[D20]` conditions lift siblings with the first variant's object schema (scour): fixed 4f260dfb1e",
+       "sha": "4f260dfb1e"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "- `[D25]` pair declarations sharing a later field assign conflicting rows (scour): fixed a7696a4003. The later declaring leaf takes the partner; recorded in `docs/unruled.md`.",
+       "sha": "a7696a4003"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "- `[D24]` the open leaf type lets incomplete built-in schemas reach built-in handlers (scour): fixed 6f1c0c1f9e. The type stays open and the check is at run time, recorded in `docs/unruled.md`. This covers the same rule as D14: one table, typed from the leaf interfaces, now answers for every built-in kind. It adds three exports: `prefLeafLacks`, `prefChildrenOf`, and `prefVariantsOf`. Follow-up a70f4f1f53 tests the menu row.",
+       "sha": "6f1c0c1f9e"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "- `[D23]` weighted reads can throw on a compact shared scope (scour): fixed f7d4cc7032",
+       "sha": "f7d4cc7032"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "- `[D22]` a declared nested override stops being scoped after one write (scour): fixed 4287baa83d. Clearing an option that has no value of its own still leaves it reading the declared one.",
+       "sha": "4287baa83d"
+      }
+     ],
+     "commits": 7,
+     "branch": "scour1199-prefs-schema.scope-b1",
+     "verify": {
+      "ok": true,
+      "files": 58,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1,
+       "total": 1
+      },
+      "gui": true,
+      "flaky": [
+       "packages/ui/src/components/Keycaps/KeyBank.perf.browser.test.tsx"
+      ],
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 3.016218200000001,
+     "minutes": 19.7025
+    }
+   ]
+  }
+ ],
+ "commit": "e220107cf3994e60ba55cb8fa4848b5b4b964ca1",
+ "on": "main",
+ "started": "2026-12-23T20:09:48.669Z",
+ "ready": "scour1199-prefs-schema.scope-b1",
+ "finished": "2026-12-23T20:31:09.869Z",
+ "landing": "main merged 8076185b19 by hand"
+}

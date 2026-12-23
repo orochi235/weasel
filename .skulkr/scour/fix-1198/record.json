@@ -1,0 +1,365 @@
+{
+ "run": 1198,
+ "areas": [
+  {
+   "area": "ui.components.NumberField",
+   "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "28288ab551111907cca6ee2c6a60fa791bcd8a27",
+     "defects": [
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/NumberField/useUnitTyping.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/NumberField/useUnitTyping.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/NumberField/useUnitTyping.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/NumberField/useUnitTyping.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/NumberField/useUnitTyping.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/NumberField/useUnitTyping.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/NumberField/useUnitTyping.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/NumberField/useUnitTyping.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/NumberField/UnitField.tsx"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/NumberField/UnitField.tsx"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/NumberField/UnitField.tsx"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/NumberField/UnitField.tsx"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/NumberField/UnitField.tsx"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/NumberField/useStepRepeat.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/NumberField/useStepRepeat.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/NumberField/NumberField.module.css"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] a named required field submits empty while its draft holds text (scour): fixed 33d316dd7c. The choice is recorded in `docs/unruled.md`.",
+       "sha": "33d316dd7c"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] an idle settle commits text mid-composition (scour): fixed 8f5fc74169",
+       "sha": "8f5fc74169"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] offsets after an idle commit start from a value the caller did not keep (scour): fixed 90072d9de6",
+       "sha": "90072d9de6"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] several wheel notches step from the same draft (scour): fixed e8c494608c. It is the same rule as D13, so one live record of the typing now answers every reader.",
+       "sha": "e8c494608c"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] an arrow key at a bound discards an unreadable draft (scour): fixed 88ea11b17e. The choice is recorded in `docs/unruled.md`.",
+       "sha": "88ea11b17e"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] an empty bounded field steps by key where its button is disabled (scour): fixed 88ea11b17e",
+       "sha": "88ea11b17e"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] settling an offset and then blurring applies it twice (scour): fixed e8c494608c",
+       "sha": "e8c494608c"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Escape from a typing edit reaches the handler around the field (scour): fixed ed42de9554. The menu panel now takes focus back when the field drops it.",
+       "sha": "ed42de9554"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] an inherited invalid state suppresses the field's own error (scour): fixed e1107dd434",
+       "sha": "e1107dd434"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] a stepper is named after a different field than its input (scour): fixed d958ffae92",
+       "sha": "d958ffae92"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] partial wheel travel carries across a bound (scour): fixed 4a977c94bd. A ctrl+wheel pinch now drops the travel too.",
+       "sha": "4a977c94bd"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] an idle commit leaves the draft showing a rejected value (scour): fixed 90072d9de6",
+       "sha": "90072d9de6"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] relative temperature edits add the unit's zero point (scour): fixed 42126068f7. This also covers units accepted by the field's `display`.",
+       "sha": "42126068f7"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] a second touch replaces the active stepper hold (scour): fixed efa7ed6b69",
+       "sha": "efa7ed6b69"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] another pointer's release ends a held repeat (scour): fixed efa7ed6b69",
+       "sha": "efa7ed6b69"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] a fitted field clips its steppers in a narrow cell (scour): fixed 2bad529027",
+       "sha": "2bad529027"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour1198-ui.components.NumberField-b1",
+     "verify": {
+      "ok": true,
+      "files": 43,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1319,
+       "total": 1319
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 3.7247174,
+     "minutes": 19.986116666666668
+    },
+    {
+     "n": 2,
+     "on": "33d064fc785fa307336bc1a755712f535b927370",
+     "defects": [
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/NumberField/stepperLabels.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/NumberField/stepperLabels.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/NumberField/stepperLabels.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/NumberField/stepperLabels.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/NumberField/Steppers.tsx"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/NumberField/Steppers.tsx"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/ui-input/src/stepRepeat.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "- `[D36]` Slovenian decrement labels use the wrong verb (scour): fixed daa9a744ef. This departs from the ruling's route. `NumberField` puts its label on React Aria's button instead of passing `decrementAriaLabel`, because that prop drops the reference to the visible label and so loses the field's name. Both buttons take their words from `LABELS`, and a caller's own `incrementAriaLabel` or `decrementAriaLabel` still wins.",
+       "sha": "daa9a744ef"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "- `[D42]` A numbering extension changes the stepper labels to another region's (scour): fixed 8d2e5e4d43",
+       "sha": "8d2e5e4d43"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "- `[D27]` Uppercase locale tags produce English stepper names (scour): fixed 8d2e5e4d43",
+       "sha": "8d2e5e4d43"
+      },
+      {
+       "id": "D39",
+       "verdict": "not a defect",
+       "line": "- `[D39]` German steppers put the field name after the verb under a visible label (scour): not a defect (no longer applies). 6676211da9 orders a `UnitField`'s `aria-labelledby` by the locale's own template, and a de-DE test covers it. `NumberField` broke the same rule and is the first extra below.",
+       "sha": null
+      },
+      {
+       "id": "D29",
+       "verdict": "not a defect",
+       "line": "- `[D29]` A native external label leaves the steppers with generic names (scour): not a defect (no longer applies). 6676211da9 reads the input's `labels` through `useNativeLabel` and follows changes to their text, with tests for an outside label and a wrapping one.",
+       "sha": null
+      },
+      {
+       "id": "D33",
+       "verdict": "not a defect",
+       "line": "- `[D33]` A released hold can restart after a bound is lifted (scour): not a defect (no longer applies). b0f54b18cd ends the hold at the render that disables its button, and \"does not resume a hold whose button was disabled for a moment\" tests it.",
+       "sha": null
+      },
+      {
+       "id": "D21",
+       "verdict": "not a defect",
+       "line": "- `[D21]` A completed step repeat leaves its window blur listener attached (scour): not a defect (no longer applies). b0f54b18cd routes the `spent` stop through the same `end` that drops every listener. I confirmed this by reading the code; no test checks the listener itself.",
+       "sha": null
+      }
+     ],
+     "commits": 3,
+     "branch": "scour1198-ui.components.NumberField-b2",
+     "verify": {
+      "ok": true,
+      "files": 43,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1319,
+       "total": 1319
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.9729395999999999,
+     "minutes": 4.665516666666667
+    }
+   ]
+  }
+ ],
+ "commit": "28288ab551111907cca6ee2c6a60fa791bcd8a27",
+ "on": "main",
+ "started": "2026-12-23T20:05:33.556Z",
+ "ready": "scour1198-ui.components.NumberField-b2",
+ "finished": "2026-12-23T20:34:52.930Z",
+ "landing": "main merged 8076185b19 by hand"
+}
