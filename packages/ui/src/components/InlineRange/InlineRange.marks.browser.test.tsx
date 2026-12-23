@@ -23,10 +23,10 @@ describe('InlineRange marks', () => {
     expect(layers(container.querySelector('input')!)).toBe(1);
   });
 
-  test('and the fill run from the right in a range right-to-left by inheritance', () => {
-    const paint = (dir: 'ltr' | 'rtl') => {
+  test('and the fill run from the side the native thumb starts on, by attribute or by CSS', () => {
+    const paint = (dir: 'ltr' | 'rtl', direction?: 'ltr' | 'rtl') => {
       const { container, unmount } = render(
-        <div dir={dir}><InlineRange aria-label="Width" value={25} marks={[0.25]} onChange={() => {}} /></div>,
+        <div dir={dir}><InlineRange aria-label="Width" value={25} marks={[0.25]} style={direction && { direction }} onChange={() => {}} /></div>,
       );
       const style = getComputedStyle(container.querySelector('input')!);
       const out = { image: style.backgroundImage, at: style.backgroundPositionX.split(',')[0].trim() };
@@ -37,6 +37,8 @@ describe('InlineRange marks', () => {
     const rtl = paint('rtl');
     expect(rtl.image).not.toBe(ltr.image);
     expect(rtl.at).not.toBe(ltr.at);
+    expect(paint('ltr', 'rtl')).toEqual(rtl);
+    expect(paint('rtl', 'ltr')).toEqual(ltr);
   });
 
   test('measure the fill over the content box, where the thumb travels', () => {

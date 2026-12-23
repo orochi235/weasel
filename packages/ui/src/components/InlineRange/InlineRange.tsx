@@ -1,7 +1,8 @@
-import { type CSSProperties, forwardRef, type InputHTMLAttributes, type KeyboardEvent, type MouseEvent, type Ref, type SyntheticEvent, useMemo } from 'react';
+import { type CSSProperties, forwardRef, type InputHTMLAttributes, type KeyboardEvent, type MouseEvent, type Ref, type SyntheticEvent, useMemo, useRef } from 'react';
 import { mergeRefs } from 'react-aria';
 import s from './InlineRange.module.css';
 import { thumbValue } from './thumbValue';
+import { useRangeDirection } from './rangeDirection';
 import { useRangeEdit, VALUE_KEYS, type RangeEditProps } from './useRangeEdit';
 import type { HoldProps } from '../Disabled';
 import { droppedHeldHandlers } from '../Disabled/heldHandlers';
@@ -84,7 +85,9 @@ export const InlineRange = forwardRef(function InlineRange(
   const hold = useNativeHold({ disabled, disabledReason, readOnly, readOnlyReason, 'aria-describedby': field['aria-describedby'] });
   const thumb = (v: number) => thumbValue(v, min, max, own.step);
   const edit = useRangeEdit(given, hold.callbacks({ onValueInput, onValueChange, onValueCancel }), hold.refuses, thumb, unset);
-  const merged = useMemo(() => mergeRefs(edit.ref, ref), [edit.ref, ref]);
+  const el = useRef<HTMLInputElement>(null);
+  const merged = useMemo(() => mergeRefs(edit.ref, el, ref), [edit.ref, ref]);
+  useRangeDirection(el);
   const value = edit.shown;
   // A canceled drag the browser drags on, and the `change` after its release, reach none of the caller's handlers.
   const heard = <E extends SyntheticEvent>(h: ((e: E) => void) | undefined) => h && ((e: E) => {
