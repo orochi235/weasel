@@ -1003,6 +1003,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 
 ## SVG and paths
 
+- 2026-12-23 (the fixer's call, scour fix 1132): `bendAlongPath` keeps a subpath that draws only at its start point, a
+  dot under a round cap, as a dot at its bent point, and counts it in the box it stretches, where it had left both out.
+  A shape of dots alone bends to dots rather than `null`; a lone move is still left out.
 - 2026-12-09 (the fixer's call, scour fix 427): `bendAlongPath` with `fit: 'natural'` wraps a shape longer than a
   closed spine round it again from the start, as it always has, and its option's documentation now says so, where it
   promised every spine's overflow ran on straight past the end; only an open spine has an end to run past.

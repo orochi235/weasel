@@ -45,7 +45,7 @@ export function bendAlongPath(shape: Path, spine: Path, opts: BendAlongPathOptio
   const tolerance = Math.max(opts.tolerance ?? 0.5, 1e-3);
   const measure = measurePath(spine, { flattenTolerance: tolerance / 4, keepCorners: true });
   if (measure === null || measure.length === 0) return null;
-  const contours = pathToCubicContours(shape);
+  const contours = pathToCubicContours(shape, { keepDots: true });
   if (contours.length === 0) return null;
 
   const box = boundsOf(contours);
@@ -66,7 +66,8 @@ export function bendAlongPath(shape: Path, spine: Path, opts: BendAlongPathOptio
   return b.build();
 }
 
-/** The box round the contours the bend draws, so a point it leaves out, a lone move, moves nothing it draws. */
+/** The box round the contours the bend draws, dots included, so a point it leaves out, a lone move, moves nothing it
+ *  draws. */
 function boundsOf(contours: readonly CubicContour[]): { x: number; y: number; width: number; height: number } {
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
   for (const { segs } of contours) {
@@ -79,28 +80,32 @@ function boundsOf(contours: readonly CubicContour[]): { x: number; y: number; wi
   return { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
 }
 
-/** `contour` bent by `bend`, appended to `b`. */
+/** `contour` bent by `bend`, appended to `b`. One that comes out with no length is a dot, drawn as a line to where it
+ *  is. */
 function appendBent(b: PathBuilder, contour: CubicContour, bend: Bend, step: number, tolerance: number): void {
   const bent = bentContour(contour, bend, step);
   const bridges = joinPieces(bent);
   const { pieces } = bent;
   const start = pieces[0]![0]!;
   let pen = start;
+  let drew = false;
   const lineTo = (p: Point) => {
     if (p.x === pen.x && p.y === pen.y) return;
     b.lineTo(p.x, p.y);
     pen = p;
+    drew = true;
   };
   b.moveTo(start.x, start.y);
   pieces.forEach((piece, k) => {
     const end = appendFit(b, piece, tolerance);
-    if (end) pen = end;
+    if (end) { pen = end; drew = true; }
     const bridge = bridges[k];
     if (!bridge) return;
     bridge.forEach(lineTo);
     // The close draws a closed contour's last line back to its start.
     if (k + 1 < pieces.length) lineTo(pieces[k + 1]![0]!);
   });
+  if (!drew) b.lineTo(start.x, start.y);
   if (contour.closed) b.close();
 }
 

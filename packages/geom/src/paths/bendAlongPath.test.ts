@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { PATH_C, PATH_L, PATH_M, PATH_Z } from '../commands';
 import type { PolygonPath } from '../path';
 import { linePath, rectPath } from './builder';
 import { boundsOfPath } from './bounds';
@@ -68,11 +69,24 @@ describe('bendAlongPath and what it leaves out', () => {
     expect(moved.width).toBeCloseTo(100, 6);
     expect(moved.height).toBeCloseTo(4, 6);
   });
+});
 
-  it('leaves a contour of no length out of the box it stretches', () => {
-    const spine = linePath({ x: 0, y: 0 }, { x: 100, y: 0 });
-    const out = bendAlongPath(pathFromD('M0 0 L10 0 L10 4 L0 4 Z M500 500 L500 500'), spine)!;
-    expect(boundsOfPath(out).width).toBeCloseTo(100, 6);
+describe('bendAlongPath and dots', () => {
+  const spine = linePath({ x: 0, y: 0 }, { x: 100, y: 0 });
+
+  it('keeps a contour of no length as a dot, inside the box it stretches', () => {
+    const out = bendAlongPath(pathFromD('M0 0 L100 0 M50 10 L50 10'), spine, { baseline: 0 })!;
+    expect([...out.commands]).toEqual([PATH_M, PATH_C, PATH_M, PATH_L]);
+    expect([...out.coords].slice(-4)).toEqual([50, 10, 50, 10]);
+    const beyond = bendAlongPath(pathFromD('M0 0 L50 0 M100 10 L100 10'), spine)!;
+    expect(boundsOfPath(beyond).width).toBeCloseTo(100, 6);
+  });
+
+  it('bends a dot alone, one drawn by its close staying closed', () => {
+    const dot = bendAlongPath(pathFromD('M50 10 L50 10'), spine)!;
+    expect([[...dot.commands], [...dot.coords]]).toEqual([[PATH_M, PATH_L], [0, 0, 0, 0]]);
+    expect([...bendAlongPath(pathFromD('M5 5 Z'), spine)!.commands]).toEqual([PATH_M, PATH_L, PATH_Z]);
+    expect(bendAlongPath(pathFromD('M5 5'), spine)).toBeNull();
   });
 });
 
