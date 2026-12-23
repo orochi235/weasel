@@ -41,6 +41,7 @@ export { adapterPickSource, passesPickGates, pickWalk, createLayerPlaneLookup } 
 export type { AdapterPickGates, PickQuery, PickSource, ViewPickGates } from '../canvas/pickWalk';
 export type { PickAdapter } from '../canvas/adapterPickSource';
 export type { ComposingAdapter } from '../canvas/adapterWorldPose';
+export { scenePointQuery } from '../canvas/SceneCanvas/scenePointQuery';
 export { scenePickSource } from '../canvas/scenePickSource';
 export type { ScenePickSourceOptions } from '../canvas/scenePickSource';
 export { isEnvelope } from '../core/scene/effectivePose';

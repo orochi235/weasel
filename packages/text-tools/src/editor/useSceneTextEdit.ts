@@ -307,7 +307,7 @@ export function useSceneTextEditor<
   const textAt = useCallback(
     (at: Point2) => {
       const view = resolveView(optsRef.current.view) ?? surface()?.canvas.getView();
-      return textHitAt(sceneRef.current, read, at.x, at.y, { scale: view ? meanScale(view.scale) : undefined });
+      return textHitAt(sceneRef.current, read, at.x, at.y, view ? { scale: meanScale(view.scale), camera: view } : {});
     },
     [read, sceneRef, optsRef, surface],
   );

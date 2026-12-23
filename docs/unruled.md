@@ -7066,3 +7066,7 @@ Calls the lanes made without a ruling:
   it, since a locked node takes no write, and a hide commits what was typed. Undoing a change so that the node hides
   commits too, which drops the redo stack. Canceling on both was the alternative, and would lose typed text
   (`text-tools~b1` D12, D21).
+- 2026-12-23 (the fixer's call): a double-click opens the text a pick finds under it: on a text's lines, past its box
+  included, inside its containers' clips. Blank space in a pickable text's box opens nothing, where the whole box did.
+  A `pickable: false` text still opens from anywhere in its box, as Stoat's labels do, but only where no text's lines
+  are under the point (`text-tools~b1` D20, D24).

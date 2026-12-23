@@ -195,7 +195,7 @@ It answers `useTextEdit`'s return ([§7.5](../07-text/05-editing-text-in-the-dom
 
 | Member | Meaning |
 |---|---|
-| `textAt(at)` | The top-most unlocked, unhidden text node at world `at`, hit as painted, and the caret at the glyph there. The whole box takes the point, padding included. A text-along effect hiding its text answers for it within any glyph's bounds, caret at the end. |
+| `textAt(at)` | The top-most unlocked, unhidden text node at world `at`, hit as painted, and the caret at the glyph there. Text is hit where a pick hits it: on its lines, past its box too, or across its box when it has a background or no lines, and only inside its containers' clips. A `pickable: false` label is hit too, across its box where no text's lines are under the point. A text-along effect hiding its text answers for it within any glyph's bounds, caret at the end. |
 | `isTextNode(id)` | `isText` of the node, `false` for a locked one. |
 | `drawOne` | `defaultDrawOne` less the glyphs of the node being edited, for anything else that draws the scene. |
 

@@ -228,7 +228,9 @@ a body, and Chapter 22's `group.enter` is bound to the same input. Ranking does 
 | Work or Done, the group entered | Declines: a press there now selects the box. | Enabled. | The label opens. |
 
 The caret lands at the glyph under the pointer, found by `caretIndexAt`. The editor reaches a label although it is
-unpickable, because it looks for text at the point itself, where a press looks for what it selects.
+unpickable, because it looks for text at the point itself, where a press looks for what it selects. Such a label
+opens from anywhere in its box, unless another text's lines are under the pointer; a pickable text opens from its
+lines, or from its whole box when it has a background.
 
 `label.ts` and `fonts.ts` are new. Every place that made a label calls `labelData`: `document.ts`, `edits.ts`,
 and `BoxInsert.tsx`. `drawBox.ts` loses the label painter. The "Boxes" list still reads `data.text`, and `file.ts`
