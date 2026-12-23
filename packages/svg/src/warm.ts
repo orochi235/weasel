@@ -8,7 +8,7 @@ import type { SvgNode, SvgTextNode } from './types';
 import { PaintServerRegistry } from './paintServers';
 import { registerPaintServers, strokesAsWritten } from './serialize';
 import { scriptSizeFace } from './serializeText';
-import { requestedFaces } from './textModes';
+import { renderedFace, requestedFaces } from './textModes';
 
 /**
  * What `serializeSvg(nodes)` reads that loads on demand: the paint kind of
@@ -93,12 +93,16 @@ export function warmSvg(
   });
 }
 
-/** Load the outlines of every face `n` is set in, rejecting where a registered face it asks for failed to load:
- *  `loadTextOutlines` resolves either way, as the text then outlines in another face, if any. */
+/** Load the outlines of every face `n` is set in, rejecting where a registered face it asks for, or one such a request
+ *  renders in, failed to load: `loadTextOutlines` resolves either way, as the text then outlines in another face, if any. */
 async function loadOutlinesOf(n: SvgTextNode): Promise<void> {
   await loadTextOutlines(n);
-  const failed = requestedFaces(n).find((f) => outlineStatus(f.family, f.weight, f.style) === 'failed');
-  if (failed) throw Object.assign(new Error(`the outlines of ${failed.family} failed to load`), { family: failed.family });
+  const failed = requestedFaces(n).flatMap((f) => [f, renderedFace(f)])
+    .find((f) => outlineStatus(f.family, f.weight, f.style) === 'failed');
+  if (failed) {
+    const face = `${failed.family} ${failed.weight} ${failed.style}`;
+    throw Object.assign(new Error(`the outlines of ${face} failed to load`), { family: failed.family });
+  }
 }
 
 const familyOf = (err: unknown): string | undefined => (err instanceof Error && 'family' in err ? String(err.family) : undefined);

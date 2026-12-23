@@ -1,11 +1,16 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { asPaint, getPaintKind, registerPaintKindLoader } from '@weasel-js/paint-kinds';
 import { registerFont, type Paint } from '@weasel-js/core';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { registerFontOutlines } from '@weasel-js/font';
+import { _resetFontOutlinesForTests, _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
 import type { SvgNode } from './types';
 import { svgNeeds, warmSvg } from './warm';
 
 afterEach(() => { vi.restoreAllMocks(); });
+
+const INTER_METRICS = JSON.parse(readFileSync(resolve(import.meta.dirname, '../../../assets/fonts/inter/inter.json'), 'utf8'));
 
 const RECT = { kind: 'rect', x: 0, y: 0, width: 10, height: 10 } as const;
 
@@ -145,6 +150,27 @@ describe('warmSvg', () => {
       expect(report).toHaveBeenCalledWith(expect.objectContaining({ kind: 'font', subject: 'svg-warm-broken' }));
     } finally {
       drop();
+    }
+  });
+
+  it('reports the outline face a request resolves to when that one fails to load', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.stubGlobal('fetch', vi.fn((url: string) => Promise.resolve(url.endsWith('.json')
+      ? { ok: true, json: () => Promise.resolve(INTER_METRICS) }
+      : { ok: true, blob: () => Promise.resolve(new Blob(['PNG'])) })));
+    vi.stubGlobal('createImageBitmap', vi.fn().mockResolvedValue({ width: 512, height: 256, close: vi.fn() }));
+    try {
+      await registerFont('svg-warm-regular', { weight: 400 }, '/regular.json', '/regular.png');
+      registerFontOutlines('svg-warm-regular', { weight: 400 }, new ArrayBuffer(4), { parser: () => { throw new Error('bad font file'); } });
+      const report = vi.fn();
+      const node = { kind: 'text', x: 0, y: 0, width: 10, height: 10, text: 'a', style: { fontFamily: 'svg-warm-regular', fontWeight: 700 } } as SvgNode;
+      await warmSvg([node], { text: 'outline' }, report);
+      expect(report).toHaveBeenCalledWith(expect.objectContaining({ kind: 'font', subject: 'svg-warm-regular' }));
+    } finally {
+      vi.unstubAllGlobals();
+      _resetFontOutlinesForTests();
+      _resetFontRegistryForTests();
     }
   });
 
