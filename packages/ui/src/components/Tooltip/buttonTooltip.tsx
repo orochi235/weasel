@@ -5,6 +5,7 @@ import { Tooltip, TooltipTrigger } from './Tooltip';
 import { useDisabled, useReadOnly, type HoldProps } from '../Disabled';
 import { useReasonTeller } from '../Disabled/Disabled';
 import { describedBy } from '../Disabled/HoldReason';
+import { droppedHeldHandlers } from '../Disabled/heldHandlers';
 
 /** The tooltip fields a button, a segment, or a select carries. */
 export interface TooltipFields {
@@ -39,14 +40,6 @@ export function tooltipContent(item: TooltipParts & { reason?: string }): ReactN
 type ButtonElement = ReactElement<DOMAttributes<HTMLButtonElement> & { disabled?: boolean; 'aria-describedby'?: string }, 'button'>;
 
 const refuse = (e: SyntheticEvent) => e.preventDefault();
-
-const REACHABLE_HANDLER = /^on(?:Focus|Blur|MouseEnter|MouseLeave|MouseOver|MouseOut|PointerEnter|PointerLeave|PointerOver|PointerOut|KeyDown|KeyUp|KeyPress)(?:Capture)?$/;
-
-export function droppedHeldHandlers(props: object): Record<string, undefined> {
-  return Object.fromEntries(Object.keys(props)
-    .filter((key) => /^on[A-Z]/.test(key) && !REACHABLE_HANDLER.test(key))
-    .map((key) => [key, undefined]));
-}
 
 /** `button` held by `aria-disabled` or `data-readonly`, since native `disabled` takes it out of hover and focus and
  *  so out of its tooltip's reach. It drops every press and drag handler, capture phase included, and keeps its focus,

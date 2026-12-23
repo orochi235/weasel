@@ -4,7 +4,7 @@ import { ownMatches } from '@weasel-js/gestures';
 import { inlineDirection } from '../../useRovingTabIndex';
 import { useRecordRecentColor } from '../RecentColors/RecentColorsProvider';
 import { describedBy, useHoldReason } from '../Disabled/HoldReason';
-import { droppedHeldHandlers } from '../Tooltip/buttonTooltip';
+import { droppedHeldHandlers } from '../Disabled/heldHandlers';
 import { composeHandler, type DataAttributes } from '../../nativeProps';
 import type { SwatchGridOption } from './SwatchGrid';
 import { repeatKeys } from '../../repeatKeys';

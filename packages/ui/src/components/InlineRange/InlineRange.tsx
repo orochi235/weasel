@@ -4,6 +4,7 @@ import s from './InlineRange.module.css';
 import { thumbValue } from './thumbValue';
 import { useRangeEdit, VALUE_KEYS, type RangeEditProps } from './useRangeEdit';
 import type { HoldProps } from '../Disabled';
+import { droppedHeldHandlers } from '../Disabled/heldHandlers';
 import { useNativeHold } from '../Disabled/nativeHold';
 import { useFieldControl } from '../Field/fieldSemantics';
 
@@ -46,24 +47,15 @@ const fillAt = (f: number) => `calc(${f * 100}% + ${0.5 - f} * var(--wzl-slider-
 
 const NOOP = () => {};
 
-/** A held range's handlers: none of the caller's press, key or click handlers, from press through release, and the
- *  native thumb kept from moving under a key or a press. */
-const REFUSED = {
-  onInput: undefined,
+/** A held range's own handlers, laid over dropping every one of the caller's but its focus and hover handlers, from
+ *  press through release: the native thumb kept from moving under a key or a press. */
+const HELD = {
   // A handler still, or React warns of a controlled value with none; `useRangeEdit` refuses the edit itself.
   onChange: NOOP,
-  onPointerDown: undefined,
-  onPointerUp: undefined,
-  onPointerCancel: undefined,
   onKeyDown: (e: KeyboardEvent<HTMLInputElement>) => {
     if (VALUE_KEYS.has(e.key)) e.preventDefault();
   },
-  onKeyUp: undefined,
   onMouseDown: (e: MouseEvent<HTMLInputElement>) => e.preventDefault(),
-  onMouseUp: undefined,
-  onClick: undefined,
-  onDoubleClick: undefined,
-  onAuxClick: undefined,
 };
 
 /**
@@ -94,7 +86,7 @@ export const InlineRange = forwardRef(function InlineRange(
   const merged = useMemo(() => mergeRefs(edit.ref, ref), [edit.ref, ref]);
   const value = edit.shown;
   const named = { ...own, onChange: own.onChange ?? NOOP, ...field };
-  const rest = hold.refuses ? { ...named, ...REFUSED } : named;
+  const rest = hold.refuses ? { ...named, ...droppedHeldHandlers(own, { keys: false }), ...HELD } : named;
   const span = max - min;
   const filled = span > 0 ? ((thumb(value) - min) / span) * 100 : 0;
   const marked = marks !== undefined && marks.length > 0;

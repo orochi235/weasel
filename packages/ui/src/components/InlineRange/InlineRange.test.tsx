@@ -78,6 +78,8 @@ describe('InlineRange held', () => {
     const handlers = {
       onChange: vi.fn(), onInput: vi.fn(), onKeyDown: vi.fn(), onKeyUp: vi.fn(), onPointerDown: vi.fn(), onPointerUp: vi.fn(),
       onPointerCancel: vi.fn(), onMouseUp: vi.fn(), onClick: vi.fn(),
+      onKeyDownCapture: vi.fn(), onPointerDownCapture: vi.fn(), onInputCapture: vi.fn(), onChangeCapture: vi.fn(),
+      onTouchStart: vi.fn(), onContextMenu: vi.fn(),
     };
     render(<>{wrap(<InlineRange aria-label="Width" min={0} max={20} value={5} {...handlers} />)}</>);
     const input = screen.getByLabelText('Width');
@@ -89,6 +91,8 @@ describe('InlineRange held', () => {
     fireEvent.keyDown(input, { key: 'ArrowRight' });
     fireEvent.keyUp(input, { key: 'ArrowRight' });
     fireEvent.change(input, { target: { value: '9' } });
+    fireEvent.touchStart(input);
+    fireEvent.contextMenu(input);
     for (const fn of Object.values(handlers)) expect(fn).not.toHaveBeenCalled();
     return input;
   };
@@ -111,6 +115,17 @@ describe('InlineRange held', () => {
     const input = renderHeld((n) => <ReadOnly>{n}</ReadOnly>);
     expect(input).not.toBeDisabled();
     expect(input.getAttribute('aria-readonly')).toBe('true');
+  });
+
+  it('keeps the focus and hover handlers', () => {
+    const kept = { onFocus: vi.fn(), onBlur: vi.fn(), onPointerEnter: vi.fn(), onMouseLeave: vi.fn() };
+    render(<ReadOnly><InlineRange aria-label="Width" min={0} max={20} value={5} {...kept} /></ReadOnly>);
+    const input = screen.getByLabelText('Width');
+    fireEvent.focus(input);
+    fireEvent.blur(input);
+    fireEvent.pointerEnter(input);
+    fireEvent.mouseLeave(input);
+    for (const fn of Object.values(kept)) expect(fn).toHaveBeenCalledTimes(1);
   });
 
   it('nested scopes hold it, the nearest reason told', () => {
