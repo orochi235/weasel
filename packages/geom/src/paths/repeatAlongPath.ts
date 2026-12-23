@@ -5,7 +5,7 @@
 import { multiply, rotate, translate } from '../affine';
 import type { Path } from '../path';
 import { pathShape } from '../track/path';
-import { placeAlongRun } from '../track/place';
+import { endHair, placeAlongRun } from '../track/place';
 import { trackRun } from '../track/run';
 import { boundsOfPath } from './bounds';
 import type { Point } from './cubicMath';
@@ -97,7 +97,7 @@ function uncapped(L: number, closed: boolean, size: number, opts: RepeatAlongPat
     if (n > 0 && size > L) return { n, gap: -size, stacked: true };
     return { n, gap: n > 1 ? (L - n * size) / (n - 1) : 0 };
   }
-  const hair = 1e-9 * Math.max(1, L);
+  const hair = endHair(L);
   const fit = spacing === Infinity
     ? (!closed && size <= L + hair ? 1 : 0)
     : Math.max(Math.floor((closed ? L + hair : L + spacing + hair) / (size + spacing)), 0);
