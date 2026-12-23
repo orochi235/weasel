@@ -246,7 +246,9 @@ How a mode records its edits:
 
 Closing returns the registry to `'normal'` and clears the target. A mode is one at a time: to move from one soft
 mode to another, close the first. A detached machine records nothing, so `cancelMode` and `discardMode` take back
-no edit made before `attach`.
+no edit made before `attach`. While a journal commits or cancels, the history's listeners find `getActiveJournal()`
+null, so an edit one of them makes goes to `history`. When a journal cannot close (one opened inside it is still
+open), the call throws and leaves the mode, its journal, and the attachment as they were, to try again.
 
 `EnterModeArgs.targetId` is documented as required for a scoping mode, but the machine does not check it.
 

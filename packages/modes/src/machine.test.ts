@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { enterModeOn } from './enterModeOn';
 import { createModeMachine } from './machine';
 import { DEFAULT_MODES } from './presets/default';
 import { createHistory, type Op } from '@weasel-js/history';
@@ -352,5 +353,64 @@ describe('attach and detach', () => {
     m.enterMode('crop', {});
     m.commitMode();
     expect(m.registry.current().id).toBe('normal');
+  });
+});
+
+describe('journals that refuse to open or close, and what listeners find', () => {
+  it('a commit observer finds no active journal, so an edit it makes reaches the history', () => {
+    const { state, history, m, bump } = counter();
+    m.enterMode('crop', {});
+    bump(1);
+    let followed = false;
+    history.subscribe(() => {
+      if (followed) return;
+      followed = true;
+      expect(m.getActiveJournal()).toBeNull();
+      bump(10);
+    });
+    m.commitMode();
+    expect(state.n).toBe(11);
+    expect(history.entries().undo.map((e) => e.label)).toEqual(['Crop', 'bump']);
+  });
+
+  it('an observer that moves the machine to another mode as one commits leaves that mode open', () => {
+    const { history, m, bump } = counter();
+    m.enterMode('path-edit', { targetId: 'p' });
+    bump(1);
+    const off = history.subscribe(() => { off(); enterModeOn(m, 'text-edit', 't'); });
+    m.exitMode();
+    expect(m.registry.current().id).toBe('text-edit');
+    expect(m.getActiveJournal()?.targetId).toBe('t');
+  });
+
+  it('attach can be tried again once the journal in its way closes', () => {
+    const history = createHistory({});
+    const m = createModeMachine({ modes: DEFAULT_MODES, history, initial: 'crop', detached: true });
+    const other = history.beginJournal({ label: 'other' });
+    expect(() => m.attach()).toThrow('already active');
+    other.cancel();
+    m.attach();
+    expect(m.getActiveJournal()).not.toBeNull();
+  });
+
+  it('closing a mode or detaching over a nested journal fails and can be tried again', () => {
+    for (const [mode, close] of [
+      ['path-edit', 'exitMode'], ['crop', 'commitMode'], ['crop', 'leaveMode'], ['crop', 'detach'],
+    ] as const) {
+      const { state, history, m, bump } = counter();
+      m.enterMode(mode, { targetId: 'p' });
+      const journal = m.getActiveJournal()!;
+      bump(1);
+      const child = journal.beginJournal({ label: 'child' });
+      expect(() => m[close]()).toThrow('still active');
+      expect(m.registry.current().id).toBe(mode);
+      expect(m.getActiveJournal()).toBe(journal);
+      child.cancel();
+      m[close]();
+      expect(m.getActiveJournal()).toBeNull();
+      expect(history.activeJournal?.()).toBeNull();
+      expect(history.undoDepth()).toBe(1);
+      expect(state.n).toBe(1);
+    }
   });
 });
