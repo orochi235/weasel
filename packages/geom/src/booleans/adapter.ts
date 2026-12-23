@@ -147,9 +147,13 @@ export function pathToMultiPolygonAbout(
   }
   finalizeCurrent();
 
+  return ringsToMultiPolygon(rings, path.fillRule);
+}
+
+export function ringsToMultiPolygon(rings: readonly Ring[], fillRule: PolygonPath['fillRule']): MultiPolygon {
   if (rings.length === 0) return [];
-  const resolved = resolveRingFill(rings, path.fillRule);
-  return resolved ? groupRings(resolved, 'nonzero') : groupRings(rings, path.fillRule);
+  const resolved = resolveRingFill(rings, fillRule);
+  return resolved ? groupRings(resolved, 'nonzero') : groupRings(rings, fillRule);
 }
 
 /** `path`'s coords measured from `about`: its origin's offset from `about` added to each, in doubles. */

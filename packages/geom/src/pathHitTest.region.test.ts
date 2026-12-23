@@ -1,3 +1,4 @@
+import { defaultOpenFill, setDefaultOpenFill } from './openFill';
 import { describe, expect, it } from 'vitest';
 import type { Rect } from './box';
 import type { Path } from './path';
@@ -118,4 +119,25 @@ it('collinear line and point marquees hit an open path', () => {
   expect(pathIntersectsRect(path, { x: 3, y: 0, width: 0, height: 0 })).toBe(true);
   expect(pathIntersectsPolygon(path, [{ x: 3, y: 0 }, { x: 7, y: 0 }])).toBe(true);
   expect(pathIntersectsRect(pathFromD('M0 0V10'), { x: 0, y: 3, width: 0, height: 4 })).toBe(true);
+});
+
+it('resolves a cached path using the current default open fill', () => {
+  const path = pathFromD('M0 0H20V20H0Z M3 3H5V5H3Z M12 12V14H14V12');
+  const rect = { x: 2, y: 2, width: 16, height: 16 };
+  const prior = defaultOpenFill();
+  try {
+    setDefaultOpenFill('none');
+    expect(pathContainsRect(path, rect)).toBe(true);
+    setDefaultOpenFill('close');
+    expect(pathContainsRect(path, rect)).toBe(false);
+    setDefaultOpenFill('none');
+    expect(pathContainsRect(path, rect)).toBe(true);
+  } finally {
+    setDefaultOpenFill(prior);
+  }
+});
+
+it('a region crossing the flattened quadratic bulge meets the fill', () => {
+  const path = pathFromD('M0 0Q5 0.625 10 0V-5H0Z');
+  expect(pathIntersectsRect(path, { x: -1, y: 0.2, width: 12, height: 0.2 })).toBe(true);
 });
