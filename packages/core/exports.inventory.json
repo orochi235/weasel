@@ -1996,6 +1996,7 @@
     "isOverChildren": "function",
     "isPageStructure": "function",
     "isPaged": "function",
+    "isPaint": "function",
     "isPaintKindKnown": "function",
     "isPathEffectKind": "const",
     "isPathLike": "function",

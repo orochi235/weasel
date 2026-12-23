@@ -3597,7 +3597,8 @@ Calls the lanes made without a ruling:
 
 - 2026-11-20 (the fixer's call): `setDiagramStyle`, `setDiagramColor` and `setDiagramFontSize` leave a locked shape or
   connector, and locked text of an unlocked one, as `applyDiagramTheme` does, and edit the rest. They had thrown from
-  `scene.update` partway through. Throwing up front on any locked id was the alternative.
+  `scene.update` partway through. Throwing up front on any locked id was the alternative. Narrowed 2026-12-23 for text
+  size: `setDiagramFontSize` leaves a shape whole when a locked row keeps it from being laid out again.
 - 2026-11-20 (the fixer's call): `setThemeValue` throws a `RangeError` on a path through a role, a lane body or a series
   color the theme lacks, past appending one color at the end of `series`; `addThemeRole` is how a role is made. It had
   made a role holding one field, or a sparse array, which painted `undefined` and failed `diagramThemeErrors`. Filling
@@ -5635,9 +5636,9 @@ Calls the lanes made without a ruling:
 - 2026-12-09 (the fixer's call): `addBox` taking members out of the middle of another box gathers them just past
   that box's last member, so the box they left keeps its remaining members side by side; splitting the old box, or
   refusing the new one, were the alternatives (diagram.sequence.authoring D1).
-- 2026-12-09 (the fixer's call): applying a theme moves a connector's end markers and trim to the new theme's only
-  where they still match the theme it was in, so ends a diagram type or an author set stay; no `ownLine`-style
-  field records them (diagram.theme D2).
+- 2026-12-23 (the fixer's call): a connector's `ownLine` lists the end markers and trim its data's `colors` set, `null`
+  included, and applying a theme leaves those. Ends with no recorded owner, a diagram type's or an older document's,
+  move to the new theme's only where they still match the theme it was in (`diagram.theme~b2` D6).
 ## Audit scour fix 624 (2026-12-09): DOT, draw-style XML, and Mermaid formats
 
 - 2026-12-09 (the fixer's call): DOT export writes a page's name as the root `label`, which Graphviz draws as a title,
@@ -7093,3 +7094,19 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): a settings rail's resize handle runs from 120px to the widest rail its layout draws, at
   most 360px. A narrow form draws the owner's `railWidth` cut to that and reports nothing; a drag or a key there reports
   the narrower width, and one given up leaves `railWidth` as it was.
+
+## Audit scour fix 1202 (2026-12-23): diagram themes
+
+- 2026-12-23 (the fixer's call): applying a theme gives a lane no fill, and drops one an earlier theme change gave it
+  unless its `ownStyle` lists `'fill'`, so a rethemed pool matches one built in the theme. Painting lanes with their
+  bodies' fills in the builder too was the alternative (`diagram.theme~b1` D7).
+- 2026-12-23 (the fixer's call): the shipped themes are frozen all the way down, so a write to one throws. A font object
+  for each was the alternative, and left a shipped theme open to change under every document naming it by id (D21).
+- 2026-12-23 (the fixer's call): `diagramThemeFromTokens` takes a new option, `rootFontSize`, for a `--wzl-font-size` in
+  `rem`, and `paper`'s size where a `rem` comes without it. Assuming a 16px root was the alternative (D17).
+- 2026-12-23 (the fixer's call): each diagram text but a container's, pool's, or lane's title records the theme size its own was last set against, as
+  `data.themeFontSize`, and a theme change moves it from there. Text built in a `font` or `style` of a host's own, with
+  no theme named, records none and moves from the scene's theme until a theme is applied (D9, D11).
+- 2026-12-23 (the fixer's call): while a lock on a body or any of its rows keeps it from being laid out again, a theme
+  colors its unlocked rows and changes no row's font; they catch up at the next theme after the lock is gone. Letting
+  the unlocked rows grow in place was the alternative, and overlapped them (D15).

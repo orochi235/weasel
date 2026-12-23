@@ -46,12 +46,12 @@ export const themeLabelFont = (theme: DiagramTheme, font = themeFont(theme)): { 
 export const themeLabelStyle = (theme: DiagramTheme) => labelStyleOf(themeLabelFont(theme));
 
 const unwarnedTheme = firstSight();
-const themeErrorsOf = createPart((value: object) => diagramThemeErrors(value));
+/** Keyed by identity, so only for a value a scene's document holds, which nothing writes into. */
+const savedThemeErrors = createPart((value: object) => diagramThemeErrors(value));
 const warnedOf = createPart((_value: object) => ({ done: false }));
 
 /** Whether `value` checks as a whole theme, warning in development the first time it does not. */
-function isWholeTheme(value: object, fallback: DiagramTheme): boolean {
-  const errors = themeErrorsOf(value);
+function isWholeTheme(value: object, errors: readonly string[], fallback: DiagramTheme): boolean {
   if (errors.length === 0) return true;
   const warned = warnedOf(value);
   if (isDev() && !warned.done) console.warn(`@weasel-js/diagram: a theme that does not check (${errors.slice(0, 3).join('; ')}); drawing with '${fallback.id}'`);
@@ -62,7 +62,11 @@ function isWholeTheme(value: object, fallback: DiagramTheme): boolean {
 /** The theme a document value names: a shipped theme by id, or a whole theme that checks
  *  (`diagramThemeErrors`). `fallback` for none, for an id no shipped theme has, or for a theme that
  *  does not check, with a development warning once per id or theme. */
-export function diagramThemeFrom(value: unknown, fallback: DiagramTheme = DIAGRAM_THEMES.night!): DiagramTheme {
+export function diagramThemeFrom(value: unknown, fallback?: DiagramTheme): DiagramTheme {
+  return themeFrom(value, diagramThemeErrors, fallback);
+}
+
+function themeFrom(value: unknown, errorsOf: (value: object) => readonly string[], fallback: DiagramTheme = DIAGRAM_THEMES.night!): DiagramTheme {
   if (typeof value === 'string') {
     const shipped = getOwn(DIAGRAM_THEMES, value);
     if (shipped) return shipped;
@@ -71,13 +75,13 @@ export function diagramThemeFrom(value: unknown, fallback: DiagramTheme = DIAGRA
     }
     return fallback;
   }
-  if (value !== null && typeof value === 'object' && isWholeTheme(value, fallback)) return value as DiagramTheme;
+  if (value !== null && typeof value === 'object' && isWholeTheme(value, errorsOf(value), fallback)) return value as DiagramTheme;
   return fallback;
 }
 
 /** The theme a scene's `diagram:theme` value names. */
 export function diagramThemeOf(scene: { doc: { get(key: string): unknown } }, fallback?: DiagramTheme): DiagramTheme {
-  return diagramThemeFrom(scene.doc.get(DIAGRAM_THEME_KEY), fallback);
+  return themeFrom(scene.doc.get(DIAGRAM_THEME_KEY), savedThemeErrors, fallback);
 }
 
 /** What `diagram:theme` holds for `theme`: a shipped theme's id, or the whole theme. */

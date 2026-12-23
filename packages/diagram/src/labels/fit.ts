@@ -7,6 +7,8 @@ import { type NodeId, type Op, type SceneEditSummary, type AnyScene } from '@wea
 import type { MeasureRowText, RowTextStyle } from '../body';
 import { DEFAULT_FONT, labelSize, labelStyleOf } from '../edgeLabel';
 import { diagramLabelOf } from '../labelTrait';
+import { offPageTagSize } from '../offPage/tag';
+import { offPageTagOf } from '../offPage/trait';
 import * as coreOps from '@weasel-js/core/ops';
 
 type Size = { width: number; height: number };
@@ -14,9 +16,21 @@ type Size = { width: number; height: number };
 const isRect = (pose: unknown): pose is Size & { x: number; y: number } =>
   typeof pose === 'object' && pose !== null && typeof (pose as Size).width === 'number' && typeof (pose as Size).height === 'number';
 
+/** The size a connector's label or off-page tag takes for the text it holds now, or `null` where it has that size
+ *  already, or for any other node. A pose without a width and a height is left alone. */
+export function connectorTextSize(node: { data: unknown; pose: unknown }, measure?: MeasureRowText): Size | null {
+  const tag = offPageTagOf(node) !== null;
+  if ((!tag && diagramLabelOf(node) === null) || !isRect(node.pose)) return null;
+  const { text, style = labelStyleOf(DEFAULT_FONT), padding } = node.data as { text?: unknown; style?: RowTextStyle; padding?: number };
+  if (typeof text !== 'string') return null;
+  const size = tag
+    ? offPageTagSize(text, { style, ...(padding !== undefined ? { padding } : {}), ...(measure ? { measure } : {}) })
+    : labelSize(text, style, measure);
+  return Math.abs(size.width - node.pose.width) < 1e-6 && Math.abs(size.height - node.pose.height) < 1e-6 ? null : size;
+}
+
 /** The pose writes sizing each label whose data `summary`'s edit changed to its
- *  text, and the size each now takes, by id. A pose without a width and a
- *  height is left alone. */
+ *  text, and the size each now takes, by id. */
 export function labelFitOps(
   scene: AnyScene,
   summary: SceneEditSummary,
@@ -26,13 +40,21 @@ export function labelFitOps(
   const sizes = new Map<string, Size>();
   for (const id of summary.dataChanged) {
     const node = scene.get(id as NodeId);
-    if (node === undefined || diagramLabelOf(node) === null || !isRect(node.pose)) continue;
-    const data = node.data as { text?: unknown; style?: RowTextStyle };
-    if (typeof data.text !== 'string') continue;
-    const size = labelSize(data.text, data.style ?? labelStyleOf(DEFAULT_FONT), measure);
-    if (Math.abs(size.width - node.pose.width) < 1e-6 && Math.abs(size.height - node.pose.height) < 1e-6) continue;
+    if (node === undefined || diagramLabelOf(node) === null) continue;
+    const size = connectorTextSize(node, measure);
+    if (size === null) continue;
     sizes.set(id, size);
-    ops.push(coreOps.setPose({ id, from: node.pose, to: { ...node.pose, ...size }, label: 'Fit label' }));
+    ops.push(coreOps.setPose({ id, from: node.pose, to: { ...(node.pose as object), ...size }, label: 'Fit label' }));
   }
   return { ops, sizes };
+}
+
+/** Sizes each label and off-page tag among `ids` to its text, less the locked ones. Writes the scene: call it in
+ *  the batch that changed the text. */
+export function fitConnectorText(scene: AnyScene, ids: Iterable<string>, measure?: MeasureRowText): void {
+  for (const id of ids) {
+    const node = scene.get(id as NodeId);
+    const size = node === undefined || scene.isLocked(id as NodeId) ? null : connectorTextSize(node, measure);
+    if (size !== null) scene.setPose(id as NodeId, { ...(node!.pose as object), ...size } as never);
+  }
 }

@@ -4,7 +4,9 @@ import { registerFont } from '@weasel-js/font';
 import { withDiagramRegistry } from './edge';
 import { installFaceRemeasure, remeasureText } from './faceRemeasure';
 import { diagramScene, type DiagramData } from './fromData';
+import { offPageTagLook, offPageTagSize, offPageTagSpec } from './offPage/tag';
 import { rendererMeasure } from './rendererMeasure';
+import { DIAGRAM_THEMES } from './theme/themes';
 
 /** Two glyphs, wide enough that a body sized without them is visibly too small. */
 const FACE = {
@@ -99,5 +101,23 @@ describe('remeasuring a scene with a locked node', () => {
     remeasureText(scene, { measure: (text: string) => ({ width: text.length * 20, height: 30 }) });
     expect(scene.get('a' as never)!.pose).toEqual(locked);
     expect(widthOf(scene.get('b' as never)!.pose)).toBeGreaterThan(open);
+  });
+});
+
+describe('remeasuring an off-page tag', () => {
+  it('sizes it as one built with the new measure, unless it is locked', () => {
+    const look = offPageTagLook(DIAGRAM_THEMES.paper!);
+    const specs = [
+      ...diagramScene({ nodes: [{ id: 'a', lines: ['a'] }, { id: 'b', lines: ['b'] }], edges: [{ id: 'ab', from: 'a', to: 'b' }] }),
+      offPageTagSpec('ab', 'from', 'Page 2 · A', { ...look, layer: 'main' }), offPageTagSpec('ab', 'to', 'Page 1 · A', { ...look, layer: 'main' }),
+    ];
+    const scene = createScene<unknown, 'main', RectPose>({ systemLayers: [{ id: 'main' }], registry: withDiagramRegistry(), initial: specs as never });
+    const [from, to] = ['ab/offpage-from', 'ab/offpage-to'];
+    scene.setLocked(to as never, true);
+    const locked = widthOf(scene.get(to as never)!.pose);
+    const measure = (text: string) => ({ width: text.length * 20, height: 30 });
+    remeasureText(scene, { measure });
+    expect(widthOf(scene.get(from as never)!.pose)).toBe(offPageTagSize('Page 2 · A', { ...look, measure }).width);
+    expect(widthOf(scene.get(to as never)!.pose)).toBe(locked);
   });
 });

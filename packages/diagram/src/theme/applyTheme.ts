@@ -3,12 +3,15 @@
  * naming a shape's or connector's role, and setting a color by hand.
  */
 import type { AnyScene } from '@weasel-js/core';
+import { deepEqual } from '@weasel-js/registry';
 import type { MeasureRowText } from '../body';
-import { relayoutBodies, type RelayoutScene } from '../bodyRelayout';
+import { bodyRelayoutLocked, relayoutBodies, type RelayoutScene } from '../bodyRelayout';
+import { fitConnectorText } from '../labels/fit';
+import { diagramLabelOf } from '../labelTrait';
 import { redrawSequences } from '../sequence/commit';
-import { diagramThemeOf, roleStyle, themeDocValue } from './resolve';
-import { UNCLAMPED_FONT_SIZE, themeLine, themeWrites, type ThemedScene } from './themeWrites';
-import { DIAGRAM_THEME_KEY, type DiagramTheme, type FontField, type StyleField } from './types';
+import { diagramThemeOf, roleStyle, themeDocValue, themeLabelStyle } from './resolve';
+import { THEME_FONT_SIZE, UNCLAMPED_FONT_SIZE, headerFollowsFill, themeLine, themeWrites, type ThemedScene } from './themeWrites';
+import { DIAGRAM_THEME_KEY, type BandField, type DiagramTheme, type FontField, type StyleField } from './types';
 
 type Paint = { paint?: Record<string, unknown> } & Record<string, unknown>;
 type Data = Record<string, unknown> & { diagram?: Record<string, unknown>; fill?: Paint; stroke?: Paint };
@@ -48,18 +51,38 @@ function faceChanged(a: Faced, b: Faced): boolean {
     || x?.fontStyle !== y?.fontStyle || x?.letterSpacing !== y?.letterSpacing;
 }
 
+/** `data` in the face `was` holds, taking only its color, or `null` when that is the same too. */
+function inOldFace(was: Data, data: Data): Data | null {
+  return data.fill === undefined || deepEqual(was.fill, data.fill) ? null : { ...was, fill: data.fill };
+}
+
 /** Writes each node's new data, then lays out again every body whose text changed face: its size,
- *  its family, or anything else it measures by. A locked node keeps its look, as it keeps its place
- *  through a layout. */
+ *  its family, or anything else it measures by; and sizes each label and off-page tag whose own did. A locked node keeps its look, as it keeps its place
+ *  through a layout; and where a lock keeps a body from being laid out, all of its text keeps its face. */
 function writeAll(scene: AnyScene, writes: ReadonlyMap<string, unknown>, measure?: MeasureRowText): void {
   const bodies: string[] = [];
+  const refaced: string[] = [];
+  const held = new Map<string, boolean>();
+  const heldBody = (id: string): boolean => {
+    if (!held.has(id)) held.set(id, bodyRelayoutLocked(scene as unknown as RelayoutScene, id));
+    return held.get(id)!;
+  };
   for (const [id, data] of writes) {
     if (scene.isLocked(id as never)) continue;
     const node = scene.get(id as never)!;
-    if (faceChanged(node.data as Faced, data as Faced) && node.parent !== null) bodies.push(node.parent);
+    if (faceChanged(node.data as Faced, data as Faced)) {
+      if (node.parent !== null && heldBody(node.parent)) {
+        const colored = inOldFace(node.data as Data, data as Data);
+        if (colored !== null) scene.update(id as never, { data: colored });
+        continue;
+      }
+      refaced.push(id);
+      if (node.parent !== null) bodies.push(node.parent);
+    }
     scene.update(id as never, { data });
   }
   relayoutBodies(scene as unknown as RelayoutScene, bodies, measure);
+  fitConnectorText(scene, refaced, measure);
 }
 
 /** Options for {@link applyDiagramTheme}. */
@@ -67,10 +90,10 @@ export interface ApplyDiagramThemeOptions {
   /** Fold this apply into the undo entry before it when that one was made under the same key, so a
    *  run of applies, such as a theme color dragged, undoes as one. See `scene.batch`. */
   coalesceKey?: string;
-  /** The theme the scene is in now, whose font size text moves from. Default the scene's own
+  /** The theme the scene is in now, whose font size text recording none moves from. Default the scene's own
    *  `diagram:theme`; a host that draws a scene naming none in another theme passes that. */
   from?: DiagramTheme;
-  /** Measures text, for laying out again a body whose text changed size. Default an estimate. */
+  /** Measures text, for laying out again a body, and sizing a label or off-page tag, whose text changed size. Default an estimate. */
   measure?: MeasureRowText;
 }
 
@@ -131,18 +154,19 @@ function textNodesOf(scene: AnyScene, id: string, kind: DiagramStyleState['kind'
   if (kind === 'shape') return scene.childrenOf(id as never).filter((c) => typeof (scene.get(c)?.data as Data)?.text === 'string');
   return scene.renderOrderNodes().filter((n) => {
     const deps = n.dependsOn;
-    return Array.isArray(deps) && deps.length === 1 && deps[0] === id && 'label' in ((n.data as Data).diagram ?? {});
+    return Array.isArray(deps) && deps.length === 1 && deps[0] === id && diagramLabelOf(n) !== null;
   }).map((n) => n.id);
 }
 
-/** The text nodes a `field` color set on `id` reaches: a header row takes the box's fill unless
- *  `theme` names its role a header text color, the other rows and a connector's labels its text
+/** The text nodes a `field` color set on `id` reaches: a header row takes the box's fill where
+ *  {@link headerFollowsFill}, the other rows and a connector's labels its text
  *  color, and a stroke reaches none. */
-function colorTextNodesOf(scene: AnyScene, id: string, state: DiagramStyleState, field: StyleField, theme?: DiagramTheme): string[] {
+function colorTextNodesOf(scene: AnyScene, id: string, state: DiagramStyleState, field: StyleField, theme: DiagramTheme): string[] {
   if (field === 'stroke') return [];
-  const header = (scene.get(id as never)!.data as Data).diagram?.header !== undefined;
-  const rows = textNodesOf(scene, id, state.kind).filter((t) => (header && (scene.get(t as never)!.data as Data).bodyRow === 0) === (field === 'fill'));
-  return field === 'fill' && theme !== undefined && roleStyle(theme, state.role).headerText !== undefined ? [] : rows;
+  const trait = (scene.get(id as never)!.data as Data).diagram;
+  if (field === 'fill' && !headerFollowsFill((trait?.ownBand as readonly BandField[] | undefined) ?? [], roleStyle(theme, state.role))) return [];
+  const header = trait?.header !== undefined;
+  return textNodesOf(scene, id, state.kind).filter((t) => (header && (scene.get(t as never)!.data as Data).bodyRow === 0) === (field === 'fill'));
 }
 
 /**
@@ -155,7 +179,7 @@ export function diagramColorOf(scene: AnyScene, id: string, field: StyleField): 
   const state = node === undefined ? null : diagramStyleOf(node);
   if (state === null) return undefined;
   const paint = field === 'text'
-    ? colorTextNodesOf(scene, id, state, 'text').map((t) => (scene.get(t as never)!.data as Data).fill)[0]
+    ? colorTextNodesOf(scene, id, state, 'text', diagramThemeOf(scene)).map((t) => (scene.get(t as never)!.data as Data).fill)[0]
     : (node!.data as Data)[field];
   const color = paint?.paint?.color ?? (field === 'text' ? (node!.data as Data).diagram?.textColor : undefined);
   return typeof color === 'string' ? color : undefined;
@@ -175,8 +199,8 @@ export function diagramFontSizeOf(scene: AnyScene, id: string): number | undefin
 /**
  * Sets `field` to `color` on every shape and connector among `ids` — `text`
  * reaching a shape's rows and a connector's label — and records it in their
- * `ownStyle`, so a theme change leaves it. A fill reaches a header row's text unless the theme
- * names the role a `headerText`, as a shape built with that fill is drawn. A stroke set on one drawn with none
+ * `ownStyle`, so a theme change leaves it. A fill reaches a header row's text unless its author
+ * set that color or the theme names the role a `headerText`, as a shape built with that fill is drawn. A stroke set on one drawn with none
  * takes its role's width and dash. One undo entry. A connector has no
  * fill, and ignores one. A locked one, or locked text of one, is left as it is.
  */
@@ -207,7 +231,8 @@ export function setDiagramColor(scene: AnyScene, ids: readonly string[], field: 
 /**
  * Sets the text of every shape and connector among `ids` — a shape's rows, a
  * connector's label — to `size`, and records it in their `ownFont`, so a
- * theme's size change leaves it. One undo entry. A locked one, or locked text of one, is left as it is.
+ * theme's size change leaves it. One undo entry. A locked one, or locked text of one, is left as it is, and so is a
+ * shape that a locked row keeps from being laid out again.
  * Throws a `RangeError` on a size that is not a finite number above 0, as a theme's font size must be.
  */
 export function setDiagramFontSize(
@@ -216,14 +241,16 @@ export function setDiagramFontSize(
   if (!Number.isFinite(size) || !(size > 0)) throw new RangeError(`setDiagramFontSize: ${size} is not a text size`);
   scene.batch(opts.label ?? 'Set text size', () => {
     const writes = new Map<string, unknown>();
+    const theme = diagramThemeOf(scene);
     for (const id of ids) {
       const state = editableStyleOf(scene, id);
-      if (state === null) continue;
+      if (state === null || (state.kind === 'shape' && bodyRelayoutLocked(scene as unknown as RelayoutScene, id))) continue;
       const data = scene.get(id as never)!.data as Data;
       if (!state.ownFont.includes('size')) scene.update(id as never, { data: withTrait(data, { ...data.diagram, ownFont: [...state.ownFont, 'size'] }) });
+      const against = state.kind === 'shape' ? theme.font.size : themeLabelStyle(theme).fontSize;
       for (const t of textNodesOf(scene, id, state.kind)) {
         const { [UNCLAMPED_FONT_SIZE]: _, ...text } = scene.get(t as never)!.data as Data & { style?: Record<string, unknown> };
-        writes.set(t, { ...text, style: { ...text.style, fontSize: size } });
+        writes.set(t, { ...text, style: { ...text.style, fontSize: size }, [THEME_FONT_SIZE]: against });
       }
     }
     writeAll(scene, writes, opts.measure);

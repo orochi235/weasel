@@ -48,4 +48,12 @@ describe('diagramThemeFromTokens', () => {
     expect(theme.edge.stroke).toBe(paper.roles.muted!.text);
     expect(diagramThemeErrors(theme)).toEqual([]);
   });
+
+  it.each([
+    ['13px', undefined, 13], ['13', undefined, 13], ['10.5pt', undefined, 14], ['0.875rem', 16, 14], ['0.875rem', undefined, 12],
+    ['calc(1rem - 1px)', 16, 12], ['1.2em', 16, 12], ['90%', 16, 12], ['0px', undefined, 12], ['', 16, 12],
+  ])('reads a font size of "%s" with a root size of %s as %s', (value, rootFontSize, size) => {
+    const theme = diagramThemeFromTokens((token) => (token === '--wzl-font-size' ? value : read(token)), rootFontSize === undefined ? {} : { rootFontSize });
+    expect(theme.font.size).toBeCloseTo(size);
+  });
 });

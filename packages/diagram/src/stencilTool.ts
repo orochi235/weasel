@@ -10,7 +10,7 @@ import { containerBuild, type ContainerStencil } from './containers/containerSte
 import type { NodeStyle } from './dataTypes';
 import { stencilInsertOps, stencilIdOf, stencilKind, type DiagramStencil } from './stencil';
 import { firstSight } from './firstSight';
-import { roleStyle } from './theme/resolve';
+import { diagramThemeOf, roleStyle } from './theme/resolve';
 import { isDev } from '@weasel-js/registry';
 import type { DiagramTheme } from './theme/types';
 import { INSERT_DRAG_MODS, INSERT_REPOSITION_BINDING } from '@weasel-js/editing';
@@ -115,7 +115,8 @@ export function useStencilInsert(stencils: readonly DiagramStencil[], opts: Sten
       }
       const shapeStyle = stencil.themeRole !== undefined && theme !== undefined ? roleStyle(theme, stencil.themeRole) : style;
       return stencilInsertOps(stencil, bounds, {
-        ...common, ...(shapeStyle ? { style: shapeStyle } : {}), ...(measure ? { measure } : {}), ...(font ? { font } : {}),
+        ...common, themeFontSize: (theme ?? diagramThemeOf(scene)).font.size,
+        ...(shapeStyle ? { style: shapeStyle } : {}), ...(measure ? { measure } : {}), ...(font ? { font } : {}),
       });
     };
     const build: NonNullable<InsertDep['build']> = (bounds, extras, ends) => {

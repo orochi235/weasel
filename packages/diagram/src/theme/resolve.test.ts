@@ -61,4 +61,17 @@ describe('theme lookups by a name from data', () => {
     const custom = { ...structuredClone(paper), id: 'mine' };
     expect(diagramThemeFrom(custom)).toBe(custom);
   });
+
+  it('checks a theme again after it is changed in place', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const theme = { ...structuredClone(paper), id: 'mine' };
+    const style = theme.roles.default as { fill: string };
+    style.fill = 'not-a-color';
+    expect(diagramThemeFrom(theme)).not.toBe(theme);
+    style.fill = '#ffffff';
+    expect(diagramThemeFrom(theme)).toBe(theme);
+    style.fill = 'not-a-color';
+    expect(diagramThemeFrom(theme)).not.toBe(theme);
+    warn.mockRestore();
+  });
 });

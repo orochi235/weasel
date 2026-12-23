@@ -22,6 +22,9 @@ import { worldCoords } from '@weasel-js/geom';
 /** How a tag is drawn: its face, its text color, and the box behind the text. */
 export interface OffPageTagLook {
   style: RowTextStyle;
+  /** The theme's label size `style` is set against, which a theme change moves the tag from. Default the scene's
+   *  theme's. */
+  themeFontSize?: number;
   fill: string;
   background: string;
   /** World units between the box and the text. Default {@link OFF_PAGE_TAG_PADDING}. */
@@ -38,7 +41,7 @@ const GAP = 2;
 
 /** A tag's look under `theme`: the theme's connector-label face and color, on its page color. */
 export const offPageTagLook = (theme: DiagramTheme): OffPageTagLook =>
-  ({ style: themeLabelStyle(theme), fill: theme.label.fill, background: theme.page });
+  ({ style: themeLabelStyle(theme), themeFontSize: themeLabelStyle(theme).fontSize, fill: theme.label.fill, background: theme.page });
 
 /** What a tag reads: the far page's name and the connector's reference. */
 export const offPageTagText = (pageName: string, ref: string): string => `${pageName} · ${ref}`;
@@ -51,7 +54,7 @@ export function offPageFarText(pages: readonly PlacedPage[], split: OffPageSplit
 }
 
 /** The box a tag of `text` takes in `look`. */
-export function offPageTagSize(text: string, look: OffPageTagLook): { width: number; height: number } {
+export function offPageTagSize(text: string, look: Pick<OffPageTagLook, 'style' | 'padding' | 'measure'>): { width: number; height: number } {
   const pad = look.padding ?? OFF_PAGE_TAG_PADDING;
   const size = labelSize(text, look.style, look.measure);
   return { width: size.width + 2 * pad, height: size.height + 2 * pad };
@@ -63,6 +66,7 @@ export function offPageTagData(edgeId: string, end: 'from' | 'to', text: string,
     diagram: { offPageTag: { edge: edgeId, end } },
     text,
     style: look.style,
+    ...(look.themeFontSize !== undefined ? { themeFontSize: look.themeFontSize } : {}),
     fill: { paint: { color: look.fill } },
     background: { paint: { color: look.background } },
     padding: look.padding ?? OFF_PAGE_TAG_PADDING,

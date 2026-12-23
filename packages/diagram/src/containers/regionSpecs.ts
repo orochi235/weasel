@@ -64,7 +64,8 @@ function regionData(role: ContainerRole, axis: 'x' | 'y', style: NodeStyle, opts
   };
 }
 
-const titleData = (text: string, style: NodeStyle, fontFamily = DEFAULT_FONT.fontFamily): DiagramSceneData => ({
+/** A title's data. Its size is fixed, as its header's depth is, so it records no theme size. */
+const titleData = (text: string, style: NodeStyle, fontFamily: string = DEFAULT_FONT.fontFamily): DiagramSceneData => ({
   text,
   style: { fontFamily, fontSize: 13, fontWeight: 700, align: 'center' },
   verticalAlign: 'center',

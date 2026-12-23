@@ -578,13 +578,16 @@ A `DiagramTheme` is a document's colors and face: a style per role (`DIAGRAM_ROL
 Accent, Muted, Positive, Warning, Negative), the connector and label colors, the container and
 lane looks, the page color, a font, and a `series` of colors for things it cannot name ahead,
 such as a look's value types. `DIAGRAM_THEMES` ships `paper`, `night`, `blueprint`, `pastel`, and
-`mono`; `diagramThemeFromTokens(read)` builds one from a host's resolved `--wzl-*` values.
+`mono`; `diagramThemeFromTokens(read)` builds one from a host's resolved `--wzl-*` values. Pass
+`rootFontSize`, in px, where the host's `--wzl-font-size` is in `rem`.
 
 A theme writes literal colors into the scene, so whatever draws or exports the scene needs no
 theme. A shape or connector names its role in its trait's `style`, and lists the colors its
 author set by hand in `ownStyle`; a theme leaves those. A theme whose font size differs from the
 one the scene was in moves every text by the step between them, keeping a title or label's offset
-from the body size, except text whose owner lists `'size'` in `ownFont`. A body whose text changes
+from the body size, except text whose owner lists `'size'` in `ownFont`, and the title of a container, pool, or lane, which is 13px in every theme. Each text records the theme size it was
+last set against as `themeFontSize`, so text that was locked through a theme change catches up at the next one. A lock on any
+row of a body holds the font of all its rows, since the body cannot be laid out around it. A body whose text changes
 size is laid out again in the same undo entry: it grows to what its rows need, never shrinks, and a
 body the author made larger keeps its size. A body built from text rows alone records how it
 stacks them (`DiagramNode.body`, each row's text node carrying `bodyRow`), which is what
@@ -769,8 +772,8 @@ data — with `{ image: { src } }`, say. An edge can name `fromPort`/`toPort`, i
 gives.
 
 A node, an edge, a container, or a lane can carry `colors` of its own: a node's `fill`, `stroke`,
-and `text`, an edge's `stroke`, `label`, `width`, `dash`, and markers. `diagramScene` draws them
-over the theme and lists the colors in the trait's `ownStyle`, so a later theme change leaves
+and `text`, an edge's `stroke`, `label`, `width`, `dash`, `trim`, and markers. `diagramScene` draws them
+over the theme and lists the colors in the trait's `ownStyle` and the rest of an edge's in its `ownLine`, so a later theme change leaves
 them, as it leaves a color set by hand. `dataNodeStyle`, `dataEdgeStyle`, and `dataRegionStyle`
 give the style an item is drawn in, for a writer that needs it without drawing; where a style gives
 no width, `NODE_STROKE_WIDTH`, `LANE_STROKE_WIDTH`, and `EDGE_STROKE_WIDTH` are what is drawn. `layer` puts every
