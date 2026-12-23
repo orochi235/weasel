@@ -15,6 +15,7 @@ import {
   type FeaturePreset,
   type GestureBinding,
   type InvocationCtx,
+  type NodeId,
   type OngoingHandle,
   type OngoingOverlay,
   type TargetPredicate,
@@ -22,7 +23,7 @@ import {
 } from '@weasel-js/core';
 import { rectContainsPoint, maxOf, minOf, type Rect } from '@weasel-js/geom';
 import { isNoopDrop, moveItems, nearestGap } from '@weasel-js/ui-input';
-import { carriedBy, slideOthers } from './reorderSlide';
+import { captureCarried, carriedBy, slideOthers } from './reorderSlide';
 
 /** The action that drags an item of a sequence to another place in it. */
 export const REORDER_ACTION_ID = 'diagram.reorder';
@@ -216,22 +217,15 @@ export function createReorderAction(opts: ReorderOptions): Action {
         }
 
         const carried = carriedBy(held.item);
-        const poses = new Map<string, Rect>();
-        for (const id of carried) {
-          const pose = ctx.deps.scene?.get(id as never)?.pose as Rect | undefined;
-          if (pose !== undefined) poses.set(id, pose);
-        }
+        const poses = ctx.deps.scene === undefined ? null : captureCarried(ctx.deps.scene, held.item, axis);
         return {
           kind: 'diagram-reorder',
           onMove(moveCtx: InvocationCtx): void | 'pass' {
             if (leaves(moveCtx.world)) return 'pass';
             track(moveCtx.world);
           },
-          previewIds: () => (open && poses.size > 0 ? [...poses.keys()] : null),
-          previewPose: (id) => {
-            const pose = poses.get(id);
-            return pose === undefined ? null : { ...pose, [axis]: pose[axis] + by };
-          },
+          previewIds: () => (open && poses !== null && poses.size > 0 ? [...poses.keys()] : null),
+          previewPose: (id) => (open ? poses?.get(id as NodeId)?.(by) ?? null : null),
           previewOpaqueIds: () => [...carried],
           overlay(): OngoingOverlay | null {
             if (!open || gap === null) return null;

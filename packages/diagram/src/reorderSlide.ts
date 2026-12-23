@@ -3,7 +3,10 @@
  * others in the places they would take, published as pose overrides so
  * everything that derives its pose from them follows.
  */
-import { effectivePose, type NodeId, type AnyScene } from '@weasel-js/core';
+import {
+  composesFrames, composeWorldPose, effectivePose, rebaseLocalPose, sceneViewPoseAdapter,
+  type AnyScene, type NodeId, type PoseAdapter,
+} from '@weasel-js/core';
 import type { ReorderItem, ReorderSlots } from './reorder';
 import type { Rect } from '@weasel-js/geom';
 
@@ -31,6 +34,45 @@ function packed(items: readonly string[], spans: ReadonlyMap<string, Span>, orde
 /** The scene nodes that move with `item`. */
 export const carriedBy = (item: ReorderItem): readonly string[] => item.carries ?? [item.id];
 
+type MovedPose = (delta: number) => unknown | null;
+
+/** Capture the nodes that need their own pose override for this world-axis move. */
+export function captureCarried(scene: AnyScene, item: ReorderItem, axis: ReorderSlots['axis']): Map<NodeId, MovedPose> {
+  const { composition } = scene;
+  const framed = composesFrames(composition);
+  const adapter = sceneViewPoseAdapter(scene);
+  const poses = new Map<NodeId, MovedPose>();
+  for (const id of carriedBy(item) as readonly NodeId[]) {
+    const node = scene.get(id);
+    if (node === undefined || node.derivePose !== undefined) continue;
+    if (!framed) {
+      const pose = effectivePose(scene, node) as Rect;
+      poses.set(id, (delta) => ({ ...pose, [axis]: pose[axis] + delta }));
+      continue;
+    }
+    const parent = adapter.getParent(id);
+    const world = composeWorldPose(adapter, id, composition.compose) as Rect;
+    const local = (pose: Rect) => rebaseLocalPose(adapter, pose, parent, composition.compose, composition.decompose);
+    if (local(world) !== null) poses.set(id, (delta) => local({ ...world, [axis]: world[axis] + delta }));
+  }
+  if (framed) {
+    const moving = new Set(poses.keys());
+    for (const id of moving) {
+      if (ridesCarriedFrame(adapter, id, moving)) poses.delete(id);
+    }
+  }
+  return poses;
+}
+
+function ridesCarriedFrame(adapter: PoseAdapter<unknown>, id: NodeId, moving: ReadonlySet<NodeId>): boolean {
+  const seen = new Set<string>([id]);
+  for (let parent = adapter.getParent(id); parent !== null && !seen.has(parent); parent = adapter.getParent(parent)) {
+    if ((adapter.definesFrame?.(parent) ?? true) && moving.has(parent as NodeId)) return true;
+    seen.add(parent);
+  }
+  return false;
+}
+
 const RELEASE_MS = 500;
 
 /** Slides `slots`' items around `carried` until dropped, or kept past a commit. */
@@ -39,14 +81,7 @@ export function slideOthers(scene: AnyScene, slots: ReorderSlots, carried: strin
   const size = axis === 'x' ? 'width' : 'height';
   const ids = slots.items.map((i) => i.id);
   const spans = new Map(slots.items.map((i) => [i.id, { start: i.bounds[axis], size: i.bounds[size] }]));
-  // Nodes that derive their pose follow the ones that hold theirs.
-  const nodes = slots.items.map((item) => ({
-    id: item.id,
-    poses: carriedBy(item).flatMap((id) => {
-      const node = scene.get(id as NodeId);
-      return node === undefined || node.derivePose !== undefined ? [] : [{ id: id as NodeId, pose: effectivePose(scene, node) as Rect }];
-    }),
-  }));
+  const nodes = slots.items.map((item) => ({ id: item.id, poses: captureCarried(scene, item, axis) }));
   const hold = scene.overrides.hold();
   return {
     /** The items standing in `order`, or as they were for `null`, with the carried one `by` along. */
@@ -54,7 +89,12 @@ export function slideOthers(scene: AnyScene, slots: ReorderSlots, carried: strin
       const starts = packed(ids, spans, order ?? ids);
       hold.set(nodes.flatMap(({ id, poses }) => {
         const d = id === carried ? by : starts.get(id)! - spans.get(id)!.start;
-        return poses.map(({ id: node, pose }) => [node, { ...pose, [axis]: pose[axis] + d }] as const);
+        const overrides: (readonly [NodeId, unknown])[] = [];
+        for (const [node, move] of poses) {
+          const pose = move(d);
+          if (pose !== null) overrides.push([node, pose]);
+        }
+        return overrides;
       }));
     },
     drop: () => hold.drop(),

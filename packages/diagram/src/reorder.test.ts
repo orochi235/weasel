@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ActionDisabledReason, createScene, overlaysOf, type InvocationCtx, type OngoingHandle, type AnyScene } from '@weasel-js/core';
+import { ActionDisabledReason, composeRigidPose, createScene, IDENTITY_POSE_COMPOSITION, overlaysOf, RIGID_POSE_COMPOSITION, type InvocationCtx, type OngoingHandle, type RectPose } from '@weasel-js/core';
 import { createReorderAction, createReorderContribution, slotsAlong, REORDER_ACTION_ID, type ReorderOptions } from './reorder';
 
 const box = (x: number, y: number, width = 100, height = 40) => ({ x, y, width, height });
@@ -11,7 +11,8 @@ const SLOTS = slotsAlong('x', [
   { id: 'c', bounds: box(280, 10, 100, 60) },
 ]);
 
-const scene = { get: (id: string) => ({ id, pose: SLOTS.items.find((i) => i.id === id)?.bounds }) } as unknown as AnyScene;
+const scene = createScene<unknown, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+for (const item of SLOTS.items) scene.add({ id: item.id as never, kind: 'mark', layer: 'main', pose: item.bounds, data: {} });
 
 function ctx(x: number, y: number, start = { x: 20, y: 20 }): InvocationCtx {
   return {
@@ -74,7 +75,8 @@ describe('createReorderAction with the insertion bar', () => {
 
   it('carries every id in carries under a bar drag, each by the drag offset', () => {
     const poses: Record<string, ReturnType<typeof box>> = { g: box(0, 0), m1: box(50, 100), m2: box(80, 200) };
-    const carryScene = { get: (id: string) => ({ id, pose: poses[id] }) } as unknown as AnyScene;
+    const carryScene = createScene<unknown, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    for (const [id, pose] of Object.entries(poses)) carryScene.add({ id: id as never, kind: 'mark', layer: 'main', pose, data: {} });
     const slots = slotsAlong('x', [{ id: 'g', bounds: box(0, 0), carries: ['g', 'm1', 'm2'] }, { id: 'b', bounds: box(140, 0) }]);
     const action = createReorderAction({ slots: () => slots, commit: () => {} });
     if (action.invoker?.timing !== 'ongoing') throw new Error('expected an ongoing invoker');
@@ -86,6 +88,35 @@ describe('createReorderAction with the insertion bar', () => {
     expect(handle.previewPose!('m2')).toEqual(box(110, 200));
     expect(handle.previewPose!('b')).toBeNull();
     expect([...handle.previewOpaqueIds!()!]).toEqual(['g', 'm1', 'm2']);
+  });
+
+  it.each([
+    ['bar', RIGID_POSE_COMPOSITION, true],
+    ['slide', RIGID_POSE_COMPOSITION, true],
+    ['bar', IDENTITY_POSE_COMPOSITION, false],
+    ['slide', IDENTITY_POSE_COMPOSITION, false],
+  ] as const)('moves a carried frame and its child once with the %s preview', (show, composition, framed) => {
+    const nested = createScene<unknown, 'main', RectPose>({ composition, systemLayers: [{ id: 'main' }] });
+    const parent = { ...box(0, 0), rotation: Math.PI / 2 };
+    const item = box(5, 10);
+    const child = box(10, 15);
+    nested.add({ id: 'parent' as never, kind: 'mark', layer: 'main', pose: parent, data: {} });
+    nested.add({ id: 'item' as never, parent: 'parent' as never, kind: 'mark', layer: 'main', pose: item, data: {} });
+    nested.add({ id: 'child' as never, parent: 'item' as never, kind: 'mark', layer: 'main', pose: child, data: {} });
+    const world = framed ? composeRigidPose(parent, item) : item;
+    const slots = slotsAlong('x', [{ id: 'item', bounds: world, carries: ['item', 'child'] }]);
+    const action = createReorderAction({ slots: () => slots, show, commit: vi.fn() });
+    if (action.invoker?.timing !== 'ongoing') throw new Error('expected an ongoing invoker');
+    const pointer = { x: world.x + 5, y: world.y + 5 };
+    const at = (dx: number) => ({ ...ctx(pointer.x + dx, pointer.y, pointer), deps: { scene: nested } });
+    const handle = action.invoker.start(at(0));
+    handle.onMove!(at(30));
+    const pose = (id: string) => (show === 'bar' ? handle.previewPose!(id) : nested.overrides.read(id as never)?.pose) as RectPose | null | undefined;
+    const moved = framed ? composeRigidPose(parent, pose('item')!) : pose('item')!;
+    expect(moved.x).toBeCloseTo(world.x + 30);
+    expect(moved.y).toBeCloseTo(world.y);
+    expect(pose('child') ?? null).toEqual(framed ? null : { ...child, x: child.x + 30 });
+    handle.onEnd!(at(30), 'cancel');
   });
 
   it('commits the item’s place and the gap nearest the pointer', () => {
