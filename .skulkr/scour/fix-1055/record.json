@@ -1,0 +1,341 @@
+{
+ "run": 1055,
+ "areas": [
+  {
+   "area": "ui.components.part6",
+   "ledgerCommit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "0b0cd1af8cb269e04aa57749b523988eb248c649",
+     "defects": [
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/PaintInput/PaintInput.tsx"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/PaintInput/PaintInput.tsx"
+       ]
+      },
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/PaintInput/PaintInput.tsx"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/PaintInput/PaintInput.tsx"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/PatternPicker/PatternPicker.tsx"
+       ]
+      },
+      {
+       "id": "D80",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/PatternPicker/PatternPicker.tsx"
+       ]
+      },
+      {
+       "id": "D75",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/PatternPicker/PatternPicker.tsx"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/PatternPicker/PatternPicker.tsx"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/PrefsBar/PrefsBar.tsx",
+        "packages/ui/src/components/PrefsBar/barValues.ts"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/PrefsBar/barValues.ts",
+        "packages/ui/src/components/PrefsBar/PrefsBar.tsx"
+       ]
+      },
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/PrefsBar/PrefsBar.tsx"
+       ]
+      },
+      {
+       "id": "D73",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/PageTabs/usePageTabs.tsx"
+       ]
+      },
+      {
+       "id": "D68",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/PageTabs/usePageTabs.tsx"
+       ]
+      },
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Plot2D/Plot2D.module.css",
+        "packages/ui/src/components/Plot2D/PlotFrame.tsx"
+       ]
+      },
+      {
+       "id": "D76",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Plot2D/Plot2D.module.css"
+       ]
+      },
+      {
+       "id": "D78",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/useReorderDragList.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D74",
+       "verdict": "fixed",
+       "line": "[D74] Solid CSS colors and alpha, scour | fixed 77ff930b11",
+       "sha": "77ff930b11"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] Exact opacity during solid color edits, scour | fixed 77f1025c43, cb6e69842f",
+       "sha": "77f1025c43"
+      },
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "[D72] Restricted paint family selection, scour | fixed e77a8ed428",
+       "sha": "e77a8ed428"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] Upload survives a numeric-to-string subject change, scour | fixed 5be51b0698",
+       "sha": "5be51b0698"
+      },
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "[D62] Upload survives removal of the image kind, scour | fixed 5be51b0698",
+       "sha": "5be51b0698"
+      },
+      {
+       "id": "D80",
+       "verdict": "fixed",
+       "line": "[D80] Upload survives a temporary hold, scour | fixed 5be51b0698",
+       "sha": "5be51b0698"
+      },
+      {
+       "id": "D75",
+       "verdict": "fixed",
+       "line": "[D75] Selected tile previews the seed design, scour | fixed 10a8a49162",
+       "sha": "10a8a49162"
+      },
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "[D69] Fractional image extent selects a preset, scour | fixed 127e031a0b, cb6e69842f",
+       "sha": "127e031a0b"
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "[D66] Dotted overrides differ between editors and conditions, scour | fixed 450fc38625",
+       "sha": "450fc38625"
+      },
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "[D71] Dotted overrides turn lists into objects, scour | fixed 450fc38625, 9dc9050566, 8b8bbcf005",
+       "sha": "450fc38625"
+      },
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "[D67] Reset bypasses a disabled preference alias, scour | fixed 946acc3ab3",
+       "sha": "946acc3ab3"
+      },
+      {
+       "id": "D73",
+       "verdict": "fixed",
+       "line": "[D73] A held navigation press counts toward rename, scour | fixed 7c915ec6df",
+       "sha": "7c915ec6df"
+      },
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "[D68] A press before rename becomes available counts toward rename, scour | fixed 7c915ec6df",
+       "sha": "7c915ec6df"
+      },
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "[D70] Plot defaults shadow inherited colors, scour | fixed a0b058a3ac",
+       "sha": "a0b058a3ac"
+      },
+      {
+       "id": "D76",
+       "verdict": "fixed",
+       "line": "[D76] RTL reverses physical tick label anchors, scour | fixed 30ef38c869",
+       "sha": "30ef38c869"
+      },
+      {
+       "id": "D78",
+       "verdict": "fixed",
+       "line": "[D78] A hold before the drag threshold leaves reorder armed, scour | fixed 0db6ef827c",
+       "sha": "0db6ef827c"
+      }
+     ],
+     "commits": 19,
+     "branch": "scour1055-ui.components.part6-b1",
+     "verify": {
+      "ok": true,
+      "files": 53,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1,
+       "total": 1
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.8840066,
+     "minutes": 8.151866666666667
+    },
+    {
+     "n": 2,
+     "on": "186684b28713908268f66e70281d41cd617099c4",
+     "defects": [
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/PaintField/PaintEditorPopover.tsx",
+        "packages/ui/src/components/PaintField/PaintField.tsx"
+       ]
+      },
+      {
+       "id": "D77",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/PaintInput/paintSwatch.ts"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Plot2D/Plot2D.tsx"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Powerline/slot.ts",
+        "packages/ui/src/components/Powerline/Powerline.tsx"
+       ]
+      },
+      {
+       "id": "D79",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Powerline/Powerline.module.css"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "[D61] Paint popovers lose the edited subject (scour) — fixed `902f4a2c9b`",
+       "sha": null
+      },
+      {
+       "id": "D77",
+       "verdict": "fixed",
+       "line": "[D77] Image paint swatches ignore opacity (scour) — fixed `918a4eb271`",
+       "sha": null
+      },
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "[D64] Inert plots leave SVG marks focusable (scour) — fixed `4e51a620e7`",
+       "sha": null
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "[D65] Custom Powerline cap changes leave the next edge stale (scour) — fixed `883c856d77`",
+       "sha": null
+      },
+      {
+       "id": "D79",
+       "verdict": "fixed",
+       "line": "[D79] Powerline caps face the wrong way in RTL (scour) — fixed `b613991fc7`",
+       "sha": null
+      }
+     ],
+     "commits": 5,
+     "branch": "scour1055-ui.components.part6-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 53,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1,
+       "total": 1
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 2,
+     "costUsd": 1.8922225999999998,
+     "minutes": 6.450183333333333
+    }
+   ]
+  }
+ ],
+ "commit": "0b0cd1af8cb269e04aa57749b523988eb248c649",
+ "on": "main",
+ "started": "2026-12-23T00:49:17.124Z"
+}
