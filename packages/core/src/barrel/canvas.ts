@@ -177,11 +177,13 @@ export {
   openFilePicker,
 } from '../domains/ingestion';
 export type {
+  CarriedItem,
   ContentHandlerEntry,
   IngestCtx,
   IngestItem,
   KitHandlersOption,
   OpenFilePickerOptions,
+  PendingIngestItem,
 } from '../domains/ingestion';
 
 // ─── WeaselProvider: mounts every kit-root context in one wrap ──────────────

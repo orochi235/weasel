@@ -4,16 +4,16 @@
  */
 import {
   createPointerRecognizer, isInControlWithin, TAP_THRESHOLD_PX, longPressEvents, pointerDownEvent, pressButtonOf, pressedElementOf, stylusOf,
-  type ClickMemory, type HeldPress, type LongPressStore, type PointerButton, type PointerSample, type PressSample, type RecognizerClock,
+  type ClickMemory, type HeldPress, type LongPressStore, type PointerButton, type PointerSample, type PressSample,
 } from '@weasel-js/gestures';
 import type { KitSettingsStore } from '@weasel-js/react';
-import { after } from '@weasel-js/registry';
 import { heldWithin, openPointerSession, type PointerSession, type PointerSessionCancelReason } from '../../pointerSession';
-import { landedNestedIn, pressedNestedIn, pressTakenEarly, type PointerDispatchCore } from '../dispatchCore';
+import { landedNestedIn, pressedNestedIn, pressTakenEarly, releasedOver, type PointerDispatchCore } from '../dispatchCore';
 import { pointerGestureId } from '../gestureIds';
 import { LONG_PRESS_HAPTIC_MS, type LongPressOptions } from '../longPressState';
 import { pressOpens } from '../pressOpens';
 import { underPointer } from '../underPointer';
+import { holdClock } from './holdClock';
 import type { HoverCursorInput } from './hoverCursor';
 import { nativeDoubleClicks } from './nativeDoubleClicks';
 import { menuHeldPointer, nativeMenus } from './nativeMenus';
@@ -31,7 +31,7 @@ export interface PointerInputOptions {
   onDoubleClick(): WorldObserver;
   /** Outlives this listener set: a re-bind between two clicks must not drop the double click. */
   clicks: ClickMemory;
-  hover: Pick<HoverCursorInput, 'moved' | 'released' | 'onLeave'>;
+  hover: Pick<HoverCursorInput, 'moved' | 'released' | 'canceled' | 'onLeave'>;
   /** See `UseGestureDispatcherOptions.controls`. */
   controls(): 'leave' | 'take';
   /** See `UseGestureDispatcherOptions.presses`. */
@@ -56,9 +56,10 @@ export interface PointerInput {
    *  pointer's moves arrive through its session, which keeps seeing them once
    *  the pointer has left the canvas. */
   onHoverMove(e: PointerEvent): void;
-  /** A release of a pointer whose press an item took mid-press. */
+  /** A release anywhere on the page, left with a pointer that has no session here: one whose press an item took
+   *  mid-press, or one that left the canvas held. */
   onHoverUp(e: PointerEvent): void;
-  /** A cancellation of a pointer whose press an item took mid-press. */
+  /** A cancellation of such a pointer. */
   onHoverCancel(e: PointerEvent): void;
   onNativeDoubleClick(e: MouseEvent): void;
   /** Whether the native `contextmenu` `e` stands for a touch or pen hold in progress, firing its long-press if still pending. */
@@ -120,34 +121,6 @@ export function holdPublisher(core: PointerDispatchCore, longPress: PointerInput
   };
 }
 
-/**
- * The recognizer's clock. Its one timer is the long-press hold, armed inside
- * `press`, and other input routes elsewhere while that press is held: the hold
- * fires on the view its press went down in.
- */
-function holdClock(core: PointerDispatchCore): { clock: RecognizerClock; routeToPress(): void } {
-  let holdView: { id: string | null } | null = null;
-  return {
-    clock: {
-      now: () => performance.now(),
-      setTimer: (fn, ms) => {
-        const view = core.routedView();
-        holdView = { id: view };
-        return after(ms, () => {
-          holdView = null;
-          core.setRoutedView(view);
-          fn();
-        });
-      },
-      clearTimer: (cancel) => {
-        holdView = null;
-        (cancel as () => void)();
-      },
-    },
-    routeToPress: () => { if (holdView) core.setRoutedView(holdView.id); },
-  };
-}
-
 /** The reads of the held pointers' last samples: where the longest-held one
  *  is, and each sent again as of now through `resend`, with the modifiers as
  *  they are or as a key just changed them. */
@@ -186,12 +159,12 @@ function resolves(core: PointerDispatchCore, press: PressSample, button: Pointer
   return d.resolveOnly(ev, core.ctxNow()) !== null || (button === 'primary' && pressOpens(d, ev, core.ctxNow()) !== null);
 }
 
-/** The recognizer a pointer channel feeds: dispatching through `core` in `touch`'s view, timed by `clock`, its thresholds
+/** The recognizer a pointer channel feeds: dispatching through `core` in `touch`'s view, timed by `hold`, its thresholds
  *  read from the kit settings at each use. */
-function createRecognizer(core: PointerDispatchCore, opts: PointerInputOptions, clock: RecognizerClock, touch: ReturnType<typeof touchView>) {
+function createRecognizer(core: PointerDispatchCore, opts: PointerInputOptions, hold: ReturnType<typeof holdClock>, touch: ReturnType<typeof touchView>) {
   return createPointerRecognizer({
-    sink: { dispatch: touch.dispatch, multiTouchInFlight: touch.inFlight, pressInFlight: (id) => opened(core, id) },
-    clock,
+    sink: { dispatch: (ev) => (hold.viewClosed() ? 'unhandled' : touch.dispatch(ev)), multiTouchInFlight: touch.inFlight, pressInFlight: (id) => opened(core, id) },
+    clock: hold.clock,
     toWorld: core.toWorld,
     toSurface: (p) => touch.within(() => core.toViewLocal(p.x, p.y)),
     longPressMs: () => opts.longPress()?.duration ?? opts.kitSettings().get('gestures.longPressMs'),
@@ -303,7 +276,7 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
   const menus = nativeMenus();
 
   const touch = touchView(core);
-  const recognizer = createRecognizer(core, opts, hold.clock, touch);
+  const recognizer = createRecognizer(core, opts, hold, touch);
 
   const onMove = (e: PointerEvent): void => {
     const session = sessions.get(e.pointerId);
@@ -344,7 +317,11 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
       // capture phase, ahead of this one on the canvas.
       const late = onControl || opts.onlyOpened === true;
       const session = openPointerSession(canvas, e, {
-        onMove, onEnd: (up) => { onUp(up, session); }, onCancel: (why) => { opts.endsBy?.(e.pointerId, why); onCancel(e.pointerId); },
+        onMove, onEnd: (up) => { onUp(up, session); }, onCancel: (why) => {
+          opts.endsBy?.(e.pointerId, why);
+          onCancel(e.pointerId);
+          if (why === 'pointercancel') opts.hover.canceled(e.pointerId);
+        },
       }, {
         capture: !late,
         missedRelease: () => {
@@ -366,16 +343,20 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
       else onMove(e);
     },
     onHoverUp: (e) => {
-      if (claims.releasesTaken(e.pointerId) && canvas && e.composedPath().includes(canvas)) opts.hover.released(e);
+      const taken = claims.releasesTaken(e.pointerId);
+      if (!canvas || sessions.has(e.pointerId)) return;
+      if (taken || !releasedOver(canvas, e)) opts.hover.released(e);
     },
-    onHoverCancel: (e) => { claims.releasesTaken(e.pointerId); },
+    onHoverCancel: (e) => {
+      claims.releasesTaken(e.pointerId);
+      if (!sessions.has(e.pointerId)) opts.hover.canceled(e.pointerId);
+    },
     onNativeDoubleClick: doubles.take,
     takeNativeMenu: (e) => menus.take(e),
     takeNativeHold: (e) => {
       const id = menuHeldPointer(e, lastSample, opts.kitSettings().get('gestures.tapPx') ?? TAP_THRESHOLD_PX);
       if (id === null) return false;
-      hold.routeToPress();
-      return recognizer.takeHold(id);
+      return hold.inPressView(() => recognizer.takeHold(id));
     },
     cancelHeld() {
       claims.clearTaken();

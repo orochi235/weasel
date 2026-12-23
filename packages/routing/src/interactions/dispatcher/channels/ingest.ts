@@ -4,9 +4,9 @@
  * on the event stack; dispatch happens when materialization resolves.
  */
 import { captureDrop, itemTypesFromDataTransfer } from '../../../ingestion/ingestItems';
-import { isNode, type IngestItem } from '@weasel-js/gestures';
+import { isNode, type CarriedItem, type IngestItem } from '@weasel-js/gestures';
 import { createPart } from '@weasel-js/registry';
-import { eventTaken, takeEvent, type DispatchCore } from '../dispatchCore';
+import { eventTaken, takeEvent, type DispatchCore, type SavedRoute } from '../dispatchCore';
 import type { InputEvent } from '../matcher';
 import { dropPreview } from './dropPreview';
 
@@ -45,7 +45,7 @@ export function ingestInput(core: DispatchCore): {
   const dropOver = (on: boolean): void => { showDropOver(canvas, self, on); };
 
   // Routes to the point, so the routed view is the one under the drag after.
-  const resolveDrag = (e: DragEvent, items: readonly IngestItem[]) => {
+  const resolveDrag = (e: DragEvent, items: readonly CarriedItem[]) => {
     routeAt(null, e.clientX, e.clientY);
     const w = toWorld(e.clientX, e.clientY);
     const event: Extract<InputEvent, { kind: 'drop' }> = {
@@ -54,7 +54,9 @@ export function ingestInput(core: DispatchCore): {
       altKey: e.altKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey,
     };
     const ctx = core.ctxNow();
-    return { event, winner: core.dispatcherNow().resolveOnly(event, ctx), ctx };
+    // A drag carrying nothing the kit reads is no drop's, though a binding naming no types would match it.
+    const winner = items.length > 0 ? core.dispatcherNow().resolveOnly(event, ctx) : null;
+    return { event, winner, ctx };
   };
 
   // Run for dragenter too: cancelling dragenter (WHATWG)
@@ -108,7 +110,7 @@ export function ingestInput(core: DispatchCore): {
     if (!dt || !(allowsCopy(dt) || dt.effectAllowed === 'none') || eventTaken(e)) return;
     const failed = (err: unknown) => { console.error('weasel dispatcher: a drop failed', err); };
     let read: Promise<IngestItem[]>;
-    let dropView: string | null;
+    let dropView: SavedRoute;
     let landed: Extract<InputEvent, { kind: 'drop' }>;
     try {
       const drop = captureDrop(dt);
@@ -116,7 +118,7 @@ export function ingestInput(core: DispatchCore): {
       if (!winner) return;
       e.preventDefault();
       takeEvent(e);
-      dropView = core.routedView();
+      dropView = core.saveRoute();
       landed = event;
       read = drop.read();
     } catch (err) {
@@ -124,12 +126,12 @@ export function ingestInput(core: DispatchCore): {
       return;
     }
     void read.then((items) => {
-      // A view closed meanwhile takes the drop with it: its point means nothing to another.
-      if (core.disposed() || items.length === 0 || !core.hasView(dropView)) return;
+      if (core.disposed() || items.length === 0) return;
       // The routed view is whatever moved under the cursor since; the drop
       // runs on the one it landed in, dispatcher and context both.
       const routedNow = core.routedView();
-      core.setRoutedView(dropView);
+      // A view closed meanwhile takes the drop with it: its point means nothing to another.
+      if (!core.restoreRoute(dropView)) return;
       try {
         dispatch({ ...landed, items });
       } finally {

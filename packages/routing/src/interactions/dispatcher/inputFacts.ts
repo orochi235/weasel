@@ -2,6 +2,7 @@
 import type { BodyKind, BodyTarget, IngestItem } from '@weasel-js/gestures';
 import type { Action, Carried } from '../actions/action';
 import type { GestureBinding } from '../actions/binding';
+import type { PreviewParamsOf } from '../actions/defineAction';
 import { platformRoleKeys, resolveRoles, roleKeysOf } from '../actions/modifierRoles';
 import type { WorldPoint } from '../actions/invoker';
 import type { ModifierState } from '../../vocabulary';
@@ -113,7 +114,7 @@ const at = (event: InputEvent): { world?: WorldPoint } => {
 export function immediateParams(
   event: InputEvent,
   resolved: Record<string, unknown> | undefined,
-): ImmediateParams & Record<string, unknown> {
+): PreviewParamsOf<ImmediateParams> & Record<string, unknown> {
   return { ...carried(event), mods: modifierStateOf(event), ...resolved };
 }
 
@@ -125,7 +126,7 @@ export function immediateRunParams(
   event: InputEvent,
   resolved: Record<string, unknown> | undefined,
   run: { action: Action; binding: GestureBinding; viewId: string | null | undefined; apple: boolean },
-): ImmediateParams & Record<string, unknown> {
+): PreviewParamsOf<ImmediateParams> & Record<string, unknown> {
   const mods = modifierStateOf(event);
   const keys = roleKeysOf(run.action.modifierRoles, run.binding.opts?.roles);
   return {
@@ -152,7 +153,7 @@ function under(event: Landed | Extract<InputEvent, { kind: 'wheel' | 'pinch' }>)
   return { affordance: event.affordance, bodyTarget: event.bodyTarget, bodyKind: event.bodyKind };
 }
 
-function carried(event: InputEvent): ImmediateParams {
+function carried(event: InputEvent): PreviewParamsOf<ImmediateParams> {
   switch (event.kind) {
     case 'wheel':
       return {

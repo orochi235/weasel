@@ -8,14 +8,16 @@
  * `cancelAll(reason)` — not the full dispatcher API. Keeps the dep's
  * blast radius narrow.
  */
+import { useMemo } from 'react';
 import { useDepSource } from '@weasel-js/routing/react';
 import { useLatest } from '@weasel-js/react';
-import type { Dispatcher } from '@weasel-js/routing';
+import type { DepSchema, Dispatcher } from '@weasel-js/routing';
 
 export function useDispatcherDepSource(dispatcher: Dispatcher): void {
   const ref = useLatest(dispatcher);
 
-  useDepSource('dispatcher', () => ({
+  const dep = useMemo((): DepSchema['dispatcher'] => ({
     cancelAll: (reason) => ref.current.cancelAll(reason),
-  }));
+  }), [ref]);
+  useDepSource('dispatcher', () => dep);
 }

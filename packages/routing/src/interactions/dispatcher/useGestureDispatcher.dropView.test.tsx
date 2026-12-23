@@ -69,13 +69,18 @@ describe('a drop whose items arrive after the pointer changed view', () => {
   });
 });
 
-describe('a drop whose view closes while its items arrive', () => {
+describe.each([
+  ['closes', false], ['is replaced by one with its id', true],
+])('a drop whose view %s while its items arrive', (_how, replaced) => {
   it('runs on no other view', async () => {
     const root = createDispatcher();
     const panel = createDispatcher();
-    const rootKinds: string[] = [];
+    const otherKinds: string[] = [];
     const ran = vi.fn();
-    vi.spyOn(root, 'handleInput').mockImplementation((ev) => { rootKinds.push(ev.kind); return 'unhandled'; });
+    const successor = createDispatcher();
+    for (const d of [root, successor]) {
+      vi.spyOn(d, 'handleInput').mockImplementation((ev) => { otherKinds.push(ev.kind); return 'unhandled'; });
+    }
     const target: DispatcherViewTarget = {
       id: 'panel', dispatcher: panel,
       affordanceAt: undefined, classifyTarget: undefined, clientToWorld: undefined,
@@ -107,9 +112,9 @@ describe('a drop whose view closes while its items arrive', () => {
       dataTransfer: { items: [{ kind: 'file', type: 'image/png', getAsFile: () => file }], files: [file] },
     });
     act(() => { canvas.dispatchEvent(drop); });
-    live.targets = [];
+    live.targets = replaced ? [{ ...target, dispatcher: successor }] : [];
     await act(async () => { for (let i = 0; i < 5; i++) await Promise.resolve(); });
-    expect(rootKinds).not.toContain('drop');
+    expect(otherKinds).not.toContain('drop');
     expect(ran).not.toHaveBeenCalled();
   });
 });

@@ -3,6 +3,7 @@
  * gesture runs: a session over the snap sources `session` names, writing its
  * marks to the outcome store this hook returns.
  */
+import { useMemo } from 'react';
 import { useDepSource } from '@weasel-js/routing/react';
 import { useKitSettings, useLatest } from '@weasel-js/react';
 import { useOptionalViewRegistry } from 'canvas/viewRegistry';
@@ -81,7 +82,7 @@ export function useSnapDepSource(
   const views = useOptionalViewRegistry();
   useDepSource('snapReadout', (): SnapReadoutDep => ({ store }));
 
-  useDepSource('snap', (): SnapDep => ({
+  const dep = useMemo((): SnapDep => ({
     begin: (req) => {
       const s = sessionRef.current;
       const sources = sourcesForRequest(withDefaults([...s.sources, ...(s.registry?.list() ?? [])], s.omit), req);
@@ -109,6 +110,7 @@ export function useSnapDepSource(
         end: () => session.end(),
       };
     },
-  }));
+  }), [viewRef, sessionRef, kitSettings, views, store]);
+  useDepSource('snap', () => dep);
   return store;
 }

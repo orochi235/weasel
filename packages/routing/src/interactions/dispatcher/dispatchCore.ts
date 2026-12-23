@@ -7,6 +7,7 @@ import type { DepName, DepSchema } from '../../index';
 import { getOwn } from '@weasel-js/registry';
 import { isElement, pressedElementOf } from '@weasel-js/gestures';
 import { flatParentOf } from '../elementAt';
+import { releasedFromCapture } from '../pointerSession';
 import { clientToCanvas } from '../../viewport/clientToCanvas';
 import type { DepRegistry } from '../actions/depRegistry';
 import type { ActionsRegistry } from '../actions/registry';
@@ -15,6 +16,15 @@ import type { DispatcherViewTarget, UseGestureDispatcherOptions, ViewIdResolver 
 import type { InputEvent } from './matcher';
 import { isMultiTouchGestureId, isPointerGestureId } from './gestureIds';
 import type { KeymapStack } from '../../keymaps/keymapStack';
+
+/** A view to route to later, and the dispatcher it ran: a view that closes can leave its id to another. */
+export interface SavedRoute {
+  readonly id: string | null;
+  readonly dispatcher: Dispatcher;
+}
+
+/** Whether `a` and `b` are one view, not two that had the same id. */
+export const sameRoute = (a: SavedRoute, b: SavedRoute): boolean => a.id === b.id && a.dispatcher === b.dispatcher;
 
 /** What a channel reads and calls. Every member is a closure over the
  *  hook's effect, so a channel may destructure it. */
@@ -29,12 +39,15 @@ export interface DispatchCore {
    *  gesture, when the routed one runs none: input with no pointer of its own
    *  (a wheel) goes where a live drag is pinned. */
   routeToHeld(): void;
-  /** The routed view's id, and a way to put one back: an event that
-   *  dispatches later runs on the view it landed in. */
+  /** The routed view's id, and a way to put one back before the event at hand is done with. What outlives it goes
+   *  through `saveRoute`. */
   routedView(): string | null;
   setRoutedView(id: string | null): void;
-  /** Whether a view with `id` is still among the targets; the root (`null`) always is. */
-  hasView(id: string | null): boolean;
+  /** The routed view, for an event that dispatches later to run on the view it landed in. */
+  saveRoute(): SavedRoute;
+  /** Route to a saved view. False, and the routing left as it was, once that view has closed, though another has
+   *  its id; the root is always there. */
+  restoreRoute(route: SavedRoute): boolean;
   dispatcherNow(): Dispatcher;
   ctxNow(): DispatcherContext;
   /** Client point to the routed view's world point. */
@@ -94,8 +107,8 @@ export interface DispatchCoreSources {
   /** The dispatcher context, less the parts that depend on the routed view. */
   context(): DispatcherContext;
   actions(): Pick<ActionsRegistry, 'activate' | 'isActive' | 'holdsKeys'>;
-  /** With no canvas: stand aside while a canvas on `actions()` itself holds the keys. */
-  yieldKeys?: boolean;
+  /** With no canvas: whether to stand aside now, for a canvas that hears the same keys and holds them. */
+  yieldsKeys?(): boolean;
   /** Whether the keyboard channel is on; with it off, activating leaves the keys where they are. */
   keys?: boolean;
   /** Told of the dispatcher each event is about to run on. A view's appears
@@ -165,10 +178,24 @@ export function pressTakenEarly(event: Event): boolean { return TAKEN_EARLY.has(
 /** Where a move of a pointer captured within `canvas` went, inside its box or out, or null for any other event:
  *  capture sends a pointer's moves to its captor wherever it goes, and defers its `pointerleave` to the release. */
 export function capturedMoveOf(canvas: HTMLElement | null, e: PointerEvent): 'inside' | 'outside' | null {
-  const captor = e.target as Partial<Element> | null;
-  if (canvas === null || e.type !== 'pointermove' || captor?.hasPointerCapture?.(e.pointerId) !== true) return null;
-  const r = canvas.getBoundingClientRect();
-  return e.clientX < r.left || e.clientX >= r.right || e.clientY < r.top || e.clientY >= r.bottom ? 'outside' : 'inside';
+  if (canvas === null || e.type !== 'pointermove' || !capturedBy(pressedElementOf(e), e)) return null;
+  return inBox(canvas, e) ? 'inside' : 'outside';
+}
+
+/** Whether the release `e` let go over `canvas`. Captured, it lands on its captor wherever it was, so the
+ *  canvas's box decides; otherwise it landed on what was under it. */
+export function releasedOver(canvas: HTMLElement, e: PointerEvent): boolean {
+  if (!e.composedPath().includes(canvas)) return false;
+  const on = pressedElementOf(e);
+  const captured = capturedBy(on, e) || (on !== null && releasedFromCapture(on, e));
+  return !captured || inBox(canvas, e);
+}
+
+const capturedBy = (el: Partial<Element> | null, e: PointerEvent): boolean => el?.hasPointerCapture?.(e.pointerId) === true;
+
+function inBox(el: Element, e: PointerEvent): boolean {
+  const r = el.getBoundingClientRect();
+  return e.clientX >= r.left && e.clientX < r.right && e.clientY >= r.top && e.clientY < r.bottom;
 }
 
 /** The innermost of `surfaces` holding `target`, or null. */
@@ -254,7 +281,15 @@ export function createDispatchCore(src: DispatchCoreSources): PointerDispatchCor
     },
     routedView: () => routedId,
     setRoutedView: (id) => { routedId = id; },
-    hasView: (id) => id === null || (src.views()?.targets().some((t) => t.id === id) ?? false),
+    saveRoute: () => {
+      const { id, dispatcher } = target();
+      return { id, dispatcher };
+    },
+    restoreRoute: (route) => {
+      if (route.id !== null && !src.views()?.targets().some((t) => sameRoute(t, route))) return false;
+      routedId = route.id;
+      return true;
+    },
     dispatcherNow,
     ctxNow,
     toWorld: (cx, cy) => {
@@ -272,7 +307,7 @@ export function createDispatchCore(src: DispatchCoreSources): PointerDispatchCor
     keymaps: () => src.context().keymaps,
     holdsKeys: () => {
       const a = src.actions();
-      return canvas ? a.holdsKeys() : a.isActive() && !(src.yieldKeys === true && a.holdsKeys());
+      return canvas ? a.holdsKeys() : a.isActive() && src.yieldsKeys?.() !== true;
     },
     pointerOver: () => over,
     setPointerOver: (next) => { over = canvas !== null && next; },

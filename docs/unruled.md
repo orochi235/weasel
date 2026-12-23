@@ -6642,3 +6642,11 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): A dragged anchor that several `onPath` constraints bind settles where their segments
   cross, near where it was dragged, and the segments stay put. Where they share no point it can reach, it stays where it
   was dragged and their free ends move (geom.constraints D50).
+
+## Audit scour fix 1141 (2026-12-23): input still in progress when its view closes
+
+- 2026-12-23 (the fixer's call): a pending long-press, a multitouch, a WebKit pinch, or a carry's leave whose view has
+  closed runs on no view, unless the closed view's dispatcher still holds its handle, which then hears it. The first
+  three used to go on in the root view, or in a new view with the closed one's id.
+- 2026-12-23 (the fixer's call): `yieldKeys` stands aside for a canvas on its own registry only when that canvas is in
+  the same window, as it does for an open keymap.

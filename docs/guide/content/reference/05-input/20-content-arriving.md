@@ -72,9 +72,9 @@ These are the dispatcher's `ingest` and `carry` channels (`DispatcherChannels.in
 `true` by default; [§5.6](06-the-dispatcher.md#channels)). `ingest` off leaves the element no drop target and
 handles no paste of its own; `carry` off makes it no carry surface.
 
-- **A drag is claimed on its types alone.** On each `dragenter` and `dragover` the channel builds a `drop` event
-  from `itemTypesFromDataTransfer` and asks the dispatcher which binding would win (`resolveOnly`), with the
-  action's `enabled` consulted. With no winner the drag stays the page's: no copy cursor, and no `drop` to
+- **A drag is claimed on its types alone**, and only when it carries an item the kit reads. On each `dragenter`
+  and `dragover` the channel builds a `drop` event from `itemTypesFromDataTransfer` and asks the dispatcher which
+  binding would win (`resolveOnly`), with the action's `enabled` consulted. With no winner the drag stays the page's: no copy cursor, and no `drop` to
   swallow. With one, it calls `preventDefault`, sets `dropEffect` to `'copy'`, puts the class
   `weasel-dropover` on the element, and shows the winner's `Action.preview`.
 - **A drop materializes, then dispatches.** `itemsFromDataTransfer` runs inside the `drop` event and resolves
@@ -92,17 +92,24 @@ handles no paste of its own; `carry` off makes it no carry surface.
 type IngestItem =
   | { kind: 'file'; mime: string; file: File }
   | { kind: 'string'; mime: string; text: string };
+
+/** What a drag still in flight says of one. */
+type PendingIngestItem = { kind?: undefined; pending: 'file' | 'string'; mime: string };
+
+type CarriedItem = IngestItem | PendingIngestItem;
 ```
 
-An item is fully owned: string contents are read before dispatch, so it is safe past the DOM event.
+An `IngestItem` is fully owned: string contents are read before dispatch, so it is safe past the DOM event. A run
+and a content handler get only these. `Action.enabled` and `Action.preview` are also asked about a drag still in
+flight, so they read `CarriedItem`s: check `kind` before reading `file` or `text`.
 
 | Name | Signature | Rule |
 |---|---|---|
 | `itemsFromDataTransfer(dt)` | `(DataTransfer) => Promise<IngestItem[]>` | A drop's items. Call it synchronously inside the `drop` handler: it starts every `getAsString` at once. Files come first, in source order, then strings. Reads `dt.files` when `items` lists no file. |
 | `itemsFromClipboardData(cd)` | `(DataTransfer) => IngestItem[]` | A paste's items, synchronously: files, then string flavors in `INGEST_STRING_MIMES` order, then admitted ones in admission order. A listed flavor is kept even when its text is empty. |
 | `itemsFromFiles(files)` | `(File[]) => IngestItem[]` | `File`s as items, with MIMEs normalized as above. |
-| `itemTypesFromDataTransfer(dt)` | `(DataTransfer) => readonly IngestItem[]` | A drag still in flight: one item per flavor with a kind and a MIME and no `file` or `text`. Never read contents off these. |
-| `pendingKindOf(item)` | `(IngestItem) => 'file' | 'string' | undefined` | Which kind a pending item is; `undefined` for a materialized one, which has `kind`. |
+| `itemTypesFromDataTransfer(dt)` | `(DataTransfer) => readonly PendingIngestItem[]` | A drag still in flight: one item per flavor, with a MIME and whether it is a file or a string. |
+| `pendingKindOf(item)` | `(CarriedItem) => 'file' | 'string' | undefined` | Which kind a pending item is; `undefined` for a materialized one, which has `kind`. |
 | `INGEST_STRING_MIMES` | `ReadonlySet<string>` | `text/plain`, `text/html`, `text/uri-list`: the string flavors always kept. |
 | `admitIngestMime(mime)` | `(string) => () => void` | Keep string flavors of `mime` too, until the returned release runs. Counted: the flavor stays while any admission is unreleased. |
 
@@ -133,7 +140,7 @@ A `ContentHandlerEntry`:
 | `contentHandlerRegistry` | `Reflection<ContentHandlerEntry>` | Lists and watches the registered handlers ([§2.3](../02-foundations/03-registries.md)). |
 | `handlersFor(own)` | `(readonly ContentHandlerEntry[] | undefined) => ContentHandlerEntry[]` | `own` and then the registry's, sorted by priority. The sort is stable, so at equal priority a canvas's own run first. |
 | `runIngest(items, ctx, opts?)` | `(readonly IngestItem[], IngestCtx, { handlers? }) => Promise<void>` | Routes one arrival. With `handlers`, those in place of the registry. |
-| `couldClaim(items, handlers?)` | `(readonly IngestItem[], readonly ContentHandlerEntry[]) => boolean` | Whether some handler could take one of `items`. `handlers` defaults to the registry's. |
+| `couldClaim(items, handlers?)` | `(readonly CarriedItem[], readonly ContentHandlerEntry[]) => boolean` | Whether some handler could take one of `items`. `handlers` defaults to the registry's. |
 
 ### `runIngest`
 

@@ -72,7 +72,6 @@ export type {
   BodyKind,
   BodyClassification,
   DoubleClickBody,
-  IngestItem,
   KeyEvent,
   KeyHeldEvent,
   WheelEvent,
@@ -95,6 +94,7 @@ export type {
   CarryEvent,
   PasteEvent,
 } from './ui/inputEvent';
+export type { CarriedItem, IngestItem, PendingIngestItem } from './ui/ingestItem';
 export { stylusOf } from './ui/stylus';
 
 // GestureSpec union + sub-types + ModSpec + TargetSpec + PhaseSpec

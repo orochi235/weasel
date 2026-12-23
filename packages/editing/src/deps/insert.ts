@@ -7,7 +7,7 @@
  * live preview and the reported gesture bounds use.
  */
 import { getOwn } from '@weasel-js/registry';
-import { useRef } from 'react';
+import { useMemo, useRef } from 'react';
 import { useDepRegistry, useDepSource } from '@weasel-js/routing/react';
 import { useLatest } from '@weasel-js/react';
 import type { InsertDep, InsertEnds, InsertExtras, InsertLive, ShapeGenerator } from '@weasel-js/core/engine';
@@ -145,17 +145,15 @@ export function useInsertDepSource(
   adapter: OpsApplier,
   factories?: InsertNodeFactories,
 ): void {
-  const sceneRef = useLatest(scene);
-  const adapterRef = useLatest(adapter);
   const factoriesRef = useLatest(factories as Readonly<Record<string, InsertNodeFactory | undefined>> | undefined);
   const registry = useDepRegistry();
   const insertSeqRef = useRef(0);
   const liveRef = useRef<InsertLive>({ gesture: null });
   useDepSource('insertLive', () => liveRef.current);
 
-  useDepSource('insert', (): InsertDep => {
-    const sc = sceneRef.current;
-    const ad = adapterRef.current;
+  const dep = useMemo((): InsertDep => {
+    const sc = scene;
+    const ad = adapter;
 
     const site = (at?: { x: number; y: number }) =>
       insertSite(sc, {
@@ -245,5 +243,6 @@ export function useInsertDepSource(
         return built.id;
       },
     };
-  });
+  }, [scene, adapter, factoriesRef, registry]);
+  useDepSource('insert', () => dep);
 }

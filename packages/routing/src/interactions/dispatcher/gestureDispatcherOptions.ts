@@ -139,8 +139,8 @@ export interface UseGestureDispatcherOptions {
    * itself holds the keys. That canvas hears everything this one does, and
    * runs it with its own views and deps. For an app-wide dispatcher whose
    * canvases share its registry. Whichever canvas holds the keys, a key that
-   * a keymap open on it keeps (binds, closes on, or swallows) is left to it
-   * too. Default `false`.
+   * a keymap open on it keeps (would act on, closes on, or swallows) is left to it too. Only a canvas in the window this one hears is
+   * yielded to: no other can take the key. Default `false`.
    */
   yieldKeys?: boolean;
   /** Every entry in play, keyed by id: tools and any other contribution
