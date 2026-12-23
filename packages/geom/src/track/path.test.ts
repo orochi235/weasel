@@ -113,3 +113,9 @@ describe('trackShapeD on a path shape', () => {
     expect(d.split(' L ').length).toBe(65);
   });
 });
+
+test('considers both endpoint rays when the bounded foot is interior', () => {
+  const shape = pathShape(pathFromD('M0 0 L10 0 L10 10 L-10 10')!)!;
+  expect(shape.nearest({ x: -5, y: 4.9 }, { open: true })).toEqual({ f: -0.125, distance: 5.1 });
+  expect(shape.nearest({ x: -15, y: 11 }, { open: true }).f).toBe(1.125);
+});

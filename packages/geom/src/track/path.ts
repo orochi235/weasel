@@ -34,12 +34,21 @@ export function pathShape(path: Path, options: { flattenTolerance?: number } = {
       const f = length === 0 ? 0 : n.s / length;
       if (!opts?.open || length === 0) return { f, distance: n.distance };
       if (closed) return { f: f + Math.round((opts.about ?? 0.5) - f), distance: n.distance };
-      // Past an end, along the straight line `at` carries the path on by.
-      const end = f <= 0 ? 0 : f >= 1 ? 1 : -1;
-      if (end < 0) return { f, distance: n.distance };
-      const { point, tangent } = measure.at(end * length, true);
-      const past = ((p.x - point.x) * tangent.x + (p.y - point.y) * tangent.y) / length;
-      return { f: end === 0 ? Math.min(0, past) : 1 + Math.max(0, past), distance: n.distance };
+      let best = f;
+      let distance = n.distance;
+      for (const end of [0, 1]) {
+        const { point, tangent } = measure.at(end * length, true);
+        const dx = p.x - point.x;
+        const dy = p.y - point.y;
+        const projection = dx * tangent.x + dy * tangent.y;
+        const past = end === 0 ? Math.min(0, projection) : Math.max(0, projection);
+        const candidate = Math.hypot(dx - past * tangent.x, dy - past * tangent.y);
+        if (candidate < distance) {
+          best = end + past / length;
+          distance = candidate;
+        }
+      }
+      return { f: best, distance: n.distance };
     },
   };
   Object.defineProperty(shape, 'path', { value: path, enumerable: false });
