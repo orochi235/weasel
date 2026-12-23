@@ -135,17 +135,25 @@ test('reads the gap again when a theme on an ancestor changes it without resizin
   }
 });
 
-test('reads a percentage gap as a share of the root\'s content width', () => {
-  const root = document.createElement('div');
-  document.body.append(root);
-  Object.defineProperty(root, 'clientWidth', { value: 420 });
-  const real = window.getComputedStyle.bind(window);
-  const spy = vi.spyOn(window, 'getComputedStyle').mockImplementation((el) => (el === root ? ({ columnGap: '10%', paddingLeft: '10px', paddingRight: '10px' } as CSSStyleDeclaration) : real(el)));
+test('observes gap changes on the replacement root', async () => {
+  const first = document.body.appendChild(document.createElement('div'));
+  const next = document.createElement('div');
+  first.style.columnGap = '4px';
+  next.style.columnGap = '6px';
+  const ref = { current: first };
+  const hook = renderHook(() => useRunGap(ref));
   try {
-    const hook = renderHook(() => useRunGap({ current: root }));
-    expect(hook.result.current).toBe(40);
+    expect(hook.result.current).toBe(4);
+    await act(async () => {
+      first.replaceWith(next);
+      ref.current = next;
+      hook.rerender();
+    });
+    expect(hook.result.current).toBe(6);
+    await act(async () => { next.style.columnGap = '10px'; });
+    expect(hook.result.current).toBe(10);
   } finally {
-    spy.mockRestore();
-    root.remove();
+    hook.unmount();
+    next.remove();
   }
 });

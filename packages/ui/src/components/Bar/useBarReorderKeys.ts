@@ -20,7 +20,7 @@ export interface BarReorderKeysArgs {
   vertical: boolean;
   /** The way the bar's items run across the screen, which Left and Right follow. Default: the root's computed
    *  `direction`. A bar laid along a curve passes its run's. */
-  dir?: RovingDirection;
+  dir?: RovingDirection | (() => RovingDirection);
   /** As on `useBarReorder`: every child key of a container, so children nothing draws keep their places. */
   keysOf?: (container: string) => readonly string[] | undefined;
 }
@@ -100,7 +100,8 @@ export function useBarReorderKeys({ root, order, onReorder, vertical, dir, keysO
     const el = root.current;
     const { order: was = {}, onReorder: done, keysOf: listOf } = latest.current;
     if (done === undefined || el === null) return;
-    const [backKey, onKey] = vertical ? ['ArrowUp', 'ArrowDown'] : (dir ?? inlineDirection(el)) === 'rtl' ? ['ArrowRight', 'ArrowLeft'] : ['ArrowLeft', 'ArrowRight'];
+    const direction = typeof dir === 'function' ? dir() : dir;
+    const [backKey, onKey] = vertical ? ['ArrowUp', 'ArrowDown'] : (direction ?? inlineDirection(el)) === 'rtl' ? ['ArrowRight', 'ArrowLeft'] : ['ArrowLeft', 'ArrowRight'];
     const delta = nudgeOf(e, backKey, onKey);
     if (delta === null) return;
     const back = delta < 0;

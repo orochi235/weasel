@@ -6556,3 +6556,8 @@ Calls the lanes made without a ruling:
 ## Effect program handles
 
 - 2026-12-22 (the fixer's call): effects require a handle from `registerEffect`, which retains its effect discriminant through structured cloning and still works with shader precompilation.
+## Focus reveal on curved rows
+
+- 2026-12-22 (the fixer's call, scour fix 1092): An item wider than its curved scroll run keeps its position while it
+  covers the run. If it leaves either edge uncovered, reveal aligns that edge. Aligning alternate edges on successive
+  focus events within the same item made the row move back and forth.

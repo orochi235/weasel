@@ -41,11 +41,12 @@ export function SegmentsAlong(props: SegmentsAlongProps): ReactElement {
   const { roving, role, naming, className, height, size, variant = 'default', segments, wrap, shape, align } = props;
   const root = roving.rootRef;
   const run = useRowRun(root, shape);
-  const lengths = useItemLengths(root, segments.map((segment) => segment.key), segmentKeyOf);
+  const keys = segments.map((segment) => segment.key);
+  const lengths = useItemLengths(root, keys, segmentKeyOf);
   const gap = useRunGap(root);
   const { pad, cap } = useWellEnds(root, segments[0]?.key);
   const sizes = segments.map((segment) => lengths.get(segment.key) ?? 0);
-  const row = useRunRow({ root, keyOf: segmentKeyOf, run, lengths: sizes, gap, align, ownsPress: props.ownsPress });
+  const row = useRunRow({ root, keyOf: segmentKeyOf, keys, run, lengths: sizes, gap, align, ownsPress: props.ownsPress });
   const well = variant === 'default';
 
   const stretches: SegmentStretch[] = segments.map(({ key, state }, i) => {
@@ -63,7 +64,7 @@ export function SegmentsAlong(props: SegmentsAlongProps): ReactElement {
 
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: `role` is always one (SegmentedBar's toolbar, radiogroup or group); the keys are its focused segment's, for roving focus.
-    <div ref={root as RefObject<HTMLDivElement>} onKeyDown={(e) => roving.onKeyDown(e, screenDirection(run))} {...row.rootProps} className={rootCls} role={role} {...naming} style={style} data-sweeps={props.sweeps ? '' : undefined} data-shape={shape.kind} data-variant={variant} data-size={size}>
+    <div ref={root as RefObject<HTMLDivElement>} onKeyDown={(e) => roving.onKeyDown(e, screenDirection(run, row.band.current))} {...row.rootProps} className={rootCls} role={role} {...naming} style={style} data-sweeps={props.sweeps ? '' : undefined} data-shape={shape.kind} data-variant={variant} data-size={size}>
       <RunBand row={row} run={run} />
       {well && segments.length > 0 && <Well run={run} pad={pad} cap={cap} stretches={stretches} />}
       <RunScope fresh>{wrap ? wrap(drawn) : drawn}</RunScope>

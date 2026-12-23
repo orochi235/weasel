@@ -88,3 +88,17 @@ test('outside an Along the label takes its place in the flow, and along one it s
     style.remove();
   }
 });
+
+test('updates the run when an ancestor class changes label direction', async () => {
+  const { container } = render(
+    <div>
+      <style>{'.reverse-direction [role="img"] { direction: rtl; }'}</style>
+      <Along shape={shape} align="start"><CurvedLabel text="abc" /></Along>
+    </div>,
+  );
+  expect(Math.min(...spans().map(x))).toBeCloseTo(5);
+  await act(async () => {
+    container.firstElementChild!.classList.add('reverse-direction');
+  });
+  expect(Math.max(...spans().map(x))).toBeCloseTo(195);
+});

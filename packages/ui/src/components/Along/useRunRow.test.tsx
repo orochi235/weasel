@@ -16,7 +16,7 @@ const keyOf = (el: Element): string | null => el.getAttribute('data-chip');
 /** A row that is not a bar: chips 20 long, 10 apart, keyed by an attribute of its own. */
 function Chips({ count, overflow, length = 20, on = run }: { count: number; overflow?: RunOverflow; length?: number; on?: TrackRun }) {
   const root = useRef<HTMLDivElement>(null);
-  const row = useRunRow({ root, keyOf, run: on, lengths: Array.from({ length: count }, () => length), gap: 10, align: 'start', overflow });
+  const row = useRunRow({ root, keyOf, keys: Array.from({ length: count }, (_, i) => `c${i}`), run: on, lengths: Array.from({ length: count }, () => length), gap: 10, align: 'start', overflow });
   return (
     <div ref={root} data-testid="row" {...row.rootProps}>
       <RunBand row={row} run={on} />
@@ -93,6 +93,11 @@ describe('useRunRow', () => {
       expect(chip.style.getPropertyValue('--along-shown')).toBe('');
       expect(chip).not.toHaveAttribute('data-clipped');
     }
+  });
+
+  test('keeps the spacing of narrow items on a centered row within the scroll threshold', () => {
+    const { getByTestId } = render(<Chips count={10} length={1.8} />);
+    expect(Number.parseFloat(xs(getByTestId('row')).at(-1)!)).toBeCloseTo(103.1);
   });
 
   test("with overflow 'center' a row too long sits centered, overflowing its ends straight, and does not scroll", () => {

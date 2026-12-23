@@ -24,7 +24,8 @@ function setup() {
   function Row({ keys = ['a', 'b', 'c', 'd', 'e'] }: { keys?: string[] }) {
     const root = useRef<HTMLDivElement>(null);
     const { offset, ...handlers } = useRunScroll({
-      root, keyOf: (el) => el.getAttribute('data-run-item'), run, total: 160, lengths, spots: () => runPlaces(lengths, 15, run.length, 'start', 0),
+      root, keyOf: (el) => el.getAttribute('data-run-item'), run, total: 160,
+      placements: new Map(runPlaces(lengths, 15, run.length, 'start', 0).map((spot, i) => [keys[i]!, { center: spot.center, length: lengths[i]!, past: 'hold' }])),
     });
     return (
       <div ref={root} data-testid="run" data-offset={offset} {...handlers}>
@@ -79,6 +80,16 @@ describe('a drag along a run', () => {
     release(52);
     fireEvent.click(item());
     expect([offset(), clicked.mock.calls.length]).toEqual([0, 1]);
+  });
+
+  it('scrolls immediately when a drag reverses at the end', () => {
+    const { offset } = setup();
+    fireEvent.pointerDown(item(), at(50));
+    move(-50);
+    expect(offset()).toBe(60);
+    move(-30);
+    expect(offset()).toBe(40);
+    release(-30);
   });
 
   it('puts the run back on Escape', () => {
