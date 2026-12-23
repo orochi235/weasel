@@ -129,7 +129,7 @@ export function tweenPose<TPose>(
     };
     // The op goes ahead of the move, whose commit it must not find in place, so a move the
     // animator would refuse is refused before anything is written.
-    checkTargetTween(target, { to: opts.to, from: opts.from, ms: opts.ms });
+    checkTargetTween(target, move);
     move.to = recordMove(adapter, target, opts);
     return opts.rewind ? rewindingTween(animator, move, committed) : animator.tween<TPose>(move);
   }
@@ -181,9 +181,7 @@ export function springPose<TPose>(
       cancelKey,
       onDone: opts.onDone,
     };
-    checkTargetSpring(target, {
-      to: opts.to, preset: opts.preset, stiffness: opts.stiffness, damping: opts.damping, mass: opts.mass,
-    });
+    checkTargetSpring(target, move);
     move.to = recordMove(adapter, target, opts);
     return opts.rewind ? rewindingSpring(animator, move, committed) : animator.spring<TPose>(move);
   }
