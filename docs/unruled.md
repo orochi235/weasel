@@ -90,10 +90,6 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   measured; it used to hold the whole drag and never start.
 - 2026-12-06 (my call, scour fix 313): `createTraceRing` and `createDispatchTrace` throw a `RangeError` for a limit
   that is not a finite number of zero or more (`NaN`, `Infinity`, a negative), rather than keeping every entry.
-- 2026-12-06 (my call, scour fix 260): the route-conflict check reads an `affordance:` target as meeting no body or
-  kind target, for ties and hotkey shadows alike. Whether a body lies under a layer's handle, and whether the layer's
-  claim bars body bindings for that gesture, are known only at dispatch; reading them as meeting reported the diagram
-  waypoint and edge-label double-clicks against the path edit mode's `kind:path` trigger in the kit sweep.
 - 2026-11-27 (my call, scour fix 17): a press, a wheel or a right-click activates the scope of the innermost surface
   whose dispatcher runs that channel, the one that handles it, and only with none the innermost surface it landed in.
   A press in a nested surface with its pointer channel off now activates the canvas around it, which runs the press.
@@ -6804,3 +6800,12 @@ Calls the lanes made without a ruling:
   surface's first attached dispatcher with its keyboard on. With none, handling moves no keys, though a nested canvas
   that left the wheel to it keeps those it took when the wheel reached it. A wheel nobody handles still activates the
   innermost surface running the channel.
+
+## Audit scour fix 1149 (2026-12-23): route conflict reflection
+
+- 2026-12-23 (the fixer's call): `ToolScopes.ruleContext`, also an option on `useContributions` and `useTools`, says
+  whether the dispatcher has a `getRuleCtx`. It defaults to true, as `<SceneCanvas>` mounts one. False, the route
+  conflict check reads no `eligible` rule and no capability, and ties a gated binding with an ungated one.
+- 2026-12-23 (the fixer's call): a hotkey action and a held tool that tie on some presses, and meet on another where the
+  tool is the active one, report both the tie and the shadow, since they are different presses with different outcomes.
+  A shadow is left out only when every press the pair shares is one the tie was found on.

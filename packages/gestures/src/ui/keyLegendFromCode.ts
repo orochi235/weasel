@@ -1,23 +1,7 @@
 import { keyLegendFromKey, type KeyLegend, type KeyLegendOptions } from './keyLegendsFromMods';
 import { getOwn } from '@weasel-js/registry';
 import { usLayoutCharsOf } from './usLayout';
-
-/** The `KeyboardEvent.key` each modifier key's code sends. */
-const MOD_CODES: Readonly<Record<string, string>> = {
-  ShiftLeft: 'Shift', ShiftRight: 'Shift',
-  ControlLeft: 'Control', ControlRight: 'Control',
-  AltLeft: 'Alt', AltRight: 'Alt',
-  MetaLeft: 'Meta', MetaRight: 'Meta',
-  // What Firefox before 118 reports for the Windows or Super key.
-  OSLeft: 'Meta', OSRight: 'Meta',
-};
-
-/** The `KeyboardEvent.key` each numpad key but a digit sends. */
-const NUMPAD: Readonly<Record<string, string>> = {
-  NumpadAdd: '+', NumpadSubtract: '-', NumpadMultiply: '*', NumpadDivide: '/', NumpadDecimal: '.',
-  NumpadComma: ',', NumpadEqual: '=', NumpadEnter: 'Enter',
-};
-
+import { MOD_CODES, NUMPAD } from './codeKeys';
 
 /** What a keyboard prints on keys with no legend in {@link keyLegendFromKey}'s tables. */
 const PRINTED: Readonly<Record<string, string>> = { CapsLock: 'Caps', Fn: 'fn' };

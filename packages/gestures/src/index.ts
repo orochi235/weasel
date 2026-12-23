@@ -46,7 +46,7 @@ export type {
 export { collapseShiftPairs } from './grammar/collapseShiftPairs';
 
 // Key-route grammar
-export { parseKeyRoute, formatKeyRoute, foldKeyRoute, keyRouteName, keyRouteToSpec } from './grammar/keyRouteGrammar';
+export { eventKeyName, parseKeyRoute, formatKeyRoute, foldKeyRoute, keyRouteName, keyRouteToSpec } from './grammar/keyRouteGrammar';
 export type { ParsedKeyRoute, OptionalMod } from './grammar/keyRouteGrammar';
 
 // Route → GestureSpec
@@ -114,7 +114,7 @@ export { matchSpec, matchModifiers, modRequirements, matchKey, matchKeyEvent, ma
 export { CHORD_MODIFIERS, chordKey, codeLetter } from './ui/keyLetter';
 export { fieldChord, typedWithAltGraph } from './ui/fieldChord';
 export type { ChordSource } from './ui/keyLetter';
-export { mimeEssence, mimeMatchesGlob, matchIngestTypes, UNKNOWN_MIME } from './ui/ingestTypes';
+export { ingestTypesMeet, mimeEssence, mimeMatchesGlob, matchIngestTypes, UNKNOWN_MIME } from './ui/ingestTypes';
 export type { PhaseContext, TargetSpecForm } from './ui/match';
 export { isApplePlatform, isContextPress, modHeld, modKey } from './ui/platform';
 export { historyKey } from './ui/historyKey';
@@ -126,6 +126,8 @@ export type {
 } from './ui/keyLegendsFromMods';
 export { keyLegendsFromShortcut } from './ui/keyLegendsFromShortcut';
 export { keyLegendFromCode } from './ui/keyLegendFromCode';
+export { codesTyping, keysTypedBy } from './ui/codeKeys';
+export type { TypedKey } from './ui/codeKeys';
 export { usKeycapOf, usLayoutCharsOf } from './ui/usLayout';
 export { formatShortcut, formatShortcutParts, SHORTCUT_LEADER_SEPARATOR } from './ui/formatShortcut';
 export { bindingSpec, held, key, keySpecRoute, unbound } from './ui/keySugar';

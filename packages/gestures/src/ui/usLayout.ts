@@ -9,6 +9,9 @@ const US_CHARS: Readonly<Record<string, readonly [string, string]>> = {
   Slash: ['/', '?'],
 };
 
+/** Every digit and punctuation key {@link usLayoutCharsOf} answers for. */
+export const US_LAYOUT_CODES: readonly string[] = Object.keys(US_CHARS);
+
 const CODE_BY_CHAR: ReadonlyMap<string, string> = new Map(
   Object.entries(US_CHARS).flatMap(([code, chars]) => chars.map((c) => [c, code] as const)),
 );

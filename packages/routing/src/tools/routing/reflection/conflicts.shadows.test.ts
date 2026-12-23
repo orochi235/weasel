@@ -130,7 +130,13 @@ describe('findScopedConflicts — targets one input can hit together', () => {
     expect(shadowed('empty', 'kind:rect')).toEqual([]);
     expect(shadowed('kind:ellipse', 'kind:rect')).toEqual([]);
     expect(shadowed('affordance:handle:ne', 'affordance:handle:nw')).toEqual([]);
-    expect(shadowed('selected-body', 'affordance:handle:nw')).toEqual([]);
+  });
+
+  it('reports a click on an affordance over one on the body or kind beneath it, either way round', () => {
+    expect(shadowed('selected-body', 'affordance:handle:se')).toEqual(['h,t']);
+    expect(shadowed('kind:rect', 'affordance:handle:se')).toEqual(['h,t']);
+    expect(shadowed('empty', 'affordance:handle:se')).toEqual(['h,t']);
+    expect(shadowed('affordance:handle:se', 'unselected-body')).toEqual(['h,t']);
   });
 });
 
