@@ -150,7 +150,8 @@ describe('WebGL and WebGPU sample and read back the same', () => {
 
   it('a self-crossing stroke with vertex colors, trimmed past the first run through the crossing', async () => {
     const tail = Array.from({ length: 1200 }, (_, k) => `L 61 ${k % 2 ? 40 : 46}`).join(' ');
-    const path = pathFromD(`M 30 4 L 30 40 L 6 40 L 6 20 L 56 20 ${tail}`);
+    // Off the integers, so no edge of the stroke runs along pixel centers, where the backends' fill rules part.
+    const path = pathFromD(`M 30 4 L 30 40 L 6 40 L 6 20.3 L 56 20.3 ${tail}`);
     const vertexColors = Array.from({ length: 1205 }, (_, k) => (k < 3 ? [1, 0, 0, 1] : [0, 0, 1, 1])).flat();
     await expectParity('trimmed vertex colors', [{
       kind: 'path', path,
