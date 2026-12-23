@@ -7015,3 +7015,19 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): on an adapter without `poseTarget`, a `setPose` through an `animateLifecycle` wrapper
   ends the node's entrance, and the pose written stands. Letting the entrance run on was the alternative, and wrote over
   the pose on the next frame.
+
+## Audit scour fix 1196 (2026-12-23): paint, grouping, Duplicate, and Select All
+
+- 2026-12-23 (the fixer's call): Group and Ungroup keep the paint a node shows. A new group holds `'inherit'` for a fill
+  or stroke that a member inherits and the group's `data` does not state, when it lands in a container; a member that
+  would still show another paint, and a child freed from the group it inherited from, has the inherited value written
+  to it. Leaving `'inherit'` in place was the alternative, and repainted the node.
+- 2026-12-23 (the fixer's call): a paint gesture previews and writes nothing while any of its remaining targets is
+  locked, though it started unlocked, after the 2026-11-22 call for a locked target at the start.
+- 2026-12-23 (the fixer's call): Select All clears the selection when the asking view has nothing to select. Leaving it
+  as it was, which the guide described, was the alternative, and left Delete acting on artwork the view does not show.
+- 2026-12-23 (the fixer's call): Select All leaves out a group with children that shows nothing in the asking view: no
+  box of its own, and nothing drawn under it at any depth. A group with some visible content is selected whole, so
+  Delete after it removes its hidden members too, as it does for a pressed group. A group with no children is selected.
+- 2026-12-23 (the fixer's call): an Alt-drag clone makes no copies when a locked parent or layer would refuse them, as
+  Duplicate, now disabled with `Locked`, does not.
