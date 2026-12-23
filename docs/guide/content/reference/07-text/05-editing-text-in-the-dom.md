@@ -235,8 +235,8 @@ A run cannot say "not underlined" or "no script", so lowering underline, striket
 the range (`setFlagOverRange`, `clearScriptOverRange`, [§7.1](01-runs-and-styles.md#turning-a-flag-off-inside-a-node-that-sets-it)).
 The rewritten style is held in `nodeStyle` and written at the commit, so a cancel writes none. It needs `onChange`,
 or `setStyle` with `setRuns` (or `setStyle` alone when the range is the whole text); without them that part of the
-patch is declined and the rest applies. Bold and italic need neither: a run's `fontWeight` says regular, and
-`italic: false` says upright.
+patch is declined and the rest applies. Bold and italic need no node rewrite, since a run's `fontWeight` says regular
+and `italic: false` says upright, but over a range they are saved only through `setRuns` or `onChange`.
 
 ### Styling shortcuts
 

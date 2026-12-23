@@ -127,8 +127,10 @@ export interface TextEditOptionsBase {
    * it on the runs outside the selection — which needs somewhere to put the new
    * node style, and `setRuns` for those runs unless the selection covers the
    * whole text. Without them or `onChange`, such a toggle is declined and
-   * nothing changes. Bold and italic need neither: a run
-   * says "regular" or "upright" itself. See `flagRange` in `@weasel-js/text`.
+   * nothing changes. Bold and italic need no `setStyle` and rewrite no node
+   * style, since a run says "regular" or "upright" itself; but like any styling
+   * over a range they are saved only through `setRuns` or `onChange`. See
+   * `flagRange` in `@weasel-js/text`.
    *
    * Called when the edit commits, never during it: the session holds the
    * rewritten style until then (see `UseTextEditReturn.nodeStyle`), so a
