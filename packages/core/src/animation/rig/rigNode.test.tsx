@@ -211,6 +211,16 @@ describe('useRigNode', () => {
     expect(rootAt(seen[seen.length - 1].skeleton)[0]).toBe(100);
   });
 
+  it('keeps its rig while its node is flattened, and goes on once it is not', () => {
+    const { scene, rig, hand } = rigScene();
+    const { seen } = mount(scene, rig);
+    act(() => { scene.setPose(rig, { ...BOX, transform: [1, 0, 0, 0] }); });
+    expect(seen[seen.length - 1]).toBe(seen[0]);
+    act(() => { scene.undo(); });
+    act(() => { seen[seen.length - 1].pose({ lower: { rotation: 1 } }); });
+    expect(scene.overrides.has(hand)).toBe(true);
+  });
+
   it('leaves out, with a warning, a skinned node with no path to bend', () => {
     const { scene, rig, sleeve } = rigScene();
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});

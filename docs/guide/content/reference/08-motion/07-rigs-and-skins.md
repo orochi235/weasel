@@ -268,7 +268,7 @@ Rules that bite:
   does.
 - **Left out, with a warning.** A member naming a joint the skeleton lacks, and a member with a skin and no path
   for `restPath` to bend, are left out with a `console.warn`.
-- **The last rig holds** while the rig node is deleted or has no skeleton, so an undo can bring it back. On the
+- **The last rig holds** while the rig node is deleted, has no skeleton, or is drawn flat by a singular `transform`, so an undo can bring it back. On the
   first render there is no last rig, and it throws as `rigFromNode` does.
 - **Another `scene` or `node` is another rig.** It starts afresh, as `useRig` does given another scene, and throws where
   the scene lacks the node.

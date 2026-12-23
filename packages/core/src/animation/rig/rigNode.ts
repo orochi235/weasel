@@ -247,7 +247,7 @@ export interface UseRigNodeOptions<TPose>
  * target they were started on and show through the new one, so a joint that was renamed stops moving.
  * A bake stops what is animating it and leaves it at the bind pose and unplaced, since the nodes it
  * binds then hold the baked frame as their rest. A node with a skin and no path to bend is left out, with a warning. While the rig
- * node is deleted or has no skeleton, the last rig holds. Given another `scene` or `node`, it starts
+ * node is deleted, has no skeleton, or is flattened to nothing, the last rig holds. Given another `scene` or `node`, it starts
  * afresh on that rig, as if just mounted.
  */
 export function useRigNode<TPose>(options: UseRigNodeOptions<TPose>): Rig {
@@ -261,7 +261,12 @@ export function useRigNode<TPose>(options: UseRigNodeOptions<TPose>): Rig {
   const readNow = (): Reading =>
     read(scene, node, descriptor ?? (AUTO_POSE_DESCRIPTOR as PoseDescriptor<TPose>), painted, restPath ?? dataRestPath);
   const next = useMemo(
-    () => ((scene.get(node)?.data as RigNodeData | null | undefined)?.skeleton ? readNow() : null),
+    () => {
+      if (!(scene.get(node)?.data as RigNodeData | null | undefined)?.skeleton) return null;
+      const reading = readNow();
+      // Flattened to nothing, the skeleton has no way back to bind by.
+      return mat3.invert(reading.skeleton.frame!) ? reading : null;
+    },
     // `version` is what says the scene may answer differently.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [scene, node, descriptor, restPath, version, painted],
@@ -270,7 +275,7 @@ export function useRigNode<TPose>(options: UseRigNodeOptions<TPose>): Rig {
   const [held, setHeld] = useState(() => next ?? readNow());
   let parts = held;
   if (next !== null) parts = sameReading(held, next) ? held : next;
-  // A rig node deleted, or its skeleton taken away, keeps the last rig: an undo can bring it back. A node this rig
+  // A rig node deleted, flattened, or without its skeleton keeps the last rig: an undo can bring it back. A node this rig
   // was never read from has no last rig, and throws as it would on mount.
   else if (held.scene !== scene || held.node !== node) parts = readNow();
   if (parts !== held) setHeld(parts);
