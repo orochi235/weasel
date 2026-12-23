@@ -32,4 +32,24 @@ describe('pathAwayFromAnchors', () => {
     expect(coords(r.path)).toEqual([100, 10, 100, 100, 10, 100]);
     expect(r.path.corners).toEqual([null, round]);
   });
+
+  describe('where a corner\'s cut takes a whole edge', () => {
+    const square = pathFromD('M0 0 H100 V100 H0 Z');
+    const big = { shape: 'round', radius: 100 } as const;
+    it('drops that edge at the head of a run', () => {
+      const r = pathAwayFromAnchors({ ...square, corners: [null, big, null, null] }, [0]);
+      expect(coords(r.path)).toEqual([100, 100, 0, 100]);
+    });
+
+    it('drops that edge at the tail of a run', () => {
+      const r = pathAwayFromAnchors({ ...square, corners: [null, null, null, big] }, [0]);
+      expect(coords(r.path)).toEqual([100, 0, 100, 100]);
+    });
+
+    it('drops a one-edge run the cut takes whole', () => {
+      const r = pathAwayFromAnchors({ ...square, corners: [null, big, null, null] }, [0, 3]);
+      expect(coords(r.path)).toEqual([]);
+      expect(r.anchors).toEqual([{ x: 100, y: 0 }, { x: 100, y: 100 }]);
+    });
+  });
 });
