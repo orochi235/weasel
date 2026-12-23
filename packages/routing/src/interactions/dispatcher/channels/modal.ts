@@ -24,29 +24,55 @@ const HIDDEN = '[inert], [aria-hidden="true"]';
 // Never hidden by a modal, so neither shows that one is open.
 const INERT_TAGS = new Set(['script', 'style', 'template', 'link', 'meta', 'noscript']);
 
+/** The nearest element `el` is laid out in that is not a slot, which draws nothing itself. */
+function drawnParentOf(el: Element): Element | null {
+  let parent = flatParentOf(el);
+  while (parent?.localName === 'slot') parent = flatParentOf(parent);
+  return parent;
+}
+
 /** True when `el` sits in an element hidden from interaction beside one holding `dialog`, as a modal hides the page around it. */
 function hiddenBy(dialog: Element, el: Element): boolean {
   // Out through each shadow root to its host: a modal hides the host, not what its shadow root holds.
   for (let a: Element | null = el; a; a = flatParentOf(a)) {
-    const parent = flatParentOf(a);
-    if (a.matches(HIDDEN) && parent !== null && containsComposed(parent, dialog)) return true;
+    if (!a.matches(HIDDEN)) continue;
+    const parent = drawnParentOf(a);
+    if (parent !== null && containsComposed(parent, dialog)) return true;
   }
   return false;
 }
 
+/** What a slot lays out: what is assigned to it, else its fallback content. A slot forwarded to it is listed as itself. */
+const laidOutIn = (slot: HTMLSlotElement): Iterable<Element> =>
+  slot.assignedNodes().length > 0 ? slot.assignedElements() : slot.children;
+
+/** Whether every one of `els` is hidden from interaction; `null` when none of them says either way. */
+function allHidden(els: Iterable<Element>): boolean | null {
+  let all: boolean | null = null;
+  for (const el of els) {
+    const hidden = isHidden(el);
+    if (hidden === false) return false;
+    all ??= hidden;
+  }
+  return all;
+}
+
+function isHidden(el: Element): boolean | null {
+  if (INERT_TAGS.has(el.localName) || el.matches('[aria-live]')) return null;
+  if (el.matches(HIDDEN)) return true;
+  return el.localName === 'slot' ? allHidden(laidOutIn(el as HTMLSlotElement)) : false;
+}
+
 /** True when everything in the document outside `dialog` is hidden from interaction, and there is something outside it. */
 function hiddenOutside(dialog: Element): boolean {
-  let outside = 0;
+  let outside = false;
   for (let el: Element | null = dialog; el && el !== el.ownerDocument.body; el = flatParentOf(el)) {
-    const slot = el.assignedSlot;
-    const siblings = slot ? slot.assignedElements({ flatten: true }) : el.parentNode?.children ?? [];
-    for (const sib of siblings) {
-      if (sib === el || INERT_TAGS.has(sib.localName) || sib.matches('[aria-live]')) continue;
-      if (!sib.matches(HIDDEN)) return false;
-      outside++;
-    }
+    const beside = el.assignedSlot ? laidOutIn(el.assignedSlot) : el.parentNode?.children ?? [];
+    const hidden = allHidden([...beside].filter((sib) => sib !== el));
+    if (hidden === false) return false;
+    outside ||= hidden === true;
   }
-  return outside > 0;
+  return outside;
 }
 
 /**
