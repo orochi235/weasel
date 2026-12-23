@@ -7064,3 +7064,5 @@ Calls the lanes made without a ruling:
   bodies' fills in the builder too was the alternative (`diagram.theme~b1` D7).
 - 2026-12-23 (the fixer's call): the shipped themes are frozen all the way down, so a write to one throws. A font object
   for each was the alternative, and left a shipped theme open to change under every document naming it by id (D21).
+- 2026-12-23 (the fixer's call): `diagramThemeFromTokens` takes a new option, `rootFontSize`, for a `--wzl-font-size` in
+  `rem`, and `paper`'s size where a `rem` comes without it. Assuming a 16px root was the alternative (D17).

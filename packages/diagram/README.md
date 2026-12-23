@@ -578,7 +578,8 @@ A `DiagramTheme` is a document's colors and face: a style per role (`DIAGRAM_ROL
 Accent, Muted, Positive, Warning, Negative), the connector and label colors, the container and
 lane looks, the page color, a font, and a `series` of colors for things it cannot name ahead,
 such as a look's value types. `DIAGRAM_THEMES` ships `paper`, `night`, `blueprint`, `pastel`, and
-`mono`; `diagramThemeFromTokens(read)` builds one from a host's resolved `--wzl-*` values.
+`mono`; `diagramThemeFromTokens(read)` builds one from a host's resolved `--wzl-*` values. Pass
+`rootFontSize`, in px, where the host's `--wzl-font-size` is in `rem`.
 
 A theme writes literal colors into the scene, so whatever draws or exports the scene needs no
 theme. A shape or connector names its role in its trait's `style`, and lists the colors its
