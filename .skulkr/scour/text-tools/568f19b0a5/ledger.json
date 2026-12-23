@@ -7,6 +7,7 @@
   "packages/text-tools/src/actions/enterTextEdit.ts",
   "packages/text-tools/src/actions/enterTextEditAt.ts",
   "packages/text-tools/src/editor/canvasEditor.tsx",
+  "packages/text-tools/src/editor/dropEmpty.ts",
   "packages/text-tools/src/editor/editingDrawOne.ts",
   "packages/text-tools/src/editor/hostTextEditors.ts",
   "packages/text-tools/src/editor/sceneTextDrafts.ts",
@@ -20,6 +21,7 @@
   "packages/text-tools/src/icons.gen.ts",
   "packages/text-tools/src/index.ts",
   "packages/text-tools/src/ingest/textHandler.ts",
+  "packages/text-tools/src/node/greekLines.ts",
   "packages/text-tools/src/node/insert.ts",
   "packages/text-tools/src/node/properties.ts",
   "packages/text-tools/src/node/textFrame.ts",
@@ -90,6 +92,73 @@
    "at": "2026-11-29T14:47:21.062Z",
    "matcher": "claude-opus-5-5",
    "findings": 4
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.1513202,
+   "minutes": 0.11268333333333333,
+   "at": "2026-12-23T02:10:19.195Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 1
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.46352800000000005,
+   "minutes": 2.0661833333333335,
+   "at": "2026-12-23T02:12:27.419Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.4983952,
+   "minutes": 2.28965,
+   "at": "2026-12-23T02:15:04.668Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.4852303,
+   "minutes": 2.2720000000000002,
+   "at": "2026-12-23T02:17:39.945Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3920506,
+   "minutes": 1.72645,
+   "at": "2026-12-23T02:19:32.389Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.4098564,
+   "minutes": 2.31675,
+   "at": "2026-12-23T02:21:53.859Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
   }
  ],
  "defects": [
@@ -252,14 +321,26 @@
    ],
    "size": "function",
    "cause": "box-only containment test, unlike the silhouette",
-   "confidence": "likely",
+   "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
-    3
+    3,
+    7,
+    8,
+    9,
+    10,
+    11
    ],
    "sources": {
     "claude": [
      3
+    ],
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
     ]
    }
   },
@@ -305,7 +386,410 @@
      4
     ]
    }
+  },
+  {
+   "id": "D10",
+   "claim": "The text detail ladder ignores a run's relative fontScale, so a run enlarged with a relative size stays hidden or draws as a placeholder bar at a zoom where its glyphs meet the full-detail threshold",
+   "where": "packages/text-tools/src/node/textLadder.ts:36",
+   "severity": "medium",
+   "scenario": "A text node has a run enlarged through fontScale; at a zoom where its scaled glyphs meet the full-detail threshold, the ladder reads the unscaled font size and hides the text or draws a bar",
+   "cause": "the ladder's font size reading omits the fontScale multiplier that layout applies",
+   "recurs": "D5",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8
+    ]
+   },
+   "fix": [
+    "packages/text-tools/src/node/textLadder.ts",
+    "packages/text-tools/src/node/greekLines.ts"
+   ],
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D11",
+   "claim": "Switching scenes during an open edit can delete an empty node in the replacement scene",
+   "where": "packages/text-tools/src/editor/useSceneTextEdit.ts:257 (useSceneTextEditor)",
+   "severity": "high",
+   "scenario": "With dropEmpty enabled, switch scenes during an edit when the replacement scene has a blank node with the same ID. The scene-swap effect cancels the old edit, and its onEnd runs the deletion against the replacement scene. The replacement node should survive.",
+   "size": "design",
+   "cause": "edit teardown reads the current scene",
+   "confidence": "sure",
+   "recurs": "D1",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/text-tools/src/editor/useSceneTextEdit.ts",
+    "packages/text-tools/src/editor/sceneTextDrafts.ts"
+   ]
+  },
+  {
+   "id": "D12",
+   "claim": "Locking a node while it is being edited still allows draft writes to it",
+   "where": "packages/text-tools/src/editor/sceneTextDrafts.ts:57 (sceneTextDrafts)",
+   "severity": "medium",
+   "scenario": "Start editing a label whose text feeds a path effect, then lock the label via another control and keep typing. The effect continues to show the typed changes through scene overrides even though the commit refuses the locked node.",
+   "size": "function",
+   "cause": "draft path omits the lock guard",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     11
+    ]
+   },
+   "fix": [
+    "packages/text-tools/src/editor/useSceneTextEdit.ts"
+   ]
+  },
+  {
+   "id": "D13",
+   "claim": "Greek bars truncate text that visibly overflows its box, so zooming out cuts off the overflow's representation",
+   "where": "packages/text-tools/src/node/textLadder.ts:68 (paintGreekText)",
+   "severity": "low",
+   "scenario": "Put a long unwrapped label in a narrow box with overflow set to visible. When zoom reaches the Greek rung, the line's bar stops at the inner box edge, even though the line extends beyond it. With clip enabled and padding present, the same clamp also cuts the bar at the inset instead of the outer clip.",
+   "size": "function",
+   "cause": "unconditional clamp to layout width",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/text-tools/src/node/textLadder.ts"
+   ]
+  },
+  {
+   "id": "D14",
+   "claim": "An outline-only label gains a filled greek bar when zoomed out",
+   "where": "packages/text-tools/src/node/textLadder.ts:53 (paintGreekText)",
+   "severity": "medium",
+   "scenario": "Give a text node a null fill and a red stroke. At full detail the label is outlined in red. At the Greek rung the renderer substitutes a black filled bar regardless of the explicit fill or stroke.",
+   "size": "function",
+   "cause": "missing fill and explicit no-fill resolve to the same fallback",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Plain-text paste strips intentional trailing paragraphs",
+   "where": "packages/text-tools/src/ingest/textHandler.ts:41 (createTextHandler)",
+   "severity": "low",
+   "scenario": "Paste a copied paragraph ending in two newlines. The new node stores the paragraph with both newlines removed and measures the shortened content. Opening it for editing cannot recover the copied blank paragraphs.",
+   "size": "line",
+   "cause": "unconditional trailing newline removal",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Clipped text reports drawn stroke bounds that extend beyond the clip",
+   "where": "packages/text-tools/src/node/textPainter.ts:175 (drawnBounds)",
+   "severity": "low",
+   "scenario": "Give a clipped text node a thick stroke and a line that runs through its right edge. The draw command clips all text ink to the outer box, but drawnBounds first cuts the line box and then grows it past that edge by the stroke reach.",
+   "size": "line",
+   "cause": "stroke outset applied after clipping",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "The editing overlay leaves the node's greek text bars visible underneath",
+   "where": "packages/text-tools/src/editor/editingDrawOne.ts:23 (withoutText)",
+   "severity": "medium",
+   "scenario": "Open a label for editing and zoom out until the canvas represents it with bars. The overlay still renders the text while withoutText retains the bars, which are path commands indistinguishable from the backdrop to that filter.",
+   "fix": [
+    "packages/text-tools/src/node/textLadder.ts"
+   ],
+   "size": "design",
+   "cause": "stand-in identifies only full-detail text commands",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "The path-edit click action accepts effects whose item source is not text",
+   "where": "packages/text-tools/src/actions/editEffectText.ts:19 (textUnder)",
+   "severity": "medium",
+   "scenario": "Register a node painter that supplies vector items to an along-path effect and edit the effect's guide. Clicking its result with no anchor under the pointer opens the non-text item source in a text overlay. Typing can then write a text field to that source. The double-click action checks the source's text classification before opening it.",
+   "size": "line",
+   "cause": "effect item eligibility substitutes for text eligibility",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "An open edit ignores a request to move the caret on the same node",
+   "where": "packages/text-tools/src/editor/useSceneTextEdit.ts:317 (useSceneTextEditor)",
+   "severity": "low",
+   "scenario": "Use the documented startEdit API to open a label, then call startEdit again on that label with caret set to end. The lower hook stores the requested caret for mount, but the unchanged edit ID leaves the existing overlay mounted with the previous selection.",
+   "fix": [
+    "packages/text-dom/src/useTextEdit.ts"
+   ],
+   "size": "function",
+   "cause": "caret option consumed only on overlay mount",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Blank space in an upper text node's box captures the edit gesture meant for text visible beneath it",
+   "where": "packages/text-tools/src/editor/textHitAt.ts:79 (textHitAt)",
+   "severity": "medium",
+   "scenario": "With shape picking enabled, overlap a short label in a large transparent box with a second label below it in the render order. Double-click the lower label where the upper box contains no line. The canvas body hit is the lower label, but the edit search accepts the upper label's full box and opens the wrong node.",
+   "fix": [
+    "packages/text-tools/src/editor/textHitAt.ts",
+    "packages/text-tools/src/actions/enterTextEditAt.ts"
+   ],
+   "size": "design",
+   "cause": "edit target is independently resolved using box containment",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Hiding a node while it is being edited leaves its editing overlay visible and writable",
+   "where": "packages/text-tools/src/editor/useSceneTextEdit.ts:276 (useSceneTextEditor)",
+   "severity": "medium",
+   "scenario": "Start editing a visible label, then hide it through the scene while the overlay remains focused. Pose projection still finds the stored node through shownLookup and provides an overlay frame, and onChange accepts a commit because it checks only existence and lock state. Hiding the label should hide its text and stop the active overlay from taking further edits.",
+   "fix": [
+    "packages/text-tools/src/editor/useSceneTextEdit.ts"
+   ],
+   "size": "function",
+   "cause": "active edit never rechecks visibility",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "The documented double-click binding ID does not match the actual binding, so it cannot be used to address it",
+   "where": "packages/text-tools/src/editor/useSceneTextEdit.ts:173 (useSceneTextEdit)",
+   "severity": "low",
+   "scenario": "A host uses the documented enterTextEdit.doubleClick ID to tune the double-click that opens its editor. The registered ID is enterTextEditAt.doubleClick, so the setting misses the binding. The dep documentation repeats the same incorrect ID.",
+   "fix": [
+    "packages/text-tools/src/editor/useSceneTextEdit.ts",
+    "packages/text-tools/src/editor/textEditDep.ts"
+   ],
+   "size": "line",
+   "cause": "stale binding ID in public documentation",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Greek text bars drop the first line's indentation",
+   "where": "packages/text-tools/src/node/greekLines.ts:67 (wrappedLines)",
+   "severity": "low",
+   "scenario": "At the greek zoom rung, compare a left-aligned unwrapped line starting with four spaces to the same line without them. Both bars start at the same position and have the same width, even though the leading spaces advance glyph placement in the full rung. This also drops indentation after an explicit newline.",
+   "size": "function",
+   "cause": "the start-of-line branch discards the leading advance for both wrapped and explicit line starts",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Text hit testing ignores ancestor clips, so it can open a child's text at a point outside its ancestor's clip",
+   "where": "packages/text-tools/src/editor/textHitAt.ts:55 (textHitAt)",
+   "severity": "medium",
+   "scenario": "Put a text box in a clipping group so it extends outside the clip, with visible text from another node underneath that extension. At a point over the lower text and in the clipped-out part of the top box, ordinary picking rejects the top child through the ancestor clip, but textHitAt can return it. Double-clicking the visible text can therefore edit the clipped-out child instead.",
+   "size": "function",
+   "cause": "the text walk checks node boxes without intersecting ancestor clips",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "The editing overlay ignores ancestor clips, so opening the editor reveals text an ancestor clips",
+   "where": "packages/text-tools/src/editor/useSceneTextEdit.ts:284 (useSceneTextEditor)",
+   "severity": "medium",
+   "scenario": "Place a text child partly outside its clipping group and double-click one of the glyphs inside the clip. The canvas removes the child's glyphs and the DOM overlay uses the canvas rectangle and the child's own overflow rule. The overlay reveals the part of the line that the group had clipped, including for a child whose own box does not overflow.",
+   "fix": [
+    "packages/text-tools/src/editor/textEditScreenPose.ts"
+   ],
+   "size": "design",
+   "cause": "the overlay never receives the rendered ancestor clip",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
   }
  ],
- "lines": 2312
+ "lines": 2312,
+ "reviewAt": "bbcca40054790430ede43a2b534a74b5912ab8a8",
+ "fixMoves": [
+  {
+   "run": 759,
+   "after": 5,
+   "from": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+   "to": "9d73d01a88e0d397777d74011712d7ed72b6130d",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "9d73d01a88e0d397777d74011712d7ed72b6130d",
+   "to": "bbcca40054790430ede43a2b534a74b5912ab8a8",
+   "kept": 0.96,
+   "gained": 2
+  }
+ ]
 }

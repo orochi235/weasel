@@ -1,11 +1,11 @@
 # ui.components.IsoTile: saturation
 
-Repeated blind reviews of the area `ui.components.IsoTile` (15 files, 532 lines) at the frozen commit
+Repeated blind reviews of the area `ui.components.IsoTile` (16 files, 532 lines) at the frozen commit
 `ed4dd0ac16`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
-Stopped: D1 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.46. `skulkr scour report ui.components.IsoTile` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
+Stopped: D11 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.21. `skulkr scour report ui.components.IsoTile` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -20,6 +20,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   3 | claude |        4 |   1 |        7 |   4 |   2 |        9.7 |    2.7 |    24.2% | $0.46 |    $0.23 |     1.6 |
 |   4 | claude |        5 |   2 |        9 |   5 |   2 |       13.7 |    4.7 |    24.7% | $0.43 |    $0.22 |     1.2 |
 |   5 | claude |        5 |   1 |       10 |   5 |   2 |       15.0 |    5.0 |    19.8% | $0.44 |    $0.24 |     1.2 |
+|   6 | codex  |        8 |   8 |       18 |  13 |   2 |       53.2 |   35.2 |    42.2% | $0.26 |    $0.15 |     1.0 |
+|   7 | codex  |        9 |   4 |       22 |  12 |   7 |       30.8 |    8.8 |    26.4% | $0.26 |    $0.13 |     1.0 |
+|   8 | codex  |        8 |   1 |       23 |  11 |   4 |       36.2 |   13.2 |    21.7% | $0.25 |    $0.14 |     1.0 |
+|   9 | codex  |        8 |   2 |       25 |  11 |   6 |       34.0 |    9.0 |    17.9% | $0.25 |    $0.14 |     1.1 |
+|  10 | codex  |        5 |   0 |       25 |  10 |   7 |       31.4 |    6.4 |    14.4% | $0.26 |    $0.15 |     1.2 |
 
 ## Estimates
 
@@ -28,10 +33,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         1 |        2 |          – |      – |        – |       – |
-| claude         | Chao2     |         4 |       10 |       15.6 |    5.6 |    28.4% |       – |
-| all sources    | Chao2     |         5 |       10 |        5.0 |    5.0 |    19.8% |       – |
-| codex × claude | Chapman   |         – |       10 |       10.0 |    0.0 |        – |       2 |
+| codex          | Chao2     |         5 |       15 |       17.0 |    2.0 |     8.5% |       – |
+| all sources    | Chao2     |        10 |       25 |       10.0 |   40.0 |    61.5% |       – |
+| codex × claude | Chapman   |         – |       25 |       65.0 |   40.0 |        – |       2 |
 
 ## Defects
 
@@ -49,3 +53,18 @@ Each source's column counts the occasions that found the defect.
 | D8  | In TileStacks, tiles drawn after a focused tile paint over most of its focus ring                                                                     | packages/ui/src/components/IsoTile/IsoTile.module.css:17 (.pickable:focus-visible .face), packages/ui/src/components/IsoTile/TileStacks.tsx:64 |     4 |     0 |      1 | low      |
 | D9  | An empty shelf group still takes up layout space and its label is placed wrongly                                                                      | packages/ui/src/components/IsoTile/tileShelfLayout.ts:33 (shelfLayoutFor)                                                                      |     4 |     0 |      1 | low      |
 | D10 | TileStacks sizes its chart and places its trailing label from pitch alone, ignoring tile width and depth, so tiles and label can overflow or misplace | packages/ui/src/components/IsoTile/tileStacksLayout.ts:25-34 (stacksLayoutFor)                                                                 |     5 |     0 |      1 | low      |
+| D11 | A tile that stops being pickable while focused leaves its key traced                                                                                  | packages/ui/src/components/IsoTile/IsoTile.tsx:66 (IsoTile)                                                                                    |     6 |     5 |      0 | medium   |
+| D12 | A tile activates on keystrokes that come from its interactive descendants                                                                             | packages/ui/src/components/IsoTile/IsoTile.tsx:61 (IsoTile)                                                                                    |     6 |     1 |      0 | low      |
+| D13 | Trace callbacks fire even when the effective traced key has not changed                                                                               | packages/ui/src/components/IsoTile/useTrace.ts:20 (useTrace)                                                                                   |     6 |     5 |      0 | low      |
+| D14 | Shelf layout changes remount tiles, discarding keyboard focus                                                                                         | packages/ui/src/components/IsoTile/TileShelf.tsx:61 (TileShelf)                                                                                |     6 |     5 |      0 | medium   |
+| D15 | Shelf labels can still overlap despite the space reserved for them                                                                                    | packages/ui/src/components/IsoTile/tileShelfLayout.ts:32 (shelfLayoutFor)                                                                      |     6 |     5 |      0 | medium   |
+| D16 | The trailing stack label starts inside the axis when the axis is extended                                                                             | packages/ui/src/components/IsoTile/tileStacksLayout.ts:28 (stacksLayoutFor)                                                                    |     6 |     2 |      0 | low      |
+| D17 | Explicit ticks can render outside the chart's span and width                                                                                          | packages/ui/src/components/IsoTile/TileStacks.tsx:63 (TileStacks)                                                                              |     6 |     1 |      0 | low      |
+| D18 | In the Shared story, leaving a shared chart can erase a trace whose tile still has focus                                                              | packages/ui/src/components/IsoTile/TileStacks.stories.tsx:42 (Shared)                                                                          |     6 |     4 |      0 | medium   |
+| D19 | A removed tile can clear its replacement's focus trace                                                                                                | packages/ui/src/components/IsoTile/IsoTile.tsx:86 (useHeldUntilUnmount)                                                                        |     7 |     2 |      0 | medium   |
+| D20 | A stack tile loses keyboard focus when another item is inserted below it                                                                              | packages/ui/src/components/IsoTile/TileStacks.tsx:70 (TileStacks)                                                                              |     7 |     2 |      0 | medium   |
+| D21 | Switching from a controlled to an uncontrolled trace can resurrect an old key                                                                         | packages/ui/src/components/IsoTile/useTrace.ts:19 (useTrace)                                                                                   |     7 |     2 |      0 | low      |
+| D22 | An empty chart loses its SVG drawing area                                                                                                             | packages/ui/src/components/IsoTile/tileStacksLayout.ts:38 (stacksLayoutFor)                                                                    |     7 |     1 |      0 | low      |
+| D23 | A standalone pickable tile can render as a button with no accessible name                                                                             | packages/ui/src/components/IsoTile/IsoTile.tsx:64 (IsoTile)                                                                                    |     8 |     2 |      0 | medium   |
+| D24 | A trace shared between charts can clear while another chart is still hovered                                                                          | packages/ui/src/components/IsoTile/useTrace.ts:20 (useTrace)                                                                                   |     9 |     1 |      0 | medium   |
+| D25 | In right-to-left layouts the trailing label can extend back over the stacks                                                                           | packages/ui/src/components/IsoTile/TileStacks.module.css:26 (.trailing)                                                                        |     9 |     1 |      0 | medium   |

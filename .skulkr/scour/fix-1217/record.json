@@ -1,0 +1,253 @@
+{
+ "run": 1217,
+ "areas": [
+  {
+   "area": "guides.guides",
+   "ledgerCommit": "407828d186fd5a27bcfa1e5b041eb375ef5eb864",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "101d59549b6cfe4393e5a9b5d21cba6bf673216f",
+     "defects": [
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/guides/src/guides/alignment/spacing.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/guides/src/guides/alignment/spacing.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/guides/src/guides/alignment/spacing.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/guides/src/guides/alignment/spacing.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/guides/src/guides/alignment/spacing.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/guides/src/guides/alignment/spacing.ts",
+        "packages/guides/src/sources/spacing.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/guides/src/guides/alignment/spacing.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/guides/src/guides/layer.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/guides/src/guides/layer.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/guides/src/guides/layer.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/guides/src/guides/useGuides.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/guides/src/guides/useGuides.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/guides/src/guides/alignment/sceneBounds.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/snap/readoutDraw.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/guides/src/guides/ops.ts",
+        "packages/guides/src/rulers/actions.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/guides/src/guides/sameGuide.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "- [D20] a line crossing a measured gap does not block it (scour): fixed bbe8fb0387",
+       "sha": "bbe8fb0387"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "- [D24] an abutting box is skipped when picking the nearest neighbor (scour): fixed dd0389a561",
+       "sha": "dd0389a561"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "- [D21] deduplicating gaps by marker keeps whichever strip came first (scour): fixed 2cdc2e8b7d",
+       "sha": "2cdc2e8b7d"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "- [D19] an overlapping box hides a valid equal-spacing snap (scour): fixed dd0389a561. Same rule as D11, so one neighbor function now decides it for measuring, offering, and checking.",
+       "sha": "dd0389a561"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "- [D27] a resize ignores a sibling that starts before the box's midpoint (scour): fixed dd0389a561",
+       "sha": "dd0389a561"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "- [D23] a resize snaps for a gap only its fixed side has (scour): fixed dd0389a561",
+       "sha": "dd0389a561"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "- [D25] editing a returned gap changes later matches (scour): fixed c5f42ee38a",
+       "sha": "c5f42ee38a"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "- [D30] layer subscriptions lose their options object as receiver (scour): fixed c345deaf47",
+       "sha": "c345deaf47"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "- [D29] a failed gap subscription leaves the guide listener registered (scour): fixed c345deaf47",
+       "sha": "c345deaf47"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "- [D18] end ticks vanish while still inside the viewport (scour): fixed 631e3ac8b1",
+       "sha": "631e3ac8b1"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "- [D26] mutating the exposed guide list bypasses repaints (scour): fixed 38f454c9fd. The public types are now read-only, so this has a `major` changeset; recorded in `docs/unruled.md`.",
+       "sha": "38f454c9fd"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "- [D33] duplicate ids in the initial guides are kept (scour): fixed e07719a7b1",
+       "sha": "e07719a7b1"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "- [D22] plane nodes' screen-px strokes are measured at the camera's zoom (scour): fixed 1c02354320, in both guides and core's `useChromeBoxes`.",
+       "sha": "1c02354320"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "- [D31] a zero-length horizontal guide draws horizontal ticks (scour): fixed 82bc1983eb. `tickedSegment` and `measuredSegmentCommands` in core gain an optional `along` argument.",
+       "sha": "82bc1983eb"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "- [D17] replacing a guide with one of another id leaves the original (scour): fixed ef4ccc0819, recorded in `docs/unruled.md`.",
+       "sha": "ef4ccc0819"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "- [D32] getter-backed fields escape the equality check (scour): fixed c397da51d3",
+       "sha": "c397da51d3"
+      }
+     ],
+     "commits": 13,
+     "branch": "scour1217-guides.guides-b1",
+     "verify": {
+      "ok": true,
+      "files": 42,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2846,
+       "total": 2846
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 2.8361782000000004,
+     "minutes": 27.676233333333332
+    }
+   ]
+  }
+ ],
+ "commit": "101d59549b6cfe4393e5a9b5d21cba6bf673216f",
+ "on": "main",
+ "started": "2026-12-23T21:50:45.549Z",
+ "ready": "scour1217-guides.guides-b1",
+ "finished": "2026-12-23T22:18:28.730Z",
+ "landing": "main merged 3b00b4e257 by hand",
+ "landedAt": "2026-12-23T22:18:27.000Z"
+}
