@@ -1,4 +1,5 @@
 import { act, render, screen } from '@testing-library/react';
+import { createEmitter } from '@weasel-js/registry';
 import type { LensCapture, LensIds, LensSettings, LensSource, LensSources } from '@weasel-js/labkit/loupe';
 import { LENS_DEFAULTS, LENS_REST_MS } from '@weasel-js/labkit/loupe';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -408,6 +409,82 @@ describe('ContrastReadout over Pixels, as the lens changes', () => {
     rerender(readout(sources, 10, [3]));
     await act(async () => vi.advanceTimersByTimeAsync(LENS_REST_MS));
     expect(asked.map((a) => a.dpr)).toEqual([1, 3]);
+  });
+});
+
+describe('ContrastReadout over Pixels, while a new capture is on its way', () => {
+  /** A source whose first capture answers and whose later ones never do. */
+  const stalling = () => {
+    const listeners = createEmitter();
+    let asked = 0;
+    const source: LensSource<ForgeComparison> = {
+      ...liveSource(),
+      kind: 'pixels',
+      produces: 'pixels',
+      subscribe: listeners.subscribe,
+      capture: () => (asked++ === 0 ? Promise.resolve(capture()) : new Promise(() => {})),
+    };
+    return { source, edit: () => act(() => listeners.emit()) };
+  };
+  const readout = (sources: LensSources<ForgeComparison>, { x = 10, kind = 'pixels' }: { x?: number; kind?: 'live' | 'pixels' } = {}) => (
+    <ContrastReadout
+      lens={IDS}
+      settings={{ ...LENS_DEFAULTS, source: kind }}
+      sources={sources}
+      reticle={{ x, y: 10 }}
+      size={SIZE}
+      describe={String}
+      interior={null}
+    />
+  );
+  const shown = () => document.querySelector('.fg-lens-contrast')?.textContent ?? null;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    pixels.image = image(10, 10, () => [0, 0, 0]);
+    document.elementsFromPoint = () => [];
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const first = async (sources: LensSources<ForgeComparison>) => {
+    const view = render(readout(sources));
+    await act(async () => vi.advanceTimersByTimeAsync(0));
+    expect(shown()).toMatch(/^1\.00:1/);
+    return view;
+  };
+
+  it('shows nothing once the reticle has moved', async () => {
+    const { source } = stalling();
+    const { rerender } = await first({ pixels: source });
+    rerender(readout({ pixels: source }, { x: 11 }));
+    expect(shown()).toBeNull();
+    await act(async () => vi.advanceTimersByTimeAsync(LENS_REST_MS * 4));
+    expect(shown()).toBeNull();
+  });
+
+  it('shows nothing once the story is edited', async () => {
+    const { source, edit } = stalling();
+    await first({ pixels: source });
+    edit();
+    expect(shown()).toBeNull();
+    await act(async () => vi.advanceTimersByTimeAsync(LENS_REST_MS * 4));
+    expect(shown()).toBeNull();
+  });
+
+  it('shows nothing from before the lens went to Live and back, when it heard of no edit', async () => {
+    const { source, edit } = stalling();
+    const sources = { live: liveSource(), pixels: source };
+    const { rerender } = await first(sources);
+    rerender(readout(sources, { kind: 'live' }));
+    expect(shown()).toBe('No text under the aim');
+    edit();
+    rerender(readout(sources));
+    expect(shown()).toBeNull();
+    await act(async () => vi.advanceTimersByTimeAsync(LENS_REST_MS * 4));
+    expect(shown()).toBeNull();
   });
 });
 
