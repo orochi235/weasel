@@ -84,8 +84,9 @@ export function followPointer(
     }
   };
 
-  /** Release what the `over` bindings hold of `which`, and drop it from `held`. */
-  const release = (which: ReadonlyArray<[string, HeldKey]>): void => {
+  /** Release what the `over` bindings hold of `which`, and drop it from `held`. True when they held any. */
+  const release = (which: ReadonlyArray<[string, HeldKey]>): boolean => {
+    let any = false;
     for (const [physical, down] of which) {
       if (!stillHeld(down)) {
         held.delete(physical);
@@ -96,8 +97,11 @@ export function followPointer(
         kind: 'keyHeld', key, ...(code !== undefined ? { code } : {}), phase: 'up',
         altKey: false, ctrlKey: false, metaKey: false, shiftKey: false,
       };
-      if (releaseIn(core, down, ev, OVER_ONLY) === 'handled') held.delete(physical);
+      if (releaseIn(core, down, ev, OVER_ONLY) !== 'handled') continue;
+      held.delete(physical);
+      any = true;
     }
+    return any;
   };
 
   const cross = (e: PointerEvent): void => {
@@ -111,8 +115,8 @@ export function followPointer(
     core.setRoutedView(routed);
     const away = [...held].filter(([, h]) => stillHeld(h) && (h.on !== on || h.view !== view));
     const crossed = previous?.on !== on || previous.view !== view;
-    if (!crossed && away.length === 0) return;
-    release(away);
+    // A key another binding holds stays in `away` for as long as it is down, and is no reason to press the rest again.
+    if (!release(away) && !crossed) return;
     try {
       arrive(e, next);
     } finally {
