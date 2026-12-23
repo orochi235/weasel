@@ -129,10 +129,8 @@ export interface PointerDownEvent extends EventModifiers, PointerSampleStylus, P
    *   movement crosses the drag threshold. Matches `drag` specs only, and is what
    *   opens a drag handle.
    *
-   * The split is what lets one press offer itself to `pointerDown` bindings at
-   * once and to `drag` bindings only past the threshold. It does not keep the two
-   * apart: an immediate `pointerDown` action leaves the press to go on to a drag,
-   * while an ongoing one owns it and no drag follows (see `PointerDownSpec`).
+   * The split does not keep the two apart: an immediate `pointerDown` action
+   * leaves the press to open a drag; an ongoing one owns it (`PointerDownSpec`).
    */
   stage?: 'press';
   target?: unknown;
