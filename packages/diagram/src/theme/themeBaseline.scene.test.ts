@@ -34,6 +34,45 @@ const boxOf = (scene: Scene, id: string) => {
   return { width, height };
 };
 
+describe('text locked through a theme change', () => {
+  it.each([['a row', 'c/1', 'c/1'], ['a body', 'c', 'c/1'], ['a label', `${AB}/label`, `${AB}/label`], ['a tag', TAG, TAG],
+    ['a cluster heading', 'g/label', 'g/label']])(
+    '%s takes the size a fresh build gives on the first apply after it is unlocked', (_, locked, text) => {
+      const scene = sceneIn(night);
+      const built = sizeOf(scene, text);
+      scene.setLocked(locked as never, true);
+      applyDiagramTheme(scene, sized(16));
+      expect(sizeOf(scene, text)).toBe(built);
+      scene.setLocked(locked as never, false);
+      applyDiagramTheme(scene, sized(18));
+      expect(sizeOf(scene, text)).toBe(sizeOf(sceneIn(sized(18)), text));
+      scene.undo();
+      expect(sizeOf(scene, text)).toBe(built);
+      scene.redo();
+      expect(sizeOf(scene, text)).toBe(built + 6);
+    },
+  );
+
+  it('catches up when the same theme is applied again', () => {
+    const scene = sceneIn(night);
+    scene.setLocked('c' as never, true);
+    applyDiagramTheme(scene, sized(18));
+    scene.setLocked('c' as never, false);
+    applyDiagramTheme(scene, sized(18));
+    expect(sizeOf(scene, 'c/1')).toBe(18);
+  });
+
+  it('replays no old step once a size set by hand is given back to the theme', () => {
+    const scene = sceneIn(night);
+    setDiagramFontSize(scene, ['c'], 20);
+    applyDiagramTheme(scene, sized(18));
+    const c = scene.get('c' as never)!.data as { diagram: object };
+    scene.update('c' as never, { data: { ...c, diagram: { ...c.diagram, ownFont: [] } } });
+    applyDiagramTheme(scene, sized(19));
+    expect(sizeOf(scene, 'c/1')).toBe(21);
+  });
+});
+
 describe('a label font of 2 or less', () => {
   it.each([2, 1])('sets built and rethemed labels and tags at one size (%i), and comes back from it', (size) => {
     const small = labelSized(size);

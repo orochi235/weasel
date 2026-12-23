@@ -35,7 +35,7 @@ import { layoutOf } from './layoutAction';
 import { planOf, type LayoutFn, type LayoutOptions, type LayoutPlan } from './layout';
 import { markSpecs } from './marks';
 import { authoredOver } from './route';
-import { diagramThemeFrom, themeFont, themeLabelFont } from './theme/resolve';
+import { diagramThemeFrom, themeFont, themeLabelFont, themeLabelStyle } from './theme/resolve';
 import { offPageTagLook } from './offPage/tag';
 import type { Vec2 } from '@weasel-js/core/math';
 import type { Rect } from '@weasel-js/geom';
@@ -239,7 +239,20 @@ function mainSpecs(data: DiagramData, opts: DiagramSceneOptions): DiagramSpec[] 
     if (made.has(id)) throw new Error(`diagramScene: two things would share the scene id "${id}"`);
     made.add(id);
   }
-  return specs;
+  return withThemeSizes(specs, theme, opts.font);
+}
+
+/** `specs`, each text recording the theme size it is set against: `theme`'s, or with none the default font's.
+ *  A `font` given without a theme is no theme's, and records nothing. */
+function withThemeSizes(specs: DiagramSpec[], theme: DiagramSceneOptions['theme'], font: DiagramSceneOptions['font']): DiagramSpec[] {
+  if (theme === undefined && font !== undefined) return specs;
+  const size = theme?.font.size ?? DEFAULT_FONT.fontSize;
+  const labelBase = theme ? themeLabelStyle(theme).fontSize : labelStyleOf(DEFAULT_FONT).fontSize;
+  return specs.map((s) => {
+    if (s.data.text === undefined || s.data.themeFontSize !== undefined) return s;
+    const trait = s.data.diagram;
+    return { ...s, data: { ...s.data, themeFontSize: trait !== undefined && 'label' in trait ? labelBase : size } };
+  });
 }
 
 /**

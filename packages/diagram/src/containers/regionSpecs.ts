@@ -28,6 +28,9 @@ export interface ContainerBuildOptions<TLayer extends string> {
   parent?: string | null;
   /** A pool's header colors and its lanes' bodies in turn. Default `style` for both. */
   laneStyles?: { header: NodeStyle; bodies: readonly NodeStyle[] };
+  /** The font size of the theme the scene is in, which a theme change moves the titles from. Default the scene's
+   *  theme's. */
+  themeFontSize?: number;
   /** How the scene stores a child's pose under its parent: each lane and title is stored by it. Pass the scene's
    *  `composition`. Default `RIGID_POSE_COMPOSITION`, `diagramScene`'s default. */
   composition?: PoseComposition<RectPose>;
@@ -49,6 +52,8 @@ export interface RegionOptions<TLayer extends string> {
   reorder?: 'x' | 'y';
   /** The title's family. Default sans-serif. */
   fontFamily?: string;
+  /** As {@link ContainerBuildOptions.themeFontSize}. */
+  themeFontSize?: number;
 }
 
 function regionData(role: ContainerRole, axis: 'x' | 'y', style: NodeStyle, opts: Pick<RegionOptions<string>, 'fitted' | 'inset' | 'reorder'>): DiagramSceneData {
@@ -64,9 +69,12 @@ function regionData(role: ContainerRole, axis: 'x' | 'y', style: NodeStyle, opts
   };
 }
 
-const titleData = (text: string, style: NodeStyle, fontFamily = DEFAULT_FONT.fontFamily): DiagramSceneData => ({
+const titleData = (
+  text: string, style: NodeStyle, { fontFamily = DEFAULT_FONT.fontFamily, themeFontSize }: Pick<RegionOptions<string>, 'fontFamily' | 'themeFontSize'>,
+): DiagramSceneData => ({
   text,
   style: { fontFamily, fontSize: 13, fontWeight: 700, align: 'center' },
+  ...(themeFontSize !== undefined ? { themeFontSize } : {}),
   verticalAlign: 'center',
   fill: { paint: { color: style.text } },
 });
@@ -84,7 +92,7 @@ export function regionSpecs<TLayer extends string>(
   if (title === null) return [region];
   return [region, {
     id: titleIdOf(opts.id) as NodeId, kind: 'mark', layer: opts.layer, parent: opts.id as NodeId, pickable: false,
-    pose: titlePose(pose, header), data: titleData(title, style, opts.fontFamily),
+    pose: titlePose(pose, header), data: titleData(title, style, opts),
   }];
 }
 
@@ -119,6 +127,7 @@ export function firstLanes<TLayer extends string>(
     const style = laneBodyStyle(opts.laneStyles?.bodies ?? [], i) ?? opts.style;
     out.push(...regionSpecs('lane', axis, pose, titles[i]!, {
       id: opts.newId(), layer: opts.layer, parent: poolId, ...(style ? { style } : {}),
+      ...(opts.themeFontSize !== undefined ? { themeFontSize: opts.themeFontSize } : {}),
     }));
   }
   return out;

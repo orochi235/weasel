@@ -74,7 +74,10 @@ export function offPageOps<TPose>(
   opts: OffPageMarkerOptions = {},
 ): Op[] {
   const sc = scene as unknown as AnyScene;
-  const look = opts.look ?? (() => offPageTagLook(diagramThemeOf(sc, opts.theme)));
+  const look = (): OffPageTagLook => {
+    const themed = offPageTagLook(diagramThemeOf(sc, opts.theme));
+    return opts.look === undefined ? themed : { themeFontSize: themed.themeFontSize, ...opts.look() };
+  };
   const wanted = edges === 'all' ? null : new Set(edges);
   const pageOf = (id: string | undefined): string | null | undefined =>
     (id === undefined || sc.get(id as never) === undefined ? undefined : pageIdOf(sc, id as NodeId));

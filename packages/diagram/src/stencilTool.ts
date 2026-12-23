@@ -10,7 +10,7 @@ import { containerBuild, type ContainerStencil } from './containers/containerSte
 import type { NodeStyle } from './dataTypes';
 import { stencilInsertOps, stencilIdOf, stencilKind, type DiagramStencil } from './stencil';
 import { firstSight } from './firstSight';
-import { roleStyle } from './theme/resolve';
+import { diagramThemeOf, roleStyle } from './theme/resolve';
 import { isDev } from '@weasel-js/registry';
 import type { DiagramTheme } from './theme/types';
 import { INSERT_DRAG_MODS, INSERT_REPOSITION_BINDING } from '@weasel-js/editing';
@@ -106,7 +106,8 @@ export function useStencilInsert(stencils: readonly DiagramStencil[], opts: Sten
       // A container in a singular frame could not hold the stencil where it was drawn.
       if (bounds === null) return null;
       const composition = scene.composition as PoseComposition<RectPose>;
-      const common = { layer: layer(), newId: () => scene.mintId() as string, parent, composition };
+      const themeFontSize = (theme ?? diagramThemeOf(scene)).font.size;
+      const common = { layer: layer(), newId: () => scene.mintId() as string, parent, composition, themeFontSize };
       if ('role' in stencil) {
         const boxStyle = containerStyle ?? style;
         return containerBuild(stencil, bounds, {

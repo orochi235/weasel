@@ -52,6 +52,9 @@ export interface EdgeLabelOptions<TLayer extends string> {
   /** Where along the edge it sits. Default {@link LABEL_PLACEMENT}. */
   label?: DiagramLabel;
   style?: RowTextStyle;
+  /** The theme's label size (`themeLabelStyle(theme).fontSize`) `style` is set against, which a theme change moves
+   *  the label from. Default the default style's own; with a `style` and none given, the scene's theme's. */
+  themeFontSize?: number;
   /** Text color. */
   fill?: string;
   /** Sizes the box. Default: a per-character estimate. */
@@ -64,6 +67,7 @@ export function edgeLabelSpec<TLayer extends string>(
   edgeId: string, text: string, opts: EdgeLabelOptions<TLayer> & { id?: string },
 ): AddNodeSpec<unknown, TLayer, RectPose> {
   const style = opts.style ?? LABEL_STYLE;
+  const themeFontSize = opts.themeFontSize ?? (opts.style === undefined ? LABEL_STYLE.fontSize : undefined);
   return {
     id: (opts.id ?? edgeLabelIdOf(edgeId)) as never,
     kind: 'mark',
@@ -74,6 +78,7 @@ export function edgeLabelSpec<TLayer extends string>(
       diagram: { label: opts.label ?? LABEL_PLACEMENT },
       text,
       style,
+      ...(themeFontSize !== undefined ? { themeFontSize } : {}),
       fill: { paint: { color: opts.fill ?? LABEL_FILL } },
     },
     dependsOn: [edgeId as never],
@@ -124,6 +129,7 @@ function beginEditing(
     const spec = edgeLabelSpec(edgeId, '', {
       layer: edge.layer,
       style: look.style ?? themeLabelStyle(theme),
+      themeFontSize: themeLabelStyle(theme).fontSize,
       fill: look.fill ?? roleEdgeStyle(theme).label ?? theme.label.fill,
     });
     // In a paged scene, on its edge's page, else in the page run, as a connect places the edge.

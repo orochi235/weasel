@@ -67,6 +67,7 @@ export function containerBuild<TLayer extends string>(
   const specs = [
     ...regionSpecs(stencil.role, axis, at, title, {
       id, layer: opts.layer, parent: opts.parent ?? null, ...(style ? { style } : {}),
+      ...(opts.themeFontSize !== undefined ? { themeFontSize: opts.themeFontSize } : {}),
     }),
     ...(stencil.role === 'pool' ? firstLanes(id, axis, at, opts, lanes) : []),
   ];
@@ -168,7 +169,7 @@ export function addLane(scene: AnyScene, poolId: string, index?: number, style?:
     : { x: start, y: body.y, width: NEW_LANE_SIZE, height: body.height };
   const id = scene.mintId() as string;
   const specs = localizeInScene(scene, regionSpecs('lane', axis, pose, newLaneTitle(scene, lanes), {
-    id, layer: pool.layer, parent: poolId, ...(style ? { style } : {}),
+    id, layer: pool.layer, parent: poolId, ...(style ? { style } : {}), themeFontSize: diagramThemeOf(scene).font.size,
   }).map((spec) => ({ ...spec, pose: RIGID_POSE_COMPOSITION.compose(box, spec.pose) })));
   scene.batch('Add lane', () => {
     for (const spec of specs) scene.add(spec as never);

@@ -7,8 +7,8 @@ import type { MeasureRowText } from '../body';
 import { relayoutBodies, type RelayoutScene } from '../bodyRelayout';
 import { diagramLabelOf } from '../labelTrait';
 import { redrawSequences } from '../sequence/commit';
-import { diagramThemeOf, roleStyle, themeDocValue } from './resolve';
-import { UNCLAMPED_FONT_SIZE, headerFollowsFill, themeLine, themeWrites, type ThemedScene } from './themeWrites';
+import { diagramThemeOf, roleStyle, themeDocValue, themeLabelStyle } from './resolve';
+import { THEME_FONT_SIZE, UNCLAMPED_FONT_SIZE, headerFollowsFill, themeLine, themeWrites, type ThemedScene } from './themeWrites';
 import { DIAGRAM_THEME_KEY, type BandField, type DiagramTheme, type FontField, type StyleField } from './types';
 
 type Paint = { paint?: Record<string, unknown> } & Record<string, unknown>;
@@ -68,7 +68,7 @@ export interface ApplyDiagramThemeOptions {
   /** Fold this apply into the undo entry before it when that one was made under the same key, so a
    *  run of applies, such as a theme color dragged, undoes as one. See `scene.batch`. */
   coalesceKey?: string;
-  /** The theme the scene is in now, whose font size text moves from. Default the scene's own
+  /** The theme the scene is in now, whose font size text recording none moves from. Default the scene's own
    *  `diagram:theme`; a host that draws a scene naming none in another theme passes that. */
   from?: DiagramTheme;
   /** Measures text, for laying out again a body whose text changed size. Default an estimate. */
@@ -218,14 +218,16 @@ export function setDiagramFontSize(
   if (!Number.isFinite(size) || !(size > 0)) throw new RangeError(`setDiagramFontSize: ${size} is not a text size`);
   scene.batch(opts.label ?? 'Set text size', () => {
     const writes = new Map<string, unknown>();
+    const theme = diagramThemeOf(scene);
     for (const id of ids) {
       const state = editableStyleOf(scene, id);
       if (state === null) continue;
       const data = scene.get(id as never)!.data as Data;
       if (!state.ownFont.includes('size')) scene.update(id as never, { data: withTrait(data, { ...data.diagram, ownFont: [...state.ownFont, 'size'] }) });
+      const against = state.kind === 'shape' ? theme.font.size : themeLabelStyle(theme).fontSize;
       for (const t of textNodesOf(scene, id, state.kind)) {
         const { [UNCLAMPED_FONT_SIZE]: _, ...text } = scene.get(t as never)!.data as Data & { style?: Record<string, unknown> };
-        writes.set(t, { ...text, style: { ...text.style, fontSize: size } });
+        writes.set(t, { ...text, style: { ...text.style, fontSize: size }, [THEME_FONT_SIZE]: against });
       }
     }
     writeAll(scene, writes, opts.measure);
