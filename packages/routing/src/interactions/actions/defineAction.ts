@@ -22,9 +22,11 @@ export interface ActionSettingsOf<P> extends Omit<ActionSettings, 'params'> {
 }
 
 /** `P` as `Action.preview` reads it: a drag still in flight previews with `items` it has not read. */
-export type PreviewParamsOf<P> = { [K in keyof P]: K extends 'items' ? CarriedItems<P[K]> : P[K] };
-
-type CarriedItems<T> = T extends readonly IngestItem[] ? readonly CarriedItem[] : T;
+export type PreviewParamsOf<P> = {
+  [K in keyof P]: K extends 'items'
+    ? P[K] extends readonly IngestItem[] | undefined ? readonly CarriedItem[] | Extract<P[K], undefined> : P[K]
+    : P[K];
+};
 
 /**
  * An action descriptor for the id `Id`, every member that reads params reading `P`: its
