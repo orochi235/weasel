@@ -274,6 +274,19 @@ describe('createReconnectAction', () => {
     expect(commit).not.toHaveBeenCalled();
   });
 
+  it('clears the preview when the participant source locks the edge', () => {
+    let locked = false;
+    const commit = vi.fn();
+    const participants = () => PARTICIPANTS().map((p) => ({ ...p, locked: p.node.id === 'ab' && locked }));
+    const handle = open({ participants, commit });
+    handle.onMove!(ctxAt(350, 220));
+    expect(previewPoints(handle).length).toBeGreaterThan(0);
+    locked = true;
+    expect(overlaysOf(handle)).toEqual([]);
+    handle.onEnd!(ctxAt(350, 220), 'commit');
+    expect(commit).not.toHaveBeenCalled();
+  });
+
   it('commits with the deps handed to `start`', () => {
     const seen: unknown[] = [];
     const invoker = createReconnectAction<Rect>({

@@ -24,6 +24,7 @@ import { diagramEdgeOf, type DiagramEdge } from './edgeTrait';
 import type { GraphNodeLike } from './graph';
 import { offersPorts, type ParticipantPose, type ParticipantSource } from './portAffordance';
 import type { PortsOptions } from './ports';
+import { keyedIndex } from './keyedIndex';
 import { payloadOf } from './payload';
 
 /** The layer id the edge-end handles are composed into. */
@@ -108,6 +109,22 @@ export function createEdgeEnds<TPose>(participants: ParticipantSource<TPose>, op
 /** Whether a drag can still edit its scene target. */
 export function sceneTargetEditable(scene: ActionDeps['scene'], id: string): boolean {
   return scene === undefined || (scene.get(id as never) !== undefined && !scene.isLocked(id as never));
+}
+
+/** Live eligibility for a connector drag without rerouting its preview. */
+export function edgeEditEligibility<TPose>(participants: ParticipantSource<TPose>, id: string, deps: ActionDeps): () => boolean {
+  const read = () => {
+    for (const participant of participants()) {
+      if (participant.node.id === id) return { participant };
+    }
+    return {};
+  };
+  const cached = keyedIndex(participants.generation ?? (() => undefined), read);
+  return () => {
+    if (!sceneTargetEditable(deps.scene, id)) return false;
+    const { participant } = cached() ?? read();
+    return participant !== undefined && offersPorts(participant, deps.view);
+  };
 }
 
 /** Options for {@link createEdgeEndAffordance}. */
