@@ -57,7 +57,7 @@ What goes in, and how ELK reads it:
 | An edge label's room | An edge label of that size, its room centered on its wire. One with an `offset` gets room wide enough for the label that far off on either side. |
 | `direction`, `nodeGap`, `rankGap` | `elk.direction`, `elk.spacing.nodeNode`, `elk.layered.spacing.nodeNodeBetweenLayers`, the gaps set on every cluster too. |
 | `order`, `chain`, `chainSide`, `grid` | Not taken; ELK orders ranks itself, and takes no grid. |
-| A reordering cluster's member order (`GraphCluster.ordered`) | Not taken: elkjs 0.12 cannot hold one compound node's members to an order while it lays every level out at once, so ELK orders them itself. |
+| A reordering cluster's member order (`GraphCluster.ordered`) | The compound node's children in that order, and ELK's node model order forced on, so its crossing minimization keeps them in it. Nodes outside every ordered cluster stay free to reorder. |
 
 What comes back, beyond a `LayoutPlan`'s `moves`, `waypoints` and `labels`:
 
