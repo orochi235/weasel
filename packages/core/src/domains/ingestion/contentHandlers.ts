@@ -32,6 +32,9 @@ export interface IngestCtx {
    *  a handler can tell that the string it was given rides beside a file.
    *  Absent reads as the items the handler was handed. */
   items?: readonly IngestItem[];
+  /** The items some handler took, set by `runIngest` before any handler runs: a handler can tell
+   *  whether a file beside its string will land. Absent reads as `items`. */
+  claimed?: readonly IngestItem[];
   /** Visible canvas area in world coordinates. */
   viewportWorldRect(): Rect;
   /** The world distance one CSS px spans along each screen axis, signed so a
@@ -262,22 +265,23 @@ export async function runIngest(
   opts: RunIngestOptions = {},
 ): Promise<void> {
   let remaining = items;
-  const runs: Promise<void>[] = [];
   const handlers = opts.handlers ? byPriority(opts.handlers) : getContentHandlers();
-
+  const shares: [ContentHandlerEntry, IngestItem[]][] = [];
   for (const entry of handlers) {
     if (remaining.length === 0) break;
     const mine = remaining.filter((it) => entryMatches(entry, it));
     if (mine.length === 0) continue;
     remaining = remaining.filter((it) => !mine.includes(it));
-    runs.push(
-      Promise.resolve()
-        .then(() => entry.handle(mine, ctx))
-        .catch((err) => {
-          console.warn(`weasel ingest: handler "${entry.id}" threw`, err);
-        }),
-    );
+    shares.push([entry, mine]);
   }
+  ctx.claimed = shares.flatMap(([, mine]) => mine);
+  const runs = shares.map(([entry, mine]) =>
+    Promise.resolve()
+      .then(() => entry.handle(mine, ctx))
+      .catch((err) => {
+        console.warn(`weasel ingest: handler "${entry.id}" threw`, err);
+      }),
+  );
 
   if (remaining.length > 0) {
     dwarn(

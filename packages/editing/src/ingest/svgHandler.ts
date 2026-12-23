@@ -132,12 +132,12 @@ export const kitSvgHandler: ContentHandlerEntry = {
   handle(items, ctx: IngestCtx) {
     const files = items.flatMap((it) => (it.kind === 'file' ? [it.file] : []));
     // String items are spellings of one copy, so one of them lands, typed SVG ahead of text/plain: none when
-    // a file rides beside them, or when the weasel-JSON handler already pasted this event's
+    // a file some handler took rides beside them, or when the weasel-JSON handler already pasted this event's
     // copy. WARNING: this read must stay before any `await` in this handle — the sync-ordering of handler
     // microtasks is what makes the flag visible.
     const strings = items.filter((it) => it.kind === 'string');
     const markup = strings.find((it) => it.mime !== 'text/plain') ?? strings[0];
-    if (markup && !ctx.consumedWeaselPayload && !(ctx.items ?? items).some((it) => it.kind === 'file')) {
+    if (markup && !ctx.consumedWeaselPayload && !(ctx.claimed ?? ctx.items ?? items).some((it) => it.kind === 'file')) {
       files.push(new File([markup.text], 'pasted.svg', { type: SVG_MIME }));
     }
     if (files.length === 0) return;

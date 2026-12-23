@@ -234,6 +234,17 @@ describe('kitSvgHandler — strings typed as SVG', () => {
 });
 
 describe('one arrival across kit handlers', () => {
+  it('lands SVG text beside a file no handler takes, as its ghost shows', async () => {
+    registerContentHandler(kitSvgHandler);
+    registerContentHandler(kitImageHandler);
+    const pdf = new File(['%PDF'], 'doc.pdf', { type: 'application/pdf' });
+    const items = [item(pdf), svgTextItem()];
+    const c = ctx({ point: { x: 0, y: 0 }, items });
+    await runIngest(items, c);
+    expect(c.insert.commit).toHaveBeenCalledTimes(1);
+    expect(c.insert.commit.mock.calls[0][1].src).toMatch(/^data:image\/svg\+xml/);
+  });
+
   it('cascades an SVG and a raster dropped together, as their ghost did', async () => {
     __setImageMeasureForTests(async () => ({ width: 400, height: 300 }));
     registerContentHandler(kitSvgHandler);
