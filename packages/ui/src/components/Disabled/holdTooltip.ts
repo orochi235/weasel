@@ -1,4 +1,4 @@
-import { createHolds } from '@weasel-js/registry';
+import { createHolds, createPart } from '@weasel-js/registry';
 import { activeNear } from '../../focusNear';
 import { TOOLTIP_DELAY_MS } from '../Tooltip/Tooltip';
 
@@ -14,15 +14,16 @@ export interface HoldTooltip {
   stop(): void;
 }
 
-/** Whether the last pointer over anything in a watched document was a touch. */
-const touchedLast = new WeakMap<Document, boolean>();
+/** Whether the last pointer over anything in a watched document was a touch; undefined before one. */
+const lastPointer = createPart((_doc: Document) => ({ touch: undefined as boolean | undefined }));
 
 const watched = createHolds<Document>((doc) => {
-  const onOver = (e: Event) => { touchedLast.set(doc, isTouch(e)); };
+  const last = lastPointer(doc);
+  const onOver = (e: Event) => { last.touch = isTouch(e); };
   doc.addEventListener('pointerover', onOver, true);
   return () => {
     doc.removeEventListener('pointerover', onOver, true);
-    touchedLast.delete(doc);
+    last.touch = undefined;
   };
 });
 
@@ -39,7 +40,7 @@ function isTouch(e: Event): boolean {
 /** Whether a pointer that hovers is over `el`; false where the document cannot say. */
 function isHovered(el: Element): boolean {
   const doc = el.ownerDocument;
-  const byTouch = touchedLast.get(doc) ?? doc.defaultView?.matchMedia?.('(hover: none)').matches ?? false;
+  const byTouch = lastPointer(doc).touch ?? doc.defaultView?.matchMedia?.('(hover: none)').matches ?? false;
   if (byTouch) return false;
   try {
     return el.matches(':hover');
