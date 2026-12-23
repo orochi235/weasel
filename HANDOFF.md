@@ -19,8 +19,12 @@ session and just fucking do it that way", then "time how long it takes". The clo
 - **Batch 3** landed at 298eebb73a (123 min, the total reported): 1153 geom.paths.simplify-b2 (its train landed every branch but
   this one) and 1166 ui.components.part4_2. The branches still unmerged are earlier versions of ones that landed (1126-b1, 1149-b1,
   1160-b1, and the rest) or were dropped.
-- **Next:** each fix the drain brings to ready (`git for-each-ref --no-merged=main 'refs/heads/scour*'`, newest) goes into the
-  next hand batch. 1167/1168 died before committing anything; the drain re-queued labkit.lab.workspace, core.core.layers.groups,
+- **Pushed** 2026-12-23 ~11:20 EST at 5cd25e20e7 (Mike: "tidy. push. keep landing fixes. pass the baton as necessary"). Tidied:
+  every batch worktree and `batch/2026-12-23-*` branch removed; skulkr's `audit-scour-fix*` and `.spare-*` are its own, left alone.
+- **Next, the standing loop:** a fix is ready when its log says so: `grep -h '^ready: ' ~/.local/state/weasel-skulkr/scour/fix-*.log`
+  names the branch; keep those not yet on `main`. Every ~3 ready (or 30 min): worktree `batch/<date>-hand-N` off `main`, merge them,
+  `npm run test:fleet -- HEAD --since main`, then `npm run test:batch`, green → `git merge --ff-only` on `main`. Push only when Mike
+  says to. 1167/1168 died before committing anything; the drain re-queued labkit.lab.workspace, core.core.layers.groups,
   core.affordances, and geom.paths.simplify (the last redundant once batch 3 lands). Dropped and waiting on Mike: 1081
   ui.components.Bar and 1107 renderer.shaders.glsl, both stale against `main`.
 - **Landed today:** skulkr 5fb60dd (a landing train frees the fleet gate when it closes), and weasel 13b0a6a902 (skulkr's
