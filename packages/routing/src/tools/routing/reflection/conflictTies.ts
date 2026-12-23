@@ -1,10 +1,11 @@
 import type { Contribution } from '../../../contributions/types';
 import type { ParsedModifiers, PhaseAtom } from '../routeGrammar';
 import type { ActiveMode } from '@weasel-js/modes';
-import { specificity } from '@weasel-js/gestures';
 import { ALWAYS, type Rule } from '../../../eligibility';
 import { buildRouteRegistry, phaseAtomsOf, type RegistryEntry, type GestureName } from './registry';
-import { argKeysOf, chordArgsOf, modifierTieKeys, phasesTie, PLATFORMS, rulesCanHoldTogether, modifiersOf, sameOutcome, shiftArgsOf, targetKey, typesMeet, viewsTie, type Platform } from './conflictKeys';
+import { phasesTie, PLATFORMS, rulesCanHoldTogether, sameOutcome, targetKey, typesMeet, viewsTie, type Platform } from './conflictKeys';
+import { pressesOf, UNNAMED_KEY } from './presses';
+import { matchKey, specificity } from '@weasel-js/gestures';
 import { compositeKey, identityKeyOf } from '@weasel-js/registry';
 import type { heldModifierOf } from '../../../contributions/heldModifier';
 
@@ -55,29 +56,18 @@ export function findConflictsKeyed(entries: readonly Contribution<unknown>[], op
   const groups = new Map<string, { platform: Platform; arg: string; members: RegistryEntry[] }>();
   for (const entry of rows) {
     if (entry.gesture === 'hover') continue;
-    // One bucket per arg the binding answers to, not one per display token:
-    // `key: ['h','H']` and `key: 'H'` really do collide. Modifiers bucket the same
-    // way, one per state the spec accepts, so an optional Shift meets a forbidden one. MIME filters share
-    // one arg, since one drop or paste can carry an item for each.
-    // The matcher ranks by specificity before declaration order, so only equal ranks tie. Phases are
-    // compared pair by pair (`phasesTie`), since whether two meet depends on whose channel each reads.
-    // A code's typed character meets a key spec only in the states with Shift as it needs (`shiftArgsOf`).
-    const args: { arg: string; chord: boolean; shift?: boolean }[] = [
-      ...argKeysOf(entry).map((arg) => ({ arg, chord: false })),
-      ...chordArgsOf(entry).map((arg) => ({ arg, chord: true })),
-      ...shiftArgsOf(entry).map(({ arg, shift }) => ({ arg, chord: false, shift })),
-    ];
-    for (const { arg, chord, shift } of args) {
-      for (const platform of PLATFORMS) {
-        const rank = specificity(entry.spec, platform === 'mac').join();
-        for (const state of modifierTieKeys(entry, platform, chord)) {
-          if (!holds(state, rowHeld.get(entry))) continue;
-          if (shift !== undefined && modifiersOf(state).includes('shift') !== shift) continue;
-          const key = compositeKey([platform, entry.gesture, arg, targetKey(entry), state, rank]);
-          const bucket = groups.get(key);
-          if (bucket) { if (!bucket.members.includes(entry)) bucket.members.push(entry); }
-          else groups.set(key, { platform, arg, members: [entry] });
-        }
+    // One bucket per press the binding takes (`pressesOf`), whatever spelling its spec gives it, and per rank, since
+    // the matcher ranks by specificity before declaration order. Phases are compared pair by pair (`phasesTie`),
+    // since whether two meet depends on whose channel each reads. MIME filters share one arg (`typesMeet`).
+    for (const platform of PLATFORMS) {
+      const rank = specificity(entry.spec, platform === 'mac').join();
+      const held = rowHeld.get(entry);
+      for (const press of pressesOf(entry, platform)) {
+        if (held !== undefined && !press.mods.includes(held)) continue;
+        const key = compositeKey([platform, entry.gesture, press.id, targetKey(entry), rank]);
+        const bucket = groups.get(key);
+        if (bucket) { if (!bucket.members.includes(entry)) bucket.members.push(entry); }
+        else groups.set(key, { platform, arg: press.arg, members: [entry] });
       }
     }
   }
@@ -140,11 +130,6 @@ export interface HeldForm {
   as: Contribution<unknown>;
 }
 
-/** Whether a `modifierTieKeys` state has `modifier` down, or there is none to need. */
-function holds(state: string, modifier: HeldModifier | undefined): boolean {
-  return modifier === undefined || modifiersOf(state).includes(modifier);
-}
-
 /** What decides whether two bindings of a pass can be live together. */
 export interface TieOptions {
   /** Every mode the canvas can be in. */
@@ -173,7 +158,7 @@ export type Keyed = { ids: readonly string[]; conflict: Conflict };
 
 type Conflicts = Map<string, { conflict: Conflict; ids: string[]; bucket: RegistryEntry[]; platforms: Set<Platform> }>;
 
-/** Record `bucket`, bindings that tie on `platform` pressing `arg` (an `argKeysOf` key), in `conflicts`. */
+/** Record `bucket`, bindings that tie on `platform` pressing `arg` (a `Press`'s), in `conflicts`. */
 function addConflict(
   conflicts: Conflicts, bucket: RegistryEntry[], platform: Platform, arg: string, idOf: (e: RegistryEntry) => string,
 ): void {
@@ -191,7 +176,7 @@ function addConflict(
       phase: first.phase,
       phaseAtoms: phaseAtomsOf(first),
       gesture: first.gesture,
-      arg: first.argAlternatives?.find((a) => a.toLowerCase() === arg) ?? first.arg,
+      arg: argShown(first, arg),
       target: first.target,
       modifiers: first.modifiers,
       ownerIds: bucket.map((e) => e.ownerId),
@@ -202,17 +187,28 @@ function addConflict(
   });
 }
 
-/** Whether `mod` in an entry's spec makes it a different press on each platform. */
-function platformBound(e: RegistryEntry): boolean {
-  return modifierTieKeys(e, 'mac').join() !== modifierTieKeys(e, 'other').join();
+/** How a conflict names the press `first` shares: by the spelling `first` gives it, where one names it, else as the
+ *  keystroke reports it, so a binding tying through its `code` names the key that press types. */
+function argShown(first: RegistryEntry, arg: string): string | undefined {
+  const spellings = first.argAlternatives ?? (first.arg === undefined ? [] : [first.arg]);
+  if (first.spec.kind !== 'key' && first.spec.kind !== 'keyHeld') return spellings.find((a) => a.toLowerCase() === arg) ?? first.arg;
+  if (arg === UNNAMED_KEY) return first.arg;
+  return spellings.find((a) => matchKey(arg, a)) ?? arg;
 }
 
-/** Whether two entries of one bucket share a modifier state and rank on `platform`. */
+const pressIds = (e: RegistryEntry, platform: Platform): string[] => pressesOf(e, platform).map((p) => p.id);
+
+/** Whether `mod` in an entry's spec makes it a different press on each platform. */
+function platformBound(e: RegistryEntry): boolean {
+  return pressIds(e, 'mac').join() !== pressIds(e, 'other').join();
+}
+
+/** Whether two entries of one bucket share a press and rank on `platform`. */
 function tieOn(e: RegistryEntry, f: RegistryEntry, platform: Platform): boolean {
   const mac = platform === 'mac';
   if (specificity(e.spec, mac).join() !== specificity(f.spec, mac).join()) return false;
-  const theirs = modifierTieKeys(f, platform);
-  return modifierTieKeys(e, platform).some((k) => theirs.includes(k));
+  const theirs = new Set(pressIds(f, platform));
+  return pressIds(e, platform).some((id) => theirs.has(id));
 }
 
 /** The largest sets of indices `0..n-1` that all tie with each other, each in order and the sets ordered by their

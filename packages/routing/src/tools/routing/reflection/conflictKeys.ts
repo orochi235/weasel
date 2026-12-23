@@ -1,4 +1,4 @@
-import { CHORD_MODIFIERS, chordCodesFor, codeLetter, ingestTypesMeet, parseTargetSpec, usLayoutCharsOf, type PhaseSpec, type TargetSpec } from '@weasel-js/gestures';
+import { ingestTypesMeet, parseTargetSpec, type PhaseSpec, type TargetSpec } from '@weasel-js/gestures';
 import { identityKeyOf } from '@weasel-js/registry';
 import type { ParsedModifiers } from '../routeGrammar';
 import { VALID_MOD_NAMES } from '../routeGrammar';
@@ -29,22 +29,14 @@ export function sameOutcome(entries: readonly RegistryEntry[]): boolean {
     e.ownerId === first.ownerId && e.actionId === first.actionId && sameParams(e.params, first.params));
 }
 
-/** One key per way an entry can win a press: each modifier state its spec
- *  accepts, with how many modifiers it requires. Two specs tie only where
- *  they share a state and that count, since the matcher ranks a required
- *  modifier above an optional one. `mod` is read as the key it resolves to on
- *  `platform`, so it meets a `ctrl` or `meta` spelled out beside it. */
-export function modifierTieKeys(entry: RegistryEntry, platform: Platform, chordsOnly = false): string[] {
-  const mods = resolveMod(entry.modifiers, platform);
-  const optional = VALID_MOD_NAMES.filter((k) => mods[k] === 'optional');
-  const required = VALID_MOD_NAMES.filter((k) => mods[k] === 'required');
-  const keys: string[] = [];
-  for (let bits = 0; bits < 1 << optional.length; bits++) {
-    const held = [...required, ...optional.filter((_, i) => (bits & (1 << i)) !== 0)].sort();
-    if (chordsOnly && !held.some((m) => (CHORD_MODIFIERS as readonly string[]).includes(m))) continue;
-    keys.push(`${held.join('+')}:${required.length}`);
-  }
-  return keys;
+/** Each set of modifier keys, sorted, that `mods` accepts held on `platform`, with `mod` read as the key it resolves
+ *  to there, so it meets a `ctrl` or `meta` spelled out beside it. */
+export function modifierStates(mods: ParsedModifiers, platform: Platform): string[][] {
+  const resolved = resolveMod(mods, platform);
+  const optional = VALID_MOD_NAMES.filter((k) => resolved[k] === 'optional');
+  const required = VALID_MOD_NAMES.filter((k) => resolved[k] === 'required');
+  return Array.from({ length: 1 << optional.length }, (_, bits) =>
+    [...required, ...optional.filter((_, i) => (bits & (1 << i)) !== 0)].sort());
 }
 
 /** Whether two bindings' `views` let them tie in some view. A binding is live
@@ -59,53 +51,12 @@ export function viewsTie(
   return a.some((v) => b.includes(v));
 }
 
-/** Every arg value an entry buckets under, lowercased — `matchKey` is
- *  case-insensitive, so `'h'` and `'H'` are one arg — and each physical key
- *  `code` a key spec names, which fires it whatever key that press types, with the letter or digit that key bears,
- *  which a press of it types on a Latin layout and so meets a spec naming that key. */
+/** Every arg value a binding of a gesture other than a key buckets under, lowercased. A MIME list is one arg, and
+ *  `typesMeet` decides whether two meet. Key bindings take presses by keystroke instead (`pressesOf`). */
 export function argKeysOf(entry: RegistryEntry): readonly string[] {
-  // MIME filters share one arg, and `typesMeet` decides whether two meet.
   if ('types' in entry.spec) return [''];
   const alts = entry.argAlternatives;
-  const args = alts && alts.length > 0 ? [...new Set(alts.map((a) => a.toLowerCase()))] : [(entry.arg ?? '').toLowerCase()];
-  const code = 'code' in entry.spec ? entry.spec.code : undefined;
-  if (code === undefined) return args;
-  const codes = [code].flat();
-  const typed = codes.flatMap((c) => codeLetter(c)?.toLowerCase() ?? []).filter((k) => !args.includes(k));
-  return [...new Set([...args, ...typed])].concat(codes.map((c) => `code:${c}`));
-}
-
-/** An arg an entry takes only with Shift down, or only with it up. */
-export interface ShiftArg {
-  arg: string;
-  shift: boolean;
-}
-
-/** The characters a US layout types on each digit or punctuation key `code` an entry names, each in the modifier
- *  states with Shift as it has it (`BracketRight` types `]` bare and `}` with Shift), so a spec naming the code meets
- *  one naming the character it types. */
-export function shiftArgsOf(entry: RegistryEntry): readonly ShiftArg[] {
-  const code = 'code' in entry.spec ? entry.spec.code : undefined;
-  if (code === undefined) return [];
-  const own = argKeysOf(entry);
-  return [code].flat().flatMap((c): ShiftArg[] => {
-    const chars = usLayoutCharsOf(c);
-    return chars ? [{ arg: chars[0], shift: false }, { arg: chars[1], shift: true }] : [];
-  }).filter((a) => !own.includes(a.arg));
-}
-
-/** The modifiers a `modifierTieKeys` state has down. */
-export function modifiersOf(state: string): readonly string[] {
-  return state.slice(0, state.lastIndexOf(':')).split('+');
-}
-
-/** The `code` args a key spec meets only as a chord: the physical keys bearing its letters or
- *  digits, which match it when a chord types no Latin character (Ctrl+я is Ctrl+Z). Read with
- *  `modifierTieKeys(…, true)`. */
-export function chordArgsOf(entry: RegistryEntry): readonly string[] {
-  if (entry.spec.kind !== 'key' && entry.spec.kind !== 'keyHeld') return [];
-  const own = argKeysOf(entry);
-  return [...new Set([entry.spec.key].flat().flatMap(chordCodesFor).map((c) => `code:${c}`))].filter((a) => !own.includes(a));
+  return alts && alts.length > 0 ? [...new Set(alts.map((a) => a.toLowerCase()))] : [(entry.arg ?? '').toLowerCase()];
 }
 
 const phaseOf = (e: RegistryEntry): PhaseSpec | undefined => ('phase' in e.spec ? e.spec.phase : undefined);

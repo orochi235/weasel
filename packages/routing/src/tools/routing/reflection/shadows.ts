@@ -1,6 +1,7 @@
 import type { Contribution } from '../../../contributions/types';
 import type { Conflict } from './conflictTies';
-import { argKeysOf, chordArgsOf, modifierTieKeys, phasesTie, PLATFORMS, modifiersOf, shiftArgsOf, targetsMeet, typesMeet, type Platform } from './conflictKeys';
+import { phasesTie, PLATFORMS, targetsMeet, typesMeet, type Platform } from './conflictKeys';
+import { pressesOf } from './presses';
 import { buildRouteRegistry, getGestureDescriptor, phaseAtomsOf, type RegistryEntry } from './registry';
 
 /**
@@ -41,22 +42,14 @@ function actionLeadsIn(a: readonly (string | null)[] | undefined, b: readonly (s
   return a !== undefined && a.some((v) => b.includes(v));
 }
 
-/** Each arg and modifier state a binding takes a press in on `platform`, with no regard to rank. */
-function pressesOf(e: RegistryEntry, platform: Platform): { arg: string; held: string }[] {
-  const held = (chord: boolean): string[] => modifierTieKeys(e, platform, chord).map((k) => k.slice(0, k.lastIndexOf(':')));
-  return [
-    ...argKeysOf(e).flatMap((arg) => held(false).map((h) => ({ arg, held: h }))),
-    ...chordArgsOf(e).flatMap((arg) => held(true).map((h) => ({ arg, held: h }))),
-    ...shiftArgsOf(e).flatMap(({ arg, shift }) => modifierTieKeys(e, platform)
-      .filter((k) => modifiersOf(k).includes('shift') === shift).map((k) => ({ arg, held: k.slice(0, k.lastIndexOf(':')) }))),
-  ];
-}
-
+/** Whether some press on `platform` reaches both, with no regard to rank (`pressesOf`). A `*` arg of a gesture
+ *  that reads it as every value meets any arg in the same modifier state. */
 function pressesMeet(a: RegistryEntry, b: RegistryEntry, platform: Platform): boolean {
   const theirs = pressesOf(b, platform);
+  const ids = new Set(theirs.map((y) => y.id));
   const any = (e: RegistryEntry, arg: string): boolean => arg === WILD && wildArg(e);
-  return pressesOf(a, platform).some((x) => theirs.some((y) =>
-    x.held === y.held && (x.arg === y.arg || any(a, x.arg) || any(b, y.arg))));
+  return pressesOf(a, platform).some((x) => ids.has(x.id) || theirs.some((y) =>
+    x.mods.join() === y.mods.join() && (any(a, x.arg) || any(b, y.arg))));
 }
 
 /** Whether `*` in an entry's arg means every value, as for a drag's button or a wheel's direction, rather than the
