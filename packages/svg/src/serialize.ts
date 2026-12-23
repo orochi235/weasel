@@ -4,13 +4,13 @@
  */
 
 import { cutStamp } from './cutStamp';
-import { escapeAttr, escapeText, holdsNonXmlChar, Warnings } from '@weasel-js/registry';
+import { escapeAttr, escapeText, getOwn, holdsNonXmlChar, Warnings } from '@weasel-js/registry';
 import type { Path } from '@weasel-js/core';
 import { isSolidPaint } from '@weasel-js/core';
 import { metaAttrList, metaAttrsXml, metaElementsXml } from './metaXml';
 import type { SerializeOptions } from './serializeOptions';
 import type {
-  SvgGroupNode, SvgInherits,
+  NamespaceMeta, NamespacedElement, SvgGroupNode, SvgInherits,
   SvgNode, SvgPaint, SvgImageNode, SvgPathNode, SvgTextNode,
 } from './types';
 import { paintOnWhole, pathAsSvgDraws, withoutEndMarkers } from './openSubpathFill';
@@ -51,7 +51,10 @@ import { RAD_TO_DEG, pathToD } from '@weasel-js/geom';
  */
 export function serializeSvg(given: SvgNode[], opts: SerializeOptions = {}): string {
   const scope = idPrefixOf(opts.idPrefix);
-  const registry = new PaintServerRegistry(nodeIdsIn(given).map((id) => scope + id), scope);
+  // A metadata element's id is written as it stands, unscoped, so it is reserved as it stands.
+  const registry = new PaintServerRegistry(
+    [...nodeIdsIn(given).map((id) => scope + id), ...metaIdsIn(given, opts.documentMeta)], scope,
+  );
   // Once per message: a hundred inner-aligned strokes are one fact.
   const warnings = new Warnings();
   const warn: Warn = (m) => warnings.add(m);
@@ -109,6 +112,33 @@ function nodeIdsIn(nodes: readonly SvgNode[], out: string[] = []): string[] {
     if (n.id !== undefined) out.push(n.id);
     if (n.kind === 'group') nodeIdsIn(n.children, out);
   }
+  return out;
+}
+
+/** The `id` and `xml:id` of every element the nodes' `meta` and `documentMeta` hold, at any depth. */
+function metaIdsIn(nodes: readonly SvgNode[], documentMeta: NamespaceMeta | undefined): string[] {
+  const out: string[] = [];
+  const element = (el: NamespacedElement): void => {
+    for (const name of ['id', 'xml:id']) {
+      const id = getOwn(el.attrs, name);
+      if (id !== undefined) out.push(id);
+    }
+    if (el.children) for (const list of Object.values(el.children)) list.forEach(element);
+  };
+  const meta = (m: NamespaceMeta | undefined): void => {
+    if (!m) return;
+    for (const bucket of Object.values(m)) {
+      if (bucket.elements) for (const list of Object.values(bucket.elements)) list.forEach(element);
+    }
+  };
+  const walk = (list: readonly SvgNode[]): void => {
+    for (const n of list) {
+      meta(n.meta);
+      if (n.kind === 'group') walk(n.children);
+    }
+  };
+  meta(documentMeta);
+  walk(nodes);
   return out;
 }
 
