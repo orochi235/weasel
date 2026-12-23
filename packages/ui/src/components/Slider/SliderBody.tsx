@@ -6,6 +6,7 @@ import { QuantityText } from '../QuantityText';
 import { useFieldLocale } from '../../useFieldLocale';
 import { ReadoutsAlong } from './ReadoutsAlong';
 import { ReadoutsBelow } from './ReadoutsBelow';
+import { ReadoutsInline } from './ReadoutsInline';
 import s from './Slider.module.css';
 import { SliderBand } from './SliderBand';
 import { SliderStopLabels, SliderTicks, labeledStopsOf } from './SliderMarks';
@@ -72,6 +73,7 @@ export function SliderBody<T extends Thumb = Thumb>(
   const placement = props.readoutPlacement ?? 'none';
   const locale = useFieldLocale();
   const readoutOf = (t: T, i: number) => (renderReadout ? renderReadout(t, i) : <QuantityText value={t.value} display={display ?? READOUT} locale={locale} mute />);
+  const readouts = placement === 'none' ? [] : thumbs.map((t, i) => ({ key: thumbKey(t, i), fraction: valueToFraction(t.value), content: readoutOf(t, i) }));
 
   const labeled = labeledStopsOf(stopList, props.stopLabels ?? 'all');
   const curved = geometry.curved && shape !== undefined;
@@ -124,7 +126,7 @@ export function SliderBody<T extends Thumb = Thumb>(
         {props.renderTrack && <div className={s.paintLayer} ref={paintRef}>{painted}</div>}
         {marks}
         {run && placement !== 'none' && (
-          <ReadoutsAlong readouts={thumbs.map((t, i) => ({ key: thumbKey(t, i), g: valueToFraction(t.value), content: readoutOf(t, i) }))} stopLabels={stopLabelsRef} place={geometry.place} />
+          <ReadoutsAlong readouts={readouts} stopLabels={stopLabelsRef} place={geometry.place} />
         )}
       </div>,
     );
@@ -140,17 +142,9 @@ export function SliderBody<T extends Thumb = Thumb>(
           {marks}
         </div>
       </div>
-      {placement === 'inline-after' && (
-        <span data-readout="inline" className={s.readoutInline}>
-          {thumbs.map((t, i) => (
-            <span key={thumbKey(t, i)}>{i > 0 ? ' / ' : ''}{readoutOf(t, i)}</span>
-          ))}
-        </span>
-      )}
+      {placement === 'inline-after' && <ReadoutsInline readouts={readouts} />}
       </div>
-      {placement === 'below-thumb' && (
-        <ReadoutsBelow readouts={thumbs.map((t, i) => ({ key: thumbKey(t, i), fraction: valueToFraction(t.value), content: readoutOf(t, i) }))} place={geometry.place} />
-      )}
+      {placement === 'below-thumb' && <ReadoutsBelow readouts={readouts} place={geometry.place} />}
     </div>,
   );
 }

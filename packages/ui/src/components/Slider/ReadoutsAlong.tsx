@@ -1,7 +1,8 @@
-import { useLayoutEffect, useRef, type CSSProperties, type ReactElement, type ReactNode, type RefObject } from 'react';
+import { useLayoutEffect, useRef, type CSSProperties, type ReactElement, type RefObject } from 'react';
 import on from '../Along/onRun.module.css';
 import s from './Slider.module.css';
 import { alongBoxOf } from './alongBox';
+import type { Readout } from './ReadoutsBelow';
 import { stackAlong } from './stackAlong';
 import { GAP } from './staggerRows';
 import { useResizeWatch } from './useResizeWatch';
@@ -9,10 +10,10 @@ import { useResizeWatch } from './useResizeWatch';
 /** The stop labels in `layer`, which fills the slider as the readouts' own does, so both read in the same px. */
 const labelsIn = (layer: HTMLElement | null | undefined) => [...(layer?.querySelectorAll<HTMLElement>(':scope > [data-slider-stop-label]') ?? [])];
 
-/** Each readout at its `g` along a curve, below the track and tipped to it, stepping down a row where it would overlap
+/** Each readout at its fraction along a curve, below the track and tipped to it, stepping down a row where it would overlap
  *  another or a stop label. */
 export function ReadoutsAlong({ readouts, stopLabels, place }: {
-  readouts: readonly { key: string; g: number; content: ReactNode }[];
+  readouts: readonly Readout[];
   /** The layer holding the stop labels, when there are any. */
   stopLabels?: RefObject<HTMLElement | null>;
   place: (g: number) => CSSProperties;
@@ -42,7 +43,7 @@ export function ReadoutsAlong({ readouts, stopLabels, place }: {
     <div ref={ref} className={s.readoutsAlong}>
       <span className={s.reachProbe} aria-hidden="true" />
       {readouts.map((r) => (
-        <span key={r.key} data-readout="below" className={`${s.readoutAlong} ${on.onRun}`} style={place(r.g)}>
+        <span key={r.key} data-readout="below" className={`${s.readoutAlong} ${on.onRun}`} style={place(r.fraction)}>
           {r.content}
         </span>
       ))}
