@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render } from '@testing-library/react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { ActionsProvider, useActionsRegistry } from '../actions/ActionsProvider';
 import { DepRegistryProvider, useDepRegistry, useDepSource, type DepRegistry } from '../actions/depRegistry';
 import { ActiveToolContextProvider } from '../actions/activeToolContext';
@@ -159,6 +160,40 @@ describe('useGestureDispatcher — yieldKeys', () => {
     act(() => { deps!.get('keymaps')!.push('arrange', 'Arrange'); });
     press();
     expect(run.mock.calls).toEqual([['app'], ['keymap']]);
+  });
+});
+
+describe('useGestureDispatcher — yieldKeys with the canvas in an iframe', () => {
+  /** The app on this window, and in an iframe a canvas holding the keys. */
+  function mountFramed(canvas: ReactNode, run: (by: string) => void) {
+    const doc = document.body.appendChild(document.createElement('iframe')).contentDocument!;
+    const container = doc.body.appendChild(doc.createElement('div'));
+    render(
+      <DepRegistryProvider><ActionsProvider><ActiveToolContextProvider>
+        <AppKeys run={run} yieldKeys />
+        {createPortal(canvas, container)}
+      </ActiveToolContextProvider></ActionsProvider></DepRegistryProvider>,
+    );
+  }
+
+  it('keeps a key pressed in this window, which a keymap open in the iframe cannot take', () => {
+    const run = vi.fn();
+    let deps: DepRegistry | undefined;
+    mountFramed(
+      <DepRegistryProvider><ActionsProvider>
+        <KeymapCanvas run={run} reach={(d) => { deps = d; }} />
+      </ActionsProvider></DepRegistryProvider>, run,
+    );
+    act(() => { deps!.get('keymaps')!.push('arrange', 'Arrange'); });
+    press();
+    expect(run.mock.calls).toEqual([['app']]);
+  });
+
+  it('keeps a key pressed in this window though a canvas on its own registry holds the keys in the iframe', () => {
+    const run = vi.fn();
+    mountFramed(<Canvas claim />, run);
+    press();
+    expect(run.mock.calls).toEqual([['app']]);
   });
 });
 

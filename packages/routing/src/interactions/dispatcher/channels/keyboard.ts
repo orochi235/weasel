@@ -67,12 +67,12 @@ function keyView(core: DispatchCore) {
 /**
  * `page` for a channel listening in the document's bubble phase (`keyboard: 'page'`), which lets focused handlers act
  * first: a keystroke a peer hands on while capturing waits for this channel's own listener, and goes no further if a
- * handler prevented it meanwhile. `yieldToKeymaps` for a channel with no canvas under `yieldKeys`, which leaves a
- * keystroke to the canvas holding the keys when a keymap open there keeps it.
+ * handler prevented it meanwhile. `yieldsOn` the window a channel with no canvas under `yieldKeys` listens on: it
+ * leaves a keystroke to the canvas holding the keys there when a keymap open on it keeps it.
  */
 export function keyboardInput(
   core: DispatchCore,
-  { page = false, yieldToKeymaps = false }: { page?: boolean; yieldToKeymaps?: boolean } = {},
+  { page = false, yieldsOn }: { page?: boolean; yieldsOn?: Window | undefined } = {},
 ): KeyboardInput {
   const view = keyView(core);
   const keymaps = keymapKeys(core.keymaps);
@@ -101,7 +101,7 @@ export function keyboardInput(
       return;
     }
     if (e.defaultPrevented || taken.has(e)) return;
-    if (yieldToKeymaps && keptByHeldKeymap(e)) return;
+    if (yieldsOn && keptByHeldKeymap(e, yieldsOn)) return;
     // Every dispatcher hears keys on window. The one holding them acts, and so
     // does the one under the pointer, for its `over` bindings alone.
     const reach: KeyReach = { held: core.holdsKeys(), over: core.pointerOver() };

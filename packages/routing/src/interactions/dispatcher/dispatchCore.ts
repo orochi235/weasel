@@ -94,8 +94,8 @@ export interface DispatchCoreSources {
   /** The dispatcher context, less the parts that depend on the routed view. */
   context(): DispatcherContext;
   actions(): Pick<ActionsRegistry, 'activate' | 'isActive' | 'holdsKeys'>;
-  /** With no canvas: stand aside while a canvas on `actions()` itself holds the keys. */
-  yieldKeys?: boolean;
+  /** With no canvas: whether to stand aside now, for a canvas that hears the same keys and holds them. */
+  yieldsKeys?(): boolean;
   /** Whether the keyboard channel is on; with it off, activating leaves the keys where they are. */
   keys?: boolean;
   /** Told of the dispatcher each event is about to run on. A view's appears
@@ -272,7 +272,7 @@ export function createDispatchCore(src: DispatchCoreSources): PointerDispatchCor
     keymaps: () => src.context().keymaps,
     holdsKeys: () => {
       const a = src.actions();
-      return canvas ? a.holdsKeys() : a.isActive() && !(src.yieldKeys === true && a.holdsKeys());
+      return canvas ? a.holdsKeys() : a.isActive() && src.yieldsKeys?.() !== true;
     },
     pointerOver: () => over,
     setPointerOver: (next) => { over = canvas !== null && next; },
