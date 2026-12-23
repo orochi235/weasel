@@ -128,7 +128,7 @@ it('finds a dialog opened with showModal in an XHTML document, whose tag names a
   const dialog = doc.querySelector('dialog')!;
   // jsdom has no `:modal`.
   const matches = dialog.matches.bind(dialog);
-  dialog.matches = (selector: string) => selector === ':modal' || matches(selector);
+  Object.assign(dialog, { matches: (selector: string) => selector === ':modal' || matches(selector) });
   expect(inModalOver(doc.querySelector('button'), doc.querySelector('canvas'))).toBe(true);
 });
 
