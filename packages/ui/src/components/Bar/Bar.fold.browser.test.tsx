@@ -1,7 +1,7 @@
 import '@weasel-js/theme/tokens.css';
 import { cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { arcShape } from '@weasel-js/geom';
 import { Along } from '@weasel-js/ui/components/Along';
@@ -14,7 +14,7 @@ afterEach(cleanup);
 
 const LINE = 230;
 const down = { height: LINE, width: 200 };
-const HOSTS: [string, (bar: (orientation?: 'vertical') => ReactNode) => ReactNode][] = [
+const HOSTS: [string, (bar: (orientation?: 'vertical') => ReactNode) => ReactElement][] = [
   ['straight', (bar) => <div style={{ width: LINE }}>{bar()}</div>],
   ['vertical', (bar) => <div style={down}>{bar('vertical')}</div>],
   ['curved', (bar) => (
