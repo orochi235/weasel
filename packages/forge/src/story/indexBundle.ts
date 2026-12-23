@@ -67,7 +67,7 @@ function apiOf(mod: Record<string, unknown> | undefined): ApiTable | null | unde
 
 /**
  * The index page `id` names, loaded from every file its component's stories live in. Its description and library are
- * its primary file's. Each file's stories load under that file's own title, as they do opened alone. Rejects when no story of `index` belongs to the component, or none of its
+ * its primary file's, and its render that file's or else another's of the same title. Each file's stories load under that file's own title, as they do opened alone. Rejects when no story of `index` belongs to the component, or none of its
  * stories' exports loads; an entry whose export is missing is left out of the page.
  */
 export async function loadIndexBundle(id: string, source: IndexBundleSource): Promise<IndexBundle> {
@@ -88,6 +88,8 @@ export async function loadIndexBundle(id: string, source: IndexBundleSource): Pr
   if (shown.length === 0) throw new Error(`${primary.file} has no story export "${primary.exportName}"`);
   const stories = shown.flatMap((e) => storyOf(e) ?? []);
   for (const story of stories) await prepare?.(story);
+  // A file of another title sharing the page id is not this component's to be drawn by.
+  const own = mods.filter((_, i) => entryOf(files[i]!)?.title === title);
   const tags = commonTags(shown);
   const api = apiOf(mods[files.indexOf(primary.file)]);
   return {
@@ -98,7 +100,7 @@ export async function loadIndexBundle(id: string, source: IndexBundleSource): Pr
     ...taggedIds(shown),
     stories,
     descriptions: Object.fromEntries(shown.flatMap((e) => (e.description ? [[e.id, e.description]] : []))),
-    render: mods.map(indexRenderOf).find((render) => render !== null) ?? null,
+    render: own.map(indexRenderOf).find((render) => render !== null) ?? null,
     ...(api === undefined ? {} : { api }),
     pages,
   };

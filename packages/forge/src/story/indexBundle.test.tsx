@@ -48,6 +48,20 @@ describe("the page's render", () => {
     });
     expect(bundle.render).toBe(own);
   });
+
+  it.each([
+    ['ui/Chip', true],
+    ['UI/Chip', false],
+  ])("falls back to that of another file titled %s, only where the title is the component's own: %s", async (title, taken) => {
+    const other = () => null;
+    const bundle = await loadIndexBundle(indexId('ui/Chip'), {
+      index: [entry('/Chip.stories.tsx', 'Basic'), { ...entry('/ChipArc.stories.tsx', 'Arc'), title }],
+      importOf: async (file) =>
+        file === '/Chip.stories.tsx' ? moduleOf('Basic') : { default: meta({ title, index: other }), Arc: story({ render: () => null }) },
+    });
+    expect(bundle.stories).toHaveLength(2);
+    expect(bundle.render).toBe(taken ? other : null);
+  });
 });
 
 describe('an indexed export the module lacks', () => {
