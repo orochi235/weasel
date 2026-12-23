@@ -116,15 +116,22 @@ export function queryOverlap<K>(tree: BvhTree<K>, pool: Scratch, q: ArrayLike<nu
   }
 }
 
-/** False when the box at `arr[o]` lies wholly outside some plane, or a plane has a NaN or missing term. */
+/** False when the box at `arr[o]` lies outside some plane by more than rounding, or a plane has a NaN or missing term. */
 function notOutside(arr: Float64Array, o: number, d: number, planes: readonly HalfSpace[]): boolean {
   for (let p = 0; p < planes.length; p++) {
     const { normal, offset } = planes[p];
     let v = offset;
     for (let j = 0; j < d; j++) v += normal[j] * (normal[j] >= 0 ? arr[o + d + j] : arr[o + j]);
-    if (!(v >= 0)) return false;
+    if (!(v >= 0) && !(v + supportSlack(arr, o, d, planes[p]) >= 0)) return false;
   }
   return true;
+}
+
+/** The most that rounding can have taken off the support sum `notOutside` finds for the box at `arr[o]`. */
+function supportSlack(arr: Float64Array, o: number, d: number, { normal, offset }: HalfSpace): number {
+  let size = Math.abs(offset);
+  for (let j = 0; j < d; j++) size += Math.abs(normal[j] * (normal[j] >= 0 ? arr[o + d + j] : arr[o + j]));
+  return (d + 1) * Number.EPSILON * size;
 }
 
 export function queryHalfSpaces<K>(tree: BvhTree<K>, pool: Scratch, planes: readonly HalfSpace[], visit: Visit<K>): void {
