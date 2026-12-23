@@ -16,7 +16,7 @@ export function useContextMenu(
   const host = useMenuHost();
   const { params } = opts;
   const ref = useCallback<RefCallback<Element>>((el) => {
-    if (el) return watchMenuKeys(viewOf(el));
+    return el ? watchMenuKeys(viewOf(el)) : undefined;
   }, []);
   const onContextMenu = useCallback((e: MouseEvent) => {
     if (!host || e.defaultPrevented) return;
