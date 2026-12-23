@@ -6,11 +6,6 @@ import {
   appendChar, getOverlay, makeHarness, makeRichHarness, placeCaretAtChar, pressKey, selectChars,
 } from './testing/textEditHarness';
 
-function type(overlay: HTMLElement, ch: string): void {
-  appendChar(overlay, ch);
-  act(() => { overlay.dispatchEvent(new Event('input', { bubbles: true })); });
-}
-
 describe('useTextEdit — onInput', () => {
   it("reports the overlay's text on each input, and writes nothing until the commit", () => {
     const h = makeHarness({ a: 'hi' });
@@ -18,8 +13,8 @@ describe('useTextEdit — onInput', () => {
     const { result } = renderHook(() => useTextEdit({ ...h.opts, onInput }));
     act(() => result.current.startEdit('a'));
     const overlay = getOverlay(h.container)!;
-    type(overlay, '!');
-    type(overlay, '?');
+    appendChar(overlay, '!');
+    appendChar(overlay, '?');
     expect(onInput.mock.calls).toEqual([['a', { text: 'hi!' }], ['a', { text: 'hi!?' }]]);
     expect(h.commits).toEqual([]);
   });
@@ -29,7 +24,7 @@ describe('useTextEdit — onInput', () => {
     const onInput = vi.fn();
     const { result } = renderHook(() => useTextEdit({ ...h.opts, onInput }));
     act(() => result.current.startEdit('a'));
-    type(getOverlay(h.container)!, 'c');
+    appendChar(getOverlay(h.container)!, 'c');
     expect(onInput).toHaveBeenLastCalledWith('a', { text: 'a bc', runs: [{ text: 'a ' }, { text: 'bc', bold: true }] });
   });
 

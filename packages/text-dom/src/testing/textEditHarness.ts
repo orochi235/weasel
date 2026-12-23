@@ -33,11 +33,10 @@ export function getOverlay(container: HTMLElement): HTMLDivElement | null {
 
 /** A keystroke at the end of the text, so the commit has something to write. */
 export function appendChar(overlay: HTMLElement, ch: string): void {
-  const end = charOffsetToDomPosition(overlay, Infinity)!;
-  const range = docOf(overlay).createRange();
-  range.setStart(end.node, end.offset);
-  range.collapse(true);
-  insertText(range, ch);
+  act(() => {
+    placeCaretAtChar(overlay, Infinity);
+    dispatchBeforeInput(overlay, ch);
+  });
 }
 
 export function makeRichHarness(initial: Record<string, { text: string; runs?: StyledRun[] }>) {
