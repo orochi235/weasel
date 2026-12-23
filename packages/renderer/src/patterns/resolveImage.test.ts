@@ -1,4 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { noteTileDrawnAt } from '../draw/patternBatch';
+import type { DrawContext } from '../draw/drawContext';
+import { ownTextureIds } from '../textures/registerTexture';
 import { PATH_M as M, PATH_L as L, PATH_Z as Z, type PolygonPath } from '@weasel-js/geom';
 import type { ImagePatternPaint } from '@weasel-js/paint';
 import { createGLRecorder } from '../testing/glRecorder';
@@ -110,6 +113,20 @@ function draw(paint: unknown) {
   r.render([{ kind: 'path', path: SQUARE, fill: { paint } } as DrawCommand]);
   return { rec, r };
 }
+
+it('reports the device-space lengths of axis-aligned and rotated pattern tiles', () => {
+  const drawnAt = vi.fn();
+  const release = ownTextureIds('raster-size-test:', { revive: () => {}, drawnAt });
+  const ctx = { widthCss: 100, heightCss: 100, deviceWidth: 200, deviceHeight: 300 } as DrawContext;
+  try {
+    noteTileDrawnAt(ctx, 'raster-size-test:tile', new Float64Array([1, 0, 0, 0, 1, 0, 0, 0, 1]), 4, 5);
+    expect(drawnAt).toHaveBeenLastCalledWith('raster-size-test:tile', { width: 8, height: 15 });
+    noteTileDrawnAt(ctx, 'raster-size-test:tile', new Float64Array([0, 1, 0, -1, 0, 0, 0, 0, 1]), 4, 5);
+    expect(drawnAt).toHaveBeenLastCalledWith('raster-size-test:tile', { width: 12, height: 10 });
+  } finally {
+    release();
+  }
+});
 
 describe('drawing an image pattern', () => {
   beforeEach(() => {
