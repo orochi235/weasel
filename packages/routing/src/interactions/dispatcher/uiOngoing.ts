@@ -5,13 +5,13 @@
  */
 import type { Action } from '../actions/action';
 import type { ActionDeps, OngoingHandle } from '../actions/invoker';
-import type { UiOngoingControl } from './dispatcherApi';
+import type { UiOngoingControl, UiOngoingStart } from './dispatcherApi';
 import { uiGestureId } from './gestureIds';
 import { isEmptyOngoingHandle, type InFlightGestures } from './inFlightGestures';
 import { uiInvocationCtx } from './invocationCtx';
 
 export interface UiOngoing {
-  begin(actionId: string, deps: ActionDeps, params?: Record<string, unknown>, action?: Action, admit?: () => boolean): UiOngoingControl | null;
+  begin(actionId: string, deps: ActionDeps, params?: Record<string, unknown>, action?: Action, admit?: () => UiOngoingStart | null): UiOngoingControl | null;
   /** Forget which action each handle belongs to, once every UI handle has been taken out of flight, and cancel a
    *  handle a `start` running now returns. */
   clear(): void;
@@ -82,30 +82,33 @@ export function createUiOngoing(
   }
 
   return {
-    begin(actionId, deps, params, given, admit) {
+    begin(actionId, givenDeps, params, given, admit) {
       if (!given && !getAction) {
         console.warn('weasel dispatcher: beginUiOngoing called but no getAction was provided to createDispatcher');
         return null;
       }
-      const action = given ?? getAction?.(actionId);
-      if (!action || !action.invoker || action.invoker.timing !== 'ongoing') {
-        return null;
-      }
+      const asked = given ?? getAction?.(actionId);
+      if (asked?.invoker?.timing !== 'ongoing') return null;
       const gestureId = uiGestureId(actionId, ++seq);
-      claim(actionId, gestureId, deps);
+      claim(actionId, gestureId, givenDeps);
       // The prior handle's end began the action again, or ended every UI handle.
       if (!owns(actionId, gestureId)) return null;
-      if (admit && !admit()) {
+      // Asked only now, so the action and its deps are what the prior handle's commit left.
+      const admitted = admit ? admit() : { action: asked, deps: givenDeps };
+      if (admitted?.action.invoker?.timing !== 'ongoing' || !owns(actionId, gestureId)) {
         release(actionId, gestureId);
         return null;
       }
+      const { action, deps } = admitted;
+      const { invoker } = admitted.action;
+      byAction.set(actionId, { gestureId, deps });
 
       let handle: OngoingHandle;
       try {
         // Params go through both `ctx.params` (the UI-driven channel) and
         // `BindingOptions.params` (the gesture-driven channel).
         // `ctx.params` is set even when empty: it is what marks the start as UI-driven.
-        handle = action.invoker.start(uiInvocationCtx(deps, params ?? {}), { params });
+        handle = invoker.start(uiInvocationCtx(deps, params ?? {}), { params });
       } catch (e) {
         console.error(`weasel dispatcher: action "${actionId}" threw on start`, e);
         release(actionId, gestureId);

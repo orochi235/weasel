@@ -10,7 +10,7 @@ import { getOwn } from '@weasel-js/registry';
 import type { Action } from '../interactions/actions/action';
 import { actionBindings } from '../interactions/actions/binding';
 import { NO_OVERRIDES, overriddenBindings, type ResolvedBindingOverrides } from '../interactions/actions/bindingOverrides';
-import { actionItemTitle, type ActionItem } from '../interactions/actions/actionItems';
+import { actionItemTitle, variantItemKey, type ActionItem } from '../interactions/actions/actionItems';
 import { bindingShortcuts, boundParams, boundVariant } from '../interactions/actions/actionShortcuts';
 import type { BindingOptions } from '../interactions/actions/bindingOpts';
 import { TOOL_OFFHAND_ID } from '../interactions/actions/toolOffhand';
@@ -109,7 +109,7 @@ function rowsOf(action: Action, bindings: readonly KeyBinding[], kind: 'key' | '
   if (own.length > 0) rows.push(entryRow({ key: action.id, action, label: action.label, icon: action.icon, tags: [] }, own));
   for (const v of action.variants ?? []) {
     const keys = bindingShortcuts(action, bindings.filter((_, i) => picked[i] === v), undefined, kind);
-    if (keys.length > 0) rows.push(entryRow({ key: `${action.id}:${v.key}`, action, label: v.label, icon: v.icon ?? action.icon, tags: [] }, keys));
+    if (keys.length > 0) rows.push(entryRow({ key: variantItemKey(action.id, v.key), action, label: v.label, icon: v.icon ?? action.icon, tags: [] }, keys));
   }
   return rows;
 }
@@ -131,7 +131,7 @@ function heldTools(offhand: Action, tools: Readonly<Record<string, ShortcutTool>
     const shortcuts = bindingShortcuts(offhand, bindings, { toolId }, 'keyHeld');
     if (shortcuts.length === 0) continue;
     const tool = getOwn(tools, toolId);
-    rows.push(tool ? { ...toolRow(toolId, tool, shortcuts), id: `${offhand.id}:${toolId}` } : { id: `${offhand.id}:${toolId}`, label: toolId, shortcuts });
+    rows.push({ ...(tool ? toolRow(toolId, tool, shortcuts) : { label: toolId, shortcuts }), id: variantItemKey(offhand.id, toolId) });
   }
   return rows;
 }

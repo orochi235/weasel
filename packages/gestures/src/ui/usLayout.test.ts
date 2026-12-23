@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { usKeycapOf, usLayoutCharsOf } from './usLayout';
+import { usKeycapOf, usKeyNameOf, usLayoutCharsOf } from './usLayout';
 
 describe('usLayoutCharsOf', () => {
   it('gives a punctuation or digit key\'s characters, unshifted then shifted', () => {
@@ -18,5 +18,12 @@ describe('usKeycapOf', () => {
   it('tells distinct keys apart', () => {
     expect(usKeycapOf('Delete')).not.toBe(usKeycapOf('Backspace'));
     expect(usKeycapOf('[')).not.toBe(usKeycapOf(']'));
+  });
+});
+
+describe('usKeyNameOf', () => {
+  it('names the key a code sends', () => {
+    const codes = ['KeyA', 'Digit1', 'BracketRight', 'ShiftLeft', 'Numpad1', 'NumpadAdd', 'Space', 'ArrowUp', 'F13'];
+    expect(codes.map(usKeyNameOf)).toEqual(['a', '1', ']', 'Shift', '1', '+', ' ', 'ArrowUp', 'F13']);
   });
 });

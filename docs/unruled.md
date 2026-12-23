@@ -5707,7 +5707,7 @@ Calls the lanes made without a ruling:
   intersection of every action's params, since an inlined one stopped checking union ids and a private alias failed
   `check:unnameable` (routing.interactions.actions.bindings D10, 8074684812).
 - 2026-12-10 (the fixer's call, minor changeset): `Dispatcher.beginUiOngoing` takes an optional `admit` callback
-  (routing.interactions.actions.bindings D21, 3ee26059b7).
+  (routing.interactions.actions.bindings D21, 3ee26059b7). What it answers changed on 2026-12-23, below.
 - 2026-12-10 (the fixer's call): a held shortcut's run params, and a direct shortcut's through `immediateRunParams`,
   carry `viewId: null` when no view is routed (routing.interactions.actions.bindings D9, fea6083448).
 
@@ -6809,3 +6809,21 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): a hotkey action and a held tool that tie on some presses, and meet on another where the
   tool is the active one, report both the tie and the shadow, since they are different presses with different outcomes.
   A shadow is left out only when every press the pair shares is one the tie was found on.
+
+## Audit scour fix 1146 (2026-12-23): routing's actions and bindings
+
+- 2026-12-23 (the fixer's call, major changeset): `Dispatcher.beginUiOngoing`'s `admit` answers the action and deps to
+  start, or `null`, where it answered a boolean. When the prior handle's commit makes another scope active, the edit
+  begins there, on that scope's dispatcher (routing.interactions.actions.bindings D36, D37).
+- 2026-12-23 (the fixer's call, minor changeset): outside dispatch, an `eligible` rule is asked in the view the run's
+  params name, as `enabled` already was; with none named, the rule context is read as published
+  (routing.interactions.actions.bindings D46).
+- 2026-12-23 (the fixer's call): an action item's key escapes `:` as `~1` and `~` as `~0` in its variant's part, as a
+  JSON pointer does `/`, so the last colon parts id from variant. A saved key naming a variant whose own key holds
+  either character no longer resolves (routing.interactions.actions.bindings D47).
+- 2026-12-23 (the fixer's call, minor changeset): a shortcut list adds a chip for a keycap only a spec's `code` names,
+  and gestures exports `usKeyNameOf` and `isLayoutKey` for it. Beside a listed non-ASCII character, a letter or
+  punctuation `code` adds none: it is read as where that character sits (routing.interactions.actions.bindings D43).
+- 2026-12-23 (the fixer's call, major changeset): `Action` and `CommandOptions` are unions admitting `variants` or
+  `settings`, not both, and an `actions` prop entry giving one drops the other from the action it overrides
+  (routing.interactions.actions.bindings D40).

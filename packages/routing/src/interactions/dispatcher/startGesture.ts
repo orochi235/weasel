@@ -4,6 +4,7 @@ import type { ActionDeps, InvocationCtx, OngoingHandle, OngoingInvoker } from '.
 import { resolveParams } from '../actions/invoker';
 import { bindingOptionsOf } from '../actions/binding';
 import { platformRoleKeys, roleKeysOf } from '../actions/modifierRoles';
+import { withPressScope } from '../actions/pressScope';
 import { beginFacts } from './gestureFacts';
 import { gestureIdFor } from './gestureIds';
 import type { GestureRecord, PassedOn } from './gestureRecord';
@@ -75,7 +76,7 @@ function startGesture(
   // Its end opened another here, which keeps the slot: the press is spent.
   if (inFlight.handles.has(gestureId)) return 'fired';
   const record = recordFor(run, event, match, action, routed, taken);
-  const pressCtx = ctxFor(run, event, deps, record.facts);
+  const pressCtx = withPressScope(ctxFor(run, event, deps, record.facts), run.scope());
   const { endings } = run;
   let begun: ReturnType<typeof startHandle>;
   try {

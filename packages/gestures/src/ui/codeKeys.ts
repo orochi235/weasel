@@ -1,22 +1,6 @@
 import { getOwn } from '@weasel-js/registry';
-import { US_LAYOUT_CODES, usLayoutCharsOf } from './usLayout';
+import { MOD_CODES, NUMPAD, US_LAYOUT_CODES, usLayoutCharsOf } from './usLayout';
 import { azertyCharsOf } from './azertyLayout';
-
-/** The `KeyboardEvent.key` each modifier key's code sends. */
-export const MOD_CODES: Readonly<Record<string, string>> = {
-  ShiftLeft: 'Shift', ShiftRight: 'Shift',
-  ControlLeft: 'Control', ControlRight: 'Control',
-  AltLeft: 'Alt', AltRight: 'Alt',
-  MetaLeft: 'Meta', MetaRight: 'Meta',
-  // What Firefox before 118 reports for the Windows or Super key.
-  OSLeft: 'Meta', OSRight: 'Meta',
-};
-
-/** The `KeyboardEvent.key` each numpad key but a digit sends. */
-export const NUMPAD: Readonly<Record<string, string>> = {
-  NumpadAdd: '+', NumpadSubtract: '-', NumpadMultiply: '*', NumpadDivide: '/', NumpadDecimal: '.',
-  NumpadComma: ',', NumpadEqual: '=', NumpadEnter: 'Enter',
-};
 
 /** Keys whose `KeyboardEvent.key` is their `code`. */
 const NAMED = [

@@ -1,5 +1,6 @@
 /** Running a gesture's ongoing handle once it is in flight: feeding it the events that continue it, and ending it. */
 import type { ActionDeps, InvocationCtx, OngoingHandle } from '../actions/invoker';
+import type { PressScope } from '../actions/pressScope';
 import type { DispatcherContext, KeyReach } from './dispatcherApi';
 import { turnFingers, type GestureFacts } from './gestureFacts';
 import { gestureIdFor, isMultiTouchGestureId } from './gestureIds';
@@ -14,6 +15,8 @@ export interface GestureRun {
   /** The view the input being handled landed in, so a pump of an in-flight
    *  gesture reports the view it is pinned to. */
   viewId(): string | null | undefined;
+  /** The deps and rule context of the view the input being handled was routed to, answered live. */
+  scope(): PressScope | undefined;
   /** Whether `'mod'` is Cmd, for the input being handled. */
   apple(): boolean;
   /** The host's client-to-surface mapping, for the input being handled. */

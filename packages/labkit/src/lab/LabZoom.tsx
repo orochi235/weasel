@@ -125,6 +125,7 @@ function LabZoomControls() {
       requires: ['debug'],
       defaultBinding: KEY_BINDINGS as Action['defaultBinding'],
       variants: VARIANTS,
+      settings: undefined,
       enabled: (_deps, _at, _carried, params) => {
         const kind = params?.kind as ZoomKind | undefined;
         const steps =

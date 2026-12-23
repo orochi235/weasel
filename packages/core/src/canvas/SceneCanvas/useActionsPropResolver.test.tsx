@@ -4,6 +4,7 @@ import { render } from '@testing-library/react';
 import type { Action, ActionsProp, ActionsRegistry } from '@weasel-js/routing';
 import { ActionsProvider, InputScope, useActionsRegistry } from '@weasel-js/routing/react';
 import { useActionsPropResolver } from './useActionsPropResolver';
+import { pref } from '@weasel-js/prefs-schema';
 
 /** Past the quiet the resolver waits for before warning of a partial entry with nothing to merge onto. */
 const QUIET = 1000;
@@ -54,6 +55,23 @@ describe('useActionsPropResolver', () => {
     expect(live()[1]).toBe(before[1]);
     out.rerender(tree('Corners'));
     expect(live()[0]!.label).toBe('Corners');
+  });
+
+  it("puts an entry's settings form in place of the action's variants, and variants in place of a form", () => {
+    const variants = [{ key: 'six', label: 'Six', params: { sides: 6 } }];
+    const settings = { schema: pref.group('Sides', {}), read: () => ({ values: {} }) };
+    const formOf = (reg: ActionsRegistry) => {
+      const { variants: v, settings: s } = reg.list().find((a) => a.id === 'tool.sides')!;
+      return { variants: v, settings: s };
+    };
+    const varied = mount({ 'tool.sides': { settings } }, { ...action('tool.sides', 'Adjust sides'), variants, settings: undefined });
+    expect(formOf(varied.reg())).toEqual({ settings });
+    varied.unmount();
+    const formed = mount({ 'tool.sides': { variants } }, { ...action('tool.sides', 'Adjust sides'), variants: undefined, settings });
+    expect(formOf(formed.reg())).toEqual({ variants });
+    formed.unmount();
+    const labeled = mount({ 'tool.sides': { label: 'Sides' } }, { ...action('tool.sides', 'Adjust sides'), variants, settings: undefined });
+    expect(formOf(labeled.reg())).toEqual({ variants });
   });
 
   it('warns of a partial entry no action ever takes', () => {

@@ -128,7 +128,7 @@ export { keyLegendsFromShortcut } from './ui/keyLegendsFromShortcut';
 export { keyLegendFromCode } from './ui/keyLegendFromCode';
 export { codesTyping, keysTypedBy } from './ui/codeKeys';
 export type { TypedKey } from './ui/codeKeys';
-export { usKeycapOf, usLayoutCharsOf } from './ui/usLayout';
+export { isLayoutKey, usKeycapOf, usKeyNameOf, usLayoutCharsOf } from './ui/usLayout';
 export { formatShortcut, formatShortcutParts, SHORTCUT_LEADER_SEPARATOR } from './ui/formatShortcut';
 export { bindingSpec, held, key, keySpecRoute, unbound } from './ui/keySugar';
 export type { BindingOverrideInput } from './ui/keySugar';

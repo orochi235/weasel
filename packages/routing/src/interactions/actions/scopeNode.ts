@@ -15,11 +15,29 @@ export interface ScopeTree {
   readonly activated: object[];
 }
 
+/** A node of any tree, as {@link moveTogether} moves it: each step says whether it moved anything, and tells no one. */
+export interface MovableNode {
+  readonly tree: ScopeTree;
+  join(): boolean;
+  leave(): boolean;
+  point(): boolean;
+}
+
+/** Move every one of `nodes` by `step`, then tell the listeners of each tree that moved, so none of them reads one tree
+ *  moved and another not yet. */
+function moveTogether(nodes: readonly MovableNode[], step: 'join' | 'leave' | 'point'): void {
+  const moved = nodes.filter((n) => n[step]());
+  for (const n of moved) n.tree.version++;
+  for (const n of moved) n.tree.listeners.emit();
+}
+
 /** One node of a scope tree: its parent and its children. `ActionsNode`, `DepNode` and `ToolNode`
  *  extend it with what each registry stores. */
 export class ScopeNode<N extends ScopeNode<N>> {
   readonly tree: ScopeTree;
   private readonly children: N[] = [];
+  /** The same tier's nodes in other trees, which mount, leave and activate with this one. */
+  readonly siblings: MovableNode[] = [];
 
   /** `descends`: whether reads made here answer from the active node beneath —
    *  true for a root or a yoke, which chrome reads through; false for a scope,
@@ -34,30 +52,47 @@ export class ScopeNode<N extends ScopeNode<N>> {
     this.tree.listeners.emit();
   }
 
-  /** Join the parent's children, newest last; returns the leave. */
+  /** Join the parent's children, newest last, with the siblings; returns the leave. */
   mount(): () => void {
-    const parent = this.parent;
-    if (!parent) return () => {};
-    parent.children.push(this as unknown as N);
-    this.changed();
+    const tier = [...this.siblings, this];
+    moveTogether(tier, 'join');
     let left = false;
     return () => {
       if (left) return;
       left = true;
-      const i = parent.children.lastIndexOf(this as unknown as N);
-      if (i !== -1) parent.children.splice(i, 1);
-      this.dropActivation();
-      this.changed();
+      moveTogether(tier, 'leave');
     };
   }
 
-  /** Make this node the one its ancestors resolve through, until another is activated or it unmounts. */
+  /** Make this node, and each sibling in its own tree, the one its ancestors resolve through, until another is
+   *  activated or it unmounts. */
   activate(): void {
+    moveTogether([...this.siblings, this], 'point');
+  }
+
+  /** @internal The silent half of {@link mount}. */
+  join(): boolean {
+    this.parent?.children.push(this as unknown as N);
+    return this.parent !== null;
+  }
+
+  /** @internal The silent half of the leave {@link mount} returns. */
+  leave(): boolean {
+    const parent = this.parent;
+    if (!parent) return false;
+    const i = parent.children.lastIndexOf(this as unknown as N);
+    if (i !== -1) parent.children.splice(i, 1);
+    this.dropActivation();
+    return true;
+  }
+
+  /** @internal The silent half of {@link activate}: whether the node the root reads through moved. */
+  point(): boolean {
     const root = this.root();
     const was = root.leaf();
     this.dropActivation();
     this.tree.activated.push(this);
-    if (root.leaf() !== was) this.changed();
+    return root.leaf() !== was;
   }
 
   private dropActivation(): void {
