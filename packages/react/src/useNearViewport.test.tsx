@@ -240,3 +240,13 @@ test('reobserves the same host after it is adopted by an iframe document', async
     iframe.remove();
   }
 });
+
+test('takes an intersecting report as near without measuring a box, and a boxless one read against the root as not', () => {
+  stubObserver();
+  vi.mocked(Element.prototype.getClientRects).mockReturnValue({ length: 0 } as unknown as DOMRectList);
+  render(<Probe initial={false} />);
+  act(() => report([{ isIntersecting: true, rootBounds: null, boundingClientRect: rect(0, 0) }]));
+  expect(near()).toBe('true');
+  act(() => report([{ isIntersecting: false, rootBounds: ROOT, boundingClientRect: rect(0, 0) }]));
+  expect(near()).toBe('false');
+});

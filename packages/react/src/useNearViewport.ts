@@ -43,10 +43,11 @@ function observeNear(el: Element, margin: string, setNear: (near: boolean) => vo
       const entry = entries.at(-1);
       if (!entry || !live) return;
       const root = entry.rootBounds;
-      const near = hasBox() && (root ? meets(entry.boundingClientRect, root) : entry.isIntersecting);
+      // An intersecting entry already has a box; only a rect read against the root can be a boxless element's zeros.
+      const near = entry.isIntersecting || (root ? hasBox() && meets(entry.boundingClientRect, root) : false);
       last = root ? { root, near } : undefined;
       setNear(near);
-      watch(Boolean(root) && (!entry.isIntersecting || !near));
+      watch(Boolean(root) && !entry.isIntersecting);
     },
     { root: doc, rootMargin: margin },
   );
