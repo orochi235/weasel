@@ -26,10 +26,11 @@ export function fitCubicThroughDeletion(
   // it there, so such an end is tried both held on its anchor and fitted along its fallback direction.
   const starts = leavingDirections(first);
   const ends = leavingDirections(reversed(second));
+  const implied = impliedSplits(first, second);
   let best: { c1: Point; c2: Point; error: number } | null = null;
   for (const tStart of starts) {
     for (const tEnd of ends) {
-      const fit = fitSpan(samples, prev, removed, next, tStart, tEnd);
+      const fit = fitSpan(samples, implied, prev, next, tStart, tEnd);
       if (!best || fit.error < best.error) best = fit;
     }
   }
@@ -37,9 +38,9 @@ export function fitCubicThroughDeletion(
 }
 
 /** The cubic from `prev` to `next` leaving along `tStart` and arriving along `tEnd`, a zero vector
- *  holding that handle on its anchor, that best fits `samples`, with its squared error. */
+ *  holding that handle on its anchor, that best fits `samples`, with its squared error. `implied` are parameters the split may have been at. */
 function fitSpan(
-  samples: readonly Point[], prev: PenAnchor, removed: PenAnchor, next: PenAnchor, tStart: Point, tEnd: Point,
+  samples: readonly Point[], implied: readonly number[], prev: PenAnchor, next: PenAnchor, tStart: Point, tEnd: Point,
 ): { c1: Point; c2: Point; error: number } {
   // Each half is sampled evenly in its own parameter, so on the merged curve
   // the samples sit at a piecewise-linear parameter that breaks at the
@@ -65,29 +66,43 @@ function fitSpan(
       m2 = lerp(lo, hi, phi); e2 = fitAt(m2).error;
     }
   }
-  // A split leaves the removed anchor's handles in the ratio s : 1 - s, which names
-  // an `s` near either end that the search's bracket does not reach.
+  // An `s` near either end is outside the search's bracket, and one the segments imply is exact.
   let s = (lo + hi) / 2;
-  const implied = impliedSplit(removed);
-  if (implied !== null && fitAt(implied).error < fitAt(s).error) s = implied;
+  let error = fitAt(s).error;
+  for (const candidate of implied) {
+    const e = fitAt(candidate).error;
+    if (e < error) { s = candidate; error = e; }
+  }
   const params = splitParams(s);
   const { cp1, cp2 } = fitCubicWithTangents(samples, tStart, tEnd, { params });
   return { c1: cp1, c2: cp2, error: squaredError(samples, params, prev, cp1, cp2, next) };
 }
 
-/** The split parameter `anchor`'s handles imply, `|in| / (|in| + |out|)`, or null
- *  when it lacks one or they do not lie on one line through it. */
-function impliedSplit(anchor: PenAnchor): number | null {
-  const { inHandle: a, outHandle: b } = anchor;
-  if (!a || !b) return null;
-  const ix = anchor.x - a.x, iy = anchor.y - a.y;
-  const ox = b.x - anchor.x, oy = b.y - anchor.y;
-  const li = Math.hypot(ix, iy), lo = Math.hypot(ox, oy);
-  if (!(li > 0 && lo > 0) || ix * ox + iy * oy <= 0 || Math.abs(ix * oy - iy * ox) > 1e-6 * li * lo) return null;
-  return li / (li + lo);
+type Cubic = [Point, Point, Point, Point];
+
+/** The parameters a cubic may have been split at to give `first` and `second`. Splitting at `s` scales the cubic's k-th
+ *  derivative at the join by `s ** k` in one half and `(1 - s) ** k` in the other, so each order where the halves'
+ *  derivatives point the same way names an `s`: the first, or at a cusp, where that is zero, the second or third. */
+function impliedSplits(first: Cubic, second: Cubic): number[] {
+  const out: number[] = [];
+  let into = steps(reversed(first)), from = steps(second);
+  for (let k = 1; k <= 3; k++) {
+    // `into` was taken walking back from the join, which turns every odd derivative around.
+    const sign = k % 2 === 1 ? -1 : 1;
+    const ix = sign * into[0].x, iy = sign * into[0].y;
+    const ox = from[0].x, oy = from[0].y;
+    const li = Math.hypot(ix, iy), lo = Math.hypot(ox, oy);
+    if (ix * ox + iy * oy > 0 && Math.abs(ix * oy - iy * ox) <= 1e-3 * li * lo) out.push(1 / (1 + (lo / li) ** (1 / k)));
+    into = steps(into);
+    from = steps(from);
+  }
+  return out;
 }
 
-type Cubic = [Point, Point, Point, Point];
+/** The step from each point to the next. */
+function steps(points: readonly Point[]): Point[] {
+  return points.slice(1).map((p, i) => ({ x: p.x - points[i].x, y: p.y - points[i].y }));
+}
 
 function splitParams(s: number): number[] {
   const out: number[] = [];

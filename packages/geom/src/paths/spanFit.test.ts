@@ -42,6 +42,23 @@ describe('fitCubicThroughDeletion', () => {
     }
   });
 
+  it('gives back the original cubic when it was split at a cusp near either end', () => {
+    // (3(64t - 1)^2, (64t - 1)^3) / 1024: the derivative is zero at t = 1/64, so both handles there sit on the anchor.
+    const cusp: [Point, Point, Point, Point] = [
+      { x: 3 / 1024, y: -1 / 1024 }, { x: -125 / 1024, y: 63 / 1024 }, { x: 3843 / 1024, y: -3969 / 1024 }, { x: 11907 / 1024, y: 250047 / 1024 },
+    ];
+    for (const [[p0, p1, p2, p3], t] of [[cusp, 1 / 64], [cusp.toReversed() as typeof cusp, 63 / 64]] as const) {
+      const { left, right } = splitCubicPoints(p0, p1, p2, p3, t);
+      const { c1, c2 } = fitCubicThroughDeletion(
+        { ...p0, outHandle: left[1] },
+        { ...left[3], inHandle: left[2], outHandle: right[1] },
+        { ...p3, inHandle: right[2] },
+      );
+      expect(Math.hypot(c1.x - p1.x, c1.y - p1.y)).toBeLessThan(1e-6);
+      expect(Math.hypot(c2.x - p2.x, c2.y - p2.y)).toBeLessThan(1e-6);
+    }
+  });
+
   it('gives back the original cubic when a handle sat on its end', () => {
     const p0 = { x: 0, y: 0 }, p1 = { x: 0, y: 0 }, p2 = { x: 0, y: 10 }, p3 = { x: 10, y: 10 };
     const { left, right } = splitCubicPoints(p0, p1, p2, p3, 0.5);
