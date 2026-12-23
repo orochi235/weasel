@@ -268,4 +268,27 @@ describe('PrefsForm rail layout, foldable', () => {
     await user.type(screen.getByRole('textbox', { name: 'Filter Preferences' }), 'enabled');
     expect(snapping()).toBeInTheDocument();
   });
+
+  it('sets no fold while filtering, by the mark or the arrows', async () => {
+    const user = userEvent.setup();
+    renderRail({ filterable: true, defaultSection: 'canvas' });
+    const filter = screen.getByRole('textbox', { name: 'Filter Preferences' });
+    await user.type(filter, 'enabled');
+    expect(screen.getByRole('button', { name: 'Canvas', expanded: true })).toBeDisabled();
+    canvasEntry().focus();
+    await user.keyboard('{ArrowLeft}');
+    await user.clear(filter);
+    expect(snapping()).toBeInTheDocument();
+  });
+
+  it('brings a fold back when the filter is cleared, though the filter took its page out of the rail', async () => {
+    const user = userEvent.setup();
+    renderRail({ filterable: true, defaultSection: 'canvas' });
+    await user.click(screen.getByRole('button', { name: 'Canvas', expanded: true }));
+    const filter = screen.getByRole('textbox', { name: 'Filter Preferences' });
+    await user.type(filter, 'import');
+    expect(document.querySelector('[data-pref-rail="canvas"]')).toBeNull();
+    await user.clear(filter);
+    expect(screen.getByRole('button', { name: 'Canvas', expanded: false })).toBeInTheDocument();
+  });
 });
