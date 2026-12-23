@@ -63,8 +63,8 @@ What comes back, beyond a `LayoutPlan`'s `moves`, `waypoints` and `labels`:
 
 | Field | What it holds |
 | --- | --- |
-| `ports` | For each edge, the port it leaves and arrives by: the one it names, or else the declared port nearest where ELK met the node. |
-| `routes` | Each routed edge end to end. `waypoints` is the same route without its two ends. |
+| `ports` | For each edge, the port it leaves and arrives by: the one it names, or else the declared port on the face ELK's route meets, nearest where it meets it. With no port on that face, the route goes around the node to the nearest one. |
+| `routes` | Each routed edge end to end, ending on those ports where the node will stand, so it is the line the applied plan draws. An orthogonal route stays orthogonal. `waypoints` is the same route without its two ends. |
 | `clusters` | Each cluster's box as ELK sized it. Nothing writes these, since the diagram derives a cluster's box from its members. |
 | `unheld` | Pinned nodes ELK put somewhere else. The layout is translated so the first pin stays where it is; ELK cannot be told about the rest. An edge at one, or at a cluster holding one, gets no route, label point or port back. |
 

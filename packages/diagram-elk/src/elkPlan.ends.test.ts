@@ -37,12 +37,13 @@ describe('elkPlan route ends at a node with a margin', () => {
     for (let i = 1; i < route.length; i++) expect(route[i]!.x === route[i - 1]!.x || route[i]!.y === route[i - 1]!.y).toBe(true);
   });
 
-  it('carries a polyline end on along its last leg onto the box', async () => {
+  it('ends a polyline on the port of the face its last leg, carried on, meets', async () => {
     const plan = await elkPlan(pair({ top: 30, right: 0, bottom: 0, left: 0 }), {
       elk: laidAs({ x: 0, y: 100 }, [{ x: 0, y: 0 }, { x: 60, y: 100 }]),
     });
     const box = plan.moves.get('b')!;
-    expect(plan.routes.get('ab')!.at(-1)).toEqual({ x: box.x + 78, y: box.y });
+    expect(plan.ports!.get('ab')!.to).toBe('n');
+    expect(plan.routes.get('ab')!.at(-1)).toEqual({ x: box.x + 40, y: box.y });
   });
 
   it('names the port on the face of the box the route meets, not the footprint\'s', async () => {
