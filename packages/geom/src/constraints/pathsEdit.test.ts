@@ -5,7 +5,7 @@ import { editAnchorSetTracked } from '../paths/anchorOrigins';
 import { reverseSubpaths } from '../paths/pathStructure';
 import type { PolygonPath } from '../path';
 import { pathAnchorPoints } from './pathConstraints';
-import { constrainPathsEdit, type PathLink } from './pathsEdit';
+import { constrainPathsEdit, type PathLink, type PathsEditItem } from './pathsEdit';
 import type { PathConstraint } from './types';
 
 const poly = (...pts: [number, number][]) => polygonFromPoints(pts.map(([x, y]) => ({ x, y }))) as PolygonPath;
@@ -200,6 +200,25 @@ describe('constrainPathsEdit', () => {
     const anchor = pathAnchorPoints(r.items[0].path)[1];
     expect(anchor.outHandle).toEqual({ x: o + 10, y: o + 1 });
     expect(anchor.inHandle!.y).toBeLessThan(o);
+  });
+
+  it('leaves a path the edit left alone where it is while the dragged anchor alone can keep the link', () => {
+    const sq = square();
+    const other = poly([0, 0], [-50, 0], [-50, -50]);
+    const link: PathLink = { constraint: { kind: 'coincident', anchors: [0, 4] }, paths: [0, 1] };
+    const edit = drag(sq, 0, 1000, 0);
+    const solve = (over: Partial<PathsEditItem>) => constrainPathsEdit([
+      { before: sq, after: edit.path, constraints: [], origins: edit.origins, ...over },
+      { before: other, after: other, constraints: [] },
+    ], [link]);
+    const free = solve({});
+    expect(free.converged).toBe(true);
+    expect(free.items[1].path).toBe(other);
+    expect(pathAnchorPoints(free.items[0].path)[0].x).toBeCloseTo(0, 2);
+    // With the dragged anchor unable to come back, the other path gives way after all.
+    const locked = solve({ locked: true });
+    expect(locked.converged).toBe(true);
+    expect(pathAnchorPoints(locked.items[1].path)[0].x).toBeCloseTo(1000, 2);
   });
 
   it('keeps a path the edit left alone nearly in place when a link pulls a dragged one to it', () => {

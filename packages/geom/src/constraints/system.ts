@@ -22,6 +22,8 @@ export interface Tiers {
   still: number;
   /** Anchors whose group holds with its held and still anchors kept where they are: those stay put whatever the tier. */
   firm?: ReadonlySet<number>;
+  /** Anchors whose group holds with only its held ones giving way: its still ones stay put. */
+  rooted?: ReadonlySet<number>;
 }
 
 interface Row {
@@ -108,20 +110,18 @@ export function mobilityOf(
   points: readonly ConstraintPoint[],
   active: readonly PathConstraint[],
   opts: SolveConstraintsOptions,
-  { held: heldMobility, still: stillMobility, firm }: Tiers,
+  { held: heldMobility, still: stillMobility, firm, rooted }: Tiers,
   pinned: ReadonlySet<number>,
 ): Float64Array {
   const count = points.length;
   const params = active.filter((c): c is PathConstraint & { kind: 'onPath' } => c.kind === 'onPath');
   const mobility = new Float64Array(spaceSize(count) + params.length);
   mobility.fill(1, 0, 2 * count);
-  const hold = (anchors: Iterable<number> | undefined, by: number) => {
-    for (const i of anchors ?? []) {
-      if (i >= 0 && i < count) mobility.fill(firm?.has(i) ? 0 : by, 2 * i, 2 * i + 2);
-    }
+  const hold = (anchors: Iterable<number> | undefined, by: (i: number) => number) => {
+    for (const i of anchors ?? []) if (i >= 0 && i < count) mobility.fill(by(i), 2 * i, 2 * i + 2);
   };
-  hold(opts.still, stillMobility);
-  hold(opts.held, heldMobility);
+  hold(opts.still, (i) => (firm?.has(i) || rooted?.has(i) ? 0 : stillMobility));
+  hold(opts.held, (i) => (firm?.has(i) ? 0 : heldMobility));
   params.forEach((c, k) => {
     const [a, b] = c.segment.map((i) => points[i]);
     mobility[spaceSize(count) + k] = PARAM_MOBILITY / ((b.x - a.x) ** 2 + (b.y - a.y) ** 2 + 1e-6);

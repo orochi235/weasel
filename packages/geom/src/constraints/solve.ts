@@ -102,20 +102,26 @@ export function solveConstraints(
   const still = [...(opts.still ?? [])];
   const skip = [...(opts.skip ?? [])];
   const withHeld = { ...opts, held, heldHandles, still, skip };
-  const relaxed: Tiers = { held: HELD_MOBILITY, still: STILL_MOBILITY };
-  if (held.length > 0 || heldHandles.length > 0 || still.length > 0) {
-    const firm = solveWith(points, constraints, withHeld, { held: 0, still: 0 });
-    // One that cannot apply fails either way, so it is no reason to move what the edit held.
-    const excused = (i: number) => skip.includes(i) || !constraintApplies(constraints[i], points);
-    if (firm.result.unsatisfied.every(excused) && firm.settled) return firm.result;
-    // Only a group that fails with them held gives way: the rest share no anchor with it.
-    const failing = new Set(firm.result.unsatisfied.filter((i) => !excused(i)));
-    const active = constraints.flatMap((_, i) => (excused(i) ? [] : [i]));
-    relaxed.firm = new Set(constraintGroups(constraints, active)
-      .filter((group) => !group.some((i) => failing.has(i)))
+  const holding = held.length > 0 || heldHandles.length > 0;
+  const passes: Tiers[] = [
+    ...(holding || still.length > 0 ? [{ held: 0, still: 0 }] : []),
+    // A mobility ratio alone would move a still anchor a little even where the held ones suffice.
+    ...(holding && still.length > 0 ? [{ held: HELD_MOBILITY, still: 0 }] : []),
+  ];
+  // One that cannot apply fails either way, so it is no reason to move what the edit held.
+  const excused = (i: number) => skip.includes(i) || !constraintApplies(constraints[i], points);
+  // Only a group that fails a pass gives way further: the rest share no anchor with it.
+  let kept: Pick<Tiers, 'firm' | 'rooted'> = {};
+  for (const pass of passes) {
+    const { result, settled } = solveWith(points, constraints, withHeld, { ...pass, ...kept });
+    if (settled && result.unsatisfied.every(excused)) return result;
+    const failing = new Set(result.unsatisfied);
+    const groups = constraintGroups(constraints, constraints.flatMap((_, i) => (excused(i) ? [] : [i])));
+    const holds = new Set(groups.filter((group) => !group.some((i) => failing.has(i)))
       .flatMap((group) => group.flatMap((i) => constraintAnchors(constraints[i]))));
+    kept = pass.held === 0 ? { firm: holds } : { ...kept, rooted: holds };
   }
-  return solveWith(points, constraints, withHeld, relaxed).result;
+  return solveWith(points, constraints, withHeld, { held: HELD_MOBILITY, still: STILL_MOBILITY, ...kept }).result;
 }
 
 interface Solved {
