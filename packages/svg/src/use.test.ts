@@ -178,6 +178,26 @@ describe('<use>', () => {
     expect((out.nodes[0] as SvgPathNode).path).toMatchObject({ width: 50 });
   });
 
+  /** `<defs>` of `target`, whose undrawn part is a tenth of the budget, then twenty references to it and one to a rect. */
+  const heavy = (target: (inert: string) => string): string => `<defs>${target('<rect/>'.repeat(USE_ELEMENT_BUDGET / 10))}<rect id="seen" width="1" height="1"/></defs>`
+    + `${'<use href="#t"/>'.repeat(20)}<use href="#seen"/>`;
+
+  it.each<[string, (inert: string) => string, number]>([
+    ['a hidden target', (inert) => `<g id="t" display="none">${inert}</g>`, 1],
+    ['the <defs> of a symbol', (inert) => `<symbol id="t"><defs>${inert}</defs><rect width="1" height="1"/></symbol>`, 21],
+    ['a hidden group in a target', (inert) => `<g id="t"><g style="display:none">${inert}</g></g>`, 21],
+    ['what a <switch> passes over', (inert) => `<switch id="t"><rect width="1" height="1"/><g>${inert}</g></switch>`, 21],
+  ])('spends none of the budget on %s', (_what, target, drawn) => {
+    const out = parse(heavy(target));
+    expect(out.warnings).toEqual([]);
+    expect(out.nodes).toHaveLength(drawn);
+  }, 20_000);
+
+  it('spends the budget on a hidden target that is kept', () => {
+    const out = parseSvg(`<svg xmlns="http://www.w3.org/2000/svg">${heavy((inert) => `<g id="t" display="none">${inert}</g>`)}</svg>`, { keepHidden: true });
+    expect(out.warnings).toEqual([expect.stringContaining(`more than ${USE_ELEMENT_BUDGET} elements`)]);
+  }, 20_000);
+
   it('refuses every reference after the budget runs out without counting what its target holds', () => {
     const count = vi.spyOn(Element.prototype, 'getElementsByTagName');
     try {

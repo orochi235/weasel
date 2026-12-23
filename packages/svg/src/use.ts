@@ -12,7 +12,9 @@ import { imageHref } from './readImage';
 import { deriveStyle, type StyleContext } from './cascade';
 import { fontSizeOf } from './fontSize';
 import { tagOf } from './svgTag';
-import { conditionsHold } from './conditional';
+import { conditionsHold, drawnChildren } from './conditional';
+import { isPassedOver, leavesOutHidden, undisplayed } from './hiddenElement';
+import { IGNORED_TAGS } from './lowerLeaf';
 import { contentPaintFrom, type GroupPaintFrom } from './groupPaint';
 import type { GradientTable } from './readGradients';
 import { enterUse, isDrawingUse, isInstanceAncestor, leaveUse } from './useInstances';
@@ -79,7 +81,7 @@ export function parseUse(
   try {
     const hiddenSymbol = symbol && ownOf(target, 'symbol', 'display') === 'none';
     if (hiddenSymbol && !at.keepHidden) return null;
-    if (!spend(el.ownerDocument, target, onWarn)) return null;
+    if (!spend(el.ownerDocument, target, at.keepHidden, onWarn)) return null;
     if (!symbol) return draw(target, m, inner, from);
     const drawn = drawSymbol(target, m, inner, from, at, draw, onWarn);
     if (hiddenSymbol) for (const n of drawn) n.hidden = true;
@@ -106,14 +108,38 @@ function drawSymbol(
   return opacity == null && !clip ? drawn : [{ kind: 'group', children: drawn, ...(clip ? { clip } : {}), ...(opacity != null ? { opacity } : {}) }];
 }
 
+/** How many elements drawing `target` walks, itself included: those under one the walk leaves out are not counted, and what
+ *  a `<use>` in it draws is that one's to count. */
+function drawnCount(target: Element, keepHidden: boolean): number {
+  const leftOut = (el: Element): boolean => IGNORED_TAGS.has(tagOf(el)) || isPassedOver(el) || (undisplayed(el) && leavesOutHidden(el, keepHidden));
+  // A symbol is drawn by its `<use>`, which has asked whether it is hidden.
+  if (tagOf(target) !== 'symbol' && leftOut(target)) return 0;
+  /** The one child each `<switch>` draws; null for none. */
+  const chosen = new Map<Element, Element | null>();
+  const all = [target, ...Array.from(target.getElementsByTagName('*'))];
+  let count = 0;
+  for (let i = 0; i < all.length;) {
+    const el = all[i];
+    const only = chosen.get(el.parentElement!);
+    if (i > 0 && (leftOut(el) || (only !== undefined && only !== el))) {
+      i += 1 + el.getElementsByTagName('*').length;
+      continue;
+    }
+    if (tagOf(el) === 'switch') chosen.set(el, drawnChildren(el, () => {})[0] ?? null);
+    count++;
+    i++;
+  }
+  return count;
+}
+
 /**
  * Take what drawing `target` costs from its document's {@link USE_ELEMENT_BUDGET}: false, warned once, where that is
  * more than is left. Once a reference has been refused, every later one is, without counting what it would draw.
  */
-function spend(doc: Document, target: Element, onWarn: (m: string) => void): boolean {
+function spend(doc: Document, target: Element, keepHidden: boolean, onWarn: (m: string) => void): boolean {
   const left = budgets.get(doc) ?? USE_ELEMENT_BUDGET;
   if (left < 0) return false;
-  const cost = 1 + target.getElementsByTagName('*').length;
+  const cost = Math.max(1, drawnCount(target, keepHidden));
   if (cost > left) {
     onWarn(`<use> references would draw more than ${USE_ELEMENT_BUDGET} elements; #${target.id} and every reference after it are not drawn`);
     budgets.set(doc, -1);

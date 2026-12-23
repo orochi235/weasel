@@ -1,7 +1,10 @@
 import { deriveStyle, visibilityHides, type StyleContext } from './cascade';
+import { booleanAttrOf } from './booleanGroup';
+import { conditionsHold } from './conditional';
 import { IGNORED_TAGS } from './lowerLeaf';
 import { ownOf } from './own';
-import { tagOf } from './svgTag';
+import { isStrokeOutline } from './strokeOutlineSvg';
+import { SVG_NS, tagOf } from './svgTag';
 
 /** Whichever of these an element is: each reads `display` alike. */
 const DRAWN = 'group' as 'svg' | 'group' | 'use' | 'shape' | 'image' | 'text' | 'tspan' | 'markerPart';
@@ -9,6 +12,16 @@ const DRAWN = 'group' as 'svg' | 'group' | 'use' | 'shape' | 'image' | 'text' | 
 /** Whether `el` sets `display: none`, which leaves it, and all it holds, out of the drawing and out of the
  *  layout of a text around it. */
 export const undisplayed = (el: Element): boolean => ownOf(el, DRAWN, 'display') === 'none';
+
+/** Whether the walk passes over `el` and all it holds, hidden or not: another namespace's, which belongs to `meta.elements`
+ *  (DOM gives SVG's own elements SVG's), an outline its path carries, or one whose conditions fail. */
+export function isPassedOver(el: Element): boolean {
+  const ns = el.namespaceURI;
+  return (ns !== null && ns !== '' && ns !== SVG_NS) || isStrokeOutline(el) || !conditionsHold(el);
+}
+
+/** Whether the walk leaves out `el` where it is hidden: a boolean group's operands are read all the same. */
+export const leavesOutHidden = (el: Element, keepHidden: boolean): boolean => !keepHidden && booleanAttrOf(el).boolean === undefined;
 
 export const SUPPORTED_GROUP_TAGS: ReadonlySet<string> = new Set(['g', 'svg']);
 
