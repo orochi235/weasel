@@ -6609,3 +6609,9 @@ Calls the lanes made without a ruling:
   longest a working endpoint takes, plus the 10 s a status ask allows for the transport: 30 s for Chromium to start
   (`LAUNCH_DEADLINE_MS`, Playwright's own default, now passed to it), then a full queue of 8 captures at 20 s each and
   1 s to close. A shorter limit would fail captures that are only waiting their turn.
+
+## Audit scour fix 1149 (2026-12-23): route conflict reflection
+
+- 2026-12-23 (the fixer's call): `ToolScopes.ruleContext`, also an option on `useContributions` and `useTools`, says
+  whether the dispatcher has a `getRuleCtx`. It defaults to true, as `<SceneCanvas>` mounts one. False, the route
+  conflict check reads no `eligible` rule and no capability, and ties a gated binding with an ungated one.

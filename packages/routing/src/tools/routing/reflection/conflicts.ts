@@ -78,6 +78,10 @@ export interface ToolScopes {
   /** Binding overrides in force, applied to the entries' bindings. Actions are
    *  read as given: an `ActionsRegistry`'s `list()` has applied them already. */
   overrides?: ResolvedBindingOverrides;
+  /** Whether the dispatcher has a rule context (`getRuleCtx`). Without one it evaluates no `eligible` rule, bars no
+   *  capability, and ranks a gated binding level with an ungated one, so registration order decides between them.
+   *  Default: true, as `<SceneCanvas>` mounts one. */
+  ruleContext?: boolean;
 }
 
 const KIT_MODES: readonly ActiveMode[] = DEFAULT_MODES.map(activeModeOf);
@@ -135,6 +139,7 @@ function eligibleRule(action: Action): Rule | undefined {
 function scopeGroups(scopes: ToolScopes) {
   const actions = scopes.actions ?? [];
   const overrides = scopes.overrides;
+  const ruled = scopes.ruleContext !== false;
   // A binding of an action with modifier roles lets a moved role's keys be held from the press, as routing reads it.
   const roled = new Map(actions.filter((a) => a.modifierRoles).map((a) => [a.id, a.modifierRoles!]));
   const withRoles = <B extends GestureBinding>(bindings: readonly B[]): B[] =>
@@ -164,15 +169,15 @@ function scopeGroups(scopes: ToolScopes) {
   for (const a of actions) {
     // Its `defaultBinding`s in the shape the route registry reads, so a tool-vs-action collision buckets with the rest.
     const entry: Contribution<unknown> = { id: a.id, eligibility: {}, bindings: withRoles(actionBindings(a)) };
-    const rule = eligibleRule(a);
+    const rule = ruled ? eligibleRule(a) : undefined;
     if (rule) rules.set(entry, rule);
     const hotkey = a.scope === 'hotkey';
-    const gated = a.eligible !== undefined;
+    const gated = ruled && a.eligible !== undefined;
     if (gated) actionRules.set(a.id, rule ?? ALWAYS);
     (hotkey ? (gated ? gatedHotkey : hotkeyActions) : (gated ? gatedActions : ungated)).push(entry);
   }
-  // With no modes given there is no mode system, and the dispatcher lets every entry in.
-  if (scopes.modes) {
+  // With no modes given there is no mode system, and with no rule context nothing reads one: every entry is let in.
+  if (scopes.modes && ruled) {
     for (const e of [...registry, ...declaredAmbient]) {
       const tags = e.eligibility?.capabilities;
       if (tags?.length) rules.set(e, { all: tags.map((capability) => ({ capability })) });
@@ -182,7 +187,10 @@ function scopeGroups(scopes: ToolScopes) {
   const isKeymap = (e: Contribution<unknown>): boolean => e.eligibility?.keymap !== undefined;
   const keymaps = declaredAmbient.filter(isKeymap);
   const ambient = [...declaredAmbient.filter((e) => !isKeymap(e)), ...ungated];
-  return { registry, ambient, keymaps, held, gatedActions, gatedHotkey, hotkeyActions, rules, actionRules, modes: scopes.modes ?? KIT_MODES };
+  return {
+    registry, ambient, keymaps, held, gatedActions, gatedHotkey, hotkeyActions, rules, actionRules,
+    modes: ruled ? scopes.modes ?? KIT_MODES : KIT_MODES, capabilities: ruled && scopes.modes !== undefined,
+  };
 }
 
 /**
@@ -233,7 +241,7 @@ function heldForms(
  * rules can never hold together, in any of `scopes.modes`, don't collide.
  */
 export function findScopedConflicts(scopes: ToolScopes): Conflict[] {
-  const { registry, ambient, keymaps, held, gatedActions, gatedHotkey, hotkeyActions, rules, actionRules, modes } = scopeGroups(scopes);
+  const { registry, ambient, keymaps, held, gatedActions, gatedHotkey, hotkeyActions, rules, actionRules, modes, capabilities } = scopeGroups(scopes);
 
   // A pass that finds bindings another pass reported, with more beside them, reports them once with the rest.
   let reported: { ids: ReadonlySet<string>; conflict: Conflict }[] = [];
@@ -250,8 +258,8 @@ export function findScopedConflicts(scopes: ToolScopes): Conflict[] {
 
   // Self-collisions: every entry, actions included. The group passes below
   // need more than one member, so a lone action is checked by nothing else.
-  // With no modes there is no mode system, and the dispatcher lets every offhand binding in.
-  const bindingRule = scopes.modes ? offhandRule : undefined;
+  // With no mode system or no rule context, the dispatcher lets every offhand binding in.
+  const bindingRule = capabilities ? offhandRule : undefined;
   const tools = new Set(registry);
   const keymapSet = new Set(keymaps);
   for (const tool of [...registry, ...ambient, ...keymaps, ...gatedActions, ...hotkeyActions, ...gatedHotkey]) {

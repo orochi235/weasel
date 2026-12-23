@@ -36,6 +36,9 @@ export interface UseToolsOptions<TOverlay = KernelOverlay> {
    *  is left. The dev-time route-conflict check reads them too; without a
    *  registry it checks against the kit's `DEFAULT_MODES`. */
   modes?: ModeRegistry;
+  /** Whether the dispatcher these tools route through has a rule context (`getRuleCtx`); see
+   *  `UseContributionsOptions.ruleContext`. Default: true. */
+  ruleContext?: boolean;
 }
 
 /** The tool registry's runtime surface: which tool is active, which is
@@ -209,6 +212,7 @@ export function useTools<TOverlay = KernelOverlay>(
     entries: slotted.entries,
     focused: initialActive,
     ...(opts.modes ? { modes: opts.modes } : {}),
+    ...(opts.ruleContext !== undefined ? { ruleContext: opts.ruleContext } : {}),
   });
 
   // The stack can sit in a provider shared by several canvases, so only a hold on a tool of this registry counts.
