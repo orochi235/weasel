@@ -6,12 +6,14 @@ import { createSetPoseOp } from '../core/ops';
 import { createScene } from '../core/scene/scene';
 import { effectivePose } from '../core/scene/effectivePose';
 import { asNodeId, type NodeId, type RectPose } from '../core/scene/types';
-import { bindPoseTransition } from './poseTransition';
+import { createDepartures } from './departures';
+import { bindPoseTransition, usePoseTransition, type PoseTransitionSeat } from './poseTransition';
 import { createReflowTransition } from './reflow';
 
 const at = (x: number): RectPose => ({ x, y: 0, width: 10, height: 10 });
 const G = asNodeId('g');
 const K = asNodeId('k');
+const exit = (p: RectPose): RectPose => ({ ...p, x: p.x + 100 });
 
 /** A group `g` holding `k`, and a transition on a manual clock. */
 function setup() {
@@ -71,5 +73,36 @@ describe('a pose transition', () => {
     frame(100);
     expect(where(K)).toBe(100);
     expect(scene.overrides.has(K)).toBe(false);
+  });
+
+  it('drops its ghosts when its seat goes, so an undo shows its node alone', () => {
+    const { scene, transition, frame } = setup();
+    const { result, rerender } = renderHook(
+      ({ seat }: { seat: PoseTransitionSeat<RectPose> | null }) => usePoseTransition(scene, seat),
+      { initialProps: { seat: { transition, exit } as PoseTransitionSeat<RectPose> | null } },
+    );
+    act(() => { scene.remove(K); });
+    frame(0);
+    frame(50);
+    expect(result.current.shown()).toHaveLength(1);
+    rerender({ seat: null });
+    expect(result.current.shown()).toEqual([]);
+
+    rerender({ seat: { transition, exit } });
+    act(() => { scene.undo(); });
+    act(() => { scene.remove(K); });
+    expect(result.current.shown()).toHaveLength(1);
+  });
+
+  it('recalls the ghost of a node that comes back while a binding has no seat', () => {
+    const { scene, transition } = setup();
+    let seat: PoseTransitionSeat<RectPose> | null = { transition, exit };
+    const departures = createDepartures<RectPose, unknown>();
+    bindPoseTransition(scene, () => seat, departures);
+    act(() => { scene.remove(K); });
+    expect(departures.shown()).toHaveLength(1);
+    seat = null;
+    act(() => { scene.undo(); });
+    expect(departures.shown()).toEqual([]);
   });
 });

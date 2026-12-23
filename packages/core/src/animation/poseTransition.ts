@@ -59,6 +59,9 @@ export function bindPoseTransition<TPose, TNode = unknown>(
   departures?: Departures<TPose, TNode>,
 ): () => void {
   return scene.onPoseWrite((writes, removed) => {
+    // With no seat too: a node that is back is never shown beside its ghost.
+    const back = new Map<string, TPose | undefined>();
+    for (const w of writes) if (w.from === undefined) back.set(w.id as string, departures?.recall(w.id as string));
     const s = seat();
     if (!s) return;
     const glides = s.glides ?? glidesByDefault;
@@ -69,7 +72,6 @@ export function bindPoseTransition<TPose, TNode = unknown>(
     }
     for (const w of writes) {
       const id = w.id as string;
-      const back = w.from === undefined ? departures?.recall(id) : undefined;
       if (!glides(w)) {
         if (w.origin !== 'layout' && t.settling?.(id)) t.stop(id);
         continue;
@@ -80,14 +82,15 @@ export function bindPoseTransition<TPose, TNode = unknown>(
         continue;
       }
       if (scene.overrides.read(w.id as NodeId)?.pose !== undefined) continue;
-      const from = w.from ?? back ?? s.enter?.(w.to);
+      const from = w.from ?? back.get(id) ?? s.enter?.(w.to);
       if (from !== undefined) t.settle(id, { from });
     }
   });
 }
 
 /** {@link bindPoseTransition} for a component's life, following the latest
- *  seat. Subscribes only while there is one. Answers the ghosts it shows. */
+ *  seat. Subscribes only while there is one, and drops its ghosts when there is
+ *  none. Answers the ghosts it shows. */
 export function usePoseTransition<TPose, TNode = unknown>(
   scene: PoseTransitionScene<TPose, TNode>,
   seat: PoseTransitionSeat<TPose> | null | undefined,
@@ -95,10 +98,14 @@ export function usePoseTransition<TPose, TNode = unknown>(
   const latest = useLatest(seat);
   const on = !!seat;
   const departures = useMemo(() => createDepartures<TPose, TNode>(), []);
-  useEffect(() => () => departures.dispose(), [departures]);
-  useEffect(
-    () => (on ? bindPoseTransition(scene, () => latest.current, departures) : undefined),
-    [on, scene, latest, departures],
-  );
+  useEffect(() => {
+    if (!on) return undefined;
+    const unbind = bindPoseTransition(scene, () => latest.current, departures);
+    return () => {
+      unbind();
+      // Nothing is left to hear one of their nodes come back.
+      departures.dispose();
+    };
+  }, [on, scene, latest, departures]);
   return departures;
 }
