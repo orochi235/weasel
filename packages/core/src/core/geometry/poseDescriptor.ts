@@ -1,6 +1,6 @@
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 import { axisAlignedBounds } from 'core/geometry/unionBounds';
-import { extentScale, lerp, multiply, poseLinearOf, rotate, wrapAngle } from '@weasel-js/geom';
+import { extentScale, lerp, multiply, poseLinearOf, rotate, wrapAngle, type PoseLinear } from '@weasel-js/geom';
 import type { TargetAxes } from '@weasel-js/animator';
 import type { PoseComposition } from 'core/scene/composeFrame';
 
@@ -8,7 +8,7 @@ const IDENTITY_LINEAR = [1, 0, 0, 1] as const;
 
 
 /** Writes `linear` as `pose.transform`, or drops the field where it draws as no transform. */
-function setLinear(pose: Bounds, linear: readonly [number, number, number, number]): void {
+function setLinear(pose: Bounds, linear: PoseLinear): void {
   if (poseLinearOf({ transform: linear })) pose.transform = linear;
   else delete pose.transform;
 }
@@ -90,6 +90,10 @@ export interface PoseDescriptor<TPose, TNode = unknown> {
   /** Write a rotation (radians) into the pose, bounds unchanged. Absent means
    *  the pose cannot carry one, and the rotate action leaves it alone. */
   withRotation?(pose: TPose, rotation: number): TPose;
+  /** Write the linear part the pose is drawn with inside its rotation, about its box center
+   *  (`Bounds.transform`), bounds and rotation unchanged; the identity clears it. Absent, or answering the
+   *  pose it was given, means the pose cannot carry one. */
+  withTransform?(pose: TPose, transform: PoseLinear): TPose;
   /**
    * A descriptor specialized to one node. Every other method here sees only
    * the pose, so shapes sharing a pose type are indistinguishable to them.
@@ -210,6 +214,11 @@ export const RECT_POSE_DESCRIPTOR: PoseDescriptor<Bounds> = {
   // the same channel, or a pose reports itself unrotated while painting rotated.
   getRotation: (p) => p.rotation ?? 0,
   withRotation: (p, rotation) => ({ ...p, rotation }),
+  withTransform: (p, transform) => {
+    const pose = { ...p };
+    setLinear(pose, transform);
+    return pose;
+  },
 };
 
 /**

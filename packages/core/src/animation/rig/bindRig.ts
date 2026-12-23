@@ -1,7 +1,7 @@
-import type { PoseDescriptor } from '../../core/geometry/poseDescriptor';
+import { framedBounds, type PoseDescriptor } from '../../core/geometry/poseDescriptor';
 import type { NodeId, PoseOverride } from '../../core/scene/types';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
-import { mat3, type GlMat3 } from '@weasel-js/geom';
+import { mat3, type GlMat3, type PoseLinear } from '@weasel-js/geom';
 import type { Target } from '@weasel-js/animator';
 import { resolveSkeleton } from '@weasel-js/animator';
 import type { SkeletonPose, Skeleton } from '@weasel-js/animator';
@@ -97,12 +97,16 @@ export interface Rig {
   release(): void;
 }
 
+/** `m`, `[a, b, c, d]`, after a flip of y: what is left of a reflection once a turn has matched the x-axis. */
+const flipped = ([a, b, c, d]: PoseLinear): PoseLinear => [a, -b, c, -d];
+
 /**
  * Carries a node rigidly with its joint: the rest pose's center moves by
- * `fromRest`, and its rotation turns with the rest pose's x-axis. Scale in the
- * joint chain moves positions but not sizes — the pose model holds no shear,
- * and a sized pose under anisotropic scale would need one. Write an `apply`
- * that reads `world` to size nodes from joint scale.
+ * `fromRest`, and its rotation turns with the rest pose's x-axis. Where the
+ * joint is mirrored, so is the node, through `descriptor.withTransform`; a pose
+ * that cannot carry a reflection only turns. Scale in the joint chain moves
+ * positions but not sizes. Write an `apply` that reads `world` to size nodes
+ * from joint scale.
  */
 export function rigidRigApply<TPose>(descriptor: PoseDescriptor<TPose>): RigApply<TPose> {
   return (_world, { rest, fromRest }) => {
@@ -117,10 +121,13 @@ export function rigidRigApply<TPose>(descriptor: PoseDescriptor<TPose>): RigAppl
     const r0 = descriptor.getRotation?.(rest) ?? 0;
     const ux = Math.cos(r0);
     const uy = Math.sin(r0);
-    return descriptor.withRotation(
+    const turned = descriptor.withRotation(
       moved,
       Math.atan2(fromRest[1] * ux + fromRest[4] * uy, fromRest[0] * ux + fromRest[3] * uy),
     );
+    const mirrors = fromRest[0] * fromRest[4] - fromRest[1] * fromRest[3] < 0;
+    if (!mirrors || !descriptor.withTransform) return turned;
+    return descriptor.withTransform(turned, flipped(framedBounds(rest, descriptor).transform ?? [1, 0, 0, 1]));
   };
 }
 

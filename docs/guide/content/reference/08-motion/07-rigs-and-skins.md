@@ -181,8 +181,9 @@ answers is in the scene's space.
 | `fromRest` | `world * inverse(restWorld)`: the joint's motion since the bind pose. Carrying `rest` by it welds the node to the joint. |
 
 `rigidRigApply(descriptor)` moves the center of `rest`'s bounds by `fromRest` (through `descriptor.translate`, else
-`remapBounds`) and, where the descriptor has `withRotation`, turns the pose with its x axis. Scale in the chain
-moves positions but not sizes; write an `apply` that reads `world` to size nodes by joint scale.
+`remapBounds`) and, where the descriptor has `withRotation`, turns the pose with its x axis. Under a mirrored joint
+it mirrors the pose too, through the descriptor's `withTransform`; a pose that cannot carry a reflection, or a
+descriptor without that method, only turns. Scale in the chain moves positions but not sizes; write an `apply` that reads `world` to size nodes by joint scale.
 
 ## Bindings and skins
 

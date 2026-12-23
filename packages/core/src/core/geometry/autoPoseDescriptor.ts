@@ -58,4 +58,5 @@ export const AUTO_POSE_DESCRIPTOR: PoseDescriptor<unknown> = {
   // missing AABB fields.
   supportsRotation: (p) => !isPathLike(p),
   withRotation: (p, rotation) => isPathLike(p) ? p : { ...(p as object), rotation },
+  withTransform: (p, transform) => !isPathLike(p) && isRectPose(p) ? RECT_POSE_DESCRIPTOR.withTransform!(p, transform) : p,
 };
