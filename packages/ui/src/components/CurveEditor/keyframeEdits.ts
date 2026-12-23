@@ -158,19 +158,19 @@ export function nudgedBezier(
 
 /**
  * The handle drag in `state` with handle `handle` of `segment` moved to `model`, as fractions of the segment's span;
- * a handle's x stays within its segment. The state as it was when it holds no handle drag.
+ * a handle's x stays within its segment. `range` is the plot's. The state as it was when it holds no handle drag.
  */
 export function withHandleAt(
-  state: KeyframeLayerState, segment: number, handle: 0 | 1, model: { x: number; y: number },
+  state: KeyframeLayerState, segment: number, handle: 0 | 1, model: { x: number; y: number }, range: ModelRange,
 ): KeyframeLayerState {
   const a = state.keys[segment - 1];
   const b = state.keys[segment];
   const d = state.drag;
   if (!a || !b || d?.kind !== 'handle') return state;
   const bezier = [...d.bezier] as [number, number, number, number];
-  // On a segment with no span in time or value the pointer says nothing about that axis, so the handle keeps it.
-  if (b.t !== a.t) bezier[handle * 2] = Math.min(1, Math.max(0, (model.x - a.t) / (b.t - a.t)));
-  if (b.value !== a.value) bezier[handle * 2 + 1] = (model.y - a.value) / (b.value - a.value);
+  // On a segment or a plot with no span in time or value the pointer says nothing about that axis, so the handle keeps it.
+  if (b.t !== a.t && range.xMax !== range.xMin) bezier[handle * 2] = Math.min(1, Math.max(0, (model.x - a.t) / (b.t - a.t)));
+  if (b.value !== a.value && range.yMax !== range.yMin) bezier[handle * 2 + 1] = (model.y - a.value) / (b.value - a.value);
   return { ...state, drag: { kind: 'handle', segment, bezier } };
 }
 

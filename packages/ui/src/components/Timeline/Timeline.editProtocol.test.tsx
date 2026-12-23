@@ -108,6 +108,18 @@ describe.each(['dope', 'graph'] as const)('a Timeline in %s mode, with a key hel
     expect(c.onChange).toHaveBeenCalledTimes(1);
   });
 
+  it('asks for no seed for a key it would refuse to insert', () => {
+    const seedKey = vi.fn(() => 1);
+    renderWithIcons(<Timeline tracks={[...TRACKS, track('z', [])]} duration={1000} playhead={0} onSeek={nothing} mode={mode} seedKey={seedKey} {...calls()} />);
+    const insert = (): void => { fireEvent.doubleClick(screen.getAllByTestId('timeline-lane-track').at(-1)!, { clientX: 100, clientY: 10 }); };
+    press();
+    insert();
+    expect(seedKey).not.toHaveBeenCalled();
+    fireEvent.pointerUp(document, { clientX: 250, clientY: mode === 'graph' ? 1.6 : 10, pointerId: 1 });
+    insert();
+    expect(seedKey).toHaveBeenCalledTimes(1);
+  });
+
   it('selects nothing for a second finger on another lane', () => {
     const onSelectionChange = vi.fn();
     const c = calls();

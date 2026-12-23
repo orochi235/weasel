@@ -2,8 +2,8 @@ import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerE
 import type { MarkHold } from '../Disabled/controlHold';
 import s from './Timeline.module.css';
 import { useFieldLocale } from '../../useFieldLocale';
-import { inWindow, markPlacesOf, markTimeText, ROUNDING_MS, windowRun, type TimeWindow } from './timeScale';
-import type { LaneRow } from './lanes';
+import { inWindow, markPlacesOf, markTimeText, windowRun, type TimeWindow } from './timeScale';
+import { playedWindow, type LaneRow } from './lanes';
 import { rulerSpan, toRuler, type RulerMap } from './rulerMap';
 
 export type { MarkHold };
@@ -66,6 +66,7 @@ export function KeyMarks({ row, times, map, win, pct, mark, selection, draggedIn
 }): ReactElement {
   const event = row.kind === 'event';
   const locale = useFieldLocale();
+  const played = playedWindow(row);
   return (
     <>
       {times.map((t, i) => {
@@ -80,7 +81,7 @@ export function KeyMarks({ row, times, map, win, pct, mark, selection, draggedIn
           data-testid={event ? 'timeline-event' : 'timeline-key'}
           data-keyframe-index={i}
           data-dragging={draggedIndex === i ? 'true' : undefined}
-          data-past={at > row.end + ROUNDING_MS || at < row.start - ROUNDING_MS ? 'true' : undefined}
+          data-past={at < played.from || at > played.to ? 'true' : undefined}
           data-off-window={inWindow(win, at) ? undefined : 'true'}
           className={event ? s.eventMark : s.key}
           style={{ left: pct(t) }}

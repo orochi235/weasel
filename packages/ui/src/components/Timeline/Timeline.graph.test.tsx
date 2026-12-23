@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import type { Keyframe, Track } from '@weasel-js/animator';
+import type { Keyframe, SampledTrack, Track } from '@weasel-js/animator';
 import { renderWithIcons } from '../../testing/withIcons';
 import { LaneUnderTest } from './LaneUnderTest.fixtures';
 import { buildLanes } from './lanes';
@@ -78,6 +78,18 @@ describe('Timeline in graph mode', () => {
     for (let i = 0; i < 5; i++) fireEvent.keyDown(document.activeElement!, { key: 'ArrowRight', shiftKey: true });
     expect(screen.getByTestId('inspected')).toHaveTextContent('900');
     expect(document.activeElement).toBe(graphKeys()[2]);
+  });
+
+  it('steps the second of two keys that are one object', () => {
+    const onChange = vi.fn<(next: Track[]) => void>();
+    const twin = { t: 400, value: 5 };
+    renderWithIcons(<Timeline duration={1000} playhead={0} onSeek={() => {}} mode="graph" tracks={[sampled([{ t: 0, value: 0 }, twin, twin, { t: 800, value: 10 }])]} onChange={onChange} />);
+    const mark = graphKeys()[2]!;
+    act(() => mark.focus());
+    fireEvent.keyDown(mark, { key: 'ArrowUp' });
+    const { keys } = onChange.mock.calls[0]![0][0] as SampledTrack<number>;
+    expect(keys[1]).toBe(twin);
+    expect(keys[2]!.value).toBeGreaterThan(5);
   });
 
   it('read-only, a key and a segment still select', () => {

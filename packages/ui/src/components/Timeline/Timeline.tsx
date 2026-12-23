@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, type KeyboardEvent as ReactKeyboardEvent, type ReactElement, type ReactNode } from 'react';
+import { useId, useMemo, useRef, type KeyboardEvent as ReactKeyboardEvent, type ReactElement, type ReactNode } from 'react';
 import type { EasingSpec } from '@weasel-js/geom';
 import { isEditableTarget } from '@weasel-js/gestures';
 import type { Keyframe, SampledTrack, Track } from '@weasel-js/animator';
@@ -9,12 +9,13 @@ import s from './Timeline.module.css';
 import { Lane, type LaneHold } from './Lane';
 import { TimeRuler } from './TimeRuler';
 import { PlayheadReadout, Transport, type TransportProps } from '../Transport/Transport';
-import { buildLanes, foldsOf, rowTimes, rulerExtent, type Folds, type LaneRow } from './lanes';
+import { buildLanes, rowTimes, rulerExtent, type Folds, type LaneRow } from './lanes';
 import { deleteKey, samePath, type KeySeed, type KeySelection } from './keys';
 import { useTrackEdits } from './useTrackEdits';
 import { toRuler } from './rulerMap';
 import type { TimeWindow } from './timeScale';
-import { ownLaneOf, TIMELINE_ROOT, useFolds, useHeld, useKeyAndSegment, useTimeWindow } from './timelineState';
+import { ownLaneOf, TIMELINE_ROOT, useFolds, useHeld, useTimeWindow } from './timelineState';
+import { useKeyAndSegment } from './keySelection';
 import { TimelineInspector } from './TimelineInspector';
 
 export type { KeySeed, KeySelection } from './keys';
@@ -26,8 +27,9 @@ export interface KeyEditorCtx<T = unknown> {
   track: SampledTrack<T>;
   selection: KeySelection;
   /** Replace the selected key's value — `next`'s time and easing are ignored.
-   *  Routed through this component's `onChange`. Like `setEasing`, it changes nothing while a key is
-   *  dragged, from its press on. */
+   *  Routed through this component's `onChange`. Like `setEasing`, it may be called late, after another key is
+   *  selected, and changes nothing while a key is dragged, from its press on, while the key's row is folded away, or
+   *  once the timeline has unmounted. */
   commit: (next: Keyframe<T>) => void;
   /** Set the easing shaping the approach into this key. */
   setEasing: (easing: EasingSpec | undefined) => void;
@@ -100,14 +102,16 @@ export function Timeline(given: TimelineProps): ReactElement {
   const labelledBy = props['aria-labelledby'] ?? (named && !props['aria-label'] ? labelId : undefined);
   const extent = useMemo(() => rulerExtent(tracks, duration), [tracks, duration]);
   const { win, bounds, setWindow } = useTimeWindow(props.window, extent, props.onWindowChange);
-  const { selection, inspected, segmentSelection, selectKey, selectSegment, dropSegment, send, preview } = useKeyAndSegment(props.selection, tracks, props.onSelectionChange);
-  const { expanded, toggle } = useFolds({ selection, segmentSelection, selectKey, dropSegment });
+  const { selection, inspected, segmentSelection, selectKey, selectSegment, dropSegment, send, endEdit } = useKeyAndSegment(props.selection, tracks, props.onSelectionChange);
+  const { expanded, folds, toggle } = useFolds(tracks, { selection, segmentSelection, selectKey, dropSegment });
   const [mode, setMode] = useHeld<'dope' | 'graph'>(props.mode, 'dope', props.onModeChange);
   const { onInput, onChange, onCancel, seedKey: seed } = props;
   const root = useRef<HTMLDivElement | null>(null);
-  const { editing, lane, apply } = useTrackEdits(root, tracks, { onInput, onChange, onCancel, refuses: hold.refuses, seed, send, preview, selectKey });
+  const { editing, lane, apply } = useTrackEdits(root, tracks, { onInput, onChange, onCancel, refuses: hold.refuses, seed, send, selectKey, endEdit });
 
-  const { rows, snapTimes } = useRows(tracks, expanded, duration);
+  const { rows, snapTimes } = useRows(tracks, expanded, folds, duration);
+  // A selection on a row folded away edits nothing, as Delete deletes nothing for it.
+  const isDrawn = (sel: KeySelection): boolean => rows.some((r) => samePath(r.path, sel.trackPath));
 
   const onRootKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>): void => {
     if (e.defaultPrevented || isEditableTarget(e.target)) return;
@@ -191,10 +195,11 @@ export function Timeline(given: TimelineProps): ReactElement {
 
       <TimelineInspector
         tracks={tracks}
-        selection={drawn(inspected, rows)}
-        segmentSelection={drawn(segmentSelection, rows)}
+        selection={inspected && isDrawn(inspected) ? inspected : null}
+        segmentSelection={segmentSelection && isDrawn(segmentSelection) ? segmentSelection : null}
         renderKeyEditor={renderKeyEditor}
         held={hold.held}
+        isDrawn={isDrawn}
         editing={editing}
         onChange={apply}
       />
@@ -240,11 +245,8 @@ function TransportRow({ transport, playhead, duration, hold, graph, onGraphChang
 }
 
 /** The rows drawn, and the times a dragged key snaps to on them. */
-function useRows(tracks: readonly Track[], expanded: ReadonlySet<string>, duration: number) {
-  // Each track's fold as the last build gave it, so a track keeps its fold while siblings come and go.
-  const folds = useRef<Folds | undefined>(undefined);
-  const rows = useMemo(() => buildLanes(tracks, expanded, folds.current), [tracks, expanded]);
-  useEffect(() => { folds.current = foldsOf(rows); }, [rows]);
+function useRows(tracks: readonly Track[], expanded: ReadonlySet<string>, folds: Folds, duration: number) {
+  const rows = useMemo(() => buildLanes(tracks, expanded, folds), [tracks, expanded, folds]);
   const snapTimes = useMemo(() => snapTimesOf(rows, duration), [rows, duration]);
   return { rows, snapTimes };
 }
@@ -256,11 +258,6 @@ function snapTimesOf(rows: readonly LaneRow[], duration: number): number[] {
     for (const t of rowTimes(row)) out.add(toRuler(row.map, t));
   }
   return [...out];
-}
-
-/** `sel` when it is on a row that is drawn: one on a row folded away edits nothing, as Delete deletes nothing for it. */
-function drawn(sel: KeySelection | null, rows: readonly LaneRow[]): KeySelection | null {
-  return sel && rows.some((r) => samePath(r.path, sel.trackPath)) ? sel : null;
 }
 
 /** Whether `sel` names a key that exists on a sampled row that is drawn. */

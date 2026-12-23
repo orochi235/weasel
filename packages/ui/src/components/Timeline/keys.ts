@@ -50,18 +50,6 @@ function replaceAtPath(tracks: readonly Track[], path: readonly number[], next: 
   return out;
 }
 
-/** The index path at which `tracks` holds `track` itself, trying `near` first; `undefined` when it holds it nowhere. */
-export function pathOfTrack(tracks: readonly Track[], track: Track, near?: readonly number[]): number[] | undefined {
-  if (near && trackAtPath(tracks, near) === track) return near.slice();
-  for (let i = 0; i < tracks.length; i++) {
-    const t = tracks[i]!;
-    if (t === track) return [i];
-    const inner = t.kind === 'timeline' ? pathOfTrack(t.timeline.tracks, track) : undefined;
-    if (inner) return [i, ...inner];
-  }
-  return undefined;
-}
-
 /** The time of the key or event crossing `sel` addresses, in its track's own time. */
 export function keyTime(tracks: readonly Track[], sel: KeySelection): number | undefined {
   const track = trackAtPath(tracks, sel.trackPath);
@@ -112,19 +100,6 @@ function placed(list: readonly { t: number }[], i: number, entry: { t: number },
 /** The keys of a sampled track or the crossings of an event track, and `undefined` for any other. */
 export function entriesOf(track: Track | undefined): readonly { t: number }[] | undefined {
   return track?.kind === 'sampled' ? (track as SampledTrack<unknown>).keys : track?.kind === 'event' ? (track as EventTrack).events : undefined;
-}
-
-/** The index path at which `tracks` holds a track whose keys or crossings include `entry` itself, trying `near` first;
- *  `undefined` when none does. */
-export function pathOfEntry(tracks: readonly Track[], entry: object, near?: readonly number[]): number[] | undefined {
-  if (near && entriesOf(trackAtPath(tracks, near))?.includes(entry as { t: number })) return near.slice();
-  for (let i = 0; i < tracks.length; i++) {
-    const t = tracks[i]!;
-    if (entriesOf(t)?.includes(entry as { t: number })) return [i];
-    const inner = t.kind === 'timeline' ? pathOfEntry(t.timeline.tracks, entry) : undefined;
-    if (inner) return [i, ...inner];
-  }
-  return undefined;
 }
 
 /** What a key inserted on an empty sampled track takes, or `undefined` to insert none. */
