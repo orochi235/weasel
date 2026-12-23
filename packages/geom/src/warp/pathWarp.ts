@@ -4,10 +4,13 @@
  * space as the path it warps.
  */
 import type { PolygonPath } from '../path';
-import type { Point } from '../paths/cubicMath';
+import { pathToAnchors, type PenAnchor } from '../paths/anchors';
+import { resolveCorners } from '../paths/corners';
+import { cubicPointAt, type Point } from '../paths/cubicMath';
+import { polynomialRoots01 } from '../polyRoots';
 import { meshGridFrom, meshGridOver, bicubicMesh, coonsMesh, type MeshGrid } from './mesh';
 import { pinWarpMap, type WarpPin } from './pinWarp';
-import { bilinearQuad, projectiveQuad, type Quad, type UvMap } from './quad';
+import { bilinearQuad, projectiveQuad, squareToQuadHomography, type Quad, type UvMap } from './quad';
 import { warpPath } from './warpPath';
 import type { Rect } from '../box';
 
@@ -86,16 +89,43 @@ function boxUv(box: WarpRect, uv: UvMap): (p: Point) => Point {
   return (p) => uv((p.x - box.x) * sx, (p.y - box.y) * sy);
 }
 
+/** Whether the segment from `a` to `b` stays where `w`, a linear function of the point, is positive. */
+function staysPositive(w: (p: Point) => number, a: PenAnchor, b: PenAnchor): boolean {
+  const c1 = a.outHandle ?? a, c2 = b.inHandle ?? b;
+  const [w0, w1, w2, w3] = [w(a), w(c1), w(c2), w(b)];
+  if (!(w0 > 0 && w3 > 0)) return false;
+  if (w1 > 0 && w2 > 0) return true;
+  const [d0, d1, d2] = [w1 - w0, w2 - w1, w3 - w2];
+  return polynomialRoots01([d0, 2 * (d1 - d0), d0 - 2 * d1 + d2]).every((t) => w(cubicPointAt(a, c1, c2, b, t)) > 0);
+}
+
+/** Whether all of `source`'s drawn outline lies on the near side of the horizon of the projective map from `box`
+ *  onto `corners`, where that map divides by zero. */
+function shortOfHorizon({ box, corners }: PlaneWarp, source: PolygonPath): boolean {
+  const m = squareToQuadHomography(corners);
+  if (!m) return false;
+  const uv = boxUv(box, (u, v) => ({ x: m[6] * u + m[7] * v + 1, y: 0 }));
+  const w = (p: Point) => uv(p).x;
+  const { anchors, closed } = pathToAnchors(resolveCorners(source));
+  return anchors.every((sub, s) => sub.every((a, i) => {
+    const next = sub[i + 1] ?? (closed[s] ? sub[0] : undefined);
+    return next ? staysPositive(w, a, next) : w(a) > 0;
+  }));
+}
+
 /**
  * Where `warp`, laid over `source`, sends each point of the plane. A
- * perspective plane warp whose corners no longer make a convex quad has no
- * projective map, and falls back to the bilinear one until they do. Only a
- * pin warp reads `source`: its pins pull through the shape's fill.
+ * perspective plane warp is projective only while its corners make a convex
+ * quad and all of `source`'s outline lies short of the horizon, past which
+ * that map throws points to infinity and back from the far side; until both
+ * hold it is the bilinear one. A pin warp reads `source` too: its pins pull
+ * through the shape's fill.
  */
 export function pathWarpMap(warp: PathWarp, source: PolygonPath): (p: Point) => Point {
   switch (warp.kind) {
     case 'plane': {
-      const uv = (warp.mode === 'perspective' ? projectiveQuad(warp.corners) : null) ?? bilinearQuad(warp.corners);
+      const projective = warp.mode === 'perspective' && shortOfHorizon(warp, source) ? projectiveQuad(warp.corners) : null;
+      const uv = projective ?? bilinearQuad(warp.corners);
       return boxUv(warp.box, uv);
     }
     case 'cloth':
