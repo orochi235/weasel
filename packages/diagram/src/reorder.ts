@@ -203,6 +203,7 @@ export function createReorderAction(opts: ReorderOptions): Action {
                 slide?.drop();
                 return;
               }
+              slide?.show(move.order, endCtx.world[axis] - start[axis]);
               const release = slide?.keep();
               try {
                 opts.commit(move, { ...endCtx, deps: ctx.deps });
