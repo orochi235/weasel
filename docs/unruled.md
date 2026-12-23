@@ -7189,3 +7189,6 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): a text's bounds are read from each glyph's outline and each decoration rule's own
   metrics, with the fixed margins kept as a floor for a face still loading. Wider margins were the alternative. A
   glyph's box is cached by its outline data, so nothing has to be dropped when a face loads (`renderer.text` D20, D23).
+- 2026-12-23 (the fixer's call): `resolveStrokeLengths` returns a command typed with the numbers it wrote, not as the type
+  it was given. That breaks a caller who declared the result as their own narrower type, whose `.px` read was already
+  `undefined` (`renderer.text` D19).

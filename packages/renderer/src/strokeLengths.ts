@@ -13,9 +13,20 @@ export type StrokedPathCommand = PathDrawCommand & { stroke: CommandStroke & { p
 /** A path command with a stroke, painted or not. */
 export type StrokeCommand = PathDrawCommand & { stroke: CommandStroke };
 
+type ResolvedMarkerRef<M> = M extends string ? M : {
+  [K in keyof M]: K extends 'size' ? number | Extract<M[K], undefined> : M[K];
+};
+
+/** `S` with every `{ px }` length resolved: a plain width and plain marker sizes, and the dashes rescaled. */
+export type ResolvedCommandStroke<S extends CommandStroke = CommandStroke> = {
+  [K in keyof S]: K extends 'width' | 'dashOffset' ? number | Extract<S[K], undefined>
+    : K extends 'dash' ? NonNullable<CommandStroke['dash']> | Extract<S[K], undefined>
+      : K extends 'markerStart' | 'markerMid' | 'markerEnd' ? ResolvedMarkerRef<S[K]> : S[K];
+};
+
 /** A stroke command ready to tessellate, and the spaces to tessellate it in. */
 export interface ResolvedStrokeCommand<C extends StrokeCommand = StrokedPathCommand> {
-  cmd: C;
+  cmd: { [K in keyof C]: K extends 'stroke' ? ResolvedCommandStroke<C['stroke']> : C[K] };
   /** Where the ribbon and each head are built; every length in `cmd` is
    *  measured in the space of the part it belongs to. */
   spaces: StrokeSpaces;
@@ -45,9 +56,9 @@ export function resolveStrokeLengths<C extends StrokeCommand>(
   const { markerStart, markerMid, markerEnd } = stroke;
   if (typeof stroke.width !== 'object' && !isPxMarker(markerStart)
     && !isPxMarker(markerMid) && !isPxMarker(markerEnd)) {
-    return { cmd, spaces: WORLD };
+    return { cmd: cmd as ResolvedStrokeCommand<C>['cmd'], spaces: WORLD };
   }
-  let resolved: C['stroke'] = { ...stroke };
+  let resolved: CommandStroke = { ...stroke };
   const { scale, metric } = strokeMetricOf(transform[0], transform[1], transform[3], transform[4]);
   if (typeof stroke.width === 'object') {
     resolved.width = resolveScreenLength(stroke.width, snap(stroke.width.px, scale));
@@ -58,7 +69,7 @@ export function resolveStrokeLengths<C extends StrokeCommand>(
   if (isPxMarker(markerStart)) resolved.markerStart = resolvedMarker(markerStart, scale, snap);
   if (isPxMarker(markerMid)) resolved.markerMid = resolvedMarker(markerMid, scale, snap);
   if (isPxMarker(markerEnd)) resolved.markerEnd = resolvedMarker(markerEnd, scale, snap);
-  return { cmd: { ...cmd, stroke: resolved }, spaces };
+  return { cmd: { ...cmd, stroke: resolved } as unknown as ResolvedStrokeCommand<C>['cmd'], spaces };
 }
 
 type PxMarker = Exclude<MarkerRef, string> & { size: { px: number } };
