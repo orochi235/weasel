@@ -6915,3 +6915,5 @@ Calls the lanes made without a ruling:
 
 - 2026-12-23 (the fixer's call): a `TokenPanel` font weight outside the nine stays among the options, after them, for as
   long as its row is drawn, once the token has had it. A free-text weight field was the alternative.
+- 2026-12-23 (the fixer's call): retyping the text a `TokenPanel` number field shows commits the amount shown, so 1.23456,
+  shown as 1.2346, becomes 1.2346. A field focused and left untouched still commits nothing.

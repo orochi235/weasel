@@ -2,11 +2,11 @@ import { type CSSProperties, useMemo, useState } from 'react';
 import { useIsSSR } from 'react-aria';
 import { useNativeHold } from '../Disabled/nativeHold';
 import { Input } from '../Input';
-import { NumberField } from '../NumberField';
 import { Select } from '../Select';
+import { AmountField } from './AmountField';
 import { keepAlpha, toHex } from './color';
 import s from './TokenPanel.module.css';
-import { bezierPoints, NUMBER_FORMAT, shownAlike, splitUnit, type TokenEntry } from './tokenTypes';
+import { bezierPoints, splitUnit, type TokenEntry } from './tokenTypes';
 
 const WEIGHTS = ['100', '200', '300', '400', '500', '600', '700', '800', '900'];
 
@@ -53,16 +53,7 @@ export function TokenControl({ token, set }: { token: TokenEntry; set: (value: s
     if (split && !textFocused) {
       return (
         <>
-          <NumberField
-            className={s.number}
-            aria-label={label}
-            value={split.amount}
-            hideSteppers
-            formatOptions={NUMBER_FORMAT}
-            onChange={(amount) => {
-              if (Number.isFinite(amount) && !shownAlike(amount, split.amount)) set(`${amount}${split.unit}`);
-            }}
-          />
+          <AmountField label={label} value={split.amount} onChange={(amount) => set(`${amount}${split.unit}`)} />
           {split.unit ? <span className={s.unit}>{split.unit}</span> : null}
         </>
       );

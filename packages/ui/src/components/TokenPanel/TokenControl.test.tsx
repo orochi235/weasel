@@ -28,6 +28,21 @@ describe('TokenControl', () => {
     pick('450');
   });
 
+  it('commits the text shown when it is typed again over hidden digits, and nothing once the value has moved on', () => {
+    const onChange = vi.fn();
+    const { rerender } = renderWithIcons(<TokenPanel tokens={lone('1.23456em')} onChange={onChange} />);
+    const field = screen.getByRole('textbox', { name: '--x value' });
+    const type = (value: string) => { act(() => field.focus()); fireEvent.input(field, { target: { value } }); };
+    type('1.234');
+    type('1.2346');
+    act(() => field.blur());
+    expect(onChange.mock.calls).toEqual([['--x', '1.2346em']]);
+    type('5');
+    rerender(<TokenPanel tokens={lone('2.34567em')} onChange={onChange} />);
+    act(() => field.blur());
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
   it('takes an edit the field shows differently, though binary rounding reads it the same', () => {
     const onChange = vi.fn();
     renderWithIcons(<TokenPanel tokens={lone('0.00015em')} onChange={onChange} />);

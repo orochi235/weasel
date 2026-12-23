@@ -1,16 +1,14 @@
 import { useMemo } from 'react';
-import { NumberField } from '../NumberField';
 import { SegmentedBar, type SegmentedBarItem } from '../Segmented';
+import { AmountField } from './AmountField';
 import { Reset, shortName, stepLabels, tipOf } from './parts';
 import { ScaleSlider } from './ScaleSlider';
 import type { ScaleDragCallbacks } from './useScaleEdits';
 import s from './TokenPanel.module.css';
 import {
   generatedAmounts,
-  NUMBER_FORMAT,
   type OnTokenChange,
   refitScale,
-  shownAlike,
   splitUnit,
   type TokenEntry,
   type TokenScale,
@@ -45,16 +43,7 @@ function ScaleRuleControls({
     <div className={s.rule}>
       <span className={s.stepEdit}>
         <span className={s.ruleLabel}>base</span>
-        <NumberField
-          className={s.number}
-          aria-label={`${group} base`}
-          value={scale.base}
-          hideSteppers
-          formatOptions={NUMBER_FORMAT}
-          onChange={(base) => {
-            if (Number.isFinite(base) && !shownAlike(base, scale.base)) onScaleChange({ ...scale, base });
-          }}
-        />
+        <AmountField label={`${group} base`} value={scale.base} onChange={(base) => onScaleChange({ ...scale, base })} />
       </span>
       <SegmentedBar
         aria-label={`${group} rule`}
@@ -68,15 +57,10 @@ function ScaleRuleControls({
       {param ? (
         <span className={s.stepEdit}>
           {param.key === 'ratio' ? <span className={s.op}>×</span> : <span className={s.op}>+</span>}
-          <NumberField
-            className={s.number}
-            aria-label={`${group} ${param.key}`}
+          <AmountField
+            label={`${group} ${param.key}`}
             value={param.value}
-            hideSteppers
-            formatOptions={NUMBER_FORMAT}
-            onChange={(value) => {
-              if (Number.isFinite(value) && !shownAlike(value, param.value)) onScaleChange({ ...scale, rule: { kind: param.key, [param.key]: value } as TokenScaleRule });
-            }}
+            onChange={(value) => onScaleChange({ ...scale, rule: { kind: param.key, [param.key]: value } as TokenScaleRule })}
           />
         </span>
       ) : null}
@@ -180,16 +164,7 @@ function ScaleStep({
     <div className={s.step} role="group" aria-label={token.name} title={tipOf(token)} data-overridden={token.overridden ? '' : undefined}>
       <span className={s.stepLabel}>{label}</span>
       <span className={s.stepEdit}>
-        <NumberField
-          className={s.number}
-          aria-label={`${token.name} value`}
-          value={split.amount}
-          hideSteppers
-          formatOptions={NUMBER_FORMAT}
-          onChange={(amount) => {
-            if (Number.isFinite(amount) && !shownAlike(amount, split.amount)) onChange(token.name, `${amount}${split.unit}`);
-          }}
-        />
+        <AmountField label={`${token.name} value`} value={split.amount} onChange={(amount) => onChange(token.name, `${amount}${split.unit}`)} />
         {showUnit && split.unit ? <span className={s.unit}>{split.unit}</span> : null}
         {token.overridden ? <Reset name={token.name} onPress={() => onChange(token.name, null)} /> : null}
       </span>
