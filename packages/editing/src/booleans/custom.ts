@@ -22,7 +22,7 @@ export interface BooleanSource {
 
 /** What {@link resolveBooleanOperands} answers. */
 export interface BooleanOperands {
-  /** The selection the operands were read from. */
+  /** The selection the operands were read from. Undo restores the selection at the commit, not this one. */
   selection: readonly NodeId[];
   /** Back to front. */
   sources: readonly BooleanSource[];
@@ -64,7 +64,7 @@ export function commitBooleanPieces(
     id,
     operand: paint ? { path, paint } : { path },
   }));
-  return { kind: 'applied', resultIds: commitPieces(adapter, operands.selection, entries, pieces, label) };
+  return { kind: 'applied', resultIds: commitPieces(adapter, entries, pieces, label) };
 }
 
 export type { BooleanCommitPiece };

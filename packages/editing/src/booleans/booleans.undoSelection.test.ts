@@ -8,6 +8,7 @@ import { describe, it, expect } from 'vitest';
 import { createScene, asNodeId, defaultCommitAdapter } from '@weasel-js/core/engine';
 import { boundsOfPath, type Path, pathInWorld } from '@weasel-js/geom';
 import { applyBooleanOp, type BooleansAdapter } from './booleans';
+import { commitBooleanPieces, resolveBooleanOperands, type BooleanOperands } from './custom';
 
 interface Data { path?: Path; fill?: string }
 type Layer = 'default';
@@ -104,5 +105,29 @@ describe.each(['batch', 'applyBatch'] as const)('undo over a boolean op (%s comm
 
     scene.undo();
     expect(sel()).toEqual([asNodeId('a'), asNodeId('b')]);
+  });
+});
+
+describe('a custom Boolean commit over saved operands', () => {
+  const box = (scene: ReturnType<typeof setup>['scene'], id: string, x: number) =>
+    scene.add({ id: asNodeId(id), kind: 'mark', layer: 'default', pose: { x, y: 0, width: 60, height: 60 }, data: { path: { kind: 'rect', x: 0, y: 0, width: 60, height: 60 } as Path } });
+  const saved = (h: ReturnType<typeof setup>): BooleanOperands => {
+    box(h.scene, 'a', 0);
+    box(h.scene, 'b', 40);
+    box(h.scene, 'c', 200);
+    h.select(['a', 'b']);
+    const operands = resolveBooleanOperands(h.adapter);
+    if ('kind' in operands) throw new Error(operands.kind);
+    return operands;
+  };
+  const piece = (operands: BooleanOperands) => [{ path: operands.sources[0]!.path, source: 0, producedBy: 'union' as const }];
+
+  it('records the selection at the commit for undo, not the one the operands were read from', () => {
+    const h = setup('applyBatch');
+    const operands = saved(h);
+    h.select(['c']);
+    expect(commitBooleanPieces(h.adapter, operands, piece(operands), 'Cut').kind).toBe('applied');
+    h.scene.undo();
+    expect(h.sel()).toEqual([asNodeId('c')]);
   });
 });

@@ -39,7 +39,6 @@ export interface BooleanCommitPiece {
  */
 export function commitPieces(
   adapter: BooleansAdapter,
-  sel: readonly NodeId[],
   entries: readonly BooleanEntry[],
   pieces: readonly BooleanCommitPiece[],
   label: string,
@@ -66,6 +65,8 @@ export function commitPieces(
   for (const { node, index } of captured) ops.push(coreOps.delete({ node, index }));
   for (const n of newNodes) ops.push(coreOps.insert({ node: n }));
   ops.push(...placementOps(made.map((m) => ({ id: m.node.id, slot: m.slot })), slots));
+  // The selection just before the commit, which undo restores.
+  const sel = [...adapter.getSelection()] as NodeId[];
   ops.push(coreOps.setSelection({ from: sel, to: newNodes.map((n) => n.id as NodeId) }));
   dispatchApplyBatch(adapter, ops, label);
   return newNodes.map((n) => n.id);

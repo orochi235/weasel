@@ -92,7 +92,8 @@ labeled with the undo label above:
 3. **The pieces take their sources' slots.** Pieces are grouped by their source's parent, and each group lands as
    one block, in piece order, in the slot of the topmost source in that parent (`ops.moveToIndex`). A piece whose
    source its parent does not list stays where the insert put it.
-4. **The selection becomes the pieces** (`ops.setSelection`), so undo restores the operands' selection.
+4. **The selection becomes the pieces** (`ops.setSelection`), so undo restores the selection just before the
+   commit.
 
 ## The adapter and the pure core
 

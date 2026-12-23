@@ -213,10 +213,9 @@ export function applyBooleanOp(
   op: BooleanOp,
   opts: BooleanOpOptions = {},
 ): BooleanOpResult {
-  const sel = [...adapter.getSelection()] as NodeId[];
-  const plan = planBooleanOp(adapter, sel, op, opts);
+  const plan = planBooleanOp(adapter, [...adapter.getSelection()] as NodeId[], op, opts);
   if ('kind' in plan) return plan;
   const { entries, pieces } = plan;
   const made = pieces.map((piece) => ({ path: piece.path, source: piece.source, producedBy: op }));
-  return { kind: 'applied', resultIds: commitPieces(adapter, sel, entries, made, LABEL[op]) };
+  return { kind: 'applied', resultIds: commitPieces(adapter, entries, made, LABEL[op]) };
 }
