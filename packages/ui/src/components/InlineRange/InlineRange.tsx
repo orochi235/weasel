@@ -27,7 +27,7 @@ export type InlineRangeProps = Omit<
   marks?: readonly number[];
 };
 
-const MARK = 'linear-gradient(var(--wzl-border-strong), var(--wzl-border-strong))';
+const MARK = 'linear-gradient(var(--wzl-range-mark, var(--wzl-border-strong)), var(--wzl-range-mark, var(--wzl-border-strong)))';
 
 /** Each mark centered where the thumb's center sits at it: `t/2 + f·(W − t)` of the content box, from the side the
  *  range starts on in its direction. */

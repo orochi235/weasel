@@ -3,6 +3,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 import { commands, userEvent } from 'vitest/browser';
 import { Checkbox } from '@weasel-js/ui/components/Checkbox';
+import { InlineRange } from '@weasel-js/ui/components/InlineRange';
 import { Input } from '@weasel-js/ui/components/Input';
 import { ItemList } from '@weasel-js/ui/components/ItemList';
 import { SegmentedBar } from '@weasel-js/ui/components/Segmented';
@@ -29,6 +30,15 @@ function canvas(): string {
   const color = bg(probe);
   probe.remove();
   return color;
+}
+
+/** A system color as forced colors leave it, on an element that opts out. */
+function system(color: string): string {
+  const probe = document.body.appendChild(document.createElement('div'));
+  probe.setAttribute('style', `forced-color-adjust: none; background: ${color}`);
+  const out = bg(probe);
+  probe.remove();
+  return out;
 }
 
 /** Whether the element shows a ring of its own while focused. */
@@ -240,5 +250,40 @@ describe('a focused control shows a ring forced colors keep', () => {
       await userEvent.keyboard('{Tab}');
       expect(ringed(ring()), name).toBe(true);
     }
+  });
+});
+
+describe('a range keeps its track, its fill and its marks', () => {
+  const range = (props: { fill?: boolean; marks?: number[]; disabled?: boolean }) => {
+    render(<InlineRange aria-label="Width" value={40} {...props} {...(props.disabled ? { disabledReason: 'Locked' } : {})} onChange={() => {}} />);
+    return screen.getByRole('slider');
+  };
+  const image = (el: Element) => getComputedStyle(el).backgroundImage;
+
+  test('a filled range paints its fill in Highlight and the rest of its track apart from the page', () => {
+    const paint = image(range({}));
+    expect(paint).toContain(system('Highlight'));
+    expect(paint).toContain(system('CanvasText'));
+  });
+
+  test('a filled range cuts its marks into the track in Canvas', () => {
+    expect(image(range({ marks: [0.5] }))).toContain(system('Canvas'));
+  });
+
+  test('an unfilled range paints its track apart from the page, and its marks in Highlight', () => {
+    const el = range({ fill: false, marks: [0.5] });
+    expect(getComputedStyle(el).getPropertyValue('--wzl-range-track-bg').trim()).toBe('CanvasText');
+    expect(image(el)).toContain(system('Highlight'));
+  });
+
+  test('a disabled range draws its fill in GrayText', () => {
+    expect(image(range({ disabled: true }))).toContain(system('GrayText'));
+  });
+
+  test('a focused range rings itself apart from the page', async () => {
+    const el = range({});
+    await userEvent.tab();
+    expect(el).toHaveFocus();
+    expect(getComputedStyle(el).outlineColor).toBe(system('CanvasText'));
   });
 });

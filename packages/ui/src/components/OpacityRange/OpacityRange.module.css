@@ -38,3 +38,14 @@
   background: transparent;
   box-shadow: none;
 }
+
+/* The faint groove would vanish under forced colors; GrayText keeps it, still reading inert. */
+@media (forced-colors: active) {
+  .range:is(:disabled, [data-disabled], [aria-readonly="true"])::-webkit-slider-runnable-track {
+    background: GrayText;
+  }
+
+  .range:is(:disabled, [data-disabled], [aria-readonly="true"])::-moz-range-track {
+    background: GrayText;
+  }
+}
