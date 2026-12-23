@@ -60,7 +60,7 @@ const PAINTS = [FILL, STROKE];
 
 const LINE = {
   w: NUMBER, lc: { changes: ['1', '3'], same: ['2'] }, lj: { changes: ['1', '3'], same: ['2'] }, ml: { changes: ['9'], same: ['4'] },
-  ml2: { changes: [moving([1], [9])], same: [still(9)] },
+  ml2: { changes: [still(9), moving([1], [9])], same: [still(4)] },
   d: { changes: [JSON.stringify([{ n: 'd', v: p(4) }, { n: 'g', v: p(2) }]), JSON.stringify([{ n: 'd', v: p(4) }, { n: 'o', v: p(1) }])], same: ['[]'] },
 };
 const STOPS = JSON.stringify({ p: 2, k: p([0, 1, 0, 0, 1, 0, 0, 1]) });

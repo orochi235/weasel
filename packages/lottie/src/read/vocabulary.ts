@@ -26,10 +26,7 @@ const NO_BLEND = { inert: 'it paints nothing to blend' } as const;
 const ITEM = { ...NAMED, nm: 'read', hd: 'read' } as const;
 const SHAPE = { ...ITEM, bm: NO_BLEND } as const;
 const PAINT = { ...ITEM, bm: BLEND } as const;
-const LINE = {
-  w: 'read', lc: 'read', lj: 'read', ml: 'read', d: 'read',
-  ml2: { lost: 'moves its miter limit, which the import does not carry; it holds its first', unless: (v: string) => !v.includes('"a":1') },
-} as const;
+const LINE = { w: 'read', lc: 'read', lj: 'read', ml: 'read', ml2: 'read', d: 'read' } as const;
 const GRADIENT = {
   o: 'read', g: 'read', s: 'read', e: 'read', h: 'read', t: 'read', a: { inert: 'turns the focus, which is reported where it is moved off the center' },
 } as const;

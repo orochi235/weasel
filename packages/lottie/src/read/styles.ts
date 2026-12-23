@@ -88,11 +88,13 @@ function strokeOf(item: RawStroke | RawGradientStroke, paint: SvgPaint, width: P
   const offset = dash.find((p) => p.n === 'o');
   const offsetProp = offset ? readScalar(offset.v, 0, ctx, `${what}'s dash offset`) : null;
   if (lengths.some((p) => p.keys) || offsetProp?.keys) ctx.warn(`${what}'s dashes move, which the import does not carry; they hold their first values`);
+  const miter = readScalar(item.ml2, typeof item.ml === 'number' ? item.ml : 4, ctx, `${what}'s miter limit`);
+  if (miter.keys) ctx.warn(`${what} moves its miter limit, which the import does not carry; it holds its first`);
   return {
     paint, width: width.rest,
     cap: CAPS[(item.lc as 1 | 2 | 3) ?? 2] ?? 'round',
     join: JOINS[(item.lj as 1 | 2 | 3) ?? 2] ?? 'round',
-    miterLimit: typeof item.ml === 'number' ? item.ml : 4,
+    miterLimit: miter.rest,
     ...(lengths.length ? { dash: lengths.map((p) => p.rest) } : {}),
     ...(offsetProp && offsetProp.rest !== 0 ? { dashOffset: offsetProp.rest } : {}),
   };

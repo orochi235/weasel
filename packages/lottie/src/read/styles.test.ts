@@ -114,3 +114,9 @@ describe('a layer scaled up from nothing', () => {
     expect([null, 500, 1000].map((ms) => alphas(json, ms))).toEqual([[0], [0.5], [1]]);
   });
 });
+
+it('a Lottie stroke opens with the first of its moving miter limits, and says it holds there', () => {
+  const { nodes, warnings } = readLottie(anim([RECT, { ...INK, lj: 1, ml: 4, ml2: keyed([8], [2]) }]));
+  expect(leaves(nodes)[0].stroke?.miterLimit).toBe(8);
+  expect(warnings).toEqual([expect.stringMatching(/moves its miter limit.*holds its first/)]);
+});

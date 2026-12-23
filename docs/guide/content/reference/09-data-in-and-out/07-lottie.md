@@ -187,7 +187,7 @@ reaches every leaf.
 | `o`, opacity, in percent | The paint's `opacity`, a fraction | `<id>.fill-opacity` or `<id>.stroke-opacity` |
 | `w`, stroke width, default 1 | `stroke.width` | `<id>.stroke-width`, on the first leaf the stroke paints only; a later leaf warns |
 | `lc`, `lj` | Cap and join: 1 butt or miter, 2 round, 3 square or bevel. Missing, round. | |
-| `ml` | `miterLimit`, default 4 | |
+| `ml2`, else `ml` | `miterLimit`, default 4 | Held at its first value, warned where `ml2` moves |
 | `d`, dashes | `dash` from the lengths, `dashOffset` from the `o` entry | Held at their first values, warned where they move |
 | `g`, gradient stops | `g.p` color stops of offset, r, g, b, then opacity stops of offset, alpha, merged on every offset | Held at the first value, warned where `g`, `s`, or `e` moves |
 | `s`, `e` of a gradient | Linear: from and to. Radial: center at `s`, radius the distance to `e`. | |
