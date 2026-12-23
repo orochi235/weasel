@@ -12,6 +12,16 @@ export interface FlattenedContours {
   anchorA: number[];
   anchorB: number[];
   anchorT: number[];
+  /** By vertex, the anchors the edge arriving there ends on, where they are not the vertex's own: at a corner
+   *  between two outlines' edges, the vertex's are the leaving edge's. */
+  arriving?: Map<number, AnchorSample>;
+}
+
+/** A point's anchor parameters, as `Mesh` carries them. */
+export interface AnchorSample {
+  a: number;
+  b: number;
+  t: number;
 }
 
 /**

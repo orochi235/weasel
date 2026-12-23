@@ -325,18 +325,20 @@ describe('tessellate — pen position after Z', () => {
       fillRule: 'nonzero',
     };
 
-    const z = Array.from(tessellate(viaZ).vertices);
-    const l = Array.from(tessellate(viaLineTo).vertices);
-    // `viaLineTo` emits one extra vertex for the explicit close; the cubic's
-    // flattened run is the tail of both.
-    const cubicLength = z.length - 3 * 2;
-    expect(z.slice(-cubicLength)).toEqual(l.slice(-cubicLength));
+    const points = (path: PolygonPath) => {
+      const { vertices } = tessellate(path);
+      return new Set(Array.from({ length: vertices.length / 2 }, (_v, i) => `${vertices[i * 2]},${vertices[i * 2 + 1]}`));
+    };
+    // The explicit close has an anchor of its own, so its mesh may hold vertices the other does not need.
+    const z = points(viaZ), l = points(viaLineTo);
+    expect(z.size).toBeGreaterThan(6);
+    expect([...z].filter((p) => !l.has(p))).toEqual([]);
   });
 });
 
 describe('tessellate (PolygonPath, nonzero, crossing or nested outlines)', () => {
   // Triangles strictly containing (x, y): 1 where the path fills, 0 in a hole;
-  // 2 would blend a translucent fill twice. Probe off any diagonal earcut may cut.
+  // 2 would blend a translucent fill twice. Probe off any diagonal earcut may cut, and off a line to a triangle's middle.
   const coverage = (mesh: ReturnType<typeof tessellate>, x: number, y: number): number => {
     const v = mesh.vertices;
     let n = 0;
@@ -368,8 +370,8 @@ describe('tessellate (PolygonPath, nonzero, crossing or nested outlines)', () =>
 
   it('fills both lobes of a bowtie once each', () => {
     const mesh = tessellate(poly([PATH_M, PATH_L, PATH_L, PATH_L, PATH_Z], [0, 0, 10, 10, 10, 0, 0, 10]));
-    expect(coverage(mesh, 2, 5)).toBe(1);
-    expect(coverage(mesh, 8, 5)).toBe(1);
+    expect(coverage(mesh, 2, 4.3)).toBe(1);
+    expect(coverage(mesh, 8, 4.3)).toBe(1);
     expect(coverage(mesh, 5, 1)).toBe(0);
   });
 

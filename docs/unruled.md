@@ -6609,3 +6609,7 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): a `Polyline` carries the `origin` its points are measured from, as `Mesh` and
   `LengthTable` do, and `points` stay offsets from it. Adding the origin into the points was the alternative; the
   readers that pair them with the path's origin would then count it twice.
+- 2026-12-23 (the fixer's call): where a rebuilt fill boundary passes from one outline's edge to another's, each edge
+  keeps its own anchors' colors to the corner, which takes two mesh vertices at one position. A triangle on both
+  edges is split at a point inside it that carries a neighboring corner's color. One vertex a corner, colored by
+  the edge leaving it, was the alternative; the arriving edge then blended toward the other outline's color.

@@ -1,6 +1,6 @@
 /** Tracing the boundary of a fill along its cut outline, as loops with the fill on their left. */
 
-import type { FlattenedContours } from './crossings';
+import type { AnchorSample, FlattenedContours } from './crossings';
 import { createBoxIndex, grownBoxes, segmentBoxes } from './nearPairs';
 import { endsOf, keyOf, type Edge, type Node } from './outlineEdges';
 
@@ -111,9 +111,9 @@ function windingBeside(
   return { left, along };
 }
 
-/** Join pieces end to start into closed loops. Where a node has several ways
+/** Join pieces end to start into closed loops, each as its pieces in order. Where a node has several ways
  *  on, take the sharpest left turn, which keeps to the face being traced. */
-export function chainLoops(pieces: Piece[]): { loops: Node[][]; complete: boolean } {
+export function chainLoops(pieces: Piece[]): { loops: Piece[][]; complete: boolean } {
   const outgoing = new Map<string, Piece[]>();
   for (const p of pieces) {
     const k = keyOf(p.from);
@@ -122,19 +122,19 @@ export function chainLoops(pieces: Piece[]): { loops: Node[][]; complete: boolea
     else outgoing.set(k, [p]);
   }
   const used = new Set<Piece>();
-  const loops: Node[][] = [];
+  const loops: Piece[][] = [];
   let complete = true;
   for (const first of pieces) {
     if (used.has(first)) continue;
     used.add(first);
-    const loop: Node[] = [first.from];
+    const loop: Piece[] = [first];
     const startKey = keyOf(first.from);
     let cur = first;
     while (keyOf(cur.to) !== startKey) {
       const next = sharpestLeft(cur, (outgoing.get(keyOf(cur.to)) ?? []).filter((p) => !used.has(p)));
       if (!next) break;
       used.add(next);
-      loop.push(next.from);
+      loop.push(next);
       cur = next;
     }
     if (keyOf(cur.to) !== startKey) complete = false;
@@ -158,16 +158,20 @@ function sharpestLeft(into: Piece, options: Piece[]): Piece | undefined {
   return best;
 }
 
-export function loopsToContours(loops: Node[][]): FlattenedContours {
+export function loopsToContours(loops: Piece[][]): FlattenedContours {
   const out: FlattenedContours = { coords: [], contourStarts: [], anchorA: [], anchorB: [], anchorT: [] };
   for (const loop of loops) {
     out.contourStarts.push(out.coords.length / 2);
-    for (const n of loop) {
+    loop.forEach(({ from: n }, i) => {
+      const end = loop[(i || loop.length) - 1].to;
+      if (!sameSample(end, n)) (out.arriving ??= new Map()).set(out.coords.length / 2, { a: end.a, b: end.b, t: end.t });
       out.coords.push(n.x, n.y);
       out.anchorA.push(n.a);
       out.anchorB.push(n.b);
       out.anchorT.push(n.t);
-    }
+    });
   }
   return out;
 }
+
+const sameSample = (p: AnchorSample, q: AnchorSample): boolean => p.a === q.a && p.b === q.b && p.t === q.t;
