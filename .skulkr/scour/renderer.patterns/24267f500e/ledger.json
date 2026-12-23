@@ -78,6 +78,50 @@
    "at": "2026-12-06T01:10:29.053Z",
    "matcher": "gpt-6.2-sol",
    "findings": 8
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.49624139999999994,
+   "minutes": 2.5736,
+   "at": "2026-12-22T16:07:42.666Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3787175,
+   "minutes": 1.8118999999999998,
+   "at": "2026-12-22T16:09:34.263Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.4398193,
+   "minutes": 1.9407833333333333,
+   "at": "2026-12-22T16:11:34.073Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.40666090000000005,
+   "minutes": 1.8454666666666666,
+   "at": "2026-12-22T16:13:25.904Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -353,13 +397,18 @@
    "confidence": "sure",
    "firstOccasion": 4,
    "sightings": [
-    4
+    4,
+    9
    ],
    "sources": {
     "codex": [
-     4
+     4,
+     9
     ]
-   }
+   },
+   "fix": [
+    "packages/renderer/src/patterns/tileGeometry.test.ts"
+   ]
   },
   {
    "id": "D12",
@@ -616,6 +665,216 @@
      17
     ]
    }
+  },
+  {
+   "id": "D23",
+   "claim": "Released image-pattern IDs stay in memory until an unrelated image event",
+   "where": "packages/renderer/src/patterns/resolveImage.ts:39 (sync)",
+   "severity": "medium",
+   "scenario": "An editor draws a succession of user-supplied pictures adopted through `adoptBitmapSrc`, then calls `releaseImage` as each picture is removed. In particular, after adopting a batch and then drawing and releasing each of its sources, every pattern ID stays in the module-level `seen` set even though the cache and texture registry dropped them. Release emits no image-ready event, and no renderer teardown prunes the set, so arbitrarily many dead IDs can remain for the lifetime of the page.",
+   "fix": [
+    "packages/renderer/src/images/imageCache.ts"
+   ],
+   "size": "design",
+   "cause": "tracking is pruned only during image-ready notifications",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "An image pattern drawn before delayed adoption can stay blank in a retained group",
+   "where": "packages/renderer/src/patterns/resolveImage.ts:60 (onImageReady)",
+   "severity": "medium",
+   "scenario": "A worker draws a retained group whose image-pattern source is a bitmap name minted by the page. Its initial load is abandoned with `releaseImage` while the bitmap transfer is pending. Another image finishes before the transfer, so the listener removes the idle pattern from `seen`. When the worker receives the bitmap and calls `adoptBitmapSrc`, the listener skips that pattern and never registers its texture. A subsequent render of the same group can reuse its blank retained pixels because adoption did not change the texture registry version. The transferred picture should appear on that render.",
+   "fix": [
+    "packages/renderer/src/retain/retainStamp.ts",
+    "packages/renderer/src/images/imageCache.ts"
+   ],
+   "size": "design",
+   "cause": "readiness tracking forgets retained consumers when a source is idle",
+   "confidence": "sure",
+   "recurs": "D1",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Tile hatch lines inherit an unrelated dash pattern from the canvas",
+   "where": "packages/renderer/src/patterns/tileGeometry.ts:186 (drawTileShapes)",
+   "severity": "low",
+   "scenario": "A swatch picker draws a dashed selection outline with `ctx.setLineDash([2, 2])` and then uses the exported `drawTileShapes(ctx, tileGeometry({ kind: 'hatch', color: 'black', size: 12 }))` on the same 2D context. The hatch lines come out dashed because the helper sets stroke color and width but never sets the dash state. The same tile rendered on its dedicated offscreen canvas or exported as SVG has continuous lines.",
+   "fix": [
+    "packages/renderer/src/patterns/test-utils/fakeOffscreenCanvas.ts"
+   ],
+   "size": "function",
+   "cause": "ambient stroke dash state leaks into tile primitives",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Renderer options permit a constructor call with no rendering surface",
+   "where": "packages/renderer/src/rendererTypes.ts:92 (WeaselRendererOptions)",
+   "severity": "low",
+   "scenario": "A caller builds reusable size options `{ width: 640, height: 480, dpr: 1 }` and passes them directly to the constructor. The call typechecks even though there is no possible backend for it, and `openWebGL` throws before drawing. The options type can enforce the documented requirement to supply at least one of `gpu`, `gl`, or `canvas`.",
+   "size": "design",
+   "cause": "all three alternative surface fields are independently optional",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/gpu/webgl/openWebGL.ts"
+   ]
+  },
+  {
+   "id": "D27",
+   "claim": "The documented canvas mismatch check misses WebGL contexts from another realm",
+   "where": "packages/renderer/src/rendererTypes.ts:99 (WeaselRendererOptions.gl)",
+   "severity": "low",
+   "scenario": "A parent window passes a WebGL2 context opened by a same-origin iframe and accidentally pairs it with a different canvas in the parent. The documented mismatch exception never happens because the context's iframe canvas fails the parent realm's `instanceof HTMLCanvasElement` check in `openWebGL`. Construction sizes the parent canvas while rendering into the iframe canvas.",
+   "fix": [
+    "packages/renderer/src/gpu/webgl/openWebGL.ts"
+   ],
+   "size": "function",
+   "cause": "realm-sensitive canvas check guards identity validation",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A temporary 2D canvas allocation failure is memoized, so the same tile stays suppressed after canvas allocation recovers",
+   "where": "packages/renderer/src/patterns/resolveSpec.ts:123 (build)",
+   "severity": "medium",
+   "scenario": "Resolve a hatch while an offscreen canvas cannot acquire a 2D context. After canvas resources become available again, resolve the same hatch. Its cached failure still returns null because the OffscreenCanvas constructor has the same identity. The fill stays missing even when other newly resolved hatches rasterize successfully.",
+   "fix": [
+    "packages/renderer/src/patterns/rasterizeTile.ts"
+   ],
+   "size": "design",
+   "cause": "transient rasterization failure cached as deterministic",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "The pick threshold documentation equates alpha with geometric coverage",
+   "where": "packages/renderer/src/rendererTypes.ts:35 (RenderIdsOptions)",
+   "severity": "low",
+   "scenario": "A caller uses minAlpha: 0.5 following the documented pixel-center rule on a rectangle painted at 25% opacity. Pixels deep inside the rectangle have alpha below 0.5 and receive no id despite their centers being covered. The pixel-center approximation needs to be qualified for opaque paint.",
+   "size": "line",
+   "cause": "description omits paint and group opacity",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Stroke property tests never generate asymmetric per-anchor widths",
+   "where": "packages/renderer/src/pbt.fixture.ts:117 (stroke)",
+   "severity": "low",
+   "scenario": "`paintedBounds.pbt.test.ts` compares stroke bounds with tessellated ribbon vertices across generated paths and transforms. The shared stroke arbitrary generates only scalar entries in `vertexWidths`. A pressure stroke carrying `[{ left: 2, right: 8 }, { left: 4, right: 1 }]` exercises independent edges, including under the reflections this test already generates. The property can pass every run even if bounds undercount one of those edges.",
+   "fix": [
+    "packages/renderer/src/paintedBounds.pbt.test.ts"
+   ],
+   "size": "function",
+   "cause": "the width arbitrary omits the sided variant",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Reviving an unregistered built-in tile discards its still-cached bitmap",
+   "where": "packages/renderer/src/patterns/resolveSpec.ts:143 (revive)",
+   "severity": "low",
+   "scenario": "Resolve a hatch, retain its handle in a draw command, and unregister it with the public unregisterTexture API. The tile still has a live bitmap in cache. The next resolve returns the cached handle without restoring the registry entry, and the next draw rebuilds and closes the live bitmap. If a new canvas cannot be acquired at that point, the draw drops the hatch despite the bitmap having been available for re-registration.",
+   "size": "function",
+   "cause": "registry miss treated as bitmap cache miss",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -794,8 +1053,47 @@
     "at": "2026-11-26T14:48:02.517Z",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 3785
  },
  "lines": 889,
- "firstArea": "renderer.part2_2"
+ "firstArea": "renderer.part2_2",
+ "reviewAt": "451ba13a79dd7162a3afaf4ac5e7070e98b87a09",
+ "fixMoves": [
+  {
+   "run": 377,
+   "after": 6,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "3fc59d84c258e1adaf11e6b59333f4810fc3bb0e",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "3fc59d84c258e1adaf11e6b59333f4810fc3bb0e",
+   "to": "3fc59d84c258e1adaf11e6b59333f4810fc3bb0e",
+   "changed": false
+  },
+  {
+   "id": "D3",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "3fc59d84c258e1adaf11e6b59333f4810fc3bb0e",
+   "to": "3fc59d84c258e1adaf11e6b59333f4810fc3bb0e",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 6,
+   "from": "3fc59d84c258e1adaf11e6b59333f4810fc3bb0e",
+   "to": "451ba13a79dd7162a3afaf4ac5e7070e98b87a09",
+   "kept": 0.994
+  }
+ ]
 }

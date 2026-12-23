@@ -4,8 +4,8 @@ Repeated blind reviews of the area `renderer.patterns` (9 files, 889 lines) at t
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.48, or 40 occasions have run.
-Stopped: D2 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.19. `skulkr scour report renderer.patterns` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.27. `skulkr scour report renderer.patterns` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -18,9 +18,13 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   1 | codex  |        0 |   0 |        0 |   0 |   0 |          – |      – |        – | $0.01 |        – |     0.1 |
 |   2 | codex  |        8 |   8 |        8 |   8 |   0 |       22.0 |   14.0 |    77.8% | $0.35 |    $0.04 |     2.4 |
 |   3 | codex  |        6 |   1 |        9 |   4 |   5 |       10.1 |    1.1 |    12.7% | $0.25 |    $0.07 |     2.0 |
-|   4 | codex  |        7 |   2 |       11 |   5 |   2 |       15.7 |    4.7 |    18.8% | $0.24 |    $0.08 |     1.8 |
-|   5 | codex  |        8 |   3 |       14 |   8 |   1 |       25.2 |   11.2 |    26.0% | $0.27 |    $0.08 |     2.0 |
-|   6 | codex  |        8 |   1 |       15 |   6 |   3 |       20.0 |    5.0 |    13.5% | $0.26 |    $0.09 |     1.8 |
+|   4 | codex  |        7 |   2 |       10 |   4 |   2 |       13.0 |    3.0 |    15.0% | $0.24 |    $0.08 |     1.8 |
+|   5 | codex  |        8 |   3 |       13 |   7 |   1 |       21.4 |    8.4 |    23.3% | $0.27 |    $0.09 |     2.0 |
+|   6 | codex  |        8 |   1 |       14 |   5 |   3 |       17.5 |    3.5 |    11.2% | $0.26 |    $0.10 |     1.8 |
+|   7 | codex  |        5 |   5 |       19 |  10 |   3 |       33.3 |   14.3 |    22.2% | $0.50 |    $0.10 |     2.6 |
+|   8 | codex  |        5 |   2 |       21 |   9 |   6 |       26.9 |    5.9 |    16.4% | $0.38 |    $0.11 |     1.8 |
+|   9 | codex  |        3 |   1 |       22 |  10 |   5 |       30.9 |    8.9 |    18.5% | $0.44 |    $0.12 |     1.9 |
+|  10 | codex  |        5 |   1 |       23 |   9 |   6 |       29.1 |    6.1 |    14.8% | $0.41 |    $0.13 |     1.8 |
 
 ## Estimates
 
@@ -29,9 +33,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         7 |       16 |       23.0 |    7.0 |    16.1% |       – |
-| claude      | Chao2     |        16 |        6 |        6.5 |    0.5 |    13.4% |       – |
-| all sources | Chao2     |        23 |       22 |        6.0 |    9.7 |    16.6% |       – |
+| codex       | Chao2     |         4 |        9 |       11.0 |    2.0 |    15.7% |       – |
+| all sources | Chao2     |        27 |       30 |       10.0 |    9.9 |    16.9% |       – |
 
 ## Defects
 
@@ -49,7 +52,7 @@ Each source's column counts the occasions that found the defect.
 | D8  | Resetting the pattern spec cache abandons its owned bitmaps                                                                                                         | packages/renderer/src/patterns/resolveSpec.ts:68 (_resetPatternSpecCacheForTests)                                               |     2 |     4 | low      |
 | D9  | A tile size of positive infinity produces a capped built-in tile but no custom tile.                                                                                | packages/renderer/src/patterns/rasterizeTile.ts:9 (rasterizeTile), packages/renderer/src/patterns/tileGeometry.ts:30 (tileSize) |     3 |     3 | low      |
 | D10 | A small image node can make a full-size SVG pattern blurry.                                                                                                         | packages/renderer/src/patterns/resolveImage.ts:29 (sync)                                                                        |     4 |     1 | medium   |
-| D11 | Subpixel chunks saturate well before the requested density.                                                                                                         | packages/renderer/src/patterns/tileGeometry.ts:91 (tileGeometry)                                                                |     4 |     1 | low      |
+| D11 | Subpixel chunks saturate well before the requested density.                                                                                                         | packages/renderer/src/patterns/tileGeometry.ts:91 (tileGeometry)                                                                |     4 |     2 | low      |
 | D12 | Image patterns keep runtime bitmaps alive even though the image cache holds them weakly.                                                                            | packages/renderer/src/patterns/resolveImage.ts:34 (sync)                                                                        |     5 |     2 | medium   |
 | D13 | A negative chunk tile size still runs the full scatter loop.                                                                                                        | packages/renderer/src/patterns/tileGeometry.ts:88 (tileGeometry)                                                                |     5 |     2 | medium   |
 | D14 | Extra application fields can cause resolution of an otherwise valid tile paint to fail.                                                                             | packages/renderer/src/patterns/resolveSpec.ts:52 (specId)                                                                       |     5 |     1 | low      |
@@ -61,3 +64,12 @@ Each source's column counts the occasions that found the defect.
 | D20 | The chunks tile caps its count at s², which still hangs on a large tile                                                                                             | packages/renderer/src/patterns/tileGeometry.ts:83 (tileGeometry, chunks)                                                        |     – |     0 | low      |
 | D21 | Reviving an evicted pattern tile bypasses the failed-rasterize memo, so a failing tile retries canvas rasterization on every draw                                   | packages/renderer/src/patterns/resolveSpec.ts:118 (revive)                                                                      |     – |     0 | low      |
 | D22 | A tile paint's size has no upper bound, so a very large size allocates a canvas of that size when the tile is rasterized                                            | packages/renderer/src/patterns/rasterizeTile.ts:5 (rasterizeTile)                                                               |     – |     0 | low      |
+| D23 | Released image-pattern IDs stay in memory until an unrelated image event                                                                                            | packages/renderer/src/patterns/resolveImage.ts:39 (sync)                                                                        |     7 |     4 | medium   |
+| D24 | An image pattern drawn before delayed adoption can stay blank in a retained group                                                                                   | packages/renderer/src/patterns/resolveImage.ts:60 (onImageReady)                                                                |     7 |     1 | medium   |
+| D25 | Tile hatch lines inherit an unrelated dash pattern from the canvas                                                                                                  | packages/renderer/src/patterns/tileGeometry.ts:186 (drawTileShapes)                                                             |     7 |     2 | low      |
+| D26 | Renderer options permit a constructor call with no rendering surface                                                                                                | packages/renderer/src/rendererTypes.ts:92 (WeaselRendererOptions)                                                               |     7 |     3 | low      |
+| D27 | The documented canvas mismatch check misses WebGL contexts from another realm                                                                                       | packages/renderer/src/rendererTypes.ts:99 (WeaselRendererOptions.gl)                                                            |     7 |     1 | low      |
+| D28 | A temporary 2D canvas allocation failure is memoized, so the same tile stays suppressed after canvas allocation recovers                                            | packages/renderer/src/patterns/resolveSpec.ts:123 (build)                                                                       |     8 |     2 | medium   |
+| D29 | The pick threshold documentation equates alpha with geometric coverage                                                                                              | packages/renderer/src/rendererTypes.ts:35 (RenderIdsOptions)                                                                    |     8 |     2 | low      |
+| D30 | Stroke property tests never generate asymmetric per-anchor widths                                                                                                   | packages/renderer/src/pbt.fixture.ts:117 (stroke)                                                                               |     9 |     1 | low      |
+| D31 | Reviving an unregistered built-in tile discards its still-cached bitmap                                                                                             | packages/renderer/src/patterns/resolveSpec.ts:143 (revive)                                                                      |    10 |     1 | low      |

@@ -146,6 +146,39 @@
    "at": "2026-12-22T15:58:55.888Z",
    "matcher": "claude-opus-5-6",
    "findings": 4
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.4101574,
+   "minutes": 1.7364833333333332,
+   "at": "2026-12-22T20:52:28.418Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.4636344,
+   "minutes": 1.8967166666666666,
+   "at": "2026-12-22T20:54:25.659Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.5318428,
+   "minutes": 2.4530499999999997,
+   "at": "2026-12-22T20:56:56.180Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -620,15 +653,23 @@
    "sightings": [
     10,
     11,
-    12
+    12,
+    13,
+    15
    ],
    "sources": {
     "codex": [
      10,
      11,
-     12
+     12,
+     13,
+     15
     ]
-   }
+   },
+   "fix": [
+    "packages/renderer/src/draw/gradient.ts",
+    "packages/renderer/src/draw/batch.ts"
+   ]
   },
   {
    "id": "D23",
@@ -643,18 +684,192 @@
    "firstOccasion": 11,
    "sightings": [
     11,
-    12
+    12,
+    13,
+    14,
+    15
    ],
    "sources": {
     "codex": [
      11,
-     12
+     12,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Texture rewrite prediction disagrees with what upload does for glyph-page IDs",
+   "where": "packages/renderer/src/cache/GLTextureCache.ts:117 (replaces)",
+   "severity": "low",
+   "scenario": "Upload a glyph page, then ask whether a registered image with that ID replaces it. The method reports true because the page has no matching image source, but uploadRegistered refuses the write. A pattern batch can flush for a rewrite that will never happen.",
+   "size": "line",
+   "cause": "rewrite prediction bypasses the page guard",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Releasing a drawn source clears its draw history only when the image cache owns a texture for it",
+   "where": "packages/renderer/src/cache/GLImageCache.ts:146 (release)",
+   "severity": "low",
+   "scenario": "Draw the same bitmap as a registered texture in two renderers, and also as a regular bitmap in one of them. Release the source before either renderer starts another frame. Both have the same latest-frame draw history, but only the renderer that uploaded a regular bitmap clears its record. drewInLatestFrame then answers differently based on texture ownership.",
+   "size": "line",
+   "cause": "draw history invalidation depends on an unrelated texture lookup",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A static font atlas and a dynamic glyph page can take each other's texture",
+   "where": "packages/renderer/src/cache/GLTextureCache.ts:32 (GLTextureCache)",
+   "severity": "low",
+   "scenario": "Register a static font atlas with the name weasel-dyn-sdf-page-0, draw it, then draw text that uses dynamic SDF page 0. PageSet.sync sees has(id) succeed and treats the static atlas as its existing page. The patch guard refuses the writes, sync still reports success, and dynamic glyphs sample the unrelated atlas. In reverse order, the static upload is refused and static glyphs sample the dynamic page.",
+   "fix": [
+    "packages/font/src/dynamic/dynamicPages.ts"
+   ],
+   "size": "design",
+   "cause": "image atlases and byte pages share an untyped texture namespace",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "An undeclared custom marker can reuse cached geometry built from a different resolved dash",
+   "where": "packages/renderer/src/cache/markerCommandCache.ts:109 (cachedMarkerHeads)",
+   "severity": "medium",
+   "scenario": "Register a marker without reads whose path uses ctx.stroke.dash[0] as its length. Reuse one draw command with a one-pixel stroke, dash [8, 4], and that marker while zooming uniformly from 1 to 1.01. The snapped width and the marker key can stay the same while resolveStrokeLengths rescales the dash using the exact zoom. The identity fallback returns the old shape although the marker receives a different resolved dash when built fresh.",
+   "size": "function",
+   "cause": "source identity omits view-dependent resolved fields",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     13,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Marker flattening ignores the ribbon metric when deciding whether to double the width",
+   "where": "packages/renderer/src/cache/markerCommandCache.ts:112 (cachedMarkerHeads)",
+   "severity": "low",
+   "scenario": "Draw an inner screen-pixel stroke on a rounded rectangle with a mid marker under a shear. The renderer tests ribbonAligns with the metric and builds a double-width centered ribbon to cut to the fill. The cache tests without the metric and markerPolylines does the same, so markers can be placed on a curve flattened at a different tolerance from the ribbon they follow.",
+   "fix": [
+    "packages/stroke/src/markerHeads.ts"
+   ],
+   "size": "function",
+   "cause": "world-space alignment test used for a metric-space ribbon",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "An image cache reused after disposal misses draws that only use registered textures, so its draw history is not seen",
+   "where": "packages/renderer/src/cache/GLImageCache.ts:134 (noteDrawn)",
+   "severity": "low",
+   "scenario": "Dispose the refillable cache, begin another frame, and draw a registry-backed texture through GLTextureCache's draw callback without any direct image upload. noteDrawn records the bitmap but the cache stays out of the live set, so imageSourceInLatestFrame returns false and the image budget can evict a bitmap used by that frame. A draw notification should make the refilled cache visible to the query.",
+   "size": "function",
+   "cause": "live registration tied to direct upload",
+   "confidence": "sure",
+   "recurs": "D2",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "The gradient ramp blurs hard stops across several pixels on large shapes",
+   "where": "packages/renderer/src/cache/GradientRampAtlas.ts:50 (buildGradientRamp)",
+   "severity": "low",
+   "scenario": "Fill a 1,000-pixel-wide rectangle with an opaque red-to-blue gradient whose two stops at 0.5 form a hard edge. The adjacent ramp texels represent opposite sides of the edge, but the linear sampler blends red and blue over about four pixels. A hard edge should change color without that intermediate band.",
+   "fix": [
+    "packages/renderer/src/meshPaint/bakeCache.ts"
+   ],
+   "size": "design",
+   "cause": "fixed-resolution linear sampling across a discontinuity",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A failed image upload marks the source as drawn",
+   "where": "packages/renderer/src/cache/GLImageCache.ts:178 (upload)",
+   "severity": "low",
+   "scenario": "Draw an image whose first texture allocation fails when WebGL createTexture returns null. The upload throws with no texture, but the image budget still treats the bitmap as drawn in this renderer's latest frame. If the renderer stops drawing after the error, later budget passes can keep that bitmap resident indefinitely even though it never reached the canvas.",
+   "size": "line",
+   "cause": "latest-frame bookkeeping precedes successful upload",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
     ]
    }
   }
  ],
  "lines": 1383,
- "reviewAt": "acd6c1a98b4b1377f69f04d2c839d39f70e64fd2",
+ "reviewAt": "16c4a2cef89b9fad67724c9183e9b5aaa0bdaff7",
  "fixMoves": [
   {
    "run": 381,
@@ -669,6 +884,13 @@
    "from": "77ce258fb523c66c0e06c1cb348e3ef63464e794",
    "to": "432cf0d9dc8c2c45aacdae253dfd5b6b77833d0d",
    "changed": true
+  },
+  {
+   "run": 899,
+   "after": 12,
+   "from": "acd6c1a98b4b1377f69f04d2c839d39f70e64fd2",
+   "to": "aa9a60a9e0e85f9a053c16f37b1f6782c99fc8fd",
+   "changed": true
   }
  ],
  "spotFixes": [
@@ -680,6 +902,15 @@
    "from": "77ce258fb523c66c0e06c1cb348e3ef63464e794",
    "to": "77ce258fb523c66c0e06c1cb348e3ef63464e794",
    "changed": false
+  },
+  {
+   "id": "D22",
+   "run": null,
+   "verdict": "filed",
+   "after": 15,
+   "from": "16c4a2cef89b9fad67724c9183e9b5aaa0bdaff7",
+   "to": "16c4a2cef89b9fad67724c9183e9b5aaa0bdaff7",
+   "changed": false
   }
  ],
  "drifts": [
@@ -689,6 +920,12 @@
    "to": "acd6c1a98b4b1377f69f04d2c839d39f70e64fd2",
    "kept": 0.983,
    "gained": 1
+  },
+  {
+   "after": 12,
+   "from": "aa9a60a9e0e85f9a053c16f37b1f6782c99fc8fd",
+   "to": "16c4a2cef89b9fad67724c9183e9b5aaa0bdaff7",
+   "kept": 1
   }
  ]
 }
