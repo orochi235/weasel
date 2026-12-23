@@ -21,6 +21,18 @@ describe('measureBody', () => {
     ]), measure)).toEqual({ minWidth: 60, minHeight: 40 });
   });
 
+  it('measures multiline labels, fields, and headers line by line', () => {
+    const body = spec([
+      { kind: 'header', text: 'a\r\nbc', pad: 0 },
+      { kind: 'label', text: 'ab\ncd' },
+      { kind: 'field', label: 'a', value: 'b\nc' },
+    ]);
+    expect(measureBody(body, measure).minHeight).toBe(120);
+    expect(measureBody(body).minHeight).toBe(96);
+    expect(measureBody(spec([{ kind: 'label', text: 'ab\r\ncd' }]), measure))
+      .toEqual({ minWidth: 20, minHeight: 40 });
+  });
+
   it('adds padding on both sides', () => {
     expect(measureBody(spec([{ kind: 'label', text: 'ab' }], { padding: 5 }), measure))
       .toEqual({ minWidth: 30, minHeight: 30 });
