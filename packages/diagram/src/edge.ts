@@ -245,7 +245,7 @@ export function edgeRouter<TPose>(
 
     const waypoints = loop !== null && authored.length === 0 ? [loop.via] : authored;
     const { key: routerKey, router } = resolveRouter(edge, opts.routers);
-    const points = router({ from, to, waypoints, route: edge.route });
+    const points = router({ from, to, waypoints, route: edge.route, fromBox: frame.box(fromDep.pose), toBox: frame.box(toDep.pose) });
     const resolved = { from, to, waypoints, points, routerKey, router };
     if (edge.offPage === undefined) return resolved;
     const stubs = [[from.point, stubTip(from, to.point)], [stubTip(to, from.point), to.point]] as const;

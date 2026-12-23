@@ -10,6 +10,8 @@
  */
 import type { Vec2 } from '@weasel-js/core/math';
 import { PORT_REACH, distance, dot, portCurvePoints } from '@weasel-js/geom/nd';
+import type { Rect } from '@weasel-js/geom';
+import { facingAxis, followsFacing, jogBetween, samePoint } from './routeJog';
 import { routeHolds } from './avoid/holds';
 import type { Port } from './types';
 
@@ -20,6 +22,9 @@ export interface RouteRequest<P = Vec2> {
   to: Port<P>;
   waypoints: readonly P[];
   route?: readonly P[] | undefined;
+  /** Plane bounds used for clearance when an endpoint needs an orthogonal jog. */
+  fromBox?: Rect | undefined;
+  toBox?: Rect | undefined;
 }
 
 /** A router returns the points the edge runs through, `from.point` first and
@@ -29,54 +34,51 @@ export type Router<P = Vec2> = (req: RouteRequest<P>) => readonly P[];
 /** The straight run between the two ends, through any waypoints, in any dimension. */
 export const straight = <P = Vec2>(req: RouteRequest<P>): readonly P[] => [req.from.point, ...req.waypoints, req.to.point];
 
-/**
- * An axis-aligned route: leave along the departing end's normal and arrive
- * against the receiving one's.
- *
- * A leg is one elbow where the two ends face different axes and two where they
- * face the same one, turning at the midpoint of the axis they share. Arriving
- * along the port's own facing is what makes the arrowhead point *into* the
- * shape.
- */
+/** An axis-aligned route with signed departures from and approaches to its ports. */
 export const orthogonal: Router = (req) => {
   const stops = [req.from.point, ...req.waypoints, req.to.point];
+  const first = stops.findIndex((p) => !samePoint(p, req.from.point));
+  const last = stops.findLastIndex((p) => !samePoint(p, req.to.point)) + 1;
   const out: Vec2[] = [stops[0]!];
   for (let i = 1; i < stops.length; i++) {
-    const a = out[out.length - 1]!;
-    const b = stops[i]!;
-    if (a.x === b.x || a.y === b.y) {
+    const a = stops[i - 1]!, b = stops[i]!;
+    if (samePoint(a, b)) {
       out.push(b);
       continue;
     }
-    // Only the first leg has a port to leave along; later legs follow the
-    // one before them so the route does not alternate for no reason.
-    const leaveHorizontal = i === 1
-      ? isHorizontal(req.from.normal)
-      : out.length > 1 && out[out.length - 2]!.y === a.y;
-    // Likewise only the last leg has a port to arrive against. Without a
-    // facing there is nothing to satisfy, so it keeps the single elbow.
-    const arriving = i === stops.length - 1 ? req.to.normal : null;
-    const arriveHorizontal = arriving == null ? !leaveHorizontal : isHorizontal(arriving);
-    if (leaveHorizontal !== arriveHorizontal) {
-      out.push(leaveHorizontal ? { x: b.x, y: a.y } : { x: a.x, y: b.y });
-      out.push(b);
-      continue;
-    }
-    // Splitting the leg at its midpoint starts back the way the route just
-    // came when the last stop overshot this one; turning at once does not.
-    const prev = out.length > 1 ? out[out.length - 2]! : null;
-    if (leaveHorizontal) {
-      const mid = midway(a.x, b.x);
-      if (prev !== null && (mid - a.x) * (a.x - prev.x) < 0) out.push({ x: a.x, y: b.y }, b);
-      else out.push({ x: mid, y: a.y }, { x: mid, y: b.y }, b);
+    const from = i === first ? facingAxis(req.from.normal) : null;
+    const to = i === last ? facingAxis(req.to.normal) : null;
+    const prev = out.findLast((p) => !samePoint(p, a)) ?? null;
+    const leaveHorizontal = i === first ? from?.axis !== 'y' : prev?.y === a.y;
+    const arriveHorizontal = to === null ? !leaveHorizontal : to.axis === 'x';
+    const leg = orthogonalLeg(a, b, leaveHorizontal, arriveHorizontal, prev);
+    if (followsFacing(a, leg[0]!, from) && followsFacing(b, leg.length > 1 ? leg[leg.length - 2]! : a, to)) {
+      out.push(...leg);
     } else {
-      const mid = midway(a.y, b.y);
-      if (prev !== null && (mid - a.y) * (a.y - prev.y) < 0) out.push({ x: b.x, y: a.y }, b);
-      else out.push({ x: a.x, y: mid }, { x: b.x, y: mid }, b);
+      out.push(...jogBetween(
+        { point: a, facing: from, box: i === first ? req.fromBox : undefined },
+        { point: b, facing: to, box: i === last ? req.toBox : undefined },
+      ));
     }
   }
   return out;
 };
+
+function orthogonalLeg(a: Vec2, b: Vec2, leaveHorizontal: boolean, arriveHorizontal: boolean, prev: Vec2 | null): Vec2[] {
+  if (a.x === b.x || a.y === b.y) return [b];
+  if (leaveHorizontal !== arriveHorizontal) return [leaveHorizontal ? { x: b.x, y: a.y } : { x: a.x, y: b.y }, b];
+  // Turn immediately when the previous leg overshot this stop.
+  if (leaveHorizontal) {
+    const mid = midway(a.x, b.x);
+    return prev !== null && (mid - a.x) * (a.x - prev.x) < 0
+      ? [{ x: a.x, y: b.y }, b]
+      : [{ x: mid, y: a.y }, { x: mid, y: b.y }, b];
+  }
+  const mid = midway(a.y, b.y);
+  return prev !== null && (mid - a.y) * (a.y - prev.y) < 0
+    ? [{ x: b.x, y: a.y }, b]
+    : [{ x: a.x, y: mid }, { x: b.x, y: mid }, b];
+}
 
 /** Halfway from `a` to `b`, finite wherever both are. */
 function midway(a: number, b: number): number {
@@ -97,11 +99,6 @@ function direction(a: readonly number[], b: readonly number[]): number[] | null 
     len = distance(qa, qb);
   }
   return len === 0 ? null : d.map((v) => v / len);
-}
-
-/** Which axis a port faces. A port with no facing counts as horizontal. */
-function isHorizontal(normal: Vec2 | null | undefined): boolean {
-  return Math.abs(normal?.x ?? 1) >= Math.abs(normal?.y ?? 0);
 }
 
 /** How a router reads a point as numbers, and writes numbers back as one. */

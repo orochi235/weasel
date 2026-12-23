@@ -245,9 +245,11 @@ function createResolver<TPose>(opts: TargetOptions<TPose>) {
       : portFor(landed, landedAim);
     const anchored = portFor(fixed, fixedAim);
     if (free === null || anchored === null) return [];
+    const fixedBox = boxOf(fixed.nodeId) ?? undefined;
+    const landedBox = landed === null ? undefined : boxOf(landed.nodeId) ?? undefined;
     return moving === 'to'
-      ? route({ from: anchored, to: free, waypoints })
-      : route({ from: free, to: anchored, waypoints });
+      ? route({ from: anchored, to: free, waypoints, fromBox: fixedBox, toBox: landedBox })
+      : route({ from: free, to: anchored, waypoints, fromBox: landedBox, toBox: fixedBox });
   }
 
   /** The box of `nodeId`'s participant on the plane, or `null`. */

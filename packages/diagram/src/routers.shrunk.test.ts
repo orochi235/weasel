@@ -9,7 +9,7 @@ const at = (x: number, y: number, normal: Port['normal']): Port => ({ id: 'p', n
 
 describe('routers near the double range', () => {
   it('orthogonal turns halfway between two far ends without overflowing', () => {
-    const out = orthogonal({ from: at(M, 0, { x: 1, y: 0 }), to: at(1e300, 10, { x: -1, y: 0 }), waypoints: [] });
+    const out = orthogonal({ from: at(M, 0, { x: -1, y: 0 }), to: at(1e300, 10, { x: 1, y: 0 }), waypoints: [] });
     expect(nonFinite(out)).toEqual([]);
     expect(out[1]!.x).toBe(M / 2 + 5e299);
   });
