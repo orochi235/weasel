@@ -35,7 +35,7 @@ describe('useDepartureGhostLayer', () => {
     const scene = createScene<null, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
     const g = { id: asNodeId('g'), kind: 'group', layer: 'main', pose: at(0), data: null, parent: null, children: [] } as unknown as N;
     const k = { id: asNodeId('k'), kind: 'mark', layer: 'main', pose: at(4), data: null, parent: g.id } as unknown as N;
-    const ghost = removal(g, at(30), [{ node: k, pose: at(4), children: [] }]);
+    const ghost = removal(g, at(30), [{ id: k.id, node: k, pose: at(4), children: [] }]);
     const { result } = renderHook(() => useDepartureGhostLayer({
       scene, sceneSlot: { drawOne }, departures: departing([{ removal: ghost, pose: at(30), alpha: 0.25 }]),
     }));
@@ -51,7 +51,7 @@ describe('useDepartureGhostLayer', () => {
     const p = scene.add({ kind: 'group', layer: 'main', pose: at(100), data: null });
     const g = { id: asNodeId('g'), kind: 'group', layer: 'main', pose: at(0), data: null, parent: p, children: [] } as unknown as N;
     const k = { id: asNodeId('k'), kind: 'mark', layer: 'main', pose: at(4), data: null, parent: g.id } as unknown as N;
-    const ghost = removal(g, at(30), [{ node: k, pose: at(4), children: [] }]);
+    const ghost = removal(g, at(30), [{ id: k.id, node: k, pose: at(4), children: [] }]);
     const { result } = renderHook(() => useDepartureGhostLayer({
       scene, sceneSlot: { drawOne }, departures: departing([{ removal: ghost, pose: at(30), alpha: 1 }]),
     }));
@@ -77,7 +77,7 @@ describe('useDepartureGhostLayer', () => {
     scene.scroll.set(p, { x: 20, y: 0 });
     const g = { id: asNodeId('g'), kind: 'group', layer: 'main', pose: at(0), data: null, parent: p, children: [] } as unknown as N;
     const k = { id: asNodeId('k'), kind: 'mark', layer: 'main', pose: at(4), data: null, parent: g.id } as unknown as N;
-    const ghost = { ...removal(g, at(30), [{ node: k, pose: at(4), children: [] }]), scroll: { x: 2, y: 0 } };
+    const ghost = { ...removal(g, at(30), [{ id: k.id, node: k, pose: at(4), children: [] }]), scroll: { x: 2, y: 0 } };
     const { result } = renderHook(() => useDepartureGhostLayer({
       scene, sceneSlot: { drawOne }, departures: departing([{ removal: ghost, pose: at(30), alpha: 1 }]),
     }));
@@ -96,7 +96,7 @@ describe('useDepartureGhostLayer', () => {
     const { result } = renderHook(() => useDepartureGhostLayer({
       scene, sceneSlot: { drawOne }, departures: departing([
         { removal: removal(k, at(4)), pose: at(4), alpha: 1 },
-        { removal: removal(g, at(50), [{ node: j, pose: at(6), children: [] }]), pose: at(50), alpha: 1 },
+        { removal: removal(g, at(50), [{ id: j.id, node: j, pose: at(6), children: [] }]), pose: at(50), alpha: 1 },
       ]),
     }));
     expect(rectsIn(result.current.draw(undefined, VIEW, { width: 100, height: 100, dpr: 1 }) as DrawCommand[])).toEqual([104, 150, 106]);
@@ -107,7 +107,7 @@ describe('useDepartureGhostLayer', () => {
     const p = scene.add({ kind: 'group', layer: 'main', pose: at(0), data: null, copiesFromPose: () => [[1, 0, 0, 1, 200, 0]] } as never);
     const g = { id: asNodeId('g'), kind: 'group', layer: 'main', pose: at(0), data: null, parent: p, children: [], copiesFromPose: () => [[1, 0, 0, 1, 0, 50]] } as unknown as N;
     const k = { id: asNodeId('k'), kind: 'mark', layer: 'main', pose: at(4), data: null, parent: g.id } as unknown as N;
-    const ghost = removal(g, at(0), [{ node: k, pose: at(4), children: [] }]);
+    const ghost = removal(g, at(0), [{ id: k.id, node: k, pose: at(4), children: [] }]);
     const { result } = renderHook(() => useDepartureGhostLayer({
       scene, sceneSlot: { drawOne }, departures: departing([{ removal: ghost, pose: at(0), alpha: 1 }]),
     }));
@@ -141,7 +141,7 @@ describe('useDepartureGhostLayer', () => {
     scene.setLayerVisible('off', false);
     const g = { id: asNodeId('g'), kind: 'group', layer: 'off', pose: at(0), data: null, parent: null, children: [] } as unknown as N;
     const k = { id: asNodeId('k'), kind: 'mark', layer: 'main', pose: at(4), data: null, parent: g.id } as unknown as N;
-    const ghost = removal(g, at(30), [{ node: k, pose: at(4), children: [] }]);
+    const ghost = removal(g, at(30), [{ id: k.id, node: k, pose: at(4), children: [] }]);
     const { result } = renderHook(() => useDepartureGhostLayer({
       scene: scene as never, sceneSlot: { drawOne }, departures: departing([{ removal: ghost, pose: at(30), alpha: 1 }]),
     }));
@@ -152,7 +152,7 @@ describe('useDepartureGhostLayer', () => {
     const scene = createScene<null, 'main' | 'off', RectPose>({ systemLayers: [{ id: 'main' }, { id: 'off' }] });
     const g = { id: asNodeId('g'), kind: 'group', layer: 'off', pose: at(0), data: null, parent: null, children: [] } as unknown as N;
     const k = { id: asNodeId('k'), kind: 'mark', layer: 'main', pose: at(4), data: null, parent: g.id } as unknown as N;
-    const ghost = removal(g, at(30), [{ node: k, pose: at(4), children: [] }]);
+    const ghost = removal(g, at(30), [{ id: k.id, node: k, pose: at(4), children: [] }]);
     const { result } = renderHook(() => useDepartureGhostLayer({
       scene: scene as never, sceneSlot: { drawOne }, departures: departing([{ removal: ghost, pose: at(30), alpha: 1 }]),
     }));
@@ -165,7 +165,7 @@ describe('useDepartureGhostLayer', () => {
     const g = { id: asNodeId('g'), kind: 'group', layer: 'main', pose: at(0), data: null, parent: null, children: [] } as unknown as N;
     const h = { id: asNodeId('h'), kind: 'group', layer: 'main', pose: at(4), data: null, parent: g.id, hidden: true } as unknown as N;
     const k = { id: asNodeId('k'), kind: 'mark', layer: 'main', pose: at(5), data: null, parent: h.id } as unknown as N;
-    const ghost = removal(g, at(30), [{ node: h, pose: at(4), children: [{ node: k, pose: at(5), children: [] }] }]);
+    const ghost = removal(g, at(30), [{ id: h.id, node: h, pose: at(4), children: [{ id: k.id, node: k, pose: at(5), children: [] }] }]);
     const { result } = renderHook(() => useDepartureGhostLayer({
       scene, sceneSlot: { drawOne }, departures: departing([{ removal: ghost, pose: at(30), alpha: 1 }]),
     }));
@@ -192,7 +192,7 @@ describe('useDepartureGhostLayer', () => {
     const scene = createScene<null, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
     const g = { id: asNodeId('g'), kind: 'group', layer: 'main', pose: at(0), data: null, parent: null, children: [], clip: 'outline' } as unknown as N;
     const k = { id: asNodeId('k'), kind: 'mark', layer: 'main', pose: at(4), data: null, parent: g.id } as unknown as N;
-    const ghost = removal(g, at(0), [{ node: k, pose: at(4), children: [] }]);
+    const ghost = removal(g, at(0), [{ id: k.id, node: k, pose: at(4), children: [] }]);
     const { result } = renderHook(() => useDepartureGhostLayer({
       scene, sceneSlot: { drawOne }, departures: departing([{ removal: ghost, pose: at(0), alpha: 1 }]),
     }));
@@ -217,7 +217,7 @@ describe('useDepartureGhostLayer', () => {
     const scene = createScene<null, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
     const g = { id: asNodeId('g'), kind: 'group', layer: 'main', pose: at(0), data: { fill: { paint: { color: '#f00' } } }, parent: null, children: [] } as unknown as N;
     const k = { id: asNodeId('k'), kind: 'mark', layer: 'main', pose: at(4), data: { fill: 'inherit' }, parent: g.id } as unknown as N;
-    const ghost = removal(g, at(0), [{ node: k, pose: at(4), children: [] }]);
+    const ghost = removal(g, at(0), [{ id: k.id, node: k, pose: at(4), children: [] }]);
     const seen: unknown[] = [];
     const spy = (n: N, pose: RectPose, _v: View, ctx?: { inherited?: unknown }): DrawCommand[] => {
       if (n.id === k.id) seen.push(ctx?.inherited);
@@ -253,7 +253,7 @@ describe('useDepartureGhostLayer', () => {
     const scene = createScene<null, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
     const mark = (id: string, parent: string | null = null) => ({ id: asNodeId(id), kind: 'mark', layer: 'main', pose: at(0), data: null, parent }) as unknown as N;
     // The child is stored in its parent's frame.
-    const g = removal(mark('g'), at(1), [{ node: mark('k', 'g'), pose: at(2), alpha: 0.5, children: [] }]);
+    const g = removal(mark('g'), at(1), [{ id: asNodeId('k'), node: mark('k', 'g'), pose: at(2), alpha: 0.5, children: [] }]);
     const { result } = renderHook(() => useDepartureGhostLayer({
       scene, sceneSlot: { drawOne }, departures: departing([{ removal: g, pose: at(1), alpha: 0.5 }, { removal: removal(mark('h'), at(5)), pose: at(5), alpha: 1 }]),
     }));

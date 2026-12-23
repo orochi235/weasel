@@ -1,5 +1,5 @@
 import type { AnimationSeed } from './engine/context';
-import type { AnimationHandle } from './types';
+import type { AnimationHandle, CancelOptions } from './types';
 
 /**
  * Lets a composite (loop / stagger) sit in the animator's id table without
@@ -11,7 +11,7 @@ import type { AnimationHandle } from './types';
  */
 export interface Supervisor {
   id: number;
-  cancel(): void;
+  cancel(opts?: CancelOptions): void;
   pause(): void;
   resume(): void;
   setTimeScale(s: number): void;
@@ -38,8 +38,8 @@ export interface Supervisor {
   /** Runs `start`, which starts the composite's children: at their ends, given `end`, else
    *  `ahead` ms into themselves. */
   starting<T>(end: boolean, start: () => T, ahead?: number): T;
-  /** `cb` hears the entry canceled; at once, for one canceled before `cb` was installed. */
-  setOnCancel(cb: () => void): void;
+  /** `cb` hears the entry canceled, and whether its children commit where they were; at once, for one canceled before `cb` was installed. */
+  setOnCancel(cb: (opts: CancelOptions) => void): void;
   /** `cb` hears every pause, resume, and time scale set on the entry, by its
    *  handle or by `cancelKey`, so the composite can pass it to its children; at once, the
    *  entry's pause and time scale, for one set before `cb` was installed. */
@@ -123,12 +123,12 @@ export function supervisors(host: SupervisorHost): SupervisorFactory {
     if (kind === 'stagger') waits.open(id);
     const atEnd = host.atEnd();
     const ahead = host.ahead();
-    let onCancelCb: (() => void) | undefined;
+    let onCancelCb: ((opts: CancelOptions) => void) | undefined;
     let onRateCb: ((paused: boolean, timeScale: number) => void) | undefined;
     let onFrameCb: ((virtualNow: number) => void) | undefined;
     // A `start` listener can cancel, pause or rescale the entry as it registers, before the
     // composite installs its callbacks: each is handed what it missed as it is installed.
-    let canceledEarly = false;
+    let canceledEarly: CancelOptions | null = null;
     let rateEarly = false;
     const base = host.register({
       id,
@@ -139,10 +139,10 @@ export function supervisors(host: SupervisorHost): SupervisorFactory {
         if (onFrameCb) host.afterTicks(() => onFrameCb?.(virtualNow));
         return false;
       },
-      onCancel: () => {
+      onCancel: (commit = true) => {
         waits.close(id);
-        if (onCancelCb) onCancelCb();
-        else canceledEarly = true;
+        if (onCancelCb) onCancelCb({ commit });
+        else canceledEarly = { commit };
       },
       onRate: (paused, timeScale) => {
         if (onRateCb) onRateCb(paused, timeScale);
@@ -169,8 +169,9 @@ export function supervisors(host: SupervisorHost): SupervisorFactory {
       setOnCancel: (cb) => {
         onCancelCb = cb;
         if (canceledEarly) {
-          canceledEarly = false;
-          cb();
+          const opts = canceledEarly;
+          canceledEarly = null;
+          cb(opts);
         }
       },
       setOnRate: (cb) => {

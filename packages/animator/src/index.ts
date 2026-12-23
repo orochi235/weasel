@@ -8,6 +8,7 @@ export {
 export type { CompositorMode, HoldComposite, Interrupt } from './targetTypes';
 export { createTargetTable, type ShownArray, type TargetTable, type TargetTableOptions } from './targetTable';
 export { axesOf, type Axes } from './engine/axes';
+export { lineBetween, offsetValue } from './engine/axesMath';
 export { checkTargetSpring, checkTargetTween } from './engine/checks';
 export { createSlew, slewToward, type Slew, type SlewRates } from './slew';
 export {

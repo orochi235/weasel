@@ -38,11 +38,11 @@ export function createLoop(
   let current: AnimationHandle | null = null;
 
   const supervisor = createSupervisor({ kind: 'loop', cancelKey: opts.cancelKey, label: opts.label });
-  supervisor.setOnCancel(() => {
+  supervisor.setOnCancel((o) => {
     // External cancel path (animator.cancel/cancelKey or handle.cancel).
     // Mark canceled so `next` short-circuits; tear down the current child.
     canceled = true;
-    current?.cancel();
+    current?.cancel(o);
     current = null;
   });
 
@@ -126,7 +126,7 @@ export function createLoop(
 
   return {
     id: supervisor.id,
-    cancel: () => supervisor.cancel(),
+    cancel: (o) => supervisor.cancel(o),
     pause: () => supervisor.pause(),
     resume: () => supervisor.resume(),
     setTimeScale: (s) => supervisor.setTimeScale(s),

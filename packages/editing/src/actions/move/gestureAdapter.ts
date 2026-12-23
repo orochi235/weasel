@@ -43,6 +43,7 @@ export function moveGestureAdapter<TPose>(
       }
       overrides.commit();
     },
+    untracked: (fn) => scene.untracked(fn),
     poseTarget: (id, descriptor) => scenePoseTarget(scene, id, descriptor),
   };
   return adapter;

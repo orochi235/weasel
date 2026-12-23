@@ -3,6 +3,7 @@ import { renderHook } from '@testing-library/react';
 import { useAnimator } from '@weasel-js/animator/react';
 import { createScene } from '../core/scene/scene';
 import { sceneToAdapter } from '../canvas/sceneAdapter';
+import { RECT_POSE_DESCRIPTOR, type PoseDescriptor } from '../core/geometry/poseDescriptor';
 import type { RectPose } from '../core/scene/types';
 import { springPose, tweenPose, type PoseAnimationAdapter } from './poseHelpers';
 
@@ -27,6 +28,23 @@ describe('a pose move the animator refuses', () => {
       expect(() => tweenPose(animator, adapter, { id: a, to: at(100), ms: Number.NaN, rewind: true })).toThrow();
       expect(scene.get(a)!.pose).toEqual(at(0));
       expect(scene.historyEntries().length).toBe(entries);
+      expect(animator.isActive()).toBe(false);
+    });
+  }
+
+  for (const rewind of [false, true]) {
+    it(`leaves the document, history and overrides alone, whichever option is refused${rewind ? ', with `rewind`' : ''}`, () => {
+      const { animator, scene, a, adapter, entries } = setup(true);
+      const tween = (o: object) => () => tweenPose(animator, adapter, { id: a, to: at(100), ms: 100, rewind, ...o });
+      const lerping = (lerp: PoseDescriptor<RectPose>['lerp']) => ({ geometry: { ...RECT_POSE_DESCRIPTOR, lerp } });
+      expect(tween({ easing: 'nope' })).toThrow();
+      expect(tween({ from: at(Number.NaN) })).toThrow(/from/);
+      expect(tween(lerping(() => { throw new Error('lerp'); }))).toThrow('lerp');
+      expect(tween(lerping(() => at(Number.NaN)))).toThrow(/shape/);
+      expect(() => springPose(animator, adapter, { id: a, to: at(100), from: at(Number.NaN), rewind })).toThrow(/from/);
+      expect(scene.get(a)!.pose).toEqual(at(0));
+      expect(scene.historyEntries().length).toBe(entries);
+      expect(scene.overrides.has(a)).toBe(false);
       expect(animator.isActive()).toBe(false);
     });
   }

@@ -10,7 +10,7 @@ export type TimelineRegister = (seed: {
   /** `scale` is the effective time scale this frame advanced at, zero while
    *  paused at any level. */
   tick: (virtualNow: number, scale?: number) => boolean;
-  onCancel?: () => void;
+  onCancel?: (commit?: boolean) => void;
   kind: 'timeline';
   label?: string;
   progress?: () => number;

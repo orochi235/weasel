@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
-import { bindClip, toClip, type Clip, type Skeleton } from '@weasel-js/animator';
+import { bindClip, toClip, type Clip, type Skeleton, type Target } from '@weasel-js/animator';
 import { useAnimator } from '@weasel-js/animator/react';
 import { createScene } from '../core/scene/scene';
 import { effectivePose } from '../core/scene/effectivePose';
@@ -96,5 +96,21 @@ describe('sceneClipTargets', () => {
     expect(target?.committed()).toBe(1);
     expect(targets(`data:${box}.color`)).toBeUndefined();
     expect(sceneClipTargets(scene)(`data:${box}.opacity`)).toBeUndefined();
+  });
+
+  it('moves only the axes of a pose a track names', () => {
+    const { animator, frame, scene, box } = setup();
+    const target = sceneClipTargets(scene)(`pose:${box}`) as Target<RectPose>;
+    act(() => {
+      animator().timeline({
+        tracks: [{
+          kind: 'sampled', target, axes: ['x'],
+          keys: [{ t: 0, value: { x: 0, y: 50, width: 0, height: 0 } }, { t: 100, value: { x: 100, y: 50, width: 0, height: 0 }, easing: 'linear' }],
+        } as never],
+      });
+    });
+    frame(0);
+    frame(50);
+    expect(effectivePose(scene, scene.get(box)!)).toEqual({ x: expect.closeTo(50), y: 0, width: 10, height: 10 });
   });
 });

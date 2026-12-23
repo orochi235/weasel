@@ -6970,6 +6970,24 @@ Calls the lanes made without a ruling:
   at the same place was the alternative, and could write it over a different one.
 - 2026-12-23 (the fixer's call): Enter in a `ListEditor` text entry opens the add menu when there are several kinds, and
   the kind chosen goes in after that entry; it used to add the first kind. A declared default kind was the alternative.
+## Audit scour fix 1186 (2026-12-23): core's pose animations
+
+- 2026-12-23 (the fixer's call): `AnimationHandle.cancel` and `Animator.cancel` take `{ commit?: boolean }`, as
+  `Target.stop` and `HoldHandle.release` do, and a stagger, loop, or timeline hands it to what it runs. `cancelKey` and
+  `cancelAll` take nothing and commit, as before.
+- 2026-12-23 (the fixer's call): a node an undo brings back after its removal is a new node to what was animating it, as
+  one `loadState` builds is: the old flight stops, and the node shows at its stored pose. Resuming the flight was the
+  alternative. Its pose target is made afresh, so it takes the descriptor the next lookup names.
+- 2026-12-23 (the fixer's call): a `rewind` tween given a `from` away from the document's pose runs back to that `from` when
+  undone, then rests on the undone pose, the exact reverse of how it opened. Bending the way back to end on the undone
+  pose was the alternative.
+- 2026-12-23 (the fixer's call): a `rewind` move that turns keeps the size of its time scale and not its sign: one played
+  backward and then undone travels toward the undone pose at the same pace.
+- 2026-12-23 (the fixer's call): a pose animation that records its op travels to the pose the scene stored for it, which a
+  `quantize` rule may have rounded. Its own unrecorded commit used to write the unrounded pose over that. With
+  `recordOp: false` the pose is written as given, since edit passes run on recorded edits only.
+- 2026-12-23 (the fixer's call): each `rewind` move records an entry of its own that no coalesce window merges, since it
+  follows its own undo. A move without `rewind` still merges with the last one on the node, as nudges do.
 ## Audit scour fix 1182 (2026-12-23): index pages whose stories fail or stand apart
 
 - 2026-12-23 (the fixer's call): a custom index page is handed only the stories that loaded, and forge lists those that

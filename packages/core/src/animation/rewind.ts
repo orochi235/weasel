@@ -1,37 +1,20 @@
-import { easeOutQuad } from '@weasel-js/geom';
-import { resolveKeyEasing, type AnimationHandle, type KeyEasing, type Animator, type Target, type TargetSpringOptions } from '@weasel-js/animator';
+import { easeOutQuad, lerp, linear } from '@weasel-js/geom';
+import {
+  lineBetween, resolveKeyEasing,
+  type AnimationHandle, type Animator, type Target, type TargetAxes, type TargetSpringOptions, type TargetTweenOptions,
+} from '@weasel-js/animator';
 
-/** A move of a pose between the document pose it began at and the one it commits. */
-interface Ends<TPose> {
-  /** The document pose before the move: what an undo of it writes back. */
-  start: TPose;
-  /** The pose the move commits. */
-  to: TPose;
-  cancelKey: string;
-  /** Called when the move arrives at `to`, never when it arrives back at `start`. */
-  onDone?: () => void;
-}
+/** The tween {@link rewindingTween} plays: what `animator.tween` would be given for it. */
+export type RewindingTween<TPose> = Omit<TargetTweenOptions<TPose>, 'onTick' | 'interpolator'> & { from: TPose };
 
-/** What {@link rewindingTween} takes. */
-export interface RewindingTween<TPose> extends Ends<TPose> {
-  /** Where the move appears to start. */
-  from: TPose;
-  ms: number;
-  easing?: KeyEasing;
-  interpolate?: (a: TPose, b: TPose, t: number) => TPose;
-}
-
-/** What {@link rewindingSpring} takes. */
-export interface RewindingSpring<TPose> extends Ends<TPose> {
-  from: TPose;
-  tuning: Pick<TargetSpringOptions<TPose>, 'preset' | 'stiffness' | 'damping' | 'mass'>;
-}
+/** The spring {@link rewindingSpring} plays: what `animator.spring` would be given for it. */
+export type RewindingSpring<TPose> = Omit<TargetSpringOptions<TPose>, 'onTick'> & { from: TPose };
 
 /** A handle that answers for whichever leg of a move is running. */
 function following(current: () => AnimationHandle): AnimationHandle {
   return {
     get id() { return current().id; },
-    cancel: () => current().cancel(),
+    cancel: (o) => current().cancel(o),
     pause: () => current().pause(),
     resume: () => current().resume(),
     setTimeScale: (s) => current().setTimeScale(s),
@@ -41,91 +24,103 @@ function following(current: () => AnimationHandle): AnimationHandle {
 }
 
 /** Whether the document holds `pose`, as the target's axes read both. */
-function holds<TPose>(target: Target<TPose>, pose: TPose): boolean {
+export function holds<TPose>(target: Target<TPose>, pose: TPose): boolean {
   const doc = target.axes.to(target.committed());
   const want = target.axes.to(pose);
   return doc.every((x, i) => x === want[i]);
 }
 
+/** Whether a leg that ended showing `value` ended at `dest`, not back at its start, played backward.
+ *  A spring's last value has been through the axes, which may round. */
+function endedAt<TPose>(axes: TargetAxes<TPose>, value: TPose, dest: TPose): boolean {
+  if (value === dest) return true;
+  const want = axes.to(dest);
+  return axes.to(value).every((x, i) => Math.abs(x - want[i]!) <= 1e-9 * Math.max(1, Math.abs(want[i]!)));
+}
+
 /**
- * A tween of `target` from `start` to `to` that follows the document when the move is undone
- * and redone mid-flight: once the document holds the pose at its other end, it turns around
- * and travels there along the positions it passed, at the pace it passed them. Any other
- * write still wins at once, as it does for a plain move.
+ * `animator.tween(move)`, following the document when the move is undone and redone mid-flight:
+ * once the document holds the pose at its other end, it turns around and travels back along the
+ * positions it passed, at the pace it passed them. `start` is the document pose before the move,
+ * which an undo writes back; where `move.from` is another pose, the way back ends at `from` and
+ * the node then rests on `start`. Any other write still wins at once, as it does for a plain move.
+ * `onDone` is called only on arrival at `move.to`.
  */
-export function rewindingTween<TPose>(
-  animator: Animator, target: Target<TPose>, o: RewindingTween<TPose>,
-): AnimationHandle {
-  const ease = resolveKeyEasing(o.easing ?? easeOutQuad);
-  const { ms } = o;
+export function rewindingTween<TPose>(animator: Animator, move: RewindingTween<TPose>, start: TPose): AnimationHandle {
+  const { target, ms, interpolate } = move;
+  const ease = resolveKeyEasing(move.easing ?? easeOutQuad);
+  /** `move.to` as the document stores it, which may have rounded it: what a redo writes back. */
+  let end = move.to;
+  /** The whole move's path, by eased progress. */
+  let path: (t: number) => TPose = () => move.from;
   let current: AnimationHandle;
 
-  /** Travels from `from`, the pose on screen with the move `at` ms along, toward `to` when
-   *  `forward` and back toward `start` when not. */
-  const leg = (at: number, forward: boolean, from: TPose): void => {
-    const first = at === 0 && forward;
-    const done = ms > 0 ? ease(at / ms) : 1;
-    const span = forward ? ms - at : at;
-    const dest = forward ? o.to : o.start;
-    // Nothing of the move lies that way. An easing that overshoots passes its end before the time
-    // runs out, so only time says so; a pose exactly at that end has no share left to travel by.
-    if (!first && (span < 1 || done === (forward ? 1 : 0))) {
-      target.stop({ commit: false });
-      if (forward) o.onDone?.();
-      return;
-    }
-    // The share of this leg's travel covered `v` of the way through its time.
-    const easing = forward
-      ? (v: number) => (ease((at + span * v) / ms) - done) / (1 - done)
-      : (v: number) => 1 - ease((at * (1 - v)) / ms) / done;
+  const play = (at: number, forward: boolean, leg: RewindingTween<TPose>): void => {
+    let last: TPose | undefined;
     const mine: AnimationHandle = current = animator.tween<TPose>({
-      target,
-      from,
-      to: dest,
-      ms: span,
-      easing: first ? ease : easing,
-      cancelKey: o.cancelKey,
-      interrupt: false,
-      interpolate: o.interpolate,
-      onDone: forward ? o.onDone : undefined,
+      ...leg,
+      onDone: () => { if (forward && endedAt(target.axes, last!, leg.to)) move.onDone?.(); },
       onTick(value) {
-        if (holds(target, dest) || !holds(target, forward ? o.start : o.to)) return;
+        last = value;
+        if (holds(target, forward ? end : start) || !holds(target, forward ? start : end)) return;
         const elapsed = animator.live().find((row) => row.id === mine.id)?.elapsed ?? 0;
-        const now = at + (forward ? 1 : -1) * Math.min(span, elapsed);
-        target.stop({ commit: false });
-        leg(now, !forward, value);
+        turn(mine, at + (forward ? 1 : -1) * Math.min(leg.ms, elapsed), !forward);
       },
     });
   };
-  leg(0, true, o.from);
+
+  /** Ends `leg` and carries the move on from `at` ms along it: toward `end` when `forward`, else back. */
+  const turn = (leg: AnimationHandle, at: number, forward: boolean): void => {
+    const span = forward ? ms - at : at;
+    const dest = forward ? end : start;
+    // The document says which way it goes now, so only the pace carries over.
+    const pace = Math.abs(leg.timeScale());
+    if (span < 1) {
+      // Committed, so the target's other moves see the pose the document holds as their own.
+      target.commit(dest);
+      leg.cancel({ commit: false });
+      if (forward) move.onDone?.();
+      return;
+    }
+    leg.cancel({ commit: false });
+    const p = at / ms;
+    const along = (u: number): TPose => path(ease(lerp(p, forward ? 1 : 0, u)));
+    play(at, forward, {
+      ...move, from: along(0), to: dest, ms: span, easing: linear, interpolate: (_from, _to, u) => along(u),
+    });
+    if (pace !== 1) current.setTimeScale(pace);
+  };
+
+  play(0, true, move);
+  end = target.committed();
+  path = interpolate ? (t) => interpolate(move.from, move.to, t) : lineBetween(target.axes, move.from, end);
   return following(() => current);
 }
 
 /**
- * A spring of `target` from `start` to `to` that follows the document as
- * {@link rewindingTween} does: it springs toward the pose at its other end from where it is,
- * at the speed it has.
+ * `animator.spring(move)`, following the document as {@link rewindingTween} does: it springs
+ * toward the pose at its other end from where it is, at the speed it has.
  */
-export function rewindingSpring<TPose>(
-  animator: Animator, target: Target<TPose>, o: RewindingSpring<TPose>,
-): AnimationHandle {
+export function rewindingSpring<TPose>(animator: Animator, move: RewindingSpring<TPose>, start: TPose): AnimationHandle {
+  const { target } = move;
+  let end = move.to;
   let current: AnimationHandle;
-  const leg = (forward: boolean, from: TPose): void => {
-    const dest = forward ? o.to : o.start;
-    current = animator.spring<TPose>({
-      target,
-      from,
-      to: dest,
-      ...o.tuning,
-      // Under the key it interrupts the leg before it, and starts at that one's velocity.
-      cancelKey: o.cancelKey,
-      onDone: forward ? o.onDone : undefined,
+  const play = (forward: boolean, leg: RewindingSpring<TPose>): void => {
+    let last: TPose | undefined;
+    // Under the key it interrupts the leg before it, and starts at that one's velocity.
+    const mine: AnimationHandle = current = animator.spring<TPose>({
+      ...leg,
+      onDone: () => { if (forward && endedAt(target.axes, last!, end)) move.onDone?.(); },
       onTick(value) {
-        if (holds(target, dest) || !holds(target, forward ? o.start : o.to)) return;
-        leg(!forward, value);
+        last = value;
+        if (holds(target, forward ? end : start) || !holds(target, forward ? start : end)) return;
+        const pace = Math.abs(mine.timeScale());
+        play(!forward, { ...move, from: value, to: forward ? start : end });
+        if (pace !== 1) current.setTimeScale(pace);
       },
     });
   };
-  leg(true, o.from);
+  play(true, move);
+  end = target.committed();
   return following(() => current);
 }

@@ -49,8 +49,9 @@ export interface ActiveAnimation extends Timed {
    *  `tick` is first called at. It is called every frame from then until it finishes.
    *  `Infinity` for one that never needs a tick. */
   due?: number;
-  /** Called when the animation is canceled, and stops its voices. Skips onDone. */
-  onCancel?(): void;
+  /** Called when the animation is canceled, and stops its voices. Skips onDone. With `commit`
+   *  false, a target it moves is left at its committed value. */
+  onCancel?(commit?: boolean): void;
   /** The axes its `target` would stand at were it canceled now, from `at`, where it stands without it. Reads only.
    *  Absent where canceling it leaves the target standing where it did. */
   stopsAt?(at: number[]): number[];

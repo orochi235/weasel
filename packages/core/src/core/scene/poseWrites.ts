@@ -40,6 +40,7 @@ export interface PoseWrite<TPose> {
 
 /** A removed node as it was last shown, with the descendants it took along. */
 export interface RemovedNode<TPose, TNode = unknown> {
+  id: NodeId;
   /** The node as it stood before the change removed it. */
   node: TNode;
   /** Where it was shown, override included, in the frame this report places it under. */
@@ -54,12 +55,11 @@ export interface RemovedNode<TPose, TNode = unknown> {
 }
 
 /** A node still in the scene, as it is shown. */
-export type ShownNode<TPose, TNode = unknown> = Omit<RemovedNode<TPose, TNode>, 'children'>;
+export type ShownNode<TPose, TNode = unknown> = Omit<RemovedNode<TPose, TNode>, 'id' | 'children'>;
 
 /** One node a scene change removed, a removal's root: its descendants ride
  *  beneath it rather than being reported apart. */
 export interface PoseRemoval<TPose, TNode = unknown> extends RemovedNode<TPose, TNode> {
-  id: NodeId;
   /** The parent it was removed from, which may still be in the scene. */
   parent: NodeId | null;
   origin: PoseWriteOrigin;

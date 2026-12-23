@@ -33,6 +33,9 @@ export function fadedDescriptor<TPose>(base: PoseDescriptor<TPose>): PoseDescrip
       return {
         count: n + 1,
         angles: axes.angles,
+        rotations: axes.rotations,
+        names: axes.names && [...axes.names, 'alpha'],
+        paths: axes.paths && [...axes.paths, ['alpha']],
         to: (v) => [...axes.to(v.pose), v.alpha],
         from: (a) => ({ pose: axes.from(Array.prototype.slice.call(a, 0, n) as number[]), alpha: a[n]! }),
       };
