@@ -87,12 +87,8 @@ export interface PathMeasure {
  */
 export function measurePath(path: Path, opts: MeasurePathOptions = {}): PathMeasure | null {
   const table = pathLengthTable(path);
-  let chords = chordsOf(path, table, opts.flattenTolerance, opts.keepCorners === true);
+  const chords = chordsOf(path, table, opts.flattenTolerance, opts.keepCorners === true);
   if (chords === null) return null;
-  // A tolerance too coarse for any chord to survive must not make a path of positive length measure as a point.
-  if (chords.segments.length === 0 && table.total > 0) {
-    chords = chordsOf(path, table, table.total / 64, opts.keepCorners === true) ?? chords;
-  }
   const { segments, corners, origin, closed } = chords;
   const ox = table.origin?.x ?? 0;
   const oy = table.origin?.y ?? 0;

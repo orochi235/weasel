@@ -1,5 +1,6 @@
 /** The chords `measurePath` flattens a path into, each placed on the exact arc it stands for. */
-import { tableInternals, type LengthTable, type SegmentArc } from '../along/lengthTable';
+import { segmentArc, tableInternals, type LengthTable, type SegmentArc } from '../along/lengthTable';
+import { pointOnSegmentOnly } from '../along/positions';
 import type { Path } from '../path';
 import { extractPolylines, type Polyline } from '../tessellate/polyline';
 import type { Point } from './cubicMath';
@@ -72,6 +73,8 @@ function pushChords(pl: Polyline, r: number, table: LengthTable, segments: Segme
     lenOf[i] = aligned || !T ? c[at]! : lerp(c[at]!, c[at + 1]!, T[i]!);
   }
   const last = pl.closed ? count : count - 1;
+  // Arc length the chords so far cover up to; a stretch they skip is chorded from the exact curve.
+  let covered = c[0]!;
   for (let i = 0; i < last; i++) {
     const j = (i + 1) % count;
     const ax = points[i * 2]!;
@@ -80,13 +83,42 @@ function pushChords(pl: Polyline, r: number, table: LengthTable, segments: Segme
     const by = points[j * 2 + 1]!;
     const len = Math.hypot(bx - ax, by - ay);
     if (len === 0) continue;
-    const tx = (bx - ax) / len;
-    const ty = (by - ay) / len;
     const start = lenOf[i]!;
+    if (start > covered) chordExactly(table, r, covered, start, segments);
     const arc = (j === 0 ? c[Math.min(k + 1, c.length - 1)]! : lenOf[j]!) - start;
-    segments.push({
-      ax, ay, bx, by, len, start, arc, run: r, seg: segOf[i]!, curve: undefined, tx, ty, t0x: tx, t0y: ty, t1x: tx, t1y: ty,
-    });
+    segments.push(chord(ax, ay, bx, by, len, start, arc, r, segOf[i]!));
+    covered = Math.max(covered, start + arc);
+  }
+  if (c[c.length - 1]! > covered) chordExactly(table, r, covered, c[c.length - 1]!, segments);
+}
+
+function chord(ax: number, ay: number, bx: number, by: number, len: number, start: number, arc: number, run: number, seg: number): Segment {
+  const tx = (bx - ax) / len;
+  const ty = (by - ay) / len;
+  return { ax, ay, bx, by, len, start, arc, run, seg, curve: undefined, tx, ty, t0x: tx, t0y: ty, t1x: tx, t1y: ty };
+}
+
+/** Each table segment's share of run `r` between arc lengths `from` and `to`, as chords between exact points a 64th
+ *  of that segment's arc apart: a stretch whose flattened chords had no length, though its arc has. */
+function chordExactly(table: LengthTable, r: number, from: number, to: number, segments: Segment[]): void {
+  const c = tableInternals(table).cum[r]!;
+  for (let g = 0; g < c.length - 1; g++) {
+    const lo = Math.max(from, c[g]!), hi = Math.min(to, c[g + 1]!);
+    if (!(hi > lo)) continue;
+    const curve = segmentArc(table, r, g);
+    const pieces = Math.ceil((64 * (hi - lo)) / (c[g + 1]! - c[g]!));
+    let [ax, ay] = pointOnSegmentOnly(table, r, g, lo, curve);
+    let start = lo;
+    for (let n = 1; n <= pieces; n++) {
+      const end = n === pieces ? hi : lerp(lo, hi, n / pieces);
+      const [bx, by] = pointOnSegmentOnly(table, r, g, end, curve);
+      const len = Math.hypot(bx - ax, by - ay);
+      if (len > 0) {
+        segments.push(chord(ax, ay, bx, by, len, start, end - start, r, g));
+        start = end;
+      }
+      ax = bx; ay = by;
+    }
   }
 }
 

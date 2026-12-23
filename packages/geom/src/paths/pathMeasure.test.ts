@@ -127,11 +127,30 @@ it('measurePath answers points on a loop too small for the flattening to keep', 
   const m = measurePath(path)!;
   const table = pathLengthTable(path);
   expect(m.length).toBe(table.total);
-  expect(m.vertices).toEqual([0, 100, 200, table.total]);
+  expect(m.vertices.slice(0, 3)).toEqual([0, 100, 200]);
+  expect(m.vertices[m.vertices.length - 1]).toBe(table.total);
   const s = (200 + table.total) / 2;
   const [x, y] = pointAtLength(table, s).point;
   expect(m.at(s).point).toEqual({ x, y });
   expect(m.nearest({ x: 50, y: 1 }).point).toEqual({ x: 50, y: 0 });
   expect(m.nearest({ x: 25, y: 0 }).s).toBeCloseTo(25, 9);
   expect(m.at(150).point).toEqual({ x: 50, y: 0 });
+});
+
+describe('measurePath over a loop whose flattened chord has no length', () => {
+  const turning = { x: 0, y: 0.2 };
+  it.each([
+    ['alone before a line', 'M0 0 Q0 .4 0 0 L10 0', 0],
+    ['in the middle of a path', 'M-10 0 L0 0 Q0 .4 0 0 L10 0', 10],
+    ['at the end of a path', 'M-10 0 L0 0 Q0 .4 0 0', 10],
+  ])('answers its turning point %s', (_name, d, before) => {
+    const path = pathFromD(d);
+    const m = measurePath(path)!;
+    const total = pathLengthTable(path).total;
+    const s = before + (d.endsWith('L10 0') ? total - 10 - before : total - before) / 2;
+    const at = m.at(s).point;
+    expect(at.x).toBeCloseTo(turning.x, 6);
+    expect(at.y).toBeCloseTo(turning.y, 6);
+    expect(m.nearest(turning).distance).toBeLessThan(1e-6);
+  });
 });
