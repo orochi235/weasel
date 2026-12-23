@@ -5,6 +5,7 @@
  */
 import type { Path, PolygonPath } from '../path';
 import { pathContainsPoint } from '../pathHitTest';
+import { boundsOfPath } from './bounds';
 import { PathBuilder } from './builder';
 import type { CornerTrace } from './cornerRestore';
 import { filledSideAt } from './contourSides';
@@ -30,6 +31,8 @@ export function offsetCornerTraces(path: Path, distance: number): CornerTrace[] 
   // corner is filled exactly when the corner turns toward the fill, whatever
   // shape its cut would draw there. Every subpath counts as closed, as offsetting closes it.
   const sharp: PolygonPath = { ...withoutCorners(path), openFill: 'close' };
+  const box = boundsOfPath(sharp);
+  const extent = Math.max(Math.abs(box.x), Math.abs(box.y), Math.abs(box.x + box.width), Math.abs(box.y + box.height));
   const out: CornerTrace[] = [];
   for (const cut of cornerCuts(path)) {
     const { anchor: v, spec } = cut;
@@ -44,7 +47,7 @@ export function offsetCornerTraces(path: Path, distance: number): CornerTrace[] 
     const b = { x: bx / bl, y: by / bl };
     const half = Math.acos(Math.max(-1, Math.min(1, din.x * b.x + din.y * b.y)));
     const filled = (d: number) => pathContainsPoint(sharp, v.x + b.x * d, v.y + b.y * d);
-    const sign = filledSideAt(filled, Math.min(inLen, outLen) * 0.01);
+    const sign = filledSideAt(filled, Math.min(inLen, outLen) * 0.01, extent);
     if (sign === null) continue;
     // The drawn cut, which `contourCuts` may have clamped below `spec.radius` to fit short edges.
     const radius = Math.min(inLen, outLen) + setbackGrowth(spec.shape, half, sign * distance);
