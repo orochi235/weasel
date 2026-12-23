@@ -58,9 +58,13 @@ export function copySelection(
     ids,
     (id, node) => {
       const l = moved.has(id) ? storedDelta(frame, descriptorOf(id), id, dx, dy) : null;
-      if (l === null) return node.pose;
+      if (l === null) return { pose: node.pose };
       const under = lead && leadUnder(frame.pc, frame.parentWorld(id), lead);
-      return translatePoseViaDescriptor(node.pose, l.dx, l.dy, descriptorOf(id), under);
+      const pose = translatePoseViaDescriptor(node.pose, l.dx, l.dy, descriptorOf(id), under);
+      const data = deps.geometryProjection?.transform(
+        { id, data: node.data, pose: node.pose }, [1, 0, 0, 1, l.dx, l.dy], { from: node.pose, to: pose },
+      );
+      return { pose, data: data ?? undefined };
     },
     label,
   );
@@ -103,7 +107,7 @@ export const duplicateAction: Action & { requires: string[] } = {
   // `operands` is read by the `enabled` gate as well as the invoker. An
   // undeclared read throws inside the dev-build deps Proxy before the gate can
   // answer, which is how this action spent a while doing nothing at all.
-  requires: ['scene', 'operands', 'applyOps', 'poseDescriptor'],
+  requires: ['scene', 'operands', 'applyOps', 'poseDescriptor', 'geometryProjection'],
   params: DUPLICATE_PARAMS,
   invoker: {
     timing: 'immediate',

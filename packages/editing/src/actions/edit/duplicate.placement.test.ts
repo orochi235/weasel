@@ -45,6 +45,43 @@ function rig() {
   return { scene, mark, deps, select, run, node, count, pathAt, expectAgrees, clone, selected: () => selected };
 }
 
+describe('a copy whose data holds its geometry', () => {
+  const cases: [string, (t: ReturnType<typeof rig>) => string[]][] = [
+    ['a root', (t) => [t.mark(box(3, 4))]],
+    ['a child of a turned group', (t) => [t.mark(box(3, 4), t.scene.add({ kind: 'group', layer: 'main', data: {}, pose: box(50, 50, Math.PI / 2) }))]],
+    ['the children of an envelope that is no frame', (t) => [makeBooleanGroup(t.scene as never, [t.mark(box(0, 0)), t.mark(box(6, 0))])!]],
+  ];
+  const leaves = (t: ReturnType<typeof rig>) => t.selected().flatMap((id): string[] => {
+    const kids: readonly string[] = t.scene.childrenOf(asNodeId(id));
+    return kids.length > 0 ? [...kids] : [id];
+  });
+
+  for (const [name, make] of cases) {
+    it(`${name}: Duplicate, its repeat, and a clone move the path with the pose`, () => {
+      const t = rig();
+      const sources = make(t);
+      t.select(...sources);
+      t.run(duplicateAction);
+      expect(t.selected()).not.toEqual(sources);
+      leaves(t).forEach(t.expectAgrees);
+      t.run(transformAgainAction);
+      leaves(t).forEach(t.expectAgrees);
+      t.clone(20, 5);
+      leaves(t).forEach(t.expectAgrees);
+    });
+  }
+
+  it('previews a clone with the path where the copy will hold it', () => {
+    const t = rig();
+    const a = t.mark(box(3, 4));
+    t.select(a);
+    const handle = t.clone(20, 5, false);
+    const shown = handle.previewData!(a);
+    expect(t.pathAt(shown)).toEqual({ x: 23, y: 9 });
+    expect(handle.previewData!(a)).toBe(shown);
+  });
+});
+
 describe('which copy leads', () => {
   it('is the first selected, as in a move, whatever the paint order', () => {
     const t = rig();

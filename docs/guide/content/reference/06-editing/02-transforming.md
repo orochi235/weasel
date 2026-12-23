@@ -222,7 +222,9 @@ become the selection, as one undo entry labeled `'Clone'`.
 - **Behaviors are `CloneBehavior`s**, the `clone` parts of the move options' behaviors. One that claims the
   commit uses `end.copyOps({ parentId, poses })` to drop the copies into a container
   ([§5.8](../05-input/08-behaviors.md#clone)). The clone's commit is never transient.
-- **A copy that would land in a singular frame** refuses the whole clone.
+- **A copy that would land in a singular frame** refuses the whole clone, as does a locked layer or parent where the
+  copies would go.
+- **Geometry in `data` moves with the pose** through the `geometryProjection` dep, in the preview and the copy.
 - **Transform again repeats it as a duplicate** at the copies' offset, when every copy moved by one offset.
 
 ## Resize
@@ -392,7 +394,8 @@ What it repeats is kept per scene as a `RepeatableTransform`, relative so it app
   `createResizeAction({ commit })`.
 - **Page structure is left out** of a repeated move, rotate, or resize.
 - **`enabled`** answers not applicable with no selection, when a duplicate's mode would not let Duplicate run,
-  or when the batch the followers finish changes nothing; `Locked` when it would rewrite a locked node.
+  or when the batch the followers finish changes nothing; `Locked` when it would rewrite a locked node, or when
+  Duplicate would be `Locked`.
 
 `transformSelection(deps, t, label)` applies a `SelectionTransform` (a `RepeatableTransform` other than a
 duplicate) to the selection the same way, records it, and returns whether anything changed. An action calling it

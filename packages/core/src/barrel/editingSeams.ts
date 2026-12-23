@@ -32,7 +32,7 @@ export { inPaintOrder, slotAbove } from '../interactions/actions/groupSlot';
 export { nodeDescriptors } from '../interactions/actions/poseDescriptorDep';
 export { rootsAmong, storedDelta } from '../interactions/actions/selectionSubtree';
 export { finishTransformOps } from '../interactions/actions/transformFinish';
-export type { CopyPose } from '../interactions/actions/defaults/copySubtree';
+export type { CopyPlacement, PlaceCopy } from '../interactions/actions/defaults/copySubtree';
 export type { FollowerMove } from '../interactions/actions/followerMoves';
 export type { GroupingSite } from '../core/pages/pagePlacement';
 export { THROUGH_CHROME } from '../tools/builtin/throughChrome';
