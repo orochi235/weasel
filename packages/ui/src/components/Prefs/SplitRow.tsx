@@ -115,6 +115,9 @@ export function SplitBody({ ctx, state, split, parts }: {
       setValue: (value) => onChangeAt?.(path, value, member.at),
       update: (fn) => onChangeAt?.(path, fn(member.value), member.at),
     };
+    const control = parts.renderControl(of);
+    // A renderer that draws nothing collapses its row.
+    if (control === null) return null;
     return (
       <PropertyRow
         key={key}
@@ -124,7 +127,7 @@ export function SplitBody({ ctx, state, split, parts }: {
         group={parts.isGroup(of)}
         disabled={of.disabled}
       >
-        <span className={parts.width === 'filled' ? `${s.rowControl} ${s.rowControlFilled}` : s.rowControl}>{parts.renderControl(of)}</span>
+        <span className={parts.width === 'filled' ? `${s.rowControl} ${s.rowControlFilled}` : s.rowControl}>{control}</span>
       </PropertyRow>
     );
   };
@@ -136,10 +139,12 @@ export function SplitBody({ ctx, state, split, parts }: {
       const inner = isPrefScope(here) && here.$by === levels[depth]!.by ? prefScopeOptionValue(here, option.value, undefined, overridesOf) : here;
       // An option's own value is not split by the selectors inside it, so it has one row.
       if (depth === levels.length - 1 || !isPrefScope(inner)) return row(member, option.value);
+      const rows = under(held, inner, depth + 1, member);
+      if (rows.every((drawn) => drawn === null)) return null;
       return (
         <div key={option.value} role="group" aria-label={option.label} className={c.branch}>
           <span className={c.branchName}>{option.label}</span>
-          {under(held, inner, depth + 1, member)}
+          {rows}
         </div>
       );
     });

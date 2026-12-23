@@ -7080,3 +7080,16 @@ Calls the lanes made without a ruling:
   it, so a square over anything but a point, or a ring over anything but an annulus, does not typecheck. A layer still
   skips such a paint handed to it untyped. Drawing nothing and accepting the pair was the alternative
   (`core.affordances` D3).
+
+## Audit scour fix 1201 (2026-12-23): the views of a prefs form
+
+- 2026-12-23 (the fixer's call): `SelectionPanel` asks its renderers for an alias by the alias's own key before its
+  target's path, as `PrefsForm` and `PrefsBar` do, where it had asked by the target's path alone.
+- 2026-12-23 (the fixer's call): in a map's editor, a stored row whose key is retyped to one that cannot be stored
+  stands for its old entry while the owner refuses the write, so that entry gets no second row. A write the owner takes
+  late, after drawing once with the old record, brings back the rows as they were typed.
+- 2026-12-23 (the fixer's call): in a `TokenField` with a `maxLength`, a paste holding commas is split first, and a token
+  past the limit stays in the field to be shortened, as text `create` refuses does. Any other paste is cut by the field.
+- 2026-12-23 (the fixer's call): a settings rail's resize handle runs from 120px to the widest rail its layout draws, at
+  most 360px. A narrow form draws the owner's `railWidth` cut to that and reports nothing; a drag or a key there reports
+  the narrower width, and one given up leaves `railWidth` as it was.

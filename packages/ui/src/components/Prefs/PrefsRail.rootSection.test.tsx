@@ -104,6 +104,29 @@ describe('PrefsForm rail layout over a section on the root\'s page', () => {
     expect(screen.getByRole('checkbox', { name: 'Back up' })).toBeInTheDocument();
   });
 
+  it('opens the first page nested in a section where the root\'s page has nothing of its own', async () => {
+    const nested: PrefGroup = { name: 'Preferences', children: {
+      tools: { name: 'Tools', as: 'section', children: { keys: { name: 'Keys', as: 'page', children: { vim: flag('Vim keys') } } } },
+    } };
+    expect(prefRailItems(nested).map((i) => [i.path, i.passes ?? false])).toEqual([['', true], ['tools.keys', false]]);
+    renderRail({ schema: nested });
+    expect(entry('tools.keys')).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('checkbox', { name: 'Vim keys' })).toBeInTheDocument();
+    await userEvent.setup().click(entry(''));
+    expect(entry('tools.keys')).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('opens a page nested in a section when a filter hides the rest of the root\'s page', async () => {
+    renderRail({ filterable: true });
+    await userEvent.setup().type(screen.getByRole('textbox', { name: 'Filter Preferences' }), 'vim');
+    expect(screen.getByRole('checkbox', { name: 'Vim keys' })).toBeInTheDocument();
+  });
+
+  it('keeps the root\'s page open on an empty section under `showEmpty`', () => {
+    renderRail({ showEmpty: true, schema: { name: 'Preferences', children: { tools: { name: 'Tools', as: 'section', children: {} } } } });
+    expect(entry('')).toHaveAttribute('aria-current', 'page');
+  });
+
   it('opens the root\'s page when `section` names a section of it', () => {
     renderRail({ section: 'files' });
     expect(entry('')).toHaveAttribute('aria-current', 'page');

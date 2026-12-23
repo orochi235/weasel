@@ -12,7 +12,7 @@ import { FitLabel, labelForms } from '../FitLabel/FitLabel';
 import type { PropertyBooleanFieldProps } from '../Properties/PropertyField';
 import { SegmentedBar } from '../Segmented';
 import { perNodeState } from '../Prefs/leafField';
-import { rendererOf } from '../PrefsSource/rendererOf';
+import { leafRendererOf, type LeafPlace } from '../PrefsSource/rendererOf';
 import type { LeafContext, LeafRenderer } from './renderContext';
 import s from './PanelCells.module.css';
 
@@ -42,13 +42,7 @@ export interface LeafCell {
   render: () => ReactNode;
   /** The paired row the leaf shares, by the path that declared it and what it reads. */
   pair?: CellPair;
-  /** The path `renderers` are asked about for this leaf, where `render` asks at another than `ctx.path`: an alias's
-   *  own, on a bar. */
-  rendererPath?: string;
 }
-
-/** The path a cell's `render` looks its renderer up at. */
-const rendererPathOf = (cell: LeafCell): string => cell.rendererPath ?? cell.ctx.path;
 
 /** A cell's content, once the run it belongs to has been decided. */
 export interface RenderedCell {
@@ -70,29 +64,29 @@ export interface RenderedCell {
 }
 
 /** True for a leaf that joins a flag bar where it shares a pair: a toggle boolean the consumer has not claimed
- *  with a renderer of its own. `path` is where its value lives. */
-export function isFlagLeaf(leaf: PrefLeaf, path: string, renderers?: Record<string, LeafRenderer>): boolean {
+ *  with a renderer of its own. */
+export function isFlagLeaf(leaf: PrefLeaf, at: LeafPlace, renderers?: Record<string, LeafRenderer>): boolean {
   return (
     leaf.kind === 'boolean' &&
     (leaf as PrefBoolean).control === 'toggle' &&
     (leaf as PrefBoolean).readout !== true &&
-    rendererOf(renderers, path, leaf.kind) === undefined
+    leafRendererOf(renderers, at, leaf.kind) === undefined
   );
 }
 
 /** True for an action leaf drawn as its own buttons, which read their own words and want no row label. */
 function builtinActionRow(cell: LeafCell, renderers?: Record<string, LeafRenderer>): boolean {
-  return prefDrawsActionRow(cell.leaf) && rendererOf(renderers, rendererPathOf(cell), cell.leaf.kind) === undefined;
+  return prefDrawsActionRow(cell.leaf) && leafRendererOf(renderers, cell.ctx, cell.leaf.kind) === undefined;
 }
 
 /** True for an object leaf the kit draws, whose fields each answer whether they are disabled. */
 function selfHeld(cell: LeafCell, renderers?: Record<string, LeafRenderer>): boolean {
-  return cell.leaf.kind === 'object' && rendererOf(renderers, rendererPathOf(cell), cell.leaf.kind) === undefined;
+  return cell.leaf.kind === 'object' && leafRendererOf(renderers, cell.ctx, cell.leaf.kind) === undefined;
 }
 
 /** True for a leaf that can join a flag bar: a paired {@link isFlagLeaf}. */
 export function isFlagCell(cell: LeafCell, renderers?: Record<string, LeafRenderer>): boolean {
-  return cell.pair !== undefined && isFlagLeaf(cell.leaf, rendererPathOf(cell), renderers);
+  return cell.pair !== undefined && isFlagLeaf(cell.leaf, cell.ctx, renderers);
 }
 
 /**

@@ -10,6 +10,7 @@ import { objectFieldContext } from './objectFieldContext';
 import { objectRows, type ObjectLeafParts } from './objectRows';
 import { offAttrs, offTitle } from './offTitle';
 import type { LeafContext } from './PrefsRow';
+import { objectChildren } from './tabRun';
 import s from './Prefs.module.css';
 
 /**
@@ -38,9 +39,13 @@ export function ObjectLeaf({
   const off = (path: string): boolean => (ctx.disabledAt ? ctx.disabledAt(path) : ctx.disabled === true);
   const parts: ObjectLeafParts<{ key: string; child: PrefLeaf; field: LeafContext }> = {
     path: ctx.path,
+    before: () => objectChildren(ctx),
     off,
     cell: (key, child) => ({ key, child, field: objectFieldContext(ctx, key, child, prefValueOrDefault) }),
-    rows: (cells) => cells.map(({ key, child, field }) => {
+    rows: (cells) => cells.flatMap(({ key, child, field }) => {
+      const control = renderField(field, held);
+      // A renderer that draws nothing collapses its row.
+      if (control === null) return [];
       const width = rowWidth(child, field.path);
       const stacked = width !== 'column';
       // The leaf's own mark covers its fields; a field hidden on its own carries one.
@@ -58,11 +63,11 @@ export function ObjectLeaf({
           className={stacked ? undefined : s.objectRow}
         >
           <span className={width === 'filled' ? `${s.rowControl} ${s.rowControlFilled}` : s.rowControl}>
-            {renderField(field, held)}
+            {control}
           </span>
         </PropertyRow>
       );
-      return marked ? <div key={key} {...hiddenAttrs(true)}>{row}</div> : row;
+      return [marked ? <div key={key} {...hiddenAttrs(true)}>{row}</div> : row];
     }),
     barCells: (cells) => cells.flatMap(({ key, field }) => {
       const content = renderField(field, held, 'bar');

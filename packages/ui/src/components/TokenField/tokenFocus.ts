@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { arrowDir } from '@weasel-js/ui-input';
 
 /** Where focus goes once the field has rendered an edit: a chip by index, or the text field. */
@@ -25,6 +25,21 @@ export function chipKey(
   const by = e.metaKey === true || e.ctrlKey === true ? 0 : arrowDir(e.key, { orientation: 'horizontal', dir });
   if (by !== 0) return { kind: e.altKey ? 'move' : 'focus', by };
   return e.key === 'Backspace' || e.key === 'Delete' ? { kind: 'remove' } : null;
+}
+
+/** Text that ends a token as it is typed. */
+const SEPARATORS = new Set(['Enter', ',']);
+
+/** What a key in the text field holding `draft` does: add the typed token, go back to the last chip, or nothing, with
+ *  the key swallowed. Null leaves the key to the field. */
+export function fieldKey(
+  e: Pick<KeyboardEvent<HTMLInputElement>, 'key' | 'metaKey' | 'ctrlKey' | 'currentTarget'>, draft: string, dir: 'ltr' | 'rtl',
+): 'add' | 'back' | 'swallow' | null {
+  // A comma is never text: typed into an empty field it would become the next token. Enter there is left alone.
+  if (SEPARATORS.has(e.key) && (e.key !== 'Enter' || draft.trim() !== '')) return draft.trim() === '' ? 'swallow' : 'add';
+  if (e.currentTarget.selectionStart !== 0 || e.currentTarget.selectionEnd !== 0) return null;
+  if (e.key === 'Backspace') return draft === '' ? 'back' : null;
+  return !e.metaKey && !e.ctrlKey && arrowDir(e.key, { orientation: 'horizontal', dir }) === -1 ? 'back' : null;
 }
 
 /** Refs for each chip and the text field, and a request that moves focus once an edit has rendered. */

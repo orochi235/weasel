@@ -27,7 +27,9 @@ import {
   type PrefSectionAs,
 } from '@weasel-js/prefs';
 import type { Paint } from '@weasel-js/paint';
-import { setOwn, MIXED, type Mixed } from '@weasel-js/registry';
+import { getOwn, setOwn, MIXED, type Mixed } from '@weasel-js/registry';
+import type { LeafPlace } from '../PrefsSource/rendererOf';
+import { tabRunKey } from '../Prefs/tabRun';
 import { sameMeaning } from './sameMeaning';
 
 // Re-exported under its existing public name here: the kit-wide "these
@@ -51,6 +53,9 @@ export interface PanelLeaf {
 
 /** What tells one leaf of a panel from another: two aliases of one leaf share a `path`. */
 export const panelLeafKey = (leaf: PanelLeaf): string => leaf.own ?? leaf.path;
+
+/** The paths a panel's renderers are asked for `leaf` by. */
+export const panelLeafPlace = ({ path, own }: PanelLeaf): LeafPlace => (own === undefined ? { path } : { path, rowPath: own });
 
 /**
  * One labeled row of a panel section. Holds several leaves when the schema
@@ -86,6 +91,9 @@ export interface PanelSection {
   heading?: string;
   /** Its heading offers a reset of every leaf under it (`PrefSection.resettable`). */
   resettable?: true;
+  /** For a tab, the key its strip is told by: the first of the run of tabs it sits in, before a condition hides any
+   *  (`tabRunKey`). */
+  run?: string;
   /** Its rows and the sections nested in it, in schema order. */
   items: PanelItem[];
 }
@@ -131,8 +139,8 @@ function panelItems<T>(entries: Iterable<T>, leaves: (entry: T) => PanelLeaf | u
 /** A schema as panel sections. Each section keeps its nested sections, as an object leaf's does; top-level leaves
  *  get an untitled leading section. An alias becomes the leaf of `targets` it points at, as a form draws it, unless
  *  `rawAliases` keeps it for a renderer of the kind; an alias of nothing stays an alias either way. Without
- *  `targets` an alias points into `schema` itself. */
-function flatten(schema: PrefSection, rawAliases: boolean, targets?: PrefAliasTargets): PanelSection[] {
+ *  `targets` an alias points into `schema` itself. `before` is the schema with nothing narrowed out of it. */
+function flatten(schema: PrefSection, rawAliases: boolean, before: PrefSection, targets?: PrefAliasTargets): PanelSection[] {
   const sections: PanelSection[] = [];
   const untitled: PanelLeaf[] = [];
   const into = targets ?? createAliasTargets(schema, () => ALWAYS, { showHidden: true });
@@ -140,19 +148,21 @@ function flatten(schema: PrefSection, rawAliases: boolean, targets?: PrefAliasTa
     const target = leaf.kind === 'alias' && !rawAliases ? into.shown(leaf as PrefAlias) : undefined;
     return target ? { ...target, own: key } : { path: key, leaf };
   };
-  const section = (key: string, child: PrefSection, path: string): PanelSection => {
+  const section = (key: string, child: PrefSection, path: string, siblings: PrefSection['members'] | undefined): PanelSection => {
+    const whole = getOwn(siblings, key);
+    const inside = whole === undefined || isPrefLeaf(whole) ? undefined : whole.members;
     const heading = prefHeadingKey(child);
     const items = panelItems(
       Object.entries(child.members),
       ([at, member]) => (isPrefLeaf(member) ? shown(at, member) : undefined),
-      ([at, member]) => (isPrefLeaf(member) ? null : section(at, member, prefSectionPath(path, at))),
+      ([at, member]) => (isPrefLeaf(member) ? null : section(at, member, prefSectionPath(path, at), inside)),
     );
-    return { key, path, name: child.name, ...(child.as ? { as: child.as } : {}), ...(child.overflow ? { overflow: child.overflow } : {}), ...(child.lead ? { lead: child.lead } : {}), ...(child.icon ? { icon: child.icon } : {}), ...(child.motif ? { motif: child.motif } : {}), ...(heading ? { heading } : {}), ...(child.resettable ? { resettable: true as const } : {}), items };
+    return { key, path, name: child.name, ...(child.as ? { as: child.as } : {}), ...(child.as === 'tab' ? { run: tabRunKey(siblings, key) } : {}), ...(child.overflow ? { overflow: child.overflow } : {}), ...(child.lead ? { lead: child.lead } : {}), ...(child.icon ? { icon: child.icon } : {}), ...(child.motif ? { motif: child.motif } : {}), ...(heading ? { heading } : {}), ...(child.resettable ? { resettable: true as const } : {}), items };
   };
 
   for (const [key, child] of Object.entries(schema.members)) {
     if (isPrefLeaf(child)) untitled.push(shown(key, child));
-    else sections.push(section(key, child, prefSectionPath('', key)));
+    else sections.push(section(key, child, prefSectionPath('', key), before.members));
   }
   if (untitled.length > 0) {
     sections.unshift({ key: '', path: '', name: '', items: pairRows(untitled) });
@@ -231,7 +241,7 @@ export function effectiveSections(
   if (schemas.some((s) => s === undefined)) return [];
   const [flatFirst, ...rest] = (schemas as PrefSection[]).map((schema) => {
     const shown: PanelShown = shownOf ? shownOf(schema) : { schema };
-    return flatten(shown.schema ?? NOTHING, rawAliases, shown.targets);
+    return flatten(shown.schema ?? NOTHING, rawAliases, schema, shown.targets);
   });
 
   if (rest.length === 0) return flatFirst;

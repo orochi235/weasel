@@ -11,14 +11,14 @@ import { ResetControl } from '../Properties/ResetControl';
 import { FORM_FRAMES } from '../Prefs/frames';
 import { HiddenBadge, hiddenAttrs } from '../Prefs/hidden';
 import { offAttrs, offTitle } from '../Prefs/offTitle';
-import { rendererOf } from '../PrefsSource/rendererOf';
+import { leafRendererOf } from '../PrefsSource/rendererOf';
 import { prefDrawsNoControl } from '../Prefs/PrefWords';
 import { prefDrawsActionRow } from '../Prefs/registeredActions';
 import { RAIL_ATTR, selectionAttrs } from '../Prefs/selection';
 import type { RenderedCell } from './cells';
 import { LabeledRow } from './LabeledRow';
 import { RowScope } from '../Properties/rowScope';
-import { isPanelSection, panelLeafKey, panelOwnRows, panelRowsOf, type PanelRow, type PanelSection } from './model';
+import { isPanelSection, panelLeafKey, panelLeafPlace, panelOwnRows, panelRowsOf, type PanelRow, type PanelSection } from './model';
 import { panelResets, rowCells, type PanelCellScope } from './panelCells';
 import { PanelTabs, sectionHeaded, sectionHolds, sectionNamed, type PanelMarks } from './selection';
 import s from './PanelCells.module.css';
@@ -133,7 +133,7 @@ function headingRow(section: PanelSection, scope: PanelCellScope): PanelRow | un
   if (section.heading === undefined || !sectionHeaded(section)) return undefined;
   const row = panelOwnRows(section).find((r) => r.leaves.length === 1 && panelLeafKey(r.leaves[0]!) === section.heading);
   const only = row?.leaves[0];
-  if (!only || rendererOf(scope.renderers, only.path, only.leaf.kind)) return undefined;
+  if (!only || leafRendererOf(scope.renderers, panelLeafPlace(only), only.leaf.kind)) return undefined;
   return row;
 }
 
@@ -252,7 +252,7 @@ function placed(items: ReadonlyArray<DrawnSection | DrawnRow | Undrawn>, marks: 
         const shown = hidden ? <><HiddenBadge lead />{content}</> : content;
         return { id: at.key, name: at.name, content: shown, holds: sectionHolds(at, by), attrs, panelAttrs, disabled: off };
       });
-      out.push(<PanelTabs key={`tabs:${step.first.section!.key}`} className={depth === 0 ? s.section : undefined} tabs={run} lead={lead} />);
+      out.push(<PanelTabs key={`tabs:${step.first.section!.run ?? step.first.section!.key}`} className={depth === 0 ? s.section : undefined} tabs={run} lead={lead} />);
       continue;
     }
     if (step.item.section === undefined) {

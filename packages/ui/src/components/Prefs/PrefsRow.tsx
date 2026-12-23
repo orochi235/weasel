@@ -11,6 +11,7 @@ import {
   prefDrawsSeveral,
 } from '@weasel-js/prefs';
 import type { BarCell, BarLeafNode } from '../PrefsBar/barNodes';
+import { drawn } from '../MotifFrame/root';
 import type { ControlForm } from '../ActionButton/controlForm';
 import { aliasDisabledAt } from './aliasDisabledAt';
 import { prefDrawsActionRow } from './registeredActions';
@@ -21,8 +22,9 @@ import { leafAtValues } from './leafAtValues';
 import { ObjectLeaf } from './ObjectLeaf';
 import { controlIsGroup, PropertyControl } from '../Properties/PropertyField';
 import { PropertyRow } from '../Properties/PropertyRow';
+import { BareRow } from '../Properties/rowError';
 import { RowScope } from '../Properties/rowScope';
-import { rendererOf } from '../PrefsSource/rendererOf';
+import { leafRendererOf, rendererOf } from '../PrefsSource/rendererOf';
 import type { LiveControl } from './commitPolicy';
 import { leafField } from './leafField';
 import { renderLeaf, renderLeafControl, type LeafParts } from './renderLeaf';
@@ -58,7 +60,7 @@ export interface WalkCtx {
   /** The schema the form's aliases point into, as its conditions leave it: what an alias row is drawn from. */
   targets?: PrefAliasTargets;
   /** The schema as the form's conditions found it, before they hid anything: where a rail page cuts its rows into
-   *  runs, so a row keeps its element while a condition hides a group beside it. */
+   *  runs, and which tabs share a strip, so a row or an open tab stays while a condition hides a group beside it. */
   unconditioned?: PrefGroup;
   /** Paths of the rows whose labels are drawn as changed. */
   changed?: ReadonlySet<string>;
@@ -74,6 +76,9 @@ export interface WalkCtx {
   droppable?: boolean;
   /** Paths of the leaves, fields, and groups a failed `enableIf` disables. */
   disabled?: ReadonlySet<string>;
+  /** Of `disabled`, what the schema's own conditions disable: a group here is held with everything under it, where one
+   *  the form's owner named (`disabledPaths`) only dims its name. */
+  heldOff?: ReadonlySet<string>;
   /** Paths of the actions whose `activeIf` holds. */
   active?: ReadonlySet<string>;
   /** Paths of the leaves, fields, and groups a failed `showIf` hides, in a form that draws them marked. */
@@ -100,18 +105,20 @@ export interface WalkCtx {
 
 /**
  * The leaf a form draws for `pref`, and where its value lives when that is not the leaf's own path: an alias is
- * drawn as the leaf it points at. Null for an alias of nothing.
+ * drawn as the leaf it points at. An alias of nothing is itself where the form has a renderer for its path, `own`,
+ * and null otherwise.
  */
-export function shownLeaf(ctx: WalkCtx, pref: PrefLeaf): { pref: PrefLeaf; at?: string } | null {
+export function shownLeaf(ctx: WalkCtx, pref: PrefLeaf, own: string): { pref: PrefLeaf; at?: string } | null {
   if (pref.kind !== 'alias' || ctx.renderers?.alias) return { pref };
   const shown = ctx.targets?.shown(pref as PrefAlias);
-  return shown ? { pref: shown.leaf, at: shown.path } : null;
+  if (shown) return { pref: shown.leaf, at: shown.path };
+  return rendererOf(ctx.renderers, own) ? { pref } : null;
 }
 
 /** A leaf's row. `at` says `pref` is already the leaf an alias at `path` shows, and where its value lives. */
 export function PrefRow({ ctx, path, pref, at }: { ctx: WalkCtx; path: string; pref: PrefLeaf; at?: string }) {
   if (ctx.leaves) return ctx.leaves.row(at === undefined ? { path, leaf: pref } : { path, leaf: pref, at });
-  const shown = at === undefined ? shownLeaf(ctx, pref) : { pref, at };
+  const shown = at === undefined ? shownLeaf(ctx, pref, path) : { pref, at };
   if (shown) return <LeafRow ctx={ctx} path={path} pref={shown.pref} at={shown.at} />;
   const alias = pref as PrefAlias;
   // An alias of nothing is a wiring fault, shown where it sits and not dropped from the form.
@@ -145,6 +152,7 @@ export function prefRenderContext(
   const reset = rowReset(ctx, path, pref);
   const renderCtx: LeafContext = {
     path,
+    ...(at === undefined ? {} : { rowPath: own }),
     pref: leafAtValues(pref, ctx.values),
     source: ctx.source,
     value,
@@ -190,7 +198,7 @@ function LeafRow({ ctx, path: own, pref, at }: { ctx: WalkCtx; path: string; pre
   const { path, auto: inherited, setAuto } = renderCtx;
 
   const marked = marksHidden(ctx.hidden, own);
-  const custom = rendererOf(ctx.renderers, own, pref.kind);
+  const custom = leafRendererOf(ctx.renderers, renderCtx, pref.kind);
   if (prefDrawsNoControl(pref) && !custom) {
     return (
       <div className={s.rowSlot} data-wide="" {...selectionAttrs(own, ctx, true)}>
@@ -202,7 +210,7 @@ function LeafRow({ ctx, path: own, pref, at }: { ctx: WalkCtx; path: string; pre
   const control = custom ? custom(renderCtx) : renderBuiltin(renderCtx, ctx.renderers);
   if (custom && control === null) return null;
 
-  const width = rowWidthOf(pref, ctx.renderers, own);
+  const width = rowWidthOf(pref, ctx.renderers, renderCtx);
   const stacked = width !== 'column';
   const split = splitRowState(ctx.split, ctx.values, pref, own, path, at !== undefined, renderCtx.mixedAt?.(path, true) === true);
   const toggleSplit = (): void => ctx.split!.setOpen(own, !split!.open);
@@ -214,11 +222,12 @@ function LeafRow({ ctx, path: own, pref, at }: { ctx: WalkCtx; path: string; pre
   // `block` leaves own their chrome (embedded editors with their own
   // header), and an action's button reads its own label — no label/tooltip row.
   if (pref.block || (!custom && prefDrawsActionRow(pref))) {
+    const error = ctx.errors?.get(path);
     return (
-      <div className={s.rowSlot} data-wide="" {...selectionAttrs(own, ctx, true)}>
+      <div className={s.rowSlot} data-wide="" data-invalid={drawn(error) ? '' : undefined} {...selectionAttrs(own, ctx, true)}>
         {marked && <HiddenBadge lead />}
         {split && <SplitHead state={split} onToggle={toggleSplit} />}
-        {control}
+        <BareRow error={error}>{control}</BareRow>
         {members}
       </div>
     );
@@ -236,7 +245,7 @@ function LeafRow({ ctx, path: own, pref, at }: { ctx: WalkCtx; path: string; pre
       description={pref.description}
       layout={stacked ? 'block' : 'inline'}
       className={stacked ? `${s.row} ${s.rowStacked}` : s.row}
-      group={rowIsGroup(renderCtx, ctx.renderers, undefined, own)}
+      group={rowIsGroup(renderCtx, ctx.renderers)}
       hint={marked || split ? <>{marked && <HiddenBadge />}{inheritHint}{split && <SplitMarks levels={split.shape.levels} />}</> : inheritHint}
       disabled={renderCtx.disabled}
       disabledReason={pref.disabledReason}
@@ -263,7 +272,7 @@ function formParts(renderers: Record<string, LeafRenderer> | undefined): LeafPar
         ctx={ctx}
         renderField={(field, held, on) => renderPrefControl(field, renderers, held, on)}
         isGroup={(field, held) => rowIsGroup(field, renderers, held)}
-        rowWidth={(leaf, path) => rowWidthOf(leaf, renderers, path)}
+        rowWidth={(leaf, path) => rowWidthOf(leaf, renderers, { path })}
         ownRenderer={(leaf, path) => rendererOf(renderers, path, leaf.kind) !== undefined}
       />
     ),
@@ -278,7 +287,7 @@ const within = (ctx: LeafContext, siblings: Record<string, unknown> | undefined)
   (siblings === undefined ? ctx : { ...ctx, siblings });
 
 /** A leaf's control with no row around it, as it is drawn nested in another's value: by the app's renderer for its
- *  kind, where it has one. `siblings` is the object it is a field of. */
+ *  path or its kind, where it has one. `siblings` is the object it is a field of. */
 export function renderPrefControl(
   ctx: LeafContext,
   renderers: Record<string, LeafRenderer> | undefined,
@@ -292,16 +301,14 @@ function renderBuiltin(ctx: LeafContext, renderers: Record<string, LeafRenderer>
   return renderLeaf(ctx, formParts(renderers));
 }
 
-/** Whether a leaf's row is a group and not a `<label>`: its control is several, or one a label may not wrap. `own` is
- *  the path its renderer is named for, where that is not the one its value lives at. */
+/** Whether a leaf's row is a group and not a `<label>`: its control is several, or one a label may not wrap. */
 function rowIsGroup(
   ctx: LeafContext,
   renderers: Record<string, LeafRenderer> | undefined,
   siblings?: Record<string, unknown>,
-  own = ctx.path,
 ): boolean {
   if (prefDrawsSeveral(ctx.pref)) return true;
-  const custom = rendererOf(renderers, own, ctx.pref.kind);
+  const custom = leafRendererOf(renderers, ctx, ctx.pref.kind);
   if (custom) return typeof custom.group === 'function' ? custom.group(ctx) : custom.group === true;
   const field = leafField(within(ctx, siblings), 'form');
   return field !== null && controlIsGroup(field);

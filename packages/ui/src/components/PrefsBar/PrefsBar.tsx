@@ -9,7 +9,7 @@ import { pathIsMixed, type WalkCtx } from '../Prefs/PrefsRow';
 import { prefFieldChoices, type PrefFieldChoice } from '../Prefs/schema';
 import { PropertyList } from '../Properties/PropertyList';
 import { PropertyRow } from '../Properties/PropertyRow';
-import { rendererOf } from '../PrefsSource/rendererOf';
+import { leafRendererOf } from '../PrefsSource/rendererOf';
 import type { LeafCell } from '../PanelCells/cells';
 import type { LeafContext, LeafRenderer } from '../PanelCells/renderContext';
 import { renderBuiltin } from '../PanelCells/renderLeaf';
@@ -36,7 +36,7 @@ export interface PrefsBarProps extends Omit<BarProps, 'children' | 'keysOf'> {
   onChange?: (path: string, value: unknown) => void;
   /** Paths whose sources disagree, drawn as the control's mixed state. */
   mixed?: ReadonlySet<string>;
-  /** Control overrides, by dotted path or by leaf kind. */
+  /** Control overrides, by dotted path or by leaf kind. An alias is asked for by its own path, then by its target's. */
   renderers?: Record<string, LeafRenderer>;
   /** The schema this one's `alias` leaves point into. Default: this schema itself. A bar drawn from a schema of
    *  aliases into another passes that other: each alias is drawn as the leaf of it at the alias's path, reads and
@@ -71,7 +71,7 @@ export function PrefsBar(props: PrefsBarProps) {
   // As a form's source does: a path the bar draws disabled is held, so a reset passes it by.
   const stateAt = (path: string) => ({ enabled: !disabled.has(path), shown: true, active: active.has(path) });
   const source = barSource(schema, overProp, read, onChange, mixed, stateAt);
-  const draw: Draw = { values: tree, mixed, renderers, onChange, source, fields, disabled, active, entryAt, targets, settles, textWaitMs };
+  const draw: Draw = { schema, values: tree, mixed, renderers, onChange, source, fields, disabled, active, entryAt, targets, settles, textWaitMs };
   const open = (group: PrefGroup, path: string) => <GroupBody draw={draw} group={group} path={path} />;
   // A menu has no mixed check, so a mixed path reads as holding nothing, as an action's settings submenu shows one.
   const menu = { values: (path: string) => (mixed?.has(path) ? undefined : read(path)), onChange, over };
@@ -91,6 +91,8 @@ export function PrefsBar(props: PrefsBarProps) {
 }
 
 interface Draw {
+  /** The bar's schema, before its conditions. */
+  schema: PrefGroup;
   values: Readonly<Record<string, unknown>>;
   mixed: ReadonlySet<string> | undefined;
   renderers: Record<string, LeafRenderer> | undefined;
@@ -130,6 +132,7 @@ function leafCell({ path: own, leaf, at }: BarLeafNode, surface: ControlForm, dr
   const shown = isMixed ? undefined : prefValueOrDefault(leaf, prefValueAt(values, path));
   const ctx: LeafContext = {
     path,
+    ...(at === undefined ? {} : { rowPath: own }),
     pref: leaf,
     value: shown,
     mixed: isMixed,
@@ -159,7 +162,7 @@ function leafCell({ path: own, leaf, at }: BarLeafNode, surface: ControlForm, dr
     ctx,
     ariaLabel: leaf.name,
     render: () => {
-      const custom = rendererOf(renderers, own, leaf.kind);
+      const custom = leafRendererOf(renderers, ctx, leaf.kind);
       if (!custom) return renderBuiltin(ctx, leaf.name, renderers, { selectionKey: own, surface });
       return drawsBarForm(surface) ? withBarLabel(leaf, custom(ctx)) : custom(ctx);
     },
@@ -193,6 +196,7 @@ function GroupBody({ draw, group, path }: { draw: Draw; group: PrefGroup; path: 
     mixed: draw.mixed,
     fields: draw.fields,
     targets: draw.targets,
+    unconditioned: draw.schema,
     disabled: draw.disabled,
     active: draw.active,
     entryAt: draw.entryAt,

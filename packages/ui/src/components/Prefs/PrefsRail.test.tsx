@@ -158,6 +158,31 @@ describe('PrefsForm rail layout', () => {
   });
 });
 
+describe('PrefsForm rail layout, scrolled', () => {
+  // jsdom's elements have no `scrollTo`, so a call to one stands for the pane going to its top.
+  const scrolled = () => {
+    const scrollTo = vi.fn();
+    document.querySelector<HTMLElement>('[data-pref-scroll][data-pref-into]')!.scrollTo = scrollTo;
+    return scrollTo;
+  };
+
+  it('stays where it is scrolled to when the owner keeps the page an entry asked to leave', async () => {
+    const onSectionChange = vi.fn();
+    renderWithIcons(<PrefsForm schema={SCHEMA} onChange={() => {}} layout="rail" section="canvas" onSectionChange={onSectionChange} />);
+    const scrollTo = scrolled();
+    await userEvent.setup().click(document.querySelector('[data-pref-rail="io"]')!);
+    expect(onSectionChange).toHaveBeenCalledWith('io');
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
+
+  it('goes to the top from the entry of the page already open', async () => {
+    renderWithIcons(<PrefsForm schema={SCHEMA} onChange={() => {}} layout="rail" section="canvas" />);
+    const scrollTo = scrolled();
+    await userEvent.setup().click(document.querySelector('[data-pref-rail="canvas"]')!);
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0 });
+  });
+});
+
 describe('PrefsForm rail layout, foldable', () => {
   const canvas = SCHEMA.children.canvas as PrefGroup;
   // Snapping opens a page of its own, so Canvas has an entry to fold.
@@ -242,5 +267,28 @@ describe('PrefsForm rail layout, foldable', () => {
     renderRail({ filterable: true });
     await user.type(screen.getByRole('textbox', { name: 'Filter Preferences' }), 'enabled');
     expect(snapping()).toBeInTheDocument();
+  });
+
+  it('sets no fold while filtering, by the mark or the arrows', async () => {
+    const user = userEvent.setup();
+    renderRail({ filterable: true, defaultSection: 'canvas' });
+    const filter = screen.getByRole('textbox', { name: 'Filter Preferences' });
+    await user.type(filter, 'enabled');
+    expect(screen.getByRole('button', { name: 'Canvas', expanded: true })).toBeDisabled();
+    canvasEntry().focus();
+    await user.keyboard('{ArrowLeft}');
+    await user.clear(filter);
+    expect(snapping()).toBeInTheDocument();
+  });
+
+  it('brings a fold back when the filter is cleared, though the filter took its page out of the rail', async () => {
+    const user = userEvent.setup();
+    renderRail({ filterable: true, defaultSection: 'canvas' });
+    await user.click(screen.getByRole('button', { name: 'Canvas', expanded: true }));
+    const filter = screen.getByRole('textbox', { name: 'Filter Preferences' });
+    await user.type(filter, 'import');
+    expect(document.querySelector('[data-pref-rail="canvas"]')).toBeNull();
+    await user.clear(filter);
+    expect(screen.getByRole('button', { name: 'Canvas', expanded: false })).toBeInTheDocument();
   });
 });

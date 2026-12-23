@@ -9,7 +9,7 @@
   align-items: flex-start;
   gap: var(--wzl-space-6);
   overflow-y: auto;
-  padding-right: var(--wzl-space-2);
+  padding-inline-end: var(--wzl-space-2);
 }
 
 .column {
@@ -186,6 +186,10 @@
 }
 
 .railLayout {
+  /* The widest rail, which the resize handle reads off `.railCap`. Never more than two fifths of the box: at its
+     full width in a narrow container the rail takes the space the settings need and leaves a pane too thin to hold
+     a row. A rail's width is its content box, so the 40% gives back the padding and border. */
+  --rail-cap: max(0px, 40% - var(--wzl-space-2) - var(--wzl-space-8) - 1px);
   display: flex;
   flex-direction: row;
   align-items: stretch;
@@ -228,23 +232,36 @@
 }
 
 .rail {
-  /* Never more than two fifths of the box: at its full width in a narrow
-     container the rail takes the space the settings need and leaves a pane
-     too thin to hold a row. The clamp belongs on the flex basis — an
-     `inline-size` here is simply ignored, which is what made a first attempt
-     at this look right and do nothing. The basis is the content box, so the 40% gives back the padding and border. */
-  flex: 0 1 min(var(--wzl-prefs-rail-width, 176px), calc(40% - var(--wzl-space-2) - var(--wzl-space-8) - 1px));
+  /* The clamp belongs on the flex basis — an `inline-size` here is simply ignored, which is what made a first
+     attempt at this look right and do nothing. */
+  flex: 0 1 min(var(--wzl-prefs-rail-width, 176px), var(--rail-cap));
   display: flex;
   flex-direction: column;
   gap: var(--wzl-space-2);
   /* The far side clears a scrollbar laid over the box, which takes no room of its own; one that takes room clears itself. */
-  padding: var(--wzl-space-3) var(--wzl-space-8) var(--wzl-space-3) var(--wzl-space-2);
+  padding-block: var(--wzl-space-3);
+  padding-inline: var(--wzl-space-2) var(--wzl-space-8);
   background: var(--wzl-surface-sunken);
-  border-right: 1px solid var(--wzl-border);
+  border-inline-end: 1px solid var(--wzl-border);
   overflow-y: auto;
   /* The rail is itself sunken, so a field taking the default surface would be
      the same color as the rail behind it. */
   --wzl-input-surface: var(--wzl-surface);
+}
+
+/* As wide as the rail may get, for the resize handle to measure. The margin gives its width back, so it moves nothing. */
+.railCap {
+  flex: none;
+  align-self: flex-start;
+  block-size: 0;
+  inline-size: var(--rail-cap);
+  margin-inline-end: calc(-1 * var(--rail-cap));
+  visibility: hidden;
+}
+
+/* As wide as the stylesheet asks for, which is where the handle starts with no `railWidth`. */
+.railAsked {
+  inline-size: var(--wzl-prefs-rail-width, 176px);
 }
 
 /* The entries nested under one, a step in from it. */
@@ -252,7 +269,7 @@
   display: flex;
   flex-direction: column;
   gap: 1px;
-  padding-left: calc(var(--wzl-space-7) - var(--wzl-space-3));
+  padding-inline-start: calc(var(--wzl-space-7) - var(--wzl-space-3));
 }
 
 /* A foldable rail: each entry follows its fold mark, or a blank as wide where it has
@@ -280,7 +297,7 @@
    shove the name on every keystroke. */
 .railCount {
   composes: numeric from '@weasel-js/theme/numeric.module.css';
-  margin-left: auto;
+  margin-inline-start: auto;
   font-size: var(--wzl-font-size-xs);
   opacity: 0.6;
 }
@@ -292,13 +309,14 @@
   /* A placeholder's line can be the one that makes the pane scroll, and a scrollbar arriving would move every row. */
   scrollbar-gutter: stable;
   /* The gutter is no room where the scrollbar is laid over the box, so the far side clears it itself. */
-  padding: var(--wzl-space-5) var(--wzl-space-8) var(--wzl-space-5) var(--wzl-space-6);
+  padding-block: var(--wzl-space-5);
+  padding-inline: var(--wzl-space-6) var(--wzl-space-8);
 }
 
 /* A scrollbar that takes room of its own (`markScrollbar`) is cleared by its gutter, so the far side pads as the
    near side does. */
-.rail[data-scrollbar] { padding-right: var(--wzl-space-2); }
-.pane[data-scrollbar] { padding-right: var(--wzl-space-6); }
+.rail[data-scrollbar] { padding-inline-end: var(--wzl-space-2); }
+.pane[data-scrollbar] { padding-inline-end: var(--wzl-space-6); }
 
 /* Rows that follow a group on the page stand off it as a group does. */
 .pane > :not(.paneHead) + .rows {
@@ -371,8 +389,8 @@
   flex-direction: column;
   gap: var(--wzl-space-2);
   margin-top: var(--wzl-space-4);
-  padding-left: var(--wzl-space-4);
-  border-left: 2px solid var(--wzl-border);
+  padding-inline-start: var(--wzl-space-4);
+  border-inline-start: 2px solid var(--wzl-border);
 }
 
 .sectionTitle {

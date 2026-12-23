@@ -43,6 +43,15 @@ describe('useHeldTab', () => {
     rerender({ ids: ['a', 'b'], holder: 'b', lead: 'b.x' });
     expect(result.current[0]).toBe('a');
   });
+
+  it('stays on the tab it fell back to when the picked one comes back', () => {
+    const { result, rerender } = renderHook(({ ids }) => useHeldTab(ids, undefined, undefined), { initialProps: { ids: ['a', 'b'] } });
+    act(() => result.current[1]('b'));
+    rerender({ ids: ['a'] });
+    expect(result.current[0]).toBe('a');
+    rerender({ ids: ['a', 'b'] });
+    expect(result.current[0]).toBe('a');
+  });
 });
 
 /** Records the path of each element `scrollIntoView` is called on while `body` runs. */

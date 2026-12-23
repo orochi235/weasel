@@ -45,6 +45,8 @@ export interface PrefsFormProps extends MarkHiddenProps, PrefSplitProps, HoldPro
   /**
    * Per-kind renderers for app-defined kinds. Entries also override the
    * built-in kinds when keys collide, and a key that is a leaf's path overrides that leaf alone.
+   * An alias is drawn by the renderer for its own path, else for its target's path, else for its target's kind; an
+   * alias of nothing goes to the renderer for its own path, given the alias leaf.
    * A key matching no path or kind in the schema warns in development. A renderer owns the control cell
    * (the label/tooltip row chrome stays with the form, unless the leaf
    * sets `block`); returning `null` collapses the row entirely. Unknown
@@ -73,7 +75,8 @@ export interface PrefsFormProps extends MarkHiddenProps, PrefSplitProps, HoldPro
    *  an object leaf, or a leaf whose value is a list spans both, and a group runs the full width. Default 1. */
   rowsAcross?: 1 | 2;
   /** Rail layout: put a handle between the rail and the pane that drags the
-   *  rail wider or narrower. It starts at `railWidth`, else the default, 176px. */
+   *  rail wider or narrower, up to the widest the form has room for. It starts at
+   *  `railWidth`, else at `--wzl-prefs-rail-width`, 176px by default. */
   resizableRail?: boolean;
   /** Rail layout: the rail's width in pixels, as its owner keeps it. A new value replaces what a drag left. */
   railWidth?: number;
@@ -136,7 +139,8 @@ export interface PrefsFormProps extends MarkHiddenProps, PrefSplitProps, HoldPro
   inheritHint?: (path: string) => string | undefined;
   /** Dotted paths of the leaves and groups to mark. Each time the last one
    *  changes the form brings it into view, and a rail opens the group that
-   *  holds it. A path the form does not draw marks nothing. */
+   *  holds it. The empty path marks the page of the root's own settings, where a rail has one.
+   *  A path the form does not draw marks nothing. */
   selected?: readonly string[];
   /** The reader pressed or focused into a leaf's row, a group, or a group's
    *  entry in a rail. The empty path is the root, from the rail entry for its
@@ -198,6 +202,8 @@ function PrefsFormBody(props: PrefsFormProps) {
     className,
   } = props;
   const [query, setQuery] = useState('');
+  // With no field to clear it in, a query left behind would hold the form filtered.
+  if (!filterable && query !== '') setQuery('');
   // The whole schema, as for `fields`: an alias may show a leaf the filter or `showHidden` left out.
   const over = props.over ?? schema;
   useEffect(() => warnUnmatchedRenderers(renderers, schema, props.over), [renderers, schema, props.over]);
@@ -236,15 +242,16 @@ function PrefsFormBody(props: PrefsFormProps) {
   const fields = props.fields ?? own;
   const selected = props.selected ?? NO_SELECTION;
   // A selection the filter hides clears the filter, so the row selected comes into view.
-  const selectedKey = selected.join('\n');
+  const railed = layout === 'rail' && schema.as !== 'bar';
+  const selectedKey = JSON.stringify(selected);
   const [revealed, setRevealed] = useState(selectedKey);
   if (revealed !== selectedKey) {
     setRevealed(selectedKey);
-    if (query !== '' && selected.some((p) => shownPath(root, p) === null && shownPath(conditioned, p) !== null)) setQuery('');
+    if (query !== '' && selected.some((p) => shownPath(root, p, railed) === null && shownPath(conditioned, p, railed) !== null)) setQuery('');
   }
   const shown = useMemo(
-    () => selected.map((p) => shownPath(root, p)).filter((p): p is string => p !== null),
-    [root, selected],
+    () => selected.map((p) => shownPath(root, p, railed)).filter((p): p is string => p !== null),
+    [root, selected, railed],
   );
   const lead = shown.at(-1) ?? null;
   const selection = useSelectedRow(shown, lead, props.onSelect);
@@ -255,7 +262,7 @@ function PrefsFormBody(props: PrefsFormProps) {
     [disabled, applied],
   );
   const source = useValuesSource(schema, values, onChange, { auto, onAutoChange, canAuto: canInherit, mixed: props.mixed, onReset: props.onReset, over, stateAt, isAtReset: props.isAtReset });
-  const ctx: WalkCtx = { source, values, onChange, renderers, auto, mixed: props.mixed, onAutoChange, onReset: props.onReset, canInherit, inheritHint, fields, targets, unconditioned: visible ?? undefined, changed: props.changed, errors: props.errors, selected: shown, lead, disabled, active: applied?.active, hidden: markHidden ? applied?.hidden : undefined, showHidden, keepEmpty, entryAt, droppable: props.drop !== undefined, split, settles, textWaitMs };
+  const ctx: WalkCtx = { source, values, onChange, renderers, auto, mixed: props.mixed, onAutoChange, onReset: props.onReset, canInherit, inheritHint, fields, targets, unconditioned: visible ?? undefined, changed: props.changed, errors: props.errors, selected: shown, lead, disabled, heldOff: applied?.disabled, active: applied?.active, hidden: markHidden ? applied?.hidden : undefined, showHidden, keepEmpty, entryAt, droppable: props.drop !== undefined, split, settles, textWaitMs };
   const field = filterable ? (
     <div className={s.filter}>
       <Input

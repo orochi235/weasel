@@ -16,7 +16,7 @@ import { MapEditor } from './MapEditor';
 import { ActionLeaf } from './ActionLeaf';
 import { ActionsLeaf } from './ActionsLeaf';
 import { PrefMixed } from './PrefMixed';
-import { rendererOf } from '../PrefsSource/rendererOf';
+import { leafRendererOf, rendererOf } from '../PrefsSource/rendererOf';
 import { aliasOfNothing, prefDrawsNoControl, PrefWords } from './PrefWords';
 import type { LeafContext, LeafRenderer } from './renderContext';
 import { UnionPicker, unionReads } from './UnionPicker';
@@ -50,6 +50,7 @@ export function entryContext(
     ...ctx,
     ...conditions,
     path,
+    rowPath: undefined,
     pref: readoutUnder(ctx.pref, name === undefined ? drawn : { ...drawn, name }),
     value,
     mixed: false,
@@ -177,7 +178,7 @@ export function renderLeaf(ctx: LeafContext, parts: LeafParts, name = ctx.pref.n
 
 /** A leaf's renderer for its path or its kind where the surface has one, else the built-in; for a bar, with its words. */
 export function renderLeafControl(ctx: LeafContext, parts: LeafParts, form: ControlForm = 'row', name?: string): ReactNode {
-  const custom = rendererOf(parts.renderers, ctx.path, ctx.pref.kind);
+  const custom = leafRendererOf(parts.renderers, ctx, ctx.pref.kind);
   if (!custom) return renderLeaf(ctx, parts, name, form);
   return drawsBarForm(form) ? withBarLabel(ctx.pref, custom(ctx)) : custom(ctx);
 }
