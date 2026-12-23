@@ -14,6 +14,12 @@ export const TEXT_GREEK_FROM_PX = 3;
 export const TEXT_FULL_FROM_PX = 6;
 
 const GREEK_ALPHA = 0.35;
+/** The groups of bars `paintGreekText` has made, which nothing in the commands themselves tells from other artwork. */
+const GREEK_LINES = new WeakSet<DrawCommand>();
+
+/** Whether `cmd` is the bars a text node's lines are drawn as when too small to read. */
+export const isGreekLines = (cmd: DrawCommand): boolean => GREEK_LINES.has(cmd);
+
 const SLOT = 'shape:text-greek';
 const SET_SLOT = 'shape:text-greek-set';
 const BACKDROP_SLOT = 'shape:text-backdrop';
@@ -82,17 +88,17 @@ function inkSpans(line: GreekLine, inks: readonly (PaintedFill | null)[]): { ink
   return out;
 }
 
-function greekCommands(d: TextNodeData, pose: RectPose, { lines, scale: k }: GreekSet, inherited: InheritedPaint | undefined): DrawCommand[] {
+function greekCommands(d: TextNodeData, pose: RectPose, { lines: set, scale: k }: GreekSet, inherited: InheritedPaint | undefined): DrawCommand[] {
   const box = textBoxOf(d, pose);
   const lineHeight = d.style?.lineHeight ?? DEFAULT_TEXT_STYLE.lineHeight;
   const align = d.style?.align ?? 'left';
   const inks = greekInksOf(d, inherited);
   const clip = d.overflow === 'clip';
   let height = 0;
-  for (const l of lines) height += l.strut * k * lineHeight;
+  for (const l of set) height += l.strut * k * lineHeight;
   let top = box.y + verticalAlignOffset(d.verticalAlign, box.height, height);
   const bars: DrawCommand[] = [];
-  for (const line of lines) {
+  for (const line of set) {
     const em = line.em * k;
     const pitch = line.strut * k * lineHeight;
     const barTop = top + (pitch - em * BAR_HEIGHT) / 2;
@@ -102,8 +108,8 @@ function greekCommands(d: TextNodeData, pose: RectPose, { lines, scale: k }: Gre
     if (clip && barTop >= pose.y + pose.height) break;
     if (line.width === 0) continue;
     // Past the box where the line is wider than it, on the side the full rung runs over.
-    const set = (line.indent + line.width) * k;
-    const start = box.x + (box.width - set) * ALIGN_SHARE[resolveAlign(align, line.direction)];
+    const reach = (line.indent + line.width) * k;
+    const start = box.x + (box.width - reach) * ALIGN_SHARE[resolveAlign(align, line.direction)];
     const left = line.direction === 'rtl' ? start : start + line.indent * k;
     const y = clip ? Math.max(barTop, pose.y) : barTop;
     const bottom = clip ? Math.min(barBottom, pose.y + pose.height) : barBottom;
@@ -118,7 +124,11 @@ function greekCommands(d: TextNodeData, pose: RectPose, { lines, scale: k }: Gre
     }
   }
   const out = textBackdropOf(d, pose);
-  if (bars.length > 0) out.push({ kind: 'group', alpha: GREEK_ALPHA, children: bars });
+  if (bars.length > 0) {
+    const lines: DrawCommand = { kind: 'group', alpha: GREEK_ALPHA, children: bars };
+    GREEK_LINES.add(lines);
+    out.push(lines);
+  }
   return out;
 }
 

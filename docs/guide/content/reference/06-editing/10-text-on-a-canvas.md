@@ -169,7 +169,7 @@ Three sources answer it, each over the one before:
 - **It stands down for a host's editor**: a `useSceneTextEdit` of the same scene whose container holds the canvas.
   The `textEdit` dep then answers with the host's, so a double-click opens one overlay, not two.
 - **Its overlay stands in for the glyphs** of the node it has open (core's `registerPaintStandIn`): the canvas
-  leaves out that node's text commands and goes on painting the rest, a background among it.
+  leaves out that node's text, at every rung of the ladder, and goes on painting the rest, a background among it.
 
 ### `useSceneTextEdit` { .react }
 
@@ -207,7 +207,8 @@ It answers `useTextEdit`'s return ([§7.5](../07-text/05-editing-text-in-the-dom
 - **A node removed or locked during the edit** takes no write, and the edit still ends. Replacing the `scene`
   cancels any open edit, since a node of the same id in the new scene is another node.
 - `drawOneWithoutEditedText(editingId, base = defaultDrawOne)` and `withoutText(cmds)` are the pieces: the
-  second drops every text command at any depth, and any group left empty by it.
+  second drops every text command at any depth, the bars the ladder draws for small text, and any group left
+  empty by it.
 
 ### Drafts and the commit
 
