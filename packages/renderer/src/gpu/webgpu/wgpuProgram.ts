@@ -8,8 +8,8 @@ import type {
   GpuProgram, GpuSampling, GpuTexture, GpuUniformArray, GpuUniformData, GpuUniformType,
 } from '../types';
 import { ShaderStage } from './flags';
-import { reflectWgsl, type WgslType } from './wgslReflect';
-import { createUniformBlock, type UniformBlock } from './wgslUniforms';
+import { reflectWgsl } from './wgslReflect';
+import { createUniformBlock, uniformElements, type UniformBlock } from './wgslUniforms';
 import { reflectEntries, type WgslEntries } from './wgslEntries';
 import { declaredTextureName, KIT_WGSL_ALIASES as ALIASES, wgslTextureArrays } from './wgslNames';
 import { HULL_COVERAGE_WGSL } from './wgsl/hullCoverage';
@@ -58,22 +58,6 @@ interface Binding {
   /** A texture's variable, or the texture a sampler samples. */
   readonly texture?: string;
   readonly block?: BlockSlot;
-}
-
-function uniformElements(t: WgslType, structs: ReturnType<typeof reflectWgsl>['structs']): GpuUniformArray {
-  switch (t.kind) {
-    case 'scalar': return { type: t.scalar === 'f32' ? 'float' : t.scalar === 'i32' ? 'int' : 'uint', size: 1 };
-    case 'vector': return { type: `${t.scalar === 'f32' ? '' : t.scalar[0]}vec${t.n}`, size: 1 };
-    case 'matrix': return { type: t.cols === t.rows ? `mat${t.cols}` : `mat${t.cols}x${t.rows}`, size: 1 };
-    case 'array': {
-      const { type, size } = uniformElements(t.element, structs);
-      return { type, size: size * t.count };
-    }
-    case 'struct': {
-      const only = structs.get(t.name)?.members;
-      return only?.length === 1 ? uniformElements(only[0].type, structs) : { type: t.name, size: 1 };
-    }
-  }
 }
 
 let nextProgramId = 1;

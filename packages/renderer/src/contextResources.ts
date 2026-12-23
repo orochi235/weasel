@@ -155,6 +155,18 @@ export class ContextResources {
     }
   }
 
+  /** Bracket a tile bake, which draws between frames. */
+  beginBake(): void {
+    this.textLayers.beginBake();
+    this.imageCache.beginOffscreen();
+  }
+
+  endBake(): void {
+    this.imageCache.endOffscreen();
+    this.meshCache.freeTransient();
+    this.textLayers.endBake();
+  }
+
   /** Rebuild everything after the context comes back, rethrowing after the last what a paint kind's release threw.
    *  A rebuild that fails frees what it had made, stays lost, and throws. */
   restore(imageMinification: ImageMinification): void {

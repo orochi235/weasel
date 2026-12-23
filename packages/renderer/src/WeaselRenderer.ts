@@ -7,7 +7,7 @@ import { PaintScratch } from './paintScratch';
 import type { ImageMinification } from './cache/GLImageCache';
 import { GroupState } from './state/GroupState';
 import type { DrawCommand } from './DrawCommand';
-import { DEFAULT_FLATTEN_TOLERANCE_PX, inCssPixels, type FlattenTolerance } from './draw/flattenTolerance';
+import { inCssPixels, toleranceStamp, type FlattenTolerance } from './draw/flattenTolerance';
 import type { GlMat3, Rect } from '@weasel-js/geom';
 import { OUTLINE_MIN_SCREEN_PX, type DrawContext } from './draw';
 import { drawInPass, drawStream, now } from './drawStream';
@@ -79,16 +79,13 @@ export class WeaselRenderer {
       this.tiles = new BakedTiles(this.tileTextures, this.gpu, () => !this.disposed && !this.isContextLost(),
         () => {
           this.beginFrame();
-          this.res.textLayers.beginBake();
+          this.res.beginBake();
           this.effectTargets.beginBake();
-          this.res.imageCache.beginOffscreen();
         },
         (renderTarget, view) => ({ ...this.frameContext(view, undefined, undefined, { renderTarget, fragOrigin: [0, 0] }),
           flattenTolerance: inCssPixels(this.flattenTolerance, 1) }),
         () => {
-          this.res.imageCache.endOffscreen();
-          this.res.meshCache.freeTransient();
-          this.res.textLayers.endBake();
+          this.res.endBake();
           this.effectTargets.endBake();
         },
         () => this.gpu.restoreCanvasBinding?.(this.canvasPass()));
@@ -175,10 +172,7 @@ export class WeaselRenderer {
     // Every target and texture the pool held died with the context. `releaseAll` deletes handles that are already gone, which is a
     // no-op, and drops the bookkeeping that would otherwise hand a dead FBO to
     // the next group with effects.
-    this.effectTargets.releaseAll();
-    this.retained.releaseAll();
-    this.tileTextures.releaseAll();
-    this.paintScratch.release();
+    this.releasePools();
     try {
       this.res.restore(this.imageMinification);
     } finally {
@@ -201,12 +195,16 @@ export class WeaselRenderer {
       this.res.dispose();
     } finally {
       this.programs.dispose();
-      this.effectTargets.releaseAll();
-      this.retained.releaseAll();
-      this.tileTextures.releaseAll();
-      this.paintScratch.release();
+      this.releasePools();
       this.gpu.dispose?.();
     }
+  }
+
+  private releasePools(): void {
+    this.effectTargets.releaseAll();
+    this.retained.releaseAll();
+    this.tileTextures.releaseAll();
+    this.paintScratch.release();
   }
 
   /**
@@ -226,11 +224,8 @@ export class WeaselRenderer {
     const gpu = this.gpu;
     this.res.imageCache.beginFrame();
     this.beginFrame();
-    const tolerance = this.flattenTolerance;
-    const worldTolerance = typeof tolerance === 'number';
-    const toleranceValue = worldTolerance ? tolerance : tolerance?.px ?? DEFAULT_FLATTEN_TOLERANCE_PX;
-    this.retained.beginFrame(retainStampFor([this.programs.epoch, this.tileTextures.released, worldTolerance, toleranceValue, this.widthCss, this.heightCss,
-      this.dpr, this.imageMinification]));
+    this.retained.beginFrame(retainStampFor([this.programs.epoch, this.tileTextures.released, ...toleranceStamp(this.flattenTolerance),
+      this.widthCss, this.heightCss, this.dpr, this.imageMinification]));
     // The effect buffer a frame that threw was drawing into, and whichever
     // offscreen buffer it had bound, are still out on loan.
     this.effectTargets.reclaim();

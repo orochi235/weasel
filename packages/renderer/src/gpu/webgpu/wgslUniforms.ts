@@ -1,3 +1,4 @@
+import type { GpuUniformArray } from '../types';
 import type { WgslMember, WgslReflection, WgslScalar, WgslStruct, WgslType } from './wgslReflect';
 
 /** A value set by uniform name, in the shapes GLSL's `uniform*` calls take: a
@@ -116,4 +117,21 @@ export function createUniformBlock(reflection: WgslReflection, structName: strin
       return true;
     },
   };
+}
+
+/** A member's type as the flat array `GpuProgram.array` reports: its innermost element and how many of them. */
+export function uniformElements(t: WgslType, structs: WgslReflection['structs']): GpuUniformArray {
+  switch (t.kind) {
+    case 'scalar': return { type: t.scalar === 'f32' ? 'float' : t.scalar === 'i32' ? 'int' : 'uint', size: 1 };
+    case 'vector': return { type: `${t.scalar === 'f32' ? '' : t.scalar[0]}vec${t.n}`, size: 1 };
+    case 'matrix': return { type: t.cols === t.rows ? `mat${t.cols}` : `mat${t.cols}x${t.rows}`, size: 1 };
+    case 'array': {
+      const { type, size } = uniformElements(t.element, structs);
+      return { type, size: size * t.count };
+    }
+    case 'struct': {
+      const only = structs.get(t.name)?.members;
+      return only?.length === 1 ? uniformElements(only[0].type, structs) : { type: t.name, size: 1 };
+    }
+  }
 }
