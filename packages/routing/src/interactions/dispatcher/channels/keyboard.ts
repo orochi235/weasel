@@ -50,8 +50,9 @@ function keyView(core: DispatchCore) {
   return {
     set(e: PointerEvent): void { pointer = { pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY }; },
     clear(): void { pointer = null; },
-    run<T>(over: boolean, run: () => T): T {
-      if (!over || pointer === null) return run();
+    /** Run `run` in the view under the pointer, whichever bindings it asks. */
+    run<T>(run: () => T): T {
+      if (!core.pointerOver() || pointer === null) return run();
       const routed = core.routedView();
       core.routeAt(pointer.pointerId, pointer.clientX, pointer.clientY);
       try {
@@ -120,7 +121,7 @@ export function keyboardInput(
   };
 
   const consider = (e: KeyboardEvent, reach: KeyReach): void => {
-    view.run(reach.over, () => { considerHere(e, reach); });
+    view.run(() => { considerHere(e, reach); });
   };
 
   const quietRepeat = (e: KeyboardEvent): boolean => {
@@ -136,7 +137,7 @@ export function keyboardInput(
   const keeps = (e: KeyboardEvent): boolean => {
     if (!core.holdsKeys()) return false;
     const over = core.pointerOver();
-    return view.run(over, () => {
+    return view.run(() => {
       if (quietRepeat(e)) return true;
       if (isEditableTarget(e.target) || !core.keymaps()?.innermost()) return false;
       const { keyEv } = keystrokeEvents(e, keymapMods(e, true));

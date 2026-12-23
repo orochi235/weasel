@@ -221,4 +221,24 @@ describe('keyboardInput routing an `over` key', () => {
     expect(views.every((v) => v === 'A')).toBe(true);
     expect(routed).toBe('B');
   });
+
+  it.each([['before', true], ['after', false]])(
+    'resolves a key a peer hands on there too, %s this channel\'s own listener hears it', (_when, first) => {
+      let routed: string | null = 'left';
+      const heldIn: (string | null)[] = [];
+      const { input } = channel({
+        held: false, over: true,
+        core: {
+          routeAt: () => { routed = 'right'; }, routedView: () => routed, setRoutedView: (id) => { routed = id; },
+          dispatch: (_ev, _on, reach) => { if (reach?.held) heldIn.push(routed); return 'unhandled'; },
+        },
+      });
+      const e = keydown({ key: 'a', code: 'KeyA' });
+      input.at(new PointerEvent('pointermove'));
+      routed = 'left';
+      if (first) input.take(e);
+      input.onKeyDown(e);
+      if (!first) input.take(e);
+      expect(heldIn).toEqual(['right', 'right']);
+    });
 });
