@@ -16,15 +16,18 @@ export type ThumbRenderCtx = {
   active: boolean;
 };
 
+/** The box a thumb draws: a `tab` spanning the track, a `dot` centered on it, or a `notched` pentagon. */
+export type ThumbBox = 'tab' | 'dot' | 'notched';
+
 /**
- * A thumb's appearance: a `tab` spanning the track (the default), a `dot`
- * centered on it, a `notched` pentagon, or a custom renderer.
+ * A thumb's appearance: one of the boxes, `tab` by default, with the thumb's
+ * `label` in it, or a custom renderer for what goes in the box instead. `box`
+ * says which box that is, `tab` by default.
  */
-export type ThumbShape =
-  | 'tab'
-  | 'dot'
-  | 'notched'
-  | { render: (ctx: ThumbRenderCtx) => ReactNode };
+export type ThumbShape = ThumbBox | { render: (ctx: ThumbRenderCtx) => ReactNode; box?: ThumbBox };
+
+/** The box a thumb of `shape` draws. */
+export const thumbBoxOf = (shape: ThumbShape | undefined): ThumbBox => (typeof shape === 'object' ? shape.box : shape) ?? 'tab';
 
 /**
  * One handle on a {@link Slider}. `bounds` narrows the range this particular

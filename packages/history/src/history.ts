@@ -1,21 +1,25 @@
 import type { Op } from './op';
-import { appliedHalves, createApplier, recordedOps, stepOf } from './entryOps';
+import { appliedHalves, stepOf } from './entryOps';
+import { createApplier, inverses, type Applier } from './replay';
+import type { Halves } from './runs';
 import { createStackView } from './stackView';
 import { createWalk } from './walk';
 import { createVersionClock } from './versionClock';
 import { createForks, refill } from './forks';
 import { createRecorder } from './recording';
 import { createJournalSlot } from './journalSlot';
+import { closeScope, takeBack, type WriteScope } from './writeLog';
 import {
   snapshot,
   type Entry, type HistoryLogger, type SerializedHistory,
 } from './serialized';
 import { HistoryRestoreError, rebuilt, type HistoryRestoreReport, type RebuildOp, type RestoreOptions } from './restore';
 import { snapshotFault } from './snapshotShape';
-import type { CreateHistoryOptions, History, RecordEntryOptions } from './historyTypes';
+import { textOf } from './textOf';
+import type { CreateHistoryOptions, History, HistorySelection, RecordEntryOptions } from './historyTypes';
 
 export { touchedIdsOf } from './serialized';
-export type { HistoryLogger, SerializedHistory, SerializedHistoryEntry, SerializedOp } from './serialized';
+export type { HistoryLogger, SerializedHistory, SerializedHistoryEntry, SerializedOp, SerializedRun } from './serialized';
 export { HistoryRestoreError } from './restore';
 export type {
   HistoryRecovery, HistoryRestoreReport, RebuildContext, RebuildOp, RestoreOptions, UnresolvableOp, UnresolvedOp,
@@ -28,10 +32,17 @@ export type {
 /** What a journal needs from a history beyond its public surface: both halves
  *  of every applied entry, and a way to record both on its parent. */
 interface JournalAccess {
+  /** Where this history logs what it writes; undefined for one no journal holds its entries in. */
+  writes: WriteScope | undefined;
   appliedOps(): ReturnType<typeof appliedHalves>;
-  record(forwardOps: Op[], baseOps: Op[], label: string, options?: RecordEntryOptions): void;
-  /** Undo or redo to `depth` entries, as far as the stacks reach, past a journal still open on this history. */
-  returnTo(depth: number): void;
+  record(halves: Halves, label: string, options?: RecordEntryOptions): void;
+  /** The selection from before the oldest applied entry that has one. */
+  selectionBefore(): readonly string[] | undefined;
+  /** Take back every write logged here or in a journal opened inside, all or none, then select `ids`. The stacks stay
+   *  as they are. */
+  takeBack(ids: readonly string[] | undefined): void;
+  /** Let go of the entries and the log without applying anything, and answer what tells the listeners. */
+  end(): () => void;
 }
 
 const JOURNAL_ACCESS = new WeakMap<History, JournalAccess>();
@@ -42,9 +53,6 @@ export function _journalAccessInternal(history: History): JournalAccess {
   if (!access) throw new Error('Not a history built by createHistory');
   return access;
 }
-
-/** One list as both halves of an entry nothing coalesced into. */
-const twice = (ops: Op[]): [Op[], Op[]] => [ops, ops];
 
 /** Silent default — keeps every call site unconditional. */
 const SILENT: HistoryLogger = { log: () => {}, warn: () => {} };
@@ -97,6 +105,47 @@ function retentionActions(
 
 /** Build an op-batched undo/redo `History`. The adapter is passed to each op's `apply`/`invert`. */
 export function createHistory(adapter: unknown, options: CreateHistoryOptions = {}): History {
+  return _createHistoryInternal(adapter, options, undefined);
+}
+
+/** What a journal does to the history holding its entries as it closes. */
+function closing(
+  { undoStack, redoStack, clock, selection, logger, writes, stepRuns }: {
+    undoStack: Entry[]; redoStack: Entry[]; clock: ReturnType<typeof createVersionClock>; selection: HistorySelection | undefined;
+    logger: HistoryLogger; writes: WriteScope | undefined; stepRuns: Applier['stepRuns'];
+  },
+): Pick<JournalAccess, 'selectionBefore' | 'takeBack' | 'end'> {
+  function select(ids: readonly string[] | undefined): void {
+    if (!selection || !ids) return;
+    const held = [...selection.get()];
+    try {
+      selection.set(ids);
+    } catch (err) {
+      try {
+        selection.set(held);
+      } catch (again) {
+        logger.warn(`cancel: restoring selection threw: ${textOf(again)}`);
+      }
+      throw err;
+    }
+  }
+  return {
+    selectionBefore: () => undoStack.find((e) => e.selectionBefore)?.selectionBefore,
+    takeBack: (ids) => writes && takeBack(writes, stepRuns, () => select(ids), logger),
+    end() {
+      const undone = [...undoStack].reverse();
+      undoStack.length = 0;
+      redoStack.length = 0;
+      if (writes) closeScope(writes);
+      // The writes taken back may be other entries' and other journals': what each entry's undo applies nets the same.
+      return () => clock.bump(undone.length > 0
+        ? stepOf('goto', undone, clock.observed() ? undone.map((e) => inverses(e.baseOps)) : undefined) : undefined);
+    },
+  };
+}
+
+/** `createHistory`, for a journal's entries when `writes` is where it logs what they write. Not part of the public API. */
+export function _createHistoryInternal(adapter: unknown, options: CreateHistoryOptions, writes: WriteScope | undefined): History {
   const undoStack: Entry[] = [];
   const redoStack: Entry[] = [];
   const coalesceWindowMs = options.coalesceWindowMs ?? 0;
@@ -113,16 +162,16 @@ export function createHistory(adapter: unknown, options: CreateHistoryOptions = 
 
   const forks = createForks({ undoStack, redoStack, branching: options.branching ?? false, branchLimit: historyLimit, onEvict: options.onEvict, logger });
 
-  const applyAllOrNothing = createApplier(adapter, logger);
+  const { applyBatch, stepRuns } = createApplier(adapter, logger);
 
   const { walkTo, walkOrReturn, reported, readSelection } = createWalk({
-    undoStack, redoStack, selection, applyAllOrNothing, logger, report: clock.bump,
+    undoStack, redoStack, selection, stepRuns, logger, writes, report: clock.bump,
   });
 
   const recorder = createRecorder({
-    undoStack, forks, clock, applyAllOrNothing, readSelection, now, coalesceWindowMs, historyLimit, logger,
+    undoStack, forks, clock, applyBatch, readSelection, now, coalesceWindowMs, historyLimit, logger, writes,
   });
-  const { pushOrCoalesce, record } = recorder;
+  const { pushOrCoalesce, record, recordRan } = recorder;
 
   const history: History = {
     ...createStackView(undoStack, redoStack),
@@ -165,7 +214,7 @@ export function createHistory(adapter: unknown, options: CreateHistoryOptions = 
     serialize: () => snapshot({ undoStack, redoStack, ...forks.state(), nextEntryId: recorder.nextEntryId() }, logger),
     recordEntry(ops: Op[], label: string, options?: RecordEntryOptions): void {
       journals.refuse();
-      record(...twice(recordedOps(ops, undefined, false)), label, options);
+      recordRan(ops, label, options);
     },
     nextEntryId: recorder.nextEntryId,
     beginJournal: (opts) => journals.begin(history, opts),
@@ -197,7 +246,8 @@ export function createHistory(adapter: unknown, options: CreateHistoryOptions = 
   JOURNAL_ACCESS.set(history, {
     appliedOps: () => appliedHalves(undoStack),
     record,
-    returnTo: (depth) => depth !== undoStack.length && reported('goto', (into) => walkOrReturn(depth, into)),
+    writes,
+    ...closing({ undoStack, redoStack, clock, selection, logger, writes, stepRuns }),
   });
   return history;
 }

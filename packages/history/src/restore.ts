@@ -4,10 +4,11 @@
  */
 import { deepEqual } from '@weasel-js/registry';
 import type { Op, ReplayMemory } from './op';
+import { isPlain, pairedRun, plainRun, type Halves, type Run } from './runs';
 import { noteRollbackSkip, rollingBack } from './rollback';
 import {
   entryTouchedIds,
-  type Entry, type HistoryLogger, type SerializedHistory, type SerializedHistoryEntry, type SerializedOp, type Stacks,
+  type Entry, type HistoryLogger, type SerializedHistory, type SerializedHistoryEntry, type SerializedOp, type SerializedRun, type Stacks,
 } from './serialized';
 
 /**
@@ -170,7 +171,7 @@ function sameSerialOps(a: readonly SerializedOp[], b: readonly SerializedOp[]): 
   return a === b || deepEqual(a, b);
 }
 
-/** `se`'s base half, reusing `forwardOps`' ops where the two halves share one. Coalescing replaces a run with
+/** The base half of a snapshot that predates `runs`, reusing `forwardOps`' ops where the two halves share one. Coalescing replaces a run with
  *  one of the same length, so in halves of one length a shared op sits at the same index in both; otherwise
  *  only the prefix and suffix they share are found. */
 function sharedHalf(se: SerializedHistoryEntry, forwardOps: Op[], op: (so: SerializedOp, se: SerializedHistoryEntry) => Op): Op[] {
@@ -189,19 +190,38 @@ function sharedHalf(se: SerializedHistoryEntry, forwardOps: Op[], op: (so: Seria
   ];
 }
 
+/** Both halves cut into the runs `se` says they were recorded in, each op a run holds in both halves built once. */
+function halvesByRuns(se: SerializedHistoryEntry, runs: readonly SerializedRun[], forwardOps: Op[], op: (so: SerializedOp) => Op): Halves {
+  let f = 0;
+  let b = 0;
+  const rebuilt = runs.map(({ forward, base, pairs, repeated }): Run => {
+    const ops = forwardOps.slice(f, f += forward);
+    const from = b;
+    b += base;
+    if (!pairs) return plainRun(ops);
+    return { forwardOps: ops, baseOps: se.baseOps.slice(from, b).map(op), pairs, ...(repeated ? { repeated } : {}) };
+  });
+  if (rebuilt.every(isPlain)) return { forwardOps, baseOps: forwardOps };
+  return { forwardOps, baseOps: rebuilt.flatMap((run) => run.baseOps), runs: rebuilt };
+}
+
+function halvesOf(se: SerializedHistoryEntry, op: (so: SerializedOp, se: SerializedHistoryEntry) => Op): Halves {
+  const forwardOps = se.forwardOps.map((so) => op(so, se));
+  if (se.runs) return halvesByRuns(se, se.runs, forwardOps, (so) => op(so, se));
+  if (sameSerialOps(se.forwardOps, se.baseOps)) return { forwardOps, baseOps: forwardOps };
+  const baseOps = sharedHalf(se, forwardOps, op);
+  return { forwardOps, baseOps, runs: [pairedRun(forwardOps, baseOps)] };
+}
+
 /** Rebuild a runtime entry from its serialized form. */
 function serialToEntry(se: SerializedHistoryEntry, op: (so: SerializedOp, se: SerializedHistoryEntry) => Op): Entry {
-  const forwardOps = se.forwardOps.map((so) => op(so, se));
-  // An entry nothing coalesced into holds one array as both halves, and the
-  // ops two differing halves share stay shared: a failed step replays only the rest.
-  const baseOps = sameSerialOps(se.forwardOps, se.baseOps)
-    ? forwardOps
-    : sharedHalf(se, forwardOps, op);
+  const { forwardOps, baseOps, runs } = halvesOf(se, op);
   return {
     id: se.id,
     label: se.label,
     forwardOps,
     baseOps,
+    ...(runs ? { runs } : {}),
     timestamp: se.timestamp ?? 0,
     pushes: se.pushes ?? 1,
     // Re-derive touchedIds from the rebuilt ops rather than trying to

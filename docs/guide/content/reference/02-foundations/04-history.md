@@ -161,7 +161,7 @@ A `Journal` has the history's own surface for its entries (`applyOps`, `recordEn
 | Method | What it does |
 |---|---|
 | `commit(label?)` | Flushes the journal to its parent as one entry. A session made only of entries recorded under one `coalesceKey` folds into the parent's top entry instead, when that entry carries the key and its run is still open. |
-| `cancel()` | Undoes the journal's edits and ends it. Journals still open inside it are cancelled first. |
+| `cancel()` | Takes back every edit made in the journal or in one opened inside it, newest first, and ends it with the journals still open inside it. When an op throws, the edits are made again and every one of them stays open. |
 | `suspend()` | Sets the journal aside without ending it. `history.resumeJournal(journal)` re-activates it. |
 | `isActive()` | Whether it is the one writing now. |
 | `beginJournal(options)` | Opens a journal inside this one. Its commit lands here as one entry. |
@@ -198,6 +198,9 @@ options?)` replaces the stacks with a snapshot's contents.
   entries on both sides of it stay.
 - **Op `args` are carried by reference**, so the snapshot is as serializable as they are. An entry nothing coalesced into
   holds one list as both `forwardOps` and `baseOps`.
+- **A coalesced entry also saves its `runs`**: how its two lists divide, and which op of one stands for the same edit as
+  which of the other, by count and index. Code that rewrites a snapshot's ops one for one keeps it as it is; code that
+  adds, removes, or reorders ops deletes it.
 - **The engine knows no op registry.** `restore` rebuilds each op through `rebuildOp(name, args, context)`,
   from the restore's options first and then the history's. It returns the op, `null` for a name it does not
   know, or `{ unresolved: reason }` for one it knows but cannot make usable.

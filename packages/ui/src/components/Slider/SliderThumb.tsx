@@ -5,7 +5,7 @@ import on from '../Along/onRun.module.css';
 import s from './Slider.module.css';
 import type { SliderGeometry } from './sliderGeometry';
 import type { ThumbHoldAttrs } from './useSliderHold';
-import type { SliderProps, Thumb, ThumbShape } from './types';
+import { thumbBoxOf, type SliderProps, type Thumb, type ThumbShape } from './types';
 import { useFieldControl, type FieldControlAttrs } from '../Field/fieldSemantics';
 import { describedBy } from '../Disabled/HoldReason';
 
@@ -43,7 +43,8 @@ export function SliderThumb<T extends Thumb>(p: SliderThumbProps<T>): ReactEleme
   const ownId = useId();
   const id = fieldId ?? ownId;
   const customRender = typeof shape === 'object' && shape !== null ? shape.render : null;
-  const cls = [s.thumb, p.geometry.curved && on.onRun, shape === 'notched' && s.notched, shape === 'dot' && s.dot, active && s.thumbActive].filter(Boolean).join(' ');
+  const box = thumbBoxOf(shape);
+  const cls = [s.thumb, p.geometry.curved && on.onRun, box === 'notched' && s.notched, box === 'dot' && s.dot, active && s.thumbActive].filter(Boolean).join(' ');
   return (
     <div
       ref={p.elRef}

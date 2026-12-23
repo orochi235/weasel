@@ -231,10 +231,13 @@
   grid-column: 1 / -1;
 }
 
-/* A scale the slider cannot draw: a grid of steps, each labeled by what its name adds. */
+/* A grid of steps, each labeled by what its name adds. A column holds a field as wide as the rule's, any unit
+   after it, and a reset; its `ch` is the field's, so the font size is too. */
 .steps {
+  --tp-reset-room: calc(16px + var(--wzl-space-1));
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(3rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 8ch + var(--tp-unit-room, 0px) + var(--tp-reset-room)), 1fr));
+  font-size: var(--wzl-font-size-xs);
   gap: var(--wzl-space-1);
 }
 
@@ -264,7 +267,7 @@
 
 .stepLabel {
   overflow: hidden;
-  padding-inline-end: calc(var(--wzl-field-pad-x) + var(--wzl-border-w));
+  padding-inline-end: calc(var(--wzl-field-pad-x) + var(--wzl-border-w) + var(--tp-reset-room));
   text-align: end;
   color: var(--wzl-fg-subtle);
   font-size: var(--wzl-font-size-2xs);
@@ -286,6 +289,11 @@
 
 .stepEdit .number {
   text-align: end;
+}
+
+/* The reset's room, kept while there is none, so a field never changes width as its step is overridden. */
+.step:not([data-overridden]) > .stepEdit {
+  padding-inline-end: var(--tp-reset-room);
 }
 
 /* The rule controls take the reset's column, so a scale's reset sits at the end of its name, both held to the

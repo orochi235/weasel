@@ -14,7 +14,7 @@ import { SliderThumb } from './SliderThumb';
 import { READOUT } from './stops';
 import { reachOf } from './thumbDragValues';
 import { thumbKey } from './thumbKey';
-import type { SliderProps, Thumb } from './types';
+import { thumbBoxOf, type SliderProps, type Thumb } from './types';
 import { useBoxes } from './useBoxes';
 import { trackCtxOf, useSliderGeometry } from './useSliderGeometry';
 import { useScale, useSpan } from './useSpan';
@@ -77,7 +77,7 @@ export function SliderBody<T extends Thumb = Thumb>(
 
   const labeled = labeledStopsOf(stopList, props.stopLabels ?? 'all');
   const curved = geometry.curved && shape !== undefined;
-  const dots = thumbs.some((t) => (t.shape ?? props.thumbShape) === 'dot');
+  const dots = thumbs.some((t) => thumbBoxOf(t.shape ?? props.thumbShape) === 'dot');
   const rootClass = [s.root, props.thumbFit === 'overhang' && s.overhang, labeled.length > 0 && s.withStopLabels, dots && s.dotThumbs, strict && s.strict, curved && s.curved, className].filter(Boolean).join(' ');
   const painted = props.renderTrack?.(trackCtxOf(run, boxes[0], boxes[2], boxes[1], valueToFraction, direction));
 

@@ -1,4 +1,4 @@
-import { THEME_SOURCES, type ThemeDefinition } from '@weasel-js/theme';
+import { THEME_SOURCES, TOKEN_MANIFEST, type ThemeDefinition } from '@weasel-js/theme';
 import { describe, expect, it } from 'vitest';
 import { scalesFor, scaleValuesFor, unsavedScales } from './themeScales';
 
@@ -16,6 +16,16 @@ describe('a scale edit whose factors no longer match the theme’s steps', () =>
     const shown = scalesFor(new Map(Object.entries(overrides)), overrides, { font: stale });
     expect(shown.font).not.toBe(stale);
     expect(shown.font?.rule.kind === 'factors' && shown.font.rule.factors).toHaveLength(steps.length);
+  });
+});
+
+describe('scalesFor', () => {
+  it('counts a step shown in another unit as the theme has it, not as that many px', () => {
+    const stock = new Map(TOKEN_MANIFEST.map((t) => [t.name, t.defaultValue]));
+    const ruled = scalesFor(stock, {}, {}).font!;
+    const factors = ruled.rule.kind === 'factors' ? ruled.rule.factors : [];
+    const at = factors.reduce((best, f, i) => (Math.abs(f - 1) < Math.abs(factors[best]! - 1) ? i : best), 0);
+    expect(scalesFor(new Map([...stock, [tokens[at]!, '1rem']]), {}, {}).font).toEqual(ruled);
   });
 });
 

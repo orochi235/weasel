@@ -30,8 +30,8 @@ export interface SliderGeometry {
   readonly direction: 'ltr' | 'rtl';
   /** The style that puts a part at `g` along the span. */
   place(g: number): CSSProperties;
-  /** Null before the slider is mounted. */
-  measure(clientX: number, clientY: number): SliderMeasure | null;
+  /** Null before the slider is mounted. On a closed curve `gRaw` is the turn nearest `about`, by default the middle. */
+  measure(clientX: number, clientY: number, about?: number): SliderMeasure | null;
 }
 
 const OPEN = { open: true };
@@ -74,7 +74,7 @@ const UNSTYLED_TICK = 14;
 const UNSTYLED_THICKNESS = UNSTYLED_TICK / 2;
 
 /** A px custom property on `style`, or null where it is unset or not in px. */
-function pxProperty(style: CSSStyleDeclaration, name: string): number | null {
+export function pxProperty(style: CSSStyleDeclaration, name: string): number | null {
   const value = style.getPropertyValue(name).trim();
   return /^[\d.]+px$/.test(value) ? Number.parseFloat(value) : null;
 }
@@ -103,14 +103,14 @@ export function curvedGeometry(run: TrackRun, band: () => SVGGraphicsElement | n
     curved: true,
     direction: run.direction,
     place: (g) => placeOnRun(run, g),
-    measure: (clientX, clientY) => {
+    measure: (clientX, clientY, about) => {
       const el = band();
       if (!el) return null;
       const p = boxPoint(el, clientX, clientY);
       if (!p) return null;
       const { f: g, distance: dist } = run.nearest(p);
       const thickness = thicknessOf(el);
-      return { g, gRaw: run.nearest(p, OPEN).f, distance: dist, across: acrossAt(run, g, p), length: run.length, thickness, reach: ticked ? reachOf(el, thickness) : thickness };
+      return { g, gRaw: run.nearest(p, { open: true, about }).f, distance: dist, across: acrossAt(run, g, p), length: run.length, thickness, reach: ticked ? reachOf(el, thickness) : thickness };
     },
   };
 }

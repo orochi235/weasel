@@ -34,8 +34,8 @@ describe('useVarsEdits', () => {
   it('makes commits in one tick one step with coalescing of separate edits turned off', async () => {
     const edits = await mount(1, { history: { coalesceMs: 0 } });
     act(() => {
-      edits[0]!.write('--wzl-a', 'red');
-      edits[0]!.write('--wzl-b', 'blue');
+      edits[0]!.write([{ name: '--wzl-a', value: 'red' }]);
+      edits[0]!.write([{ name: '--wzl-b', value: 'blue' }]);
     });
     expect(edits[0]!.overrides).toEqual({ '--wzl-a': 'red', '--wzl-b': 'blue' });
     act(() => edits[0]!.history.step('undo'));
@@ -45,18 +45,18 @@ describe('useVarsEdits', () => {
 
   it('keeps separate edits apart with coalescing turned off', async () => {
     const edits = await mount(1, { history: { coalesceMs: 0 } });
-    act(() => edits[0]!.write('--wzl-a', 'red'));
+    act(() => edits[0]!.write([{ name: '--wzl-a', value: 'red' }]));
     await act(async () => {});
-    act(() => edits[0]!.write('--wzl-a', 'blue'));
+    act(() => edits[0]!.write([{ name: '--wzl-a', value: 'blue' }]));
     act(() => edits[0]!.history.step('undo'));
     expect(edits[0]!.overrides).toEqual({ '--wzl-a': 'red' });
   });
 
   it('takes up the steps another view of the trial writes, so its own step does not overwrite them', async () => {
     const edits = await mount(2);
-    act(() => edits[0]!.write('--wzl-a', 'red'));
+    act(() => edits[0]!.write([{ name: '--wzl-a', value: 'red' }]));
     await act(async () => {});
-    act(() => edits[1]!.write('--wzl-b', 'blue'));
+    act(() => edits[1]!.write([{ name: '--wzl-b', value: 'blue' }]));
     await act(async () => {});
     expect(edits[0]!.overrides).toEqual({ '--wzl-a': 'red', '--wzl-b': 'blue' });
 
@@ -71,9 +71,9 @@ describe('useVarsEdits', () => {
     expect(fontSteps.length).toBeGreaterThan(1);
     act(() => edits[0]!.editScale('font', fontScale));
     expect(Object.keys(edits[0]!.edited)).toEqual(['font']);
-    for (const name of fontSteps.slice(1)) act(() => edits[0]!.write(name, null));
+    for (const name of fontSteps.slice(1)) act(() => edits[0]!.write([{ name: name, value: null }]));
     expect(Object.keys(edits[0]!.edited)).toEqual(['font']);
-    act(() => edits[0]!.write(fontSteps[0]!, null));
+    act(() => edits[0]!.write([{ name: fontSteps[0]!, value: null }]));
     expect(edits[0]!.edited).toEqual({});
     expect(edits[0]!.overrides).toEqual({});
   });
@@ -92,13 +92,13 @@ describe('useVarsEdits', () => {
     );
     const { rerender } = render(wrap(<Probe key="first" at={0} />));
     await waitFor(() => expect(edits[0]).toBeDefined());
-    act(() => edits[0]!.write('--wzl-a', 'red'));
+    act(() => edits[0]!.write([{ name: '--wzl-a', value: 'red' }]));
     await act(async () => {});
     const gone = edits[0]!.history;
     rerender(wrap(null));
     rerender(wrap(<Probe key="second" at={1} />));
     await waitFor(() => expect(edits[1]).toBeDefined());
-    act(() => edits[1]!.write('--wzl-b', 'blue'));
+    act(() => edits[1]!.write([{ name: '--wzl-b', value: 'blue' }]));
     await act(async () => {});
 
     const now = gone.current();
@@ -111,13 +111,13 @@ describe('useVarsEdits', () => {
 describe('useVarsEdits previews', () => {
   it('makes the previews before a commit one step back to where they began', async () => {
     const edits = await mount(1, { history: { coalesceMs: 0 } });
-    act(() => edits[0]!.previewWrite('--wzl-a', 'red'));
+    act(() => edits[0]!.previewWrite([{ name: '--wzl-a', value: 'red' }]));
     await act(async () => {});
-    act(() => edits[0]!.previewWrite('--wzl-a', 'blue'));
+    act(() => edits[0]!.previewWrite([{ name: '--wzl-a', value: 'blue' }]));
     await act(async () => {});
     expect(edits[0]!.overrides).toEqual({ '--wzl-a': 'blue' });
     expect(edits[0]!.history.canUndo).toBe(false);
-    act(() => edits[0]!.write('--wzl-a', 'green'));
+    act(() => edits[0]!.write([{ name: '--wzl-a', value: 'green' }]));
     act(() => edits[0]!.history.step('undo'));
     expect(edits[0]!.overrides).toEqual({});
     expect(edits[0]!.history.canUndo).toBe(false);
@@ -125,9 +125,9 @@ describe('useVarsEdits previews', () => {
 
   it('leaves no step for previews that are canceled', async () => {
     const edits = await mount(1, { history: { coalesceMs: 0 } });
-    act(() => edits[0]!.write('--wzl-a', 'red'));
+    act(() => edits[0]!.write([{ name: '--wzl-a', value: 'red' }]));
     await act(async () => {});
-    act(() => edits[0]!.previewWrite('--wzl-a', 'blue'));
+    act(() => edits[0]!.previewWrite([{ name: '--wzl-a', value: 'blue' }]));
     await act(async () => {});
     act(() => edits[0]!.cancelPreview());
     expect(edits[0]!.overrides).toEqual({ '--wzl-a': 'red' });

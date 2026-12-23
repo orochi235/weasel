@@ -1,5 +1,6 @@
 import { type TokenScale, usePersistedState } from '@weasel-js/labkit';
 import { getOwn } from '@weasel-js/registry';
+import type { TokenChange } from '@weasel-js/ui/components/TokenPanel';
 import { useMemo } from 'react';
 import type { ToFrame } from '../../protocol/messages';
 import { type CssOverrides, useCssOverrides } from './overrides';
@@ -12,12 +13,12 @@ export interface VarsEdits {
   /** The scale each edited group's overrides were generated from. */
   readonly edited: Readonly<Record<string, TokenScale>>;
   readonly history: VarsHistory;
-  /** Override one variable, or with `null` drop its override. An empty value, from an emptied field, is held unset. */
-  write(name: string, value: string | null): void;
+  /** Override each variable, or with `null` drop its override, as one step. An empty value, from an emptied field, is held unset. */
+  write(changes: readonly TokenChange[]): void;
   /** Regenerate a group's scale from `next`, overriding each of its steps. */
   editScale(group: string, next: TokenScale): void;
   /** `write` and `editScale` as previews: in force at once, and one undo step with the next commit, or put back by `cancelPreview`. */
-  previewWrite(name: string, value: string | null): void;
+  previewWrite(changes: readonly TokenChange[]): void;
   previewScale(group: string, next: TokenScale): void;
   cancelPreview(): void;
 }
@@ -44,10 +45,12 @@ export function useVarsEdits(send: ((msg: ToFrame) => void) | null): VarsEdits {
     commit: (next, key) => opened.commit(live(next), key),
     reset: (next, back) => opened.reset(live(next), back === undefined ? undefined : live(back)),
   };
-  const written = (name: string, value: string | null): VarsState => {
+  const written = (changes: readonly TokenChange[]): VarsState => {
     const now = history.current();
-    const { [name]: _dropped, ...rest } = now.overrides;
-    return { ...now, overrides: value === null ? rest : { ...rest, [name]: value } };
+    const changed = new Set(changes.map((change) => change.name));
+    const kept = Object.entries(now.overrides).filter(([name]) => !changed.has(name));
+    const set = changes.flatMap(({ name, value }) => (value === null ? [] : [[name, value] as const]));
+    return { ...now, overrides: Object.fromEntries([...kept, ...set]) };
   };
   const scaled = (group: string, next: TokenScale): VarsState | null => {
     const values = scaleValuesFor(group, next);
@@ -55,12 +58,12 @@ export function useVarsEdits(send: ((msg: ToFrame) => void) | null): VarsEdits {
     const now = history.current();
     return { overrides: { ...now.overrides, ...Object.fromEntries(values) }, scales: { ...now.scales, [group]: next } };
   };
-  const write = (name: string, value: string | null) => history.commit(written(name, value), `token:${name}`);
+  const write = (changes: readonly TokenChange[]) => history.commit(written(changes), `token:${changes.map((change) => change.name).join(' ')}`);
   const editScale = (group: string, next: TokenScale) => {
     const state = scaled(group, next);
     if (state) history.commit(state, `scale:${group}`);
   };
-  const previewWrite = (name: string, value: string | null) => history.preview(written(name, value));
+  const previewWrite = (changes: readonly TokenChange[]) => history.preview(written(changes));
   const previewScale = (group: string, next: TokenScale) => {
     const state = scaled(group, next);
     if (state) history.preview(state);

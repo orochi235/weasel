@@ -7,6 +7,7 @@ import { sliderDrags, type SliderPress } from './sliderDrags';
 import type { HeldThumb } from './thumbDrags';
 import { onThumbKeyDown } from './thumbKeys';
 import { thumbPart } from './thumbParts';
+import { thumbInPile } from './thumbPile';
 import type { SliderProps, Thumb } from './types';
 import type { SliderHold } from './useSliderHold';
 
@@ -43,11 +44,14 @@ export function useSliderInput<T extends Thumb>({ props, edits, hold, span, scal
   useControlDrags(trackRef, drags);
   const regions = useSliderRegions<T>({ props, min, max, valueToFraction: scale.valueToFraction, geometry, direction });
 
-  const onThumbContextMenu = (index: number) => (e: ReactMouseEvent) => {
+  const onThumbContextMenu = (topmost: number) => (e: ReactMouseEvent) => {
     if (hold.refuses || !props.onRemoveThumb) return;
     e.preventDefault();
     // A touch long-press opens the menu mid-drag, and the slider takes one edit at a time.
-    if (edits.active || !props.onRemoveThumb(index)) return;
+    if (edits.active) return;
+    // A menu key opens it on the focused thumb, wherever the event says it is.
+    const index = e.button === 2 ? thumbInPile(live.current, topmost, { x: e.clientX, y: e.clientY }) : topmost;
+    if (!props.onRemoveThumb(index)) return;
     edits.step(null, thumbPart(thumbs, index));
   };
   const keyDown = hold.keys(onThumbKeyDown<T>({ thumbs, stops, min, max, step, constraint, keyStep: props.keyStep, range: props.range, edits, direction: keyDirection }));
