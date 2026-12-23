@@ -7056,3 +7056,9 @@ Calls the lanes made without a ruling:
   Delete after it removes its hidden members too, as it does for a pressed group. A group with no children is selected.
 - 2026-12-23 (the fixer's call): an Alt-drag clone makes no copies when a locked parent or layer would refuse them, as
   Duplicate, now disabled with `Locked`, does not.
+
+## Audit scour fix 1202 (2026-12-23): diagram themes
+
+- 2026-12-23 (the fixer's call): applying a theme gives a lane no fill, and drops one an earlier theme change gave it
+  unless its `ownStyle` lists `'fill'`, so a rethemed pool matches one built in the theme. Painting lanes with their
+  bodies' fills in the builder too was the alternative (`diagram.theme~b1` D7).

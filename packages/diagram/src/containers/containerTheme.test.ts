@@ -3,6 +3,8 @@ import { commitOps, createScene, type ActionDeps, type RectPose } from '@weasel-
 import { withDiagramRegistry } from '../edge';
 import { applyDiagramTheme } from '../theme/applyTheme';
 import { DIAGRAM_THEMES } from '../theme/themes';
+import { diagramScene } from '../fromData';
+import { DIAGRAM_THEME_KEY, type DiagramTheme } from '../theme/types';
 import { CONTAINER_STENCILS, addLane, containerBuild, lanesOf } from './containerStencils';
 
 const POOL = CONTAINER_STENCILS.find((s) => s.id === 'pool-rows')!;
@@ -12,6 +14,14 @@ function makeScene() {
   return createScene<Record<string, unknown>, 'main', RectPose>({ systemLayers: [{ id: 'main' }], registry: withDiagramRegistry() });
 }
 
+/** Paper with lane bodies told apart by their strokes; the shipped themes' share one. */
+const STRIPED: DiagramTheme = {
+  ...DIAGRAM_THEMES.paper!, id: 'striped',
+  lane: { ...DIAGRAM_THEMES.paper!.lane, bodies: DIAGRAM_THEMES.paper!.lane.bodies.map((b, i) => ({ ...b, stroke: ['#aa0000', '#00aa00'][i]! })) },
+};
+
+const strokeOf = (scene: ReturnType<typeof makeScene>, id: string) =>
+  (scene.get(id as never)!.data as { stroke: { paint: { color: string } } }).stroke.paint.color;
 const fillOf = (scene: ReturnType<typeof makeScene>, id: string) =>
   (scene.get(id as never)!.data as { fill?: { paint: { color: string } } }).fill?.paint.color;
 
@@ -49,12 +59,12 @@ describe('containers in a theme', () => {
     let n = 0;
     const built = containerBuild(POOL, AT, { layer: 'main', newId: () => `p${n++}` });
     commitOps({ scene } as unknown as ActionDeps, built.ops, 'Insert');
-    const theme = DIAGRAM_THEMES.paper!;
-    applyDiagramTheme(scene as never, theme);
+    applyDiagramTheme(scene as never, STRIPED);
     addLane(scene as never, built.id, 0);
-    const fills = lanesOf(scene as never, built.id).map((id) => fillOf(scene, id));
-    const bodies = theme.lane.bodies;
-    expect(fills).toEqual(fills.map((_, i) => bodies[i % bodies.length]!.fill));
+    const lanes = lanesOf(scene as never, built.id);
+    const bodies = STRIPED.lane.bodies;
+    expect(lanes.map((id) => strokeOf(scene, id))).toEqual(lanes.map((_, i) => bodies[i % bodies.length]!.stroke));
+    expect(lanes.map((id) => fillOf(scene, id))).toEqual(lanes.map(() => undefined));
   });
 
   it('leaves a locked lane before the one it adds unwritten, title and all', () => {
@@ -79,12 +89,35 @@ describe('containers in a theme', () => {
     let n = 0;
     const built = containerBuild(POOL, AT, { layer: 'main', newId: () => `p${n++}` });
     commitOps({ scene } as unknown as ActionDeps, built.ops, 'Insert');
-    const theme = DIAGRAM_THEMES.paper!;
-    applyDiagramTheme(scene as never, theme);
+    applyDiagramTheme(scene as never, STRIPED);
     const added = addLane(scene as never, built.id, 0, { fill: '#ff0000', stroke: '#00ff00', text: '#0000ff' })!;
     const later = lanesOf(scene as never, built.id).filter((id) => id !== added);
-    const bodies = theme.lane.bodies;
-    expect(later.map((id) => fillOf(scene, id))).toEqual(later.map((_, i) => bodies[(i + 1) % bodies.length]!.fill));
-    expect((scene.get(added as never)!.data as { stroke: { paint: { color: string } } }).stroke.paint.color).toBe('#00ff00');
+    const bodies = STRIPED.lane.bodies;
+    expect(later.map((id) => strokeOf(scene, id))).toEqual(later.map((_, i) => bodies[(i + 1) % bodies.length]!.stroke));
+    expect(strokeOf(scene, added)).toBe('#00ff00');
+  });
+
+  it('leaves a pool built in a theme as it is when that theme is applied', () => {
+    const paper = DIAGRAM_THEMES.paper!;
+    const specs = diagramScene({
+      nodes: [{ id: 'n', lines: ['n'] }], edges: [],
+      containers: [{ id: 'p', role: 'pool', label: 'Pool', lanes: [{ id: 'l1', label: 'One', members: ['n'] }, { id: 'l2', label: 'Two' }] }],
+    }, { theme: paper });
+    const scene = createScene<unknown, 'main', RectPose>({ systemLayers: [{ id: 'main' }], registry: withDiagramRegistry(), initial: specs as never });
+    scene.doc.set(DIAGRAM_THEME_KEY, 'paper');
+    const before = new Map(scene.renderOrderNodes().map((n) => [n.id, n.data]));
+    applyDiagramTheme(scene, paper);
+    expect(new Map(scene.renderOrderNodes().map((n) => [n.id, n.data]))).toEqual(before);
+  });
+
+  it('drops the fill an earlier theme change gave a lane', () => {
+    const scene = makeScene();
+    let n = 0;
+    const built = containerBuild(POOL, AT, { layer: 'main', newId: () => `p${n++}` });
+    commitOps({ scene } as unknown as ActionDeps, built.ops, 'Insert');
+    const [first] = lanesOf(scene as never, built.id);
+    scene.update(first!, { data: { ...scene.get(first!)!.data, fill: { paint: { color: '#ffffff' } } } });
+    applyDiagramTheme(scene as never, DIAGRAM_THEMES.paper!);
+    expect(fillOf(scene, first!)).toBeUndefined();
   });
 });

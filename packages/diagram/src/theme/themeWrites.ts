@@ -106,9 +106,13 @@ function restroked(stroke: Paint, color: string | undefined, line: { width: unkn
 }
 
 /** `data` with its fill, stroke and outline as `look` draws them where the author has not set them,
- *  or `null` when nothing changes. */
+ *  or `null` when nothing changes. A lane draws no fill, so one it holds is dropped. */
 function paintBox(data: Data, look: Look): Data | null {
-  const fill = look.own.has('fill') ? undefined : recolored(data.fill, look.style.fill);
+  if (look.kind === 'lane' && data.fill !== undefined && !look.own.has('fill')) {
+    const { fill: _, ...unfilled } = data;
+    return paintBox(unfilled, look) ?? unfilled;
+  }
+  const fill = look.kind === 'lane' || look.own.has('fill') ? undefined : recolored(data.fill, look.style.fill);
   const stroke = data.stroke === undefined ? undefined
     : restroked(data.stroke, look.own.has('stroke') ? undefined : look.style.stroke, outlineOf(look.style, look.kind), look.ownLine);
   const band = paintBand(data, look);
