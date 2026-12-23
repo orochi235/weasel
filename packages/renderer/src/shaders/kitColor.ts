@@ -32,7 +32,7 @@ uniform highp vec4 ${BIAS};
 void main() {
   ${main}();
   if (${c}.a > 0.0 && (${DELTA} != mat4(0.0) || ${BIAS} != vec4(0.0))) {
-    vec4 ${m} = clamp((mat4(1.0) + ${DELTA}) * vec4(${c}.rgb / ${c}.a, ${c}.a) + ${BIAS}, 0.0, 1.0);
+    highp vec4 ${m} = clamp((mat4(1.0) + ${DELTA}) * vec4(${c}.rgb / ${c}.a, ${c}.a) + ${BIAS}, 0.0, 1.0);
     ${c} = vec4(${m}.rgb * ${m}.a, ${m}.a);
   }
   ${c} *= 1.0 - ${FADE};
