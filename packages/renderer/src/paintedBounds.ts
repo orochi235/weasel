@@ -97,21 +97,40 @@ function wgslBounded(wgsl: ShaderSource | undefined): boolean {
 function readsRawPosition(code: string, position: RegExp, correction: RegExp): boolean {
   const member = /^\s*\.\s*([a-zA-Z_][\w]*)/;
   for (const read of code.matchAll(position)) {
+    if (!/^\w/.test(read[0])) return true;
     const tail = code.slice(read.index + read[0].length);
     const swizzle = member.exec(tail);
     const axes = swizzle?.[1] ?? '';
     if (/^(?:[zw]+|[ba]+|[pq]+)$/.test(axes)) continue;
     if (!/^(?:xy|x|y)$/.test(axes)) return true;
     const offset = correction.exec(tail.slice(swizzle![0].length));
-    if (!offset || (axes === 'xy' ? offset[1] !== undefined : offset[1] !== axes)) return true;
+    if (!offset || (axes === 'xy' ? offset[3] !== undefined : offset[3] !== axes)) return true;
     const before = code.slice(0, read.index).trimEnd();
-    if (/[*/%+!~\-]$/.test(before)) return true;
+    if (!plainPositionOperand(before, offset[1])) return true;
+    const opened = parenCount(offset[2]);
+    if (opened > parenCount(offset[4])) return true;
+    const rest = tail.slice(swizzle![0].length + offset[0].length);
+    if (opened === parenCount(offset[4]) && /^\s*[.\[*/%]/.test(rest)) return true;
   }
   return false;
 }
 
-const glslCorrection = /^\s*(?:\)\s*)*-\s*(?:\(\s*)*u_fragOrigin\b(?:\s*\.\s*([xy])\b)?(?!\s*[.\[*/%])/;
-const wgslCorrection = /^\s*(?:\)\s*)*-\s*(?:\(\s*)*kit\s*\.\s*fragOrigin\b(?:\s*\.\s*([xy])\b)?(?!\s*[.\[*/%])/;
+function parenCount(text: string): number {
+  return text.replace(/\s/g, '').length;
+}
+
+function plainPositionOperand(before: string, closing: string): boolean {
+  let prefix = before;
+  for (let i = parenCount(closing); i > 0; i--) {
+    if (!prefix.endsWith('(')) return false;
+    prefix = prefix.slice(0, -1).trimEnd();
+    if (/[\w.)\]]$/.test(prefix) && !/\breturn$/.test(prefix)) return false;
+  }
+  return !/[*/%+!~.\-]$/.test(prefix);
+}
+
+const glslCorrection = /^\s*((?:\)\s*)*)-\s*((?:\(\s*)*)u_fragOrigin\b(?:\s*\.\s*([xy])\b)?\s*((?:\)\s*)*)/;
+const wgslCorrection = /^\s*((?:\)\s*)*)-\s*((?:\(\s*)*)kit\s*\.\s*fragOrigin\b(?:\s*\.\s*([xy])\b)?\s*((?:\)\s*)*)/;
 
 function glslRawFragPosition(glsl: ShaderSource): boolean {
   const frag = glsl.frag.replace(/\/\*[\s\S]*?\*\/|\/\/[^\r\n]*/g, ' ');
@@ -123,7 +142,7 @@ function glslRawFragPosition(glsl: ShaderSource): boolean {
 function wgslRawFragPosition(wgsl: ShaderSource): boolean {
   const frag = wgslReaderSource(wgsl.frag);
   if (declaresEntryPoints(frag)) return fragmentHasPositionInput(frag);
-  return readsRawPosition(frag, /\b\w+\s*\.\s*position\b/g, wgslCorrection);
+  return readsRawPosition(frag, /(?:\b\w+|[)\]])\s*\.\s*position\b/g, wgslCorrection);
 }
 
 /** Program sources' verdicts, by children array, with the registry version they were reached under. */
