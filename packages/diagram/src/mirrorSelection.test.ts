@@ -66,4 +66,11 @@ describe('useMirroredSelection', () => {
     rerender({ ids: ['a', 'c'] });
     expect(sel.set).toHaveBeenCalledWith(['a', 'c']);
   });
+
+  it('pushes a set holding an id twice as that id alone, deselecting the rest', () => {
+    const sel = api(['a', 'b']);
+    renderHook(() => useMirroredSelection(sel, ['a', 'a'], undefined));
+    expect(sel.set).toHaveBeenCalledWith(['a']);
+  });
+
 });

@@ -5,7 +5,8 @@ import { compositeKey } from '@weasel-js/registry';
 /** Whether `selection` already shows `want`: a set, as the same ids in any order; one id, as its latest pick. */
 function agrees(selection: readonly string[], want: string | null | readonly string[]): boolean {
   if (typeof want === 'string' || want === null) return (selection.at(-1) ?? null) === want;
-  return selection.length === want.length && want.every((id) => selection.includes(id));
+  const ids = new Set(want);
+  return selection.length === ids.size && selection.every((id) => ids.has(id));
 }
 
 const idsKey = (ids: readonly string[]): string => compositeKey(ids);
@@ -35,7 +36,7 @@ export function useMirroredSelection(
     if (pushed.current === key) return;
     pushed.current = key;
     if (!agrees(selection.get() as string[], want)) {
-      selection.set((want === null ? [] : typeof want === 'string' ? [want] : [...want]) as NodeId[]);
+      selection.set((want === null ? [] : typeof want === 'string' ? [want] : [...new Set(want)]) as NodeId[]);
     }
     known.current = idsKey(selection.get() as string[]);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when the prop changes, not the canvas
