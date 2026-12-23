@@ -70,7 +70,7 @@ describe('fileEventsArrive', () => {
     await arrived;
   });
 
-  it('closes a watch that reports before it has returned its stopper', async () => {
+  it('ignores a report made before its write, and closes that watch once at the deadline', async () => {
     let closed = 0;
     const watch: WatchDir = (_dir, onEvent) => {
       onEvent();
@@ -78,8 +78,23 @@ describe('fileEventsArrive', () => {
         closed++;
       };
     };
-    await expect(fileEventsArrive({ watch })).resolves.toBe(true);
+    const arrived = fileEventsArrive({ watch, waitMs: 5000 });
+    await vi.advanceTimersByTimeAsync(5000);
+    await expect(arrived).resolves.toBe(false);
     expect(closed).toBe(1);
+  });
+
+  it('answers true from a report after its write when the watch also reported as it started', async () => {
+    const { state, watch } = fakeWatch();
+    const early: WatchDir = (dir, onEvent) => {
+      onEvent();
+      return watch(dir, onEvent);
+    };
+    const arrived = fileEventsArrive({ watch: early, waitMs: 5000 });
+    expect(existsSync(join(state.dir, 'probe'))).toBe(true);
+    state.report();
+    await expect(arrived).resolves.toBe(true);
+    expect(state.closed).toBe(1);
   });
 
   it('answers, and removes its directory, when the watch it is handed throws as it stops', async () => {

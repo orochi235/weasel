@@ -5,7 +5,10 @@ import type { Plugin, ViteDevServer } from 'vite';
 import { messageOf } from '../messageOf.ts';
 import { LONGEST_TIMER_MS, recoveryIn } from './watchRecovery.ts';
 
-/** Starts a watch on a directory and returns what stops it. */
+/**
+ * Starts a watch on a directory and returns what stops it. Only a report made after the probe has written its file
+ * counts, so one about the directory itself, or one made while the watch starts, does not settle the probe.
+ */
 export type WatchDir = (dir: string, onEvent: () => void) => () => void;
 
 export interface FileEventsOptions {
@@ -20,9 +23,12 @@ export interface FileEventsOptions {
 
 const WAIT_MS = 5000;
 const REWRITE_MS = 250;
+const PROBE_FILE = 'probe';
 
 const watchDir: WatchDir = (dir, onEvent) => {
-  const watcher = fsWatch(dir, onEvent);
+  const watcher = fsWatch(dir, (_event, filename) => {
+    if (filename === null || filename === PROBE_FILE) onEvent();
+  });
   watcher.on('error', () => {});
   watcher.unref();
   return () => watcher.close();
@@ -47,6 +53,7 @@ export function fileEventsArrive({ waitMs = WAIT_MS, watch = watchDir }: FileEve
     }
     let settled = false;
     let writes = 0;
+    let written = false;
     let stop: (() => void) | undefined;
     let rewrite: ReturnType<typeof setInterval> | undefined;
     let deadline: ReturnType<typeof setTimeout> | undefined;
@@ -72,15 +79,16 @@ export function fileEventsArrive({ waitMs = WAIT_MS, watch = watchDir }: FileEve
     };
     const write = () => {
       try {
-        writeFileSync(join(dir, 'probe'), String(writes++));
+        writeFileSync(join(dir, PROBE_FILE), String(writes++));
+        written = true;
       } catch (err) {
         settle(() => reject(err));
       }
     };
     try {
-      stop = watch(dir, () => settle(() => resolve(true)));
-      // A watch that reported before returning had no stopper yet for settle to call.
-      if (settled) stopWatch();
+      stop = watch(dir, () => {
+        if (written) settle(() => resolve(true));
+      });
     } catch {
       settle(() => resolve(false));
       return;
