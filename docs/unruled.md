@@ -73,9 +73,9 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-07 (my call, scour fix 346): a pointer pinned to a view that unmounts mid-gesture is routed to the root for
   the rest of that gesture (`createViewResolver`'s `at`), as the dispatcher's `views` option says, rather than hit-tested
   afresh, which sent its release to whatever view lay under it.
-- 2026-12-07 (my call, scour fix 339): `withRoleMods` reads a binding that sets `mod` as naming both Meta and Ctrl, so
-  moving a role to any of them never makes either optional there, and counts a declared `mod` role as admitted when the
-  binding admits `mod`, Meta, or Ctrl, whichever platform that is.
+- 2026-12-23 (the fixer's call): `withRoleMods` reads a binding's `mod`, and a role's, as the one key it is on this
+  platform, Meta on Apple and Ctrl elsewhere. A role moved to the other of the two can be held from the press, and one
+  moved to a key the binding names, through `mod` or by itself, leaves that key as the binding has it.
 - 2026-12-07 (my call, scour fix 339): a last-operation adjustment whose tuning `keep` throws logs the error and returns
   true, as the edit has landed, rather than letting it escape to the control.
 - 2026-12-07 (my call, scour fix 339): the ruling on a last operation's superseded branch asked for an internal way to

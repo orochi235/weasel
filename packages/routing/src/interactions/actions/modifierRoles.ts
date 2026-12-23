@@ -3,7 +3,7 @@
  * by what they do rather than which key they are, so a binding or a tuning can
  * move one to another key without forking the action.
  */
-import { isApplePlatform, modKey, type ModifierKey, type ModSpec } from '@weasel-js/gestures';
+import { isApplePlatform, modKey, modRequirements, type ModifierKey, type ModSpec } from '@weasel-js/gestures';
 import { getOwn, setOwn } from '@weasel-js/registry';
 import type { ModifierState } from '../../vocabulary';
 
@@ -41,49 +41,40 @@ export function roleMods(roles: ModifierRoles): ModSpec {
 
 type PlainKey = 'alt' | 'ctrl' | 'meta' | 'shift';
 
-const admits = (v: boolean | 'optional' | undefined): boolean => v === true || v === 'optional';
-
-/** Whether `mods` let `key` be held from the press on some platform: `'mod'` where either key it stands for is. */
-function admitted(mods: ModSpec, key: ModifierKey): boolean {
-  if (key !== 'mod') return admits(mods[key]);
-  return admits(mods.mod) || admits(mods.meta) || admits(mods.ctrl);
-}
+/** The physical key `key` is on this platform. */
+const plainKey = (key: ModifierKey, apple: boolean): PlainKey => (key === 'mod' ? modKey(apple) : key);
 
 /**
  * `spec` letting a moved role's new keys be held from the press, where it let the role's declared keys be: a
  * binding written with {@link roleMods} of an action's roles keeps reaching the action once a tuning or the
  * binding's own `opts.roles` moves one to another key: one the spec let be held on any of its declared keys. A key
- * the spec names, required or forbidden, keeps its requirement, and naming `mod` names Meta and Ctrl.
+ * the spec names, required or forbidden, keeps its requirement, and naming `mod` names the key it is here: Meta when
+ * `apple`, Ctrl otherwise. The spec returned is for that platform alone.
  */
-export function withRoleMods<S extends object>(spec: S, roles: ModifierRoles, rebinds?: RoleRebinds): S {
+export function withRoleMods<S extends object>(spec: S, roles: ModifierRoles, rebinds: RoleRebinds | undefined, apple: boolean): S {
   const declared = declaredRoles(roles);
   const keys = roleKeysOf(roles, rebinds)!;
-  const written: ModSpec = { ...(spec as { mods?: ModSpec }).mods };
-  const mods: ModSpec = { ...written };
-  let widened = false;
-  const allow = (k: PlainKey): void => {
-    // A spec naming `mod` names Meta or Ctrl too, whichever it stands for here, and the matcher lets an optional
-    // key's own field outweigh a `mod` that forbids it.
-    if (mods[k] !== undefined || ((k === 'meta' || k === 'ctrl') && written.mod !== undefined)) return;
-    mods[k] = 'optional';
-    widened = true;
-  };
+  const written: ModSpec = (spec as { mods?: ModSpec }).mods ?? {};
+  const asked = modRequirements(written, apple);
+  const names = (k: PlainKey): boolean => written[k] !== undefined || (k === modKey(apple) && written.mod !== undefined);
+  const widened: ModSpec = {};
   for (const id of Object.keys(declared)) {
     const was = declared[id].keys;
     const now = ownOf(keys, id) ?? was;
     if (now.length === was.length && now.every((k) => was.includes(k))) continue;
-    if (!was.some((k) => admitted(written, k))) continue;
+    if (was.every((k) => asked[plainKey(k, apple)] === 'forbidden')) continue;
     for (const key of now) {
-      if (key === 'mod') { allow('meta'); allow('ctrl'); } else allow(key);
+      const k = plainKey(key, apple);
+      if (!names(k)) widened[k] = 'optional';
     }
   }
-  return widened ? { ...spec, mods } : spec;
+  return Object.keys(widened).length > 0 ? { ...spec, mods: { ...written, ...widened } } : spec;
 }
 
 /** `binding` with its spec through {@link withRoleMods} under its own `opts.roles`: the same binding when no role
  *  moved. */
-export function withBindingRoleMods<B extends { spec: object; opts?: { roles?: RoleRebinds } }>(binding: B, roles: ModifierRoles): B {
-  const spec = withRoleMods(binding.spec, roles, binding.opts?.roles);
+export function withBindingRoleMods<B extends { spec: object; opts?: { roles?: RoleRebinds } }>(binding: B, roles: ModifierRoles, apple: boolean): B {
+  const spec = withRoleMods(binding.spec, roles, binding.opts?.roles, apple);
   return spec === binding.spec ? binding : { ...binding, spec };
 }
 

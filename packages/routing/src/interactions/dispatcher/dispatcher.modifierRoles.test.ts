@@ -115,6 +115,16 @@ describe('modifier roles', () => {
     expect(pressed(bare, { alt: true })).toBe(false);
   });
 
+  it.each([[true, 'ctrl'], [false, 'meta']] as const)(
+    'lets a drag naming mod start with a role moved to the other platform key held (apple: %s)', (apple, key) => {
+      const { start } = recorder();
+      const binding = { spec: { kind: 'drag' as const, mods: { mod: 'optional' as const, shift: 'optional' as const } } };
+      const tuned = tuneAction(holdAction(start, [binding]), [{ roles: { 'handle.holdAngle': [key] } }]);
+      createDispatcher().handleInput(pointer('pointerdown', { [key]: true }), makeCtx({ actions: makeRegistry([tuned]), apple }));
+      expect(start).toHaveBeenCalledTimes(1);
+    },
+  );
+
   it('reads the default keys where nothing resolved the roles', () => {
     const held = roleReader({ 'mirror.break': { label: 'Break the mirror', keys: ['alt'] } });
     const mods = { alt: true, ctrl: false, meta: false, shift: false };
