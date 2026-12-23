@@ -137,7 +137,7 @@ wanting its own node overrides `insertNodeFactories.text` or `.sticky`, not the 
 |---|---|---|---|---|
 | `enterTextEdit` | Enter text edit | None of its own; the tools bind a click on `'selected-body'` | `textEdit`, `operands` | Opens the one selected node. Passes the gesture on (`'pass'`) for a selection of other than one, no `textEdit`, or a node `isTextNode` rejects; with no `isTextNode` it opens any one selected node. |
 | `enterTextEditAt` | Edit text here | Double-click on a body (`enterTextEditAt.doubleClick`, `yields`) | `textEdit`, `hitAt` | Opens `textEdit.textAt(world)`, the caret at the glyph under the pointer. Disabled where no text is there, or where the double-click names a group above the text, which is the group's to enter. |
-| `editEffectText` | Edit text along the path | Click on a body, no modifiers (`editEffectText.click`) | `textEdit`, `nodeAtPoint`, `scene`, `editAnchors` | In path edit of a path a text-along effect hides, a click on the effect opens its text with the caret at the end. Disabled off the effect, on an anchor, on locked text, and over any path but the one open. |
+| `editEffectText` | Edit text along the path | Click on a body, no modifiers (`editEffectText.click`) | `textEdit`, `nodeAtPoint`, `scene`, `editAnchors` | In path edit of a path a text-along effect hides, a click on the effect opens its text with the caret at the end. Disabled off the effect, on an anchor, on locked text, on a source `isTextNode` rejects, and over any path but the one open. |
 
 `enterTextEdit` and `enterTextEditAt` are eligible in mode `'normal'`; `editEffectText` under the
 `anchors.edit` capability. The last two take `world` as a param.
