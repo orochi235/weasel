@@ -23,7 +23,7 @@ export function recordVertexState() {
   type Layout = { pointers: Map<number, { buffer: object; stride: number }>; enabled: Set<number> };
   const newLayout = (): Layout => ({ pointers: new Map(), enabled: new Set() });
   const defaultLayout = newLayout();
-  const layouts = new WeakMap<object, typeof defaultLayout>();
+  const layouts = new Map<object, Layout>();
   let pending = new WeakMap<object, RecordedUpload[]>();
   const layout = () => (vao && layouts.get(vao)) || defaultLayout;
 
@@ -37,6 +37,20 @@ export function recordVertexState() {
     }
     return buffers;
   };
+
+  function uploadStride(handle: object): RecordedStride | undefined {
+    const active = boundBuffers().get(handle);
+    if (active !== undefined) return active;
+    let stride: RecordedStride | undefined;
+    for (const candidate of [defaultLayout, ...layouts.values()]) {
+      for (const pointer of candidate.pointers.values()) {
+        if (pointer.buffer !== handle) continue;
+        if (stride !== undefined && stride !== pointer.stride) return null;
+        stride = pointer.stride;
+      }
+    }
+    return stride;
+  }
 
   return {
     clearLog() { pending = new WeakMap(); },
@@ -87,7 +101,7 @@ export function recordVertexState() {
           if (!(data instanceof Float32Array)) break;
           const offset = Number(args[3] ?? 0);
           const length = Number(args[4] ?? 0) || data.length - offset;
-          const upload = { buffer, data: data.subarray(offset, offset + length), stride: buffer ? boundBuffers().get(buffer) : undefined };
+          const upload = { buffer, data: data.subarray(offset, offset + length), stride: buffer ? uploadStride(buffer) : undefined };
           uploads.set(call, upload);
           if (buffer) {
             const prior = pending.get(buffer);
