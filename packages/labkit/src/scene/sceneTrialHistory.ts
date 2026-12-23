@@ -1,18 +1,41 @@
-import type { Op, Scene, SerializedSceneHistory } from '@weasel-js/core';
+import type { Journal, Op, Scene, SerializedSceneHistory } from '@weasel-js/core';
 import { createPart } from '@weasel-js/registry';
 import { TRIAL_EDIT_OP } from '../trial/trialEditOp';
 import type { TrialHistorySource } from '../trial/trialHistory';
 import { restoringStamps, stampEdits, stampOf } from '../undo/historyStamps';
 import { sceneArrivalsOf } from './sceneArrivals';
 
-type AnyScene = Pick<Scene<unknown, string, unknown>, 'history'>;
+type AnyScene = Pick<Scene<unknown, string, unknown>, 'history' | 'subscribe'>;
 
 /** The `editStamp`s kept for `scene`'s entries, one map per scene. */
 export const editStampsOf = createPart((_scene: object) => new Map<number, number>());
 
-/** Stamps each entry `scene` records or merges into, as `stampEdits` does. Returns the stop. */
+/** The stamps kept for one journal's own entries, whose ids are numbered apart from its history's. */
+const journalStampsOf = createPart((_journal: Journal) => new Map<number, number>());
+
+/** Stamps each entry `scene`, or a journal open on it, records or merges into, as `stampEdits` does. Returns the
+ *  stop. */
 export function stampSceneEdits(scene: AnyScene, stamps: Map<number, number>): () => void {
-  return stampEdits(scene.history, stamps);
+  const journals = new Map<Journal, () => void>();
+  // The scene notifies as a journal opens and closes.
+  const follow = (): void => {
+    const open = scene.history.openJournals();
+    if (open.length === 0 && journals.size === 0) return;
+    for (const [journal, stop] of journals) {
+      if (open.includes(journal)) continue;
+      stop();
+      journals.delete(journal);
+    }
+    for (const journal of open) {
+      if (!journals.has(journal))
+        journals.set(journal, stampEdits(journal, journalStampsOf(journal)));
+    }
+  };
+  follow();
+  const stops = [stampEdits(scene.history, stamps), scene.subscribe(follow)];
+  return () => {
+    for (const stop of [...stops, ...journals.values()]) stop();
+  };
 }
 
 type Rebuild = (name: string, args: unknown) => Op | null;
@@ -39,7 +62,8 @@ interface SavedSceneHistory {
  *  scene batch, so a settings entry and the scene edits made with it are one
  *  entry. Each step is
  *  stamped from `stamps` (`stampSceneEdits`), else from the scene's own
- *  timestamp. It saves and restores the scene's history with its stamps; the
+ *  timestamp. While a journal is open on the scene, undo and redo step the
+ *  journal, so the stamps are its entries' too. It saves and restores the scene's history with its stamps; the
  *  trial saves the scene itself, in its state, and a restore that arrives while that state waits to load
  *  (`sceneArrivalsOf`) waits with it. */
 export function sceneTrialHistory<TData, TLayer extends string, TPose>(
@@ -47,6 +71,12 @@ export function sceneTrialHistory<TData, TLayer extends string, TPose>(
   stamps: Map<number, number> = new Map(),
 ): TrialHistorySource {
   const arrivals = sceneArrivalsOf(scene);
+  const stampOn = (side: 'undo' | 'redo'): number | undefined => {
+    const journal = scene.history.activeJournal?.();
+    return journal
+      ? stampOf(journal, journalStampsOf(journal), side)
+      : stampOf(scene.history, stamps, side);
+  };
   const clear = (): void => {
     arrivals.dropRestore();
     scene.history.clear();
@@ -57,9 +87,14 @@ export function sceneTrialHistory<TData, TLayer extends string, TPose>(
     canRedo: () => scene.canRedo(),
     undo: () => scene.undo(),
     redo: () => scene.redo(),
-    undoStamp: () => stampOf(scene.history, stamps, 'undo'),
-    redoStamp: () => stampOf(scene.history, stamps, 'redo'),
-    dropRedo: () => scene.history.dropRedo(),
+    undoStamp: () => stampOn('undo'),
+    redoStamp: () => stampOn('redo'),
+    dropRedo: () => {
+      // The scene's own redo comes back once a journal over it is canceled, so both go.
+      for (const journal of scene.history.openJournals())
+        if (journal.isActive()) journal.dropRedo();
+      scene.history.dropRedo();
+    },
     clear,
     subscribe: (listener) => scene.subscribe(listener),
     record: (op, label) => scene.history.recordEntry([op], label),

@@ -8,6 +8,7 @@ import {
 } from '@weasel-js/guides';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TRIAL_EDIT_OP, TRIAL_GUIDES_OP } from '../trial/trialEditOp';
+import type { TrialHistorySource } from '../trial/trialHistory';
 import { editStamp } from '../undo/editStamp';
 import { sceneTrialHistory, stampSceneEdits } from './sceneTrialHistory';
 
@@ -240,4 +241,67 @@ describe('guides edited inside a batch', () => {
       expect([guides.getGuides(), scene.nodes.size]).toEqual([now, 1]);
     },
   );
+});
+
+describe('a journal open on the scene', () => {
+  function setup() {
+    vi.spyOn(Date, 'now').mockReturnValue(5_000_000);
+    const scene = make();
+    const stamps = new Map<number, number>();
+    const stop = stampSceneEdits(scene, stamps);
+    const source = sceneTrialHistory(scene, stamps);
+    const add = (n: number) => scene.add({ kind: 'mark', layer: 'main', pose: POSE, data: { n } });
+    return { scene, source, add, stop };
+  }
+  const undoStamp = (s: TrialHistorySource) => s.undoStamp?.() ?? Number.NaN;
+  const redoStamp = (s: TrialHistorySource) => s.redoStamp?.() ?? Number.NaN;
+
+  it("orders the journal's edits against marks made before and after them, and once committed", () => {
+    const { scene, source, add, stop } = setup();
+    add(1);
+    const before = editStamp();
+    const journal = scene.history.beginJournal({ label: 'session' });
+    expect(source.undoStamp?.()).toBeUndefined();
+    add(2);
+    const after = editStamp();
+    expect(undoStamp(source)).toBeGreaterThan(before);
+    expect(undoStamp(source)).toBeLessThan(after);
+    scene.undo();
+    expect(redoStamp(source)).toBeGreaterThan(before);
+    expect(redoStamp(source)).toBeLessThan(after);
+    scene.redo();
+    journal.commit();
+    expect(undoStamp(source)).toBeGreaterThan(after);
+    scene.undo();
+    expect(undoStamp(source)).toBeLessThan(before);
+    stop();
+  });
+
+  it("stamps an outer journal's entries while one is open inside it", () => {
+    const { scene, source, add, stop } = setup();
+    scene.history.beginJournal({ label: 'outer' });
+    const inner = scene.history.beginJournal({ label: 'inner' });
+    add(1);
+    const mark = editStamp();
+    inner.commit();
+    expect(undoStamp(source)).toBeGreaterThan(mark);
+    stop();
+  });
+
+  it("drops the journal's redo, and the scene's under it, so neither comes back as it is canceled", () => {
+    const { scene, source, add, stop } = setup();
+    add(1);
+    add(2);
+    scene.undo();
+    const journal = scene.history.beginJournal({ label: 'session' });
+    add(3);
+    scene.undo();
+    expect(source.canRedo()).toBe(true);
+    source.dropRedo?.();
+    expect(source.canRedo()).toBe(false);
+    journal.cancel();
+    expect(source.canRedo()).toBe(false);
+    expect(source.canUndo()).toBe(true);
+    stop();
+  });
 });
