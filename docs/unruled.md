@@ -1107,10 +1107,10 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 - 2026-10-18: A pin warp's map is smooth across its mesh (Clough–Tocher) where it was affine
   per triangle, so every pin-warped shape, saved ones included, redraws slightly differently:
   its bends lose their small corners.
-- 2026-11-20 (the fixer's call): Pin-warp pins that snap to one outline vertex (two pins off the shape on
-  one side, or two outline pins within a quarter of the mesh spacing) move it by the mean of their drags.
-  Giving each its own vertex is impossible where both snap to one point, and keeping the first pin's drag
-  left the second's handle moving with no effect on the shape.
+- 2026-11-20 (the fixer's call): Pin-warp pins that land on one outline point (two pins off the shape on
+  one side) move it by the mean of their drags. One point cannot hold two vertices, and keeping the first
+  pin's drag left the second's handle moving with no effect on the shape. Pins on distinct outline points
+  each hold their own (narrowed 2026-12-23, geom.warp D14).
 - 2026-10-19: Constraint links on whole-node transforms. The transformed nodes are held as
   transformed and every node a link reaches gives way, its own constraints kept; their own
   constraints are carried unsolved, as before, and so is a link whose nodes all moved. A link that
@@ -6613,3 +6613,17 @@ Calls the lanes made without a ruling:
   longest a working endpoint takes, plus the 10 s a status ask allows for the transport: 30 s for Chromium to start
   (`LAUNCH_DEADLINE_MS`, Playwright's own default, now passed to it), then a full queue of 8 captures at 20 s each and
   1 s to close. A shorter limit would fail captures that are only waiting their turn.
+## Audit scour fix 1128 (2026-12-23): geom's warps and constraints
+
+- 2026-12-23 (the fixer's call): A perspective plane warp of a path whose outline reaches the map's horizon, where it
+  would divide by zero, warps bilinearly, as one with non-convex corners does. The alternative was a `RangeError`.
+  Shapes sharing one warp decide this each for themselves (geom.warp D16).
+- 2026-12-23 (the fixer's call): `applyPathWarp` warps a path's drawn outline, so a warped rounded corner is plain curves
+  and carries no corner spec; `warpPath` still keeps specs unless `expandCorners` is set. A held warp keeps its source's
+  specs, and one saved with them on its result still resolves; its next edit stores the new result (geom.warp D15).
+- 2026-12-23 (the fixer's call): A constraint link made in a reference frame measures everything but `fixed` in that frame:
+  horizontal, vertical, lengths, and angles as well as coincidence. A link whose anchors were level only in the world now
+  reads as broken where its projections differ (geom.constraints D49).
+- 2026-12-23 (the fixer's call): A dragged anchor that several `onPath` constraints bind settles where their segments
+  cross, near where it was dragged, and the segments stay put. Where they share no point it can reach, it stays where it
+  was dragged and their free ends move (geom.constraints D50).

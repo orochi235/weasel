@@ -6,10 +6,10 @@ import { pathToAnchors } from '../paths/anchors';
 import { pathFromD } from '../paths/pathFromD';
 import { reverseSubpaths } from '../paths/pathStructure';
 import type { PolygonPath } from '../path';
-import {
-  pathAnchorPoints, remapConstraints, anchorsBefore, segmentBetween, solvePathConstraints, withAnchorPoints,
-} from './pathConstraints';
+import { unsatisfiedConstraints } from './check';
+import { pathAnchorPoints, anchorsBefore, segmentBetween, solvePathConstraints, withAnchorPoints } from './pathConstraints';
 import { constrainPathEdit } from './pathsEdit';
+import { remapConstraints } from './remap';
 import type { PathConstraint } from './types';
 import type { ConstraintPoint } from './points';
 
@@ -235,6 +235,14 @@ describe('anchorsBefore', () => {
     expect(anchorsBefore(before, appended.path, appended.origins)).toEqual([0, 1, 2, undefined]);
   });
 
+  it('answers a closed curve\'s first anchor for either point it stores there', () => {
+    const loop = new PathBuilder().moveTo(0, 0).curveTo(30, -40, 70, -40, 100, 0).curveTo(70, 80, 30, 80, 0, 0).close().build() as PolygonPath;
+    const cut = new PathBuilder().moveTo(0, 0).curveTo(30, -40, 70, -40, 100, 0).curveTo(70, 80, 30, 80, 0, 0).build() as PolygonPath;
+    const own = Array.from({ length: 7 }, (_, a) => ({ a, b: a, t: 0 }));
+    expect(anchorsBefore(loop, cut, own)).toEqual([0, 1, 0]);
+    expect(anchorsBefore(loop, cut, [...own.slice(0, 6), own[0]])).toEqual([0, 1, 0]);
+  });
+
   it('keeps a fixed anchor\'s constraint on it when the edit adds one before it', () => {
     const before = open();
     const edit = editAnchorSetTracked(before, (set) => { set.anchors[0].unshift({ x: -50, y: 20 }); })!;
@@ -249,7 +257,8 @@ describe('remapConstraints', () => {
     const before = square();
     const wasAnchor = anchorsBefore(before, before, Array.from({ length: before.coords.length / 2 }, (_, a) => ({ a, b: a, t: 0 })));
     expect(wasAnchor).toEqual([0, 1, 2, 3]);
-    expect(remapConstraints(PARALLELOGRAM, [undefined, 0, 1, 2, 3]).constraints).toEqual([
+    const edit = editAnchorSetTracked(before, (set) => { set.anchors[0].unshift({ x: -50, y: 50 }); })!;
+    expect(remapConstraints(PARALLELOGRAM, before, edit.path, edit.origins).constraints).toEqual([
       { kind: 'parallel', segments: [[1, 2], [4, 3]] },
       { kind: 'parallel', segments: [[2, 3], [1, 4]] },
     ]);
@@ -297,7 +306,7 @@ describe('remapConstraints through an edit that copies an anchor', () => {
       { kind: 'horizontal', segment: [0, 1] },
       { kind: 'vertical', segment: [1, 2] },
     ];
-    expect(remapConstraints(constraints, wasAnchor, edit.path).constraints).toEqual([
+    expect(remapConstraints(constraints, before, edit.path, edit.origins).constraints).toEqual([
       { kind: 'horizontal', segment: [3, 4] },
       { kind: 'vertical', segment: [0, 1] },
     ]);
@@ -305,5 +314,55 @@ describe('remapConstraints through an edit that copies an anchor', () => {
       { kind: 'horizontal', segment: [3, 4] },
       { kind: 'vertical', segment: [0, 1] },
     ]);
+  });
+
+  /** An upper cubic from anchor 0 to anchor 1, a lower one back, and an anchor on each at its middle. */
+  const lens = () => new PathBuilder().moveTo(0, 0).curveTo(30, -40, 70, -40, 100, 0).curveTo(70, 80, 30, 80, 0, 0).close()
+    .moveTo(50, -30).lineTo(50, -60).moveTo(50, 60).lineTo(50, 90).build() as PolygonPath;
+  const ON_ARCS: PathConstraint[] = [
+    { kind: 'onPath', anchor: 2, segment: [0, 1] },
+    { kind: 'onPath', anchor: 4, segment: [1, 0] },
+  ];
+  /** The constraints both entry points answer for an edit that moves nothing they read, and so leaves holding. */
+  const carried = (before: PolygonPath, constraints: PathConstraint[], change: Parameters<typeof editAnchorSetTracked>[1]) => {
+    const edit = editAnchorSetTracked(before, change)!;
+    const r = constrainPathEdit(before, edit.path, constraints, { origins: edit.origins });
+    expect(r.converged).toBe(true);
+    expect(r.unsatisfied).toEqual([]);
+    expect(pathAnchorPoints(r.path)).toEqual(pathAnchorPoints(edit.path));
+    expect(unsatisfiedConstraints(pathAnchorPoints(edit.path), r.constraints, { float32: true })).toEqual([]);
+    expect(remapConstraints(constraints, before, edit.path, edit.origins).constraints).toEqual(r.constraints);
+    return r.constraints;
+  };
+
+  it('keeps both segments a constraint compares, though a cut parts the anchor they share', () => {
+    const corner: PathConstraint[] = [{ kind: 'perpendicular', segments: [[0, 1], [3, 0]] }];
+    expect(carried(square(), corner, (set) => { openSubpathAt(set, 0); }))
+      .toEqual([{ kind: 'perpendicular', segments: [[0, 1], [3, 4]] }]);
+  });
+
+  it('keeps each onPath on its own arc of a two-anchor loop cut open', () => {
+    expect(carried(lens(), ON_ARCS, (set) => { openSubpathAt(set, 0); })).toEqual([
+      { kind: 'onPath', anchor: 3, segment: [0, 1] },
+      { kind: 'onPath', anchor: 5, segment: [1, 2] },
+    ]);
+  });
+
+  it('keeps an onPath on the curve of a one-anchor loop cut open', () => {
+    const loop = new PathBuilder().moveTo(0, 0).curveTo(80, -80, 80, 80, 0, 0).close().moveTo(60, 0).lineTo(90, 0).build() as PolygonPath;
+    expect(carried(loop, [{ kind: 'onPath', anchor: 1, segment: [0, 0] }], (set) => { openSubpathAt(set, 0); }))
+      .toEqual([{ kind: 'onPath', anchor: 2, segment: [0, 1] }]);
+  });
+
+  it('turns an onPath segment round with a reversed cubic or loop', () => {
+    const cubic = new PathBuilder().moveTo(0, 0).curveTo(10, -60, 70, -20, 100, 0).moveTo(42.5, -30).lineTo(50, -60).build() as PolygonPath;
+    expect(carried(cubic, [{ kind: 'onPath', anchor: 2, segment: [0, 1] }], (set) => { reverseSubpaths(set, [0]); }))
+      .toEqual([{ kind: 'onPath', anchor: 2, segment: [0, 1] }]);
+    carried(lens(), ON_ARCS, (set) => { reverseSubpaths(set, [0]); });
+  });
+
+  it('drops an onPath whose arc of a two-anchor loop was split, rather than move it to the other', () => {
+    const split = editAnchorSetTracked(lens(), (set) => { insertAnchorOnSegment(set, { sub: 0, segIdx: 1, t: 0.25 }); })!;
+    expect(remapConstraints(ON_ARCS, lens(), split.path, split.origins).from).toEqual([0]);
   });
 });

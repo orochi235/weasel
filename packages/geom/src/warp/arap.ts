@@ -128,33 +128,39 @@ function rigidFit(from: readonly number[], to: ArrayLike<number>): (x: number, y
  * the mesh holding two pins or more deforms as rigidly as they allow; one
  * holding a single pin moves with it, as does one whose triangles are too
  * degenerate to solve over, rigidly with its own pins; one holding none moves
- * rigidly with the pins as a whole.
+ * rigidly with the pins as a whole. A vertex pinned twice goes to the first of
+ * its targets, and `mesh` is read only here, so its buffers can be reused.
  */
 export function createArapSolver(mesh: ArapMesh, pinned: readonly number[]): ArapSolver {
   const n = mesh.vertices.length >> 1;
+  const rest = Float64Array.from(mesh.vertices);
   const pinAt = new Map<number, number>();
   pinned.forEach((v, k) => { if (!pinAt.has(v)) pinAt.set(v, k); });
   const local = new Int32Array(n);
-  const pinFrom = pinned.flatMap((v) => [mesh.vertices[2 * v], mesh.vertices[2 * v + 1]]);
+  type Pin = readonly [vertex: number, target: number];
+  const pinsAmong = (verts: Iterable<number>): Pin[] =>
+    [...verts].flatMap((v) => { const k = pinAt.get(v); return k === undefined ? [] : [[v, k] as const]; });
+  const fitTo = (pins: readonly Pin[], targets: ArrayLike<number>) => rigidFit(
+    pins.flatMap(([v]) => [rest[2 * v], rest[2 * v + 1]]),
+    pins.flatMap(([, k]) => [targets[2 * k], targets[2 * k + 1]]),
+  );
   const solved: Piece[] = [];
-  const carried: { verts: number[]; pins: number[] }[] = [];
+  const carried: { verts: number[]; pins: Pin[] }[] = [];
   for (const p of piecesOf(mesh)) {
-    const pins = [...new Set(p.verts.filter((v) => pinAt.has(v)).map((v) => pinAt.get(v)!))];
+    const pins = pinsAmong(p.verts);
     const piece = pins.length >= 2 ? buildPiece(mesh, p.verts, p.tris, pinAt, local) : null;
     if (piece) solved.push(piece);
     else carried.push({ verts: p.verts, pins });
   }
   return {
     solve(targets, opts = {}) {
-      const out = Float64Array.from(mesh.vertices);
-      const whole = carried.some((c) => c.pins.length === 0) && pinned.length > 0 ? rigidFit(pinFrom, targets) : null;
+      const out = Float64Array.from(rest);
+      const whole = carried.some((c) => c.pins.length === 0) && pinAt.size > 0 ? fitTo([...pinAt], targets) : null;
       // A piece holding pins that it could not solve over moves rigidly with its own pins.
       for (const { verts, pins } of carried) {
-        const fit = pins.length > 0
-          ? rigidFit(pins.flatMap((k) => [pinFrom[2 * k], pinFrom[2 * k + 1]]), pins.flatMap((k) => [targets[2 * k], targets[2 * k + 1]]))
-          : whole;
+        const fit = pins.length > 0 ? fitTo(pins, targets) : whole;
         if (!fit) continue;
-        for (const v of verts) [out[2 * v], out[2 * v + 1]] = fit(mesh.vertices[2 * v], mesh.vertices[2 * v + 1]);
+        for (const v of verts) [out[2 * v], out[2 * v + 1]] = fit(rest[2 * v], rest[2 * v + 1]);
       }
       const { trace } = opts;
       const report = (stage: ArapStage, round: number) => trace?.({ stage, round, vertices: Float64Array.from(out) });

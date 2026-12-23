@@ -1,4 +1,6 @@
 import type { PolygonPath } from '../path';
+import { resolveCorners } from '../paths/corners';
+import { hasCorners } from '../paths/cornerSpec';
 import { anchorsToPath, pathToAnchors, type PenAnchor } from '../paths/anchors';
 import { cubicPointAt, type Point } from '../paths/cubicMath';
 import { fitPointRun, keepCorner } from '../paths/fitRun';
@@ -13,6 +15,10 @@ export interface WarpPathOptions {
    *  two samples. A bend narrower than the spacing between samples can pass
    *  unseen. Default 0.5. */
   tolerance?: number;
+  /** Warp the outline drawn, corner specs expanded into plain geometry, so a
+   *  round corner lands as the curve the map makes of it. Off, each spec stays
+   *  on its anchor and rounds the warped path anew. Default false. */
+  expandCorners?: boolean;
 }
 
 const MIN_SAMPLES = 8;
@@ -37,9 +43,10 @@ export function warpPath(
   opts: WarpPathOptions = {},
 ): PolygonPath {
   const tol = Math.max(opts.tolerance ?? 0.5, 1e-6);
-  const { anchors, closed } = pathToAnchors(path);
+  const source = opts.expandCorners && hasCorners(path) ? resolveCorners(path) : path;
+  const { anchors, closed } = pathToAnchors(source);
   const out: PenAnchor[][] = anchors.map((sub, s) => warpSubpath(sub, closed[s], map, tol));
-  return anchorsToPath(out, closed, path);
+  return anchorsToPath(out, closed, source);
 }
 
 function warpSubpath(sub: PenAnchor[], closed: boolean, map: (p: Point) => Point, tol: number): PenAnchor[] {

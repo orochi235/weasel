@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { setDefaultOpenFill } from '../openFill';
 import { withCorner } from '../paths/cornerSpec';
 import { PathBuilder } from '../paths/builder';
 import type { Point } from '../paths/cubicMath';
@@ -155,6 +156,20 @@ describe('pinWarpMap', () => {
     close(unwarpPoint(map, map(p), map(p), 1e-9), p, 5);
   });
 
+  it('finds a point a map that flattens the plane onto a line sends to the target', () => {
+    const at = unwarpPoint(({ x }) => ({ x: 0, y: x }), { x: 0, y: 5 });
+    close(at, { x: 5, y: 5 }, 3);
+    // Onto a slanted line, where rounding leaves the Jacobian's determinant off zero.
+    const flatten = ({ x, y }: Point) => {
+      const t = 0.3 * x + 0.7 * y;
+      return { x: 3 + 0.6 * t, y: 1 - 0.8 * t };
+    };
+    const target = flatten({ x: 17, y: 40 });
+    const from = unwarpPoint(flatten, target);
+    close(flatten(from), target, 2);
+    expect(Math.hypot(from.x - target.x, from.y - target.y)).toBeLessThan(100);
+  });
+
   it('moves an outline point by the mean drag of the pins that snapped to it', () => {
     const pins = [
       { from: { x: -50, y: 50 }, to: { x: -50, y: 50 } },
@@ -163,6 +178,21 @@ describe('pinWarpMap', () => {
     ];
     expect(pinWarpMesh(square(), pins.map((p) => p.from)).pinVertex[0]).toBe(pinWarpMesh(square(), pins.map((p) => p.from)).pinVertex[1]);
     close(pinWarpMap(square(), pins)({ x: 0, y: 50 }), { x: 0, y: 65 }, 3);
+  });
+
+  it('holds each pin on the outline at its own target, however close they are', () => {
+    const pins = [
+      [{ x: 1, y: 0 }, { x: 0, y: 0 }],
+      [{ x: 48.3, y: 0 }, { x: 48.4, y: 0 }],
+      [{ x: -10, y: 30 }, { x: -10, y: 30.5 }],
+    ];
+    const outline = [[{ x: 1, y: 0 }, { x: 0, y: 0 }], [{ x: 48.3, y: 0 }, { x: 48.4, y: 0 }], [{ x: 0, y: 30 }, { x: 0, y: 30.5 }]];
+    pins.forEach(([a, b], k) => {
+      const map = pinWarpMap(square(), [{ from: a, to: { x: a.x + 6, y: a.y - 4 } }, { from: b, to: b }]);
+      const [p, q] = outline[k];
+      close(map(p), { x: p.x + 6, y: p.y - 4 });
+      close(map(q), q);
+    });
   });
 
   it('meshes the whole fill, and puts every pin at its target', () => {
@@ -290,4 +320,22 @@ it('snaps a pin outside the visible rounded corner to the outline', () => {
   const mesh = pinWarpMesh(shape, [{ x: 2, y: 2 }]);
   const i = 2 * mesh.pinVertex[0];
   expect(mesh.vertices[i] + mesh.vertices[i + 1]).toBeCloseTo(60 - 30 * Math.SQRT2, 0);
+});
+
+it('follows a change of the default open fill, for a path that names no rule', () => {
+  const triangle = new PathBuilder().moveTo(0, 0).lineTo(100, 0).lineTo(50, 80).build();
+  const pins = [
+    { from: { x: 20, y: 10 }, to: { x: 40, y: 10 } },
+    { from: { x: 80, y: 10 }, to: { x: 80, y: 50 } },
+  ];
+  const p = { x: 80, y: 10 };
+  const filled = pinWarpMap(triangle, pins)(p);
+  close(filled, { x: 80, y: 50 });
+  try {
+    setDefaultOpenFill('none');
+    close(pinWarpMap(triangle, pins)(p), { x: 100, y: 10 });
+  } finally {
+    setDefaultOpenFill('close');
+  }
+  close(pinWarpMap(triangle, pins)(p), filled);
 });

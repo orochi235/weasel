@@ -120,9 +120,9 @@ function placePin(regions: Region[], pin: Point, k: number, h: number): void {
   const near = (home ? [home] : regions)
     .map((region) => ({ region, ...nearestEdge(region, pin.x, pin.y) }))
     .reduce((a, b) => (b.d < a.d ? b : a));
-  const snap = 0.25 * h;
-  if (home && near.d > 1e-9 * h) {
-    const same = home.inner.find((p) => Math.hypot(p.x - pin.x, p.y - pin.y) < 1e-9 * h);
+  const spot = 1e-9 * h;
+  if (home && near.d > spot) {
+    const same = home.inner.find((p) => Math.hypot(p.x - pin.x, p.y - pin.y) < spot);
     if (same) same.pins.push(k);
     else home.inner.push({ x: pin.x, y: pin.y, pins: [k] });
     return;
@@ -131,7 +131,7 @@ function placePin(regions: Region[], pin: Point, k: number, h: number): void {
   const a = ring[near.edge], b = ring[(near.edge + 1) % ring.length];
   const at = { x: lerp(a.x, b.x, near.t), y: lerp(a.y, b.y, near.t) };
   const da = Math.hypot(at.x - a.x, at.y - a.y), db = Math.hypot(at.x - b.x, at.y - b.y);
-  if (Math.min(da, db) <= snap) (da <= db ? a : b).pins.push(k);
+  if (Math.min(da, db) <= spot) (da <= db ? a : b).pins.push(k);
   else ring.splice(near.edge + 1, 0, { ...at, pins: [k] });
 }
 
