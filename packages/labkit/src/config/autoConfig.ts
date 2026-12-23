@@ -1,7 +1,7 @@
 import { type PrefLeaf, prefAutoValue, prefCanAuto, prefStartsAuto } from '@weasel-js/prefs';
 import type { ConfigAsker } from './asker';
 import { isAuto } from './auto';
-import { configLeaves } from './leaves';
+import { type ConfigLeafSchema, configLeafAt, configLeaves } from './leaves';
 import {
   configPathJoin,
   configValueAt,
@@ -192,26 +192,29 @@ function dropAtPath(config: Record<string, unknown>, path: string): Record<strin
  * unpinned paths. A write pins every leaf at or under `path`, except where it
  * holds the `AUTO` sentinel: that leaf joins the set and keeps what it last
  * held, so a group's value can unpin some leaves and pin the rest in one write
- * (a reset). A bare `AUTO` at a group path changes nothing: write it at each
- * leaf, or a record of them. Both the store and the chrome go through this, so
+ * (a reset). `AUTO` where `schema` has a group, or nothing, changes nothing
+ * there: write it at each leaf, or a record of them. With no `schema`, every
+ * path is taken as a leaf's. Both the store and the chrome go through this, so
  * they cannot disagree about what a write meant.
  */
 export function applyConfigWrite<TC>(
+  schema: ConfigLeafSchema | undefined,
   config: TC,
   autoPaths: readonly string[],
   path: string,
   value: unknown,
 ): { config: TC; autoPaths: readonly string[] } {
-  const unpin: string[] = [];
+  const sentinels: string[] = [];
   const held = configValueAt(config as Record<string, unknown>, path);
-  const stored = withoutAuto(value, path, held, unpin);
-  const under = (p: string): boolean => isConfigPathUnder(p, path);
-  // A bare `AUTO` pins nothing. Over a group it unpins nothing either: with no schema here, which leaves under it
-  // may be auto is unknown.
-  const group =
-    isAuto(value) &&
-    (isRecord(held) || autoPaths.some((p) => p !== path && isConfigPathUnder(p, path)));
-  const next = group ? autoPaths : [...autoPaths.filter((p) => !under(p)), ...unpin];
+  const stored = withoutAuto(value, path, held, sentinels);
+  const isLeaf = (p: string): boolean => !schema || configLeafAt(schema, p) !== undefined;
+  const left = sentinels.filter((p) => !isLeaf(p));
+  const next = [
+    ...autoPaths.filter(
+      (p) => !isConfigPathUnder(p, path) || left.some((at) => isConfigPathUnder(p, at)),
+    ),
+    ...sentinels.filter(isLeaf),
+  ];
   const same = next.length === autoPaths.length && next.every((p) => autoPaths.includes(p));
   return {
     config: isAuto(value) ? config : withConfigValueAt(config, path, stored),
@@ -219,10 +222,10 @@ export function applyConfigWrite<TC>(
   };
 }
 
-/** `value` with each `AUTO` sentinel in it replaced by what `held` has there, its path added to `unpin`. */
-function withoutAuto(value: unknown, at: string, held: unknown, unpin: string[]): unknown {
+/** `value` with each `AUTO` sentinel in it replaced by what `held` has there, its path added to `sentinels`. */
+function withoutAuto(value: unknown, at: string, held: unknown, sentinels: string[]): unknown {
   if (isAuto(value)) {
-    unpin.push(at);
+    sentinels.push(at);
     return held;
   }
   if (!isRecord(value)) return value;
@@ -232,7 +235,7 @@ function withoutAuto(value: unknown, at: string, held: unknown, unpin: string[])
       child,
       configPathJoin(at, key),
       isRecord(held) ? ownAt(held, key) : undefined,
-      unpin,
+      sentinels,
     );
     if (next === child) continue;
     out ??= { ...value };

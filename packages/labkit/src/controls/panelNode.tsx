@@ -1,19 +1,25 @@
-import { isPrefLeaf, type PrefGroup, type PrefLeaf, prefCanAuto } from '@weasel-js/prefs';
+import { isPrefLeaf, type PrefGroup, type PrefLeaf } from '@weasel-js/prefs';
 import { getOwn } from '@weasel-js/registry';
-import { PropertyGroup, ResetControl, Subpanel } from '@weasel-js/ui/components/Properties';
+import {
+  PropertyGroup,
+  PropertyNote,
+  PropertySpan,
+  Subpanel,
+} from '@weasel-js/ui/components/Properties';
 import { Fragment, type ReactNode } from 'react';
 import { boundAction } from '../config/boundAction';
-import { drawsOwn } from '../config/drawsOwn';
 import { configValueAt, schemaNodeAt } from '../config/path';
+import { bareStateAt } from './bareState';
 import { ControlBar } from './ControlBar';
 import { ControlRow } from './ControlRow';
 import type { Rows } from './controlPack';
 import { bareSpans } from './fields';
 import { resetCloses } from './labSource';
-import { headingActions, type liftedControl } from './panelHeadings';
+import { groupKey, headingActions, type liftedControl } from './panelHeadings';
+import { keepsOwnRow } from './panelPaths';
 import type { PanelRowsSource } from './panelRows';
 import { ResetGroup } from './ResetGroup';
-import { controlReadingAt, rowReset } from './rowAuto';
+import { controlReadingAt } from './rowAuto';
 import { PairedRow } from './rows';
 
 /** A panel's source with what its conditions say of each path, fixed for one draw of its rows. */
@@ -52,6 +58,7 @@ function leafRow<TC extends Record<string, unknown>>(
       config={s.config}
       shown={s.shown}
       setConfig={s.setConfig}
+      actionConfig={s.actionConfig}
       draftConfig={s.draftConfig}
       cancelDraft={s.cancelDraft}
       error={s.errors && getOwn(s.errors, path)}
@@ -67,17 +74,11 @@ function leafRow<TC extends Record<string, unknown>>(
   );
 }
 
-/** Whether the leaf's row has an auto state to show: it is auto, or the panel can hand it to its resolver. */
-const drawsAuto = <TC extends Record<string, unknown>>(
-  s: PanelScope<TC>,
-  path: string,
-  leaf: PrefLeaf,
-): boolean => prefCanAuto(leaf) && (s.setRowAuto !== undefined || s.auto?.has(path) === true);
-
 /** A group drawn `as: 'bar'`: its leaves as one strip of controls. */
 function barRow<TC extends Record<string, unknown>>(
   s: PanelScope<TC>,
   draw: PanelDraw,
+  drawsAny: (path: string) => boolean,
   group: PrefGroup,
   path: string,
   rows: Rows,
@@ -97,19 +98,19 @@ function barRow<TC extends Record<string, unknown>>(
       }}
       read={(p) => configValueAt(s.shown, p)}
       write={s.setConfig}
-      bind={(leaf) => boundAction(leaf, s.config as Record<string, unknown>, s.setConfig)}
+      bind={(leaf) => boundAction(leaf, s.config as Record<string, unknown>, s.actionConfig)}
       draft={s.draftConfig}
       cancel={s.cancelDraft}
-      keepsRow={(p, leaf) => drawsOwn(s.resolved, s.renderers, p, leaf) || drawsAuto(s, p, leaf)}
+      keepsRow={(p, leaf) => keepsOwnRow(s.resolved, s.renderers, p, leaf)}
       row={(p) => draw.list(rows, draw.node(p, rows))}
-      open={(inner, at) => draw.list(rows, draw.body(inner, at, rows))}
+      open={(inner, at) => openGroup(s, draw, drawsAny, inner, at, rows)}
       reset={groupReset(s, group, path)}
     />
   );
 }
 
 /** `rows` under a heading of their own, which the section's heading above no longer heads. */
-export function underOwnHeading(rows: Rows): Rows {
+function underOwnHeading(rows: Rows): Rows {
   const { heading: _above, ...own } = rows;
   return own;
 }
@@ -136,8 +137,8 @@ function groupReset<TC extends Record<string, unknown>>(
   ) : undefined;
 }
 
-/** The resets of the resettable groups among `paths` named as the section heading over `rows`, which merge into
- *  it and so draw no heading of their own to carry one, looked for through every group that merges. */
+/** The resets of the resettable groups among `paths` that merge into the rows around them, and so draw no heading
+ *  of their own to carry one, looked for through every group that merges. */
 export function mergedResets<TC extends Record<string, unknown>>(
   s: PanelScope<TC>,
   draw: PanelDraw,
@@ -149,26 +150,66 @@ export function mergedResets<TC extends Record<string, unknown>>(
     const found = schemaNodeAt(s.resolved.group, path);
     if (!found || isPrefLeaf(found) || found.as === 'bar' || found.as === 'tab') return [];
     if (!drawsAny(path) || !mergesUnder(found, rows)) return [];
-    const own = found.name === rows.heading ? groupReset(s, found, path) : undefined;
+    const own = groupReset(s, found, path);
     const inner = mergedResets(s, draw, drawsAny, draw.loosePaths(found, path), rows);
     return own ? [own, ...inner] : inner;
   });
+}
+
+/** What the heading over a group's rows offers to reset: the group, and each group that merges into it. */
+function headingResets<TC extends Record<string, unknown>>(
+  s: PanelScope<TC>,
+  draw: PanelDraw,
+  drawsAny: (path: string) => boolean,
+  group: PrefGroup,
+  path: string,
+  rows: Rows,
+): ReactNode[] {
+  const own = groupReset(s, group, path);
+  const merged = mergedResets(s, draw, drawsAny, draw.loosePaths(group, path), rows);
+  return own ? [own, ...merged] : merged;
+}
+
+/** A group whose name stands apart from its rows, on a tab or on the button that opens it from a bar: its rows
+ *  under what its heading would hold. */
+export function openGroup<TC extends Record<string, unknown>>(
+  s: PanelScope<TC>,
+  draw: PanelDraw,
+  drawsAny: (path: string) => boolean,
+  group: PrefGroup,
+  path: string,
+  under: Rows,
+): ReactNode {
+  const rows = underOwnHeading(under);
+  const resets = headingResets(s, draw, drawsAny, group, path, rows);
+  return draw.list(
+    under,
+    <>
+      {group.description && <PropertyNote>{group.description}</PropertyNote>}
+      {resets.length > 0 && <PropertySpan className="lk-control-resets">{resets}</PropertySpan>}
+      {draw.body(group, path, rows)}
+    </>,
+  );
 }
 
 /** A named group: a section heading over its rows, or a framed `PropertyGroup`. */
 function groupRow<TC extends Record<string, unknown>>(
   s: PanelScope<TC>,
   draw: PanelDraw,
+  drawsAny: (path: string) => boolean,
   group: PrefGroup,
   path: string,
   under: Rows,
 ): ReactNode {
   const rows = underOwnHeading(under);
   const lifted = draw.lift(group.name, draw.loosePaths(group, path));
-  const reset = groupReset(s, group, path);
+  const actions = headingActions(
+    lifted.control,
+    headingResets(s, draw, drawsAny, group, path, rows),
+  );
   // `as: 'section'` is a heading over the rows, unframed: the panel's motif doesn't reach it.
   if (group.as === 'section') {
-    const folds = s.fold(path, undefined, rows.grid);
+    const folds = s.fold(groupKey(path), undefined, rows.grid);
     return (
       <Subpanel
         key={path}
@@ -176,7 +217,7 @@ function groupRow<TC extends Record<string, unknown>>(
         description={group.description}
         motif={s.resolved.motifs?.get(path)}
         disabled={!s.enabled(path)}
-        actions={headingActions(lifted.control, reset)}
+        actions={actions}
         {...folds}
       >
         {draw.body(group, path, rows, lifted.path)}
@@ -194,8 +235,8 @@ function groupRow<TC extends Record<string, unknown>>(
       // which overlaps them.
       span
       motif={s.resolved.motifs?.get(path) ?? s.motif}
-      actions={headingActions(lifted.control, reset)}
-      {...s.fold(path, undefined, rows.grid)}
+      actions={actions}
+      {...s.fold(groupKey(path), undefined, rows.grid)}
     >
       {draw.body(group, path, rows, lifted.path)}
     </PropertyGroup>
@@ -214,10 +255,10 @@ export function nodeRow<TC extends Record<string, unknown>>(
   if (!found) return null;
   if (!drawsAny(path)) return null;
   if (isPrefLeaf(found)) return leafRow(s, found, path, rows);
-  if (found.as === 'bar') return barRow(s, draw, found, path, rows);
+  if (found.as === 'bar') return barRow(s, draw, drawsAny, found, path, rows);
   if (mergesUnder(found, rows))
     return <Fragment key={path}>{draw.body(found, path, rows)}</Fragment>;
-  return groupRow(s, draw, found, path, rows);
+  return groupRow(s, draw, drawsAny, found, path, rows);
 }
 
 /** Leaves a `pair` joins, drawn on one row. */
@@ -229,14 +270,7 @@ export function pairedRow<TC extends Record<string, unknown>>(
 ): ReactNode {
   const cells = items.map((path) => {
     const leaf = schemaNodeAt(s.resolved.group, path) as PrefLeaf;
-    const reset = rowReset({ ...s, path, leaf });
-    return {
-      path,
-      leaf,
-      disabled: !s.enabled(path),
-      ...controlReadingAt(s, path, leaf),
-      reset: reset && <ResetControl name={leaf.name} onReset={reset} />,
-    };
+    return { path, leaf, ...bareStateAt(s, path, leaf) };
   });
   return (
     <PairedRow

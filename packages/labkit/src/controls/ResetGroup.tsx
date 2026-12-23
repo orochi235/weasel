@@ -17,7 +17,7 @@ export function ResetGroup({
 }) {
   return (
     <ResetControl
-      name={group.name}
+      name={group.name || 'all'}
       disabled={closes || sourceIsAtReset(source, path)}
       onReset={() => source.reset([path])}
     />
