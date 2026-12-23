@@ -150,12 +150,13 @@ type PanelTransport = DevtoolsTransport<PanelMessage, PageMessage>;
 |---|---|---|
 | `createInPagePanelTransport(hook?)` | `@weasel-js/devtools` | A panel's end to this page's own hook, which it installs when there is none. Each `yo` opens a fresh session and a matching `bye` ends it, so a remounted panel reconnects. Two clients sharing one transport get one session, the later `yo`'s; the earlier hears itself replaced. With no hook, a `yo` throws. |
 | `createInPageTransports()` | `/protocol` | Both ends within one page, `{ page, panel }`. Delivery is a direct, synchronous call. |
-| `createWindowPageTransport(target?)` | `/protocol` | The page's end over `target.postMessage`; `target` defaults to `window`. |
-| `createWindowPanelTransport(target?)` | `/protocol` | The panel's end over `postMessage`, what a content script uses to reach the page. |
+| `createWindowPageTransport()` | `/protocol` | The page's end over `window.postMessage`. |
+| `createWindowPanelTransport()` | `/protocol` | The panel's end over `window.postMessage`, what a content script uses to reach the page. |
 
 A window transport wraps each message in a `DevtoolsEnvelope`, `{ source: DEVTOOLS_ENVELOPE, side, message }`, with
 `DEVTOOLS_ENVELOPE` `'weasel-devtools'` and `side` `'page'` or `'panel'`. Each end hears only the other side's
-envelopes, and only those posted by `target` itself, never another frame. `isDevtoolsEnvelope(data)` tests a posted
+envelopes, and only those posted from its own window, never another frame, so a panel for an iframe runs its
+transport inside that frame. `isDevtoolsEnvelope(data)` tests a posted
 `data`; `isPanelMessage` and `isPageMessage` test a message's shape before a field is read.
 
 **One panel per window.** An installed hook serves a single window-transport panel. A `yo` posted to the window

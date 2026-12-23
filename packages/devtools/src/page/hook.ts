@@ -10,7 +10,7 @@ import type { DevtoolsRoot } from './root';
 import type { DevtoolsSchedule } from './notices';
 import { openSession, type SessionHost } from './session';
 import { createOverrides } from './overrides';
-import { createWindowPageTransport, isDevtoolsEnvelope, postedBy, type PageTransport } from './transport';
+import { createWindowPageTransport, fromThisWindow, isDevtoolsEnvelope, type PageTransport } from './transport';
 
 /** What `window.__weaselDevtools__` holds: the page's canvases, and the way a panel connects to them. */
 export interface WeaselDevtoolsHook {
@@ -126,7 +126,7 @@ function serveWindow(hook: WeaselDevtoolsHook): void {
     conn.close = hook.connect(transport, opening);
   };
   window.addEventListener('message', (e) => {
-    if (!postedBy(e, window) || !isDevtoolsEnvelope(e.data) || e.data.side !== 'panel') return;
+    if (!fromThisWindow(e) || !isDevtoolsEnvelope(e.data) || e.data.side !== 'panel') return;
     const m: unknown = e.data.message;
     if (!isPanelMessage(m) || m.type !== 'yo') {
       live?.deliver(m);

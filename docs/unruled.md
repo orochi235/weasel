@@ -6976,3 +6976,6 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): object keys count toward `serialize`'s `chars` limit, and keys that read the same once
   cut are numbered (`long…`, `long… (2)`), so no entry is lost. Leaving keys whole, past the stated cap, was the
   alternative.
+- 2026-12-23 (the fixer's call): `createWindowPageTransport` and `createWindowPanelTransport` take no `target` window.
+  Each hears only what its own window posted to itself, so that a cross-origin frame cannot steer a canvas, and a
+  handshake with another window could never complete. Accepting same-origin frames was the alternative.

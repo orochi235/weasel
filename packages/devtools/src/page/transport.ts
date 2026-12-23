@@ -35,10 +35,10 @@ export function isDevtoolsEnvelope(data: unknown): data is DevtoolsEnvelope {
     && typeof message === 'object' && message !== null;
 }
 
-/** Whether `e` was posted by `target` itself rather than by another frame. Every real sender, the page and an
+/** Whether `e` was posted from this window rather than by another frame. Every real sender, the page and an
  *  extension's content script, posts on the page's own window; jsdom sets no `source`, so null passes. */
-export function postedBy(e: MessageEvent, target: Window): boolean {
-  return e.source === null || e.source === target;
+export function fromThisWindow(e: MessageEvent): boolean {
+  return e.source === null || e.source === window;
 }
 
 function pair<A, B>(): [DevtoolsTransport<A, B>, DevtoolsTransport<B, A>] {
@@ -58,29 +58,29 @@ export function createInPageTransports(): { page: PageTransport; panel: PanelTra
 
 function windowTransport<Out extends PageMessage | PanelMessage, In>(
   side: 'page' | 'panel',
-  target: Window,
 ): DevtoolsTransport<Out, In> {
   return {
     send(message) {
       const envelope: DevtoolsEnvelope = { source: DEVTOOLS_ENVELOPE, side, message };
-      target.postMessage(envelope, '*');
+      window.postMessage(envelope, '*');
     },
     onMessage(listener) {
       const onEvent = (e: MessageEvent): void => {
-        if (postedBy(e, target) && isDevtoolsEnvelope(e.data) && e.data.side !== side) listener(e.data.message as In);
+        if (fromThisWindow(e) && isDevtoolsEnvelope(e.data) && e.data.side !== side) listener(e.data.message as In);
       };
-      target.addEventListener('message', onEvent);
-      return () => target.removeEventListener('message', onEvent);
+      window.addEventListener('message', onEvent);
+      return () => window.removeEventListener('message', onEvent);
     },
   };
 }
 
-/** The page's end over `window.postMessage`, for an extension's content script. */
-export function createWindowPageTransport(target: Window = window): PageTransport {
-  return windowTransport<PageMessage, PanelMessage>('page', target);
+/** The page's end over `window.postMessage`. It hears only panels in this same window, never another frame's. */
+export function createWindowPageTransport(): PageTransport {
+  return windowTransport<PageMessage, PanelMessage>('page');
 }
 
-/** The panel's end over `window.postMessage`: what a content script uses to reach the page. */
-export function createWindowPanelTransport(target: Window = window): PanelTransport {
-  return windowTransport<PanelMessage, PageMessage>('panel', target);
+/** The panel's end over `window.postMessage`: what a content script uses to reach the page. It reaches only this same
+ *  window, so a panel for an iframe runs its transport inside that frame, as the extension's content script does. */
+export function createWindowPanelTransport(): PanelTransport {
+  return windowTransport<PanelMessage, PageMessage>('panel');
 }
