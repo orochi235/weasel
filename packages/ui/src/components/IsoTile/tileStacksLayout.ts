@@ -17,6 +17,10 @@ const AXIS = 13;
 export const defaultTicksFor = (span: number): number[] =>
   [1, ...Array.from({ length: Math.floor(span / 5) }, (_, i) => (i + 1) * 5)].filter((t) => t <= span);
 
+/** The column numbers labeled under an axis of `span` columns: those of `given` on the axis, else the default ones. */
+export const ticksFor = (span: number, given?: readonly number[]): readonly number[] =>
+  given?.filter((t) => t >= 1 && t <= span) ?? defaultTicksFor(span);
+
 /** Where every tile, empty patch and label of a stack chart goes, and the chart's size. Columns are numbered from 1,
  *  a tile's `level` counts up its stack from 0, and its `key` is its React key. */
 export function stacksLayoutFor(columns: readonly (readonly TileItem[])[], span: number, sz: TileStacksSizes) {

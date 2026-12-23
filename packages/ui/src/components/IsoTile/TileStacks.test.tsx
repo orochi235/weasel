@@ -77,6 +77,12 @@ describe('TileStacks', () => {
     expect(screen.getByText('≈ 35 not found yet')).toBeInTheDocument();
   });
 
+  it('leaves out a given tick that is off the axis', () => {
+    const ticksOf = (props: Partial<TileStacksProps>) => [...draw({ ticks: [0, 1, 5, 10], ...props }).container.querySelectorAll('text')].map((t) => t.textContent);
+    expect(ticksOf({})).toEqual(['1']);
+    expect(ticksOf({ span: 5 })).toEqual(['1', '5']);
+  });
+
   it('traces a hovered key across every column on its own, and clears it on leave', () => {
     const onTrace = vi.fn();
     const { container } = draw({ onTrace });
