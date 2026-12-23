@@ -76,6 +76,20 @@ describe('a bar nested in a bar of the same keys', () => {
     expect(outer).not.toHaveBeenCalled();
   });
 
+  it('moves nothing from an unkeyed control of the inner bar, in a group of the outer one', () => {
+    const [outer, inner] = [vi.fn<Told>(), vi.fn<Told>()];
+    render(
+      <Bar label="Outer" onReorder={outer}>
+        <Bar.Group key="g"><Bar label="Inner" onReorder={inner}><button type="button">loose</button></Bar></Bar.Group>
+        <button key="z" type="button">z</button>
+      </Bar>,
+    );
+    drag(button('loose'), 10, 75);
+    alt(button('loose'), 'ArrowRight');
+    expect(outer).not.toHaveBeenCalled();
+    expect(inner).not.toHaveBeenCalled();
+  });
+
   it('gives focus back to the outer unit it moved, not to the inner one of that key', () => {
     render(<Nested outer={() => {}} inner={() => {}} />);
     button('outer a').focus();

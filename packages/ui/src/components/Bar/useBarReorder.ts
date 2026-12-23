@@ -1,7 +1,7 @@
 import { useState, type RefObject } from 'react';
 import { swallowNextClick, type ControlDrag } from '@weasel-js/routing';
 import { useControlDrags } from '@weasel-js/routing/react';
-import { modHeld, ownClosest, ownMatches } from '@weasel-js/gestures';
+import { instanceRootOf, modHeld, ownClosest, ownMatches } from '@weasel-js/gestures';
 import { gapByMidpoint, isNoopDrop } from '@weasel-js/ui-input';
 import type { PrefOrder } from '@weasel-js/prefs';
 import { useLatest } from '@weasel-js/react';
@@ -20,11 +20,12 @@ const ROOT = `[${BAR_ROOT}]`;
 /** The units marked under `root` that are its own, not those of a bar nested in one of them that reorders its own. */
 export const ownUnits = (root: Element): HTMLElement[] => ownMatches(root, UNIT, ROOT);
 
-/** The unit `target` is in when it is the bar's at `root`; null when the nearest one is a nested bar's, which answers
- *  for itself, or lies outside. */
+/** The unit of the bar at `root` that `target` is in; null outside the bar, and for anything inside a bar nested in it
+ *  that reorders its own, whether or not a unit of that bar's holds it. */
 export function ownUnitAt(root: Element, target: Element): Element | null {
-  const unit = target.closest?.(UNIT) ?? null;
-  return unit !== null && ownClosest(root, target, UNIT, ROOT) === unit ? unit : null;
+  const nearest = instanceRootOf(target, ROOT);
+  if (nearest !== null && nearest !== root && root.contains(nearest)) return null;
+  return ownClosest(root, target, UNIT, ROOT);
 }
 
 /** A point on screen, as a pointer event carries it. */
