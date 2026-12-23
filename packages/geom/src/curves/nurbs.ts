@@ -1,7 +1,7 @@
 import type { CurveRepresentation, Discriminator, SharedAnchor } from './types';
 import { polygonPathFrom } from '../paths/pathOrigin';
 import { PATH_L, PATH_M } from '../commands';
-import { clamp01 } from '../scalar';
+import { clamp01, lerp } from '../scalar';
 import { DEFAULT_FLATTEN_TOLERANCE, MAX_FLATTEN_DEPTH } from '../flatten';
 import { curvatureFromDerivatives } from '../paths/curvature';
 import { pointSegmentDistance } from '../points2';
@@ -102,7 +102,7 @@ type Homogeneous = readonly [number, number, number];
 
 const perPart = (f: (i: 0 | 1 | 2) => number): Homogeneous => [f(0), f(1), f(2)];
 
-const mix = (a: Homogeneous, b: Homogeneous, t: number): Homogeneous => perPart((i) => a[i] + (b[i] - a[i]) * t);
+const mix = (a: Homogeneous, b: Homogeneous, t: number): Homogeneous => perPart((i) => lerp(a[i], b[i], t));
 
 const project = ([x, y, w]: Homogeneous) => ({ x: x / w, y: y / w });
 
