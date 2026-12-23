@@ -97,8 +97,29 @@ const rowStyle = (s: TextData['style']): RowTextStyle => ({
 const sameBand = (a: HeaderBand | undefined, b: HeaderBand): boolean =>
   a !== undefined && a.height === b.height && a.text.y === b.text.y && a.text.height === b.text.height && a.aside?.width === b.aside?.width;
 
-const lockedAmong = (scene: RelayoutScene, ids: readonly string[]): boolean =>
-  scene.isLocked !== undefined && ids.some((id) => scene.isLocked!(id as never));
+/** A body's text nodes: each row's by its place, and its header's aside. */
+interface BodyTexts { rows: ReadonlyMap<number, string>; aside: string | undefined }
+
+function bodyTextsOf(scene: RelayoutScene, id: string): BodyTexts {
+  const rows = new Map<number, string>();
+  let aside: string | undefined;
+  for (const child of scene.childrenOf(id as never)) {
+    const data = scene.get(child as never)?.data as TextData | null | undefined;
+    if (data?.bodyAside === true) aside = child;
+    else if (typeof data?.bodyRow === 'number') rows.set(data.bodyRow, child);
+  }
+  return { rows, aside };
+}
+
+const textsLocked = (scene: RelayoutScene, id: string, { rows, aside }: BodyTexts): boolean =>
+  scene.isLocked !== undefined && [id, ...rows.values(), ...(aside === undefined ? [] : [aside])].some((n) => scene.isLocked!(n as never));
+
+/** Whether a lock on body `id`, or on any of its text, keeps {@link relayoutBodies} from laying it out. False for a
+ *  node carrying no `body` record, which is never laid out again. */
+export function bodyRelayoutLocked(scene: RelayoutScene, id: string): boolean {
+  const trait = (scene.get(id as never)?.data as { diagram?: DiagramNode } | null | undefined)?.diagram;
+  return trait?.body !== undefined && textsLocked(scene, id, bodyTextsOf(scene, id));
+}
 
 /**
  * Lays each body among `ids` out again from its text rows as they are now:
@@ -113,14 +134,9 @@ export function relayoutBodies(scene: RelayoutScene, ids: Iterable<string>, meas
     const trait = (node?.data as { diagram?: DiagramNode } | undefined)?.diagram;
     if (node === undefined || trait?.body === undefined || trait.outline === undefined) continue;
     const layout = trait.body;
-    const rowNodes = new Map<number, string>();
-    let asideNode: string | undefined;
-    for (const child of scene.childrenOf(id as never)) {
-      const data = scene.get(child as never)?.data as TextData | undefined;
-      if (data?.bodyAside === true) asideNode = child;
-      else if (typeof data?.bodyRow === 'number') rowNodes.set(data.bodyRow, child);
-    }
-    if (lockedAmong(scene, [id, ...rowNodes.values(), ...(asideNode === undefined ? [] : [asideNode])])) continue;
+    const texts = bodyTextsOf(scene, id);
+    if (textsLocked(scene, id, texts)) continue;
+    const { rows: rowNodes, aside: asideNode } = texts;
     const textOf = (child: string | undefined): string => {
       const t = (scene.get(child as never)?.data as TextData | undefined)?.text;
       return typeof t === 'string' ? t : '';

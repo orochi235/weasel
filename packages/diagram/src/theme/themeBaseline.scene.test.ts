@@ -73,6 +73,32 @@ describe('text locked through a theme change', () => {
   });
 });
 
+describe('a body with one row locked', () => {
+  const rowsOf = (scene: Scene) => ['b/1', 'b/2'].map((id) => ({ size: sizeOf(scene, id), pose: scene.get(id as never)!.pose }));
+
+  it('keeps every row its size through a theme, colors the rest, and catches up once unlocked', () => {
+    const scene = sceneIn(night);
+    const before = rowsOf(scene);
+    scene.setLocked('b/1' as never, true);
+    const next = { ...sized(32), roles: DIAGRAM_THEMES.paper!.roles };
+    applyDiagramTheme(scene, next);
+    expect(rowsOf(scene)).toEqual(before);
+    expect(data(scene, 'b/2').fill.paint.color).toBe(next.roles.default!.text);
+    scene.setLocked('b/1' as never, false);
+    applyDiagramTheme(scene, next);
+    expect(rowsOf(scene).map((r) => r.size)).toEqual([32, 32]);
+  });
+
+  it('is left as it is by a text size set by hand, with no size recorded as its own', () => {
+    const scene = sceneIn(night);
+    const before = rowsOf(scene);
+    scene.setLocked('b/1' as never, true);
+    setDiagramFontSize(scene, ['b'], 32);
+    expect(rowsOf(scene)).toEqual(before);
+    expect(diagramStyleOf(scene.get('b' as never)!)!.ownFont).toEqual([]);
+  });
+});
+
 describe('the box of a label or tag', () => {
   it('fits a size set by hand, and undoes with it', () => {
     const scene = sceneIn(night);

@@ -3597,7 +3597,8 @@ Calls the lanes made without a ruling:
 
 - 2026-11-20 (the fixer's call): `setDiagramStyle`, `setDiagramColor` and `setDiagramFontSize` leave a locked shape or
   connector, and locked text of an unlocked one, as `applyDiagramTheme` does, and edit the rest. They had thrown from
-  `scene.update` partway through. Throwing up front on any locked id was the alternative.
+  `scene.update` partway through. Throwing up front on any locked id was the alternative. Narrowed 2026-12-23 for text
+  size: `setDiagramFontSize` leaves a shape whole when a locked row keeps it from being laid out again.
 - 2026-11-20 (the fixer's call): `setThemeValue` throws a `RangeError` on a path through a role, a lane body or a series
   color the theme lacks, past appending one color at the end of `series`; `addThemeRole` is how a role is made. It had
   made a role holding one field, or a sparse array, which painted `undefined` and failed `diagramThemeErrors`. Filling
@@ -7069,3 +7070,6 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): each diagram text records the theme size its own was last set against, as
   `data.themeFontSize`, and a theme change moves it from there. Text built in a `font` or `style` of a host's own, with
   no theme named, records none and moves from the scene's theme until a theme is applied (D9, D11).
+- 2026-12-23 (the fixer's call): while a lock on a body or any of its rows keeps it from being laid out again, a theme
+  colors its unlocked rows and changes no row's font; they catch up at the next theme after the lock is gone. Letting
+  the unlocked rows grow in place was the alternative, and overlapped them (D15).

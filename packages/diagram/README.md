@@ -586,7 +586,8 @@ theme. A shape or connector names its role in its trait's `style`, and lists the
 author set by hand in `ownStyle`; a theme leaves those. A theme whose font size differs from the
 one the scene was in moves every text by the step between them, keeping a title or label's offset
 from the body size, except text whose owner lists `'size'` in `ownFont`. Each text records the theme size it was
-last set against as `themeFontSize`, so text that was locked through a theme change catches up at the next one. A body whose text changes
+last set against as `themeFontSize`, so text that was locked through a theme change catches up at the next one. A lock on any
+row of a body holds the font of all its rows, since the body cannot be laid out around it. A body whose text changes
 size is laid out again in the same undo entry: it grows to what its rows need, never shrinks, and a
 body the author made larger keeps its size. A body built from text rows alone records how it
 stacks them (`DiagramNode.body`, each row's text node carrying `bodyRow`), which is what

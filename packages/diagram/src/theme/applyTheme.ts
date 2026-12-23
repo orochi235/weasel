@@ -3,8 +3,9 @@
  * naming a shape's or connector's role, and setting a color by hand.
  */
 import type { AnyScene } from '@weasel-js/core';
+import { deepEqual } from '@weasel-js/registry';
 import type { MeasureRowText } from '../body';
-import { relayoutBodies, type RelayoutScene } from '../bodyRelayout';
+import { bodyRelayoutLocked, relayoutBodies, type RelayoutScene } from '../bodyRelayout';
 import { fitConnectorText } from '../labels/fit';
 import { diagramLabelOf } from '../labelTrait';
 import { redrawSequences } from '../sequence/commit';
@@ -50,16 +51,31 @@ function faceChanged(a: Faced, b: Faced): boolean {
     || x?.fontStyle !== y?.fontStyle || x?.letterSpacing !== y?.letterSpacing;
 }
 
+/** `data` in the face `was` holds, taking only its color, or `null` when that is the same too. */
+function inOldFace(was: Data, data: Data): Data | null {
+  return data.fill === undefined || deepEqual(was.fill, data.fill) ? null : { ...was, fill: data.fill };
+}
+
 /** Writes each node's new data, then lays out again every body whose text changed face: its size,
  *  its family, or anything else it measures by; and sizes each label and off-page tag whose own did. A locked node keeps its look, as it keeps its place
- *  through a layout. */
+ *  through a layout; and where a lock keeps a body from being laid out, all of its text keeps its face. */
 function writeAll(scene: AnyScene, writes: ReadonlyMap<string, unknown>, measure?: MeasureRowText): void {
   const bodies: string[] = [];
   const refaced: string[] = [];
+  const held = new Map<string, boolean>();
+  const heldBody = (id: string): boolean => {
+    if (!held.has(id)) held.set(id, bodyRelayoutLocked(scene as unknown as RelayoutScene, id));
+    return held.get(id)!;
+  };
   for (const [id, data] of writes) {
     if (scene.isLocked(id as never)) continue;
     const node = scene.get(id as never)!;
     if (faceChanged(node.data as Faced, data as Faced)) {
+      if (node.parent !== null && heldBody(node.parent)) {
+        const colored = inOldFace(node.data as Data, data as Data);
+        if (colored !== null) scene.update(id as never, { data: colored });
+        continue;
+      }
       refaced.push(id);
       if (node.parent !== null) bodies.push(node.parent);
     }
@@ -215,7 +231,8 @@ export function setDiagramColor(scene: AnyScene, ids: readonly string[], field: 
 /**
  * Sets the text of every shape and connector among `ids` — a shape's rows, a
  * connector's label — to `size`, and records it in their `ownFont`, so a
- * theme's size change leaves it. One undo entry. A locked one, or locked text of one, is left as it is.
+ * theme's size change leaves it. One undo entry. A locked one, or locked text of one, is left as it is, and so is a
+ * shape that a locked row keeps from being laid out again.
  * Throws a `RangeError` on a size that is not a finite number above 0, as a theme's font size must be.
  */
 export function setDiagramFontSize(
@@ -227,7 +244,7 @@ export function setDiagramFontSize(
     const theme = diagramThemeOf(scene);
     for (const id of ids) {
       const state = editableStyleOf(scene, id);
-      if (state === null) continue;
+      if (state === null || (state.kind === 'shape' && bodyRelayoutLocked(scene as unknown as RelayoutScene, id))) continue;
       const data = scene.get(id as never)!.data as Data;
       if (!state.ownFont.includes('size')) scene.update(id as never, { data: withTrait(data, { ...data.diagram, ownFont: [...state.ownFont, 'size'] }) });
       const against = state.kind === 'shape' ? theme.font.size : themeLabelStyle(theme).fontSize;

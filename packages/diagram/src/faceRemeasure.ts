@@ -7,7 +7,7 @@
 import { faceGeneration, subscribeGlyphReady } from '@weasel-js/font';
 import type { Scene, AnyScene } from '@weasel-js/core';
 import type { MeasureRowText } from './body';
-import { relayoutBodies, type RelayoutScene } from './bodyRelayout';
+import { bodyRelayoutLocked, relayoutBodies, type RelayoutScene } from './bodyRelayout';
 import { fitConnectorText } from './labels/fit';
 import { diagramLabelOf } from './labelTrait';
 import { offPageTagOf } from './offPage/trait';
@@ -57,7 +57,7 @@ function lockedText(sc: AnyScene): Map<string, () => boolean> {
   for (const node of sc.renderOrderNodes()) {
     const id = node.id as string;
     const locked = diagramNodeOf(node)?.body !== undefined
-      ? () => [id, ...sc.childrenOf(id as never)].some((c) => sc.isLocked(c as never))
+      ? () => bodyRelayoutLocked(sc as unknown as RelayoutScene, id)
       : isConnectorText(node)
         ? () => sc.isLocked(id as never)
         : sequenceRootOf(node) !== null ? () => sequenceLocked(sc, id) : null;
