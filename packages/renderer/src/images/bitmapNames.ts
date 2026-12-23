@@ -12,7 +12,10 @@ let srcOfBitmap = new WeakMap<ImageBitmap, string>();
 let minted = 0;
 let generation = 0;
 
+/** A number that rises whenever a {@link bitmapSrc} name stops resolving, by retirement or collection:
+ *  pixels kept from an earlier draw are stale once it has moved. */
 export function bitmapNameGeneration(): number { return generation; }
+
 function forgetName(src: string): void {
   if (held.delete(src)) generation++;
 }
