@@ -148,11 +148,24 @@ function signatureParts(signature: TdReflection, arrow: string, abstract = false
   const construct = signature.kind === Kind.ConstructorSignature ? `${abstract || signature.flags?.isAbstract ? 'abstract ' : ''}new ` : '';
   const generics = signature.typeParameters?.length ? `<${signature.typeParameters.map(typeParameterText).join(', ')}>` : '';
   const parameters = signature.parameters ?? [];
-  // A parameter with a default may be left out, as TypeScript prints it, unless a required one follows it.
+  // A parameter with a default may be left out, as TypeScript prints it, unless a required one follows it; then it
+  // takes undefined instead.
   const required = parameters.reduce((last, p, i) => (!p.flags?.isOptional && !p.flags?.isRest && p.defaultValue === undefined ? i : last), -1);
-  const optional = (p: TdReflection, i: number) => p.flags?.isOptional || (p.defaultValue !== undefined && i > required);
-  const params = parameters.map((p, i) => `${p.flags?.isRest ? '...' : ''}${p.name}${optional(p, i) ? '?' : ''}: ${typeText(p.type)}`);
+  const params = parameters.map((p, i) => {
+    const defaulted = p.defaultValue !== undefined && !p.flags?.isOptional;
+    const optional = p.flags?.isOptional || (defaulted && i > required);
+    const type = defaulted && !optional ? withUndefined(p.type) : typeText(p.type);
+    return `${p.flags?.isRest ? '...' : ''}${p.name}${optional ? '?' : ''}: ${type}`;
+  });
   return `${construct}${generics}(${params.join(', ')})${arrow}${typeText(signature.type)}`;
+}
+
+/** `type` widened to take undefined, as TypeScript prints a defaulted parameter it cannot leave out. */
+function withUndefined(type: TdType | undefined): string {
+  const members = type?.type === 'union' ? (type.types ?? []) : type ? [type] : [];
+  const takesUndefined = (t: TdType) => t.type === 'intrinsic' && (t.name === 'undefined' || t.name === 'any' || t.name === 'unknown');
+  if (!type || members.some(takesUndefined)) return typeText(type);
+  return `${grouped(type, ['function', 'conditional', INFER_EXTENDS])} | undefined`;
 }
 
 /** A call or construct signature, arrow style. */
