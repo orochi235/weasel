@@ -84,7 +84,7 @@ export interface StyleState {
   lang?: string;
 }
 
-export const TRANSFORMS: ReadonlySet<string> = new Set(['none', 'uppercase', 'lowercase', 'capitalize']);
+const TRANSFORMS: ReadonlySet<string> = new Set(['none', 'uppercase', 'lowercase', 'capitalize']);
 
 export const EMPTY_STYLE: StyleState = {
   bold: false,
@@ -166,12 +166,27 @@ function relativeWeight(keyword: 'bolder' | 'lighter', base: number): number {
   return base < 100 ? base : base < 550 ? 100 : base < 750 ? 400 : 700;
 }
 
+/** `el`'s own `prop`, `initial` read as the value it stands for. */
+function ownValue(
+  el: HTMLElement, initial: string,
+  prop: 'fontWeight' | 'fontStyle' | 'textTransform' | 'verticalAlign' | 'letterSpacing' | 'textDecoration',
+): string {
+  const value = el.style[prop];
+  return value === 'initial' ? initial : value;
+}
+
+/** The element's own text transform, where it names one a run can hold. */
+export function cssTextTransform(el: HTMLElement): TextTransform | undefined {
+  const value = ownValue(el, 'none', 'textTransform');
+  return TRANSFORMS.has(value) ? (value as TextTransform) : undefined;
+}
+
 /** `el`'s own weight, over `next`. */
 function readWeight(el: HTMLElement, next: StyleState): void {
   // 700 and 400 are the bold flag on and off, which is what pasted markup
   // means by them. A run's own weight is written with an attribute beside
   // the CSS, so a stored 400 or 700 comes back as the weight it was.
-  const fw = el.style.fontWeight;
+  const fw = ownValue(el, 'normal', 'fontWeight');
   if ((fw === 'bolder' || fw === 'lighter') && !el.hasAttribute('data-font-weight')) {
     const weight = relativeWeight(fw, next.fontWeight ?? (next.bold ? 700 : 400));
     next.bold = weight === 700;
@@ -203,7 +218,7 @@ function readDecoration(el: HTMLElement, next: StyleState): void {
   //
   // A declaration block carrying only the longhand serializes the shorthand
   // as `''`, so fall back to `text-decoration-line`.
-  const td = el.style.textDecoration || el.style.textDecorationLine;
+  const td = ownValue(el, 'none', 'textDecoration') || el.style.textDecorationLine;
   const declared = td.split(/\s+/).some((t) => LINE_KEYWORDS.has(t));
   // `runsToDom` never emits these tags, but a browser contenteditable can: Cmd+U
   // runs the native `underline` command, which produces `<u>` in Chrome.
@@ -232,7 +247,7 @@ function readSizeAndScript(el: HTMLElement, next: StyleState, inherited: StyleSt
   }
   const heldScale = parseFloat(el.getAttribute(FONT_SCALE_ATTR) ?? '');
   if (Number.isFinite(heldScale)) next.fontScale = heldScale;
-  const va = el.style.verticalAlign;
+  const va = ownValue(el, 'baseline', 'verticalAlign');
   if (va === 'super' || va === 'sub') next.script = va === 'super' ? 'super' : 'sub';
   // The baseline here is the raised or lowered one of the element it is in: it undoes only this element's own tag.
   if (va === 'baseline') next.script = inherited;
@@ -259,7 +274,7 @@ function readPaintAndSpacing(el: HTMLElement, next: StyleState): void {
     next.color = el.style.color;
     next.fillJson = undefined;
   }
-  const ls = el.style.letterSpacing;
+  const ls = ownValue(el, 'normal', 'letterSpacing');
   const pxSpacing = pxAttr(el, LETTER_SPACING_PX_ATTR) ?? numberAttr(el, LETTER_SPACING_ATTR);
   if (pxSpacing !== undefined) {
     next.letterSpacing = pxSpacing;
@@ -277,14 +292,14 @@ export function styleStateFromElement(el: Element, parent: StyleState): StyleSta
   readTag(el.tagName, next);
   if (!isHtmlElement(el)) return next;
   readWeight(el, next);
-  const fs = el.style.fontStyle;
+  const fs = ownValue(el, 'normal', 'fontStyle');
   // Oblique is a slant too, and italic is the run model's one spelling of it.
   if (fs === 'italic' || fs.startsWith('oblique')) next.italic = true;
   if (fs === 'normal') next.italic = false;
   readDecoration(el, next);
   readSizeAndScript(el, next, parent.script);
-  const tt = el.style.textTransform;
-  if (TRANSFORMS.has(tt)) next.textTransform = tt as TextTransform;
+  const tt = cssTextTransform(el);
+  if (tt) next.textTransform = tt;
   const fv = cssFontVariant(el);
   if (fv) next.fontVariantCaps = fv;
   if (el.hasAttribute('lang')) next.lang = el.lang;

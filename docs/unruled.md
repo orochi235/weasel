@@ -7110,3 +7110,12 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): while a lock on a body or any of its rows keeps it from being laid out again, a theme
   colors its unlocked rows and changes no row's font; they catch up at the next theme after the lock is gone. Letting
   the unlocked rows grow in place was the alternative, and overlapped them (D15).
+
+## Text editing (2026-12-23)
+
+- 2026-12-23 (the fixer's call): a line break typed at a caret between two styled runs takes the run before it, as a
+  typed character does. Leaving the browser to put it in the run after was the alternative (`text-dom.typing~b1` D52).
+- 2026-12-23 (the fixer's call): a browser undo or redo that cannot be canceled runs, and then the edit's own step
+  replaces what it left. With no step to take, what the browser did stands as a step of its own (D49).
+- 2026-12-23 (the fixer's call): `isEditorChrome` is asked about a pressed or focused element and then about the host of
+  each shadow root around it, so a toolbar built as a component counts by its own element (D39).

@@ -2,12 +2,12 @@
  * The events an open edit listens for: its keys that end, step or restyle it, leaving it by blur or by a press
  * outside, typing, and the document's selection.
  */
-import { historyKey } from '@weasel-js/gestures';
+import { historyKey, pressedElementOf } from '@weasel-js/gestures';
 import { editEnd, imeKey } from '@weasel-js/ui-input';
 import type { OverlayHistory } from './overlayHistory';
 import type { typingHandlers } from './overlayTyping';
 import { readSelectionOffsets } from './overlaySelection';
-import { isElement, isNode } from './ownDocument';
+import { isElement, isNode, withHosts } from './ownDocument';
 import { toggleForKey } from './styleShortcuts';
 import type { StyleToggle, UseTextEditOptions } from './textEditTypes';
 
@@ -62,7 +62,8 @@ export function listenToOverlay(
   // chrome, nothing blurs when the user clicks away. Capture phase so this
   // runs ahead of whatever the click was aimed at.
   const onPointerDownOutside = (e: Event) => {
-    const target = e.target;
+    // Not `target`, which the document hears as the host of a shadow root the overlay is in.
+    const target = pressedElementOf(e);
     if (!isNode(target) || scroll.contains(target)) return;
     if (isChrome(optsRef.current, target)) return;
     commit();
@@ -91,5 +92,8 @@ export function listenToOverlay(
 }
 
 function isChrome(opts: Pick<UseTextEditOptions, 'isEditorChrome'>, el: EventTarget | null): boolean {
-  return isElement(el) && (opts.isEditorChrome?.(el) ?? false);
+  if (!isElement(el)) return false;
+  // A control inside a component's shadow root is chrome where the component is.
+  for (const at of withHosts(el)) if (opts.isEditorChrome?.(at)) return true;
+  return false;
 }

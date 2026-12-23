@@ -118,6 +118,9 @@ describe('htmlToRuns', () => {
     expect(htmlToRuns('a<span style="display:none">x</span>b')).toEqual([{ text: 'ab' }]);
     expect(htmlToRuns('a<span style="visibility: hidden">x<span style="visibility: visible">y</span></span>b'))
       .toEqual([{ text: 'ayb' }]);
+    expect(htmlToRuns('a<span style="visibility: hidden">x<i style="visibility: initial">y</i></span>b'))
+      .toEqual([{ text: 'a' }, { text: 'y', italic: true }, { text: 'b' }]);
+    expect(htmlToRuns('a<span style="visibility: hidden">x<i style="visibility: unset">y</i></span>b')).toEqual([{ text: 'ab' }]);
     expect(htmlToRuns('<p>a</p><p hidden>x</p><p>b</p>')).toEqual([{ text: 'a\nb' }]);
   });
 
@@ -146,6 +149,15 @@ it('reads a lone CR in plain text as the line break an HTML paste of it gives', 
 describe('htmlToRuns, an element by its own styles', () => {
   it('collapses white space an element resets to its initial value inside a pre', () => {
     expect(htmlToRuns('<pre><span style="white-space: initial">a   b</span></pre>')).toEqual([{ text: 'a b' }]);
+  });
+
+  it('takes off emphasis an element resets to its initial value', () => {
+    for (const [tag, reset] of [['b', 'font-weight'], ['i', 'font-style']]) {
+      expect(htmlToRuns(`<${tag}><span style="${reset}: initial">a</span></${tag}>`)).toEqual([{ text: 'a' }]);
+    }
+    for (const [tag, reset] of [['u', 'text-decoration'], ['sup', 'vertical-align']]) {
+      expect(htmlToRuns(`<${tag} style="${reset}: initial">a</${tag}>`)).toEqual([{ text: 'a' }]);
+    }
   });
 
   it('reads tabs as spaces where markup preserves spaces only', () => {
@@ -192,5 +204,48 @@ describe('htmlToRuns, an element by its own styles', () => {
 
   it('reads an element with a break code that is no hard break as markup', () => {
     expect(htmlToRuns('<span data-break="41">x</span><span data-break="zz">y</span>')).toEqual([{ text: 'xy' }]);
+  });
+});
+
+describe('htmlToRuns, the box an element gets', () => {
+  const text = (html: string): string => htmlToRuns(html).map((run) => run.text).join('');
+
+  it('sets every element a browser gives lines of its own on them', () => {
+    expect(text('Before<menu><button>One</button></menu>After')).toBe('Before\nOne\nAfter');
+    for (const tag of ['center', 'dir', 'hgroup', 'legend', 'search', 'dialog open']) {
+      expect(text(`a<${tag}>b</${tag.split(' ')[0]}>c`)).toBe('a\nb\nc');
+    }
+  });
+
+  it('leaves out what a browser draws nothing for until its display says otherwise', () => {
+    expect(text('a<dialog>x</dialog>b')).toBe('ab');
+    expect(text('<ruby>漢<rp>(</rp><rt>kan</rt><rp>)</rp></ruby>')).toBe('漢kan');
+    expect(text('a <span hidden style="display:inline">b</span> c')).toBe('a b c');
+    expect(text('a <span hidden style="display:revert">b</span>c')).toBe('a c');
+    expect(text('a<div hidden="until-found" style="display:block">x</div>b')).toBe('ab');
+  });
+
+  it('reads an inline-level display on a block tag as inline, and a block one as a block', () => {
+    expect(text('a<div style="display:ruby">b</div>c')).toBe('abc');
+    expect(text('a<div style="display:unset">b</div>c')).toBe('abc');
+    expect(text('a<span style="display:block ruby">b</span>c')).toBe('a\nb\nc');
+  });
+
+  const row = (...cells: string[]): string => `<table><tr>${cells.join(' ')}</tr></table>`;
+  const block = (html: string): string => `<td style="display:block">${html}</td>`;
+
+  it('sets a block cell apart from a table cell by a tab, and from another block cell by a line', () => {
+    expect(text(row(block('a'), '<td>b</td>'))).toBe('a\tb');
+    expect(text(row('<td>a</td>', block('b')))).toBe('a\tb');
+    expect(text(row(block('a'), block('b')))).toBe('a\nb');
+    expect(text(row('<td>a</td>', block('b'), block('c'), '<td>d</td>'))).toBe('a\tb\nc\td');
+  });
+
+  it('reads rows and cells made by display alone, through elements with no box', () => {
+    const cell = (html: string): string => `<div style="display:table-cell">${html}</div>`;
+    expect(text(`<div style="display:table-row">${cell('a')} ${cell('b')}</div>`)).toBe('a\tb');
+    expect(text(`x<div>${cell('a')}<div style="display:contents">${cell('b')}</div></div>y`)).toBe('x\na\tb\ny');
+    expect(text(`${cell('a')}<p>b</p>${cell('c')}`)).toBe('a\nb\nc');
+    expect(text('<table><tr style="display:block"><td>a</td><td>b</td></tr></table>')).toBe('a\tb');
   });
 });

@@ -9,7 +9,7 @@ import { isHardLineBreak } from '@weasel-js/text';
 import { isElement, isText } from './ownDocument';
 
 /** Elements whose boundary ends a line. */
-export const BLOCK_TAGS: ReadonlySet<string> = new Set(['DIV', 'P']);
+const BLOCK_TAGS: ReadonlySet<string> = new Set(['DIV', 'P']);
 
 /** The attribute a hard-break stand-in carries its break's code on, as hex. */
 export const BREAK_ATTR = 'data-break';
@@ -39,10 +39,10 @@ export interface OverlaySink {
 }
 
 /**
- * The line rule alone, for a walk that cannot use `walkOverlay`: it calls `emit` with each break that reads as a
- * line feed, once what follows it shows that it does.
+ * The line rule alone: it calls `emit` with each break that reads as a line feed, once what follows it shows that it
+ * does.
  */
-export interface LineRule<A> {
+interface LineRule<A> {
   /** Text about to be written; any break it shows to read is emitted first. */
   text(source: string): void;
   br(at: A): void;
@@ -51,7 +51,7 @@ export interface LineRule<A> {
   finish(): void;
 }
 
-export function createLineRule<A>(emit: (at: A) => void): LineRule<A> {
+function createLineRule<A>(emit: (at: A) => void): LineRule<A> {
   /** Whether the current line has text on it. */
   let onLine = false;
   /** A `<br>` that ended a line of text, held until what follows says whether it ends its block. */

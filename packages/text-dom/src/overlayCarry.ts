@@ -7,6 +7,7 @@ import type { EditDraft } from './overlayDraft';
 import type { HistorySteps, OverlayHistory } from './overlayHistory';
 import type { ScrollState } from './overlayScroll';
 import { readSelectionOffsets } from './overlaySelection';
+import { focusedIn } from './ownDocument';
 import type { TextEditSelection } from './textEditTypes';
 
 /** What an open edit carries from one container's overlay to the next. */
@@ -61,9 +62,7 @@ export function useEditCarry(host: EditCarryHost) {
   ) => {
     if (liveSessionRef.current !== session || optsRef.current.container === container) return;
     const selection = readSelectionOffsets(overlay) ?? selectionRef.current;
-    const root = overlay.getRootNode();
-    const active = 'activeElement' in root ? (root as Document | ShadowRoot).activeElement : null;
-    const hadFocus = overlay.contains(active);
+    const hadFocus = overlay.contains(focusedIn(overlay));
     const content = overlay.ownerDocument.createDocumentFragment();
     content.append(...overlay.childNodes);
     const at = pendingAtRef.current;
