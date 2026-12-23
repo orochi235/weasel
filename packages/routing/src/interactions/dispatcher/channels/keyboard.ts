@@ -11,7 +11,7 @@ import { codeOf, keystrokeEvents, pressKeystroke } from './keystroke';
 import { passOn, type TakeKey } from './keyPeers';
 import { inModalOver } from './modal';
 import { keysDown, physicalKey } from './keysDown';
-import { followPointer, stillHeld, type DownKey } from './overKeys';
+import { followPointer, stillHeld, takesRepeat, type DownKey } from './overKeys';
 
 /** The Alt and Ctrl a keystroke reports, as pressed. */
 const TEXT_MODS = { altKey: false, ctrlKey: false };
@@ -121,11 +121,13 @@ export function keyboardInput(
     view.run(reach.over, () => { considerHere(e, reach); });
   };
 
-  const quietRepeat = (e: KeyboardEvent): boolean => {
+  /** Whether `e` repeats a key this surface already took, within the reach of what took it. A keymap's is the held keys'. */
+  const quietRepeat = (e: KeyboardEvent, reach: KeyReach): boolean => {
     if (!e.repeat) return false;
     const physical = physicalKey(e);
     const holding = heldKeys.get(physical);
-    return (holding !== undefined && stillHeld(holding)) || keymaps.quiet(physical);
+    return (holding !== undefined && stillHeld(holding) && takesRepeat(core, holding, reach))
+      || (reach.held && keymaps.quiet(physical));
   };
 
   const keymapMods = (e: KeyboardEvent, held: boolean) =>
@@ -135,7 +137,7 @@ export function keyboardInput(
     if (!core.holdsKeys()) return false;
     const over = core.pointerOver();
     return view.run(over, () => {
-      if (quietRepeat(e)) return true;
+      if (quietRepeat(e, { held: true, over })) return true;
       if (isEditableTarget(e.target) || !core.keymaps()?.innermost()) return false;
       const { keyEv } = keystrokeEvents(e, keymapMods(e, true));
       const ctx = { ...core.ctxNow(), keyReach: { held: true, over } };
@@ -147,7 +149,7 @@ export function keyboardInput(
     const physical = physicalKey(e);
     const holding = heldKeys.get(physical);
     if (holding !== undefined && !stillHeld(holding)) heldKeys.delete(physical);
-    if (quietRepeat(e)) {
+    if (quietRepeat(e, reach)) {
       takeEvent(e);
       e.preventDefault();
       return;

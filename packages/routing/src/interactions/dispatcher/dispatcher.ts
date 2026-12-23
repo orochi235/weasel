@@ -28,7 +28,7 @@ import type { Action } from '../actions/action';
 import { reportDeadClaim, type InputEvent } from './matcher';
 import { buildDispatchRecord } from './buildDispatchRecord';
 import type { PassedOn } from './gestureRecord';
-import { endAllGestures, isHeldAgain, pumpGesture, type GestureRun } from './gestureRun';
+import { endAllGestures, heldAgain, pumpGesture, type GestureRun } from './gestureRun';
 import { pumpDrag } from './handOff';
 import { invokeAction } from './startGesture';
 import { createInFlightGestures } from './inFlightGestures';
@@ -207,15 +207,19 @@ export function createDispatcher(opts?: {
 
   return {
     handleInput: handleInputWithNotify,
-    // A press of a key already held is taken with no action run, before any keymap or walk.
-    resolveOnly: (event, ctx) =>
-      (isHeldAgain(run, event) ? null : resolveOnly(event, ctx, inFlight.engagedOwners(), inFlight.handles.size > 0)),
-    resolveAll: (event, ctx, resolveOpts) => (isHeldAgain(run, event)
+    // A press of a key already held is settled with no action run, before any keymap or walk.
+    resolveOnly: (event, ctx) => (heldAgain(run, event, ctx.keyReach) !== undefined
+      ? null
+      : resolveOnly(event, ctx, inFlight.engagedOwners(), inFlight.handles.size > 0)),
+    resolveAll: (event, ctx, resolveOpts) => (heldAgain(run, event, ctx.keyReach) !== undefined
       ? []
       : resolveAll(event, ctx, inFlight.engagedOwners(), inFlight.handles.size > 0, resolveOpts)),
-    explain: (event, ctx, explainOpts) => (isHeldAgain(run, event)
-      ? unwalkedRecord(event, ctx, inFlight.engagedOwners(), true, 'handled')
-      : explain(event, ctx, inFlight.engagedOwners(), inFlight.handles.size > 0, explainOpts)),
+    explain: (event, ctx, explainOpts) => {
+      const again = heldAgain(run, event, ctx.keyReach);
+      return again !== undefined
+        ? unwalkedRecord(event, ctx, inFlight.engagedOwners(), true, again)
+        : explain(event, ctx, inFlight.engagedOwners(), inFlight.handles.size > 0, explainOpts);
+    },
     cancelAll: cancelAllWithNotify,
     inFlight: () => inFlight.handles,
     inFlightCursor: inFlight.cursor,

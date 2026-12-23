@@ -43,6 +43,13 @@ export function releaseIn(
 export const stillHeld = (down: HeldKey): boolean =>
   down.on.inFlight().has(keyHeldGestureId(down.key, down.code));
 
+/** Whether a repeat of `down` with `reach` is its gesture's, as the dispatcher running it rules. */
+export const takesRepeat = (core: Pick<DispatchCore, 'ctxNow'>, down: HeldKey, reach: KeyReach): boolean =>
+  down.on.explain({
+    kind: 'keyHeld', phase: 'down', key: down.key, ...(down.code !== undefined ? { code: down.code } : {}),
+    altKey: false, ctrlKey: false, metaKey: false, shiftKey: false,
+  }, { ...core.ctxNow(), keyReach: reach }).outcome === 'handled';
+
 // Only a held key is pressed again: a `key` binding is a single press, which an
 // arriving pointer does not repeat.
 const OVER_ONLY: KeyReach = { held: false, over: true };

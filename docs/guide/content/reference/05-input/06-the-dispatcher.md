@@ -148,7 +148,8 @@ A started ongoing handle sits in flight under a **gesture id**, the slot later i
 
 - A `pointermove` goes to its slot's `onMove`; `pointerup` ends it with `'commit'`, `pointercancel` with
   `'cancel'`. A held key's release ends its gesture with `'commit'`, but only when the release's `KeyReach`
-  covers the binding that opened it. A repeat keydown of a held key is taken and runs nothing.
+  covers the binding that opened it. A repeat keydown of a held key runs nothing, and is
+  taken within that same reach.
 - A finger landing mid-gesture names another `multitouch-<n>` slot, so the gesture the hand left is canceled.
 - Starting an ongoing action in an occupied slot ends the occupant with `'commit'` first.
 - A handle's `onMove` returning `'pass'` hands the drag to the press's next candidate (`handOff`, [§5.7](07-ongoing-actions.md)).

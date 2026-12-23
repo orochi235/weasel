@@ -107,15 +107,23 @@ export function feedMove(run: GestureRun, event: InputEvent & { kind: 'pointermo
   return said === 'pass' && record?.drag && recordOf(gestureId) === record ? 'pass' : 'handled';
 }
 
-/** Whether `event` presses a key already held in flight, which a dispatch takes and runs no action for. */
-export function isHeldAgain(run: GestureRun, event: InputEvent): boolean {
-  return event.kind === 'keyHeld' && event.phase === 'down' && run.inFlight.handles.has(gestureIdFor(event));
+/** Whether a key event that carries `reach` reaches the binding that opened `gestureId`, as its press would have. */
+const reaches = (run: GestureRun, gestureId: string, reach: KeyReach | undefined): boolean =>
+  reach === undefined || (run.inFlight.openedOver(gestureId) ? reach.over : reach.held);
+
+/** What becomes of a press of a key already held in flight, which runs no action: its binding's to take within that
+ *  binding's reach, and nobody's here outside it. `undefined` for any other input. */
+export function heldAgain(run: GestureRun, event: InputEvent, reach?: KeyReach): Outcome | undefined {
+  if (event.kind !== 'keyHeld' || event.phase !== 'down') return undefined;
+  const gestureId = gestureIdFor(event);
+  if (!run.inFlight.handles.has(gestureId)) return undefined;
+  return reaches(run, gestureId, reach) ? 'handled' : 'unhandled';
 }
 
 /**
  * Feed `event` to the gesture it continues, but for a pointer's moves and release (`pumpDrag`). `undefined` when it continues
  * none and may start one. A key's release that carries `reach` ends only a
- * gesture whose binding that reach covers, as its press would have started one.
+ * gesture whose binding that reach covers, and its repeat is taken only for one.
  */
 export function pumpGesture(run: GestureRun, event: InputEvent, reach?: KeyReach): Outcome | undefined {
   const { inFlight } = run;
@@ -123,14 +131,13 @@ export function pumpGesture(run: GestureRun, event: InputEvent, reach?: KeyReach
     (endGesture(run, gestureIdFor(event), event, reason) ? 'handled' : 'unhandled');
 
   if (event.kind === 'keyHeld' && event.phase === 'up') {
-    if (reach !== undefined && !(inFlight.openedOver(gestureIdFor(event)) ? reach.over : reach.held)) return 'unhandled';
-    return ended('commit');
+    return reaches(run, gestureIdFor(event), reach) ? ended('commit') : 'unhandled';
   }
 
   // A key-held DOWN for an already-engaged key is a no-op. Autorepeat
   // keydowns would otherwise fire `start()` again — each start pushes an
   // offhand hotkey, only one keyup ever fires onEnd, so the stack would leak.
-  if (event.kind === 'keyHeld' && event.phase === 'down') return isHeldAgain(run, event) ? 'handled' : undefined;
+  if (event.kind === 'keyHeld' && event.phase === 'down') return heldAgain(run, event, reach);
 
   // A wheel continues no gesture of its own, but one in flight may claim it.
   // The newest first, as with the cursor; one a newer handle's callback ended is skipped.
