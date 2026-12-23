@@ -20,5 +20,5 @@ export function specOf<K extends CapturedSpec['kind']>(kind: K, e: EventModifier
   return mods ? { kind, mods } : { kind };
 }
 
-/** Keep an event from the page. */
-export const take = (e: Event): void => { e.preventDefault(); e.stopPropagation(); };
+/** Keep an event from the page, the other listeners on the same target included. */
+export const take = (e: Event): void => { e.preventDefault(); e.stopImmediatePropagation(); };

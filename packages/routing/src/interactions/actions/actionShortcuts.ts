@@ -40,13 +40,18 @@ export function keySpecShortcuts(spec: GestureSpec): readonly ActionShortcut[] {
   const mods = 'mods' in spec ? spec.mods : undefined;
   // Beside `mod` too: the matcher reads each from its own field.
   if (mods?.ctrl === true || mods?.meta === true) return [];
-  const keycaps = new Set<string>();
-  const out: ActionShortcut[] = [];
-  for (const key of [spec.key].flat()) {
-    if (key.length === 0 || keycaps.has(usKeycapOf(key))) continue;
+  return keycapsOf(spec.key).map((key) => ({ key, mod: mods?.mod === true, alt: mods?.alt === true, shift: mods?.shift === true }));
+}
+
+/** The distinct keycaps a key spec's `key` names, each by its first spelling. */
+export function keycapsOf(keys: string | readonly string[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const key of [keys].flat()) {
+    if (key.length === 0 || seen.has(usKeycapOf(key))) continue;
     if (out.length > 0 && /^[^\x00-\x7f]$/u.test(key)) continue;
-    keycaps.add(usKeycapOf(key));
-    out.push({ key, mod: mods?.mod === true, alt: mods?.alt === true, shift: mods?.shift === true });
+    seen.add(usKeycapOf(key));
+    out.push(key);
   }
   return out;
 }

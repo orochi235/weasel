@@ -20,7 +20,7 @@ const LOST_CAPTURE_EVENT = 'lostpointercapture';
  * missed release out of those would end every such drag on its first move, so
  * a press that reports no buttons disarms {@link isMissedRelease} entirely.
  */
-function reportsButtons(down: { buttons?: number }): boolean {
+export function reportsButtons(down: { buttons?: number }): boolean {
   return !!down.buttons;
 }
 
@@ -30,7 +30,7 @@ function reportsButtons(down: { buttons?: number }): boolean {
  * while another was still held, which browsers report as a move. Only ask this when {@link reportsButtons} was
  * true for the press.
  */
-function isMissedRelease(move: { buttons?: number }, down: { buttons?: number }): boolean {
+export function isMissedRelease(move: { buttons?: number }, down: { buttons?: number }): boolean {
   return typeof move.buttons === 'number' && (move.buttons & (down.buttons ?? 0)) === 0;
 }
 

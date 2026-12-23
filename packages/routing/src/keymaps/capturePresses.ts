@@ -1,0 +1,163 @@
+import { pressButtonOf, type PointerButton, type PointerDownEvent } from '@weasel-js/gestures';
+import { MENU_AFTER_RELEASE_MS, menuPointerOf, nativeMenus } from '../interactions/dispatcher/channels/nativeMenus';
+import { isMissedRelease, reportsButtons } from '../interactions/pointerSession/pointerSession';
+import { viewOf } from '../interactions/pointerSession/swallowClick';
+import { take } from './captureSpec';
+
+/** What a browser follows a press with; taken too, or the page acts on a gesture already captured. */
+const TRAILING = ['click', 'auxclick', 'dblclick', 'contextmenu'] as const;
+
+/** A press a capture took, still held. */
+export interface CapturedPress {
+  readonly button: PointerButton;
+  /** The press's `buttons`, to tell a later move that the release was missed. */
+  readonly buttons: number;
+  /** The press as recognized, once it became a drag. */
+  drag: PointerDownEvent | null;
+}
+
+/** A press that came up, for as long as what the browser follows it with can still arrive. */
+interface Released {
+  x: number;
+  y: number;
+  at: number;
+  /** Until the task of its release ends. */
+  now: boolean;
+}
+
+/** What a running capture makes of its presses' events, each already taken from the page. */
+export interface PressHandlers {
+  moved(e: PointerEvent): void;
+  released(e: PointerEvent, press: CapturedPress): void;
+  /** The press ended with no release seen: canceled, pressed again, let go unseen, or the window lost focus. */
+  lost(pointerId: number): void;
+  /** A native `contextmenu` that belongs to no secondary press. */
+  menu(e: MouseEvent): void;
+}
+
+/** The presses a capture took, from press to the last event the browser raises for them. */
+export interface CapturedPresses {
+  add(e: PointerEvent, button: PointerButton): void;
+  get(pointerId: number): CapturedPress | undefined;
+  /** Hand nothing on from here, and stop listening once every press has ended and nothing of it can follow. */
+  settle(): void;
+}
+
+/** The presses just released, and whether a trailing event is one of theirs. */
+function releasedPresses(changed: () => void) {
+  const marks = new Map<number, Released>();
+  const drop = (id: number, mark: Released): void => {
+    if (marks.get(id) !== mark) return;
+    marks.delete(id);
+    changed();
+  };
+  return {
+    any: () => marks.size > 0,
+    add(e: PointerEvent): void {
+      const mark: Released = { x: e.clientX, y: e.clientY, at: e.timeStamp, now: true };
+      marks.set(e.pointerId, mark);
+      setTimeout(() => { mark.now = false; }, 0);
+      // A touch tap's click is an input event of its own after the release.
+      setTimeout(() => { drop(e.pointerId, mark); }, MENU_AFTER_RELEASE_MS);
+    },
+    forget(id: number): void {
+      const mark = marks.get(id);
+      if (mark) drop(id, mark);
+    },
+    owns(e: MouseEvent, named: number | undefined): boolean {
+      if (named !== undefined) return marks.has(named);
+      // From a browser that names no pointer. A click made by a key or a script counts no presses.
+      return [...marks.values()].some((m) => m.now
+        || (e.detail > 0 && m.x === e.clientX && m.y === e.clientY && e.timeStamp - m.at < MENU_AFTER_RELEASE_MS));
+    },
+  };
+}
+
+/**
+ * Follow the presses a capture on `target` takes. Their moves and releases are
+ * heard at the window, wherever pointer capture or the release went, and a
+ * press ends by the rules of `openPointerSession`. That one listens at the
+ * document, too late to keep an event from a page listening above it.
+ */
+export function capturedPresses(target: EventTarget, on: PressHandlers): CapturedPresses {
+  const view = viewOf(target);
+  const live = new Map<number, CapturedPress>();
+  const menus = nativeMenus();
+  let settled = false;
+  const listeners: [string, (e: Event) => void][] = [];
+  const stopWhenIdle = (): void => {
+    if (!settled || live.size > 0 || released.any()) return;
+    for (const [type, fn] of listeners) view.removeEventListener(type, fn, true);
+  };
+  const released = releasedPresses(stopWhenIdle);
+
+  /** The one way a press ends; `up` is the event that showed it had come up. */
+  const end = (id: number, up?: PointerEvent): CapturedPress | undefined => {
+    const press = live.get(id);
+    if (!press) return undefined;
+    live.delete(id);
+    menus.ended(id, up);
+    if (up) released.add(up);
+    return press;
+  };
+  const lose = (id: number, up?: PointerEvent): void => {
+    if (!end(id, up)) return;
+    if (!settled) on.lost(id);
+    stopWhenIdle();
+  };
+  const listen = (type: string, fn: (e: Event) => void): void => {
+    listeners.push([type, fn]);
+    view.addEventListener(type, fn, true);
+  };
+  /** Hear a pointer event of a held press, kept from the page. */
+  const listenHeld = (type: string, fn: (e: PointerEvent, press: CapturedPress) => void): void => {
+    listen(type, (e) => {
+      const press = live.get((e as PointerEvent).pointerId);
+      if (!press) return;
+      take(e);
+      fn(e as PointerEvent, press);
+    });
+  };
+
+  listen('pointerdown', (e) => {
+    const { pointerId } = e as PointerEvent;
+    released.forget(pointerId);
+    lose(pointerId);
+  });
+  listenHeld('pointermove', (e, press) => {
+    if (reportsButtons(press) && isMissedRelease(e, press)) lose(e.pointerId, e);
+    else if (!settled) on.moved(e);
+  });
+  listenHeld('pointerup', (e, press) => {
+    end(e.pointerId, e);
+    if (!settled) on.released(e, press);
+  });
+  listenHeld('pointercancel', (e) => { lose(e.pointerId); });
+  // An element's own blur passes here too, on its way down.
+  listen('blur', (e) => { if (e.target === view) for (const id of [...live.keys()]) lose(id); });
+  for (const type of TRAILING) {
+    listen(type, (event) => {
+      const e = event as MouseEvent;
+      if (type === 'contextmenu') {
+        if (menus.take(e)) { take(e); return; }
+        if (!settled) on.menu(e);
+      }
+      const named = menuPointerOf(e);
+      // Back and forward are the browser's, even beside a press this holds.
+      if (named === null || !pressButtonOf(e)) return;
+      if ((named !== undefined && live.has(named)) || released.owns(e, named)) take(e);
+    });
+  }
+
+  return {
+    add: (e, button) => {
+      live.set(e.pointerId, { button, buttons: e.buttons, drag: null });
+      if (button === 'secondary') menus.pressed(e.pointerId);
+    },
+    get: (id) => live.get(id),
+    settle: () => {
+      settled = true;
+      stopWhenIdle();
+    },
+  };
+}

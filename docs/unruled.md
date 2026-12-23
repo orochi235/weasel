@@ -6666,3 +6666,14 @@ Calls the lanes made without a ruling:
   three used to go on in the root view, or in a new view with the closed one's id.
 - 2026-12-23 (the fixer's call): `yieldKeys` stands aside for a canvas on its own registry only when that canvas is in
   the same window, as it does for an open keymap.
+## Audit round scour 1129 (2026-12-23): keymaps
+
+- 2026-12-23 (the fixer's call): a `closeInnermost` queued in a raw input closes the level that was innermost when it
+  was called. A level opened later in that input stays open, even above the closed one.
+- 2026-12-23 (the fixer's call): `describeGesture` words a multitouch `Two-finger touch` and `Two-finger tap`, and a
+  drop, carry, and paste `Drop`, `Drag in`, and `Paste`. Hover alone has no word.
+- 2026-12-23 (the fixer's call): a keymap key's chip always names its keymap, whose leader's `shortcut` is absent when
+  the leader is unbound, needs Ctrl or Meta as such, or is a pointer gesture. `ShortcutInput.leader[].shortcut` is
+  optional for it, a breaking type change.
+- 2026-12-23 (the fixer's call): while `captureGesture` waits, a keyboard's context menu goes to the page unless
+  `contextMenu` is among its kinds. It takes only what a press it holds or just saw released raises, for up to 500 ms.
