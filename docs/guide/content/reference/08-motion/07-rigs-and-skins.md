@@ -260,8 +260,9 @@ weights change. The weight tool's `RigEditState` is one, so a stroke bends the p
 
 Rules that bite:
 
-- **It rebinds on its own members only:** when the rig node or a member changes its pose or data, a container above
-  the rig is moved, members come or go, or the painted weights change. An edit elsewhere leaves it alone. A rebind keeps the target as `useRig`'s
+- **It rebinds on its own members only:** when the rig node or a member changes its data or its document pose in the scene, whether by an edit
+  to it, to a container above it, or to a node its `derivePose` reads; when a custom `restPath` answers another path; and
+  when members come or go or the painted weights change. An edit elsewhere leaves it alone. A rebind keeps the target as `useRig`'s
   does.
 - **Left out, with a warning.** A member naming a joint the skeleton lacks, and a member with a skin and no path
   for `restPath` to bend, are left out with a `console.warn`.

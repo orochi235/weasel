@@ -4,6 +4,7 @@ import { transformPoint, poseFrameInverseOf, poseFrameOf, type Affine } from '@w
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
 import type { PoseDescriptor } from '../../core/geometry/poseDescriptor';
 import type { NodeId } from '../../core/scene/types';
+import { samePoseValue } from '../../core/scene/poseSnapshot';
 import type { BindRigOptions, Rig, RigScene } from './bindRig';
 import type { Skin } from '@weasel-js/animator';
 import type { Skeleton } from '@weasel-js/animator';
@@ -38,8 +39,11 @@ export interface RigNodeParts {
 }
 
 interface Reading extends RigNodeParts {
-  /** Every node, pose, and data object the parts were read from, to tell when they are stale. */
+  /** What the parts were read from: every node, its container, and its data, to tell when they are stale. */
   refs: unknown[];
+  /** What was resolved from elsewhere to read them, compared by content since each reading makes it anew: the
+   *  rig node's pose and each member's in the scene's space, and each path a custom `restPath` answered. */
+  resolved: unknown[];
   /** Each node under the rig that names a joint the skeleton lacks, and the joint: left out. */
   dangling: string[];
   /** Each node under the rig with a skin and no path for it to bend: left out. */
@@ -151,20 +155,24 @@ function read<TPose>(
   if (!local) throw new Error(`rigFromNode: node "${id}" has no skeleton in its data.`);
 
   const frames = rigFrames(scene);
-  const skeleton = placeSkeleton(local, frames.world(id), descriptor);
+  const at = frames.world(id);
+  const skeleton = placeSkeleton(local, at, descriptor);
 
   const names = new Set(skeleton.joints.map((joint) => joint.name));
   const out: Reading = {
-    skeleton, bindings: {}, skins: {}, refs: [descriptor, restPath, id, node.pose, node.data], dangling: [], pathless: [],
+    skeleton, bindings: {}, skins: {}, refs: [descriptor, restPath, id, node.data], resolved: [at], dangling: [], pathless: [],
   };
-  // A container above the rig carries its skeleton and its nodes.
-  for (let at = node.parent; at !== null; at = scene.get(at)?.parent ?? null) out.refs.push(at, scene.get(at)?.pose);
   for (const child of rigMembersOf(scene, id)) {
     const n = scene.get(child)!;
     const data = n.data as RigNodeData | null | undefined;
     const skin = painted.get(child) ?? data?.skin;
-    out.refs.push(child, n.parent, n.pose, n.data, skin);
-    if (skin && restPath && !restPath({ ...n, pose: frames.world(child) })) {
+    const pose = frames.world(child);
+    const path = skin && restPath?.({ ...n, pose });
+    out.refs.push(child, n.parent, n.data, skin);
+    out.resolved.push(pose);
+    // The default reader's path follows from the pose and the data.
+    if (restPath !== dataRestPath) out.resolved.push(path);
+    if (skin && restPath && !path) {
       out.pathless.push(child);
     } else if (skin) {
       // A joint renamed or removed from the skeleton, with the document still naming it.
@@ -182,8 +190,8 @@ function read<TPose>(
   return out;
 }
 
-const sameRefs = (a: Reading, b: Reading): boolean =>
-  a === b || sameList(a.refs, b.refs);
+const sameReading = (a: Reading, b: Reading): boolean =>
+  a === b || (sameList(a.refs, b.refs) && sameList(a.resolved, b.resolved, samePoseValue));
 
 /**
  * Read a rig out of the scene: the skeleton in `id`'s `data.skeleton`, placed by that node's
@@ -228,8 +236,8 @@ export interface UseRigNodeOptions<TPose>
 
 /**
  * A {@link Rig} read from a node, as {@link rigFromNode} reads it. It is bound again when the rig node
- * or a node under it changes its pose or data, when a container above it is moved, or when nodes under
- * it come or go; an edit elsewhere in the scene leaves it alone. A rig bound again keeps its `target`,
+ * or a node under it changes its data or where it is, whatever moved it; when `restPath` answers another
+ * path; or when nodes under it come or go. An edit elsewhere in the scene leaves it alone. A rig bound again keeps its `target`,
  * with the animations running on it, its committed pose, and its placement, unless the skeleton's
  * joints were added, removed, renamed, or reordered. Then it has a new `target`, which takes over the
  * placement and the pose of every joint the skeleton still names. Animations go on running on the
@@ -257,7 +265,7 @@ export function useRigNode<TPose>(options: UseRigNodeOptions<TPose>): Rig {
   );
   // Each read makes new objects; the rig must outlive a read that found nothing changed.
   const [held, setHeld] = useState(() => next ?? readNow());
-  const parts = next === null || sameRefs(held, next) ? held : next;
+  const parts = next === null || sameReading(held, next) ? held : next;
   if (parts !== held) setHeld(parts);
   useRigNodeWarnings(node, parts);
   const seat = useRigSeat(parts.skeleton);
