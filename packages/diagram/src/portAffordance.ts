@@ -16,7 +16,8 @@
  * **`hitKind` is not set.** On the registered-layer route the discriminator is
  * the layer's own id — `<SceneCanvas>` stamps the hit `layer:<RenderLayer.id>`
  * and carries `initialScratch` through as `payload`. A `hitKind` declared here
- * would be dropped, and a binding written against it would never match.
+ * would take that kind's place, and a binding on {@link PORT_AFFORDANCE_KIND}
+ * would never match.
  */
 import { portLookIn, type PortLook } from './chromeColors';
 import type {

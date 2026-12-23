@@ -79,7 +79,7 @@ export function composeAffordanceLayer(
       return out;
     },
     // The walk lives in `hitAffordanceRegions` so this layer and `buildAffordanceAt` share one
-    // implementation. This wrapper lifts the region's declared cursor and claim onto the binding.
+    // implementation. This wrapper lifts the region's declared kind, cursor, and claim onto the binding.
     hitTest: (wx, wy, data, view, _dims, isVisible): LayerHit | null => {
       const state = asChromeState(data);
       if (!state) return null;
@@ -88,9 +88,10 @@ export function composeAffordanceLayer(
       );
       if (!hit) return null;
       const { cursor } = hit;
-      const { strength, claimedKinds } = hit.region;
+      const { hitKind, strength, claimedKinds } = hit.region;
       return {
         ...hit.binding,
+        ...(hitKind !== undefined ? { kind: hitKind } : {}),
         ...(cursor !== undefined ? { cursor } : {}),
         ...(strength !== undefined ? { strength } : {}),
         ...(claimedKinds !== undefined ? { claimedKinds } : {}),

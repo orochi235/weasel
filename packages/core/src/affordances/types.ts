@@ -120,10 +120,9 @@ export interface AffordanceRegion<TScratch = unknown> {
 
   /** Discriminator a press on this region reports as `AffordanceHit.kind` —
    *  the string routing specs match on (`'handle:top-left'`,
-   *  `'rotate-handle'`, `'anchor:3'`). Omit for regions that only exist
-   *  inside a consumer-registered layer, where the layer id is the
-   *  discriminator; `buildAffordanceAt` falls back to
-   *  `<affordanceId>:<regionId>`. */
+   *  `'rotate-handle'`, `'anchor:3'`), on the canvas's own chrome and
+   *  inside a registered layer alike. Omitted, `buildAffordanceAt` falls back
+   *  to `<affordanceId>:<regionId>`, and a layer to `layer:<layerId>`. */
   hitKind?: string;
 
   /** Cursor to show while hovering this region: one spec, or one worked out

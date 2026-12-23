@@ -3,6 +3,7 @@ import { composeAffordanceLayer } from './composeAffordanceLayer';
 import type { Affordance, AffordanceBinding, AffordanceRegion } from './types';
 import type { ChromeState, Bounds } from 'core/selection/chromeState';
 import { asNodeId } from 'core/scene/types';
+import { layerAffordance } from 'canvas/affordanceAt';
 import type { RenderLayer } from 'core/layers/render';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { PATH_L, PATH_M, pathContainsPoint } from '@weasel-js/geom';
@@ -161,6 +162,14 @@ describe('composeAffordanceLayer', () => {
     const hit = layer.hitTest(0, 0, makeState(), VIEW, DIMS);
     expect(hit?.strength).toBe('exclusive');
     expect(hit?.claimedKinds).toEqual(['pointer', 'wheel']);
+  });
+
+  it('hitTest reports the kind the region declares, and none for a region without one', () => {
+    const hitOf = (hitKind?: string) => composeAffordanceLayer('x', 'X', [{
+      id: 'a', regions: () => [pointRegion({ id: 'r-a', ...(hitKind ? { hitKind } : {}) })],
+    }]).hitTest(0, 0, makeState(), VIEW, DIMS)!;
+    expect(layerAffordance('x', hitOf('anchor:3')).kind).toBe('anchor:3');
+    expect(layerAffordance('x', hitOf()).kind).toBe('layer:x');
   });
 
   it('hitTest returns null when no region contains the point', () => {

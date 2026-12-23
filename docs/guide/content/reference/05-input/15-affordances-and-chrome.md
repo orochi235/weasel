@@ -58,7 +58,7 @@ frame. A target whose bounds are null is drawn in the world frame too.
 | `targetId` | `string | null` | required | Whose bounds give the local frame; `null` for world. |
 | `shape` | see "Shapes" | required | Where it is, in the local frame. |
 | `paint` | see "Paints" | none | How it is drawn. Omitted, the region is hit-only. |
-| `hitKind` | `string` | `` `${affordanceId}:${regionId}` `` | What a press reports as `AffordanceHit.kind`: `'handle:top-left'`, `'rotate-handle'`, `'anchor:3'`. Inside a layer an app registers, a press reports `layer:<layerId>` instead, and `hitKind` is dropped. |
+| `hitKind` | `string` | `` `${affordanceId}:${regionId}` `` | What a press reports as `AffordanceHit.kind`: `'handle:top-left'`, `'rotate-handle'`, `'anchor:3'`. Inside a layer an app registers, the default is `layer:<layerId>`. |
 | `cursor` | `CursorSpec | ((at, view) => CursorSpec)` | none | The hover cursor: one spec, or one worked out from the world point `at`. |
 | `strength` | `'exclusive' | 'shared'` | `'shared'` | Read only inside `composeAffordanceLayer`. Kit chrome always reports `'shared'`. |
 | `claimedKinds` | `readonly ClaimableGesture[]` | all | Which gestures an exclusive claim bars. |
@@ -192,7 +192,7 @@ handed a bare `ChromeState` instead, it paints every affordance.
 - **Paint** follows the list's order, each affordance's regions then its `decorate`. A region that is gated off,
   or an edge point with no room, is skipped. With a debug sink, each region's hit box is recorded.
 - **`hitTest`** runs `hitAffordanceRegions` and returns the winner's binding as a `LayerHit`, with the region's
-  `cursor`, `strength`, and `claimedKinds` lifted on. This is the one route by which a region's `strength:
+  `hitKind` (as `kind`), `cursor`, `strength`, and `claimedKinds` lifted on. This is the one route by which a region's `strength:
   'exclusive'` reaches the dispatcher.
 
 ## Hits and claims
