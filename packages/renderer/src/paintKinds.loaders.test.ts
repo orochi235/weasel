@@ -199,14 +199,20 @@ it('warms a replacement installed while registering a loaded kind', async () => 
   expect(getPaintDrawKind('swap')).toBe(replacement);
 });
 
-it('rechecks a temporary registration that disappears while another kind loads', async () => {
+it('reloads after a competing registration disappears while another kind loads', async () => {
   const kind = { id: 'temporary' };
-  registerPaintDrawKindLoader(kind.id, async () => kind);
+  const first = Promise.withResolvers<PaintDrawKind>();
+  const other = Promise.withResolvers<PaintDrawKind>();
+  const load = vi.fn(async () => kind).mockImplementationOnce(() => first.promise);
+  registerPaintDrawKindLoader(kind.id, load);
+  registerPaintDrawKindLoader('other', () => other.promise);
+  const warming = warmPaintKinds([kind.id, 'other']);
   const off = registerPaintDrawKind({ id: kind.id });
-  registerPaintDrawKindLoader('other', async () => {
-    off();
-    return { id: 'other' };
-  });
-  await warmPaintKinds([kind.id, 'other']);
+  first.resolve(kind);
+  await first.promise;
+  off();
+  other.resolve({ id: 'other' });
+  await warming;
+  expect(load).toHaveBeenCalledTimes(2);
   expect(getPaintDrawKind(kind.id)).toBe(kind);
 });

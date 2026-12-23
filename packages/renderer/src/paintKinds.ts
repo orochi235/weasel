@@ -202,13 +202,8 @@ function startLoad(id: string): Promise<void> | undefined {
   if (!loader) return undefined;
   if (loader.started) return loader.started;
   const from = generation;
-  let pending: Promise<PaintDrawKind>;
-  try {
-    pending = loader.load();
-  } catch (err) {
-    pending = Promise.reject(err);
-  }
-  const done: Promise<void> = pending.then(
+  const pending = Promise.withResolvers<PaintDrawKind>();
+  const done: Promise<void> = pending.promise.then(
     (entry) => {
       if (from !== generation) return;
       if (LOADERS.get(id) === loader && loader.started === done) land(id, loader, entry);
@@ -218,7 +213,12 @@ function startLoad(id: string): Promise<void> | undefined {
       if (LOADERS.get(id) === loader && loader.started === done) failed(id, err);
     },
   );
-  if (LOADERS.get(id) === loader && from === generation) loader.started = done;
+  loader.started = done;
+  try {
+    pending.resolve(loader.load());
+  } catch (err) {
+    pending.reject(err);
+  }
   return done;
 }
 
