@@ -374,6 +374,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   is always one the box has.
 - Ruled 2026-11-10: no equal-spacing placement is offered across a gap another box blocks, a sibling
   the box overlaps included.
+- 2026-12-23 (the fixer's call): an equal-spacing placement never runs a box into a sibling it stood clear of, and in
+  the row of its new gap never goes deeper into one it already overlapped. Elsewhere an overlap may deepen, as where a
+  box spaced from one sibling lies over another in lower rows (D19).
 - 2026-11-11 (my call, kernel3d second property pass): kernel3d's `groundGridSource` offers no line along an axis
   whose line index (the probe's coordinate over the step) is past a safe integer, as guides' `linesIn` lists none
   there: lines a step apart are one number, or none is finite.
@@ -7164,3 +7167,10 @@ Calls the lanes made without a ruling:
   replaces what it left. With no step to take, what the browser did stands as a step of its own (D49).
 - 2026-12-23 (the fixer's call): `isEditorChrome` is asked about a pressed or focused element and then about the host of
   each shadow root around it, so a toolbar built as a component counts by its own element (D39).
+## Audit scour fix 1217 (2026-12-23): guides
+
+- 2026-12-23 (the fixer's call): a `Guide` and the lists `useGuides` takes and hands out are read-only types, so a change
+  goes through the store and reaches its subscribers. Copying the list on each read was the alternative, and would have
+  cost `getGuides` its identity between changes (`guides.guides~b1` D26).
+- 2026-12-23 (the fixer's call): `createReplaceGuideOp` between two ids removes `from`'s guide and puts `to` where it
+  stood, or over a guide already holding `to`'s id. Refusing two ids was the alternative (D17).

@@ -47,12 +47,15 @@ function addGuideOp(store: GuideStore, guide: Guide, index?: number, undoes?: Op
   };
 }
 
-/** Put `to` in place of `from`, the guide with the same id, as an op: a
- *  guide moved, a no-op when the store already holds `to`. Once applied, its inverse puts back the guide it replaced,
- *  which a store changed since `from` was read may hold in place of `from`,
- *  and removes `to` from a store that held no guide with its id; before, it
- *  puts `from` back. */
+/** Put `to` in place of `from` as an op: a guide moved, a no-op when that
+ *  changes nothing. With one id, `to` replaces the guide the store holds by
+ *  it. With two, `from`'s guide is removed and `to` goes in where it stood, or
+ *  over the guide with `to`'s id where that one stands; with no guide of
+ *  `from`'s id, `to` is added. Once applied, its inverse puts back what the
+ *  store held, which may differ from `from` in a store changed since `from`
+ *  was read; before, it puts `from` in place of `to`. */
 export function createReplaceGuideOp(store: GuideStore, from: Guide, to: Guide): Op {
+  if (from.id !== to.id) return swapGuideOp(store, from, to);
   let applied = false;
   let held: Guide | undefined;
   return {
@@ -67,6 +70,33 @@ export function createReplaceGuideOp(store: GuideStore, from: Guide, to: Guide):
     },
     invert: () => (!applied ? createReplaceGuideOp(store, to, from) : held ? createReplaceGuideOp(store, to, held) : createRemoveGuideOp(store, to)),
   };
+}
+
+/** `createReplaceGuideOp` between two ids: `from` removed, then `to` added in its place. */
+function swapGuideOp(store: GuideStore, from: Guide, to: Guide): Op {
+  let steps: [Op, Op] | null = null;
+  return {
+    label: 'Move Guide',
+    sessionOnly: true,
+    apply: () => {
+      const at = store.getGuides().findIndex((g) => g.id === from.id);
+      steps = [createRemoveGuideOp(store, from), createAddGuideOp(store, to, at === -1 ? undefined : at)];
+      return applyAll(steps);
+    },
+    invert: () => (steps ? inverseOf(steps) : createReplaceGuideOp(store, to, from)),
+  };
+}
+
+/** Apply each of `steps`: a no-op when every one is. */
+function applyAll(steps: readonly Op[]): 'noop' | undefined {
+  const results = steps.map((op) => op.apply(null));
+  return results.every((r) => r === 'noop') ? 'noop' : undefined;
+}
+
+/** The op undoing applied `steps`, last first. */
+function inverseOf(steps: readonly Op[]): Op {
+  const undo = steps.map((op) => op.invert()).reverse();
+  return { label: 'Move Guide', sessionOnly: true, apply: () => applyAll(undo), invert: () => inverseOf(undo) };
 }
 
 /** Remove the guide with `guide`'s id from `store` as an op, a no-op when it

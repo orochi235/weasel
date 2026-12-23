@@ -18,6 +18,15 @@ describe('useGuides', () => {
     expect(result.current.guides).toEqual([{ id: 'a', axis: 'x', offset: 50 }]);
   });
 
+  it('keeps one guide per id of the initial list, the later in the first one\'s place', () => {
+    const { result } = renderHook(() => useGuides([
+      { id: 'a', axis: 'x', offset: 20 }, { id: 'b', axis: 'x', offset: 30 }, { id: 'a', axis: 'x', offset: 40 },
+    ]));
+    expect(result.current.guides).toEqual([{ id: 'a', axis: 'x', offset: 40 }, { id: 'b', axis: 'x', offset: 30 }]);
+    act(() => { result.current.removeGuide('a'); });
+    expect(result.current.guides).toEqual([{ id: 'b', axis: 'x', offset: 30 }]);
+  });
+
   it('addGuide appends and getGuides reflects the latest list', () => {
     const { result } = renderHook(() => useGuides());
     act(() => {

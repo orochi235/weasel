@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DrawCommand, PathDrawCommand, TextDrawCommand } from '@weasel-js/core';
-import { createGuidesLayer } from './layer';
+import { createGuidesLayer, type GuidesLayerOptions } from './layer';
 import type { Guide, SpacingGap } from './types';
 
 describe('createGuidesLayer', () => {
@@ -83,6 +83,22 @@ describe('createGuidesLayer', () => {
     expect(coords(v)).toEqual([50, 10, 50, 60, 47, 10, 53, 10, 47, 60, 53, 60]);
   });
 
+  it('draws a guide off the canvas while its ticks still reach in', () => {
+    const drawn = (axis: 'x' | 'y', offset: number, ticks: number) => createGuidesLayer({
+      getGuides: () => [{ id: 'g', axis, offset, span: { min: 10, max: 60 } }], ticks,
+    }).draw(undefined, view, dims).length;
+    expect([drawn('x', -2, 6), drawn('x', 202, 6), drawn('y', -2, 6), drawn('y', 102, 6)]).toEqual([1, 1, 1, 1]);
+    expect([drawn('x', -2, 0), drawn('x', -5, 6), drawn('y', 105, 6)]).toEqual([0, 0, 0]);
+  });
+
+  it('runs the ticks across a guide whose span has no length', () => {
+    const ends = (axis: 'x' | 'y') => coords(createGuidesLayer({
+      getGuides: () => [{ id: 'g', axis, offset: 50, span: { min: 20, max: 20 } }], ticks: 6,
+    }).draw(undefined, view, dims)[0]).slice(4, 8);
+    expect(ends('y')).toEqual([20, 47, 20, 53]);
+    expect(ends('x')).toEqual([47, 20, 53, 20]);
+  });
+
   it('projects a span through the view', () => {
     const guides: Guide[] = [{ id: 'g', axis: 'y', offset: 20, span: { min: 10, max: 60 } }];
     const tree = createGuidesLayer({ getGuides: () => guides, ticks: 0 })
@@ -141,5 +157,29 @@ describe('createGuidesLayer subscriptions', () => {
     expect(repaints).toBe(2);
     off();
     expect(listeners.gaps.size + listeners.guides.size).toBe(0);
+  });
+
+  it('calls each subscription on its options object', () => {
+    class Options implements GuidesLayerOptions {
+      heard: string[] = [];
+      constructor(readonly subscribeGaps?: GuidesLayerOptions['subscribeGaps']) {}
+      getGuides() { return []; }
+      subscribe(_listener: () => void) { this.heard.push('guides'); return () => { this.heard.push('off'); }; }
+    }
+    for (const opts of [new Options(), new Options(() => () => {})]) {
+      createGuidesLayer(opts).subscribe!(() => {})();
+      expect(opts.heard).toEqual(['guides', 'off']);
+    }
+  });
+
+  it('lets go of the guides when the gaps cannot be subscribed to', () => {
+    const held = new Set<() => void>();
+    const layer = createGuidesLayer({
+      getGuides: () => [],
+      subscribe: (l) => { held.add(l); return () => { held.delete(l); }; },
+      subscribeGaps: () => { throw new Error('closed'); },
+    });
+    expect(() => layer.subscribe!(() => {})).toThrow('closed');
+    expect(held.size).toBe(0);
   });
 });
