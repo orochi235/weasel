@@ -289,7 +289,7 @@ describe('RenderLayer.effects', () => {
   const cmds: DrawCommand[] = [
     { kind: 'path', path: { kind: 'rect', x: 0, y: 0, width: 1, height: 1 }, fill: { paint: { color: '#f00' } } },
   ];
-  const fx = [{ program: { id: 'test:fx' } }];
+  const fx = [{ program: { id: 'test:fx', effect: true as const } }];
 
   it('rides on the group a world-space layer is already wrapped in', () => {
     const layer: RenderLayer<undefined> = {
@@ -349,7 +349,7 @@ describe('RenderLayer.effects', () => {
 });
 
 describe('layer groups', () => {
-  const fx = [{ program: { id: 'test:fx' } }];
+  const fx = [{ program: { id: 'test:fx', effect: true as const } }];
   const cmd = (color: string): DrawCommand =>
     ({ kind: 'path', path: { kind: 'rect', x: 0, y: 0, width: 1, height: 1 }, fill: { paint: { color } } });
 
@@ -522,7 +522,7 @@ describe('layer groups', () => {
   });
 
   it('nests a member layer\'s own effects inside the group\'s', () => {
-    const own = [{ program: { id: 'test:own' } }];
+    const own = [{ program: { id: 'test:own', effect: true as const } }];
     const layer: RenderLayer<unknown> = {
       id: 'a', label: 'a', space: 'screen', effects: own, draw: () => [cmd('#a')],
     };
@@ -618,7 +618,7 @@ it('ends a cached entry when drawing the same layer without dependencies', () =>
 });
 
 it('uses the first effects result when a tiled layer draws live', () => {
-  const effects = [{ program: { id: 'first-effect' } }];
+  const effects = [{ program: { id: 'first-effect', effect: true as const } }];
   const read = vi.fn().mockReturnValueOnce(effects).mockReturnValue([]);
   const layer: RenderLayer<null> = {
     id: 'tiled-effects-once', label: 'Tiled effects', tiles: {}, effects: read,
@@ -636,12 +636,12 @@ it('resolves layer and group effects methods on their owners', () => {
     id = 'effects-owner';
     label = 'Effects owner';
     draw(): DrawCommand[] { return [{ kind: 'group', children: [] }]; }
-    effects() { return [{ program: { id: this.id } }]; }
+    effects() { return [{ program: { id: this.id, effect: true as const } }]; }
   }
   class Group implements LayerGroup {
     id = 'group-effects-owner';
     layers = ['effects-owner'];
-    effects() { return [{ program: { id: this.id } }]; }
+    effects() { return [{ program: { id: this.id, effect: true as const } }]; }
   }
   const layer = new Layer();
   const group = new Group();
