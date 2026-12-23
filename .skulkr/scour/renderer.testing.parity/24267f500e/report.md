@@ -4,8 +4,8 @@ Repeated blind reviews of the area `renderer.testing.parity` (5 files, 731 lines
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.26, or 40 occasions have run.
-Stopped: D3 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.16. `skulkr scour report renderer.testing.parity` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
+Stopped: D20 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.12. `skulkr scour report renderer.testing.parity` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -21,6 +21,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   4 | codex  |        6 |   1 |       13 |   7 |   2 |       22.2 |    9.2 |    25.6% | $0.26 |    $0.07 |     0.9 |
 |   5 | codex  |        9 |   1 |       14 |   5 |   3 |       17.3 |    3.3 |    12.0% | $0.29 |    $0.09 |     1.3 |
 |   6 | codex  |       10 |   3 |       17 |   8 |   0 |       40.3 |   23.3 |    18.0% | $0.27 |    $0.09 |     1.0 |
+|   7 | codex  |        6 |   6 |       23 |  14 |   0 |      101.0 |   78.0 |    28.4% | $0.25 |    $0.08 |     1.2 |
+|   8 | codex  |        5 |   1 |       24 |  11 |   4 |       37.2 |   13.2 |    18.8% | $0.27 |    $0.08 |     1.5 |
+|   9 | codex  |        9 |   4 |       28 |  14 |   1 |       68.4 |   40.4 |    22.2% | $0.33 |    $0.08 |     1.4 |
+|  10 | codex  |        9 |   3 |       31 |  15 |   2 |       81.6 |   50.6 |    20.5% | $0.32 |    $0.09 |     2.2 |
+|  11 | codex  |        6 |   1 |       32 |  15 |   2 |       83.1 |   51.1 |    19.0% | $0.28 |    $0.09 |     1.1 |
 
 ## Estimates
 
@@ -29,8 +34,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         7 |       18 |       48.9 |   30.9 |    20.1% |       – |
-| all sources | Chao2     |         7 |       18 |        6.0 |   30.9 |    20.1% |       – |
+| codex       | Chao2     |         5 |       15 |       24.8 |    9.8 |    17.5% |       – |
+| all sources | Chao2     |        12 |       33 |       11.0 |   58.7 |    20.1% |       – |
 
 ## Defects
 
@@ -56,3 +61,18 @@ Each source's column counts the occasions that found the defect.
 | D16 | The fake device puts validation errors in scopes for other error types                                                                                                                            | packages/renderer/src/testing/fakeGpuDevice.ts:40 (fakeGpuDevice)                                                         |     6 |     1 | low      |
 | D17 | A synchronous readback setup failure leaks the staging buffer                                                                                                                                     | packages/renderer/src/testing/parityHarness.ts:193 (readGpu)                                                              |     6 |     1 | low      |
 | D18 | Multisampled parity skips canvas borders even for flat fills                                                                                                                                      | packages/renderer/src/testing/parityHarness.ts:210 (interior)                                                             |     6 |     1 | medium   |
+| D19 | The fake device invalidates canvas textures on unrelated queue submissions                                                                                                                        | packages/renderer/src/testing/fakeGpuDevice.ts:96 (fakeGpuDevice)                                                         |     7 |     1 | medium   |
+| D20 | The fake device retains every canvas context it has opened                                                                                                                                        | packages/renderer/src/testing/fakeGpuDevice.ts:155 (fakeContexts)                                                         |     7 |     5 | medium   |
+| D21 | The fake canvas supplies a texture even after unconfigure                                                                                                                                         | packages/renderer/src/testing/fakeGpuDevice.ts:167 (fakeContexts)                                                         |     7 |     5 | medium   |
+| D22 | The GL recorder reports stale drawing-buffer sizes after canvas resize                                                                                                                            | packages/renderer/src/testing/glRecorder.ts:206 (createGLRecorder)                                                        |     7 |     3 | medium   |
+| D23 | A scoped callback hangs when it awaits another scope on the same device                                                                                                                           | packages/renderer/src/testing/parityHarness.ts:117 (scoped)                                                               |     7 |     5 | medium   |
+| D24 | Teardown can miss a backend pair already being opened                                                                                                                                             | packages/renderer/src/testing/parityHarness.ts:168 (openBackends)                                                         |     7 |     2 | medium   |
+| D25 | Fake canvas textures ignore the canvas configuration                                                                                                                                              | packages/renderer/src/testing/fakeGpuDevice.ts:123 (fakeGpuDevice)                                                        |     8 |     3 | low      |
+| D26 | A destroyed fake readback buffer still maps successfully                                                                                                                                          | packages/renderer/src/testing/fakeGpuDevice.ts:67 (buffer)                                                                |     9 |     3 | low      |
+| D27 | Attribute rebinding takes effect before relinking in the GL recorder                                                                                                                              | packages/renderer/src/testing/glRecorder.ts:238 (createGLRecorder)                                                        |     9 |     1 | low      |
+| D28 | Resizing both renderers leaves the parity WebGL drawing buffer at its old size                                                                                                                    | packages/renderer/src/testing/parityHarness.ts:158 (openBackends)                                                         |     9 |     1 | medium   |
+| D29 | Interior-only parity comparisons can pass without comparing any pixels                                                                                                                            | packages/renderer/src/testing/parityHarness.ts:255 (diff)                                                                 |     9 |     1 | medium   |
+| D30 | The GL recorder returns a boolean for the active-uniform count                                                                                                                                    | packages/renderer/src/testing/glRecorder.ts:260 (createGLRecorder)                                                        |    10 |     1 | low      |
+| D31 | A parity comparison can pass and consume a GPU validation error                                                                                                                                   | packages/renderer/src/testing/parityHarness.ts:298 (report)                                                               |    10 |     2 | medium   |
+| D32 | Parity readback acquires an invalid WebGPU texture on a zero-area canvas                                                                                                                          | packages/renderer/src/testing/parityHarness.ts:213 (readGpu)                                                              |    10 |     1 | low      |
+| D33 | The GL recorder hides an active offscreen framebuffer from the renderer                                                                                                                           | packages/renderer/src/testing/glRecorder.ts:269 (createGLRecorder)                                                        |    11 |     1 | low      |
