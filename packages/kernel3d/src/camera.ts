@@ -40,6 +40,16 @@ export interface Camera3d {
   depth?: CameraDepth;
 }
 
+/** Whether two cameras draw the same view, copies included. */
+export function sameCamera(a: Camera3d, b: Camera3d): boolean {
+  return a === b || (
+    a.target.x === b.target.x && a.target.y === b.target.y && a.target.z === b.target.z
+    && a.yaw === b.yaw && a.pitch === b.pitch && a.distance === b.distance
+    && a.fov === b.fov && a.near === b.near && a.far === b.far
+    && (a.depth ?? 'standard') === (b.depth ?? 'standard')
+  );
+}
+
 /** How a camera's depth is written; see {@link Camera3d.depth}. */
 export type CameraDepth = 'standard' | 'log';
 
