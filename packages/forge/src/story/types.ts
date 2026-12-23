@@ -83,8 +83,7 @@ export interface IndexStoryProps {
 /** A custom index page for a component, given as `MetaSpec.index`. */
 export type IndexRender = (ctx: IndexContext) => ReactNode;
 
-/** What `story()` takes. `config` declares the story's controls; `initialState`, given, seeds its state from the config. */
-export interface StorySpec<C = Record<string, never>, S = null> {
+interface StoryFields<C, S> {
   name?: string;
   config?: ConfigSchema<C>;
   /** The state a trial of this story opens on, from its config; without it the state is `null`. */
@@ -102,6 +101,18 @@ export interface StorySpec<C = Record<string, never>, S = null> {
    *  function is handed the trial's config, for a span that follows a control. */
   timeline?: TimelineSpec | ((config: C) => TimelineSpec);
 }
+
+/** `Field`, optional where `Absent`, the value a story gets without it, is one `Promised` admits. The optional form is
+ *  never `unknown`: an intersection that collapsed to `StoryFields` would print that name in a declaration file. */
+type Supplying<Promised, Absent, Field> = [Absent] extends [Promised] ? Partial<Field> : Field;
+
+/**
+ * What `story()` takes. `config` declares the story's controls; `initialState` seeds its state from the config. A
+ * story without them gets `{}` and `null`, so each may be omitted only where `C` or `S` allows that.
+ */
+export type StorySpec<C = Record<string, never>, S = null> = StoryFields<C, S>
+  & Supplying<C, Record<never, never>, { config: ConfigSchema<C> }>
+  & Supplying<S, null, { initialState: (config: C) => S }>;
 
 /** labkit's `AnswerSource`, which answers for trial `null` too: a story rendered outside a lab. */
 export interface StoryAnswers {
