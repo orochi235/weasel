@@ -2,6 +2,7 @@
 
 import type { StyledRun } from '@weasel-js/text';
 import { ownValue } from './cascade';
+import { instanceParentOf } from './useInstances';
 
 const XML_NS = 'http://www.w3.org/XML/1998/namespace';
 
@@ -13,7 +14,7 @@ const XML_NS = 'http://www.w3.org/XML/1998/namespace';
  * line breaks and SVG's default whitespace handling would collapse them away.
  */
 export function preservesSpace(el: Element): boolean {
-  for (let e: Element | null = el; e; e = e.parentElement) {
+  for (let e: Element | null = el; e; e = instanceParentOf(e)) {
     const css = ownValue(e, 'white-space');
     if (css !== undefined) return css === 'preserve';
     const v = e.getAttributeNS(XML_NS, 'space') ?? e.getAttribute('xml:space');

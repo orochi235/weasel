@@ -198,6 +198,25 @@ describe('<use>', () => {
     expect(out.warnings).toEqual([expect.stringContaining(`more than ${USE_ELEMENT_BUDGET} elements`)]);
   }, 20_000);
 
+  it('places a transform-origin in the stroke box each copy draws, by the stroke it takes from its <use>', () => {
+    const out = parse('<defs><rect id="r" width="20" height="10" style="transform-box:stroke-box;transform-origin:0% 0%;transform:rotate(90deg)"/></defs>'
+      + '<use href="#r" stroke="black" stroke-width="10"/><use href="#r" stroke="black" stroke-width="2"/><use href="#r"/>');
+    // A quarter turn about (-o, -o) carries the rect's 0..10 rows to x = -2o-10..-2o.
+    expect(out.nodes.map((n) => { const b = boundsOfPath((n as SvgPathNode).path); return b.x + b.width; })).toEqual([-10, -2, 0].map((x) => expect.closeTo(x)));
+  });
+
+  it('places a transform-origin in the viewport its copy is drawn in', () => {
+    const out = parseSvg('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><defs><rect id="r" width="10" height="10" style="transform-origin:100% 0;transform:rotate(180deg)"/></defs>'
+      + '<svg viewBox="0 0 100 100"><use href="#r"/></svg></svg>');
+    const [n] = out.nodes;
+    expect(boundsOfPath((n as SvgPathNode).path).x).toBeCloseTo(190);
+  });
+
+  it('takes white space and language from its <use>', () => {
+    const out = parse('<defs><text id="t">a  b</text></defs><use href="#t" xml:space="preserve" xml:lang="sr"/>');
+    expect(out.nodes[0]).toMatchObject({ text: 'a  b', style: { lang: 'sr' } });
+  });
+
   it('refuses every reference after the budget runs out without counting what its target holds', () => {
     const count = vi.spyOn(Element.prototype, 'getElementsByTagName');
     try {

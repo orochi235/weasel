@@ -10,6 +10,7 @@ import { transformOf } from './cssGeometry';
 import { parseViewBoxAttr } from './viewBox';
 import { underlyingValueOf } from './underlyingValue';
 import { tagOf } from './svgTag';
+import { instanceParentOf } from './useInstances';
 
 /** A box in an element's user space. */
 export interface UserBox { x: number; y: number; width: number; height: number }
@@ -70,7 +71,7 @@ export function userBoxOf(el: Element, stroke: boolean): UserBox | null {
 
 /** The nearest viewport's box: its `viewBox`'s size, or its own, placed at 0 0. */
 function viewBoxOf(el: Element): UserBox | null {
-  for (let at = el.parentElement; at; at = at.parentElement) {
+  for (let at = instanceParentOf(el); at; at = instanceParentOf(at)) {
     if (tagOf(at) !== 'svg') continue;
     const vb = parseViewBoxAttr(at.getAttribute('viewBox'));
     if (vb) return { x: 0, y: 0, width: vb.width, height: vb.height };

@@ -3,6 +3,7 @@ import { getOwn } from '@weasel-js/registry';
 import { declaredOf, keepsParent, resolveCurrentColor } from './cascade';
 import { PROPERTIES, type InheritedPropertyName } from './properties';
 import { styleAt } from './styleAt';
+import { instanceParentOf } from './useInstances';
 
 const INITIAL: Readonly<Record<string, string>> = {
   'opacity': '1', 'fill-opacity': '1', 'stroke-opacity': '1', 'stop-opacity': '1', 'flood-opacity': '1',
@@ -37,7 +38,7 @@ function ownValueOf(el: Element, prop: string, cascaded: boolean): string | null
     const word = own?.trim().toLowerCase();
     if (own !== null && !keepsParent(own)) return word === 'initial' ? (getOwn(INITIAL, prop) ?? null) : own;
     if (word !== 'inherit') break;
-    at = at.parentElement;
+    at = instanceParentOf(at);
   }
   return getOwn(INITIAL, prop) ?? null;
 }
