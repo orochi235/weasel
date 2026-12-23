@@ -23,6 +23,7 @@ session and just fucking do it that way", then "time how long it takes". The clo
   every batch worktree and `batch/2026-12-23-*` branch removed; skulkr's `audit-scour-fix*` and `.spare-*` are its own, left alone.
 - **Batch 4** landed at ca16cc5870 (not pushed): 1171 diagram.offPage-b2, 1172 devtools.page.handlers-b2, 1173 editing.engine-b1.
 - **Batch 5** landed at 8d3b0fafbf (not pushed): 1174 ui.components.part4_3-b1, 1176 group-b1, 1177 text-dom.harness-b1.
+- **Batch 6** landed at 11e566a5e2 (not pushed): 1178 ui.components.TokenPanel.scale-b2, 1179 history-b1.
 - **Left out of batch 5: 1175 editing.booleans-b2.** It reworks paste cascades with its own `PasteRun` (`clipboard/pasteRun.ts`),
   against the `pasteAgainSource`/`rememberPaste` design already on `main` in `clipboardOps.ts` and `weaselJsonHandler.ts`.
   That's a redesign, not a merge fix: one of the two designs has to be picked, or the fix redone on `main`.
