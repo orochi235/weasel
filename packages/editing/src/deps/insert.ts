@@ -205,8 +205,9 @@ export function useInsertDepSource(
     };
     const make = (...args: Parameters<NonNullable<InsertDep['build']>>): ({ id: NodeId; ops: Op[] } & Hooks) | null => {
       const [bounds, extras, ends] = args;
-      const made = nodeFor(bounds, extras, ends, ++insertSeqRef.current);
+      const made = nodeFor(bounds, extras, ends, insertSeqRef.current + 1);
       if (made === null) return null;
+      insertSeqRef.current++;
       const { batch, inserted, ...node } = made;
       const id = sc.mintId();
       return {

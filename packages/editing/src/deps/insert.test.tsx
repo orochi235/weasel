@@ -3,8 +3,9 @@ import { render } from '@testing-library/react';
 import { DepRegistryProvider, useDepRegistry, type DepRegistry } from '@weasel-js/routing/react';
 import { useInsertDepSource } from './insert';
 import type { Scene } from '@weasel-js/core/engine';
-import { pathFromD } from '@weasel-js/geom';
+import { pathFromD, pathToD } from '@weasel-js/geom';
 import { pathPaintOf } from '@weasel-js/core';
+import { paletteColorAt, solid } from '@weasel-js/paint';
 
 function makeScene(): Scene<unknown, string, unknown> {
   let minted = 0;
@@ -188,6 +189,48 @@ describe('useInsertDepSource', () => {
     expect(applyOps.mock.calls[1][0][0].args.node.data.fill).toBeNull();
     expect(keys(2)).toEqual(['path', 'stroke']);
     expect(applyOps.mock.calls[1][0][0].args.node.data.stroke.width).toBe(2);
+  });
+
+  it('commits a short pencil trail open, as its preview draws it', () => {
+    const applyOps = vi.fn();
+    let reg!: DepRegistry;
+    function Wire() {
+      useInsertDepSource(makeScene(), { applyOps });
+      return null;
+    }
+    render(
+      <DepRegistryProvider>
+        <Wire />
+        <Capture onR={(r) => { reg = r; }} />
+      </DepRegistryProvider>,
+    );
+    const dep = (reg.get as any)('insert');
+    const box = { x: 0, y: 0, width: 10, height: 10 };
+    dep.commit(box, { kind: 'pencil', samples: [{ x: 0, y: 0 }, { x: 10, y: 10 }] });
+    dep.commit(box, { kind: 'pencil', samples: [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }] });
+    const d = (call: number) => pathToD(applyOps.mock.calls[call][0][0].args.node.data.path);
+    expect(d(0)).not.toMatch(/z/i);
+    expect(d(1)).not.toMatch(/z/i);
+  });
+
+  it('gives a declined insert no palette color, so the next insert takes it', () => {
+    const applyOps = vi.fn();
+    let reg!: DepRegistry;
+    function Wire() {
+      useInsertDepSource(makeScene(), { applyOps }, { note: () => null });
+      return null;
+    }
+    render(
+      <DepRegistryProvider>
+        <Wire />
+        <Capture onR={(r) => { reg = r; }} />
+      </DepRegistryProvider>,
+    );
+    const dep = (reg.get as any)('insert');
+    const box = { x: 0, y: 0, width: 10, height: 10 };
+    expect(dep.commit(box, { kind: 'note' })).toBeNull();
+    dep.commit(box, { kind: 'rect' });
+    expect(applyOps.mock.calls[0][0][0].args.node.data.fill).toEqual({ paint: solid(paletteColorAt(1)) });
   });
 
   it('leaves a line unfilled whatever fill its style names, so an action reading its paint finds a stroke alone', () => {
