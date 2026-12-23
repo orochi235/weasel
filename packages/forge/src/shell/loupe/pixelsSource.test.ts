@@ -3,7 +3,8 @@ import type { LensCapture } from '@weasel-js/labkit/loupe';
 import { type Bitmap, closed, endpoint, hosts, payload, request, revisions, settle, shown, stubBitmaps } from './pixels.fixture';
 import { LENS_REST_MS } from '@weasel-js/labkit/loupe';
 import { TAKE_DEADLINE_MS } from './captureClient';
-import { createPixelsSource, LOOSE_SHOTS } from './pixelsSource';
+import { LOOSE_SHOTS } from './captureShots';
+import { createPixelsSource } from './pixelsSource';
 import type { TrialHit } from './trialAt';
 
 const payloadFor = (hit: TrialHit) => payload(`story-of-${hit.trialId}`);
