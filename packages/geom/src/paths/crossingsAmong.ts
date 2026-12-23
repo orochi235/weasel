@@ -42,9 +42,12 @@ const pieceOf = (c: C, t0: number, t1: number): Piece => ({ c, t0, t1, box: boxO
  * out. Each pair is split where its control boxes meet, which hold the
  * curves, until the pieces there are flat; a crossing of their chords is then
  * refined on the curves and kept only where the curves themselves meet.
- * Crossings between two bent curves below the relative flatness tolerance may be missed.
+ * Crossings between two bent curves below the relative flatness tolerance may be missed. A pair `skip` names is
+ * left out.
  */
-export function crossingsAmong(segs: readonly CubicSegment[]): CubicCrossing[] {
+export function crossingsAmong(
+  segs: readonly CubicSegment[], skip?: (a: number, b: number) => boolean,
+): CubicCrossing[] {
   const whole = segs.map((s) => pieceOf(s.c, 0, 1));
   const lines = segs.map(lineParameters);
   const boxes = whole.map((p) => p.box);
@@ -55,6 +58,7 @@ export function crossingsAmong(segs: readonly CubicSegment[]): CubicCrossing[] {
     selfCrossings(seg, a, out);
     for (; next < pairs.length && pairs[next]![0] === a; next++) {
       const b = pairs[next]![1];
+      if (skip?.(a, b)) continue;
       const sb = segs[b]!;
       const lineA = lines[a], lineB = lines[b];
       const found: Pt[] = [];

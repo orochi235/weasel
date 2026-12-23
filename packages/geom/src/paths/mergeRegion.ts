@@ -11,7 +11,8 @@ import { crossingsAmong } from './crossingsAmong';
 import { cubicChordControls } from './cubicMath';
 import { filledSide, windingOf } from './mergeRegionSides';
 import { welder } from './pointWelder';
-import { overlapCuts, type Cut } from './straightOverlaps';
+import { nearestOnSeg } from '../booleans/contourSegments';
+import { asSeg, overlapCuts, type Cut } from './straightOverlaps';
 import { closedSignedArea } from './winding';
 
 /** Options for {@link mergeRegion}. */
@@ -48,12 +49,12 @@ export function mergeRegion(path: Path, opts: MergeRegionOptions = {}): PolygonP
   const cuts: Cut[][] = segs.map(() => []);
   // Edges crossing at one point get a point per pair, a few ulps apart: every cut there takes the first.
   const shared = welder(snap);
-  for (const x of crossingsAmong(segs)) {
+  const overlapping = overlapCuts(segs, cuts, snap);
+  for (const x of crossingsAmong(segs, overlapping)) {
     const p = shared(crossingPoint(segs[x.a]!, x.s, segs[x.b]!, x.t, snap));
     cuts[x.a]!.push({ t: x.s, p });
     cuts[x.b]!.push({ t: x.t, p });
   }
-  overlapCuts(segs, cuts, snap);
   const winding = windingOf(all);
   const pieces: CubicSegment[] = [];
   let changed = segs.length < all.length || contours.some((c) => revisits(closeContour(c.segs, snap), snap));
@@ -76,7 +77,7 @@ export function mergeRegion(path: Path, opts: MergeRegionOptions = {}): PolygonP
     for (const c of contours) emit(b, closeContour(c.segs, snap));
     return b.build();
   }
-  for (const ring of chain(once(pieces))) emit(b, ring);
+  for (const ring of chain(once(pieces, snap))) emit(b, ring);
   return b.build();
 }
 
@@ -92,20 +93,39 @@ function revisits(segs: readonly CubicSegment[], snap: number): boolean {
   return false;
 }
 
-/** `pieces` with each straight one two contours share kept once, known by its ends whatever its handles, and
- *  every piece that runs back over another dropped along with it: a spike of no width a sliver left. */
-function once(pieces: readonly CubicSegment[]): CubicSegment[] {
-  const keyOf = (c: readonly number[], line: boolean) => (line
-    ? `${c[0]},${c[1]},${c[6]},${c[7]}` : c.join(','));
-  const kept = new Map<string, CubicSegment>();
+/** `pieces` with each one two contours share kept once, known by its welded ends and, for a curve, by lying within
+ *  `snap` of the other however each was split, and every piece that runs back over another dropped along with it: a
+ *  spike of no width a sliver left. */
+function once(pieces: readonly CubicSegment[], snap: number): CubicSegment[] {
+  const ends = (c: readonly number[], a: number, b: number) => `${c[a]},${c[a + 1]}|${c[b]},${c[b + 1]}`;
+  const byEnds = new Map<string, CubicSegment[]>();
+  const kept = new Set<CubicSegment>();
+  const twin = (key: string, p: CubicSegment) => byEnds.get(key)?.find((q) => kept.has(q) && coincide(p, q, snap));
   for (const p of pieces) {
-    const k = keyOf(p.c, p.line);
-    if (kept.has(k)) continue;
-    const back = keyOf(reversed(p).c, p.line);
-    if (kept.delete(back)) continue;
-    kept.set(k, p);
+    const fwd = ends(p.c, 0, 6);
+    if (twin(fwd, p)) continue;
+    const back = twin(ends(p.c, 6, 0), p);
+    if (back) {
+      kept.delete(back);
+      continue;
+    }
+    kept.add(p);
+    byEnds.set(fwd, [...(byEnds.get(fwd) ?? []), p]);
   }
-  return [...kept.values()];
+  return pieces.filter((p) => kept.has(p));
+}
+
+const SAMPLES = [0.25, 0.5, 0.75];
+
+/** Whether two pieces between the same ends draw the same edge: both straight, or both curves lying within `snap` of
+ *  each other. */
+function coincide(p: CubicSegment, q: CubicSegment, snap: number): boolean {
+  if (p.line || q.line) return p.line && q.line;
+  const on = asSeg(q);
+  return SAMPLES.every((t) => {
+    const [x, y] = cubicEvalAt(...p.c, t);
+    return nearestOnSeg(on, { x, y }).distance <= snap;
+  });
 }
 
 /** `segs` less each that runs, either way, where an earlier one does: the same welded ends, and every handle
