@@ -18,6 +18,7 @@
   "packages/geom/src/booleans/meshOutline.ts",
   "packages/geom/src/booleans/ops.ts",
   "packages/geom/src/booleans/ringFill.ts",
+  "packages/geom/src/booleans/ringsToPath.ts",
   "packages/geom/src/booleans/snipAtCrossings.ts",
   "packages/geom/src/booleans/splitBySegment.ts",
   "packages/geom/src/booleans/trianglesToPath.ts",
@@ -79,6 +80,61 @@
    "at": "2026-12-06T11:23:47.917Z",
    "matcher": "claude-opus-5-5",
    "findings": 12
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.372534,
+   "minutes": 1.7994166666666667,
+   "at": "2026-12-22T21:49:15.717Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3979381,
+   "minutes": 2.09605,
+   "at": "2026-12-22T21:51:23.835Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.37173069999999997,
+   "minutes": 1.8596166666666667,
+   "at": "2026-12-22T21:53:35.465Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.403829,
+   "minutes": 2.154466666666667,
+   "at": "2026-12-22T21:55:51.159Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3646238,
+   "minutes": 1.61775,
+   "at": "2026-12-22T21:57:33.180Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -611,6 +667,246 @@
      5
     ]
    }
+  },
+  {
+   "id": "D24",
+   "claim": "Partial backtracking leaves overlapping segments in the cut spine",
+   "where": "packages/geom/src/booleans/cutPolyline.ts:75 (firstReturn)",
+   "severity": "medium",
+   "scenario": "A freehand run through (0,0), (10,0), (5,0), (5,5) retraces half of its first segment. The reverse step is appended unchanged because the search excludes the final spine edge. Instead of a simple spine from (0,0) through (5,0) to (5,5), the cut carries a doubled spur into its output boundary.",
+   "size": "function",
+   "cause": "adjacent collinear reversals are skipped",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/geom/src/booleans/cutPolyline.ts"
+   ]
+  },
+  {
+   "id": "D25",
+   "claim": "A chord can cut through an interior loop at sampled vertices without suppressing the loop",
+   "where": "packages/geom/src/booleans/cutPolyline.ts:154 (interiorLoops)",
+   "severity": "medium",
+   "scenario": "Cut a 10-by-10 square along (-1,5), (4,5), (6,5), (11,5), then stay outside via (11,-1), (3,-1), enter at (3,3), and draw a loop through (7,3), (5,7), (3,3). The first chord runs through the loop at its own sampled vertices (4,5) and (6,5). The proper-crossing predicate rejects both hits. The loop is accepted and its bottom edge selects the lower piece, so a loop spanning both pieces is subtracted from just one. The chord should leave that loop uncut.",
+   "size": "function",
+   "cause": "proper intersection test excludes crossings at vertices",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/geom/src/booleans/cutPolyline.ts"
+   ]
+  },
+  {
+   "id": "D26",
+   "claim": "Curve-preserving merge calls the key function for wholly hidden inputs",
+   "where": "packages/geom/src/booleans/curvePieces.ts:42 (curveMerge)",
+   "severity": "low",
+   "scenario": "Merge a small ellipse completely covered by a larger ellipse, with a key callback that records the source indices whose paint is requested. The curved path requests both keys even though it already knows only the covering ellipse is visible. The documented trim-then-merge sequence and the fallback in ops.ts request only the covering ellipse's key.",
+   "size": "function",
+   "cause": "key collection iterates all inputs instead of visible inputs",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Knife misses a chord that leaves an outline after following it around a corner",
+   "where": "packages/geom/src/booleans/cutCrossings.ts:118 (jointCrossings)",
+   "severity": "medium",
+   "scenario": "Cut the square [0,10] × [0,10] with (-1,0), (10,0), (10,5), (-1,5). The run follows the bottom and right edges before entering the square at (10,5). At that joint the boundary approaches along the cut, and the incoming cut line is collinear with the entire right edge, so there is no incoming-line candidate to recover the side before the shared run. The entry is discarded, leaving the exit at (0,5) without a partner. The horizontal chord should split the square.",
+   "size": "design",
+   "cause": "side recovery looks only for a local incoming-line event",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A probe across a contour segment join can skip a nearby crossing",
+   "where": "packages/geom/src/booleans/cutCrossings.ts:179 (probe)",
+   "severity": "medium",
+   "scenario": "Snip the open path M -2 -1999.9 Q -1 0.05 0 0 L 1 1 with the cut (-10,0) → (0,0) → (0,10). The quadratic's y has roots at t=0.99995 and t=1, and x is negative until the joint. Immediately before the joint it is in the left wedge, and immediately after it is on the right. The backward probe from the line's start samples the quadratic at t=0.9999, below y=0 and already on the right, so the joint snip is missed.",
+   "size": "function",
+   "cause": "probe limits its step using events from the current segment only",
+   "confidence": "sure",
+   "recurs": "D13",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/geom/src/booleans/cutCrossings.ts"
+   ]
+  },
+  {
+   "id": "D29",
+   "claim": "A later boundary graze suppresses a strictly interior knife loop",
+   "where": "packages/geom/src/booleans/cutPolyline.ts:149 (interiorLoops)",
+   "severity": "medium",
+   "scenario": "On the rectangle [0,10] × [0,10], draw (2,8) → (4,8) → (3,6) → (2,8) → (5,0) → (6,2) → (7,3) → (8,2) → (9,3). The first three legs close a triangle entirely inside the fill. The remaining cut only touches the y=0 edge and stays inside, so the whole cut is one run. Its parameter midpoint is (5,0), where the winding ray reports zero because all contour ordinates are nonnegative and zero counts as positive. The run is discarded and the triangle is never cut out.",
+   "size": "function",
+   "cause": "one boundary-sensitive midpoint decides whether to search the entire run",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Scissors miss a crossing that lies on the extension of a cut segment at a bend",
+   "where": "packages/geom/src/booleans/cutCrossings.ts:147 (jointSide)",
+   "severity": "medium",
+   "scenario": "Snip the open path `M 5 0 L 0 0 L -5 5` with the cut `(-10,0) → (0,0) → (0,10)`. The path comes from outside the upper-left wedge and enters it at the bend, so it should split at the origin. The incoming probe along positive x lies on the extension of the horizontal cut segment, but is treated as on the cut. The horizontal line generated no candidate carrying a pre-run side, so the joint crossing is discarded.",
+   "size": "function",
+   "cause": "supporting-line extensions treated as cut rays",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Mesh union bends a triangle toward a nearby disconnected triangle",
+   "where": "packages/geom/src/booleans/meshJunctions.ts:77 (junctionRings)",
+   "severity": "medium",
+   "scenario": "In a Float32Array mesh, add (10000000,10000000) to each of these local vertices. One triangle is `(0,0), (100,0), (0,-100)` and the other is `(50,1), (40,20), (60,20)`. All coordinates are stored exactly and the triangles have a one-unit gap at the closest point. The first triangle's horizontal edge admits the other triangle's tip within its 1.5-unit tolerance. Inserting that tip adds a wedge of fill and makes the components touch. The union of the supplied triangles leaves the gap open.",
+   "size": "design",
+   "cause": "coordinate-scale proximity substitutes for a shared-edge test",
+   "confidence": "sure",
+   "recurs": "D15",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/geom/src/booleans/meshJunctions.ts"
+   ]
+  },
+  {
+   "id": "D32",
+   "claim": "Drawing the same knife loop twice returns overlapping pieces",
+   "where": "packages/geom/src/booleans/cutPolyline.ts:154 (interiorLoops)",
+   "severity": "medium",
+   "scenario": "Inside a rectangle from (0,0) to (10,10), trace (2,2), (6,2), (6,6), (2,6), (2,2) twice in succession without leaving the fill. splitLoops returns both copies and the proper-crossing filter accepts both. The second loop's bottom-edge midpoint has nonzero winding in the first inner piece. cutOutLoops moves the first inner contour into the new piece and leaves a reversed contour in the prior piece. Both pieces then fill (4,4) under nonzero. There should be one inner piece and one surrounding piece.",
+   "fix": [
+    "packages/geom/src/booleans/cutPolyline.ts"
+   ],
+   "size": "function",
+   "cause": "coincident loops pass the proper-crossing filter",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A single self-crossing nonzero contour bypasses fill resolution",
+   "where": "packages/geom/src/booleans/ringFill.ts:66 (resolveRingFill)",
+   "severity": "medium",
+   "scenario": "Convert a nonzero polygon with SVG path M0 0 L8 8 L0 8 L8 0 Z using pathToMultiPolygon. The single-ring shortcut returns null, so the adapter returns one self-crossing shell. Its filled geometry consists of two triangular lobes, which need separate valid polygon shells. The equivalent evenodd input takes the resolution path.",
+   "fix": [
+    "packages/geom/src/booleans/ringFill.ts"
+   ],
+   "size": "line",
+   "cause": "the nonzero shortcut assumes a single ring cannot intersect itself",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
   }
  ],
  "target": 2600,
@@ -629,8 +925,28 @@
     "at": "2026-11-25T21:18:36.348Z",
     "findings": 3
    }
-  ]
+  ],
+  "lines": 4155
  },
  "firstArea": "geom.booleans_2",
- "lines": 2084
+ "lines": 2084,
+ "reviewAt": "4a094c4bd2c04549fcbb21a0292d6509275768d4",
+ "fixMoves": [
+  {
+   "run": 312,
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "66d26b1bc11424d2b08d8cd108a470f734790b98",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "66d26b1bc11424d2b08d8cd108a470f734790b98",
+   "to": "4a094c4bd2c04549fcbb21a0292d6509275768d4",
+   "kept": 0.954,
+   "gained": 1
+  }
+ ]
 }

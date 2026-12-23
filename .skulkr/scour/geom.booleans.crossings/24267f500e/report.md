@@ -1,11 +1,11 @@
 # geom.booleans.crossings: saturation
 
-Repeated blind reviews of the area `geom.booleans.crossings` (20 files, 2084 lines) at the frozen commit
+Repeated blind reviews of the area `geom.booleans.crossings` (21 files, 2084 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.48, or 40 occasions have run.
-Stopped: the next occasion's chance of a new finding is under 20% (13.4%). The next defect should cost about $0.23. `skulkr scour report geom.booleans.crossings` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
+Stopped: D24 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.25. `skulkr scour report geom.booleans.crossings` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -15,11 +15,16 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 
 |   # | source | findings | new | distinct |  Q1 |  Q2 | est. total | unseen | next-new |  cost | $/defect | minutes |
 |----:|--------|---------:|----:|---------:|----:|----:|-----------:|-------:|---------:|------:|---------:|--------:|
-|   1 | codex  |        1 |   1 |        1 |   1 |   0 |          – |      – |        – | $0.24 |    $0.24 |     0.3 |
-|   2 | codex  |       11 |  11 |       12 |  12 |   0 |       45.0 |   33.0 |    84.6% | $0.45 |    $0.06 |     2.1 |
+|   1 | codex  |        1 |   0 |        1 |   1 |   0 |          – |      – |        – | $0.24 |    $0.24 |     0.3 |
+|   2 | codex  |       11 |  10 |       12 |  12 |   0 |       45.0 |   33.0 |    84.6% | $0.45 |    $0.06 |     2.1 |
 |   3 | codex  |       13 |   5 |       17 |   9 |   8 |       20.4 |    3.4 |    19.1% | $0.47 |    $0.07 |     5.2 |
 |   4 | codex  |       14 |   5 |       22 |  12 |   3 |       40.0 |   18.0 |    26.4% | $0.51 |    $0.08 |     3.4 |
 |   5 | codex  |       12 |   1 |       23 |  10 |   5 |       31.0 |    8.0 |    15.7% | $0.51 |    $0.09 |     2.3 |
+|   6 | codex  |        4 |   4 |       27 |  14 |   5 |       43.3 |   16.3 |    22.3% | $0.37 |    $0.09 |     1.8 |
+|   7 | codex  |        5 |   2 |       29 |  13 |   8 |       38.1 |    9.1 |    18.0% | $0.40 |    $0.10 |     2.1 |
+|   8 | codex  |        5 |   2 |       31 |  14 |   7 |       43.3 |   12.3 |    18.8% | $0.37 |    $0.11 |     1.9 |
+|   9 | codex  |        6 |   2 |       33 |  14 |   9 |       42.7 |    9.7 |    17.0% | $0.40 |    $0.11 |     2.2 |
+|  10 | codex  |        5 |   0 |       33 |  13 |   8 |       42.5 |    9.5 |    15.0% | $0.36 |    $0.12 |     1.6 |
 
 ## Estimates
 
@@ -28,8 +33,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         6 |       23 |       28.6 |    5.6 |    13.4% |       – |
-| all sources | Chao2     |         6 |       23 |        5.0 |    5.6 |    13.4% |       – |
+| codex       | Chao2     |         5 |       10 |       11.2 |    1.2 |     8.0% |       – |
+| all sources | Chao2     |        11 |       33 |       10.0 |    7.3 |    13.4% |       – |
 
 ## Defects
 
@@ -60,3 +65,13 @@ Each source's column counts the occasions that found the defect.
 | D21 | Rebuilding an endpoint can create a mesh crossing that is not there                                                       | packages/geom/src/booleans/edgeCrossings.ts:74 (crossingsOf)    |     4 |     1 | low      |
 | D22 | Trim returns a visible piece for a zero-width rectangle                                                                   | packages/geom/src/booleans/ops.ts:196 (pathTrim)                |     4 |     1 | low      |
 | D23 | A mesh vertex that no triangle uses is still inserted as a junction and moves a triangle's boundary                       | packages/geom/src/booleans/meshJunctions.ts:71 (junctionRings)  |     5 |     1 | medium   |
+| D24 | Partial backtracking leaves overlapping segments in the cut spine                                                         | packages/geom/src/booleans/cutPolyline.ts:75 (firstReturn)      |     6 |     5 | medium   |
+| D25 | A chord can cut through an interior loop at sampled vertices without suppressing the loop                                 | packages/geom/src/booleans/cutPolyline.ts:154 (interiorLoops)   |     6 |     5 | medium   |
+| D26 | Curve-preserving merge calls the key function for wholly hidden inputs                                                    | packages/geom/src/booleans/curvePieces.ts:42 (curveMerge)       |     6 |     2 | low      |
+| D27 | Knife misses a chord that leaves an outline after following it around a corner                                            | packages/geom/src/booleans/cutCrossings.ts:118 (jointCrossings) |     6 |     2 | medium   |
+| D28 | A probe across a contour segment join can skip a nearby crossing                                                          | packages/geom/src/booleans/cutCrossings.ts:179 (probe)          |     7 |     3 | medium   |
+| D29 | A later boundary graze suppresses a strictly interior knife loop                                                          | packages/geom/src/booleans/cutPolyline.ts:149 (interiorLoops)   |     7 |     2 | medium   |
+| D30 | Scissors miss a crossing that lies on the extension of a cut segment at a bend                                            | packages/geom/src/booleans/cutCrossings.ts:147 (jointSide)      |     8 |     1 | medium   |
+| D31 | Mesh union bends a triangle toward a nearby disconnected triangle                                                         | packages/geom/src/booleans/meshJunctions.ts:77 (junctionRings)  |     8 |     3 | medium   |
+| D32 | Drawing the same knife loop twice returns overlapping pieces                                                              | packages/geom/src/booleans/cutPolyline.ts:154 (interiorLoops)   |     9 |     1 | medium   |
+| D33 | A single self-crossing nonzero contour bypasses fill resolution                                                           | packages/geom/src/booleans/ringFill.ts:66 (resolveRingFill)     |     9 |     1 | medium   |

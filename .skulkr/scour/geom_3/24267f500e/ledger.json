@@ -2,7 +2,6 @@
  "area": "geom_3",
  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
  "files": [
-  "packages/geom/src/nearest.ts",
   "packages/geom/src/niceStep.ts",
   "packages/geom/src/openFill.ts",
   "packages/geom/src/outlineSegments.ts",
@@ -106,6 +105,61 @@
    "at": "2026-12-05T18:00:35.490Z",
    "matcher": "gpt-6.2-sol",
    "findings": 13
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3284536,
+   "minutes": 1.5280333333333331,
+   "at": "2026-12-22T16:59:20.858Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.334891,
+   "minutes": 1.4242166666666667,
+   "at": "2026-12-22T17:00:47.097Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.3206779,
+   "minutes": 1.20075,
+   "at": "2026-12-22T17:02:00.050Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.3030513,
+   "minutes": 1.0940333333333332,
+   "at": "2026-12-22T17:03:08.098Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.3030919,
+   "minutes": 1.15135,
+   "at": "2026-12-22T17:04:20.413Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -134,7 +188,11 @@
    "scenario": "Use the horizontal cubic with x controls 0, 1e160, 2e160, 3e160, all y zero, and probe (1e160,1e155). The true minimum is around t = 1/3 with representable distance 1e155. Every squared sample and refined distance is Infinity, so none beats the initial candidate at t = 0.",
    "cause": "unscaled squared-distance comparison",
    "size": "function",
-   "confidence": "sure"
+   "confidence": "sure",
+   "movedTo": {
+    "area": "geom.curves",
+    "id": "D3"
+   }
   },
   {
    "id": "D2",
@@ -361,6 +419,10 @@
     "codex": [
      8
     ]
+   },
+   "movedTo": {
+    "area": "geom.curves",
+    "id": "D4"
    }
   },
   {
@@ -476,6 +538,261 @@
      8
     ]
    }
+  },
+  {
+   "id": "D17",
+   "claim": "A trimmed stroke can miss its exact Bézier endpoint",
+   "where": "packages/geom/src/outlineSegments.ts:59 (someSegment)",
+   "severity": "medium",
+   "scenario": "Flatten `M0 0 Q-2 4 10 0` at tolerance 5 and hit-test a span from t=1/8 to t=1. The head is (-0.28125, 0.875), whose projection clamps to zero on the flattened chord. The walker starts at (0,0) because the projected cut equals the chord start, so a threshold-0.1 hit-test at the exact head misses.",
+   "size": "function",
+   "cause": "strict chord-length comparisons discard exact trim points at clamped projections",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12,
+     13
+    ]
+   },
+   "fix": [
+    "packages/geom/src/outlineSegments.ts"
+   ]
+  },
+  {
+   "id": "D18",
+   "claim": "A cancelled fill contour still hits when the query touches it at a vertex",
+   "where": "packages/geom/src/pathHitTest.ts:89 (pathContainsPoint)",
+   "severity": "medium",
+   "scenario": "Put two identical closed squares from (0,0) to (10,10) in one even-odd path. A point at (0,5) hits despite the empty fill. A query rect at (-2,4) of size 2 by 2 also hits through its corners, while a rect at (-2,4) of size 4 by 2 returns false through the resolved-ring branch. Both should miss the empty fill.",
+   "size": "function",
+   "cause": "authored-edge shortcut bypasses fill-rule cancellation",
+   "confidence": "sure",
+   "recurs": "D12",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12,
+     13
+    ]
+   },
+   "fix": [
+    "packages/geom/src/pathHitTest.ts"
+   ]
+  },
+  {
+   "id": "D19",
+   "claim": "A line-shaped containment query can cross a hole and still count as contained",
+   "where": "packages/geom/src/pathHitTest.ts:166 (fillContains)",
+   "severity": "medium",
+   "scenario": "Use an even-odd square from (0,0) to (20,20) with a square hole from (8,8) to (12,12). The query rect {x:4,y:10,width:12,height:0} returns true because its endpoints lie in the fill and its region has no open interior. Its middle passes through the hole and should fail. The same issue applies to a two-vertex polygon query.",
+   "size": "function",
+   "cause": "an area-only contour probe is used for a segment query",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12,
+     13
+    ]
+   },
+   "fix": [
+    "packages/geom/src/pathHitTest.ts"
+   ]
+  },
+  {
+   "id": "D20",
+   "claim": "A lasso can report full containment when its interior hole excludes part of a filled shape",
+   "where": "packages/geom/src/pathHitTest.ts:264 (polygonContainsPath)",
+   "severity": "medium",
+   "scenario": "Draw a lasso around a square from (0,0) to (20,20), traverse to (8,8), trace an inner square to (12,12), and retrace the connector. Its even-odd interior has a hole. A filled rect from (4,4) to (16,16) passes the outline-only check although its center lies in the excluded hole. The outline-only result is appropriate for filled:false.",
+   "size": "function",
+   "cause": "containment checks only the shape edges",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     13
+    ]
+   },
+   "fix": [
+    "packages/geom/src/pathHitTest.ts"
+   ]
+  },
+  {
+   "id": "D21",
+   "claim": "A backwards query rectangle hits a polygon and misses the equivalent rect",
+   "where": "packages/geom/src/pathHitTest.ts:214 (pathIntersectsRect)",
+   "severity": "low",
+   "scenario": "Query {x:12,y:2,width:-4,height:4} against a shape spanning (0,0) to (10,10). The polygon branch normalizes the query to x=8..12 and reports the overlap. The rect branch compares directly against x=12 and reports no intersection. The documented rectRegion convention supports specifying the opposite corner by a negative extent.",
+   "size": "function",
+   "cause": "inconsistent extent normalization in the rectangle fast path",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Changing the default open fill leaves previously resolved hit-test geometry stale",
+   "where": "packages/geom/src/openFill.ts:7 (setDefaultOpenFill)",
+   "severity": "medium",
+   "scenario": "Build a nonzero path with a closed outer square (0,0)..(20,20), a same-winding closed square (3,3)..(5,5), and a reverse-winding open square (12,12)..(14,14), omitting openFill. With the default set to none, query whether the path contains the rect (2,2)..(18,18). The same-winding contour triggers fill resolution, which caches just the outer boundary and returns true. Switch the default to close and repeat against the same path. The query still returns true from the cached boundary although the open square now cuts a hole.",
+   "fix": [
+    "packages/geom/src/resolvedFill.ts"
+   ],
+   "size": "function",
+   "cause": "resolved rings are cached by path and tolerance without the effective open-fill rule",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Flat outline runs lose the authored close on two-vertex contours",
+   "where": "packages/geom/src/pathSubpaths.ts:105 (flatten)",
+   "severity": "low",
+   "scenario": "Flatten M0 0 L10 0 Z. The authored-order flatRuns result marks the run open, so someSegment visits only the outward edge even though its contract includes closing edges. The span-based walker and the path length table retain the return edge.",
+   "size": "function",
+   "cause": "fill eligibility is reused as the authored outline closure flag",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     12
+    ]
+   },
+   "fix": [
+    "packages/geom/src/outlineSegments.ts"
+   ]
+  },
+  {
+   "id": "D24",
+   "claim": "Grid alignment keeps coordinate literals in its return type after changing their values",
+   "where": "packages/geom/src/outputGrid.ts:23 (alignToGrid)",
+   "severity": "low",
+   "scenario": "Pass a constant pose {x: 1, y: 1} as const with pitch 4 and origin (0,0). TypeScript allows assigning the result's x to a variable of type 1, but the result contains 0. The generic return type promises the original coordinate refinements even though alignment overwrites both fields.",
+   "size": "design",
+   "cause": "generic return type preserves overwritten coordinate refinements",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A line-shaped marquee misses an overlapping open path",
+   "where": "packages/geom/src/pathHitTest.ts:178 (fillMeets)",
+   "severity": "low",
+   "scenario": "Test the open path M0 0 L10 0 against {x:3,y:0,width:4,height:0} with pathIntersectsRect. The marquee lies on the stroke centerline, but neither path endpoint is in the marquee and segmentsCross deliberately excludes collinear overlap. A rectangle path for the same horizontal line hits via the AABB branch.",
+   "fix": [
+    "packages/geom/src/hitRegion.ts"
+   ],
+   "size": "function",
+   "cause": "region intersection uses a single-crossing predicate for collinear edges",
+   "confidence": "sure",
+   "recurs": "D2",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Region intersection can lose a quadratic bulge during fill resolution",
+   "where": "packages/geom/src/pathHitTest.ts:187 (fillMeets)",
+   "severity": "medium",
+   "scenario": "Close a contour with a quadratic from (0,0) through (5,0.625) to (10,0), then lines down to (10,-5) and back through (0,-5). At the default tolerance of 0.5, the direct quadratic flattening retains its midpoint at y=0.3125. A rectangle spanning x=-1 to 11 and y=0.2 to 0.4 has no corner inside but crosses this bulge. The fallback converts the quadratic to a cubic with both controls at y≈0.417, flattens it to y=0, and returns false for that intersection.",
+   "fix": [
+    "packages/geom/src/pathSubpaths.ts",
+    "packages/geom/src/booleans/adapter.ts"
+   ],
+   "size": "function",
+   "cause": "unresolved and resolved fill use different curve flattenings",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -494,7 +811,8 @@
     "at": "2026-11-25T21:18:47.740Z",
     "findings": 4
    }
-  ]
+  ],
+  "lines": 4411
  },
  "lines": 1433,
  "spotFixes": [
@@ -506,8 +824,35 @@
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "06ae3375e5148b7ff4ed6eeae82036c06d052564",
    "changed": true
+  },
+  {
+   "id": "D5",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "89cc8547d2873003568d097714143c77af8cafc6",
+   "to": "1c0d3128d8d0fd6529eb5321c96ad6b676504a76",
+   "changed": false
   }
  ],
- "reviewAt": "06ae3375e5148b7ff4ed6eeae82036c06d052564",
- "firstArea": "geom.part2_1"
+ "reviewAt": "e215a930cf41b3c3dca8a11f0cdd0faf0dd4daf2",
+ "firstArea": "geom.part2_1",
+ "fixMoves": [
+  {
+   "run": 679,
+   "after": 8,
+   "from": "06ae3375e5148b7ff4ed6eeae82036c06d052564",
+   "to": "89cc8547d2873003568d097714143c77af8cafc6",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 8,
+   "from": "1c0d3128d8d0fd6529eb5321c96ad6b676504a76",
+   "to": "e215a930cf41b3c3dca8a11f0cdd0faf0dd4daf2",
+   "kept": 0.996,
+   "lost": 1
+  }
+ ]
 }
