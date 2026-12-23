@@ -239,6 +239,7 @@ describe('a scene trial open in two tabs', () => {
     await act(() => new Promise((done) => setTimeout(done, 600)));
     expect(sceneA?.historyEntries()).toHaveLength(2);
     expect(sceneB?.historyEntries()).toHaveLength(2);
+    expect(undoIn(a)).toBeEnabled();
     fireEvent.click(undoIn(b));
     expect(sceneB?.nodes.size).toBe(2);
   });
