@@ -4,7 +4,11 @@ import { WebGLDevice } from './WebGLDevice';
 
 const SAMPLING = { min: 'linear', mag: 'linear', wrapS: 'clamp', wrapT: 'clamp' } as const;
 
-class FakeBitmap { width = 2; height = 2; }
+class FakeBitmap {
+  readonly [Symbol.toStringTag] = 'ImageBitmap';
+  width = 2;
+  height = 2;
+}
 class FakeCanvas {
   width = 1;
   height = 1;
@@ -13,7 +17,7 @@ class FakeCanvas {
 
 describe('WebGLDevice ImageBitmap uploads', () => {
   beforeAll(() => {
-    vi.stubGlobal('ImageBitmap', FakeBitmap);
+    vi.stubGlobal('ImageBitmap', class ImageBitmap {});
     vi.stubGlobal('OffscreenCanvas', FakeCanvas);
   });
   afterAll(() => vi.unstubAllGlobals());

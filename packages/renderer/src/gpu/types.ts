@@ -177,10 +177,10 @@ export type GpuUniformData = Float32Array | Int32Array | Uint32Array | readonly 
  */
 export interface GpuProgram {
   readonly kind: 'program';
-  /** Whether the program writes the id output an id frame reads. */
+  /** Whether the program supports the renderer’s pick ID uniform, including when injected. */
   readonly writesIds: boolean;
   /** Record which names the program is written through. Names left out are
-   *  ignored by every setter. */
+   *  ignored by every setter unless uniform reflection was requested. */
   lookupUniforms(names: readonly string[]): void;
   lookupUniformArrays(decls: ReadonlyMap<string, { type: string; size: number }>): void;
   lookupAttributes(names: readonly string[]): void;
@@ -197,7 +197,7 @@ export interface GpuProgram {
    *  (numbers, not elements of `type`), written from the uniform's start. The range must fit in
    *  `data` and contain whole elements, or the write throws `RangeError`. A matrix is column-major. */
   set(name: string, type: GpuUniformType, data: GpuUniformData, offset?: number, count?: number): void;
-  /** The texture a sampler samples; `index` names an element of a sampler array. */
+  /** The only setter for samplers. `index` names an element of a sampler array. */
   setTexture(name: string, texture: GpuTexture | null, index?: number): void;
   /** Whether compilation has completed and its result is known, asked without waiting. */
   ready(): boolean;
@@ -215,8 +215,8 @@ export interface GpuProgramSource {
 
 /** What `createProgram` takes beside the source. */
 export interface GpuProgramOptions {
-  /** Add the id output. Default `true`; `false` for a program that writes
-   *  location 1 itself. */
+  /** Inject the pick ID output (default `true`). With `false`, a program handling pick IDs itself can declare
+   *  `u_weaselId`. A draw can also enable the attachment explicitly with `GpuDrawState.ids`. */
   readonly ids?: boolean;
   /** Map the color a GLSL fragment shader writes by the group's alpha and color matrix (`shaders/kitColor.ts`), for
    *  a custom program; a WGSL one maps it in its prelude. Default `false`. */
@@ -300,7 +300,7 @@ export interface GpuDevice {
   deleteGeometry(geometry: GpuGeometry): void;
 
   createTexture(format: GpuTextureFormat, sampling: GpuSampling, data: GpuTextureData): GpuTexture;
-  /** Replace the whole texture's pixels. Throws a `RangeError` for a write that would resize a target's color or ids. */
+  /** Replace the whole texture's pixels. Throws a `RangeError` for insufficient packed data or a resize of a target attachment. */
   writeTexture(texture: GpuTexture, data: GpuTextureData): void;
   /** Patch `width × height` texels at `x, y` from tightly packed bytes. Throws a `RangeError` for a patch past the
    *  texture or bytes too few for it. */

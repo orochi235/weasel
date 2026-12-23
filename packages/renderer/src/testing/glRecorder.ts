@@ -148,6 +148,7 @@ const GL_CONSTANTS: Readonly<Record<string, number>> = {
   EQUAL: 0x0202,
   NOTEQUAL: 0x0205,
   // Color masks
+  BACK: 0x0405,
   FRONT_AND_BACK: 0x0408,
   // Misc constants used in step 1
   COLOR_WRITEMASK: 0x0C23,
@@ -178,6 +179,7 @@ const GL_CONSTANTS: Readonly<Record<string, number>> = {
   RENDERBUFFER: 0x8D41,
   FRAMEBUFFER_BINDING: 0x8CA6,
   RENDERBUFFER_BINDING: 0x8CA7,
+  RENDERBUFFER_SAMPLES: 0x8CAB,
   COLOR_ATTACHMENT0: 0x8CE0,
   COLOR_ATTACHMENT1: 0x8CE1,
   NONE: 0,

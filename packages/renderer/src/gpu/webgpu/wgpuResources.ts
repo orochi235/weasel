@@ -7,7 +7,7 @@ import { BufferUsage, TextureUsage } from './flags';
 import { packedStride } from '../vertexLayout';
 import { textureSize } from '../textureSize';
 import { bytesOf, checkBufferWrite } from '../bufferWrite';
-import { checkAttachmentWrite, checkTextureWrite, TEXEL_BYTES } from '../textureWrite';
+import { checkAttachmentWrite, checkTextureWrite, normalizedTextureData, TEXEL_BYTES } from '../textureWrite';
 
 /** Something a command in the open encoder may read, which a write must not
  *  overtake: queue writes land before the encoder's commands run. */
@@ -160,10 +160,10 @@ export function createTexture(
   host: ResourceHost, format: GpuTextureFormat, sampling: GpuSampling, data: GpuTextureData,
 ): WgpuTexture {
   const { width, height } = textureSize(data);
-  const gpu = createFilledTexture(host, format, width, height, 1, data);
+  const gpu = createFilledTexture(host, format, width, height, 1, normalizedTextureData(format, data));
   return {
     kind: 'texture', id: nextTextureId++, format, gpu, view: gpu.createView(), width, height, mipLevels: 1,
-    mipmapped: false, sampling, version: 0, usedIn: -1, deleted: false, attachment: false,
+    mipmapped: false, sampling: { ...sampling }, version: 0, usedIn: -1, deleted: false, attachment: false,
   };
 }
 
@@ -237,17 +237,18 @@ export function sampleMips(texture: WgpuTexture): void {
 export function writeTexture(host: ResourceHost, texture: WgpuTexture, data: GpuTextureData): void {
   const { width, height } = textureSize(data);
   checkAttachmentWrite(texture, width, height);
+  const source = normalizedTextureData(texture.format, data);
   const resized = width !== texture.width || height !== texture.height;
   // GL's texImage2D of null leaves the texture empty, and a fresh one is.
   const empty = !('source' in data) && data.data === null;
   if (!resized && !empty) {
     host.beforeWrite(texture);
-    upload(host, texture.gpu, texture.format, width, height, data);
+    upload(host, texture.gpu, texture.format, width, height, source);
     dropMips(texture);
     return;
   }
   const levels = resized ? 1 : texture.mipLevels;
-  const gpu = createFilledTexture(host, texture.format, width, height, levels, data);
+  const gpu = createFilledTexture(host, texture.format, width, height, levels, source);
   const swap = () => replaceTexture(host, texture, gpu, width, height, levels);
   // An open pass drawing into it holds the old texture's view until it resumes.
   if (texture.usedIn === host.serial) host.outsidePass(swap);
@@ -256,11 +257,11 @@ export function writeTexture(host: ResourceHost, texture: WgpuTexture, data: Gpu
 
 export function writeSubTexture(host: ResourceHost, texture: WgpuTexture, x: number, y: number, width: number,
   height: number, data: ArrayBufferView): void {
-  checkTextureWrite(texture, texture.format, x, y, width, height, data);
+  const bytes = checkTextureWrite(texture, texture.format, x, y, width, height, data);
   if (width === 0 || height === 0) return;
   host.beforeWrite(texture);
   dropMips(texture);
-  writeRegion(host, texture.gpu, texture.format, x, y, width, height, data);
+  writeRegion(host, texture.gpu, texture.format, x, y, width, height, bytes);
 }
 
 /** A sampler for each sampling, made once. Without mipmaps a sampler reads
