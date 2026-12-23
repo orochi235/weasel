@@ -3,6 +3,7 @@ import { domToRuns } from '../domRuns';
 
 import { act, renderHook } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
+import { readSelectionOffsets } from '../overlaySelection';
 import { useTextEdit } from '../useTextEdit';
 import {
   appendChar, dispatchBeforeInput, getOverlay, makeHarness, makeRichHarness, placeCaretAtChar, pressKey, selectChars,
@@ -75,6 +76,14 @@ it('appends source text after an atomic small-caps stand-in', () => {
   document.body.appendChild(overlay);
   appendChar(overlay, 'x');
   expect(runsToPlainText(domToRuns(overlay))).toBe('ẞx');
+  overlay.remove();
+});
+
+it('selects backward from a start past the end', () => {
+  const overlay = document.body.appendChild(document.createElement('div'));
+  overlay.textContent = 'abcd';
+  selectChars(overlay, 3, 1);
+  expect(readSelectionOffsets(overlay)).toEqual({ start: 1, end: 3, backward: true });
   overlay.remove();
 });
 

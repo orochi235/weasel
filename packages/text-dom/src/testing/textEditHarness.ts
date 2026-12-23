@@ -1,4 +1,5 @@
 import { charOffsetToDomPosition } from '../domOffsets';
+import { selectOffsets } from '../overlaySelection';
 import { docOf, isText, selectionIn } from '../ownDocument';
 import { act } from '@testing-library/react';
 import type { UseTextEditOptions } from '../textEditTypes';
@@ -60,15 +61,9 @@ export function makeRichHarness(initial: Record<string, { text: string; runs?: S
   return { ...options, container, data, textCommits, runCommits };
 }
 
+/** Select from `start` to `end`, where the focus goes: a `start` past `end` selects backward. */
 export function selectChars(overlay: HTMLElement, start: number, end: number): void {
-  const range = docOf(overlay).createRange();
-  const a = charOffsetToDomPosition(overlay, start)!;
-  const b = charOffsetToDomPosition(overlay, end)!;
-  range.setStart(a.node, a.offset);
-  range.setEnd(b.node, b.offset);
-  const sel = selectionIn(overlay);
-  sel?.removeAllRanges();
-  sel?.addRange(range);
+  selectOffsets(overlay, start > end ? { start: end, end: start, backward: true } : { start, end });
 }
 
 export function pressKey(
