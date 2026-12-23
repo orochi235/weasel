@@ -6,7 +6,7 @@ import type {
 } from '@weasel-js/animator';
 import { checkTargetSpring, checkTargetTween, type Target } from '@weasel-js/animator';
 import { lerp as lerpNumber } from '@weasel-js/geom';
-import { rewindingSpring, rewindingTween } from './rewind';
+import { holds, rewindingSpring, rewindingTween, type RewindingSpring, type RewindingTween } from './rewind';
 
 /** The part of an adapter `tweenPose` and `springPose` use. The adapter `sceneToAdapter` and
  *  `useSceneAdapter` build is one. */
@@ -71,14 +71,22 @@ export const poseKey = (id: string): string => `pose:${id}`;
 
 function recordTransformOp<TPose>(
   adapter: PoseAnimationAdapter<TPose>,
-  id: string,
+  opts: { id: string; to: TPose; recordOp?: boolean; opLabel?: string },
   from: TPose,
-  to: TPose,
-  label: string,
 ): void {
-  if (!adapter.applyOps) return;
-  const op = createSetPoseOp<TPose>({ id, from, to, label });
-  adapter.applyOps([op], label);
+  if (!(opts.recordOp ?? true) || !adapter.applyOps) return;
+  const { id, to, opLabel: label = 'animate' } = opts;
+  adapter.applyOps([createSetPoseOp<TPose>({ id, from, to, label })], label);
+}
+
+/** Where a move whose op is recorded goes: the pose the op left stored, which the scene may have rounded,
+ *  for the move's own commit to leave alone. `opts.to` where the op moved nothing. */
+function recordMove<TPose>(
+  adapter: PoseAnimationAdapter<TPose>, target: Target<TPose>, opts: Parameters<typeof recordTransformOp<TPose>>[1],
+): TPose {
+  const before = target.committed();
+  recordTransformOp(adapter, opts, before);
+  return holds(target, before) ? opts.to : target.committed();
 }
 
 /**
@@ -103,33 +111,27 @@ export function tweenPose<TPose>(
   adapter: PoseAnimationAdapter<TPose>,
   opts: TweenPoseOptions<TPose>,
 ): AnimationHandle {
-  const recordOp = opts.recordOp ?? true;
-  const label = opts.opLabel ?? 'animate';
   const cancelKey = poseKey(opts.id);
   const target = adapter.poseTarget?.(opts.id, opts.geometry);
   if (target) {
     const committed = target.committed();
     const lerp = opts.geometry?.lerp;
+    const move: RewindingTween<TPose> = {
+      target,
+      from: opts.from ?? committed,
+      to: opts.to,
+      ms: opts.ms,
+      easing: opts.easing,
+      cancelKey,
+      interrupt: false,
+      interpolate: lerp && ((a, b, t) => lerp(a, b, t)),
+      onDone: opts.onDone,
+    };
     // The op goes ahead of the move, whose commit it must not find in place, so a move the
     // animator would refuse is refused before anything is written.
     checkTargetTween(target, { to: opts.to, from: opts.from, ms: opts.ms });
-    if (recordOp) recordTransformOp(adapter, opts.id, committed, opts.to, label);
-    return opts.rewind
-      ? rewindingTween(animator, target, {
-        start: committed, from: opts.from ?? committed, to: opts.to, ms: opts.ms, easing: opts.easing,
-        cancelKey, interpolate: lerp && ((a, b, t) => lerp(a, b, t)), onDone: opts.onDone,
-      })
-      : animator.tween<TPose>({
-        target,
-        from: opts.from ?? committed,
-        to: opts.to,
-        ms: opts.ms,
-        easing: opts.easing,
-        cancelKey,
-        interrupt: false,
-        interpolate: lerp && ((a, b, t) => lerp(a, b, t)),
-        onDone: opts.onDone,
-      });
+    move.to = recordMove(adapter, target, opts);
+    return opts.rewind ? rewindingTween(animator, move, committed) : animator.tween<TPose>(move);
   }
   const geometry = (opts.geometry ?? (RECT_POSE_DESCRIPTOR as unknown as PoseDescriptor<TPose>));
   if (!geometry.lerp) {
@@ -147,7 +149,7 @@ export function tweenPose<TPose>(
     onTick: (value) => adapter.setPose(opts.id, value),
     onDone: opts.onDone,
   });
-  if (recordOp) recordTransformOp(adapter, opts.id, from, opts.to, label);
+  recordTransformOp(adapter, opts, from);
   return handle;
 }
 
@@ -162,35 +164,28 @@ export function springPose<TPose>(
   adapter: PoseAnimationAdapter<TPose>,
   opts: SpringPoseOptions<TPose>,
 ): AnimationHandle {
-  const recordOp = opts.recordOp ?? true;
-  const label = opts.opLabel ?? 'animate';
   const cancelKey = poseKey(opts.id);
   const target = adapter.poseTarget?.(opts.id, opts.geometry);
   if (target) {
-    // Read ahead of the op: the spring starts from the pose on screen, wherever that commit
-    // and the interrupted moves leave the committed one.
-    const begin = opts.from ?? target.read();
     const committed = target.committed();
+    const move: RewindingSpring<TPose> = {
+      target,
+      // Read ahead of the op: the spring starts from the pose on screen, wherever that commit
+      // and the interrupted moves leave the committed one.
+      from: opts.from ?? target.read(),
+      to: opts.to,
+      preset: opts.preset,
+      stiffness: opts.stiffness,
+      damping: opts.damping,
+      mass: opts.mass,
+      cancelKey,
+      onDone: opts.onDone,
+    };
     checkTargetSpring(target, {
       to: opts.to, preset: opts.preset, stiffness: opts.stiffness, damping: opts.damping, mass: opts.mass,
     });
-    if (recordOp) recordTransformOp(adapter, opts.id, committed, opts.to, label);
-    return opts.rewind
-      ? rewindingSpring(animator, target, {
-        start: committed, from: begin, to: opts.to, cancelKey, onDone: opts.onDone,
-        tuning: { preset: opts.preset, stiffness: opts.stiffness, damping: opts.damping, mass: opts.mass },
-      })
-      : animator.spring<TPose>({
-        target,
-        from: begin,
-        to: opts.to,
-        preset: opts.preset,
-        stiffness: opts.stiffness,
-        damping: opts.damping,
-        mass: opts.mass,
-        cancelKey,
-        onDone: opts.onDone,
-      });
+    move.to = recordMove(adapter, target, opts);
+    return opts.rewind ? rewindingSpring(animator, move, committed) : animator.spring<TPose>(move);
   }
   const geometry = (opts.geometry ?? (RECT_POSE_DESCRIPTOR as unknown as PoseDescriptor<TPose>));
   if (!geometry.lerp) {
@@ -212,6 +207,6 @@ export function springPose<TPose>(
     onTick: (progress) => adapter.setPose(opts.id, lerp(start, opts.to, progress)),
     onDone: opts.onDone,
   });
-  if (recordOp) recordTransformOp(adapter, opts.id, from, opts.to, label);
+  recordTransformOp(adapter, opts, from);
   return handle;
 }
