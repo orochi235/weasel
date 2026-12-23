@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { IDENTITY_POSE_COMPOSITION, createScene, type SnapCollect, type SnapMark } from '@weasel-js/core';
-import type { Vec3 } from '@weasel-js/geom/3d';
+import { nearestInSpan } from '@weasel-js/geom/nd';
+import type { Aabb, Vec3 } from '@weasel-js/geom/3d';
 import { createCamera } from '../camera';
 import { pose3, type Pose3 } from '../pose3';
 import { ballReach } from './reach.fixture';
-import { alignPlaneSource, groundGridSource } from './sources';
+import { alignPlaneSource, boxSnapSource, groundGridSource } from './sources';
 
 /** A world for a grid source, which reads only its `up`. */
 const GROUND = { viewport: () => ({ camera: createCamera({}), width: 800, height: 600 }) };
@@ -63,6 +64,49 @@ describe('alignPlaneSource over an unbounded box', () => {
     const lines = (onFloor[0]!.mark as (delta: Vec3) => SnapMark<Vec3>[])(ZERO);
     expect(lines).toHaveLength(1);
     expect(lines[0]).toMatchObject({ kind: 'line', to: { x: 3, y: 0, z: -4 } });
+  });
+});
+
+describe('boxSnapSource over an unbounded box', () => {
+  const INF = Infinity;
+  const collect = (box: Aabb, at: Vec3) => {
+    const scene = createScene<object, 'solids', Pose3>({ composition: IDENTITY_POSE_COMPOSITION,
+      systemLayers: [{ id: 'solids' }],
+      initial: [{ kind: 'mark' as const, layer: 'solids' as const, pose: pose3(ZERO), data: {} }],
+    });
+    const found = [...boxSnapSource({ ...GROUND, scene, bounds: () => box }).collect({
+      gesture: 'move', probes: [{ id: 'p', at, role: 'geometry' }], delta0: ZERO, exclude: [], ...ballReach(INF),
+    })].map((c) => ({ ...c, marks: [typeof c.mark === 'function' ? c.mark(ZERO) : c.mark ?? []].flat() as SnapMark<Vec3>[] }));
+    for (const c of found) {
+      const points = c.marks.flatMap((m) => (m.kind === 'line' ? [m.from, m.to] : m.kind === 'point' ? [m.at] : []));
+      for (const v of [c.locus.at, ...c.locus.dirs, ...points]) expect([v.x, v.y, v.z].every(Number.isFinite)).toBe(true);
+      for (const d of c.locus.dirs) expect(Math.hypot(d.x, d.y, d.z)).toBeGreaterThan(0);
+    }
+    return found;
+  };
+  const vec = (v: Vec3) => [v.x, v.y, v.z];
+  /** Where a candidate's bounded part comes nearest `p`. */
+  const nearest = (c: ReturnType<typeof collect>[number], p: Vec3) =>
+    nearestInSpan({ at: vec(c.locus.at), dirs: c.locus.dirs.map(vec) }, vec(p), c.locus.span);
+
+  it('offers a floor its two level faces and no corner, center, or edge', () => {
+    const at = { x: 7, y: 0.2, z: -3 };
+    const found = collect({ min: { x: -INF, y: -0.1, z: -INF }, max: { x: INF, y: 0, z: INF } }, at);
+    expect(found.map((c) => [c.locus.dirs.length, ...nearest(c, at)])).toEqual([[2, 7, -0.1, -3], [2, 7, 0, -3]]);
+  });
+
+  it('runs an edge and a face of a box with one open end away from the end it has', () => {
+    const found = collect({ min: { x: 0, y: 0, z: 0 }, max: { x: INF, y: 1, z: 1 } }, ZERO);
+    expect(found.filter((c) => c.locus.dirs.length === 0).map((c) => vec(c.locus.at))).toEqual([[0, 0, 0], [0, 1, 0], [0, 0, 1], [0, 1, 1]]);
+    const edges = found.filter((c) => c.locus.dirs.length === 1 && c.locus.dirs[0]!.x !== 0);
+    expect(edges).toHaveLength(4);
+    for (const e of edges) {
+      expect(nearest(e, { x: 50, y: 9, z: 9 })[0]).toBeCloseTo(50, 9);
+      expect(nearest(e, { x: -5, y: 9, z: 9 })[0]).toBe(0);
+    }
+    const top = found.find((c) => c.locus.dirs.length === 2 && c.locus.dirs.every((d) => d.y === 0) && c.locus.at.y === 1)!;
+    expect(nearest(top, { x: 50, y: 3, z: 0.5 })).toEqual([50, 1, 0.5]);
+    expect(nearest(top, { x: -5, y: 3, z: 4 })).toEqual([0, 1, 1]);
   });
 });
 

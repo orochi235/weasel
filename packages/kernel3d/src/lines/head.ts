@@ -22,10 +22,14 @@ export const HEAD: HeadShape = { lenRatio: 8, maxShare: 0.5, aspect: 7 / 16 };
 
 /**
  * How far the shaft runs on under the head, as a share of the head's length:
- * enough to close the seam between them. If a bend puts the cutoff outside
- * the triangle, the shaft stops at the base.
+ * enough to close the seam between them. If a bend would show that stretch of
+ * the shaft, at its full width, past the triangle, the shaft stops at the base.
  */
 export const HEAD_OVERDRAW = 0.1;
+
+/** How far a shaft's corner may stretch along its bisector, in shaft widths, before it is let go for a bevel; a hairpin
+ *  would run to infinity. */
+export const MITER_LIMIT = 4;
 
 /**
  * The least length and base of a head drawn, in pixels. A smaller one cannot be seen, and its shaft runs to the end at

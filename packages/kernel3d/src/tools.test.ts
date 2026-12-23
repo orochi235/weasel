@@ -221,6 +221,67 @@ describe('a camera drag on a host that lands its writes late', () => {
   });
 });
 
+describe('a camera drag told its cameras by value', () => {
+  const dragTo = (deps: ActionDeps, dx: number, dy = 0) => ctxOf(deps, {
+    drag: { start: { x: 0, y: 0 }, current: { x: dx, y: dy }, delta: { x: dx, y: dy }, screenDelta: { x: dx, y: dy } },
+  } as Partial<InvocationCtx>);
+  const copyOf = (c: Camera3d): Camera3d => ({ ...c, target: { ...c.target } });
+  /** A host handing out copies, whose writes land at once or, `deferred`, when `render` is called. */
+  function copying(deferred: boolean) {
+    let shown = createCamera({ distance: 10 });
+    let pending = shown;
+    const { deps } = depsFor({}, {
+      get: () => copyOf(shown),
+      set: (c) => { pending = c; if (!deferred) shown = c; },
+    });
+    const handle = (cameraOrbitAction.invoker as OngoingInvoker).start(ctxOf(deps), undefined);
+    return { drag: (dx: number, dy = 0) => handle.onMove?.(dragTo(deps, dx, dy)), render: () => { shown = pending; }, last: () => pending };
+  }
+
+  it('turns on from a camera of its own that another writer set again', () => {
+    const { deps, camera } = depsFor({ distance: 10 });
+    const handle = (cameraOrbitAction.invoker as OngoingInvoker).start(ctxOf(deps), undefined);
+    handle.onMove?.(dragTo(deps, 10));
+    const saved = camera();
+    handle.onMove?.(dragTo(deps, 20));
+    (deps.camera3d as Camera3dDep).set(saved);
+    handle.onMove?.(dragTo(deps, 25));
+    expect(camera().yaw).toBeCloseTo(-15 * ORBIT_RATE);
+  });
+
+  it.each([false, true])('stays at the pitch limit until the pointer is back past it, on a host handing out copies (deferred: %s)', (deferred) => {
+    const host = copying(deferred);
+    host.drag(0, 400);
+    host.render();
+    const limit = host.last().pitch;
+    host.drag(0, 380);
+    host.render();
+    expect(host.last().pitch).toBe(limit);
+    host.drag(0, 100);
+    expect(host.last().pitch).toBeCloseTo(100 * ORBIT_RATE);
+  });
+
+  it('loses no movement between renders of a deferred host handing out copies', () => {
+    const host = copying(true);
+    for (const dx of [10, 20, 30]) host.drag(dx);
+    host.render();
+    for (const dx of [40, 50]) host.drag(dx);
+    expect(host.last().yaw).toBeCloseTo(-50 * ORBIT_RATE);
+  });
+
+  it('is not taken for caught up by a move that leaves the camera as the host already shows it', () => {
+    let shown = createCamera({ distance: 10 });
+    const sets: Camera3d[] = [];
+    const { deps } = depsFor({}, { get: () => shown, set: (c) => { sets.push(c); } });
+    const handle = (cameraOrbitAction.invoker as OngoingInvoker).start(ctxOf(deps), undefined);
+    handle.onMove?.(dragTo(deps, 10));
+    handle.onMove?.(dragTo(deps, 0));
+    shown = sets[0]!;
+    handle.onMove?.(dragTo(deps, 30));
+    expect(sets.at(-1)!.yaw).toBeCloseTo(-30 * ORBIT_RATE);
+  });
+});
+
 describe('camera.pinchDolly', () => {
   it('dollies by the ratio of the spread', () => {
     const { deps, camera } = depsFor({ distance: 10 });

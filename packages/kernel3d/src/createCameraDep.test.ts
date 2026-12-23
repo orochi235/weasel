@@ -119,6 +119,28 @@ describe('createCameraDep', () => {
     });
   });
 
+  it('reads a viewport that hands out copies of its camera as unchanged until it shows another', () => {
+    let shown: Camera3d = createCamera({ distance: 10 });
+    const dep = createCameraDep(
+      { viewport: (): Viewport3d => ({ camera: { ...shown, target: { ...shown.target } }, width: 800, height: 600 }) },
+      { set: () => {} },
+    );
+    const next = createCamera({ distance: 20 });
+    dep.set(next);
+    expect(dep.get()).toBe(next);
+    shown = createCamera({ distance: 30 });
+    expect(dep.get().distance).toBe(30);
+  });
+
+  it('answers the world once a write has landed, though the world goes back to the camera it showed before', () => {
+    const first = createCamera({ distance: 10 });
+    let shown = first;
+    const dep = createCameraDep({ viewport: (): Viewport3d => ({ camera: shown, width: 800, height: 600 }) }, { set: (c) => { shown = c; } });
+    dep.set(createCamera({ distance: 20 }));
+    shown = first;
+    expect(dep.get()).toBe(first);
+  });
+
   it('calls its options as methods of the options object, so they keep their receiver', () => {
     const opts = {
       camera: createCamera({ yaw: 1 }),

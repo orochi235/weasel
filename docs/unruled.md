@@ -292,7 +292,12 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   to show, so a host answering with copies, or showing an earlier write while a later one is pending, keeps
   accumulating. A camera equal to neither the one shown when they began nor one of them is another writer's.
 - Open (kernel3d second property pass, 2026-11-11): such a lagging host cannot be told apart from another writer
-  setting that same camera object again; the drag then moves on from where it was and undoes the write.
+  setting that same camera again; the drag then moves on from where it was and undoes the write.
+- 2026-12-23 (the fixer's call, scour fix 1143): kernel3d compares cameras by value, not by object, so a dep may hand
+  out copies. On a lagging host, another writer's camera equal to one the drag wrote and has not seen land, or to the
+  one shown at the previous move, now reads as lag even where it is a different object.
+- 2026-12-23 (the fixer's call, scour fix 1143): a 3D snap lets go of a target that would carry its probe past the
+  camera's far plane, where nothing is drawn. A required target still holds, whatever the camera clips.
 - 2026-11-11 (my call, kernel3d second property pass): `orbitBy`, `dollyBy`, `panBy`, and `dollyToward` return the
   camera as it was for an input that is `NaN` or would carry its target, angles, or distance past the double range.
   An infinite or zero dolly factor still reaches the distance limits, as before.
@@ -639,7 +644,8 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   holds the drawn box to the mesh only for ellipses at least 8 px across.
 - 2026-12-22 (the fixer's call): kernel3d places the arrowhead base and shaft cutoff at the first crossings of
   their straight screen distances from the tip. The shaft stops at the base if the cutoff lies outside the
-  triangle. Heads across bends shift to meet the path, and a tightly coiled run or a share above 1 can shrink
+  triangle, or if the shaft between the two would show past the triangle at its full width (2026-12-23, scour fix
+  1143). Heads across bends shift to meet the path, and a tightly coiled run or a share above 1 can shrink
   the head to the visible tip piece's reach.
 - 2026-12-23 (the fixer's call): kernel3d drops an axis handle by foreshortening, under 12/80 of its side-on length at
   its base, rather than under 12 px drawn, so `lengthPx` sets the gizmo's size and never which axes it has. An arrow

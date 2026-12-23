@@ -52,6 +52,8 @@ export function createCameraDep<TData, TLayer extends string>(
       if (sameCamera(latest, camera)) pending[pending.length - 1] = camera;
       else pending.push(camera);
       opts.set(camera);
+      // Shown at once, it has nothing left to land, so the camera shown before it, shown again, is another writer's.
+      reconcile();
     },
     size: () => {
       const { width, height } = vp();

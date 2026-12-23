@@ -8,7 +8,7 @@
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 import type { ActionDeps, ImmediateInvoker, InvocationCtx, OngoingInvoker } from '@weasel-js/core';
-import { createCamera, dollyToward, orbitBy, panBy, type Camera3d } from './camera';
+import { createCamera, dollyToward, orbitBy, panBy, sameCamera, type Camera3d } from './camera';
 import type { Camera3dDep } from './cameraDep';
 import { camera, runs, tally, timeoutFor } from './pbt.fixture';
 import { DOLLY_RATE, ORBIT_RATE, cameraDollyAction, cameraHomeAction, cameraOrbitAction, cameraPanAction, cameraPinchDollyAction } from './tools';
@@ -41,12 +41,13 @@ const cmd: fc.Arbitrary<Cmd> = fc.oneof(
   { weight: 1, arbitrary: fc.constant({ t: 'end' as const }) },
 );
 
-/** A host's camera: `lagging`, a `set` lands only on the next render, the last one set winning. */
-function hostOf(start: Camera3d, lagging: boolean, home: Camera3d) {
+/** A host's camera: `lagging`, a `set` lands only on the next render, the last one set winning; `copies`, each read is an
+ *  object of its own. */
+function hostOf(start: Camera3d, lagging: boolean, home: Camera3d, copies = false) {
   let shown = start;
   let pending = start;
   const dep: Camera3dDep = {
-    get: () => shown,
+    get: () => (copies ? { ...shown, target: { ...shown.target } } : shown),
     set: (c) => { pending = c; if (!lagging) shown = c; },
     size: () => PANE,
     home: () => home,
@@ -61,15 +62,16 @@ interface Model {
   from: { x: number; y: number } | number;
   reached: { x: number; y: number } | number;
   start: Camera3d;
-  /** The cameras this gesture wrote. The one it began on is not among them: another writer may set it again. */
-  mine: Set<Camera3d>;
+  /** This gesture's writes from the last one the host showed on. The camera it began on is not among them: another
+   *  writer may set it again. */
+  mine: Camera3d[];
   /** What the host showed at the previous move, or at the start. */
   shown: Camera3d;
   at: { x: number; y: number };
   startSpread: number;
   touched: boolean;
-  /** Whether another writer set the camera since the last move. */
-  outside: boolean;
+  /** What the host shows if nothing but this gesture has written. */
+  last: Camera3d;
 }
 
 function stepOf(m: Model, input: { x: number; y: number } | number): Camera3d {
@@ -88,8 +90,8 @@ const ctxOf = (deps: ActionDeps, more: Partial<InvocationCtx> = {}) =>
 describe('the camera actions through long runs of gestures, stateful', () => {
   it('write each move\'s step of the camera they began on or rebased onto, against a model', async () => {
     const seen = tally();
-    await fc.assert(fc.property(camera, camera, fc.boolean(), fc.array(cmd, { minLength: 10, maxLength: 80 }), (c0, homeCam, lagging, cmds) => {
-      const host = hostOf(c0, lagging, homeCam);
+    await fc.assert(fc.property(camera, camera, fc.boolean(), fc.boolean(), fc.array(cmd, { minLength: 10, maxLength: 80 }), (c0, homeCam, lagging, copies, cmds) => {
+      const host = hostOf(c0, lagging, homeCam, copies);
       const deps = { camera3d: host.dep } as unknown as ActionDeps;
       let handle: Handle | null = null;
       let m: Model | null = null;
@@ -99,28 +101,32 @@ describe('the camera actions through long runs of gestures, stateful', () => {
           const start = host.dep.get();
           handle = (action.invoker as OngoingInvoker).start(ctxOf(deps, c.kind === 'pinch' ? { multiTouch: { spread: c.spread, centroid: c.at } } as Partial<InvocationCtx> : {})) as unknown as Handle;
           const zero = c.kind === 'pinch' ? 1 : { x: 0, y: 0 };
-          m = { kind: c.kind, origin: start, from: zero, reached: zero, start, mine: new Set(), shown: start, at: c.at, startSpread: c.spread, touched: false, outside: false };
+          m = { kind: c.kind, origin: start, from: zero, reached: zero, start, mine: [], shown: start, last: start, at: c.at, startSpread: c.spread, touched: false };
           seen.count(`start ${c.kind}`);
         } else if (c.t === 'move' && handle && m) {
           const now = host.dep.get();
           const input = m.kind === 'pinch' ? m.startSpread / c.spread : { x: c.x, y: c.y };
-          // A host that shows every set at once was written by another since the last move exactly when it says so;
-          // one that lags can only be read by what it shows: a camera this gesture did not write and it had not
-          // shown at the last move.
-          if (lagging ? !m.mine.has(now) && now !== m.shown : m.outside) {
+          // A host that shows every set at once was written by another since the last move exactly when it shows
+          // something else; one that lags can only be read by what it shows: a camera this gesture has no write of
+          // still to land and it had not shown at the last move. Cameras compare by value.
+          const { shown, last } = m;
+          const own = m.mine.findIndex((c) => sameCamera(c, now));
+          if (own >= 0) m.mine = m.mine.slice(own);
+          if (lagging ? own < 0 && !sameCamera(now, shown) : !sameCamera(now, last)) {
             m.origin = now;
             m.from = m.reached;
             m.touched = true;
+            m.mine = [];
             seen.count('rebased');
           }
           m.shown = now;
-          m.outside = false;
           handle.onMove!(ctxOf(deps, m.kind === 'pinch'
             ? { multiTouch: { pinch: { currentSpread: c.spread } } } as Partial<InvocationCtx>
             : { drag: { screenDelta: { x: c.x, y: c.y } } } as Partial<InvocationCtx>));
           const want = stepOf(m, input);
           expect(host.last()).toEqual(want);
-          m.mine.add(host.last());
+          m.last = host.last();
+          m.mine.push(m.last);
           m.reached = input;
           if (!m.touched) {
             // Nothing else wrote: one move straight to this input, from the camera it began on, lands the same.
@@ -135,13 +141,11 @@ describe('the camera actions through long runs of gestures, stateful', () => {
             seen.count('untouched move');
           }
         } else if (c.t === 'wheel') {
-          if ((cameraDollyAction.invoker as ImmediateInvoker).run(deps, { deltaY: c.deltaY, clientX: c.x, clientY: c.y }) !== 'pass' && m) m.outside = true;
+          (cameraDollyAction.invoker as ImmediateInvoker).run(deps, { deltaY: c.deltaY, clientX: c.x, clientY: c.y });
         } else if (c.t === 'home') {
           (cameraHomeAction.invoker as ImmediateInvoker).run(deps);
-          if (m) m.outside = true;
         } else if (c.t === 'set') {
           host.dep.set(c.camera);
-          if (m) m.outside = true;
         } else if (c.t === 'render') {
           host.render();
         } else if (c.t === 'end') {
