@@ -249,7 +249,8 @@ and must wire the child's `onDone` to call `next`, or the loop stalls after one 
 - **The handle** cancels the waiting items and the running ones; pause, resume, and time scale reach the running
   ones and hold the waiting ones. It ends once every item's animation has ended.
 - **A factory that throws** cancels the stagger and everything its items started, and the throw goes on. A factory
-  that returns another animator's animation is an `Error`, treated the same way.
+  that returns another animator's animation is an `Error`, treated the same way, as is one that returns its own
+  stagger or a stagger waiting on it, directly or through others: none of them could ever end.
 
 `StaggerOptions` is `{ cancelKey?, label? }`, held by the stagger itself. `StaggerFactory<TItem>` is
 `(item, index) => AnimationHandle`.

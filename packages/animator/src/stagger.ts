@@ -82,6 +82,7 @@ class CompositeHandle implements AnimationHandle {
     if (this.canceled || this.finished) return;
     const at = this.children.indexOf(h);
     if (at >= 0) this.children.splice(at, 1);
+    this.supervisor.doneWith(h);
     this.outstanding -= 1;
     this.running -= 1;
     if (this.outstanding <= 0) this.finish();
@@ -120,6 +121,7 @@ class CompositeHandle implements AnimationHandle {
     }
     this.running += 1;
     this.children.push(h);
+    this.supervisor.waitOn(h);
     if (this.paused_) h.pause();
     if (this.timeScale_ !== 1) h.setTimeScale(this.timeScale_);
   }
@@ -285,8 +287,8 @@ function runStagger<TItem>(
       try {
         child = supervisor.cancelStartsOnError(() => {
           const handle = factory(item, i);
-          if (handle.id === supervisor.id) {
-            throw new Error(`animator.stagger: item ${i}'s factory returned its own stagger`);
+          if (supervisor.closesRing(handle)) {
+            throw new Error(`animator.stagger: item ${i}'s factory returned its own stagger, or one waiting on it`);
           }
           if (!supervisor.owns(handle)) {
             throw new Error(`animator.stagger: item ${i}'s factory returned another animator's animation; start each item on the stagger's own animator`);

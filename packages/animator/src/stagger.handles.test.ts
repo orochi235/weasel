@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createHostedAnimator } from './createHostedAnimator';
 import type { AnimationHandle, Animator } from './types';
 
@@ -56,4 +56,36 @@ it('cancels what a loop pass started before it threw', () => {
     throw new Error('factory');
   })).toThrow('factory');
   expect(animator.isActive()).toBe(false);
+});
+
+describe('staggers returned to one another', () => {
+  it.each([2, 3])('ends the one that closes a ring of %i, and then the rest', (size) => {
+    const { animator, advance } = host();
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const canceled: string[] = [];
+    animator.watch((e) => { if (e.type === 'cancel') canceled.push(e.animation.label!); });
+    const ring: AnimationHandle[] = [];
+    for (let i = 0; i < size; i++) {
+      ring.push(animator.stagger([i], () => 50, () => ring[(i + 1) % size]!, { label: `s${i}` }));
+    }
+    advance(100);
+    expect(canceled).toEqual([`s${size - 1}`]);
+    expect(animator.isActive()).toBe(false);
+    expect(String(error.mock.calls[0]?.at(-1))).toMatch(/item 0's factory returned its own stagger, or one waiting on it/);
+    error.mockRestore();
+  });
+
+  it('lets two staggers wait on one child', () => {
+    const { animator, advance } = host();
+    const shared = animator.stagger([0], 0, () => tween(animator));
+    const ends: string[] = [];
+    animator.watch((e) => { if (e.type === 'end' && e.animation.label) ends.push(e.animation.label); });
+    animator.stagger([0], () => 20, () => shared, { label: 'a' });
+    animator.stagger([0], () => 20, () => shared, { label: 'b' });
+    advance(60);
+    expect(ends).toEqual([]);
+    advance(60);
+    expect(ends).toEqual(['a', 'b']);
+    expect(animator.isActive()).toBe(false);
+  });
 });
