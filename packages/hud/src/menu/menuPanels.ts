@@ -4,7 +4,7 @@ import { resolveTheme, weaselTheme, type ResolvedTheme } from '@weasel-js/theme'
 import { menuPanelMetrics, type InlineDirection, type MenuPanelMetrics } from '@weasel-js/ui-logic';
 import type { HudDrawCtx } from '../widget';
 import { menuMeasureEnv } from './menuEnv';
-import { scrollShowing } from './menuScroll';
+import { scrollShowing, showsRow } from './menuScroll';
 import { createPlacer, type PlacedPanel, type PlaceOptions } from './placePanels';
 import type { TextLine } from './textWidth';
 
@@ -25,6 +25,8 @@ export interface MenuPanels {
   scrollTo(level: number, y: number): boolean;
   /** Scroll each level to show the row it stands on. Whether any row moved. */
   reveal(): boolean;
+  /** Close each submenu whose own row is scrolled wholly out of sight. */
+  closeHidden(): void;
 }
 
 const metricsByDirection = createPart((tokens: ResolvedTheme): Record<InlineDirection, MenuPanelMetrics> => ({
@@ -72,6 +74,13 @@ export function createMenuPanels(c: MenuController, opts: PlaceOptions & { dir: 
         if (at !== null && p && scrollTo(level, scrollShowing(c.entriesAt(level), metrics(), p, at))) moved = true;
       });
       return moved;
+    },
+    closeHidden() {
+      const level = c.stack().slice(0, -1).findIndex((at, l) => {
+        const p = placed[l];
+        return at !== null && p !== undefined && !showsRow(c.entriesAt(l), metrics(), p, at);
+      });
+      if (level >= 0) c.collapse(level);
     },
   };
 }

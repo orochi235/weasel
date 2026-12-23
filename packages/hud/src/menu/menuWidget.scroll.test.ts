@@ -103,4 +103,50 @@ describe('a HUD menu taller than its canvas', () => {
     w.draw({ ...ctx, tokens: menuTokens({ '--wzl-control-h-sm': '80px' }) });
     expect(w.cursorAt!(120, CANVAS.height - m.padY - 70)).toBe('pointer');
   });
+
+  describe('with a submenu open', () => {
+    const items = (key: string, n: number): MenuEntry[] =>
+      Array.from({ length: n }, (_, i) => ({ kind: 'item', key: `${key}${i}`, label: `${key}${i}`, run: () => {} }));
+    const more = (set: (v: string) => void): MenuEntry =>
+      ({ kind: 'submenu', key: 'more', label: 'More', entries: [{ kind: 'text', key: 'name', label: 'Name', value: 'abc', set }] });
+    function openMore() {
+      const set = vi.fn();
+      const w = createMenuWidget({
+        open: { seq: 1, source: 'keyboard', client: { x: 100, y: 20 }, entries: [more(set), ...items('i', 30)] }, close: vi.fn(),
+        toCanvas: (p) => p, canvasSize: () => CANVAS, measure: measureBy((t) => t.length * 7), onChange: () => {},
+      });
+      const type = (...keys: string[]) => { for (const k of keys) w.onKey!(keydown(k)); };
+      w.draw(ctx);
+      type('ArrowRight');
+      const wheel = (deltaY: number) => w.onPointer({ type: 'wheel', x: 120, y: 200, deltaX: 0, deltaY, native: null });
+      const expanded = () => w.accessibleTree!.read().children!.find((n) => n.key === 'more')!.expanded;
+      return { w, set, type, wheel, expanded };
+    }
+
+    it('closes it once its row is scrolled wholly out of sight, keeping what was typed in it', () => {
+      const { w, set, type, wheel, expanded } = openMore();
+      type('Enter', 'x');
+      wheel(m.rowHeight / 4);
+      expect(expanded()).toBe(true);
+      wheel(200);
+      expect(expanded()).toBe(false);
+      expect(w.bounds.width).toBeLessThan(300);
+      expect(set).toHaveBeenCalledExactlyOnceWith('abcx');
+    });
+
+    it('closes it when a redraw moves its row out of sight', () => {
+      const { w, set, expanded } = openMore();
+      w.setEntries([...items('new', 30), more(set)]);
+      expect(expanded()).toBe(false);
+    });
+
+    it('scrolls its row back into sight when a key opens it', () => {
+      const { w, type, wheel, expanded } = openMore();
+      type('ArrowLeft');
+      wheel(200);
+      type('ArrowRight');
+      w.draw(ctx);
+      expect(expanded()).toBe(true);
+    });
+  });
 });

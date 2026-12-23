@@ -66,7 +66,8 @@ function union(panels: readonly MenuRect[]): WidgetBounds {
 }
 
 /** The edit `typing` runs as a widget's text input: its caret's place on the canvas, read off `panels`, and its
- *  composition, heard through `edits`. `drawn` is called after each layout, and tells the input when the layout moved the caret (a font landing, a new theme). */
+ *  composition, heard through `edits`. `drawn` is called after each layout, and tells the
+ *  input when the layout moved the caret (a font landing, a new theme). */
 function createMenuTextInput(
   c: Pick<MenuController, 'entriesAt'>, typing: ReturnType<typeof createTextEditor>, panels: MenuPanels,
   edits: ReturnType<typeof createEmitter>,
@@ -81,7 +82,8 @@ function createMenuTextInput(
       if (i < 0) continue;
       const { rect: p, layout, scroll } = ps[level]!, r = menuRowSpans(entries, m)[i]!;
       const x = p.x + caretX(edit, p.width, m, panels.lineOf, fieldEdge(layout, i));
-      return { rect: { x, width: Math.max(1, p.x + p.width - x), ...shownSpan(ps[level]!, m, p.y + r.y - scroll, r.h) }, label: edit.entry.label };
+      const shown = shownSpan(ps[level]!, m, p.y + r.y - scroll, r.h);
+      return { rect: { x, width: Math.max(1, p.x + p.width - x), ...shown }, label: edit.entry.label };
     }
     return null;
   };
@@ -170,14 +172,18 @@ export function createMenuWidget(opts: MenuWidgetOptions): MenuWidget {
   panels.reveal();
   const scrollTo = (level: number, y: number) => {
     settled = true;
-    if (panels.scrollTo(level, y)) rev.changed();
+    if (!panels.scrollTo(level, y)) return;
+    rev.changed();
+    panels.closeHidden();
   };
   const showHighlight = () => { if (panels.reveal()) rev.changed(); };
   const pointer = createMenuPointer({ c, typing, chips, placed, metrics, lineOf, scrollTo, changed: rev.changed, closed: () => disposed });
   const textInput = createMenuTextInput(c, typing, panels, edits);
 
   let name = opts.open.label || UNNAMED_MENU;
-  const accessibleTree: HudAccessibleTree = { read: () => accessibleMenu({ ...c, ...texts }, pickers.swatchOf, locale, name), subscribe: c.subscribe };
+  const accessibleTree: HudAccessibleTree = {
+    read: () => accessibleMenu({ ...c, ...texts }, pickers.swatchOf, locale, name), subscribe: c.subscribe,
+  };
 
   return {
     setEntries(entries, menu) {
@@ -185,6 +191,7 @@ export function createMenuWidget(opts: MenuWidgetOptions): MenuWidget {
       if (menu) name = menu.label || UNNAMED_MENU;
       pickers = pick(entries);
       c.setEntries(pickers.entries);
+      panels.closeHidden();
     },
     id: `weasel-menu-${opts.open.seq}`,
     get bounds() { return union(rects()); },
@@ -200,6 +207,7 @@ export function createMenuWidget(opts: MenuWidgetOptions): MenuWidget {
     draw: (ctx) => {
       panels.adopt(ctx);
       if (!settled) { settled = true; panels.reveal(); }
+      panels.closeHidden();
       textInput.drawn();
       const values = {
         number: c.numberValue, text: texts.textValue, color: c.colorValue, editing: typing.current(), swatch: pickers.swatchOf,

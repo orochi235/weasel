@@ -36,6 +36,15 @@ export function shownSpan(v: PanelView, m: MenuPanelMetrics, y: number, h: numbe
   return { y: top, height: Math.max(1, Math.min(y + h, w.y + w.height) - top) };
 }
 
+/** Whether `v` shows any of row `index` of `entries`. */
+export function showsRow(entries: readonly MenuEntry[], m: MenuPanelMetrics, v: PanelView, index: number): boolean {
+  const r = menuRowSpans(entries, m)[index];
+  if (!r) return false;
+  const w = rowWindow(v, m);
+  const y = v.rect.y + r.y - v.scroll;
+  return y + r.h > w.y && y < w.y + w.height;
+}
+
 /** Index of the row of `entries` under canvas `y` in `v`, through its scroll; null over no row or over a mark. */
 export function rowUnder(entries: readonly MenuEntry[], m: MenuPanelMetrics, v: PanelView, y: number): number | null {
   const w = rowWindow(v, m);
