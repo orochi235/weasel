@@ -307,7 +307,8 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
         + '`CANVAS_CONTEXT_ATTRIBUTES` from `@weasel-js/core`.');
     }
     const bytes = new Uint8Array(rect.width * rect.height * 4);
-    this.cache.bindFramebuffer(null);
+    this.cache.rebindFramebuffer(null);
+    gl.readBuffer(gl.BACK);
     readRgba(gl, rect, bytes);
     return bytes;
   };

@@ -14,4 +14,20 @@ describe('WebGLDevice canvas reads', () => {
     cleared.readCanvasSync({ x: 0, y: 0, width: 1, height: 1 });
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('preserveDrawingBuffer'));
   });
+
+  it.each(['FRAMEBUFFER', 'READ_FRAMEBUFFER'] as const)('reads the canvas when the caller has bound a buffer of its own to %s', (point) => {
+    const recorder = createGLRecorder({ contextAttributes: { stencil: true, preserveDrawingBuffer: true } });
+    const { gl } = recorder;
+    const device = new WebGLDevice(gl);
+    device.beginFrame();
+    device.beginPass({ target: null, viewport: { x: 0, y: 0, width: 1, height: 1 } });
+    device.endPass();
+    gl.bindFramebuffer(gl[point], gl.createFramebuffer());
+    recorder.reset();
+    device.readCanvasSync({ x: 0, y: 0, width: 1, height: 1 });
+    expect(gl.getParameter(gl.READ_FRAMEBUFFER_BINDING)).toBeNull();
+    const calls = recorder.calls.map((c) => c.name);
+    expect(recorder.calls).toContainEqual(expect.objectContaining({ name: 'readBuffer', args: [gl.BACK] }));
+    expect(calls.indexOf('readBuffer')).toBeLessThan(calls.indexOf('readPixels'));
+  });
 });

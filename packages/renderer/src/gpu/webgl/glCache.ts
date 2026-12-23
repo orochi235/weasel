@@ -81,7 +81,11 @@ export class GlCache {
   }
 
   bindFramebuffer(fbo: WebGLFramebuffer | null): void {
-    if (this.framebuffer === fbo) return;
+    if (this.framebuffer !== fbo) this.rebindFramebuffer(fbo);
+  }
+
+  /** `bindFramebuffer` whatever the cache believes, for a call that may come between frames. */
+  rebindFramebuffer(fbo: WebGLFramebuffer | null): void {
     this.gl.bindFramebuffer(this.gl.FRAMEBUFFER, fbo);
     this.framebuffer = fbo;
   }
