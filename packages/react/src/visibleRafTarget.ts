@@ -3,11 +3,6 @@ import { useCallback, useRef } from 'react';
 import { trackElement } from './elementRoots';
 import type { VisibleRafOptions, VisibleRafTarget } from './useVisibleRaf';
 
-/** The newest of `entries` about `el`: they arrive oldest first, and one already queued for an
- *  element since unobserved still arrives. */
-const latestFor = (entries: readonly IntersectionObserverEntry[], el: Element | null): IntersectionObserverEntry | undefined =>
-  entries.filter((e) => e.target === el).at(-1);
-
 /** The element `target` names, or null once that element has left its document. */
 const resolveTarget = (target: VisibleRafTarget | undefined): Element | null => {
   const el = typeof target === 'function' ? target() : (target?.current ?? null);
@@ -59,29 +54,27 @@ export function useRafTarget(
   const syncObserver = useCallback(function syncObserver() {
     if (!reportRef.current) return;
     const el = resolveTarget(optsRef.current.target);
-    const doc = el?.ownerDocument ?? ambientDocument();
-    const changedDocument = doc !== observerDocRef.current;
-    if (el === observedRef.current && !changedDocument) return;
-    if (changedDocument) {
-      observerRef.current?.disconnect();
-      observerRef.current = null;
-      observerDocRef.current = doc;
-      const Observer = doc?.defaultView?.IntersectionObserver ?? globalThis.IntersectionObserver;
-      if (Observer) {
-        const io = new Observer((entries) => {
-          if (observerRef.current !== io) return;
-          syncObserver();
-          if (observerRef.current !== io) return;
-          const last = latestFor(entries, observedRef.current);
-          if (last) intersectingRef.current = last.isIntersecting;
-          reportRef.current?.();
-        });
-        observerRef.current = io;
-      }
-    } else if (observedRef.current) observerRef.current?.unobserve(observedRef.current);
+    const doc = el?.ownerDocument ?? null;
+    if (el === observedRef.current && doc === observerDocRef.current) return;
     observedRef.current = el;
+    observerDocRef.current = doc;
+    // One observer per observation: a report queued for an earlier one, even of this element, is then its own to drop.
+    observerRef.current?.disconnect();
+    observerRef.current = null;
+    const Observer = doc?.defaultView?.IntersectionObserver ?? globalThis.IntersectionObserver;
+    if (el && Observer) {
+      const io = new Observer((entries) => {
+        if (observerRef.current !== io) return;
+        syncObserver();
+        if (observerRef.current !== io) return;
+        const last = entries.at(-1);
+        if (last) intersectingRef.current = last.isIntersecting;
+        reportRef.current?.();
+      });
+      observerRef.current = io;
+      io.observe(el);
+    }
     intersectingRef.current = el === null || !observerRef.current || !outsideViewport(el);
-    if (el) observerRef.current?.observe(el);
   }, [optsRef]);
 
   const syncRemoval = useCallback((suspended: boolean) => {

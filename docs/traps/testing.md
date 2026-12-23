@@ -70,8 +70,9 @@ React's async `act` keeps flushing until a turn of the event loop finds no updat
 clock's transport queues one per frame, and on a loaded node, where a render outlasts a frame, there
 is one every turn. labkit's lab tests stalled for their whole 20 s timeout this way on the fleet and
 passed in milliseconds alone (2026-10-29). `actSettled` (`@weasel-js/react/testing/renderSettled`),
-which `renderSettled` uses, holds animation frames until it returns; use it for an async `act` that
-starts or runs during playback.
+which `renderSettled` uses, holds animation frames from when its function settles until it returns; use
+it for an async `act` that starts or runs during playback. Frames still run while the function does, so it can
+await one.
 
 **A canvas learns that its host resized from a `ResizeObserver`, so a fixed wait can press against the old
 fit.** The observer reports only at the next frame's rendering step, after that frame's `requestAnimationFrame`

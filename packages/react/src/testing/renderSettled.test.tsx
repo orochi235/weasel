@@ -1,4 +1,5 @@
-import { useEffect, useReducer } from 'react';
+import { useEffect, useReducer, useState } from 'react';
+import { render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { actSettled, renderSettled } from './renderSettled';
 
@@ -23,8 +24,15 @@ const frameEveryTurn = () =>
     setTimeout(() => cb(performance.now()), 0),
   );
 
+/** Delivers what `frames` holds after the calling `fn` has settled, while `act` is still draining. */
+const deliverInDrain = async (frames: readonly FrameRequestCallback[]): Promise<void> => {
+  for (let turn = 0; turn < 10; turn++) await null;
+  for (const callback of frames) callback(0);
+};
+
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe('renderSettled', () => {
@@ -54,6 +62,15 @@ describe('renderSettled', () => {
     expect(ran).not.toHaveBeenCalled();
   });
 
+  it('lets the function await a frame', async () => {
+    const stepped = vi.fn();
+    await actSettled(async () => {
+      await new Promise((r) => requestAnimationFrame(r));
+      stepped();
+    });
+    expect(stepped).toHaveBeenCalledOnce();
+  });
+
   it('runs later held frames even if an earlier one throws', async () => {
     const due: FrameRequestCallback[] = [];
     vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => due.push(callback));
@@ -62,30 +79,61 @@ describe('renderSettled', () => {
     await expect(actSettled(() => {
       requestAnimationFrame(() => { throw error; });
       requestAnimationFrame(second);
-      for (const callback of due) callback(0);
+      void deliverInDrain(due);
     })).rejects.toThrow(error);
     expect(second).toHaveBeenCalledOnce();
   });
 
+  it('rejects with the error that failed `act` when a held frame throws too', async () => {
+    const due: FrameRequestCallback[] = [];
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => due.push(callback));
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const original = new Error('render failed');
+    const frameError = new Error('frame failed');
+    let fail!: () => void;
+    function Failing() {
+      const [failed, setFailed] = useState(false);
+      fail = () => setFailed(true);
+      if (failed) throw original;
+      return null;
+    }
+    render(<Failing />);
+    await expect(actSettled(() => {
+      requestAnimationFrame(() => { throw frameError; });
+      void deliverInDrain(due).then(fail);
+    })).rejects.toBe(original);
+    expect(logged).toHaveBeenCalledWith(expect.any(String), frameError);
+  });
+
   it('runs no frame canceled while it held them', async () => {
+    const due: FrameRequestCallback[] = [];
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => due.push(callback));
     const ran = vi.fn();
-    await actSettled(async () => {
+    const other = vi.fn();
+    await actSettled(() => {
       const id = requestAnimationFrame(ran);
-      await new Promise((r) => setTimeout(r, 40));
-      cancelAnimationFrame(id);
+      requestAnimationFrame(other);
+      void deliverInDrain(due).then(() => {
+        expect(other).not.toHaveBeenCalled();
+        cancelAnimationFrame(id);
+      });
     });
-    await new Promise((r) => setTimeout(r, 40));
+    expect(other).toHaveBeenCalledOnce();
     expect(ran).not.toHaveBeenCalled();
   });
 
   it('runs no held frame an earlier held frame canceled as it ran', async () => {
+    const due: FrameRequestCallback[] = [];
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => due.push(callback));
     const second = vi.fn();
-    await actSettled(async () => {
-      let secondId = 0;
-      requestAnimationFrame(() => cancelAnimationFrame(secondId));
+    const first = vi.fn(() => cancelAnimationFrame(secondId));
+    let secondId = 0;
+    await actSettled(() => {
+      requestAnimationFrame(first);
       secondId = requestAnimationFrame(second);
-      await new Promise((r) => setTimeout(r, 40));
+      void deliverInDrain(due);
     });
+    expect(first).toHaveBeenCalledOnce();
     expect(second).not.toHaveBeenCalled();
   });
 

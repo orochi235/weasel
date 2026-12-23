@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, renderHook } from '@testing-library/react';
+import { act, cleanup, render, renderHook } from '@testing-library/react';
+import { useEffect } from 'react';
+import { Hideable } from './testing/hideable';
 import { useElapsed, useElapsedRaf } from './useElapsed';
 
 let hidden = false;
@@ -61,6 +63,27 @@ describe('useElapsed', () => {
     expect(result.current).toBe(100);
     act(() => { clock.flush(50); });
     expect(result.current).toBe(150);
+  });
+
+  it('goes on counting after a Suspense boundary hides and shows it, without the time between', () => {
+    const clock = makeClock();
+    let elapsed = -1;
+    const Clock = () => {
+      const ms = useElapsed(clock);
+      useEffect(() => { elapsed = ms; });
+      return null;
+    };
+    const tree = (hide: boolean) => <Hideable hidden={hide}><Clock /></Hideable>;
+    const { rerender } = render(tree(false));
+    act(() => { clock.flush(); });
+    act(() => { clock.flush(100); });
+    expect(elapsed).toBe(100);
+    rerender(tree(true));
+    act(() => { clock.flush(60 * 60 * 1000); });
+    rerender(tree(false));
+    act(() => { clock.flush(16); });
+    act(() => { clock.flush(50); });
+    expect(elapsed).toBe(150);
   });
 
   it('counts only frame intervals across a swap to a clock with another origin', () => {

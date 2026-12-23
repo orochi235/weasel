@@ -51,13 +51,30 @@ function mediaList(
     removeEventListener(type: string, listener: Listener | null, options?: boolean | EventListenerOptions) {
       if (type === 'change' && listener) phase(options).get(listener)?.();
     },
+    addListener(listener: Listener | null) { list.addEventListener('change', listener); },
+    removeListener(listener: Listener | null) { list.removeEventListener('change', listener); },
   });
-  return Object.defineProperty(list, 'matches', { get: read });
+  let onchange: Listener | null = null;
+  const relay = (event: MediaQueryListEvent) => {
+    if (typeof onchange === 'function') onchange.call(target, event);
+  };
+  return Object.defineProperties(list, {
+    matches: { get: read },
+    onchange: {
+      get: () => onchange,
+      set: (next: Listener | null) => {
+        onchange = typeof next === 'function' ? next : null;
+        if (onchange) list.addEventListener('change', relay);
+        else list.removeEventListener('change', relay);
+      },
+    },
+  });
 }
 
 /**
  * Stub the global `matchMedia` so a query matches when `matches(query, value)` says so, starting from `initial`.
- * Each list handed out keeps its own listeners, as a browser's do. Undo with `vi.unstubAllGlobals()`.
+ * Each list handed out keeps its own listeners, as a browser's do. A value set from inside a listener takes effect
+ * once every list has heard the running change. Undo with `vi.unstubAllGlobals()`.
  */
 export function stubMatchMedia<T>(initial: T, matches: (query: string, value: T) => boolean): MediaSetter<T> {
   let current = initial;
@@ -76,14 +93,30 @@ export function stubMatchMedia<T>(initial: T, matches: (query: string, value: T)
     });
     return list;
   });
-  const set = (next: T) => {
+  const update = (next: T) => {
     current = next;
-    for (const [list, previous] of [...active]) {
-      if (!active.has(list)) continue;
+    const changed: { list: ReturnType<typeof mediaList>; answer: boolean }[] = [];
+    for (const [list, previous] of active) {
       const answer = matches(list.media, current);
       if (answer === previous) continue;
       active.set(list, answer);
-      list.dispatchEvent(Object.assign(new Event('change'), { media: list.media, matches: answer }));
+      changed.push({ list, answer });
+    }
+    for (const { list, answer } of changed) {
+      if (active.has(list)) list.dispatchEvent(Object.assign(new Event('change'), { media: list.media, matches: answer }));
+    }
+  };
+  const queued: T[] = [];
+  let updating = false;
+  const set = (next: T) => {
+    queued.push(next);
+    if (updating) return;
+    updating = true;
+    try {
+      while (queued.length > 0) update(queued.shift() as T);
+    } finally {
+      queued.length = 0;
+      updating = false;
     }
   };
   return Object.assign(set, { listeners });
