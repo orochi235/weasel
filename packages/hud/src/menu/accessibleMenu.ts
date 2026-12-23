@@ -15,7 +15,9 @@ function labelOf(c: MenuController, e: MenuRowEntry, swatchOf?: (e: MenuEntry) =
 
 /** What a row says after its name: why it is disabled, else what it does. A symbolic reason code is read as it is. */
 function descriptionOf(e: MenuRowEntry): string | undefined {
-  if (!isChoosable(e) && e.disabledReason) return e.disabledReason;
+  // Typed wide: read as a guard, a false `isChoosable` would leave no row type at all.
+  const choosable: boolean = isChoosable(e);
+  if (!choosable && e.disabledReason) return e.disabledReason;
   return (e.kind === 'item' || e.kind === 'submenu') && e.description ? e.description : undefined;
 }
 
