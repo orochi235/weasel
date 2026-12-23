@@ -110,12 +110,12 @@ describe('a locked connector', () => {
 });
 
 it('uses the label chosen during planning even when another label comes first in the scene', () => {
-  const edge = { id: 'e', data: { diagram: { from: {}, to: {} } }, dependsOn: ['a', 'b'] };
-  const label = (id: string) => ({ id, data: { diagram: { label: { text: id, at: 'mid' } } }, dependsOn: ['e'] });
+  const edge = { id: 'e', kind: 'mark' as const, data: { diagram: { from: {}, to: {} } }, dependsOn: ['a', 'b'] };
+  const label = (id: string) => ({ id, kind: 'mark' as const, data: { diagram: { label: { text: id, at: 'mid' } } }, dependsOn: ['e'] });
   const first = label('first');
   const planned = label('planned');
   const pose = { x: 0, y: 0, width: 40, height: 20 };
-  const node = (id: string) => ({ id, data: { diagram: {} } });
+  const node = (id: string) => ({ id, kind: 'mark' as const, data: { diagram: {} } });
   const graph = buildGraph(() => [node('a'), node('b'), edge, planned, first].map((node) => ({ node, pose })));
   const near = { x: 5, y: 40 };
   const routes = routesOf(graph, { moves: new Map(), labels: new Map([['e', near]]) });
