@@ -219,3 +219,9 @@ test.each(['ltr', 'rtl'] as const)('round-trips both sides of a pen lift in %s r
     expect(run.at(foot.f, foot).point).toEqual(point);
   }
 });
+
+test('finds a closer endpoint extension through a run', () => {
+  const shape = pathShape(pathFromD('M0 0 H10 V10 H-10'))!;
+  const run = trackRun(shape, 0, 1, { side: 'path' });
+  expect(run.nearest({ x: -5, y: 4.9 }, { open: true })).toEqual({ f: -0.125, distance: 5.1 });
+});

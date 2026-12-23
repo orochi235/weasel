@@ -87,10 +87,14 @@ function lengthTable(e: Param, sweep: number) {
   };
   const arc = build(0, sweep, PIECES);
   const { length } = arc;
-  const rest = sweep < 360 ? build(sweep, 360, Math.ceil((360 - sweep) * PIECES / 360)) : null;
-  const perimeter = length + (rest?.length ?? 0);
+  let remainder: ReturnType<typeof build> | undefined;
+  const restOfTurn = () => sweep < 360
+    ? (remainder ??= build(sweep, 360, Math.ceil((360 - sweep) * PIECES / 360)))
+    : undefined;
   const lengthTo = (u: number): number => {
     if (u >= 0 && u <= sweep) return arc.lengthTo(u);
+    const rest = restOfTurn();
+    const perimeter = length + (rest?.length ?? 0);
     const laps = Math.floor(u / 360);
     const offset = u - laps * 360;
     const partial = offset <= sweep || !rest ? arc.lengthTo(offset) : length + rest.lengthTo(offset);
@@ -100,6 +104,8 @@ function lengthTable(e: Param, sweep: number) {
     if (length === 0) return f * sweep;
     const target = f * length;
     if (f >= 0 && f <= 1) return arc.offsetAt(target);
+    const rest = restOfTurn();
+    const perimeter = length + (rest?.length ?? 0);
     const laps = Math.floor(target / perimeter);
     const partial = target - laps * perimeter;
     const offset = partial <= length || !rest ? arc.offsetAt(partial) : rest.offsetAt(partial - length);

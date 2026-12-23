@@ -95,7 +95,10 @@ export function shiftTrack(shape: TrackShape, shift: number): TrackShape | null 
       }
       if (!options?.open) return bounded;
       const about = options.about ?? 0.5;
-      if (shape.closed) return { ...bounded, f: bounded.f + Math.round(about - bounded.f) };
+      if (shape.closed && (shape.kind === 'path' || shape.kind === 'ellipse')) {
+        const laps = shape.kind === 'path' ? Math.round(about - bounded.f) : Math.ceil(about - bounded.f - 0.5);
+        return { ...bounded, f: bounded.f + laps };
+      }
       if (shape.kind === 'path' && length > 0) {
         let best = bounded;
         let distance = bounded.distance;
