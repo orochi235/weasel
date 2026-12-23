@@ -43,8 +43,9 @@ function setIn(container: unknown, segs: readonly string[], value: unknown): unk
   return kept;
 }
 
-/** Reads and writes below `path` through the value `held` reads, which a write replaces whole. */
-function below(outer: MenuAccess, path: string, held: () => unknown, writable: boolean): MenuAccess {
+/** Reads and writes below `path` through the value `held` reads, which a write replaces whole. `stands` says, as a write
+ *  runs, whether the place it goes to is still there: a row can outlive it, and its write is then dropped. */
+function below(outer: MenuAccess, path: string, held: () => unknown, stands: (first: string) => boolean): MenuAccess {
   const inside = (p: string) => p.startsWith(`${path}.`);
   const rel = (p: string) => p.slice(path.length + 1);
   const values = (p: string): unknown => {
@@ -55,10 +56,14 @@ function below(outer: MenuAccess, path: string, held: () => unknown, writable: b
     return cur;
   };
   const { onChange } = outer;
-  if (!onChange || !writable) return { values };
+  if (!onChange) return { values };
   return {
     values,
-    onChange: (p, v) => (inside(p) ? onChange(path, setIn(held(), pathSegments(rel(p)), v)) : onChange(p, v)),
+    onChange: (p, v) => {
+      if (!inside(p)) return onChange(p, v);
+      const segs = pathSegments(rel(p));
+      if (stands(segs[0]!)) onChange(path, setIn(held(), segs, v));
+    },
   };
 }
 
@@ -74,7 +79,7 @@ function submenu(key: string, leaf: PrefLeaf, entries: MenuEntry[]): MenuEntry[]
 /** An object as a submenu of its fields; each edit writes the object whole. */
 export function objectRows(draw: MenuDraw, leaf: PrefObject, key: string, path: string, off: boolean): MenuEntry[] {
   const held = () => prefObjectBase(leaf, draw.access.values(path));
-  const access = below(draw.access, path, held, true);
+  const access = below(draw.access, path, held, () => true);
   return submenu(key, leaf, draw.fields(leaf.children, path, access, off || leaf.readout === true));
 }
 
@@ -95,7 +100,7 @@ export function listRows(draw: MenuDraw, leaf: PrefList, key: string, path: stri
     return leaf.maxItems !== undefined && v.length > leaf.maxItems ? v.slice(0, leaf.maxItems) : v;
   };
   const frozen = off || leaf.readout === true;
-  const access = below(draw.access, path, held, true);
+  const access = below(draw.access, path, held, (i) => Number(i) < held().length);
   const name = leaf.item.name || leaf.name;
   const items = held();
   const rows = items.flatMap((_, i) =>
@@ -133,7 +138,7 @@ export function mapRows(draw: MenuDraw, leaf: PrefMap, key: string, path: string
     return isPlainObject(v) ? v : isPlainObject(leaf.default) ? leaf.default : {};
   };
   const frozen = off || leaf.readout === true;
-  const access = below(draw.access, path, held, true);
+  const access = below(draw.access, path, held, (key) => Object.hasOwn(held(), key));
   const keys = Object.keys(held());
   const rows = keys.flatMap((k) => {
     const at = `${path}.${pathSegment(k)}`;
@@ -179,11 +184,9 @@ export function unionRows(draw: MenuDraw, leaf: PrefUnion, key: string, path: st
   }));
   if (!current) return submenu(key, leaf, choices);
   const [v, variant] = current;
-  const held = () => {
-    const now = holding();
-    return prefVariantOf(leaf, now)?.[0] === v ? now : prefVariantDefault(leaf, v);
-  };
-  const fields = draw.fields(variant.children, path, below(draw.access, path, held, true), frozen);
+  const holds = () => prefVariantOf(leaf, holding())?.[0] === v;
+  const held = () => (holds() ? holding() : prefVariantDefault(leaf, v));
+  const fields = draw.fields(variant.children, path, below(draw.access, path, held, holds), frozen);
   return submenu(key, leaf, fields.length ? [...choices, sep(`${path}/|`), ...fields] : choices);
 }
 
@@ -203,12 +206,15 @@ export function fieldRows(draw: MenuDraw, leaf: PrefField, key: string, path: st
   return submenu(key, leaf, rows);
 }
 
+const isSolid = (paint: unknown): paint is { color: string } =>
+  isPlainObject(paint) && (paint.kind === undefined || paint.kind === 'solid') && typeof paint.color === 'string';
+
 /** A paint as a color row when it is solid or none, which writes a solid paint keeping its other fields; any other
  *  kind reads as its name and kind. */
 export function paintRows(draw: MenuDraw, leaf: PrefPaint, key: string, path: string, off: boolean): MenuEntry[] {
   const held = draw.access.values(path);
   const access = leaf.access ? { access: leaf.access } : {};
-  const solid = isPlainObject(held) && (held.kind === undefined || held.kind === 'solid') && typeof held.color === 'string';
+  const solid = isSolid(held);
   if (held != null && !solid) {
     const kind = isPlainObject(held) && typeof held.kind === 'string' ? held.kind : '—';
     return [{ kind: 'item', key, label: `${leaf.name}: ${kind}`, ...access, disabled: true, run: noop }];
@@ -217,12 +223,13 @@ export function paintRows(draw: MenuDraw, leaf: PrefPaint, key: string, path: st
   return [{
     kind: 'color', key, label: leaf.name, ...access,
     ...(off ? { disabled: true } : {}),
-    value: solid ? (held as { color: string }).color : undefined,
+    value: solid ? held.color : undefined,
     ...(leaf.alpha ? { alpha: true } : {}),
     ...(leaf.readout || !onChange ? {} : {
       set: (color: string) => {
         const now = draw.access.values(path);
-        onChange(path, { ...(isPlainObject(now) ? now : {}), color });
+        // A paint of another kind set since is not this row's to change.
+        if (now == null || isSolid(now)) onChange(path, { ...now, color });
       },
     }),
   }];
