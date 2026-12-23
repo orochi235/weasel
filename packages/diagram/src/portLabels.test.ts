@@ -40,6 +40,41 @@ describe('portLabelBox', () => {
   });
 });
 
+describe('portLabelBox on a slanted wire', () => {
+  /** Whether the ray from `p` along `n` passes through the inside of `b`. */
+  const rayEnters = (p: { x: number; y: number }, n: { x: number; y: number }, b: { x: number; y: number; width: number; height: number }) => {
+    let t0 = 0, t1 = Infinity;
+    for (const [o, d, lo, hi] of [[p.x, n.x, b.x, b.x + b.width], [p.y, n.y, b.y, b.y + b.height]] as const) {
+      if (d === 0) {
+        if (o <= lo || o >= hi) return false;
+        continue;
+      }
+      const a = (lo - o) / d, c = (hi - o) / d;
+      t0 = Math.max(t0, Math.min(a, c));
+      t1 = Math.min(t1, Math.max(a, c));
+    }
+    return t1 - t0 > 1e-9;
+  };
+
+  it('keeps the wire out of the label on every face, whichever way the wire slopes', () => {
+    const p = { x: 100, y: 50 };
+    for (let i = 0; i < 360; i++) {
+      const a = (i * Math.PI) / 180 + 0.001;
+      const n = { x: Math.cos(a), y: Math.sin(a) };
+      if (Math.abs(Math.abs(n.x) - Math.abs(n.y)) < 1e-3) continue;
+      const box = portLabelBox({ point: p, normal: n }, SIZE);
+      expect(rayEnters(p, n, box), `normal at ${i}°`).toBe(false);
+    }
+  });
+
+  it('sets a side port\'s label below a rising wire and a top port\'s left of a wire leaning right', () => {
+    expect(portLabelBox({ point: { x: 100, y: 50 }, normal: { x: 1, y: -0.5 } }, { width: 60, height: 12 }))
+      .toEqual({ x: 100 + G, y: 50 + G / 2, width: 60, height: 12 });
+    expect(portLabelBox({ point: { x: 50, y: 0 }, normal: { x: 0.5, y: -1 } }, SIZE))
+      .toEqual({ x: 50 - G / 2 - 20, y: -G - 10, width: 20, height: 10 });
+  });
+});
+
 describe('port labels on a built body', () => {
   const spec = (over: Partial<BodySpec> = {}): BodySpec =>
     ({ outline: 'rect', rows: [{ kind: 'label', text: 'op' }], ...over });
