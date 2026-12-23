@@ -97,8 +97,12 @@ function leavesOf(nodes: readonly SvgNode[], warn: Warn, ctm: Affine = identity(
   });
 }
 
-/** Path `node` under `ctm` as a leaf: in root coordinates where `ctm` keeps its shape, else placed by it. */
+/** Whether `ctm` flattens what it draws to a line or a point, of which SVG draws nothing. */
+const collapses = ([a, b, c, d]: Affine): boolean => !(Math.abs(a * d - b * c) > 1e-12 * (a * a + b * b + c * c + d * d));
+
+/** Path `node` under `ctm` as a leaf: in root coordinates where `ctm` keeps its shape, else placed by it; none where `ctm` collapses it. */
 function leafOf(node: SvgPathNode, ctm: Affine, opacity: number): Leaf[] {
+  if (collapses(ctm)) return [];
   let path = node.path;
   if (node.rotation) {
     const b = boundsOfPath(path);

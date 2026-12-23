@@ -283,6 +283,14 @@ describe('writeLottie', () => {
     expect(warnings).toEqual(['a.stroke-width moves stroke-width, which Lottie cannot animate on a path; it is skipped']);
   });
 
+  it('writes no layer for a path its transform flattens, whatever its stroke', () => {
+    const under = (transform: Affine, width: number | { px: number }): SvgNode =>
+      ({ kind: 'group', transform, children: [path('a', 'M0 0 L10 0 L10 10 Z', { stroke: { paint: { kind: 'solid', color: '#ff0000' }, width } } as Partial<SvgNode>)] });
+    for (const transform of [[0, 0, 0, 1, 0, 0], [0, 0, 0, 0, 5, 5]] as Affine[]) {
+      for (const width of [2, { px: 2 }]) expect(writeLottie([under(transform, width)], clipOf({}), AT_ORIGIN).layers).toEqual([]);
+    }
+  });
+
   it('keys a trim paced by anchor where it is along the path\'s length', () => {
     const anchored = path('a', 'M0 0 L10 0 L100 0', { stroke: { paint: { kind: 'solid', color: '#ff0000' }, width: 2, trim: { pace: 'anchor' } } } as Partial<SvgNode>);
     const [layer] = writeLottie([anchored], clipOf({ 'a.trim.end': [{ t: 0, value: 0 }, { t: 1000, value: 0.5 }] })).layers;
