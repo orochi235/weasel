@@ -6613,3 +6613,9 @@ Calls the lanes made without a ruling:
   longest a working endpoint takes, plus the 10 s a status ask allows for the transport: 30 s for Chromium to start
   (`LAUNCH_DEADLINE_MS`, Playwright's own default, now passed to it), then a full queue of 8 captures at 20 s each and
   1 s to close. A shorter limit would fail captures that are only waiting their turn.
+
+## Audit scour fix 1151 (2026-12-23): text run grammars
+
+- 2026-12-23 (the fixer's call): a run grammar marker that lists a flag twice turns it on, as if listed once, in
+  `markdownToRuns` and `runsToMarkdown` alike. Reading each listing as a toggle, so a doubled flag cancels, was the
+  alternative; `RunMarker.flags` names the flags a marker turns on, and that list has one reading, so it does not throw.

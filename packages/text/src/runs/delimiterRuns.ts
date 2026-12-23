@@ -6,12 +6,11 @@
  */
 import type { RunFlag, RunGrammar, RunMarker } from '../runs';
 
-/** Each delimiter's markers, longest first. Throws for a delimiter that is not one UTF-16 unit, or is the
- *  backslash that escapes, which the reader could not find again in what the writer wrote, and for a `repeat`
- *  that is not a positive integer, which no run of delimiters could be read as. */
-export function markersByDelimiter(grammar: RunGrammar): Map<string, RunMarker[]> {
-  const out = new Map<string, RunMarker[]>();
-  for (const m of grammar.markers) {
+/** A grammar's markers in its own order, each flag listed once, since a marker turns its flags on and a flag
+ *  listed twice is still just on. Throws for a delimiter that is not one UTF-16 unit, or is the backslash that
+ *  escapes, which the reader could not find again in what the writer wrote; and for a `repeat` that is not a positive integer, which no run of delimiters could be read as. */
+export function checkedMarkers(grammar: RunGrammar): RunMarker[] {
+  return grammar.markers.map((m) => {
     if (m.delimiter.length !== 1 || /[\ud800-\udfff]/.test(m.delimiter)) {
       throw new Error(`run grammar: the delimiter ${JSON.stringify(m.delimiter)} is not one character of one UTF-16 unit; `
         + 'spell a doubled marker with `repeat` instead');
@@ -20,6 +19,16 @@ export function markersByDelimiter(grammar: RunGrammar): Map<string, RunMarker[]
     if (!Number.isInteger(m.repeat) || m.repeat < 1) {
       throw new Error(`run grammar: the ${JSON.stringify(m.delimiter)} marker's repeat ${String(m.repeat)} is not a positive integer`);
     }
+    const flags = [...new Set(m.flags)];
+    return flags.length === m.flags.length ? m : { ...m, flags };
+  });
+}
+
+/** Each delimiter's {@link checkedMarkers}, longest first. Throws as that does, and for two markers with one
+ *  delimiter and repeat. */
+export function markersByDelimiter(grammar: RunGrammar): Map<string, RunMarker[]> {
+  const out = new Map<string, RunMarker[]>();
+  for (const m of checkedMarkers(grammar)) {
     const list = out.get(m.delimiter) ?? [];
     list.push(m);
     out.set(m.delimiter, list);
@@ -49,7 +58,7 @@ export function toggle(on: Set<RunFlag>, flags: Iterable<RunFlag>): void {
 
 const FLAG_ORDER: readonly RunFlag[] = ['bold', 'italic', 'underline', 'strikethrough', 'overline'];
 
-/** `flags` as a bit mask, a flag listed twice toggling twice as `toggle` does. */
+/** `flags` as a bit mask, a flag listed twice toggling twice as `toggle` does; a checked marker lists each once. */
 export function maskOf(flags: Iterable<RunFlag>): number {
   let m = 0;
   for (const f of flags) m ^= 1 << FLAG_ORDER.indexOf(f);
