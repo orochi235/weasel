@@ -6613,3 +6613,9 @@ Calls the lanes made without a ruling:
   longest a working endpoint takes, plus the 10 s a status ask allows for the transport: 30 s for Chromium to start
   (`LAUNCH_DEADLINE_MS`, Playwright's own default, now passed to it), then a full queue of 8 captures at 20 s each and
   1 s to close. A shorter limit would fail captures that are only waiting their turn.
+
+## Audit scour fix 1159 (2026-12-23): a stagger's `onTick` form
+
+- 2026-12-23 (the fixer's call): `animator.stagger(items, delay)`'s `.tween` and `.spring` refuse, in the types, their
+  `onTick` form for items whose type a target fits: `unknown`, `object`, `{}`, or an interface a target satisfies. A
+  target among them would be moved, by values typed apart from its own. Such a caller names a `target` or uses `.each`.

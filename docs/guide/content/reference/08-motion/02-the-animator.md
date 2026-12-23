@@ -263,8 +263,9 @@ and must wire the child's `onDone` to call `next`, or the loop stalls after one 
 
 `tween` and `spring` take three shapes. Where the items are targets, each item's animation moves the item; with
 `target` (one target, or one per item), it moves that; with neither, it hands values to
-`onTick(value, item, index)`, a form not offered where the items are targets. A call that has none of the three
-throws an `Error`. `onDone` is `(item, index) => void`. A per-item option given as a function is always read as the
+`onTick(value, item, index)`. That last form is not offered where the items are targets, or where their type is wide
+enough to hold one (`unknown`, `object`, an interface a target satisfies), since a target among them would be moved:
+name a `target`, or use `each`. A call that has none of the three throws an `Error`. `onDone` is `(item, index) => void`. A per-item option given as a function is always read as the
 per-item form, so a `T` that is itself a function is given as `(item, i) => fn`. The per-item tweens hold no
 `cancelKey` of their own, so each adds to whatever else moves its target.
 
