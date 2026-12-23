@@ -4,7 +4,7 @@
  */
 
 import type { Path, PolygonPath } from '../path';
-import { segmentCrossings } from '../intersect/segmentIntersections';
+import { segmentCrossings, type SegmentCrossing } from '../intersect/segmentIntersections';
 import { pathSegments, type PathSegment } from '../intersect/pathSegments';
 import { editAnchorSetTracked } from './anchorOrigins';
 import { anchorsToPath, pathToAnchors } from './anchors';
@@ -47,12 +47,14 @@ export function openEndRay(path: Path, end: OpenPathEnd): { at: Point; dir: Poin
 function strokesOf(path: PolygonPath, end: OpenPathEnd): {
   segs: PathSegment[]; own: PathSegment[]; frameStroke: PathSegment | undefined;
 } {
-  const set = pathToAnchors(resolveCorners(path));
+  const resolved = resolveCorners(path);
+  const set = pathToAnchors(resolved);
   const trailing = pathEndTrailingCurves(set, end);
   let own: PathSegment[] = [];
   let frameStroke: PathSegment | undefined;
   const segs = set.anchors.flatMap((sub, s) => {
-    const strokes = pathSegments(anchorsToPath([sub], [set.closed[s]]));
+    // Stored in the frame they came from, which the crossing search pairs them with.
+    const strokes = pathSegments(anchorsToPath([sub], [set.closed[s]], resolved));
     if (s === end.sub && trailing !== undefined) {
       own = end.end === 'last' ? strokes.slice(-1 - trailing) : strokes.slice(0, trailing + 1);
       frameStroke = end.end === 'last' ? own[0] : own[own.length - 1];
@@ -151,12 +153,16 @@ function crossingPieces(
   const pieces = extensionPieces(frame, extent, mode, opts);
   let best: { d: number; i: number; t: number } | null = null;
   let walked = 0;
+  let along: PathSegment[] = [];
   for (let i = 0; i < pieces.length && best === null; i++) {
     const coords = flatPoints(pieces[i].pts);
-    for (const { stroke: s, origin } of all) {
-      for (const h of segmentCrossings(pieces[i].pts, s.pts)) {
-        // The end's own segment meets the extension where it leaves, and a full turn back there: only a crossing elsewhere counts.
-        if (frameStroke && own.includes(s) && Math.hypot(h.x - frame.point.x, h.y - frame.point.y) <= ownTouch(frameStroke, Math.hypot(endRoundoff.x, endRoundoff.y))) continue;
+    const found = all.map(({ stroke, origin }) => ({ stroke, origin, hits: segmentCrossings(pieces[i].pts, stroke.pts) }));
+    const run = runAlong(pieces[i].pts, found, along, (s, origin, h) =>
+      i === 0 && (h.ta === 0 || alreadyTouching(frame.point, endRoundoff, s, origin, h)));
+    along = run.next;
+    for (const { stroke: s, origin, hits } of found) {
+      for (const h of hits) {
+        if (run.skip.has(h) || (own.includes(s) && isOwnContact(s, frameStroke, end, h, endRoundoff))) continue;
         const d = walked + segmentLength(coords, 2, 0, h.ta);
         if (!(d > 0 && d <= limit) || (best && d >= best.d)) continue;
         if (alreadyTouching(frame.point, endRoundoff, s, origin, h)) continue;
@@ -170,11 +176,54 @@ function crossingPieces(
   return { pieces: piecesTo(pieces, best.i, best.t), distance: best.d };
 }
 
-/** How near the end a crossing with its own segment is the touch there: a
- *  tangent meeting is only found to a few millionths of the segment. */
-function ownTouch(own: PathSegment, touching: number): number {
-  const [a, b] = [own.pts[0], own.pts[own.pts.length - 1]];
-  return Math.max(touching, 1e-5 * Math.hypot(b.x - a.x, b.y - a.y));
+/**
+ * The overlaps on straight `pts` that continue the contact the end already
+ * has: a stroke it lies along from where it leaves, or from where the piece
+ * before ran along `carried` to its end, and a collinear stroke sharing a
+ * vertex where that one leaves off. Their far edges are where the contact
+ * ends, not a meeting. Answers those hits, and the strokes still run along at
+ * the piece's end.
+ */
+function runAlong(
+  pts: readonly Point[],
+  found: readonly { stroke: PathSegment; origin: Point; hits: SegmentCrossing[] }[],
+  carried: readonly PathSegment[],
+  atEnd: (s: PathSegment, origin: Point, h: SegmentCrossing) => boolean,
+): { skip: Set<SegmentCrossing>; next: PathSegment[] } {
+  const skip = new Set<SegmentCrossing>();
+  const next: PathSegment[] = [];
+  if (pts.length !== 2) return { skip, next };
+  // Two lines cross twice only at the ends of the stretch they share.
+  const overlaps = found.filter((f) => f.stroke.pts.length === 2 && f.hits.length === 2)
+    .sort((a, b) => a.hits[0].ta - b.hits[0].ta);
+  const joined: PathSegment[] = [];
+  let reached = 0;
+  for (const { stroke, origin, hits: [lo, hi] } of overlaps) {
+    const continues = lo.ta <= reached && joined.some((c) => sharesVertex(c, stroke));
+    if (!(continues || (lo.ta === 0 && carried.includes(stroke)) || atEnd(stroke, origin, lo))) continue;
+    joined.push(stroke);
+    skip.add(lo).add(hi);
+    reached = Math.max(reached, hi.ta);
+    if (hi.ta === 1) next.push(stroke);
+  }
+  return { skip, next };
+}
+
+const sharesVertex = (a: PathSegment, b: PathSegment): boolean =>
+  [a.pts[0], a.pts[1]].some((p) => [b.pts[0], b.pts[1]].some((q) => p.x === q.x && p.y === q.y));
+
+/**
+ * Whether a crossing with the end's own strokes is where the end already sits:
+ * the extension leaves there, and a full turn may come back to it. That is a
+ * hit at the end's own parameter on its segment, found to a few millionths of
+ * the segment for a tangent meeting; a crossing elsewhere on the segment counts
+ * however near the end it passes. Zero-extent curves past it are all contact.
+ */
+function isOwnContact(s: PathSegment, frameStroke: PathSegment | undefined, end: OpenPathEnd, h: SegmentCrossing, roundoff: Point): boolean {
+  if (s !== frameStroke) return true;
+  const [a, b] = [s.pts[0], s.pts[s.pts.length - 1]];
+  const touch = Math.max(Math.hypot(roundoff.x, roundoff.y), 1e-5 * Math.hypot(b.x - a.x, b.y - a.y));
+  return Math.abs(segmentLength(flatPoints(s.pts), 2, h.tb, end.end === 'last' ? 1 : 0)) <= touch;
 }
 
 /** Float32 spacing in the stored frame, with double roundoff when adding its origin. */

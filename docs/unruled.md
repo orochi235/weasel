@@ -602,6 +602,10 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 - Ruled 2026-11-10 (my call, overnight sweep): `reachToMeet` takes an end on a stroke within the float32 rounding of
   both paths' stored coordinates as already meeting it, so a second Reach is disabled rather than recording
   an invisible step, after the Align ruling above.
+- 2026-12-23 (my call, scour fix 1153): an end lying along a straight stroke meets it once, where it leaves: reaching on
+  along that stroke, and along a collinear stroke sharing its vertex, meets nothing until the extension leaves it, so its
+  far edge is where that contact ends, not a meeting. Another stroke crossing that stretch still counts, and so does an
+  overlap starting ahead of the end, at its near edge.
 - Ruled 2026-11-10 (my call, overnight sweep): `toolStacksOf` reports no stack for a stacked set that names no tool, as
   `withoutTools` leaves one cut to nothing: a palette has no button to draw for it.
 - 2026-11-14 (my call, singular frames): `PoseComposition.decompose` answers `null` under a frame with no inverse:
@@ -1092,10 +1096,19 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 - 2026-12-05 (my call, scour fix 220): `fitCubicWithTangents` throws a `RangeError` for no samples, which left its
   control points undefined, and for a `passes` that is not a whole number of at least 0, where `Infinity` refined
   forever.
+- 2026-12-23 (my call, scour fix 1153): `simplifyPath` and `resamplePath` keep the cut each corner draws, its stored
+  setback as the segments beside it clamp it: the anchor at the far end of a clamping segment is kept, and no new anchor
+  lands within a corner's cut, so they can keep more anchors than asked. Keeping the anchor was chosen over lowering
+  the stored radius to the drawn cut, which would lose the radius a later edit of the neighbors gives room for.
+- 2026-12-23 (my call, scour fix 1153): `resamplePath` never emits a piece that misses its `tolerance`. A piece that
+  misses is split at the original anchor inside it where the path turns, nearest its middle, else in half, until it
+  holds or is no longer than the tolerance, where its chord holds it; there is no cap on how many splits that takes.
 - 2026-12-05 (my call, scour fix 220): `segmentLength(coords, dim, a, b)` is signed, as an integral is: `b` before `a`
   gives minus the length from `b` to `a`, on a curve as a line already did, where a curve read 0.
 - Ruled 2026-11-20 (my call, audit round 49): `joinPaths` gives the joined path the `openFill` its parts holding
   an open subpath with drawing commands share; where they disagree it takes the first such part's and warns, since one path holds one rule.
+  Where they agree and one names its rule, the joined path keeps that explicit rule (scour fix 1153), so a part that
+  inherited the default stops following it once joined to one that named it, since one path holds one rule.
 - 2026-11-22 (my call, audit round 67): `parseSvg` reads one viewport for an outermost `<svg>` with no
   `viewBox`, for its percentages and its media and container queries: each side it sizes (an `em` side included), a
   missing one from the `viewBox` aspect. A percentage on a side it leaves unsized still warns and reads its number,

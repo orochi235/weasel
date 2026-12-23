@@ -205,3 +205,40 @@ it('meets a distinct stroke just ahead of a wide path', () => {
   const hit = reachToMeet(path, [pathFromD('M100000.05 -10 V10')], { sub: 0, end: 'last' });
   expect(hit?.distance).toBeCloseTo(0.05, 2);
 });
+
+it('meets a stroke of its own path just ahead of the end, in the frame the path is measured from', () => {
+  for (const x of [10_000, 1_000_000]) {
+    const path: PolygonPath = { kind: 'polygon', commands: Uint8Array.of(PATH_M, PATH_L, PATH_M, PATH_L),
+      coords: Float32Array.of(-10, 0, 0, 0, 0.00025, -5, 0.00025, 5), fillRule: 'nonzero', origin: { x, y: 0 } };
+    const hit = reachToMeet(path, [], { sub: 0, end: 'last' }, { mode: 'tangent' });
+    expect(hit?.distance).toBeCloseTo(0.00025, 6);
+  }
+});
+
+it('meets its own curve where it crosses just ahead of the end, away from the end\'s own parameter', () => {
+  const hit = reachToMeet(pathFromD('M-1000 3 C334.35 -1 -1 0 0 0'), [], { sub: 0, end: 'last' }, { mode: 'tangent' });
+  expect(hit?.distance).toBeCloseTo(0.00625, 4);
+});
+
+describe('reachToMeet from an end lying along a stroke', () => {
+  const end = { sub: 0, end: 'last' } as const;
+  const reach = (boundaries: PolygonPath[], maxDistance?: number) =>
+    reachToMeet(pathFromD('M-10 0 L0 0'), boundaries, end, { mode: 'tangent', maxDistance });
+
+  it('meets nothing along a stroke it already touches, up to its far edge or the search\'s', () => {
+    expect(reach([pathFromD('M0 0 L20 0')])).toBeNull();
+    expect(reach([pathFromD('M0 0 L20 0')], 10)).toBeNull();
+    expect(reach([pathFromD('M-20 0 L20 0')])).toBeNull();
+    expect(reach([pathFromD('M-20 0 L5 0 L20 0')])).toBeNull();
+  });
+
+  it('meets the next stroke beyond the one it runs along', () => {
+    const wall = pathFromD('M30 -5 V5');
+    expect(reach([pathFromD('M-20 0 L20 0'), wall])?.distance).toBeCloseTo(30, 9);
+    expect(reach([pathFromD('M-20 0 L5 0 L20 0'), wall])?.distance).toBeCloseTo(30, 9);
+  });
+
+  it('stops at the near edge of a stroke that starts ahead of the end', () => {
+    expect(reach([pathFromD('M5 0 L20 0')])?.distance).toBeCloseTo(5, 9);
+  });
+});

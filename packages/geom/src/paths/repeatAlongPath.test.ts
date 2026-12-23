@@ -23,6 +23,11 @@ describe('stationsAlongPath', () => {
     expect(at({ spacing: 30, count: 2 })).toEqual([0, 30]);
   });
 
+  it('places no more than one lap of copies round a closed path far shorter than 1', () => {
+    const tiny = rectPath(0, 0, 1e-10, 1e-10);
+    expect(stationsAlongPath(tiny, { spacing: 1e-10 })).toHaveLength(4);
+  });
+
   it('drops a copy slid off an open end', () => {
     expect(at({ count: 3, offset: 10 })).toEqual([10, 60]);
   });

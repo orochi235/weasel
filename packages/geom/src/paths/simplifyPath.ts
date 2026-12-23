@@ -3,6 +3,7 @@ import { anchorsToPath, pathToAnchors, type PenAnchor } from './anchors';
 import { cubicPointAt, type Point } from './cubicMath';
 import { fitPointRun, fitTolerance, keepCorner } from './fitRun';
 import { DEG_TO_RAD } from '../angle';
+import { cornerTrims, edgeLength, type CornerTrims } from './refitCorners';
 
 /** Options for {@link simplifyPath}. */
 export interface SimplifyPathOptions {
@@ -52,20 +53,20 @@ export function simplifySubpath(
 ): PenAnchor[] {
   if (sub.length < 2) return sub.slice();
   const { tol, cosCorner } = fitParams(tolerance, opts);
-  const n = sub.length;
-  const corners = [...breaksOf(sub, closed, cosCorner, tol)].sort((a, b) => a - b);
+  const { anchors: m, breaks, trims } = prepare(sub, closed, cosCorner, tol);
+  // Every anchor on one point leaves nothing to fit.
+  if (m.length < 2) return sub.slice();
+  const stops = [...breaks].sort((a, b) => a - b);
   const result: PenAnchor[] = [];
-  if (closed && corners.length === 0) {
-    const pts = sampleRun(sub, 0, n, tol);
-    if (pts.length < 2) return sub.slice();
+  if (closed && stops.length === 0) {
+    const pts = sampleRun(m, 0, m.length, tol);
     const t = unit(sub2(pts[1], pts[pts.length - 2]));
     fitPointRun(pts, t, neg(t), tol, result, true);
-    keepCorner(result[0], sub[0]);
+    keepCorner(result[0], m[0]);
     return result;
   }
-  fitStops(sub, closed ? [...corners, corners[0] + n] : corners, tol, result, closed);
-  // Every anchor on one point leaves nothing to fit.
-  return result.length > 0 ? result : sub.slice();
+  fitStops(m, closed ? [...stops, stops[0] + m.length] : stops, trims.trim, tol, result, closed);
+  return result;
 }
 
 /**
@@ -74,8 +75,9 @@ export function simplifySubpath(
  * `tolerance`, corners inside it kept. Indices run modulo the subpath's
  * length, so on a closed subpath `to` may pass its end and wrap; the span is
  * shorter than one full turn. The two end anchors stay where they are and
- * keep their handles facing out of the span. Answers the anchors from `from`
- * to `to`, both included, to splice in place of the originals.
+ * keep their handles facing out of the span, and their own corners. Answers
+ * the anchors from `from` to `to`, both included, to splice in place of the
+ * originals.
  */
 export function simplifySpan(
   sub: PenAnchor[],
@@ -86,23 +88,69 @@ export function simplifySpan(
   opts: SimplifyPathOptions = {},
 ): PenAnchor[] {
   const { tol, cosCorner } = fitParams(tolerance, opts);
+  return fitSpan(prepare(sub, closed, cosCorner, tol), sub, from, to, tol);
+}
+
+/** {@link simplifySpan} over many spans of one subpath that does not change
+ *  between them: what they share is worked out once, for the first. */
+export function spanSimplifier(
+  sub: PenAnchor[],
+  closed: boolean,
+  tolerance: number,
+  opts: SimplifyPathOptions = {},
+): (from: number, to: number) => PenAnchor[] {
+  const { tol, cosCorner } = fitParams(tolerance, opts);
+  let prep: Prepared | undefined;
+  return (from, to) => fitSpan(prep ??= prepare(sub, closed, cosCorner, tol), sub, from, to, tol);
+}
+
+/** A subpath as a refit reads it: repeated anchors merged, and the merged
+ *  anchors it must keep. */
+interface Prepared {
+  /** The subpath with each run of anchors joined by nothing merged into one. */
+  anchors: PenAnchor[];
+  /** The merged anchor each original anchor went into. */
+  at: number[];
+  breaks: Set<number>;
+  /** The cuts the merged anchors' corners draw, which the refit keeps. */
+  trims: CornerTrims;
+}
+
+function prepare(sub: PenAnchor[], closed: boolean, cosCorner: number, tol: number): Prepared {
+  const { anchors, at } = mergeRepeats(sub, closed);
+  if (anchors.length < 2) return { anchors, at, breaks: new Set(), trims: { trim: [0], clamped: [false] } };
+  const trims = cornerTrims(anchors, closed);
+  const breaks = breaksOf(anchors, closed, cosCorner, tol);
+  // A clamped cut keeps its length only while the segment that clamps it does.
+  trims.clamped.forEach((c, k) => { if (c) breaks.add(k).add((k + 1) % anchors.length); });
+  return { anchors, at, breaks, trims };
+}
+
+/** `fitSpan` of `prep`, merged from `sub`, between `sub`'s anchors `from` and `to`. */
+function fitSpan(prep: Prepared, sub: PenAnchor[], from: number, to: number, tol: number): PenAnchor[] {
   const n = sub.length;
-  const breaks = breaksOf(sub, closed, cosCorner, tol);
-  const stops = [from];
-  for (let k = from + 1; k < to; k++) if (breaks.has(k % n)) stops.push(k);
-  stops.push(to);
+  const { anchors: m, at, breaks, trims } = prep;
+  const mf = at[from % n];
+  let mt = mf;
+  for (let k = from + 1; k <= to; k++) if (at[k % n] !== at[(k - 1) % n]) mt++;
   const first = sub[from % n];
+  const last = sub[to % n];
   const result: PenAnchor[] = [{ x: first.x, y: first.y, ...(first.inHandle ? { inHandle: { ...first.inHandle } } : {}) }];
   keepCorner(result[0], first);
-  fitStops(sub, stops, tol, result, false);
-  // The run's last anchor always stays, with its own corner: a final stretch
-  // of coincident anchors fits nothing, so the anchor before it may stand in.
-  const last = sub[to % n];
-  if (result.length === 1) result.push({ x: last.x, y: last.y, ...(last.inHandle ? { inHandle: { ...last.inHandle } } : {}) });
+  if (mt === mf) {
+    result.push({ x: last.x, y: last.y, ...(last.inHandle ? { inHandle: { ...last.inHandle } } : {}) });
+  } else {
+    const stops = [mf];
+    for (let k = mf + 1; k < mt; k++) if (breaks.has(k % m.length)) stops.push(k);
+    stops.push(mt);
+    fitStops(m, stops, trims.trim, tol, result, false);
+  }
+  // The ends keep their own corners: one merged with an anchor inside the span never takes that anchor's.
   const end = result[result.length - 1];
   delete end.corner;
   keepCorner(end, last);
   if (last.outHandle) end.outHandle = { ...last.outHandle };
+  else delete end.outHandle;
   return result;
 }
 
@@ -113,12 +161,57 @@ function fitParams(tolerance: number, opts: SimplifyPathOptions): { tol: number;
   };
 }
 
-/** The anchors a refit must keep: corners, anchors with a corner shape cut,
- *  and both ends of a long straight. */
+/** Whether `b` follows `a` with no segment drawn between: on one point, with
+ *  no handle leaving it. A cubic looping out from the point and back is kept. */
+function joinedByNothing(a: PenAnchor, b: PenAnchor): boolean {
+  return same(a, b) && (!a.outHandle || same(a.outHandle, a)) && (!b.inHandle || same(b.inHandle, b));
+}
+
+/**
+ * `sub` with each run of anchors joined by nothing as one anchor: the in-handle
+ * of its first, the out-handle of its last, and the first corner spec stored on
+ * any of them, or the last at an open subpath's end, so each open end keeps its
+ * outermost. Turns, straights and stops are then all judged on distinct points.
+ * A closed subpath starts on the merged anchor holding its first.
+ */
+function mergeRepeats(sub: PenAnchor[], closed: boolean): { anchors: PenAnchor[]; at: number[] } {
+  const n = sub.length;
+  let start = 0;
+  if (closed) {
+    while (start < n && joinedByNothing(sub[(start - 1 + n) % n], sub[start])) start++;
+    if (start === n) return { anchors: [sub[0]], at: sub.map(() => 0) };
+  }
+  const groups: number[][] = [];
+  for (let k = 0; k < n; k++) {
+    const i = (start + k) % n;
+    if (k > 0 && joinedByNothing(sub[(i - 1 + n) % n], sub[i])) groups[groups.length - 1].push(i);
+    else groups.push([i]);
+  }
+  // The group holding anchor 0 goes first, so a closed subpath keeps its start.
+  const head = groups.findIndex((g) => g.includes(0));
+  const ordered = [...groups.slice(head), ...groups.slice(0, head)];
+  const at = new Array<number>(n);
+  const anchors = ordered.map((g, j) => {
+    for (const i of g) at[i] = j;
+    const a = sub[g[0]], z = sub[g[g.length - 1]];
+    const merged: PenAnchor = { x: a.x, y: a.y };
+    if (a.inHandle) merged.inHandle = { ...a.inHandle };
+    if (z.outHandle) merged.outHandle = { ...z.outHandle };
+    const atEnd = !closed && g.includes(n - 1);
+    const spec = (atEnd ? [...g].reverse() : g).find((i) => sub[i].corner);
+    if (spec !== undefined) keepCorner(merged, sub[spec]);
+    return merged;
+  });
+  return { anchors, at };
+}
+
+/** The anchors a refit must keep: corners, anchors storing a corner shape
+ *  (a zero radius included, picked before any radius is set), and both ends
+ *  of a long straight. */
 function breaksOf(sub: PenAnchor[], closed: boolean, cosCorner: number, tol: number): Set<number> {
   const n = sub.length;
   const breaks = new Set<number>();
-  for (let i = 0; i < n; i++) if (isCorner(sub, i, closed, cosCorner) || (sub[i].corner?.radius ?? 0) > 0) breaks.add(i);
+  for (let i = 0; i < n; i++) if (isCorner(sub, i, closed, cosCorner) || sub[i].corner) breaks.add(i);
   for (const [from, to] of longStraights(sub, closed, tol)) {
     breaks.add(from);
     breaks.add(to);
@@ -126,34 +219,60 @@ function breaksOf(sub: PenAnchor[], closed: boolean, cosCorner: number, tol: num
   return breaks;
 }
 
-/** Fit each run between consecutive `stops` and append it to `out`. With
- *  `closing`, the last run ends on the subpath's first anchor. */
-function fitStops(sub: PenAnchor[], stops: readonly number[], tol: number, out: PenAnchor[], closing: boolean): void {
+/** Fit each run between consecutive `stops` of `sub`, distinct points every
+ *  one, and append it to `out`. With `closing`, the last run ends on the
+ *  subpath's first anchor. A single segment is kept as it is, and so is a run
+ *  whose fit would put an anchor within a corner's `trim`. */
+function fitStops(
+  sub: PenAnchor[], stops: readonly number[], trim: readonly number[], tol: number, out: PenAnchor[], closing: boolean,
+): void {
   const n = sub.length;
-  const runs = stops.slice(1).map((to, k) => sampleRun(sub, stops[k], to, tol));
-  // Coincident anchors sample to a single point, which has no run to fit; the
-  // last run that does fit is the one that closes on the first anchor.
-  let lastFitted = runs.length - 1;
-  while (lastFitted >= 0 && runs[lastFitted].length < 2) lastFitted--;
-  if (lastFitted < 0) return;
-  let groupStart = 0;
-  for (let k = 0; k <= runs.length; k++) {
-    const pts = runs[k];
-    if (pts && pts.length < 2) continue;
-    if (pts && out.length === 0) out.push({ x: pts[0].x, y: pts[0].y });
-    const seam = closing && !pts;
-    const anchor = seam ? out[0] : out[out.length - 1];
-    const latest = !closing && !pts;
-    if (!seam || !anchor.corner) {
-      for (let j = groupStart; j <= k; j++) {
-        const stop = latest ? j : k + groupStart - j;
-        keepCorner(anchor, sub[stops[stop] % n]);
-      }
+  if (out.length === 0) {
+    out.push({ x: sub[stops[0] % n].x, y: sub[stops[0] % n].y });
+    keepCorner(out[0], sub[stops[0] % n]);
+  }
+  for (let k = 0; k + 1 < stops.length; k++) {
+    const from = stops[k], to = stops[k + 1];
+    const closes = closing && k + 2 === stops.length;
+    const before = out.length;
+    if (to - from > 1) {
+      const pts = sampleRun(sub, from, to, tol);
+      fitPointRun(pts, unit(sub2(pts[1], pts[0])), unit(sub2(pts[pts.length - 2], pts[pts.length - 1])), tol, out, closes);
     }
-    if (pts) {
-      fitPointRun(pts, unit(sub2(pts[1], pts[0])), unit(sub2(pts[pts.length - 2], pts[pts.length - 1])), tol, out, closing && k === lastFitted);
+    if (to - from === 1 || cutsIntoCorner(out, before, closes, trim[from % n], trim[to % n])) {
+      out.length = before;
+      copyRun(sub, from, to, out, closes);
     }
-    groupStart = k + 1;
+    if (!closes) keepCorner(out[out.length - 1], sub[to % n]);
+  }
+}
+
+/** Whether the segments appended to `out` from index `before` leave less room
+ *  beside either end than its corner cuts, `trimFrom` and `trimTo`. */
+function cutsIntoCorner(out: PenAnchor[], before: number, closes: boolean, trimFrom: number, trimTo: number): boolean {
+  if (!(trimFrom > 0 || trimTo > 0)) return false;
+  const ends = [...out.keys()].filter((i) => i >= before - 1);
+  if (closes) ends.push(0);
+  const first = edgeLength(out[ends[0]], out[ends[1]]);
+  if (ends.length === 2) return first < trimFrom + trimTo;
+  return first < trimFrom || edgeLength(out[ends[ends.length - 2]], out[ends[ends.length - 1]]) < trimTo;
+}
+
+/** Append `sub`'s anchors after `from` through `to` to `out` as they are, the
+ *  last folded into `out[0]` when `closes`. */
+function copyRun(sub: PenAnchor[], from: number, to: number, out: PenAnchor[], closes: boolean): void {
+  const n = sub.length;
+  for (let i = from; i < to; i++) {
+    const a = sub[i % n], b = sub[(i + 1) % n];
+    const prev = out[out.length - 1];
+    if (a.outHandle) prev.outHandle = { ...a.outHandle };
+    else delete prev.outHandle;
+    if (closes && i + 1 === to) {
+      if (b.inHandle) out[0].inHandle = { ...b.inHandle };
+      else delete out[0].inHandle;
+      return;
+    }
+    out.push(b.inHandle ? { x: b.x, y: b.y, inHandle: { ...b.inHandle } } : { x: b.x, y: b.y });
   }
 }
 

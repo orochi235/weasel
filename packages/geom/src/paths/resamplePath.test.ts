@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PATH_L } from '../commands';
+import { PATH_L, PATH_M, PATH_Z } from '../commands';
 import type { PolygonPath } from '../path';
 import { ellipsePath } from './builder';
 import { isAnchorSmooth, pathToAnchors } from './anchors';
@@ -8,6 +8,7 @@ import { pointAlongPath } from './pathAt';
 import { pathDistanceToPoint } from './pathDistance';
 import { arcRun } from './arcRun';
 import { resamplePath, resamplePathTracked } from './resamplePath';
+import { remapPointValues } from './anchorOrigins';
 
 function polygon(d: string): PolygonPath {
   const path = pathFromD(d);
@@ -161,6 +162,23 @@ it.each([
   );
 });
 
+it('carries the weight of the moveto a subpath restarts at after a Z', () => {
+  // M0 0 L0 10 Z L100 0: the open line starts at the first subpath's moveto, which no command stores again.
+  const source = { ...polygon('M0 0 L0 10'), commands: Uint8Array.of(PATH_M, PATH_L, PATH_Z, PATH_L), coords: Float32Array.of(0, 0, 0, 10, 100, 0) };
+  const { origins } = resamplePathTracked(source, { spacing: 50 });
+  expect(remapPointValues([10, 20, 30], origins)).toEqual([10, 20, 10, 20, 30]);
+});
+
+it('approaches a reversal inside a curve the way the curve does', () => {
+  // M0 0 C10 0 10 0 0 0 turns back at x = 7.5, where the middle station lands.
+  const out = resamplePath(polygon('M0 0 C10 0 10 0 0 0'), { count: 3 });
+  const [, , out1, , in1, , mid, , out2, , in2] = Array.from(out.coords);
+  expect(mid).toBeCloseTo(7.5, 6);
+  expect(in1).toBeLessThan(mid);
+  expect(in1).toBeCloseTo(out2, 6);
+  expect(out1).toBeCloseTo(in2, 6);
+});
+
 it('retains fixed corners beyond the spacing budget', () => {
   const points = Array.from({ length: 10_001 }, (_, i) => `${i} ${i % 2}`);
   const source = polygon(`M${points.join(' L')}`);
@@ -183,4 +201,11 @@ it("blends an anchor put on a closing curve toward the curve's own end, not the 
   const made = origins.filter((o) => o!.made && o!.a === 3);
   expect(made.length).toBeGreaterThan(0);
   for (const o of made) expect(o!.b).toBe(6);
+});
+
+it('splits a piece that misses at the corner inside it, however far the corner sits from where halving cuts', () => {
+  const src = pathFromD('M0 0 L10000 0 L10000 7000');
+  const out = resamplePath(src, { count: 2, keepCorners: false, tolerance: 0.01 });
+  expect(pathToAnchors(out).anchors[0].map(({ x, y }) => ({ x, y })))
+    .toEqual([{ x: 0, y: 0 }, { x: 10000, y: 0 }, { x: 10000, y: 7000 }]);
 });
