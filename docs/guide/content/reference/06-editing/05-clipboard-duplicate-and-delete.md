@@ -120,7 +120,8 @@ and V (a canvas under it leaves out the `clipboard` preset, which registers the 
 
 The write goes through `navigator.clipboard.write` with one `ClipboardItem`; where either is missing nothing is
 written. `text/plain`, `text/html`, and `image/png` are written under their own names, and every other MIME,
-the kit's own included, with Chromium's `web ` prefix, without which `ClipboardItem` throws.
+the kit's own included, with Chromium's `web ` prefix, without which `ClipboardItem` throws; a
+key that already carries the prefix is written as it is.
 
 When a write fails it tries again in steps: without any promised flavor that rejected, then with the well-known
 flavors alone, then gives up with a debug warning and the copy stays in memory. A rejected flavor costs only
