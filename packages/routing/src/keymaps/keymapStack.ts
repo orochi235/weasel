@@ -87,15 +87,47 @@ interface Deferred {
   closes?: number;
 }
 
+/** The raw input in progress, and the work it holds until it ends. */
+function createInput() {
+  let depth = 0;
+  let pending: Deferred[] = [];
+  return {
+    running: () => depth > 0,
+    /** Whether a queued close has already taken the level `opening`. */
+    closing: (opening: number) => pending.some((op) => op.closes === opening),
+    later(op: Deferred): void {
+      if (depth > 0) pending.push(op);
+      else op.run();
+    },
+    drop(): void { pending = []; },
+    /** Run `fn` as one input, or as part of the one in progress; `edge` runs as an outermost one starts and ends. */
+    batch<T>(fn: () => T, edge: { start(): void; end(): void }): T {
+      if (depth === 0) edge.start();
+      depth++;
+      try {
+        return fn();
+      } finally {
+        depth--;
+        if (depth === 0) {
+          // Applied as part of this input, so a level it opened is still exempt.
+          depth = 1;
+          // One at a time off the live queue: a subscriber may queue more, or drop the rest with `closeAll`.
+          try { for (let op = pending.shift(); op; op = pending.shift()) op.run(); } finally { depth = 0; pending = []; }
+          edge.end();
+        }
+      }
+    },
+  };
+}
+
 /** An empty {@link KeymapStack}. `useGestureDispatcher` makes one per surface. */
 export function createKeymapStack(): KeymapStack {
   let levels: Level[] = [];
   let version = 0;
   const changed = createEmitter();
-  let depth = 0;
+  const input = createInput();
   let serial = 0;
   let openings = 0;
-  let pending: Deferred[] = [];
   let verdict: KeymapVerdict = null;
   let snapshot: readonly OpenKeymap[] = [];
 
@@ -103,10 +135,6 @@ export function createKeymapStack(): KeymapStack {
     snapshot = levels.map(({ openedIn: _, opening: __, ...rest }) => Object.freeze({ ...rest }));
     version++;
     changed.emit();
-  };
-  const later = (op: Deferred): void => {
-    if (depth > 0) pending.push(op);
-    else op.run();
   };
 
   /** Count input against every held level `counts`; true when one had none yet. */
@@ -120,13 +148,13 @@ export function createKeymapStack(): KeymapStack {
     const before = levels;
     // Levels opened by this very input are exempt: the leader that opened one
     // is part of the input, not the input it was opened for. It is still input for the held levels beneath.
-    const opened = (l: Level) => l.openedIn === serial && depth > 0;
+    const opened = (l: Level) => l.openedIn === serial && input.running();
     if (levels.some(opened)) {
       if (markUsed((l) => !opened(l))) notify();
       return;
     }
     const used = markUsed();
-    while (levels.length > 0 && levels.at(-1)!.heldBy === undefined) levels = levels.slice(0, -1);
+    levels = withoutTapped(levels);
     if (used || levels !== before) notify();
   };
 
@@ -139,8 +167,8 @@ export function createKeymapStack(): KeymapStack {
       // Opening a keymap that is already open starts it over rather than stacking a copy.
       const open = levels.findIndex((l) => l.id === id);
       if (open !== -1) levels = levels.slice(0, open);
-      levels = [...levels, { id, label, bindings, ...(heldBy !== undefined ? { heldBy } : {}), usedWhileHeld: false, opening: ++openings, openedIn: depth > 0 ? serial : null }];
-      if (depth > 0) verdict = 'taken';
+      levels = [...levels, { id, label, bindings, ...(heldBy !== undefined ? { heldBy } : {}), usedWhileHeld: false, opening: ++openings, openedIn: input.running() ? serial : null }];
+      if (input.running()) verdict = 'taken';
       notify();
     },
     holdOpened: (heldBy) => {
@@ -160,16 +188,16 @@ export function createKeymapStack(): KeymapStack {
       if (levels.some((l) => l.heldBy === heldBy && l.usedWhileHeld)) {
         // The input it was held for was the next input of the tapped levels beneath it too.
         levels = levels.slice(0, i);
-        while (levels.length > 0 && levels.at(-1)!.heldBy === undefined) levels = levels.slice(0, -1);
+        levels = withoutTapped(levels);
       } else levels = levels.map((l) => (l.heldBy === heldBy ? { ...l, heldBy: undefined } : l)).map(dropUndefinedHeld);
       notify();
     },
     closeInnermost: () => {
-      if (depth > 0) verdict = 'taken';
-      const target = levels.filter((l) => !pending.some((op) => op.closes === l.opening)).at(-1);
+      if (input.running()) verdict = 'taken';
+      const target = levels.filter((l) => !input.closing(l.opening)).at(-1);
       if (!target) return;
       const { opening } = target;
-      later({
+      input.later({
         closes: opening,
         run: () => {
           const left = levels.filter((l) => l.opening !== opening);
@@ -180,46 +208,38 @@ export function createKeymapStack(): KeymapStack {
       });
     },
     inputSeen: () => {
-      if (depth > 0) verdict ??= 'taken';
-      later({ run: settle });
+      if (input.running()) verdict ??= 'taken';
+      input.later({ run: settle });
     },
     cascaded: () => {
-      if (depth > 0) verdict = 'cascaded';
-      later({ run: settle });
+      if (input.running()) verdict = 'cascaded';
+      input.later({ run: settle });
     },
     swallowed: () => {
       if (markUsed()) notify();
     },
     spent: () => {
-      if (depth > 0) verdict ??= 'taken';
+      if (input.running()) verdict ??= 'taken';
       if (markUsed()) notify();
     },
     verdict: () => verdict,
     closeAll: () => {
-      pending = [];
+      input.drop();
       if (levels.length === 0) return;
       levels = [];
       notify();
     },
-    batch: (fn) => {
-      if (depth === 0) { serial++; verdict = null; }
-      depth++;
-      try {
-        return fn();
-      } finally {
-        depth--;
-        if (depth === 0) {
-          // Applied as part of this input, so a level it opened is still exempt.
-          depth = 1;
-          // One at a time off the live queue: a subscriber may queue more, or drop the rest with `closeAll`.
-          try { for (let op = pending.shift(); op; op = pending.shift()) op.run(); } finally { depth = 0; pending = []; }
-          verdict = null;
-        }
-      }
-    },
+    batch: (fn) => input.batch(fn, { start: () => { serial++; verdict = null; }, end: () => { verdict = null; } }),
     subscribe: changed.subscribe,
     getVersion: () => version,
   };
+}
+
+/** `levels` down to the innermost held one, or `levels` itself when that is on top. */
+function withoutTapped(levels: Level[]): Level[] {
+  let n = levels.length;
+  while (n > 0 && levels[n - 1]!.heldBy === undefined) n--;
+  return n === levels.length ? levels : levels.slice(0, n);
 }
 
 function dropUndefinedHeld(l: Level): Level {
