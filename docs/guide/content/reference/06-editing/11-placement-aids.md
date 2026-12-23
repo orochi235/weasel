@@ -283,7 +283,8 @@ Guides are compared field by field (`span` by its ends, a field set to `undefine
 
 ### `useGuides` { .react }
 
-`useGuides(initial = [])` is an in-memory `GuideStore` in React state.
+`useGuides(initial = [])` is an in-memory `GuideStore` in React state. Of two guides in `initial` with one id, the
+later stands, in the first one's place.
 
 | Member | Meaning |
 |---|---|

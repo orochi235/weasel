@@ -3,6 +3,17 @@ import { createEmitter } from '@weasel-js/registry';
 import { sameGuide } from './sameGuide';
 import type { Guide } from './types';
 
+/** `list` with `guide` in it: over the one with its id, else at `index` or the end. `list` itself when it already
+ *  holds an equal one. */
+function withGuide(list: Guide[], guide: Guide, index = list.length): Guide[] {
+  const held = list.findIndex((g) => g.id === guide.id);
+  if (held !== -1 && sameGuide(list[held]!, guide)) return list;
+  const next = list.slice();
+  if (held === -1) next.splice(Math.max(0, index), 0, guide);
+  else next[held] = guide;
+  return next;
+}
+
 /** Return shape for `useGuides`. */
 export interface UseGuidesReturn {
   /** Live list (state). Re-renders when guides change. */
@@ -29,11 +40,13 @@ export interface UseGuidesReturn {
  * lines that callers can pass to `guideSnapSource` (snap source) and
  * `createGuidesLayer` (render layer).
  *
+ * `initial` is added guide by guide, so of two with one id the later stands, in the first's place.
+ *
  * It keeps no history of its own and persists nothing: `createAddGuideOp`,
  * `createReplaceGuideOp`, and `createRemoveGuideOp` make a change an undo step on a canvas's history.
  */
 export function useGuides(initial: Guide[] = []): UseGuidesReturn {
-  const [guides, setGuides] = useState<Guide[]>(initial);
+  const [guides, setGuides] = useState<Guide[]>(() => initial.reduce<Guide[]>((list, g) => withGuide(list, g), []));
   // The list as last written, ahead of the render that shows it: an op in a batch reads what the one before it wrote.
   const ref = useRef(guides);
   const changed = useMemo(() => createEmitter(), []);
@@ -47,20 +60,7 @@ export function useGuides(initial: Guide[] = []): UseGuidesReturn {
   const getGuides = useCallback(() => ref.current, []);
   const subscribe = useCallback((listener: () => void) => changed.subscribe(listener), [changed]);
 
-  const addGuide = useCallback((guide: Guide, index?: number) => {
-    const prev = ref.current;
-    const idx = prev.findIndex((g) => g.id === guide.id);
-    if (idx === -1) {
-      if (index === undefined || index >= prev.length) return write([...prev, guide]);
-      const next = prev.slice();
-      next.splice(Math.max(0, index), 0, guide);
-      return write(next);
-    }
-    if (sameGuide(prev[idx]!, guide)) return;
-    const next = prev.slice();
-    next[idx] = guide;
-    write(next);
-  }, [write]);
+  const addGuide = useCallback((guide: Guide, index?: number) => write(withGuide(ref.current, guide, index)), [write]);
 
   const removeGuide = useCallback((id: string) => {
     const idx = ref.current.findIndex((g) => g.id === id);
