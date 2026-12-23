@@ -1,4 +1,4 @@
-import { poseDescriptorForNode, type PoseDescriptor } from '@weasel-js/core/engine';
+import { poseDescriptorForGesture, poseDescriptorForNode, type PoseDescriptor } from '@weasel-js/core/engine';
 import {
   cross, dot, len, lerpPoint, normalize, pointAtLength, quatFromBasis, quatMultiply, quatRotate, quatSlerp,
   scale, sub, type LengthTable, type Quat, type Vec3,
@@ -84,6 +84,9 @@ export function pathMotion3<TNode = unknown>(table: LengthTable<3>, opts: PathMo
     lerp: (a, b, t) => at(descriptor.lerp ? descriptor.lerp(a, b, t) : lerp(a, b, t), t),
     ...(descriptor.forNode
       ? { forNode: (node: TNode) => pathMotion3(table, { ...opts, descriptor: poseDescriptorForNode(descriptor, node) }) }
+      : {}),
+    ...(descriptor.forGesture
+      ? { forGesture: () => pathMotion3(table, { ...opts, descriptor: poseDescriptorForGesture(descriptor) }) }
       : {}),
   };
 }

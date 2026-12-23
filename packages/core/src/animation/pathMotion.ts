@@ -88,12 +88,13 @@ export function pathMotion<TPose = Bounds>(path: Path | LengthTable, opts: PathM
   };
 
   const baseLerp = base.lerp;
-  const { forNode, ...rest } = base;
+  const { forNode, forGesture, ...rest } = base;
   return {
     ...rest,
     table,
     at,
     lerp: (a, b, t) => at(baseLerp ? baseLerp(a, b, t) : t < 1 ? a : b, t),
     ...(forNode ? { forNode: (node: unknown) => pathMotion(table, { ...opts, descriptor: forNode(node) }) } : {}),
+    ...(forGesture ? { forGesture: () => pathMotion(table, { ...opts, descriptor: forGesture() }) } : {}),
   };
 }

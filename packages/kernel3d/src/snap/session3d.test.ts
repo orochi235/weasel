@@ -82,6 +82,64 @@ describe('createSnap3dDep: a 3D move', () => {
     expect(out.marks).toContainEqual(expect.objectContaining({ kind: 'point', glyph: 'corner' }));
   });
 
+  describe('toward the far plane and the horizon', () => {
+    const FAR = 30;
+    const shallow = viewport(createCamera({ distance: 12, pitch: 0.15, far: FAR, target: { x: 0, y: 0.5, z: 0 } }));
+    const depthOf = (z: number) => Math.cos(0.15) * (12 * Math.cos(0.15) - z) + Math.sin(0.15) * (12 * Math.sin(0.15));
+    const sessionPose = (world: W, id: NodeId, press: Point, to: Point, sources: SnapSource<Vec3>[] = []) => {
+      const store = createSnapOutcomeStore<Vec3>();
+      const out = createSnap3dDep(world, { sources, store }).begin({ gesture: 'move', ids: [id], press }).at(to, FREE);
+      const pose = world.scene.get(id)!.pose;
+      return {
+        out, store,
+        pose: createPoseDescriptor(world).translate!(pose, to.x - press.x, to.y - press.y, undefined, out.landing),
+      };
+    };
+
+    it('lands an unsnapped move where the plain descriptor does, on both sides of each', () => {
+      const { world, ids } = worldOf([pose3({ x: 0, y: 0.5, z: 0 })], shallow);
+      const move = moveOf(world, ids[0]!);
+      for (const dy of [-40, -60, -75, -90, -120, -200, 60]) {
+        const to = { x: move.press.x + 15, y: move.press.y + dy };
+        const { pose } = sessionPose(world, ids[0]!, move.press, to);
+        const plain = move.landed(to);
+        for (const a of ['x', 'y', 'z'] as const) expect(pose.position[a]).toBeCloseTo(plain.position[a], 6);
+        expect(depthOf(pose.position.z)).toBeLessThan(FAR + 0.5);
+      }
+    });
+
+    it('is not caught by a source past the far plane', () => {
+      const { world, ids } = worldOf([pose3({ x: 0, y: 0.5, z: 0 })], shallow);
+      const move = moveOf(world, ids[0]!);
+      const to = { x: move.press.x, y: move.press.y - 200 };
+      const stopped = move.landed(to).position;
+      const sourceAt = (z: number): SnapSource<Vec3> => ({
+        id: 'wall',
+        roles: ['geometry'],
+        *collect(q) {
+          const p = q.probes.find((it) => it.id === 'center');
+          if (p) yield { probe: p.id, locus: { at: { x: 0, y: 0, z }, dirs: [{ x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }] }, mark: { kind: 'line', from: p.at, to: p.at } };
+        },
+      });
+      const near = sessionPose(world, ids[0]!, move.press, to, [sourceAt(stopped.z + 0.05)]);
+      expect(near.out.held).toBe(true);
+      const past = sessionPose(world, ids[0]!, move.press, to, [sourceAt(stopped.z - 0.05)]);
+      expect(past.out.held).toBe(false);
+      expect(past.store.get()).toEqual([]);
+      expect(past.pose.position.z).toBeCloseTo(stopped.z, 6);
+    });
+
+    it('moves a node already past the far plane as far out as it is', () => {
+      // The box reaches back over the far plane, so it still has a screen box.
+      const { world, ids } = worldOf([pose3({ x: 0, y: 0.5, z: -19.5 }, { x: 1, y: 1, z: 4 })], shallow);
+      const move = moveOf(world, ids[0]!);
+      const to = { x: move.press.x + 60, y: move.press.y };
+      const { pose } = sessionPose(world, ids[0]!, move.press, to);
+      expect(pose.position.x).toBeGreaterThan(1);
+      expect(pose.position.z).toBeCloseTo(-19.5, 6);
+    });
+  });
+
   it('snaps min-x to another box\'s min-x plane and leaves depth free', () => {
     const { world, ids } = worldOf([pose3({ x: 0, y: 0.5, z: 0 }), pose3({ x: 0.04, y: 0.5, z: -5 })]);
     const snap = createSnap3dDep(world, { sources: [alignPlaneSource(world)] });

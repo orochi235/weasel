@@ -170,13 +170,14 @@ describe('headFor and layoutLine, property', () => {
   it('stop the shaft inside the line, under the head by all but its overdraw', async () => {
     const seen = tally();
     const onScreen = fc.oneof(nonNeg, fc.double({ min: 1, max: 1e4, noNaN: true }));
-    await fc.assert(fc.property(onScreen, onScreen, fc.option(shape, { nil: null }), (half, runPx, head) => {
+    await fc.assert(fc.property(onScreen, onScreen, fc.oneof(shape, fc.constantFrom(HEAD, null)), (half, runPx, head) => {
       const out = layoutLine(half, runPx, head);
       expect([out.headLen, out.headHalf, out.shaftHalf, out.cutPx].every(Number.isFinite)).toBe(true);
       expect(out.cutPx).toBeGreaterThanOrEqual(0);
       expect(out.cutPx).toBe(out.headLen * (1 - HEAD_OVERDRAW));
       if (!head || head.maxShare <= 1) expect(out.cutPx).toBeLessThanOrEqual(runPx);
       if (out.headLen > 0) seen.count('headed');
+      else expect(out.shaftHalf).toBe(half);
     }), runs(RUNS));
     seen.atLeast('headed', 4);
   }, T);

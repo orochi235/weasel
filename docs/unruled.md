@@ -288,6 +288,9 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   the drag rebases onto it, even one it saw before (a `home` returning one camera object, pressed mid-drag). A host
   that lands its writes on its next render is still read by what it answers: a camera it showed at the previous move,
   or one the drag wrote that it has not shown yet, is taken for its lag.
+- 2026-12-23 (the fixer's call): `createCameraDep` compares cameras by value and keeps every write its viewport has yet
+  to show, so a host answering with copies, or showing an earlier write while a later one is pending, keeps
+  accumulating. A camera equal to neither the one shown when they began nor one of them is another writer's.
 - Open (kernel3d second property pass, 2026-11-11): such a lagging host cannot be told apart from another writer
   setting that same camera object again; the drag then moves on from where it was and undoes the write.
 - 2026-11-11 (my call, kernel3d second property pass): `orbitBy`, `dollyBy`, `panBy`, and `dollyToward` return the
@@ -638,9 +641,21 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   their straight screen distances from the tip. The shaft stops at the base if the cutoff lies outside the
   triangle. Heads across bends shift to meet the path, and a tightly coiled run or a share above 1 can shrink
   the head to the visible tip piece's reach.
+- 2026-12-23 (the fixer's call): kernel3d drops an axis handle by foreshortening, under 12/80 of its side-on length at
+  its base, rather than under 12 px drawn, so `lengthPx` sets the gizmo's size and never which axes it has. An arrow
+  running away from the camera draws as long as its world segment projects, which can be only a few pixels.
+- 2026-12-23 (the fixer's call): a press on kernel3d's axis handles goes to the topmost one painted under it, and to the
+  nearest within `hitPx` only where none is. An axis another's arrow fully covers takes no press until the camera turns.
+- 2026-12-23 (the fixer's call): kernel3d's axis handles have a chrome id in core, `selection.axis-handles`, shown where
+  `selection.transform` is allowed and, unlike the resize handles, through a drag. `AxisMove.handleAt` reads no chrome
+  rules, so a host with a dispatcher of its own gates it itself; giving it a predicate was the alternative.
 - 2026-12-07 (my call, scour fix 322): kernel3d's line pass and `layoutLine` draw no head shorter than half a pixel
   (`HEAD_MIN_PX`), and its shaft runs to the end. A last segment foreshortened to nearly nothing leaves the cap such a
-  head, and the shaft cut for it was half the line.
+  head, and the shaft cut for it was half the line. Since 2026-12-23 (the fixer's call) a head whose base is under half a
+  pixel is not drawn either.
+- 2026-12-23 (the fixer's call): the stencil's bit 0 is reserved for kernel3d's whole line pass, opaque lines included. A
+  host drawing under its own stencil test has that bit withheld from its writes while the pass draws; its test, ops,
+  and other bits apply to opaque lines as before.
 - Ruled 2026-11-10 (my call, overnight sweep): kernel3d's `headFor` gives a head whose `maxShare` is 0 no length
   on a line of unknown (infinite) length, reading `0 · ∞` at its limit: a head allowed no share of the line has none.
 - Ruled 2026-11-10 (my call, overnight sweep): kernel3d's `aimSpace3d` unprojects onto the ground at height 0 when

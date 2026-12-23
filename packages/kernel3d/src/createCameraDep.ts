@@ -1,6 +1,6 @@
 /** The `camera3d` dep built from the world the other deps were built from. */
 
-import type { Camera3d, OrbitLimits } from './camera';
+import { sameCamera, type Camera3d, type OrbitLimits } from './camera';
 import type { Camera3dDep } from './cameraDep';
 import { viewportOf, type World3d } from './world';
 
@@ -25,24 +25,32 @@ export interface CameraDepOptions {
  * The `camera3d` dep over `world`: the camera, the pane's size, and the up a pan and a dolly slide against are
  * read from `world`, so the camera actions turn the camera every other dep casts through.
  *
- * After a `set`, it answers with the camera set until the world's viewport shows a camera other than the one it showed
- * then, so samples a host lands on its next render (a wheel dolly's, a drag's) each build on the one before.
+ * After a `set`, it answers with the last camera set until the world's viewport shows one that is neither the camera it
+ * showed before nor one set since, so samples a host lands on later renders (a wheel dolly's, a drag's) each build on
+ * the one before. Cameras compare by value: a viewport may answer with a copy.
  */
 export function createCameraDep<TData, TLayer extends string>(
   world: Pick<World3d<TData, TLayer>, 'viewport' | 'up'>,
   opts: CameraDepOptions,
 ): Camera3dDep {
   const vp = () => viewportOf(world, opts.viewId);
-  let wrote: { camera: Camera3d; over: Camera3d } | null = null;
+  // The camera shown, then the writes it has yet to show, oldest first; empty when it shows none of them.
+  let pending: Camera3d[] = [];
+  const reconcile = (): Camera3d => {
+    const shown = vp().camera;
+    let at = pending.length - 1;
+    while (at >= 0 && !sameCamera(pending[at]!, shown)) at--;
+    pending = at < 0 ? [] : pending.slice(at);
+    // The write itself rather than the viewport's copy of it: a drag knows its own writes by identity.
+    return pending.at(-1) ?? shown;
+  };
   return {
-    get() {
-      const shown = vp().camera;
-      if (wrote && shown === wrote.over) return wrote.camera;
-      wrote = null;
-      return shown;
-    },
+    get: reconcile,
     set(camera) {
-      wrote = { camera, over: vp().camera };
+      const latest = reconcile();
+      if (pending.length === 0) pending = [latest];
+      if (sameCamera(latest, camera)) pending[pending.length - 1] = camera;
+      else pending.push(camera);
       opts.set(camera);
     },
     size: () => {

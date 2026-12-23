@@ -10,7 +10,7 @@
  * rather than reading the drag as a move on the node's level.
  */
 
-import { SNAP_ROLES, type SnapDep, type SnapSession } from '@weasel-js/core/engine';
+import { SNAP_ROLES, type OperandsDep, type SnapDep, type SnapSession } from '@weasel-js/core/engine';
 import {
   roleMods, type Action, type AffordanceHit, type Contribution, type InvocationCtx, type NodeId, type OngoingHandle,
 } from '@weasel-js/routing';
@@ -33,7 +33,8 @@ export const AXIS_HANDLE_KIND = 'move3d.axis:';
 
 /** Options for `createAxisMove`. */
 export interface AxisMoveOptions extends AxisHandleOptions {
-  /** Whose handles are drawn and hit: the selection, as the `selection` dep reads it. */
+  /** Whose handles are drawn and hit, and what a drag on one moves, whatever the canvas's `operands` dep names: the
+   *  selection, as the `selection` dep reads it. */
   selection: { get(): readonly NodeId[] };
   /** The view whose camera handles are hit through. Default the surface's. */
   viewId?: string | null;
@@ -48,12 +49,15 @@ export interface AxisMove {
   /** An always-live entry binding a drag on any axis handle to {@link action}, and carrying it. */
   contribution: Contribution;
   /** The handle under a point in the space the dispatcher's points arrive in, as an exclusive claim on the press:
-   *  what a host hands the dispatcher as `affordanceAt`. */
+   *  what a host hands the dispatcher as `affordanceAt`. It claims in every mode; a host whose modes bar
+   *  `selection.transform` asks it only where they allow it, as {@link layer} does. */
   handleAt(point: { x: number; y: number }): AffordanceHit | null;
   /** The selection's handles in `viewport`, for a host to draw. */
   handles(viewport: Parameters<typeof axisHandles>[2]): AxisHandle[];
   /** The handles as a layer for a `<SceneCanvas>`'s `layers`: drawn in screen space through the `viewId` camera, and
-   *  hit as {@link handleAt} hits them, so the canvas routes a press on one to {@link contribution}'s binding. */
+   *  hit as {@link handleAt} hits them, so the canvas routes a press on one to {@link contribution}'s binding. Neither
+   *  drawn nor hit where the canvas's chrome rules hide `selection.axis-handles`, as in a mode that does not allow
+   *  `selection.transform`. */
   layer: RenderLayer<unknown>;
 }
 
@@ -95,13 +99,19 @@ export function createAxisMove<TData, TLayer extends string>(
     activeCursor: 'move',
     modifierRoles: SNAP_ROLES,
     requires: moveAction.requires,
+    eligible: moveAction.eligible,
     invoker: {
       timing: 'ongoing',
       start(ctx: InvocationCtx, binding): OngoingHandle {
         const axis = axisOfHit(ctx.drag?.affordance);
         if (!axis || inner?.timing !== 'ongoing') return {};
         const snap = alongAxis(AXIS_DIRECTIONS[axis], viewId, ctx.deps.snap, unsourced);
-        return inner.start({ ...ctx, deps: { ...ctx.deps, snap } }, binding);
+        const { operands: host } = ctx.deps;
+        const operands: OperandsDep = {
+          get: () => opts.selection.get(),
+          set: (ids) => host?.set(ids),
+        };
+        return inner.start({ ...ctx, deps: { ...ctx.deps, snap, operands } }, binding);
       },
     },
     enabled: () => true,
@@ -139,8 +149,9 @@ export function createAxisMove<TData, TLayer extends string>(
 
 /**
  * A snap dep whose move sessions run along `dir`. A session of `host` that
- * reports no 3D landing, as one that is not `createSnap3dDep`'s does not, is passed
- * over for `unsourced`'s, which snaps to nothing but still lands on the axis.
+ * reports no 3D landing is not `createSnap3dDep`'s, which always does along a
+ * line: it is ended there, taking its guides down, and `unsourced`'s, which
+ * snaps to nothing but still lands on the axis, runs the rest of the gesture.
  * Both cast through `viewId`'s camera, the one the handles are drawn with.
  */
 function alongAxis(
@@ -150,16 +161,19 @@ function alongAxis(
   return {
     begin(req) {
       const own = unsourced.begin({ ...req, along, viewId });
-      const theirs = host?.begin({ ...req, along, viewId });
+      let theirs = host?.begin({ ...req, along, viewId });
       if (!theirs) return own;
       const session: SnapSession = {
         at(p, mods) {
-          const out = theirs.at(p, mods);
-          return landing3dOf(out.landing) ? out : own.at(p, mods);
+          const out = theirs?.at(p, mods);
+          if (out && landing3dOf(out.landing)) return out;
+          theirs?.end();
+          theirs = undefined;
+          return own.at(p, mods);
         },
-        angle: (theta, mods) => theirs.angle(theta, mods),
+        angle: (theta, mods) => (theirs ?? own).angle(theta, mods),
         end() {
-          theirs.end();
+          theirs?.end();
           own.end();
         },
       };

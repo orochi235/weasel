@@ -79,16 +79,41 @@ function writeHost(gl: WebGL2RenderingContext, host: HostState): void {
 
 /**
  * Draws `spans` as triangles from the bound vertex array, each translucent span covering each pixel once where the
- * bound framebuffer has a stencil buffer. The stencil's {@link COVER_BIT} must be clear, and is left clear; a
- * translucent span is tested against that bit alone, not the host's stencil test. The stencil and color-mask state
- * it changes are put back.
+ * bound framebuffer has a stencil buffer. The stencil's {@link COVER_BIT} must be clear, and is left clear: an opaque
+ * span runs the host's stencil test and writes, less that bit, and a translucent one is tested against that bit alone.
+ * The stencil and color-mask state it changes are put back.
  */
 export function drawLineSpans(gl: WebGL2RenderingContext, spans: readonly LineSpan[]): void {
-  const covers = spans.some((s) => s.translucent) && (gl.getParameter(gl.STENCIL_BITS) as number) > 0;
-  if (!covers) {
-    for (const s of spans) gl.drawArrays(gl.TRIANGLES, s.first, s.count);
+  const translucent = spans.some((s) => s.translucent);
+  const hostWrites = gl.isEnabled(gl.STENCIL_TEST);
+  if (!(translucent || hostWrites) || !((gl.getParameter(gl.STENCIL_BITS) as number) > 0)) {
+    drawEach(gl, spans);
     return;
   }
+  const masks = hostWrites ? withholdCoverBit(gl) : null;
+  if (translucent) drawCovered(gl, spans);
+  else drawEach(gl, spans);
+  if (masks) {
+    gl.stencilMaskSeparate(gl.FRONT, masks[0]);
+    gl.stencilMaskSeparate(gl.BACK, masks[1]);
+  }
+}
+
+function drawEach(gl: WebGL2RenderingContext, spans: readonly LineSpan[]): void {
+  for (const s of spans) gl.drawArrays(gl.TRIANGLES, s.first, s.count);
+}
+
+/** Takes {@link COVER_BIT} out of what the host's stencil writes, and answers its front and back masks as they were. */
+function withholdCoverBit(gl: WebGL2RenderingContext): [number, number] {
+  const front = gl.getParameter(gl.STENCIL_WRITEMASK) as number;
+  const back = gl.getParameter(gl.STENCIL_BACK_WRITEMASK) as number;
+  gl.stencilMaskSeparate(gl.FRONT, front & ~COVER_BIT);
+  gl.stencilMaskSeparate(gl.BACK, back & ~COVER_BIT);
+  return [front, back];
+}
+
+/** `spans` drawn in order, the translucent ones through the stencil and the rest under the state it finds set. */
+function drawCovered(gl: WebGL2RenderingContext, spans: readonly LineSpan[]): void {
   const host = readHost(gl);
   let ours = false;
   for (const s of spans) {

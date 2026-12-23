@@ -9,7 +9,7 @@
 import type { Action, BindingOptions, InvocationCtx, OngoingHandle } from '@weasel-js/routing';
 import type { OperandsDep, CloneEnd } from '@weasel-js/core/engine';
 import type { Scene, NodeId, Op } from '@weasel-js/core';
-import { defaultCommitAdapter, operandMethods, nodeDescriptors, poseDescriptorOf, translatePoseViaDescriptor, type PoseDescriptor, type TranslateLead, scenePoseFrame, type PoseFrame, SNAP_ROLES } from '@weasel-js/core/engine';
+import { defaultCommitAdapter, operandMethods, nodeDescriptors, poseDescriptorForGesture, poseDescriptorOf, translatePoseViaDescriptor, type PoseDescriptor, type TranslateLead, scenePoseFrame, type PoseFrame, SNAP_ROLES } from '@weasel-js/core/engine';
 import { runBehaviorCancel, runBehaviorSettled, copyOps, rootsAmong, translateTargets, carryPose, invertPlane, inPlane, planeOf, selectionLayer, recordTransform, forgetTransform, quantizedPreview } from '@weasel-js/core';
 import { startCloneBehaviors, type CloneBehaviors } from './behaviors';
 import { acceptFrame, cancelQuietly, releaseMoved } from '../endRun';
@@ -230,7 +230,7 @@ export const cloneAction: Action & { requires: string[] } = inPlane({
         // Capture origin poses once at drag start.
         const frame = scenePoseFrame(scene);
         const originPoses = new Map<NodeId, unknown>();
-        const descriptorOf = nodeDescriptors(scene, poseDescriptorOf(ctx.deps.poseDescriptor));
+        const descriptorOf = nodeDescriptors(scene, poseDescriptorForGesture(poseDescriptorOf(ctx.deps.poseDescriptor)));
         for (const id of translateTargets(scene, frame, ids)) {
           const node = scene.get(id);
           if (node === undefined) continue;

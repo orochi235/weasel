@@ -1,5 +1,5 @@
 import type { BindingOptions, InvocationCtx, OngoingOverlay } from '@weasel-js/routing';
-import { operandMethods, nodeDescriptors, poseDescriptorOf, isPaged } from '@weasel-js/core/engine';
+import { operandMethods, nodeDescriptors, poseDescriptorForGesture, poseDescriptorOf, isPaged } from '@weasel-js/core/engine';
 import { isPathEditPart, resolveParams } from '@weasel-js/routing';
 import type { MoveParams, Op, NodeId, Scene, ReparentOnDrop, SwapOnDrop } from '@weasel-js/core';
 import type { PoseDescriptor, PoseComposition, GestureContext, MoveBehavior, CanDropIntoDep, LayoutDep, LayoutDropTargetMode, NodeAtPointDep, DropVerdict, GeometryProjection } from '@weasel-js/core/engine';
@@ -124,7 +124,7 @@ export function beginMove(
 ): { session: MoveSession; readers: GestureReaders } | null {
   const selection = ctx.deps.operands;
   const scene = ctx.deps.scene;
-  const projection = poseDescriptorOf(ctx.deps.poseDescriptor);
+  const projection = poseDescriptorForGesture(poseDescriptorOf(ctx.deps.poseDescriptor));
   const layout = ctx.deps.layout;
   const applyOps = ctx.deps.applyOps;
   const geometryProjection = ctx.deps.geometryProjection;
