@@ -214,9 +214,11 @@ export function PaneBar({ ctx, group, path, depth, orientation }: {
     const drawn = shownLeaf(ctx, node.leaf);
     return drawn?.at === undefined ? node : { path: node.path, at: drawn.at, leaf: drawn.pref };
   };
+  // A menu has no mixed check, so a mixed path reads as holding nothing, as `PrefsBar`'s does.
+  const menu = { values: (at: string) => (ctx.mixed?.has(at) ? undefined : prefValueAt(ctx.values, at)), onChange: ctx.onChange, over: ctx.source.over };
   const nodes = shownBarNodes(groupBarNodes(group, path, (inner, at) => (
         <div className={s.rows}>{paneChildren(ctx, Object.entries(inner.children), at, depth + 1)}</div>
-      ), { values: (at: string) => prefValueAt(ctx.values, at), onChange: ctx.onChange },
+      ), menu,
       (_, node) => !isPrefLeaf(node) || node.hidden !== true || ctx.showHidden === true), shown);
   const cells = (leaves: readonly BarLeafNode[]): BarCell[] => ctx.leaves ? ctx.leaves.cells(leaves) :
         leaves.flatMap(({ path: own, leaf, at }): Array<{ path: string; content: ReactNode }> => {

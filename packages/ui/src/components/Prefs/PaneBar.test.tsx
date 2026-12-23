@@ -43,4 +43,14 @@ describe('a bar in a form', () => {
     form({ tools: { name: 'Tools', as: 'bar', children: { more } } }, { disabledPaths: new Set(['tools', 'tools.more']) });
     expect(button()).not.toHaveAttribute('aria-disabled');
   });
+
+  it('draws an alias in a menu as the leaf it shows, wherever that leaf sits', () => {
+    const quick = { kind: 'alias', name: '', description: '', default: undefined, of: 'view.grid' } as PrefLeaf;
+    form({
+      view: { name: 'View', children: { grid: flag('Show grid') } },
+      tools: { name: 'Tools', as: 'bar', children: { more: { name: 'More', as: 'menu', children: { quick } } } },
+    }, { values: { view: { grid: true } } });
+    fireEvent.click(button());
+    expect(screen.getByRole('menuitemcheckbox', { name: 'Show grid' })).toHaveAttribute('aria-checked', 'true');
+  });
 });
