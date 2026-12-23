@@ -32,15 +32,17 @@ export function stepFor(key: string, typed: number, value: number, bounds: Bound
 /** What a pause in typing commits: a value `typed` reads as inside `bounds`, and never an offset, so a pause
  *  neither applies one twice nor clamps or reformats the text under the caret. */
 export function idleValue(typed: string | null, read: (text: string) => number, bounds: Bounds): number | null {
-  if (typed === null || typed.trim() === '' || offsetIn(typed, read) !== null) return null;
+  if (typed === null || typed.trim() === '' || OFFSET.test(typed)) return null;
   const n = read(typed);
   return Number.isNaN(n) || settled(n, bounds) !== n ? null : n;
 }
 
+const OFFSET = /^\s*([+-])=\s*(.*)$/;
+
 /** What `typed` offsets by when it reads as `+=` or `-=` and a number: NaN
  *  when the number does not read, and null for text that is no offset. */
 export function offsetIn(typed: string, read: (text: string) => number): number | null {
-  const m = /^\s*([+-])=\s*(.*)$/.exec(typed);
+  const m = OFFSET.exec(typed);
   if (!m) return null;
   const n = read(m[2]);
   return m[1] === '-' ? -n : n;

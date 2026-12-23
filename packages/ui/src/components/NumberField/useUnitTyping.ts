@@ -17,9 +17,11 @@ export interface TypingCallbacks {
  * The text a person is typing into a number field, from first keystroke to commit: the draft, what each
  * keystroke sends to `onInput`, what blur, Enter, Escape, and a pause commit, and the steps an arrow takes.
  */
-export function useUnitTyping({ value, read, bounds, disabled, mixed = false, settleWhenIdle, callbacks }: {
+export function useUnitTyping({ value, read, readOffset, bounds, disabled, mixed = false, settleWhenIdle, callbacks }: {
   value: number;
   read: (typed: string) => number;
+  /** Reads the amount after `+=` or `-=`. */
+  readOffset: (typed: string) => number;
   bounds: Bounds;
   disabled: boolean;
   /** The field stands for several values: with `onOffset`, a relative step moves each by its own amount. */
@@ -78,7 +80,7 @@ export function useUnitTyping({ value, read, bounds, disabled, mixed = false, se
     const { edit, at } = typed;
     // A field that came to refuse input while holding a draft drops it, as Escape does.
     const text = canceled.current || disabled ? null : typed.text;
-    const by = text === null ? null : offsetIn(text, read);
+    const by = text === null ? null : offsetIn(text, readOffset);
     if (text?.trim() === '' && !Number.isNaN(at) && onClear) {
       edit?.cancel();
       onClear();

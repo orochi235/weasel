@@ -1,6 +1,6 @@
 import { type FocusEventHandler, forwardRef, type ReactNode, type Ref, type RefObject, useEffect, useImperativeHandle, useRef } from 'react';
 import { useObjectRef } from 'react-aria';
-import { decimal, parseAs, parseNumber, qty, type Display, type Endless, type UnitTable } from '@weasel-js/quantity';
+import { decimal, entryScale, parseAs, parseNumber, qty, type Display, type Endless, type UnitTable } from '@weasel-js/quantity';
 import f from '../Field/Field.module.css';
 import { fieldRootClass, NativeFieldFoot, type FieldSlotProps } from '../Field/fieldSlots';
 import { shows, useFieldControl, useFieldIds, type FieldControlAttrs } from '../Field/fieldSemantics';
@@ -115,6 +115,16 @@ export function reader(accepts: Readonly<UnitTable> | undefined, display: Displa
   };
 }
 
+/** `units` for reading a difference, which has no zero point to count from: two degrees Celsius are two kelvins. */
+const differences = (units: Readonly<UnitTable>): UnitTable =>
+  Object.fromEntries(Object.entries(units).map(([name, entry]) => [name, entryScale(entry).factor]));
+
+/** {@link reader}, for an amount to move a value by. */
+function offsetReader(accepts: Readonly<UnitTable> | undefined, display: Display, locale: string): (typed: string) => number {
+  const { accepts: shown } = display as { accepts?: Readonly<UnitTable> };
+  return (typed) => reader(accepts && differences(accepts), shown ? { ...display, accepts: differences(shown) } : display, locale)(typed);
+}
+
 /**
  * A number typed as text, so it can carry a unit: `12mm` in a field showing
  * centimeters commits `1.2`. Commits on blur or Enter, and once typing rests
@@ -187,6 +197,7 @@ function UnitFieldBody({
   const typing = useUnitTyping({
     value,
     read: reader(accepts, display, locale.locale),
+    readOffset: offsetReader(accepts, display, locale.locale),
     bounds: { step, min: minValue, max: maxValue, endless },
     disabled,
     mixed,
