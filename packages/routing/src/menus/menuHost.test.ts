@@ -152,4 +152,13 @@ describe('createMenuHost', () => {
     h.define({ id: 'other', menu: pref.group('', { cut: pref.action('cut') }) })();
     expect(h.current()).toBe(open);
   });
+  it('declares nothing when the open menu cannot be redrawn with the new def', () => {
+    const h = host();
+    h.define({ id: 'm', menu: pref.group('', { cut: pref.action('cut') }) });
+    h.open({ menu: 'm', client: { x: 0, y: 0 } });
+    const open = h.current();
+    expect(() => h.define({ id: 'm', menu: pref.group('', { cut: pref.action('cut') }) })).toThrow(/has key "cut"/);
+    expect(h.current()).toBe(open);
+    expect(h.open({ menu: 'm', client: { x: 0, y: 0 } })).toBe(true);
+  });
 });
