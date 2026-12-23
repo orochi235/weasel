@@ -51,6 +51,8 @@ through the latest render, so the callbacks need not be stable.
 `TextEditCommit` and `TextEditDraft` are one shape: `{ text, runs?, style? }`. **Runs are in play** when the node
 had some or the edit produced styling (`hasStyledRun`); a plain-text edit of a plain-text node carries `text` alone.
 `style` is present when the edit rewrote the node's own style (see "Turning off what the node sets", below).
+**Both carry only what the writers given save**: everything with `onChange`; without it, `runs` only with `setRuns`
+and `style` only with `setStyle`. A word made bold with `setText` alone sends no draft and writes nothing.
 
 | Member | Meaning |
 |---|---|
@@ -71,12 +73,14 @@ Rules of the session:
 
 - **`startEdit` on another id commits the open edit first.** On the id already open it does nothing, the caret
   option included. `onEnd` for the edit closing runs before `onStart` for the one opening, from the call itself.
-- **A commit that changes nothing writes nothing**: the overlay's runs, less the caret holder, equal what it opened
-  with, and no node style is held.
+  An edit that the commit's callbacks (its write, or `onEnd`) open stays open, and the id asked for does not open.
+- **A commit that changes nothing writes nothing**: what the writers given would save, less the caret holder, equals
+  what the overlay opened with.
 - **A commit whose write throws leaves the edit open**, its draft and held style restored, and rethrows. A write that
   opens another edit leaves that edit open.
 - **`selection` survives focus leaving the overlay.** A DOM selection outside the overlay is what clicking a styling
-  control makes, so the last range stays published; it clears on `startEdit` and when the edit ends. It follows the
+  control makes, so the last range stays published; it clears on `startEdit` and when the edit ends, and a render of
+  one edit never reads another's. It follows the
   DOM's `selectionchange`, which browsers fire from a task; the hook's own writes publish at once.
 - **Order of the setters** without `onChange`: `setStyle` when the edit holds a style, `setText`, then `setRuns`
   when runs are in play.
@@ -87,7 +91,7 @@ Rules of the session:
 |---|---|---|
 | `x`, `y` | required | Top left in CSS pixels relative to `container`. Always screen pixels; a `zoom` scales about this point. |
 | `width`, `height` | required | The box, pre-scale: CSS pixels, or world units when `zoom` is set. |
-| `fontSize` | required | Pre-scale: `style.fontSize * zoom` without `zoom`, the world `style.fontSize` with it. |
+| `fontSize` | required | The style's size as a number, pre-scale. With `zoom`, world units: `resolveScreenLength(style.fontSize, scale)`, `scale` being the view scale `pxScale` names. Without it, CSS pixels: a world size times the view scale, or a `{ px }` size's `px` as it is. |
 | `lineHeight` | `style.lineHeight` | The line height multiplier on screen. |
 | `verticalAlign` | `'top'` | Where the lines sit in `height`. Any other value sizes the overlay to its content and offsets it by the slack, re-measured as the line count changes. |
 | `zoom` | 1 | A CSS scale on the overlay, anchored at its top left. Every other size, and every metric the hook writes, is then pre-scale. |
@@ -96,7 +100,7 @@ Rules of the session:
 | `clip` | none | `{ top, right, bottom, left }`, pre-scale. Cuts the text at the box grown by these and scrolls it inside (see "Clipped text scrolls"). |
 
 **Set `zoom` for anything but zoom 1.** Without it the hook infers the world-to-screen factor as
-`fontSize / style.fontSize` and scales the node's `letterSpacing` by it, but run-level sizes and tracking, which the
+`fontSize / style.fontSize`, a `{ px }` size counting as its pixels, and scales the node's `letterSpacing` by it, but run-level sizes and tracking, which the
 overlay writes in world units, stay unscaled. With it, world units pass through and the transform scales them.
 
 ## The overlay
@@ -210,7 +214,8 @@ ends nothing. The full key table, styling shortcuts included, is
 
 When `container` changes during an edit, the overlay's content, draft, selection, held style, history, armed
 style, and scroll are carried to the overlay the new container opens, and the edit goes on. While `container` is
-`null` the carry waits; a commit meanwhile writes from a detached copy.
+`null` the carry waits, with `selection`, the styles, and what is armed still published; a commit meanwhile writes from
+a detached copy.
 
 ## Range styling
 
@@ -233,8 +238,8 @@ A run cannot say "not underlined" or "no script", so lowering underline, striket
 the range (`setFlagOverRange`, `clearScriptOverRange`, [§7.1](01-runs-and-styles.md#turning-a-flag-off-inside-a-node-that-sets-it)).
 The rewritten style is held in `nodeStyle` and written at the commit, so a cancel writes none. It needs `onChange`,
 or `setStyle` with `setRuns` (or `setStyle` alone when the range is the whole text); without them that part of the
-patch is declined and the rest applies. Bold and italic need neither: a run's `fontWeight` says regular, and
-`italic: false` says upright.
+patch is declined and the rest applies. Bold and italic need no node rewrite, since a run's `fontWeight` says regular
+and `italic: false` says upright, but over a range they are saved only through `setRuns` or `onChange`.
 
 ### Styling shortcuts
 
@@ -312,13 +317,13 @@ are tested by `nodeType` rather than `instanceof`.
 ## Read from
 
 In `packages/text-dom`: `package.json`, `README.md`, and in `src/`: `index.ts`, `useTextEdit.ts`, `textEditTypes.ts`,
-`editSession.ts`, `editEnd.ts`, `editOverlay.ts`, `overlayOpen.ts`, `overlayPlace.ts`, `overlayFrame.ts`,
+`editSession.ts`, `startEdit.ts`, `editEnd.ts`, `editOverlay.ts`, `overlayOpen.ts`, `overlayPlace.ts`, `overlayFrame.ts`,
 `overlayFollow.ts`, `overlayScroll.ts`, `overlayStyle.ts`, `overlayBaseline.ts`, `overlayLines.ts`,
 `overlayBreaks.ts`, `overlayDirection.ts`, the head of `overlaySmallCaps.ts`, `overlaySeed.ts`, `overlayDraft.ts`,
 `overlayTyping.ts`, `overlayEdits.ts`, `overlayHistory.ts`, `overlaySelection.ts`, `overlayListeners.ts`,
 `overlayHolder.ts`, `overlayCarry.ts`, `domRuns.ts`, `domOffsets.ts`, `publishedRange.ts`, `runSplice.ts`,
-`runStyle.ts`, `runSizeCss.ts`, `selectionStyling.ts`, `armedStyle.ts`, `heldNodeStyle.ts`, `styleShortcuts.ts`,
-`ownDocument.ts`, `pasteRuns.ts`, `pasteElements.ts`, `pasteWriter.ts`, and the head of `testing/textEditHarness.ts`.
+`runStyle.ts`, `runSizeCss.ts`, `selectionStyling.ts`, `armedStyle.ts`, `heldNodeStyle.ts`, `sessionState.ts`,
+`styleShortcuts.ts`, `ownDocument.ts`, `pasteRuns.ts`, `pasteElements.ts`, `pasteWriter.ts`, and the head of `testing/textEditHarness.ts`.
 Beside them: `editEnd` and `imeKey` in `packages/ui-input/src/textCommit.ts`; `historyKey` in
 `packages/gestures/src/ui/historyKey.ts`; `textOwnsChord` and `isEditableTarget` in
 `packages/gestures/src/ui/keyOwner.ts`; and the caret and selection fields of `packages/text/src/textStyle.ts`

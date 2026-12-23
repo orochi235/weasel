@@ -333,15 +333,28 @@ describe('useTextEdit — commit routes on the styling the edit produced', () =>
   });
 });
 
-it('uses the requested caret when a commit callback starts another edit', () => {
+it('leaves open the edit a commit callback opens in place of the one that closed it, at its own caret', () => {
   const h = makeHarness({ a: 'first', b: 'second', c: 'third' });
+  const onStart = vi.fn();
+  h.opts.onStart = onStart;
   const { result } = renderHook(() => useTextEdit(h.opts));
-  h.opts.onChange = () => result.current.startEdit('c');
+  h.opts.onChange = () => result.current.startEdit('c', { caret: 'end' });
   act(() => result.current.startEdit('a'));
   appendChar(getOverlay(h.container)!, '!');
-  act(() => result.current.startEdit('b', { caret: 'end' }));
-  expect(result.current.editingId).toBe('b');
+  act(() => result.current.startEdit('b', { caret: 0 }));
+  expect(result.current.editingId).toBe('c');
+  expect(onStart.mock.calls).toEqual([['a'], ['c']]);
   const selection = h.container.ownerDocument.getSelection()!;
   expect(selection.isCollapsed).toBe(true);
-  expect(selection.anchorOffset).toBe('second'.length);
+  expect(selection.anchorOffset).toBe('third'.length);
+});
+
+it('leaves open the edit onEnd opens as another startEdit closes the one before', () => {
+  const h = makeHarness({ a: 'first', b: 'second', c: 'third' });
+  const { result } = renderHook(() => useTextEdit(h.opts));
+  h.opts.onEnd = (id) => { if (id === 'a') result.current.startEdit('c'); };
+  act(() => result.current.startEdit('a'));
+  act(() => result.current.startEdit('b'));
+  expect(result.current.editingId).toBe('c');
+  expect(getOverlay(h.container)!.textContent).toBe('third');
 });
