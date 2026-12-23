@@ -103,6 +103,7 @@ function unitDrag(root: RefObject<HTMLElement | null>, now: () => BarReorderArgs
         dropMark = markDrop(units, from, to);
       };
       return {
+        live: () => now().onReorder !== undefined,
         move: follow,
         end(_, release, why) {
           dragging = false;

@@ -6539,3 +6539,9 @@ Calls the lanes made without a ruling:
 - 2026-12-22 (the fixer's call): curved bars honor flexible spacers, including the spacer from `Bar.Group end`.
   Drawn spacers share unused run length equally, leaving one gap at the seam of a closed run. Treating the spacers
   as zero length for placement was the alternative and contradicted their push-to-end contract.
+
+## Audit scour fix 1184 (2026-12-23): Bar
+
+- 2026-12-23 (the fixer's call): a read-only `Bar` refuses a reorder, as a disabled one does, by its own props or a
+  scope around it: it marks no units and names no shortcuts, and a drag under way ends unreported. Leaving the order
+  editable while read-only holds the cells' values was the alternative (ui.components.Bar D19).

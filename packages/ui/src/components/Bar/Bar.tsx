@@ -9,7 +9,7 @@ import { FormScope } from '../ActionButton/controlForm';
 import { BarDivider, BarGroup, BarItem, BarReadout, BarSpacer } from './barParts';
 import { useRun, type Orientation } from '../Run';
 import { useControlSize, withControlSize, type ControlSizeProps } from '../ControlSize';
-import { holdScope, useDisabled, type HoldProps } from '../Disabled';
+import { holdScope, useControlAccess, type HoldProps } from '../Disabled';
 
 /** Which way a bar runs. */
 export type BarOrientation = Orientation;
@@ -72,7 +72,7 @@ export interface BarProps extends ControlSizeProps, HoldProps {
   order?: PrefOrder;
   /** Given, each keyed child and each `Bar.Item` with an `in` is marked with `data-bar-unit` and `data-bar-in`, and a
    *  Cmd-drag (Ctrl-drag off Apple platforms) moves one among its container's, calling this with the order it
-   *  settles on. */
+   *  settles on. A disabled or read-only bar, by its own props or a scope around it, reorders nothing. */
   onReorder?: (order: PrefOrder) => void;
   /** Every child key of a container, cells the bar does not draw included, so a reorder keeps their places. Unset,
    *  or undefined for a path, the drawn units are the whole list. */
@@ -97,9 +97,12 @@ export interface BarProps extends ControlSizeProps, HoldProps {
 export function Bar(own: BarProps) {
   const run = useRun();
   // Off or disabled, the bar's lead dims as a heading's name does; disabled, every cell is disabled too.
-  const props = { ...own, off: useDisabled(own).disabled || own.off === true };
+  const { state } = useControlAccess(own);
+  // A reorder is an edit, so a held bar offers none: no unit marks, no shortcuts, and an end to a drag under way.
+  const onReorder = state === 'enabled' ? own.onReorder : undefined;
+  const props = { ...own, onReorder, off: state === 'disabled' || own.off === true };
   const sm = useControlSize(props.size) === 'sm';
-  const { items: read, repeated } = lineItems(props.children, props.onReorder !== undefined);
+  const { items: read, repeated } = lineItems(props.children, onReorder !== undefined);
   const items = props.divided ? dividedItems(read) : read;
   if (props.overflow === 'menu') {
     while (items.at(-1)?.spacer || items.at(-1)?.divider) items.pop();
@@ -112,7 +115,7 @@ export function Bar(own: BarProps) {
     ? <BarAlong {...props} items={items} sm={sm} shape={run.shape} align={run.align ?? 'center'} />
     : <BarLine {...props} items={items} sm={sm} orientation={props.orientation ?? run.orientation} />;
   return holdScope(own, (
-    <BarMarkContext.Provider value={props.onReorder !== undefined}>
+    <BarMarkContext.Provider value={onReorder !== undefined}>
       <FormScope form="bar">{withControlSize(own.size, bar)}</FormScope>
     </BarMarkContext.Provider>
   ));

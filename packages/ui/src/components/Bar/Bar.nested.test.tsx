@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { isApplePlatform } from '@weasel-js/gestures';
 import type { PrefOrder } from '@weasel-js/prefs';
 import { Bar } from './Bar';
+import { Disabled, ReadOnly } from '../Disabled';
 
 // jsdom lays nothing out: every marked unit is 40 px wide, side by side along x in document order, so the outer
 // bar's `a` is at 0, its `b` at 40, the inner bar's three in it from 80 to 200, and the outer `c` at 200.
@@ -122,4 +123,13 @@ describe('a bar nested in a bar of the same keys', () => {
     alt(button('inner c'), 'ArrowLeft');
     expect(outer.mock.calls).toEqual([[{ '': ['a', 'c', 'b'] }], [{ '': ['a', 'b', 'c'] }]]);
   });
+});
+
+it.each([['disabled', Disabled], ['read-only', ReadOnly]] as const)('a bar in a %s scope reorders nothing and marks no units', (_, Scope) => {
+  const onReorder = vi.fn<Told>();
+  const { container } = render(<Scope when reason="Locked"><Bar label="Tools" onReorder={onReorder}>{KEYS.map((key) => <button key={key} type="button">{key}</button>)}</Bar></Scope>);
+  expect(container.querySelector('[data-bar-unit], [aria-keyshortcuts]')).toBeNull();
+  alt(button('a'), 'ArrowRight');
+  drag(button('a'), 20, 110);
+  expect(onReorder).not.toHaveBeenCalled();
 });

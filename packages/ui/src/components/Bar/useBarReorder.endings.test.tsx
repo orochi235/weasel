@@ -126,6 +126,20 @@ describe('a Cmd-drag of a bar\'s unit', () => {
     expect(onReorder.mock.calls).toEqual(removed === 'a' ? [] : [[{ '': ['c', 'a'] }]]);
   });
 
+  it.each(['disabled', 'readOnly'] as const)('ends at once, marks and all, as the bar turns %s', (held) => {
+    const onReorder = vi.fn();
+    const bar = (on: boolean) => <Bar label="T" onReorder={onReorder} {...{ [held]: on }}>{['a', 'b', 'c'].map((key) => unit(key))}</Bar>;
+    const { rerender } = render(bar(false));
+    fireEvent.pointerDown(el('a'), at(20));
+    move(110);
+    expect(marks()).toBe(2);
+    rerender(bar(true));
+    expect(marks()).toBe(0);
+    rerender(bar(false));
+    release(110);
+    expect(onReorder).not.toHaveBeenCalled();
+  });
+
   it('outlives the element it began on', () => {
     const { onReorder, draw } = setup();
     fireEvent.pointerDown(el('a'), at(20));
