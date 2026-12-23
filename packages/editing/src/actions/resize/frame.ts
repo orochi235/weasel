@@ -4,7 +4,7 @@ import type { InvocationCtx } from '@weasel-js/routing';
 import { pointerStateOf, localToWorld, worldDeltaToLocal, type TargetTransform, carryPose, planeOf, fixedCornerOf, movedEdges, remapRotatedLeaf, translatePoseViaDescriptor, type PoseDescriptor, outsetBox, quantizedPreview, framedBounds } from '@weasel-js/core';
 import type { NodeId, Bounds, GestureReaders, BoundsConstraint, GestureContext, RotatedPose, MinSize } from '@weasel-js/core';
 import { boxFrame, isTurned } from './boxFrame';
-import { grownBox, landedBox, landedWorld } from './landed';
+import { grownBox, landedBox, landedWorld, sizedAtAnchor } from './landed';
 import { shortfall, type ResizeMinimum } from './minimum';
 import type { PoseFrame } from '@weasel-js/core/engine';
 import type { ResizeBox, ResizeFrame, ResizePlace, ResizeSession } from './session';
@@ -157,18 +157,41 @@ interface QuantizedBox {
   moved: boolean;
 }
 
-/** {@link worldsInBox} stored, on the output grid, with the box read back off what was stored. */
+/** The poses that take the box's ink to `asked`, held to the minimum and put on the output grid, with the box
+ *  read back off what was stored. */
 function quantizedInBox(place: ResizePlace, asked: Bounds, opts: { aspect?: boolean }): QuantizedBox {
-  const { worlds, proposed, ink } = worldsInBox(place, asked, opts);
+  const { box, minimum } = place;
+  const ink = (minimum && clampedToMinimum(asked, box, minimum.box, opts.aspect === true)) ?? asked;
+  const proposed = poseInInk(ink, box.extents, box.anchor, box.bounds);
+  const first = storedInBox(place, proposed, ink);
+  const lone = first.landed.lone;
+  if (!first.moved || !lone || boxFrame(box, proposed).identity) return first;
+  // The grid sized the pose holding its stored corner, but it draws about its center: it is posed again at the
+  // size the grid gave it, so the pin holds the corner as drawn.
+  const { width, height } = lone.g.getBounds(lone.world);
+  return { ...storedInBox(place, sizedAtAnchor(proposed, width, height, box.anchor), ink), moved: true };
+}
+
+/** Every write id posed with the box at `proposed`, inside `ink`, and stored on the output grid. */
+function storedInBox(place: ResizePlace, proposed: Bounds, ink: Bounds): QuantizedBox {
+  const { box, sharedBox } = place;
+  const worlds = new Map<NodeId, unknown>();
+  for (const id of place.writeIds) {
+    const start = place.startWorlds.get(id);
+    if (start === undefined) continue;
+    const g = place.geometryOf(id);
+    const world = leafPose(g, start, box.bounds, proposed, sharedBox);
+    worlds.set(id, sharedBox ? world : pinFixedCorner(g, world, box, proposed, ink));
+  }
   let moved = false;
   // The output grid is the invariant, so it shapes the poses after the snap and the constraints.
   const { poses: previews, frame } = settle(place, new Map([...worlds].map(([id, w]) => [id, sceneWorld(place, id, w)])), (id, pose) => {
-    const next = quantizedPreview(place.scene, id, pose, place.box.anchor);
+    const next = quantizedPreview(place.scene, id, pose, box.anchor);
     if (next !== pose) moved = true;
     return next;
   });
   const id = place.writeIds[0];
-  const lone = !place.sharedBox && previews.has(id) ? { id, g: place.geometryOf(id), world: worlds.get(id) } : undefined;
+  const lone = !sharedBox && previews.has(id) ? { id, g: place.geometryOf(id), world: worlds.get(id) } : undefined;
   const boxed = { previews, proposed, lone };
   return { landed: moved ? landedBox(place, boxed, frame) : boxed, ink, frame, moved };
 }
@@ -185,28 +208,6 @@ function clampedToMinimum(asked: Bounds, box: ResizeBox, min: MinSize, aspect: b
     height: min.height > 0 ? min.height + e.top + e.bottom : 0,
   };
   return (aspect ? clampToMinSizeKeepingAspect : clampToMinSize)(asked, box.anchor, least, box.ink);
-}
-
-/** Where every write id draws with the box's ink taken to `asked`, held to the
- *  minimum, before anything is stored: `ink` is where that left it, and
- *  `proposed` the pose box inside it. */
-function worldsInBox(
-  place: ResizePlace,
-  asked: Bounds,
-  opts: { aspect?: boolean },
-): { worlds: Map<NodeId, unknown>; proposed: Bounds; ink: Bounds } {
-  const { box, sharedBox } = place;
-  const ink = (place.minimum && clampedToMinimum(asked, box, place.minimum.box, opts.aspect === true)) ?? asked;
-  const proposed = poseInInk(ink, box.extents, box.anchor, box.bounds);
-  const worlds = new Map<NodeId, unknown>();
-  for (const id of place.writeIds) {
-    const start = place.startWorlds.get(id);
-    if (start === undefined) continue;
-    const g = place.geometryOf(id);
-    const world = leafPose(g, start, box.bounds, proposed, sharedBox);
-    worlds.set(id, sharedBox ? world : pinFixedCorner(g, world, box, proposed, ink));
-  }
-  return { worlds, proposed, ink };
 }
 
 /** The pointer put on the box's diagonal, for an aspect-locked corner: the

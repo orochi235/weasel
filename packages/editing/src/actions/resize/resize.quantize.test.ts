@@ -3,7 +3,7 @@
  * holding the side the drag holds, and commits that same pose.
  */
 import { describe, expect, it } from 'vitest';
-import { alignToGrid, snapToPitch, type OutputGrid } from '@weasel-js/geom';
+import { alignToGrid, poseFrameOf, snapToPitch, transformPoint, type OutputGrid } from '@weasel-js/geom';
 import type { InvocationCtx, ResizeAnchor } from '@weasel-js/routing';
 import { createScene, OUTPUT_GRID_KEY, quantizeSize, defaultCommitAdapter } from '@weasel-js/core/engine';
 import { asNodeId, type NodeId, type RectPose, type Scene } from '@weasel-js/core';
@@ -95,7 +95,7 @@ describe('a resize under a quantize rule', () => {
       return scene;
     }
     function dragIds(scene: S, ids: NodeId[], from: { x: number; y: number }, to: { x: number; y: number }, constraints: unknown[] = [],
-      { anchor = { x: 'min', y: 'free' }, shift = false }: { anchor?: ResizeAnchor; shift?: boolean } = {}) {
+      { anchor = { x: 'min', y: 'free' }, shift = false, onPreview }: { anchor?: ResizeAnchor; shift?: boolean; onPreview?: () => void } = {}) {
       const ctx = (at: { x: number; y: number }) => ({
         world: at,
         screen: { x: 0, y: 0 },
@@ -110,6 +110,7 @@ describe('a resize under a quantize rule', () => {
       if (invoker.timing !== 'ongoing') throw new Error('expected ongoing');
       const handle = invoker.start(ctx(from), undefined);
       handle.onMove!(ctx(to));
+      onPreview?.();
       handle.onEnd!(ctx(to), 'commit');
     }
 
@@ -127,6 +128,34 @@ describe('a resize under a quantize rule', () => {
       scene.add({ id: asNodeId('n0'), kind: 'mark', layer: 'main', data: { kind: 'box', minSize: { width: 10.4, height: 0 } } as Data, pose: { x: 0, y: 0, width: 20, height: 10 } });
       dragIds(scene, [asNodeId('n0')], { x: 20, y: 5 }, { x: 5, y: 5 });
       expect(scene.get(asNodeId('n0'))!.pose).toMatchObject({ x: 0, width: 11 });
+    });
+
+    describe('holds the fixed corner, as drawn, of', () => {
+      const SKEW = [1, 0.5, 0.8, 1] as const;
+      const drawn = (p: RectPose, x: number, y: number) => transformPoint(poseFrameOf(p)!, p.x + x * p.width, p.y + y * p.height);
+      for (const [name, frame] of [['a quarter-turned box', { rotation: Math.PI / 2 }], ['a turned box', { rotation: 0.6 }], ['a skewed box', { transform: SKEW }]] as const) {
+        for (const side of ['min', 'max'] as const) {
+          it(`${name}, dragged from its ${side === 'min' ? 'right' : 'left'} edge`, () => {
+            const start: RectPose = { x: 0, y: 0, width: 20, height: 20, ...frame };
+            const scene = unitScene(start);
+            const [held, moving, by] = side === 'min' ? [0, 1, -9.6] : [1, 0, 9.6];
+            const [ax, ay] = drawn(start, moving, 0.5);
+            const [dx, dy] = 'rotation' in frame ? [Math.cos(frame.rotation), Math.sin(frame.rotation)] : [SKEW[0], SKEW[1]];
+            const id = asNodeId('n0');
+            const seen: RectPose[] = [];
+            dragIds(scene, [id], { x: ax, y: ay }, { x: ax + by * dx, y: ay + by * dy }, [], {
+              anchor: { x: side, y: 'free' }, onPreview: () => seen.push(scene.overrides.read(id)!.pose as RectPose),
+            });
+            const end = scene.get(id)!.pose;
+            expect(seen).toEqual([end]);
+            expect(end.width).toBeCloseTo(10, 9);
+            const [x0, y0] = drawn(start, held, 0.5);
+            const [x1, y1] = drawn(end, held, 0.5);
+            expect(x1).toBeCloseTo(x0, 9);
+            expect(y1).toBeCloseTo(y0, 9);
+          });
+        }
+      }
     });
 
     describe('stops at the first grid size that meets every minimum', () => {

@@ -53,7 +53,7 @@ export function landedBox(
 }
 
 /** `b` resized to `width` by `height`, holding the sides `anchor` holds. */
-function sizedAtAnchor(b: Bounds, width: number, height: number, anchor: ResizeAnchor): Bounds {
+export function sizedAtAnchor(b: Bounds, width: number, height: number, anchor: ResizeAnchor): Bounds {
   const at = (pos: number, from: number, to: number, side: ResizeAnchor['x']): number =>
     side === 'min' ? pos : side === 'max' ? pos + from - to : pos + (from - to) / 2;
   return { x: at(b.x, b.width, width, anchor.x), y: at(b.y, b.height, height, anchor.y), width, height };
