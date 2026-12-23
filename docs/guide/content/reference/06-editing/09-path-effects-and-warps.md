@@ -310,10 +310,10 @@ From `@weasel-js/geom/warp`. Every map takes and answers points in the same spac
 | `clothOver(box, rows, cols, mapping = 'bicubic')` | A cloth warp of `rows` × `cols` patches over `box` that leaves it where it is. |
 | `resizeCloth(warp, rows, cols)` | `warp` resampled to a new grid; `warp` itself when the size is unchanged. |
 | `pathWarpMap(warp, source)` | The point map. A perspective plane warp whose corners are not strictly convex falls back to bilinear until they are, and so does one over a `source` whose outline reaches the map's horizon. Only those and a pin warp read `source`. |
-| `applyPathWarp(source, warp, tolerance = 0.5)` | `source` warped and refit (`warpPath`). |
+| `applyPathWarp(source, warp, tolerance = 0.5)` | `source`'s drawn outline, corner specs expanded, warped and refit (`warpPath`). |
 | `warpControls(warp)` | The points a user drags: corners, mesh points, or each pin's `to`. |
 | `moveWarpControl(warp, index, to)` | `warp` with control `index` at `to`; `warp` unchanged for an index out of range. |
-| `warpPath(path, map, opts?)` | `path` carried through `map` and refit as cubics within `opts.tolerance` (default 0.5). Every anchor stays an anchor; a segment the map keeps straight stays straight; fill rules carry over. Each segment is sampled 8 to 64 times, so a bend narrower than the spacing can pass unseen. |
+| `warpPath(path, map, opts?)` | `path` carried through `map` and refit as cubics within `opts.tolerance` (default 0.5). Every anchor stays an anchor; a segment the map keeps straight stays straight; fill rules carry over. Each segment is sampled 8 to 64 times, so a bend narrower than the spacing can pass unseen. `opts.expandCorners` (default false) warps the drawn outline of a path with corner specs; off, each spec stays on its anchor and rounds the result anew. |
 | `bilinearQuad(q)` | The bilinear `UvMap` from the unit square onto `q`. |
 | `projectiveQuad(q)`, `squareToQuadHomography(q)` | The projective map onto `q`, and its eight coefficients; `null` when `q` is not strictly convex. |
 | `meshGridOver(box, rows, cols)`, `meshGridFrom(map, rows, cols)` | An even grid over `box`, or the grid `map` makes of an even one. Counts are rounded and at least 1; a count that is not finite throws a `RangeError`. |

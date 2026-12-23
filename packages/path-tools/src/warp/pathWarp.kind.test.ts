@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { asPolygonPath, PathBuilder, rectPath, setDefaultOpenFill, type PolygonPath } from '@weasel-js/geom';
-import { planeOver } from '@weasel-js/geom/warp';
+import { asPolygonPath, PathBuilder, rectPath, setDefaultOpenFill, withCorner, type PolygonPath } from '@weasel-js/geom';
+import { pathWarpMap, planeOver, warpPath } from '@weasel-js/geom/warp';
 import { heldPathWarpOf, heldWarpResult, resolvePathWarp, type HeldPathWarp } from './pathWarp';
 
 const box = { x: 0, y: 0, width: 10, height: 10 };
@@ -35,6 +35,15 @@ describe('a held warp over a path whose commands changed', () => {
     expect(resolvePathWarp(nodeWith(path('line')) as never)).not.toBeNull();
     expect(resolvePathWarp(nodeWith(path('move')) as never)).toBeNull();
   });
+});
+
+it('resolves a warp of a rounded path saved with its corner specs kept', () => {
+  const source = withCorner(asPolygonPath(rectPath(0, 0, 10, 10)), 0, { shape: 'round', radius: 2 });
+  const warp = { ...planeOver(box), corners: [{ x: 0, y: 0 }, { x: 20, y: 0 }, { x: 20, y: 12 }, { x: 0, y: 10 }] as const };
+  const h: HeldPathWarp = { id: 'w', source, warp, tolerance: 0.5, frame: [1, 0, 0, 1, 0, 0] };
+  const node = (path: PolygonPath) => ({ kind: 'mark', pose: { x: 0, y: 0, width: 20, height: 12 }, data: { path, warp: h } });
+  expect(resolvePathWarp(node(heldWarpResult(h)) as never)).not.toBeNull();
+  expect(resolvePathWarp(node(warpPath(source, pathWarpMap(warp, source), { tolerance: 0.5 })) as never)).not.toBeNull();
 });
 
 it('makes a held pin warp again when the default open fill changes under it', () => {

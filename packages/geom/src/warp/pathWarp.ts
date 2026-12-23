@@ -135,9 +135,10 @@ export function pathWarpMap(warp: PathWarp, source: PolygonPath): (p: Point) => 
   }
 }
 
-/** `source` warped by `warp`, refitted within `tolerance` (`warpPath`). */
+/** `source`'s drawn outline, its corner specs expanded, warped by `warp` and
+ *  refitted within `tolerance` (`warpPath`). */
 export function applyPathWarp(source: PolygonPath, warp: PathWarp, tolerance = 0.5): PolygonPath {
-  return warpPath(source, pathWarpMap(warp, source), { tolerance });
+  return warpPath(source, pathWarpMap(warp, source), { tolerance, expandCorners: true });
 }
 
 /** The points a user drags to change `warp`: a plane warp's corners, a
