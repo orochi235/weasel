@@ -24,8 +24,9 @@ export interface PickHudProps {
   viewRef: React.RefObject<View>;
   /** Client coords to world. Defaults to the canvas's rect and `viewRef`. A
    *  canvas whose routing converts some other way (a CSS transform, a 3D host)
-   *  passes that conversion, so the readout agrees with the picks. */
-  toWorld?: (clientX: number, clientY: number) => [number, number];
+   *  passes that conversion, so the readout agrees with the picks.
+   *  Null where the point maps nowhere, as while a transform flattens the canvas. */
+  toWorld?: (clientX: number, clientY: number) => [number, number] | null;
   /** World-space hit-test. Same shape as `useSelectTool`'s `pickEvery`. */
   pickEvery: (world: WorldPoint) => readonly string[];
   /** Optional single-best resolver — the id this point would select on a

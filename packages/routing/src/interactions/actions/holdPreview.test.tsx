@@ -84,13 +84,13 @@ describe('holdPreview', () => {
     const r = rig();
     r.tap('p');
     r.send('keydown', 'u');
-    expect(r.shown).toHaveBeenCalledWith({ op: 'union' }, expect.anything());
+    expect(r.shown).toHaveBeenCalledWith({ viewId: null, op: 'union' }, expect.anything());
     expect(r.run).not.toHaveBeenCalled();
     r.send('keydown', 'u');
     expect(r.shown).toHaveBeenCalledTimes(1);
     r.send('keyup', 'u');
     expect(r.hidden).toHaveBeenCalledTimes(1);
-    // With the press's deps: the release's own ctx carries none.
+    // The release's own ctx carries no deps.
     expect(r.run).toHaveBeenCalledWith(
       { viewId: null, op: 'union' },
       expect.objectContaining({ keymaps: expect.anything() }),
@@ -102,7 +102,7 @@ describe('holdPreview', () => {
     const r = rig({ params: () => ({ op }) });
     r.tap('p');
     r.send('keydown', 'u');
-    expect(r.shown).toHaveBeenCalledWith({ op: 'union' }, expect.anything());
+    expect(r.shown).toHaveBeenCalledWith({ viewId: null, op: 'union' }, expect.anything());
     op = 'intersect';
     r.send('keyup', 'u');
     expect(r.run).toHaveBeenCalledWith({ viewId: null, op: 'intersect' }, expect.anything());
@@ -204,7 +204,7 @@ describe('holdPreview', () => {
     act(() => { r.registry.tune('unite', { params: { op: 'tuned', keep: true } }); });
     r.tap('p');
     r.send('keydown', 'u');
-    expect(r.shown).toHaveBeenCalledWith({ op: 'union', keep: true }, expect.anything());
+    expect(r.shown).toHaveBeenCalledWith({ viewId: null, op: 'union', keep: true }, expect.anything());
     r.send('keyup', 'u');
     expect(r.run).toHaveBeenCalledWith({ viewId: null, op: 'union', keep: true }, expect.anything());
   });

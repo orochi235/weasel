@@ -109,6 +109,14 @@ describe('directionMarks on a cubic standing still at its middle', () => {
     };
     expect(directionMarks(set)).toEqual([{ x: 7.5, y: 0, dx: -1, dy: 0, sub: 0 }]);
   });
+
+  it('marks a cubic moving slowly through its middle by the way it moves, not the way it turns', () => {
+    const [mark] = directionMarks({
+      anchors: [[{ x: 0, y: 0, outHandle: { x: 0, y: 100 } }, { x: 10, y: 0, inHandle: { x: -9.99999998, y: 100 } }]],
+      closed: [false],
+    });
+    expect(mark!.dx).toBeCloseTo(1, 9);
+  });
 });
 
 describe('directionMarks on a one-anchor loop', () => {

@@ -44,8 +44,8 @@ export function GestureLog({ canvas }: { canvas: SceneCanvasApi | null }) {
     const element = canvas?.element;
     if (!canvas || !element) return;
     const toWorld = (clientX: number, clientY: number) => {
-      const [x, y] = canvas.clientToWorld(clientX, clientY);
-      return { x, y };
+      const at = canvas.clientToWorld(clientX, clientY);
+      return at && { x: at[0], y: at[1] };
     };
     return watchGestures(element, toWorld, (event) => {
       const parsed = inputRouteOf(event);

@@ -26,8 +26,9 @@ export function actionLeafKey(key: string): string {
 
 /** The keys an action pref may fire and still reach a registered action: `keys`, and the bare id of each variant. */
 export function liveActionsFor(keys: Iterable<string>): Set<string> {
-  // A bare parametric id is drawn as its variants, so a variant key makes its id live too.
-  return new Set([...keys].flatMap((k) => (k.includes(':') ? [k, k.slice(0, k.indexOf(':'))] : [k])));
+  // A bare parametric id is drawn as its variants, so a variant key makes its id live too. The last colon parts the
+  // two: an id may hold one, and a variant's part never does.
+  return new Set([...keys].flatMap((k) => (k.includes(':') ? [k, k.slice(0, k.lastIndexOf(':'))] : [k])));
 }
 
 /** The tree paths of the action prefs in `root` that fire a key not among `keys`, nor the bare id of one. */

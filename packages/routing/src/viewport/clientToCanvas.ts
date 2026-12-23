@@ -1,4 +1,4 @@
-import { clientScaleOf, type ShownElement } from '@weasel-js/gestures';
+import { clientScaleOf, shownLayoutOf, type ShownElement } from '@weasel-js/gestures';
 
 export { clientScaleOf, type ShownElement };
 
@@ -20,12 +20,12 @@ export interface LayoutBox {
  */
 export function layoutBoxOf(el: ShownElement): LayoutBox {
   const r = el.getBoundingClientRect();
-  const scale = clientScaleOf(el, r);
+  const { scale, ...layout } = shownLayoutOf(el, r);
   // A transform that flattens an axis leaves its layout size where layout put it.
-  const along = (client: number, by: number, offset: number | undefined) => (by > 0 ? client / by : offset ?? 0);
+  const along = (client: number, by: number, size: number) => (by > 0 ? client / by : size);
   return {
     left: r.left, top: r.top, scale,
-    width: along(r.width ?? 0, scale.x, el.offsetWidth), height: along(r.height ?? 0, scale.y, el.offsetHeight),
+    width: along(r.width ?? 0, scale.x, layout.width), height: along(r.height ?? 0, scale.y, layout.height),
   };
 }
 
@@ -70,13 +70,13 @@ export function contentBoxOf(el: ShownElement): LayoutBox {
  * its {@link contentBoxOf | content box}, where a canvas draws, dividing out
  * any scale an ancestor transform shows it at. Apps drawing in CSS-pixel space
  * feed the result directly into world math when pan/zoom is identity. With pan/zoom, compose this with your
- * inverse-viewport transform.
+ * inverse-viewport transform. Null while a transform flattens the canvas, as {@link clientToCanvasRect} answers.
  */
 export function clientToCanvas(
   canvas: ShownElement,
   clientX: number,
   clientY: number,
-): [number, number] {
+): [number, number] | null {
   return clientToCanvasRect(contentBoxOf(canvas), clientX, clientY);
 }
 
@@ -101,13 +101,17 @@ export interface ShownScroller extends ShownElement {
 /**
  * Where `el` sits in `scroller`'s scrolled content, in the scroller's own CSS px: the `scrollLeft` and `scrollTop`
  * that would put `el`'s top-left corner at the scroller's top-left, inside its border. An ancestor transform drawing
- * both at another size is divided out, as {@link clientToCanvas} divides it.
+ * both at another size is divided out, as {@link clientToCanvas} divides it. Null while one flattens the scroller,
+ * which leaves nothing on screen to read the place off.
  */
-export function scrolledPlaceOf(el: Pick<ShownElement, 'getBoundingClientRect'>, scroller: ShownScroller): { x: number; y: number } {
+export function scrolledPlaceOf(el: Pick<ShownElement, 'getBoundingClientRect'>, scroller: ShownScroller): { x: number; y: number } | null {
   const r = el.getBoundingClientRect();
   // From the border box's corner: the border comes off below, and a scroller's padding scrolls with its content.
-  const [x, y] = clientToCanvasRect(layoutBoxOf(scroller), r.left, r.top);
-  return { x: x - (scroller.clientLeft ?? 0) + scroller.scrollLeft, y: y - (scroller.clientTop ?? 0) + scroller.scrollTop };
+  const at = clientToCanvasRect(layoutBoxOf(scroller), r.left, r.top);
+  return at && {
+    x: at[0] - (scroller.clientLeft ?? 0) + scroller.scrollLeft,
+    y: at[1] - (scroller.clientTop ?? 0) + scroller.scrollTop,
+  };
 }
 
 /**
@@ -115,12 +119,17 @@ export function scrolledPlaceOf(el: Pick<ShownElement, 'getBoundingClientRect'>,
  * every move: a {@link LayoutBox} (a canvas's from {@link contentBoxOf}), or
  * any `{ left, top }`. Its `scale`, when it has one, is divided out; a bare
  * `DOMRect` has none and maps unscaled.
+ *
+ * Null while either scale is 0, as under `scaleX(0)`: no client point maps into a flattened box. Skip a hover or move
+ * that has no point; a gesture in progress keeps its last one, and ends there.
  */
 export function clientToCanvasRect(
   rect: { left: number; top: number; scale?: { x: number; y: number } },
   clientX: number,
   clientY: number,
-): [number, number] {
+): [number, number] | null {
+  const { x, y } = rect.scale ?? { x: 1, y: 1 };
+  if (!(x > 0 && x < Infinity && y > 0 && y < Infinity)) return null;
   // eslint-disable-next-line no-restricted-syntax -- the one place a client point is taken off a box's corner.
-  return [(clientX - rect.left) / (rect.scale?.x ?? 1), (clientY - rect.top) / (rect.scale?.y ?? 1)];
+  return [(clientX - rect.left) / x, (clientY - rect.top) / y];
 }

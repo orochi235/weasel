@@ -84,7 +84,7 @@ for (const scaled of [false, true]) {
     expect(rgbAt(img, frame, client)).toSatisfy((rgb: number[]) => near(rgb, RED));
     // A point just outside the square, on the side the border box's corner would have put it, is green.
     expect(rgbAt(img, frame, canvasToClient(canvas, 52, 34))).toSatisfy((rgb: number[]) => near(rgb, GREEN));
-    const [x, y] = clientToCanvas(canvas, ...client);
+    const [x, y] = clientToCanvas(canvas, ...client)!;
     expect(x).toBeCloseTo(62, 6);
     expect(y).toBeCloseTo(42, 6);
   });

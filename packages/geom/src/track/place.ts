@@ -15,8 +15,9 @@ export interface RunSpot {
   clipped: 'none' | 'part' | 'past';
 }
 
-/** Items laid to meet a run's end land on it only to within rounding, so ends are judged within this of exact. */
-const endHair = (length: number): number => 1e-9 * Math.max(1, length);
+/** Items laid to meet a run's end land on it only to within rounding, so ends are judged within this of exact: a share
+ *  of the run's `length`, so it never reaches as far as a lap of a short run. */
+export const endHair = (length: number): number => 1e-9 * length;
 
 const clipOf = (lo: number, hi: number, start: number, end: number, hair = 0): RunSpot['clipped'] =>
   lo >= start - hair && hi <= end + hair ? 'none' : hi <= start + hair || lo >= end - hair ? 'past' : 'part';

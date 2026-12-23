@@ -59,7 +59,7 @@ describe('screen and world maps', () => {
       expect(close(sx, s.x, 1e-9) && close(sy, s.y, 1e-9)).toBe(true);
       const [wx, wy] = screenToWorld(s.x, s.y, viewToTransform(v));
       expect(close(wx, p.x, 1e-9) && close(wy, p.y, 1e-9)).toBe(true);
-      const [cx, cy] = clientToWorld(s.x + 30, s.y - 7, { left: 30, top: -7 }, v);
+      const [cx, cy] = clientToWorld(s.x + 30, s.y - 7, { left: 30, top: -7 }, v)!;
       expect(close(cx, p.x, 1e-9) && close(cy, p.y, 1e-9)).toBe(true);
     }), runs(N));
   }, T);

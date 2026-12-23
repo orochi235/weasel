@@ -39,7 +39,7 @@ const at = (x: number): Point => ({ x, y: x });
  * disagree; it runs without elevating quadratics, so both handles of one read its control
  * point's index. An anchor no command stores, where a drawing command opens a subpath
  * without an `M`, reads the pen's place: 0 before the first command, or a point an earlier
- * anchor holds after a `Z`. Its `point` is -1.
+ * anchor holds after a `Z`, which is its `pen`. Its `point` is -1.
  */
 export function heldBy(path: PolygonPath, set: AnchorSet): Held[][] {
   const coords = new Float32Array(path.coords.length);
@@ -64,6 +64,7 @@ export function heldBy(path: PolygonPath, set: AnchorSet): Held[][] {
       const { inHandle, outHandle } = set.anchors[s][i];
       const held: Held = {
         point: stored ? point : -1, in: inHandle && pointOf(a.inHandle), out: outHandle && pointOf(a.outHandle), sub: s, idx: i,
+        ...(stored || point < 0 ? {} : { pen: point }),
       };
       return i === 0 && closing !== undefined ? { ...held, closing } : held;
     });
@@ -175,7 +176,8 @@ function runsBackward(
  * several subpaths had an anchor there, the one most of its subpath came from. A handle an edit
  * gave an anchor that had none takes the anchor's point. An anchor the edit made is a blend of
  * the nearest kept anchors either side of it in its subpath, by its distance to each, or a copy of the one it has, marked `made`;
- * its origin is `null` when its subpath has none.
+ * its origin is `null` when its subpath has none. A subpath start no command stored, moved off the earlier anchor the
+ * pen sat on, copies that anchor's point, also marked `made`.
  */
 export function editAnchorSetTracked(
   path: PolygonPath,
@@ -199,7 +201,9 @@ export function editAnchorSetTracked(
       // One that ends an open subpath is only arrived at, and any subpath's first is written where it leaves.
       const side = i === 0 ? 'leaving' : i === sub.length - 1 && !set.closed[s] ? 'arriving' : null;
       const from = h && (side ? pointOn(h, side, flipped[i]) : h.point);
-      const origin = from !== undefined ? { a: from, b: from, t: 0 } : blended(sub, subHeld, flipped, set.closed[s], i);
+      const pen = h ? undefined : sources.pen(sub[i]);
+      const origin = from !== undefined ? { a: from, b: from, t: 0 }
+        : pen !== undefined ? { a: pen, b: pen, t: 0, made: true as const } : blended(sub, subHeld, flipped, set.closed[s], i);
       own.push(origin && flipped[i] ? { ...origin, reversed: true } : origin);
     });
   });

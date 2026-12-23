@@ -72,12 +72,13 @@ export interface HostPointer {
   peeking: boolean;
 }
 
-/** Where the pointer last was over `host`, in the host's own pixels; null with no host or no such spot. */
+/** Where the pointer last was over `host`, in the host's own pixels; null with no host or no such spot, or while
+ *  a transform flattens the host. */
 export function hostPointOf(host: HTMLElement | null, pointer: HostPointer): LoupePoint | null {
   const p = pointer.client;
   if (!host || !p) return null;
-  const [x, y] = clientToCanvas(host, p.clientX, p.clientY);
-  return { x, y };
+  const at = clientToCanvas(host, p.clientX, p.clientY);
+  return at && { x: at[0], y: at[1] };
 }
 
 /** What the loupe's input reaches past the pointer. */

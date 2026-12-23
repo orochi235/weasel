@@ -7,7 +7,7 @@
  */
 
 import type { ModifierState, ResizeAnchor } from '../../vocabulary';
-import type { ClaimableGesture } from '@weasel-js/gestures';
+import type { ClaimableGesture, IngestItem } from '@weasel-js/gestures';
 import type { Point } from '@weasel-js/geom';
 
 import type { CursorSpec } from '@weasel-js/cursor';
@@ -141,7 +141,9 @@ export interface InvocationCtx<P = Record<string, unknown>> {
     affordance?: AffordanceHit;
     /**
      * Full pointermove history for the current drag, in world space, with
-     * per-sample stylus state when the browser reported it.
+     * per-sample stylus state when the browser reported it. On a release it
+     * ends at the point the pointer lifted, which has no stylus state of its
+     * own unless a move had reached it.
      * Available only during `onMove` and `onEnd` calls (not on `start`).
      *
      * During `onMove` this is the dispatcher's live accumulator, and it grows
@@ -181,6 +183,8 @@ export interface InvocationCtx<P = Record<string, unknown>> {
   /** What a carry over the surface brings: its payload, as `startCarry` was
    *  handed it. Present for every event of a `carry` binding's gesture. */
   carry?: { type: string; value: unknown };
+  /** What a drop or a paste brings, and which of the two brought it: the `items` an immediate action's params carry. */
+  arrival?: { items: readonly IngestItem[]; via: 'drop' | 'paste' };
   /**
    * The view the input landed in, as the surface's view resolver assigned it:
    * a view id, or `null` for the surface's own camera. Absent where no

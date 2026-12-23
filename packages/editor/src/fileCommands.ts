@@ -1,4 +1,6 @@
-import { useCommand, type BoundGesture, type CommandOptions } from '@weasel-js/core';
+import {
+  useCommand, type ActionForm, type ActionVariantOf, type BoundGesture, type CommandBaseOptions, type CommandSettings,
+} from '@weasel-js/core';
 
 /** The keys a file command binds unless its caller names others: Alt+N, Cmd/Ctrl+O and Cmd/Ctrl+S. New is off
  *  Cmd/Ctrl+N because every browser keeps that, with Shift and with Alt, for a new window. */
@@ -9,9 +11,9 @@ export const FILE_KEYS = {
 } as const satisfies Record<string, BoundGesture>;
 
 /** A file command's options. Leaving `keys` out binds its `FILE_KEYS` entry; `null` binds none. */
-export interface FileCommandOptions extends Omit<CommandOptions, 'keys'> {
-  keys?: CommandOptions['keys'] | null;
-}
+export type FileCommandOptions = Omit<CommandBaseOptions, 'keys'>
+  & ActionForm<ActionVariantOf<Record<string, unknown>>, CommandSettings>
+  & { keys?: CommandBaseOptions['keys'] | null };
 
 /** What a file command runs, handed the params its invocation carried. */
 export type FileRun = (params?: Readonly<Record<string, unknown>>) => void;

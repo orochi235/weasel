@@ -14,7 +14,7 @@ export function useHeldPlace(stage: RefObject<HTMLElement | null>, holding: bool
     const box = stage.current;
     const shown = box?.firstElementChild;
     if (!box || !shown) return;
-    place.current = scrolledPlaceOf(shown, box);
+    place.current = scrolledPlaceOf(shown, box) ?? place.current;
   };
   useLayoutEffect(() => { if (!holding) read(); });
   useEffect(() => {

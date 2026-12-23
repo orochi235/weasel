@@ -1,6 +1,11 @@
 /** The one press being timed toward a long-press. */
 import type { PressFacts } from './pressFacts';
 
+/** Whether a pointer of this `PointerEvent.pointerType` can be held for a long-press. A mouse cannot. */
+export function canLongPress(pointerType: string): pointerType is 'touch' | 'pen' {
+  return pointerType === 'touch' || pointerType === 'pen';
+}
+
 /** A clock and a timer, so a host or a test supplies its own. */
 export interface RecognizerClock {
   now(): number;

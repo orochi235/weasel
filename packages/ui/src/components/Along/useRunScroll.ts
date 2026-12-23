@@ -240,33 +240,40 @@ const client = (p: { x: number; y: number }): { clientX: number; clientY: number
 
 /**
  * How far a drag pressed at `press` has traveled along the run, read move by move. A run that changes under the drag
- * carries the travel so far over, measured on from where the pointer last was on the new run.
+ * carries the travel so far over, measured on from where the pointer last was on the new run. Where the pointer maps
+ * nowhere, as while a transform flattens the run, the travel stays where it was.
  */
 export function createTravelReader(across: Element, run: TrackRun, press: { clientX: number; clientY: number }): (ev: { clientX: number; clientY: number }, along: TrackRun) => number {
   let base = run;
-  let s0 = continuousPositionAt(across, base, press, positionAt(across, base, press));
-  let at = s0;
+  let at = continuousPositionAt(across, base, press) ?? 0;
+  let s0 = at;
   let last = { clientX: press.clientX, clientY: press.clientY };
   return (ev, along) => {
     if (along !== base) {
-      const prior = continuousPositionAt(across, along, last, positionAt(across, along, last));
+      const prior = continuousPositionAt(across, along, last);
+      if (prior === null) return at - s0;
       s0 = prior - (at - s0);
       at = prior;
       base = along;
     }
+    const next = continuousPositionAt(across, along, ev, at);
+    if (next === null) return at - s0;
     last = { clientX: ev.clientX, clientY: ev.clientY };
-    at = continuousPositionAt(across, along, ev, at);
+    at = next;
     return at - s0;
   };
 }
 
-function continuousPositionAt(frame: Element, run: TrackRun, ev: { clientX: number; clientY: number }, about: number): number {
-  if (run.length <= 0 || run.closed) return positionAt(frame, run, ev, about);
+/** {@link positionAt}, an open run read past either end where that is nearer `about`, which defaults to its answer. */
+function continuousPositionAt(frame: Element, run: TrackRun, ev: { clientX: number; clientY: number }, near?: number): number | null {
+  const about = near ?? positionAt(frame, run, ev);
   const p = boxPoint(frame, ev.clientX, ev.clientY);
+  if (p === null || about === null) return null;
+  if (run.length <= 0 || run.closed) return positionAt(frame, run, ev, about);
   if (run.kind === 'arc' || run.kind === 'ellipse') {
     return run.nearest(p, { open: true, about: about / run.length }).f * run.length;
   }
-  let closest = positionAt(frame, run, ev, about);
+  let closest = positionAt(frame, run, ev, about) ?? about;
   for (const end of [0, 1]) {
     const { point, tangent } = run.at(end);
     const past = (p.x - point.x) * tangent.x + (p.y - point.y) * tangent.y;
@@ -281,10 +288,11 @@ function continuousPositionAt(frame: Element, run: TrackRun, ev: { clientX: numb
  * How far along `run` the pointer is, in px, `run`'s coordinates being the box `frame` fills: past either end, carried
  * on along the end's tangent, so a drag that leaves the run keeps scrolling it. On a closed run it is unwrapped about
  * `about`, the last position a drag read, so a drag across the seam carries on past it; on an open one, a point past
- * both ends is read past the end nearer `about`.
+ * both ends is read past the end nearer `about`. Null while a transform flattens `frame`.
  */
-export function positionAt(frame: Element, run: TrackRun, e: { clientX: number; clientY: number }, about?: number): number {
+export function positionAt(frame: Element, run: TrackRun, e: { clientX: number; clientY: number }, about?: number): number | null {
   const p = boxPoint(frame, e.clientX, e.clientY);
+  if (p === null) return null;
   if (run.closed && run.length > 0) {
     const anchor = about === undefined ? run.nearest(p).f : about / run.length;
     return run.nearest(p, { open: true, about: anchor }).f * run.length;

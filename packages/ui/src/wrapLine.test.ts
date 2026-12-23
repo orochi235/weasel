@@ -18,7 +18,7 @@ function chips(lines: readonly (readonly number[])[], dir: 'ltr' | 'rtl'): HTMLE
 function gapAt(rows: HTMLElement[], clientX: number, clientY: number): number {
   const line = wrapLine(() => rows);
   const mids = rows.map((el) => { const { start, length } = line.row(el); return start + length / 2; });
-  return gapByMidpoint(mids, line.pointer({ clientX, clientY }));
+  return gapByMidpoint(mids, line.pointer({ clientX, clientY })!);
 }
 
 describe('wrapLine', () => {

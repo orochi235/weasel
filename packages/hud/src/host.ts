@@ -9,8 +9,8 @@ export interface HudHost {
    *  holds the previous frame. Returns an unsubscribe. */
   subscribeFrame(fn: () => void): () => void;
   /** A client point (a DOM event's `clientX`/`clientY`) in the space the HUD draws in. Omitted, the two are taken
-   *  as one. */
-  toCanvas?(client: { x: number; y: number }): { x: number; y: number };
+   *  as one. Null where the point maps nowhere in it, as while a transform flattens the canvas. */
+  toCanvas?(client: { x: number; y: number }): { x: number; y: number } | null;
   /** The size of the space the HUD draws in, in its own units. */
   size?(): { width: number; height: number };
   /** The window the HUD's canvas is in, whose events reach it. */

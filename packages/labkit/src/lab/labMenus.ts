@@ -1,7 +1,7 @@
 import type { MenuEntry } from '@weasel-js/menu';
 import { isPrefLeaf, type PrefGroup, type PrefLeaf, pref } from '@weasel-js/prefs';
 import { setOwn } from '@weasel-js/registry';
-import { mergeMenuDefs } from '@weasel-js/routing';
+import { mergedMenuSchema, mergeMenuDefs } from '@weasel-js/routing';
 import { SHORTCUT_SHEET_ID } from '@weasel-js/ui/components/ShortcutSheet';
 import { MARKS_COMMAND, takesMarks } from '../annotations/labMarks';
 import { headerMenuEntries, labMenuEntryCommandId } from '../chrome/headerMenuEntries';
@@ -155,7 +155,7 @@ function merged(
   }));
   const [one] = mergeMenuDefs(defs, null);
   if (!one) throw new Error(`[labkit] merging the '${id}' menu left no menu`);
-  return one.menu;
+  return mergedMenuSchema(one);
 }
 
 /**

@@ -38,6 +38,7 @@ export function useLayerPresses(args: LayerPressArgs): (e: ReactPointerEvent<SVG
     const plot = args.plotRef.current;
     if (!plot || args.refused()) return null;
     const at = plot.clientToPlot({ clientX: down.at.x, clientY: down.at.y });
+    if (!at) return null;
     const coords: LayerPoint = { plot: at, model: plot.plotToModel(at) };
     const ls = args.layers();
     dlog('layered-curve-editor', 'pointerdown', { plot: coords.plot, model: coords.model, layers: ls.length });

@@ -28,7 +28,7 @@ const sampleOf = (e: PointerEvent): PointerSample => ({
  */
 export function watchGestures(
   element: HTMLElement,
-  toWorld: (clientX: number, clientY: number) => { x: number; y: number },
+  toWorld: (clientX: number, clientY: number) => { x: number; y: number } | null,
   heard: (event: InputEvent) => void,
 ): () => void {
   const pressed = new Set<number>();
@@ -64,9 +64,10 @@ export function watchGestures(
   const stops = [
     on('pointerdown', (e) => {
       const button = pressButtonOf(e);
-      if (button === null) return;
+      const at = toWorld(e.clientX, e.clientY);
+      if (button === null || !at) return;
       pressed.add(e.pointerId);
-      recognizer.press({ ...sampleOf(e), ...toWorld(e.clientX, e.clientY), pointerType: e.pointerType, pointerButton: button });
+      recognizer.press({ ...sampleOf(e), ...at, pointerType: e.pointerType, pointerButton: button });
     }),
     on('pointermove', (e) => recognizer.move(sampleOf(e)), isPressed),
     on('pointerup', (e) => {

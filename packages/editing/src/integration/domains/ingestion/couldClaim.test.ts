@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { UNKNOWN_MIME } from '@weasel-js/gestures';
-import type { IngestItem } from '@weasel-js/routing';
+import type { IngestItem, PendingIngestItem } from '@weasel-js/routing';
 import { couldClaim, registerContentHandler } from '@weasel-js/core';
 import { _resetContentHandlersForTests } from '@weasel-js/core/test-seams';
 import { ingestAction } from '@weasel-js/editing';
@@ -8,7 +8,7 @@ import { ingestAction } from '@weasel-js/editing';
 const png: IngestItem = { kind: 'file', mime: 'image/png', file: new File(['x'], 'a.png', { type: 'image/png' }) };
 const txt: IngestItem = { kind: 'string', mime: 'text/plain', text: 'hi' };
 /** An item as a drag in flight reports it: its MIME and nothing else. */
-const hovering = (mime: string) => ({ mime }) as unknown as IngestItem;
+const hovering = (mime: string): PendingIngestItem => ({ pending: 'file', mime });
 
 beforeEach(() => _resetContentHandlersForTests());
 afterEach(() => vi.restoreAllMocks());

@@ -27,15 +27,18 @@ import { createEmitter } from '@weasel-js/registry';
 import type { Action } from '../actions/action';
 import { reportDeadClaim, type InputEvent } from './matcher';
 import { buildDispatchRecord } from './buildDispatchRecord';
-import { createGestureFacts } from './gestureFacts';
-import { endAllGestures, invokeAction, isHeldAgain, pumpGesture, type GestureRun } from './gestureRun';
-import { handOff } from './handOff';
+import type { PassedOn } from './gestureRecord';
+import { endAllGestures, pumpGesture, type GestureRun } from './gestureRun';
+import { pumpDrag } from './handOff';
+import { invokeAction } from './startGesture';
 import { createInFlightGestures } from './inFlightGestures';
 import { createUiOngoing } from './uiOngoing';
-import { bindsInKeymap, explain, firesInKeymap, keymapSettledRecord, resolveAll, resolveOnly, unwalkedRecord } from './predict';
+import { bindsInKeymap, firesInKeymap, keymapSettledRecord, predictions } from './predict';
 import { createWalkMemo, rank, walk, type Attempt } from './walk';
 import { keymapRoutedOf, routeThroughKeymap, type KeymapRouted } from './keymapRoute';
-import type { Ranking, Walked } from './ranking';
+import { ruleCtxOf, type Ranking, type Walked } from './ranking';
+import { createActionDeps } from '../actions/buildDeps';
+import type { PressScope } from '../actions/pressScope';
 import type { Refusal } from '../actions/refusal';
 
 import type { CancelAllOptions, Dispatcher, DispatcherContext } from './dispatcherApi';
@@ -43,11 +46,18 @@ import { isUiGestureId } from './gestureIds';
 
 export type {
   CancelAllOptions, Dispatcher, DispatcherContext, KeyReach, ResolveAllOptions, ResolveOnlyResult, ResolvedCandidate, UiOngoingControl,
+  UiOngoingStart,
 } from './dispatcherApi';
 export { createDispatchTrace, createTraceRing } from './dispatchTrace';
 export type { DispatchTrace, ModeSwitchLogEntry, TraceLogEntry, TraceRing } from './dispatchTrace';
 export { multiTouchGestureId, pointerGestureId } from './gestureIds';
 export { filterEligible, preferContextual } from './ranking';
+
+/** `ctx`'s view as an action it started asks it again later: `ctx` answers its deps and rules live. */
+const scopeOf = (ctx: DispatcherContext): PressScope => ({
+  depsOf: (action) => createActionDeps(action, ctx.depRegistry),
+  ruleCtx: () => ruleCtxOf(ctx),
+});
 
 /** One walk of an input's candidates: the whole input's, or one keymap pass's. */
 interface Pass {
@@ -86,7 +96,6 @@ export function createDispatcher(opts?: {
   getAction?: (id: string) => Action | undefined;
 }): Dispatcher {
   const inFlight = createInFlightGestures(() => notify());
-  const facts = createGestureFacts();
 
   /** Subscribers fired after every state mutation. Layers that read from
    *  `inFlight()` use this to know when to re-render. */
@@ -102,36 +111,34 @@ export function createDispatcher(opts?: {
 
   const uiOngoing = createUiOngoing(inFlight, notify, opts?.getAction);
 
-  // The view the input being handled landed in. Set per `handleInput`, so a
-  // pump of an in-flight gesture reports the view it is pinned to.
-  let routedView: string | null | undefined;
-  let routedApple = false;
-  let routedToLocal: DispatcherContext['toLocal'];
+  // The context of the input being handled. Set per `handleInput`, so a pump
+  // of an in-flight gesture reports the view it is pinned to.
+  let routed: DispatcherContext | undefined;
 
   const run: GestureRun = {
-    inFlight, facts, viewId: () => routedView, apple: () => routedApple, toLocal: () => routedToLocal, opened: new Map(),
-    endings: 0,
+    inFlight, viewId: () => routed?.viewId, apple: () => routed?.apple ?? false, toLocal: () => routed?.toLocal,
+    scope: () => (routed ? scopeOf(routed) : undefined), endings: 0,
   };
-  const invoking = (event: InputEvent, routed?: KeymapRouted): Attempt =>
-    (match, action, deps, params) => invokeAction(run, event, match, action, deps, params, routed);
+  const invoking = (event: InputEvent, under?: KeymapRouted, taken?: PassedOn): Attempt =>
+    (match, action, deps, params) => invokeAction(run, event, match, action, deps, params, under, taken);
 
   /** Route `event` under `ctx`'s view, platform and mapping, and restore the outer input's after, so a dispatch an
    *  action makes from inside another leaves the outer walk's later candidates their own. */
   function handleInput(event: InputEvent, ctx: DispatcherContext): 'handled' | 'unhandled' {
-    const outer = [routedView, routedApple, routedToLocal] as const;
-    routedView = ctx.viewId;
-    routedApple = ctx.apple;
-    routedToLocal = ctx.toLocal;
+    const outer = routed;
+    routed = ctx;
     try {
       return handleRouted(event, ctx);
     } finally {
-      [routedView, routedApple, routedToLocal] = outer;
+      routed = outer;
     }
   }
 
   function handleRouted(event: InputEvent, ctx: DispatcherContext): 'handled' | 'unhandled' {
+    if (event.kind === 'pointermove' || event.kind === 'pointerup') {
+      return pumpDrag(run, event, ctx, invoking, inFlight.engagedOwners);
+    }
     const pumped = pumpGesture(run, event, ctx.keyReach);
-    if (pumped === 'pass') return handOff(run, event, ctx, invoking, inFlight.engagedOwners);
     if (pumped !== undefined) return pumped;
 
     if (event.kind === 'hover') return hover(event, ctx);
@@ -165,16 +172,10 @@ export function createDispatcher(opts?: {
     return outcome;
   }
 
-  /** A hover claims nothing, so the walk goes on past each binding it fires.
-   *  Untraced: one arrives per mouse event. */
+  /** A hover goes through no keymap, and untraced: one arrives per mouse event. */
   function hover(event: InputEvent, ctx: DispatcherContext): 'handled' | 'unhandled' {
-    let fired = false;
-    const invoke = invoking(event);
-    walk(rank(event, ctx, inFlight.engagedOwners(), false), event, ctx, (match, action, deps, params) => {
-      if (invoke(match, action, deps, params) === 'fired') fired = true;
-      return 'empty-handle';
-    }, false);
-    return fired ? 'handled' : 'unhandled';
+    const r = rank(event, ctx, inFlight.engagedOwners(), false);
+    return walk(r, event, ctx, invoking(event), false).winner ? 'handled' : 'unhandled';
   }
 
   function cancelAll(reason: 'commit' | 'cancel', opts?: CancelAllOptions): void {
@@ -206,15 +207,7 @@ export function createDispatcher(opts?: {
 
   return {
     handleInput: handleInputWithNotify,
-    // A press of a key already held is taken with no action run, before any keymap or walk.
-    resolveOnly: (event, ctx) =>
-      (isHeldAgain(run, event) ? null : resolveOnly(event, ctx, inFlight.engagedOwners(), inFlight.handles.size > 0)),
-    resolveAll: (event, ctx, resolveOpts) => (isHeldAgain(run, event)
-      ? []
-      : resolveAll(event, ctx, inFlight.engagedOwners(), inFlight.handles.size > 0, resolveOpts)),
-    explain: (event, ctx, explainOpts) => (isHeldAgain(run, event)
-      ? unwalkedRecord(event, ctx, inFlight.engagedOwners(), true, 'handled')
-      : explain(event, ctx, inFlight.engagedOwners(), inFlight.handles.size > 0, explainOpts)),
+    ...predictions(run),
     cancelAll: cancelAllWithNotify,
     inFlight: () => inFlight.handles,
     inFlightCursor: inFlight.cursor,

@@ -107,6 +107,11 @@ describe('dissolve', () => {
     expect(dissolve(catalog, ['edit/editUndo', 'viewSnap'], live)).toBe(catalog);
   });
 
+  it('leaves a pref firing a bare id that holds a colon, from a variant key of it', () => {
+    const catalog = group('Actions', { align: actionLeaf({ key: 'doc:align', label: 'Align' }) });
+    expect(dissolve(catalog, ['align'], new Set(['doc:align:left']))).toBe(catalog);
+  });
+
   it('leaves a pref firing a bare id whose variants are registered, as deadActionPaths keeps it live', () => {
     const align = group('Actions', { align: actionLeaf({ key: 'align', label: 'Align' }) });
     expect(dissolve(align, ['align'], new Set(['align:left', 'align:right']))).toBe(align);

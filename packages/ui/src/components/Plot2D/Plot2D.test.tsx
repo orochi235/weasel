@@ -119,7 +119,7 @@ describe('Plot2D — ref handle', () => {
       left: 10, top: 20, right: 210, bottom: 120,
       width: 200, height: 100, x: 10, y: 20, toJSON: () => ({}),
     });
-    const p = ref.current!.clientToPlot({ clientX: 30, clientY: 50 });
+    const p = ref.current!.clientToPlot({ clientX: 30, clientY: 50 })!;
     expect(p.x).toBeCloseTo(20, 6);
     expect(p.y).toBeCloseTo(30, 6);
   });
@@ -132,7 +132,7 @@ describe('Plot2D — ref handle', () => {
       left: 10, top: 20, right: 410, bottom: 220,
       width: 400, height: 200, x: 10, y: 20, toJSON: () => ({}),
     });
-    const p = ref.current!.clientToPlot({ clientX: 410, clientY: 120 });
+    const p = ref.current!.clientToPlot({ clientX: 410, clientY: 120 })!;
     expect(p.x).toBeCloseTo(200, 6);
     expect(p.y).toBeCloseTo(50, 6);
   });
@@ -155,7 +155,7 @@ describe('Plot2D — ref handle', () => {
       }
     });
     try {
-      const p = ref.current!.clientToPlot({ clientX: 0, clientY: 50 });
+      const p = ref.current!.clientToPlot({ clientX: 0, clientY: 50 })!;
       expect(p.x).toBeCloseTo(100, 6);
       expect(p.y).toBeCloseTo(50, 6);
     } finally {

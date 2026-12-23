@@ -92,9 +92,9 @@ function LoupeStage({ loupe, picked }: { loupe: LoupeModel; picked: string | nul
     return () => el.removeEventListener('wheel', onWheel);
   }, [loupe]);
 
-  const toSurface = (e: React.PointerEvent | React.MouseEvent): LoupePoint => {
-    const [x, y] = clientToCanvas(e.currentTarget, e.clientX, e.clientY);
-    return { x, y };
+  const toSurface = (e: React.PointerEvent | React.MouseEvent): LoupePoint | null => {
+    const at = clientToCanvas(e.currentTarget, e.clientX, e.clientY);
+    return at && { x: at[0], y: at[1] };
   };
 
   // The stage is drawn 1:1, so the outer view is the identity.
@@ -111,13 +111,14 @@ function LoupeStage({ loupe, picked }: { loupe: LoupeModel; picked: string | nul
         shapeRendering="crispEdges"
         onPointerMove={(e) => {
           const p = toSurface(e);
+          if (!p) return;
           setPointer(p);
           loupe.aimAt(p);
         }}
         onPointerLeave={() => setPointer(null)}
         onClick={(e) => {
           const p = toSurface(e);
-          if (within(p, LENS)) loupe.pick(p);
+          if (p && within(p, LENS)) loupe.pick(p);
         }}
       >
         <defs>

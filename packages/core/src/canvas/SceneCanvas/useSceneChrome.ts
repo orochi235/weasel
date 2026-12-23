@@ -51,10 +51,11 @@ export function useSceneHover(args: {
       const api = canvasApiRef.current;
       if (!api) return null;
       const target = surfaceViewRegistry?.resolver.at(null, clientX, clientY);
-      const [x, y] = worldPointAt(api, target, clientX, clientY);
+      const at = worldPointAt(api, target, clientX, clientY);
+      if (!at) return null;
       // A view judges its own layers; the surface's gate is the picker's default.
       const hit = nodeAtPointRef.current?.(
-        { x, y },
+        { x: at[0], y: at[1] },
         target?.id != null
           ? pickViewFor(surfaceViewRegistry ?? null, target.id, viewRef.current)
           : target?.view ?? viewRef.current,

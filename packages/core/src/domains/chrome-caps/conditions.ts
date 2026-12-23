@@ -32,14 +32,14 @@ function asRule(value: Condition | Rule): Rule {
 }
 
 function combineAll(a: Rule, b: Rule): Rule {
-  const left = 'all' in a ? a.all : [a];
-  const right = 'all' in b ? b.all : [b];
+  const left = a.all ?? [a];
+  const right = b.all ?? [b];
   return { all: [...left, ...right] };
 }
 
 function combineAny(a: Rule, b: Rule): Rule {
-  const left = 'any' in a ? a.any : [a];
-  const right = 'any' in b ? b.any : [b];
+  const left = a.any ?? [a];
+  const right = b.any ?? [b];
   return { any: [...left, ...right] };
 }
 

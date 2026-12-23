@@ -177,6 +177,7 @@ export function GesturesDemo() {
     move: (e: PointerEvent, canvas: HTMLCanvasElement) => {
       const m = modeRef.current;
       const p = dragPointOf(e, canvas);
+      if (!p) return;
       if (m === 'drag') drag.move(p, modsOf(e));
       else if (m === 'click') click.move(p, modsOf(e));
       else if (m === 'rect') rect.move(p.worldX, p.worldY, modsOf(e));
@@ -205,6 +206,7 @@ export function GesturesDemo() {
     const m = modeRef.current;
     const canvas = e.currentTarget;
     const p = dragPointOf(e, canvas);
+    if (!p) return;
     if (m === 'drag') drag.start(p, modsOf(e));
     else if (m === 'click') click.start(p, modsOf(e));
     else if (m === 'rect') rect.start(p.worldX, p.worldY, modsOf(e));
@@ -217,10 +219,11 @@ export function GesturesDemo() {
       }, { missedRelease: 'cancel' });
     } else if (m === 'threshold') {
       const local = (cx: number, cy: number) => {
-        const [x, y] = clientToCanvas(canvas, cx, cy);
-        return { x, y };
+        const at = clientToCanvas(canvas, cx, cy);
+        return at && { x: at[0], y: at[1] };
       };
-      ov.current.threshold = { ...local(e.clientX, e.clientY), cur: local(e.clientX, e.clientY), engaged: false };
+      const pressed = { x: p.worldX, y: p.worldY };
+      ov.current.threshold = { ...pressed, cur: pressed, engaged: false };
       setReadout(`threshold ${TH}px · engaged ✗ — no move events until you cross the dead-zone`);
       draw();
       const sx = e.clientX, sy = e.clientY;
@@ -229,7 +232,8 @@ export function GesturesDemo() {
         threshold: TH,
         onStart: () => { if (ov.current.threshold) ov.current.threshold.engaged = true; },
         onMove: (ev) => {
-          if (ov.current.threshold) ov.current.threshold.cur = local(ev.clientX, ev.clientY);
+          const at = local(ev.clientX, ev.clientY);
+          if (at && ov.current.threshold) ov.current.threshold.cur = at;
           setReadout(`threshold ${TH}px · engaged ✓ · moved ${fmt(Math.hypot(ev.clientX - sx, ev.clientY - sy))}px`);
           draw();
         },

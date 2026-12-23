@@ -18,6 +18,9 @@ export interface Held {
   /** On a closed subpath's first anchor: the point its closing curve ended on, a second
    *  point at the same place that per-anchor arrays count as an anchor of its own. */
   closing?: number;
+  /** On an anchor no command stores that a drawing command after a `Z` starts: the point the pen sat on, an earlier
+   *  anchor's. Its `point` stays -1 so it aliases no stored anchor. */
+  pen?: number;
 }
 
 /** What an anchor held, its `in` and `out` those of the sides it has now. */
@@ -38,6 +41,7 @@ export class AnchorSources {
   /** Per place, the first anchor there of each subpath with one. */
   private readonly byPlace = new Map<string, Place[]>();
   private readonly byPoint = new Map<number, Held>();
+  private readonly byPen = new Map<PenAnchor, number>();
 
   constructor(anchors: readonly (readonly PenAnchor[])[], held: readonly (readonly Held[])[]) {
     held.forEach((sub, s) => sub.forEach((h, i) => {
@@ -45,6 +49,7 @@ export class AnchorSources {
       if (inHandle && h.in !== undefined) this.byHandle.set(inHandle, h.in);
       if (outHandle && h.out !== undefined) this.byHandle.set(outHandle, h.out);
       // An anchor no point stores is one the edit makes, written as a blend of its neighbors.
+      if (h.pen !== undefined) this.byPen.set(anchors[s][i], h.pen);
       if (h.point < 0) return;
       this.byPoint.set(h.point, h);
       this.byAnchor.set(anchors[s][i], h);
@@ -58,6 +63,11 @@ export class AnchorSources {
   /** The point handle `h` was, where the edit kept it or copied it. */
   handle(h: Point | undefined): number | undefined {
     return h && getThroughCopies(this.byHandle, h);
+  }
+
+  /** The point the pen sat on where anchor `a`, or the one it copies, started a subpath no command stored. */
+  pen(a: PenAnchor): number | undefined {
+    return getThroughCopies(this.byPen, a);
   }
 
   /**

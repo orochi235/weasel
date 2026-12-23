@@ -21,6 +21,9 @@ export interface MenuTrigger {
   /** Open `entries` under the button. With `silent` the panel takes focus only once focus is already inside it.
    *  With `side` it opens on that side of the button when it fits there. Returns false, opening nothing, for an empty list. */
   show: (entries: ReadonlyArray<MenuEntry>, source: OpenMenu['source'], silent?: boolean, side?: MenuSide) => boolean;
+  /** Redraw the open menu with `entries`, keeping its highlight and what is half typed in it; an empty list closes it.
+   *  Does nothing while none is open. */
+  redraw: (entries: ReadonlyArray<MenuEntry>) => void;
   close: () => void;
   /** The button's `onPointerDown`: a primary press on the open button closes the menu. */
   press: (e: PointerEvent) => void;
@@ -75,8 +78,14 @@ export function useMenuTrigger(portalContainer?: Element | null, held = false, e
     return true;
   }, [heldNow]);
 
-  const inside = useCallback((t: EventTarget | null) => isNode(t) && button.current?.contains(t) === true, []);
   const isOpen = useLatest(open !== null);
+  const redraw = useCallback((next: ReadonlyArray<MenuEntry>) => {
+    if (!isOpen.current) return;
+    if (next.length === 0) close();
+    else setOpen((o) => o && { ...o, entries: next });
+  }, [isOpen, close]);
+
+  const inside = useCallback((t: EventTarget | null) => isNode(t) && button.current?.contains(t) === true, []);
 
   // A press that lands elsewhere will not click the button, so it cancels what an earlier one left.
   useViewEvent(() => button.current, 'pointerdown', (e) => { if (!inside(pressedElementOf(e))) closedByPress.current = false; }, { capture: true });
@@ -96,5 +105,5 @@ export function useMenuTrigger(portalContainer?: Element | null, held = false, e
   const portal = open && target
     ? createPortal(<OpenPanels key={open.seq} open={open} close={close} takeFocus={!quiet} labelledBy={id} inside={inside} ownershipRef={ownershipRef} />, target)
     : null;
-  return { button, id, open: open !== null, show, close, press, click, anchor, portal };
+  return { button, id, open: open !== null, show, redraw, close, press, click, anchor, portal };
 }

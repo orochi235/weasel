@@ -21,7 +21,7 @@ describe('clientToCanvas under an ancestor transform', () => {
 
   it('round-trips through canvasToClient', () => {
     const el = shown(1.5);
-    expect(canvasToClient(el, ...clientToCanvas(el, 70, 50))).toEqual([70, 50]);
+    expect(canvasToClient(el, ...clientToCanvas(el, 70, 50)!)).toEqual([70, 50]);
   });
 
   it('measures the layout box, not the transformed one', () => {
@@ -46,9 +46,31 @@ describe('clientToCanvas under an ancestor transform', () => {
     }
   });
 
+  it('maps no client point into a box flattened on either axis', () => {
+    expect(clientToCanvasRect({ left: 10, top: 20, scale: { x: 0, y: 1 } }, 60, 60)).toBeNull();
+    expect(clientToCanvasRect({ left: 10, top: 20, scale: { x: 1, y: 0 } }, 60, 60)).toBeNull();
+    expect(clientToCanvas(shown(0), 60, 60)).toBeNull();
+  });
+
   it('keeps the layout size of an element a transform flattens to nothing', () => {
     const box = layoutBoxOf(shown(0, { width: 300, height: 100 }));
     expect(box).toMatchObject({ width: 300, height: 100, scale: { x: 0, y: 0 } });
+  });
+
+  it.each(['content-box', 'border-box'])('keeps a fractional layout size on a flattened axis, sized by its %s', (sizing) => {
+    const el = shown(1, { width: 100.5, height: 50.5 });
+    const inner = sizing === 'content-box' ? 10 : 0;
+    el.style.cssText = `box-sizing: ${sizing}; padding: 5px; width: ${100.5 - inner}px; height: ${50.5 - inner}px`;
+    document.body.append(el);
+    try {
+      el.getBoundingClientRect = () => DOMRect.fromRect({ x: 10, y: 20, width: 0, height: 50.5 });
+      expect(layoutBoxOf(el)).toMatchObject({ width: 100.5, height: 50.5, scale: { x: 0, y: 1 } });
+      expect(contentBoxOf(el)).toMatchObject({ width: 90.5, height: 40.5 });
+      el.getBoundingClientRect = () => DOMRect.fromRect({ x: 10, y: 20, width: 100.5, height: 0 });
+      expect(contentBoxOf(el)).toMatchObject({ width: 90.5, height: 40.5, scale: { x: 1, y: 0 } });
+    } finally {
+      el.remove();
+    }
   });
 
   it('reads an element with no layout size (jsdom) as unscaled', () => {

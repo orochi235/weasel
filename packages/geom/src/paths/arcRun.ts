@@ -32,7 +32,9 @@ export interface ArcRun {
   pointAt(s: number): Point;
   hasCurve(from: number, to: number): boolean;
   /** The unit direction of travel at `s`. At a joint between segments it is
-   *  the later segment's unless `arriving`, when it is the earlier one's. */
+   *  the later segment's unless `arriving`, when it is the earlier one's; at a
+   *  reversal inside a segment it is the travel just after `s`, or just before
+   *  it when `arriving`. */
   headingAt(s: number, arriving?: boolean): Point;
 }
 
@@ -41,10 +43,10 @@ const unit = (x: number, y: number): Point => {
   return len === 0 ? { x: 0, y: 0 } : { x: x / len, y: y / len };
 };
 
-function headingOn(seg: Seg, t: number): Point {
+function headingOn(seg: Seg, t: number, arriving: boolean): Point {
   const chord = unit(seg.b.x - seg.a.x, seg.b.y - seg.a.y);
   if (seg.straight) return chord;
-  return cubicTravelAt(seg.a, seg.c1, seg.c2, seg.b, t) ?? chord;
+  return cubicTravelAt(seg.a, seg.c1, seg.c2, seg.b, t, arriving) ?? chord;
 }
 
 function measure(a: PenAnchor, b: PenAnchor, from: number): Seg {
@@ -138,7 +140,7 @@ export function arcRun(sub: readonly PenAnchor[], from: number, to: number): Arc
     headingAt(s, arriving = false) {
       if (segs.length === 0) return { x: 0, y: 0 };
       const { seg, t } = locate(s, arriving);
-      return headingOn(seg, t);
+      return headingOn(seg, t, arriving);
     },
   };
 }

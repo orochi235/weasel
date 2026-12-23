@@ -160,15 +160,22 @@ function isStale(reg: ActionsRegistry, prop: ActionsProp, applied: Applied): boo
   return false;
 }
 
+/** `base` with what `over` gives laid over it. Giving `variants` takes the place of `base`'s `settings`, and `settings`
+ *  that of its `variants`, since an action has only one of the two. */
+function overAction(base: Action | undefined, over: Partial<Action>): Partial<Action> {
+  const other = over.variants ? { settings: undefined } : over.settings ? { variants: undefined } : {};
+  return { ...base, ...over, ...other } as Partial<Action>;
+}
+
 /** The descriptor last built for a slot, from its entry laid over `existing`. */
 interface Built { existing: Action | undefined; entry: Partial<Action>; action: Action }
 
-/** `entry` for `slotId` laid over `existing`: the descriptor built before while neither has changed, so an inline
- *  literal saying the same thing, applied again each render, leaves the registration as it was. */
+/** `entry` for `slotId` laid over `existing` (`overAction`): the descriptor built before while neither has changed, so
+ *  an inline literal saying the same thing, applied again each render, leaves the registration as it was. */
 function descriptorFor(built: Map<string, Built>, slotId: string, existing: Action | undefined, entry: Partial<Action>): Action {
   const was = built.get(slotId);
   if (was && was.existing === existing && deepEqual(was.entry, entry)) return was.action;
-  const action = (!existing && entry.id === slotId ? entry : { ...existing, ...entry, id: slotId }) as Action;
+  const action = (!existing && entry.id === slotId ? entry : { ...overAction(existing, entry), id: slotId }) as Action;
   if (existing) builtOn.set(action, existing);
   built.set(slotId, { existing, entry, action });
   return action;
@@ -201,7 +208,7 @@ function applyActionsProp(
       );
     }
     // The slot supplies the id, so a descriptor is complete without one.
-    const isFull = (e: Partial<Action>): e is Omit<Action, 'id'> & { id?: string } =>
+    const isFull = (e: Partial<Action>): e is Partial<Action> & Pick<Action, 'label' | 'invoker'> =>
       typeof e.label === 'string' && !!e.invoker;
     const listed = reg.list().find((a) => a.id === slotId);
     const existing = listed && registeredFor(reg, slotId, listed);

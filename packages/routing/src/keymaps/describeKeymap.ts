@@ -102,7 +102,9 @@ export interface DescribeKeymapOptions {
 
 /** `spec` once per keycap it names, so that each gets a row; a spec that is no key as it is. */
 const perKeycap = (spec: GestureSpec): GestureSpec[] =>
-  spec.kind === 'key' || spec.kind === 'keyHeld' ? keycapsOf(spec.key).map((key) => ({ ...spec, key })) : [spec];
+  spec.kind === 'key' || spec.kind === 'keyHeld'
+    ? keycapsOf(spec.key, Boolean('mods' in spec && spec.mods?.alt)).map((key) => ({ ...spec, key }))
+    : [spec];
 
 /** `keymap`'s bindings under `overrides`, less the plain Escape an override may name, which never runs one. */
 const runnableBindings = (keymap: Pick<KeymapDef, 'id' | 'bindings'>, overrides: ResolvedBindingOverrides): GestureBinding[] =>

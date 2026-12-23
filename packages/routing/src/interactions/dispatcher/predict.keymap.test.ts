@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { key } from '@weasel-js/gestures';
 import type { Action } from '../actions/action';
+import type { RuleCtx } from '../../eligibility';
 import type { Contribution } from '../../contributions/types';
 import { createKeymapStack } from '../../keymaps/keymapStack';
 import { createDispatcher } from './dispatcher';
@@ -9,6 +10,11 @@ import { makeCtx, makeRegistry } from './testing/dispatcherStubs';
 
 const mods = { altKey: false, ctrlKey: false, metaKey: false, shiftKey: false };
 const press = (k: string): InputEvent => ({ kind: 'key', key: k, ...mods });
+
+const RULE_CTX: RuleCtx = {
+  focused: true, selection: [], multiActive: false, modifiers: { alt: false, ctrl: false, meta: false, shift: false },
+  action: { kind: null, id: null }, hover: null, zoom: 1, mode: 'normal', allowedCapabilities: new Set(),
+};
 
 function gated(id: string, spec: Action['defaultBinding'], enabled: () => true | string): Action & { enabled: ReturnType<typeof vi.fn> } {
   return { id, label: id, defaultBinding: spec, invoker: { timing: 'immediate', run: vi.fn() }, enabled: vi.fn(enabled) };
@@ -56,5 +62,27 @@ describe('prediction with a keymap open', () => {
     const outside = gated('outside', key('3'), () => 'busy');
     const { dispatcher, ctx } = setup([gated('inside', undefined, () => true), outside]);
     expect(dispatcher.resolveAll(press('3'), ctx)).toEqual([]);
+  });
+
+  describe('for Escape', () => {
+    const outside = (enabled: () => true | string, more: Partial<Action> = {}): Action => ({ ...gated('leave', key('Escape'), enabled), ...more }) as Action;
+    const scrub: Action = { id: 'scrub', label: 'scrub', invoker: { timing: 'ongoing', start: () => ({ onEnd: vi.fn() }) } };
+    const resolve = (action: Action, scrubbing: boolean) => {
+      const { dispatcher, ctx } = setup([action]);
+      if (scrubbing) dispatcher.beginUiOngoing('scrub', {}, {}, scrub);
+      const inMode = { ...ctx, getRuleCtx: () => RULE_CTX };
+      const all = dispatcher.resolveAll(press('Escape'), inMode).map((c) => c.verdict.kind);
+      return { all, only: dispatcher.resolveOnly(press('Escape'), inMode)?.actionId ?? null };
+    };
+
+    it('lists the bindings outside the keymap that a gesture in flight sends it to first', () => {
+      expect(resolve(outside(() => true), true)).toEqual({ all: ['would-fire'], only: 'leave' });
+      expect(resolve(outside(() => 'busy'), true)).toEqual({ all: ['disabled'], only: null });
+      expect(resolve(outside(() => true, { eligible: { mode: 'path-edit' } }), true)).toEqual({ all: ['ineligible'], only: null });
+    });
+
+    it('lists none with no gesture in flight, when it only closes the keymap', () => {
+      expect(resolve(outside(() => true), false)).toEqual({ all: [], only: null });
+    });
   });
 });
