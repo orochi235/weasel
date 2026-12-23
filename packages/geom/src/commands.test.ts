@@ -12,6 +12,7 @@ describe('command constants', () => {
       expect(PATH_CMD_LENGTHS[row.code], name).toBe(row.coords);
       expect(pathCommandCoordCount(row.code), name).toBe(row.coords);
     }
+    expect(pathCommandCoordCount(5)).toBeUndefined();
     expect(PATH_CMD_LENGTHS).toHaveLength(Object.keys(PATH_COMMANDS).length);
   });
 });

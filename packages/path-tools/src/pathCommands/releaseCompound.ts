@@ -8,7 +8,7 @@ import {
 import type { Action, ActionDeps, ImmediateInvoker } from '@weasel-js/routing';
 import { ActionDisabledReason, BETWEEN_GESTURES } from '@weasel-js/routing';
 import {
-  forEachSegment, PATH_M, PATH_Z, pathCommandCoordCount, splitSubpaths, type PointOrigin, type PolygonPath,
+  forEachSegment, PATH_M, pathCommandCoordCount, splitSubpaths, type PointOrigin, type PolygonPath,
 } from '@weasel-js/geom';
 import * as groups from '@weasel-js/core/groups';
 import * as coreOps from '@weasel-js/core/ops';
@@ -30,8 +30,9 @@ function subpathOrigins(whole: PolygonPath, pieces: readonly PolygonPath[]): (Po
     const base = points - added;
     const out: (PointOrigin | null)[] = new Array(piece.coords.length >> 1).fill(null);
     forEachSegment(piece.commands, piece.coords, (cmd, ci) => {
-      if (cmd === PATH_Z) return;
-      const p = (ci + pathCommandCoordCount(cmd) - 2) >> 1;
+      const count = pathCommandCoordCount(cmd);
+      if (!count) return;
+      const p = (ci + count - 2) >> 1;
       if (p >= added) out[p] = { a: base + p, b: base + p, t: 0 };
     }, { x: 0, y: 0 });
     points += out.length - added;

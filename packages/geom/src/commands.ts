@@ -39,8 +39,8 @@ export const PATH_Q = PATH_COMMANDS.Q.code;
 /** Command code of `Z` (close subpath). */
 export const PATH_Z = PATH_COMMANDS.Z.code;
 
-/** Float coords consumed by each command, indexed by command code. */
-export const PATH_CMD_LENGTHS: readonly number[] = buildCmdLengths();
+/** Float coords consumed by each command, indexed by command code; undefined at a code `PATH_COMMANDS` does not declare. */
+export const PATH_CMD_LENGTHS: readonly (number | undefined)[] = buildCmdLengths();
 
 function buildCmdLengths(): number[] {
   const lengths: number[] = [];
@@ -48,8 +48,11 @@ function buildCmdLengths(): number[] {
   return lengths;
 }
 
-/** Float coords consumed by the command with this code. */
-export function pathCommandCoordCount(cmd: number): number {
+/** Float coords consumed by the command with this code; undefined for a code `PATH_COMMANDS` does not declare,
+ *  which a byte read from a command stream may be. */
+export function pathCommandCoordCount(cmd: PathCommandCode): number;
+export function pathCommandCoordCount(cmd: number): number | undefined;
+export function pathCommandCoordCount(cmd: number): number | undefined {
   return PATH_CMD_LENGTHS[cmd];
 }
 
