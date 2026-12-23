@@ -1,9 +1,11 @@
 /** The page-input channels on each surface, so a key or a paste the one holding the keys declines reaches the others there. */
 
+/** Whether a channel has had its turn at an offer, or `'waits'` for the document's bubble phase to take it. */
+export type Turn = 'had' | 'waits';
 /** Offer a keystroke to a channel with the keys held, as though its dispatcher held them. */
-export type TakeKey = (e: KeyboardEvent) => void;
+export type TakeKey = (e: KeyboardEvent) => Turn;
 /** Offer a paste the same way. */
-export type TakePaste = (e: ClipboardEvent) => void;
+export type TakePaste = (e: ClipboardEvent) => Turn;
 
 /** One dispatcher's channels on a surface; either may be off. */
 export interface SurfacePeer {
@@ -30,13 +32,27 @@ export function joinSurface(surface: Element, peer: SurfacePeer): () => void {
 }
 
 /** Offer `e`, which `from` declined, to each other `kind` channel on `surface` in the order they joined, until one takes
- *  it. `from` is undefined for a dispatcher with no such channel of its own to decline it. */
+ *  it. One that waits for the bubble phase holds back those after it until then. `from` is undefined for a dispatcher
+ *  with no such channel of its own to decline it. */
 export function passOn<K extends keyof PeerInput>(
-  surface: Element, kind: K, from: ((e: PeerInput[K]) => void) | undefined, e: PeerInput[K],
+  surface: Element, kind: K, from: ((e: PeerInput[K]) => Turn) | undefined, e: PeerInput[K],
 ): void {
-  for (const peer of [...(PEERS.get(surface) ?? [])]) {
+  type Take = ((e: PeerInput[K]) => Turn) | undefined;
+  offer(surface, (PEERS.get(surface) ?? []).filter((p) => p[kind] && p[kind] !== from), (p) => (p[kind] as Take)?.(e), e);
+}
+
+function offer(surface: Element, peers: readonly SurfacePeer[], turn: (peer: SurfacePeer) => Turn | undefined, e: Event): void {
+  for (const [i, peer] of peers.entries()) {
     if (e.defaultPrevented) return;
-    const take = peer[kind] as ((e: PeerInput[K]) => void) | undefined;
-    if (take && take !== from) take(e);
+    // One an earlier peer's turn, or the wait for it, took off the surface.
+    if (!PEERS.get(surface)?.includes(peer)) continue;
+    if (turn(peer) !== 'waits') continue;
+    onBubble(surface.ownerDocument, e, () => { offer(surface, peers.slice(i), turn, e); });
+    return;
   }
+}
+
+/** Run `then` as `e` bubbles to `doc`, after the listeners already there, and never if something stops it first. */
+function onBubble(doc: Document, e: Event, then: () => void): void {
+  doc.addEventListener(e.type, (heard) => { if (heard === e) then(); }, { once: true });
 }

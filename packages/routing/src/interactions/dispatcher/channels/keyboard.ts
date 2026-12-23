@@ -66,8 +66,8 @@ function keyView(core: DispatchCore) {
 
 /**
  * `page` for a channel listening in the document's bubble phase (`keyboard: 'page'`), which lets focused handlers act
- * first: a keystroke a peer hands on while capturing waits for this channel's own listener, and goes no further if a
- * handler prevented it meanwhile. `yieldsOn` the window a channel with no canvas under `yieldKeys` listens on: it
+ * first: a keystroke a peer hands on while capturing waits for that phase, and goes no further if a handler prevented
+ * it meanwhile. `yieldsOn` the window a channel with no canvas under `yieldKeys` listens on: it
  * leaves a keystroke to the canvas holding the keys there when a keymap open on it keeps it.
  */
 export function keyboardInput(
@@ -82,8 +82,6 @@ export function keyboardInput(
   const taken = new WeakSet<Event>();
   // Keystrokes this channel's own listener already offered its `over` bindings, which a peer's offer leaves.
   const askedOver = new WeakSet<Event>();
-  // Keystrokes a peer handed on while capturing, which this page-mode channel takes when its own listener hears them.
-  const owed = new WeakSet<Event>();
 
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key === 'Meta') keys.cmdDown();
@@ -96,10 +94,6 @@ export function keyboardInput(
     const physical = physicalKey(e);
     // A repeat after Shift came up reports another `key`; the press is still the one that went down.
     if (!e.repeat || !downKeys.has(physical)) downKeys.set(physical, downOf(e));
-    if (owed.delete(e) && !e.defaultPrevented) {
-      take(e);
-      return;
-    }
     if (e.defaultPrevented || taken.has(e)) return;
     if (yieldsOn && keptByHeldKeymap(e, yieldsOn)) return;
     // Every dispatcher hears keys on window. The one holding them acts, and so
@@ -112,12 +106,10 @@ export function keyboardInput(
   };
 
   const take: TakeKey = (e) => {
-    if (page && e.eventPhase === Event.CAPTURING_PHASE) {
-      owed.add(e);
-      return;
-    }
     taken.add(e);
+    if (page && e.eventPhase === Event.CAPTURING_PHASE) return 'waits';
     consider(e, { held: true, over: core.pointerOver() && !askedOver.has(e) });
+    return 'had';
   };
 
   const consider = (e: KeyboardEvent, reach: KeyReach): void => {

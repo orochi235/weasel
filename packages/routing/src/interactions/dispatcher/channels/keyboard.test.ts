@@ -4,6 +4,7 @@ import type { KeyReach } from '../dispatcherApi';
 import type { InputEvent } from '../matcher';
 import { keyHeldGestureId } from '../gestureIds';
 import { keyboardInput } from './keyboard';
+import { joinSurface, passOn } from './keyPeers';
 
 interface Call { ev: InputEvent; reach: KeyReach | undefined }
 
@@ -177,27 +178,46 @@ describe('keyboardInput recording a key down', () => {
 });
 
 describe('keyboardInput in page mode, handed a keystroke by a peer listening while capturing', () => {
-  /** A page-mode peer, handed each keydown by a window capture listener, as a `keyboard: 'first'` holder does. */
-  function pagePeer(widgetPrevents: boolean) {
-    const { input, calls } = channel({ held: false, page: true, takes: () => true });
+  /** A page-mode peer and then one hearing keys on window, passed each keydown by a window capture listener, as a
+   *  `keyboard: 'first'` holder does. The calls each heard, the page peer taking keys as `takes` says. */
+  function peers({ widgetPrevents = false, takes = true, leaves = false } = {}) {
+    const surface = document.createElement('div');
+    const { input, calls } = channel({ held: false, page: true, takes: () => takes });
+    const later = channel({ held: false, takes: () => true });
+    const leave = joinSurface(surface, { key: input.take });
+    const leaveLater = joinSurface(surface, { key: later.input.take });
     const widget = document.body.appendChild(document.createElement('button'));
     if (widgetPrevents) widget.addEventListener('keydown', (e) => { e.preventDefault(); });
-    const handOn = (e: KeyboardEvent) => { input.take(e); };
+    if (leaves) widget.addEventListener('keydown', leave);
+    const handOn = (e: KeyboardEvent) => { passOn(surface, 'key', undefined, e); };
     window.addEventListener('keydown', handOn, true);
     document.addEventListener('keydown', input.onKeyDown);
     widget.dispatchEvent(keydown({ key: 'Escape', code: 'Escape', bubbles: true }));
     window.removeEventListener('keydown', handOn, true);
     document.removeEventListener('keydown', input.onKeyDown);
     widget.remove();
-    return calls;
+    leave();
+    leaveLater();
+    return { page: calls, later: later.calls };
   }
 
   it('leaves a keystroke the focused widget prevented', () => {
-    expect(pagePeer(true)).toEqual([]);
+    expect(peers({ widgetPrevents: true })).toEqual({ page: [], later: [] });
   });
 
   it('takes the keystroke once the focused widget has had it', () => {
-    expect(pagePeer(false).map((c) => c.reach?.held)).toContain(true);
+    expect(peers().page.map((c) => c.reach?.held)).toContain(true);
+  });
+
+  it('keeps a keystroke it takes from a peer that joined after it', () => {
+    expect(peers().later).toEqual([]);
+  });
+
+  it('leaves one it declines, or cannot hear once off the surface, to the peer after it', () => {
+    expect(peers({ takes: false }).later).not.toEqual([]);
+    const left = peers({ leaves: true });
+    expect(left.page).toEqual([]);
+    expect(left.later).not.toEqual([]);
   });
 });
 
