@@ -53,8 +53,8 @@ export function TileShelf({
       <line className={s.board} x1={0} x2={layout.width} y1={base} y2={base} />
       {layout.groups.map(({ group, tiles, labelX }) => (
         <g key={group.key} className={s.group} data-traced={tiles.some((t) => t.item.key === traced) ? '' : undefined}>
-          {tiles.map(({ item, x }) => (
-            <TracedTile key={`${item.key}@${x}`} x={x} y={top} width={tileWidth} height={tileHeight} depth={depth}
+          {tiles.map(({ item, key, x }) => (
+            <TracedTile key={key} x={x} y={top} width={tileWidth} height={tileHeight} depth={depth}
               item={item} trace={trace} traced={traced} onPick={onPick}>
               {item.marked && <circle className={s.dot} cx={x + depth + tileWidth / 2} cy={top - depth - 3.5} r={1.8} />}
             </TracedTile>

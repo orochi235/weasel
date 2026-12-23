@@ -63,8 +63,8 @@ export function TileStacks({
           {emptyTitle && <title>{emptyTitle(column)}</title>}
         </polygon>
       ))}
-      {layout.tiles.map(({ item, column, level, x, y }) => (
-        <TracedTile key={`${column}-${level}-${item.key}`} x={x} y={y} width={tileWidth} height={tileHeight} depth={depth}
+      {layout.tiles.map(({ item, key, x, y }) => (
+        <TracedTile key={key} x={x} y={y} width={tileWidth} height={tileHeight} depth={depth}
           item={item} trace={trace} traced={traced} onPick={onPick} />
       ))}
       <TileOutlines at={tracedTiles} width={tileWidth} height={tileHeight} depth={depth} />

@@ -1,3 +1,4 @@
+import { repeatKeys } from '../../repeatKeys';
 import type { TileItem } from './IsoTile';
 
 /** One tile on a shelf: a `TileItem` that may carry a dot above it. */
@@ -23,7 +24,7 @@ export interface TileShelfSizes {
   charWidth: number;
 }
 
-/** Each group's tiles along the shelf with their x, the group's label x, and the shelf's width. A group takes the
+/** Each group's tiles along the shelf with their React key and x, the group's label x, and the shelf's width. A group takes the
  *  room of its tiles or its label, whichever is wider, its tiles and label centered in it. */
 export function shelfLayoutFor(groups: readonly TileShelfGroup[], { tileWidth, gap, groupGap, depth, charWidth }: TileShelfSizes) {
   let x = 0;
@@ -31,7 +32,8 @@ export function shelfLayoutFor(groups: readonly TileShelfGroup[], { tileWidth, g
     const reach = group.items.length ? group.items.length * (tileWidth + gap) - gap + depth : 0;
     const room = Math.max(reach, group.label.length * charWidth);
     const first = x + (room - reach) / 2;
-    const tiles = group.items.map((item, i) => ({ item, x: first + i * (tileWidth + gap) }));
+    const keys = repeatKeys(group.items, (item) => item.key);
+    const tiles = group.items.map((item, i) => ({ item, key: keys[i]!, x: first + i * (tileWidth + gap) }));
     const labelX = x + room / 2;
     x += room + groupGap;
     return { group, tiles, labelX };
