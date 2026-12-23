@@ -1,4 +1,4 @@
-import { nearestOnFlat, resolveSnap } from '@weasel-js/geom/nd';
+import { resolveSnap } from '@weasel-js/geom/nd';
 import type { View, Point } from '@weasel-js/geom';
 import type { DebugSink } from '@weasel-js/routing';
 import type { Scene } from 'core/scene/types';
@@ -63,24 +63,27 @@ export function createSession2d(given: Session2dInputs): SnapSession {
   return {
     at(p, mods) {
       const delta0 = { x: p.x - req.press.x, y: p.y - req.press.y };
-      const input = inputFlat(req, mods, delta0, inputs.resize);
+      const view = inputs.view();
+      const plane = req.plane?.() ?? null;
+      const problem = {
+        probes: inputs.probes.map((q) => ({ id: q.id, at: [q.at.x, q.at.y], role: q.role })),
+        input: inputFlat(req, mods, delta0, inputs.resize),
+        delta0: [delta0.x, delta0.y],
+        toScreen: screenOf(view, plane),
+      };
+      // Where the input alone holds the gesture, as the resolver measures it.
+      const h = resolveSnap({ ...problem, candidates: [] }).delta;
       if (mods.suspend) {
         store.set([]);
         store.setHeld(false);
         inputs.debug?.clearSnap();
-        return outcome(req.press, nearestOnFlat(input, [delta0.x, delta0.y]), false, []);
+        return outcome(req.press, h, false, []);
       }
-      const view = inputs.view();
-      const plane = req.plane?.() ?? null;
-      // Gathered around where the input holds the gesture, as the resolver measures reach from there.
-      const h = nearestOnFlat(input, [delta0.x, delta0.y]);
+      // Gathered around there too, since that is where the resolver measures reach from.
       const heldTo = { x: h[0]!, y: h[1]! };
       const subject = subjectAt(inputs, heldTo);
       const candidates = collectAll(sources, inputs.probes, { ...fixed, ...subject, ...snapDetail(inputs) }, { delta0: heldTo, view, plane }, inputs.reachPx);
-      const probes = inputs.probes.map((q) => ({ id: q.id, at: [q.at.x, q.at.y], role: q.role }));
-      const res = resolveHolding(candidates, (kept) => resolveSnap({
-        probes, input, delta0: [delta0.x, delta0.y], candidates: kept, toScreen: screenOf(view, plane),
-      }), (d) => ({ x: d[0]!, y: d[1]! }));
+      const res = resolveHolding(candidates, (kept) => resolveSnap({ ...problem, candidates: kept }), (d) => ({ x: d[0]!, y: d[1]! }));
       if (inputs.debug) recordSnapCandidates(inputs.debug, candidates, res.satisfied, inputs.probes, delta0, plane);
       const delta = { x: res.delta[0], y: res.delta[1] };
       const marks = resolvedSnapMarks(res.satisfied, delta);

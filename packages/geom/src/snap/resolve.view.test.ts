@@ -1,0 +1,73 @@
+/** `resolveSnap` where a view does not draw every direction alike: what `docs/snapping.md` means by reach on
+ *  screen. */
+import { describe, expect, it } from 'vitest';
+import { resolveSnap, type Flat, type SnapCandidate, type SnapProblem, type Vec } from '../nd';
+
+let nextOrder = 0;
+function cand(locus: Flat, extra: Partial<SnapCandidate<string>> = {}): SnapCandidate<string> {
+  return { probe: 'o', locus, source: 'test', order: nextOrder++, tier: 'target', reachPx: 12, ...extra };
+}
+const ground: Flat = { at: [0, 0, 0], dirs: [[1, 0, 0], [0, 1, 0]] };
+const problem3 = (candidates: SnapCandidate<string>[], p: Partial<SnapProblem<string>> = {}): SnapProblem<string> => ({
+  probes: [{ id: 'o', at: [0, 0, 0], role: 'origin' }], input: ground, delta0: [0, 0, 0], candidates, toScreen: (w) => w, ...p,
+});
+function expectVecClose(a: Vec, b: Vec, digits = 9) {
+  expect(a.length).toBe(b.length);
+  for (let i = 0; i < a.length; i++) expect(a[i]).toBeCloseTo(b[i]!, digits);
+}
+
+/** A camera at `eye` looking along +y and down by `pitch`, `focal` px to the unit at depth 1. */
+const camera = (eye: Vec, pitch: number, focal: number) => (w: Vec): Vec => {
+  const [x, y, z] = w.map((v, i) => v - eye[i]!) as [number, number, number];
+  const depth = y * Math.cos(pitch) - z * Math.sin(pitch);
+  const up = y * Math.sin(pitch) + z * Math.cos(pitch);
+  return depth > 0 ? [(focal * x) / depth, (-focal * up) / depth] : [NaN, NaN];
+};
+
+describe('the input held to a view that scales its axes far apart', () => {
+  it('keeps a direction the view draws nearly along another', () => {
+    const r = resolveSnap({
+      probes: [{ id: 'o', at: [0, 0], role: 'origin' }], input: { at: [0, 0], dirs: [[1, 0], [1, 0.001]] },
+      delta0: [0, 10], candidates: [], toScreen: ([x, y]) => [2000 * x!, y!],
+    } as SnapProblem<string>);
+    expectVecClose(r.delta, [0, 10]);
+  });
+});
+
+describe('a guide in the ground plane of a 3D view', () => {
+  const diagonal: Flat = { at: [10, 0, 0], dirs: [[-1, 1, 0]] };
+
+  it('is met at its nearest point on screen under a parallel projection', () => {
+    const guide = cand(diagonal);
+    const r = resolveSnap(problem3([guide], { toScreen: ([x, y]) => [4 * x!, y!] }));
+    expectVecClose(r.delta, [10 / 17, 160 / 17, 0]);
+    expect(r.members).toEqual([guide]);
+  });
+
+  it('is met at its nearest point on screen under a perspective camera, for whichever probe it is offered', () => {
+    const toScreen = camera([0, -10, 2], 0.15, 500);
+    const away = (from: Vec, delta: Vec): number => {
+      const a = toScreen(from), b = toScreen(from.map((v, i) => v + delta[i]!));
+      return Math.hypot(b[0]! - a[0]!, b[1]! - a[1]!);
+    };
+    // The first probe is much nearer the camera, so its linear part is not the second's.
+    const probes = [{ id: 'near', at: [0, -5, 0], role: 'origin' as const }, { id: 'o', at: [3, 20, 0], role: 'box' as const }];
+    const line: Flat = { at: [3, 28, 0], dirs: [[-1, 4, 0]] };
+    const on = (t: number): Vec => [-t, 8 + 4 * t, 0];
+    let least = Infinity;
+    for (let t = -6; t < 2; t += 1e-4) least = Math.min(least, away([3, 20, 0], on(t)));
+    const inWorld = on(-32 / 17);
+    expect(away([3, 20, 0], inWorld)).toBeGreaterThan(least * 1.05);
+
+    const guide = cand(line, { reachPx: least * 1.01 });
+    const r = resolveSnap(problem3([guide], { probes, toScreen }));
+    expect(r.members).toEqual([guide]);
+    expect(away([3, 20, 0], r.delta)).toBeCloseTo(least, 5);
+  });
+
+  it('takes the point nearest in the world among those a plane seen edge on draws as one', () => {
+    const guide = cand({ at: [3, 0, 0], dirs: [[0, 1, 0]] });
+    const r = resolveSnap(problem3([guide], { delta0: [1, 7, 0], toScreen: ([x, , z]) => [x!, z!] }));
+    expectVecClose(r.delta, [3, 7, 0]);
+  });
+});
