@@ -4,7 +4,7 @@
  */
 
 import type { Path, PolygonPath } from '../path';
-import { segmentCrossings } from '../intersect/segmentIntersections';
+import { segmentCrossings, type SegmentCrossing } from '../intersect/segmentIntersections';
 import { pathSegments, type PathSegment } from '../intersect/pathSegments';
 import { editAnchorSetTracked } from './anchorOrigins';
 import { anchorsToPath, pathToAnchors } from './anchors';
@@ -157,8 +157,7 @@ function crossingPieces(
     const coords = flatPoints(pieces[i].pts);
     for (const { stroke: s, origin } of all) {
       for (const h of segmentCrossings(pieces[i].pts, s.pts)) {
-        // The end's own segment meets the extension where it leaves, and a full turn back there: only a crossing elsewhere counts.
-        if (frameStroke && own.includes(s) && Math.hypot(h.x - frame.point.x, h.y - frame.point.y) <= ownTouch(frameStroke, Math.hypot(endRoundoff.x, endRoundoff.y))) continue;
+        if (own.includes(s) && isOwnContact(s, frameStroke, end, h, endRoundoff)) continue;
         const d = walked + segmentLength(coords, 2, 0, h.ta);
         if (!(d > 0 && d <= limit) || (best && d >= best.d)) continue;
         if (alreadyTouching(frame.point, endRoundoff, s, origin, h)) continue;
@@ -172,11 +171,18 @@ function crossingPieces(
   return { pieces: piecesTo(pieces, best.i, best.t), distance: best.d };
 }
 
-/** How near the end a crossing with its own segment is the touch there: a
- *  tangent meeting is only found to a few millionths of the segment. */
-function ownTouch(own: PathSegment, touching: number): number {
-  const [a, b] = [own.pts[0], own.pts[own.pts.length - 1]];
-  return Math.max(touching, 1e-5 * Math.hypot(b.x - a.x, b.y - a.y));
+/**
+ * Whether a crossing with the end's own strokes is where the end already sits:
+ * the extension leaves there, and a full turn may come back to it. That is a
+ * hit at the end's own parameter on its segment, found to a few millionths of
+ * the segment for a tangent meeting; a crossing elsewhere on the segment counts
+ * however near the end it passes. Zero-extent curves past it are all contact.
+ */
+function isOwnContact(s: PathSegment, frameStroke: PathSegment | undefined, end: OpenPathEnd, h: SegmentCrossing, roundoff: Point): boolean {
+  if (s !== frameStroke) return true;
+  const [a, b] = [s.pts[0], s.pts[s.pts.length - 1]];
+  const touch = Math.max(Math.hypot(roundoff.x, roundoff.y), 1e-5 * Math.hypot(b.x - a.x, b.y - a.y));
+  return Math.abs(segmentLength(flatPoints(s.pts), 2, h.tb, end.end === 'last' ? 1 : 0)) <= touch;
 }
 
 /** Float32 spacing in the stored frame, with double roundoff when adding its origin. */

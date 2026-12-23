@@ -214,3 +214,8 @@ it('meets a stroke of its own path just ahead of the end, in the frame the path 
     expect(hit?.distance).toBeCloseTo(0.00025, 6);
   }
 });
+
+it('meets its own curve where it crosses just ahead of the end, away from the end\'s own parameter', () => {
+  const hit = reachToMeet(pathFromD('M-1000 3 C334.35 -1 -1 0 0 0'), [], { sub: 0, end: 'last' }, { mode: 'tangent' });
+  expect(hit?.distance).toBeCloseTo(0.00625, 4);
+});
