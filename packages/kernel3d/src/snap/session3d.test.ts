@@ -131,6 +131,28 @@ describe('createSnap3dDep: a 3D move', () => {
     expect(behind.point.y).toBeCloseTo(move.press.y, 9);
   });
 
+  it('moves a tall solid whose middle is above the horizon, by translate and a snap session alike', () => {
+    const vp = viewport(createCamera({ distance: 10, pitch: 0, target: { x: 0, y: 1, z: 0 } }));
+    const { world, ids } = worldOf([pose3({ x: 0, y: 0, z: 0 })], vp);
+    world.bounds = ({ pose }) => aabbOfPose(pose, { min: { x: -0.5, y: 0, z: -0.5 }, max: { x: 0.5, y: 6, z: 0.5 } });
+    const id = ids[0]!;
+    const press = projectPoint({ x: 0, y: 0, z: 0 }, vp)!;
+    const pointer = projectPoint({ x: 1.02, y: 0, z: 0 }, vp)!;
+    const node = world.scene.get(id)!;
+    const translate = (p: Point, landing?: unknown) =>
+      createPoseDescriptor(world).forNode!(node).translate!(node.pose, p.x - press.x, p.y - press.y, undefined, landing as never).position;
+    expect(translate(pointer).x).toBeCloseTo(1.02, 9);
+
+    const session = createSnap3dDep(world, { sources: [groundGridSource({ world, step: 0.5 })] }).begin({ gesture: 'move', ids: [id], press });
+    const free = session.at(pointer, { suspend: true, constrain: false });
+    expect(translate(free.point).x).toBeCloseTo(translate(free.point, free.landing).x, 9);
+    expect(translate(free.point).x).toBeCloseTo(1.02, 9);
+    const out = session.at(pointer, FREE);
+    expect(out.held).toBe(true);
+    expect(translate(out.point).x).toBeCloseTo(1, 6);
+    expect(translate(out.point, out.landing).x).toBe(1);
+  });
+
   it('never picks a landing past the far plane, though a target anchored past it may hold one before it', () => {
     const vp = viewport(createCamera({ distance: 10, pitch: 0.3, target: { x: 0, y: 0, z: 0 }, far: 14 }));
     const { world } = worldOf([], vp);

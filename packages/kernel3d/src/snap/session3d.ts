@@ -6,6 +6,7 @@ import {
 import { cameraBasis, unitUpFor } from '../camera';
 import { castOntoPlane, projectDrawnThrough, projectPoint, rectOf, viewProjectionOf, type Viewport3d } from '../project';
 import { projectAabbToScreen } from '../screen';
+import { levelAnchor } from '../screenPose';
 import { lodStateOf, viewportOf, type World3d } from '../world';
 import { drawnAsIn } from '@weasel-js/core';
 import { inputFlat3d, planeBasis, tuple, vec3Of } from './plane';
@@ -166,7 +167,7 @@ function frameOf<TData, TLayer extends string>(req: SnapBegin, world: World3d<TD
     plane: () => ({ normal: up, offset: subject.anchor.height }),
     anchor(vp) {
       const box = projectAabbToScreen(subject.anchor.box, viewProjectionOf(vp), rectOf(vp));
-      return box ? { x: box.x + box.width / 2, y: box.y + box.height / 2 } : null;
+      return box && levelAnchor(vp, box, subject.anchor.position, up);
     },
     probes: () => probes,
     from,

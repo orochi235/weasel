@@ -11,7 +11,8 @@ import { cameraBasis } from './camera';
 import type { Axis } from './ground';
 import type { Pose3 } from './pose3';
 import type { ScreenRect } from './screen';
-import { castOntoPlane, rayAt, type Viewport3d } from './project';
+import { castOntoPlane, projectPoint, rayAt, type Viewport3d } from './project';
+import type { Point } from '@weasel-js/geom';
 
 /**
  * The plane through `p` that faces the camera.
@@ -56,7 +57,20 @@ function castWithin(
 }
 
 /**
- * `pose` dragged `d` on screen from the middle of `box`, its screen box, across the plane through it normal to `up`.
+ * The screen point a drag across the level plane through `position` is cast from: the middle of `box`, the node's
+ * screen box, or where `position` draws when that middle sees none of the plane, as the middle of a tall solid above
+ * the horizon does not. `null` when neither casts. A snap session measures its moves from here too.
+ */
+export function levelAnchor(vp: Viewport3d, box: ScreenRect, position: Vec3, up: Vec3): Point | null {
+  const offset = dot(up, position);
+  const middle = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  if (castOntoPlane(vp, middle, up, offset)) return middle;
+  const at = projectPoint(position, vp);
+  return at && castOntoPlane(vp, at, up, offset) ? at : null;
+}
+
+/**
+ * `pose` dragged `d` on screen from its `levelAnchor`, `box` being its screen box, across the plane through it normal to `up`.
  * Dragged past where the camera draws that plane, toward or over its horizon, it stops at the last place the
  * camera draws, rather than flying off or going back to where it started.
  */
@@ -64,9 +78,9 @@ export function draggedOnLevel(
   vp: Viewport3d, box: ScreenRect, pose: Pose3,
   d: { x: number; y: number }, up: Vec3, upAxis: Axis,
 ): Pose3 {
-  const from = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  const from = levelAnchor(vp, box, pose.position, up);
   const level = { normal: up, offset: dot(up, pose.position) };
-  const before = castWithin(vp, level, from, Infinity);
+  const before = from && castWithin(vp, level, from, Infinity);
   if (!before) return pose;
   // A node already past the far plane may move as far as it is.
   const reach = Math.max(1, before.t);
