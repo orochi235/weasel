@@ -120,7 +120,7 @@ first, its transform groups taking ids from `<id>^<ancestor id>`. A loop of pare
 `<id>.opacity`.
 
 **Warned and drawn without:** masks (`hasMask`), a track matte (`tt`), and effects (`ef`). A 3D layer (`ddd: 1`) is
-drawn flat, a blend mode (`bm`) as normal, and auto-orient (`ao: 1`) is not carried.
+drawn flat, and a blend mode (`bm`) as normal. Auto-orient (`ao: 1`) is not carried where the position's x and y move apart.
 
 **Precompositions** that nest deeper than 32, or that name an asset the file does not hold, are skipped with a
 warning.
@@ -141,7 +141,8 @@ one SVG transform type, an id minted from `<owner>~<part>`, an `animatedTransfor
 | `a`, anchor | `~a`, `translate` | `[−x, −y]`. |
 | `o`, opacity | none | The group's own `opacity` and `<id>.opacity`, as for a layer. |
 
-A position or anchor moving along a curve between keys (nonzero `to` or `ti`) moves in a straight line, warned. A
+A position or anchor moving along a curve between keys (nonzero `to` or `ti`) keeps it as its clip keys' `handles`,
+traveled by distance (`pace: 'stop'`). A layer with `ao: 1` turns along its path on `~p`, `motion`. A
 moving part whose first value cannot be inverted (a scale from 0) is laid down at its type's neutral value, and the
 track moves it from there on its first frame. A still part that cannot be inverted (a scale of 0 that never moves)
 leaves the layer or group out entirely.
