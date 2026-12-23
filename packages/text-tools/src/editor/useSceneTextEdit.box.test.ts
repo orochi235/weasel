@@ -8,7 +8,7 @@ import { openAt } from '../testing/openAt';
 import { useSceneTextEdit, type UseSceneTextEditOptions } from './useSceneTextEdit';
 import { DEFAULT_TEXT_STYLE } from '@weasel-js/text';
 import { solid } from '@weasel-js/paint';
-import { asNodeId, useScene } from '@weasel-js/core';
+import { asNodeId, createScene, useScene, type RectPose } from '@weasel-js/core';
 import { withTextPainter } from '../testing/textPainter';
 
 withTextPainter();
@@ -122,5 +122,26 @@ describe('useSceneTextEdit — drawOne', () => {
     act(() => hook.result.current.startEdit('s'));
     const n = node('other');
     expect(hook.result.current.drawOne(n, n.pose).map((c) => c.kind)).toEqual(['path', 'text']);
+  });
+});
+
+describe('useSceneTextEdit — layers and containers', () => {
+  it('lays the overlay where a parallax layer draws its text, cut by the group holding it', () => {
+    document.body.innerHTML = '';
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const scene = createScene<{ text?: string }, 'far', RectPose>({
+      systemLayers: [{ id: 'far', parallax: { pan: 0 } }],
+      initial: [
+        { id: asNodeId('g'), kind: 'group', layer: 'far', clip: 'outline', pose: { x: 0, y: 0, width: 60, height: 60 }, data: {} },
+        { id: asNodeId('t'), kind: 'mark', layer: 'far', parent: asNodeId('g'), pose: { x: 20, y: 30, width: 200, height: 40 }, data: { text: 'hi' } },
+      ],
+    });
+    const view = { x: 500, y: 0, scale: { x: 1, y: 1 } };
+    const hook = renderHook(() => useSceneTextEdit(scene, container, { view }));
+    act(() => hook.result.current.startEdit('t'));
+    const el = overlayOf(container);
+    expect(el.style.left).toBe('20px');
+    expect(el.parentElement!.parentElement!.style).toMatchObject({ overflow: 'clip', left: '0px', width: '60px', height: '60px' });
   });
 });

@@ -202,6 +202,7 @@ It answers `useTextEdit`'s return ([§7.5](../07-text/05-editing-text-in-the-dom
 - **The overlay is placed in the node's painted frame**, so text inside a container whose pose is a frame is
   edited where it is drawn. Width and height stay in world units and reach the screen through the overlay's
   CSS zoom, which keeps run-level `fontSize` and `letterSpacing` right at any zoom.
+- **The clips of the node's containers cut the overlay** as they cut the glyphs, while typing too.
 - **Text that `fit` shrinks** is edited at its own size, under a zoom smaller by the fit and in a box larger by
   it, so it shows at the drawn size and writes its own sizes back.
 - **A node locked during the edit**, itself or through a parent or its layer, cancels it, and **one hidden** commits

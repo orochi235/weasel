@@ -7070,3 +7070,6 @@ Calls the lanes made without a ruling:
   included, inside its containers' clips. Blank space in a pickable text's box opens nothing, where the whole box did.
   A `pickable: false` text still opens from anywhere in its box, as Stoat's labels do, but only where no text's lines
   are under the point (`text-tools~b1` D20, D24).
+- 2026-12-23 (the fixer's call): the text editing overlay is cut by its containers' clips while typing, as the canvas
+  cuts the glyphs, so a caret can sit in text that does not show. Uncut while editing was the alternative, and showed
+  text the canvas hides. Text edited for a path effect that hides it is not cut (`text-tools~b1` D25).

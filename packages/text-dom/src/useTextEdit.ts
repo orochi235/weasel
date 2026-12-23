@@ -158,7 +158,7 @@ function editedFrame(
 ): EditedFrame {
   return {
     pose: () => optsRef.current.getScreenPose(id),
-    clip: () => optsRef.current.getClipRect?.() ?? null,
+    clip: () => optsRef.current.getClipRect?.(id) ?? null,
     style: () => baseRef.current,
     tracking: () => styleOf(id)?.letterSpacing,
   };

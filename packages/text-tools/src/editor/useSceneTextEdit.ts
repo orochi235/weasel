@@ -23,9 +23,10 @@ import { contentBoxOf, layoutBoxOf, type Point2 } from '@weasel-js/routing';
 import { meanScale } from '@weasel-js/geom';
 import { isTextData, type StyledRun, type TextFit, type TextPaint, type TextStyle, type TextVerticalAlign } from '@weasel-js/text';
 import type { TextOverflow } from '../node/textPainter';
+import { layerView, overlayClipOf } from './overlayClip';
 import { screenPoseOf } from './textEditScreenPose';
 import { useTextEdit, type TextEditClipRect, type UseTextEditReturn } from '@weasel-js/text-dom';
-import { asNodeId, findMountedCanvas, inheritedPaintIn, scenePaintedPoseOf, shownLookup, withInheritedPaint, type MountedCanvas, type RectPose, type Scene, type View } from '@weasel-js/core';
+import { asNodeId, findMountedCanvas, inheritedPaintIn, scenePaintedPoseOf, shownLookup, withInheritedPaint, type RectPose, type Scene, type View } from '@weasel-js/core';
 
 /** Shape the default projections expect `data` to satisfy. All fields
  *  optional so any object satisfies the constraint — projections fill in
@@ -226,25 +227,7 @@ export function useSceneTextEditor<
   const drafts = useMemo(() => sceneTextDrafts(edited, optsRef), [edited, optsRef]);
   useEffect(() => () => drafts.close(), [drafts]);
 
-  // The canvas's box in container pixels is both the origin its view projects
-  // from and the region its glyphs are clipped to.
-  const surface = useCallback((): { canvas: MountedCanvas; box: TextEditClipRect } | null => {
-    const root = containerRef.current;
-    const canvas = root ? findMountedCanvas(root, canvasRef.current()) : null;
-    if (!root || !canvas) return null;
-    // Layout boxes: under an ancestor transform a client offset is the container's px times its scale.
-    const a = contentBoxOf(canvas.element);
-    const b = layoutBoxOf(root);
-    return {
-      canvas,
-      box: {
-        x: (a.left - b.left) / b.scale.x - root.clientLeft + root.scrollLeft,
-        y: (a.top - b.top) / b.scale.y - root.clientTop + root.scrollTop,
-        width: a.width,
-        height: a.height,
-      },
-    };
-  }, [containerRef, canvasRef]);
+  const projection = useProjection(containerRef, canvasRef, optsRef);
 
   const read = useMemo(() => projectionsOf(optsRef), [optsRef]);
 
@@ -283,11 +266,14 @@ export function useSceneTextEditor<
       const scene = edited.current;
       const node = shownLookup(scene).get(asNodeId(id)); // As shown, so a fit follows the draft being typed.
       if (!node) return null;
-      const at = surface();
-      const view = resolveView(optsRef.current.view) ?? at?.canvas.getView();
-      return screenPoseOf(node.data, scenePaintedPoseOf(scene)(node), read, view, at?.box);
+      const { view, box } = projection();
+      return screenPoseOf(node.data, scenePaintedPoseOf(scene)(node), read, layerView(scene, node.layer, view), box);
     },
-    getClipRect: () => surface()?.box ?? null,
+    getClipRect: (id) => {
+      const node = shownLookup(edited.current).get(asNodeId(id));
+      const { view, box } = projection();
+      return node ? overlayClipOf(edited.current, node, view, box) : box ?? null;
+    },
     getRuns: (id) => {
       const node = edited.current.get(asNodeId(id));
       return node ? read.runs(node.data) : undefined;
@@ -306,10 +292,10 @@ export function useSceneTextEditor<
 
   const textAt = useCallback(
     (at: Point2) => {
-      const view = resolveView(optsRef.current.view) ?? surface()?.canvas.getView();
+      const { view } = projection();
       return textHitAt(sceneRef.current, read, at.x, at.y, view ? { scale: meanScale(view.scale), camera: view } : {});
     },
-    [read, sceneRef, optsRef, surface],
+    [read, sceneRef, projection],
   );
 
   // A locked node takes no write (`onChange`), so it is not opened, as `textAt` does not find it.
@@ -326,6 +312,33 @@ export function useSceneTextEditor<
 
   const drawOne = useMemo(() => drawOneWithoutEditedText(edit.editingId), [edit.editingId]);
   return { ...edit, startEdit, textAt, isTextNode, drawOne };
+}
+
+/** How the edited canvas projects: the view its world is seen through, and its box in container pixels, which is both
+ *  the origin that view projects from and the region its glyphs are clipped to. */
+function useProjection(
+  containerRef: { readonly current: HTMLElement | null },
+  canvasRef: { readonly current: () => Element | null },
+  optsRef: { readonly current: { view?: View | (() => View) } },
+): () => { view: View | undefined; box: TextEditClipRect | undefined } {
+  return useCallback(() => {
+    const root = containerRef.current;
+    const canvas = root ? findMountedCanvas(root, canvasRef.current()) : null;
+    const view = resolveView(optsRef.current.view) ?? canvas?.getView();
+    if (!root || !canvas) return { view, box: undefined };
+    // Layout boxes: under an ancestor transform a client offset is the container's px times its scale.
+    const a = contentBoxOf(canvas.element);
+    const b = layoutBoxOf(root);
+    return {
+      view,
+      box: {
+        x: (a.left - b.left) / b.scale.x - root.clientLeft + root.scrollLeft,
+        y: (a.top - b.top) / b.scale.y - root.clientTop + root.scrollTop,
+        width: a.width,
+        height: a.height,
+      },
+    };
+  }, [containerRef, canvasRef, optsRef]);
 }
 
 /** A text node's paint as the canvas paints it: an inherited one is its container's. */

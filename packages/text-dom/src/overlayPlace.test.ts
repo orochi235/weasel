@@ -30,3 +30,18 @@ it('hides the overlay with its pose gone by clipping it, which keeps it rendered
   expect(boxes.clip.style).toMatchObject({ overflow: 'clip', width: '0px', height: '0px' });
   boxes.remove();
 });
+
+it('cuts the overlay to the clip\'s path while it has one', () => {
+  const container = document.createElement('div');
+  document.body.appendChild(container);
+  const overlay = document.createElement('div');
+  const boxes = mountOverlayBoxes(container, overlay);
+  const style = resolveTextStyle({ fontSize: 16 });
+  const pose = { x: 0, y: 0, width: 200, height: 40, fontSize: 16 };
+  const box = { x: 10, y: 10, width: 50, height: 20 };
+  placeOverlay(overlay, boxes, pose, { ...box, clipPath: 'path("M 0 0 L 50 0 L 0 20 Z")' }, style);
+  expect(boxes.clip.style.clipPath).toBe('path("M 0 0 L 50 0 L 0 20 Z")');
+  placeOverlay(overlay, boxes, pose, box, style);
+  expect(boxes.clip.style.clipPath).toBe('');
+  boxes.remove();
+});
