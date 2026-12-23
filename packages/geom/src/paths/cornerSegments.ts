@@ -38,8 +38,8 @@ export interface Contour {
   /** Flat index of a last anchor dropped for sitting on `anchors[0]` with a straight
    *  closing line, which a corner spec may name in place of `first`. */
   twin?: number;
-  /** Source anchors that own cuts, including a closing twin at an implicit start. */
-  cornerSources: number[];
+  /** The twin's index in the numbering of `sources`. */
+  twinSource?: number;
 }
 
 const lineSeg = (a: Point, b: Point): Seg => ({ line: true, p0: a, c1: a, c2: b, p3: b });
@@ -63,20 +63,19 @@ export function decodeContours(path: PolygonPath): Contour[] {
     seg.source = drawn;
     cur!.segs.push(seg);
     cur!.anchors.push(p);
-    cur!.cornerSources.push(drawn);
     cur!.sources.push(drawn++);
     flat++;
   };
   forEachSegment(commands, coords, (cmd, ci, px, py, _i, opens) => {
     if (opens) {
       if (cur) out.push(cur);
-      cur = { anchors: [{ x: px, y: py }], segs: [], closed: false, first: flat - 1, sources: [drawn], cornerSources: [drawn], implicit: true };
+      cur = { anchors: [{ x: px, y: py }], segs: [], closed: false, first: flat - 1, sources: [drawn], implicit: true };
     }
     const at = (k: number): Point => ({ x: coords[ci + k], y: coords[ci + k + 1] });
     switch (cmd) {
       case PATH_M:
         if (cur) out.push(cur);
-        cur = { anchors: [at(0)], segs: [], closed: false, first: flat++, sources: [drawn], cornerSources: [drawn++] };
+        cur = { anchors: [at(0)], segs: [], closed: false, first: flat++, sources: [drawn++] };
         break;
       case PATH_L:
         push(at(0), lineSeg(last(), at(0)));
@@ -112,11 +111,10 @@ function closeContour(c: Contour, unfold: () => void): void {
   if (n > (line ? 2 : 1) && end.x === a0.x && end.y === a0.y) {
     c.anchors.pop();
     const source = c.sources.pop()!;
-    c.cornerSources.pop();
     // The anchor walkers fold a closing curve and keep a closing line's end as an anchor of its own.
     if (line) {
       c.twin = c.first + n - 1;
-      if (c.implicit) c.cornerSources[0] = source;
+      c.twinSource = source;
     } else unfold();
     return;
   }
