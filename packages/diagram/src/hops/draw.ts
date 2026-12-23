@@ -13,6 +13,9 @@ const ON_ROUTE = 0.5;
  *  draw: past what rounding a stored hop to 0.001 can move it. */
 const SLACK = 0.01;
 
+/** The most rounding a stored hop to 0.001 moves it. */
+const ROUNDING = 0.001;
+
 /** The control distance that makes a cubic a quarter circle, per unit radius. */
 const KAPPA = 0.5523;
 
@@ -53,33 +56,52 @@ function bulge(u: Vec2): Vec2 {
   return { x: u.y, y: -u.x };
 }
 
-/** The hops of `hops` that lie on segment `a`–`b` and fit on it, by distance
- *  along it, each starting past the end of the one before. */
-function placedOn(a: Vec2, b: Vec2, hops: readonly EdgeHop[]): Placed[] {
+/** Where `hop` falls on segment `a`–`b`, with how far off it lies; null where it is too far off or does not fit. */
+function placeOn(a: Vec2, b: Vec2, hop: EdgeHop): (Placed & { off: number }) | null {
   const len = Math.hypot(b.x - a.x, b.y - a.y);
-  if (len === 0) return [];
+  if (len === 0) return null;
   const ux = (b.x - a.x) / len;
   const uy = (b.y - a.y) / len;
-  const found: Placed[] = [];
+  const dx = hop.at.x - a.x;
+  const dy = hop.at.y - a.y;
+  const t = dx * ux + dy * uy;
+  const off = Math.abs(dx * uy - dy * ux);
+  return off > ON_ROUTE || t - hop.r < -SLACK || t + hop.r > len + SLACK ? null : { t, r: hop.r, off };
+}
+
+const clear = (p: Placed, q: Placed): boolean => Math.abs(p.t - q.t) >= p.r + q.r - SLACK;
+
+/** Each segment of `points` with the hops drawn on it, by distance along it.
+ *  A hop draws once, on the segment it lies nearest; of segments equally near,
+ *  as where a route doubles back on itself, on one with no hop there yet. */
+function placeHops(points: readonly Vec2[], hops: readonly EdgeHop[]): Placed[][] {
+  const placed: Placed[][] = points.slice(1).map(() => []);
   for (const hop of hops) {
-    const dx = hop.at.x - a.x;
-    const dy = hop.at.y - a.y;
-    const t = dx * ux + dy * uy;
-    if (Math.abs(dx * uy - dy * ux) > ON_ROUTE || t - hop.r < -SLACK || t + hop.r > len + SLACK) continue;
-    found.push({ t, r: hop.r });
+    const fits = placed.flatMap((on, i) => {
+      const at = placeOn(points[i]!, points[i + 1]!, hop);
+      return at === null ? [] : [{ on, at }];
+    });
+    const least = Math.min(...fits.map(({ at }) => at.off));
+    const nearest = fits.filter(({ at }) => at.off <= least + ROUNDING);
+    const spot = nearest.find(({ on, at }) => on.every((p) => clear(p, at))) ?? nearest[0];
+    spot?.on.push(spot.at);
   }
-  found.sort((m, n) => m.t - n.t);
+  return placed.map(inOrder);
+}
+
+/** `found` by distance along its segment, without any that overlaps the one before it. */
+function inOrder(found: readonly Placed[]): Placed[] {
   const out: Placed[] = [];
-  for (const p of found) {
+  for (const p of [...found].sort((m, n) => m.t - n.t)) {
     const last = out[out.length - 1];
-    if (last === undefined || p.t - p.r >= last.t + last.r - SLACK) out.push(p);
+    if (last === undefined || clear(p, last)) out.push(p);
   }
   return out;
 }
 
 /**
  * The open path through `points`, bowing over each of `hops` in a half circle
- * of its radius. A hop more than half a unit off the route, or too near a bend
+ * of its radius, once each, on the segment it lies nearest. A hop more than half a unit off the route, or too near a bend
  * or an end for its half circle to fit on one segment, is stale and does not
  * draw; nor does one overlapping the hop before it.
  */
@@ -87,6 +109,7 @@ export function withHops(route: readonly Vec2[], hops: readonly EdgeHop[]): Path
   const b = new PathBuilder();
   if (route.length === 0 || hops.length === 0) return polylineFromPoints(route);
   const points = straightRuns(route);
+  const placed = placeHops(points, hops);
   const first = points[0]!;
   b.moveTo(first.x, first.y);
   let arcs = 0;
@@ -96,7 +119,7 @@ export function withHops(route: readonly Vec2[], hops: readonly EdgeHop[]): Path
     const len = Math.hypot(q.x - p.x, q.y - p.y);
     const u = len === 0 ? { x: 1, y: 0 } : { x: (q.x - p.x) / len, y: (q.y - p.y) / len };
     const n = bulge(u);
-    for (const { t, r } of placedOn(p, q, hops)) {
+    for (const { t, r } of placed[i - 1]!) {
       const c = { x: p.x + u.x * t, y: p.y + u.y * t };
       const top = { x: c.x + n.x * r, y: c.y + n.y * r };
       const k = KAPPA * r;

@@ -35,6 +35,23 @@ describe('edgeHops', () => {
     expect(edgeHops(polylines, ['a', 'b'], 5).get('b')).toEqual([]);
   });
 
+  it('hops where the lower connector passes through at a bend of its own, once', () => {
+    const over = line(-40, 0, 40, 0);
+    const at = (lower: Vec2[], upper = over) => edgeHops(new Map([['low', lower], ['up', upper]]), ['low', 'up'], 5).get('up');
+    const hop = [{ at: { x: 0, y: 0 }, over: ['low'], r: 5 }];
+    expect(at(line(0, -40, 0, 0, 40, 40))).toEqual(hop);
+    expect(at(line(40, 40, 0, 0, 0, -40))).toEqual(hop);
+    expect(at(line(0, -40, 0, 0, 40, 40), line(40, 0, -40, 0))).toEqual(hop);
+    // A diagonal hopping connector, whose bend sits on it only to within rounding.
+    expect(at(line(33.3, 0, 33.3, 33.3 / 3, 0, 60), line(0, 0, 99.9, 33.3))).toEqual([{ at: { x: 33.3, y: 11.1 }, over: ['low'], r: 5 }]);
+  });
+
+  it('skips a bend of the lower connector that only touches, or runs on along the upper', () => {
+    const at = (lower: Vec2[]) => edgeHops(new Map([['low', lower], ['up', line(-90, 0, 90, 0)]]), ['low', 'up'], 5).get('up');
+    expect(at(line(-40, -40, 0, 0, 40, -40))).toEqual([]);
+    expect(at(line(0, -40, 0, 0, 40, 0, 40, 40))).toEqual([]);
+  });
+
   it('skips a crossing too close to a bend for the hop to fit on its segment', () => {
     const polylines = new Map([['h', line(0, 50, 200, 50)], ['l', line(103, 0, 103, 100, 300, 100)]]);
     expect(edgeHops(polylines, ['h', 'l'], 5).get('l')).toEqual([{ at: { x: 103, y: 50 }, over: ['h'], r: 5 }]);

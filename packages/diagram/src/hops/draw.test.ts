@@ -98,6 +98,34 @@ describe('withHops', () => {
     expect(s.filter((x) => x.cmd === 'C')).toHaveLength(2);
   });
 
+  describe('on a hairpin whose legs lie closer than a hop may be off its route', () => {
+    const arcs = (path: Path) => steps(path).filter((x) => x.cmd === 'C').length / 2;
+    const leg = 0.3;
+    const hairpin = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: leg }, { x: 0, y: leg }];
+    const hopsOver = (route: Vec2[], ...lower: Vec2[]) => edgeHops(new Map([['v', lower], ['h', route]]), ['v', 'h'], 5).get('h')!;
+
+    it('draws one hop once, on the leg it was computed for', () => {
+      for (const y of [0, leg]) {
+        const path = withHops(hairpin, [{ at: { x: 50, y }, over: ['v'], r: 5 }]);
+        expect(arcs(path)).toBe(1);
+        expect(Math.max(...arcPoints(path).map((p) => p.y))).toBeCloseTo(y, 3);
+      }
+    });
+
+    it('draws one on each leg for a connector crossing both', () => {
+      const hops = hopsOver(hairpin, { x: 50, y: -50 }, { x: 50, y: 50 });
+      expect(hops).toHaveLength(2);
+      expect(arcs(withHops(hairpin, hops))).toBe(2);
+    });
+
+    it('draws both hops where a route doubles back along the same line', () => {
+      const back = [{ x: 0, y: 0 }, { x: 90, y: 30 }, { x: 0, y: 0 }, { x: 0, y: 90 }];
+      const hops = hopsOver(back, { x: 50, y: -50 }, { x: 50, y: 50 });
+      expect(hops).toHaveLength(2);
+      expect(arcs(withHops(back, hops))).toBe(2);
+    });
+  });
+
   it('draws a hop across a vertex the route runs straight through', () => {
     const s = steps(withHops([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 200, y: 0 }], [{ at: { x: 102, y: 0 }, over: ['v'], r: 5 }]));
     expect(s.map((x) => x.cmd)).toEqual(['M', 'L', 'C', 'C', 'L']);

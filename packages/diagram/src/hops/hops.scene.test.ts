@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createScene, derivedDepOf, type RectPose, type Scene } from '@weasel-js/core';
-import { EDGE_DERIVE_PATH, withDiagramRegistry } from '../edge';
+import { EDGE_DERIVE_PATH, edgeDerivePath, straight, withDiagramRegistry, type Router } from '../edge';
 import type { DiagramEdge } from '../edgeTrait';
 import { installHops } from './install';
 import { HOPS_DOC_KEY } from './types';
@@ -191,6 +191,25 @@ describe('line jumps in a scene', () => {
     expect(hopsOf(scene, 'cd')).toBeUndefined();
   });
 
+  it('routes each connector by its own registered path, though two share a router key', () => {
+    const under: Router = ({ from, to }) => [from.point, { x: from.point.x, y: 500 }, { x: to.point.x, y: 500 }, to.point];
+    const direct = edgeDerivePath<RectPose>({ routers: { mine: straight } });
+    const detour = edgeDerivePath<RectPose>({ routers: { mine: under } });
+    const via = (id: string, from: string, to: string, derivePath: unknown) =>
+      ({ ...connector(id, from, to), data: { diagram: { from: {}, to: {}, router: 'mine' } }, derivePath });
+    const scene: HopScene = createScene<unknown, 'main', RectPose>({
+      systemLayers: [{ id: 'main' }],
+      registry: withDiagramRegistry({ derivePath: { direct, detour } }),
+      initial: [
+        box('a', 0, 0), box('b', 400, 0), box('c', 200, -200), box('d', 200, 200),
+        via('direct', 'a', 'b', direct), via('detour', 'a', 'b', detour), connector('cd', 'c', 'd'),
+      ] as never,
+    });
+    installHops(scene);
+    scene.doc.set(HOPS_DOC_KEY, { size: 5 });
+    expect(hopsOf(scene, 'cd')).toEqual([{ at: { x: 250, y: 30 }, over: ['direct'], r: 5 }]);
+  });
+
   it('leaves a hidden connector out: nothing hops over it, and hiding or showing it recomputes its neighbors', () => {
     const { scene } = load(false);
     scene.setHidden('ab' as never, true);
@@ -280,6 +299,45 @@ describe('line jumps in a scene', () => {
     expect(preview.map((p) => p.id)).toEqual(['kd']);
   });
 
+  describe('follows a container placed by its children when they change', () => {
+    /** `kd` runs down from `k`, which sits where its first child does, across `ab`, and `xy` across it lower down. */
+    const contained = () => {
+      const scene: HopScene = createScene<unknown, 'main', RectPose>({
+        systemLayers: [{ id: 'main' }],
+        registry: withDiagramRegistry(),
+        initial: [
+          box('a', 0, 0), box('b', 800, 0), box('d', 200, 400), box('x', 0, 200), box('y', 800, 200),
+          {
+            ...box('k', 200, -200),
+            kind: 'group' as const,
+            dependsOn: 'children' as const,
+            derivePose: (_n: unknown, deps: readonly ({ pose: RectPose } | undefined)[]) => deps[0]?.pose ?? null,
+          },
+          { ...box('first', 200, -200), parent: 'k' as never }, { ...box('second', 600, -200), parent: 'k' as never },
+          connector('ab', 'a', 'b'), connector('kd', 'k', 'd'), connector('xy', 'x', 'y'),
+        ] as never,
+      });
+      installHops(scene);
+      scene.doc.set(HOPS_DOC_KEY, { size: 5 });
+      expect(hopsOf(scene, 'kd')).toEqual([{ at: { x: 250, y: 30 }, over: ['ab'], r: 5 }]);
+      expect(hopsOf(scene, 'xy')).toEqual([{ at: { x: 250, y: 230 }, over: ['kd'], r: 5 }]);
+      return scene;
+    };
+
+    it.each([
+      ['removed', (scene: HopScene) => scene.remove('first' as never)],
+      ['moved out', (scene: HopScene) => scene.move('first' as never, null)],
+      ['reordered', (scene: HopScene) => scene.reorder('first' as never, 1)],
+    ])('a first child %s', (_name, edit) => {
+      const scene = contained();
+      const depth = scene.historyEntries().length;
+      edit(scene);
+      expect(hopsOf(scene, 'kd')?.[0]?.at.x).toBeGreaterThan(300);
+      expect(hopsOf(scene, 'xy')?.[0]?.at.x).toBeGreaterThan(300);
+      expect(scene.historyEntries().length).toBe(depth + 1);
+    });
+  });
+
   it('writes no hops on a connector unlocked after its route went while it was locked', () => {
     const { scene } = load(false);
     scene.doc.set(HOPS_DOC_KEY, { size: 5 });
@@ -300,5 +358,82 @@ describe('line jumps in a scene', () => {
     installHops(scene);
     scene.setLocked('cd' as never, false);
     expect(hopsOf(scene, 'cd')).toBeUndefined();
+  });
+
+  describe('corrects stored hops that are not the ones a connector should have', () => {
+    const HOP = [{ at: { x: 250, y: 30 }, over: ['ab'], r: 5 }];
+    const crossed = () => {
+      const loaded = load(false);
+      loaded.scene.doc.set(HOPS_DOC_KEY, { size: 5 });
+      return loaded;
+    };
+
+    it('clears a connector pasted with hops while jumps are off, in the paste\'s entry', () => {
+      const { scene } = load(false);
+      const depth = scene.historyEntries().length;
+      const cd = connector('cd2', 'c', 'd');
+      scene.add({ ...cd, data: { diagram: { ...cd.data.diagram, hops: HOP } } } as never);
+      expect(hopsOf(scene, 'cd2')).toBeUndefined();
+      expect(scene.historyEntries().length).toBe(depth + 1);
+    });
+
+    it('clears hops an untracked switch-off left, on the next edit', () => {
+      const { scene, move } = crossed();
+      scene.untracked(() => scene.doc.set(HOPS_DOC_KEY, undefined));
+      expect(hopsOf(scene, 'cd')).toEqual(HOP);
+      move('a', 0, 10);
+      expect(hopsOf(scene, 'cd')).toBeUndefined();
+    });
+
+    it('restores hops a data replacement dropped without moving the route', () => {
+      const { scene } = crossed();
+      scene.update('cd' as never, { data: { diagram: { from: {}, to: {}, router: 'straight' } } });
+      expect(hopsOf(scene, 'cd')).toEqual(HOP);
+    });
+
+    it('clears again after an undo restores the lock and the hops', () => {
+      const { scene } = crossed();
+      scene.setLocked('cd' as never, true);
+      scene.doc.set(HOPS_DOC_KEY, undefined);
+      scene.setLocked('cd' as never, false);
+      expect(hopsOf(scene, 'cd')).toBeUndefined();
+      scene.undo();
+      expect(hopsOf(scene, 'cd')).toEqual(HOP);
+      scene.setLocked('cd' as never, false);
+      expect(hopsOf(scene, 'cd')).toBeUndefined();
+    });
+
+    it('recomputes, on the first edit, connectors that moved while nothing was installed', () => {
+      const { scene, hops, move } = crossed();
+      hops.dispose();
+      move('c', 600, -200);
+      move('d', 600, 200);
+      const depth = scene.historyEntries().length;
+      installHops(scene);
+      expect(hopsOf(scene, 'cd')).toEqual(HOP);
+      expect(scene.historyEntries().length).toBe(depth);
+      scene.add(box('far', 2000, 2000) as never);
+      expect(hopsOf(scene, 'cd')).toBeUndefined();
+    });
+
+    it('writes a locked connector\'s hops on unlock, though its route held still', () => {
+      const { scene, move } = crossed();
+      scene.setLocked('cd' as never, true);
+      move('a', 0, 40);
+      move('b', 400, 40);
+      expect(hopsOf(scene, 'cd')).toEqual(HOP);
+      scene.setLocked('cd' as never, false);
+      expect(hopsOf(scene, 'cd')).toEqual([{ at: { x: 250, y: 70 }, over: ['ab'], r: 5 }]);
+    });
+
+    it('drops the hop over a connector unlocked and removed in one edit', () => {
+      const { scene } = crossed();
+      scene.setLocked('ab' as never, true);
+      scene.batch('Remove', () => {
+        scene.setLocked('ab' as never, false);
+        scene.remove('ab' as never);
+      });
+      expect(hopsOf(scene, 'cd')).toBeUndefined();
+    });
   });
 });

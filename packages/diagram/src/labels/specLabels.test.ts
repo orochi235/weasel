@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { IDENTITY_POSE_COMPOSITION, type PoseComposition, type RectPose } from '@weasel-js/core';
+import { edgeDerivePath } from '../edge';
 import { diagramScene, edgeIdOf, type DiagramData } from '../fromData';
 import type { DiagramLabel } from '../labelTrait';
 import { createSpecLabelPlacer } from './specLabels';
@@ -45,5 +47,32 @@ describe('createSpecLabelPlacer', () => {
     }, { layout: 'none' });
     const id = `${edgeIdOf(edge)}/label`;
     expect(labelOf(createSpecLabelPlacer()(specs), id)).toEqual({ at: 'mid' });
+  });
+
+  it('places a label along the route its edge\'s own derivePath draws', () => {
+    const edge = { from: 'a', to: 'b', label: 'note', router: 'straight' as const, labelPlacement: { at: 'mid' as const } };
+    const node = (id: string, x: number) => ({ id, lines: [], at: { x, y: 0 }, width: 100, height: 40, pinned: true });
+    const specs = diagramScene({ nodes: [node('a', 0), node('b', 600), node('cover', 300)], edges: [edge] }, { layout: 'none' });
+    const id = `${edgeIdOf(edge)}/label`;
+    expect(labelOf(createSpecLabelPlacer()(specs), id)).toHaveProperty('placed');
+    // Round below, clear of `cover`.
+    const derivePath = edgeDerivePath<RectPose>({
+      routers: { straight: ({ from, to }) => [from.point, { x: from.point.x, y: 500 }, { x: to.point.x, y: 500 }, to.point] },
+    });
+    const around = specs.map((s) => (s.id === edgeIdOf(edge) ? { ...s, derivePath } : s)) as typeof specs;
+    expect(labelOf(createSpecLabelPlacer()(around), id)).not.toHaveProperty('placed');
+  });
+
+  it('reads a shape inside a container under the composition it is given', () => {
+    const composition = IDENTITY_POSE_COMPOSITION as PoseComposition<RectPose>;
+    const edge = { from: 'a', to: 'b', label: 'note', router: 'straight' as const, labelPlacement: { at: 'mid' as const } };
+    const node = (id: string, x: number) => ({ id, lines: [], at: { x, y: 0 }, width: 100, height: 40, pinned: true });
+    const specs = diagramScene({
+      nodes: [node('a', 0), node('b', 600), node('cover', 300)],
+      edges: [edge],
+      containers: [{ id: 'k', role: 'container', label: 'K', members: ['cover'], box: { x: 280, y: -40, width: 140, height: 120 }, pinned: true }],
+    }, { layout: 'none', composition });
+    expect(labelOf(createSpecLabelPlacer({ composition })(specs), `${edgeIdOf(edge)}/label`)).toHaveProperty('placed');
+    expect(labelOf(createSpecLabelPlacer()(specs), `${edgeIdOf(edge)}/label`)).not.toHaveProperty('placed');
   });
 });

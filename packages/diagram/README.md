@@ -226,8 +226,8 @@ wherever two connectors cross, the one later in render order bows over the other
 in a half circle of radius `size`. Hops are on or off for the whole document.
 A hop bulges toward −y on a horizontal run and −x on a vertical one, whichever
 way the connector travels, and to the left of travel on a diagonal. A crossing
-within `2 × size` of either connector's ends or within `size` of a bend makes no
-hop, nor does a collinear overlap; hops closer than `2 × size` merge into one
+within `2 × size` of either connector's ends or within `size` of a bend of the
+hopping connector makes no hop, nor does a touch or a collinear overlap; hops closer than `2 × size` merge into one
 longer hop. A connector split across pages takes no part: its stubs are too
 short to hold a hop clear of their ends, and the run between them is not drawn. A hidden
 connector takes no part either.
@@ -248,7 +248,7 @@ hopping over them draw without hops; the release puts them back.
 `diagram.toggleHops` (`TOGGLE_HOPS_ACTION_ID`, carried by `createDiagramWaypointsContribution`) toggles the
 value, at radius 5 (`DEFAULT_HOP_SIZE`). A data-backed `DiagramView` takes
 `hops={radius}`, applied after `router`; `createSpecHops` is that step on its
-own. `edgeHops`, which finds the hops over plain polylines, is in
+own, given the `composition` `diagramScene` was where that is not the default. `edgeHops`, which finds the hops over plain polylines, is in
 `@weasel-js/diagram/layout`.
 
 ### Edge labels
@@ -302,7 +302,7 @@ useLabelPlacement(scene);
 
 A data-backed `DiagramView` takes `labels="dodge"`, placed after any
 `router`, and never reports a placement; `createSpecLabelPlacer` is that step
-on its own. The arithmetic, `placeLabels`, reads plain boxes and routes and is
+on its own, given `composition` likewise. The arithmetic, `placeLabels`, reads plain boxes and routes and is
 in `@weasel-js/diagram/layout`.
 
 ### Connectors between pages

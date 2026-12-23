@@ -4,7 +4,7 @@
  */
 import { AUTO_POSE_DESCRIPTOR, documentPose, type DerivedDep, type Op, type AnyScene } from '@weasel-js/core';
 import type { Vec2 } from '@weasel-js/core/math';
-import { edgeRouter, type EdgeRouteOptions } from '../edge';
+import { drawnEdgeRouter, type EdgeRouteOptions } from '../edge';
 import { diagramEdgeOf, type DiagramEdge } from '../edgeTrait';
 import type { EdgeHop } from './types';
 import { sameList } from '@weasel-js/registry';
@@ -33,11 +33,12 @@ export function sceneEdges(scene: AnyScene): SceneEdge[] {
 }
 
 /** A function from a connector to the points it is routed through, as its
- *  `derivePath` routes it before drawing any hop; null where it draws nothing,
+ *  `derivePath` routes it before drawing any hop (by `opts` where that path
+ *  is not one `edgeDerivePath` made); null where it draws nothing,
  *  and for a connector split across pages: its stubs are shorter than a hop's
  *  clearance from their ends, and the run between them is not drawn. */
 export function edgePolylines<TPose>(scene: AnyScene, opts: EdgeRouteOptions<TPose> = {}): (edge: SceneEdge) => Vec2[] | null {
-  const route = edgeRouter<unknown>({ poseDescriptor: AUTO_POSE_DESCRIPTOR, ...(opts as EdgeRouteOptions<unknown>) });
+  const route = drawnEdgeRouter<unknown>({ poseDescriptor: AUTO_POSE_DESCRIPTOR, ...(opts as EdgeRouteOptions<unknown>) });
   const dep = (id: string): DerivedDep<unknown> | undefined => {
     const node = scene.get(id as never);
     return node === undefined ? undefined : ({ node, pose: documentPose(scene, node as never), path: null } as DerivedDep<unknown>);
@@ -49,20 +50,35 @@ export function edgePolylines<TPose>(scene: AnyScene, opts: EdgeRouteOptions<TPo
   };
 }
 
-/** Whether `id` moves when `ids` do: it, or a node it sits in, is in `ids`, or
- *  derives its pose from a node that moves with them. */
-export function movesWith(scene: AnyScene, id: string, ids: { has(id: string): boolean }, seen = new Set<string>()): boolean {
+/** Whether `hit` holds for anything `id`'s pose is read from: it, a node it
+ *  sits in, or a node either derives its pose from, and so on up. */
+function readsFrom(
+  scene: AnyScene,
+  id: string,
+  hit: (id: string, node: SceneNode | undefined) => boolean,
+  seen = new Set<string>(),
+): boolean {
   for (let at: string | null | undefined = id; at != null; at = scene.get(at as never)?.parent) {
-    if (ids.has(at)) return true;
     if (seen.has(at)) return false;
     seen.add(at);
     const node = scene.get(at as never);
+    if (hit(at, node)) return true;
     if (node?.derivePose === undefined) continue;
     const deps = node.dependsOn === 'children' ? (node.children ?? []) : (node.dependsOn ?? []);
-    if (deps.some((dep) => movesWith(scene, dep, ids, seen))) return true;
+    if (deps.some((dep) => readsFrom(scene, dep, hit, seen))) return true;
   }
   return false;
 }
+
+/** Whether `id` moves when `ids` do: it, or a node it sits in, is in `ids`, or
+ *  derives its pose from a node that moves with them. */
+export const movesWith = (scene: AnyScene, id: string, ids: { has(id: string): boolean }): boolean =>
+  readsFrom(scene, id, (at) => ids.has(at));
+
+/** Whether either end of `edge` is placed by some container's list of
+ *  children, so a child leaving it or changing order may move that end. */
+export const placedByChildren = (scene: AnyScene, edge: SceneEdge): boolean =>
+  edge.ends.some((end) => readsFrom(scene, end, (_, node) => node?.derivePose !== undefined && node.dependsOn === 'children'));
 
 /** Whether `edge` may be rerouted when `ids` change or move: it is among
  *  them, or either end moves with them. */
