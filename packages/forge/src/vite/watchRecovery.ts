@@ -35,6 +35,63 @@ export function recoveryIn(plugins: readonly Plugin[]): Plugin<WatchRecoveryApi>
   return copies.find((p) => !fallbacks.has(p)) ?? copies[0];
 }
 
+type Environments = ViteDevServer['environments'];
+
+/**
+ * The files `file`'s finished transforms pulled in, or undefined while none has finished: a module mid-transform, or
+ * invalidated, has not settled what it imports.
+ */
+function pulledInBy(environments: Environments, file: string, skipped: (file: string) => boolean): Set<string> | undefined {
+  let current: Set<string> | undefined;
+  for (const environment of Object.values(environments)) {
+    for (const mod of environment.moduleGraph.getModulesByFile(file) ?? []) {
+      if (!mod.transformResult) continue;
+      current ??= new Set();
+      // Only a file-only entry, as a stylesheet's `@import` makes: a virtual module's id can look like a path.
+      for (const dep of mod.importedModules) if (dep.type === 'asset' && dep.file && !skipped(dep.file)) current.add(dep.file);
+    }
+  }
+  return current;
+}
+
+const graphed = (environments: Environments, file: string) =>
+  Object.values(environments).some((environment) => environment.moduleGraph.getModulesByFile(file)?.size);
+
+/** The path a request URL names under `base`, decoded; undefined for a malformed one, which is vite's to answer. */
+function requestPathOf(raw: string, base: string): string | undefined {
+  let url = withoutQuery(raw);
+  if (base !== '/' && url.startsWith(base)) url = url.slice(base.length - 1);
+  try {
+    return decodeURI(url);
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Runs `sweep` every `quietMs`, and again `WATCH_LATENCY_MS` after one that found a change not yet due, since that
+ * waits out the watcher's latency rather than another quiet interval.
+ */
+function sweepEvery(quietMs: number, sweep: () => boolean) {
+  let recheck: ReturnType<typeof setTimeout> | undefined;
+  const run = () => {
+    if (!sweep() || quietMs <= WATCH_LATENCY_MS || recheck !== undefined) return;
+    recheck = setTimeout(() => {
+      recheck = undefined;
+      run();
+    }, WATCH_LATENCY_MS);
+    recheck.unref();
+  };
+  const timer = setInterval(run, quietMs);
+  timer.unref();
+  return {
+    stop() {
+      clearInterval(timer);
+      clearTimeout(recheck);
+    },
+  };
+}
+
 /** One dev server's recovery: what it served, its timers, and the listeners that feed them. */
 function startRecovery(server: ViteDevServer, quietMs: number) {
   const read = pendingReads();
@@ -42,8 +99,6 @@ function startRecovery(server: ViteDevServer, quietMs: number) {
   const cacheDir = `${normalizePath(server.config.cacheDir)}/`;
   let lastEvent = 0;
   let replaying = false;
-  let timer: ReturnType<typeof setInterval> | undefined;
-  let recheck: ReturnType<typeof setTimeout> | undefined;
 
   const invalidate = (file: string) => {
     for (const environment of Object.values(server.environments)) environment.moduleGraph.onFileChange(file);
@@ -78,38 +133,18 @@ function startRecovery(server: ViteDevServer, quietMs: number) {
 
   /** Learns what `file`'s transform pulled in, which vite enters in the module graph only after every plugin's. */
   const learnDepsOf = (file: string) => {
-    const current = new Set<string>();
-    let settled = false;
-    for (const environment of Object.values(server.environments)) {
-      for (const mod of environment.moduleGraph.getModulesByFile(file) ?? []) {
-        // A module mid-transform, or invalidated, has not settled what it imports.
-        if (!mod.transformResult) continue;
-        settled = true;
-        // Only a file-only entry, as a stylesheet's `@import` makes: a virtual module's id can look like a path.
-        for (const dep of mod.importedModules) if (dep.type === 'asset' && dep.file && !skipped(dep.file)) current.add(dep.file);
-      }
-    }
-    if (settled) served.pulledIn(file, current);
+    const current = pulledInBy(server.environments, file, skipped);
+    if (current) served.pulledIn(file, current);
   };
 
-  const graphed = (file: string) =>
-    Object.values(server.environments).some((environment) => environment.moduleGraph.getModulesByFile(file)?.size);
-
-  const sweep = () => {
+  const sweep = (): boolean => {
     const now = Date.now();
-    if (now - lastEvent < quietMs) return;
-    for (const file of served.goneFiles()) if (!graphed(file)) served.drop(file);
+    if (now - lastEvent < quietMs) return false;
+    for (const file of served.goneFiles()) if (!graphed(server.environments, file)) served.drop(file);
     for (const file of served.files()) learnDepsOf(file);
     const { due, waiting } = served.sweep(now);
     for (const [file, event] of due) recover(file, event, 'pushing it to the page');
-    // A change found waits out the watcher's latency, not another quiet interval.
-    if (waiting && quietMs > WATCH_LATENCY_MS && recheck === undefined) {
-      recheck = setTimeout(() => {
-        recheck = undefined;
-        sweep();
-      }, WATCH_LATENCY_MS);
-      recheck.unref();
-    }
+    return waiting;
   };
 
   /** Replays what a request finds missed and due, leaving to the watcher what its own event may still report. */
@@ -144,12 +179,8 @@ function startRecovery(server: ViteDevServer, quietMs: number) {
   });
   const { base } = server.config;
   server.middlewares.use(function weaselWatchRecovery(req, res, next) {
-    let url = withoutQuery(req.url ?? '');
-    if (base !== '/' && url.startsWith(base)) url = url.slice(base.length - 1);
-    try {
-      url = decodeURI(url);
-    } catch {
-      // A malformed URL is vite's to answer.
+    const url = requestPathOf(req.url ?? '', base);
+    if (url === undefined) {
       next();
       return;
     }
@@ -161,10 +192,7 @@ function startRecovery(server: ViteDevServer, quietMs: number) {
     }
     next();
   });
-  if (quietMs <= LONGEST_TIMER_MS) {
-    timer = setInterval(sweep, quietMs);
-    timer.unref();
-  }
+  const timers = quietMs <= LONGEST_TIMER_MS ? sweepEvery(quietMs, sweep) : undefined;
 
   return {
     read,
@@ -172,8 +200,7 @@ function startRecovery(server: ViteDevServer, quietMs: number) {
     skipped,
     stop() {
       for (const [event, listener] of heard) server.watcher.off(event, listener);
-      clearInterval(timer);
-      clearTimeout(recheck);
+      timers?.stop();
       read.clear();
       served.clear();
     },

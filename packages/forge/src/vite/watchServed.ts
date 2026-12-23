@@ -70,6 +70,65 @@ const provesAge = (file: string, owed: Missed, now: number) => {
 };
 
 /**
+ * The event the watcher owes for a served file stamped `modules`: `change` when it was modified since read, `unlink`
+ * when gone, and `add` when it is back after its deletion was handled.
+ */
+function missedBy(file: string, modules: Map<string, number> | 'gone' | undefined): Missed | undefined {
+  if (!modules) return undefined;
+  const now = fileTimeOf(file);
+  if (modules === 'gone') return typeof now === 'number' ? { event: 'add', mtime: now } : undefined;
+  if (now === 'gone') return { event: 'unlink' };
+  if (now === 'unknown') return undefined;
+  for (const stamp of modules.values()) if (stamp !== now) return { event: 'change', mtime: now };
+  return undefined;
+}
+
+/**
+ * A dependency's first stamp, found after its importer was read at `at`: as changed when it was modified since, since
+ * vite read it then, unseen, and as owing its deletion when it is already gone.
+ */
+function depStampOf(dep: string, at: number): number | undefined {
+  const now = fileTimeOf(dep);
+  if (now === 'unknown') return undefined;
+  return now === 'gone' || now > at ? at : now;
+}
+
+/** The files each served file pulled in that vite never loaded on their own, as a stylesheet's `@import`s. */
+function pulls() {
+  const deps = new Map<string, Set<string>>();
+  return {
+    /** Takes `current` as everything `importer` pulls in, and returns the files nothing pulls in any more. */
+    set(importer: string, current: ReadonlySet<string>): string[] {
+      const before = deps.get(importer) ?? [];
+      if (current.size > 0) deps.set(importer, new Set(current));
+      else deps.delete(importer);
+      return [...before].filter((dep) => !current.has(dep) && ![...deps.values()].some((pulled) => pulled.has(dep)));
+    },
+    of: (importer: string): ReadonlySet<string> => deps.get(importer) ?? new Set(),
+    clear: () => deps.clear(),
+  };
+}
+
+/** Each file found owing an event: the state found, and when that state was first found. */
+function suspicions() {
+  const seen = new Map<string, { state: number | 'gone'; since: number }>();
+  return {
+    /** Whether `found` has stood `WATCH_LATENCY_MS` since a look first found that state; a new state starts over. */
+    due(file: string, found: Missed, now: number): boolean {
+      const state = found.event === 'unlink' ? 'gone' : found.mtime;
+      let entry = seen.get(file);
+      if (entry?.state !== state) {
+        entry = { state, since: now };
+        seen.set(file, entry);
+      }
+      return now - entry.since >= WATCH_LATENCY_MS;
+    },
+    delete: (file: string) => seen.delete(file),
+    clear: () => seen.clear(),
+  };
+}
+
+/**
  * The files vite has served, each module stamped with its file's modification time when vite read it, or `gone` once
  * its deletion has been handled.
  */
@@ -78,43 +137,20 @@ export function servedFiles() {
   const fileOfUrl = new Map<string, string>();
   /** When each file's module was last read, which dates a dependency found only after the read. */
   const readAt = new Map<string, number>();
-  /** The files each served file pulled in that vite never loaded on their own, as a stylesheet's `@import`s. */
-  const deps = new Map<string, Set<string>>();
-  /** Each file found owing an event: the state found, and when that state was first found. */
-  const suspects = new Map<string, { state: number | 'gone'; since: number }>();
-
-  /**
-   * The event the watcher owes for a served file: `change` when it was modified since read, `unlink` when gone, and
-   * `add` when it is back after its deletion was handled.
-   */
-  const missed = (file: string): Missed | undefined => {
-    const modules = stamps.get(file);
-    if (!modules) return undefined;
-    const now = fileTimeOf(file);
-    if (modules === 'gone') return typeof now === 'number' ? { event: 'add', mtime: now } : undefined;
-    if (now === 'gone') return { event: 'unlink' };
-    if (now === 'unknown') return undefined;
-    for (const stamp of modules.values()) if (stamp !== now) return { event: 'change', mtime: now };
-    return undefined;
-  };
+  const deps = pulls();
+  const suspects = suspicions();
 
   /**
    * What the watcher owes `file`, due once the state found has stood `WATCH_LATENCY_MS` unreported, or at once,
    * `byAge`, when the file's own clock shows the change is older than that.
    */
   const owed = (file: string, now: number, byAge: boolean): Owed | undefined => {
-    const found = missed(file);
+    const found = missedBy(file, stamps.get(file));
     if (!found) {
       suspects.delete(file);
       return undefined;
     }
-    const state = found.event === 'unlink' ? 'gone' : found.mtime;
-    let seen = suspects.get(file);
-    if (seen?.state !== state) {
-      seen = { state, since: now };
-      suspects.set(file, seen);
-    }
-    return { event: found.event, due: now - seen.since >= WATCH_LATENCY_MS || (byAge && provesAge(file, found, now)) };
+    return { event: found.event, due: suspects.due(file, found, now) || (byAge && provesAge(file, found, now)) };
   };
 
   /** Stops tracking `file` at all. */
@@ -126,22 +162,13 @@ export function servedFiles() {
     for (const [url, served] of fileOfUrl) if (served === file) fileOfUrl.delete(url);
   };
 
-  /** Lets go of `dep` once no file pulls it in, unless vite also served it as a module of its own. */
-  const release = (dep: string) => {
-    for (const pulled of deps.values()) if (pulled.has(dep)) return;
-    const modules = stamps.get(dep);
-    if (modules instanceof Map) {
-      modules.delete('dep');
-      if (modules.size > 0) return;
-    }
-    drop(dep);
-  };
-
+  /** Takes `current` as what `importer` pulls in, letting go of each file nothing does unless vite served it itself. */
   const setDeps = (importer: string, current: ReadonlySet<string>) => {
-    const before = deps.get(importer);
-    if (current.size > 0) deps.set(importer, new Set(current));
-    else deps.delete(importer);
-    for (const dep of before ?? []) if (!current.has(dep)) release(dep);
+    for (const dep of deps.set(importer, current)) {
+      const modules = stamps.get(dep);
+      if (modules instanceof Map) modules.delete('dep');
+      if (!(modules instanceof Map) || modules.size === 0) drop(dep);
+    }
   };
 
   return {
@@ -153,31 +180,26 @@ export function servedFiles() {
      */
     stamp(file: string, key: string, mtime: number, at: number, url?: string) {
       readAt.set(file, at);
-      let modules = stamps.get(file);
-      if (!modules || modules === 'gone') {
-        modules = new Map();
-        stamps.set(file, modules);
-      }
-      modules.set(key, mtime);
+      const modules = stamps.get(file);
+      if (modules instanceof Map) modules.set(key, mtime);
+      else stamps.set(file, new Map([[key, mtime]]));
       if (url !== undefined) fileOfUrl.set(url, file);
     },
     /**
-     * Takes `current` as everything `importer` pulls in now, letting go of a file it no longer does. Stamps each the
-     * first time: as changed when it was modified after `importer` was read, since vite read it then, unseen, and
-     * names it only once every transform has run, and as owing its deletion when it is already gone.
+     * Takes `current` as everything `importer` pulls in now, letting go of a file it no longer does, and stamps each
+     * the first time, as vite names them only once every transform has run.
      */
     pulledIn(importer: string, current: ReadonlySet<string>) {
       setDeps(importer, current);
       const at = readAt.get(importer);
       if (at === undefined) return;
       for (const dep of current) {
-        const now = fileTimeOf(dep);
-        if (stamps.has(dep) || now === 'unknown') continue;
-        stamps.set(dep, new Map([['dep', now === 'gone' || now > at ? at : now]]));
+        const stamp = stamps.has(dep) ? undefined : depStampOf(dep, at);
+        if (stamp !== undefined) stamps.set(dep, new Map([['dep', stamp]]));
       }
     },
     /** The files `importer` pulled in that vite never loaded on their own. */
-    depsOf: (importer: string): ReadonlySet<string> => deps.get(importer) ?? new Set(),
+    depsOf: (importer: string): ReadonlySet<string> => deps.of(importer),
     /** Every file stamped, whether served or pulled in by one that was. */
     files: () => [...stamps.keys()],
     /** Names `file` by another URL a request used for it, as an extensionless entry script's is. */
