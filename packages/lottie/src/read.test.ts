@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { bindClip, createTarget, sampleTrack, type Clip, type ClipSampledTrack, type ClipTimelineTrack, type ClipTrack, type SampledTrack } from '@weasel-js/animator';
-import { nodeAsShown, worldPoseOf } from '@weasel-js/core';
+import { boundsOfPath, nodeAsShown, worldPoseOf } from '@weasel-js/core';
 import { pathFromD, poseFrameOf, transformPath, type Path } from '@weasel-js/geom';
 import type { SvgGroupNode, SvgNode, SvgPathNode } from '@weasel-js/svg';
+import { lerpPathData } from '@weasel-js/svg/internal';
 import layers from './__fixtures__/layers.json';
 import precomp from './__fixtures__/precomp.json';
 import shapes from './__fixtures__/shapes.json';
@@ -146,12 +147,14 @@ describe('readLottie', () => {
     expect(keys.map((k) => k.easing)).toEqual([undefined, { bezier: [0.5, 0, 0.5, 1] }, { steps: 1 }, { bezier: [0.25, 0, 0.75, 1] }]);
   });
 
-  it('grows a rounded rectangle in from no size as a morph, keying every outline with its corners\' eight vertices', () => {
+  it('grows a rounded rectangle in from no size with its own radius at every frame, every key with its corners\' eight vertices', () => {
     const warned: string[] = [];
     const size = { a: 1, k: [{ t: 0, s: [0, 0], o: { x: [0], y: [0] }, i: { x: [1], y: [1] } }, { t: 20, s: [100, 100] }] };
     const read = readLottie(anim([shapeLayer({ shapes: [{ ty: 'rc', p: still([50, 50]), s: size, r: still(10) }, shapeLayer({}).shapes[1]] })]), { onWarn: (m) => warned.push(m) });
-    const counts = trackFor(read.clip, 'l/fl1.d')!.keys.map((k) => (String(k.value).match(/C/g) ?? []).length);
-    expect(counts).toEqual([8, 8]);
+    const { keys } = trackFor(read.clip, 'l/fl1.d')!;
+    expect(keys.map((k) => (String(k.value).match(/C/g) ?? []).length)).toEqual(Array.from({ length: 21 }, () => 8));
+    // Halfway, 50 px square with the radius of 10 it ends with.
+    expect(keys[10].value).toMatch(/^M75 35 /);
     expect(warned.join('\n')).not.toMatch(/vertex counts/);
   });
 
@@ -202,6 +205,51 @@ describe('readLottie', () => {
     // Nested in another, hidden before that one's own clock reaches its in point.
     const mid = (f: number) => (f - 50) / -0.5;
     expectClock([{ id: 'mid', layers: [pre('in', 'inner', { st: 5, sr: 2, op: undefined })] }], pre('out', 'mid', { st: 50, sr: -0.5 }), (f) => (mid(f) < 0 ? NaN : (mid(f) - 5) / 2));
+  });
+
+  describe('a built shape whose parameters move apart', () => {
+    const line = { o: { x: [0], y: [0] }, i: { x: [1], y: [1] } };
+    const keyed = (...k: unknown[]) => ({ a: 1, k });
+    const boxed = (item: Record<string, unknown>, more: unknown[] = []) =>
+      readLottie(anim([shapeLayer({ shapes: [item, ...more, { ty: 'fl', nm: 'paint', c: still([1, 0, 0, 1]), o: still(100), r: 1 }] })]));
+    /** The bounds of the outline shown at `frame`. */
+    const boxAt = (read: ReturnType<typeof readLottie>, frame: number) => {
+      const track = { kind: 'sampled', keys: trackFor(read.clip, 'l/paint.d')!.keys, interpolate: lerpPathData } as SampledTrack<string>;
+      const b = boundsOfPath(pathFromD(sampleTrack(track, (frame / 30) * 1000)!));
+      return [b.x, b.y, b.width, b.height].map((v) => Math.round(v * 100) / 100 + 0);
+    };
+    const held = keyed({ t: 0, s: [10, 10], h: 1 }, { t: 30, s: [50, 10] });
+
+    it('keeps a held parameter still until its next key while another moves', () => {
+      const grows = keyed({ t: 0, s: [10, 10], ...line }, { t: 15, s: [20, 20], ...line }, { t: 30, s: [30, 30] });
+      const alone = boxed({ ty: 'rc', p: held, s: grows });
+      expect(boxAt(alone, 29)[0] + boxAt(alone, 29)[2] / 2).toBeCloseTo(10, 1);
+      expect(boxAt(alone, 30)).toEqual([35, -5, 30, 30]);
+      // Straight moves need no key between their own, and nothing said.
+      expect(trackFor(alone.clip, 'l/paint.d')!.keys).toHaveLength(4);
+      expect(alone.warnings).toEqual([]);
+      // Two shapes one paint joins, likewise.
+      const joined = boxed({ ty: 'rc', p: held, s: still([10, 10]) }, [{ ty: 'el', p: still([0, 100]), s: grows }]);
+      expect(boxAt(joined, 29)).toEqual([-14.67, 5, 29.67, 109.67]);
+      expect(boxAt(joined, 30)).toEqual([-15, 5, 70, 110]);
+    });
+
+    it('eases each axis its own way, at another parameter\'s keys too', () => {
+      const apart = keyed({ t: 0, s: [0, 0], o: { x: [0, 1], y: [0, 0] }, i: { x: [1, 1], y: [1, 1] } }, { t: 30, s: [60, 60] });
+      const slow = keyed({ t: 0, s: [0], o: { x: [1], y: [0] }, i: { x: [1], y: [1] } }, { t: 30, s: [60] });
+      const heightAt = (f: number) => sampleTrack({ kind: 'sampled', keys: trackFor(readLottie(anim([shapeLayer({ ks: { r: slow } })])).clip, 'l~r.transform.rotate')!.keys } as SampledTrack<number[]>, (f / 30) * 1000)![0];
+      for (const p of [still([0, 0]), keyed({ t: 0, s: [0, 0], ...line }, { t: 15, s: [0, 0], ...line }, { t: 30, s: [0, 0] })]) {
+        const read = boxed({ ty: 'el', p, s: apart });
+        for (const f of [6, 15, 24]) {
+          expect(boxAt(read, f)[2]).toBeCloseTo(f * 2, 1);
+          expect(boxAt(read, f)[3]).toBeCloseTo(heightAt(f), 1);
+        }
+        expect(read.warnings).toEqual([expect.stringMatching(/keyed at every frame there, straight between frames/)]);
+      }
+      // An axis that holds still eases nothing.
+      const wide = keyed({ t: 0, s: [0, 5], o: { x: [0, 1], y: [0, 0] }, i: { x: [1, 1], y: [1, 1] } }, { t: 30, s: [60, 5] });
+      expect(trackFor(boxed({ ty: 'el', p: still([0, 0]), s: wide }).clip, 'l/paint.d')!.keys).toHaveLength(2);
+    });
   });
 
   it('records no moving transform for a group that draws nothing', () => {

@@ -4,7 +4,8 @@
  * lottie-web's does. Every segment is a cubic, so two outlines of one vertex count interpolate.
  */
 import { deepEqual, getOwn, setOwn } from '@weasel-js/registry';
-import { keyRowsOf, readProp, readScalar, readVector, valueAt, type Ease, type Prop } from './keys';
+import { flattened, vectorLaneOf } from './flatten';
+import { readProp, readScalar, readVector, type Ease, type Prop } from './keys';
 import type { ReadCtx } from './context';
 import type { RawBuilt, RawEllipse, RawPath, RawProp, RawRect, RawStar } from './json';
 
@@ -134,7 +135,17 @@ function builtD(ty: string, v: Record<string, number[]>, { reverse, polygon, rou
   return dOf(triples, true);
 }
 
-/** A rectangle, ellipse or star whose parameters may move: keyed where any of them is. */
+/** Whether every vertex of the outline built from `from` runs straight to its place in the one built from `to`, as the
+ *  parameters blend from one to the other. */
+function straightBetween(ty: RawBuilt['ty'], from: Record<string, number[]>, to: Record<string, number[]>): boolean {
+  if (ty === 'el') return true;
+  if (ty === 'sr') return deepEqual({ ...from, p: null }, { ...to, p: null });
+  // The cap is the least of three straight lines, so it is straight itself only where its middle is on the line between its ends.
+  const middle = cornerOf(from.s.map((v, d) => (v + to.s[d]) / 2), (from.r[0] + to.r[0]) / 2);
+  return Math.abs(middle - (cornerOf(from.s, from.r[0]) + cornerOf(to.s, to.r[0])) / 2) < 1e-6;
+}
+
+/** A rectangle, ellipse or star whose parameters may move: keyed as `flattened` keys them. */
 function builtOutline(item: RawBuilt, ctx: ReadCtx, what: string): Outline {
   const props: Record<string, Prop<number[]>> = {};
   for (const [name, fallback] of Object.entries(PARAMS[item.ty])) {
@@ -149,22 +160,16 @@ function builtOutline(item: RawBuilt, ctx: ReadCtx, what: string): Outline {
     setOwn(props, name, { rest: [scalar.rest], keys: scalar.keys?.map((k) => ({ ...k, value: [k.value] })) });
   }
   const entries = Object.entries(props);
-  const rest = Object.fromEntries(entries.map(([n, p]) => [n, p.rest]));
+  const names = entries.map(([n]) => n);
+  const named = (values: number[][]): Record<string, number[]> => Object.fromEntries(names.map((n, k) => [n, values[k]]));
+  const rest = named(entries.map(([, p]) => p.rest));
   const build: Build = { reverse: item.d === 3, polygon: item.ty === 'sr' && item.sy === 2, rounded: false };
-  const moving = Object.values(props).filter((p) => p.keys);
-  if (moving.length === 0) return { rest: builtD(item.ty, rest, build) };
-  const timing = (p: Prop<number[]>) => p.keys!.map((k) => [k.t, k.ease]);
-  const together = moving.every((p) => deepEqual(timing(p), timing(moving[0])));
-  if (!together) ctx.warn(`${what}'s properties move on keys of their own; its outline is keyed wherever any of them is, straight between`);
-  if (together && Object.entries(props).some(([n, p]) => p.keys && n !== 'p' && n !== 's')) {
-    ctx.warn(`${what} is keyed as whole outlines, whose vertices move in straight lines between keys where its own corners or points turn`);
-  }
-  const rows = keyRowsOf(entries.map(([, p]) => p.keys ?? [])).map(({ t, at }) => ({
-    t, v: Object.fromEntries(entries.map(([n, p], k) => [n, at[k]?.value ?? valueAt(p, t)])),
-    ease: together ? at.find((k) => k !== null)!.ease[0] : undefined,
-  }));
-  build.rounded = item.ty === 'rc' && [rest, ...rows.map((r) => r.v)].some((v) => cornerOf(v.s, v.r[0]) !== 0);
-  const keys = rows.map(({ t, v, ease }) => ({ t, value: builtD(item.ty, v, build), ease }));
+  if (entries.every(([, p]) => !p.keys)) return { rest: builtD(item.ty, rest, build) };
+  const { rows, sampled } = flattened(entries.map(([, p]) => vectorLaneOf(p)), ctx.fr, (from, to) => straightBetween(item.ty, named(from), named(to)));
+  if (sampled) ctx.warn(`${what} moves as no one easing of its outline does; it is keyed at every frame there, straight between frames`);
+  const placed = rows.map(({ t, values, ease }) => ({ t, v: named(values), ease }));
+  build.rounded = item.ty === 'rc' && [rest, ...placed.map((r) => r.v)].some((v) => cornerOf(v.s, v.r[0]) !== 0);
+  const keys = placed.map(({ t, v, ease }) => ({ t, value: builtD(item.ty, v, build), ease }));
   warnUnmorphable(keys.map((k) => k.value), ctx, what);
   return { rest: builtD(item.ty, rest, build), keys };
 }

@@ -5,14 +5,14 @@
  * those shapes' path data joined into one path, drawn beneath that group's own paints.
  */
 import type { ClipTrack } from '@weasel-js/animator';
-import { sampleTrack, type SampledTrack } from '@weasel-js/animator';
 import type { Affine } from '@weasel-js/geom';
 import type { SvgNode, SvgPathNode } from '@weasel-js/svg';
-import { lerpPathData, shapePath } from '@weasel-js/svg/internal';
-import { deepEqual, getOwn, setOwn } from '@weasel-js/registry';
+import { lerpPathData, pathPartsOf, sameCommands, shapePath } from '@weasel-js/svg/internal';
+import { getOwn, setOwn } from '@weasel-js/registry';
 import { mintId, type ReadCtx } from './context';
 import { outlineOf, type Outline } from './geometry';
-import { keyRowsOf, mapProp, readScalar, trackOf, valueAt, type Prop } from './keys';
+import { flattened, laneOf } from './flatten';
+import { mapProp, readScalar, trackOf, type Prop } from './keys';
 import type { RawGroup, RawGroupTransform, RawShape, RawTrim } from './json';
 import { readStyle, type Style } from './styles';
 import { chainOf } from './transform';
@@ -48,25 +48,16 @@ function readTrim(item: RawTrim, ctx: ReadCtx, what: string): Trim {
   };
 }
 
-/** Outlines `reached` joined into one path's data, keyed where any of them moves. */
+/** Outlines `reached` joined into one path's data, keyed as `flattened` keys them. */
 function joined(reached: readonly Reached[], ctx: ReadCtx, what: string): Outline {
   const rest = reached.map((r) => r.outline.rest).join(' ');
-  const moving = reached.filter((r) => r.outline.keys);
-  if (moving.length === 0) return { rest };
-  const timing = (o: Outline) => o.keys!.map((k) => [k.t, k.ease]);
-  const together = moving.every((r) => deepEqual(timing(r.outline), timing(moving[0].outline)));
-  if (!together) ctx.warn(`${what} joins shapes that move on keys of their own; its outline is keyed wherever any of them is, straight between`);
-  const at = (o: Outline, t: number): string => {
-    if (!o.keys) return o.rest;
-    const track: SampledTrack<string> = { kind: 'sampled', keys: o.keys.map((k) => ({ t: k.t, value: k.value, ...(k.ease !== undefined ? { easing: k.ease } : {}) })), interpolate: lerpPathData };
-    return sampleTrack(track, t) as string;
-  };
-  return {
-    rest,
-    keys: keyRowsOf(reached.map((r) => r.outline.keys ?? [])).map(({ t, at: here }) => ({
-      t, value: reached.map((r, k) => here[k]?.value ?? at(r.outline, t)).join(' '), ease: together ? here.find((k) => k !== null)!.ease : undefined,
-    })),
-  };
+  if (reached.every((r) => !r.outline.keys)) return { rest };
+  const lanes = reached.map(({ outline }) => laneOf<string>({ rest: outline.rest, keys: outline.keys?.map((k) => ({ ...k, ease: [k.ease] })) }, lerpPathData));
+  // One that morphs and one that jumps halfway do not move as one path.
+  const alike = (from: string[], to: string[]) => new Set(from.flatMap((d, k) => (d === to[k] ? [] : [sameCommands(pathPartsOf(d), pathPartsOf(to[k]))]))).size <= 1;
+  const { rows, sampled } = flattened(lanes, ctx.fr, alike);
+  if (sampled) ctx.warn(`${what} joins shapes that move as no one easing does; it is keyed at every frame there, straight between frames`);
+  return { rest, keys: rows.map(({ t, values, ease }) => ({ t, value: values.join(' '), ease })) };
 }
 
 /**
@@ -75,7 +66,8 @@ function joined(reached: readonly Reached[], ctx: ReadCtx, what: string): Outlin
  */
 function ordered(s: Prop<number>, e: Prop<number>, ctx: ReadCtx, what: string): [Prop<number>, Prop<number>] {
   if (!s.keys && !e.keys) return s.rest <= e.rest ? [s, e] : [e, s];
-  const at = (p: Prop<number>, t: number): number => valueAt(mapProp(p, (v) => [v]), t)[0];
+  const lanes = new Map([s, e].map((p) => [p, laneOf(p)]));
+  const at = (p: Prop<number>, t: number): number => lanes.get(p)!.at(t);
   const gap = (t: number): number => Math.sign(at(e, t) - at(s, t));
   const times = [...new Set([...(s.keys ?? []), ...(e.keys ?? [])].map((k) => k.t))].sort((a, b) => a - b);
   if (times.every((t) => gap(t) >= 0)) return [s, e];

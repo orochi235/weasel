@@ -10,4 +10,4 @@ export {
 } from './animate/plan';
 export { trimEdgesOf } from './animate/trim';
 export { shapePath } from './lowerLeaf';
-export { lerpPathData } from './smilPathData';
+export { lerpPathData, pathPartsOf, sameCommands } from './smilPathData';

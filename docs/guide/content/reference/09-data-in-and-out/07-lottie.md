@@ -174,9 +174,11 @@ A fill with `r: 2` is even-odd.
 
 **Moving outlines.** A path whose bezier is keyed, or a built shape whose parameters are, becomes a track
 `<leaf id>.d` with `interpolate: 'svg-path'`, recorded in `animatedShapes`. Shapes joined into one leaf, or
-parameters of one built shape, keyed at different times are keyed wherever any of them is, straight between, with
-a warning. Keys with different vertex counts cannot morph and jump halfway, warned. A built shape keyed on anything
-but its position and size is keyed as whole outlines, whose vertices move straight between keys, warned.
+parameters of one built shape, that move apart are keyed wherever any of them is. A span keeps one easing where that
+says exactly what each does: they share it, and the outline runs straight between its ends, as it does for a
+position, an ellipse's or a rectangle's size, and a corner radius its size does not cap. Any other span is keyed at
+every whole frame, straight between frames, with a warning. A hold, or two keys at one time, stays a jump. Keys with different vertex
+counts cannot morph and jump halfway, warned.
 
 ### Paints
 

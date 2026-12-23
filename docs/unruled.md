@@ -6613,3 +6613,9 @@ Calls the lanes made without a ruling:
   longest a working endpoint takes, plus the 10 s a status ask allows for the transport: 30 s for Chromium to start
   (`LAUNCH_DEADLINE_MS`, Playwright's own default, now passed to it), then a full queue of 8 captures at 20 s each and
   1 s to close. A shorter limit would fail captures that are only waiting their turn.
+
+## Audit scour fix 1161 (2026-12-23): reading Lottie
+
+- 2026-12-23 (the fixer's call): where parameters of a built shape, or shapes joined into one path, move in a way no one
+  easing of the outline says, `readLottie` keys the outline at every whole frame of the file, straight between frames, and
+  warns. The other choice was to keep the file's sparse keys, wrong between them, with the same warning.
