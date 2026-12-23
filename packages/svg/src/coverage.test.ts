@@ -99,7 +99,7 @@ describe('the SVG writer does what its tables say with', () => {
   it('a text\'s style', () => {
     const samples: Samples<TextStyle> = {
       fontSize: { changes: [20, px] }, fontFamily: { changes: ['Arial'], same: ['sans-serif'] }, fontWeight: { changes: [700, 'bold'] }, fontStyle: { changes: ['italic'], same: ['normal'] },
-      align: { changes: ['center', 'right', 'end', 'justify'], same: ['left', 'start'] }, direction: { changes: ['rtl', 'ltr'], same: ['auto'] }, lineHeight: { changes: [2] },
+      align: { changes: ['center', 'right', 'start', 'end', 'justify'], same: ['left'] }, direction: { changes: ['rtl', 'ltr'], same: ['auto'] }, lineHeight: { changes: [2] },
       tabSize: { changes: [4] }, wrap: { changes: [true], same: [false] }, letterSpacing: { changes: [1, px], same: [0] }, underline: { changes: [true], same: [false] },
       strikethrough: { changes: [true], same: [false] }, overline: { changes: [true], same: [false] }, textTransform: { changes: ['uppercase', 'lowercase', 'capitalize'], same: ['none'] },
       fontVariantCaps: { changes: ['small-caps'], same: ['normal'] }, script: { changes: ['super', 'sub'] }, lang: { changes: ['sr'], same: [''] },
