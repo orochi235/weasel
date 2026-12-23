@@ -126,7 +126,7 @@
    lines to fit a short key. Bottom-aligned so its first line's baseline cannot
    make a line box taller than the key. */
 .key[data-wrapped] {
-  white-space: pre-line;
+  white-space: pre;
   text-align: center;
   line-height: var(--key-wrap-line-height);
   vertical-align: bottom;

@@ -90,3 +90,12 @@ test('a bank nested in a shrunk one prints a key it need not shrink at full size
   expect(shrunk).toBeLessThan(loose!);
   expect(nested).toBe(loose);
 });
+
+test('a two-line legend breaks only where it is written to', async () => {
+  const { container } = render(<KeyBank><KeyCap label={'Page Up\nNext'} style={{ width: 24 }} /></KeyBank>);
+  await document.fonts.ready;
+  const text = document.createTreeWalker(container.querySelector('kbd')!, NodeFilter.SHOW_TEXT).nextNode()!;
+  const range = document.createRange();
+  range.selectNodeContents(text);
+  expect(new Set([...range.getClientRects()].filter((r) => r.width > 1).map((r) => Math.round(r.top))).size).toBe(2);
+});
