@@ -11,4 +11,17 @@ describe('Warnings', () => {
     w.add('One.');
     expect(w.all()).toEqual(['Dropped: a, b.', 'One.']);
   });
+
+  it('preserves a plain warning and a list with the same lead in either order', () => {
+    const plainFirst = new Warnings();
+    plainFirst.add('Dropped');
+    plainFirst.list('Dropped', 'a');
+    expect(plainFirst.all()).toEqual(['Dropped', 'Dropped: a.']);
+
+    const listFirst = new Warnings();
+    listFirst.list('Dropped', 'a');
+    listFirst.add('Dropped');
+    listFirst.add('Dropped: a.');
+    expect(listFirst.all()).toEqual(['Dropped: a.', 'Dropped']);
+  });
 });

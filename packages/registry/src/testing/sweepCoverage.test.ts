@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { vocabulary, type Coverage } from '../coverage';
+import { bagOf, vocabulary, type Coverage } from '../coverage';
+import { Warnings } from '../warnings';
 import { sweepCoverage, sweepVocabulary, type Samples, type Swept } from './sweepCoverage';
 
 interface Item { name: string; color?: string; pad?: number; note?: string }
@@ -55,4 +56,30 @@ describe('sweepVocabulary', () => {
       'A key the vocabulary does not name is dropped without a word.',
     ]);
   });
+});
+
+it('probes a declared symbol field', () => {
+  const metadata = Symbol('metadata');
+  expect(sweepCoverage({
+    base: {} as { [metadata]?: string },
+    table: { [metadata]: 'kept' },
+    samples: { [metadata]: { changes: ['tag'] } },
+    write: () => ({ out: null, warnings: [] }),
+  })).toContain('Symbol(metadata) is declared kept, and no value changed the output.');
+});
+
+it('sweeps own vocabulary keys and respects filtering when choosing an unknown key', () => {
+  const keys = vocabulary({
+    sweep_stray_key: { inert: 'fixture metadata' },
+    note: { lost: 'Note.', unless: (_, get) => get('constructor') !== undefined },
+  }, { skip: (key) => key.startsWith('sweep_') });
+  expect(sweepVocabulary({
+    vocabulary: keys,
+    samples: { sweep_stray_key: { changes: ['x'] }, note: { changes: ['x'] } },
+    read: (pairs) => {
+      const warnings = new Warnings();
+      bagOf(keys, Object.entries(pairs), (value) => value, warnings, 'Unknown');
+      return { out: null, warnings: warnings.all() };
+    },
+  })).toEqual([]);
 });

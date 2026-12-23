@@ -39,4 +39,16 @@ describe('hasOwnKey', () => {
     const index: number = 0;
     if (hasOwnKey(table, index)) expectTypeOf(index).toEqualTypeOf<0>();
   });
+
+  it('narrows numeric probes to canonical string keys in their numeric form', () => {
+    const table = { '0': 'zero', '-2.5': 'negative fraction', '01': 'padded', '-0': 'negative zero' };
+    const probe: number = Number('0');
+    expect(hasOwnKey(table, probe)).toBe(true);
+    if (hasOwnKey(table, probe)) expectTypeOf(probe).toEqualTypeOf<0 | -2.5>();
+
+    const stringProbe: string = String(probe);
+    if (hasOwnKey(table, stringProbe)) {
+      expectTypeOf(stringProbe).toEqualTypeOf<'0' | '-2.5' | '01' | '-0'>();
+    }
+  });
 });

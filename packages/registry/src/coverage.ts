@@ -23,7 +23,7 @@ export type FieldRule<V, T> =
     readonly unless?: (value: V, item: T) => boolean;
   };
 
-/** A rule for every field of `T`. A field `T` gains, or loses, fails to typecheck. */
+/** A rule for every own enumerable field of `T`. A field `T` gains, or loses, fails to typecheck. */
 export type Coverage<T extends object> = { readonly [K in keyof T]-?: FieldRule<Exclude<T[K], undefined>, T> };
 
 /** One table per member of a union told apart by `kind`, whose own field needs no rule. A new kind fails to typecheck. */
@@ -35,20 +35,27 @@ export type SharedLosses<T extends object> = { readonly [K in keyof T]?: Exclude
 
 /** A field an item sets that its format drops, and the sentence saying so. */
 export interface Loss {
-  readonly field: string;
+  readonly field: string | symbol;
   readonly lost: string;
 }
 
 interface LostRule {
-  readonly field: string;
+  readonly field: string | symbol;
   readonly lost: string | ((value: unknown) => string);
   readonly unless: ((value: unknown, item: object) => boolean) | undefined;
 }
 
-/** A table's `lost` rules, so an item costs one property read for each. */
+/** The enumerable own keys of a coverage table, including symbols. */
+export function coverageKeys(table: object): (string | symbol)[] {
+  return Reflect.ownKeys(table).filter((field) => Object.prototype.propertyIsEnumerable.call(table, field));
+}
+
+/** A table's lost rules, indexed once for all items. */
 const lostRulesOf = createPart((table: object): readonly LostRule[] =>
-  Object.entries(table as Record<string, string | Partial<LostRule>>)
-    .flatMap(([field, rule]) => (typeof rule === 'object' && rule.lost !== undefined ? [{ field, lost: rule.lost, unless: rule.unless }] : [])));
+  coverageKeys(table).flatMap((field) => {
+    const rule = getOwn(table as Record<PropertyKey, string | Partial<LostRule>>, field);
+    return typeof rule === 'object' && rule.lost !== undefined ? [{ field, lost: rule.lost, unless: rule.unless }] : [];
+  }));
 
 const NONE: readonly Loss[] = Object.freeze([]);
 
@@ -58,7 +65,7 @@ export function lossesOf<T extends object>(table: Coverage<T>, item: T): readonl
   let losses: Loss[] | undefined;
   for (let i = 0; i < rules.length; i++) {
     const { field, lost, unless } = rules[i]!;
-    const value: unknown = item[field as keyof T];
+    const value = getOwn(item as Record<PropertyKey, unknown>, field);
     if (value === undefined || (unless !== undefined && unless(value, item))) continue;
     (losses ??= []).push({ field, lost: typeof lost === 'string' ? lost : lost(value) });
   }
@@ -69,16 +76,19 @@ export function lossesOf<T extends object>(table: Coverage<T>, item: T): readonl
  *  one table: a sentence that is always the same is given once, and its field not looked at again. */
 export function lossReporter<T extends object>(table: Coverage<T>, report: (lost: string) => void): (item: T) => void {
   let pending = lostRulesOf(table);
+  const said = new Set<string>();
   return (item) => {
-    let said: Set<LostRule['lost']> | undefined;
-    for (let i = 0; i < pending.length; i++) {
-      const { field, lost, unless } = pending[i]!;
-      const value: unknown = item[field as keyof T];
-      if (value === undefined || (unless !== undefined && unless(value, item)) || said?.has(lost) === true) continue;
-      if (typeof lost === 'string') (said ??= new Set()).add(lost);
-      report(typeof lost === 'string' ? lost : lost(value));
+    for (const { field, lost, unless } of pending) {
+      if (typeof lost === 'string' && said.has(lost)) continue;
+      const value = getOwn(item as Record<PropertyKey, unknown>, field);
+      if (value === undefined || (unless !== undefined && unless(value, item))) continue;
+      if (typeof lost === 'string') {
+        if (said.has(lost)) continue;
+        said.add(lost);
+        pending = pending.filter((rule) => rule.lost !== lost);
+        report(lost);
+      } else report(lost(value));
     }
-    if (said !== undefined) pending = pending.filter(({ lost }) => !said.has(lost));
   };
 }
 
@@ -107,7 +117,7 @@ export interface Vocabulary<R extends Readonly<Record<string, KeyRule>>> {
 
 /** A {@link Vocabulary} of `rules`, its keys kept as literals. */
 export function vocabulary<const R extends Readonly<Record<string, KeyRule>>>(rules: R, opts: Pick<Vocabulary<R>, 'unset' | 'skip'> = {}): Vocabulary<R> {
-  const silent = new Set(Object.keys(rules).filter((key) => rules[key] === 'read' || 'inert' in (rules[key] as object)));
+  const silent = new Set(Object.entries(rules).filter(([, rule]) => rule === 'read' || 'inert' in rule).map(([key]) => key));
   return { rules, silent, ...opts };
 }
 
@@ -123,29 +133,40 @@ export interface KeyedBag<K extends string, V> {
 /** A file's pairs, readable only by the keys `R` declares `'read'`. */
 export type Bag<R, V> = KeyedBag<ReadKey<R>, V>;
 
+export const UNKNOWN_VOCABULARY_KEY = Symbol('unknown vocabulary key');
+
+/** The warning a vocabulary calls for at one key. */
+export function vocabularyWarning<V>(
+  { rules, silent, unset, skip }: Vocabulary<Readonly<Record<string, KeyRule>>>,
+  key: string,
+  held: V,
+  pairs: ReadonlyMap<string, V>,
+  text: (value: V) => string,
+): string | typeof UNKNOWN_VOCABULARY_KEY | undefined {
+  if (silent.has(key)) return undefined;
+  const value = text(held);
+  if (unset?.(value) === true) return undefined;
+  const rule = getOwn(rules, key);
+  if (rule === undefined) return skip?.(key) === true ? undefined : UNKNOWN_VOCABULARY_KEY;
+  if (typeof rule === 'object' && 'lost' in rule) {
+    const get = (neighbor: string) => pairs.has(neighbor) ? text(pairs.get(neighbor) as V) : undefined;
+    if (rule.unless?.(value, get) !== true) return rule.lost;
+  }
+  return undefined;
+}
+
 /**
  * `pairs` as a bag a reader can read only by its declared keys. Reports to `warnings` each `lost` key set, and lists
  * after `unknown` each key `vocabulary` does not name. `text` is a value as its rules read it. A map is read in place.
  */
 export function bagOf<R extends Readonly<Record<string, KeyRule>>, V>(
-  { rules, silent, unset, skip }: Vocabulary<R>, pairs: Iterable<readonly [string, V]>, text: (value: V) => string, warnings: Warnings, unknown: string,
+  vocabulary: Vocabulary<R>, pairs: Iterable<readonly [string, V]>, text: (value: V) => string, warnings: Warnings, unknown: string,
 ): Bag<R, V> {
   const map = pairs instanceof Map ? (pairs as Map<string, V>) : new Map(pairs);
-  let get: ((key: string) => string | undefined) | undefined;
   for (const [key, held] of map) {
-    if (silent.has(key)) continue;
-    const value = text(held);
-    if (unset?.(value) === true) continue;
-    const rule = getOwn(rules, key);
-    if (rule === undefined) {
-      if (skip?.(key) !== true) warnings.list(unknown, key);
-    } else if (typeof rule === 'object' && 'lost' in rule) {
-      get ??= (k) => {
-        const beside = map.get(k);
-        return beside === undefined ? undefined : text(beside);
-      };
-      if (rule.unless?.(value, get) !== true) warnings.add(rule.lost);
-    }
+    const warning = vocabularyWarning(vocabulary, key, held, map, text);
+    if (warning === UNKNOWN_VOCABULARY_KEY) warnings.list(unknown, key);
+    else if (warning !== undefined) warnings.add(warning);
   }
   return map;
 }
