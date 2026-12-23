@@ -99,6 +99,15 @@ export interface PoseDescriptor<TPose, TNode = unknown> {
    * unspecialized descriptor.
    */
   forNode?(node: TNode): PoseDescriptor<TPose, TNode>;
+  /**
+   * A descriptor for one gesture to read and write every pose through, from
+   * its press to its release. Implement this when a method depends on state
+   * that can fail mid-gesture, such as a camera, and one gesture has to keep
+   * the last that worked without a later one inheriting it. Its `forNode`
+   * descriptors belong to the same gesture. One-shot edits use the descriptor
+   * itself. Callers reach it through {@link poseDescriptorForGesture}.
+   */
+  forGesture?(): PoseDescriptor<TPose, TNode>;
 }
 
 /** The descriptor `node` should be read through: its own specialization when
@@ -108,6 +117,14 @@ export function poseDescriptorForNode<TPose, TNode>(
   node: TNode,
 ): PoseDescriptor<TPose, TNode> {
   return descriptor.forNode?.(node) ?? descriptor;
+}
+
+/** The descriptor one gesture reads and writes through: a scope of its own when `descriptor` declares one, and
+ *  otherwise the descriptor unchanged. Call it once, as the gesture starts. */
+export function poseDescriptorForGesture<TPose, TNode>(
+  descriptor: PoseDescriptor<TPose, TNode>,
+): PoseDescriptor<TPose, TNode> {
+  return descriptor.forGesture?.() ?? descriptor;
 }
 
 /** Identity geometry for `TPose extends Bounds`. Treats the pose as its

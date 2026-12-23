@@ -99,6 +99,14 @@ describe('pathMotion3', () => {
     expect(m.forNode!('abc').getBounds(POSE).width).toBe(6);
   });
 
+  it('still carries the pose along the path through a gesture’s descriptor', () => {
+    const scoped: PoseDescriptor<Pose3> = { ...STUB, getBounds: () => ({ x: 0, y: 0, width: 7, height: 7 }) };
+    const m = pathMotion3(PATH, { descriptor: { ...STUB, forGesture: () => scoped } });
+    const inGesture = m.forGesture!();
+    expect(inGesture.getBounds(POSE).width).toBe(7);
+    near(inGesture.lerp!(POSE, POSE, 0.25).position, m.lerp(POSE, POSE, 0.25).position);
+  });
+
   it('refuses a 2D table', () => {
     // @ts-expect-error The table must be a 3D one.
     expect(() => pathMotion3({ ...PATH, dim: 2 }, { descriptor: STUB })).toThrow(/pathMotion/);

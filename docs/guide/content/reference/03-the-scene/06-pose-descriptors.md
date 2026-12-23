@@ -33,6 +33,7 @@ interface PoseDescriptor<TPose, TNode = unknown> {
   supportsRotation?(pose: TPose): boolean;
   withRotation?(pose: TPose, rotation: number): TPose;
   forNode?(node: TNode): PoseDescriptor<TPose, TNode>;
+  forGesture?(): PoseDescriptor<TPose, TNode>;
 }
 ```
 
@@ -48,6 +49,7 @@ interface PoseDescriptor<TPose, TNode = unknown> {
 | `supportsRotation(pose)` | No | Whether the pose can carry a rotation. The rotation handle hides when it is `false`. | The kit assumes `true`. |
 | `withRotation(pose, rotation)` | No | The pose with that rotation and the same bounds. | The rotate action leaves the pose alone. |
 | `forNode(node)` | No | A descriptor specialized to one node. | Every node is read through the descriptor as given. |
+| `forGesture()` | No | A descriptor for one gesture to use from press to release. | The gesture uses the descriptor as given. |
 
 - **One method covers resize of a single node and of a group.** `remapBounds(pose, src, dst)` with `src` the
   pose's own box sets the box to `dst`. With `src` and `dst` the box of a group before and after, it scales the
@@ -66,6 +68,10 @@ interface PoseDescriptor<TPose, TNode = unknown> {
   to them. A descriptor that implements `forNode` reads `node.data` once and hands back a descriptor that
   knows which shape it describes. A caller holding a node asks through `poseDescriptorForNode(descriptor,
   node)`; a caller holding only an id uses the unspecialized descriptor.
+- **`forGesture`.** Move, resize, rotate, and clone each ask for one descriptor as they start, through
+  `poseDescriptorForGesture(descriptor)`, and use it, and what its `forNode` answers, to the end. It is where a
+  descriptor keeps state that must not outlive the gesture, as the 3D one keeps the last camera that cast a ray.
+  A one-shot edit, such as a nudge, uses the descriptor itself. A descriptor that wraps another wraps this too.
 
 `TargetAxes` is the animator's type ([§8.2](../08-motion/02-the-animator.md)).
 
@@ -106,6 +112,7 @@ interface PoseDescriptor<TPose, TNode = unknown> {
 | Function | Answers |
 |---|---|
 | `poseDescriptorForNode(descriptor, node)` | `descriptor.forNode(node)` when it declares one, else `descriptor`. |
+| `poseDescriptorForGesture(descriptor)` | `descriptor.forGesture()` when it declares one, else `descriptor`. |
 | `translatePoseViaDescriptor(pose, dx, dy, geometry, lead?, landing?)` | `geometry.translate` when present, else `remapBounds` onto the pose's own box shifted by `(dx, dy)`. |
 | `framedBounds(pose, geometry)` | The pose's box with the rotation and `transform` it is drawn in. |
 | `visualBoundsViaDescriptor(pose, geometry)` | The axis-aligned box that covers `framedBounds`: the extent of a turned or skewed shape's ink. |

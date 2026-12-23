@@ -367,7 +367,8 @@ Written up: [Pose descriptors](reference/03-the-scene/06-pose-descriptors.md).
 
 - **`PoseDescriptor<TPose>`.** Projects any pose onto the rect-driven machinery: `getBounds`, `remapBounds`,
   `fromBounds`, and optionally `translate` (with a `TranslateLead`), `lerp`, `axes`, the rotation trio
-  (`getRotation`, `supportsRotation`, `withRotation`), and `forNode` (`poseDescriptorForNode`).
+  (`getRotation`, `supportsRotation`, `withRotation`), `forNode` (`poseDescriptorForNode`), and `forGesture`
+  (`poseDescriptorForGesture`).
 - **Shipped descriptors.** `RECT_POSE_DESCRIPTOR`, `pathPoseDescriptor`, `AUTO_POSE_DESCRIPTOR` (the default,
   which picks between the two per pose: `isPathLike`, `isRectPose`), and kernel3d's `createPoseDescriptor`.
 - **Helpers over a descriptor.** `translatePoseViaDescriptor`, `framedBounds`, `visualBoundsViaDescriptor`,

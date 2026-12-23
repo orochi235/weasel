@@ -1,5 +1,5 @@
 import type { PoseLinear } from '@weasel-js/geom';
-import { operandMethods, nodeDescriptors, poseDescriptorOf, scenePoseFrame, type PoseFrame, drawnBoxesIn, createBareSnapSession } from '@weasel-js/core/engine';
+import { operandMethods, nodeDescriptors, poseDescriptorForGesture, poseDescriptorOf, scenePoseFrame, type PoseFrame, drawnBoxesIn, createBareSnapSession } from '@weasel-js/core/engine';
 import type { CommitSelectionMethods, GeometryProjection, PoseDescriptor, InkExtents, SnapBegin, SnapSession } from '@weasel-js/core/engine';
 import type { ActionDeps, InvocationCtx } from '@weasel-js/routing';
 import { transformFinisher, type TransformFinisher, gestureReaders, type GestureReaders, readRunLifecycle, runBehaviorStart, type RunLifecycle, localToWorld, outsetBox } from '@weasel-js/core';
@@ -96,13 +96,14 @@ export function captureResize(
   anchor: ResizeAnchor,
   deps: Pick<ActionDeps, 'poseDescriptor' | 'resizePolicy' | 'view' | 'boundsIncludeStroke' | 'drawnBoxes'>,
   locked: 'refuse' | 'keep' = 'refuse',
+  /** What poses are read and written through: a drag passes its gesture's own. */
+  geometry: PoseDescriptor<unknown> = poseDescriptorOf(deps.poseDescriptor),
 ): {
   place: ResizePlace;
   ruleOrigin: Bounds;
   policy: ActionDeps['resizePolicy'];
   constraints: readonly BoundsConstraint<Bounds>[];
 } | null {
-  const geometry = poseDescriptorOf(deps.poseDescriptor);
   const policy = deps.resizePolicy;
   const { constraints, expandIds } = resolvePolicy(policy);
   const geometryOf = nodeDescriptors(scene, geometry);
@@ -200,7 +201,9 @@ export function beginResize(
   const anchor = ctx.drag?.affordance?.anchor;
   if (!anchor) return null;
 
-  const captured = captureResize(scene, ids, anchor, ctx.deps);
+  const captured = captureResize(
+    scene, ids, anchor, ctx.deps, 'refuse', poseDescriptorForGesture(poseDescriptorOf(ctx.deps.poseDescriptor)),
+  );
   if (!captured) return null;
   const { place, ruleOrigin, policy, constraints } = captured;
   const startWorld = { x: ctx.drag?.start.x ?? 0, y: ctx.drag?.start.y ?? 0 };
