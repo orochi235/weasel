@@ -6984,3 +6984,9 @@ Calls the lanes made without a ruling:
   `placeSkeleton` sets it to the node's drawn box frame and leaves the binds as stored. Folding the frame into each root's
   bind was the alternative, and a turn and two scales cannot hold the skew. A delta on a root joint now acts along the
   node's axes, and a root the bone tool draws on a turned node is turned with it. `frame` is never written to node data.
+
+## Audit scour fix 1187 (2026-12-23): animating adapter wrappers
+
+- 2026-12-23 (the fixer's call): on an adapter without `poseTarget`, a `setPose` through an `animateLifecycle` wrapper
+  ends the node's entrance, and the pose written stands. Letting the entrance run on was the alternative, and wrote over
+  the pose on the next frame.

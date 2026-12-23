@@ -122,6 +122,8 @@ export type SceneCanvasAdapter<TData, TLayer extends string, TPose> =
       childFrame?(id: string, world: TPose): TPose;
       /** The `pickId` a node's paint carries into an id frame: `scenePickIds`. */
       pickIdOf?(id: string): number;
+      /** `Scene.incarnation`: tells the node `id` names from a later one of the same id. */
+      incarnation(id: string): number | undefined;
       getSelection(): readonly string[];
       setSelection(ids: readonly string[]): void;
       insertNode(node: Node<TData, TLayer, TPose>, index?: number): void;
@@ -219,6 +221,7 @@ export function sceneToAdapter<TData, TLayer extends string, TPose>(
     poseTarget: (id, descriptor) => scenePoseTarget(scene, id, descriptor ?? d),
     getLayers: () => scene.layers.map((l) => ({ id: l.id, visible: l.visible, parallax: l.parallax })),
     pickIdOf: (id) => scenePickIds(scene).pickIdOf(id),
+    incarnation: (id) => scene.incarnation(asNodeId(id)),
     subscribeLayers: (listener) => scene.subscribe(listener),
     getLayout: (id) => scene.layoutOf(asNodeId(id)),
     // With a label the ops are one batch checkpoint; without one each op
