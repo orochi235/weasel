@@ -149,7 +149,7 @@ Features are [§5.14](../05-input/14-presets.md), tools [§5.12](../05-input/12-
 | `claimKeys` | `boolean` | `false` | Take the keyboard on mount. Otherwise keys go to the canvas last pressed or scrolled in, and to none before that ([§5.9](../05-input/09-keys.md)). |
 | `enableGestureDispatcher` | `boolean` | `true` | `false` mounts no dispatcher, for code that drives actions another way. |
 | `yoke` | `Yoke` | its own | Canvases on one yoke share the active tool and the gesture in flight, and history when they show one scene ([§5.10](../05-input/10-input-scopes.md)). |
-| `modes` | `ModeRegistry` | the normal mode | Gates chrome, tool activation, and dispatch on the active mode ([§5.19](../05-input/19-modes-and-capabilities.md)). |
+| `modes` | `ReadonlyModeRegistry` | the normal mode | Gates chrome, tool activation, and dispatch on the active mode ([§5.19](../05-input/19-modes-and-capabilities.md)). |
 
 ### Selection, picking, and pointer
 

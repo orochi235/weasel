@@ -457,7 +457,7 @@ A mode decoration is a painter that belongs to a mode rather than to a tool, dra
 active ([§5.19](19-modes-and-capabilities.md)).
 
 ```ts
-function createModeDecorations(opts: { registry: ModeRegistry }): ModeDecorations
+function createModeDecorations(opts: { registry: ReadonlyModeRegistry }): ModeDecorations
 type ModeDecorationPainter = () => ModeDrawCommand[];
 ```
 

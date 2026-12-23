@@ -13,6 +13,7 @@ import type { ActionsRegistry } from '../actions/registry';
 import type { ActionSource } from '../actions/action';
 import { useDepRegistry, type DepRegistry } from '../actions/depRegistry';
 import type { RuleCtx } from '../../eligibility';
+import { withCheckedTags } from '../../contributions/checkTags';
 import { useToolLifecycle } from '../../tools/useToolLifecycle';
 import {
   createDispatcher, createDispatchTrace, type Dispatcher, type DispatcherContext, type DispatchTrace,
@@ -63,7 +64,7 @@ export type DispatcherTools = Pick<ActiveToolContextValue, 'active' | 'hotkeySta
 
 /** {@link useGestureDispatcher} over the tools and deps given, rather than the providers in scope. */
 export function useDispatcherIn(opts: UseGestureDispatcherOptions, activeTool: DispatcherTools, depRegistry: DepRegistry): LiveBindingResolver {
-  const { canvasRef, keysOf, actions, entriesById, enabled = true, keyboard = true, affordanceAt, classifyTarget, dispatcher: dispatcherOpt, trace: traceOpt, clientToWorld, clientToLocal, requestRedraw, paintedCursor, cursorSink, getRuleCtx, onClick, onDoubleClick, views, channels, longPress, claimKeys = false, hears = 'scope', yieldKeys = false, controls = 'leave', presses = 'all', wheelFirst } = opts;
+  const { canvasRef, keysOf, actions, enabled = true, keyboard = true, affordanceAt, classifyTarget, dispatcher: dispatcherOpt, trace: traceOpt, clientToWorld, clientToLocal, requestRedraw, paintedCursor, cursorSink, getRuleCtx, onClick, onDoubleClick, views, channels, longPress, claimKeys = false, hears = 'scope', yieldKeys = false, controls = 'leave', presses = 'all', wheelFirst } = opts;
   // Read out as booleans, not the object: the attach effect depends on
   // them, and an inline `channels={{...}}` would re-bind every listener on
   // every render.
@@ -78,6 +79,7 @@ export function useDispatcherIn(opts: UseGestureDispatcherOptions, activeTool: D
   const heldPointer = useHeldPointerRelay(opts.heldPointer);
   const onDoubleClickRef = useLatest(onDoubleClick);
   const [apple] = useState(isApplePlatform);
+  const entriesById = useMemo(() => withCheckedTags(opts.entriesById), [opts.entriesById]);
 
   const { keymaps, trace } = usePublishedDeps(depRegistry, traceOpt, getRuleCtx);
   const kitSettings = useKitSettings();

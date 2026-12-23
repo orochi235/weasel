@@ -264,7 +264,7 @@ scene's steps never sit beside another's position.
 | `'undo'`, `'redo'`, `'goto'` | The entries walked across, in walk order. A `goto` that threw and walked back lists both walks. |
 | `'branch'` | `switchBranch` made another future the redo stack; its entries, next redo first |
 | `'prune'` | The undo entries evicted, oldest first |
-| `'drop'` | The redo entries `dropRedo` took, or the branch `dropBranch` evicted |
+| `'drop'` | The redo entries `dropRedo` took, or the kept entries `dropBranch` evicted |
 | `'clear'`, `'restore'` | The stacks were replaced wholesale; none |
 
 | `DevtoolsHistoryRecord` | Shape |

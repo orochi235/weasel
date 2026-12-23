@@ -87,6 +87,13 @@ export interface SceneHistoryParts {
   clear(): void;
 }
 
+/** Those of `named` an entry of `engine` can still bring back. */
+function stillNamed(named: Set<string>, engine: Pick<History, 'serialize'>): Set<string> {
+  if (named.size === 0) return named;
+  const still = idsNamedBy(engine.serialize());
+  return new Set([...named].filter((id) => still.has(id)));
+}
+
 export function createSceneHistory(env: SceneHistoryEnv): SceneHistoryParts {
   const { engine, replay, notify, refuseUntracked } = env;
 
@@ -95,11 +102,10 @@ export function createSceneHistory(env: SceneHistoryEnv): SceneHistoryParts {
   const clear = (): void => { engine.clear(); named = new Set(); };
   /** A stack change that drops entries: an id no remaining entry can bring back is free to mint again. */
   const dropping = <A extends unknown[]>(change: (...args: A) => void) => (...args: A): void => {
+    const before = engine.getVersion();
     change(...args);
-    if (named.size > 0) {
-      const still = idsNamedBy(engine.serialize());
-      named = new Set([...named].filter((id) => still.has(id)));
-    }
+    if (engine.getVersion() === before) return;
+    named = stillNamed(named, engine);
     notify();
   };
 

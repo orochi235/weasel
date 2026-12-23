@@ -112,8 +112,9 @@ plus one for every push coalesced into it), `touchedIds` (the node ids its ops' 
 `touchedIdsOf(ops)` reads them), and `selectionBefore` and `selectionAfter` when the history was given a
 selection.
 
-A `HistoryStep` has a `kind` and the entries it involved, each with its forward `ops` and the ops this step
-`applied` for it:
+A `HistoryStep` has a `kind` and the entries it involved, each with its forward `ops` (what a redo
+applies), its `baseOps` (what an undo inverts), and the ops this step `applied` for it. A push that took entries off
+the redo stack lists them as `retired`, next redo first:
 
 | `kind` | When |
 |---|---|
@@ -122,7 +123,7 @@ A `HistoryStep` has a `kind` and the entries it involved, each with its forward 
 | `'undo'`, `'redo'`, `'goto'` | The entries walked across, in the order walked. |
 | `'branch'` | `switchBranch` made another future the redo stack. |
 | `'prune'` | The undo entries `prune` evicted. |
-| `'drop'` | The redo entries `dropRedo` took away, or the branch `dropBranch` evicted. |
+| `'drop'` | The redo entries `dropRedo` took away, or the kept entries `dropBranch` evicted. |
 | `'clear'`, `'restore'` | The stacks were replaced wholesale; no entries. |
 
 ## Coalescing
@@ -181,7 +182,7 @@ dropping it. Undo and redo still walk one line, the current branch.
 |---|---|
 | `branches()` | The futures that fork from the current entry, oldest first, as `HistoryBranch[]`: `id` (the id of the branch's first entry), `label`, `timestamp`, `length`, and `current` (whether `redo()` would follow it). |
 | `switchBranch(id)` | Makes that branch the redo future, keeping the one it replaces. Applies nothing. Throws when no branch of that id forks from the current entry. |
-| `dropBranch(id)` | Evicts a kept branch and every branch forking from it. |
+| `dropBranch(id)` | Evicts entry `id` of a kept branch, those after it, and every branch forking from them. A branch goes by its first entry's id, so that evicts it whole. |
 
 An entry evicted by `historyLimit` or `prune` takes along the branches forking from the state before it,
 which nothing can return to.

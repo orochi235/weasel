@@ -482,7 +482,7 @@ selection, outside the canvas. Without one the canvas keeps its own.
 | `modes` | none | A registry (`PathEditModes`) that makes path edit a mode: a path counts as open only while it is in `mode`, opening one enters it, and closing leaves for `exitMode`. A mode left another way keeps its target. |
 | `mode` | `'path-edit'` | The path-edit mode's id, as `@weasel-js/modes`' `PATH_EDIT`. |
 | `exitMode` | `'normal'` | Where closing the path leaves the registry. |
-| `target` | none | A `PathEditModeTarget` (`get`, `open`, `close`) that holds the open path instead. |
+| `target` | none | A `PathEditModeTarget` (`get`, `open`, `close`) that holds the open path instead. `modes` then needs no `setMode` (`PathEditModeReader`), so a mode machine's registry fits. |
 | `editable` | every id | Whether an id has anchors to edit; the mode can sit on one that has none, and then no path is open. |
 
 `usePathEditMode` adds `id` (opens in the path-edit mode on it), `definitions` (default `DEFAULT_MODES`), and

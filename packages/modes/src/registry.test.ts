@@ -21,6 +21,12 @@ describe('createModeRegistry', () => {
       .toThrow(/duplicate mode id "normal"/);
   });
 
+  it('freezes the patterns inside an `allows` that arrives frozen itself', () => {
+    const except: CapabilityPattern[] = ['text.edit'];
+    createModeRegistry({ modes: [{ ...NORMAL, allows: Object.freeze({ except }) }], initial: 'normal' });
+    expect(() => except.push('anchors.edit')).toThrow(TypeError);
+  });
+
   it('freezes each definition it registers, so its allowed tags cannot drift from a reader that cached them', () => {
     const mine = { id: 'mine', kind: 'soft' as const, allows: ['path.create'] as CapabilityPattern[], scoping: false };
     const r = createModeRegistry({ modes: [NORMAL, mine], initial: 'mine' });

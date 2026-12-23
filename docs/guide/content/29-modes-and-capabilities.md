@@ -149,9 +149,9 @@ tags out. A rule can name a mode where an action belongs to exactly one: the dou
 `eligible: { mode: 'normal' }`.
 
 Chrome outside the canvas asks the registry. Given `modeRegistry`, the kit's `ToolPalette` grays out each tool the
-mode bars, or leaves it out with `ineligible="hide"`. For chrome of an app's own, `isContributionEligible(registry,
-tool)` answers for a mounted tool, and `isToolEligible(registry, def)` for a definition. The example's tool
-carries the app's tag:
+mode bars, or leaves it out with `ineligible="hide"`. For chrome of an app's own, `isToolEligible(registry,
+tool)` answers for a mounted tool or its definition, and `isContributionEligible` for any other contribution. The
+example's tool carries the app's tag:
 
 ```ts
 --8<-- "stoat/src/steps/29-modes/connect.ts:connector-tool"

@@ -2467,10 +2467,6 @@ Calls the lanes made without a ruling:
 - Open: whether Mod+Z in a text field inside an editor with its own history (`PrefSchemaEditor`'s fields,
   `CssVarsPanel`'s apart from its filter) steps the editor or is left to the field. Page-level handlers leave it to
   the field (`undoKeyStep`); these two take it.
-- Open: draw's soft modes without a journal cannot discard an edit that coalesced into the entry before the mode,
-  and a text box's typing coalesces into its insert on purpose (`useTextEditSession`'s "one undo entry with its
-  insert"). Sealing the history on entry fixes discard and splits that entry. No soft mode has a coalescing edit
-  today.
 - Ruled 2026-11-20: a lens source owns the bitmap in each `LensCapture` it hands out. A capture is good until that
   source's next capture for the same lens side, or until the shot is dropped, and a caller keeping it longer copies
   it. The Pixels source closes every shot it lets go of; Difference copies its two captures as they land.
@@ -5517,9 +5513,6 @@ Calls the lanes made without a ruling:
 - `apps.draw.src.document` D2 (`packages/font/src/machineFonts.ts`): no width probe tells a real Helvetica from
   Chromium's metric-compatible Arial alias. An alias table, keep one of two families that draw identically, or check
   `queryLocalFonts` once permitted?
-- `apps.draw.src.document` D8 (`packages/modes/src/historySession.ts`): a history session cannot see an entry the
-  history limit evicts. It needs a new `History` signal, and a call on discard after partial eviction: refuse, report
-  partial, or hold eviction while a session is open.
 ## Audit scour fix 452 (2026-12-09): the theme editor
 
 - 2026-12-09 (the fixer's call): the palette lab's preset Save reads Replace, with a note saying it overwrites, once
@@ -5607,7 +5600,7 @@ Calls the lanes made without a ruling:
 - 2026-12-09 (the fixer's call): discarding a soft mode with `journalSoftModes` off, after a `historyLimit` history
   evicted some of the mode's edits, takes those back with one new undo entry labeled `Discard`, so the document returns
   to where it stood at entry though the history cannot. Keeping them applied and reporting a partial discard was the
-  alternative.
+  alternative. Since 2026-12-23 edits a `clear()` dropped from the history are taken back the same way.
 ## Audit scour fix 594 (2026-12-09): Menu, Tree, and open questions
 
 - 2026-12-09 (the fixer's call): a `Tree`'s `onRowKeyDown` is not called for a key on a disabled row, or on any row of
@@ -7029,3 +7022,14 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): `serialize` writes an object's enumerable symbol keys under `$symbols`, as
   `[symbol tag, value]` pairs, counted after the string keys against `items`. A string key per symbol was the
   alternative, and would confuse two symbols that share a description.
+## Audit scour fix 1191 (2026-12-23): soft modes and the mode machine
+
+- 2026-12-23 (the fixer's call): a mode machine is the only writer of its mode. `ModeMachine.registry` is a
+  `ReadonlyModeRegistry` with no `setMode`, in the type and at runtime, and everything that only reads a mode takes
+  that type. Making `setMode` on a machine's registry enter and leave modes was the alternative (`modes~b1` D18).
+- 2026-12-23 (the fixer's call): discarding a soft mode with `journalSoftModes` off restores the redo stack it opened
+  with, applying entries a push evicted again and undoing them, so those come back under new ids. It does not when the
+  discard had to record a `Discard` entry, or for entries the host dropped with `dropRedo`. Leaving them lost was the
+  alternative (`modes~b1` D11).
+- 2026-12-23 (the fixer's call): `History.dropBranch(id)` cuts a kept branch at entry `id` wherever along it that
+  entry is, where it had done nothing unless the branch started there (`modes~b1` D25).

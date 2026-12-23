@@ -59,7 +59,7 @@ export interface HistoryBranch {
  *   step whose own unwind failed includes the mutations made during the attempt and unwind.
  * - `'branch'` — `switchBranch` made another future the redo stack: its entries, next redo first.
  * - `'prune'` — the undo entries `prune` evicted, oldest first.
- * - `'drop'` — the redo entries `dropRedo` took off the redo stack, next redo first, or the kept branch `dropBranch`
+ * - `'drop'` — the redo entries `dropRedo` took off the redo stack, next redo first, or the kept entries `dropBranch`
  *   evicted, in time order.
  * - `'clear'` / `'restore'` — the stacks were replaced wholesale; no entries.
  */
@@ -71,12 +71,17 @@ export interface HistoryStep {
     label: string;
     /** The entry's forward ops: what a redo of it would apply. */
     ops: readonly Op[];
+    /** The entry's base ops: what an undo of it inverts. The same list as `ops` unless something coalesced. */
+    baseOps: readonly Op[];
     /** What this step applied for the entry, in the order applied: a push's or a
      *  coalesce's ops, a redo's forward ops, an undo's inverses. Applying them, in
      *  order, to a copy of the state the step started from makes the step's change.
      *  Empty for a step that moved the stacks without applying anything. */
     applied: readonly Op[];
   }[];
+  /** The redo entries a push took off the redo stack, next redo first: evicted, or kept as a branch where the
+   *  history branches. Absent when it took none. */
+  retired?: HistoryStep['entries'];
 }
 
 /** Op-batched undo/redo controller returned by `createHistory`. */
@@ -135,10 +140,10 @@ export interface History {
    *  stack, marked `current`, and any a branching history kept. Empty when
    *  there is nothing to redo and nothing was kept. */
   branches(): readonly HistoryBranch[];
-  /** Evict the kept branch `id`, wherever it forks from, reporting its entries and every branch forking from them
-   *  through `onEvict`: for a caller that replaced the entry the branch starts with and would otherwise leave the
-   *  superseded version as an alternate future. Neither stack changes, and the redo stack is not a kept branch;
-   *  no-op when no kept branch starts with `id`. Optional, so a history that never branches need not answer. */
+  /** Evict entry `id` of a kept branch and those after it, wherever the branch forks from, reporting them and every
+   *  branch forking from them through `onEvict`: for a caller that replaced the entry and would otherwise leave the
+   *  superseded version as an alternate future. The id a branch goes by is its first entry's, so that evicts it whole.
+   *  Neither stack changes, and the redo stack is not a kept branch; no-op when no kept branch holds `id`. Optional, so a history that never branches need not answer. */
   dropBranch?(id: number): void;
   /** Make the branch `id` the redo future, keeping the one it replaces. Applies
    *  nothing — both start from where the history stands. Throws when no branch

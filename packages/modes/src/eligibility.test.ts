@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { isToolEligible } from './eligibility';
+import { isContributionEligible, isToolEligible } from './eligibility';
 import { createModeRegistry } from './registry';
 import { DEFAULT_MODES } from './presets/default';
 
@@ -25,5 +25,16 @@ describe('isToolEligible', () => {
     const r2 = createModeRegistry({ modes: DEFAULT_MODES, initial: 'path-edit' });
     expect(isToolEligible(r2, { id: 'mystery' })).toBe(true);
     expect(isToolEligible(r2, { id: 'mystery', capabilities: [] })).toBe(true);
+  });
+});
+
+describe.each([['isToolEligible', isToolEligible], ['isContributionEligible', isContributionEligible]] as const)('%s', (_, eligible) => {
+  const inPathEdit = createModeRegistry({ modes: DEFAULT_MODES, initial: 'path-edit' });
+
+  it('reads the tags of a definition and of an assembled tool alike', () => {
+    expect(eligible(inPathEdit, { id: 'def', capabilities: ['shape.create'] })).toBe(false);
+    expect(eligible(inPathEdit, { id: 'tool', eligibility: { capabilities: ['shape.create'] } })).toBe(false);
+    expect(eligible(inPathEdit, { id: 'def', capabilities: ['anchors.edit'] })).toBe(true);
+    expect(eligible(inPathEdit, { id: 'tool', eligibility: { capabilities: ['anchors.edit'] } })).toBe(true);
   });
 });

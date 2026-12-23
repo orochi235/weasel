@@ -1,7 +1,7 @@
 import { useEffect, useState, useSyncExternalStore, type DragEvent, type ReactNode } from 'react';
 import { useScopedTools, type ToolsApi } from '@weasel-js/routing/react';
 import { toolIdsOf, toolSetHas, toolStacksOf, type CarryPayload, type ToolSet, type Tool } from '@weasel-js/routing';
-import { isContributionEligible, type ModeRegistry } from '@weasel-js/modes';
+import { isContributionEligible, type ReadonlyModeRegistry } from '@weasel-js/modes';
 import { getOwn } from '@weasel-js/registry';
 import type { Orientation } from '../Run';
 import { ToolRail, type StackCycleModifier, type ToolRailButton, type ToolRailItem } from '../ToolRail';
@@ -24,7 +24,7 @@ export interface ToolPaletteProps extends DisableableProps {
    * `eligibility.capabilities` do not match the current mode are shown as
    * `ineligible` says. When omitted, all tools are treated as eligible.
    */
-  modeRegistry?: ModeRegistry;
+  modeRegistry?: ReadonlyModeRegistry;
   /** What a tool the current mode does not allow looks like: `'dim'`, the
    *  default, greys it out, aria-disabled and inert; `'hide'` leaves it out, so
    *  the palette holds only the tools the mode allows. */

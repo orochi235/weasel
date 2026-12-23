@@ -1,9 +1,9 @@
 import { createEmitter } from '@weasel-js/registry';
-import type { ModeRegistry } from './registry';
+import type { ReadonlyModeRegistry } from './registry';
 
 /** Options for `createScopingDim`. */
 export interface CreateScopingDimOptions {
-  registry: ModeRegistry;
+  registry: ReadonlyModeRegistry;
   /** Returns the set of node ids that are *in* scope for the current mode.
    *  The app computes this — typically: the edited path for path-edit,
    *  empty for non-scoping modes. */
