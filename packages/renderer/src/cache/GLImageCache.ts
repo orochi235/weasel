@@ -14,6 +14,7 @@
 import type { GpuDevice, GpuFilter, GpuTexture } from '../gpu/types';
 import type { ImageTexSource } from './uploadPremultiplied';
 import type { TextureWrap } from './GLTextureCache';
+import { createMippedTexture } from './createMippedTexture';
 
 /**
  * MIN_FILTER strategy for uploaded textures: `'linear'` never mipmaps,
@@ -220,12 +221,13 @@ export class GLImageCache {
       return existing;
     }
 
-    const tex = this.gpu.createTexture('rgba8', { min: 'linear', mag: 'linear', wrapS: 'clamp', wrapT: 'clamp' },
-      { source, premultiply: true });
-    if (this.minification === 'mipmap') {
-      this.gpu.generateMipmaps(tex);
-      this.mipped.add(key);
-    }
+    const mips = this.minification === 'mipmap';
+    const sampling = { min: 'linear', mag: 'linear', wrapS: 'clamp', wrapT: 'clamp' } as const;
+    const data = { source, premultiply: true };
+    const tex = mips
+      ? createMippedTexture(this.gpu, 'rgba8', sampling, data)
+      : this.gpu.createTexture('rgba8', sampling, data);
+    if (mips) this.mipped.add(key);
 
     this.map.set(key, tex);
     this.textures.add(tex);

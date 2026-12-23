@@ -11,6 +11,7 @@ import { imageLoadCount } from '../textures/imageLoadGeneration';
 import type { GpuDevice, GpuSampling, GpuTexture } from '../gpu/types';
 import type { ImageTexSource } from './uploadPremultiplied';
 import { warnOnce } from '../warnOnce';
+import { createMippedTexture } from './createMippedTexture';
 
 type TexSource = ImageTexSource;
 
@@ -202,10 +203,7 @@ export class GLTextureCache {
    *  drawn well below the size it was baked at. No-op if `id` already exists. */
   uploadRGBA(id: string, width: number, height: number, data: Uint8Array): void {
     if (!this.pageIdFree(id)) return;
-    const gpu = this.gpu;
-    const tex = gpu.createTexture('rgba8', { ...CLAMPED, mipmap: true }, { width, height, data });
-    gpu.generateMipmaps(tex);
-    this.keepPage(id, tex);
+    this.keepPage(id, createMippedTexture(this.gpu, 'rgba8', { ...CLAMPED, mipmap: true }, { width, height, data }));
   }
 
   /** Patch a rect of an existing RGBA page with tightly-packed w×h texels. An image under `id` is left alone. */
