@@ -14,7 +14,7 @@ import { affine, anyPath, meshPoints, rectPath, spread, type tally, type Pt } fr
 
 const PAINT = { kind: 'solid' as const, color: '#000' };
 export const IMAGE = {} as ImageBitmap;
-const PROGRAM = { id: 'pbt-effect' } as never;
+const PROGRAM = { id: 'pbt-effect', effect: true as const };
 
 /** Center-aligned world strokes: what the ribbon cache builds is then exactly what draws. */
 const plainStroke = fc.record({

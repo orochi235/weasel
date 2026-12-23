@@ -514,7 +514,7 @@ describe('layer groups', () => {
     const a = cmd('#a');
     const out = run([screenLayer('a', [a])], [
       { id: 'world', layers: ['a'], effects: fx },
-      { id: 'other', layers: ['a'], effects: [{ program: { id: 'test:other' } }] },
+      { id: 'other', layers: ['a'], effects: [{ program: { id: 'test:other', effect: true } }] },
     ]);
     expect(out).toEqual([{ kind: 'group', effects: fx, children: [a] }]);
     expect(warn).toHaveBeenCalledTimes(1);

@@ -6494,3 +6494,7 @@ Calls the lanes made without a ruling:
 ## Omitted custom uniforms
 
 - 2026-12-22 (the fixer's call): shader commands, effect passes, and paint bindings read omitted custom uniforms as zero and omitted samplers as unset. Kit uniforms keep the values the renderer supplies.
+
+## Effect program handles
+
+- 2026-12-22 (the fixer's call): effects require a handle from `registerEffect`, which retains its effect discriminant through structured cloning and still works with shader precompilation.

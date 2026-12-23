@@ -88,7 +88,7 @@ describe('a group whose effect has no program', () => {
     rec.reset();
     r.render([{
       kind: 'group', alpha: 0.5,
-      effects: [{ program: { id: 'group-effects-test-never-registered' }, uniforms: {} }],
+      effects: [{ program: { id: 'group-effects-test-never-registered', effect: true }, uniforms: {} }],
       children: [rect(10, 10, 20, 20), rect(20, 20, 20, 20)],
     } as DrawCommand]);
     r.dispose();

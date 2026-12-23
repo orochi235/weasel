@@ -85,7 +85,7 @@ export {
   getTexture, registerTexture, unregisterTexture, textureRegistry, type TextureEntry, type TextureHandle,
 } from './textures/registerTexture';
 export { tileExtent } from './draw/patternBatch';
-export { registerEffect, effectsReach, type Effect, type EffectProgramSource } from './effects/types';
+export { registerEffect, effectsReach, type Effect, type EffectProgramSource, type EffectProgramHandle } from './effects/types';
 export { blur, dilate, DILATE_MAX_RADIUS, vignette } from './effects/builtins';
 export type { CompositeOp, BlendFactor, BlendFactors } from './effects/compositeOp';
 export { isOwnComposite, leavesUncovered, readsBackdrop } from './effects/compositeOp';

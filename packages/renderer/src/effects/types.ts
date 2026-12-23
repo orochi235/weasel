@@ -5,6 +5,11 @@ import {
 import { EFFECT_VERT_SRC } from './effectPrelude';
 import { assembleEffectWgsl } from '../gpu/webgpu/wgsl/effectPrelude';
 
+/** A shader program registered with the effect vertex stage. */
+export interface EffectProgramHandle extends ShaderProgramHandle {
+  readonly effect: true;
+}
+
 /**
  * One full-screen pass over what a group has already drawn. A group's effects
  * run in order, each reading the previous one's output through `u_source`.
@@ -15,7 +20,7 @@ import { assembleEffectWgsl } from '../gpu/webgpu/wgsl/effectPrelude';
  * be passed here.
  */
 export interface Effect {
-  program: ShaderProgramHandle;
+  program: EffectProgramHandle;
   uniforms?: Record<string, ShaderUniform>;
   /**
    * How far, in device pixels, the pass can carry a pixel from where it was
@@ -63,12 +68,13 @@ export type EffectProgramSource =
  * (`gpu/webgpu/wgsl/effectPrelude.ts`); each backend draws an effect from its
  * own language alone.
  */
-export function registerEffect(id: string, source: EffectProgramSource, options?: ExtensionRegisterOptions): ShaderProgramHandle {
+export function registerEffect(id: string, source: EffectProgramSource, options?: ExtensionRegisterOptions): EffectProgramHandle {
   if (source.glsl === undefined && source.wgsl === undefined) {
     throw new Error(`weasel registerEffect: effect "${id}" has no source; pass \`glsl\`, \`wgsl\` or both.`);
   }
-  return registerProgram(id, {
+  const program = registerProgram(id, {
     ...(source.glsl !== undefined && { glsl: { vert: EFFECT_VERT_SRC, frag: source.glsl } }),
     ...(source.wgsl !== undefined && { wgsl: { frag: assembleEffectWgsl(source.wgsl) } }),
   } as ProgramSource, options);
+  return { ...program, effect: true };
 }

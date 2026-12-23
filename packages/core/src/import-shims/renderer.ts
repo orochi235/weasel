@@ -50,6 +50,7 @@ export type {
   DrawCommand,
   Effect,
   EffectProgramSource,
+  EffectProgramHandle,
   GlMat3,
   GroupDrawCommand,
   ImageDrawCommand,

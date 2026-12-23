@@ -24,6 +24,7 @@ export type {
   ShaderSource,
   Effect,
   EffectProgramSource,
+  EffectProgramHandle,
   CompositeOp,
   BlendFactor,
   BlendFactors,
