@@ -1,6 +1,7 @@
 import * as opentype from 'opentype.js';
 import { describe, expect, it } from 'vitest';
 import { interBytes, withTable } from '../pbt.fixture';
+import { collectionOf, dataFork } from './fontFiles.fixture';
 import { copyTables, writeSfnt } from './writeSfnt';
 import { createOpenTypeParser, openTypeModuleOf } from './opentypeParser';
 import { postScriptNameOf } from './sfnt';
@@ -88,6 +89,17 @@ describe('a variable font', () => {
   });
 });
 
+/** How far H moves the pen in the face of `file` that `postScriptName` names, in font units. */
+async function advanceIn(file: ArrayBuffer, postScriptName?: string, parsed?: opentype.Font): Promise<number> {
+  const face = await createOpenTypeParser(postScriptName, parsed)(file);
+  expect(face.glyphD(0x48)).toBeTruthy();
+  return face.advanceOf(0x48)! * face.unitsPerEm;
+}
+
+/** The weight that face is drawn at, for a font {@link HVAR} widens. */
+const weightIn = async (file: ArrayBuffer, postScriptName: string, parsed?: opentype.Font): Promise<number> =>
+  400 + Math.round(await advanceIn(file, postScriptName, parsed) - await advanceIn(interBytes())) * 5;
+
 describe('a named instance of a variable font', () => {
   const font = (): ArrayBuffer => withTables(interBytes(), {
     name: nameTable({ 1: 'Inter', 2: 'Regular', 6: 'Inter-Regular', 256: 'Bold', 257: 'Black', 258: 'Inter-Heaviest' }),
@@ -95,15 +107,7 @@ describe('a named instance of a variable font', () => {
     HVAR,
   });
 
-  /** The weight the face is drawn at under `postScriptName`, told by how far H moves the pen. */
-  async function weightOf(postScriptName: string, parsed?: opentype.Font): Promise<number> {
-    const advance = async (bytes: ArrayBuffer, name?: string) => {
-      const face = await createOpenTypeParser(name, name === undefined ? undefined : parsed)(bytes);
-      expect(face.glyphD(0x48)).toBeTruthy();
-      return face.advanceOf(0x48)! * face.unitsPerEm;
-    };
-    return 400 + Math.round(await advance(font(), postScriptName) - await advance(interBytes())) * 5;
-  }
+  const weightOf = (postScriptName: string, parsed?: opentype.Font) => weightIn(font(), postScriptName, parsed);
 
   it('is drawn at its own coordinates, by the name Adobe derives from the family and its subfamily', async () => {
     expect(await weightOf('Inter-Bold')).toBe(700);
@@ -131,5 +135,51 @@ describe('a named instance of a variable font', () => {
 
   it('names the instances it holds when asked for one it does not', async () => {
     await expect(createOpenTypeParser('Inter-Thin')(font())).rejects.toThrow(/it holds Inter-Regular, Inter-Bold, Inter-Heaviest/);
+  });
+
+  it('is found by its own name before another\'s derived one', async () => {
+    const file = withTables(interBytes(), {
+      name: nameTable({ 1: 'Inter', 6: 'Inter-Regular', 256: 'Bold', 257: 'Fat', 258: 'Inter-TextBold', 259: 'Inter-Bold' }),
+      fvar: fvar([[256, 700, 258], [257, 900, 259]]),
+      HVAR,
+    });
+    expect(await weightIn(file, 'Inter-Bold')).toBe(900);
+    expect(await weightIn(file, 'Inter-TextBold')).toBe(700);
+  });
+});
+
+describe('a named instance of a font in a collection', () => {
+  const named = (postScriptName: string) => withTables(interBytes(), { name: nameTable({ 1: 'Still', 6: postScriptName }) });
+  /** A variable font of `family` with a Bold at `weight`, named by its subfamily or by `explicit`. */
+  const variable = (family: string, weight: number, explicit?: string) => withTables(interBytes(), {
+    name: nameTable({ 1: family, 6: `${family}-Regular`, 256: 'Bold', 257: explicit ?? '' }),
+    fvar: fvar([[256, weight, explicit ? 257 : 0xffff]]),
+    HVAR,
+  });
+  const ttc = (fonts: readonly ArrayBuffer[]) => collectionOf(fonts.map((f) => new Uint8Array(f)));
+  const dfont = (fonts: readonly ArrayBuffer[]) => dataFork(fonts.map((f) => ({ type: 'sfnt', data: new Uint8Array(f) })));
+
+  it.each([['.ttc', ttc], ['.dfont', dfont]])('is drawn from whichever member of a %s holds it', async (_kind, pack) => {
+    const file = pack([named('Still-Regular'), variable('Roman', 700), variable('Slanted', 900, 'Slanted-Heaviest')]);
+    expect(await weightIn(file, 'Roman-Bold')).toBe(700);
+    expect(await weightIn(file, 'Roman-Regular_Bold')).toBe(700);
+    expect(await weightIn(file, 'Slanted-Heaviest')).toBe(900);
+    expect(await weightIn(file, 'Slanted-Regular')).toBe(400);
+    await expect(createOpenTypeParser('Slanted-Thin')(file)).rejects.toThrow(
+      'it holds Still-Regular, Roman-Regular, Slanted-Regular, and the instances Roman-Bold, Slanted-Heaviest');
+  });
+
+  it('yields to a later member\'s stated name where its own is derived', async () => {
+    const [derived, explicit] = [variable('Inter', 700), variable('Other', 900, 'Inter-Bold')];
+    expect(await weightIn(ttc([derived, explicit]), 'Inter-Bold')).toBe(900);
+    expect(await weightIn(ttc([derived, explicit, named('Inter-Bold')]), 'Inter-Bold')).toBe(400);
+  });
+
+  it('is found beside a member that cannot be read', async () => {
+    const broken = variable('Broken', 700);
+    const at = 12 + 16 * [...Array(new DataView(broken).getUint16(4)).keys()]
+      .find((i) => new DataView(broken).getUint32(12 + i * 16) === 0x66766172)!; // fvar
+    new DataView(broken).setUint32(at + 12, 0x7fffffff);
+    expect(await weightIn(ttc([broken, variable('Inter', 900)]), 'Inter-Bold')).toBe(900);
   });
 });

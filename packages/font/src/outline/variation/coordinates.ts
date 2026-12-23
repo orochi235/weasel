@@ -24,6 +24,35 @@ function readAxes(fvar: DataView): { tag: string; min: number; standard: number;
   });
 }
 
+/** A named instance as `fvar` lists it. */
+export interface FvarInstance {
+  readonly subfamilyNameID: number;
+  /** `null` where it states none. */
+  readonly postScriptNameID: number | null;
+  readonly coordinates: Coordinates;
+}
+
+/** The named instances an `fvar` table lists, or none where they cannot be read. */
+export function readInstances(fvar: DataView): FvarInstance[] {
+  return inRange(() => {
+    const axes = readAxes(fvar);
+    const size = fvar.getUint16(14);
+    const named = 4 + axes.length * 4;
+    // Records laid over one another would list more instances than the table has bytes for.
+    if (size < named) return [];
+    const start = fvar.getUint16(4) + axes.length * fvar.getUint16(10);
+    return Array.from({ length: fvar.getUint16(12) }, (_, i) => {
+      const at = start + i * size;
+      const postScriptNameID = size >= named + 2 ? fvar.getUint16(at + named) : 0xffff;
+      return {
+        subfamilyNameID: fvar.getUint16(at),
+        postScriptNameID: postScriptNameID === 0xffff ? null : postScriptNameID,
+        coordinates: Object.fromEntries(axes.map(({ tag }, a) => [tag, fvar.getInt32(at + 4 + a * 4) / 65536])),
+      };
+    });
+  }) ?? [];
+}
+
 /** Applies the axis maps and cross-axis deltas, or returns `null` for an unreadable table. */
 function readAvar(avar: DataView, axisCount: number, coords: readonly number[]): number[] | null {
   return inRange(() => {

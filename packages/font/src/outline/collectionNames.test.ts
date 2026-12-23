@@ -1,28 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { collectionNamesOf, isDataForkFont, isFontCollection, sfntFromCollection } from '../index';
-import { dataFork, tinyFont } from './fontFiles.fixture';
-
-/** A `ttcf` collection of `fonts`, each a one-table sfnt whose table directory is rewritten to its new offset. */
-function collectionOf(fonts: readonly Uint8Array[]): ArrayBuffer {
-  const header = 12 + fonts.length * 4;
-  const out = new Uint8Array(header + fonts.reduce((n, f) => n + f.length, 0));
-  const view = new DataView(out.buffer);
-  [...'ttcf'].forEach((ch, i) => view.setUint8(i, ch.charCodeAt(0)));
-  view.setUint16(4, 1);
-  view.setUint32(8, fonts.length);
-  let at = header;
-  fonts.forEach((font, i) => {
-    view.setUint32(12 + i * 4, at);
-    out.set(font, at);
-    const tables = view.getUint16(at + 4);
-    for (let t = 0; t < tables; t++) {
-      const offset = at + 12 + t * 16 + 8;
-      view.setUint32(offset, view.getUint32(offset) + at);
-    }
-    at += font.length;
-  });
-  return out.buffer;
-}
+import { collectionOf, dataFork, tinyFont } from './fontFiles.fixture';
 
 describe('collectionNamesOf', () => {
   it('names each member of a collection in file order', () => {

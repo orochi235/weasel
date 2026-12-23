@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { canQueryLocalFonts, enableLocalFontOutlines, parseFontStyle, registerLocalFontOutlines } from './localFonts';
-import { glyphOutline, listFontOutlines, loadFontOutlines, outlineCssSource, registerFontOutlines, _resetFontOutlinesForTests } from './outlineRegistry';
+import { subscribeGlyphReady } from '../glyphReady';
+import { glyphOutline, listFontOutlines, loadFontOutlines, outlineCssSource, registerFontOutlines, unregisterFontOutlines, _resetFontOutlinesForTests } from './outlineRegistry';
 import { synthesizeCollection } from './fontFiles.fixture';
 import { writeFont } from './writtenFont.fixture';
 
@@ -177,12 +178,28 @@ describe('enableLocalFontOutlines', () => {
     expect(outlineCssSource('Optima', 400, 'normal')).toMatchObject({ src: 'local("Optima-Book")' });
   });
 
+  it('gives the 100 slot to a W1 face over a lighter W0, which takes it alone', async () => {
+    vi.stubGlobal('queryLocalFonts', vi.fn(async () => [
+      fontData('Hiragino Sans', 'W0'),
+      fontData('Hiragino Sans', 'W1'),
+      fontData('Hiragino Maru', 'W1'),
+      fontData('Hiragino Maru', 'W0'),
+      fontData('Hiragino Mincho', 'W0'),
+    ]));
+    await enableLocalFontOutlines();
+    expect(outlineCssSource('Hiragino Sans', 100, 'normal')).toMatchObject({ src: 'local("HiraginoSans-W1")' });
+    expect(outlineCssSource('Hiragino Maru', 100, 'normal')).toMatchObject({ src: 'local("HiraginoMaru-W1")' });
+    expect(outlineCssSource('Hiragino Mincho', 100, 'normal')).toMatchObject({ src: 'local("HiraginoMincho-W0")' });
+  });
+
   it('registers no face of another width, even where the family has no normal one at that weight', async () => {
     vi.stubGlobal('queryLocalFonts', vi.fn(async () => [
       fontData('Helvetica Neue', 'Bold'),
       fontData('Helvetica Neue', 'Condensed Black'),
       fontData('Helvetica Neue', 'CondensedBold'),
       fontData('DIN', 'Bold Cond'),
+      fontData('DIN', 'Demi Cond'),
+      fontData('DIN', 'ExtraWide'),
       fontData('Futura', 'Wide Thin'),
     ]));
     expect(await enableLocalFontOutlines()).toMatchObject({ families: ['Helvetica Neue'], faces: 1 });
@@ -226,6 +243,76 @@ describe('enableLocalFontOutlines', () => {
     expect(listFontOutlines()).toEqual([]);
   });
 
+  describe('holds on a face several requests want', () => {
+    const inter = () => listFontOutlines().filter((f) => f.family === 'Inter').length;
+    const hold = (replace = false) => registerLocalFontOutlines({ replace }, true);
+    beforeEach(() => { vi.stubGlobal('queryLocalFonts', vi.fn(async () => [fontData('Inter', 'Regular')])); });
+
+    it('leaves a face enabled for good registered when a later hold on it is released', async () => {
+      await enableLocalFontOutlines();
+      (await hold()).release();
+      expect(inter()).toBe(1);
+      (await hold(true)).release();
+      expect(inter()).toBe(1);
+    });
+
+    it('leaves a face registered when it was enabled for good between two holds', async () => {
+      const first = await hold();
+      await enableLocalFontOutlines();
+      const second = await hold();
+      second.release();
+      expect(inter()).toBe(1);
+      first.release();
+      expect(inter()).toBe(1);
+    });
+
+    it.each([[0, 1, 2], [2, 1, 0], [1, 0, 2]])('drops a replaced face with the last of its holds (%i, %i, %i)', async (...order) => {
+      const all = [await hold(), await hold(true), await registerLocalFontOutlines()];
+      for (const i of order.slice(0, 2)) {
+        all[i]!.release();
+        all[i]!.release();
+        expect(inter()).toBe(1);
+      }
+      all[order[2]!]!.release();
+      expect(inter()).toBe(0);
+    });
+
+    it('ends its holds where the app unregisters the face or registers its own', async () => {
+      const first = await hold();
+      unregisterFontOutlines('Inter');
+      const second = await hold();
+      first.release();
+      expect(inter()).toBe(1);
+      registerFontOutlines('Inter', {}, 'https://example.com/inter.ttf');
+      const third = await hold(true);
+      second.release();
+      expect(inter()).toBe(1);
+      third.release();
+      expect(inter()).toBe(0);
+    });
+  });
+
+  it('registers the rest when a glyph-ready subscriber drops or takes over a face as it lands', async () => {
+    vi.stubGlobal('queryLocalFonts', vi.fn(async () => [
+      fontData('Inter', 'Regular'), fontData('Inter', 'Bold'), fontData('Inter', 'Italic'),
+    ]));
+    let reconciled = false;
+    const stop = subscribeGlyphReady(() => {
+      if (outlineCssSource('Inter', 400, 'normal')) unregisterFontOutlines('Inter');
+      if (!reconciled && outlineCssSource('Inter', 700, 'normal')) {
+        reconciled = true;
+        registerFontOutlines('Inter', { weight: 700 }, 'https://example.com/inter-bold.ttf');
+      }
+    });
+    const held = await registerLocalFontOutlines({}, true);
+    stop();
+    expect(listFontOutlines().map((f) => [f.weight, f.style])).toEqual([[400, 'italic'], [700, 'normal']]);
+    // The subscriber's own face is the app's, to keep.
+    expect(await enableLocalFontOutlines()).toMatchObject({ faces: 2, kept: 1 });
+    held.release();
+    expect(outlineCssSource('Inter', 700, 'normal')).toHaveProperty('url');
+  });
+
   it('honors a family filter', async () => {
     vi.stubGlobal('queryLocalFonts', vi.fn(async () => [
       fontData('Georgia', 'Regular'),
@@ -237,6 +324,15 @@ describe('enableLocalFontOutlines', () => {
 
     expect(result.families).toEqual(['Impact']);
     expect(listFontOutlines().map((f) => f.family)).toEqual(['Impact']);
+  });
+
+  it('matches a requested family in any case, and registers it under each spelling asked for', async () => {
+    vi.stubGlobal('queryLocalFonts', vi.fn(async () => [fontData('Arial', 'Regular'), fontData('Arial', 'Bold')]));
+    const result = await enableLocalFontOutlines({ families: ['arial', 'ARIAL'] });
+    expect(result).toEqual({ families: ['arial', 'ARIAL'], faces: 4, kept: 0 });
+    expect(outlineCssSource('arial', 700, 'normal')).toMatchObject({ src: 'local("Arial-Bold")' });
+    expect(outlineCssSource('ARIAL', 400, 'normal')).toMatchObject({ src: 'local("Arial-Regular")' });
+    expect(outlineCssSource('Arial', 400, 'normal')).toBeNull();
   });
 
   // "Helvetica Neue Condensed Bold" reduces to the same 700/normal slot as

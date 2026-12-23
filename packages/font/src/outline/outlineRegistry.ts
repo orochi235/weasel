@@ -137,6 +137,19 @@ export function registerFontOutlines(
   source: OutlineSource,
   opts: RegisterFontOutlinesOptions = {},
 ): () => void {
+  return registerOutlineFace(family, variant, source, opts).release;
+}
+
+/**
+ * {@link registerFontOutlines}, naming the registration it made. A glyph-ready subscriber runs before this returns
+ * and may have dropped or replaced it already, so a lookup afterwards can answer with another. In-package only.
+ */
+export function registerOutlineFace(
+  family: string,
+  variant: FontVariant,
+  source: OutlineSource,
+  opts: RegisterFontOutlinesOptions,
+): { registration: OutlineFaceInfo; release: () => void } {
   const { weight, style } = normalizeVariant(variant);
   const key = slotKey(family, weight, style);
   const slot: FaceSlot = {
@@ -160,8 +173,9 @@ export function registerFontOutlines(
   // to know when to drop it; a registration that leaves it still is invisible.
   notifyGlyphReady();
   if (isArrayBuffer(source)) announceBytes(slot, source);
-  return () => {
-    if (slots.get(key) === slot && dropSlot(key)) notifyGlyphReady();
+  return {
+    registration: slot,
+    release: () => { if (slots.get(key) === slot && dropSlot(key)) notifyGlyphReady(); },
   };
 }
 
