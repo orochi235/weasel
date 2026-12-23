@@ -1,5 +1,5 @@
-import { useLatest } from '@weasel-js/react';
-import { after } from '@weasel-js/registry';
+import { useLatest, useStableByContent } from '@weasel-js/react';
+import { after, sameList } from '@weasel-js/registry';
 import { useEffect, useRef } from 'react';
 import { LENS_REST_MS } from './lensTypes';
 import { useCaptureDelay } from './useCaptureDelay';
@@ -28,9 +28,11 @@ export function useCaptures(
   asked: readonly unknown[],
 ): void {
   const delay = useCaptureDelay();
+  const request = useStableByContent(asked, sameList);
   const latest = useLatest({ capture, failed });
   const stale = useRef<(() => void) | null>(null);
   useEffect(() => subscribe(() => stale.current?.()), [subscribe]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies(request): a changed request is what asks for a new capture; `capture` reads its fields itself
   useEffect(() => {
     if (!enabled) return;
     let live = true;
@@ -62,5 +64,5 @@ export function useCaptures(
       stale.current = null;
       cancel?.();
     };
-  }, [enabled, delay, latest, ...asked]);
+  }, [enabled, delay, latest, request]);
 }
