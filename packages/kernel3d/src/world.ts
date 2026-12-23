@@ -22,6 +22,7 @@ export type Node3d<TData, TLayer extends string> = SceneNode<TData, TLayer, Pose
  * or mid-gesture, that is not the pose the scene stores. `null` means the node
  * occupies nothing, so nothing picks it or snaps to it; a container that only
  * groups its children answers that.
+ * A side may be infinite, as a floor's are.
  *
  * Omitted, a mark is a unit cube carried by its pose and a group occupies
  * nothing.
