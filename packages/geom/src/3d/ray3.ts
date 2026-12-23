@@ -67,8 +67,8 @@ export function intersectRayPlane(ray: Ray, normal: Vec3, offset: number): numbe
  * An infinite side of `local` makes only the axes it maps onto infinite.
  */
 export function transformAabb(m: Mat4, local: Aabb): Aabb {
-  const min: Vec3 = { x: Infinity, y: Infinity, z: Infinity };
-  const max: Vec3 = { x: -Infinity, y: -Infinity, z: -Infinity };
+  const min = { x: Infinity, y: Infinity, z: Infinity };
+  const max = { x: -Infinity, y: -Infinity, z: -Infinity };
   const include = (axis: 'x' | 'y' | 'z', v: number): void => {
     min[axis] = Math.min(min[axis], v);
     max[axis] = Math.max(max[axis], v);
