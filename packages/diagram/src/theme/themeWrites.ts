@@ -121,12 +121,16 @@ function paintBox(data: Data, look: Look): Data | null {
 const isHeaderRow = (data: Data, owner: ThemedNode): boolean =>
   data.bodyRow === 0 && traitOf(owner.data)?.header !== undefined;
 
+/** Whether a header's text is drawn in its box's fill: unless the author set its color (`ownBand`) or the box's
+ *  style names one. */
+export const headerFollowsFill = (ownBand: readonly BandField[], style: NodeStyle): boolean =>
+  !ownBand.includes('headerText') && style.headerText === undefined;
+
 /** The color a box's text row takes, or `undefined` to leave it: a header row's is drawn against
  *  its band, in the box's fill, the author's or the theme's, unless the theme names one; a `text` color never reaches it. */
 function rowColor(data: Data, owner: ThemedNode, look: Look): string | undefined {
   if (!isHeaderRow(data, owner)) return look.own.has('text') ? undefined : look.style.text;
-  if (look.ownBand.has('headerText')) return undefined;
-  if (look.style.headerText !== undefined) return look.style.headerText;
+  if (!headerFollowsFill([...look.ownBand], look.style)) return look.ownBand.has('headerText') ? undefined : look.style.headerText;
   if (!look.own.has('fill')) return look.style.fill;
   const own = (owner.data as Data).fill?.paint?.color;
   return typeof own === 'string' ? own : undefined;

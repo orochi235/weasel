@@ -8,8 +8,8 @@ import { relayoutBodies, type RelayoutScene } from '../bodyRelayout';
 import { diagramLabelOf } from '../labelTrait';
 import { redrawSequences } from '../sequence/commit';
 import { diagramThemeOf, roleStyle, themeDocValue } from './resolve';
-import { UNCLAMPED_FONT_SIZE, themeLine, themeWrites, type ThemedScene } from './themeWrites';
-import { DIAGRAM_THEME_KEY, type DiagramTheme, type FontField, type StyleField } from './types';
+import { UNCLAMPED_FONT_SIZE, headerFollowsFill, themeLine, themeWrites, type ThemedScene } from './themeWrites';
+import { DIAGRAM_THEME_KEY, type BandField, type DiagramTheme, type FontField, type StyleField } from './types';
 
 type Paint = { paint?: Record<string, unknown> } & Record<string, unknown>;
 type Data = Record<string, unknown> & { diagram?: Record<string, unknown>; fill?: Paint; stroke?: Paint };
@@ -136,14 +136,15 @@ function textNodesOf(scene: AnyScene, id: string, kind: DiagramStyleState['kind'
   }).map((n) => n.id);
 }
 
-/** The text nodes a `field` color set on `id` reaches: a header row takes the box's fill unless
- *  `theme` names its role a header text color, the other rows and a connector's labels its text
+/** The text nodes a `field` color set on `id` reaches: a header row takes the box's fill where
+ *  {@link headerFollowsFill}, the other rows and a connector's labels its text
  *  color, and a stroke reaches none. */
-function colorTextNodesOf(scene: AnyScene, id: string, state: DiagramStyleState, field: StyleField, theme?: DiagramTheme): string[] {
+function colorTextNodesOf(scene: AnyScene, id: string, state: DiagramStyleState, field: StyleField, theme: DiagramTheme): string[] {
   if (field === 'stroke') return [];
-  const header = (scene.get(id as never)!.data as Data).diagram?.header !== undefined;
-  const rows = textNodesOf(scene, id, state.kind).filter((t) => (header && (scene.get(t as never)!.data as Data).bodyRow === 0) === (field === 'fill'));
-  return field === 'fill' && theme !== undefined && roleStyle(theme, state.role).headerText !== undefined ? [] : rows;
+  const trait = (scene.get(id as never)!.data as Data).diagram;
+  if (field === 'fill' && !headerFollowsFill((trait?.ownBand as readonly BandField[] | undefined) ?? [], roleStyle(theme, state.role))) return [];
+  const header = trait?.header !== undefined;
+  return textNodesOf(scene, id, state.kind).filter((t) => (header && (scene.get(t as never)!.data as Data).bodyRow === 0) === (field === 'fill'));
 }
 
 /**
@@ -156,7 +157,7 @@ export function diagramColorOf(scene: AnyScene, id: string, field: StyleField): 
   const state = node === undefined ? null : diagramStyleOf(node);
   if (state === null) return undefined;
   const paint = field === 'text'
-    ? colorTextNodesOf(scene, id, state, 'text').map((t) => (scene.get(t as never)!.data as Data).fill)[0]
+    ? colorTextNodesOf(scene, id, state, 'text', diagramThemeOf(scene)).map((t) => (scene.get(t as never)!.data as Data).fill)[0]
     : (node!.data as Data)[field];
   const color = paint?.paint?.color ?? (field === 'text' ? (node!.data as Data).diagram?.textColor : undefined);
   return typeof color === 'string' ? color : undefined;
@@ -176,8 +177,8 @@ export function diagramFontSizeOf(scene: AnyScene, id: string): number | undefin
 /**
  * Sets `field` to `color` on every shape and connector among `ids` — `text`
  * reaching a shape's rows and a connector's label — and records it in their
- * `ownStyle`, so a theme change leaves it. A fill reaches a header row's text unless the theme
- * names the role a `headerText`, as a shape built with that fill is drawn. A stroke set on one drawn with none
+ * `ownStyle`, so a theme change leaves it. A fill reaches a header row's text unless its author
+ * set that color or the theme names the role a `headerText`, as a shape built with that fill is drawn. A stroke set on one drawn with none
  * takes its role's width and dash. One undo entry. A connector has no
  * fill, and ignores one. A locked one, or locked text of one, is left as it is.
  */
