@@ -117,4 +117,12 @@ describe('a path that draws before its first M', () => {
     expect(at(transformPath(implicit, [0, 1, -1, 0, 100, 0]))).toEqual([[100, 0], [100, 10], [90, 10]]);
     expect(at(transformPath(implicit, [0, 1, -1, 0, 100, 0], { autoOrigin: false }))).toEqual([[100, 0], [100, 10], [90, 10]]);
   });
+
+  it('keeps its implicit start at (0, 0) under a map that leaves it there, however far out the rest lands', () => {
+    // The first point is where both the first segment and the closing edge meet.
+    for (const autoOrigin of [true, false]) {
+      expect(at(transformPath(implicit, [2000, 0, 0, 2000, 0, 0], { autoOrigin }))).toEqual([[0, 0], [20000, 0], [20000, 20000]]);
+      expect(at(transformPath(implicit, [0, 2000, -2000, 0, 0, 0], { autoOrigin }))).toEqual([[0, 0], [0, 20000], [-20000, 20000]]);
+    }
+  });
 });

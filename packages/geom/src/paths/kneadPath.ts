@@ -5,8 +5,8 @@
 import { nearestOnCubic, nearestOnSegment } from '../nearest';
 import type { PolygonPath } from '../path';
 import { editAnchorSet, insertAnchorOnSegment, translateAnchorBy, type AnchorSet } from './anchorEdits';
-import { isStraightSegment, segmentEnds, type PenAnchor } from './anchors';
-import { carryCorners } from './cornerCarry';
+import { countPathAnchors, isStraightSegment, segmentEnds, type PenAnchor } from './anchors';
+import { anchorRange, carryCorners } from './cornerCarry';
 import { CORNER_RESTORE_TOLERANCE, cornerTraces, onTrace, restoreCorners } from './cornerRestore';
 import { cornerCuts, cornerFrames, resolveCornersWithSources } from './corners';
 import type { Point } from './cubicMath';
@@ -69,14 +69,14 @@ export function kneadPath(path: PolygonPath, opts: KneadPathOptions): PolygonPat
 /** `path` with its corners cut as it draws them. A spec that cuts nothing, as on a smooth anchor, stays on its anchor. */
 function drawnOutline(path: PolygonPath): PolygonPath {
   const { path: drawn, anchorSources } = resolveCornersWithSources(path);
-  if (!path.corners || !anchorSources) return drawn;
+  if (!path.corners) return drawn;
   const uncut = [...path.corners];
   for (const { index, alias, trim } of cornerFrames(path)) {
     if (trim <= 0) continue;
     uncut[index] = null;
     if (alias !== undefined) uncut[alias] = null;
   }
-  const carried = carryCorners({ ...path, corners: uncut }, drawn, anchorSources);
+  const carried = carryCorners({ ...path, corners: uncut }, drawn, anchorSources ?? anchorRange(0, countPathAnchors(drawn)));
   // A neighbor's cut that takes the whole edge can leave a turn at the anchor, where the spec would start cutting.
   return cornerCuts(carried).length === 0 ? carried : drawn;
 }

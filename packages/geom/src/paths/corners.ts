@@ -3,8 +3,9 @@
  * that every reader draws, hits, bounds, and exports.
  */
 import type { Path, PolygonPath, RectPath } from '../path';
+import { countPathAnchors } from './anchors';
 import { PathBuilder } from './builder';
-import { cornerSpecAt, hasCorners, withoutCorners, type CornerSpec } from './cornerSpec';
+import { cornerSpecAt, hasCorners, storedCorner, withoutCorners, type CornerSpec } from './cornerSpec';
 import { cornerShapeK, cornerShapePieces, type CornerPiece, type CornerShapeFrame } from './cornerShape';
 import {
   decodeContours, flatIndexOf, paramAtLength, pointAt, segLength, subCubic, tangentAt,
@@ -57,7 +58,7 @@ function contourCuts(path: PolygonPath, c: Contour): (AnchorCut | null)[] {
     const outSeg = i < c.segs.length ? c.segs[i] : null;
     // An implicit start no index numbers takes a corner only through the twin a closing line left on it.
     const index = flatIndexOf(c, i) ?? (i === 0 ? c.twin : undefined);
-    if (!inSeg || !outSeg || inSeg === outSeg || index === undefined) return null;
+    if (!inSeg || !outSeg || index === undefined) return null;
     const tIn = tangentAt(inSeg, 1);
     const tOut = tangentAt(outSeg, 0);
     if (!tIn || !tOut) return null;
@@ -66,11 +67,9 @@ function contourCuts(path: PolygonPath, c: Contour): (AnchorCut | null)[] {
     const bx = tOut.x - tIn.x, by = tOut.y - tIn.y;
     const bl = Math.hypot(bx, by);
     const halfAngle = (Math.PI - turn) / 2;
-    // A spec stored on the anchor itself, a zero radius included, wins over its alias's.
     const alias = i === 0 && c.twin !== undefined && c.twin !== index ? c.twin : undefined;
-    const own = cornerSpecAt(path, index);
-    const stored = own ?? (alias === undefined ? null : cornerSpecAt(path, alias));
-    const byTwin = index === c.twin || (!own && stored !== null);
+    const stored = storedCorner(path, index, alias);
+    const byTwin = index === c.twin || (stored !== null && !cornerSpecAt(path, index));
     const spec = stored && stored.radius > 0 ? stored : null;
     const want = spec ? spec.radius : 0;
     return {
@@ -98,7 +97,8 @@ function clampTrims(c: Contour, wants: readonly number[], lengths: readonly numb
   for (;;) {
     let scale = 1, tight = -1;
     c.segs.forEach((_seg, k) => {
-      const ends = [k, (k + 1) % n].filter((e, j) => j === 0 || e !== k);
+      // On a contour of one segment both ends are the same anchor, whose cut takes its length from each.
+      const ends = [k, (k + 1) % n];
       const free = ends.reduce((sum, e) => sum + (done[e] ? 0 : wants[e]), 0);
       if (!(free > 0)) return;
       const taken = ends.reduce((sum, e) => sum + (done[e] ? trims[e] : 0), 0);
@@ -126,7 +126,7 @@ export function cornerFrames(path: PolygonPath): CornerFrame[] {
       const next = (i + 1) % n;
       const inLen = segLength(c.segs[prev]);
       const outLen = segLength(c.segs[i]);
-      const room = (len: number, j: number): number => len - Math.min(len, cuts[j]?.trim ?? 0);
+      const room = (len: number, j: number): number => (j === i ? len / 2 : len - Math.min(len, cuts[j]?.trim ?? 0));
       out.push({
         ...cut.frame,
         trim: cut.trim,
@@ -150,7 +150,8 @@ export interface ResolvedCorners {
    * For each anchor of `path` (each M, L, C, or Q, as `countPathAnchors`
    * counts them), the anchor of the source path it belongs to, in the same
    * numbering. Every point a corner's cut adds belongs to that corner's
-   * anchor. Null when the expansion added none.
+   * anchor. Null when each anchor belongs to the one with its own number, as
+   * where nothing could be cut.
    */
   anchorSources: Uint32Array | null;
 }
@@ -206,17 +207,20 @@ class Emitter {
 }
 
 function expand(path: PolygonPath): ResolvedCorners {
-  const contours = decodeContours(path);
+  const contours = decodeContours(path).map((c) => ({ c, cuts: contourCuts(path, c) }));
+  // A spec can sit where no corner can be cut: at an open end, or on a straight run.
+  if (!contours.some(({ cuts }) => cuts.some((cut) => cut !== null && cut.trim > 0))) return { path: withoutCorners(path), anchorSources: null };
   const e = new Emitter();
   // The contours are in the path's own space; the expansion is stored measured from its origin again, or from (0, 0)
   // where it has none, as readers place the expansion by the path's own origin. Set even with none, since a builder
   // left alone picks its own origin for a far-out path.
   e.b.setOrigin(path.origin?.x ?? 0, path.origin?.y ?? 0);
-  for (const c of contours) emitContour(e, c, contourCuts(path, c));
+  for (const { c, cuts } of contours) emitContour(e, c, cuts);
   const { commands, coords } = e.b.build();
+  const renumbered = e.sources.length !== countPathAnchors(path) || e.sources.some((source, i) => source !== i);
   return {
     path: { ...withoutCorners(path), commands, coords },
-    anchorSources: Uint32Array.from(e.sources),
+    anchorSources: renumbered ? Uint32Array.from(e.sources) : null,
   };
 }
 

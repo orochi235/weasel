@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { polygonFromPoints } from './builder';
 import { cornerFrameAt } from './corners';
 import { pathFromD } from './pathFromD';
-import { lerpCorners, withCorner, withCorners } from './cornerSpec';
+import { cornerAt, lerpCorners, withCorner, withCorners } from './cornerSpec';
 import type { PolygonPath } from '../path';
 
 const square = () => polygonFromPoints([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }, { x: 0, y: 100 }]);
@@ -19,6 +19,38 @@ describe('withCorner', () => {
     const closed = pathFromD('M 0 0 L 100 0 L 100 100 L 0 100 L 0 0 Z') as PolygonPath;
     const onTwin = withCorner(closed, 4, { shape: 'round', radius: 20 });
     expect(cornerFrameAt(withCorner(onTwin, 0, null), 0)?.trim).toBe(0);
+  });
+});
+
+describe('a corner the first anchor and the end of a closing line both name', () => {
+  const closed = pathFromD('M0 0 L100 0 L100 100 L0 100 L0 0 Z');
+  /** The same anchors with the last moved off the first. */
+  const apart = pathFromD('M0 0 L100 0 L100 100 L0 100 L0 40 Z');
+  const cut = { shape: 'round', radius: 20 } as const;
+
+  it('is found under either index, whichever stores it', () => {
+    for (const stored of [0, 4]) {
+      const path = withCorner(closed, stored, cut);
+      expect([cornerAt(path, 0), cornerAt(path, 4)]).toEqual([cut, cut]);
+    }
+    const sharp: PolygonPath = { ...closed, corners: [{ shape: 'round', radius: 0 }, null, null, null, cut] };
+    expect([cornerAt(sharp, 0), cornerAt(sharp, 4)]).toEqual([null, null]);
+    const separate = withCorner(apart, 4, cut);
+    expect([cornerAt(separate, 0), cornerAt(separate, 4)]).toEqual([null, cut]);
+  });
+
+  it('tapers on the first anchor while the ends of the closing line come apart or meet', () => {
+    const half = { shape: 'round', radius: 10 };
+    for (const stored of [0, 4]) {
+      const path = withCorner(closed, stored, cut);
+      expect(lerpCorners(path, apart, 0.5)).toEqual([half]);
+      expect(lerpCorners(apart, path, 0.5)).toEqual([half]);
+      expect(lerpCorners(path, withCorner(closed, 4, { shape: 'round', radius: 40 }), 0.5)).toEqual([{ shape: 'round', radius: 30 }]);
+      // The separate last anchor of the other end keeps a corner of its own.
+      expect(lerpCorners(path, withCorner(apart, 4, cut), 0.5)).toEqual([half, null, null, null, half]);
+    }
+    const sharp: PolygonPath = { ...closed, corners: [{ shape: 'round', radius: 0 }, null, null, null, cut] };
+    expect(lerpCorners(sharp, withCorner(apart, 0, cut), 0.5)).toEqual([half]);
   });
 });
 

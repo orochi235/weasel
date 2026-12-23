@@ -77,6 +77,28 @@ describe('anchorSymmetry', () => {
     expect(anchorSymmetry(set, ACROSS_50)?.partners).toEqual([3, 4, 5, 0, 1, 2]);
   });
 
+  it('answers null at once when anchors sharing a place leave one subpath with nowhere to land', () => {
+    const across0: Affine = [-1, 0, 0, 1, 0, 0];
+    const dots = (...at: [number, number][]) => at.map(([x, y]) => [{ x, y }]);
+    const triangle: AnchorSet = {
+      anchors: [...dots(...Array.from({ length: 24 }, (): [number, number] => [0, 0])),
+        [{ x: 1, y: 1 }, { x: 2, y: 1 }, { x: 1, y: 2 }], ...dots([-1, 1], [-2, 1], [-1, 2])],
+      closed: new Array<boolean>(28).fill(false),
+    };
+    expect(anchorSymmetry(triangle, across0)).toBeNull();
+    const lines: AnchorSet = {
+      anchors: [...Array.from({ length: 24 }, () => [{ x: 0, y: 0 }, { x: 0, y: 5 }]), [{ x: 1, y: 0 }, { x: 2, y: 0 }], ...dots([-1, 0], [-2, 0])],
+      closed: new Array<boolean>(27).fill(false),
+    };
+    expect(anchorSymmetry(lines, across0)).toBeNull();
+  });
+
+  it('moves an earlier subpath to another partner when a later one can land only on its first', () => {
+    // Mirrored across x = 0 within 0.7: the first lands on either other, the second on the first or itself, the third only on the first.
+    const set: AnchorSet = { anchors: [[{ x: 0.8, y: 0 }], [{ x: -0.3, y: 0 }], [{ x: -1.2, y: 0 }]], closed: [false, false, false] };
+    expect(anchorSymmetry(set, [-1, 0, 0, 1, 0, 0], 0.7)?.partners).toEqual([2, 1, 0]);
+  });
+
   it('flips an anchor whose handles sit on it by which way its segments land', () => {
     const set: AnchorSet = {
       anchors: [[{ x: 40, y: 0 }, { x: 50, y: 0, inHandle: { x: 50, y: 0 }, outHandle: { x: 50, y: 0 } }, { x: 60, y: 0 }]],
