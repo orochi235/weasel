@@ -1,10 +1,10 @@
 /**
  * One leaf element read: text, an image, or a shape lowered to a path. A shape's transforms are
  * collapsed into its geometry, except for a turn of its own, kept as its `rotation`, and a skew or
- * uneven scale its stroke is drawn under, kept as its `frame`.
+ * uneven scale its stroke or a radial gradient is drawn under, kept as its `frame`.
  */
 import { boundsOfPath, transformPath } from '@weasel-js/core';
-import { IDENTITY_MATRIX, type Matrix, type SvgNode, type SvgPathNode } from './types';
+import { IDENTITY_MATRIX, type Matrix, type SvgNode, type SvgPaint, type SvgPathNode } from './types';
 import { multiply, decomposeRotation, rebaseTransform, rotatesOnly, rotationComponent, isIdentity } from './transform';
 import { fontSizeOf } from './fontSize';
 import { transformOf } from './cssGeometry';
@@ -22,7 +22,7 @@ import { parseTextElement } from './readText';
 import { inheritsFrom, leafBakeOf, type GroupPaintFrom } from './groupPaint';
 import { isTransformAnimated, noteShape, noteTransform, unbakedOf } from './smilShapes';
 import { collectElementMeta } from './readMeta';
-import { needsFrame } from './framedPath';
+import { needsFrame, stretchesPaint } from './framedPath';
 
 const quiet = (): void => {};
 
@@ -82,6 +82,10 @@ function parseShape(
   const nonScaling = isNonScalingStroke(el, 'shape');
   const readOne = withOutlinedStroke(el, readStroke(leafStyle, gradients, onWarn, nonScaling, hasPrivateMarkers(el)));
   const ownStroke = readOne && withStatedLength(el, readOne, () => lowerLeaf(el, tag, IDENTITY_MATRIX, quiet, fontSizeOf(leafStyle)), onWarn);
+  const ownFill = readPaint(leafStyle, 'fill', gradients, onWarn);
+  const unbaked = unbakedOf(el, (m) => lowerLeaf(el, tag, m, quiet, fontSizeOf(leafStyle)), evenodd);
+  // SVG strokes and paints the shape before the transforms, which stretch both with it: the frame keeps them.
+  const framed = !unbaked && needsFrame({ fill: ownFill, stroke: ownStroke }, multiply(ctm, localTransform));
   if (!isIdentity(localTransform)) {
     // `path` is already through `ctm`, so the element's own transform has to
     // be too before it is compared against these bounds.
@@ -93,7 +97,7 @@ function parseShape(
     const angle = turn != null && rotatesOnly(worldLocal!, turn, bounds) ? turn : null;
     if (!worldLocal) {
       onWarn('leaf transform sits under a singular parent transform; dropped');
-    } else if (angle != null && !isTransformAnimated(el) && !needsFrame(ownStroke, multiply(ctm, localTransform))) {
+    } else if (angle != null && !isTransformAnimated(el) && !framed) {
       rotation = angle;
     } else {
       // Bake the matrix in — match legacy behavior.
@@ -102,17 +106,16 @@ function parseShape(
       path = moved;
       baked = multiply(ctm, localTransform);
       const rotComp = rotationComponent(worldLocal);
-      if (Math.abs(rotComp) > 1e-4 && !isTransformAnimated(el)) {
+      if (!framed && Math.abs(rotComp) > 1e-4 && !isTransformAnimated(el)) {
         onWarn(`leaf transform has a rotational component that can't be cleanly stored as rotation; baked into geometry (may not round-trip identically)`);
       }
     }
   }
   const box = () => writtenBoxOf(el, tag, fontSizeOf(leafStyle));
-  const fill = paintThroughMatrix(readPaint(leafStyle, 'fill', gradients, onWarn), baked, onWarn, box);
-  const stroke = ownStroke && strokeThroughMatrix(ownStroke, baked, onWarn, box);
-  const unbaked = unbakedOf(el, (m) => lowerLeaf(el, tag, m, quiet, fontSizeOf(leafStyle)), evenodd);
-  // SVG strokes the shape before the transforms, which stretch the stroke with it: the frame keeps them.
-  const frame = !unbaked && needsFrame(stroke, baked) ? baked : undefined;
+  const frame = framed ? baked : undefined;
+  const warnOf = (paint: SvgPaint) => (frame && stretchesPaint(paint, frame) ? quiet : onWarn);
+  const fill = paintThroughMatrix(ownFill, baked, warnOf(ownFill), box);
+  const stroke = ownStroke && strokeThroughMatrix(ownStroke, baked, warnOf(ownStroke.paint), box);
   if (!frame && stroke && typeof stroke.width === 'number' && isNonUniform(baked)) {
     onWarn(`<${tag}> stroke sits under a skew or non-uniform scale; its width takes the uniform part only`);
   }

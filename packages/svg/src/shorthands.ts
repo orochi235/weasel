@@ -50,3 +50,21 @@ export const SHORTHANDS: ReadonlyMap<string, (value: string) => Longhands | null
   ['font-variant-caps', (value: string): Longhands => [['font-variant', value]]],
   ['text-decoration-line', (value: string): Longhands => [['text-decoration', value]]],
 ]);
+
+/**
+ * The longhands a declaration of `prop: value` sets, each shorthand expanded through the shorthands it names in turn:
+ * `[[prop, value]]` for a longhand, and null when a shorthand on the way does not take its value.
+ */
+export function longhandsOf(prop: string, value: string): Longhands | null {
+  const expand = SHORTHANDS.get(prop);
+  if (!expand) return [[prop, value]];
+  const parts = expand(value);
+  if (!parts) return null;
+  const out: Longhands = [];
+  for (const [longhand, part] of parts) {
+    const leaves = longhandsOf(longhand, part);
+    if (!leaves) return null;
+    out.push(...leaves);
+  }
+  return out;
+}

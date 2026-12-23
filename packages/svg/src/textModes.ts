@@ -24,11 +24,15 @@ export interface EmbeddedFace extends TextFace {
 
 const faceKey = (f: TextFace): string => `${f.family}|${f.weight}|${f.style}`;
 
-/** The face each of `node`'s runs is set in, as requested, deduplicated. */
-export function requestedFaces(node: SvgTextNode): TextFace[] {
+/**
+ * The face each of `node`'s runs is set in, as requested, deduplicated: only runs holding text, which draw in it,
+ * unless `withEmpty`, for a reader that also measures the line an empty run sits on.
+ */
+export function requestedFaces(node: SvgTextNode, withEmpty = false): TextFace[] {
   const style = resolveTextStyle(node.style);
   const out = new Map<string, TextFace>();
   for (const run of toRuns(node.runs && node.runs.length > 0 ? node.runs : node.text)) {
+    if (!withEmpty && run.text === '') continue;
     const f = resolveRunFace(run, style);
     const face = { family: f.fontFamily, weight: f.fontWeight, style: f.fontStyle };
     out.set(faceKey(face), face);
@@ -36,8 +40,15 @@ export function requestedFaces(node: SvgTextNode): TextFace[] {
   return [...out.values()];
 }
 
+/** A face a run requests, the face it renders in, and that face's embedding once its outlines have loaded. */
+interface FoundFace {
+  requested: TextFace;
+  face: TextFace;
+  embedding: FaceEmbedding | null;
+}
+
 /** The face a requested one renders in, and its embedding once its outlines have loaded. */
-function embeddingOf(requested: TextFace): { requested: TextFace; face: TextFace; embedding: FaceEmbedding | null } {
+function embeddingOf(requested: TextFace): FoundFace {
   const face = cachedFontVariant(requested.family, requested.weight, requested.style).resolved;
   const outline = outlineFace(face.family, face.weight, face.style)
     ?? outlineFace(requested.family, requested.weight, requested.style);
@@ -59,8 +70,7 @@ const faceName = (f: TextFace): string => `"${f.family}" ${f.weight} ${f.style}`
 export function withTextMode(
   nodes: readonly SvgNode[], mode: SvgTextMode, warn: Warn,
 ): { nodes: SvgNode[]; faces: EmbeddedFace[]; families: Map<string, string> } {
-  const faces = new Map<string, EmbeddedFace>();
-  const families = new Map<string, string>();
+  const kept: FoundFace[] = [];
 
   const outlined = (node: SvgTextNode): SvgNode => {
     try {
@@ -81,14 +91,7 @@ export function withTextMode(
         : `the face ${faceName(missing.face)} has no font file to embed; text set in it is written as outlines`);
       return outlined(node);
     }
-    // Declared under a family the text's list reaches first, holding the face the canvas draws, at that face's own
-    // weight and style: a reader then synthesizes the bold or italic the canvas does over it.
-    for (const { requested, face, embedding } of found) {
-      const named = namedFamily(requested.family, face.family);
-      const declared = { family: named.declared, weight: face.weight, style: face.style };
-      faces.set(faceKey(declared), { ...declared, embedding: embedding! });
-      if (named.written !== requested.family) families.set(requested.family, named.written);
-    }
+    kept.push(...found);
     return node;
   };
 
@@ -110,13 +113,73 @@ export function withTextMode(
     if (out.kind !== 'text') lowered.add(out);
     return out;
   });
-  return { nodes: walk(nodes), faces: [...faces.values()], families };
+  const out = walk(nodes);
+  return { nodes: out, ...declaredFaces(kept) };
+}
+
+/**
+ * The `@font-face` rules for `found`, and the list each requested family list is written as. Each face is declared
+ * under an alias its list reaches first ({@link aliasOf}), holding the face the canvas draws, at that face's own weight
+ * and style: a reader then synthesizes the bold or italic the canvas does over it.
+ */
+function declaredFaces(found: readonly FoundFace[]): { faces: EmbeddedFace[]; families: Map<string, string> } {
+  const byList = new Map<string, FoundFace[]>();
+  for (const f of found) {
+    const list = byList.get(f.requested.family);
+    if (list) list.push(f);
+    else byList.set(f.requested.family, [f]);
+  }
+  const faces = new Map<string, EmbeddedFace>();
+  const held = new Map<string, string>();
+  const owners = new Map<string, string>();
+  const families = new Map<string, string>();
+  for (const [list, entries] of byList) {
+    const named = aliasOf(list, entries, held, owners);
+    for (const { face, embedding } of entries) {
+      const declared = { family: named.declared, weight: face.weight, style: face.style };
+      faces.set(faceKey(declared), { ...declared, embedding: embedding! });
+      held.set(faceKey(declared), faceKey(face));
+    }
+    if (named.written !== list) families.set(list, named.written);
+  }
+  return { faces: [...faces.values()], families };
+}
+
+/**
+ * The alias `list`'s faces are declared under, and `list` as written so a reader reaches it first. An alias holds the
+ * faces of lists drawing in one set of families only, so a reader matching a weight or style one list lacks never
+ * lands on another list's face: the list's own first family while that holds, as {@link namedFamily} picks it, then
+ * the family of the face it draws first, then that family numbered. `held` maps each declared face to the face it
+ * holds, and `owners` each alias taken to the families its faces are drawn in, which this updates.
+ */
+function aliasOf(
+  list: string, entries: readonly FoundFace[], held: ReadonlyMap<string, string>, owners: Map<string, string>,
+): { declared: string; written: string } {
+  const drawn = [...new Set(entries.map((e) => e.face.family))].sort().join('\n');
+  const free = (alias: string): boolean => {
+    const owner = owners.get(alias);
+    if (owner !== undefined && owner !== drawn) return false;
+    return entries.every(({ face }) => {
+      const holding = held.get(faceKey({ family: alias, weight: face.weight, style: face.style }));
+      return holding === undefined || holding === faceKey(face);
+    });
+  };
+  const preferred = namedFamily(list, entries[0]!.face.family);
+  let declared = preferred.declared;
+  if (!free(declared)) {
+    const base = entries[0]!.face.family;
+    declared = base;
+    for (let n = 2; !free(declared); n++) declared = `${base} ${n}`;
+  }
+  owners.set(declared, drawn);
+  return { declared, written: declared === preferred.declared ? preferred.written : `${cssString(declared)}, ${list}` };
 }
 
 /**
  * The family a face embedded for text set in `list` is declared under, and the list written for the text so a reader
  * reaches it first: the list's own first family, which then names the bytes the canvas drew, unless that is a generic
  * keyword, which never resolves to a declared face; then `drawn`, the face's own family, put at the list's head.
+ * Where another list's different faces already hold that name, {@link aliasOf} picks another.
  */
 function namedFamily(list: string, drawn: string): { declared: string; written: string } {
   const first = fontFamilies(list)[0];

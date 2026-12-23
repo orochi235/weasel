@@ -7,6 +7,7 @@ import type { SvgGroupNode, SvgNode, SvgPathNode } from './types';
 import { groupTakes, takesOf, type Takes } from './draftTakes';
 import { framedTextDraft, type FramedTextParts, framedTextParts } from './framedText';
 import { groupBoxParts } from './groupBox';
+import { boxContentIn } from './framedPath';
 import { fadeFill } from './fadePaint';
 import { fillDataFromSvg } from './draftPaint';
 import type { SvgDraftPose } from './draftPose';
@@ -121,9 +122,11 @@ function visitFramedText<TData>(w: DraftWalk<TData>, n: SvgGroupNode, parts: Fra
   const source: SvgLeafNode = {
     ...parts.text, ...(n.meta ? { meta: n.meta } : {}), ...(n.hidden ? { hidden: true } : {}), ...(n.id !== undefined ? { id: n.id } : {}),
   };
-  const box = boxOfPath(parts.box.path);
-  const paint = fillDataFromSvg(parts.box.fill, box);
-  const { pose, data } = framedTextDraft(parts, leafDraft(parts.text, NO_INHERIT, k), box, paint && fadeFill(paint, k));
+  const text = leafDraft(parts.text, NO_INHERIT, k);
+  const content = boxContentIn(parts.box, text.pose);
+  const box = boxOfPath(content.path);
+  const paint = fillDataFromSvg(content.fill, box);
+  const { pose, data } = framedTextDraft(parts, text, box, paint && fadeFill(paint, k));
   return w.pushLeaf(source, parentId, pose, data);
 }
 

@@ -8,7 +8,7 @@ import { resolve } from 'node:path';
 import { boundsOfPath } from '@weasel-js/core';
 import { loadFontOutlines, registerFont, registerFontOutlines } from '@weasel-js/font';
 import { _resetFontOutlinesForTests, _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
-import { layoutTextPose, textToPathsByPaint } from '@weasel-js/text';
+import { layoutTextPose, resolveTextStyle, textToPathsByPaint } from '@weasel-js/text';
 import { _resetLayoutCacheForTests } from '@weasel-js/text/test-seams';
 import { serializeSvg } from './serialize';
 import { warmSvg } from './warm';
@@ -53,6 +53,49 @@ describe('the automatic viewBox of live text with a layout', () => {
       expect(x! + w!).toBeGreaterThanOrEqual(r.x + r.width - 1e-6);
       expect(y! + h!).toBeGreaterThanOrEqual(r.y + r.height - 1e-6);
     }
+  });
+});
+
+describe('the automatic viewBox of live text written without a layout', () => {
+  const viewBox = (node: SvgTextNode, opts = {}): number[] =>
+    /viewBox="([^"]+)"/.exec(serializeSvg([node], opts))![1]!.split(' ').map(Number);
+  const holds = ([x, y, w, h]: number[], node: SvgTextNode): void => {
+    const ink = textToPathsByPaint(node, node).map((p) => boundsOfPath(p.path));
+    expect(ink.length).toBeGreaterThan(0);
+    for (const r of ink) {
+      expect(x).toBeLessThanOrEqual(r.x + 1e-6);
+      expect(y).toBeLessThanOrEqual(r.y + 1e-6);
+      expect(x! + w!).toBeGreaterThanOrEqual(r.x + r.width - 1e-6);
+      expect(y! + h!).toBeGreaterThanOrEqual(r.y + r.height - 1e-6);
+    }
+  };
+
+  it('takes in glyph ink a slanted face puts past the line box', async () => {
+    const node = { ...italic('IH'), width: 10 };
+    await warmSvg([node]);
+    holds(viewBox(node), node);
+  });
+
+  it('is the same whether a layout callback declines the node or is omitted', async () => {
+    const node = { ...italic('IH IH IH IH'), style: { ...italic('').style, wrap: true } };
+    await warmSvg([node]);
+    expect(viewBox(node, { textLayout: () => undefined })).toEqual(viewBox(node));
+  });
+
+  it('frames overflowing bottom- and center-aligned lines at the top, where they are written', async () => {
+    const top: SvgTextNode = { ...italic('IH\nIH'), height: 20 };
+    await warmSvg([top]);
+    for (const verticalAlign of ['bottom', 'center'] as const) {
+      expect(viewBox({ ...top, verticalAlign })).toEqual(viewBox(top));
+    }
+  });
+
+  it('steps each line by the node\'s own line height, past a larger run', async () => {
+    const node: SvgTextNode = { ...italic(''), text: 'I\nH', runs: [{ text: 'I\n' }, { text: 'H', fontSize: 96 }] };
+    await warmSvg([node]);
+    const resolved = resolveTextStyle(node.style);
+    const second: SvgTextNode = { ...node, y: node.y + resolved.fontSize * resolved.lineHeight, text: 'H', runs: [{ text: 'H', fontSize: 96 }] };
+    holds(viewBox(node), second);
   });
 });
 

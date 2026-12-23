@@ -32,7 +32,7 @@ export function svgNeeds(nodes: readonly SvgNode[], opts: Pick<SerializeOptions,
       else if (n.kind === 'text') {
         const base = baseFaceOf(n);
         if (!isGenericFamily(base.family)) add(base);
-        if (opts.textLayout || readsOutlines(opts) || n.fit === 'shrink') requestedFaces(n).forEach(add);
+        if (opts.textLayout || readsOutlines(opts) || n.fit === 'shrink') requestedFaces(n, true).forEach(add);
         for (const run of n.runs ?? []) {
           const face = scriptSizeFace(run, n.style);
           if (face) add(face);

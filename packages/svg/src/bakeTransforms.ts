@@ -2,8 +2,8 @@
  * A group's `transform` carried down onto what it holds, the way `parseSvg`
  * collapses one at parse time: a path's geometry and paints go through it, a
  * text or image box is placed by it, and a clip moves with its group. A
- * stroked path under a skew or an uneven scale keeps it as its `frame`
- * (`framedPath`), since its stroke is drawn before the transform stretches it.
+ * path under a skew or an uneven scale that stretches its stroke or a radial
+ * gradient keeps it as its `frame` (`framedPath`).
  */
 import { boundsOfPath, poseFrameOf, transformPath } from '@weasel-js/core';
 import { placeNode } from './placeBox';
@@ -49,16 +49,16 @@ function bake(n: SvgNode, m: Matrix): SvgNode {
 const boxBound = (paint: SvgPaint | undefined, m: Matrix): boolean => paint?.kind === 'gradient' && needsBox(paint.paint, m);
 
 /** `n` holding as its own the fill and the stroke it took from its group, where `fill` and `stroke` say. */
-function heldOwn(n: SvgNode, fill: boolean, stroke: boolean): SvgNode {
+function heldOwn<N extends SvgNode>(n: N, fill: boolean, stroke: boolean): N {
   if (!('inherits' in n) || !n.inherits || (!fill && !stroke)) return n;
   const { inherits, ...rest } = n;
   const kept = { ...(inherits.fill && !fill ? { fill: true as const } : {}), ...(inherits.stroke && !stroke ? { stroke: true as const } : {}) };
-  return (Object.keys(kept).length > 0 ? { ...rest, inherits: kept } : rest) as SvgNode;
+  return (Object.keys(kept).length > 0 ? { ...rest, inherits: kept } : rest) as N;
 }
 
 /** Path `n` under `m`: its frame's content under `m` and that frame, or its own under `m` and its
- *  rotation, framed where its stroke needs it (`withFrame`). A stroke it took from its group is held
- *  as its own once it has a frame, since the group's is baked. */
+ *  rotation, framed where its paints need it (`withFrame`). A stroke or gradient it took from its group
+ *  is held as its own once it has a frame, since the group's is baked. */
 function bakePath(n: SvgPathNode, m: Matrix): SvgPathNode {
   const local = framedContentOf(n);
   const { rotation, frame, ...rest } = n;
@@ -74,9 +74,7 @@ function bakePath(n: SvgPathNode, m: Matrix): SvgPathNode {
     };
   }
   const out = withFrame(local ? { ...rest, ...local } : rest, whole);
-  if (!out.frame || !out.inherits?.stroke) return out;
-  const { inherits, ...own } = out;
-  return { ...own, ...(inherits.fill ? { inherits: { fill: true } } : {}) };
+  return out.frame ? heldOwn(out, out.fill.kind === 'gradient', true) : out;
 }
 
 /** `nodes` with every group `transform` baked into what lies under it. */

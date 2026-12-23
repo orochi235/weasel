@@ -6,9 +6,9 @@
  *
  * Every field a node carries is compared, with geometry in world coordinates.
  * A number within half a thousandth of the first parse's counts as equal to
- * it, and both are then rounded to 3 decimals, so that the trimNumber
- * serializer (6 decimals) plus the arc→cubic conversion (transcendental math)
- * don't trip equality.
+ * it, so that the trimNumber serializer (6 decimals) plus the arc→cubic
+ * conversion (transcendental math) don't trip equality, while one farther
+ * apart still compares unequal.
  */
 
 import { parseSvg, serializeSvg, type SvgNode } from '../index';
@@ -144,13 +144,14 @@ export function normalizeAll(nodes: SvgNode[]): NormalizedNode[] {
 }
 
 /**
- * Both lists normalized as {@link normalizeAll} does, with each number of `b` within serializer precision of
- * `a`'s taken as `a`'s first: values either side of a rounding step no longer compare unequal.
+ * Both lists with every field and their geometry in world coordinates, as {@link normalizeAll} gives, and each
+ * number of `b` within {@link TOLERANCE} of `a`'s replaced by `a`'s. Neither side is rounded: rounding after the
+ * snap could only make two numbers farther apart than the tolerance read as one.
  */
 export function normalizePair(a: SvgNode[], b: SvgNode[]): { a: NormalizedNode[]; b: NormalizedNode[] } {
   const rawA = a.map(normalizeRaw);
   const rawB = snapped(rawA, b.map(normalizeRaw));
-  return { a: mapDeep(rawA, round) as NormalizedNode[], b: mapDeep(rawB, round) as NormalizedNode[] };
+  return { a: rawA as NormalizedNode[], b: rawB as NormalizedNode[] };
 }
 
 export function roundTrip(svg: string): { a: NormalizedNode[]; b: NormalizedNode[]; warnings: string[] } {

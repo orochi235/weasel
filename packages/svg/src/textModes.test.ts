@@ -130,6 +130,17 @@ describe("text: 'outline'", () => {
     expect((await warmed([note], 'outline')).svg).not.toContain('data-weasel-text-frame');
   });
 
+  it('outlines text with no fill in the default black, and text with a null fill in its stroke alone', async () => {
+    registerFontOutlines('svg-inter', {}, interBytes());
+    const { fill: _, ...unfilled } = text('svg-inter');
+    const stroked = text('svg-inter', { fill: null, stroke: { paint: { kind: 'solid', color: '#00f' }, width: 1 } });
+    const runs = text('svg-inter', { fill: undefined, runs: [{ text: 'He' }, { text: 'llo', fill: INK }] });
+    const { svg } = await warmed([unfilled, stroked, runs], 'outline');
+    expect(svg.replace(/ d="[^"]+"/g, '')).toContain('<g><path fill="#000000" stroke="none"/></g>'
+      + '<g><path fill="none" stroke="#00f" stroke-width="1"/></g>'
+      + '<g><path fill="#000000" stroke="none"/><path fill="#c00" stroke="none"/></g>');
+  });
+
   it('keeps a node live, and says so, when its face has no outlines loaded', () => {
     registerFontOutlines('svg-inter', {}, interBytes());
     const warnings: string[] = [];
@@ -174,6 +185,41 @@ describe("text: 'embed'", () => {
     }
   });
 
+  describe('two lists led by one family, drawn in different faces', () => {
+    const rules = (svg: string): string[] => [...svg.matchAll(/@font-face\{font-family:("[^"]+");font-weight:(\d+)/g)]
+      .map((m) => `${m[1]} ${m[2]}`);
+    const withFallback = async (nodes: SvgNode[]): Promise<string> => {
+      registerFontOutlines('svg-a', {}, interBytes());
+      registerFontOutlines('svg-inter', {}, interBytes());
+      registerFontOutlines('svg-inter', { weight: 700 }, interBytes());
+      setDefaultFontFamily('svg-inter');
+      try {
+        return (await warmed(nodes, 'embed')).svg;
+      } finally {
+        _resetFallbackForTests();
+      }
+    };
+
+    it('declares the second list\'s face under its own family, written first', async () => {
+      const svg = await withFallback([text('svg-a'), text('svg-a, svg-b')]);
+      expect(rules(svg)).toEqual(['"svg-a" 400', '"svg-inter" 400']);
+      expect(svg).toContain('font-family="svg-a"');
+      expect(svg).toContain('font-family="&quot;svg-inter&quot;, svg-a, svg-b"');
+    });
+
+    it('keeps every weight of one list under one alias', async () => {
+      const mixed = text('svg-a, svg-b', { runs: [{ text: 'Hello ' }, { text: 'bold', fontWeight: 700 }] });
+      const svg = await withFallback([text('svg-a'), mixed]);
+      expect(rules(svg)).toEqual(['"svg-a" 400', '"svg-inter" 400', '"svg-inter" 700']);
+    });
+
+    it('shares one rule when both lists draw in the same face', async () => {
+      const svg = await withFallback([text('svg-missing, svg-a'), text('svg-missing, svg-b')]);
+      expect(rules(svg)).toEqual(['"svg-missing" 400']);
+      expect(svg).toContain('font-family="svg-missing, svg-b"');
+    });
+  });
+
   it('declares the face drawn for a generic family under its own name, at the head of the list', async () => {
     registerFontOutlines('svg-inter', {}, interBytes());
     setDefaultFontFamily('svg-inter');
@@ -209,6 +255,17 @@ describe("text: 'embed'", () => {
     expect(svg.match(/@font-face/g)).toHaveLength(1);
     expect(svg).not.toContain('"svg-locked"');
     expect(warnings).toEqual(['the face "svg-locked" 400 normal forbids embedding; text set in it is written as outlines']);
+  });
+
+  it('keeps text live when only an empty run names a face with no font file', async () => {
+    registerFontOutlines('svg-inter', {}, interBytes());
+    registerFontOutlines('svg-bare', {}, interBytes(), { parser: async () => SQUARES });
+    const node = text('svg-inter', { runs: [{ text: 'Hello' }, { text: '', fontFamily: 'svg-bare' }] });
+    const { svg, warnings } = await warmed([node], 'embed');
+    expect(warnings).toEqual([]);
+    expect(svg).toContain('<text');
+    expect(svg.match(/@font-face/g)).toHaveLength(1);
+    expect(svg).toContain('@font-face{font-family:"svg-inter"');
   });
 
   it('writes text set in a face with no font file behind it as outlines, naming the face', async () => {

@@ -115,11 +115,12 @@ export interface SvgPathNode {
    *  `transform="rotate(angleDegrees cx cy)"`. */
   rotation?: number;
   /**
-   * The transform the stroke is drawn under, where it skews or scales unevenly: SVG strokes a path
-   * before its transform, so its width, ends, dashes and trim stretch with it. `path` and `fill`
-   * stay in the document's coordinates, and `stroke` is the frame's own carried through it as a
-   * group transform's is (`strokeThroughMatrix`: its width at the frame's mean scale), so a reader
-   * that ignores the frame draws what one without it would. `framedContentOf` gives the path, fill
+   * The transform the path is drawn under, where it skews or scales unevenly and stretches the stroke
+   * or a radial gradient: SVG strokes and paints a path before its transform, so the stroke's width,
+   * ends, dashes and trim stretch with it, and a gradient's circle becomes an ellipse. `path` stays in
+   * the document's coordinates, and `fill` and `stroke` are the frame's own carried through it as a
+   * group transform's are (`strokeThroughMatrix`: a width or a radius at the frame's mean scale), so a
+   * reader that ignores the frame draws what one without it would. `framedContentOf` gives the path, fill
    * and stroke in the frame. Written as the element's `transform`; never set with `rotation`.
    */
   frame?: Matrix;

@@ -190,7 +190,8 @@ const RESOLVES_CURRENT_COLOR: ReadonlySet<string> = new Set(['stop-color']);
 /**
  * Whether a declaration of `prop: value` would change what this parser
  * produces, exactly as asked. `initial` and `unset` are honored for every
- * property, as the inheritance fold and each reader's initial value take them;
+ * property, as the inheritance fold and each reader's initial value take them,
+ * and `revert` and `revert-layer` too, which the cascade rolls back;
  * `inherit` for inherited properties and those {@link FOLLOWS_INHERIT} names.
  */
 export function isDeclarationHonored(prop: string, value: string): boolean {
@@ -200,7 +201,7 @@ export function isDeclarationHonored(prop: string, value: string): boolean {
   if (!hasOwnKey(READ_PROPERTIES, name)) return false;
   const word = v.toLowerCase();
   if (word === 'inherit') return READ_PROPERTIES[name].inherits || FOLLOWS_INHERIT.has(name);
-  if (word === 'initial' || word === 'unset') return true;
+  if (word === 'initial' || word === 'unset' || word === 'revert' || word === 'revert-layer') return true;
   if (isCurrentColor(word) && RESOLVES_CURRENT_COLOR.has(name)) return true;
   let warned = false;
   return readProperty(name, v, () => { warned = true; }) !== undefined && !warned;
