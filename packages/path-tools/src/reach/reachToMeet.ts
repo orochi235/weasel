@@ -22,7 +22,8 @@ export type ReachToMeetParams = {
   /** The curve an end travels along: easing out of its bend into a straight
    *  run, or straight on along its tangent. Default `'eased'`. */
   shape?: 'eased' | 'straight';
-  /** How far, in radians, an eased end turns before it runs straight. Default π/6. */
+  /** How far, in radians, an eased end turns before it runs straight. Default π/6, at most π/2: a larger value is
+   *  held to π/2. */
   easeTurn?: number;
 } & StrokePressParams;
 
