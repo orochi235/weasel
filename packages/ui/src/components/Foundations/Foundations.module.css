@@ -262,6 +262,8 @@
 }
 
 .swatchPair {
+  /* A `currentColor` token resolves against each column's own mode, not the row's. */
+  color: var(--wzl-fg);
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
