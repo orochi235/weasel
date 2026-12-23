@@ -1,9 +1,10 @@
 /// <reference types="vite/client" />
 /**
  * Every binding the kit ships, gathered in one place: every action, preset and
- * contribution the packages export as a value, and the tools and contributions
- * that only a hook or a factory makes. The binding-id and binding-collision
- * tests read it.
+ * contribution the packages export as a value, what each preset's `build` makes,
+ * and the tools and contributions that only a hook or a factory makes. The
+ * binding-id and binding-collision tests read it, and `kitSweep.test` holds it to
+ * every maker the swept modules export.
  */
 import { renderHook } from '@testing-library/react';
 import { actionBindings, type Action, type Contribution, type GestureBinding } from '@weasel-js/routing';
@@ -30,7 +31,6 @@ import * as pathToolsPresets from '@weasel-js/path-tools/presets';
 import * as textToolsPresets from '@weasel-js/text-tools/presets';
 
 const builtins = { ...coreTools, ...editing };
-import { createModeTriggersContribution } from 'domains/modes/modeTriggers';
 import { buildToolActivateBindings, createToolActivateAction } from 'interactions/actions/defaults/toolActivate';
 import { createToolResetToDefaultAction } from 'interactions/actions/defaults/toolResetToDefault';
 
@@ -50,6 +50,20 @@ const isPreset = (v: unknown): v is core.FeaturePreset =>
   && ['ambient', 'tools', 'includes', 'contributions', 'moveBehaviors', 'resizeBehaviors', 'chrome', 'pathEdit', 'snapSources']
     .some((k) => Object.hasOwn(v, k));
 
+/** What a preset's `build` is handed: inert pickers and getters, which a build reads only once its products run. */
+const BUILD_CTX = {
+  scene: () => createScene({ systemLayers: [{ id: 'main' }] }),
+  adapter: () => ({ getParent: () => null, getNode: () => undefined }),
+  poseDescriptor: () => undefined,
+  pick: { everyIn: () => [], bestIn: () => null, between: () => [], boundsOf: () => null, reachable: () => true, targetOf: (id: string) => id },
+  toolOptions: {},
+  selection: () => ({ get: () => [] }),
+  selectTool: () => ({}),
+  resizeBehaviors: () => [],
+  requestRedraw: () => {},
+  insertNodeFactories: () => undefined,
+} as unknown as Parameters<NonNullable<core.FeaturePreset['build']>>[0];
+
 function firstPerId(found: readonly FoundEntry[]): Contribution<unknown>[] {
   const byId = new Map<string, Contribution<unknown>>();
   for (const { entry } of found) if (!byId.has(entry.id)) byId.set(entry.id, entry);
@@ -61,7 +75,16 @@ export class Sweep {
   /** Every action reached, first one per id. */
   readonly actions = new Map<string, { action: Action; where: string }>();
   readonly entries: FoundEntry[] = [];
+  /** Every maker the sweep called, and every preset whose `build` it ran. */
+  readonly made = new Set<unknown>();
+  readonly built = new Set<core.FeaturePreset>();
   private readonly seen = new Set<unknown>();
+
+  /** Calls maker `fn`, noting it as swept. */
+  make<A extends unknown[], R>(fn: (...args: A) => R, ...args: A): R {
+    this.made.add(fn);
+    return fn(...args);
+  }
 
   value(v: unknown, where: string): void {
     if (this.seen.has(v)) return;
@@ -104,6 +127,12 @@ export class Sweep {
     (p.contributions ?? []).forEach((c) => this.value(c, at));
     (p.tools ?? []).forEach((t) => this.value(t, at));
     (p.includes ?? []).forEach((inner) => this.preset(inner, at));
+    if (p.build) {
+      this.built.add(p);
+      const made = p.build(BUILD_CTX);
+      Object.entries(made.tools ?? {}).forEach(([key, t]) => this.value(t, `${at}.build.tools.${key}`));
+      (made.contributions ?? []).forEach((c) => this.value(c, `${at}.build`));
+    }
   }
 
   module(mod: Record<string, unknown>, name: string): void {
@@ -129,17 +158,21 @@ export class Sweep {
 }
 
 /** The built-in tools, which only their hooks make. */
-function builtinTools(s: Sweep): void {
+function builtinTools(s: Sweep, scene: never): void {
   s.hook(() => ({
-    hand: builtins.useHandTool({}),
-    select: builtins.useSelectTool({} as never, {} as never),
-    lasso: builtins.useLassoTool(),
-    rect: builtins.useRectTool(),
-    ellipse: builtins.useEllipseTool(),
-    line: builtins.useLineTool(),
-    star: builtins.useStarTool({} as never),
-    polygon: builtins.usePolygonTool({} as never),
-    eyedropper: builtins.useEyedropperTool({} as never),
+    hand: s.make(builtins.useHandTool, {}),
+    select: s.make(builtins.useSelectTool, {} as never, {} as never),
+    picker: s.make(builtins.usePickerSelectTool, {} as never, {} as never),
+    lasso: s.make(builtins.useLassoTool),
+    rect: s.make(builtins.useRectTool),
+    ellipse: s.make(builtins.useEllipseTool),
+    line: s.make(builtins.useLineTool),
+    star: s.make(builtins.useStarTool, {} as never),
+    polygon: s.make(builtins.usePolygonTool, {} as never),
+    eyedropper: s.make(builtins.useEyedropperTool, {} as never),
+    image: s.make(builtins.useImageTool, { src: '' }),
+    opacity: s.make(builtins.useOpacityScrubTool, { scene, selection: {} as never }),
+    groupEntry: s.make(builtins.useGroupEntryContribution, {} as never),
   }), 'kit tools');
 }
 
@@ -151,13 +184,20 @@ function coreFactories(s: Sweep): void {
   ])), 'tool.activate');
   s.value(createToolResetToDefaultAction(() => null), 'tool.resetToDefault');
   s.value(routing.createToolOffhandAction(routing.buildToolOffhandBindings([{ toolId: 'hand', key: ' ' }])), 'tool.offhand');
-  s.value(editing.createSelectionMoveContribution({ reparentOnDrop: 'top' }), 'createSelectionMoveContribution');
-  s.value(editing.createSelectionTransformContribution(), 'createSelectionTransformContribution');
-  s.value(editing.createSelectionResizeContribution(), 'createSelectionResizeContribution');
-  s.value(editing.createSelectionRotateContribution(), 'createSelectionRotateContribution');
-  s.value(editing.createAreaSelectContribution(), 'createAreaSelectContribution');
-  s.value(core.createDragPanContribution(), 'createDragPanContribution');
-  s.value(core.createPresentationContribution(), 'createPresentationContribution');
+  const contributions: [string, () => unknown][] = [
+    ['createSelectionMoveContribution', () => s.make(editing.createSelectionMoveContribution, { reparentOnDrop: 'top' })],
+    ['createSelectionTransformContribution', () => s.make(editing.createSelectionTransformContribution)],
+    ['createSelectionResizeContribution', () => s.make(editing.createSelectionResizeContribution)],
+    ['createSelectionRotateContribution', () => s.make(editing.createSelectionRotateContribution)],
+    ['createAreaSelectContribution', () => s.make(editing.createAreaSelectContribution)],
+    ['createActivePaintsContribution', () => s.make(editing.createActivePaintsContribution, () => ({}) as never, () => ({}) as never)],
+    ['createDragPanContribution', () => s.make(core.createDragPanContribution)],
+    ['createMiddleDragPanContribution', () => s.make(core.createMiddleDragPanContribution)],
+    ['createPresentationContribution', () => s.make(core.createPresentationContribution)],
+    ['createLongPressFeedbackContribution', () => s.make(core.createLongPressFeedbackContribution)],
+    ['createViewMarkerContribution', () => s.make(core.createViewMarkerContribution)],
+  ];
+  for (const [name, make] of contributions) s.value(make(), name);
   const modes = createModeRegistry({
     initial: 'object',
     modes: [
@@ -172,65 +212,89 @@ function coreFactories(s: Sweep): void {
     ] as never,
   });
   const run = (): void => {};
-  s.value(createModeTriggersContribution(modes, { enter: run }), 'createModeTriggersContribution');
-  s.value(routing.createModeShortcutsContribution(modes, { enter: run, exit: run, discard: run, commit: run, cancel: run }), 'createModeShortcutsContribution');
+  s.value(s.make(core.createModeTriggersContribution, modes, { enter: run }), 'createModeTriggersContribution');
+  s.value(s.make(routing.createModeShortcutsContribution, modes, { enter: run, exit: run, discard: run, commit: run, cancel: run }), 'createModeShortcutsContribution');
 }
 
-/** Other packages' hooks and factories. */
+/** Other packages' tool hooks. */
+function packageTools(s: Sweep, scene: never, measurements: ReturnType<typeof measure.createMeasurements>): void {
+  s.hook(() => s.make(pathTools.usePathToolsTools), 'path-tools tools');
+  s.hook(() => s.make(textTools.useTextToolsTools), 'text-tools tools');
+  s.hook(() => s.make(rig.useRigTools, { scene }), 'rig tools');
+  s.hook(() => s.make(kernel3d.useKernel3dTools), 'kernel3d tools');
+  s.hook(() => s.make(measure.useMeasureTools, { measurements }), 'measure tools');
+  s.hook(() => s.make(diagram.useDiagramTools, { connector: {} as never }), 'diagram tools');
+}
+
+/** Other packages' factories. */
 function packageFactories(s: Sweep, scene: never): void {
-  s.hook(() => pathTools.usePathToolsTools(), 'path-tools tools');
-  s.hook(() => textTools.useTextToolsTools(), 'text-tools tools');
-  s.hook(() => ({ bone: rig.useBoneTool({} as never), weight: rig.useWeightTool({} as never) }), 'rig tools');
-  s.hook(() => ({ orbit: kernel3d.useOrbitTool() }), 'kernel3d tools');
-  s.value(guides.createSpacingHintsPreset(), 'guides.createSpacingHintsPreset');
-  s.value(guides.createDistanceReadoutContribution(), 'guides.createDistanceReadoutContribution');
-  s.value(hud.createHudContribution(), 'hud.createHudContribution');
-  s.value(minimap.createMinimapContribution({} as never), 'minimap.createMinimapContribution');
-  s.value(minimap.createLinkedCursorContribution(), 'minimap.createLinkedCursorContribution');
-  s.value(symmetry.createSymmetry(scene), 'symmetry.createSymmetry');
   const measurements = measure.createMeasurements({ layer: 'notes' });
-  s.hook(() => measure.useMeasureTools({ measurements }), 'measure tools');
-  s.value(measure.createMeasurementsContribution(scene, measurements), 'measure.createMeasurementsContribution');
-  s.value(diagram.createDiagramPortsContribution({ participants: () => [] } as never), 'diagram.createDiagramPortsContribution');
-  s.value(diagram.createDiagramWaypointsContribution({} as never), 'diagram.createDiagramWaypointsContribution');
-  s.value(diagram.createDiagramLabelsContribution({} as never), 'diagram.createDiagramLabelsContribution');
-  s.value(diagram.createDiagramEdgeEndsContribution({} as never), 'diagram.createDiagramEdgeEndsContribution');
-  s.value(diagram.createReorderContribution({} as never), 'diagram.createReorderContribution');
-  s.value(diagram.createClusterReorderContribution(() => {}), 'diagram.createClusterReorderContribution');
-  s.value(diagram.createReorderPreset({} as never), 'diagram.createReorderPreset');
-  s.value(diagram.createClusterReorderPreset(() => {}), 'diagram.createClusterReorderPreset');
-  s.value(diagram.createDiagramContainersContribution({} as never), 'diagram.createDiagramContainersContribution');
-  s.value(diagram.createDiagramOffPageContribution(), 'diagram.createDiagramOffPageContribution');
-  s.value(diagram.createConnectorTool({} as never), 'diagram.createConnectorTool');
-  s.value(diagram.createStencilTool({ id: 'box', label: 'Box' }), 'diagram.createStencilTool');
+  packageTools(s, scene, measurements);
+  const made: [string, () => unknown][] = [
+    ['guides.createSpacingHintsPreset', () => s.make(guides.createSpacingHintsPreset)],
+    ['guides.createGridPreset', () => s.make(guides.createGridPreset, { spacing: 10 } as never)],
+    ['guides.createDistanceReadoutContribution', () => s.make(guides.createDistanceReadoutContribution)],
+    ['hud.createHudContribution', () => s.make(hud.createHudContribution)],
+    ['minimap.createMinimapContribution', () => s.make(minimap.createMinimapContribution, {} as never)],
+    ['minimap.createLinkedCursorContribution', () => s.make(minimap.createLinkedCursorContribution)],
+    ['symmetry.createSymmetry', () => symmetry.createSymmetry(scene)],
+    ['measure.createMeasurementsContribution', () => s.make(measure.createMeasurementsContribution, scene, measurements)],
+    ['kernel3d.createCameraRigContribution', () => s.make(kernel3d.createCameraRigContribution, {} as never)],
+    ['path-tools.createConstraintsPreset', () => s.make(pathTools.createConstraintsPreset)],
+    ['path-tools.createCurvatureCombPreset', () => s.make(pathTools.createCurvatureCombPreset)],
+    ['path-tools.createDrapePreset', () => s.make(pathTools.createDrapePreset, () => null)],
+    ['path-tools.createFilletPreset', () => s.make(pathTools.createFilletPreset)],
+    ['path-tools.createHandleSnapPreset', () => s.make(pathTools.createHandleSnapPreset)],
+    ['path-tools.createPathStructurePreset', () => s.make(pathTools.createPathStructurePreset)],
+    ['path-tools.createPoisePreset', () => s.make(pathTools.createPoisePreset)],
+    ['text-tools.createTextPreset', () => s.make(textTools.createTextPreset)],
+    ['text-tools.createTextToolsPreset', () => s.make(textTools.createTextToolsPreset)],
+    ['diagram.createDiagramPortsContribution', () => s.make(diagram.createDiagramPortsContribution, { participants: () => [] } as never)],
+    ['diagram.createDiagramWaypointsContribution', () => s.make(diagram.createDiagramWaypointsContribution, {} as never)],
+    ['diagram.createDiagramLabelsContribution', () => s.make(diagram.createDiagramLabelsContribution, {} as never)],
+    ['diagram.createDiagramEdgeEndsContribution', () => s.make(diagram.createDiagramEdgeEndsContribution, {} as never)],
+    ['diagram.createDiagramSequenceContribution', () => s.make(diagram.createDiagramSequenceContribution, { scene } as never)],
+    ['diagram.createItemDropContribution', () => s.make(diagram.createItemDropContribution, {} as never)],
+    ['diagram.createReorderContribution', () => s.make(diagram.createReorderContribution, {} as never)],
+    ['diagram.createClusterReorderContribution', () => s.make(diagram.createClusterReorderContribution, () => {})],
+    ['diagram.createReorderPreset', () => s.make(diagram.createReorderPreset, {} as never)],
+    ['diagram.createClusterReorderPreset', () => s.make(diagram.createClusterReorderPreset, () => {})],
+    ['diagram.createDiagramContainersContribution', () => s.make(diagram.createDiagramContainersContribution, {} as never)],
+    ['diagram.createDiagramOffPageContribution', () => s.make(diagram.createDiagramOffPageContribution)],
+    ['diagram.createConnectorTool', () => s.make(diagram.createConnectorTool, {} as never)],
+    ['diagram.createStencilTool', () => s.make(diagram.createStencilTool, { id: 'box', label: 'Box' })],
+  ];
+  for (const [name, make] of made) s.value(make(), name);
   s.value({ id: 'diagram bindings', bindings: [diagram.editEdgeLabelBinding(), diagram.editContainerTitleBinding()] }, 'diagram');
 }
+
+/** The modules the sweep reads every export of. */
+export const SWEPT_MODULES: readonly [Record<string, unknown>, string][] = [
+  [routing as unknown as Record<string, unknown>, 'routing'],
+  [core as unknown as Record<string, unknown>, 'core'],
+  [editing as unknown as Record<string, unknown>, 'editing'],
+  [corePresets as unknown as Record<string, unknown>, 'core/presets'],
+  [editingPresets as unknown as Record<string, unknown>, 'editing/presets'],
+  [pathToolsPresets as unknown as Record<string, unknown>, 'path-tools/presets'],
+  [textToolsPresets as unknown as Record<string, unknown>, 'text-tools/presets'],
+  [pathTools as unknown as Record<string, unknown>, 'path-tools'],
+  [textTools as unknown as Record<string, unknown>, 'text-tools'],
+  [diagram as unknown as Record<string, unknown>, 'diagram'],
+  [diagramEffect as unknown as Record<string, unknown>, 'diagram/effect'],
+  [kernel3d as unknown as Record<string, unknown>, 'kernel3d'],
+  [rig as unknown as Record<string, unknown>, 'rig'],
+  [guides as unknown as Record<string, unknown>, 'guides'],
+  [hud as unknown as Record<string, unknown>, 'hud'],
+  [minimap as unknown as Record<string, unknown>, 'minimap'],
+  [symmetry as unknown as Record<string, unknown>, 'symmetry'],
+  [measure as unknown as Record<string, unknown>, 'measure'],
+];
 
 export function sweepKit(): Sweep {
   const s = new Sweep();
   const scene = createScene({ systemLayers: [{ id: 'main' }] }) as never;
-  const modules: [Record<string, unknown>, string][] = [
-    [routing as unknown as Record<string, unknown>, 'routing'],
-    [core as unknown as Record<string, unknown>, 'core'],
-    [editing as unknown as Record<string, unknown>, 'editing'],
-    [corePresets as unknown as Record<string, unknown>, 'core/presets'],
-    [editingPresets as unknown as Record<string, unknown>, 'editing/presets'],
-    [pathToolsPresets as unknown as Record<string, unknown>, 'path-tools/presets'],
-    [textToolsPresets as unknown as Record<string, unknown>, 'text-tools/presets'],
-    [pathTools as unknown as Record<string, unknown>, 'path-tools'],
-    [textTools as unknown as Record<string, unknown>, 'text-tools'],
-    [diagram as unknown as Record<string, unknown>, 'diagram'],
-    [diagramEffect as unknown as Record<string, unknown>, 'diagram/effect'],
-    [kernel3d as unknown as Record<string, unknown>, 'kernel3d'],
-    [rig as unknown as Record<string, unknown>, 'rig'],
-    [guides as unknown as Record<string, unknown>, 'guides'],
-    [hud as unknown as Record<string, unknown>, 'hud'],
-    [minimap as unknown as Record<string, unknown>, 'minimap'],
-    [symmetry as unknown as Record<string, unknown>, 'symmetry'],
-    [measure as unknown as Record<string, unknown>, 'measure'],
-  ];
-  for (const [mod, name] of modules) s.module(mod, name);
-  builtinTools(s);
+  for (const [mod, name] of SWEPT_MODULES) s.module(mod, name);
+  builtinTools(s, scene);
   coreFactories(s);
   packageFactories(s, scene);
   return s;
