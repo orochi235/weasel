@@ -7113,3 +7113,9 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): while a lock on a body or any of its rows keeps it from being laid out again, a theme
   colors its unlocked rows and changes no row's font; they catch up at the next theme after the lock is gone. Letting
   the unlocked rows grow in place was the alternative, and overlapped them (D15).
+
+## Audit scour fix 1217 (2026-12-23): guides
+
+- 2026-12-23 (the fixer's call): a `Guide` and the lists `useGuides` takes and hands out are read-only types, so a change
+  goes through the store and reaches its subscribers. Copying the list on each read was the alternative, and would have
+  cost `getGuides` its identity between changes (`guides.guides~b1` D26).

@@ -262,6 +262,8 @@ guides and the derived alignment lines share the type and the layer.
 | `offset` | World position on `axis`. |
 | `span` | `{ min, max }` on the other axis: the stretch worth drawing. Absent, the line runs across the canvas. |
 
+Every field is read-only, as are the lists `useGuides` hands out: change a guide by adding its replacement.
+
 **Guides are not scene objects.** They live in a `GuideStore` outside the scene, which keeps no history and
 persists nothing. The ops make a change an undo step on the canvas's history; they write to the store they close
 over, leave the commit adapter alone, and are `sessionOnly`, so a serialized history leaves them out and keeps

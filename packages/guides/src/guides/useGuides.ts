@@ -5,7 +5,7 @@ import type { Guide } from './types';
 
 /** `list` with `guide` in it: over the one with its id, else at `index` or the end. `list` itself when it already
  *  holds an equal one. */
-function withGuide(list: Guide[], guide: Guide, index = list.length): Guide[] {
+function withGuide(list: readonly Guide[], guide: Guide, index = list.length): readonly Guide[] {
   const held = list.findIndex((g) => g.id === guide.id);
   if (held !== -1 && sameGuide(list[held]!, guide)) return list;
   const next = list.slice();
@@ -17,11 +17,11 @@ function withGuide(list: Guide[], guide: Guide, index = list.length): Guide[] {
 /** Return shape for `useGuides`. */
 export interface UseGuidesReturn {
   /** Live list (state). Re-renders when guides change. */
-  guides: Guide[];
+  guides: readonly Guide[];
   /** Stable getter; reads the latest list without forcing a re-render, a
    *  change included as soon as it is made. Pass to `guideSnapSource` and
    *  `createGuidesLayer`. */
-  getGuides: () => Guide[];
+  getGuides: () => readonly Guide[];
   /** Add a guide, at `index` when given, else at the end. If a guide with the
    *  same id already exists it is replaced where it stands; one equal to it
    *  changes nothing. */
@@ -45,12 +45,12 @@ export interface UseGuidesReturn {
  * It keeps no history of its own and persists nothing: `createAddGuideOp`,
  * `createReplaceGuideOp`, and `createRemoveGuideOp` make a change an undo step on a canvas's history.
  */
-export function useGuides(initial: Guide[] = []): UseGuidesReturn {
-  const [guides, setGuides] = useState<Guide[]>(() => initial.reduce<Guide[]>((list, g) => withGuide(list, g), []));
+export function useGuides(initial: readonly Guide[] = []): UseGuidesReturn {
+  const [guides, setGuides] = useState<readonly Guide[]>(() => initial.reduce<readonly Guide[]>((list, g) => withGuide(list, g), []));
   // The list as last written, ahead of the render that shows it: an op in a batch reads what the one before it wrote.
   const ref = useRef(guides);
   const changed = useMemo(() => createEmitter(), []);
-  const write = useCallback((next: Guide[]) => {
+  const write = useCallback((next: readonly Guide[]) => {
     if (next === ref.current) return;
     ref.current = next;
     setGuides(next);
