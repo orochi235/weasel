@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ownProp } from './cascade';
 import { selectorText } from './cssScan';
-import { specificityFor } from './specificity';
+import { specificity, specificityFor } from './specificity';
 import { parseStylesheet } from './stylesheet';
 
 /** The fill the cascade gives `<rect id="r">` under `css`, its other attributes `attrs`. */
@@ -84,5 +84,13 @@ describe('selector validity', () => {
     expect(specificityFor(':is(rect, #unused:no-such-pseudo)', (s) => !s.includes('no-such'))).toEqual([0, 0, 1]);
     expect(specificityFor(':not(rect, #a)', (s) => !s.includes('#'))).toEqual([1, 0, 0]);
     expect(fill('rect.active { fill: #00f } :is(rect, #unused:no-such-pseudo) { fill: #f00 }', 'class="active"')).toBe('#00f');
+  });
+
+  it('drops a pseudo-element from a forgiving list, where it is never valid', () => {
+    const css = (list: string) => `rect.item.hot { fill: #00f } ${list} { fill: #f00 }`;
+    for (const list of [':is(.item, #unused::before)', ':is(.item, #unused:before)', ':is(.item, :is(rect, #unused::before))']) {
+      expect(fill(css(list), 'class="item hot"')).toBe('#00f');
+    }
+    expect(specificity('rect::before')).toEqual([0, 0, 2]);
   });
 });

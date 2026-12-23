@@ -25,9 +25,10 @@ const ANY_VALID: IsValid = () => true;
 function maxSpecificity(list: string, isValid: IsValid, forgiving: boolean): Specificity {
   let best: Specificity = [0, 0, 0];
   for (const sel of splitTopLevel(list, ',')) {
-    if (forgiving && !isValid(sel.trim())) continue;
-    const s = specificityFor(sel, isValid);
-    if (compareSpecificity(s, best) > 0) best = s;
+    const { weight, pseudoElement } = weigh(sel, isValid);
+    // A pseudo-element is valid on its own and never in a forgiving list.
+    if (forgiving && (pseudoElement || !isValid(sel.trim()))) continue;
+    if (compareSpecificity(weight, best) > 0) best = weight;
   }
   return best;
 }
@@ -37,9 +38,16 @@ export function specificity(selector: string): Specificity {
   return specificityFor(selector, ANY_VALID);
 }
 
-/** {@link specificity}, leaving out each branch of a forgiving list (`:is()`) that `isValid` rejects, as its parse drops it. */
+/** {@link specificity}, leaving out each branch of a forgiving list (`:is()`) that `isValid` rejects or that names a
+ *  pseudo-element, as its parse drops it. */
 export function specificityFor(selector: string, isValid: IsValid): Specificity {
+  return weigh(selector, isValid).weight;
+}
+
+/** `selector`'s specificity, and whether it names a pseudo-element outside any argument. */
+function weigh(selector: string, isValid: IsValid): { weight: Specificity; pseudoElement: boolean } {
   let a = 0, b = 0, c = 0;
+  let pseudoElement = false;
   const after = (at: number): CssToken | null => cssTokens(selector, at).next().value ?? null;
   const add = (s: Specificity): void => {
     a += s[0]; b += s[1]; c += s[2];
@@ -60,15 +68,17 @@ export function specificityFor(selector: string, isValid: IsValid): Specificity 
       const name = element ? after(second!.end) : second;
       const pseudo = pseudoAt(selector, name);
       end = pseudo?.end ?? end;
-      if (element || (pseudo && LEGACY_PSEUDO_ELEMENTS.has(pseudo.name))) c++;
-      else if (pseudo) add(pseudoClassSpecificity(pseudo, isValid));
+      if (element || (pseudo && LEGACY_PSEUDO_ELEMENTS.has(pseudo.name))) {
+        c++;
+        pseudoElement = true;
+      } else if (pseudo) add(pseudoClassSpecificity(pseudo, isValid));
     } else if (t.kind === 'ident') {
       // A namespace prefix (`svg|rect`) carries no specificity of its own.
       if (!isDelim(after(end), '|')) c++;
     }
     t = after(end);
   }
-  return [a, b, c];
+  return { weight: [a, b, c], pseudoElement };
 }
 
 /** A pseudo-class or pseudo-element: its lowercased name, and its argument where it is a function. */
