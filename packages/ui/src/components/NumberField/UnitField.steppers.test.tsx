@@ -10,6 +10,12 @@ it("names its steppers in the field's locale, with the field's name", () => {
   expect(screen.getByRole('button', { name: 'Diminuer Largeur' })).toBeTruthy();
 });
 
+it('tells its decrement to decrease in Slovenian', () => {
+  render(<UnitField value={1} onChange={() => {}} steppers locale="sl-SI" label="Širina" />);
+  expect(screen.getByRole('button', { name: 'Povečajte Širina' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Zmanjšajte Širina' })).toBeTruthy();
+});
+
 it('names its steppers after a visible label', () => {
   render(<UnitField value={1} onChange={() => {}} steppers label="Width" />);
   expect(screen.getByRole('button', { name: 'Increase Width' })).toBeTruthy();

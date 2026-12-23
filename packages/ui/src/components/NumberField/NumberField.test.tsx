@@ -102,4 +102,22 @@ describe('NumberField steppers', () => {
     expect(getByRole('button', { name: 'erhöhen Breite' })).toBeTruthy();
     expect(getByRole('button', { name: 'verringern Breite' })).toBeTruthy();
   });
+
+  it.each([
+    ['a visible label', { label: 'Širina' }],
+    ['aria-label', { 'aria-label': 'Širina' }],
+  ])('tell the decrement to decrease in Slovenian, named by %s', (_, naming) => {
+    const { getByRole } = render(
+      <I18nProvider locale="sl-SI">
+        <NumberField {...naming} defaultValue={1} />
+      </I18nProvider>,
+    );
+    expect(getByRole('button', { name: 'Povečajte Širina' })).toBeTruthy();
+    expect(getByRole('button', { name: 'Zmanjšajte Širina' })).toBeTruthy();
+  });
+
+  it('take a name of their own where one is given', () => {
+    const { getByRole } = render(<NumberField label="Width" decrementAriaLabel="Narrower" defaultValue={1} />);
+    expect(getByRole('button', { name: 'Narrower' })).toBeTruthy();
+  });
 });

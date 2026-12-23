@@ -1,4 +1,4 @@
-import { forwardRef, useContext, useState, type Ref } from 'react';
+import { forwardRef, useContext, useMemo, useState, type Ref } from 'react';
 import {
   NumberField as RACNumberField,
   NumberFieldStateContext,
@@ -6,6 +6,7 @@ import {
   Input as RACInput,
   Group,
   Button as RACButton,
+  useLocale,
   type NumberFieldProps as RACNumberFieldProps,
 } from 'react-aria-components';
 import { MIXED_HINT } from '../Field/mixedHint';
@@ -17,6 +18,7 @@ import type { ControlSizeProps } from '../ControlSize';
 import { useFieldSizeClass } from '../Field/fieldSize';
 import { useRacField } from '../Field/racField';
 import { shows } from '../Field/fieldSemantics';
+import { stepperLabelsFor, type StepperLabel } from './stepperLabels';
 import f from '../Field/Field.module.css';
 import s from './NumberField.module.css';
 
@@ -83,6 +85,9 @@ export const NumberField = forwardRef(function NumberField(
   // uncontrolled field holds its own value and React Aria always sees a controlled one.
   const controlled = rest.value !== undefined;
   const [own, setOwn] = useState(defaultValue ?? Number.NaN);
+  const { locale } = useLocale();
+  const labels = useMemo(() => stepperLabelsFor(locale), [locale]);
+  const stepperName = (label: StepperLabel): string => label({ fieldLabel: rest['aria-label'] ?? '' }).trim();
   const sized = useFieldSizeClass(size, className);
   const field = useRacField({ id: rest.id, 'aria-label': rest['aria-label'], 'aria-labelledby': rest['aria-labelledby'], 'aria-describedby': hold.rac['aria-describedby'], invalid, required, labeled: shows(label) });
   return hold.wrap(
@@ -105,8 +110,8 @@ export const NumberField = forwardRef(function NumberField(
         <RACInput ref={ref} {...hold.focus} placeholder={mixed ? MIXED_HINT : placeholder} />
         {!hideSteppers && (
           <div className={s.steppers}>
-            <RACButton slot="increment" className={s.stepper} data-wzl-subordinate="">▲</RACButton>
-            <RACButton slot="decrement" className={s.stepper} data-wzl-subordinate="">▼</RACButton>
+            <RACButton slot="increment" aria-label={rest.incrementAriaLabel || stepperName(labels.increase)} className={s.stepper} data-wzl-subordinate="">▲</RACButton>
+            <RACButton slot="decrement" aria-label={rest.decrementAriaLabel || stepperName(labels.decrease)} className={s.stepper} data-wzl-subordinate="">▼</RACButton>
           </div>
         )}
       </Group>
