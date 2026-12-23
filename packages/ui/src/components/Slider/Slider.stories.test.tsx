@@ -98,6 +98,14 @@ describe('Slider Playground story, its constraint switched', () => {
 });
 
 describe('Slider RegionsOnALogScale story', () => {
+  it.each([
+    [{ min: 1, max: 1000 }, ['1–10', '10–100', '100–1000']],
+    [{ min: 0.01, max: 0.1 }, ['0.01–0.0215', '0.0215–0.0464', '0.0464–0.1']],
+  ])('labels each region with its own edges on %o', (domain, labels) => {
+    render(drawn(RegionsOnALogScale, domain));
+    expect(screen.getAllByText(/^[\d.]+–[\d.]+$/).map((el) => el.textContent)).toEqual(labels);
+  });
+
   it('keeps a domain its log scale can take when Min is set to 0', () => {
     const args = { ...meta.args, ...RegionsOnALogScale.args, min: 0 } as never;
     expect(() => render(<>{RegionsOnALogScale.render!(args, {} as never)}</>)).not.toThrow();

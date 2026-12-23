@@ -10,7 +10,7 @@ import { Button } from '@weasel-js/ui/components/Button';
 import { paintGradientTrack } from '@weasel-js/ui/paint-gradient-track';
 import { oklchDegToHex } from '@weasel-js/paint';
 import st from './Slider.stories.module.css';
-import { clamp, lerp } from '@weasel-js/geom';
+import { clamp, lerp, trimNumber } from '@weasel-js/geom';
 
 const meta: Meta<typeof Slider> = {
   title: 'ui/Slider',
@@ -284,6 +284,11 @@ function logDomainOf(min: number, max: number): { min: number; max: number } {
   return { min: lo, max: Number.isFinite(max) && max > lo ? max : lo * 1000 };
 }
 
+/** A positive `value` in a domain `span` wide, to enough places to tell it from its neighbors. */
+function regionEdge(value: number, span: number): string {
+  return trimNumber(value, 2 - Math.floor(Math.log10(Math.min(value, span))));
+}
+
 /** Regions between ordered thumbs on a log track: drag the middle one to carry both of its thumbs. */
 export const RegionsOnALogScale: Story = {
   args: { min: 1, max: 1000, step: 0, constraint: 'ordered', trackHeight: 28, regionDrag: true, readoutPlacement: 'below-thumb' } as never,
@@ -302,7 +307,7 @@ export const RegionsOnALogScale: Story = {
         initial={[{ value: along(1 / 3) }, { value: along(2 / 3) }]}
         renderRegion={({ index, from, to }) => (
           // Only a region between two thumbs drags; the two outer ones are held by the track's ends.
-          <span className={index === 1 ? `${st.region} ${st.draggable}` : st.region}>{`${Math.round(from)}–${Math.round(to)}`}</span>
+          <span className={index === 1 ? `${st.region} ${st.draggable}` : st.region}>{`${regionEdge(from, domain.max - domain.min)}–${regionEdge(to, domain.max - domain.min)}`}</span>
         )}
       />
     );
