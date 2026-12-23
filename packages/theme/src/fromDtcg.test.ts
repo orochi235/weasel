@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { toDtcg } from './engine/emit/dtcg';
 import { fromDtcg } from './fromDtcg';
 import { resolveTheme } from './resolveTheme';
 
@@ -138,5 +139,40 @@ describe('fromDtcg modes over a base theme', () => {
   it('keeps the base color-scheme of a mode the document declares without the axes extension', () => {
     const theme = fromDtcg({ name: 'acme', modes: { light: surface('#ffffff'), dark: surface('#000000') } });
     expect(theme.axes.mode!.values).toEqual({ light: { scheme: 'light' }, dark: { scheme: 'dark' } });
+  });
+});
+
+describe('fromDtcg modes the document has no group for', () => {
+  const fg = (hex: string) => ({ color: { $type: 'color', fg: { $value: hex } } });
+  const axes = { mode: { default: 'light', values: { dark: { scheme: 'dark' }, light: { scheme: 'light' } } } };
+  const fgAt = (theme: ReturnType<typeof fromDtcg>, selection: Record<string, string>) => resolveTheme(theme, selection)['--wzl-fg'];
+
+  it('takes the document\'s primitive in a mode only the base theme declares', () => {
+    const theme = fromDtcg({ name: 'acme', primitives: fg('#111111'), modes: { light: fg('#222222') } });
+    expect(fgAt(theme, { mode: 'dark' })).toBe('#111111');
+    expect(fgAt(theme, { mode: 'light' })).toBe('#222222');
+  });
+
+  it('takes an override layer\'s primitive there too', () => {
+    const density = { default: 'comfortable', values: { comfortable: {}, compact: {} } };
+    const overrides = { 'density=compact': { primitives: fg('#333333'), modes: { light: fg('#444444') } } };
+    const theme = fromDtcg({ name: 'acme', primitives: fg('#111111'), $extensions: { 'com.weasel.axes': { axes: { density }, varies: { fg: ['density'] }, overrides } } });
+    expect(fgAt(theme, { mode: 'dark', density: 'compact' })).toBe('#333333');
+    expect(fgAt(theme, { mode: 'light', density: 'compact' })).toBe('#444444');
+    expect(fgAt(theme, { mode: 'dark', density: 'comfortable' })).toBe('#111111');
+  });
+
+  it('keeps the modes the axes extension declares, and their schemes and default, with no mode group at all', () => {
+    const theme = fromDtcg({ name: 'flat', extends: null, primitives: fg('#111111'), $extensions: { 'com.weasel.axes': { axes } } });
+    expect(theme.axes).toEqual(axes);
+    expect(fgAt(theme, { mode: 'dark' })).toBe('#111111');
+    const back = fromDtcg({ ...JSON.parse(JSON.stringify(toDtcg(theme))), extends: null });
+    expect(back).toEqual(theme);
+  });
+
+  it('takes a declared mode with no group as the default', () => {
+    const theme = fromDtcg({ name: 'part', extends: null, primitives: fg('#111111'), modes: { dark: fg('#000000') }, $extensions: { 'com.weasel.axes': { axes } } });
+    expect(fgAt(theme, {})).toBe('#111111');
+    expect(fgAt(theme, { mode: 'dark' })).toBe('#000000');
   });
 });

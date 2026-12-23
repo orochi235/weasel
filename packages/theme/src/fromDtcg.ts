@@ -77,6 +77,42 @@ function readTints(raw: unknown): SerializableColorList | undefined {
   return raw;
 }
 
+/** The document's mode axis: every mode it declares or has a group for. Undefined when that is none. */
+function readModeAxis(doc: DtcgDocument, declared: AxisDef | undefined, inherited: AxisDef | undefined, groupModes: readonly string[]): AxisDef | undefined {
+  const modes = [...new Set([...groupModes, ...Object.keys(declared?.values ?? {})])];
+  if (modes.length === 0) return undefined;
+  const own = inherited && modes.includes(inherited.default) ? inherited.default : modes.includes('dark') ? 'dark' : modes[0]!;
+  return {
+    default: typeof doc.defaultMode === 'string' ? doc.defaultMode : (declared?.default ?? own),
+    values: Object.fromEntries(modes.map((m) => [m, getOwn(declared?.values, m) ?? getOwn(inherited?.values, m) ?? {}])),
+  };
+}
+
+/** The axes the document declares, and `all` of them once merged over the base theme's. */
+function readAxes(doc: DtcgDocument, base: Theme | null, ext: DtcgAxesExtension | undefined, groupModes: readonly string[]): { axes: AxisDefs; all: AxisDefs } {
+  for (const m of groupModes) {
+    const bad = axisValueProblem(m, {});
+    if (bad) throw new Error(`DTCG document "${doc.name}" mode: ${bad}`);
+  }
+  const inherited = base ? themeAxes(base) : {};
+  const mode = readModeAxis(doc, ext?.axes.mode, inherited.mode, groupModes);
+  const axes: Record<string, AxisDef> = {};
+  for (const [name, def] of Object.entries(ext?.axes ?? {})) {
+    if (name !== 'mode') setOwn(axes, name, def);
+    else if (mode) axes.mode = mode;
+  }
+  if (mode) axes.mode ??= mode;
+  const all = mergeAxes(inherited, axes);
+  for (const [name, def] of Object.entries(axes)) {
+    if (!Object.hasOwn(getOwn(all, name)?.values ?? {}, def.default)) {
+      throw new Error(`DTCG document "${doc.name}": axis "${name}" defaults to "${def.default}", which is not one of its values`);
+    }
+  }
+  const schemes = schemeAxesProblem(all);
+  if (schemes) throw new Error(`DTCG document "${doc.name}": ${schemes}`);
+  return { axes, all };
+}
+
 /**
  * Build a `Theme` from a DTCG document — the interchange path, for tokens
  * exported by a design tool rather than authored in TS. A token a mode leaves
@@ -93,44 +129,20 @@ export function fromDtcg(doc: DtcgDocument): Theme {
   const ext = readAxesExtension(doc.$extensions?.[AXES_EXT]);
   const plain = readLayer(doc);
   const overrides = Object.fromEntries(Object.entries(ext?.overrides ?? {}).map(([k, l]) => [k, readLayer(l)]));
-  const modeNames = [...new Set([plain, ...Object.values(overrides)].flatMap((l) => Object.keys(l.modes)))];
-  for (const m of modeNames) {
-    const bad = axisValueProblem(m, {});
-    if (bad) throw new Error(`DTCG document "${doc.name}" mode: ${bad}`);
-  }
+  const groupModes = [...new Set([plain, ...Object.values(overrides)].flatMap((l) => Object.keys(l.modes)))];
+  const { axes, all } = readAxes(doc, base, ext, groupModes);
+  const modes = Object.keys(all.mode?.values ?? {});
 
   /** A token's value within one layer: varying by mode if any mode names it. */
   const tokenIn = (layer: Layer, name: string): Varying<RawToken> | undefined => {
-    if (!modeNames.some((m) => getOwn(getOwn(layer.modes, m), name))) return getOwn(layer.primitives, name);
+    if (!modes.some((m) => getOwn(getOwn(layer.modes, m), name))) return getOwn(layer.primitives, name);
     const branch: Record<string, unknown> = { by: 'mode' };
-    for (const m of modeNames) {
+    for (const m of modes) {
       const t = getOwn(getOwn(layer.modes, m), name) ?? getOwn(layer.primitives, name);
       if (t) setOwn(branch, m, t);
     }
     return branch as Varying<RawToken>;
   };
-
-  const baseMode = base ? themeAxes(base).mode : undefined;
-  const inherited = baseMode && modeNames.includes(baseMode.default) ? baseMode.default : undefined;
-  const defaultMode = typeof doc.defaultMode === 'string' ? doc.defaultMode : (ext?.axes.mode?.default ?? inherited ?? (modeNames.includes('dark') || modeNames.length === 0 ? 'dark' : modeNames[0]!));
-  const modeAxis: AxisDef = {
-    default: defaultMode,
-    values: Object.fromEntries(modeNames.map((m) => [m, getOwn(ext?.axes.mode?.values, m) ?? getOwn(baseMode?.values, m) ?? {}])),
-  };
-  const axes: Record<string, AxisDef> = {};
-  for (const [name, def] of Object.entries(ext?.axes ?? { mode: modeAxis })) {
-    if (name !== 'mode') setOwn(axes, name, def);
-    else if (modeNames.length > 0) axes.mode = modeAxis;
-  }
-  if (modeNames.length > 0) axes.mode ??= modeAxis;
-  const all = mergeAxes(base ? themeAxes(base) : {}, axes);
-  for (const [name, def] of Object.entries(axes)) {
-    if (!Object.hasOwn(getOwn(all, name)?.values ?? {}, def.default)) {
-      throw new Error(`DTCG document "${doc.name}": axis "${name}" defaults to "${def.default}", which is not one of its values`);
-    }
-  }
-  const schemes = schemeAxesProblem(all);
-  if (schemes) throw new Error(`DTCG document "${doc.name}": ${schemes}`);
 
   /** Rebuild a token's tree over the axes it varies by, one override layer per leaf. */
   const nest = (name: string, vary: readonly string[], combo: AxisChoice): Varying<RawToken> | undefined => {
@@ -153,7 +165,7 @@ export function fromDtcg(doc: DtcgDocument): Theme {
   };
 
   const tokens: Record<string, Varying<RawToken>> = {};
-  const names = new Set([...Object.keys(plain.primitives), ...modeNames.flatMap((m) => Object.keys(getOwn(plain.modes, m) ?? {}))]);
+  const names = new Set([...Object.keys(plain.primitives), ...groupModes.flatMap((m) => Object.keys(getOwn(plain.modes, m) ?? {}))]);
   for (const name of Object.keys(ext?.varies ?? {})) names.add(name);
   for (const name of names) {
     const vary = (getOwn(ext?.varies, name) ?? []).filter((a) => Object.hasOwn(all, a));
