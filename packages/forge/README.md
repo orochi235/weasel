@@ -302,7 +302,7 @@ export default meta({
 ```
 
 A custom page gets the list as `Dependencies`, and `gallery` says whether the
-component is one.
+component is one: whether every story of it is tagged `gallery`.
 
 Above the list the page says when the component's source file was created and
 last changed, each with the release that shipped it. All of it comes from git:

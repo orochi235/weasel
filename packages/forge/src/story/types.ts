@@ -69,7 +69,7 @@ export interface IndexContext {
   History: ComponentType;
   /** The component's props and what its `ref` exposes, as the generated page shows them beside its stories. */
   Api: ComponentType;
-  /** Whether the meta is tagged `gallery`. */
+  /** Whether every story of the component is tagged `gallery`, by its meta or itself. */
   gallery: boolean;
   /** Shows story `id` in this page's trial in its place. */
   open: (id: string) => void;

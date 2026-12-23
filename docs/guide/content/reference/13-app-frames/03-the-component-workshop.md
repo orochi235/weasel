@@ -332,7 +332,7 @@ A custom page is a native meta's `index` or a CSF meta's `parameters.forge.index
 | `Variants` | One story once per value of each boolean and enum control. |
 | `DefaultIndex` | The whole generated page. |
 | `Dependencies`, `History`, `Api` | The generated page's parts. |
-| `gallery` | Whether the meta is tagged `gallery`. |
+| `gallery` | Whether every story of the component is tagged `gallery`, by its meta or itself. |
 | `open(id)` | Shows story `id` in this page's trial. |
 
 ## Galleries and labs
