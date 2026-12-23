@@ -62,7 +62,8 @@ A layer exists from its in point to its out point (`ip`, `op`). In the root comp
 the root's whole `[ip, op]` adds its tracks as they are. Any other layer, and every layer of a precomposition, puts
 its tracks in a nested timeline track ([§8.4](../08-motion/04-timelines-and-clips.md#nested-timelines)) with
 `window: [ip, op]` in ms, `label` set to the layer's `nm`, and `shown: '<id>.display'`, which hides the layer's
-group outside the window.
+group outside the window. A missing `ip` is the composition's start (the root's `ip`, 0 in a precomposition), and a
+missing `op` an out of `null`, which never closes.
 
 A precomposition layer plays its layers on a clock of their own:
 

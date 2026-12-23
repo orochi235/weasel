@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sampleTrack, type Clip, type ClipSampledTrack, type ClipTimelineTrack, type ClipTrack, type SampledTrack } from '@weasel-js/animator';
+import { bindClip, createTarget, sampleTrack, type Clip, type ClipSampledTrack, type ClipTimelineTrack, type ClipTrack, type SampledTrack } from '@weasel-js/animator';
 import { nodeAsShown, worldPoseOf } from '@weasel-js/core';
 import { pathFromD, poseFrameOf, transformPath, type Path } from '@weasel-js/geom';
 import type { SvgGroupNode, SvgNode, SvgPathNode } from '@weasel-js/svg';
@@ -158,6 +158,23 @@ describe('readLottie', () => {
   it('refuses JSON that is not an object, naming what it was given', () => {
     expect(() => readLottie('null')).toThrow('a Lottie animation is a JSON object, not null');
     expect(() => readLottie([])).toThrow('not an array');
+  });
+
+  it('binds a clip that has been through JSON where a layer gives no in point, no out point, or neither', () => {
+    const windowOf = (span: { ip?: number; op?: number }) => {
+      const inner = { ...shapeLayer({}), ip: undefined, op: undefined, ...span };
+      const { clip } = readLottie(anim([{ ty: 0, nm: 'pre', refId: 'inner', ip: 0, op: 30 }], { assets: [{ id: 'inner', layers: [inner] }] }));
+      const saved = JSON.parse(JSON.stringify(clip)) as Clip;
+      expect(saved).toEqual(clip);
+      expect(() => bindClip(saved, { target: () => createTarget<unknown>({ get: () => 0, set: () => {} }) })).not.toThrow();
+      return timelines(saved.tracks)[0].window;
+    };
+    expect(windowOf({ op: 15 })).toEqual([0, 500]);
+    expect(windowOf({ ip: 15 })).toEqual([500, null]);
+    expect(windowOf({})).toEqual([0, null]);
+    // The root's own in point stands for a missing one.
+    const root = readLottie(anim([{ ...shapeLayer({}), ip: undefined, op: 20 }], { ip: 10 }));
+    expect(timelines(root.clip.tracks).find((t) => t.shown)!.window).toEqual([(10 / 30) * 1000, (20 / 30) * 1000]);
   });
 
   it('records no moving transform for a group that draws nothing', () => {

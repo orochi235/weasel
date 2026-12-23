@@ -40,11 +40,12 @@ interface Placed { raw: RawLayer; id: string }
 /** `tracks` where `layer` exists: as they are where it exists throughout, else in a nested timeline track windowed to it. */
 function windowed(layer: Placed, tracks: ClipTrack[], comp: Comp, ctx: ReadCtx): ClipTrack[] {
   const { raw } = layer;
-  const [ip, op] = [raw.ip ?? -Infinity, raw.op ?? Infinity];
-  if (comp.bounds !== null && ip <= comp.bounds[0] && op >= comp.bounds[1]) return tracks;
+  const ip = raw.ip ?? comp.bounds?.[0] ?? 0;
+  const op = raw.op ?? null;
+  if (comp.bounds !== null && ip <= comp.bounds[0] && (op === null || op >= comp.bounds[1])) return tracks;
   return [{
     kind: 'timeline', label: raw.nm, at: 0, timeline: { tracks },
-    window: [msOf(ip, ctx.fr), msOf(op, ctx.fr)], shown: `${layer.id}.display`,
+    window: [msOf(ip, ctx.fr), op === null ? null : msOf(op, ctx.fr)], shown: `${layer.id}.display`,
   }];
 }
 
