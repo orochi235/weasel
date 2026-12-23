@@ -2,6 +2,7 @@ import { minOf } from '@weasel-js/geom';
 import type { ScaleFit } from '../FitLabel/fitScale';
 import { pickSpelling, spellingsOf, type KeySpellings, type LegendFit } from './legendFit';
 import { cssPx } from '@weasel-js/react';
+import { graphemeEnds } from '@weasel-js/text';
 import { getOwn } from '@weasel-js/registry';
 import { LEGEND_ICONS } from './legendIcons';
 
@@ -81,7 +82,7 @@ export function fitForm(
   let width = 0;
   const across = minOf(lines, (line) => {
     const drawn = measure(line);
-    const spacing = tracking * [...line].length;
+    const spacing = tracking * graphemeEnds(line).length;
     width = Math.max(width, drawn + spacing);
     return drawn ? Math.max(0, room.width - spacing) / drawn : Infinity;
   });

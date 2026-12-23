@@ -56,3 +56,9 @@ it('reads a key whose padding uses up its box as one with no room, not as unmeas
   expect(readRoom(kbd)?.width).toBe(0);
   kbd.remove();
 });
+
+it('spaces a letter and its combining mark once, as the precomposed letter', () => {
+  const spaced = { ...room, tracking: 2 };
+  const scale = (label: string) => fitForm(label, spaced, () => 10).scale;
+  expect(scale('e\u0301')).toBe(scale('\u00e9'));
+});
