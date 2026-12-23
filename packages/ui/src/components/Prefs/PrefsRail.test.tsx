@@ -158,6 +158,31 @@ describe('PrefsForm rail layout', () => {
   });
 });
 
+describe('PrefsForm rail layout, scrolled', () => {
+  // jsdom's elements have no `scrollTo`, so a call to one stands for the pane going to its top.
+  const scrolled = () => {
+    const scrollTo = vi.fn();
+    document.querySelector<HTMLElement>('[data-pref-scroll][data-pref-into]')!.scrollTo = scrollTo;
+    return scrollTo;
+  };
+
+  it('stays where it is scrolled to when the owner keeps the page an entry asked to leave', async () => {
+    const onSectionChange = vi.fn();
+    renderWithIcons(<PrefsForm schema={SCHEMA} onChange={() => {}} layout="rail" section="canvas" onSectionChange={onSectionChange} />);
+    const scrollTo = scrolled();
+    await userEvent.setup().click(document.querySelector('[data-pref-rail="io"]')!);
+    expect(onSectionChange).toHaveBeenCalledWith('io');
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
+
+  it('goes to the top from the entry of the page already open', async () => {
+    renderWithIcons(<PrefsForm schema={SCHEMA} onChange={() => {}} layout="rail" section="canvas" />);
+    const scrollTo = scrolled();
+    await userEvent.setup().click(document.querySelector('[data-pref-rail="canvas"]')!);
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0 });
+  });
+});
+
 describe('PrefsForm rail layout, foldable', () => {
   const canvas = SCHEMA.children.canvas as PrefGroup;
   // Snapping opens a page of its own, so Canvas has an entry to fold.

@@ -53,7 +53,8 @@ export function RailLayout(props: PrefsFormProps & {
   };
   const setOpen = (path: string): void => {
     show(path);
-    toTop();
+    // The entry of the page already open: any other scrolls to its top below, once its owner opens it.
+    if (openPage(root, items, path, schema.name) === open) toTop();
   };
   // The pane's scrolling box outlives the page in it, and a page opens at its top however it came to open.
   useLayoutEffect(toTop, [open]);
