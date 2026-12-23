@@ -9,19 +9,14 @@ import type { BoxedPoses } from './frame';
 import type { ResizePlace } from './session';
 import type { PoseFrame } from '@weasel-js/core/engine';
 
-/** `asked`, the box the minimum left, grown on each axis the drag moves by as
- *  far as `landed` falls short of `min`, holding the anchored side; `null` when
- *  nothing falls short. */
-export function pastShortfall(asked: Bounds, landed: Bounds, min: { width: number; height: number }, anchor: ResizeAnchor): Bounds | null {
-  const short = (side: ResizeAnchor['x'], extent: number, floor: number): number => {
-    const gap = floor - Math.abs(extent);
-    return side !== 'free' && floor > 0 && gap > 1e-9 * floor ? gap : 0;
-  };
-  const dx = short(anchor.x, landed.width, min.width);
-  const dy = short(anchor.y, landed.height, min.height);
-  if (dx === 0 && dy === 0) return null;
+/** `b` grown by `by` on each axis, holding the sides `anchor` holds; by one
+ *  factor on both, the larger, when `aspect` locks them together. */
+export function grownBox(b: Bounds, by: { x: number; y: number }, anchor: ResizeAnchor, aspect: boolean): Bounds {
+  const w = Math.abs(b.width);
+  const h = Math.abs(b.height);
+  const k = aspect && w > 0 && h > 0 ? Math.max(by.x / w, by.y / h) : null;
   const grow = (extent: number, d: number) => extent + (extent < 0 ? -d : d);
-  return sizedAtAnchor(asked, grow(asked.width, dx), grow(asked.height, dy), anchor);
+  return sizedAtAnchor(b, grow(b.width, k === null ? by.x : k * w), grow(b.height, k === null ? by.y : k * h), anchor);
 }
 
 /** `boxed` with its box, and a lone target's world pose, read back off the
@@ -65,7 +60,7 @@ function sizedAtAnchor(b: Bounds, width: number, height: number, anchor: ResizeA
 }
 
 /** Where `id` draws through `frame`, in the world the drag measures in. */
-function landedWorld(place: ResizePlace, id: NodeId, frame: PoseFrame<unknown>): unknown {
+export function landedWorld(place: ResizePlace, id: NodeId, frame: PoseFrame<unknown>): unknown {
   const layer = place.scene.get(id)?.layer;
   return carryPose(place.geometryOf(id), frame.world(id), layer === undefined ? null : invertPlane(planeOf(place.view, layer)));
 }

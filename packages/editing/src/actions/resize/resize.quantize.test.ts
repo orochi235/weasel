@@ -94,15 +94,16 @@ describe('a resize under a quantize rule', () => {
       poses.forEach((pose, i) => scene.add({ id: asNodeId(`n${i}`), kind: 'mark', layer: 'main', data: { kind: 'box' }, pose }));
       return scene;
     }
-    function dragIds(scene: S, ids: NodeId[], from: { x: number; y: number }, to: { x: number; y: number }, constraints: unknown[] = []) {
+    function dragIds(scene: S, ids: NodeId[], from: { x: number; y: number }, to: { x: number; y: number }, constraints: unknown[] = [],
+      { anchor = { x: 'min', y: 'free' }, shift = false }: { anchor?: ResizeAnchor; shift?: boolean } = {}) {
       const ctx = (at: { x: number; y: number }) => ({
         world: at,
         screen: { x: 0, y: 0 },
-        modifiers: { alt: false, ctrl: false, meta: false, shift: false },
+        modifiers: { alt: false, ctrl: false, meta: false, shift },
         deps: { operands: { get: () => ids }, scene, resizePolicy: { constraints, expandIds: (x: string[]) => x } },
         drag: {
           start: from, current: at, delta: { x: at.x - from.x, y: at.y - from.y },
-          affordance: { kind: 'handle:right', targetIds: ids, anchor: { x: 'min', y: 'free' } },
+          affordance: { kind: 'handle:right', targetIds: ids, anchor },
         },
       }) as unknown as InvocationCtx;
       const invoker = resizeAction.invoker!;
@@ -126,6 +127,48 @@ describe('a resize under a quantize rule', () => {
       scene.add({ id: asNodeId('n0'), kind: 'mark', layer: 'main', data: { kind: 'box', minSize: { width: 10.4, height: 0 } } as Data, pose: { x: 0, y: 0, width: 20, height: 10 } });
       dragIds(scene, [asNodeId('n0')], { x: 20, y: 5 }, { x: 5, y: 5 });
       expect(scene.get(asNodeId('n0'))!.pose).toMatchObject({ x: 0, width: 11 });
+    });
+
+    describe('stops at the first grid size that meets every minimum', () => {
+      type Spec = { pose: RectPose; minSize?: { width?: number; height?: number } };
+      function run(specs: Spec[], anchor: ResizeAnchor, from: { x: number; y: number }, to: { x: number; y: number }, shift = false) {
+        const scene = unitScene();
+        const ids = specs.map((s, i) => {
+          const id = asNodeId(`n${i}`);
+          scene.add({ id, kind: 'mark', layer: 'main', data: { kind: 'box', minSize: s.minSize } as Data, pose: s.pose });
+          return id;
+        });
+        dragIds(scene, ids, from, to, [], { anchor, shift });
+        return ids.map((id) => scene.get(id)!.pose);
+      }
+      const EDGE: ResizeAnchor = { x: 'min', y: 'free' };
+
+      it('when the minimum is just past a step', () => {
+        const box = { pose: { x: 0, y: 0, width: 20, height: 10 }, minSize: { width: 10.1 } };
+        expect(run([box], EDGE, { x: 20, y: 5 }, { x: 5, y: 5 })[0]).toMatchObject({ x: 0, width: 11, height: 10 });
+        const [left] = run([box], { x: 'max', y: 'free' }, { x: 0, y: 5 }, { x: 15, y: 5 });
+        expect(left!.width).toBe(11);
+        expect(left!.x).toBeCloseTo(9, 9);
+      });
+
+      it('on the axis only an aspect lock drives', () => {
+        const [p] = run([{ pose: { x: 0, y: 0, width: 20, height: 20 }, minSize: { height: 10.4 } }], EDGE, { x: 20, y: 10 }, { x: 5, y: 10 }, true);
+        expect(p).toMatchObject({ x: 0, width: 11, height: 11 });
+      });
+
+      it('for a member whose box already meets its own', () => {
+        const [a, b] = run([
+          { pose: { x: 0, y: 0, width: 10, height: 10 }, minSize: { width: 5.1 } },
+          { pose: { x: 100, y: 0, width: 100, height: 10 } },
+        ], EDGE, { x: 200, y: 5 }, { x: 60, y: 5 });
+        expect(a).toMatchObject({ x: 0, width: 6 });
+        expect(b!.width).toBeLessThan(60);
+      });
+
+      it('leaving alone an extent under its minimum that the drag does not change', () => {
+        const [p] = run([{ pose: { x: 0, y: 0, width: 20, height: 5 }, minSize: { width: 8, height: 30 } }], EDGE, { x: 20, y: 2 }, { x: 12.4, y: 2 });
+        expect(p).toMatchObject({ x: 0, y: 0, width: 12, height: 5 });
+      });
     });
 
     it('records the resize the grid committed for Transform Again', () => {

@@ -4,7 +4,9 @@ import type { InvocationCtx } from '@weasel-js/routing';
 import { pointerStateOf, localToWorld, worldDeltaToLocal, type TargetTransform, carryPose, planeOf, fixedCornerOf, movedEdges, remapRotatedLeaf, translatePoseViaDescriptor, type PoseDescriptor, outsetBox, quantizedPreview, framedBounds } from '@weasel-js/core';
 import type { NodeId, Bounds, GestureReaders, BoundsConstraint, GestureContext, RotatedPose, MinSize } from '@weasel-js/core';
 import { boxFrame, isTurned } from './boxFrame';
-import { landedBox, pastShortfall } from './landed';
+import { grownBox, landedBox, landedWorld } from './landed';
+import { shortfall, type ResizeMinimum } from './minimum';
+import type { PoseFrame } from '@weasel-js/core/engine';
 import type { ResizeBox, ResizeFrame, ResizePlace, ResizeSession } from './session';
 import { clampToMinSize, clampToMinSizeKeepingAspect } from './behaviors/clampMinSize';
 import { edgeAspect, onDiagonal } from './aspect';
@@ -112,19 +114,51 @@ function sceneWorld(place: Pick<ResizePlace, 'scene' | 'view' | 'geometryOf'>, i
  *  the fixed corner, and comes back with its world pose. `proposed` is the box
  *  they landed in, without its ink. The drag and the command path both resize through it. */
 export function posesInBox(place: ResizePlace, asked: Bounds, opts: { aspect?: boolean } = {}): BoxedPoses {
-  let { landed, clamped } = quantizedInBox(place, asked, opts);
-  // Nearest rounding can take a size the minimum held back under it: ask again past the shortfall
-  // until the grid's step meets the minimum.
-  for (let i = 0; i < 3 && place.minimum; i++) {
-    const grown = pastShortfall(clamped, landed.proposed, place.minimum, place.box.anchor);
-    if (!grown) break;
-    ({ landed, clamped } = quantizedInBox(place, grown, opts));
+  const first = quantizedInBox(place, asked, opts);
+  return first.moved && place.minimum ? grownToMinimum(place, place.minimum, first, opts) : first.landed;
+}
+
+/** The most requests {@link grownToMinimum} makes: enough for a doubling growth to pass any grid's step, and an
+ *  end for a rule that stores no size large enough. */
+const GROWTHS = 40;
+
+/** `first`, whose sizes the output grid moved, asked again at a larger and larger box until every node meets its
+ *  own minimum. Each axis grows by its shortfall, then by twice as much each time, so under a nearest rounding it
+ *  stops at the first step that meets the minimum. Where the grid never does, it is the request that left the
+ *  fewest nodes short. */
+function grownToMinimum(place: ResizePlace, minimum: ResizeMinimum, first: QuantizedBox, opts: { aspect?: boolean }): BoxedPoses {
+  const { anchor, ink } = place.box;
+  const aspect = opts.aspect === true;
+  // An aspect lock drives the axis an edge handle leaves free, unless the box is flat.
+  const both = aspect && ink.width !== 0 && ink.height !== 0;
+  const changes = { x: anchor.x !== 'free' || both, y: anchor.y !== 'free' || both };
+  const shortOf = ({ landed, frame }: QuantizedBox) => shortfall(minimum.nodes, (id) =>
+    landed.previews.has(id) ? place.geometryOf(id).getBounds(landedWorld(place, id, frame)) : undefined, changes);
+  let short = shortOf(first);
+  let best = { landed: first.landed, nodes: short?.nodes ?? 0 };
+  const by = { x: 0, y: 0 };
+  for (let i = 0; i < GROWTHS && short; i++) {
+    if (short.x > 0) by.x = Math.max(2 * by.x, short.x);
+    if (short.y > 0) by.y = Math.max(2 * by.y, short.y);
+    const next = quantizedInBox(place, grownBox(first.ink, by, anchor, aspect), opts);
+    short = shortOf(next);
+    if ((short?.nodes ?? 0) < best.nodes) best = { landed: next.landed, nodes: short?.nodes ?? 0 };
   }
-  return landed;
+  return best.landed;
+}
+
+/** A box put on the output grid: `ink` is what the minimum left of the request,
+ *  `frame` reads world through the stored poses, and `moved` says the grid
+ *  changed one. */
+interface QuantizedBox {
+  landed: BoxedPoses;
+  ink: Bounds;
+  frame: PoseFrame<unknown>;
+  moved: boolean;
 }
 
 /** {@link worldsInBox} stored, on the output grid, with the box read back off what was stored. */
-function quantizedInBox(place: ResizePlace, asked: Bounds, opts: { aspect?: boolean }): { landed: BoxedPoses; clamped: Bounds } {
+function quantizedInBox(place: ResizePlace, asked: Bounds, opts: { aspect?: boolean }): QuantizedBox {
   const { worlds, proposed, ink } = worldsInBox(place, asked, opts);
   let moved = false;
   // The output grid is the invariant, so it shapes the poses after the snap and the constraints.
@@ -136,7 +170,7 @@ function quantizedInBox(place: ResizePlace, asked: Bounds, opts: { aspect?: bool
   const id = place.writeIds[0];
   const lone = !place.sharedBox && previews.has(id) ? { id, g: place.geometryOf(id), world: worlds.get(id) } : undefined;
   const boxed = { previews, proposed, lone };
-  return { landed: moved ? landedBox(place, boxed, frame) : boxed, clamped: ink };
+  return { landed: moved ? landedBox(place, boxed, frame) : boxed, ink, frame, moved };
 }
 
 /** `proposed` is the box the poses landed in, after the minimum and the output grid. */
@@ -162,7 +196,7 @@ function worldsInBox(
   opts: { aspect?: boolean },
 ): { worlds: Map<NodeId, unknown>; proposed: Bounds; ink: Bounds } {
   const { box, sharedBox } = place;
-  const ink = (place.minimum && clampedToMinimum(asked, box, place.minimum, opts.aspect === true)) ?? asked;
+  const ink = (place.minimum && clampedToMinimum(asked, box, place.minimum.box, opts.aspect === true)) ?? asked;
   const proposed = poseInInk(ink, box.extents, box.anchor, box.bounds);
   const worlds = new Map<NodeId, unknown>();
   for (const id of place.writeIds) {

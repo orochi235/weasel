@@ -3,10 +3,10 @@ import { operandMethods, nodeDescriptors, poseDescriptorOf, scenePoseFrame, type
 import type { CommitSelectionMethods, GeometryProjection, PoseDescriptor, InkExtents, SnapBegin, SnapSession } from '@weasel-js/core/engine';
 import type { ActionDeps, InvocationCtx } from '@weasel-js/routing';
 import { transformFinisher, type TransformFinisher, gestureReaders, type GestureReaders, readRunLifecycle, runBehaviorStart, type RunLifecycle, localToWorld, outsetBox } from '@weasel-js/core';
-import type { Op, NodeId, Scene, Bounds, BoundsConstraint, GestureContext, ResizeAnchor, MinSize } from '@weasel-js/core';
+import type { Op, NodeId, Scene, Bounds, BoundsConstraint, GestureContext, ResizeAnchor } from '@weasel-js/core';
 import { buildGestureContext, captureBox, captureStarts, captureTargets, resolvePolicy, type ResizeStarts } from './capture';
 import { derivedBoxOwner } from '../derivedBox';
-import { boxMinimum } from './minimum';
+import { boxMinimum, type ResizeMinimum } from './minimum';
 import { boxFrame } from './boxFrame';
 import { captureHeld, type HeldNode } from './held';
 
@@ -52,9 +52,9 @@ export interface ResizeSession {
   /** World reads and local writes over the scene's composition strategy. */
   readonly poseFrame: PoseFrame<unknown>;
   readonly view: unknown;
-  /** The smallest `box` may be resized to, from the written nodes' own
-   *  minimums: a floor under every constraint. `null` for none. */
-  readonly minimum: MinSize | null;
+  /** How small the resize may go, from the written nodes' own minimums: a
+   *  floor under every constraint. `null` for none. */
+  readonly minimum: ResizeMinimum | null;
   readonly constraints: readonly BoundsConstraint<Bounds>[];
   /** Reused across the drag; constraints mutate its `scratch`. */
   readonly gestureCtx: GestureContext<Bounds>;
