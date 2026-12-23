@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PenAnchor } from './anchors';
-import type { Point } from './cubicMath';
+import { cubicPointAt, type Point } from './cubicMath';
 import { fitPointRun } from './fitRun';
 
 const unit = (x: number, y: number): Point => ({ x: x / Math.hypot(x, y), y: y / Math.hypot(x, y) });
@@ -22,6 +22,21 @@ describe('fitPointRun', () => {
     fitPointRun([{ x: 0, y: 0 }, { x: 10, y: 0 }], unit(1, 1), unit(-1, 1), 0.1, out, false);
     expect(out[0]!.outHandle!.y).toBeGreaterThan(0);
     expect(out[1]!.inHandle!.y).toBeGreaterThan(0);
+  });
+
+  it('keeps a two-point run within the tolerance of the line between them', () => {
+    const a = { x: 0, y: 0 }, e = { x: 10, y: 0 };
+    for (const [start, end] of [[unit(1, 1), unit(-1, 1)], [unit(-1, 0.2), unit(1, 1)]] as const) {
+      const out: PenAnchor[] = [];
+      fitPointRun([a, e], start, end, 0.1, out, false);
+      const { outHandle } = out[0]!, { inHandle } = out[1]!;
+      expect(angle(outHandle!)).toBeCloseTo(angle(start), 9);
+      expect(angle({ x: inHandle!.x - e.x, y: inHandle!.y })).toBeCloseTo(angle(end), 9);
+      for (let t = 0; t <= 1; t += 1 / 64) {
+        const p = cubicPointAt(a, outHandle!, inHandle!, e, t);
+        expect(Math.hypot(p.x - Math.min(10, Math.max(0, p.x)), p.y)).toBeLessThanOrEqual(0.1 + 1e-9);
+      }
+    }
   });
 
   it('fits a straight run whose tangents run along it as a line', () => {
