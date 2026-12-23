@@ -20,7 +20,7 @@
  * Outside an id frame nothing is attached at location 1 and GL drops the write.
  */
 
-import { stripComments } from './glslSource';
+import { glslInteger, glslNames, scanGlsl, type GlslToken } from './glslSource';
 
 /** The highest id an id frame can carry: three bytes of one RGBA8 texel. */
 export const MAX_PICK_ID = 0xffffff;
@@ -32,52 +32,78 @@ export const ID_UNIFORM = 'u_weaselId';
  *  identity's, so a draw that never sets it claims at the alpha painted. */
 export const ID_MAP_UNIFORM = 'u_weaselIdMap';
 
-const MAIN = /\bvoid\s+main\s*\(\s*(?:void\s*)?\)/g;
-/** Where a global declaration can start: not inside a parameter list, which is the only other place `out` goes, and
- *  not after a layout qualifier, which starts the declaration itself. */
-const DECLARATION = String.raw`(?<![(,]\s*)(?<!\blayout\s*\([^)]*\)\s*)(?<![\w.])`;
-/** A color output at global scope: `out vec4 name;`, with or without
- *  `layout(location = 0)` and a precision. */
-const COLOR_OUT = new RegExp(
-  String.raw`${DECLARATION}(layout\s*\(\s*location\s*=\s*0\s*\)\s*)?out\s+((?:lowp|mediump|highp)\s+)?vec4\s+([A-Za-z_]\w*)\s*;`,
-  'g',
-);
-/** Any output at global scope, the color one included. */
-const ANY_OUT = new RegExp(String.raw`${DECLARATION}(?:layout\s*\([^)]*\)\s*)?(?:flat\s+|smooth\s+)?out\s+`, 'g');
-
-function count(re: RegExp, src: string): number {
-  return src.match(re)?.length ?? 0;
+function globalTokens(tokens: GlslToken[]): number[] {
+  const globals: number[] = [];
+  let braces = 0;
+  let parens = 0;
+  for (let i = 0; i < tokens.length; i++) {
+    if (!braces && !parens) globals.push(i);
+    const { text } = tokens[i];
+    if (text === '{') braces++;
+    if (text === '}') braces--;
+    if (text === '(') parens++;
+    if (text === ')') parens--;
+  }
+  return globals;
 }
 
-/**
- * `source` as a fragment shader the kit can wrap, comments stripped and its color output placed at location 0 under
- * the name `color`, or `null` where it is not that shape: one `main`, one `vec4` output at location 0 or none named,
- * and no other output.
- */
-export function wrappableFrag(source: string): { frag: string; color: string } | null {
-  const frag = stripComments(source);
-  if (count(MAIN, frag) !== 1) return null;
-  if (count(COLOR_OUT, frag) !== 1 || count(ANY_OUT, frag) !== 1) return null;
-  let color = '';
-  const placed = frag.replace(COLOR_OUT, (_m, _layout, precision: string | undefined, name: string) => {
-    color = name;
-    return `layout(location = 0) out ${precision ?? ''}vec4 ${name};`;
-  });
-  return { frag: placed, color };
+function entryPoints(tokens: GlslToken[], globals: number[]): GlslToken[] | null {
+  const names: GlslToken[] = [];
+  let definitions = 0;
+  for (const i of globals) {
+    if (tokens[i].text !== 'void' || tokens[i + 1]?.text !== 'main' || tokens[i + 2]?.text !== '(') continue;
+    const end = tokens[i + 3]?.text === 'void' ? i + 4 : i + 3;
+    if (tokens[end]?.text !== ')') continue;
+    if (tokens[end + 1]?.text === '{') definitions++;
+    else if (tokens[end + 1]?.text !== ';') continue;
+    names.push(tokens[i + 1]);
+  }
+  return definitions === 1 ? names : null;
 }
 
-/** `base`, or `base` numbered, whichever `src` does not already use as a word. */
+function colorOutput(tokens: GlslToken[], globals: number[]): { color: string; insertAt?: number } | null {
+  const outputs = globals.filter((i) => tokens[i].text === 'out');
+  if (outputs.length !== 1) return null;
+  const [out] = outputs;
+  const qualified = /^(?:lowp|mediump|highp)$/.test(tokens[out + 1]?.text ?? '');
+  const type = out + (qualified ? 2 : 1);
+  const color = tokens[type + 1]?.text ?? '';
+  if (tokens[type]?.text !== 'vec4' || !/^[A-Za-z_]\w*$/.test(color) || tokens[type + 2]?.text !== ';') return null;
+  let start = out;
+  while (/^(?:flat|smooth|centroid|invariant)$/.test(tokens[start - 1]?.text ?? '')) start--;
+  if (tokens[start - 1]?.text !== ')') return { color, insertAt: tokens[start].start };
+  const layout = globals[globals.indexOf(start) - 2];
+  if (tokens[layout]?.text !== 'layout' || tokens[layout + 2]?.text !== 'location' || tokens[layout + 3]?.text !== '=') return null;
+  const location = tokens.slice(layout + 4, start - 1).map(({ text }) => text);
+  return glslInteger(location, tokens[layout].macros) === 0 ? { color } : null;
+}
+
+/** Identify the one color output and rename the entry point without moving source lines. */
+export function wrappableFrag(source: string, base: string): { frag: string; color: string; main: string } | null {
+  const tokens = scanGlsl(source);
+  if (!tokens) return null;
+  const globals = globalTokens(tokens);
+  const entries = entryPoints(tokens, globals);
+  const output = colorOutput(tokens, globals);
+  if (!entries || !output) return null;
+  const main = freeName(source, base);
+  const edits = entries.map(({ start, end }) => ({
+    start, end, text: main + (source.slice(start, end).match(/\\(?:\r\n|\r|\n)/g) ?? []).join(''),
+  }));
+  if (output.insertAt !== undefined) edits.push({ start: output.insertAt, end: output.insertAt, text: 'layout(location = 0) ' });
+  let frag = source;
+  for (const { start, end, text } of edits.sort((a, b) => b.start - a.start)) {
+    frag = frag.slice(0, start) + text + frag.slice(end);
+  }
+  return { frag, color: output.color, main };
+}
+
+/** `base`, or `base` numbered, whichever the shader does not already use. */
 export function freeName(src: string, base: string): string {
-  const used = new Set(src.match(/[A-Za-z_]\w*/g));
+  const used = glslNames(src);
   let name = base;
   for (let k = 1; used.has(name); k++) name = `${base}${k}`;
   return name;
-}
-
-/** `frag` with its `main` renamed to a name it does not use, led by `base`, ready for a new `main` that calls it. */
-export function renamedMain(frag: string, base: string): { frag: string; main: string } {
-  const main = freeName(frag, base);
-  return { frag: frag.replace(MAIN, `void ${main}()`), main };
 }
 
 /**
@@ -86,11 +112,11 @@ export function renamedMain(frag: string, base: string): { frag: string; main: s
  * writes no ids, and an id frame draws it with attachment 1 switched off.
  */
 export function withIdOutput(vert: string, source: string): { vert: string; frag: string } | null {
-  if (count(MAIN, stripComments(vert)) !== 1) return null;
-  const shape = wrappableFrag(source);
+  const tokens = scanGlsl(vert);
+  if (!tokens || !entryPoints(tokens, globalTokens(tokens))) return null;
+  const shape = wrappableFrag(source, 'weasel_main');
   if (!shape || shape.frag.includes(ID_UNIFORM)) return null;
-  const { frag, main } = renamedMain(shape.frag, 'weasel_main');
-  const { color } = shape;
+  const { frag, main, color } = shape;
   const idOut = freeName(frag, 'weasel_idOut');
   return {
     vert,

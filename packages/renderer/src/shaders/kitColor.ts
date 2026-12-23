@@ -6,7 +6,7 @@
  * the identity, so a draw that never sets them (an effect pass, a paint kind's) paints as the source says.
  */
 import type { ShaderProgram } from './ShaderProgram';
-import { freeName, renamedMain, wrappableFrag } from './idOutput';
+import { freeName, wrappableFrag } from './idOutput';
 
 /** One minus the group's alpha. */
 const FADE = 'weasel_fade';
@@ -21,10 +21,9 @@ const BIAS = 'weasel_colorBias';
  * `wrappableFrag` takes.
  */
 export function withKitColor(source: string): string {
-  const shape = wrappableFrag(source);
+  const shape = wrappableFrag(source, 'weasel_kitMain');
   if (!shape || shape.frag.includes(FADE)) return source;
-  const { color: c } = shape;
-  const { frag, main } = renamedMain(shape.frag, 'weasel_kitMain');
+  const { frag, main, color: c } = shape;
   const m = freeName(frag, 'weasel_m');
   return `${frag}
 uniform highp float ${FADE};

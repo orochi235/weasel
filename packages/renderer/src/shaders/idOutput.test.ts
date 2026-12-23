@@ -73,6 +73,32 @@ void main() {`);
     expect(out.frag).toMatch(/void main\(\) \{\n {2}weasel_main1\(\);\n {2}weasel_idOut1 = /);
   });
 
+  it('preserves CRLF and spliced comments while wrapping only active definitions', () => {
+    const source = [
+      '#version 300 es', 'precision highp float;', '#define SLOT (2 - 2)',
+      '// The next line is still a comment \\', 'out vec4 hidden;',
+      '#if __VERSION__ < 300', 'void main();', 'out vec4 inactive;',
+      '#elif defined(GL_ES)', 'layout(location = SLOT)', 'out vec4 fragColor;',
+      'void main(void);', 'void', 'main()', '{ fragColor = vec4(1.0); }',
+      '#else', 'void main() {}', '#endif', '',
+    ].join('\r\n');
+    const expected = source.replace('void main(void);', 'void weasel_main(void);')
+      .replace('main()\r\n{', 'weasel_main()\r\n{');
+    expect(withIdOutput(CUSTOM_VERT_SRC, source)?.frag.startsWith(expected)).toBe(true);
+  });
+
+  it('recognizes declarations after a lone CR and preserves multiline output qualifiers', () => {
+    const source = FRAG.replace('out vec4', '// comment\rout\rvec4').replaceAll('\n', '\r');
+    const expected = source.replace('out\rvec4', 'layout(location = 0) out\rvec4')
+      .replace('void main()', 'void weasel_main()');
+    expect(withIdOutput(CUSTOM_VERT_SRC, source)?.frag.startsWith(expected)).toBe(true);
+  });
+
+  it('leaves entry points gated by an unknown extension alone', () => {
+    const source = FRAG.replace('void main()', '#ifdef GL_UNKNOWN_extension\nvoid main()') + '\n#endif';
+    expect(withIdOutput(CUSTOM_VERT_SRC, source)).toBeNull();
+  });
+
   it('leaves a shader alone that declares outputs of its own beyond one color', () => {
     const two = FRAG.replace('out vec4 fragColor;', 'layout(location = 0) out vec4 a;\nlayout(location = 1) out vec4 b;');
     expect(withIdOutput(CUSTOM_VERT_SRC, two)).toBeNull();
