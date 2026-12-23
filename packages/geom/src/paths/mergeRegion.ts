@@ -30,8 +30,10 @@ type Pt = [number, number];
  * The region `path` fills under `'nonzero'`, as contours that neither cross
  * nor overlap, wound so the fill lies on the same side of each as it does on
  * most of `path`. Stroking it traces only the region's edge. Every subpath
- * counts as closed. Answers `path`'s own contours, unchanged, where nothing
- * needs cutting or dropping.
+ * counts as closed. A contour that comes back to a point it left is split
+ * there, so outlines touching at a point are contours of their own. Answers
+ * `path`'s own contours, unchanged, where nothing needs cutting, dropping, or
+ * splitting.
  */
 export function mergeRegion(path: Path, opts: MergeRegionOptions = {}): PolygonPath {
   const tol = opts.tolerance ?? 0.01;
@@ -55,7 +57,7 @@ export function mergeRegion(path: Path, opts: MergeRegionOptions = {}): PolygonP
   const lines = new Map<CubicSegment, number[]>();
   const winding = windingOf(flattenAll(all, tol / SIDE_FLATTEN, lines));
   const pieces: CubicSegment[] = [];
-  let changed = segs.length < all.length;
+  let changed = segs.length < all.length || contours.some((c) => revisits(closeContour(c.segs, snap), snap));
   segs.forEach((seg, i) => {
     const parts = cutSegment(seg, cuts[i]!, snap);
     if (parts.length > 1) changed = true;
@@ -76,6 +78,18 @@ export function mergeRegion(path: Path, opts: MergeRegionOptions = {}): PolygonP
   }
   for (const ring of chain(once(pieces))) emit(b, ring);
   return b.build();
+}
+
+/** Whether `segs`, one contour, leaves a point within `snap` of one it has already left, so `chain` splits it there. */
+function revisits(segs: readonly CubicSegment[], snap: number): boolean {
+  const at = welder(snap);
+  const left = new Set<Pt>();
+  for (const s of segs) {
+    const p = at([s.c[0], s.c[1]]);
+    if (left.has(p)) return true;
+    left.add(p);
+  }
+  return false;
 }
 
 /** `pieces` with each straight one two contours share kept once, known by its ends whatever its handles, and

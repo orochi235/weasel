@@ -173,6 +173,12 @@ describe('mergeRegion where outlines touch at a point', () => {
     expect(contourCount(m)).toBe(3);
     expectSameRegion(src, m, 0.7);
   });
+
+  it('splits one contour drawing both outlines, alone or beside another', () => {
+    const lobes = 'M0 0 H10 V10 H0 V0 H-10 V-10 H0 Z';
+    expect(pathToD(mergeRegion(pathFromD(lobes)))).toBe('M0 0L10 0L10 10L0 10ZM0 0L-10 0L-10 -10L0 -10Z');
+    expect(pathToD(mergeRegion(pathFromD(`${lobes} M20 0 V10 H30 V0 Z`)))).toMatch(/^M0 0L10 0L10 10L0 10ZM0 0L-10 0L-10 -10L0 -10Z/);
+  });
 });
 
 describe('mergeRegion on a long edge', () => {
