@@ -105,7 +105,7 @@ last value read. A key whose `t` is not a number, or whose value cannot be read,
 |---|---|---|
 | 4 | Shape | A group holding its shape items ([Shapes](#shapes)). |
 | 1 | Solid | A group holding a path, `<id>/solid`: a rect at 0, 0 of `sw` × `sh`, filled `sc` (default `#000000`). |
-| 0 | Precomposition | A group holding the layers of the asset `refId` names, read as a composition of their own, ids prefixed `<id>/`. With a `w` and an `h` and no mask, they sit in a group clipped to a rect of that size, as lottie-web clips one. |
+| 0 | Precomposition | A group holding the layers of the asset `refId` names, read as a composition of their own, ids prefixed `<id>/`. With a `w` and an `h`, they sit in a group clipped to a rect of that size, as lottie-web clips one. |
 | 3 | Null | Not drawn. Its transform reaches the layers parented to it. |
 | 2, 5, 6, 13, 15 | Image, text, audio, camera, data | Skipped, with a warning naming the type. Any other type likewise. |
 

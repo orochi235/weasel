@@ -100,6 +100,9 @@ describe('readLottie', () => {
     const clips = (nodes: readonly SvgNode[]): unknown[] =>
       nodes.flatMap((n) => (n.kind === 'group' ? [...(n.clip ? [n.clip] : []), ...clips(n.children)] : []));
     expect(clips(readLottie(precomp).nodes)).toContainEqual({ kind: 'rect', x: 0, y: 0, width: 80, height: 80 });
+    // A mask is drawn without, and the size still clips.
+    const masked = { ty: 0, nm: 'pre', refId: 'inner', w: 80, h: 70, ip: 0, op: 30, hasMask: true, masksProperties: [{}] };
+    expect(clips(readLottie(anim([masked], { assets: [{ id: 'inner', layers: [shapeLayer({})] }] })).nodes)).toEqual([{ kind: 'rect', x: 0, y: 0, width: 80, height: 70 }]);
   });
 
   it('trims from the lesser edge to the greater at every frame, as lottie-web does, where the edges are keyed', () => {

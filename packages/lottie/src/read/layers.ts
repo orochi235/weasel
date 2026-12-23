@@ -105,9 +105,9 @@ function contentOf(layer: Placed, comp: Comp, ctm: Affine, ctx: ReadCtx, tracks:
   return boxed(raw, inner.nodes);
 }
 
-/** A precomposition's `nodes` clipped to its layer's `w` × `h`, as lottie-web clips one with no masks. */
+/** A precomposition's `nodes` clipped to its layer's `w` × `h`, as lottie-web clips every one, masked or not. */
 function boxed(raw: RawLayer, nodes: SvgNode[]): SvgNode[] {
-  if (raw.hasMask || typeof raw.w !== 'number' || typeof raw.h !== 'number') return nodes;
+  if (typeof raw.w !== 'number' || typeof raw.h !== 'number') return nodes;
   return [{ kind: 'group', clip: { kind: 'rect', x: 0, y: 0, width: raw.w, height: raw.h }, children: nodes }];
 }
 
