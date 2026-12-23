@@ -79,7 +79,7 @@ when a WebGPU canvas will not open a `'webgpu'` context.
 | `readPixelsSync(rect)` | The same at once. Throws on WebGPU. |
 | `registerProgram(handle)` | Starts compiling a registered program before its first draw. Missing registrations or source for the backend throw immediately. GLSL compilation failures throw `ShaderCompileError`; WGSL compilation failures are logged asynchronously. |
 | `programsReady()` | Whether every program started compiling has finished, asked without waiting. A frame drawn sooner waits. |
-| `setTarget(target)`, `getTarget()` | Confine the renderer to a rect of a buffer it shares, from the next `render`; `null` gives the whole buffer back. |
+| `setTarget(target)`, `getTarget()` | Confine the renderer to a rect of a buffer it shares, from the next `render`. `null` removes the offset and the scissor: the renderer draws at its configured size from the buffer's bottom-left, and its clear covers the whole buffer. Only `resize` changes the size. |
 | `resize({ width, height, dpr })` | New drawing size; resizes the canvas's buffer. |
 | `setFlattenTolerance(t)`, `setRetainBudget(bytes)` | Change the option; `undefined` restores the default. |
 | `setImageMinification(mode)` | The same, and frees every image texture, each re-uploading when next drawn. |
@@ -90,6 +90,9 @@ when a WebGPU canvas will not open a `'webgpu'` context.
 
 - **`readPixels` takes device pixels.** `rect` must be whole numbers inside the canvas; anything else throws a
   `RangeError`.
+- **On a WebGL context you made without `preserveDrawingBuffer: true`, read before the browser presents the
+  frame.** A later read can answer transparent black. Core's `CANVAS_CONTEXT_ATTRIBUTES` has the settings to
+  open one with, and a context the renderer opens itself preserves its buffer.
 - **`RenderTarget`** is `{ origin, clear? }`. `origin` is the top-left in CSS pixels from the buffer's top-left;
   the size is the renderer's own. `clear` (default `true`) clears color and stencil inside the rect first. Pass
   `false` only when the caller clears the whole buffer for every renderer sharing it: a frame that clears

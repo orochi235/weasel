@@ -60,7 +60,12 @@ export interface GroupDrawCommand {
    *  the stencil buffer before drawing `children`; the children paint only
    *  where the clip covers. Nested groups with clips intersect — a child
    *  cannot escape an ancestor's clip. Max 7 nesting levels; the renderer
-   *  throws if exceeded. */
+   *  throws if exceeded.
+   *
+   *  On a group with `effects`, `isolate`, or a `composite` of its own, the
+   *  clip cuts the finished surface as it is composited, as CSS runs a filter
+   *  before `clip-path`: an effect reads what the children painted outside it.
+   *  To hide that from the effect, put the clip on a child group. */
   clip?: Path;
   /**
    * Full-screen passes run over this group's own pixels, in order, before it
@@ -69,8 +74,8 @@ export interface GroupDrawCommand {
    * Unlike every other field here, this does not accumulate down the group
    * stack — it is a render-target boundary. The children draw into a buffer of
    * their own, each effect reads the previous one's output, and the result is
-   * composited back under this group's `transform`, `alpha`, `colorMatrix` and
-   * whatever clip encloses it. So a blur here blurs this group and nothing
+   * composited back under this group's `transform`, `alpha`, `colorMatrix`, its
+   * own `clip`, and whatever clip encloses it. So a blur here blurs this group and nothing
    * around it, which is what a CSS `filter` on the canvas cannot do.
    *
    * An empty or absent list costs nothing: no buffer is allocated until a
@@ -146,12 +151,18 @@ export interface GroupDrawCommand {
    * The id this group's pixels carry into an id frame
    * (`WeaselRenderer.renderIds`): an integer from 1 to `MAX_PICK_ID`, or 0 to
    * claim its pixels for nothing, hiding the ids beneath. Absent inherits the enclosing group's; paint
-   * with none above it carries none, and leaves the ids beneath it as they
-   * were, so chrome drawn over a node does not hide it. A pixel holds the id
-   * of the last thing carrying one to paint it with at least the frame's
-   * `minAlpha`, so custom shaders and
-   * effects claim what they paint: a blur claims the pixels it spreads into,
-   * with the id its children left there, else this group's. An ordinary frame
+   * with none above it carries none, and drawn `source-over` leaves the ids
+   * beneath it as they were, so chrome drawn over a node does not hide it. A
+   * `composite` that erases the drawing beneath erases its ids too, whether or
+   * not the group carries one, and under an operator that clears what the group
+   * left empty, outside the group's own paint as well.
+   *
+   * A pixel holds the id of the last thing carrying one to paint it with at
+   * least the frame's `minAlpha`. Effects claim what they paint: a blur claims
+   * the pixels it spreads into, with the id its children left there, else this
+   * group's. So does a custom shader written as a WGSL `fragment()` or as GLSL
+   * with one `main` and a single `vec4` output; any other, a whole WGSL module
+   * included, writes no id and leaves the ids beneath it. An ordinary frame
    * ignores it.
    */
   pickId?: number;

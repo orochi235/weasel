@@ -87,16 +87,29 @@ export class BakedTiles implements RendererTiles {
     private readonly beginFrame: () => void,
     private readonly contextFor: BakeContext,
     private readonly endFrame: () => void,
+    /** Bind the canvas again: a caller sharing the context may clear or draw before the next frame. */
+    private readonly restoreCanvas: () => void,
   ) {}
+
+  /** Run `step`, which binds buffers of its own, and leave the canvas bound whether it returns or throws. */
+  private offscreen<T>(step: () => T): T {
+    try {
+      return step();
+    } finally {
+      if (this.usable()) this.restoreCanvas();
+    }
+  }
 
   bake(commands: readonly DrawCommand[], size: number, view?: GlMat3): TileTexture | null {
     if (!this.usable()) return null;
-    this.beginFrame();
-    try {
-      return bakeTile(this.textures, this.gpu, commands, size, this.contextFor, view);
-    } finally {
-      this.endFrame();
-    }
+    return this.offscreen(() => {
+      this.beginFrame();
+      try {
+        return bakeTile(this.textures, this.gpu, commands, size, this.contextFor, view);
+      } finally {
+        this.endFrame();
+      }
+    });
   }
 
   begin(size: number, view?: GlMat3): TileBake | null {
@@ -106,14 +119,14 @@ export class BakedTiles implements RendererTiles {
     const generation = this.textures.generation;
     let open = true;
     const live = () => open && this.usable() && this.textures.generation === generation;
-    const run = (commands: readonly DrawCommand[], clear: boolean) => {
+    const run = (commands: readonly DrawCommand[], clear: boolean) => this.offscreen(() => {
       this.beginFrame();
       try {
         drawTile(this.gpu, scratch, commands, size, this.contextFor, clear, bakeView);
       } finally {
         this.endFrame();
       }
-    };
+    });
     try {
       run([], true);
     } catch (err) {
@@ -138,7 +151,7 @@ export class BakedTiles implements RendererTiles {
       },
       finish: () => {
         try {
-          return live() ? this.textures.keep(size, scratch) : null;
+          return live() ? this.offscreen(() => this.textures.keep(size, scratch)) : null;
         } finally {
           cancel();
         }

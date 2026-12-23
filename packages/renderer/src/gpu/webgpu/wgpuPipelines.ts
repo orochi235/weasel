@@ -38,7 +38,7 @@ export function stencilState(stencil: GpuStencilState | null): Pick<GPUDepthSten
   };
 }
 
-function stateKey(state: GpuDrawState): string {
+function stateKey(state: PipelineState): string {
   const b = state.blend ? `${state.blend.source}/${state.blend.destination}` : '-';
   const s = state.stencil
     ? `${state.stencil.compare}${state.stencil.readMask}.${state.stencil.writeMask}${state.stencil.pass}`
@@ -46,8 +46,36 @@ function stateKey(state: GpuDrawState): string {
   return `${b}|${state.colorWrite ? 'c' : ''}${state.ids ? 'i' : ''}|${s}`;
 }
 
+type PipelineGeometry = Pick<WgpuGeometry, 'layoutKey' | 'layouts' | 'locations'>;
+type PipelineTarget = Pick<PassAttachments, 'key' | 'format' | 'hasIds' | 'sampleCount' | 'stencil'>;
+type PipelineState = Omit<GpuDrawState, 'program'>;
+
+/** One pipeline a program was asked for, and what it was made from, so another program's can be made alike. */
+export interface PipelineSlot {
+  /** `null` once the GPU refused to make it. */
+  pipeline: GPURenderPipeline | null;
+  readonly geometry: PipelineGeometry;
+  readonly target: PipelineTarget;
+  readonly state: PipelineState;
+}
+
+/** A slot's own copy of its inputs: the ones a draw passes hold its buffers and textures. */
+function slotFor(pipeline: GPURenderPipeline, geometry: PipelineGeometry, target: PipelineTarget, state: PipelineState): PipelineSlot {
+  const { layoutKey, layouts, locations } = geometry;
+  const { key, format, hasIds, sampleCount, stencil } = target;
+  return {
+    pipeline,
+    geometry: { layoutKey, layouts, locations },
+    target: { key, format, hasIds, sampleCount, stencil },
+    state: {
+      blend: state.blend && { ...state.blend }, colorWrite: state.colorWrite,
+      stencil: state.stencil && { ...state.stencil }, ids: state.ids,
+    },
+  };
+}
+
 /** The locations `program` reads that `geometry` does not feed. */
-function missingInputs(program: WgpuProgram, geometry: WgpuGeometry): number[] {
+function missingInputs(program: WgpuProgram, geometry: PipelineGeometry): number[] {
   return program.entries.inputs.filter((l) => !geometry.locations.has(l));
 }
 
@@ -61,11 +89,11 @@ export function needsDefaultAttribute(program: WgpuProgram, geometry: WgpuGeomet
  *  refused it: an invalid pipeline set on a pass voids the whole submit. One
  *  the GPU has not yet answered for stays in `program.unsettled` until it does. */
 export function ensurePipeline(
-  device: GPUDevice, program: WgpuProgram, geometry: WgpuGeometry, target: PassAttachments, state: GpuDrawState,
+  device: GPUDevice, program: WgpuProgram, geometry: PipelineGeometry, target: PipelineTarget, state: PipelineState,
 ): GPURenderPipeline | null {
   const key = `${geometry.layoutKey}|${target.key}|${stateKey(state)}`;
-  const pipeline = program.pipelines.get(key);
-  if (pipeline !== undefined) return pipeline;
+  const known = program.pipelines.get(key);
+  if (known) return known.pipeline;
   const missing = missingInputs(program, geometry);
   const buffers: GPUVertexBufferLayout[] = [...geometry.layouts];
   if (missing.length > 0) {
@@ -91,14 +119,31 @@ export function ensurePipeline(
       depthStencil: { format: DEPTH_STENCIL, depthWriteEnabled: false, depthCompare: 'always', ...stencilState(state.stencil) },
     }),
   });
+  const slot = slotFor(made, geometry, target, state);
   program.unsettled.add(made);
   void device.popErrorScope().then((error) => {
     program.unsettled.delete(made);
     if (!error) return;
-    program.refusePipeline(key, error.message);
+    program.refusePipeline(slot, error.message);
     // Handed on as the scope found it, so a listener for uncaptured errors still hears it.
     if (typeof GPUUncapturedErrorEvent !== 'undefined') device.dispatchEvent(new GPUUncapturedErrorEvent('uncapturederror', { error }));
   }, () => { program.unsettled.delete(made); });
-  program.pipelines.set(key, made);
+  program.pipelines.set(key, slot);
   return made;
+}
+
+/** Make `candidate`'s pipeline for each state `predecessor` has a working one for, and answer whether the GPU has
+ *  settled them all, asked without waiting. */
+export function triedAs(device: GPUDevice, candidate: WgpuProgram, predecessor: WgpuProgram): boolean {
+  let settled = true;
+  for (const { pipeline, geometry, target, state } of predecessor.pipelines.values()) {
+    if (!pipeline) continue;
+    if (predecessor.unsettled.has(pipeline)) {
+      settled = false;
+      continue;
+    }
+    const made = ensurePipeline(device, candidate, geometry, target, state);
+    if (made && candidate.unsettled.has(made)) settled = false;
+  }
+  return settled;
 }

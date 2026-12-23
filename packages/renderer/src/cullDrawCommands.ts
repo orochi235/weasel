@@ -32,6 +32,10 @@ export const CULL_SLACK_PX = 1;
  * a new `children` array. Other clips are ignored, which
  * can only keep more. A group whose children all go is dropped.
  *
+ * `lookup` answers the source each custom shader is drawn from, which only a renderer knows: it goes on drawing the
+ * source before while a replacement compiles, or once one failed. Without it a shader is taken to reach anywhere, so
+ * a group with `effects` or `retain` holding one is kept unless its own clip puts it off `rect`.
+ *
  * Returns `cmds` itself when nothing was dropped.
  */
 export function cullDrawCommands(
@@ -39,14 +43,16 @@ export function cullDrawCommands(
   transform: GlMat3,
   rect: Rect,
   dpr: DeviceScale,
-  lookup?: ProgramLookup,
+  lookup: ProgramLookup = UNKNOWN_PROGRAM,
 ): DrawCommand[] {
   return cullList(cmds, transform, slackBox(rect), dpr, lookup);
 }
 
+const UNKNOWN_PROGRAM: ProgramLookup = () => null;
+
 type Box = ScreenBox;
 
-function cullList(cmds: DrawCommand[], m: GlMat3, box: Box, dpr: DeviceScale, lookup?: ProgramLookup): DrawCommand[] {
+function cullList(cmds: DrawCommand[], m: GlMat3, box: Box, dpr: DeviceScale, lookup: ProgramLookup): DrawCommand[] {
   let out: DrawCommand[] | null = null;
   for (let i = 0; i < cmds.length; i++) {
     const cmd = cmds[i];
@@ -61,7 +67,7 @@ function cullList(cmds: DrawCommand[], m: GlMat3, box: Box, dpr: DeviceScale, lo
   return out ?? cmds;
 }
 
-function cullOne(cmd: DrawCommand, m: GlMat3, box: Box, dpr: DeviceScale, lookup?: ProgramLookup): DrawCommand | null {
+function cullOne(cmd: DrawCommand, m: GlMat3, box: Box, dpr: DeviceScale, lookup: ProgramLookup): DrawCommand | null {
   switch (cmd.kind) {
     case 'group': {
       if (isOwnComposite(cmd.composite)) return cmd;

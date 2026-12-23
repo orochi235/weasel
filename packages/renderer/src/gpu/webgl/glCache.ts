@@ -85,6 +85,7 @@ export class GlCache {
     if (this.vao === vao) this.vao = undefined;
   }
 
+  /** `force` binds whatever the cache believes, for a call that may come between frames. */
   bindFramebuffer(fbo: WebGLFramebuffer | null, force = false): void {
     if (!force && this.framebuffer === fbo) return;
     this.gl.bindFramebuffer(this.gl.FRAMEBUFFER, fbo);

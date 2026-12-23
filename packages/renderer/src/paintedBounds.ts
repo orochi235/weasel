@@ -37,7 +37,8 @@ export function listBox(cmds: readonly DrawCommand[], m: GlMat3, scale: DeviceSc
 
 /**
  * The box everything `cmds` can paint fits in, in the space they are drawn in, or null where they paint
- * nothing or nothing bounds them, as under a custom vertex shader. A `{ px }` length is read at scale 1.
+ * nothing or nothing bounds them, as under a custom vertex shader. A `{ px }` length is read at scale 1. No renderer is
+ * asked, so a custom shader is bounded by its registered source, even where one still draws the source before it.
  */
 export function commandsBox(cmds: readonly DrawCommand[]): Rect | null {
   const b = listBox(cmds, mat3.identity(), 1);

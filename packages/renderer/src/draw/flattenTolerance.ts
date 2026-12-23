@@ -33,3 +33,8 @@ export function inCssPixels(tolerance: FlattenTolerance | undefined, dpr: number
   if (typeof tolerance === 'number') return tolerance;
   return { px: (tolerance?.px ?? DEFAULT_FLATTEN_TOLERANCE_PX) / dpr };
 }
+
+/** What two equal tolerances share and two that flatten differently do not, for a retained surface's stamp. */
+export function toleranceStamp(tolerance: FlattenTolerance | undefined): readonly [world: boolean, value: number] {
+  return typeof tolerance === 'number' ? [true, tolerance] : [false, tolerance?.px ?? DEFAULT_FLATTEN_TOLERANCE_PX];
+}

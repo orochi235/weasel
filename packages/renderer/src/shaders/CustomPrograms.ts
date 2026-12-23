@@ -43,16 +43,14 @@ export class CustomPrograms {
   readonly registry = new Map<string, ShaderProgram>();
   /** The source each compiled program was built from. */
   private readonly sources = new Map<string, ProgramSource>();
-  /** Advanced when a program drawn with is replaced or dropped, or one a draw was skipped for may now compile:
-   *  each leaves retained surfaces stale. A first compile nothing was skipped for leaves none. */
+  /** Advanced when a program drawn with is replaced or dropped, or one that failed to compile now has: each leaves
+   *  retained surfaces stale. A change of registered source does too, which `retainStampFor` reads for itself. */
   epoch = 0;
-  /** Ids `ensure` had no program for since `epoch` last advanced, whose draws were skipped. */
-  private readonly skipped = new Set<string>();
   /** The source last failed to compile for each id, so that source is
    *  reported once and not compiled again every frame. */
   private readonly declined = new Map<string, ProgramSource>();
   private sourceVersion = programSourceRegistry.getVersion();
-  /** A replacement still compiling for each id, which the program it replaces draws in place of until it has. */
+  /** A replacement in trial for each id, which the program it replaces draws in place of until the trial ends. */
   private readonly pending = new Map<string, { src: ProgramSource; program: ShaderProgram }>();
 
   constructor(private readonly gpu: GpuDevice) {}
@@ -83,25 +81,24 @@ export class CustomPrograms {
     return waiting !== undefined && sameProgramSource(src, waiting.src);
   }
 
-  /** Draw `id` with `program` from now on; one replacing a program and still compiling waits in `pending`, the
-   *  replaced one drawing until it is known to have compiled. */
+  /** Draw `id` with `program` from now on; one replacing a program and not yet known to draw what that one draws
+   *  waits in `pending`, the replaced one drawing until then. */
   private install(id: string, src: ProgramSource, program: ShaderProgram): void {
     this.discardPending(id);
     const previous = this.registry.get(id);
-    if (previous && !program.ready()) {
-      this.pending.set(id, { src, program });
-      return;
+    if (previous) {
+      this.gpu.holdInTrial?.(program, previous);
+      if (!program.ready()) {
+        this.pending.set(id, { src, program });
+        return;
+      }
+      this.gpu.holdInTrial?.(program, null);
+      this.gpu.deleteProgram(previous);
     }
-    if (previous) this.gpu.deleteProgram(previous);
-    if (previous || this.skipped.has(id)) this.invalidate();
+    if (previous || this.declined.has(id)) this.epoch++;
     this.registry.set(id, program);
     this.sources.set(id, src);
     this.declined.delete(id);
-  }
-
-  private invalidate(): void {
-    this.epoch++;
-    this.skipped.clear();
   }
 
   private discardPending(id: string): void {
@@ -111,10 +108,15 @@ export class CustomPrograms {
     this.pending.delete(id);
   }
 
-  /** Swap in each pending replacement that has compiled, and decline each that failed, its predecessor still
-   *  drawing. */
+  /** Swap in each pending replacement known to draw, and decline each that failed, its predecessor still
+   *  drawing. One whose source is no longer the registered one is dropped, whatever became of it. */
   private settlePending(): void {
     for (const [id, { src, program }] of [...this.pending]) {
+      const current = getProgramSource(id);
+      if (!current || !sameProgramSource(current, src)) {
+        this.discardPending(id);
+        continue;
+      }
       if (!program.ready()) continue;
       this.pending.delete(id);
       try {
@@ -135,7 +137,7 @@ export class CustomPrograms {
     if (program) this.gpu.deleteProgram(program);
     this.registry.delete(id);
     this.sources.delete(id);
-    this.invalidate();
+    this.epoch++;
   }
 
   /** Recompile every program whose module-level source was re-registered
@@ -149,8 +151,6 @@ export class CustomPrograms {
       for (const [id, source] of this.declined) {
         if (getProgramSource(id) !== source) this.declined.delete(id);
       }
-      // A retained surface that skipped the draw never asks for the program again, so it has to be redrawn to.
-      if ([...this.skipped].some((id) => getProgramSource(id) && !this.declined.has(id))) this.invalidate();
     }
     for (const [id, compiled] of this.sources) {
       const src = getProgramSource(id);
@@ -180,9 +180,7 @@ export class CustomPrograms {
    * decline the paint, not take down the frame.
    */
   ensure(id: string): ShaderProgram | null {
-    const program = this.registry.get(id) ?? this.compileFirst(id);
-    if (!program) this.skipped.add(id);
-    return program;
+    return this.registry.get(id) ?? this.compileFirst(id);
   }
 
   private compileFirst(id: string): ShaderProgram | null {
@@ -210,7 +208,7 @@ export class CustomPrograms {
    *  context's program; and a compile that failed before the loss is tried
    *  again, as the loss may be why it failed. */
   restore(): void {
-    this.invalidate();
+    this.epoch++;
     for (const id of [...this.pending.keys()]) this.discardPending(id);
     this.declined.clear();
     for (const id of [...this.registry.keys()]) {
@@ -261,6 +259,5 @@ export class CustomPrograms {
     this.registry.clear();
     this.sources.clear();
     this.declined.clear();
-    this.skipped.clear();
   }
 }

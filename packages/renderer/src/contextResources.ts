@@ -155,15 +155,27 @@ export class ContextResources {
     }
   }
 
+  /** Bracket a tile bake, which draws between frames. */
+  beginBake(): void {
+    this.textLayers.beginBake();
+    this.imageCache.beginOffscreen();
+  }
+
+  endBake(): void {
+    this.imageCache.endOffscreen();
+    this.meshCache.freeTransient();
+    this.textLayers.endBake();
+  }
+
   /** Rebuild everything after the context comes back, rethrowing after the last what a paint kind's release threw.
-   *  What the lost one held is dropped, not deleted: its handles died with it. */
+   *  A rebuild that fails frees what it had made, stays lost, and throws. */
   restore(imageMinification: ImageMinification): void {
     this.lost = true;
     const released = settle(() => this.paintResources.release());
     try {
       this.rebuild(imageMinification);
     } catch (err) {
-      this.imageCache.abandon();
+      for (const free of this.frees()) settle(free);
       throw err;
     }
     this.lost = false;
@@ -173,22 +185,30 @@ export class ContextResources {
   get isLost(): boolean { return this.lost; }
 
   private rebuild(imageMinification: ImageMinification): void {
+    this.dropLost(imageMinification);
+    const gpu = this.gpu;
+    this.batchFill = createBatchFill(gpu);
+    this.uploadQuadGeometry();
+    this.drawBatch = new DrawBatch(gpu, this.batchFill);
+    this.whiteTexture = createWhiteTexture(gpu);
+    this.startFirstFrame();
+  }
+
+  /** Drop what the lost context held, not deleting it: its handles died with it. Done before anything is made, so a
+   *  rebuild that fails frees its own work alone. */
+  private dropLost(imageMinification: ImageMinification): void {
     const gpu = this.gpu;
     this.paintResources = createPaintResources();
     for (const lazy of this.lazyPrograms()) lazy.abandon();
-    this.batchFill = createBatchFill(gpu);
     this.idComposite = null;
+    this.quad = null;
+    this.whiteTexture = null;
     this.textLayers.abandon();
     this.meshCache = new GLMeshCache(gpu);
     this.textureCache = new GLTextureCache(gpu, (source) => this.imageCache.noteDrawn(source));
     this.imageCache.abandon();
     this.imageCache = new GLImageCache(gpu, imageMinification, this.imageCache);
     this.gradRamps = new GradientRampAtlas(gpu);
-
-    this.uploadQuadGeometry();
-    this.drawBatch = new DrawBatch(gpu, this.batchFill);
-    this.whiteTexture = createWhiteTexture(gpu);
-    this.startFirstFrame();
   }
 
   /** Stop answering for the images the lost context held, so a context that
