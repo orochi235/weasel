@@ -11,7 +11,7 @@
  */
 import { describe, it, expect, beforeEach } from 'vitest';
 import { createGLRecorder } from '@weasel-js/renderer/testing/glRecorder';
-import { WeaselRenderer } from '@weasel-js/renderer';
+import { registerEffect, WeaselRenderer } from '@weasel-js/renderer';
 import { _resetProgramRegistryForTests } from '@weasel-js/renderer/test-seams';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { drawLayers, type LayerGroup } from './render';
