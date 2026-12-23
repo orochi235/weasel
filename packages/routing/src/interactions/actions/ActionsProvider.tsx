@@ -177,9 +177,10 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
     return depsFor(a, this.start().deps());
   }
 
-  /** Whether `a`'s `eligible` rule lets it run in the active scope now, read through its `ruleCtx` dep. */
-  eligibleNow(a: Action): boolean {
-    return eligibleNow(a, this.start().deps()?.get('ruleCtx'));
+  /** Whether `a`'s `eligible` rule lets it run in the active scope now, in the view `viewId` where given, read through
+   *  its `ruleCtx` dep. */
+  eligibleNow(a: Action, viewId?: string | null): boolean {
+    return eligibleNow(a, this.start().deps()?.get('ruleCtx'), viewId);
   }
 
   /** This scope's view of its tree's menu host, made by the root on first ask: the tree's menus, with rows that
@@ -189,7 +190,7 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
     const src = {
       actions: () => this.registry.list(),
       depsFor: (a: Action) => this.depsOf(a),
-      eligible: (a: Action) => this.eligibleNow(a),
+      eligible: (a: Action, viewId?: string | null) => this.eligibleNow(a, viewId),
       trigger: (id: string, params?: Record<string, unknown>) => this.registry.trigger(dynamicActionId(id), params),
       begin: (id: string, params?: Record<string, unknown>) => this.registry.begin(dynamicActionId(id), params),
       activeTool: () => this.start().deps()?.get('activeTool')?.active ?? null,
@@ -217,7 +218,7 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
     const leaf = this.start();
     const action = leaf.resolve(id);
     const dispatcher = leaf.dispatcher();
-    if (!dispatcher || action?.invoker?.timing !== 'ongoing' || !leaf.eligibleNow(action)) return null;
+    if (!dispatcher || action?.invoker?.timing !== 'ongoing' || !leaf.eligibleNow(action, viewOf(params))) return null;
     const deps = leaf.depsOf(action);
     return enabledFor(action, deps, params) ? { action, deps, dispatcher } : null;
   }
@@ -261,7 +262,7 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
       const params = given as Record<string, unknown> | undefined;
       const leaf = this.start();
       const a = leaf.resolve(id);
-      if (!a?.invoker || a.invoker.timing !== 'immediate' || !leaf.eligibleNow(a)) return false;
+      if (!a?.invoker || a.invoker.timing !== 'immediate' || !leaf.eligibleNow(a, viewOf(params))) return false;
       const deps = leaf.depsOf(a);
       if (!enabledFor(a, deps, params)) return false;
       try {
@@ -276,7 +277,7 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
       const params = given as Record<string, unknown> | undefined;
       const leaf = this.start();
       const a = leaf.resolve(id);
-      return showPreview(a && leaf.eligibleNow(a) ? a : undefined, (it) => leaf.depsOf(it), params, pointOf(params), viewOf(params));
+      return showPreview(a && leaf.eligibleNow(a, viewOf(params)) ? a : undefined, (it) => leaf.depsOf(it), params, pointOf(params), viewOf(params));
     },
     subscribe: (listener: () => void) => this.tree.listeners.subscribe(listener),
     setDispatcher: (d: Dispatcher | null) => (d ? this.dispatchers.claim(d).release : () => {}),

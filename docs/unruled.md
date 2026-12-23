@@ -6619,3 +6619,6 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call, major changeset): `Dispatcher.beginUiOngoing`'s `admit` answers the action and deps to
   start, or `null`, where it answered a boolean. When the prior handle's commit makes another scope active, the edit
   begins there, on that scope's dispatcher (routing.interactions.actions.bindings D36, D37).
+- 2026-12-23 (the fixer's call, minor changeset): outside dispatch, an `eligible` rule is asked in the view the run's
+  params name, as `enabled` already was; with none named, the rule context is read as published
+  (routing.interactions.actions.bindings D46).

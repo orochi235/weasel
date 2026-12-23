@@ -47,7 +47,7 @@ export function createScopeOperationHost(scope: OperationScope): LastOperationHo
     const a = scope.resolve(id);
     if (!a?.invoker) return false;
     const r = scope.deps();
-    if (!eligibleNow(a, r?.get('ruleCtx'))) return false;
+    if (!eligibleNow(a, r?.get('ruleCtx'), where ? where.viewId : viewOf(params))) return false;
     if (!where) return enabledFor(a, depsFor(a, r), params);
     return checkEnabledCarrying(a, depsFor(a, r), where.at, where.carried, params, where.viewId).enabled;
   };

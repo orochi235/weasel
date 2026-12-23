@@ -66,10 +66,13 @@ export function isEligible(action: Action, ruleCtx: RuleCtx): boolean {
 
 /** Whether `action` may run under what a `ruleCtx` dep answers now. With no
  *  dep, or one answering `undefined`, every action may, as the dispatcher
- *  reads a missing rule context. */
-export function eligibleNow(action: Action, ruleCtx: (() => RuleCtx | undefined) | undefined): boolean {
+ *  reads a missing rule context. `viewId`, where given, is the view the rule
+ *  is asked about, in place of any the dep names. */
+export function eligibleNow(
+  action: Action, ruleCtx: (() => RuleCtx | undefined) | undefined, viewId?: string | null,
+): boolean {
   const r = ruleCtx?.();
-  return r === undefined || isEligible(action, r);
+  return r === undefined || isEligible(action, viewId === undefined ? r : { ...r, viewId });
 }
 
 /** Render an `eligible` rule for display. `evaluate()` returns a bare

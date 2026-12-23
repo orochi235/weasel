@@ -10,6 +10,7 @@ import {
 import type { Action } from '../interactions/actions/action';
 import type { ActionDeps } from '../interactions/actions/invoker';
 import type { UiOngoingControl } from '../interactions/dispatcher/dispatcherApi';
+import type { ImmediateParams } from '../interactions/dispatcher/inputFacts';
 import { actionItems, type ActionItem } from '../interactions/actions/actionItems';
 import { actionItemShortcuts, type ActionShortcut } from '../interactions/actions/actionShortcuts';
 import { checkActive, checkEnabled, type ActionEnabledResult } from '../interactions/actions/actionEnabled';
@@ -28,8 +29,9 @@ import type { Point } from '@weasel-js/geom';
 export interface MenuSources {
   actions(): readonly Action[];
   depsFor(action: Action): ActionDeps | undefined;
-  /** Whether `action`'s `eligible` rule lets it run now. A row it refuses is disabled. Absent, every action may. */
-  eligible?(action: Action): boolean;
+  /** Whether `action`'s `eligible` rule lets it run now, in the view `viewId` where the row's params name one. A row it
+   *  refuses is disabled. Absent, every action may. */
+  eligible?(action: Action, viewId?: string | null): boolean;
   trigger(id: string, params?: Record<string, unknown>): boolean;
   /** Opens an ongoing action as the registry's `begin` does, which `trigger` never runs: a change in such an action's
    *  settings submenu opens it here and commits at once. Absent, that change goes to `trigger`. */
@@ -82,9 +84,10 @@ type ActionOwn = Pick<PrefAction, 'access' | 'shortcut' | 'icon' | 'activeIf'>;
 function itemOf(ctx: Ctx, it: ActionItem, key: string, label: string, off: boolean, own: ActionOwn = {}): MenuEntry {
   const deps = ctx.src.depsFor(it.action);
   const params = { ...ctx.params, ...it.params, ...(ctx.at ? { world: ctx.at } : {}) };
-  const { enabled, reason }: ActionEnabledResult = ctx.src.eligible?.(it.action) === false
+  const view = (params as ImmediateParams).viewId;
+  const { enabled, reason }: ActionEnabledResult = ctx.src.eligible?.(it.action, view) === false
     ? { enabled: false }
-    : checkEnabled(it.action, deps, ctx.at, params);
+    : checkEnabled(it.action, deps, ctx.at, params, view);
   const why = !off && reason !== undefined ? { disabledReason: reason } : {};
   if (it.action.settings) return settingsOf(ctx, it, params, key, label, off || !enabled, why, own);
   return {
