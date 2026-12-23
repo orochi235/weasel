@@ -111,6 +111,13 @@ describe('weasel clipboard wire format', () => {
       expect(extractWeaselClipboardFromSvg(svg)).toBe('{"weaselClipboard":1,"nodes":[]}');
     });
 
+    it('extract joins a payload split into many CDATA sections', () => {
+      const text = 'a]]>'.repeat(2000);
+      const payload = buildWeaselClipboardText([{ id: 'a', data: { text } }]);
+      const svg = embedWeaselMetadataInSvg(SVG, payload);
+      expect(extractWeaselClipboardFromSvg(svg)).toBe(payload);
+    });
+
     it('extract tolerates plain (non-CDATA) metadata content, still gated by the sniff', () => {
       const payload = '{"weaselClipboard":1,"nodes":[]}';
       const svg = `<svg><metadata>${payload}</metadata></svg>`;
