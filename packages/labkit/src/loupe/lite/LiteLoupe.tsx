@@ -153,7 +153,7 @@ export function LiteLoupe({
     onPick: onPick ?? loupeSwitch?.pick,
   });
 
-  useRoutedRemeasure(routed, host, loupe.visible);
+  useRoutedRemeasure(routed, host, loupe.visible, loupe.resample);
   const { center, width, height, factor, shape } = loupe.lens;
   const placement = useLitePlacement(host, loupe.visible, center, loupe.lens.shows);
   const reticle = placement?.reticle ?? loupe.lens.shows;

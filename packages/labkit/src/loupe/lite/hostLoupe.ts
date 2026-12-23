@@ -65,6 +65,8 @@ export function createHostLoupeModel(
 export interface HostPointer {
   /** Whether it is over the host. */
   over: boolean;
+  /** The host element it was last over: the ref it came from can hold another by now. */
+  host: HTMLElement | null;
   /** Where it last was over the host, in client px. The model ignores aims
    *  while the lens is down, so this is what the lens opens at. */
   client: { clientX: number; clientY: number } | null;
@@ -84,6 +86,7 @@ export function hostPointOf(host: HTMLElement | null, pointer: HostPointer): Lou
 /** What the loupe's input reaches past the pointer. */
 export interface HostLoupeInputDeps {
   shown: () => boolean;
+  host: () => HTMLElement | null;
   /** Aim the model at the pointer's last spot over the host. */
   aimAtPointer: () => void;
   /** Pick at `client`, the click's point, or at the pointer's last spot over the host when it is null. */
@@ -111,12 +114,14 @@ export function createHostLoupeInput(
     magnifyBy: deps.magnifyBy,
     aimAt: (clientX, clientY) => {
       pointer.over = true;
+      pointer.host = deps.host();
       pointer.client = { clientX, clientY };
       aimAtPointer();
       if (shown()) changed();
     },
     leave: () => {
       pointer.over = false;
+      pointer.host = null;
       pointer.client = null;
       changed();
     },

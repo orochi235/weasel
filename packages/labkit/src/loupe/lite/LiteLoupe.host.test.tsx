@@ -1,8 +1,9 @@
-import { fireEvent, render, screen } from '@testing-library/react';
-import { useRef } from 'react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { giveKeys } from '@weasel-js/react/testing/giveKeys';
+import { StrictMode, useRef } from 'react';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createPixelSource } from '../sources/pixelSource';
-import { LiteLoupe } from './LiteLoupe';
+import { LiteLoupe, type LiteLoupeProps } from './LiteLoupe';
 import { useHostMoves } from './useHostMoves';
 
 const realGetContext = HTMLCanvasElement.prototype.getContext;
@@ -20,12 +21,16 @@ const bubble = () => document.querySelector<HTMLElement>('.lk-loupe');
 const hover = (el: HTMLElement) => fireEvent.pointerMove(el, { clientX: 40, clientY: 25 });
 
 /** A lens on an external ref whose element is `host`'s, or none while `host` is null. */
-function Page({ host, lens }: { host: 'a' | 'b' | null; lens: ReturnType<typeof source> }) {
+function Page({
+  host,
+  lens,
+  ...rest
+}: { host: 'a' | 'b' | null; lens: ReturnType<typeof source> } & Omit<LiteLoupeProps, 'hostRef'>) {
   const ref = useRef<HTMLDivElement | null>(null);
   return (
     <>
       {host && <div key={host} ref={ref} data-testid={host} />}
-      <LiteLoupe hostRef={ref} source={lens} enabled />
+      <LiteLoupe hostRef={ref} source={lens} enabled {...rest} />
     </>
   );
 }
@@ -47,6 +52,41 @@ describe('<LiteLoupe> on an external ref', () => {
     hover(old);
     expect(bubble()).toBeNull();
     hover(screen.getByTestId('b'));
+    expect(bubble()).not.toBeNull();
+  });
+
+  it.each([
+    ['removed', null],
+    ['replaced', 'b'],
+  ] as const)('puts the lens away when the hovered host is %s', (_, next) => {
+    const lens = source();
+    const onLens = vi.fn();
+    const { rerender } = render(<Page host="a" lens={lens} onLens={onLens} />);
+    hover(screen.getByTestId('a'));
+    expect(bubble()).not.toBeNull();
+    rerender(<Page host={next} lens={lens} onLens={onLens} />);
+    expect(bubble()).toBeNull();
+    expect(onLens).toHaveBeenLastCalledWith(null);
+  });
+
+  it('puts a peeked lens away with its host while the key is held', () => {
+    const lens = source();
+    const { rerender } = render(<Page host="a" lens={lens} enabled={false} />);
+    hover(screen.getByTestId('a'));
+    giveKeys(screen.getByTestId('a'));
+    act(() => {
+      fireEvent.keyDown(window, { key: 'Alt' });
+    });
+    expect(bubble()).not.toBeNull();
+    rerender(<Page host="b" lens={lens} enabled={false} />);
+    expect(bubble()).toBeNull();
+  });
+
+  it('keeps a live hover through StrictMode’s remount of an unchanged host', () => {
+    const lens = source();
+    const { rerender } = render(<Page host="a" lens={lens} />, { wrapper: StrictMode });
+    hover(screen.getByTestId('a'));
+    rerender(<Page host="a" lens={lens} />);
     expect(bubble()).not.toBeNull();
   });
 

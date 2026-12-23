@@ -173,16 +173,23 @@ describe('createRoutedSource', () => {
   it.each([
     ['attached', true],
     ['hollow', false],
-  ])('samples through a lens (%s) from the region it shows, wherever the point lies', (_, attached) => {
-    const { left, right, slot } = page();
-    const regions = createLensRegions<null>();
-    regions.register(left, { pixels: fakeSource('aaaaaa', 'pixels') });
-    regions.register(right, { live: fakeSource('bbbbbb') });
-    const routed = createRoutedSource(regions, 'live', createRoutedSource(regions, 'pixels', null));
-    if (attached) routed.attach(slot, request(90, 10));
-    expect(routed.sample?.({ x: 110, y: 10 }, request(90, 10))).toBe('#aaaaaa');
-    expect(routed.sample?.({ x: 110, y: 10 })).toBe('#bbbbbb');
-  });
+  ])(
+    'samples through a lens (%s) from the region it shows, wherever the point lies',
+    (_, attached) => {
+      const { left, right, slot } = page();
+      const regions = createLensRegions<null>();
+      regions.register(left, { pixels: fakeSource('aaaaaa', 'pixels') });
+      regions.register(right, { live: fakeSource('bbbbbb') });
+      const routed = createRoutedSource(
+        regions,
+        'live',
+        createRoutedSource(regions, 'pixels', null),
+      );
+      if (attached) routed.attach(slot, request(90, 10));
+      expect(routed.sample?.({ x: 110, y: 10 }, request(90, 10))).toBe('#aaaaaa');
+      expect(routed.sample?.({ x: 110, y: 10 })).toBe('#bbbbbb');
+    },
+  );
 
   it('answers null through a lens whose region has no color at the point, not a neighbor’s', () => {
     const { left, right, slot } = page();

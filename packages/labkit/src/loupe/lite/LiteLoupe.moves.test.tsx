@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useRef } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { LensSource, LensSourceRequest } from '../sources/lensSource';
-import { LiteLoupe } from './LiteLoupe';
+import { LiteLoupe, type LiteLoupeProps } from './LiteLoupe';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -23,27 +23,66 @@ function recordingSource() {
   return { source, requests };
 }
 
-function Host({ source }: { source: LensSource<unknown> }) {
+function Host(props: Omit<LiteLoupeProps, 'hostRef'>) {
   const ref = useRef<HTMLDivElement | null>(null);
   return (
     <div ref={ref} data-testid="host">
-      <LiteLoupe hostRef={ref} source={source} enabled />
+      <LiteLoupe hostRef={ref} enabled {...props} />
     </div>
   );
 }
 
 const host = () => screen.getByTestId('host');
 
-it('re-aims the capture at the host’s new place after a scroll moves it under a still lens', () => {
+it('keeps the lens on a still pointer as a scroll moves its host, showing what is under it now', () => {
   const { source, requests } = recordingSource();
-  render(<Host source={source} />);
+  const onLens = vi.fn();
+  render(<Host source={source} onLens={onLens} />);
   fireEvent.pointerMove(host(), { clientX: 40, clientY: 25 });
   expect(requests.at(-1)?.reticle).toEqual({ x: 40, y: 25 });
   vi.spyOn(host(), 'getBoundingClientRect').mockReturnValue(new DOMRect(0, -30, 0, 0));
   act(() => {
     window.dispatchEvent(new Event('scroll'));
   });
-  expect(requests.at(-1)?.reticle).toEqual({ x: 40, y: -5 });
+  expect(requests.at(-1)?.reticle).toEqual({ x: 40, y: 25 });
+  const bubble = document.querySelector<HTMLElement>('.lk-loupe') as HTMLElement;
+  // Its 200 px box still centered on the pointer, which is now 55 px down the host.
+  expect(bubble.style.getPropertyValue('--lk-loupe-y')).toBe('-75px');
+  expect(onLens).toHaveBeenLastCalledWith(expect.objectContaining({ center: { x: 40, y: 55 } }));
+});
+
+it('puts the lens away when a scroll moves its host out from under a still pointer', () => {
+  const { source } = recordingSource();
+  render(<Host source={source} />);
+  let under: Element = host();
+  document.elementFromPoint = () => under;
+  try {
+    fireEvent.pointerMove(host(), { clientX: 40, clientY: 25 });
+    act(() => {
+      window.dispatchEvent(new Event('scroll'));
+    });
+    expect(document.querySelector('.lk-loupe')).not.toBeNull();
+    under = document.body;
+    act(() => {
+      window.dispatchEvent(new Event('scroll'));
+    });
+    expect(document.querySelector('.lk-loupe')).toBeNull();
+  } finally {
+    Reflect.deleteProperty(document, 'elementFromPoint');
+  }
+});
+
+it('samples a still aim again as its host moves, with no source attached', () => {
+  let color = '#ff0000';
+  const onColorChange = vi.fn();
+  const source = { ...recordingSource().source, sample: () => color };
+  render(<Host source={source} hollow onColorChange={onColorChange} />);
+  fireEvent.pointerMove(host(), { clientX: 40, clientY: 25 });
+  color = '#0000ff';
+  act(() => {
+    window.dispatchEvent(new Event('scroll'));
+  });
+  expect(onColorChange).toHaveBeenLastCalledWith('#0000ff');
 });
 
 it('places the bubble inside a bordered, scrolled lab body, where absolute positioning starts', () => {

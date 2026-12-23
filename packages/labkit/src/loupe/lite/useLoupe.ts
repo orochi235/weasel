@@ -16,6 +16,7 @@ import {
 } from './hostLoupe';
 import { squareRadiusOf } from './LoupeBubble';
 import type { LoupeLens, ResolvedLoupe } from './types';
+import { useFollowHost } from './useFollowHost';
 import { useLensReport } from './useLensReport';
 
 /** Options for {@link useLoupe}. */
@@ -221,7 +222,12 @@ export function useLoupe({
 }: UseLoupeOptions): LoupeState {
   const [, bump] = useReducer((n: number) => n + 1, 0);
 
-  const pointer = useRef<HostPointer>({ over: false, client: null, peeking: false }).current;
+  const pointer = useRef<HostPointer>({
+    over: false,
+    host: null,
+    client: null,
+    peeking: false,
+  }).current;
   const enabledRef = useLatest(enabled);
   const sampleRef = useLatest(sample);
   const onColorChangeRef = useLatest(options.onColorChange);
@@ -298,6 +304,7 @@ export function useLoupe({
   const inputRef = useRef<LoupeInputApi | null>(null);
   inputRef.current ??= createHostLoupeInput(pointer, {
     shown,
+    host: () => hostRefRef.current.current,
     aimAtPointer,
     changed: bump,
     magnifyBy: (deltaY) => magnify(modelRef.current, deltaY, wheelRateRef.current),
@@ -310,6 +317,9 @@ export function useLoupe({
     },
   });
 
+  const input = inputRef.current;
+  useFollowHost(hostRef, visible, pointer, { leave: input.leave, aimAtPointer });
+
   return {
     visible,
     aim: model.aim,
@@ -321,6 +331,6 @@ export function useLoupe({
     setFactor: model.setFactor,
     resample: model.resample,
     pick,
-    input: inputRef.current,
+    input,
   };
 }
