@@ -8,13 +8,17 @@ export const CHAR_WIDTH = 0.5;
 
 /** A line as the greek rung sets it, before any shrink: the width of its words, the spaces a paragraph opens with
  *  before them, the largest font size on it, and the size its height is set from, in world units, and the direction
- *  its paragraph reads in. */
-export interface GreekLine { indent: number; width: number; em: number; strut: number; direction: TextDirection }
+ *  its paragraph reads in. Its words are its paragraph's `cells` from `from` up to `to`. */
+export interface GreekLine {
+  indent: number; width: number; em: number; strut: number; direction: TextDirection;
+  cells: readonly GreekCell[]; from: number; to: number;
+}
 
 /** `d`'s lines, and the scale, at most 1, `fit: 'shrink'` sets them at. */
 export interface GreekSet { lines: GreekLine[]; scale: number }
 
-interface Cell { space: boolean; em: number; strut: number }
+/** A character: its font size, the size it holds its line open at, and which of `greekRunsOf`'s runs it is in. */
+export interface GreekCell { space: boolean; em: number; strut: number; run: number }
 
 /** Halvings the shrink search makes: the scale lands within 2^-16 of the largest that fits. */
 const SHRINK_STEPS = 16;
@@ -40,10 +44,10 @@ export function greekSizesOf(d: Pick<TextNodeData, 'style' | 'runs'>): { base: n
 
 /** `d`'s source lines as cells, one per character, each at its run's font size. A run sized in
  *  screen pixels, which never reaches the greek rung, reads as the node's size. */
-function paragraphsOf(d: Pick<TextNodeData, 'text' | 'style' | 'runs'>): { cells: Cell[]; strut: number; text: string }[] {
+function paragraphsOf(d: Pick<TextNodeData, 'text' | 'style' | 'runs'>): { cells: GreekCell[]; strut: number; text: string }[] {
   const sizes = greekSizesOf(d);
   const base = sizes.base === Infinity ? DEFAULT_TEXT_STYLE.fontSize : sizes.base;
-  const out = [{ cells: [] as Cell[], strut: base, text: '' }];
+  const out = [{ cells: [] as GreekCell[], strut: base, text: '' }];
   greekRunsOf(d).forEach((run, i) => {
     const size = sizes.runs[i]!;
     const em = size === Infinity ? base : size;
@@ -52,24 +56,26 @@ function paragraphsOf(d: Pick<TextNodeData, 'text' | 'style' | 'runs'>): { cells
     for (const ch of run.text) {
       const p = out[out.length - 1]!;
       if (ch === '\n') out.push({ cells: [], strut, text: '' });
-      else { p.cells.push({ space: /\s/.test(ch), em, strut }); p.text += ch; }
+      else { p.cells.push({ space: /\s/.test(ch), em, strut, run: i }); p.text += ch; }
     }
   });
   return out;
 }
 
-interface Word { lead: number; width: number; em: number; strut: number }
+interface Word { lead: number; width: number; em: number; strut: number; from: number; to: number }
 
-interface Paragraph { words: Word[]; strut: number; direction: TextDirection }
+interface Paragraph { cells: readonly GreekCell[]; words: Word[]; strut: number; direction: TextDirection }
 
 /** `cells` as words, each with the width of the spaces before it. */
-function wordsOf(cells: readonly Cell[]): Word[] {
+function wordsOf(cells: readonly GreekCell[]): Word[] {
   const out: Word[] = [];
   let lead = 0, word: Word | null = null;
-  for (const c of cells) {
+  for (let i = 0; i < cells.length; i++) {
+    const c = cells[i]!;
     const w = c.em * CHAR_WIDTH;
     if (c.space) { if (word) { out.push(word); word = null; lead = 0; } lead += w; continue; }
-    word ??= { lead, width: 0, em: 0, strut: 0 };
+    word ??= { lead, width: 0, em: 0, strut: 0, from: i, to: i };
+    word.to = i + 1;
     word.width += w;
     word.em = Math.max(word.em, c.em);
     word.strut = Math.max(word.strut, c.strut);
@@ -83,15 +89,17 @@ function wordsOf(cells: readonly Cell[]): Word[] {
 function wrappedLines(paragraphs: readonly Paragraph[], maxWidth: number): GreekLine[] {
   const out: GreekLine[] = [];
   for (const p of paragraphs) {
-    const blank = (): GreekLine => ({ indent: 0, width: 0, em: p.strut, strut: p.strut, direction: p.direction });
-    const opened = (indent: number): GreekLine => ({ indent, width: 0, em: 0, strut: 0, direction: p.direction });
+    const opened = (indent: number, from: number): GreekLine =>
+      ({ indent, width: 0, em: 0, strut: 0, direction: p.direction, cells: p.cells, from, to: from });
+    const blank = (): GreekLine => ({ ...opened(0, 0), em: p.strut, strut: p.strut });
     let line: GreekLine | null = null;
     for (const w of p.words) {
       const before: number = line ? line.indent + line.width : 0;
-      if (before + w.lead > 0 && before + w.lead + w.width > maxWidth) { out.push(line ?? blank()); line = opened(0); }
+      if (before + w.lead > 0 && before + w.lead + w.width > maxWidth) { out.push(line ?? blank()); line = opened(0, w.from); }
       else if (line) line.width += w.lead;
-      else line = opened(w.lead);
+      else line = opened(w.lead, w.from);
       line.width += w.width;
+      line.to = w.to;
       line.em = Math.max(line.em, w.em);
       line.strut = Math.max(line.strut, w.strut);
     }
@@ -103,6 +111,7 @@ function wrappedLines(paragraphs: readonly Paragraph[], maxWidth: number): Greek
 /** `d`'s lines set in `box`, wrapped at its width when the style wraps, and shrunk to fit it when `d.fit` is `'shrink'`. */
 export function greekSetOf(d: TextNodeData, box: Rect): GreekSet {
   const paragraphs = paragraphsOf(d).map((p): Paragraph => ({
+    cells: p.cells,
     words: wordsOf(p.cells),
     strut: p.strut,
     direction: paragraphDirection(p.text, d.style?.direction),

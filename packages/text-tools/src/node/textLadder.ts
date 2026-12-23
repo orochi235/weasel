@@ -2,18 +2,17 @@
 import { faceGeneration } from '@weasel-js/font';
 import { DEFAULT_TEXT_STYLE, resolveAlign, textEngineGeneration, verticalAlignOffset } from '@weasel-js/text';
 import { commandFill, type DrawCommand } from '@weasel-js/renderer';
-import { resolveFill, type PaintedFill } from '@weasel-js/paint';
+import { resolveFill, resolveStroke, strokeHasInk, type PaintedFill } from '@weasel-js/paint';
 import { nodeMemo, type InheritedPaint, type Ladder, type RectPose } from '@weasel-js/core';
 import type { TextNodeData } from './textPainter';
 import { textBackdropOf, textBoxOf } from './textFrame';
-import { greekSetOf, greekSizesOf, type GreekSet } from './greekLines';
+import { CHAR_WIDTH, greekRunsOf, greekSetOf, greekSizesOf, type GreekLine, type GreekSet } from './greekLines';
 
 /** Below this many device pixels of font size a text node draws its background, edge, and shadow, and no lines. */
 export const TEXT_GREEK_FROM_PX = 3;
 /** From this many device pixels of font size its glyphs are laid out; below, its lines are bars. */
 export const TEXT_FULL_FROM_PX = 6;
 
-const GREEK_FILL: PaintedFill = { paint: { kind: 'solid', color: 'rgba(0,0,0,1)' } };
 const GREEK_ALPHA = 0.35;
 const SLOT = 'shape:text-greek';
 const SET_SLOT = 'shape:text-greek-set';
@@ -42,8 +41,8 @@ export function textFontSizeOf(d: Pick<TextNodeData, 'style' | 'runs'>): number 
   return greekSizesOf(d).runs.reduce((most, size) => Math.max(most, size), 0);
 }
 
-/** One bar per line, as wide as its characters would roughly set, at the line pitch. No
- *  glyph is laid out: the bars stand in for text too small to read. */
+/** One bar per line, or one per paint along it, as wide as its characters would roughly set, at the line pitch,
+ *  and none where the text paints nothing. No glyph is laid out: the bars stand in for text too small to read. */
 export function paintGreekText(node: { data?: unknown }, pose: RectPose, inherited?: InheritedPaint): DrawCommand[] {
   const d = node.data as TextNodeData;
   const set = greekSetAt(node, pose);
@@ -56,11 +55,38 @@ export function paintGreekText(node: { data?: unknown }, pose: RectPose, inherit
   return held.cmds;
 }
 
+/** What each of `d`'s runs shows in, as a fill: its fill, or with none its stroke's paint, or null for neither. */
+function greekInksOf(d: TextNodeData, inherited: InheritedPaint | undefined): (PaintedFill | null)[] {
+  return greekRunsOf(d).map((run) => {
+    const fill = resolveFill(run.fill !== undefined ? run.fill : d.fill, inherited?.fill);
+    if (fill) return fill;
+    const stroke = resolveStroke(run.stroke ?? d.stroke, inherited?.stroke);
+    return strokeHasInk(stroke) ? { paint: stroke.paint } : null;
+  });
+}
+
+/** The stretches of `line`'s words that share one of `inks`, from where the words start, before any shrink. */
+function inkSpans(line: GreekLine, inks: readonly (PaintedFill | null)[]): { ink: PaintedFill; from: number; to: number }[] {
+  const out: { ink: PaintedFill; from: number; to: number }[] = [];
+  let at = 0;
+  for (let i = line.from; i < line.to; i++) {
+    const cell = line.cells[i]!;
+    const from = at;
+    at += cell.em * CHAR_WIDTH;
+    const ink = inks[cell.run];
+    if (!ink) continue;
+    const last = out[out.length - 1];
+    if (last && last.to === from && last.ink.paint === ink.paint) last.to = at;
+    else out.push({ ink, from, to: at });
+  }
+  return out;
+}
+
 function greekCommands(d: TextNodeData, pose: RectPose, { lines, scale: k }: GreekSet, inherited: InheritedPaint | undefined): DrawCommand[] {
   const box = textBoxOf(d, pose);
   const lineHeight = d.style?.lineHeight ?? DEFAULT_TEXT_STYLE.lineHeight;
   const align = d.style?.align ?? 'left';
-  const fill = resolveFill(d.fill, inherited?.fill ?? null) ?? GREEK_FILL;
+  const inks = greekInksOf(d, inherited);
   const clip = d.overflow === 'clip';
   let height = 0;
   for (const l of lines) height += l.strut * k * lineHeight;
@@ -79,15 +105,17 @@ function greekCommands(d: TextNodeData, pose: RectPose, { lines, scale: k }: Gre
     const set = (line.indent + line.width) * k;
     const start = box.x + (box.width - set) * ALIGN_SHARE[resolveAlign(align, line.direction)];
     const left = line.direction === 'rtl' ? start : start + line.indent * k;
-    const right = left + line.width * k;
-    const x = clip ? Math.max(left, pose.x) : left;
-    const width = (clip ? Math.min(right, pose.x + pose.width) : right) - x;
-    if (width <= 0) continue;
     const y = clip ? Math.max(barTop, pose.y) : barTop;
     const bottom = clip ? Math.min(barBottom, pose.y + pose.height) : barBottom;
-    const rect = { x, y, width, height: bottom - y };
-    const f = commandFill(fill, rect);
-    bars.push({ kind: 'path', path: { kind: 'rect', ...rect }, ...(f ? { fill: f } : {}) });
+    for (const span of inkSpans(line, inks)) {
+      const from = line.direction === 'rtl' ? left + (line.width - span.to) * k : left + span.from * k;
+      const to = from + (span.to - span.from) * k;
+      const x = clip ? Math.max(from, pose.x) : from;
+      const width = (clip ? Math.min(to, pose.x + pose.width) : to) - x;
+      if (width <= 0) continue;
+      const f = commandFill(span.ink, box);
+      if (f) bars.push({ kind: 'path', path: { kind: 'rect', x, y, width, height: bottom - y }, fill: f });
+    }
   }
   const out = textBackdropOf(d, pose);
   if (bars.length > 0) out.push({ kind: 'group', alpha: GREEK_ALPHA, children: bars });

@@ -1,10 +1,11 @@
 /** The greek rung's estimate of a text node's lines: wrapped as the full rung wraps them. */
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_TEXT_FILL } from '@weasel-js/text';
 import { paintGreekText } from './textLadder';
 import type { TextNodeData } from './textPainter';
 
 const bars = (data: TextNodeData, pose = { x: 0, y: 0, width: 100, height: 100 }) => {
-  const group = paintGreekText({ data }, pose).find((c) => c.kind === 'group');
+  const group = paintGreekText({ data: { fill: DEFAULT_TEXT_FILL, ...data } }, pose).find((c) => c.kind === 'group');
   return (group && group.kind === 'group' ? group.children : []).map((c) => (c.kind === 'path' && c.path.kind === 'rect' ? c.path : null)!);
 };
 

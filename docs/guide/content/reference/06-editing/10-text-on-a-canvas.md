@@ -90,8 +90,8 @@ content keys.
   box. The outline is cut with a boolean only where a glyph's bounds cross the box.
 - **The ladder.** Below 3 device pixels of the largest font size (`TEXT_GREEK_FROM_PX`), after any shrink, the
   node draws only its backdrop (background, edge, shadow). From there to 6 (`TEXT_FULL_FROM_PX`) each line is a
-  bar estimated from character counts at half an em per character, never laid out (`paintGreekText`). Text sized
-  in `{ px }` always draws in full (`textFontSizeOf` answers `Infinity`).
+  bar estimated from character counts at half an em per character, never laid out (`paintGreekText`), painted as
+  its runs are filled, or stroked where they have no fill. Text sized in `{ px }` always draws in full (`textFontSizeOf` answers `Infinity`).
 - **Generation.** The painter's memo and geometry follow the font faces and the registered layout engines, so a
   face that loads late redraws and re-measures every text node.
 

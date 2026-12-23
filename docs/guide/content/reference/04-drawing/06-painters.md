@@ -317,7 +317,7 @@ Its `ladder` is `TEXT_LADDER`, measured by `textFontSizeOf`: the largest font si
 | Rung | From | Draws |
 |---|---|---|
 | `backdrop` | 0 | Background, edge, and shadow; skips children. |
-| `greek` | `TEXT_GREEK_FROM_PX` (3) | The backdrop, and one bar per line in the text's fill (black without one) at 0.35 alpha (`paintGreekText`). |
+| `greek` | `TEXT_GREEK_FROM_PX` (3) | The backdrop, and one bar per line at 0.35 alpha, in the fill of each run on it, or its stroke's paint without one, (`paintGreekText`). |
 | `full` | `TEXT_FULL_FROM_PX` (6) | The glyphs. |
 
 ### Measurements

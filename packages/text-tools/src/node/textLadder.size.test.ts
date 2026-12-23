@@ -4,6 +4,7 @@ import { createLodWalk, type SceneNode as Node } from '@weasel-js/core';
 import type { RectPose } from '@weasel-js/core';
 import { withTextPainter } from '../testing/textPainter';
 import type { TextNodeData } from './textPainter';
+import { DEFAULT_TEXT_FILL } from '@weasel-js/text';
 import { paintGreekText, textFontSizeOf } from './textLadder';
 
 withTextPainter();
@@ -35,7 +36,7 @@ describe('kit:text rung size', () => {
   });
 
   it('sets each bar at the largest size on its line', () => {
-    const [head, body] = barHeights(paintGreekText({ data: heading }, { x: 0, y: 0, width: 400, height: 200 }));
+    const [head, body] = barHeights(paintGreekText({ data: { ...heading, fill: DEFAULT_TEXT_FILL } }, { x: 0, y: 0, width: 400, height: 200 }));
     expect(head).toBeCloseTo(60 * 0.6);
     expect(body).toBeCloseTo(16 * 0.6);
   });
@@ -53,7 +54,7 @@ describe('kit:text rung size', () => {
 
   it('sets a relatively sized line at its size, no closer to the next than the node size holds it', () => {
     const tops = (fontScale: number) => {
-      const data: TextNodeData = { text: 'a\nb', style: { fontSize: 10, lineHeight: 1 }, runs: [{ text: 'a', fontScale }, { text: '\nb' }] };
+      const data: TextNodeData = { text: 'a\nb', fill: DEFAULT_TEXT_FILL, style: { fontSize: 10, lineHeight: 1 }, runs: [{ text: 'a', fontScale }, { text: '\nb' }] };
       const cmds = paintGreekText({ data }, { x: 0, y: 0, width: 400, height: 200 });
       const group = cmds.find((c) => c.kind === 'group');
       return { heights: barHeights(cmds), second: group?.kind === 'group' && group.children[1]?.kind === 'path' && group.children[1].path.kind === 'rect' ? group.children[1].path.y : NaN };
