@@ -6619,3 +6619,6 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): a run grammar marker that lists a flag twice turns it on, as if listed once, in
   `markdownToRuns` and `runsToMarkdown` alike. Reading each listing as a toggle, so a doubled flag cancels, was the
   alternative; `RunMarker.flags` names the flags a marker turns on, and that list has one reading, so it does not throw.
+- 2026-12-23 (the fixer's call): a run grammar whose delimiter is a line break (LF, CR, VT, FF, NEL, U+2028, or U+2029)
+  throws in `markdownToRuns` and `runsToMarkdown`, since the format keeps line breaks as text inside a run. Letting a
+  custom grammar consume them as markers, and saying so in the contract, was the alternative.

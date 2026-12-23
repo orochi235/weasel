@@ -6,9 +6,13 @@
  */
 import type { RunFlag, RunGrammar, RunMarker } from '../runs';
 
+/** One UTF-16 unit layout always breaks a line after: UAX #14's hard breaks less the CRLF pair. */
+const LINE_BREAK = /^[\n\v\f\r\u0085\u2028\u2029]$/;
+
 /** A grammar's markers in its own order, each flag listed once, since a marker turns its flags on and a flag
  *  listed twice is still just on. Throws for a delimiter that is not one UTF-16 unit, or is the backslash that
- *  escapes, which the reader could not find again in what the writer wrote; and for a `repeat` that is not a positive integer, which no run of delimiters could be read as. */
+ *  escapes, which the reader could not find again in what the writer wrote, or a line break, which the format
+ *  keeps as text; and for a `repeat` that is not a positive integer, which no run of delimiters could be read as. */
 export function checkedMarkers(grammar: RunGrammar): RunMarker[] {
   return grammar.markers.map((m) => {
     if (m.delimiter.length !== 1 || /[\ud800-\udfff]/.test(m.delimiter)) {
@@ -16,6 +20,9 @@ export function checkedMarkers(grammar: RunGrammar): RunMarker[] {
         + 'spell a doubled marker with `repeat` instead');
     }
     if (m.delimiter === '\\') throw new Error('run grammar: a backslash cannot be a delimiter; it escapes the delimiters');
+    if (LINE_BREAK.test(m.delimiter)) {
+      throw new Error(`run grammar: the line break ${JSON.stringify(m.delimiter)} cannot be a delimiter; line breaks are text`);
+    }
     if (!Number.isInteger(m.repeat) || m.repeat < 1) {
       throw new Error(`run grammar: the ${JSON.stringify(m.delimiter)} marker's repeat ${String(m.repeat)} is not a positive integer`);
     }

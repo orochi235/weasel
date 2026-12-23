@@ -270,8 +270,9 @@ the kit writes to the clipboard beside plain text, and what the canvas markdown 
 | `markdownToRuns(input, grammar = MARKDOWN_RUN_GRAMMAR)` | The string read as runs, each flag it turns on set `true`. |
 
 - **A grammar is checked when used.** Both functions throw for a `delimiter` that is not one character of one
-  UTF-16 unit (spell a doubled marker with `repeat`), for a backslash as a delimiter, and for a `repeat` that is
-  not a positive integer. A flag a marker lists twice is on, as if listed once.
+  UTF-16 unit (spell a doubled marker with `repeat`), for a backslash or a line break (LF, CR, VT, FF, NEL,
+  U+2028, or U+2029) as a delimiter, and for a `repeat` that is not a positive integer. A flag a marker lists
+  twice is on, as if listed once.
 - **Markers on one delimiter match longest first**, which is what lets `***` mean something other than `**`
   then `*`. A backslash escapes any delimiter and itself, in both directions; before any other character it is
   text.

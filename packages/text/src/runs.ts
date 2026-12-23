@@ -130,7 +130,8 @@ export type RunFlag = 'bold' | 'italic' | 'underline' | 'strikethrough' | 'overl
 /** One inline marker: a delimiter repeated `repeat` times, and the flags it
  *  turns on between its opening and closing occurrence. */
 export interface RunMarker {
-  /** One character of one UTF-16 unit; a longer one throws. */
+  /** One character of one UTF-16 unit, neither the backslash that escapes nor a line break, which is text;
+   *  anything else throws. */
   delimiter: string;
   /** A positive integer; anything else throws. */
   repeat: number;
