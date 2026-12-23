@@ -291,7 +291,7 @@ machine while it is mounted.
 it also hands `host` an accessor so the scene's edits go to the open mode's journal. Unmounting detaches it,
 landing an open journal on the history as one entry, and clears the accessor. The machine is remade when `host`'s
 history or `opts.modes` changes, compared by identity: pass a stable array. `initial` and `initialTargetId` are
-read once, on first render; `journalSoftModes` is read as of the last render.
+read from the render that makes a machine, and changing them alone makes no new one; `journalSoftModes` is read as of the last render.
 
 `useModeId(machine)` returns the active mode's id and re-renders when it changes.
 

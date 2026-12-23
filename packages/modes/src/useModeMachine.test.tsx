@@ -2,7 +2,8 @@ import { renderHook } from '@testing-library/react';
 import { StrictMode, useLayoutEffect } from 'react';
 import { createHistory, type Journal } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_MODES } from './presets/default';
+import type { ModeDefinition } from './modeDefinition';
+import { DEFAULT_MODES, NORMAL } from './presets/default';
 import { useModeMachine, type ModeMachineHost, type UseModeMachineOptions } from './useModeMachine';
 
 function host(): ModeMachineHost & { accessor: (() => Journal | null) | null } {
@@ -41,6 +42,27 @@ describe('useModeMachine', () => {
     // @ts-expect-error the hook owns attachment
     const opts: UseModeMachineOptions = { modes: DEFAULT_MODES, detached: true };
     expect(opts.modes).toBe(DEFAULT_MODES);
+  });
+
+  it('opens a machine made for a new history or set of modes where that render says to', () => {
+    type Props = { h: ModeMachineHost; modes: readonly ModeDefinition[]; initial?: string; initialTargetId?: string };
+    const first = host();
+    const { result, rerender } = renderHook(({ h, ...opts }: Props) => useModeMachine(h, opts), {
+      initialProps: { h: first, modes: DEFAULT_MODES, initial: 'path-edit', initialTargetId: 'p' } as Props,
+    });
+    const second = host();
+    rerender({ h: second, modes: DEFAULT_MODES, initial: 'path-edit', initialTargetId: 'q' });
+    expect(result.current.getActiveTargetId()).toBe('q');
+    expect(first.history.activeJournal?.()).toBeNull();
+
+    const machine = result.current;
+    rerender({ h: second, modes: DEFAULT_MODES, initial: 'path-edit', initialTargetId: 'r' });
+    expect(result.current).toBe(machine);
+    expect(machine.getActiveTargetId()).toBe('q');
+
+    rerender({ h: second, modes: [NORMAL] });
+    expect(result.current.registry.current().id).toBe('normal');
+    expect(result.current.getActiveTargetId()).toBeNull();
   });
 
   it('closes the open journal on unmount, keeping its edits and the mode, and lets go of the host', () => {

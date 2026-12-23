@@ -24,16 +24,18 @@ export type UseModeMachineOptions = Omit<CreateModeMachineOptions, 'history' | '
 export function useModeMachine(host: ModeMachineHost, opts: UseModeMachineOptions): ModeMachine {
   const latest = useLatest(opts);
   const { history } = host;
-  const { modes } = opts;
+  const { modes, initial, initialTargetId } = opts;
   const [journalSoftModes] = useState(() => () => latest.current.journalSoftModes?.() ?? true);
-  const [start] = useState(() => ({
-    ...(opts.initial !== undefined ? { initial: opts.initial } : {}),
-    initialTargetId: opts.initialTargetId ?? null,
-  }));
   // Made detached, so making it touches no history and a render may do it twice.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `initial` and its target say where a new machine opens; changing them makes no new one.
   const machine = useMemo(
-    () => createModeMachine({ modes, history, journalSoftModes, ...start, detached: true }),
-    [modes, history, journalSoftModes, start],
+    () => createModeMachine({
+      modes, history, journalSoftModes, detached: true,
+      ...(initial !== undefined ? { initial } : {}),
+      ...(initialTargetId !== undefined ? { initialTargetId } : {}),
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [modes, history, journalSoftModes],
   );
   useEffect(() => {
     host.setActiveJournalAccessor(() => machine.getActiveJournal());
