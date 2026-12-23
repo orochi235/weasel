@@ -165,7 +165,7 @@ Each node of the schema becomes rows by its kind:
 
 | Node | Rows |
 |---|---|
-| `action` leaf | An item from the registry, one per variant for a parametric action (keys `<key>/<variant>`). `action` may name `id:variant` to pick one. The label is the leaf's `label`, else its `name`, else the action's; the leaf's `access`, `shortcut`, `icon`, and `activeIf` win over the action's own. An action carrying `settings` is a submenu of its settings form. |
+| `action` leaf | An item from the registry, one per variant for a parametric action (keys `<key>/<variant>`). `action` may name `id:variant` to pick one. The label is the leaf's `label`, else its `name`, else the action's; the leaf's `access`, `shortcut`, `icon`, `grade`, and `activeIf` win over the action's own, except that the row of each variant keeps its own label, icon, and shortcut. An action carrying `settings` is a submenu of its settings form. |
 | `action` leaf with only `run` | A disabled row with a development warning: a menu holds no code, so it can be saved as data. Nothing at all without a label. |
 | `actions` leaf | One item per action in the registry group `group`, in registry order, except that the keys `order` names lead. |
 | `boolean` | A checked item that toggles the value. |

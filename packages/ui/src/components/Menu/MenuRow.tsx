@@ -88,19 +88,22 @@ export function MenuRow(props: {
     },
     onClick,
   };
+  const shortcut = (e.kind === 'item' || e.kind === 'submenu') && e.shortcut
+    ? <span className={s.shortcut}>{typeof e.shortcut === 'string' ? e.shortcut : formatShortcut(e.shortcut)}</span>
+    : null;
   const content = (
     <>
       <span className={s.icon} aria-hidden="true">{e.kind === 'item' && e.checked ? '✓' : resolveIcon(e.kind !== 'color' && typeof e.icon === 'string' ? e.icon : undefined, 16)}</span>
       <AccessLabel label={e.label} access={e.access} />
-      {e.kind === 'item' && e.shortcut && (
-        <span className={s.shortcut}>{typeof e.shortcut === 'string' ? e.shortcut : formatShortcut(e.shortcut)}</span>
-      )}
+      {e.kind === 'item' && shortcut}
       {e.kind === 'number' && <MenuNumberValue entry={e} rowId={id} controller={props.controller} />}
       {e.kind === 'color' && (
         <MenuColorValue entry={e} controller={props.controller} row={row} rowId={id} picking={props.picking} onPicked={props.onPicked} />
       )}
       {e.kind === 'text' && <MenuTextValue entry={e} rowId={id} controller={props.controller} />}
-      {e.kind === 'submenu' && <Caret className={s.caret} />}
+      {e.kind === 'submenu' && (shortcut
+        ? <span className={s.opens}>{shortcut}<Caret className={s.caret} /></span>
+        : <Caret className={s.caret} />)}
     </>
   );
   if (!link) return <div ref={row} {...common}>{content}</div>;

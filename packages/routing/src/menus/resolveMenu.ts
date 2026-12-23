@@ -79,7 +79,22 @@ const noop = () => {};
 const withAccess = (access?: string): { access?: string } => (access ? { access } : {});
 
 /** What an `action` leaf says of its row over the registered action's own. */
-type ActionOwn = Pick<PrefAction, 'access' | 'shortcut' | 'icon' | 'activeIf'>;
+type ActionOwn = Pick<PrefAction, 'access' | 'shortcut' | 'icon' | 'activeIf' | 'grade'>;
+
+/** What a row shows of `it` besides its label and state: the leaf's words, `own`, where it has them, over the
+ *  registered action's. */
+function shownOf(it: ActionItem, own: ActionOwn) {
+  const icon = own.icon ?? it.icon;
+  const grade = own.grade ?? it.grade;
+  const shortcut = own.shortcut ?? shortcutOf(it);
+  return {
+    ...withAccess(own.access),
+    ...(icon ? { icon } : {}),
+    ...(it.description ? { description: it.description } : {}),
+    ...(grade ? { grade } : {}),
+    ...(shortcut ? { shortcut } : {}),
+  };
+}
 
 function itemOf(ctx: Ctx, it: ActionItem, key: string, label: string, off: boolean, own: ActionOwn = {}): MenuEntry {
   const deps = ctx.src.depsFor(it.action);
@@ -93,10 +108,7 @@ function itemOf(ctx: Ctx, it: ActionItem, key: string, label: string, off: boole
     kind: 'item',
     key,
     label,
-    ...withAccess(own.access),
-    icon: own.icon ?? it.icon,
-    ...hintOf(it),
-    shortcut: own.shortcut ?? shortcutOf(it),
+    ...shownOf(it, own),
     disabled: off || !enabled,
     ...why,
     checked: own.activeIf !== undefined && ctx.read
@@ -110,11 +122,6 @@ const shortcutOf = (it: ActionItem): string | ActionShortcut | undefined => {
   const shown = actionItemShortcuts(it);
   return typeof shown === 'string' ? shown : shown[0];
 };
-
-const hintOf = ({ description, grade }: ActionItem): Pick<ActionItem, 'description' | 'grade'> => ({
-  ...(description ? { description } : {}),
-  ...(grade ? { grade } : {}),
-});
 
 /** An action carrying settings as a submenu of its form's rows, read when the
  *  menu resolves; each change runs the action with the params it makes, an ongoing one as one whole edit. */
@@ -150,9 +157,7 @@ function settingsOf(
     kind: 'submenu',
     key,
     label,
-    ...((own.icon ?? it.icon) ? { icon: own.icon ?? it.icon } : {}),
-    ...hintOf(it),
-    ...withAccess(own.access),
+    ...shownOf(it, own),
     ...(entries.length === 0 ? { disabled: true, ...why } : {}),
     entries,
   };
@@ -192,7 +197,9 @@ function actionRows(ctx: Ctx, leaf: PrefAction, key: string, off: boolean): Menu
   }
   const items = itemsNamed(ctx, leaf.action);
   if (items.length === 1) return [itemOf(ctx, items[0]!, key, own || items[0]!.label, off, leaf)];
-  return items.map((it) => itemOf(ctx, it, `${key}/${it.key}`, it.label, off));
+  // What the leaf says of one row, its icon, shortcut, and letter, is each variant's own to say; the rest holds for all.
+  const { access: _access, icon: _icon, shortcut: _shortcut, ...all } = leaf;
+  return items.map((it) => itemOf(ctx, it, `${key}/${it.key}`, it.label, off, all));
 }
 
 /** The items of an `actions` leaf's group, in registry order but for the keys its `order` names, which lead. */

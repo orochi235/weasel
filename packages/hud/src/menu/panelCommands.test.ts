@@ -28,6 +28,20 @@ const strokes = (cmds: readonly DrawCommand[]) =>
   cmds.flatMap((c) => (c.kind === 'path' && c.stroke && !c.fill ? [c] : []));
 
 describe('panelCommands', () => {
+  it("draws a submenu row's shortcut clear of its caret, in either direction", () => {
+    const entry: MenuEntry = { kind: 'submenu', key: 'tune', label: 'Tune', shortcut: 'F5', entries: [] };
+    for (const direction of ['ltr', 'rtl'] as const) {
+      const cmds = panelCommands({ ...ctx, direction }, b, [entry], null, undefined, { ...OPENED_VALUES, measure: lineBy((t) => t.length * 7) });
+      const key = texts(cmds).find((c) => JSON.stringify(c).includes('F5')) as { x: number; maxWidth?: number } | undefined;
+      const caret = strokes(cmds)[0]!;
+      const xs = caret.kind === 'path' && caret.path.kind === 'polygon' ? [...caret.path.coords].filter((_, k) => k % 2 === 0) : [];
+      expect(key).toBeDefined();
+      expect(xs.length).toBeGreaterThan(0);
+      if (direction === 'ltr') expect(Math.min(...xs)).toBeGreaterThanOrEqual(key!.x + 2 * 7);
+      else expect(Math.max(...xs)).toBeLessThanOrEqual(key!.x);
+    }
+  });
+
   it('draws a check in the icon column for a checked row, and none for an unchecked one', () => {
     const on: MenuEntry = { kind: 'item', key: 'on', label: 'Grid', checked: true, run };
     const off: MenuEntry = { kind: 'item', key: 'off', label: 'Grid', checked: false, run };
