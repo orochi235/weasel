@@ -3,7 +3,8 @@ import type { PrefOrder } from '@weasel-js/prefs';
 import { isEditableTarget, ownMatches } from '@weasel-js/gestures';
 import { useLatest } from '@weasel-js/react';
 import { BAR_IN, BAR_ROOT, BAR_UNIT } from './barOrder';
-import { BAR_LEAD } from './barMarks';
+import { BAR_ITEM, BAR_LEAD, BAR_MORE } from './barMarks';
+import type { BarFold } from './useBarFold';
 import { containerUnits, grabbedUnit, movedInto, ownUnitAt, ownUnits } from './useBarReorder';
 import { activeNear, focusIsNowhere, rootOf } from '../../focusNear';
 import { inlineDirection, type RovingDirection } from '../../useRovingTabIndex';
@@ -21,6 +22,8 @@ export interface BarReorderKeysArgs {
   /** The way the bar's items run across the screen, which Left and Right follow. Default: the root's computed
    *  `direction`. A bar laid along a curve passes its run's. */
   dir?: RovingDirection;
+  /** What the bar folds into its More menu, and whether that is settled for the items it now holds. */
+  fold: Pick<BarFold, 'rest' | 'settled'>;
   /** As on `useBarReorder`: every child key of a container, so children nothing draws keep their places. */
   keysOf?: (container: string) => readonly string[] | undefined;
 }
@@ -64,16 +67,16 @@ function nameOf(unit: HTMLElement): string {
 /**
  * Alt+Left/Right (Alt+Up/Down on a vertical bar) moves the marked unit holding focus one place along its
  * container's list, and with Shift moves the group it sits in. An end of the line does nothing, and so does a
- * text-entry field, which keeps Alt+arrow for word motion. Each move calls `onReorder` once, keeps focus on the
- * control that had it, and sets `announcement`.
+ * text-entry field, which keeps Alt+arrow for word motion. Each move calls `onReorder` once and sets `announcement`.
+ * Focus stays on the control that had it, or goes to the More button, whose menu stays shut, where the move folded it.
  */
-export function useBarReorderKeys({ root, order, onReorder, vertical, dir, keysOf }: BarReorderKeysArgs): BarReorderKeys {
+export function useBarReorderKeys({ root, order, onReorder, vertical, dir, fold, keysOf }: BarReorderKeysArgs): BarReorderKeys {
   const latest = useLatest({ order, onReorder, keysOf });
   const [announcement, setAnnouncement] = useState('');
   // Each move renders, so a refocus a host's refusal leaves unanswered is dropped then, not on some later render.
   const [moves, setMoves] = useState(0);
   const pending = useRef<{ container: string; key: string; from: number; name: string } | null>(null);
-  const refocus = useRef<{ container: string; key: string; index: number } | null>(null);
+  const refocus = useRef<{ container: string; key: string; item: string | null; index: number } | null>(null);
   // Units stop being marked when `onReorder` goes, so the controls named last time are cleared by reference, each back
   // to the shortcuts it named itself.
   const named = useRef(new Set<HTMLElement>());
@@ -94,13 +97,15 @@ export function useBarReorderKeys({ root, order, onReorder, vertical, dir, keysO
   useLayoutEffect(() => {
     const el = root.current;
     if (el === null) return;
-    const want = refocus.current;
-    refocus.current = null;
+    const want = fold.settled ? refocus.current : null;
     if (want !== null) {
+      refocus.current = null;
       const found = ownUnits(el).find((unit) => unit.getAttribute(BAR_UNIT) === want.key && (unit.getAttribute(BAR_IN) ?? '') === want.container);
       if (found && focusIsNowhere(found)) {
         const controls = controlsOf(found).filter((control) => !control.matches(':disabled'));
         controls[Math.min(want.index, controls.length - 1)]?.focus();
+      } else if (!found && fold.rest.some((item) => item.key === want.item) && focusIsNowhere(el)) {
+        el.querySelector<HTMLElement>(`:scope > [${BAR_MORE}] button`)?.focus();
       }
     }
     const keys = enabled ? (vertical ? 'Alt+ArrowUp Alt+ArrowDown' : 'Alt+ArrowLeft Alt+ArrowRight') : null;
@@ -156,7 +161,7 @@ export function useBarReorderKeys({ root, order, onReorder, vertical, dir, keysO
     const next = movedInto(was, container, listOf?.(container), units, from, { unit: neighbor, after: !back });
     if (next === was) return;
     const index = controlsOf(grabbed).indexOf(activeNear(grabbed) as HTMLElement);
-    if (index >= 0) refocus.current = { container: grabbed.getAttribute(BAR_IN) ?? '', key: grabbed.getAttribute(BAR_UNIT)!, index };
+    if (index >= 0) refocus.current = { container: grabbed.getAttribute(BAR_IN) ?? '', key: grabbed.getAttribute(BAR_UNIT)!, item: grabbed.closest(`[${BAR_ITEM}]`)?.getAttribute(BAR_ITEM) ?? null, index };
     pending.current = { container, key, from, name: nameOf(units[from]!.els[0]!) };
     setMoves((n) => n + 1);
     done(next);

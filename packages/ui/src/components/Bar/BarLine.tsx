@@ -46,7 +46,7 @@ export function BarLine(props: BarLineProps) {
   const roveRef = rove.rootRef;
   const fit = useFitScope(barRef);
   useBarReorder({ root: barRef, order: props.order, onReorder: props.onReorder, keysOf: props.keysOf, measure: (el, p) => (props.wrap ? wrappedPosition(el, p, vertical, inlineDirection(el) === 'rtl') : vertical ? p.clientY : p.clientX) });
-  const keys = useBarReorderKeys({ root: barRef, order: props.order, onReorder: props.onReorder, keysOf: props.keysOf, vertical });
+  const keys = useBarReorderKeys({ root: barRef, order: props.order, onReorder: props.onReorder, keysOf: props.keysOf, vertical, fold });
   const root = barRoot({ framed, label });
   const Root = root.status ? 'footer' : 'div';
 

@@ -85,7 +85,7 @@ export function BarAlong(props: BarAlongProps): ReactElement {
       // An item's own left to right runs along the run, unless the run reads right to left or stood the item upright.
       return center + (turned === (run.direction === 'rtl') ? 1 : -1) * middleWithin(item, unit);
     } });
-  const keys = useBarReorderKeys({ root: rootRef, order: props.order, onReorder: props.onReorder, keysOf: props.keysOf, vertical: false, dir: screenDirection(run) });
+  const keys = useBarReorderKeys({ root: rootRef, order: props.order, onReorder: props.onReorder, keysOf: props.keysOf, vertical: false, dir: screenDirection(run), fold });
   const rove = useRovingTabIndex<HTMLDivElement>({ orientation: 'horizontal', itemSelector: props.rovingItems });
   const roveRef = rove.rootRef;
   const { role, status } = barRoot(props);
