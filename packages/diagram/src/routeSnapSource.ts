@@ -18,18 +18,12 @@ export interface RouteSnapSourceOptions {
   reachPx: number;
 }
 
-type Axis = 'x' | 'y';
+const BOTH: readonly Vec2[] = [{ x: 0, y: 1 }, { x: 1, y: 0 }];
 
-const BOTH: readonly Axis[] = ['x', 'y'];
-/** The direction of the line holding coordinate `axis` fixed. */
-const ALONG: Record<Axis, Vec2> = { x: { x: 0, y: 1 }, y: { x: 1, y: 0 } };
-
-/** The coordinates a port lines up on: a port facing east or west on y, one
- *  facing north or south on x, and one facing nowhere on both. */
-function portAxes(port: Port): readonly Axis[] {
-  const n = port.normal;
-  if (n === null) return BOTH;
-  return Math.abs(n.x) >= Math.abs(n.y) ? ['y'] : ['x'];
+function portDirections({ normal }: Port): readonly Vec2[] {
+  if (normal === null) return BOTH;
+  const length = Math.hypot(normal.x, normal.y);
+  return length === 0 ? BOTH : [{ x: normal.x / length, y: normal.y / length }];
 }
 
 /** A pointer source for a route drag: a line through each stop on each axis,
@@ -37,8 +31,8 @@ function portAxes(port: Port): readonly Axis[] {
  *  handle lands. */
 export function routeSnapSource(opts: RouteSnapSourceOptions): SnapSource {
   const targets = [
-    ...opts.stops.map((at) => ({ at, axes: BOTH })),
-    ...opts.ports.map((p) => ({ at: p.point, axes: portAxes(p) })),
+    ...opts.stops.map((at) => ({ at, dirs: BOTH })),
+    ...opts.ports.map((p) => ({ at: p.point, dirs: portDirections(p) })),
   ];
   return {
     id: opts.id,
@@ -48,13 +42,22 @@ export function routeSnapSource(opts: RouteSnapSourceOptions): SnapSource {
     gestures: ['point'],
     *collect(q): Iterable<SourceCandidate> {
       for (const p of q.probes) {
-        const { min, max } = q.reachBounds(p);
+        const { max } = q.reachBounds(p);
         for (const t of targets) {
-          for (const axis of t.axes) {
-            if (!(t.at[axis] >= min[axis] && t.at[axis] <= max[axis])) continue;
+          for (const dir of t.dirs) {
+            const along = (p.at.x - t.at.x) * dir.x + (p.at.y - t.at.y) * dir.y;
+            const at = { x: t.at.x + along * dir.x, y: t.at.y + along * dir.y };
+            if (dir.x === 0 || dir.y === 0) {
+              if (!q.inReach(p, at)) continue;
+            } else {
+              // Compare in the line's perpendicular direction, accounting for non-uniform zoom.
+              const across = (p.at.x - t.at.x) * dir.y - (p.at.y - t.at.y) * dir.x;
+              const reach = Math.hypot((max.x - p.at.x) * dir.y, (max.y - p.at.y) * dir.x);
+              if (Math.abs(across) > reach) continue;
+            }
             yield {
               probe: p.id,
-              locus: { at: { ...p.at, [axis]: t.at[axis] }, dirs: [ALONG[axis]] },
+              locus: { at, dirs: [dir] },
               mark: (delta) => ({
                 kind: 'line',
                 from: t.at,

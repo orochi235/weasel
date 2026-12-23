@@ -6554,3 +6554,7 @@ Calls the lanes made without a ruling:
 ## Diagram orthogonal port facing
 
 - 2026-12-22 (the fixer's call): Orthogonal routes honor the sign of each port's dominant axis, including on aligned legs. A leg that cannot honor its port directions directly jogs outward, using endpoint bounds for clearance when supplied.
+
+## Diagram route snapping
+
+- 2026-12-22 (the fixer's call): A route bend snaps along the resolved facing of a port, including the diagonal of an unrotated corner port. Ports without a facing and neighboring stops offer both canvas axes.
