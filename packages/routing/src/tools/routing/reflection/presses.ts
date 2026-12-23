@@ -1,4 +1,5 @@
 import { chordCodesFor, codesTyping, eventKeyName, keysTypedBy, matchSpec, type GestureSpec, type InputEvent, type KeyHeldSpec, type KeySpec } from '@weasel-js/gestures';
+import { createPart } from '@weasel-js/registry';
 import { argKeysOf, modifierStates, type Platform } from './conflictKeys';
 import type { RegistryEntry } from './registry';
 
@@ -33,11 +34,11 @@ export function pressesOf(entry: RegistryEntry, platform: Platform): readonly Pr
   return argKeysOf(entry).flatMap((arg) => states.map((mods) => ({ id: `${arg}\u0001\u0001${mods.join('+')}`, arg, mods })));
 }
 
-const cache = new WeakMap<GestureSpec, { mac?: readonly Press[]; other?: readonly Press[] }>();
+/** Each key spec's presses, filled per platform as each is first asked for. */
+const knownPressesOf = createPart((_spec: KeySpec | KeyHeldSpec): { mac?: readonly Press[]; other?: readonly Press[] } => ({}));
 
 function keystrokesOf(spec: KeySpec | KeyHeldSpec, platform: Platform): readonly Press[] {
-  const known = cache.get(spec) ?? {};
-  cache.set(spec, known);
+  const known = knownPressesOf(spec);
   return platform === 'mac' ? (known.mac ??= matchedKeystrokes(spec, platform)) : (known.other ??= matchedKeystrokes(spec, platform));
 }
 
