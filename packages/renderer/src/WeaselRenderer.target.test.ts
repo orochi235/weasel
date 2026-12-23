@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { fakeGpuDevice } from './testing/fakeGpuDevice';
 import { createGLRecorder } from './testing/glRecorder';
 import { WeaselRenderer } from './WeaselRenderer';
 
@@ -223,5 +224,32 @@ describe('WeaselRenderer clear policy', () => {
     const firstClear = names.indexOf('clear');
     expect(scissorEnabled).toBeGreaterThanOrEqual(0);
     expect(firstClear).toBeGreaterThan(scissorEnabled);
+  });
+});
+
+describe('WeaselRenderer drawing size on a canvas of its own', () => {
+  it.each([[82.5, 1.4, 115], [50, 1.15, 57]])('covers the canvas and no more at %s CSS px and dpr %s', (css, dpr, side) => {
+    const fake = fakeGpuDevice();
+    const canvas = { width: 0, height: 0 };
+    const r = new WeaselRenderer({
+      gpu: { device: fake.device, canvas: canvas as unknown as HTMLCanvasElement, context: fake.contextOf(canvas) },
+      width: css, height: css, dpr,
+    });
+    const recorder = createGLRecorder({ drawingBufferWidth: side, drawingBufferHeight: side });
+    const onGl = new WeaselRenderer({ gl: recorder.gl, width: css, height: css, dpr });
+    const check = () => {
+      expect([canvas.width, canvas.height]).toEqual([side, side]);
+      recorder.reset();
+      onGl.render([]);
+      expect(recorder.calls.filter((c) => c.name === 'viewport').at(-1)!.args).toEqual([0, 0, side, side]);
+      const { width, height } = onGl.renderIds([]);
+      expect([width, height]).toEqual([side, side]);
+    };
+    check();
+    for (const each of [r, onGl]) {
+      each.resize({ width: 10, height: 10, dpr: 1 });
+      each.resize({ width: css, height: css, dpr });
+    }
+    check();
   });
 });
