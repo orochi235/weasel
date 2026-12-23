@@ -7,6 +7,9 @@ import { extractPolylines, type Polyline } from '../tessellate/polyline';
 import type { Point } from './cubicMath';
 import { lerp } from '../scalar';
 
+/** A curved chord's arc ends, in the path's world space, and how far its arc can stray from the segment between them. */
+export interface ArcEnds { a: Point; b: Point; span: number; stray: number }
+
 export interface Segment {
   ax: number; ay: number; bx: number; by: number;
   /** Chord length. */
@@ -19,6 +22,8 @@ export interface Segment {
   seg: number;
   /** That table segment's curve, once a query has read it; null when it is straight. */
   curve: SegmentArc | null | undefined;
+  /** Its arc's exact ends, once `nearest` has read them. */
+  ends?: ArcEnds;
   /** Unit heading. */
   tx: number; ty: number;
   /** Headings at either end, averaged with the neighbor's, for `smooth`. */

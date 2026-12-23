@@ -164,3 +164,14 @@ describe('measurePath keeping corners', () => {
     expect(measurePath(pathFromD('M0 0 C0 50 100 50 100 0 L200 0'), { keepCorners: true })!.breaks).toHaveLength(1);
   });
 });
+
+describe('measurePath nearest', () => {
+  it.each([
+    ['on another subpath', 'M0 0 Q5 0.4 10 0 M0 0.25 L10 0.25'],
+    ['in the same run', 'M0 0 Q5 0.4 10 0 L10 0.25 L0 0.25'],
+  ])('finds a curve whose chord loses to a line %s', (_name, d) => {
+    const hit = measurePath(pathFromD(d), { flattenTolerance: 1 })!.nearest({ x: 5, y: 0.2 });
+    expect(hit.distance).toBeLessThan(1e-6);
+    expect(hit.point.x).toBeCloseTo(5, 6);
+  });
+});

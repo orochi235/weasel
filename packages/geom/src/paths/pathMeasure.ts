@@ -12,7 +12,7 @@ import type { Path } from '../path';
 import type { Point } from './cubicMath';
 import { lerp } from '../scalar';
 import { chordsOf, type Segment } from './pathMeasureChords';
-import { nearestOnArc } from './pathMeasureNearest';
+import { nearestOnChords } from './pathMeasureNearest';
 
 /** A point on a path and its heading there. */
 export interface PathStation {
@@ -141,37 +141,8 @@ export function measurePath(path: Path, opts: MeasurePathOptions = {}): PathMeas
       return { point, tangent: l === 0 ? { x: seg.tx, y: seg.ty } : { x: x / l, y: y / l } };
     },
     nearest(q) {
-      const p = { x: q.x - ox, y: q.y - oy };
-      let bestIndex = 0;
-      let bestU = 0;
-      let bestDist = Infinity;
-      segments.forEach((seg, i) => {
-        const u = Math.min(Math.max(((p.x - seg.ax) * seg.tx + (p.y - seg.ay) * seg.ty) / seg.len, 0), 1);
-        const d = Math.hypot(p.x - lerp(seg.ax, seg.bx, u), p.y - lerp(seg.ay, seg.by, u));
-        if (d < bestDist) {
-          bestIndex = i;
-          bestU = u;
-          bestDist = d;
-        }
-      });
-      const chord = segments[bestIndex]!;
-      let holder = chord;
-      let s = chord.start + chord.arc * bestU;
-      let point = pointAt(chord, s);
-      let distance = Math.hypot(q.x - point.x, q.y - point.y);
-      // The chord's fraction is not the curve's: refine on the exact curve over its arc and its neighbors'.
-      for (let k = bestIndex - 1; k <= bestIndex + 1; k++) {
-        const seg = segments[k];
-        if (!seg || seg.run !== chord.run) continue;
-        if (seg.curve === undefined) seg.curve = segmentArc(table, seg.run, seg.seg);
-        // A straight chord is its own curve, and the projection onto it already exact.
-        if (seg.curve === null) continue;
-        const hit = nearestOnArc(seg, q, pointAt);
-        if (hit.distance < distance) {
-          ({ s, point, distance } = hit);
-          holder = seg;
-        }
-      }
+      const curveOf = (seg: Segment) => (seg.curve === undefined ? (seg.curve = segmentArc(table, seg.run, seg.seg)) : seg.curve);
+      const { s, point, distance, holder } = nearestOnChords(segments, q, { x: ox, y: oy }, curveOf, pointAt);
       const station = { s, distance, point, tangent: { x: holder.tx, y: holder.ty } };
       return lifts.has(s) ? { ...station, side: s === holder.start ? 'after' : 'before' } : station;
     },
