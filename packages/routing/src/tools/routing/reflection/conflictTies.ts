@@ -6,7 +6,7 @@ import { ALWAYS, type Rule } from '../../../eligibility';
 import { buildRouteRegistry, phaseAtomsOf, type RegistryEntry, type GestureName } from './registry';
 import { argKeysOf, chordArgsOf, modifierTieKeys, phasesTie, PLATFORMS, rulesCanHoldTogether, modifiersOf, sameOutcome, shiftArgsOf, targetKey, typesMeet, viewsTie, type Platform } from './conflictKeys';
 import { compositeKey, identityKeyOf } from '@weasel-js/registry';
-import { heldModifierOf, withHeldModifier } from '../../../contributions/heldModifier';
+import type { heldModifierOf } from '../../../contributions/heldModifier';
 
 /** Two or more bindings declare the same exact (phase, gesture, arg, target,
  *  modifiers) tuple, so slot order alone picks one. */
@@ -33,7 +33,7 @@ export interface Conflict {
  * predicate target prints as one token), so `findScopedConflicts` dedupes on the bindings.
  */
 export function findConflictsKeyed(entries: readonly Contribution<unknown>[], opts: TieOptions): Keyed[] {
-  const { rules, actionRules, modes, reorderable, heldOn, together, reaches } = opts;
+  const { rules, actionRules, modes, reorderable, held: heldForms, together, reaches } = opts;
   const rows: RegistryEntry[] = [];
   const rowRules = new Map<RegistryEntry, Rule>();
   // A binding's id is the same in every pass `findScopedConflicts` makes over its owner.
@@ -41,8 +41,9 @@ export function findConflictsKeyed(entries: readonly Contribution<unknown>[], op
   const rowOwners = new Map<RegistryEntry, Contribution<unknown>>();
   const rowHeld = new Map<RegistryEntry, HeldModifier>();
   for (const owner of entries) {
-    const held = heldOn?.get(owner);
-    buildRouteRegistry([held ? heldAs(owner, held) : owner]).forEach((row, i) => {
+    const form = heldForms?.get(owner);
+    const held = form?.modifier ?? undefined;
+    buildRouteRegistry([form?.as ?? owner]).forEach((row, i) => {
       if (reaches && !reaches(owner, row)) return;
       rows.push(row);
       rowOwners.set(row, owner);
@@ -128,9 +129,12 @@ export function bindingKeyOf(owner: Contribution<unknown>, i: number): string {
 /** A modifier key an entry can be held on. */
 export type HeldModifier = NonNullable<ReturnType<typeof heldModifierOf>>;
 
-/** `owner` as it is while held on `modifier`. */
-function heldAs(owner: Contribution<unknown>, modifier: HeldModifier): Contribution<unknown> {
-  return owner.bindings ? { ...owner, bindings: owner.bindings.map((b) => withHeldModifier(b, modifier)) } : owner;
+/** An entry as the dispatcher reads it while a hotkey holds it. */
+export interface HeldForm {
+  /** The modifier key the hold keeps down, if it is one. */
+  modifier: HeldModifier | null;
+  /** The entry with its bindings as they read while held. */
+  as: Contribution<unknown>;
 }
 
 /** Whether a `modifierTieKeys` state has `modifier` down, or there is none to need. */
@@ -147,9 +151,9 @@ export interface TieOptions {
   /** The `eligible` rule of each gated action, by id. A binding firing one is live only under it as well, and ties
    *  only with other such bindings. */
   actionRules?: ReadonlyMap<string, Rule>;
-  /** Entries held on a modifier key, by the key: their bindings take it as the dispatcher reads them while held
-   *  (`withHeldModifier`), and only a press with it down reaches them. */
-  heldOn?: ReadonlyMap<Contribution<unknown>, HeldModifier>;
+  /** Held entries, each read in its held form, and with only a press holding its modifier key down, if it has one,
+   *  reaching its bindings. */
+  held?: ReadonlyMap<Contribution<unknown>, HeldForm>;
   /** Whether any input can reach `row` of `owner` in this pass; absent, every row is reachable. */
   reaches?: (owner: Contribution<unknown>, row: RegistryEntry) => boolean;
   /** Whether two entries of the pass can be live for one input; absent, any two can. */

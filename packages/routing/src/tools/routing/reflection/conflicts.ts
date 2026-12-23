@@ -7,12 +7,13 @@ import { formatRoute } from '../routeGrammar';
 import { activeModeOf, DEFAULT_MODES, type ActiveMode } from '@weasel-js/modes';
 import { ALWAYS, type Rule } from '../../../eligibility';
 import { rulesCanHoldTogether } from './conflictKeys';
-import { bindingKeyOf, bindingRuleFor, findConflictsKeyed, type Conflict, type Keyed } from './conflictTies';
+import { bindingKeyOf, bindingRuleFor, findConflictsKeyed, type Conflict, type HeldForm, type Keyed } from './conflictTies';
 import type { RegistryEntry } from './registry';
 import type { GestureSpec } from '@weasel-js/gestures';
 import { shadowsOf } from './shadows';
 import { routeArgShown } from './registry';
-import { heldModifierFor } from '../../../contributions/heldModifier';
+import { heldModifierFor, withHeldModifier } from '../../../contributions/heldModifier';
+import { TOOL_OFFHAND_ID } from '../../../interactions/actions/toolOffhand';
 import type { HotkeyTrigger } from '../../../contributions/types';
 import { ownsAffordance } from '../../../contributions/eligibility';
 
@@ -133,10 +134,12 @@ function scopeGroups(scopes: ToolScopes) {
     bound.set(e, out);
     return out;
   };
-  const registry = (Array.isArray(scopes.registry)
+  const declaredRegistry = Array.isArray(scopes.registry)
     ? (scopes.registry as readonly Contribution<unknown>[])
-    : Object.values(scopes.registry as Readonly<Record<string, Contribution<unknown>>>)).map(asBound);
+    : Object.values(scopes.registry as Readonly<Record<string, Contribution<unknown>>>);
+  const registry = declaredRegistry.map(asBound);
   const declaredAmbient = (scopes.ambient ?? []).map(asBound);
+  const held = heldForms([...declaredRegistry, ...(scopes.ambient ?? [])], asBound, overrides ?? NO_OVERRIDES, withRoles);
   const rules = new Map<Contribution<unknown>, Rule>();
   const actionRules = new Map<string, Rule>();
   const gatedActions: Contribution<unknown>[] = [];
@@ -164,7 +167,31 @@ function scopeGroups(scopes: ToolScopes) {
   const isKeymap = (e: Contribution<unknown>): boolean => e.eligibility?.keymap !== undefined;
   const keymaps = declaredAmbient.filter(isKeymap);
   const ambient = [...declaredAmbient.filter((e) => !isKeymap(e)), ...ungated];
-  return { registry, ambient, keymaps, gatedActions, gatedHotkey, hotkeyActions, rules, actionRules, modes: scopes.modes ?? KIT_MODES };
+  return { registry, ambient, keymaps, held, gatedActions, gatedHotkey, hotkeyActions, rules, actionRules, modes: scopes.modes ?? KIT_MODES };
+}
+
+/**
+ * Every entry a hotkey can hold, registry and ambient alike (`liveScope` reads `engagedIds` for both), but one whose
+ * offhand binding an override unbinds. Each is keyed by its form in the other passes, so its bindings keep their ids,
+ * and read as dispatch reads it while held: overrides, then the held modifier (`scopeBindings`), then moved modifier
+ * roles (`withRoles` in walk.ts), which then see that modifier already admitted.
+ */
+function heldForms(
+  entries: readonly Contribution<unknown>[],
+  asBound: (e: Contribution<unknown>) => Contribution<unknown>,
+  overrides: ResolvedBindingOverrides,
+  withRoles: (bindings: readonly GestureBinding[]) => GestureBinding[],
+): Map<Contribution<unknown>, HeldForm> {
+  const out = new Map<Contribution<unknown>, HeldForm>();
+  for (const e of new Set(entries)) {
+    const trigger = offhandOf(e);
+    const offhandId = `${TOOL_OFFHAND_ID}.${e.id}`;
+    if (trigger === undefined || (overrides.has(offhandId) && !overrides.get(offhandId))) continue;
+    const modifier = heldModifierFor(e.id, trigger, overrides);
+    const bindings = overriddenBindings(e.bindings ?? [], e.id, overrides);
+    out.set(asBound(e), { modifier, as: { ...e, bindings: withRoles(modifier ? bindings.map((b) => withHeldModifier(b, modifier)) : bindings) } });
+  }
+  return out;
 }
 
 /**
@@ -191,8 +218,7 @@ function scopeGroups(scopes: ToolScopes) {
  * rules can never hold together, in any of `scopes.modes`, don't collide.
  */
 export function findScopedConflicts(scopes: ToolScopes): Conflict[] {
-  const { registry, ambient, keymaps, gatedActions, gatedHotkey, hotkeyActions, rules, actionRules, modes } = scopeGroups(scopes);
-  const overrides = scopes.overrides ?? NO_OVERRIDES;
+  const { registry, ambient, keymaps, held, gatedActions, gatedHotkey, hotkeyActions, rules, actionRules, modes } = scopeGroups(scopes);
 
   // A pass that finds bindings another pass reported, with more beside them, reports them once with the rest.
   let reported: { ids: ReadonlySet<string>; conflict: Conflict }[] = [];
@@ -219,17 +245,10 @@ export function findScopedConflicts(scopes: ToolScopes): Conflict[] {
   if (ambientTier.length > 1) {
     add(findConflictsKeyed(ambientTier, { rules, actionRules, modes, together: claimsMeet, reaches: (o, row) => reachable(o, row, false) }));
   }
-  // Hotkey-capable tools can stack on each other. An entry declares the
-  // trigger as `eligibility.offhand`; a tool handed to `useTools` without
-  // going through `defineTool` carries it only on its authored `def`.
-  const held = registry.filter((t) => offhandOf(t) !== undefined);
-  const hotkey = [...held, ...hotkeyActions, ...gatedHotkey];
-  // Held tools are walked newest hold first, so neither of two comes first for certain; hotkey actions follow them.
-  const heldOn = new Map(held.flatMap((t) => {
-    const key = heldModifierFor(t.id, offhandOf(t), overrides);
-    return key ? [[t, key] as const] : [];
-  }));
-  if (hotkey.length > 1) add(findConflictsKeyed(hotkey, { rules, actionRules, modes, reorderable: new Set(held), heldOn }));
+  // Held entries can stack on each other, walked newest hold first, so neither of two comes first for certain; hotkey
+  // actions follow them.
+  const hotkey = [...held.keys(), ...hotkeyActions, ...gatedHotkey];
+  if (hotkey.length > 1) add(findConflictsKeyed(hotkey, { rules, actionRules, modes, reorderable: new Set(held.keys()), held }));
   // A hotkey-tier action outranks whichever tool holds the active slot and every ambient entry. A pair of bindings
   // already reported as a tie, a held tool's, is not reported again.
   const tied = (a: string, b: string): boolean => reported.some(({ ids }) => ids.has(a) && ids.has(b));

@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { findScopedConflicts } from './conflicts';
 import { activeModeOf, type ModeDefinition } from '@weasel-js/modes';
 import type { Tool } from '../../types';
+import { resolveBindingOverrides } from '../../../interactions/actions/bindingOverrides';
 
 const bind = (spec: unknown, actionId: string, opts?: unknown) => ({ spec, actionId, ...(opts ? { opts } : {}) });
 const entry = (id: string, eligibility: unknown, bindings: unknown[]): Tool => ({ id, eligibility, bindings } as unknown as Tool);
@@ -81,5 +82,31 @@ describe('findScopedConflicts — claimed entries', () => {
     const enter = { kind: 'key', key: 'Enter' };
     const tool = entry('a', { claimed: true, focus: true }, [bind(enter, 'a.go'), bind(enter, 'a.other')]);
     expect(owners(findScopedConflicts({ registry: [tool] }))).toEqual(['a,a']);
+  });
+});
+
+describe('findScopedConflicts — held entries read as dispatch reads them', () => {
+  const run = { timing: 'ongoing', start: () => ({}) };
+  const hotkeyDrag = { id: 'h', label: 'h', scope: 'hotkey', defaultBinding: { kind: 'drag', mods: { shift: 'optional', alt: 'optional' } }, invoker: run } as never;
+
+  it('moves a modifier role after the hold admits its key, as walk.ts does', () => {
+    const act = { id: 'act', label: 'act', modifierRoles: { snap: { label: 'Snap', keys: ['shift'] } }, invoker: run } as never;
+    const tool = entry('t', { focus: true, offhand: 'shift' }, [bind({ kind: 'drag' }, 'act', { roles: { snap: ['alt'] } })]);
+    const c = findScopedConflicts({ registry: [tool], actions: [act, hotkeyDrag] });
+    expect(owners(c)).toEqual(['t,h']);
+    expect(c[0]!.modifiers).toEqual({ shift: 'optional', alt: 'optional' });
+  });
+
+  it('holds an ambient entry with an offhand trigger too', () => {
+    const ambient = entry('a', { always: true, offhand: 'space' }, [bind({ kind: 'drag', mods: { shift: 'optional', alt: 'optional' } }, 'a.drag')]);
+    expect(owners(findScopedConflicts({ registry: [], ambient: [ambient], actions: [hotkeyDrag] }))).toContain('a,h');
+  });
+
+  it('holds no entry whose offhand binding an override unbinds', () => {
+    const one = entry('a', { focus: true, offhand: 'space' }, [bind({ kind: 'drag' }, 'a.drag')]);
+    const two = entry('b', { focus: true, offhand: 'h' }, [bind({ kind: 'drag' }, 'b.drag')]);
+    const overrides = resolveBindingOverrides([{ 'tool.offhand.a': null }]);
+    expect(owners(findScopedConflicts({ registry: [one, two] }))).toEqual(['a,b']);
+    expect(findScopedConflicts({ registry: [one, two], overrides })).toEqual([]);
   });
 });
