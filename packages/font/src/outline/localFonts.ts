@@ -91,8 +91,8 @@ function weightOf(s: string): number | undefined {
 
 const isSlanted = (s: string): boolean => s.includes('italic') || s.includes('oblique');
 
-/** A word naming a width other than normal, which the registry's (family, weight, style) slots have no place for. */
-const STRETCHED = /condensed|narrow|compressed|expanded|extended|(?:^|[\s_-])(?:wide|cond)(?=$|[\s_-])/;
+/** A qualifier naming a width other than normal, which the registry's (family, weight, style) slots have no place for. */
+const STRETCHED = /condensed|narrow|compressed|expanded|extended|^(?:wide|cond)$/;
 
 /** A Japanese face's numbered weight, `W0` to `W9` (Hiragino Sans), as hundreds. */
 const NUMBERED_WEIGHT = /(?:^|[\s_-])w(\d)(?=$|[\s_-])/;
@@ -113,15 +113,16 @@ const PLAIN_WORDS: readonly string[] = [
 ];
 
 /**
- * How many words of a `FontData.style` string are *not* weight or slant —
- * "Condensed", "Display", "Poster". A face with none of them is the plain
- * member of its slot, and the one to keep when two faces collide. A word
- * counts unless it is made of nothing but weight and slant words, so
- * "CondensedBold" counts and "BoldItalic" does not.
+ * What each word of a `FontData.style` string says besides weight and slant:
+ * "Condensed", "Display", "Poster". A face with none is the plain member of its
+ * slot, and the one to keep when two faces collide. A word counts unless it is
+ * made of nothing but weight and slant words, so "CondensedBold" leaves
+ * "condensed" and "BoldItalic" leaves nothing.
  */
-function styleQualifierCount(style: string): number {
-  const words = joinWeightWords(style).split(/[\s_-]+/).filter(Boolean);
-  return words.filter((w) => !NUMBERED_WEIGHT.test(w) && PLAIN_WORDS.reduce((rest, p) => rest.replaceAll(p, ''), w) !== '').length;
+function styleQualifiers(style: string): string[] {
+  return joinWeightWords(style).split(/[\s_-]+/)
+    .map((word) => PLAIN_WORDS.reduce((rest, p) => rest.replaceAll(p, ''), word))
+    .filter((rest) => rest !== '' && !NUMBERED_WEIGHT.test(rest));
 }
 
 /** Options for `enableLocalFontOutlines`. */
@@ -203,10 +204,11 @@ export async function registerLocalFontOutlines(
   const chosen = new Map<string, { font: LocalFontData; qualifiers: number }>();
   for (const font of data) {
     if (wanted && !wanted.has(font.family)) continue;
-    if (STRETCHED.test(joinWeightWords(font.style))) continue;
+    const words = styleQualifiers(font.style);
+    if (words.some((word) => STRETCHED.test(word))) continue;
     const { weight, style } = parseFontStyle(font.style);
     const key = `${font.family}|${weight}|${style}`;
-    const qualifiers = styleQualifierCount(font.style);
+    const qualifiers = words.length;
     const prev = chosen.get(key);
     if (prev && prev.qualifiers <= qualifiers) continue;
     chosen.set(key, { font, qualifiers });

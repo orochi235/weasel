@@ -183,6 +183,8 @@ describe('enableLocalFontOutlines', () => {
       fontData('Helvetica Neue', 'Condensed Black'),
       fontData('Helvetica Neue', 'CondensedBold'),
       fontData('DIN', 'Bold Cond'),
+      fontData('DIN', 'Demi Cond'),
+      fontData('DIN', 'ExtraWide'),
       fontData('Futura', 'Wide Thin'),
     ]));
     expect(await enableLocalFontOutlines()).toMatchObject({ families: ['Helvetica Neue'], faces: 1 });
