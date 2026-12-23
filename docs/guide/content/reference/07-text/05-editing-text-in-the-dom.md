@@ -90,7 +90,7 @@ Rules of the session:
 |---|---|---|
 | `x`, `y` | required | Top left in CSS pixels relative to `container`. Always screen pixels; a `zoom` scales about this point. |
 | `width`, `height` | required | The box, pre-scale: CSS pixels, or world units when `zoom` is set. |
-| `fontSize` | required | Pre-scale: `style.fontSize * zoom` without `zoom`, the world `style.fontSize` with it. |
+| `fontSize` | required | The style's size as a number, pre-scale. With `zoom`, world units: `resolveScreenLength(style.fontSize, scale)`, `scale` being the view scale `pxScale` names. Without it, CSS pixels: a world size times the view scale, or a `{ px }` size's `px` as it is. |
 | `lineHeight` | `style.lineHeight` | The line height multiplier on screen. |
 | `verticalAlign` | `'top'` | Where the lines sit in `height`. Any other value sizes the overlay to its content and offsets it by the slack, re-measured as the line count changes. |
 | `zoom` | 1 | A CSS scale on the overlay, anchored at its top left. Every other size, and every metric the hook writes, is then pre-scale. |
@@ -99,7 +99,7 @@ Rules of the session:
 | `clip` | none | `{ top, right, bottom, left }`, pre-scale. Cuts the text at the box grown by these and scrolls it inside (see "Clipped text scrolls"). |
 
 **Set `zoom` for anything but zoom 1.** Without it the hook infers the world-to-screen factor as
-`fontSize / style.fontSize` and scales the node's `letterSpacing` by it, but run-level sizes and tracking, which the
+`fontSize / style.fontSize`, a `{ px }` size counting as its pixels, and scales the node's `letterSpacing` by it, but run-level sizes and tracking, which the
 overlay writes in world units, stay unscaled. With it, world units pass through and the transform scales them.
 
 ## The overlay

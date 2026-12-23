@@ -35,8 +35,13 @@ export interface TextEditScreenPose {
   /** Pre-scale — CSS pixels, or world units when `zoom` is set. */
   width: number;
   height: number;
-  /** Pre-scale font size: `style.fontSize * zoom` when `zoom` is omitted, the
-   *  world-unit `style.fontSize` when it is set. */
+  /**
+   * The style's `fontSize` as a number, pre-scale. With `zoom`, world units:
+   * `resolveScreenLength(style.fontSize, scale)` (`@weasel-js/paint`), `scale`
+   * being the view scale `pxScale` names, so `{ px: 16 }` at scale 2 is `8`.
+   * Without `zoom`, CSS pixels: a world size times the view scale, or the `px`
+   * of a `{ px }` size as it is.
+   */
   fontSize: number;
   /** Effective on-screen line height multiplier (defaults to style.lineHeight). */
   lineHeight?: number;
@@ -55,8 +60,8 @@ export interface TextEditScreenPose {
    * This is the only way run-level typography can be correct at a zoom other
    * than 1. Omit it (the default, `1`) and the pose is plain screen pixels —
    * the hook then infers the world→screen factor from
-   * `fontSize / style.fontSize` to scale node-level `letterSpacing`, and
-   * run-level overrides are left unscaled.
+   * `fontSize / style.fontSize` (a `{ px }` size counting as its pixels) to
+   * scale node-level `letterSpacing`, and run-level overrides are left unscaled.
    */
   zoom?: number;
   /**
