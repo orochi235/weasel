@@ -16,7 +16,8 @@ export interface PolylinePlace {
 /**
  * Where curve position (`segment`, `t`) falls on `pl`, a flattening of `run`.
  * Segment `k` runs from `pl`'s `k`-th anchor-aligned point to the next, a
- * closed `pl`'s closing edge last, as `pathLengthTable` counts them; `run`
+ * closed `pl`'s closing edge last, as `pathLengthTable` counts them, and one
+ * past those, too small for the flattening to keep, is at `pl`'s end; `run`
  * gives each curve's control points, and without one every segment is
  * straight. The ends come from `pl`, so a run of the same shape carried
  * elsewhere (a rect shifted by alignment) places onto it too.
@@ -26,8 +27,9 @@ export function polylineAtCurve(pl: Polyline, segment: number, t: number, run?: 
   const n = p.length / 2;
   const ends = anchorIndices(pl, n, run);
   if (ends.length < 2) return { length: 0, x: p[0] ?? 0, y: p[1] ?? 0 };
-  const k = Math.min(Math.max(Math.floor(segment), 0), ends.length - 2);
-  const f = Math.min(Math.max(t, 0), 1);
+  const past = segment >= ends.length - 1;
+  const k = past ? ends.length - 2 : Math.max(Math.floor(segment), 0);
+  const f = past ? 1 : Math.min(Math.max(t, 0), 1);
   const i0 = ends[k];
   const i1 = ends[k + 1];
   const ctl = run?.controls?.[k];

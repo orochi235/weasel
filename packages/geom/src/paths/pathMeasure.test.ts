@@ -121,3 +121,17 @@ describe('measurePath vertices and breaks', () => {
     expect(measurePath(elbow)!.breaks).toEqual([]);
   });
 });
+
+it('measurePath answers points on a loop too small for the flattening to keep', () => {
+  const path = pathFromD('M0 0 L100 0 L0 0 C0 .25 .25 .25 0 0 Z');
+  const m = measurePath(path)!;
+  const table = pathLengthTable(path);
+  expect(m.length).toBe(table.total);
+  expect(m.vertices).toEqual([0, 100, 200, table.total]);
+  const s = (200 + table.total) / 2;
+  const [x, y] = pointAtLength(table, s).point;
+  expect(m.at(s).point).toEqual({ x, y });
+  expect(m.nearest({ x: 50, y: 1 }).point).toEqual({ x: 50, y: 0 });
+  expect(m.nearest({ x: 25, y: 0 }).s).toBeCloseTo(25, 9);
+  expect(m.at(150).point).toEqual({ x: 50, y: 0 });
+});

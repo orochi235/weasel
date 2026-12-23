@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { extractPolylines } from '../tessellate/polyline';
+import { segmentLength } from '../paths/segmentLength';
 import { polygonFromPoints, rectPath } from '../paths/builder';
 import { resolveCornersWithSources } from '../paths/corners';
 import { pathFromD } from '../paths/pathFromD';
@@ -7,6 +8,7 @@ import type { CornerSpec } from '../paths/cornerSpec';
 import {
   anchorAtLength, lengthAtAnchor, lengthAtSegmentFraction, lengthAtSubpath, lengthTable, type LengthRun,
 } from './lengthTable';
+import { curveSpan, runSegments } from './curvePosition';
 import { pointAtLength } from './positions';
 import { pathLengthTable } from './pathTable';
 
@@ -141,6 +143,25 @@ describe('lengthTable', () => {
   it('measures a closed cubic even when flattening leaves one point', () => {
     const table = pathLengthTable(pathFromD('M0 0 C.01 0 .01 .01 0 0 Z'));
     expect(table.total).toBeGreaterThan(0.01);
+  });
+
+  describe('small loops after a return to the start', () => {
+    // Each loop is within flattening tolerance of its one endpoint, so the flattening keeps none of it.
+    const LOOP = 'C0 .25 .25 .25 0 0';
+    const loop = segmentLength([0, 0, 0, 0.25, 0.25, 0.25, 0, 0], 2);
+
+    it.each([[1, 'M0 0 L100 0 L0 0'], [2, 'M0 0 L100 0 L0 0'], [1, 'M0 0'], [2, 'M0 0']])('measures %i of them after %s', (count, before) => {
+      const drawn = before === 'M0 0' ? 0 : 2;
+      const t = pathLengthTable(pathFromD(`${before} ${`${LOOP} `.repeat(count)}Z`));
+      expect(t.total).toBeCloseTo(drawn * 100 + count * loop, 9);
+      expect(t.segments).toBe(drawn + count);
+      expect(runSegments(t, 0)).toBe(drawn + count);
+      expect(lengthAtAnchor(t, drawn + count)).toBe(t.total);
+      const half = curveSpan(t, { from: 0, to: t.total - loop / 2 })!.to;
+      expect(half.segment).toBe(drawn + count - 1);
+      const { point } = pointAtLength(t, t.total - loop / 2);
+      expect(Math.hypot(point[0], point[1])).toBeGreaterThan(0.1);
+    });
   });
 
   it('a spread copy keeps authored numbering', () => {
