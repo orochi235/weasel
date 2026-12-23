@@ -240,7 +240,7 @@ and must wire the child's `onDone` to call `next`, or the loop stalls after one 
 
 - **`StaggerDelay`** is a number, giving item `i` the delay `i * delay` ms, or `(index) => ms`, the delay itself,
   asked for every index before any item starts. A delay that is not finite throws a `RangeError`. An item whose
-  delay is 0 or less starts during the call.
+  delay is 0 or less starts during the call, one below 0 that far into its animation.
 - **The items are read as the call starts**, so a factory that changes the array changes nothing; a sparse array's
   holes are no items. No items finishes at once.
 - **The delays run on the animator's clock**, not the wall's: a pause, a time scale, or a hidden page holds or

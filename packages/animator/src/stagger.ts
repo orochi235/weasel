@@ -155,7 +155,7 @@ class CompositeHandle implements AnimationHandle {
         break;
       }
       const p = due[k]!;
-      this.supervisor.starting(atEnd, p.fire, atEnd ? 0 : virtualNow - Math.max(p.at, 0));
+      this.supervisor.starting(atEnd, p.fire, atEnd ? 0 : virtualNow - p.at);
     }
   }
 
