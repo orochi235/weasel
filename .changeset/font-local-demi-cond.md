@@ -2,6 +2,6 @@
 '@weasel-js/font': patch
 ---
 
-An installed face whose style abbreviates its width beside a weight, such as "Demi Cond", is no longer registered as its family's normal-width outline.
+An installed face with a width abbreviated beside a weight, such as "Demi Cond", no longer draws as its family's normal width.
 
 <!-- entry: fix visual -->
