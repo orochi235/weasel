@@ -17,7 +17,7 @@ function makeScene() {
 }
 
 function copy(scene: ReturnType<typeof makeScene>['scene'], ids: string[]) {
-  const { ops } = copyOps(scene as never, ids, (_id, node) => node.pose, 'Copy');
+  const { ops } = copyOps(scene as never, ids, (_id, node) => ({ pose: node.pose }), 'Copy');
   const nodes = ops.map((o) => (o.args as { node: N }).node);
   return new Map(nodes.map((n) => [n.data.label, n]));
 }
@@ -49,7 +49,7 @@ describe('copyOps under a container on another layer', () => {
     const box = scene.add({ kind: 'group', layer: 'top', pose: POSE, data: { label: 'box' } });
     const g = scene.add({ kind: 'group', layer: 'main', pose: POSE, data: { label: 'g' } });
     scene.add({ kind: 'mark', layer: 'main', parent: g, pose: POSE, data: { label: 'child' } });
-    const { ops } = copyOps(scene as never, [g], (_id, node) => node.pose, 'Copy', box);
+    const { ops } = copyOps(scene as never, [g], (_id, node) => ({ pose: node.pose }), 'Copy', box);
     const layers = ops.map((o) => (o.args as { node: { layer: string } }).node.layer);
     expect(layers).toEqual(['top', 'top']);
   });
@@ -64,6 +64,6 @@ it('raises nested copies to their parent layer and preserves higher layers', () 
   const inner = scene.add({ kind: 'group', layer: 'middle', pose: POSE, data: null, parent: root });
   scene.add({ kind: 'mark', layer: 'middle', pose: POSE, data: null, parent: inner });
   scene.add({ kind: 'mark', layer: 'overlay', pose: POSE, data: null, parent: inner });
-  const { ops } = copyOps(scene as never, [root], (_id, node) => node.pose, 'Copy', box);
+  const { ops } = copyOps(scene as never, [root], (_id, node) => ({ pose: node.pose }), 'Copy', box);
   expect(ops.map((op) => (op.args as { node: { layer: string } }).node.layer)).toEqual(['top', 'top', 'top', 'overlay']);
 });

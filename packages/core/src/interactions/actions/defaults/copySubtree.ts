@@ -6,16 +6,23 @@ import { createSetLockedOp } from 'core/ops/nodeFlags';
 import { copiedRoots } from '../selectionSubtree';
 import type { AnyScene } from 'core/scene/anyScene';
 
-/** The pose a copy of `node` is stored with. `isRoot` is true for a selected
+/** What a copy is stored with. */
+export interface CopyPlacement {
+  readonly pose: unknown;
+  /** The copy's `data`, where moving it moves geometry its data holds. Omitted, it is its source's. */
+  readonly data?: unknown;
+}
+
+/** Where a copy of `node` is stored. `isRoot` is true for a selected
  *  node and false for one copied because an ancestor was. */
-export type CopyPose = (id: NodeId, node: AnyNode, isRoot: boolean) => unknown;
+export type PlaceCopy = (id: NodeId, node: AnyNode, isRoot: boolean) => CopyPlacement;
 
 function copySubtree(
   scene: AnyScene,
   id: NodeId,
   parent: NodeId | null,
   isRoot: boolean,
-  poseOf: CopyPose,
+  place: PlaceCopy,
   label: string,
   ops: Op[],
   copyOf: Map<NodeId, NodeId>,
@@ -29,7 +36,8 @@ function copySubtree(
   const { move, rank, floor } = layers;
   const mapped = move !== null && node.layer === move.from ? move.to : node.layer;
   const layer = floor !== undefined && (rank.get(mapped) ?? -1) < (rank.get(floor) ?? -1) ? floor : mapped;
-  const copy = { ...node, id: newId, pose: poseOf(id, node, isRoot), parent, layer } as AnyNode;
+  const { pose, data = node.data } = place(id, node, isRoot);
+  const copy = { ...node, id: newId, pose, data, parent, layer } as AnyNode;
   // Locked once its children are in: the scene refuses an add under a locked node.
   if (copy.locked === true) {
     delete (copy as { locked?: boolean }).locked;
@@ -37,7 +45,7 @@ function copySubtree(
   }
   ops.push(createInsertOp<AnyNode>({ node: copy, label }));
   for (const child of scene.childrenOf(id)) {
-    copySubtree(scene, child, newId, false, poseOf, label, ops, copyOf, relock, { ...layers, floor: layer });
+    copySubtree(scene, child, newId, false, place, label, ops, copyOf, relock, { ...layers, floor: layer });
   }
   return newId;
 }
@@ -56,7 +64,7 @@ function copySubtree(
 export function copyOps(
   scene: AnyScene,
   ids: readonly string[],
-  poseOf: CopyPose,
+  place: PlaceCopy,
   label: string,
   rootParent?: NodeId | null,
 ): { ops: Op[]; copies: NodeId[] } {
@@ -70,7 +78,7 @@ export function copyOps(
     const from = scene.get(id)?.layer;
     const to = rootParent === undefined || rootParent === null ? undefined : scene.get(rootParent)?.layer;
     const moveLayer = from !== undefined && to !== undefined && from !== to ? { from, to } : null;
-    const newId = copySubtree(scene, id, parent, true, poseOf, label, ops, copyOf, relock, { move: moveLayer, rank, floor: to });
+    const newId = copySubtree(scene, id, parent, true, place, label, ops, copyOf, relock, { move: moveLayer, rank, floor: to });
     if (newId) copies.push(newId);
   }
   for (const op of ops) {

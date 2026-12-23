@@ -9,13 +9,15 @@
 import type { Action, BindingOptions, InvocationCtx, OngoingHandle } from '@weasel-js/routing';
 import type { OperandsDep, CloneEnd } from '@weasel-js/core/engine';
 import type { Scene, NodeId, Op } from '@weasel-js/core';
-import { defaultCommitAdapter, operandMethods, nodeDescriptors, poseDescriptorForGesture, poseDescriptorOf, translatePoseViaDescriptor, type PoseDescriptor, type TranslateLead, scenePoseFrame, type PoseFrame, SNAP_ROLES } from '@weasel-js/core/engine';
+import { defaultCommitAdapter, operandMethods, nodeDescriptors, poseDescriptorForGesture, poseDescriptorOf, translatePoseViaDescriptor, type GeometryProjection, type PoseDescriptor, type TranslateLead, scenePoseFrame, type PoseFrame, SNAP_ROLES } from '@weasel-js/core/engine';
 import { runBehaviorCancel, runBehaviorSettled, copyOps, rootsAmong, translateTargets, carryPose, invertPlane, inPlane, planeOf, selectionLayer, recordTransform, forgetTransform, quantizedPreview } from '@weasel-js/core';
 import { startCloneBehaviors, type CloneBehaviors } from './behaviors';
 import { acceptFrame, cancelQuietly, releaseMoved } from '../endRun';
 import { beginDragSnap, snapLanding, snappedDelta, type DragSnap } from '../move/dragSnap';
+import { copiesLocked } from '../lockedWrites';
 import { createEmitter } from '@weasel-js/registry';
 import { startOnPressedBody } from '../move/selectPressedBody';
+import { landedData } from '../move/commit/geometryData';
 import * as coreOps from '@weasel-js/core/ops';
 
 interface CloneScratch {
@@ -42,6 +44,9 @@ interface CloneScratch {
   currentDelta: { dx: number; dy: number };
   /** Preview poses keyed by the original's id: the copies have no ids yet. */
   previews: Map<NodeId, unknown>;
+  /** The data each preview is shown with, worked out as it is asked for. */
+  previewData: Map<NodeId, unknown>;
+  geometryProjection: GeometryProjection | undefined;
   /** Optional consumer commit hook captured at gesture start. When present,
    *  the insert ops route through it instead of `scene.applyBatch`. */
   applyOps?: (ops: Op[], label: string) => void;
@@ -115,8 +120,9 @@ function placementShift(
 /** The ops making the copies where the drag left them and selecting them;
  *  with a `placement`, each copied root goes under its parent instead, at its
  *  pose there when it has one. `null` when a copy would land in a singular
- *  frame, so the clone refuses whole. */
+ *  frame or, with no placement, against a lock, so the clone refuses whole. */
 function placedCopyOps(scratch: CloneScratch, selection: OperandsDep, placement?: Placement): Op[] | null {
+  if (placement === undefined && copiesLocked(scratch.scene, scratch.ids)) return null;
   const { dx, dy } = scratch.currentDelta;
   const parent = placement?.parentId as NodeId | null | undefined;
   let refused = false;
@@ -125,24 +131,28 @@ function placedCopyOps(scratch: CloneScratch, selection: OperandsDep, placement?
     refused = true;
     return fallback;
   };
+  const poseOf = (id: NodeId, node: { pose: unknown }, isRoot: boolean): unknown => {
+    if (placement === undefined) {
+      return scratch.originPoses.has(id) ? kept(landed(scratch, id, dx, dy), node.pose) : node.pose;
+    }
+    if (isRoot) {
+      const world = placement.poses.get(id) ?? landedWorld(scratch, id, dx, dy) ?? node.pose;
+      return kept(scratch.frame.localUnder(parent ?? null, world), node.pose);
+    }
+    // An envelope's child is stored in the frame the envelope sits in, which is now `parent`'s, and lands
+    // where the envelope's placement moves it.
+    if (!scratch.originPoses.has(id)) return node.pose;
+    const world = landedWorld(scratch, id, dx, dy);
+    if (world === undefined) return node.pose;
+    const shift = placementShift(scratch, rootOf(scratch, id), placement, dx, dy);
+    return kept(scratch.frame.localUnder(parent ?? null, translatePoseViaDescriptor(world, shift.dx, shift.dy, scratch.descriptorOf(id), shift.lead)), node.pose);
+  };
   const { ops, copies } = copyOps(
     scratch.scene,
     scratch.ids,
     (id, node, isRoot) => {
-      if (placement === undefined) {
-        return scratch.originPoses.has(id) ? kept(landed(scratch, id, dx, dy), node.pose) : node.pose;
-      }
-      if (isRoot) {
-        const world = placement.poses.get(id) ?? landedWorld(scratch, id, dx, dy) ?? node.pose;
-        return kept(scratch.frame.localUnder(parent ?? null, world), node.pose);
-      }
-      // An envelope's child is stored in the frame the envelope sits in, which is now `parent`'s, and lands
-      // where the envelope's placement moves it.
-      if (!scratch.originPoses.has(id)) return node.pose;
-      const world = landedWorld(scratch, id, dx, dy);
-      if (world === undefined) return node.pose;
-      const shift = placementShift(scratch, rootOf(scratch, id), placement, dx, dy);
-      return kept(scratch.frame.localUnder(parent ?? null, translatePoseViaDescriptor(world, shift.dx, shift.dy, scratch.descriptorOf(id), shift.lead)), node.pose);
+      const pose = poseOf(id, node, isRoot);
+      return { pose, data: landedData(scratch.geometryProjection, scratch.descriptorOf(id), node, pose) };
     },
     'Clone',
     parent,
@@ -150,6 +160,16 @@ function placedCopyOps(scratch: CloneScratch, selection: OperandsDep, placement?
   if (refused) return null;
   if (ops.length === 0) return [];
   return [...ops, coreOps.setSelection({ from: selection.get(), to: copies, label: 'Clone' })];
+}
+
+/** The data the previewed copy of `id` is shown with, or null for its source's. */
+function previewDataOf(scratch: CloneScratch, id: NodeId): unknown {
+  const node = scratch.scene.get(id);
+  if (!node || !scratch.previews.has(id)) return null;
+  if (!scratch.previewData.has(id)) {
+    scratch.previewData.set(id, landedData(scratch.geometryProjection, scratch.descriptorOf(id), node, scratch.previews.get(id)) ?? null);
+  }
+  return scratch.previewData.get(id);
 }
 
 /** How far the copies a `placement` lands sit from their sources, when every root moved alike; else null. */
@@ -214,7 +234,7 @@ export const cloneAction: Action & { requires: string[] } = inPlane({
   activeCursor: 'copy',
   eligible: { capability: ['scene.edit', 'node.select'] },
   modifierRoles: SNAP_ROLES,
-  requires: ['operands', 'scene', 'applyOps', 'poseDescriptor', 'boundsIncludeStroke', 'drawnBoxes', 'kitSettings', 'snap', 'hitAt', 'selection', 'enteredGroup'],
+  requires: ['operands', 'scene', 'applyOps', 'poseDescriptor', 'geometryProjection', 'boundsIncludeStroke', 'drawnBoxes', 'kitSettings', 'snap', 'hitAt', 'selection', 'enteredGroup'],
   invoker: {
     timing: 'ongoing',
     start: (ctx: InvocationCtx, opts?: BindingOptions): OngoingHandle => startOnPressedBody(ctx, () => {
@@ -254,6 +274,8 @@ export const cloneAction: Action & { requires: string[] } = inPlane({
           led: null,
           currentDelta: { dx: 0, dy: 0 },
           previews: new Map<NodeId, unknown>(),
+          previewData: new Map<NodeId, unknown>(),
+          geometryProjection: ctx.deps.geometryProjection,
           applyOps,
         };
         const behaviors = startCloneBehaviors(ctx, opts, scene, scratch.ids, originPoses, (id, dx, dy) => landedInPlane(scratch, id, dx, dy));
@@ -274,6 +296,7 @@ export const cloneAction: Action & { requires: string[] } = inPlane({
           }, (f) => f.previews);
           scratch.currentDelta = next.delta;
           scratch.previews = next.previews;
+          scratch.previewData.clear();
         };
         let lastMove: InvocationCtx | null = null;
         const shown = createEmitter();
@@ -329,6 +352,7 @@ export const cloneAction: Action & { requires: string[] } = inPlane({
           },
           previewIds: () => scratch.previews.keys(),
           previewPose: (id: string) => scratch.previews.get(id as NodeId) ?? null,
+          previewData: (id: string) => previewDataOf(scratch, id as NodeId),
         };
     }),
   },
