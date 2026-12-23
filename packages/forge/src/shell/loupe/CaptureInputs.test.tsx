@@ -1,4 +1,5 @@
 import { act, render } from '@testing-library/react';
+import { type ClockHandle, createClock } from '@weasel-js/clock';
 import { TrialIdContext } from '@weasel-js/labkit';
 import { useContext, useLayoutEffect } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -11,6 +12,13 @@ import { LENS_REST_MS } from '@weasel-js/labkit/loupe';
 import type { PixelsSource } from './pixelsSource';
 import { usePixelsSource } from './usePixelsSource';
 
+// The clock of the trial `CaptureInputs` stands in, which a lab gives it.
+const trial = vi.hoisted(() => ({ clock: null as unknown }));
+vi.mock('@weasel-js/labkit', async (original) => ({
+  ...(await original<typeof import('@weasel-js/labkit')>()),
+  useTrialClockHandle: () => trial.clock as ClockHandle | null,
+}));
+
 // jsdom: hit testing and decoding are the fixture's stand-ins, and `data-shown` stands in for the canvas's pixels.
 
 beforeEach(() => {
@@ -22,6 +30,7 @@ afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
   document.body.replaceChildren();
+  trial.clock = null;
 });
 
 const LAB: { current: LabConditions } = { current: { labValues: {}, mode: 'light', declarations: {}, modeGlobal: 'mode' } };
@@ -117,6 +126,52 @@ it('keeps a trial published through a change of capture base or revision', () =>
   rerender(tree('/other/', createRevision()));
   expect(gaps).not.toContain(true);
   expect(trials.get('trial-a')).not.toBeNull();
+});
+
+it('captures the frame a paused story is scrubbed to under a still lens, and none while it plays', async () => {
+  hosts();
+  const { fetch, posts } = endpoint();
+  vi.stubGlobal('fetch', fetch);
+  const got: { source: PixelsSource | null } = { source: null };
+  const handle = createClock({ duration: 1000 });
+  const { clock } = handle;
+  trial.clock = handle;
+  const entry = { id: 'ui-a--b' };
+  const config = {};
+  const { unmount } = render(
+    <LoupeProvider captureBase="/">
+      <Probe onSource={(s) => (got.source = s)} onTrials={() => {}} />
+      <TrialIdContext.Provider value="trial-a">
+        <CaptureInputs entry={entry} layout="padded" config={config} state={null} timed />
+      </TrialIdContext.Provider>
+    </LoupeProvider>,
+  );
+  const lens = got.source!.attach(document.createElement('div'), request(50));
+  const answered = async () => {
+    await vi.advanceTimersByTimeAsync(LENS_REST_MS);
+    posts.at(-1)!.answer();
+    await settle();
+    return posts.map((p) => p.body.playhead);
+  };
+  expect(await answered()).toEqual([0]);
+  clock.seek(400);
+  expect(await answered()).toEqual([0, 400]);
+
+  // Playing is one change of its own, and the frames after it are none.
+  clock.rate = 1;
+  expect(await answered()).toEqual([0, 400, null]);
+  clock.sync(0);
+  clock.sync(100);
+  clock.sync(200);
+  expect(await answered()).toEqual([0, 400, null]);
+  clock.rate = 0;
+  expect(await answered()).toEqual([0, 400, null, 600]);
+
+  lens.detach();
+  unmount();
+  clock.seek(100);
+  await vi.advanceTimersByTimeAsync(LENS_REST_MS);
+  expect(posts).toHaveLength(4);
 });
 
 function TrialsProbe({ onTrials }: { onTrials: (t: CaptureTrials | null) => void }) {

@@ -33,7 +33,16 @@ export function CaptureInputs({ entry, layout, config, state, storyGlobals, time
   useEffect(() => {
     if (!trials || !trialId) return;
     const playhead = () => (clock && clock.rate === 0 ? shownTime(clock) : null);
-    withdraw.current = trials.publish(trialId, { entry, layout, config, state, overrides, playhead, ...(storyGlobals ? { storyGlobals } : {}) });
+    const inputs = { entry, layout, config, state, overrides, playhead, ...(storyGlobals ? { storyGlobals } : {}) };
+    withdraw.current = trials.publish(trialId, inputs);
+    let at = playhead();
+    // A paused seek moves the playhead a capture reads and nothing else, so the same inputs are published again.
+    return clock?.subscribe(() => {
+      const next = playhead();
+      if (next === at) return;
+      at = next;
+      withdraw.current = trials.publish(trialId, inputs);
+    });
   }, [trials, trialId, entry, layout, config, state, storyGlobals, overrides, clock]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: the registry and trial id are when to withdraw, not values it reads
   useEffect(
