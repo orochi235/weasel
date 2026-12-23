@@ -22,17 +22,16 @@ export function shortcutOn(shortcut: ModeShortcut | undefined, apple: boolean): 
 }
 
 /** How a mode is entered. */
-export interface ModeEntry {
-  readonly shortcut?: ModeShortcut;
+export type ModeEntry = { readonly shortcut?: ModeShortcut } & ({
   /** `'double-click-target'`: double-clicking a node enters the mode on that node. Which nodes is
    *  `targets`; `createModeTriggersContribution` in `@weasel-js/core` turns the pair into a canvas binding. */
-  readonly trigger?: 'double-click-target';
+  readonly trigger: 'double-click-target';
   /** The routing kinds a double-click enters this mode on — the `Hit.kind` vocabulary a
    *  binding's `kind:<k>` target reads, so `'path'` or an app's own `'group'`. A trigger with no
    *  targets binds nothing, for a mode whose entry follows something else (text-edit, which the
    *  edit opening enters). */
   readonly targets?: readonly string[];
-}
+} | { readonly trigger?: never; readonly targets?: never });
 
 /**
  * A mode: an app-level editing context that narrows which tools are usable and

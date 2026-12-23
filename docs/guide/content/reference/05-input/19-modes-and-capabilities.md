@@ -133,7 +133,7 @@ registerCapabilityNoun({ name: 'stoat:link', label: 'Links', description: 'Lines
 | `allows` | `CapabilityPattern[] \| { except: CapabilityPattern[] }` | required | What the mode allows beyond `IMPLICIT_CAPABILITIES`, as [patterns](#patterns): a list, which refuses every tag it matches none of, or `{ except }`, which allows every tag but those it matches, an app's own included. An implicit tag is never barred. |
 | `scoping` | `boolean` | required | When true, nodes outside the mode's target dim and stop taking pointer hits ([Scoping](#scoping)). |
 | `workspace` | `WorkspaceVisual` | none | The tint of the workspace around the page: `{ tint?, gradient?: 'top-down' | 'bottom-up', intensity? }`. |
-| `entry` | `ModeEntry` | none | `{ shortcut?, trigger?: 'double-click-target', targets?: readonly string[] }`. |
+| `entry` | `ModeEntry` | none | `{ shortcut?, trigger?: 'double-click-target', targets?: readonly string[] }`, where `targets` needs `trigger`. |
 | `exit` | `{ shortcut? }` | none | Leaves a soft mode, keeping its edits. |
 | `discard` | `{ shortcut? }` | none | Leaves a soft mode, taking its edits back. |
 | `commit` | `{ shortcut? }` | none | Ends a strict mode, keeping its edits. |
