@@ -3,7 +3,7 @@ import { foreignStories } from './foreignStories.ts';
 import type { ForeignCallee } from './indexFile.ts';
 import type { ForeignStories } from './nativeExports.ts';
 import { packageRootOf } from './packageName.ts';
-import { createTracer } from './trace.ts';
+import { createTracer, type Trace } from './trace.ts';
 
 export interface WrapperResolution {
   /** The callees that are forge's `meta` or `story`. */
@@ -42,32 +42,60 @@ export function createWrapperResolver(read: (file: string) => string) {
     const wrappers = new Map<string, 'meta' | 'story'>();
     const direct = [...(trace.info(file)?.imports.values() ?? [])].some((imp) => imp.spec === '@weasel-js/forge');
     if (callees.length === 0 && !direct) return { wrappers, foreign: NO_FOREIGN, reads: trace.reads, unresolved: false, bases: trace.bases };
-    const forge = await trace.target('@weasel-js/forge', file);
-    const own = new Map<string, 'meta' | 'story'>();
-    const installed = new Set<string>();
-    /** Adds the `meta` and `story` of the forge installation `entry` is, once per installation. */
-    const install = async (entry: string, dir: string) => {
-      if (installed.has(dir)) return;
-      installed.add(dir);
-      for (const name of ['meta', 'story'] as const) {
-        const key = await trace.declaring(entry, name);
-        if (key) own.set(key, name);
-      }
-    };
-    if (forge) await install(forge, packageRootOf(forge)?.dir ?? forge);
+    await trace.target('@weasel-js/forge', file);
+    const kindOf = forgeKinds(trace);
+    // Every callee is traced before any is judged, so each is judged against every installation the others met.
+    const keys: [string, string][] = [];
     for (const callee of callees) {
       const from = await trace.target(callee.spec, file);
       const key = from ? await trace.declaring(from, callee.imported) : null;
-      if (!key) continue;
-      // A linked helper may hold its own forge, whose `meta` and `story` the runtime accepts by their shared brand.
-      const declaring = key.slice(0, key.lastIndexOf('#'));
-      const pkg = own.has(key) ? null : packageRootOf(declaring);
-      const other = pkg?.name === '@weasel-js/forge' ? await trace.target('@weasel-js/forge', declaring) : null;
-      if (pkg && other) await install(other, pkg.dir);
-      const kind = own.get(key);
-      if (kind) wrappers.set(callee.local, kind);
+      if (key) keys.push([callee.local, key]);
     }
-    const foreign = own.size > 0 ? await foreignStories(file, wrappers, own, trace, readFile) : NO_FOREIGN;
+    for (const [local, key] of keys) {
+      const kind = await kindOf(key);
+      if (kind) wrappers.set(local, kind);
+    }
+    const foreign = trace.forgeEntries.size > 0 ? await foreignStories(file, wrappers, kindOf, trace, readFile) : NO_FOREIGN;
     return { wrappers, foreign, reads: trace.reads, unresolved: trace.unresolved, bases: trace.bases };
+  };
+}
+
+/** Whether a binding, by its declaring `file#local`, is forge's `meta` or `story`, and which. */
+export type ForgeKind = (key: string) => Promise<'meta' | 'story' | undefined>;
+
+/**
+ * Answers which bindings are forge's `meta` and `story`: those that some file `@weasel-js/forge` resolved to during
+ * `trace` declares under those names, each entry traced once. A linked helper may hold its own forge, whose `meta`
+ * and `story` the runtime accepts by their shared brand; one declared inside a package named `@weasel-js/forge` but
+ * reached without that specifier is judged against the installation that package resolves `@weasel-js/forge` to.
+ */
+export function forgeKinds(trace: Trace): ForgeKind {
+  const own = new Map<string, 'meta' | 'story'>();
+  const installed = new Map<string, Promise<void>>();
+  const install = (entry: string): Promise<void> => {
+    let done = installed.get(entry);
+    if (!done) {
+      done = (async () => {
+        for (const name of ['meta', 'story'] as const) {
+          const key = await trace.declaring(entry, name);
+          if (key) own.set(key, name);
+        }
+      })();
+      installed.set(entry, done);
+    }
+    return done;
+  };
+  const installAll = async () => {
+    while ([...trace.forgeEntries].some((entry) => !installed.has(entry))) await Promise.all([...trace.forgeEntries].map(install));
+    await Promise.all(installed.values());
+  };
+  return async (key) => {
+    await installAll();
+    const declaring = key.slice(0, key.lastIndexOf('#'));
+    if (!own.has(key) && packageRootOf(declaring)?.name === '@weasel-js/forge') {
+      await trace.target('@weasel-js/forge', declaring);
+      await installAll();
+    }
+    return own.get(key);
   };
 }

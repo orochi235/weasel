@@ -140,4 +140,51 @@ describe('indexStoryResolved, with a helper holding its own forge', () => {
     const { entries } = await indexStoryResolved(tree['src/Thing.stories.tsx'] as string, file, { root, stories: ['src/**/*.stories.tsx'] }, resolveNested);
     expect(entries.map((e) => e.id)).toEqual(['ui-thing--basic']);
   });
+
+  // Each returns an object it builds, which the index can tell is not a story unless it knows the function is forge's.
+  const FORGE = "export const meta = (spec) => ({ spec });\nexport const story = (spec) => ({ spec });\n";
+  const index = async (tree: Record<string, string>, forgeFor: (importer: string) => string, more: Record<string, string>) => {
+    root = realpathSync(mkdtempSync(join(tmpdir(), 'forge-nested-')));
+    for (const [path, text] of Object.entries(tree)) {
+      mkdirSync(dirname(join(root, path)), { recursive: true });
+      writeFileSync(join(root, path), text);
+    }
+    const resolve = async (spec: string, importer: string) => {
+      if (spec === '@weasel-js/forge') return join(root, forgeFor(importer.slice(root.length + 1)));
+      const to = more[`${importer.slice(root.length + 1)} ${spec}`];
+      return to ? join(root, to) : null;
+    };
+    const file = join(root, 'src/Thing.stories.tsx');
+    const { entries } = await indexStoryResolved(tree['src/Thing.stories.tsx'] as string, file, { root, stories: ['src/**/*.stories.tsx'] }, resolve);
+    return entries.map((e) => e.id);
+  };
+
+  it("lists a story a linked helper's function returns through its own forge, reached by a local re-export", async () => {
+    const tree = {
+      'forge/package.json': JSON.stringify({ name: '@weasel-js/forge' }),
+      'forge/index.ts': FORGE,
+      'helper/package.json': JSON.stringify({ name: 'helper' }),
+      'helper/index.ts': "import { story } from './barrel';\nexport function makeStory() { return story({ render: () => null }); }\n",
+      'helper/barrel.ts': "export { story } from '@weasel-js/forge';\n",
+      'helper/node_modules/@weasel-js/forge/package.json': JSON.stringify({ name: '@weasel-js/forge' }),
+      'helper/node_modules/@weasel-js/forge/index.ts': FORGE,
+      'src/Thing.stories.tsx': "import { meta } from '@weasel-js/forge';\nimport { makeStory } from '../helper';\nexport default meta({ title: 'ui/Thing' });\nexport const Made = makeStory();\n",
+    };
+    const forgeFor = (importer: string) => (importer.startsWith('helper/') ? 'helper/node_modules/@weasel-js/forge/index.ts' : 'forge/index.ts');
+    const more = { 'src/Thing.stories.tsx ../helper': 'helper/index.ts', 'helper/index.ts ./barrel': 'helper/barrel.ts' };
+    expect(await index(tree, forgeFor, more)).toEqual(['ui-thing--made']);
+  });
+
+  it("reads a story from a built forge entry beside the source entry the story file's own forge resolves to", async () => {
+    const tree = {
+      'forge/package.json': JSON.stringify({ name: '@weasel-js/forge' }),
+      'forge/src/index.ts': FORGE,
+      'forge/dist/index.js': FORGE,
+      'helper/package.json': JSON.stringify({ name: 'helper' }),
+      'helper/index.ts': "export { story } from '@weasel-js/forge';\n",
+      'src/Thing.stories.tsx': "import { meta } from '@weasel-js/forge';\nimport { story as declare } from '../helper';\nexport default meta({ title: 'ui/Thing' });\nexport const Basic = declare({ render: () => null });\n",
+    };
+    const forgeFor = (importer: string) => (importer.startsWith('helper/') ? 'forge/dist/index.js' : 'forge/src/index.ts');
+    expect(await index(tree, forgeFor, { 'src/Thing.stories.tsx ../helper': 'helper/index.ts' })).toEqual(['ui-thing--basic']);
+  });
 });
