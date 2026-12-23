@@ -3,7 +3,7 @@ import { useKitSetting } from '@weasel-js/react';
 import { movedIndex, nudgeOf } from '@weasel-js/ui-input';
 import { useCallback, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactElement } from 'react';
 import type { Key } from 'react-aria-components';
-import { useReorderDragList, type ReorderDragHandlers, type ReorderDragState, type ReorderLine } from '../../useReorderDragList';
+import { useReorderDragList, type ReorderDragHandlers, type ReorderLine } from '../../useReorderDragList';
 import { inlineDirection } from '../../useRovingTabIndex';
 import { useControlHold, type ButtonHoldAttrs, type ControlHold } from '../Disabled/controlHold';
 import { DragGhost } from '../DragGhost';
@@ -18,7 +18,6 @@ const isActivation = (e: KeyboardEvent): boolean =>
 
 export const NONE = '\u0000none';
 
-const IDLE_DRAG: ReorderDragState = { draggedIds: null, targetIndex: null, ghost: null };
 
 /** What a page strip draws from, straight or along a run. */
 export interface PageTabsParts {
@@ -37,6 +36,27 @@ export interface PageTabsParts {
 
 /** Whether Left moves `tab` later in the order: by default, in a right-to-left strip. */
 const readsBackward = (tab: Element): boolean => inlineDirection(tab) === 'rtl';
+
+function useRenamePress(renames: boolean) {
+  const lastPress = useRef<{ id: string; at: number; x: number; y: number } | null>(null);
+  useLayoutEffect(() => { if (!renames) lastPress.current = null; }, [renames]);
+  const pressPoint = useRef({ x: 0, y: 0 });
+  const doubleMs = useKitSetting('gestures.doubleClickMs') ?? DOUBLE_CLICK_MAX_MS;
+  const doublePx = useKitSetting('gestures.doubleClickPx') ?? DOUBLE_CLICK_MAX_PX;
+  const isRenamePress = useCallback((id: string): boolean => {
+    if (!renames) return false;
+    const prev = lastPress.current;
+    const now = performance.now();
+    const { x, y } = pressPoint.current;
+    if (prev?.id === id && now - prev.at < doubleMs && Math.hypot(x - prev.x, y - prev.y) < doublePx) {
+      lastPress.current = null;
+      return true;
+    }
+    lastPress.current = { id, at: now, x, y };
+    return false;
+  }, [renames, doubleMs, doublePx]);
+  return { pressPoint, isRenamePress };
+}
 
 /**
  * The behavior every page strip shares, whatever its tabs lie along: a press goes to a page and a double press renames
@@ -58,51 +78,36 @@ export function usePageTabs<P extends PageTabItem>(
   const [editing, setEditing] = useState<string | null>(null);
   // A hold ends a rename under way, as does its page leaving; lifting the hold or the page returning must not reopen it.
   if (editing !== null && (!onRename || !pages.some((p) => p.id === editing))) setEditing(null);
-  const lastPress = useRef<{ id: string; at: number; x: number; y: number } | null>(null);
-  /** Where the press under way went down, which a double press's two must lie close by. */
-  const pressPoint = useRef({ x: 0, y: 0 });
-  const doubleMs = useKitSetting('gestures.doubleClickMs') ?? DOUBLE_CLICK_MAX_MS;
-  const doublePx = useKitSetting('gestures.doubleClickPx') ?? DOUBLE_CLICK_MAX_PX;
+  const { pressPoint, isRenamePress } = useRenamePress(renames);
   /** The tab React Aria selected during the press under way, which the press must not report again. */
   const selectedByPress = useRef<string | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
   usePanelNamed(listRef, props.panelId);
 
   const onPress = useCallback((id: string) => {
-    const prev = lastPress.current;
-    const now = performance.now();
-    const { x, y } = pressPoint.current;
-    lastPress.current = { id, at: now, x, y };
-    if (renames && prev?.id === id && now - prev.at < doubleMs && Math.hypot(x - prev.x, y - prev.y) < doublePx) {
-      lastPress.current = null;
+    if (isRenamePress(id)) {
       setEditing(id);
       return;
     }
     if (selectedByPress.current !== id) onSelect(id);
     selectedByPress.current = null;
-  }, [renames, onSelect, doubleMs, doublePx]);
+  }, [isRenamePress, onSelect]);
 
   const items = pages.map((p, i) => ({ id: p.id, label: labelOf(p, i) }));
-  // A drag a hold cut into is spent: lifting the hold before the release must not resume it.
-  const [heldDrag, setHeldDrag] = useState(false);
-  const live = useReorderDragList({
+  const drag = useReorderDragList({
     items,
+    reorderRefused: onMove === undefined,
     selectedIds: [],
     axis: 'x',
     line,
     rowSelector: '[role="tab"]',
     onReorder: (ids, target) => {
-      if (heldDrag) return;
       const id = ids[0]!;
       const from = items.findIndex((it) => it.id === id);
       onMove?.(id, movedIndex([from], target, items.length));
     },
     onPress,
   });
-  const dragging = live.state.draggedIds !== null;
-  if (dragging && !onMove && !heldDrag) setHeldDrag(true);
-  if (!dragging && heldDrag) setHeldDrag(false);
-  const drag = heldDrag ? { ...live, state: IDLE_DRAG } : live;
   const bindContainer = drag.containerProps.ref;
   const bindList = useCallback((el: HTMLDivElement | null) => {
     listRef.current = el;

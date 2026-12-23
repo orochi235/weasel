@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { AUTO } from '../autoReset';
 import type { PrefGroup, PrefLeaf } from '@weasel-js/prefs-schema';
-import { sourceLeafIsAtReset } from './policy';
+import { sourceLeafIsAtReset, sourceResetPlan } from './policy';
 import { createSelectionSource } from './selectionSource';
 import { createRecordSource, createValuesSource } from './valuesSource';
 
@@ -165,6 +165,13 @@ describe('createSelectionSource', () => {
 
 describe('createValuesSource over another schema', () => {
   const CODE = { name: 'Layout', children: { grid: { kind: 'alias', name: 'Grid', description: '', default: undefined, of: 'view.grid' } } } as unknown as PrefGroup;
+
+  it('skips held alias paths during a group reset but allows a direct target reset', () => {
+    const values = createValuesSource(CODE, () => ({ view: { grid: false } }), vi.fn(), { over: SCHEMA });
+    const source = { ...values, stateAt: (path: string) => ({ enabled: path !== 'grid', shown: true, active: false }) };
+    expect(sourceResetPlan(source, ['grid', ''])).toEqual([]);
+    expect(sourceResetPlan(source, ['view.grid'])).toMatchObject([{ path: 'view.grid', value: true }]);
+  });
 
   it("resets an alias row's target, found through `over` as a read finds it", () => {
     const onChange = vi.fn();

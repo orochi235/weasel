@@ -5,7 +5,7 @@ import s from './PaintField.module.css';
 
 /** Props for {@link PaintEditorPopover}: the editor's, plus the popover's open state when no `DialogTrigger`
  *  owns it. */
-export interface PaintEditorPopoverProps extends Omit<PaintInputProps, 'className' | 'subject'> {
+export interface PaintEditorPopoverProps extends Omit<PaintInputProps, 'className'> {
   /** The element it opens under, for a popover outside a `DialogTrigger`. */
   triggerRef?: RefObject<Element | null>;
   open?: boolean;

@@ -11,7 +11,7 @@ import { OpacityRange } from '../OpacityRange/OpacityRange';
 import { GradientEditor } from '../GradientEditor';
 import { paintKindEditor } from './paintKindEditor';
 import { PatternPicker } from '../PatternPicker';
-import { solidColorOf, hexAlpha, paintAlpha, paintWithAlpha, solid, toHex8, withAlpha01, isPatternPaint, INHERIT, type Inherit, type Paint } from '@weasel-js/paint';
+import { solidColorOf, hexAlpha, paintAlpha, paintWithAlpha, solid, rgbaToHex, tryParseColor, withAlpha01, isPatternPaint, INHERIT, type Inherit, type Paint } from '@weasel-js/paint';
 import { SegmentedBar, type SegmentedBarItem } from '../Segmented';
 import { paintSwatchStyle } from './paintSwatch';
 import s from './PaintInput.module.css';
@@ -23,16 +23,12 @@ const FALLBACK_COLOR = '#000000ff';
  *  this control's own segment. */
 const NONE = 'none';
 
-/** A solid paint as the one `#rrggbbaa` a color field edits. Its alpha lives
- *  in `opacity`; a hex alpha left in `color` multiplies with it when painted,
- *  so both fold in. */
-function solidHex8(paint: Paint): string {
-  return withAlpha01(toHex8((paint as { color: string }).color).slice(0, 7), solidAlpha(paint));
-}
-
-/** A solid paint's whole alpha, exact: its color's hex alpha times its `opacity`. */
-function solidAlpha(paint: Paint): number {
-  return hexAlpha(toHex8((paint as { color: string }).color)) * paintAlpha(paint);
+/** A solid's RGB and effective alpha, including any alpha in its CSS color. */
+function solidField(paint: Paint): { color: string; alpha: number } {
+  const color = (paint as { color: string }).color;
+  const rgba = tryParseColor(color);
+  const alpha = (rgba?.[3] ?? 1) * paintAlpha(paint);
+  return { color: rgba ? withAlpha01(rgbaToHex([rgba[0], rgba[1], rgba[2]]), alpha) : color, alpha };
 }
 
 /** `solid(color)` at the slider's own 1% resolution: the alpha arrives
@@ -40,9 +36,10 @@ function solidAlpha(paint: Paint): number {
  *  `prior` already shows was not moved, so `prior`'s exact alpha is kept. */
 function solidFromField(color: string, prior?: Paint): Paint {
   const paint = solid(color);
-  if (paint.opacity === undefined) return paint;
-  if (prior !== undefined && paint.opacity === hexAlpha(solidHex8(prior))) return { ...paint, opacity: solidAlpha(prior) };
-  return { ...paint, opacity: Math.round(paint.opacity * 100) / 100 };
+  const before = prior === undefined ? undefined : solidField(prior);
+  const alpha = paint.opacity ?? 1;
+  const opacity = before && alpha === hexAlpha(before.color) ? before.alpha : Math.round(alpha * 100) / 100;
+  return opacity === 1 ? { color: paint.color } : { ...paint, opacity };
 }
 
 /** A paint's own discriminant. The solid member leaves `kind` off, and an
@@ -163,10 +160,11 @@ export function PaintInput(props: PaintInputProps): ReactElement {
   const entries = usePaintKinds().filter(
     (entry) => kinds === undefined || kinds.includes(entry.id),
   );
-  // A paint lights its family's segment when its kind has one.
   const ownKind = kindOf(given);
-  const active = mixed || ownKind === null ? null : valueKind?.family?.id ?? ownKind;
-  if (value != null && active !== null) remembered.set(active, value);
+  const memoryKey = mixed || ownKind === null ? null : valueKind?.family?.id ?? ownKind;
+  if (value != null && memoryKey !== null) remembered.set(memoryKey, value);
+  const offered = ownKind === NONE || ownKind === INHERIT || entries.some((entry) => entry.id === ownKind);
+  const active = offered ? memoryKey : null;
   const firstOf = firstOfSegment(entries);
   const items = segmentItems(firstOf, allowNone, inherit !== undefined);
 
@@ -259,7 +257,7 @@ interface PaintBodyProps {
 
 /** The color a solid commit records: the applied paint's, its opacity folded in, when the consumer named one. */
 function appliedColor(applied: Paint | null | void): string | undefined {
-  return applied && solidColorOf(applied) !== undefined ? solidHex8(applied) : undefined;
+  return applied && solidColorOf(applied) !== undefined ? solidField(applied).color : undefined;
 }
 
 /** The editor for whichever kind the bar has lit. */
@@ -322,8 +320,7 @@ function PaintBody(props: PaintBodyProps): ReactElement | null {
     if (isPatternPaint(value)) {
       return withOpacity(
         value,
-        // A new subject remounts the picker, which retires an image read the last one started.
-        <PatternPicker key={String(subject)} value={value} color={currentColor()} kinds={kinds} onChange={onChange} />,
+        <PatternPicker owner={subject} value={value} color={currentColor()} kinds={kinds} onChange={onChange} />,
       );
     }
     const kind = kindOf(value);
@@ -334,7 +331,7 @@ function PaintBody(props: PaintBodyProps): ReactElement | null {
     }
     return (
       <ColorField
-        value={solidHex8(value)}
+        value={solidField(value).color}
         alpha
         aria-label={ariaLabel}
         onInput={(color) => onInput?.(solidFromField(color, value))}

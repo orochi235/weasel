@@ -98,7 +98,23 @@ describe('PageTabs held', () => {
     expect(calls.onRename).not.toHaveBeenCalled();
   });
 
-  it('ends a drag the hold cuts into, and does not resume it when the hold lifts before the release', () => {
+  it.each(['missing callback', 'read-only navigation', 'intervening hold'])('breaks a rename press pair across %s', (interruption) => {
+    const onSelect = vi.fn();
+    const onRename = vi.fn();
+    const view = (readOnly = false, rename = true) => (
+      <PageTabs aria-label="Pages" pages={PAGES} current="a" labelOf={pageName}
+        onSelect={onSelect} onRename={rename ? onRename : undefined} readOnly={readOnly} />
+    );
+    const { rerender } = render(view(interruption === 'read-only navigation', interruption !== 'missing callback'));
+    press(tab('Page 2'));
+    if (interruption === 'intervening hold') rerender(view(true));
+    rerender(view());
+    press(tab('Page 2'));
+    expect(screen.queryByLabelText('Page name')).toBeNull();
+    expect(onSelect).toHaveBeenCalledWith('b');
+  });
+
+  it.each([false, true])('ends a reorder interrupted by a hold (drag already started: %s)', (started) => {
     const calls = { onSelect: vi.fn(), onMove: vi.fn() };
     const view = render(<PageTabs aria-label="Pages" pages={PAGES} current="a" labelOf={pageName} {...calls} />);
     const list = screen.getByRole('tablist');
@@ -112,7 +128,7 @@ describe('PageTabs held', () => {
       });
     });
     fireEvent.pointerDown(tabs[0]!, { pointerId: 1, button: 0, clientX: 40, clientY: 15 });
-    act(() => { fireEvent.pointerMove(document, { pointerId: 1, clientX: 210, clientY: 15 }); });
+    if (started) act(() => { fireEvent.pointerMove(document, { pointerId: 1, clientX: 210, clientY: 15 }); });
     view.rerender(<PageTabs aria-label="Pages" pages={PAGES} current="a" labelOf={pageName} {...calls} readOnly />);
     expect(tabs.some((el) => el.classList.contains(styles.dropAfter!) || el.classList.contains(styles.dragging!))).toBe(false);
     view.rerender(<PageTabs aria-label="Pages" pages={PAGES} current="a" labelOf={pageName} {...calls} />);

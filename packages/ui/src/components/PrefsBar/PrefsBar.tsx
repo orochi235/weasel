@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { applyPrefConditions, orderPrefGroup, createAliasTargets, prefJudge, prefStatusAt, prefValueOrDefault, createValuesSource, type PrefsSource, type PrefAlias, type PrefAliasTargets, type PrefEntry, type PrefGroup, type PrefSection } from '@weasel-js/prefs';
+import { applyPrefConditions, orderPrefGroup, createAliasTargets, prefJudge, prefStatusAt, prefValueAt, prefReader, prefValueOrDefault, createValuesSource, type PrefsSource, type PrefAlias, type PrefAliasTargets, type PrefEntry, type PrefGroup, type PrefSection } from '@weasel-js/prefs';
 import type { LiveControl } from '../Prefs/commitPolicy';
 import { entryApplier, type EntryAt } from '../Prefs/entry';
 import { useParamsPolicy } from '../Prefs/useParamsPolicy';
@@ -18,7 +18,7 @@ import { childKeysAt } from '../Bar/barOrder';
 import { withBarLabel } from '../Bar/renderBarLeaf';
 import { drawsBarForm, type ControlForm } from '../ActionButton/controlForm';
 import { barCells as cellsOf } from './barCells';
-import { barReader, barSource, nestedValues, valueAt } from './barValues';
+import { barSource, nestedValues } from './barValues';
 import { barLeafName, barNodeChildren, groupBarNodes, shownBarNodes, type BarCell, type BarLeafNode } from './barNodes';
 
 /** Props for {@link PrefsBar}: a `Bar`'s, but for its children, which the schema draws. */
@@ -60,7 +60,8 @@ export interface PrefsBarProps extends Omit<BarProps, 'children' | 'keysOf'> {
 export function PrefsBar(props: PrefsBarProps) {
   const { schema, values, onChange, mixed, renderers, over: overProp, children, ...bar } = props;
   const fields = prefFieldChoices(schema);
-  const read = barReader(schema, values, overProp);
+  const tree = nestedValues(values);
+  const read = prefReader(schema, tree, overProp);
   const over = overProp ?? schema;
   const targets = createAliasTargets(over, (entry) => prefJudge(over, read, entry));
   const judge = (entry?: PrefEntry) => prefJudge(schema, read, entry, overProp);
@@ -70,7 +71,7 @@ export function PrefsBar(props: PrefsBarProps) {
   // As a form's source does: a path the bar draws disabled is held, so a reset passes it by.
   const stateAt = (path: string) => ({ enabled: !disabled.has(path), shown: true, active: active.has(path) });
   const source = barSource(schema, overProp, read, onChange, mixed, stateAt);
-  const draw: Draw = { values, mixed, renderers, onChange, source, fields, disabled, active, entryAt, targets, settles, textWaitMs };
+  const draw: Draw = { values: tree, mixed, renderers, onChange, source, fields, disabled, active, entryAt, targets, settles, textWaitMs };
   const open = (group: PrefGroup, path: string) => <GroupBody draw={draw} group={group} path={path} />;
   // A menu has no mixed check, so a mixed path reads as holding nothing, as an action's settings submenu shows one.
   const menu = { values: (path: string) => (mixed?.has(path) ? undefined : read(path)), onChange, over };
@@ -90,7 +91,7 @@ export function PrefsBar(props: PrefsBarProps) {
 }
 
 interface Draw {
-  values: Readonly<Record<string, unknown>> | undefined;
+  values: Readonly<Record<string, unknown>>;
   mixed: ReadonlySet<string> | undefined;
   renderers: Record<string, LeafRenderer> | undefined;
   onChange: ((path: string, value: unknown) => void) | undefined;
@@ -126,7 +127,7 @@ function leafCell({ path: own, leaf, at }: BarLeafNode, surface: ControlForm, dr
   const path = at ?? own;
   const isMixed = mixed?.has(path) === true;
   // Read where the conditions read it, an entry above the path included.
-  const shown = isMixed ? undefined : prefValueOrDefault(leaf, valueAt(values, path));
+  const shown = isMixed ? undefined : prefValueOrDefault(leaf, prefValueAt(values, path));
   const ctx: LeafContext = {
     path,
     pref: leaf,
@@ -182,7 +183,7 @@ const ignore = (): void => {};
 
 /** A group a bar opens from a button: its nested groups as a form's pane draws them, and its leaves as the bar's rows. */
 function GroupBody({ draw, group, path }: { draw: Draw; group: PrefGroup; path: string }): ReactNode {
-  const values = nestedValues(draw.values);
+  const { values } = draw;
   const onChange = draw.onChange ?? ignore;
   const ctx: WalkCtx = {
     // The bar draws its own leaves: the source answers only what the pane's groups ask of it.

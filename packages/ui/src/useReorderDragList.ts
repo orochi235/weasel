@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode, PointerEvent as ReactPointerEvent, RefCallback, RefObject } from 'react';
 import { swallowNextClick, type ControlDrag } from '@weasel-js/routing';
 import { useControlDrags } from '@weasel-js/routing/react';
@@ -35,6 +35,8 @@ export interface UseReorderDragListOptions {
   onPress?(id: string, mods: EventModifiers): void;
   /** Pointer-move distance (px) before pending drag engages. Default the `gestures.dragPx` kit setting, else `DRAG_THRESHOLD_PX`. */
   threshold?: number;
+  /** A refusal cancels reordering for the rest of the current press. */
+  reorderRefused?: boolean;
   /** Selector matching the container's children that are rows, for a list
    *  that interleaves other elements (a table's detail rows). Default: every
    *  child is a row. A child it matches is a row even when marked
@@ -224,13 +226,14 @@ interface RowDragHost {
   container: RefObject<HTMLElement | null>;
   /** Whether a row is pressed: one drag at a time. */
   pressed: RefObject<boolean>;
+  refused: RefObject<boolean>;
   /** The list's options as last rendered, its threshold settled. */
   opts: RefObject<UseReorderDragListOptions>;
   show(state: ReorderDragState): void;
 }
 
 /** The drag of the row `id`, pressed at `index` through a handler on `handle`. */
-const rowDrag = ({ container: list, pressed, opts, show }: RowDragHost, id: string, index: number, handle: Element): ControlDrag => ({
+const rowDrag = ({ container: list, pressed, refused, opts, show }: RowDragHost, id: string, index: number, handle: Element): ControlDrag => ({
   id: 'list.row.reorder',
   label: 'Reorder',
   // Its threshold is the list's own, which a locked row's press never passes.
@@ -239,6 +242,7 @@ const rowDrag = ({ container: list, pressed, opts, show }: RowDragHost, id: stri
     const container = list.current;
     if (!container || pressed.current || isInControlWithin(element, handle)) return null;
     pressed.current = true;
+    refused.current = opts.current.reorderRefused === true;
     const letGo = holdPointer(container, event.pointerId);
     const mods = modsOf(event);
     const press = client(from);
@@ -269,7 +273,7 @@ const rowDrag = ({ container: list, pressed, opts, show }: RowDragHost, id: stri
     let lastMove: Point | undefined;
     let previewIndex: number | null = null;
     const refresh = () => {
-      if (!dragged || !lastMove) return;
+      if (refused.current || !dragged || !lastMove) return;
       const targetIndex = destination(dragged, lastMove);
       if (targetIndex === previewIndex) return;
       previewIndex = targetIndex;
@@ -282,6 +286,7 @@ const rowDrag = ({ container: list, pressed, opts, show }: RowDragHost, id: stri
     const doc = container.ownerDocument;
     return {
       move(to) {
+        if (refused.current) return;
         const ids = reaches(to);
         if (!ids) return;
         if (!lastMove) {
@@ -299,14 +304,14 @@ const rowDrag = ({ container: list, pressed, opts, show }: RowDragHost, id: stri
         pressed.current = false;
         if (release) {
           // Where an unseen release came is unknown, so it makes no drag of a press that was not one.
-          const ids = why === 'missed' ? dragged : reaches(release.at);
+          const ids = why === 'missed' || refused.current ? dragged : reaches(release.at);
           const { onPress } = opts.current;
-          if (ids) {
+          if (ids && !refused.current) {
             const target = destination(ids, release.at);
             if (target !== null) opts.current.onReorder(ids, target);
           }
           // A press reports its row whether or not the document saw the release.
-          else if (onPress) {
+          else if (!ids && onPress) {
             onPress(id, mods);
             // The pointer was captured on the container, so the release's click may still reach the row,
             // which `onPress` has already reported.
@@ -340,7 +345,15 @@ export function useReorderDragList(opts: UseReorderDragListOptions): ReorderDrag
   const optsRef = useLatest({ ...opts, threshold: opts.threshold ?? dragPx });
   const containerRef = useRef<HTMLElement | null>(null);
   const pressedRef = useRef(false);
+  const refusedRef = useRef(false);
   const [state, setState] = useState<ReorderDragState>(IDLE);
+
+  useLayoutEffect(() => {
+    if (opts.reorderRefused && pressedRef.current) {
+      refusedRef.current = true;
+      setState(IDLE);
+    }
+  }, [opts.reorderRefused]);
 
   const refCb = useCallback<RefCallback<HTMLElement>>((el) => {
     containerRef.current = el;
@@ -349,8 +362,8 @@ export function useReorderDragList(opts: UseReorderDragListOptions): ReorderDrag
   const start = useControlDrags(containerRef, NO_DRAGS);
 
   const nudge = useCallback((id: string, index: number, delta: -1 | 1): boolean => {
-    const { items, selectedIds, onReorder } = optsRef.current;
-    if (items[index]?.locked) return false;
+    const { items, selectedIds, onReorder, reorderRefused } = optsRef.current;
+    if (reorderRefused || items[index]?.locked) return false;
     const ids = draggedIdsFor(items, selectedIds, id, index);
     const at = indicesOf(items, ids);
     const target = nudgeGap(at, delta, items.length);
@@ -363,7 +376,7 @@ export function useReorderDragList(opts: UseReorderDragListOptions): ReorderDrag
   return {
     nudge,
     rowProps: (id, index) => ({
-      onPointerDown: (e) => { start(e, [rowDrag({ container: containerRef, pressed: pressedRef, opts: optsRef, show: setState }, id, index, e.currentTarget)]); },
+      onPointerDown: (e) => { start(e, [rowDrag({ container: containerRef, pressed: pressedRef, refused: refusedRef, opts: optsRef, show: setState }, id, index, e.currentTarget)]); },
     }),
     containerProps: {
       ref: refCb,

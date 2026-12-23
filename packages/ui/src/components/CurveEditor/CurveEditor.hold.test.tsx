@@ -63,9 +63,9 @@ it('marks the held plot for assistive technology and the stylesheet, and takes i
   const { rerender } = render(<CurveEditor value={POINTS} onInput={() => {}} width={200} height={100} disabled disabledReason="Locked" />);
   expect(svg()).toHaveAttribute('aria-disabled', 'true');
   expect(svg()).toHaveAttribute('data-held', 'disabled');
-  expect(svg()).not.toHaveAttribute('inert');
+  expect(svg().parentElement).not.toHaveAttribute('inert');
   rerender(<CurveEditor value={POINTS} onInput={() => {}} width={200} height={100} disabled />);
-  expect(svg()).toHaveAttribute('inert');
+  expect(svg().parentElement).toHaveAttribute('inert');
   rerender(<CurveEditor value={POINTS} onInput={() => {}} width={200} height={100} readOnly />);
   expect(svg()).toHaveAttribute('data-held', 'readOnly');
   expect(svg()).not.toHaveAttribute('aria-disabled');

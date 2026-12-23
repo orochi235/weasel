@@ -51,7 +51,7 @@ export interface BadgeOwnProps extends AppearanceProps {
   baseParams?: BadgeBaseParams[BadgeBase];
   /** Compose-mode: layered effects applied around / over the base. */
   effects?: BadgeEffectSpec[];
-  /** Inside a `Powerline`: the cap on this badge's right edge, which the next segment's left edge adopts. */
+  /** Inside a `Powerline`: the cap on this badge's end edge, which the next segment's start edge adopts. */
   endCap?: EdgeCap;
   onClick?: () => void;
   onRemove?: () => void;

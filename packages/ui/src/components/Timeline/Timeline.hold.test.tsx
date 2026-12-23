@@ -180,14 +180,14 @@ describe('Timeline held, in graph mode', () => {
 
   it('disabled with no reason, the graph is out of reach and steps nothing', () => {
     const calls = renderTimeline((n) => <Disabled>{n}</Disabled>, { mode: 'graph' });
-    expect(graph()).toHaveAttribute('inert');
+    expect(graph().parentElement).toHaveAttribute('inert');
     fireEvent.keyDown(graphKey(), { key: 'ArrowUp' });
     expect(calls.onChange).not.toHaveBeenCalled();
   });
 
   it('held for a reason, the graph stays reachable, is marked, and leaves the reason to the timeline', () => {
     const calls = renderTimeline((n) => <ReadOnly reason="Shared">{n}</ReadOnly>, { mode: 'graph' });
-    expect(graph()).not.toHaveAttribute('inert');
+    expect(graph().parentElement).not.toHaveAttribute('inert');
     expect(graph()).toHaveAttribute('data-held', 'readOnly');
     expect(graph()).not.toHaveAttribute('aria-describedby');
     fireEvent.keyDown(graphKey(), { key: 'ArrowUp' });

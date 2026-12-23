@@ -1,23 +1,15 @@
-.root {
-  /* Component-local vars layered over theme tokens. Consumers override
-   * either the plot-* var (component scope) or the wzl-* token (app
-   * scope). */
-  --plot-bg: var(--wzl-surface-sunken);
-  --plot-grid: var(--wzl-line);
-  /* Axes get full foreground contrast — they're the plot frame, the
-   * most prominent structural element after caller-rendered content. */
-  --plot-axis: var(--wzl-fg);
-  --plot-tick: var(--wzl-line-subtle);
-  --plot-tick-label: var(--wzl-fg-muted);
-  /* Knocks the tick line out from behind an inside label. */
-  --plot-tick-label-halo: var(--plot-bg);
+.wrapper {
+  display: contents;
+}
 
+/* Plot colors can inherit overrides from the host before falling back to theme tokens. */
+.root {
   display: block;
   /* Caller-rendered marks at the very edge (e.g. CurveEditor anchors)
    * extend past the SVG box by their radius — let them paint over the
    * host page instead of being half-clipped. */
   overflow: visible;
-  background: var(--plot-bg);
+  background: var(--plot-bg, var(--wzl-surface-sunken));
   user-select: none;
   touch-action: none;
   outline: none;
@@ -30,33 +22,36 @@
 }
 
 .grid {
-  stroke: var(--plot-grid);
+  stroke: var(--plot-grid, var(--wzl-line));
   stroke-width: 1;
   fill: none;
 }
 
 .axis {
-  stroke: var(--plot-axis);
+  stroke: var(--plot-axis, var(--wzl-fg));
   stroke-width: var(--wzl-line-width);
   fill: none;
 }
 
 .tick {
-  stroke: var(--plot-tick);
+  stroke: var(--plot-tick, var(--wzl-line-subtle));
   stroke-width: 1;
   fill: none;
 }
 
-.tickLabels { pointer-events: none; }
+.tickLabels {
+  direction: ltr;
+  pointer-events: none;
+}
 
 .tickLabel {
   composes: numeric from '@weasel-js/theme/numeric.module.css';
-  fill: var(--plot-tick-label);
+  fill: var(--plot-tick-label, var(--wzl-fg-muted));
   font-size: var(--wzl-font-size-xs);
 }
 
 .tickLabel[data-placement='inside'] {
-  stroke: var(--plot-tick-label-halo);
+  stroke: var(--plot-tick-label-halo, var(--plot-bg, var(--wzl-surface-sunken)));
   stroke-width: 3px;
   stroke-linejoin: round;
   paint-order: stroke;

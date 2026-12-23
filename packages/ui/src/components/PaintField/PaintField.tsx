@@ -34,6 +34,11 @@ export interface PaintFieldProps extends OverlayPortalProps, HoldProps {
   kinds?: readonly PaintKind[];
   /** Offer "None" in the editor. Default `true`. */
   allowNone?: boolean;
+  /** What the control is pointed at: a selection key, a node id. Switching
+   *  kinds brings back the paint last seen for that kind, and that memory is
+   *  dropped when this changes, so one subject is never offered another's
+   *  paints. Leave it off for a control that only ever edits one thing. */
+  subject?: string | number;
   onInput?: (next: Paint | null) => void;
   /** Once per gesture. Return the paint actually applied when it differs, and a
    *  solid's recent color records that paint's color instead. */
@@ -99,6 +104,7 @@ export function PaintField(props: PaintFieldProps): ReactElement {
       </RACButton>
       {ready && provide(
         <PaintEditorPopover
+          subject={props.subject}
           value={value}
           mixed={mixed}
           unset={unset}
