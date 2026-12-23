@@ -15,7 +15,7 @@ import type { Path } from '@weasel-js/core/math';
 import { boxForContent, contentBox, outlinePath, type Bounds, type Outline } from './outline';
 import { marginOf, portLabelsOf, withLabels } from './portLabels';
 import { DEFAULT_PORTS } from './ports';
-import { FALLBACK_LINE, estimatedWidth } from './rowMeasure';
+import { FALLBACK_LINE, estimatedWidth, measureRowText } from './rowMeasure';
 import type { DiagramNode, HeaderBand, PortSpec } from './types';
 
 /** One line of body content. */
@@ -126,11 +126,13 @@ export const DIVIDER_HEIGHT = 4;
 
 export { canvasMeasure } from './rowMeasure';
 
-/** One run of text, by `measure`, else estimated from its length. */
-function measureText(s: string, style: RowTextStyle | undefined, measure: MeasureRowText | undefined): ReturnType<MeasureRowText> {
-  if (measure !== undefined) return measure(s, style ?? {});
-  const height = style?.fontSize === undefined ? FALLBACK_LINE : Math.ceil(style.fontSize * 1.2);
-  return { width: estimatedWidth(s, style), height };
+const estimateLine: MeasureRowText = (text, style) => ({
+  width: estimatedWidth(text, style),
+  height: style.fontSize === undefined ? FALLBACK_LINE : Math.ceil(style.fontSize * 1.2),
+});
+
+function measureText(s: string, style: RowTextStyle | undefined, measure: MeasureRowText = estimateLine): ReturnType<MeasureRowText> {
+  return measureRowText(s, style ?? {}, measure);
 }
 
 /** A header's band, and where its text's line box sits in it: centered on the caps when the face's

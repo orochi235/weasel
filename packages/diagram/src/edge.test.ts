@@ -50,6 +50,21 @@ describe('orthogonal', () => {
       .toEqual([{ x: 0, y: 0 }, { x: 100, y: 0 }]);
   });
 
+  it('routes around the destination when two aligned ports both face east', () => {
+    const ends = req(port('a', 100, 20, { x: 1, y: 0 }), port('b', 400, 20, { x: 1, y: 0 }));
+    expect(orthogonal({
+      ...ends, fromBox: { x: 0, y: 0, width: 100, height: 40 }, toBox: { x: 300, y: 0, width: 100, height: 40 },
+    })).toEqual([
+      { x: 100, y: 20 }, { x: 116, y: 20 }, { x: 116, y: -16 },
+      { x: 416, y: -16 }, { x: 416, y: 20 }, { x: 400, y: 20 },
+    ]);
+  });
+
+  it('leaves and approaches aligned north ports from above', () => {
+    expect(orthogonal(req(port('a', 50, 0, { x: 0, y: -1 }), port('b', 350, 0, { x: 0, y: -1 }))))
+      .toEqual([{ x: 50, y: 0 }, { x: 50, y: -16 }, { x: 350, y: -16 }, { x: 350, y: 0 }]);
+  });
+
   it('turns through a waypoint rather than around it', () => {
     const pts = orthogonal(req(port('a', 0, 0, { x: 1, y: 0 }), port('b', 100, 100),
       [{ x: 50, y: 50 }]));

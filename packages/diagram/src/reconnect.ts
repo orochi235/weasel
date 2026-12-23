@@ -30,17 +30,19 @@ import {
   type MovingEnd,
 } from './connect';
 import { createTargets, DEFAULT_SNAP_RADIUS, isBodyEnd, type ConnectEnd } from './connectTargets';
-import { routerOf, type Router } from './edge';
+import type { Router } from './edge';
 import {
   EDGE_END_AFFORDANCE_KIND,
   EDGE_END_LAYER_ID,
   createEdgeEnds,
   createEdgeEndLayer,
   edgeEndScratchOf,
+  edgeEditEligibility,
   type EdgeEndAffordanceOptions,
   type EdgeEnds,
 } from './edgeEndLayer';
 import { diagramEdgeOf } from './edgeTrait';
+import { offersPorts } from './portAffordance';
 import { portOf } from './ports';
 
 export { EDGE_END_LAYER_ID };
@@ -179,12 +181,13 @@ export function createReconnectAction<TPose>(opts: ReconnectOptions<TPose>): Act
           moving: pressed.end,
           fixed: fixedEndOf(ends, pressed.end, opts),
           ends: ends as EdgeEnds<unknown>,
-          route: routerOf(ends.trait, opts.routers),
+          route: ends.route.router,
           current: { x: ctx.world.x, y: ctx.world.y },
           open: true,
           deps: ctx.deps,
         };
         const resolver = targetsFor({ edge: scratch.edgeId, end: scratch.moving });
+        const editable = edgeEditEligibility(opts.participants, scratch.edgeId, scratch.deps);
 
         return {
           kind: 'diagram-reconnect',
@@ -192,14 +195,16 @@ export function createReconnectAction<TPose>(opts: ReconnectOptions<TPose>): Act
             scratch.current = { x: moveCtx.world.x, y: moveCtx.world.y };
           },
           overlay(): readonly OngoingOverlay[] | null {
-            if (!scratch.open) return null;
+            if (!scratch.open || !editable()) return null;
             return resolver.overlays(scratch.route, scratch.fixed, scratch.current, scratch.deps.view, scratch.moving, scratch.ends.trait.waypoints);
           },
           onEnd(endCtx: InvocationCtx, reason: 'commit' | 'cancel'): void {
             scratch.open = false;
-            if (reason === 'cancel') return;
+            if (reason === 'cancel' || !editable()) return;
+            const current = endsOf(scratch.edgeId);
+            if (current === null || !offersPorts(current.edge, scratch.deps.view)) return;
             const target = resolver.target(scratch.fixed, { x: endCtx.world.x, y: endCtx.world.y }, scratch.deps.view);
-            if (target === null || sameEnd(scratch.ends, scratch.moving, target)) return;
+            if (target === null || sameEnd(current, scratch.moving, target)) return;
             commit({ edgeId: scratch.edgeId, end: scratch.moving, target }, { ...endCtx, deps: scratch.deps });
           },
         };

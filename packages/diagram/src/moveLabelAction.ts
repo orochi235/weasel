@@ -14,6 +14,7 @@ import {
   type OngoingHandle,
 } from '@weasel-js/core';
 import type { Path, Vec2 } from '@weasel-js/core/math';
+import { sceneTargetEditable } from './edgeEndLayer';
 import { LABEL_PLACEMENT, diagramLabelOf, type DiagramLabel, type LabelSpot } from './labelTrait';
 import { labelCenter, labelSpotAt } from './labels/station';
 import { labelScratchOf } from './labelDragLayer';
@@ -122,7 +123,8 @@ export function createMoveLabelAction(opts: MoveLabelOptions = {}): Action {
         // Null until the pointer moves, so a still click commits nothing.
         let spot: LabelSpot | null = null;
         let open = true;
-        const proposed = () => (open ? spot : null);
+        const editable = () => sceneTargetEditable(p.deps.scene, p.labelId) && sceneTargetEditable(p.deps.scene, p.edgeId);
+        const proposed = () => (open && editable() ? spot : null);
         return {
           kind: 'diagram-move-label',
           onMove(moveCtx: InvocationCtx): void {
@@ -139,7 +141,7 @@ export function createMoveLabelAction(opts: MoveLabelOptions = {}): Action {
           },
           onEnd(endCtx: InvocationCtx, reason: 'commit' | 'cancel'): void {
             open = false;
-            const final = reason === 'commit' && spot !== null ? spotAt(p, endCtx) ?? spot : null;
+            const final = reason === 'commit' && spot !== null && editable() ? spotAt(p, endCtx) ?? spot : null;
             if (final !== null) {
               commit({ labelId: p.labelId, edgeId: p.edgeId, placement: placementAt(final) }, { ...endCtx, deps: p.deps });
             }

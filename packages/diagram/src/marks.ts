@@ -3,6 +3,7 @@
  * data in a unit square, stretched over the node's box, so it follows the node
  * wherever layout or a drag puts it. A text mark is pinned to a point on the box.
  */
+import { measureRowText } from './rowMeasure';
 import {
   commandFill,
   commandStroke,
@@ -152,7 +153,7 @@ export function markSpecs(
         },
       };
     }
-    const size = ctx.measure(mark.text, mark.style ?? {});
+    const size = measureRowText(mark.text, mark.style ?? {}, ctx.measure);
     const self = mark.self ?? mark.at;
     return {
       id,

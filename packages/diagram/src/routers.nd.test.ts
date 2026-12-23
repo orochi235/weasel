@@ -35,6 +35,15 @@ describe('routers over points of any dimension', () => {
     expect(z1).toBeGreaterThan(Math.abs(x1) * 2);
   });
 
+  it.each([0, 1, 2])('keeps a waypoint reversal on axis %i within its run', (axis) => {
+    const point = (v: number): V3 => [axis === 0 ? v : 0, axis === 1 ? v : 0, axis === 2 ? v : 0];
+    const run = bezier3({
+      from: end(point(0), null), to: end(point(0), null),
+      waypoints: [point(10), point(50), point(10)],
+    });
+    expect(Math.max(...run.map((p) => p[axis]!))).toBe(50);
+  });
+
   it('keeps a run held between two waypoints that differ along one axis only', () => {
     const run = bezier3({
       from: end([0, 0, 0], [0, 1, 0]), to: end([0, 300, 200], [0, -1, 0]), waypoints: [[0, 100, 50], [0, 200, 50]],

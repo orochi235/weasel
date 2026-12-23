@@ -9,6 +9,7 @@
 import {
   composeAffordanceLayer,
   type Affordance,
+  type ActionDeps,
   type AffordanceRegion,
   type ChromeState,
   type CommandFill,
@@ -18,11 +19,12 @@ import {
   type RenderLayer,
 } from '@weasel-js/core';
 import type { Vec2 } from '@weasel-js/core/math';
-import { edgeRouter, edgeRouteOptionsOf, type ResolvedRoute, type Router } from './edge';
+import { edgeRouter, edgeRouteOptionsOf, type ResolvedRoute, type RoutedEdge, type Router } from './edge';
 import { diagramEdgeOf, type DiagramEdge } from './edgeTrait';
 import type { GraphNodeLike } from './graph';
 import { offersPorts, type ParticipantPose, type ParticipantSource } from './portAffordance';
 import type { PortsOptions } from './ports';
+import { keyedIndex } from './keyedIndex';
 import { payloadOf } from './payload';
 
 /** The layer id the edge-end handles are composed into. */
@@ -85,7 +87,7 @@ export function createEdgeEnds<TPose>(participants: ParticipantSource<TPose>, op
     derives.set(pathOpts, routed);
     return routed;
   };
-  return function endsOf(edgeId: string): EdgeEnds<TPose> | null {
+  return function endsOf(edgeId: string): (EdgeEnds<TPose> & { route: RoutedEdge }) | null {
     const byId = new Map<string, ParticipantPose<TPose>>();
     for (const p of participants()) byId.set(p.node.id, p);
     const edge = byId.get(edgeId);
@@ -101,6 +103,27 @@ export function createEdgeEnds<TPose>(participants: ParticipantSource<TPose>, op
     const p = route?.points;
     if (route === null || p === undefined || p.length < 2) return null;
     return { edge, trait, from, to, points: { from: p[0]!, to: p[p.length - 1]! }, route };
+  };
+}
+
+/** Whether a drag can still edit its scene target. */
+export function sceneTargetEditable(scene: ActionDeps['scene'], id: string): boolean {
+  return scene === undefined || (scene.get(id as never) !== undefined && !scene.isLocked(id as never));
+}
+
+/** Live eligibility for a connector drag without rerouting its preview. */
+export function edgeEditEligibility<TPose>(participants: ParticipantSource<TPose>, id: string, deps: ActionDeps): () => boolean {
+  const read = () => {
+    for (const participant of participants()) {
+      if (participant.node.id === id) return { participant };
+    }
+    return {};
+  };
+  const cached = keyedIndex(participants.generation ?? (() => undefined), read);
+  return () => {
+    if (!sceneTargetEditable(deps.scene, id)) return false;
+    const { participant } = cached() ?? read();
+    return participant !== undefined && offersPorts(participant, deps.view);
   };
 }
 

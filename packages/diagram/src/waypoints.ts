@@ -8,6 +8,7 @@
  *
  * Each edit answers the edge's new waypoints, never the whole route.
  */
+import { JOG } from './routeJog';
 import type { Vec2 } from '@weasel-js/core/math';
 import { avoid, orthogonal, type Router } from './edge';
 import { simplifyStops } from './polyline';
@@ -24,8 +25,6 @@ export type RouteHandle =
   | { kind: 'segment'; index: number; axis: 'x' | 'y'; at: Vec2 };
 
 const EPS = 1e-6;
-/** World units a jog stands off from the port it keeps square. */
-const JOG = 16;
 
 const same = (a: Vec2, b: Vec2) => Math.abs(a.x - b.x) <= EPS && Math.abs(a.y - b.y) <= EPS;
 

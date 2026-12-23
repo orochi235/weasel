@@ -51,6 +51,8 @@ export interface LayeredRouteInput {
   /** Ids whose ports are the four compass midpoints, which are the only ones
    *  a route names. */
   compass: ReadonlySet<string>;
+  /** Additional ports that sit at the named compass midpoint. */
+  hasFace?: (id: string, face: Compass) => boolean;
   direction?: LayoutDirection;
 }
 
@@ -65,7 +67,8 @@ export const FACES: Record<LayoutDirection, { out: Compass; in: Compass }> = {
 /** Ports and waypoints for each edge of a laid-out `layered` diagram that
  *  needs any, keyed by edge id. */
 export function layeredRoutes(input: LayeredRouteInput): Map<string, LayeredRoute> {
-  const { ranks, members, compass } = input;
+  const { ranks, members, compass, hasFace } = input;
+  const hasPort = (id: string, face: Compass) => compass.has(id) || hasFace?.(id, face) === true;
   const faces = FACES[input.direction ?? 'down'];
   const span = (id: string): [number, number] | null => {
     const rs = (members.get(id) ?? [id]).map((m) => ranks.get(m)).filter((r): r is number => r !== undefined);
@@ -81,8 +84,10 @@ export function layeredRoutes(input: LayeredRouteInput): Map<string, LayeredRout
     // with no ranks routes through its waypoints alone.
     if (from !== null && to !== null && (from[1] < to[0] || to[1] < from[0])) {
       const ahead = from[1] < to[0];
-      if (compass.has(edge.from)) route.fromPort = ahead ? faces.out : faces.in;
-      if (compass.has(edge.to)) route.toPort = ahead ? faces.in : faces.out;
+      const fromFace = ahead ? faces.out : faces.in;
+      const toFace = ahead ? faces.in : faces.out;
+      if (hasPort(edge.from, fromFace)) route.fromPort = fromFace;
+      if (hasPort(edge.to, toFace)) route.toPort = toFace;
     }
     const waypoints = input.waypoints.get(edge.id);
     if (waypoints !== undefined && waypoints.length > 0) {
@@ -108,11 +113,11 @@ export function layeredPorts(
   ranks: ReadonlyMap<string, number>,
   direction?: LayoutDirection,
 ): Map<string, LayoutPorts> {
-  const faces = FACES[direction ?? 'down'];
-  const compass = new Set<string>(graph.clusters?.map((g) => g.id) ?? []);
-  for (const node of graph.nodes) {
-    if (hasCompassPort(node, faces.out) && hasCompassPort(node, faces.in)) compass.add(node.id);
-  }
+  const compass = new Set(graph.clusters?.map((g) => g.id));
+  const hasFace = (id: string, face: Compass) => {
+    const node = graph.node(id);
+    return node !== undefined && hasCompassPort(node, face);
+  };
   const edges = new Map<string, RouteEdge>();
   for (const e of graph.edges) {
     const id = e.origin?.id ?? e.id;
@@ -124,6 +129,7 @@ export function layeredPorts(
     waypoints: new Map(),
     members: new Map((graph.clusters ?? []).map((g) => [g.id, g.members])),
     compass,
+    hasFace,
     ...(direction !== undefined ? { direction } : {}),
   });
   return new Map([...routes].map(([id, r]) => [id, {

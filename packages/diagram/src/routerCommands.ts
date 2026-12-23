@@ -5,6 +5,7 @@
  * which routes the connectors in the same history entry.
  */
 import { ActionDisabledReason, type Action, type ActionDeps, type InvocationCtx } from '@weasel-js/core';
+import { edgeRouteOptionsOf, resolveRouter, type Router } from './edge';
 import { diagramEdgeOf, type DiagramEdge } from './edgeTrait';
 import { icon } from './icons.gen';
 import type { ParticipantSource } from './portAffordance';
@@ -41,6 +42,8 @@ export interface RouterEdit {
 /** Options for {@link createSetRouterAction}. */
 export interface SetRouterOptions<TPose> {
   participants: ParticipantSource<TPose>;
+  /** Overrides the router registry on each selected connector. */
+  routers?: Readonly<Record<string, Router>>;
   /** The selected ids; the connectors among them are set. */
   selected: () => readonly string[];
   /** Defaults to {@link commitRouterToScene} against `deps.scene`. */
@@ -63,13 +66,16 @@ export function commitRouterToScene(edit: RouterEdit, ctx: InvocationCtx): void 
 }
 
 /** The selected connectors, and the router each names. */
-function selectedEdges<TPose>(opts: SetRouterOptions<TPose>): { id: string; router: string }[] {
+function selectedEdges<TPose>(opts: SetRouterOptions<TPose>): { id: string; router: string; locked: boolean }[] {
   const ids = new Set(opts.selected());
   if (ids.size === 0) return [];
-  const out: { id: string; router: string }[] = [];
-  for (const { node } of opts.participants()) {
+  const out: { id: string; router: string; locked: boolean }[] = [];
+  for (const { node, locked } of opts.participants()) {
     const trait = ids.has(node.id) ? diagramEdgeOf(node) : null;
-    if (trait !== null) out.push({ id: node.id, router: trait.router ?? 'straight' });
+    if (trait === null) continue;
+    const path = edgeRouteOptionsOf((node as { derivePath?: unknown }).derivePath);
+    const { key: router } = resolveRouter(trait, opts.routers ?? path?.routers);
+    out.push({ id: node.id, router, locked: locked === true });
   }
   return out;
 }
@@ -77,8 +83,9 @@ function selectedEdges<TPose>(opts: SetRouterOptions<TPose>): { id: string; rout
 /** The selected connectors `router` would change, those on another router, or
  *  `'locked'` where `scene` holds one of them locked. */
 function routerPlan<TPose>(opts: SetRouterOptions<TPose>, router: string, scene: ActionDeps['scene']): string[] | 'locked' {
-  const ids = selectedEdges(opts).filter((e) => e.router !== router).map((e) => e.id);
-  return scene !== undefined && ids.some((id) => scene.isLocked(id as never)) ? 'locked' : ids;
+  const changed = selectedEdges(opts).filter((e) => e.router !== router);
+  if (changed.some((e) => e.locked || scene?.isLocked(e.id as never) === true)) return 'locked';
+  return changed.map((e) => e.id);
 }
 
 function routerEnabled(plan: string[] | 'locked'): true | ActionDisabledReason {

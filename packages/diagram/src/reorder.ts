@@ -15,6 +15,7 @@ import {
   type FeaturePreset,
   type GestureBinding,
   type InvocationCtx,
+  type NodeId,
   type OngoingHandle,
   type OngoingOverlay,
   type TargetPredicate,
@@ -22,7 +23,7 @@ import {
 } from '@weasel-js/core';
 import { rectContainsPoint, maxOf, minOf, type Rect } from '@weasel-js/geom';
 import { isNoopDrop, moveItems, nearestGap } from '@weasel-js/ui-input';
-import { carriedBy, slideOthers } from './reorderSlide';
+import { captureCarried, carriedBy, slideOthers } from './reorderSlide';
 
 /** The action that drags an item of a sequence to another place in it. */
 export const REORDER_ACTION_ID = 'diagram.reorder';
@@ -169,22 +170,23 @@ export function createReorderAction(opts: ReorderOptions): Action {
         const leaves = (at: Vec2) => region !== null && !rectContainsPoint(region, at.x, at.y);
         let by = ctx.world[axis] - start[axis];
         let open = true;
-        // The overlay is read every frame; ask about each gap once a drag.
-        const verdicts = new Map<number, ReorderMove | null>();
         const landing = (gap: ReorderGap | null): ReorderMove | null => {
           if (gap === null) return null;
-          if (!verdicts.has(gap.index)) {
-            const move = moveOf(held, gap);
-            verdicts.set(gap.index, canDrop(move) ? move : null);
-          }
-          return verdicts.get(gap.index)!;
+          const move = moveOf(held, gap);
+          return canDrop(move) ? move : null;
+        };
+        let gap = gapAt(held, by);
+        let move = landing(gap);
+        const track = (at: Vec2) => {
+          by = at[axis] - start[axis];
+          gap = gapAt(held, by);
+          move = landing(gap);
         };
         const finish = (endCtx: InvocationCtx, reason: 'commit' | 'cancel'): ReorderMove | null => {
           open = false;
-          by = endCtx.world[axis] - start[axis];
-          const move = reason === 'commit' ? landing(gapAt(held, by)) : null;
-          if (move !== null) opts.commit(move, { ...endCtx, deps: ctx.deps });
-          return move;
+          return reason === 'commit' && !leaves(endCtx.world)
+            ? landing(gapAt(held, endCtx.world[axis] - start[axis]))
+            : null;
         };
 
         if (show === 'slide') {
@@ -193,42 +195,45 @@ export function createReorderAction(opts: ReorderOptions): Action {
             kind: 'diagram-reorder',
             onMove(moveCtx: InvocationCtx): void | 'pass' {
               if (leaves(moveCtx.world)) return 'pass';
-              by = moveCtx.world[axis] - start[axis];
-              slide?.show(landing(gapAt(held, by))?.order ?? null, by);
+              track(moveCtx.world);
+              slide?.show(move?.order ?? null, by);
             },
             onEnd(endCtx, reason): void {
               const move = finish(endCtx, reason);
-              if (move === null) slide?.drop();
-              else slide?.keep();
+              if (move === null) {
+                slide?.drop();
+                return;
+              }
+              slide?.show(move.order, endCtx.world[axis] - start[axis]);
+              const release = slide?.keep();
+              try {
+                opts.commit(move, { ...endCtx, deps: ctx.deps });
+              } catch (error) {
+                release?.();
+                throw error;
+              }
             },
           };
         }
 
         const carried = carriedBy(held.item);
-        const poses = new Map<string, Rect>();
-        for (const id of carried) {
-          const pose = ctx.deps.scene?.get(id as never)?.pose as Rect | undefined;
-          if (pose !== undefined) poses.set(id, pose);
-        }
+        const poses = ctx.deps.scene === undefined ? null : captureCarried(ctx.deps.scene, held.item, axis);
         return {
           kind: 'diagram-reorder',
           onMove(moveCtx: InvocationCtx): void | 'pass' {
             if (leaves(moveCtx.world)) return 'pass';
-            by = moveCtx.world[axis] - start[axis];
+            track(moveCtx.world);
           },
-          previewIds: () => (open && poses.size > 0 ? [...poses.keys()] : null),
-          previewPose: (id) => {
-            const pose = poses.get(id);
-            return pose === undefined ? null : { ...pose, [axis]: pose[axis] + by };
-          },
+          previewIds: () => (open && poses !== null && poses.size > 0 ? [...poses.keys()] : null),
+          previewPose: (id) => (open ? poses?.get(id as NodeId)?.(by) ?? null : null),
           previewOpaqueIds: () => [...carried],
           overlay(): OngoingOverlay | null {
-            const gap = open ? gapAt(held, by) : null;
-            if (gap === null) return null;
-            return { kind: 'polyline', points: [gap.a, gap.b], role: landing(gap) !== null ? 'insert' : 'refused' };
+            if (!open || gap === null) return null;
+            return { kind: 'polyline', points: [gap.a, gap.b], role: move !== null ? 'insert' : 'refused' };
           },
           onEnd(endCtx, reason): void {
-            finish(endCtx, reason);
+            const move = finish(endCtx, reason);
+            if (move !== null) opts.commit(move, { ...endCtx, deps: ctx.deps });
           },
         };
       },

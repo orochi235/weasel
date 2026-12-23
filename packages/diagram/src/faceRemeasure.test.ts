@@ -33,7 +33,7 @@ function heldFace(): { land: () => void } {
 
 afterEach(() => vi.unstubAllGlobals());
 
-const DATA: DiagramData = { nodes: [{ id: 'n', at: { x: 0, y: 0 }, rows: [{ kind: 'label', text: 'ABABABAB' }] }], edges: [] };
+const DATA: DiagramData = { nodes: [{ id: 'n', at: { x: 0, y: 0 }, rows: [{ kind: 'label', text: 'ABABABAB\nAB' }] }], edges: [] };
 const OPTS = { layout: 'none' as const, font: { fontFamily: 'LazyRemeasure', fontSize: 32 }, measure: rendererMeasure };
 const widthOf = (pose: unknown): number => (pose as RectPose).width;
 
@@ -55,6 +55,7 @@ describe('a body committed while its face is pending', () => {
     expect(widthOf(scene.get('n' as never)!.pose)).toBe(fitted);
     const row = scene.childrenOf('n' as never).map((id) => scene.get(id)!).find((c) => (c.data as { bodyRow?: number }).bodyRow === 0)!;
     expect(widthOf(row.pose)).toBe(fitted - 16);
+    expect((row.pose as RectPose).height).toBe(2 * rendererMeasure('AB', OPTS.font).height);
     expect(scene.canUndo()).toBe(false);
     off();
   });

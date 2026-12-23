@@ -62,7 +62,7 @@ export interface EdgeRouteState {
 export function routeStateOf(ends: EdgeEnds<unknown>, routers?: Readonly<Record<string, Router>>): EdgeRouteState {
   const { route } = ends;
   const stops = [route.from.point, ...route.waypoints, route.to.point];
-  const router = routerOf(ends.trait, routers);
+  const router = route.router ?? routerOf(ends.trait, routers);
   const handles = route.stubs !== undefined ? [] : routeHandles(route.points, stops, router);
   return { from: route.from, to: route.to, stops, drawn: route.points, router, handles };
 }
@@ -121,7 +121,7 @@ export function createWaypointAffordance<TPose>(
       for (const edgeId of selected()) {
         const ends = endsOf(edgeId);
         if (ends === null || !offersPorts(ends.edge, state)) continue;
-        for (const handle of routeStateOf(ends as EdgeEnds<unknown>, opts.routers).handles) {
+        for (const handle of routeStateOf(ends as EdgeEnds<unknown>).handles) {
           out.push({
             id: `${edgeId}:${handle.kind}:${handle.kind === 'insert' ? handle.leg : handle.index}`,
             targetId: null,

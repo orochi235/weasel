@@ -6561,3 +6561,27 @@ Calls the lanes made without a ruling:
 - 2026-12-22 (the fixer's call, scour fix 1092): An item wider than its curved scroll run keeps its position while it
   covers the run. If it leaves either edge uncovered, reveal aligns that edge. Aligning alternate edges on successive
   focus events within the same item made the row move back and forth.
+## Diagram reorder release
+
+- 2026-12-22 (the fixer's call): Reorder previews check drop permission on each move. Release checks permission again against current state and uses the release point to decide whether it is inside the reorder region.
+
+## Diagram curved waypoint reversals
+
+- 2026-12-22 (the fixer's call): When successive axis-aligned waypoint legs reverse direction, each leg follows its own tangent at the reversal.
+
+## Diagram router commands
+
+- 2026-12-22 (the fixer's call): Router commands reflect the effective router. An unavailable router key uses Straight and makes its command active when every selected connector uses that fallback.
+
+## Diagram layout route writes
+
+- 2026-12-22 (the fixer's call): Layout applies a planned label position only to the label whose room it measured. If that label is missing or locked, layout leaves the remaining labels where they are.
+- 2026-12-22 (the fixer's call): An edge ranked against a containing region gives up prior layout-owned ports, waypoints, and label placements. It draws from its actual endpoints, as in the data builder.
+
+## Diagram orthogonal port facing
+
+- 2026-12-22 (the fixer's call): Orthogonal routes honor the sign of each port's dominant axis, including on aligned legs. A leg that cannot honor its port directions directly jogs outward, using endpoint bounds for clearance when supplied.
+
+## Diagram route snapping
+
+- 2026-12-22 (the fixer's call): A route bend snaps along the resolved facing of a port, including the diagonal of an unrotated corner port. Ports without a facing and neighboring stops offer both canvas axes.

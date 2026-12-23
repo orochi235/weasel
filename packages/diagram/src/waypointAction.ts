@@ -7,9 +7,9 @@
  */
 import { SNAP_ROLES, snapMods, type Action, type InvocationCtx, type OngoingHandle, type SnapSession } from '@weasel-js/core';
 import type { Vec2 } from '@weasel-js/core/math';
-import { createEdgeEnds, type EdgeEndOptions } from './edgeEndLayer';
+import { createEdgeEnds, edgeEditEligibility, type EdgeEndOptions } from './edgeEndLayer';
 import { diagramEdgeOf, samePoints, type DiagramEdge } from './edgeTrait';
-import type { ParticipantSource } from './portAffordance';
+import { offersPorts, type ParticipantSource } from './portAffordance';
 import { routeSnapSource } from './routeSnapSource';
 import { routeStateOf, waypointScratchOf, type EdgeRouteState } from './waypointLayer';
 import { avoid } from './edge';
@@ -145,7 +145,7 @@ export function createRouteEditAction<TPose>(opts: RouteEditOptions<TPose>): Act
         const p: RoutePress = {
           edgeId: pressed.edgeId,
           handle: pressed.handle,
-          route: routeStateOf(ends as never, opts.routers),
+          route: routeStateOf(ends as never),
           trait: ends.trait,
           data: ends.edge.node.data,
           pose: ends.edge.pose,
@@ -155,7 +155,8 @@ export function createRouteEditAction<TPose>(opts: RouteEditOptions<TPose>): Act
         const session = beginSnap(ctx, p, snapPx);
         let waypoints: readonly Vec2[] | null = null;
         let open = true;
-        const proposed = () => (open ? waypoints : null);
+        const editable = edgeEditEligibility(opts.participants, p.edgeId, p.deps);
+        const proposed = () => (open && waypoints !== null && editable() ? waypoints : null);
         return {
           kind: 'diagram-edit-route',
           onMove(moveCtx: InvocationCtx): void {
@@ -169,7 +170,9 @@ export function createRouteEditAction<TPose>(opts: RouteEditOptions<TPose>): Act
           },
           onEnd(endCtx: InvocationCtx, reason: 'commit' | 'cancel'): void {
             open = false;
-            const final = reason === 'commit' ? waypointsAt(p, moveOf(p, session, endCtx)) : null;
+            const current = reason === 'commit' && editable() ? endsOf(p.edgeId) : null;
+            const final = current !== null && offersPorts(current.edge, p.deps.view)
+              ? waypointsAt(p, moveOf(p, session, endCtx)) : null;
             session?.end();
             if (final !== null) commit({ edgeId: p.edgeId, waypoints: final }, { ...endCtx, deps: p.deps });
           },
