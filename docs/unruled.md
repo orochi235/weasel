@@ -290,6 +290,8 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   or one the drag wrote that it has not shown yet, is taken for its lag.
 - Open (kernel3d second property pass, 2026-11-11): such a lagging host cannot be told apart from another writer
   setting that same camera object again; the drag then moves on from where it was and undoes the write.
+- 2026-12-23 (the fixer's call, scour fix 1143): a 3D snap lets go of a target that would carry its probe past the
+  camera's far plane, where nothing is drawn. A required target still holds, whatever the camera clips.
 - 2026-11-11 (my call, kernel3d second property pass): `orbitBy`, `dollyBy`, `panBy`, and `dollyToward` return the
   camera as it was for an input that is `NaN` or would carry its target, angles, or distance past the double range.
   An infinite or zero dolly factor still reaches the distance limits, as before.

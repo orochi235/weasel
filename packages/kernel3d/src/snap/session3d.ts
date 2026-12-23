@@ -1,11 +1,11 @@
 import { gatherSnapCandidates, resolveHolding, resolvedSnapMarks, snapSourcesFor, type GatheredCandidate, type SnapBegin, type SnapCollect, type SnapOutcome, type SnapOutcomeStore, type SnapProbeAt, type SnapSession, type SnapSource } from '@weasel-js/core/engine';
 import { resolveSnap, type Flat } from '@weasel-js/geom/nd';
 import {
-  add, cross, dot, len, normalize, scale, sub, type Vec3,
+  add, cross, dot, len, normalize, scale, sub, transformPoint4, type Vec3,
 } from '@weasel-js/geom/3d';
 import { cameraBasis, unitUpFor } from '../camera';
 import { castOntoPlane, projectPoint, projectThrough, rectOf, viewProjectionOf, type Viewport3d } from '../project';
-import { projectAabbToScreen } from '../screen';
+import { inDepth, projectAabbToScreen } from '../screen';
 import { lodStateOf, viewportOf, type World3d } from '../world';
 import { drawnAsIn } from '@weasel-js/core';
 import { inputFlat3d, planeBasis, tuple, vec3Of } from './plane';
@@ -249,7 +249,13 @@ function candidatesOf<TData, TLayer extends string>(
     ...(origin ? { origin } : {}),
     ...createSnapReach3d(lens, dirs, reachPx),
   }), { toVec: tuple, reachPx: inputs.reachPx, ...(origin ? { origin } : {}) });
-  return found.filter((c) => !parallel(c.locus, input));
+  const probeAt = new Map(probes.map((q) => [q.id, q.at]));
+  return found.filter((c) => !parallel(c.locus, input)).map((c) => (c.required ? c : {
+    ...c,
+    // `toScreen` still measures past the far plane, so a target the camera clips is let go here.
+    holds: (delta) => c.holds?.(delta) !== false
+      && inDepth(transformPoint4(lens.viewProjection, add(probeAt.get(c.probe)!, delta))),
+  }));
 }
 
 /** Whether `locus` is a plane every direction of `input` runs along: the

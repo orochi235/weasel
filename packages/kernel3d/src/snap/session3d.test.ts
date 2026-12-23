@@ -131,6 +131,16 @@ describe('createSnap3dDep: a 3D move', () => {
     expect(behind.point.y).toBeCloseTo(move.press.y, 9);
   });
 
+  it('holds a target just inside the far plane, and never one just past it', () => {
+    const { world, ids } = worldOf([pose3({ x: 0, y: 0.5, z: 0 })], viewport(createCamera({ distance: 12, far: 20 })));
+    const move = moveOf(world, ids[0]!);
+    // The eye is at z = 12 looking level down -z, so the far plane is z = -8.
+    const held = (z: number) => createSnap3dDep(world, { sources: [centerTo({ x: 0, y: 0.5, z }, 'probe', Infinity)] })
+      .begin({ gesture: 'move', ids: [ids[0]!], press: move.press }).at(move.press, FREE).held;
+    expect(held(-7.9)).toBe(true);
+    expect(held(-8.1)).toBe(false);
+  });
+
   /** A source offering the subject's center one target. */
   const centerTo = (target: Vec3, id = 'probe', reachPx?: number): SnapSource<Vec3> => ({
     id, roles: ['geometry'], ...(reachPx === undefined ? {} : { reachPx }),
