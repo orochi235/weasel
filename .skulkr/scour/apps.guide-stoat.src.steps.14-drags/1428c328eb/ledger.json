@@ -7,6 +7,7 @@
   "apps/guide-stoat/src/steps/14-drags/HistoryPanel.tsx",
   "apps/guide-stoat/src/steps/14-drags/PageCaption.tsx",
   "apps/guide-stoat/src/steps/14-drags/SelectionList.tsx",
+  "apps/guide-stoat/src/steps/14-drags/StartColor.tsx",
   "apps/guide-stoat/src/steps/14-drags/Stoat.css",
   "apps/guide-stoat/src/steps/14-drags/Stoat.tsx",
   "apps/guide-stoat/src/steps/14-drags/TreePanel.tsx",
@@ -51,6 +52,61 @@
    "at": "2026-12-20T06:59:44.383Z",
    "matcher": "claude-opus-5-5",
    "findings": 10
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.43638810000000006,
+   "minutes": 2.412183333333333,
+   "at": "2026-12-22T23:39:14.475Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.4510323,
+   "minutes": 2.2994000000000003,
+   "at": "2026-12-22T23:41:37.106Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3854107,
+   "minutes": 1.6481999999999999,
+   "at": "2026-12-22T23:43:17.202Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.4277769,
+   "minutes": 2.0745666666666667,
+   "at": "2026-12-22T23:45:26.166Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.4489702,
+   "minutes": 2.075483333333333,
+   "at": "2026-12-22T23:47:33.077Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -389,8 +445,220 @@
      3
     ]
    }
+  },
+  {
+   "id": "D16",
+   "claim": "Stoat's custom move sends a rotated group's child away from the pointer",
+   "where": "apps/guide-stoat/src/steps/14-drags/move.ts:34 (movedPose)",
+   "severity": "medium",
+   "scenario": "Choose Boxes' own move, turn the original group, select Work in the Boxes list, and drag it horizontally → both preview and commit add the horizontal world delta to the child's parent-local x, so Work travels diagonally instead of following the pointer.",
+   "size": "function",
+   "cause": "world delta applied in parent coordinates",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "The panel resize range puts the panels outside the chapter's viewport",
+   "where": "apps/guide-stoat/src/steps/14-drags/Stoat.css:57 (sidebar sizing)",
+   "severity": "medium",
+   "scenario": "Open the guide's 832px-wide Chapter 14 embed and widen Panels to 480px → the sidebar alone and the fixed 560px stage need 1040px before the handle and app padding. The host acquires horizontal overflow, so a substantial part of the sidebar requires scrolling sideways. Widening the sidebar should allocate space within the visible editor as the seam moves.",
+   "fix": [
+    "apps/guide-stoat/src/steps/14-drags/Stoat.tsx",
+    "apps/guide-stoat/src/steps/14-drags/Stoat.css"
+   ],
+   "size": "design",
+   "cause": "fixed canvas width and sidebar limits ignore available width",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Open installs box data that the editor cannot read",
+   "where": "apps/guide-stoat/src/steps/14-drags/file.ts:29 (openFromFile)",
+   "severity": "medium",
+   "scenario": "Open a Stoat JSON whose Start node still has `data.role: \"box\"` but has lost its `fill` field during an external edit → the generic decoder accepts the scene because it checks the envelope and common node fields. Open replaces the live scene, then Start's color control reads `data.fill.paint` and throws. Open should report the invalid file and preserve the current document.",
+   "size": "function",
+   "cause": "missing validation of application node data",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/14-drags/edits.ts",
+    "apps/guide-stoat/src/steps/14-drags/file.ts"
+   ]
+  },
+  {
+   "id": "D19",
+   "claim": "Recolor stays enabled when there are too few boxes to rotate their fills",
+   "where": "apps/guide-stoat/src/steps/14-drags/edits.ts:51 (canRecolor)",
+   "severity": "low",
+   "scenario": "Delete all but one box and open Edit. Recolor is enabled, but invoking it gives the remaining box its existing fill. With no boxes the command is also enabled and produces no changes. Both cases should refuse the action with a reason.",
+   "size": "line",
+   "cause": "availability checks locks but omits minimum operand count",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A box hidden during a custom drag still moves on release",
+   "where": "apps/guide-stoat/src/steps/14-drags/move.ts:29 (moveBoxesAction.start)",
+   "severity": "medium",
+   "scenario": "Hold a Boxes' own move drag on Start and use the Paint order visibility control with the keyboard to hide Start before releasing. The scene drops Start from the live selection, but the captured id still passes canMove because hiding changes neither its incarnation nor its lock. Releasing moves the hidden box and adds a Move history entry, so showing it again reveals an unintended edit.",
+   "fix": [
+    "apps/guide-stoat/src/steps/14-drags/move.ts"
+   ],
+   "size": "line",
+   "cause": "captured drag targets are rechecked for locks only",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "The dispatch log can collapse to zero height",
+   "where": "apps/guide-stoat/src/steps/14-drags/Stoat.css:95 (.stoat-dispatches)",
+   "severity": "medium",
+   "scenario": "In a short window or a narrow frame where the toolbar wraps, leave less than 320 CSS pixels below the toolbar and drag Start. The fixed-height stage consumes all the available space and the log shrinks to zero height. Scrolling the outer step can reveal the overflowing stage but cannot reveal the log's records because the log's own scroll viewport has collapsed.",
+   "size": "function",
+   "cause": "Dispatch log has no minimum viewport height",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "An older Open that finishes late can overwrite a newer document",
+   "where": "apps/guide-stoat/src/steps/14-drags/file.ts:29 (openFromFile)",
+   "severity": "medium",
+   "scenario": "Open a large saved document, then open a smaller local document while the first file's text is still being read. If the smaller read finishes first, the first request can subsequently replace both the newer document and its status. The latest Open should determine the result.",
+   "fix": [
+    "apps/guide-stoat/src/steps/14-drags/commands.ts",
+    "apps/guide-stoat/src/steps/14-drags/file.ts"
+   ],
+   "size": "design",
+   "cause": "Asynchronous loads have no request ownership",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "An in-progress custom move can overwrite a newer pose edit",
+   "where": "apps/guide-stoat/src/steps/14-drags/move.ts:33 (movedPose)",
+   "severity": "medium",
+   "scenario": "In Boxes' own move mode, drag Start and invoke Nudge right 10 while the drag is held, for example with a second pointer on the toolbar. The nudge keeps the same node incarnation, so release passes canMove and writes the press-time pose plus pointer travel, erasing the nudge from the resulting position. The drag should preserve the intervening edit or stop when its starting pose is superseded.",
+   "size": "function",
+   "cause": "Commit checks node identity but uses a stale base pose",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
   }
  ],
  "target": 2600,
- "lines": 1122
+ "lines": 1122,
+ "reviewAt": "ba95d06fa2d6ca3793eece4fbb1e24b134a03202",
+ "fixMoves": [
+  {
+   "run": 838,
+   "after": 3,
+   "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "to": "0465dac3b6aa33d122d5cbcb483f6183bbcc7ed1",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 3,
+   "from": "0465dac3b6aa33d122d5cbcb483f6183bbcc7ed1",
+   "to": "ba95d06fa2d6ca3793eece4fbb1e24b134a03202",
+   "kept": 1
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D18",
+   "run": null,
+   "verdict": "filed",
+   "after": 8,
+   "from": "ba95d06fa2d6ca3793eece4fbb1e24b134a03202",
+   "to": "ba95d06fa2d6ca3793eece4fbb1e24b134a03202",
+   "changed": false
+  }
+ ]
 }

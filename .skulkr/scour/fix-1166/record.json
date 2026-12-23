@@ -1,0 +1,253 @@
+{
+ "run": 1166,
+ "areas": [
+  {
+   "area": "ui.components.part4_2",
+   "ledgerCommit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "354ff962b866690f2bdb30963c842fe7ac4d8727",
+     "defects": [
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/InlineMarkdown/inlineScan.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/InlineMarkdown/inlineScan.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/InlineMarkdown/inlineScan.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/InlineMarkdown/inlineScan.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/InlineMarkdown/inlineScan.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/InlineMarkdown/inlineScan.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/InlineMarkdown/inlineScan.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Foundations/themeEdits.story.ts",
+        "packages/ui/src/components/Foundations/colors.story.tsx",
+        "packages/ui/src/components/Foundations/fontFamilies.story.tsx"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Foundations/colors.story.tsx"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/HistoryList/HistoryList.tsx"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/HistoryList/HistoryList.tsx"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Foundations/Foundations.stories.tsx"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "apps/forge/forge.frame.tsx",
+        "packages/ui/src/components/Foundations/modeScope.story.tsx"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/HistoryList/HistoryList.stories.tsx"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/revealInBox.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Icon/Icon.gallery.stories.module.css"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "- [D30] `***Save** x*` loses its outer emphasis (scour): fixed cb1b666b96",
+       "sha": "cb1b666b96"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "- [D26] strong text at the end of emphasis takes the outer closing star (scour): fixed cb1b666b96",
+       "sha": "cb1b666b96"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "- [D36] strong text closes inside nested strikethrough (scour): fixed cb1b666b96",
+       "sha": "cb1b666b96"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "- [D37] an emoji in a glob reads as emphasis text (scour): fixed cb1b666b96",
+       "sha": "cb1b666b96"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "- [D25] a directory wildcard closes the surrounding emphasis (scour): fixed cb1b666b96. A star directly after `/` now closes only when nothing but punctuation follows it to the end of the line; that call is recorded in `docs/unruled.md`.",
+       "sha": "cb1b666b96"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "- [D32] a long star run before a word parses in quadratic time (scour): fixed cb1b666b96. The linearity test gained a star-run case.",
+       "sha": "cb1b666b96"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "- [D31] an astral symbol after a closer stops the emphasis closing (scour): fixed cb1b666b96. All seven above come from one rewrite: one left-to-right pass over a delimiter stack, with CommonMark's rule of 3 so `**a*x*b**` still reads correctly. The rule of 3 and the leftover-opener behavior (`~~~a~~` now reads as `~` followed by struck `a`) are recorded in `docs/unruled.md`. The property test's generator now puts marks inside marks. That exposed a flaw in the generator itself: its edge trim could remove a space it had just inserted. I fixed that in the same commit, and 20,000 runs pass.",
+       "sha": "cb1b666b96"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "- [D27] forced-mode swatches can read their labels before the theme is applied (scour): fixed 9f80e09410, then ed5629c9b7 moved the first count into a microtask to satisfy `react-hooks/set-state-in-effect`. The test stands in for a provider by writing the theme's stylesheet from a parent layout effect. It failed before the fix.",
+       "sha": "9f80e09410"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "- [D33] currentColor swatches show the formula in both columns (scour): fixed cce8700fa1. Its browser test is unrun here. The swatch falls back to the token's raw text if Chromium's computed background still contains `currentcolor`, so that browser test decides whether the fix holds.",
+       "sha": "cce8700fa1"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "- [D38] history reveal scrolls to a marker inside the empty state (scour): fixed a69697a25a",
+       "sha": "a69697a25a"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "- [D24] the current history row can move out of view without a reveal (scour): fixed a69697a25a",
+       "sha": "a69697a25a"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "- [D29] the typography size scale ignores the theme's font-size tokens (scour): fixed b2eac54d10",
+       "sha": "b2eac54d10"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "- [D34] both-mode galleries lose the selected Forge theme (scour): fixed 9dad9d8491. This adds a new public `themeContextValue` export to `@weasel-js/theme`, shared with `ThemeProvider`, so its changeset is `minor`. The test checks what the decorator publishes, and that it adds no element; how `ModeScope` uses that context is already tested in ui. The side effect on `useThemeOptional` readers is recorded in `docs/unruled.md`.",
+       "sha": "9dad9d8491"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "- [D23] the history story brings back a discarded row pick (scour): fixed 35e5beea21",
+       "sha": "35e5beea21"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "- [D35] a newly selected row taller than the viewport hides its start (scour): fixed 83d29ed4fe, in `revealInBox`, which also covers `MenuPanel`.",
+       "sha": "83d29ed4fe"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "- [D28] icon proof grids overflow on narrow screens (scour): fixed 00f3000b11. Its new browser test is unrun here.",
+       "sha": "00f3000b11"
+      }
+     ],
+     "commits": 11,
+     "branch": "scour1166-ui.components.part4_2-b1",
+     "verify": {
+      "ok": true,
+      "files": 30,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1846,
+       "total": 1846
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 4.911884799999999,
+     "minutes": 34.01551666666667
+    }
+   ]
+  }
+ ],
+ "commit": "354ff962b866690f2bdb30963c842fe7ac4d8727",
+ "on": "main",
+ "started": "2026-12-23T13:32:06.959Z",
+ "finished": "2026-12-23T14:12:22.011Z",
+ "stopped": true,
+ "landing": "main merged a2dbd26ed3 by hand"
+}

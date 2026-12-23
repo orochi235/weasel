@@ -5,7 +5,7 @@ Repeated blind reviews of the area `geom.tessellate` (12 files, 1412 lines) at t
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
 finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
-Stopped: D18 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.23. `skulkr scour report geom.tessellate` rewrites this file from the ledger.
+Not stopped yet. The next defect should cost about $0.23. `skulkr scour report geom.tessellate` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -33,7 +33,6 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |       13 |       25.8 |   12.8 |    28.4% |       – |
 | all sources | Chao2     |        10 |       29 |       10.0 |   14.7 |    21.7% |       – |
 
 ## Defects

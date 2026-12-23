@@ -1,0 +1,1380 @@
+{
+ "area": "gestures.ui",
+ "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+ "files": [
+  "packages/gestures/src/ui/bodyClassification.ts",
+  "packages/gestures/src/ui/clientScale.ts",
+  "packages/gestures/src/ui/controlTarget.ts",
+  "packages/gestures/src/ui/domNode.ts",
+  "packages/gestures/src/ui/dragThreshold.ts",
+  "packages/gestures/src/ui/eventElement.ts",
+  "packages/gestures/src/ui/eventTaken.ts",
+  "packages/gestures/src/ui/fieldChord.ts",
+  "packages/gestures/src/ui/fixedSeat.ts",
+  "packages/gestures/src/ui/formatShortcut.ts",
+  "packages/gestures/src/ui/heldPointers.ts",
+  "packages/gestures/src/ui/historyKey.ts",
+  "packages/gestures/src/ui/ingestTypes.ts",
+  "packages/gestures/src/ui/inputEvent.ts",
+  "packages/gestures/src/ui/keyLegendFromCode.ts",
+  "packages/gestures/src/ui/keyLegendsFromMods.ts",
+  "packages/gestures/src/ui/keyLegendsFromShortcut.ts",
+  "packages/gestures/src/ui/keyLetter.ts",
+  "packages/gestures/src/ui/keyOwner.ts",
+  "packages/gestures/src/ui/keySugar.ts",
+  "packages/gestures/src/ui/match.ts",
+  "packages/gestures/src/ui/matchTarget.ts",
+  "packages/gestures/src/ui/ownElements.ts",
+  "packages/gestures/src/ui/phase.ts",
+  "packages/gestures/src/ui/platform.ts",
+  "packages/gestures/src/ui/pointerEnd.ts",
+  "packages/gestures/src/ui/pressButton.ts",
+  "packages/gestures/src/ui/spec.ts",
+  "packages/gestures/src/ui/specificity.ts",
+  "packages/gestures/src/ui/stylus.ts",
+  "packages/gestures/src/ui/usLayout.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.37704940000000003,
+   "minutes": 1.5151166666666667,
+   "at": "2026-12-22T22:42:52.275Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.35429679999999997,
+   "minutes": 1.3437833333333333,
+   "at": "2026-12-22T22:44:13.838Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3676655,
+   "minutes": 1.41015,
+   "at": "2026-12-22T22:45:41.500Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.41793199999999997,
+   "minutes": 1.9747333333333332,
+   "at": "2026-12-22T22:47:46.366Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3838339,
+   "minutes": 1.81495,
+   "at": "2026-12-22T22:49:44.924Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "formatShortcut drops `shift: 'optional'` only on the final key, so leader steps with optional shift render a spurious Shift",
+   "where": "packages/gestures/src/ui/formatShortcut.ts:72 (formatShortcut)",
+   "severity": "low",
+   "scenario": "`formatShortcut({ key: '2', leader: [{ label: 'Loupe', shortcut: { key: 'l', shift: 'optional' } }] })` rewrites only `b.shift` to `b.shift === true`. The leader's shortcut goes to `keyLegendsFromShortcut` unchanged, so its optional Shift is pushed as a legend and printed into the string (\"Loupe ▸ 2\" is preceded by a leader drawn with ⇧ / `Shift+`). The doc says `'optional'` is treated as falsy, so the leader should print without Shift, just as the key does.",
+   "size": "line",
+   "cause": "optional-shift normalization skips leader steps",
+   "confidence": "sure",
+   "fix": [
+    "packages/gestures/src/ui/formatShortcut.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "gestures_3",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D1",
+    "sightings": [
+     2,
+     3,
+     4,
+     6
+    ],
+    "from": {
+     "area": "gestures",
+     "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+     "id": "D3",
+     "sightings": [
+      2,
+      3,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "The press-ownership check reads the retargeted `e.target`, so a press on a control inside an open shadow root is not treated as the control's own press",
+   "where": "packages/gestures/src/ui/controlTarget.ts:17 (isInControlWithin)",
+   "severity": "medium",
+   "scenario": "a web component with an open shadow root that holds a `<button>`, `<select>` or `<input type=checkbox|range>` is focused, or pressed over the canvas. A document- or host-level listener sees `e.target` as the shadow host (say `<my-button>`), which matches none of the selectors. Pressing Space on the inner button gives `focusedControlOwnsKey` → false, so a page shortcut like space-to-pan takes the key and cancels the button's activation. A press on the inner button gives `isInControlWithin` → false, so the host's press handler takes it. `isEditableTarget` handles the same case by reading `target.shadowRoot.activeElement`, so whether a focused control owns a key gets two different answers depending on whether that control is a text field. The fix is to read the control as `isEditableTarget` does, or through `e.composedPath()[0]`.",
+   "fix": [
+    "packages/gestures/src/ui/keyOwner.ts",
+    "packages/gestures/src/ui/controlTarget.ts"
+   ],
+   "size": "function",
+   "cause": "shadow-retargeted event target not unwrapped",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "gestures_3",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D2",
+    "sightings": [],
+    "from": {
+     "area": "gestures",
+     "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+     "id": "D5",
+     "sightings": [
+      3,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "CONTROL_SELECTOR leaves out ARIA widgets that handle their own press and keys, so presses and keys on them are not treated as the control's own",
+   "where": "packages/gestures/src/ui/controlTarget.ts:4 (CONTROL_SELECTOR)",
+   "severity": "medium",
+   "scenario": "a custom `[role=\"slider\"]`, `[role=\"spinbutton\"]`, `[role=\"combobox\"]`, `[role=\"textbox\"]`/`[role=\"searchbox\"]` or `[role=\"scrollbar\"]` sits over a canvas host. `isInControlWithin` returns false for it, so the host's press, drag and arrow-key handlers take events the widget is meant to handle (a slider thumb drag pans the canvas). The list already covers checkbox, switch, radio and tab, which are the same class of widget.",
+   "size": "line",
+   "cause": "incomplete role list",
+   "confidence": "likely",
+   "fix": [
+    "packages/gestures/src/ui/controlTarget.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "gestures_3",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D3",
+    "sightings": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "from": {
+     "area": "gestures",
+     "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+     "id": "D7",
+     "sightings": [
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "fixedSeat and nearestPortalHost stop walking at a shadow root, so they miss a transformed ancestor or themed host outside it",
+   "where": "packages/gestures/src/ui/fixedSeat.ts:17 (nearestPortalHost), packages/gestures/src/ui/fixedSeat.ts:70 (fixedSeat)",
+   "severity": "medium",
+   "scenario": "A drag ghost's `from` sits inside a shadow tree whose host is under a `transform: scale(2)` stage or a `[data-wzl-theme]` wrapper in the light DOM. `closest` and the `parentElement` walk both end at the ShadowRoot, so the theme falls back to `doc.body` and the loop finds no containing block. The seat comes back as `{left: 0, top: 0, scale: 1}`, but the ghost is laid out against the transformed ancestor, so it is drawn offset and at the wrong scale. The walk should cross shadow roots, from `getRootNode().host` upward.",
+   "size": "function",
+   "cause": "ancestor walk does not cross shadow boundary",
+   "confidence": "sure",
+   "fix": [
+    "packages/gestures/src/ui/fixedSeat.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "gestures_3",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D4",
+    "sightings": [
+     1,
+     2,
+     4,
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "isInControlWithin misses a <label> wrapping a control, so a click on the label's text goes to the host and also toggles the control",
+   "where": "packages/gestures/src/ui/controlTarget.ts:4 (CONTROL_SELECTOR)",
+   "severity": "medium",
+   "scenario": "a list row (host) holding `<label><input type=\"checkbox\"> Visible</label>`; pressing the word \"Visible\" targets the label, `closest(CONTROL_SELECTOR)` finds nothing (label isn't listed) → `false`, so the row's press/click handler runs (selects/drags the row) while the browser's label activation also toggles the checkbox. It should be treated as being inside the control, like a press on the checkbox itself.",
+   "fix": [
+    "packages/gestures/src/ui/controlTarget.ts"
+   ],
+   "size": "function",
+   "cause": "selector omits `label` (labelable activation)",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "gestures_3",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D5",
+    "sightings": [
+     2,
+     3,
+     4,
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "clientScaleOf reads a real scale as 1 on small elements",
+   "where": "packages/gestures/src/ui/clientScale.ts:11 (axisScale)",
+   "severity": "low",
+   "scenario": "a 10 px-wide element under `scale(1.04)` has a client width of 10.4. The difference (0.4) is under the fixed 0.5 px rounding tolerance, so the scale reads as 1, a 4% error in any client-to-layout conversion on that element (such as fixedSeat with a small containing block). The tolerance is absolute, so the error it allows grows as elements get smaller.",
+   "size": "line",
+   "cause": "absolute px tolerance instead of one relative to the rounding of offsetWidth",
+   "confidence": "sure",
+   "fix": [
+    "packages/gestures/src/ui/clientScale.ts",
+    "packages/gestures/src/ui/fixedSeat.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "gestures_3",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D6",
+    "sightings": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "mimeMatchesGlob fails an exact glob against a MIME type with parameters",
+   "where": "packages/gestures/src/ui/ingestTypes.ts:11 (mimeMatchesGlob)",
+   "severity": "low",
+   "scenario": "a pasted item typed `text/plain;charset=utf-8` against a `paste` spec with `types: ['text/plain']`. `m === g` is false, so the content is rejected. A glob like `text/*` would pass it.",
+   "size": "line",
+   "cause": "parameters not stripped before an exact compare",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "gestures_3",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D7",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "fixedSeat ignores ancestor CSS zoom, so it reports scale 1 for a ghost that is drawn zoomed",
+   "where": "packages/gestures/src/ui/fixedSeat.ts:83 (fixedSeat)",
+   "severity": "low",
+   "scenario": "an ancestor stage uses `zoom: 2`, which is standardized and shipping in Chromium and Firefox, and no ancestor creates a fixed containing block. The loop finds nothing and returns `scale {1,1}`. A fixed descendant of a zoomed element has its `left`/`top` multiplied by the zoom, so a ghost placed at `clientX - left` lands at twice the intended offset. `clientScaleOf` would detect the zoom if it were read on the host, but the fallback path never calls it.",
+   "size": "function",
+   "cause": "scale computed only on the containing-block path",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "gestures_3",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D8",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "CONTROL_SELECTOR matches contenteditable case-sensitively, so editors with contenteditable=\"TRUE\" or \"True\" are not treated as controls",
+   "where": "packages/gestures/src/ui/controlTarget.ts:5 (CONTROL_SELECTOR)",
+   "severity": "low",
+   "scenario": "HTML's contenteditable keywords are ASCII case-insensitive, but `contenteditable` is not on the HTML list of attributes whose selector values match case-insensitively, so `[contenteditable=\"true\"]` misses an element authored `contenteditable=\"True\"` (editable in every browser). Pressing in that editor inside a host lets the host take the press and keys. Should: use `[contenteditable=\"true\" i]` / `[contenteditable=\"plaintext-only\" i]`, or check `isContentEditable`.",
+   "size": "line",
+   "cause": "case-sensitive attribute selector",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "gestures_3",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D9",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Control detection skips the assigned slot and misses a shadow-tree button that wraps it.",
+   "where": "packages/gestures/src/ui/controlTarget.ts (composedParentOf, isInControlWithin)",
+   "severity": "medium",
+   "scenario": "Pressing a slotted label inside a shadow-tree button can bypass the button in the ownership check, allowing a surrounding row or gesture surface to handle the press.",
+   "cause": "The ancestry walk follows the light-DOM parent instead of the assigned slot.",
+   "confidence": "sure",
+   "size": "line",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "gestures_3",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D10",
+    "sightings": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Omitting a client dimension produces a zero scale.",
+   "where": "packages/gestures/src/ui/clientScale.ts:24 (clientScaleOf)",
+   "severity": "low",
+   "scenario": "Pass a 200 px-wide, 100 px-tall element and the permitted precomputed rect `{ width: 200 }`. The function substitutes zero for the absent height, returns a y scale of zero, and a client-to-layout division yields infinity or NaN. It should recover the missing dimension from the element or use a neutral scale when the dimension is unavailable.",
+   "size": "line",
+   "cause": "missing client dimension treated as measured zero",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "gestures_3",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D13",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A size query container is mistaken for a fixed containing block.",
+   "where": "packages/gestures/src/ui/fixedSeat.ts:42 (containsFixed)",
+   "severity": "medium",
+   "scenario": "Put a themed portal host inside an ancestor whose only relevant CSS is `container-type: inline-size` and whose left edge is 150 px from the viewport. In browsers where size query containers apply size and style containment without layout containment, the ghost is viewport-fixed, but fixedSeat subtracts 150 px from its requested position. The existing test stubs the computed value and assumes it establishes a fixed containing block.",
+   "fix": [
+    "packages/gestures/src/ui/fixedSeat.test.ts"
+   ],
+   "size": "line",
+   "cause": "size-query containment treated as layout containment",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "gestures_3",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D14",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A reflected containing block puts fixed ghosts on the wrong side of the pointer.",
+   "where": "packages/gestures/src/ui/fixedSeat.ts:75 (fixedSeat)",
+   "severity": "low",
+   "scenario": "Give a 200 px-wide portal host `transform: scaleX(-1)` and place it from client x=100 to x=300. Its borderless fixed child at local left 0 appears at client x=300, and increasing local left moves it left on screen. The helper reports origin x=100 and scale x=1, so the normal placement formula puts the ghost at client x=280 when asked to put it at x=120.",
+   "fix": [
+    "packages/gestures/src/ui/clientScale.ts"
+   ],
+   "size": "design",
+   "cause": "bounding-box dimensions lose axis direction",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "gestures_3",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D15",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A tracker keeps a held pointer after its last reader releases.",
+   "where": "packages/gestures/src/ui/heldPointers.ts:116 (release)",
+   "severity": "low",
+   "scenario": "Press on the element, release the only reader, and then release the physical pointer. The returned handle keeps reporting count 1 and has(pointerId) true indefinitely, because the detach removes every way to clear the map. A new reader starts empty while the old handle retains the stale press. Final teardown should clear the held state that the old accessors can still read.",
+   "size": "line",
+   "cause": "teardown detaches listeners without clearing held pointers",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "gestures_3",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D16",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A tracked element moved to another document never sees its pointer releases.",
+   "where": "packages/gestures/src/ui/heldPointers.ts:29 (attach)",
+   "severity": "low",
+   "scenario": "With a reader active, reparent its element into a same-origin iframe. A new press still reaches the listener on the element, but its release and subsequent zero-button moves bubble through the iframe document. The tracker listens for them only in the original document and reports the pointer as held after it is up.",
+   "size": "function",
+   "cause": "release listeners stay bound to the initial ownerDocument",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "gestures_3",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D17",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A transformed display-contents wrapper masks the actual fixed containing block.",
+   "where": "packages/gestures/src/ui/fixedSeat.ts:32 (containsFixed)",
+   "severity": "low",
+   "scenario": "Put the portal host inside a `display: contents; transform: translateX(10px)` wrapper inside an ordinary block translated 100 px. The wrapper has a computed transform but generates no box, so the browser uses the outer translated block. The helper stops at the wrapper and uses its empty client rect, leaving the ghost offset from the pointer.",
+   "size": "line",
+   "cause": "computed styles checked on an element that generates no box",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "gestures_3",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D18",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "XHTML inputs fail the input element check.",
+   "where": "packages/gestures/src/ui/domNode.ts:14 (isInputElement)",
+   "severity": "low",
+   "scenario": "Use a range input in a document served as `application/xhtml+xml`. The browser creates an HTMLInputElement whose tagName is lowercase `input`. The guard returns false, so the range-input navigation check in keyOwner never reserves arrow keys for it and a page shortcut can consume them.",
+   "size": "line",
+   "cause": "tagName comparison assumes HTML document casing",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "gestures_3",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D19",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "focusedControlOwnsKey reads the retargeted target, so page shortcuts steal Space/arrow keys from focused shadow-root controls",
+   "where": "packages/gestures/src/ui/keyOwner.ts:88 (focusedControlOwnsKey)",
+   "severity": "medium",
+   "scenario": "a document-level keydown listener gets Space on a custom element whose open shadow root has a focused `<button>` (or a `<select>`, or a range input) inside it. The event is retargeted, so `e.target` is the shadow host. `isEditableTarget` follows `shadowRoot.activeElement` to the inner field, but `activatesFocusedControl`, `selectOwnsKey` and `stepperOwnsKey` test the host itself. So `focusedControlOwnsKey` answers false, the page claims the key (for example space-to-pan `keyHeld`), and its preventDefault cancels the inner button's activation or the select's type-ahead. It should resolve to the shadow root's focused element the same way `isEditableTarget` does.",
+   "cause": "shadow-root resolution exists only in isEditableTarget",
+   "size": "function",
+   "confidence": "sure",
+   "fix": [
+    "packages/gestures/src/ui/keyOwner.ts",
+    "packages/gestures/src/ui/controlTarget.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "gestures.keys",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D1",
+    "sightings": [
+     1,
+     2,
+     3,
+     5
+    ],
+    "from": {
+     "area": "gestures",
+     "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+     "id": "D2",
+     "sightings": [
+      1,
+      2,
+      3,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "held('Shift') / key('Alt') sugar builds a spec that its own modifier key event can never match",
+   "where": "packages/gestures/src/ui/keySugar.ts:45 (held); packages/gestures/src/ui/match.ts:217 (matchSpec)",
+   "severity": "low",
+   "scenario": "`held('Shift')` → `{ kind: 'keyHeld', key: 'Shift' }` with no mods. The Shift keydown carries `shiftKey: true`; matchModifiers treats the omitted `shift` as forbidden, so the spec never matches. Callers in core/routing work around it by hand with `mods: { shift: 'optional' }` (toolOffhand's `heldKeySpec`, useGestureDispatcher.keyCode.test). The sugar should mark the modifier the key itself is as optional (or the matcher should ignore the modifier flag a modifier key sets on itself).",
+   "fix": [
+    "packages/gestures/src/ui/keySugar.ts"
+   ],
+   "size": "function",
+   "cause": "modifier key's own flag counted against strict mods",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "gestures.keys",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D2",
+    "sightings": [],
+    "from": {
+     "area": "gestures",
+     "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+     "id": "D8",
+     "sightings": [
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "keyLegendFromCode skips key-name labels for modifier codes that keyLegendFromKey honors",
+   "where": "packages/gestures/src/ui/keyLegendFromCode.ts:29 (keyLegendFromCode)",
+   "severity": "low",
+   "scenario": "`opts.labels = { Shift: 'Umschalt' }` (labels by `KeyboardEvent.key`, as KeyLegendOptions documents). `keyLegendFromKey('Shift', opts)` → 'Umschalt'; `keyLegendFromCode('ShiftLeft', opts)` goes straight to `keyLegendsFromMods([{name:'shift'}])`, which only reads `labels.shift`, and draws ⇧. The doc says code labels fall back \"as it does for keyLegendFromKey\". Map the code to the key name (`Shift`, `Control`, `Alt`, `Meta`) and call keyLegendFromKey.",
+   "size": "line",
+   "cause": "modifier codes bypass keyLegendFromKey's label lookup",
+   "confidence": "sure",
+   "fix": [
+    "packages/gestures/src/ui/keyLegendFromCode.ts",
+    "Shift/Control/Alt/Meta"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "gestures.keys",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D3",
+    "sightings": [
+     1,
+     4,
+     5
+    ],
+    "from": {
+     "area": "gestures",
+     "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+     "id": "D9",
+     "sightings": [
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "keyLegendFromCode drops a lowercase letter label for a letter key",
+   "where": "packages/gestures/src/ui/keyLegendFromCode.ts:30 (keyLegendFromCode)",
+   "severity": "medium",
+   "scenario": "`keyLegendFromCode('KeyZ', { labels: { z: 'Я' } })` — the doc says labels answer \"as it does for keyLegendFromKey\", and `keyLegendFromKey('z', { labels: { z: 'Я' } })` gives `Я`. But the code passes the uppercase capture `'Z'` to `keyLegendFromKey`, which looks up `'Z'`, `'Z'` and `'Z'.toUpperCase()` — never `'z'` — so the result is `Z`. `KeyboardEvent.key` for an unshifted letter is lowercase, which is how the labels option documents keys (`z`), so a layout table keyed that way is ignored for every code-named letter.",
+   "fix": [
+    "packages/gestures/src/ui/keyLegendFromCode.ts",
+    "keyLegendsFromMods.ts",
+    "packages/gestures/src/ui/keyLegendsFromMods.ts"
+   ],
+   "size": "line",
+   "cause": "uppercased key passed; override lookup only upcases",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "gestures.keys",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D4",
+    "sightings": [
+     1,
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "keyLegendFromCode prints numpad keys as their raw code instead of a readable label",
+   "where": "packages/gestures/src/ui/keyLegendFromCode.ts:31 (keyLegendFromCode)",
+   "severity": "low",
+   "scenario": "`keyLegendFromCode('Numpad5')` → `{ label: 'Numpad5' }`, `NumpadAdd` → `'NumpadAdd'`, `NumpadDecimal` → `'NumpadDecimal'`. Only `NumpadEnter` is mapped; a binding by numpad code (common for zoom/view shortcuts) draws the DOM code name instead of the `5` / `+` the key bears.",
+   "size": "function",
+   "cause": "numpad codes missing from the code→legend table",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "gestures.keys",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D5",
+    "sightings": [
+     1,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "keyLegendFromKey gives an uppercase letter key no lowercase letter label",
+   "where": "packages/gestures/src/ui/keyLegendsFromMods.ts:195 (keyLegendFromKey)",
+   "severity": "low",
+   "scenario": "`opts.labels = { z: 'Я' }` (labels are documented as keyed by `KeyboardEvent.key`, example `z`). `keyLegendFromKey('z', opts)` gives `Я`, but `keyLegendFromCode('KeyZ', opts)` calls `keyLegendFromKey('Z')`, which looks up `'Z'` (raw, key, and `toUpperCase()`) and never `'z'`, so it prints `Z`. Same for a shortcut spelled with an uppercase key (`key('Mod+Z')` / `{ key: 'Z' }`, matched case-insensitively). One key, two labels depending on how it was spelled.",
+   "fix": [
+    "packages/gestures/src/ui/keyLegendsFromMods.ts"
+   ],
+   "size": "line",
+   "cause": "override lookup tries uppercase but not lowercase",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "gestures.keys",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D6",
+    "sightings": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "keyLegendFromKey looks up named keys case-sensitively while the matcher matches keys case-insensitively, so a named key in different case gets no legend",
+   "where": "packages/gestures/src/ui/keyLegendsFromMods.ts:195 (keyLegendFromKey)",
+   "severity": "low",
+   "scenario": "a binding written `{ kind: 'key', key: 'enter' }` (or `'escape'`, `'tab'`, `'arrowup'`, `'delete'`, `'shift'`) matches the Enter keystroke, since `matchKey` lowercases both sides (`packages/gestures/src/ui/match.ts:78`), but its legend is `getOwn(NAMED_KEY, 'enter')` → miss, `MOD_KEYS` miss → label `'enter'` instead of `↵`/`Enter`; `'arrowup'` prints `arrowup` instead of `↑`. Only `Esc` and `Space` are case-folded (via `eventKeyName`). The legend should read named keys in any case, as the matcher does.",
+   "size": "function",
+   "cause": "case-sensitive table lookup vs case-insensitive match",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "gestures.keys",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D7",
+    "sightings": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "keyLegendFromCode prints legacy OS-key codes (OSLeft/OSRight) as raw code names instead of a readable label",
+   "where": "packages/gestures/src/ui/keyLegendFromCode.ts:30 (keyLegendFromCode)",
+   "severity": "low",
+   "scenario": "a `code`-bound shortcut on the numpad (`Numpad1`, `NumpadAdd`, `NumpadSubtract`, `NumpadMultiply`, `NumpadDecimal`) falls through to `keyLegendFromKey(code)` → label `'Numpad1'`/`'NumpadAdd'`, where the key prints `1`/`+`. Only `NumpadEnter` is mapped. Likewise `OSLeft`/`OSRight` (the code Firefox before 118 reports for the Windows/Super key) is not in `MOD_CODES` and prints `'OSLeft'` instead of `⊞`.",
+   "size": "line",
+   "cause": "incomplete code tables",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "gestures.keys",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D8",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "ARIA slider/radio widgets don't own their arrow keys, though native range and radio inputs do, so page shortcuts take arrows from them",
+   "where": "packages/gestures/src/ui/keyOwner.ts:62 (stepperOwnsKey)",
+   "severity": "low",
+   "scenario": "focus on a `[role=\"slider\"]` (or a `[role=\"radio\"]` in a radiogroup) and press ArrowLeft: `stepperOwnsKey` returns false because it checks only `isInputElement` with `type` `range`/`radio`, so a page-level arrow binding (nudge selection) fires alongside the widget's own step. The same file already treats ARIA roles as equivalent to native controls for Space/Enter (`[role=\"checkbox\"]`, `[role=\"radio\"]`, `[role=\"switch\"]` in `ACTIVATED_BY_SPACE`), so the native/ARIA question is answered two ways.",
+   "size": "function",
+   "cause": "native-only check in stepperOwnsKey",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "gestures.keys",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D9",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "keyLegendFromKey uppercases German ß to \"SS\", drawing the wrong key legend",
+   "where": "packages/gestures/src/ui/keyLegendsFromMods.ts:197 (keyLegendFromKey)",
+   "severity": "low",
+   "scenario": "`keyLegendFromKey('ß')`, from a shortcut bound to the ß key on a German layout, or from `keyLegendFromCode('Minus', { labels })` when a layout table hands back nothing. `key.length === 1`, and `'ß'.toUpperCase()` is `'SS'`, so the keycap reads `SS`. The physical key is printed `ß`. Other characters whose uppercase is longer than one character (`ŉ`, `ǰ`, ligatures) do the same.",
+   "size": "line",
+   "cause": "toUpperCase used without checking the result is still one character",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "gestures.keys",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D10",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "keySpecRoute returns null for a spec spelled `Esc` or `space`, though the route grammar accepts those spellings",
+   "where": "packages/gestures/src/ui/keySugar.ts:95 (readsBack)",
+   "severity": "low",
+   "scenario": "`keySpecRoute({ kind: 'key', key: 'Esc' })` builds `[*:*] keyDown(Esc)`. That parses back to `key: 'Escape'` (through `eventKeyName`), and `back.key === k` compares `'Escape'` with `'Esc'`, so it returns `null`. The host is then told the spec can't be written as a route. A spec with key `'space'` does the same (it reads back as `' '`). Both specs match the same keystrokes as the route, so the round-trip check should compare `eventKeyName(k)` with `back.key`.",
+   "size": "line",
+   "cause": "round-trip compares spellings, not normalized key names",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "gestures.keys",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D11",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "matchKey does not resolve the `Esc`/`Space` aliases its legend doc says it reads, so a hand-written KeySpec naming them never matches",
+   "where": "packages/gestures/src/ui/match.ts:76 (matchKey)",
+   "severity": "medium",
+   "scenario": "`{ kind: 'key', key: 'Space' }` or `{ kind: 'key', key: 'Esc' }` is written as a spec (not through `key()` or a route). `matchKey` compares `' '` against `'space'` and `'escape'` against `'esc'` case-insensitively and fails, so the binding never fires. Meanwhile `keyLegendFromKey('Space')` draws ␣, and its doc says \"`Esc` and `Space` are read in any case, as the matcher reads them\". Only `eventKeyName` in the grammar and in `keySugar` folds the aliases. That leaves two answers to which key `'Space'` names: legends and the grammar say the space bar, the matcher says no key.",
+   "fix": [
+    "packages/gestures/src/ui/match.ts"
+   ],
+   "size": "line",
+   "cause": "alias folding lives only in the grammar and sugar, not in the matcher",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "gestures.matching",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D1",
+    "sightings": [],
+    "from": {
+     "area": "gestures",
+     "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+     "id": "D6",
+     "sightings": [
+      3,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "clientScaleOf can mistake a scaled box with fractional dimensions for an unscaled one, so a real scale is read as 1",
+   "where": "packages/gestures/src/ui/clientScale.ts:56 (clientScaleOf)",
+   "severity": "low",
+   "scenario": "A 100.25px-wide box rounded to offsetWidth 100 is scaled to 100 client pixels on X while Y is unchanged. Both dimensions equal their offsets, so the code skips computed style and returns x=1 where the conversion needs 100/100.25.",
+   "size": "function",
+   "cause": "equality with rounded dimensions skips fractional measurement",
+   "confidence": "sure",
+   "recurs": "D6",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/gestures/src/ui/clientScale.ts"
+   ]
+  },
+  {
+   "id": "D31",
+   "claim": "The held-pointer tracker carries stale held pointers over when its element moves to a new document",
+   "where": "packages/gestures/src/ui/heldPointers.ts:69 (attach)",
+   "severity": "medium",
+   "scenario": "Move a tracked element into a same-origin iframe while a touch is down, then press in the iframe with another pointer. Rebinding removes the original document's release handlers while keeping its held ID. Even after the second pointer releases, count stays positive and hover stays suppressed.",
+   "size": "design",
+   "cause": "document migration keeps the old document's pointer state",
+   "confidence": "sure",
+   "recurs": "D15",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/gestures/src/ui/heldPointers.ts"
+   ]
+  },
+  {
+   "id": "D32",
+   "claim": "Portal host changes inside open shadow roots are not noticed, leaving cached overlay hosts stale",
+   "where": "packages/gestures/src/ui/fixedSeat.ts:37 (subscribePortalHosts)",
+   "severity": "medium",
+   "scenario": "Put a tooltip anchor inside an open shadow root. After it mounts, add data-wzl-portal-host to its nearest internal wrapper. nearestPortalHost now returns the wrapper, but the document observer never sees the shadow-tree mutation. The tooltip's useAnchoredPortalHost subscription leaves its old container cached.",
+   "fix": [
+    "packages/gestures/src/ui/fixedSeat.ts",
+    "packages/ui/src/overlays/portalHost.tsx"
+   ],
+   "size": "design",
+   "cause": "document observation stops at shadow boundaries",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Fixed drag ghosts miss the pointer when their host is rotated or skewed",
+   "where": "packages/gestures/src/ui/fixedSeat.ts:108 (fixedSeat)",
+   "severity": "medium",
+   "scenario": "Start a DragGhost inside a portal host transformed with rotate(90deg). A probe at (100,100) gives nonzero deltas on both axes, but an X-only pointer movement requires a local Y movement. Subtracting the origin and dividing each axis as fixedSeat directs moves the ghost in the wrong direction.",
+   "fix": [
+    "packages/gestures/src/ui/fixedSeat.ts",
+    "packages/ui/src/components/DragGhost/DragGhost.tsx",
+    "packages/core/src/interactions/gestures/pointerDrag/pointerDrag.ts",
+    "packages/labkit/src/loupe/lite/liteSeat.ts"
+   ],
+   "size": "design",
+   "cause": "diagonal probes discard the transform's cross-axis terms",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "matchSpec accepts a multitouch termination as a new gesture match",
+   "where": "packages/gestures/src/ui/match.ts:295 (matchSpec)",
+   "severity": "low",
+   "scenario": "Pass the recognizer's two-finger termination sample with end: 'commit' to matchSpec with a two-finger binding. The match returns true even though this event is documented to start nothing. The dispatcher explicitly handles the termination before matching, so a consumer using the pure matcher directly gets a different answer.",
+   "size": "line",
+   "cause": "multitouch matching checks kind and finger count but omits the end flag",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     5
+    ]
+   },
+   "fix": [
+    "packages/gestures/src/ui/match.ts"
+   ]
+  },
+  {
+   "id": "D35",
+   "claim": "A focused select blocks modifier shortcuts that use Space or Enter",
+   "where": "packages/gestures/src/ui/keyOwner.ts:50 (activatesFocusedControl)",
+   "severity": "medium",
+   "scenario": "Bind Ctrl+Enter to a page action and press it while a native select is focused. focusedControlOwnsKey returns true through the unconditional select entry in ACTIVATED_BY_EITHER, so the routing keyboard channel returns before it can offer the chord. The helper explicitly reserves modifier chords on selects for page listeners.",
+   "size": "function",
+   "cause": "activation checks bypass the select modifier guard",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/gestures/src/ui/keyOwner.ts"
+   ]
+  },
+  {
+   "id": "D36",
+   "claim": "Author styles can override the geometry of the fixed-seat probes",
+   "where": "packages/gestures/src/ui/fixedSeat.ts:79 (probeFixed)",
+   "severity": "low",
+   "scenario": "A portal host uses a scoped stylesheet rule setting position: relative !important on its direct children, or a reset sets inset: auto !important. The temporary probe is an ordinary direct child with normal inline declarations. Its rectangle measures the overridden layout and the resulting drag ghost is offset from the pointer.",
+   "size": "function",
+   "cause": "probe geometry uses ordinary author declarations",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "packages/gestures/src/ui/fixedSeat.ts"
+   ]
+  },
+  {
+   "id": "D37",
+   "claim": "matchSpec fails to match a crossing made with a modifier held, so hover UI can stay visible over the wrong target",
+   "where": "packages/gestures/src/ui/match.ts:283 (matchSpec)",
+   "severity": "medium",
+   "scenario": "An unmodified hover over a rect shows a preview, with a matching unmodified leave binding to clear it. Hold Shift and move onto empty canvas, then release Shift and move again. The crossing's modifiers reject the leave, and the next move's previous target is already empty, so cleanup is lost.",
+   "fix": [
+    "packages/gestures/src/ui/inputEvent.ts",
+    "packages/routing/src/interactions/dispatcher/channels/hoverFacts.ts"
+   ],
+   "size": "design",
+   "cause": "leave eligibility uses the outgoing move's modifiers instead of prior hover state",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "isEditableTarget does not recognize SVG descendants of an editable region, so they escape typing ownership",
+   "where": "packages/gestures/src/ui/keyOwner.ts:27 (isEditableTarget)",
+   "severity": "low",
+   "scenario": "An editor contains an inline SVG with a focusable SVG descendant inside a contenteditable HTML wrapper. A key event targeted to that descendant has neither HTMLElement.isContentEditable nor a local contenteditable attribute. The ownership helper returns false even though the event is inside the editable region, allowing surrounding shortcuts to take it.",
+   "fix": [
+    "packages/gestures/src/ui/keyOwner.ts"
+   ],
+   "size": "function",
+   "cause": "editable fallback reads only the target's own attribute",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Blank MIME filters are given catch-all specificity",
+   "where": "packages/gestures/src/ui/specificity.ts:102 (exactRank)",
+   "severity": "low",
+   "scenario": "A drop binding for types [''] handles files with no reported MIME type and overlaps a generic drop binding. Both receive the same exact rank, so registration order can give the generic binding precedence. The blank filter does not accept a known type such as image/png and should rank as restrictive.",
+   "fix": [
+    "packages/gestures/src/ui/specificity.ts"
+   ],
+   "size": "line",
+   "cause": "empty MIME used as a proxy for whether a glob is universal",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A plain Ctrl+Alt chord on a punctuation key can be classified as AltGraph typing",
+   "where": "packages/gestures/src/ui/fieldChord.ts:19 (typedWithAltGraph)",
+   "severity": "medium",
+   "scenario": "In Firefox on Windows, where a plain Ctrl+Alt chord can report AltGraph, press Ctrl+Alt+[ on the US BracketLeft key in a field. The unchanged '[' has no base in either lookup, so the chord is treated as AltGr text and an inFields binding for it is skipped.",
+   "fix": [
+    "packages/gestures/src/ui/fieldChord.ts"
+   ],
+   "size": "design",
+   "cause": "an unknown punctuation baseline is treated as proof of a changed character",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A flattened subpixel element reports an unscaled axis",
+   "where": "packages/gestures/src/ui/clientScale.ts:24 (exactAxis)",
+   "severity": "low",
+   "scenario": "A visible 0.375px border-box separator has offsetWidth 0. Flatten it with scaleX(0) and clientScaleOf returns 1 on X because it refuses to resolve the positive computed width. The documented flattened-axis result is 0.",
+   "size": "function",
+   "cause": "rounded zero offset treated as an unknown layout size",
+   "confidence": "sure",
+   "recurs": "D6",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "The pointerdown event contract incorrectly promises mutual exclusion with drag",
+   "where": "packages/gestures/src/ui/inputEvent.ts:132 (PointerDownEvent.stage)",
+   "severity": "low",
+   "scenario": "Bind an immediate selection action to pointerDown and a movement action to drag. Press and move beyond the threshold. The immediate action and the drag both fire on the same physical press, as PointerDownSpec specifies, even though PointerDownEvent tells consumers that the stage split prevents both bindings from firing.",
+   "fix": [
+    "packages/gestures/src/ui/match.ts"
+   ],
+   "size": "line",
+   "cause": "documentation conflates separate dispatch stages with gesture ownership",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Windows and Linux auto legends show the Shift glyph instead of the word Shift",
+   "where": "packages/gestures/src/ui/keyLegendsFromMods.ts:74 (MOD_BY_PLATFORM)",
+   "severity": "low",
+   "scenario": "A Windows or Linux menu renders a default Mod+Shift+Z shortcut through formatShortcutParts. The Shift chip reads ⇧ although auto mode promises the platform's text label and formatShortcut on the same platform spells out Shift.",
+   "fix": [
+    "packages/gestures/src/ui/keyLegendsFromMods.ts"
+   ],
+   "size": "line",
+   "cause": "auto entries duplicate the symbol entries",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Press-end subscriptions can survive a pointer release that happens outside the window",
+   "where": "packages/gestures/src/ui/pointerEnd.ts:6 (onPointerEnd)",
+   "severity": "medium",
+   "scenario": "Start a mouse press on a Prefs row, switch windows while holding it, and release in the other window. If the original document misses the release, its two capture listeners and Prefs press state remain until the next press or teardown. A missed release should clear the press when the window loses focus.",
+   "fix": [
+    "packages/gestures/src/ui/pointerEnd.ts",
+    "packages/ui/src/components/Prefs/selection.ts"
+   ],
+   "size": "design",
+   "cause": "end detection has no window-loss path",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Double-click binding documentation presents default thresholds as fixed ones",
+   "where": "packages/gestures/src/ui/spec.ts:152 (DoubleClickSpec)",
+   "severity": "low",
+   "scenario": "Set gestures.doubleClickMs to 800 and click twice 700ms apart at the same point. The dispatcher passes the setting to the recognizer, so the clicks can trigger a double-click binding despite the documented 600ms limit. The stated 8px limit is configurable in the same way.",
+   "fix": [
+    "packages/gestures/src/ui/spec.ts"
+   ],
+   "size": "line",
+   "cause": "documentation omits the threshold settings",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A custom body kind ending in :selected cannot be targeted literally",
+   "where": "packages/gestures/src/ui/matchTarget.ts:55 (parseTargetSpec)",
+   "severity": "low",
+   "scenario": "An app supplies bodyKind 'app:selected' for a classifier's semantic label and uses 'kind:app:selected' to bind that kind. The matcher instead requires a selected body with kind 'app'. The public target and body kind types allow the name, and there is no literal kind form that can express the selection-agnostic match.",
+   "fix": [
+    "packages/gestures/src/ui/spec.ts"
+   ],
+   "size": "design",
+   "cause": "reserved suffix overlaps permitted kind names",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "carried": {
+  "area": "gestures_3",
+  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+  "reviewAt": "38dc3be689b84af0c6e1c41b2ff165d3e0b33185",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/01-claude.md",
+    "costUsd": 0.8065918000000001,
+    "minutes": 1.5583,
+    "at": "2026-12-04T14:14:04.213Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 0.49054600000000004,
+    "minutes": 1.3611166666666665,
+    "at": "2026-12-04T14:15:26.482Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 6
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 0.5568212,
+    "minutes": 1.4421166666666665,
+    "at": "2026-12-04T14:16:53.522Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 0.7106006,
+    "minutes": 2.2045,
+    "at": "2026-12-04T14:19:06.147Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 6
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 0.8935097999999999,
+    "minutes": 2.7109166666666664,
+    "at": "2026-12-04T14:21:49.211Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 6,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/06-codex.md",
+    "costUsd": 0.011282799999999999,
+    "minutes": 0.1979,
+    "at": "2026-12-05T17:37:22.216Z",
+    "matcher": "gpt-6.2-sol",
+    "reviewed": "41b79be53fe0747c2bb511a86edd4a503f632ad3",
+    "findings": 2
+   },
+   {
+    "n": 7,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/07-codex.md",
+    "costUsd": 0.2808336,
+    "minutes": 2.18935,
+    "at": "2026-12-05T17:39:35.233Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 13
+   }
+  ],
+  "after": 7,
+  "lines": 862
+ },
+ "reviewAt": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+   "to": "87099a0694b027d3c273aaad9d03500c88874100",
+   "kept": 0.987,
+   "gained": 1
+  }
+ ],
+ "lines": 2649,
+ "spotFixes": [
+  {
+   "id": "D30",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "87099a0694b027d3c273aaad9d03500c88874100",
+   "to": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "changed": true
+  },
+  {
+   "id": "D31",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "to": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "changed": false
+  },
+  {
+   "id": "D32",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "to": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "changed": false
+  },
+  {
+   "id": "D33",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "to": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "changed": false
+  }
+ ]
+}

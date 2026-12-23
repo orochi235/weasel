@@ -1,11 +1,11 @@
 # geom.paths.corners: saturation
 
-Repeated blind reviews of the area `geom.paths.corners` (8 files, 1296 lines) at the frozen commit
+Repeated blind reviews of the area `geom.paths.corners` (9 files, 1296 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.26, or 40 occasions have run.
-Stopped: D39 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.28. `skulkr scour report geom.paths.corners` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
+Stopped: D53 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.20. `skulkr scour report geom.paths.corners` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -26,6 +26,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   9 | codex  |        7 |   2 |       50 |  31 |   3 |      192.4 |  142.4 |    31.5% | $0.33 |    $0.05 |     1.7 |
 |  10 | codex  |        6 |   1 |       51 |  31 |   3 |      195.2 |  144.2 |    29.8% | $0.34 |    $0.06 |     1.7 |
 |  11 | codex  |        7 |   0 |       51 |  28 |   5 |      122.3 |   71.3 |    24.8% | $0.39 |    $0.06 |     2.2 |
+|  12 | codex  |        4 |   4 |       55 |  32 |   5 |      148.9 |   93.9 |    27.5% | $0.37 |    $0.07 |     1.6 |
+|  13 | codex  |        3 |   0 |       55 |  29 |   8 |      103.5 |   48.5 |    23.9% | $0.33 |    $0.07 |     1.4 |
+|  14 | codex  |        4 |   2 |       57 |  30 |   8 |      109.2 |   52.2 |    24.0% | $0.34 |    $0.08 |     1.3 |
+|  15 | codex  |        4 |   3 |       60 |  33 |   8 |      123.5 |   63.5 |    25.7% | $0.35 |    $0.08 |     1.4 |
+|  16 | codex  |        5 |   0 |       60 |  31 |   8 |      116.3 |   56.3 |    23.2% | $0.38 |    $0.08 |     2.0 |
 
 ## Estimates
 
@@ -34,8 +39,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |       15 |       18.6 |    3.6 |    12.9% |       – |
-| all sources | Chao2     |        16 |       51 |       11.0 |   73.5 |    25.1% |       – |
+| codex       | Chao2     |         5 |        9 |       10.2 |    1.2 |    10.0% |       – |
+| all sources | Chao2     |        21 |       60 |       16.0 |   57.2 |    23.4% |       – |
 
 ## Defects
 
@@ -94,3 +99,12 @@ Each source's column counts the occasions that found the defect.
 | D49 | Expanding an unrelated corner replaces a closing curve's endpoint color with the move color.          | packages/geom/src/paths/corners.ts:281 (emitContour)                                                      |     9 |     2 | medium   |
 | D50 | Drape scans every selected anchor for every segment on an interactive drag.                           | packages/geom/src/paths/drape.ts:180 (drapeBand)                                                          |     9 |     1 | medium   |
 | D51 | Saturated closing-line cuts erase the source for the closing line's explicit endpoint.                | packages/geom/src/paths/corners.ts:284 (emitContour)                                                      |    10 |     1 | medium   |
+| D52 | A closing corner can render while cornerAt reports it absent                                          | packages/geom/src/paths/cornerSpec.ts:20 (cornerAt)                                                       |    12 |     3 | medium   |
+| D53 | Drape preview skips rounded corners added to the live geometry                                        | packages/geom/src/paths/drape.ts:219 (drapeBand)                                                          |    12 |     5 | medium   |
+| D54 | Intersecting chords produce a crossing between disjoint cubics                                        | packages/geom/src/paths/crossingsAmong.ts:293 (refine)                                                    |    12 |     2 | medium   |
+| D55 | A rounded seam assigns the incoming cut point to a different source anchor                            | packages/geom/src/paths/corners.ts:300 (emitContour)                                                      |    12 |     3 | medium   |
+| D56 | Expanding a path with an ineffective corner reports invented anchor remapping                         | packages/geom/src/paths/corners.ts:210 (expand)                                                           |    14 |     1 | low      |
+| D57 | Coincident curved segments produce spurious crossings at subdivision seams                            | packages/geom/src/paths/crossingsAmong.ts:202 (split)                                                     |    14 |     2 | medium   |
+| D58 | Corner interpolation loses the active cut when a closing-line alias changes between keyframes         | packages/geom/src/paths/cornerSpec.ts:135 (lerpCorners)                                                   |    15 |     1 | medium   |
+| D59 | A closed one-cubic loop cannot round its sharp seam                                                   | packages/geom/src/paths/corners.ts:59 (contourCuts)                                                       |    15 |     1 | medium   |
+| D60 | A straight cubic with a stationary handle configuration can miss a transverse intersection            | packages/geom/src/paths/crossingsAmong.ts:205 (split)                                                     |    15 |     2 | medium   |

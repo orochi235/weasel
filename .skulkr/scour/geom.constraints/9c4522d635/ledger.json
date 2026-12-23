@@ -1694,9 +1694,27 @@
    "from": "cb6953ce6aa8abaa425215ad00757115703de27c",
    "to": "cb6953ce6aa8abaa425215ad00757115703de27c",
    "changed": false
+  },
+  {
+   "id": "D43",
+   "run": null,
+   "verdict": "fixed",
+   "after": 26,
+   "from": "6dfc799021536d7adefc0d196f2b2d8c88d3234f",
+   "to": "17680a465421069f957a5bd749a6cff835ca4507",
+   "changed": true
+  },
+  {
+   "id": "D46",
+   "run": null,
+   "verdict": "fixed",
+   "after": 26,
+   "from": "17680a465421069f957a5bd749a6cff835ca4507",
+   "to": "17680a465421069f957a5bd749a6cff835ca4507",
+   "changed": false
   }
  ],
- "reviewAt": "6dfc799021536d7adefc0d196f2b2d8c88d3234f",
+ "reviewAt": "17680a465421069f957a5bd749a6cff835ca4507",
  "fixMoves": [
   {
    "run": 727,

@@ -1,0 +1,123 @@
+{
+ "run": 1179,
+ "areas": [
+  {
+   "area": "history",
+   "ledgerCommit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ca16cc5870f5dadd4f85a5bc21233b4cf7b583b6",
+     "defects": [
+      {
+       "id": "D23",
+       "recurrent": true,
+       "files": [
+        "packages/history/src/walk.ts",
+        "packages/history/src/journal.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/journal.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/journal.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/serialized.ts",
+        "packages/history/src/walk.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/journalSlot.ts",
+        "packages/history/src/history.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/journalSlot.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "- [D23] A failed redo applies the inverse of a later journal edit it never reached (scour): fixed 0b81c72a49",
+       "sha": "0b81c72a49"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "- [D22] Canceling loses the baseline when one child edits on both sides of an outer edit (scour): fixed bcac096fbf",
+       "sha": "bcac096fbf"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "- [D28] Dropping a child's redo changes the order siblings are canceled in (scour): fixed bcac096fbf",
+       "sha": "bcac096fbf"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "- [D24] A rebuild hook that omits keys loses the pairing between an entry's ops after a reload (scour): fixed 0b81c72a49",
+       "sha": "0b81c72a49"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "- [D15] Canceling an outer journal resurrects an edit it already undid (scour): fixed bcac096fbf",
+       "sha": "bcac096fbf"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "- [D21] Canceling can leave two sibling journals active and lose the active slot (scour): fixed bcac096fbf, with 347678ac23 in core",
+       "sha": "bcac096fbf"
+      }
+     ],
+     "commits": 4,
+     "branch": "scour1179-history-b1",
+     "verify": {
+      "ok": true,
+      "files": 27,
+      "testFiles": {
+       "failed": 0,
+       "passed": 538,
+       "total": 538
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 3.8428652,
+     "minutes": 28.558633333333333
+    }
+   ]
+  }
+ ],
+ "commit": "ca16cc5870f5dadd4f85a5bc21233b4cf7b583b6",
+ "on": "main",
+ "started": "2026-12-23T16:53:33.919Z",
+ "ready": "scour1179-history-b1",
+ "finished": "2026-12-23T17:31:12.831Z",
+ "landing": "main merged 11e566a5e2 by hand"
+}

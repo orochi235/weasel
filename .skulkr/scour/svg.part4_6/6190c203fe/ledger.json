@@ -1,0 +1,1306 @@
+{
+ "area": "svg.part4_6",
+ "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+ "files": [
+  "packages/svg/src/underlyingValue.ts",
+  "packages/svg/src/unpack.ts",
+  "packages/svg/src/unpackFiles.ts",
+  "packages/svg/src/unreadProperties.ts",
+  "packages/svg/src/use.ts",
+  "packages/svg/src/useInstances.ts",
+  "packages/svg/src/userScale.ts",
+  "packages/svg/src/viewBox.ts",
+  "packages/svg/src/viewportUnits.ts",
+  "packages/svg/src/warm.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.3923417,
+   "minutes": 1.9171500000000001,
+   "at": "2026-12-22T23:08:09.442Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.43150940000000004,
+   "minutes": 1.9887666666666666,
+   "at": "2026-12-22T23:10:14.265Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.4197457,
+   "minutes": 2.1235166666666667,
+   "at": "2026-12-22T23:12:30.104Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.4395853,
+   "minutes": 1.8799166666666667,
+   "at": "2026-12-22T23:14:25.601Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3736436,
+   "minutes": 1.7055333333333333,
+   "at": "2026-12-22T23:16:13.407Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Referenced symbols bypass conditional rendering checks, so their artwork can appear even when the symbol’s language condition fails.",
+   "where": "packages/svg/src/use.ts:55,73; packages/svg/src/parse.ts:215",
+   "severity": "medium",
+   "scenario": "A use element references a symbol whose language condition does not match. The symbol’s children are still rendered.",
+   "cause": "The use handler walks the symbol’s children directly, bypassing the conditional checks on the symbol itself.",
+   "size": "function",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_5",
+    "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+    "id": "D1",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_4",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D1",
+     "sightings": [
+      1,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Fitting a dropped SVG scales text padding while leaving its other frame metrics at full size.",
+   "where": "packages/svg/src/unpackFiles.ts:45 (scaleDraftData)",
+   "severity": "medium",
+   "scenario": "Drop a saved text frame with a thick edge and shadow so the viewport fit scales it to one quarter. The pose, font and padding shrink, but the edge width, shadow offset and blur keep their original sizes. The frame looks different from the original scaled uniformly.",
+   "size": "function",
+   "cause": "fit-clamp skips text frame metadata",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_5",
+    "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+    "id": "D2",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_4",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D2",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Live SVG warming misses the font face used to place text on its first baseline.",
+   "where": "packages/svg/src/warm.ts:31 (svgNeeds)",
+   "severity": "medium",
+   "scenario": "A live text node names a lazily loaded font and has no runs, shrink-to-fit, or textLayout callback. warmSvg omits the font. serializeSvg then asks halfLeadingFor for its metrics and omits the baseline adjustment when the face is cold, so the same text moves after an unrelated operation loads the font.",
+   "size": "function",
+   "cause": "dependency collection omits live baseline metrics",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_5",
+    "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+    "id": "D3",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_4",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D3",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Looking up an animation's base value brings back presentation attributes that had been reverted.",
+   "where": "packages/svg/src/underlyingValue.ts:24 (underlyingValueOf)",
+   "severity": "medium",
+   "scenario": "A rect has `opacity=\"0.25\"` and author CSS sets `opacity: revert` plus an animation with only a to keyframe. The cascade removes the author opacity, but the animation reads the raw attribute again and starts from 0.25 instead of the initial 1.",
+   "size": "function",
+   "cause": "raw attribute fallback after cascade resolution",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_5",
+    "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+    "id": "D5",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_4",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D5",
+     "sightings": [
+      1,
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "When an SVG is dropped, fitting and centering ignore any content that lies outside a mark's pose.",
+   "where": "packages/svg/src/unpackFiles.ts:93 (unpackSvgFiles)",
+   "severity": "medium",
+   "scenario": "Drop a single exported mark whose 20-unit shape has an unclipped child 1,000 units away. The mark draft has the shape's own pose and the child has its own draft. The fit only measures the root mark, so the shape is centered unscaled and the child can arrive offscreen.",
+   "size": "function",
+   "cause": "root draft poses are treated as subtree bounds",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_5",
+    "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+    "id": "D6",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_4",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D7",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Animations lose the underlying color of paints set to currentColor.",
+   "where": "packages/svg/src/underlyingValue.ts:26 (underlyingValueOf)",
+   "severity": "medium",
+   "scenario": "Import a rect with `color=\"red\" fill=\"currentColor\"` and a CSS animation whose only fill keyframe is `to { fill: blue }`. Static import resolves red, but the base lookup returns the keyword, which the animation's color reader rejects. The track has no red start or red return value.",
+   "size": "function",
+   "cause": "base lookup returns the declared paint before resolving currentColor",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_5",
+    "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+    "id": "D7",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_4",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D8",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Animations lose font-relative stroke widths as their base value.",
+   "where": "packages/svg/src/underlyingValue.ts:26 (underlyingValueOf)",
+   "severity": "medium",
+   "scenario": "A group sets `font-size=\"20\" stroke-width=\"2em\"`, and a child with a stroke has a CSS animation with only a to keyframe of `stroke-width: 10px`. The static stroke is 40 units wide, but the base lookup returns the uncomputed 2em. The animation reader rejects it, and the track lacks the 40-unit start and rest.",
+   "size": "function",
+   "cause": "inherited font-relative lengths bypass computed style",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_5",
+    "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+    "id": "D8",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_4",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D9",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A symbol's own opacity is dropped when the symbol is instanced through use.",
+   "where": "packages/svg/src/use.ts:75 (parseUse)",
+   "severity": "medium",
+   "scenario": "A symbol with `opacity=\".5\"` holds an opaque rect and is drawn by a use. The symbol branch derives inherited properties and returns the children directly, so the rect arrives opaque. The symbol's opacity should apply to the instance as a whole.",
+   "size": "function",
+   "cause": "symbol expansion skips element-level opacity",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/parse.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_5",
+    "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+    "id": "D9",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_4",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D10",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Reused geometry resolves percentages against the definition's viewport instead of the one where it is used.",
+   "where": "packages/svg/src/use.ts:72 (parseUse)",
+   "severity": "medium",
+   "scenario": "Define a rect with `width=\"50%\"` in the defs of a 400-unit root SVG, then reference it from a nested 100-unit SVG. The rect width resolves to 200 in the imported instance because length lookup walks the original target's ancestors. In the instance the nearest viewport is 100 units, so the width should be 50.",
+   "fix": [
+    "packages/svg/src/lengths.ts",
+    "packages/svg/src/parse.ts"
+   ],
+   "size": "design",
+   "cause": "the instance carries its style and transform but no viewport context",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_5",
+    "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+    "id": "D10",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_4",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D11",
+     "sightings": [
+      1,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Once the use budget is used up, each rejected target's descendants are still walked.",
+   "where": "packages/svg/src/use.ts:61 (parseUse)",
+   "severity": "medium",
+   "scenario": "An exported sprite document contains a group with tens of thousands of descendants and thousands of use references to it. After the expansion budget is exhausted, every remaining reference still builds and measures a descendant collection before being rejected, so parse time can grow with the product of target size and reference count despite the budget.",
+   "size": "function",
+   "cause": "budget exhaustion checked after descendant enumeration",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_5",
+    "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+    "id": "D11",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_4",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D12",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Failed outline loads are not reported to the warming diagnostic sink.",
+   "where": "packages/svg/src/warm.ts:79 (warmSvg)",
+   "severity": "medium",
+   "scenario": "Warm an outline export for an outline-only family with a broken font file and provide a report callback. The outline loader records failed status and resolves, so the callback receives no font diagnostic even though the text cannot be exported as that face's outlines.",
+   "fix": [
+    "packages/text/src/textToPath.ts",
+    "packages/font/src/warmFonts.ts"
+   ],
+   "size": "function",
+   "cause": "diagnostics observe promise rejection while outline failures resolve as statuses",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_5",
+    "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+    "id": "D12",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_4",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D13",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Page backgrounds inside page groups are imported as editable scene marks instead of being treated as the page background",
+   "where": "packages/svg/src/unpack.ts:137 (svgNodesToKitDrafts)",
+   "severity": "medium",
+   "scenario": "Draft a page group containing a background path marked `wzs:role=\"background\"` followed by a normal shape. The root-only check lets the page walker draft both paths as marks on the page. The documented result is one shape draft, with the background left out.",
+   "fix": [
+    "packages/svg/src/draftWalk.ts"
+   ],
+   "size": "line",
+   "cause": "background filtering stops at the top level",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_5",
+    "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+    "id": "D13",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_4",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D14",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A symbol's own fill is replaced by the enclosing group's fill when the symbol is instanced through use",
+   "where": "packages/svg/src/use.ts:75 (parseUse)",
+   "severity": "medium",
+   "scenario": "A symbol sets blue fill and contains a rectangle with no fill declaration. Place its use inside a red-filled group. The rectangle resolves blue in the copy, but its inheritance flag still points to the red outer group. Serializing or unpacking the parsed tree draws it red instead of blue. The same path affects stroke set on the symbol.",
+   "fix": [
+    "packages/svg/src/parse.ts"
+   ],
+   "size": "function",
+   "cause": "the symbol updates resolved style without updating the enclosing paint source",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_5",
+    "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+    "id": "D14",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_4",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D15",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A symbol's own transform is discarded when the symbol is referenced through use",
+   "where": "packages/svg/src/use.ts:74 (parseUse)",
+   "severity": "medium",
+   "scenario": "A symbol with `opacity=\"0.5\" transform=\"translate(10 0)\"` contains a rectangle and is referenced by a use at the origin. Its children are lowered directly under the use's matrix and style, so the rectangle stays opaque at the origin. Rendering the symbol instance applies its translation and composites its contents at half opacity.",
+   "fix": [
+    "packages/svg/src/parse.ts"
+   ],
+   "size": "function",
+   "cause": "symbol expansion bypasses container-level effects",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_5",
+    "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+    "id": "D15",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_4",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D16",
+     "sightings": [
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A scaled use loses the scaled width of strokes it inherits from an enclosing group",
+   "where": "packages/svg/src/use.ts:53 (parseUse)",
+   "severity": "medium",
+   "scenario": "A group with `stroke=\"black\" stroke-width=\"2\"` contains a use with `transform=\"scale(3)\"` referencing an unstyled line. The copy has width 6 after baking, but retains the outer stroke inheritance flag. It serializes or unpacks at width 2 because the outer group is still the paint source.",
+   "fix": [
+    "packages/svg/src/parse.ts",
+    "packages/svg/src/groupPaint.ts"
+   ],
+   "size": "function",
+   "cause": "baked use transform changes stroke metrics without invalidating group inheritance",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_5",
+    "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+    "id": "D16",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_4",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D17",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Warm-up can reject on a paint that the serializer removes from the output",
+   "where": "packages/svg/src/warm.ts:24 (svgNeeds)",
+   "severity": "medium",
+   "scenario": "Give a path a stroke with a lazy gradient paint kind and a non-finite dash entry. The serializer drops the entire stroke in `withDashesResolved` before registering paint servers. Warm-up registers the raw stroke, invokes its loader, and can reject when that loader fails even though export has no use for it.",
+   "fix": [
+    "packages/svg/src/serialize.ts"
+   ],
+   "size": "function",
+   "cause": "warm-up runs the paint pre-pass on a different tree from export",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_5",
+    "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+    "id": "D17",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_4",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D18",
+     "sightings": [
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "An empty import can silently use up a slot in the drop cascade",
+   "where": "packages/svg/src/unpackFiles.ts:112 (unpackSvgFiles)",
+   "severity": "low",
+   "scenario": "Drop an SVG whose only draft is a saved path effect with no baked children, followed by an ordinary SVG. Drafting preserves the empty effect group, so the earlier emptiness check passes. Spec generation drops the group because there is no derivation or fallback drawing. Ingestion submits an empty op batch, emits no skip warning, and offsets the ordinary SVG as though a previous file landed.",
+   "size": "line",
+   "cause": "the empty-file check runs before spec generation can drop drafts",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_5",
+    "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+    "id": "D18",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_4",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D19",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "SVG file ingestion ignores the character encoding named in the XML declaration, so a file in a non-UTF-8 encoding is decoded wrongly",
+   "where": "packages/svg/src/unpackFiles.ts:23 (readFileText)",
+   "severity": "low",
+   "scenario": "Drop a valid ISO-8859-1 SVG whose XML declaration specifies that encoding and whose text says Café. A File typed image/svg+xml with no charset is decoded as UTF-8 before DOMParser sees it, so the accented character becomes a replacement character even though an XML reader consuming the bytes can decode it correctly.",
+   "size": "function",
+   "cause": "default text decoding before XML encoding detection",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_5",
+    "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+    "id": "D19",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_4",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D20",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Import registers markers permanently even when the drafts that use them are dropped.",
+   "where": "packages/svg/src/unpack.ts:132 (svgNodesToKitDrafts)",
+   "severity": "medium",
+   "scenario": "Repeatedly unpack documents with distinct custom marker geometry and a leaf callback returning null for every leaf. Every call returns no nodes but adds entries to the process-wide marker registry. There is no bound and the unregister callbacks are discarded.",
+   "size": "design",
+   "cause": "eager global registration without a lifetime",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/unpackFiles.ts",
+    "packages/stroke/src/strokeMarkers.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_5",
+    "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+    "id": "D20",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_4",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D6",
+     "sightings": [
+      1,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Dropping an SVG silently removes saved node locks.",
+   "where": "packages/svg/src/unpackFiles.ts:111 (unpackSvgFiles)",
+   "severity": "medium",
+   "scenario": "Drop a scene SVG containing a locked mark. The draft holds locked=true, but unpackSvgFiles uses svgDraftSpecs and only inserts its specs. The imported node is editable because svgDraftSpecs leaves locking for the caller to apply.",
+   "fix": [
+    "packages/svg/src/draftSpecs.ts"
+   ],
+   "size": "function",
+   "cause": "ingest drops draft fields applied by the document-open path",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_5",
+    "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+    "id": "D21",
+    "sightings": [],
+    "from": {
+     "area": "svg.smil",
+     "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+     "id": "D27",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "An effect that uses another live effect as its source reopens flattened.",
+   "where": "packages/svg/src/unpack.ts:138 (svgNodesToKitDrafts)",
+   "severity": "medium",
+   "scenario": "Save a roughen effect over a shape and a zigzag over the roughened result. Both live effects are saved as identified groups. During reopen only mark drafts are indexed as possible sources, so the zigzag cannot link to the roughen result and becomes static paths.",
+   "fix": [
+    "packages/svg/src/draftSceneMeta.ts",
+    "packages/svg/src/draftSpecs.ts"
+   ],
+   "size": "design",
+   "cause": "effect groups are excluded from dependency resolution",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_5",
+    "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+    "id": "D22",
+    "sightings": [],
+    "from": {
+     "area": "svg.smil",
+     "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+     "id": "D31",
+     "sightings": [
+      2,
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Animation base lengths are read in different units from the static shape.",
+   "where": "packages/svg/src/underlyingValue.ts:24 (underlyingValueOf)",
+   "severity": "medium",
+   "scenario": "In a 200-unit viewport, a rectangle has width=\"50%\" and animates width to 150 with no from value. The shape lowers its initial width to 100, but the animation reader gets the raw \"50%\" and rejects it as a numeric base, dropping the animation.",
+   "fix": [
+    "packages/svg/src/smil.ts",
+    "packages/svg/src/smilValues.ts"
+   ],
+   "size": "function",
+   "cause": "animation reads cascaded syntax before length resolution",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_5",
+    "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+    "id": "D23",
+    "sightings": [],
+    "from": {
+     "area": "svg.smil",
+     "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+     "id": "D32",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "SVG opacity animations use the initial value when opacity explicitly specifies inherit.",
+   "where": "packages/svg/src/underlyingValue.ts:21 (underlyingValueOf)",
+   "severity": "medium",
+   "scenario": "A rect with opacity=\"inherit\" under a group with opacity=\"0.4\" animates only to=\"0.8\". Explicit inherit should start the rect's own opacity at 0.4. The lookup stops after the rect because opacity does not inherit by default, so its track starts at 1.",
+   "size": "function",
+   "cause": "explicit inheritance treated as default inheritance",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_5",
+    "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+    "id": "D24",
+    "sightings": [],
+    "from": {
+     "area": "svg.smil",
+     "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+     "id": "D38",
+     "sightings": [
+      3,
+      4,
+      5,
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Imported marker registrations survive disposal of their scenes.",
+   "where": "packages/svg/src/unpack.ts:132 (svgNodesToKitDrafts)",
+   "severity": "medium",
+   "scenario": "A long-lived editor imports and closes many SVGs with distinct custom arrowhead paths. Each path stays in the global marker registry after the corresponding scene is closed. The draft converter drops the disposer, so even imports that draft no retained nodes can keep new marker entries forever.",
+   "fix": [
+    "packages/svg/src/unpackFiles.ts"
+   ],
+   "size": "design",
+   "cause": "global marker registrations have no import or scene lifetime owner",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_5",
+    "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+    "id": "D25",
+    "sightings": [],
+    "from": {
+     "area": "svg.smil",
+     "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+     "id": "D50",
+     "sightings": [
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A hidden symbol instance is discarded even when hidden content is kept.",
+   "where": "packages/svg/src/use.ts:56 (parseUse)",
+   "severity": "low",
+   "scenario": "Open an SVG with keepHidden enabled and a visible use instance whose referenced symbol has display=\"none\". The symbol's instance is dropped completely. Keeping hidden content should preserve the instance with its hidden flag, as it does for a use instance referencing a hidden group.",
+   "fix": [
+    "packages/svg/src/parse.ts"
+   ],
+   "size": "function",
+   "cause": "symbol special case bypasses the keepHidden path",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_5",
+    "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+    "id": "D26",
+    "sightings": [],
+    "from": {
+     "area": "svg.smil",
+     "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+     "id": "D52",
+     "sightings": [
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Symbol branch of use skips systemLanguage/requiredExtensions checks, so a symbol with failing conditions still imports",
+   "where": "packages/svg/src/use.ts:55",
+   "severity": "low",
+   "scenario": "A <use> references a <symbol> with a failing systemLanguage or requiredExtensions; its children still appear in the import",
+   "fix": [
+    "packages/svg/src/use.ts"
+   ],
+   "size": "line",
+   "cause": "symbol branch bypasses conditional-processing checks",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_5",
+    "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+    "id": "D27",
+    "sightings": [],
+    "from": {
+     "area": "svg.groups",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D2",
+     "sightings": [],
+     "from": {
+      "area": "svg.part2",
+      "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+      "id": "D3",
+      "sightings": [
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A stroke-box transform inside a use copy measures the original element's stroke instead of the copy's.",
+   "where": "packages/svg/src/underlyingValue.ts:30 (inheritedValueOf)",
+   "severity": "medium",
+   "scenario": "Define an unstroked rectangle in defs with transform-box:stroke-box, transform-origin:0% 0%, and a CSS rotation. Reference it with a use that supplies a black stroke 10 units wide. The path gets that stroke from the use, but cssTransformBox measures its origin through underlyingValueOf and styleAt, which follow the original DOM ancestry. The origin stays on the fill corner instead of moving 5 units outward on each axis with the copied stroke.",
+   "fix": [
+    "packages/svg/src/styleAt.ts",
+    "packages/svg/src/cssTransformBox.ts"
+   ],
+   "size": "function",
+   "cause": "physical ancestry used for copied geometry",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A to-only geometry animation starts from a CSS declaration that was rejected as invalid.",
+   "where": "packages/svg/src/underlyingValue.ts:36 (ownValueOf)",
+   "severity": "medium",
+   "scenario": "A rect has width=\"10\" and style=\"width:30\", with an animate element moving width to 50 over one second. geometryAttribute rejects the nonzero unitless CSS width and draws the rectangle at 10. The underlying-value reader gives the SMIL length reader the raw 30, so the to-only animation starts from 30 instead of the drawn 10.",
+   "fix": [
+    "packages/svg/src/cssGeometry.ts",
+    "packages/svg/src/underlyingValue.ts"
+   ],
+   "size": "function",
+   "cause": "duplicate geometry value resolution",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A use inside a definition can be rejected as circular even though the drawing tree is acyclic.",
+   "where": "packages/svg/src/use.ts:66 (parseUse)",
+   "severity": "low",
+   "scenario": "A group g contains a defs holding use u with href=\"#g\", followed by a visible rect. A top-level use references \"#u\". Drawing g through u would draw the rect and skip defs, so the walk never reenters u. target.contains(el) rejects the reference before the walk can draw the rect.",
+   "size": "function",
+   "cause": "physical containment treated as recursion",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Flattening a page group can discard the paint its children inherit from it.",
+   "where": "packages/svg/src/unpack.ts:137 (svgNodesToKitDrafts)",
+   "severity": "medium",
+   "scenario": "Import a wzs page group with fill=\"red\" and a rectangle with no fill of its own. The parser records the rectangle as inheriting the group's fill. visitPage discards the page draft but passes groupTakes for that page to the rectangle, which can emit 'inherit' even though its emitted parent has no such fill. The page's red should be materialized on the rectangle.",
+   "fix": [
+    "packages/svg/src/draftWalk.ts"
+   ],
+   "size": "function",
+   "cause": "paint inheritance through an omitted container",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Fit bounds can omit visible children of a clipped mark.",
+   "where": "packages/svg/src/unpackFiles.ts:58 (treeBounds)",
+   "severity": "low",
+   "scenario": "Drop an exported mark with clipped children and an unclipped baked copy outside the mark's pose. visitMark assigns the clip to the mark and attaches the extra copy as a further child. treeBounds stops at any clip flag, so it gives the copy no weight in viewport fit or drop centering even when that extra child is represented as drawing outside the clipped portion in the SVG.",
+   "fix": [
+    "packages/svg/src/draftWalk.ts"
+   ],
+   "size": "design",
+   "cause": "child-only clip scope collapsed into a mark-wide clip",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Flat SVG groups make file placement copy a quadratic number of child entries.",
+   "where": "packages/svg/src/unpackFiles.ts:57 (treeBounds)",
+   "severity": "medium",
+   "scenario": "Drop an SVG exported from a vector editor with thousands of paths in a single layer group. Adding the next child spreads every preceding child into a new array, blocking synchronous placement on work quadratic in the number of paths. A child can be appended to the parent's existing array.",
+   "size": "function",
+   "cause": "repeated sibling array copying",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/svg/src/unpackFiles.ts"
+   ]
+  },
+  {
+   "id": "D33",
+   "claim": "A resolved outline face that fails to load can pass SVG warm-up without a diagnostic.",
+   "where": "packages/svg/src/warm.ts:100 (loadOutlinesOf)",
+   "severity": "medium",
+   "scenario": "Export outlined text requesting a bold variant from a custom family registered only at regular weight. Its regular atlas loads and font resolution chooses the regular variant, but that variant's registered outline loader fails. loadTextOutlines settles the failed load. warmSvg then checks the exact requested bold slot, which has no registration, and resolves without reporting the failure of the selected regular outlines.",
+   "size": "function",
+   "cause": "outline status checked on requested variant only",
+   "confidence": "sure",
+   "recurs": "D11",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     5
+    ]
+   },
+   "fix": [
+    "packages/svg/src/warm.ts",
+    "packages/text/src/textToPath.ts"
+   ]
+  },
+  {
+   "id": "D34",
+   "claim": "Zero kerning loses its effect on import without an import warning.",
+   "where": "packages/svg/src/unreadProperties.ts:54 (UNREAD_INHERITED)",
+   "severity": "low",
+   "scenario": "SVG text with kerning=\"0\" and a font that kerns the pair AV explicitly asks for zero extra kerning adjustment in place of automatic font kerning. The SVG import uses its ordinary text spacing and the isZero exception suppresses the unsupported-property warning.",
+   "size": "line",
+   "cause": "zero kerning treated as automatic kerning",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Percent-encoded local use references are not resolved, so their instances are lost.",
+   "where": "packages/svg/src/use.ts:61 (parseUse)",
+   "severity": "medium",
+   "scenario": "Import an SVG with a path named `café` and `<use href=\"#caf%C3%A9\"/>` → lookup searches for the literal percent escapes, warns that the document does not define the target, and omits the instance. The fragment identifies the element with the decoded ID.",
+   "fix": [
+    "packages/svg/src/use.ts"
+   ],
+   "size": "function",
+   "cause": "URL fragment passed directly to ID lookup",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Hidden use targets consume the use budget and can exhaust it, suppressing visible instances.",
+   "where": "packages/svg/src/use.ts:80 (parseUse)",
+   "severity": "medium",
+   "scenario": "Parse an SVG that still contains many instances of a complex definition whose root group was turned off with `display=\"none\"`. With default options each call debits the entire target subtree before `readChild` skips the group. Once those debits exhaust the budget, a later visible icon instance disappears even though the hidden instances drew nothing.",
+   "fix": [
+    "packages/svg/src/use.ts",
+    "packages/svg/src/parse.ts"
+   ],
+   "size": "function",
+   "cause": "budget charged before the ordinary target visibility gate",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A to-only radius animation loses the base radius implied by the shape's other axis.",
+   "where": "packages/svg/src/underlyingValue.ts:25 (underlyingValueOf)",
+   "severity": "medium",
+   "scenario": "Import `<rect width=\"80\" height=\"40\" rx=\"6\"><animate attributeName=\"ry\" to=\"14\" dur=\"1s\"/></rect>` → static lowering uses 6 for both radii, but the underlying animation lookup returns null for omitted `ry`. SMIL drops the animation instead of starting at 6 and moving to 14. The same inconsistency affects ellipses with one explicit radius.",
+   "fix": [
+    "packages/svg/src/underlyingValue.ts",
+    "packages/svg/src/lowerLeaf.ts",
+    "packages/svg/src/smil.ts",
+    "packages/svg/src/shapes.ts"
+   ],
+   "size": "function",
+   "cause": "underlying lookup bypasses the shape's auto-radius resolution",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Paint-order is reported as an import loss even when the stroke is invisible and the order has no effect.",
+   "where": "packages/svg/src/unreadProperties.ts:27 (paintsInOrder)",
+   "severity": "low",
+   "scenario": "Import a filled rect with `stroke=\"blue\" stroke-width=\"0\" paint-order=\"stroke\"` → the predicate counts the stroke as painted and warns that reordering was lost even though zero width gives no stroke to reorder.",
+   "fix": [
+    "packages/svg/src/unreadProperties.ts"
+   ],
+   "size": "function",
+   "cause": "paint presence inferred solely from the stroke color",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A symbol instance resolves percentage geometry against the outer viewport instead of the symbol's own.",
+   "where": "packages/svg/src/use.ts:98 (drawSymbol)",
+   "severity": "medium",
+   "scenario": "In a 400 by 200 root SVG, a symbol containing a rect with width=\"100%\" and height=\"100%\" is instanced with use width=\"40\" height=\"20\". Even with no viewBox involved, the rectangle resolves percentages against the outer SVG and comes out 400 by 200. The use dimensions should establish the symbol's 40 by 20 viewport.",
+   "fix": [
+    "packages/svg/src/lengths.ts",
+    "packages/svg/src/useInstances.ts"
+   ],
+   "size": "design",
+   "cause": "symbol draw never establishes an instance viewport",
+   "confidence": "sure",
+   "recurs": "D9",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Paint-order is reported as an import loss for a straight line, whose fill cannot draw, so the order has no effect.",
+   "where": "packages/svg/src/unreadProperties.ts:28 (paintsInOrder)",
+   "severity": "low",
+   "scenario": "A line with stroke=\"black\" and paint-order=\"stroke\", with default fill and no markers, produces a warning that the browser's paint order was lost. A line has no fill area, so putting the stroke before its fill makes no visual difference.",
+   "fix": [
+    "packages/svg/src/dropped.ts"
+   ],
+   "size": "function",
+   "cause": "paint-order equivalence treats all shapes as fillable",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Fitting a dropped SVG leaves the visible width of strokes out of the bounds.",
+   "where": "packages/svg/src/unpackFiles.ts:59 (treeBounds)",
+   "severity": "medium",
+   "scenario": "Drop a 300-unit horizontal path with a 200-unit stroke into a viewport 100 units high and wide enough to fit the path horizontally. The centerline box has zero height, so the height check imposes no scale and the inserted stroke extends beyond both viewport edges. The fit calculation should include the world-space stroke when enforcing the 90% viewport limit.",
+   "size": "function",
+   "cause": "fit bounds fold pose boxes alone",
+   "confidence": "sure",
+   "recurs": "D5",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "The mark option documents a child requirement that the importer does not enforce.",
+   "where": "packages/svg/src/unpack.ts:89 (SvgNodesToKitDraftsOptions.mark)",
+   "severity": "low",
+   "scenario": "A caller's mark predicate claims a group containing exactly one path. Following the option's documentation, the caller expects a group because the second element is missing. The draft walker accepts an absent second element and emits a mark instead, so the documented condition cannot be used to predict the output tree.",
+   "size": "line",
+   "cause": "documentation omits the allowed single-child case",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Fit bounds include hidden SVG layers, so dropping a file can shrink and displace its visible art.",
+   "where": "packages/svg/src/unpackFiles.ts:55 (treeBounds)",
+   "severity": "medium",
+   "scenario": "Drop an SVG with a visible 100 by 100 rectangle and a distant display-none layer kept for later editing. Fit and centering include the hidden layer's pose and its descendants, so the visible rectangle can arrive tiny and far from the drop point. The hidden nodes should be retained without contributing to the visible fit.",
+   "fix": [
+    "packages/svg/src/draftWalk.ts"
+   ],
+   "size": "function",
+   "cause": "fit bounds include hidden subtrees and their contribution to group bounds",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Inert descendants of a use target are charged to the use expansion budget on every copy, though they draw nothing.",
+   "where": "packages/svg/src/use.ts:115 (spend)",
+   "severity": "medium",
+   "scenario": "A reusable symbol contains a visible rectangle and a defs block with several hundred gradient stops from a design export. Repeating it a few hundred times makes the reader report that over 100,000 elements would be drawn and drop the remaining uses, even though the defs block is skipped on every copy and the visible drawing contains only a few hundred rectangles.",
+   "size": "function",
+   "cause": "budget counts the full DOM subtree including inert content",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Dropping an SVG file flattens registered live path effects instead of reopening them as live effects.",
+   "where": "packages/svg/src/unpackFiles.ts:127 (unpackSvgFiles)",
+   "severity": "medium",
+   "scenario": "Drop an exported SVG with a live path effect and source leaves into a scene where its derivation is registered. The drafts link the sources, but unpack omits the scene's path-effect derivations when materializing specs, so the effect becomes static paths even though the scene can run it.",
+   "size": "line",
+   "cause": "missing path-effect registry forwarding",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "svg.part4",
+ "carried": {
+  "area": "svg.part4_5",
+  "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+  "reviewAt": "a649513915c753455450eeb1b3b76be2605e4165",
+  "occasions": [],
+  "after": 0
+ },
+ "reviewAt": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+   "to": "908e3c9adddc46113f508cc0c775bd95e3db5c0d",
+   "kept": 0.981
+  }
+ ],
+ "lines": 735,
+ "spotFixes": [
+  {
+   "id": "D32",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "908e3c9adddc46113f508cc0c775bd95e3db5c0d",
+   "to": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "changed": true
+  }
+ ]
+}

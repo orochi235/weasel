@@ -1,11 +1,11 @@
 # geom.snap: saturation
 
-Repeated blind reviews of the area `geom.snap` (10 files, 1474 lines) at the frozen commit
+Repeated blind reviews of the area `geom.snap` (13 files, 1474 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.17. `skulkr scour report geom.snap` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
+Stopped: D35 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.23. `skulkr scour report geom.snap` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -20,6 +20,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   3 | codex  |       19 |   9 |       25 |  15 |   9 |       33.3 |    8.3 |    26.0% | $0.55 |    $0.05 |     3.0 |
 |   4 | codex  |       21 |   5 |       30 |  14 |   6 |       42.3 |   12.3 |    19.1% | $0.64 |    $0.06 |     3.3 |
 |   5 | codex  |       14 |   0 |       30 |  11 |   6 |       38.1 |    8.1 |    12.2% | $0.46 |    $0.08 |     2.1 |
+|   6 | codex  |        5 |   5 |       35 |  16 |   6 |       52.8 |   17.8 |    18.3% | $0.40 |    $0.08 |     2.1 |
+|   7 | codex  |        8 |   6 |       41 |  20 |   8 |       62.4 |   21.4 |    21.0% | $0.45 |    $0.08 |     2.4 |
+|   8 | codex  |        9 |   4 |       45 |  21 |   9 |       66.4 |   21.4 |    20.1% | $0.37 |    $0.08 |     1.7 |
+|   9 | codex  |        5 |   0 |       45 |  19 |   9 |       62.8 |   17.8 |    17.3% | $0.40 |    $0.09 |     1.8 |
+|  10 | codex  |        9 |   1 |       46 |  19 |   7 |       69.2 |   23.2 |    16.4% | $0.42 |    $0.10 |     2.1 |
 
 ## Estimates
 
@@ -28,7 +33,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| all sources | Chao2     |         6 |       31 |        5.0 |   10.0 |    13.9% |       – |
+| codex       | Chao2     |         5 |       16 |       27.2 |   11.2 |    20.9% |       – |
+| all sources | Chao2     |        11 |       47 |       10.0 |   26.0 |    17.3% |       – |
 
 ## Defects
 
@@ -67,3 +73,19 @@ Each source's column counts the occasions that found the defect.
 | D29 | A required candidate the input already satisfies is never added as a member                                                                            | packages/geom/src/snap/resolve.ts:183 (extend)               |     4 |     1 | low      |
 | D30 | The satisfied list accepts malformed loci that the search rejects                                                                                      | packages/geom/src/snap/resolve.ts:257 (satisfiedBy)          |     4 |     2 | low      |
 | D31 | Flat intersection reports contact across a gap larger than its tolerance                                                                               | packages/geom/src/snap/flat.ts:161 (intersectFlats)          |     4 |     1 | low      |
+| D32 | N-dimensional port controls accept mismatched dimensions and return NaN                                                                                | packages/geom/src/portCurve.ts:28 (portControls)             |     6 |     2 | low      |
+| D33 | Path snap queries can read target indices against a different list                                                                                     | packages/geom/src/snap/pathSnap.ts:242 (findPathSnaps)       |     6 |     3 | low      |
+| D34 | A bounded face can be dropped even when it intersects the drag plane within reach                                                                      | packages/geom/src/snap/resolve.ts:157 (liveCandidates)       |     6 |     4 | medium   |
+| D35 | A compatible required candidate can lose after a point pins the input                                                                                  | packages/geom/src/snap/resolve.ts:280 (search)               |     6 |     5 | medium   |
+| D36 | The resolver can reject a 3D guide whose closest screen point is within reach                                                                          | packages/geom/src/snap/resolve.ts:304 (screenMetricFor)      |     6 |     3 | medium   |
+| D37 | A half-turn changes which rectangle corner starts the rotated path                                                                                     | packages/geom/src/poseRotation.ts:48 (rotatePathAbout)       |     7 |     4 | medium   |
+| D38 | Bounded snap targets pass admission and then lose their endpoint snap                                                                                  | packages/geom/src/snap/resolve.ts:214 (extend)               |     7 |     1 | medium   |
+| D39 | A target pool filled by fallbacks drops the target before tier ranking                                                                                 | packages/geom/src/snap/resolve.ts:185 (pool)                 |     7 |     1 | medium   |
+| D40 | The documented null-normal waypoint fallback leaves a kink                                                                                             | packages/geom/src/portCurve.ts:22 (portControls)             |     7 |     1 | low      |
+| D41 | A collapsed snap metric can discard a stroke with eligible nearest points                                                                              | packages/geom/src/snap/pathSnap.ts:269 (findPathSnaps)       |     7 |     1 | low      |
+| D42 | Translating a thin closed path can erase one quadrant snap                                                                                             | packages/geom/src/snap/quadrants.ts:64 (quadrantPoints)      |     7 |     4 | medium   |
+| D43 | A bounded snap can be lost when it sorts before the guide that makes it feasible                                                                       | packages/geom/src/snap/resolve.ts:220 (extend)               |     8 |     3 | medium   |
+| D44 | Screen projection can erase a direction that the world flat keeps                                                                                      | packages/geom/src/snap/screenMetric.ts:25 (screenNearest)    |     8 |     1 | medium   |
+| D45 | Bounded projection enumerates every free or fixed state even for repeated directions                                                                   | packages/geom/src/snap/flat.ts:101 (nearestInSpan)           |     8 |     1 | medium   |
+| D46 | A small rect rotation about a remote pivot loses part of the translation                                                                               | packages/geom/src/poseRotation.ts:47 (rotatePathAbout)       |     8 |     1 | low      |
+| D47 | The first intersection snap computes and deduplicates every crossing before looking near the pointer                                                   | packages/geom/src/snap/pathSnap.ts:113 (createPathSnapIndex) |    10 |     1 | medium   |

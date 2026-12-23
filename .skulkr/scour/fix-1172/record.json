@@ -1,0 +1,344 @@
+{
+ "run": 1172,
+ "areas": [
+  {
+   "area": "devtools.page.handlers",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "17680a465421069f957a5bd749a6cff835ca4507",
+     "defects": [
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/page/history.ts",
+        "packages/devtools/src/page/protocol.ts",
+        "packages/devtools/src/views/HistoryView.tsx",
+        "packages/devtools/src/page/attach.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/page/attach.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/page/attach.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/page/attach.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": true,
+       "files": [
+        "packages/devtools/src/page/attach.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/page/protocol.ts",
+        "packages/devtools/src/views/HistoryTable.tsx"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/page/history.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/page/session.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/page/session.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/page/protocol.ts",
+        "packages/devtools/src/page/session.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/page/canvasSubscribe.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/page/canvasSubscribe.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/page/canvasSubscribe.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/page/canvasSubscribe.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/page/followRing.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/page/handlers.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "- [D16] History tab keeps the old scene's steps after a scene swap (scope) — fixed 24d3e85b2a",
+       "sha": "24d3e85b2a"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "- [D23] Steering sent before the inspection publishes is acknowledged, then lost (scour) — fixed d05a7eff9a",
+       "sha": "d05a7eff9a"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "- [D31] Closing a panel can leave its override on an inspection that was replaced and later restored (scour) — fixed d05a7eff9a",
+       "sha": "d05a7eff9a"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "- [D32] Overlay overrides are lost when the inspection is replaced (scour) — fixed d05a7eff9a",
+       "sha": "d05a7eff9a"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "- [D12] Coordinate recording stays on the placeholder after the inspection publishes late (scour) — fixed d05a7eff9a. A `recurs` finding: D8 had added one case to one of three `bindInspection` calls. All three are now replaced by a single handoff (`inspectionHandoff.ts`), and every replacement syncs history, trace and coords from there. `followRing.sync` now does nothing until the ring has been read, so this never creates a coord trace nobody asked for.",
+       "sha": "d05a7eff9a"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "- [D21] One group deletion bypasses the per-step history size limits (scour) — fixed 717bb24b77",
+       "sha": "717bb24b77"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "- [D29] History step details show forward ops for an undo and the merged entry's ops for a coalesce (scour) — fixed c318498734",
+       "sha": "c318498734"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "- [D25] An incompatible window greeting can get two protocol-mismatch replies (scour) — fixed d4eddfb752",
+       "sha": "d4eddfb752"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "- [D15] A repeated greeting from the same panel clears its overlays (scour) — fixed d4eddfb752",
+       "sha": "d4eddfb752"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "- [D14] An undefined overlay value, which the types allow, is rejected by the message check (scour) — fixed 5e226f463a. The `changed` areas check got the same allowance.",
+       "sha": "5e226f463a"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "- [D22] Replacing the inspection can leave the panel showing the previous scene (scour) — fixed d05a7eff9a",
+       "sha": "d05a7eff9a"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "- [D26] Taking a canvas out of its labeled wrapper leaves the old label in the panel (scour) — fixed 0c2e0a0d16. A `recurs` finding: D1 had added the added-nodes case. The watcher no longer guesses from mutation records; it rereads the label inputs with `labelOf`'s own rule, which now lives in the new `label.ts`.",
+       "sha": "0c2e0a0d16"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "- [D19] Label changes inside a shadow root go unobserved (scour) — fixed 0c2e0a0d16",
+       "sha": "0c2e0a0d16"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "- [D28] An info subscriber can miss a dimension change caused by a scene edit (scour) — fixed d05a7eff9a. It is built on the same handoff, follows the scene's content, and calls the listener only when the dimension actually changes.",
+       "sha": "d05a7eff9a"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "- [D20] Returning to a trace ring that was followed before replays its old records (scour) — fixed d49929cfb0",
+       "sha": "d49929cfb0"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "- [D33] The scene inspector reports descendants of hidden or locked ancestors as visible and unlocked (scour) — fixed 8074a30821",
+       "sha": "8074a30821"
+      }
+     ],
+     "commits": 9,
+     "branch": "scour1172-devtools.page.handlers-b1",
+     "verify": {
+      "ok": true,
+      "files": 43,
+      "testFiles": {
+       "failed": 0,
+       "passed": 678,
+       "total": 678
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 4.020006399999999,
+     "minutes": 19.918133333333333
+    },
+    {
+     "n": 2,
+     "on": "3e306bda1dc88bd6d3efa8bce5467a89cae85fa8",
+     "defects": [
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/page/hook.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/page/hook.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/page/hook.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/page/hook.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": true,
+       "files": [
+        "packages/devtools/src/page/notices.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Registering the same root twice sent a second root-added, and the first registration's removal took out the current one (scour): fixed 096de518ea",
+       "sha": "096de518ea"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] While a replaced root's removal was announced, requests still reached the old root (scour): fixed c6e5fb1d97",
+       "sha": "c6e5fb1d97"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Closing during the transport subscription left the transport listener attached (scour): fixed 28bd32cd2b",
+       "sha": "28bd32cd2b"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] A failed opening greeting left the connection subscribed (scour): fixed 28bd32cd2b",
+       "sha": "28bd32cd2b"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] A reentrant root-added send could be followed by a change notice for a root already removed (scour): fixed 297dc74093",
+       "sha": "297dc74093"
+      }
+     ],
+     "commits": 4,
+     "branch": "scour1172-devtools.page.handlers-b2",
+     "verify": {
+      "ok": true,
+      "files": 43,
+      "testFiles": {
+       "failed": 0,
+       "passed": 678,
+       "total": 678
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.7431224,
+     "minutes": 4.9064
+    }
+   ]
+  }
+ ],
+ "commit": "17680a465421069f957a5bd749a6cff835ca4507",
+ "on": "main",
+ "started": "2026-12-23T15:43:47.722Z",
+ "ready": "scour1172-devtools.page.handlers-b2",
+ "finished": "2026-12-23T16:13:23.994Z",
+ "landing": "main merged 206b957882 by hand"
+}

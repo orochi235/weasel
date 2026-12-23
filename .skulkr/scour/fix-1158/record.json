@@ -1,0 +1,228 @@
+{
+ "run": 1158,
+ "areas": [
+  {
+   "area": "ui.components.Disabled",
+   "ledgerCommit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b5b81ba5f582d31c74238c18af38d531a084fa2c",
+     "defects": [
+      {
+       "id": "D13",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Disabled/Disabled.tsx",
+        "packages/ui/src/components/Disabled/HoldReason.tsx",
+        "packages/ui/src/components/Tooltip/buttonTooltip.tsx",
+        "packages/ui/src/components/Disabled/controlHold.tsx"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Disabled/Disabled.tsx"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Disabled/HoldReason.tsx"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Disabled/HoldReason.tsx"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Disabled/HoldReason.tsx"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Disabled/HoldReason.tsx"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Disabled/HoldReason.tsx"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Disabled/testing/holdCases.fixtures.tsx"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Disabled/testing/holdCases.fixtures.tsx"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Disabled/testing/holdCases.fixtures.tsx"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Disabled/heldCallbacks.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Disabled/heldCallbacks.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Disabled/racHold.ts",
+        "packages/ui/src/components/Bar/BarPopover.tsx"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Input/Input.tsx",
+        "packages/ui/src/components/TextArea/TextArea.tsx",
+        "packages/ui/src/components/NumberField/NumberField.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "- [D13] nested focus targets lose the hold reason along with the duplicate tooltip (scour): fixed 028107f1c8",
+       "sha": "028107f1c8"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "- [D7] a nested reason marker forgets reasons told further out (scour): fixed 028107f1c8",
+       "sha": "028107f1c8"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "- [D8] removing the focused child leaves the hold tooltip open (scour): fixed 456df4bd80",
+       "sha": "456df4bd80"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "- [D12] Markdown punctuation in a reason is formatted in the tooltip (scour): fixed 27e1c7780f",
+       "sha": "27e1c7780f"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "- [D14] a control focused inside a shadow root shows no tooltip when it becomes held (scour): fixed 456df4bd80. This is the same rule as D3, so focus is now read from the control's root each time instead of being remembered.",
+       "sha": "456df4bd80"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "- [D18] a touch starts the hover timer (scour): fixed 456df4bd80",
+       "sha": "456df4bd80"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "- [D17] Escape leaves the hold tooltip open (scour): fixed 456df4bd80. If the reason changes after an Escape, the tooltip stays closed until focus or the pointer comes back.",
+       "sha": "456df4bd80"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "- [D9] held test paths share one mount and one final assertion (scour): fixed 5097417d6d",
+       "sha": "5097417d6d"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "- [D15] the hold fixture accepts any one reachable target (scour): fixed 5097417d6d. Taking `BandEditor`'s seams out of the tab order now fails three of its cases.",
+       "sha": "5097417d6d"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "- [D10] the hold suite passes with no description targets (scour): fixed 5097417d6d",
+       "sha": "5097417d6d"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "- [D20] a hold applied from the final preview strands that preview (scour): fixed 765ed8bab5",
+       "sha": "765ed8bab5"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "- [D11] a removed optional callback keeps its closure alive (scour): fixed 6756c5f0b1. I checked it with a throwaway garbage-collection test that failed before and passed after; it is not kept.",
+       "sha": "6756c5f0b1"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "- [D16] a held `BarPopover` binds its tooltip to the hidden portal anchor (scour): fixed 6008a2d0e7, in `PaintField` too",
+       "sha": "6008a2d0e7"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "- [D6] React Aria fields disabled for a reason announce as read-only (scour): fixed d46d08b6ea, and recorded in `docs/conventions.md`",
+       "sha": "d46d08b6ea"
+      }
+     ],
+     "commits": 11,
+     "branch": "scour1158-ui.components.Disabled-b1",
+     "verify": {
+      "ok": true,
+      "files": 53,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1783,
+       "total": 1783
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 4.946577199999999,
+     "minutes": 28.1165
+    }
+   ]
+  }
+ ],
+ "commit": "b5b81ba5f582d31c74238c18af38d531a084fa2c",
+ "on": "main",
+ "started": "2026-12-23T12:15:04.511Z",
+ "landing": "main merged 7980448191 by hand"
+}

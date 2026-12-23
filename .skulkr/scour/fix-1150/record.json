@@ -1,0 +1,248 @@
+{
+ "run": 1150,
+ "areas": [
+  {
+   "area": "geom.paths.measure",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b5b81ba5f582d31c74238c18af38d531a084fa2c",
+     "defects": [
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/pathMap.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/pathMap.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/pathMap.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": true,
+       "files": [
+        "packages/geom/src/paths/pathMap.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": true,
+       "files": [
+        "packages/geom/src/paths/pathMeasure.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/pathMeasure.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/pathMeasure.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/pathInWorld.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/pathInWorld.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/crossingsAmong.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/mergeRegionSides.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/mergeRegion.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/pathAwayFromAnchors.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": true,
+       "files": [
+        "packages/geom/src/paths/pathData.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/pathEndExtension.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": true,
+       "files": [
+        "packages/geom/src/paths/pathFromD.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "- [D45] uniform scale of a rounded path refused as having no map, scour: fixed 33b19cfd6f",
+       "sha": "33b19cfd6f"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "- [D37] doubled anchors under unscaled corner radii pass the map check, scour: fixed 33b19cfd6f",
+       "sha": "33b19cfd6f"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "- [D47] path maps ignore a path's implicit start before its first moveto, scour: fixed 33b19cfd6f",
+       "sha": "33b19cfd6f"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "- [D36] far-out resize read as a move because the tolerance grows with distance from the origin, scour: fixed 33b19cfd6f (landed with D45/D37/D47 as the ruling asked; the follow-up ba3ca0fc73 adds a missing `fillRule` to one test path)",
+       "sha": "33b19cfd6f"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "- [D38] `nearest` only refines the nearest chord's run, so a closer curve elsewhere is missed, scour: fixed cb6c95e482",
+       "sha": "cb6c95e482"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "- [D44] a zero-length chord leaves a gap in arc-length coverage, scour: fixed 14d7c3632d (the whole-path reflatten is removed; the \"loop too small\" test now expects the loop's own vertices)",
+       "sha": "14d7c3632d"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "- [D39] keepCorners smooths an authored right angle on short edges, scour: fixed 6355055dad (`MIN_TURN` is now exported from corners.ts, internally only; a renamed bendAlongPath test; the changeset says that polylines keep every join)",
+       "sha": "6355055dad"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "- [D50] world edits under a non-uniform pose redraw rounded corners differently, scour: fixed 7ee7f21397",
+       "sha": "7ee7f21397"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "- [D41] the singular branch of worldEditToStorage drops a declared `transform`, scour: fixed 42862a7fa0. A test confirmed the `storePiece` case in core, where a piece cut from a squashed leaf collapsed again; that is fixed in bca9d1b484, with a test.",
+       "sha": "42862a7fa0"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "- [D40] the same curve split differently on two outlines survives the merge twice, scour: fixed 4e2ea82a4c (uses booleans' `sharedStretch`; growOutline's overlap check now sees curves too)",
+       "sha": "4e2ea82a4c"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "- [D49] the merge can erase a thin curved region, scour: fixed 8e86503cd6. Before/after timings, measured in one process on the fleet node (new vs old, median of 9 runs, or 301 for the small cases):",
+       "sha": "8e86503cd6"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "- [D42] a self-touching contour skips ring splitting when nothing else changed, scour: fixed 5f29f57d38",
+       "sha": "5f29f57d38"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "- [D43] a corner cut that takes a whole edge leaves that edge in the drag snap target, scour: fixed fc50abcb7a. This adds new API: `CornerCut.startT` and `CornerCut.endT`, with a `minor` changeset.",
+       "sha": "fc50abcb7a"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "- [D35] runs of commas in path data are read as whitespace, scour: fixed d226bd1574",
+       "sha": "d226bd1574"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "- [D46] the 90° cap on easeTurn is undocumented, scour: fixed f63ade3d3a (docs only; the clamp is kept)",
+       "sha": "f63ade3d3a"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "- [D34] stray punctuation after Z is ignored, scour: fixed 220356f9ed (its test went into D35's commit)",
+       "sha": "220356f9ed"
+      }
+     ],
+     "commits": 17,
+     "branch": "scour1150-geom.paths.measure-b1",
+     "verify": {
+      "ok": true,
+      "files": 41,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5616,
+       "total": 5616
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 5.172688199999998,
+     "minutes": 45.06746666666667
+    }
+   ]
+  }
+ ],
+ "commit": "b5b81ba5f582d31c74238c18af38d531a084fa2c",
+ "on": "main",
+ "started": "2026-12-23T10:41:13.929Z",
+ "landing": "main merged 62a8595db0 by hand"
+}

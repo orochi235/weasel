@@ -1,0 +1,780 @@
+{
+ "area": "lottie_2",
+ "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+ "files": [
+  "packages/lottie/src/read/shapes.ts",
+  "packages/lottie/src/read/styles.ts",
+  "packages/lottie/src/read/transform.ts",
+  "packages/lottie/src/read/vocabulary.ts",
+  "packages/lottie/src/shape.ts",
+  "packages/lottie/src/types.ts",
+  "packages/lottie/src/write.ts",
+  "packages/lottie/src/writeCoverage.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.3904422,
+   "minutes": 2.0779666666666667,
+   "at": "2026-12-22T23:00:03.500Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3935774,
+   "minutes": 1.6369166666666666,
+   "at": "2026-12-22T23:01:45.482Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3446123,
+   "minutes": 1.3598666666666668,
+   "at": "2026-12-22T23:03:09.231Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3619062,
+   "minutes": 1.5159833333333332,
+   "at": "2026-12-22T23:04:42.416Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3492977,
+   "minutes": 1.5723333333333334,
+   "at": "2026-12-22T23:06:18.734Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A trim's edges are swapped at rest but not in their tracks",
+   "where": "packages/lottie/src/read/shapes.ts:96 (trimFor)",
+   "severity": "medium",
+   "scenario": "a trim whose start is keyed above its end (e.g. `s` 100→0 while `e` holds at 0, or edges that cross mid-animation) → the leaf's rest trim is `{start: min, end: max}`, but the `.trim.start`/`.trim.end` tracks carry `s` and `e` unswapped, so once the clip plays the binder gets start > end and draws nothing (or the opposite span), while lottie-web draws from the lesser edge to the greater at every frame. A moving edge pushed past 1 by the offset `shift` likewise wraps without the warning the still case gives.",
+   "size": "function",
+   "cause": "min/max applied to rest values only",
+   "confidence": "sure",
+   "fix": [
+    "packages/lottie/src/read/shapes.ts"
+   ],
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "carried": {
+    "area": "lottie",
+    "commit": "13cb442d84c9b579ea85b6b484db15bafba25a42",
+    "id": "D2",
+    "sightings": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D2",
+   "claim": "A trim with no `m` field is read as trimming all shapes as one path, where lottie-web trims each shape on its own",
+   "where": "packages/lottie/src/read/shapes.ts:44 (readTrim)",
+   "severity": "low",
+   "scenario": "`together: item.m !== 1` makes a missing `m` count as m=2 (individually, laid end to end). lottie-web treats anything but 2 as simultaneous (each shape trimmed on its own). A trim item without `m` over two shapes is cut as one joined path and the \"trims each of its shapes on its own\" warning is suppressed. The check should be `item.m === 2`.",
+   "size": "line",
+   "cause": "inverted default for trim mode",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "lottie",
+    "commit": "13cb442d84c9b579ea85b6b484db15bafba25a42",
+    "id": "D5",
+    "sightings": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A shape group that draws nothing still leaves its moving transforms in `animatedTransforms`",
+   "where": "packages/lottie/src/read/shapes.ts:126 (groupOf)",
+   "severity": "low",
+   "scenario": "`groupOf` runs `chainOf` before it knows whether the group has children. For a group whose `tr` moves but whose items draw nothing (only hidden shapes, or a path with no paint), `chainOf` records each moving part in `ctx.transforms` and pushes its track. `pruned` later drops the tracks, but the records stay. `readLottie` then returns `animatedTransforms` naming nodes that exist nowhere in `nodes`, and returns it at all when every such record is orphaned.",
+   "fix": [
+    "packages/lottie/src/read/shapes.ts",
+    "packages/lottie/src/read.ts"
+   ],
+   "size": "function",
+   "cause": "transform recorded before emptiness check",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "lottie",
+    "commit": "13cb442d84c9b579ea85b6b484db15bafba25a42",
+    "id": "D6",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A still transform part that cannot be inverted (static scale of 0) still feeds the matrices the binder lowers against",
+   "where": "packages/lottie/src/read/transform.ts:133 (chainOf, flush)",
+   "severity": "low",
+   "scenario": "a layer or group with a static scale `[0, 0]` and a moving path or moving transform inside it. `chainOf` replaces a non-invertible *moving* part with its neutral value because the binder inverts `above`. A non-invertible *still* part is multiplied into `ctm` anyway (`flush`), so the `above` recorded in `ctx.transforms`, and the `matrix` that shapes.ts records in `ctx.shapes`, come out singular. Lowering against them yields NaN or Infinity geometry, where the guard for moving parts exists to prevent exactly that.",
+   "size": "function",
+   "cause": "invertibility guard only on moving parts",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "lottie",
+    "commit": "13cb442d84c9b579ea85b6b484db15bafba25a42",
+    "id": "D7",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "writeLottie silently writes a screen-space stroke width as a world width",
+   "where": "packages/lottie/src/write.ts:104 (strokeOf)",
+   "severity": "low",
+   "scenario": "a path whose stroke has `width: { px: 2 }`, a width that does not scale with the view. The writer emits `w: 2` in layer coordinates, which scales with the animation's canvas, and the change is not added to the `dropped` warning list. The option is lost with no warning, whereas every other lost stroke feature (dashes, markers, varying width, alignment) is reported through `strokeLossWarning`.",
+   "size": "line",
+   "cause": "non-scaling width not in dropped list",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "lottie",
+    "commit": "13cb442d84c9b579ea85b6b484db15bafba25a42",
+    "id": "D8",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The writer drops a group's clip path and nothing warns",
+   "where": "packages/lottie/src/write.ts:41 (leavesOf)",
+   "severity": "medium",
+   "scenario": "an `SvgGroupNode` with `clip` (from a parsed `<clipPath>`) is flattened into its leaves and the clip is ignored. The Lottie file draws the content unclipped. `writeLottie`'s doc promises a warning for each thing it cannot write, and here none is given (`hidden`, opacity and non-path kinds are all handled or warned).",
+   "size": "line",
+   "cause": "unhandled SvgGroupNode field",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "lottie",
+    "commit": "13cb442d84c9b579ea85b6b484db15bafba25a42",
+    "id": "D10",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "The trim offset pushes keyed edges past the path's end and nothing warns",
+   "where": "packages/lottie/src/read/shapes.ts:86 (trimFor)",
+   "severity": "medium",
+   "scenario": "the trim offset `o` is added to both edges (`v / 100 + shift`). The \"wraps past the end of its path\" warning only fires when neither edge is keyed. Take `o: 90` (shift 0.25) with `e` keyed 0→100: the end track reaches 1.25, and the binder cuts it off at the path's end with nothing said. The static case warns about exactly this.",
+   "size": "line",
+   "cause": "wrap check skipped for keyed edges",
+   "confidence": "sure",
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "carried": {
+    "area": "lottie",
+    "commit": "13cb442d84c9b579ea85b6b484db15bafba25a42",
+    "id": "D11",
+    "sightings": [
+     5
+    ]
+   },
+   "firstOccasion": 1,
+   "fix": [
+    "packages/lottie/src/read/shapes.ts"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "Hard gradient edges disappear on import",
+   "where": "packages/lottie/src/read/styles.ts:49 (stopsOf)",
+   "severity": "medium",
+   "scenario": "A linear gradient has red stops at 0 and 0.5 and blue stops at 0.5 and 1. The offset set merges the two middle stops, and stopAt selects the first color there. The blue side fades in instead of starting abruptly at the edge. Duplicate alpha stops lose their discontinuity the same way.",
+   "fix": [
+    "packages/lottie/src/read/styles.ts"
+   ],
+   "size": "function",
+   "cause": "deduplication discards coincident stops",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Animated stroke width stops at the first subgroup painted by a shared stroke",
+   "where": "packages/lottie/src/read/shapes.ts:135 (leafOf)",
+   "severity": "medium",
+   "scenario": "An enclosing stroke with width keyframes from 2 to 8 paints paths in two sibling groups. Both groups start at width 2, but only the leaf that gets the style id changes to 8. The shared Lottie stroke changes width on both groups.",
+   "fix": [
+    "packages/lottie/src/read/styles.ts"
+   ],
+   "size": "function",
+   "cause": "width track only targets the first leaf",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A simultaneous trim starts over in each subgroup",
+   "where": "packages/lottie/src/read/shapes.ts:145 (leafOf)",
+   "severity": "medium",
+   "scenario": "Two sibling groups each contain a same-length line. A shared enclosing stroke and mode-2 trim reach both. At 0 to 50 percent Lottie spends the trim on one whole line. Import applies a fresh 0 to 50 percent trim to each group, showing half of both without a warning.",
+   "fix": [
+    "packages/lottie/src/read/shapes.ts"
+   ],
+   "size": "design",
+   "cause": "trim grouping stops at SVG leaf boundaries",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "An inherited gradient moves with each child group",
+   "where": "packages/lottie/src/read/shapes.ts:148 (leafOf)",
+   "severity": "medium",
+   "scenario": "An enclosing fill defines a gradient from x=0 to x=200 over two adjacent rectangles in child groups, the second translated by 100. The endpoints belong to the enclosing group's coordinates. Import inserts the same gradient into each child without rebasing it, so the second rectangle restarts the gradient at x=100.",
+   "fix": [
+    "packages/lottie/src/read/styles.ts",
+    "packages/lottie/src/read/shapes.ts"
+   ],
+   "size": "design",
+   "cause": "inherited paint loses its coordinate frame",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "The writer silently drops trim tracks when a stroke is skipped",
+   "where": "packages/lottie/src/write.ts:226 (layerOf)",
+   "severity": "low",
+   "scenario": "A filled path with a gradient stroke has a trim.end track. The writer warns that the gradient stroke is skipped, but it consumes the trim track without reporting its loss because node.stroke exists even though strokeOf returned null. The writer promises a warning for each track it cannot carry.",
+   "fix": [
+    "packages/lottie/src/write.ts"
+   ],
+   "size": "line",
+   "cause": "warning tests source stroke instead of exported stroke",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Round-capped SVG dots disappear during export",
+   "where": "packages/lottie/src/shape.ts:10 (lottieShapesOf)",
+   "severity": "medium",
+   "scenario": "An SVG path with d=\"M 10 10 L 10 10\", a solid stroke, and a round cap draws a dot. The contour reader drops the zero-length segment with its default options, so the writer emits a stroke without any shape and the dot disappears. The writer should preserve the dot or report the loss.",
+   "fix": [
+    "packages/lottie/src/write.ts",
+    "packages/lottie/src/shape.ts"
+   ],
+   "size": "design",
+   "cause": "contour conversion drops zero-length subpaths",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A whole-turn trim offset is not reduced to no offset, so an ordinary partial stroke is cut off",
+   "where": "packages/lottie/src/read/shapes.ts:111 (trimFor)",
+   "severity": "medium",
+   "scenario": "A path with trim start 25%, end 75%, and offset 360 degrees should show the same middle half as offset zero. The importer adds 1 to both fractions and warns that the trim wraps, then passes 1.25 and 1.75 to the SVG trim, which clips the visible span away.",
+   "size": "line",
+   "cause": "trim offset is not reduced modulo a turn",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/lottie/src/read/shapes.ts"
+   ]
+  },
+  {
+   "id": "D15",
+   "claim": "Export turns a collapsed group into a visible line",
+   "where": "packages/lottie/src/write.ts:105 (leafOf)",
+   "severity": "medium",
+   "scenario": "Export a stroked rectangle under a group transform of scale(0, 1), a common hidden pose at the start of a reveal. SVG draws nothing under that singular transform. placedBy returns null for the singular matrix, so the exporter bakes the collapse into the vertices and keeps the stroke. The area-based width scale makes a normal stroke zero, but a screen-width stroke retains its full width and draws a vertical line.",
+   "size": "function",
+   "cause": "singular placement falls back to baking",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Paint opacity animations that start at zero never reveal the paint",
+   "where": "packages/lottie/src/read/styles.ts:109 (readStyle)",
+   "severity": "high",
+   "scenario": "Import a solid fill or stroke whose opacity animates from 0% to 100%, and play it through the README's SVG drafting and binding flow. The paint starts with opacity zero and its animated source supplies no base alpha. The draft cannot divide out the zero starting value, so the binder multiplies every sampled opacity by the retained base of zero. The paint should become visible.",
+   "size": "line",
+   "cause": "missing unfaded paint alpha in opacity provenance",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Trim edges can cross between keys without detection on import",
+   "where": "packages/lottie/src/read/shapes.ts:76 (ordered)",
+   "severity": "medium",
+   "scenario": "Key start from 0% to 80% with a strong ease-out and end from 20% to 100% with a strong ease-in at the same two times. Start can exceed end halfway through even though it is less at both keys. The importer keeps the inverted tracks without warning, so the stroke disappears where Lottie swaps the edges and draws the span.",
+   "size": "function",
+   "cause": "ordering tested only at key times",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A scale animation that starts at zero opens at full size in the imported SVG",
+   "where": "packages/lottie/src/read/transform.ts:146 (chainOf)",
+   "severity": "medium",
+   "scenario": "A standard pop-in animates both scale axes from 0% to 100%. The first image should be invisible, but the importer places the SVG group at its neutral scale, so the imported nodes display it at full size until playback binds and applies a frame.",
+   "size": "design",
+   "cause": "neutral bind matrix reused as the visible initial transform",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Subframe playback can render a trim crossing that the exporter never checks",
+   "where": "packages/lottie/src/write.ts:199 (trimOf)",
+   "severity": "low",
+   "scenario": "Use 30 fps and animate both trim edges between the same two keys within one frame, with the start easing ahead of the end and passing it briefly between keys. A player interpolating subframes draws the swapped span, while the SVG trim is empty then. Both key times and every integer frame can pass the warning check.",
+   "size": "function",
+   "cause": "crossing detection samples only integer frames and keys",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Anchor-paced trim animation is exported as distance-paced",
+   "where": "packages/lottie/src/write.ts:229 (layerOf)",
+   "severity": "medium",
+   "scenario": "Animate trim.end to 0.5 on a path with two connected segments of lengths 10 and 90 and a stroke trim with pace set to anchor. The source reaches the first join. The writer sends 50% directly to Lottie, which reaches 40 units past that join, without warning. The static fallback goes through trimEdgesOf, which accounts for pace.",
+   "size": "design",
+   "cause": "animated trim values bypass pace conversion",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A layer with masks can be drawn unclipped without a warning",
+   "where": "packages/lottie/src/read/vocabulary.ts:78 (LAYER_KEYS)",
+   "severity": "medium",
+   "scenario": "Import a Lottie shape layer with a nonempty masksProperties array containing a normal additive mask, and omit the optional hasMask flag. The importer drops the mask, and its loss rule suppresses the warning because hasMask is absent. A mask described by the array should trigger the unsupported-mask warning.",
+   "size": "line",
+   "cause": "loss detection requires a redundant flag",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Reordering trim edges turns held steps into sweeps",
+   "where": "packages/lottie/src/read/shapes.ts:97 (ordered)",
+   "severity": "medium",
+   "scenario": "Hold start at 0% until frame 30, jump it to 80%, and keep end at 50%. The crossing search inserts a sample just before the jump, but the fallback emits only linear keys. The 50% to 80% segment is reached through a sweep near the discontinuity rather than by switching instantly from [0%, 50%] to [50%, 80%]. With a hold that jumps exactly onto the other edge at frame 30 and passes it at a later key, the zero sign skips the crossing sample and the sweep lasts the entire hold.",
+   "size": "function",
+   "cause": "fallback discards hold easing and skips crossings with a zero endpoint sign",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Animated miter limits fall back to the scalar limit instead of holding their first key",
+   "where": "packages/lottie/src/read/styles.ts:83 (strokeOf)",
+   "severity": "low",
+   "scenario": "Import a miter-joined stroke with ml set to 4 and ml2 animated from 8 to 2. The vocabulary warns that the import holds the first value, but the stroke always gets 4. A corner requiring a miter ratio of 6 is beveled from the start instead of opening with a miter.",
+   "fix": [
+    "packages/lottie/src/read/json.ts",
+    "packages/lottie/src/read/vocabulary.ts"
+   ],
+   "size": "function",
+   "cause": "the reader ignores the animated miter property",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Export draws fills above their strokes",
+   "where": "packages/lottie/src/write.ts:234 (layerOf)",
+   "severity": "medium",
+   "scenario": "Export an opaque blue filled rectangle with a thick red centered stroke. Both the trimmed and untrimmed branches put the fill later in Lottie's shape stack, where it draws over the inner half of the stroke. SVG draws the stroke over the fill and shows its full width.",
+   "size": "line",
+   "cause": "reversed fill and stroke stacking in both group layouts",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A full-length trim with a partial-turn offset cuts away part of the stroke",
+   "where": "packages/lottie/src/read/shapes.ts:113 (trimFor)",
+   "severity": "medium",
+   "scenario": "Leave a trim at start 0% and end 100% and set the offset to 180 degrees. Lottie still draws the whole stroke because the range covers a full turn. The import emits [0.5, 1.5] and warns that the range is cut off at the end, leaving the first half missing. This case needs no split range because the whole path is visible.",
+   "size": "function",
+   "cause": "offset applied before recognizing full coverage",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Default export bounds can crop paths that were written unclipped",
+   "where": "packages/lottie/src/write.ts:288 (writeLottie)",
+   "severity": "low",
+   "scenario": "Export a 100-by-100 rectangle in an SVG group with a 25-by-25 clip and omit viewBox. The writer warns the rectangle is written unclipped and emits its whole shape, but svgBoundsOf applies the clip when selecting the canvas. The 25-by-25 canvas still crops the exported rectangle.",
+   "size": "function",
+   "cause": "inferred canvas includes clipping the writer discards",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "lottie",
+ "carried": {
+  "area": "lottie",
+  "commit": "13cb442d84c9b579ea85b6b484db15bafba25a42",
+  "reviewAt": "0dd9a073f99fee1b2595bcac1263115279d7de12",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/01-claude.md",
+    "costUsd": 1.1571908,
+    "minutes": 3.4223833333333333,
+    "at": "2026-12-04T03:17:31.700Z",
+    "findings": 4
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 0.918508,
+    "minutes": 3.0787,
+    "at": "2026-12-04T03:20:37.109Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 0.9154532,
+    "minutes": 3.496983333333333,
+    "at": "2026-12-04T03:24:07.638Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 0.9591208,
+    "minutes": 3.9390666666666667,
+    "at": "2026-12-04T03:28:04.506Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 1.4053978000000003,
+    "minutes": 5.36275,
+    "at": "2026-12-04T03:33:29.566Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   }
+  ],
+  "after": 5,
+  "lines": 1589
+ },
+ "reviewAt": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+   "to": "10692a4ae91e091c70af4001a1a159cf25592a31",
+   "kept": 1
+  }
+ ],
+ "lines": 1137,
+ "spotFixes": [
+  {
+   "id": "D8",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "10692a4ae91e091c70af4001a1a159cf25592a31",
+   "to": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "changed": true
+  },
+  {
+   "id": "D10",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "to": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "changed": false
+  },
+  {
+   "id": "D13",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "to": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "changed": false
+  }
+ ]
+}

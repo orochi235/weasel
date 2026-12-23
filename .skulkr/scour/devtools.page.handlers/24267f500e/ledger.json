@@ -9,7 +9,8 @@
   "packages/devtools/src/page/history.ts",
   "packages/devtools/src/page/hook.ts",
   "packages/devtools/src/page/messageShape.ts",
-  "packages/devtools/src/page/notices.ts"
+  "packages/devtools/src/page/notices.ts",
+  "packages/devtools/src/page/overrides.ts"
  ],
  "occasions": [
   {
@@ -23,6 +24,61 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "f93b57052d15f2a0fa558948cf98622d4121b6c0",
    "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.42018330000000004,
+   "minutes": 1.9395833333333334,
+   "at": "2026-12-22T23:43:51.469Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3392091,
+   "minutes": 1.3290166666666667,
+   "at": "2026-12-22T23:45:15.600Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3781142,
+   "minutes": 1.5541833333333335,
+   "at": "2026-12-22T23:46:50.410Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.32808719999999997,
+   "minutes": 1.3014666666666668,
+   "at": "2026-12-22T23:48:10.514Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.43168720000000005,
+   "minutes": 1.8464666666666665,
+   "at": "2026-12-22T23:50:05.311Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
   }
  ],
  "defects": [
@@ -277,6 +333,497 @@
      10
     ]
    }
+  },
+  {
+   "id": "D12",
+   "claim": "When a canvas's inspection publishes late, coordinate recording stays on the placeholder instead of moving to the real inspection",
+   "where": "packages/devtools/src/page/attach.ts:108 (canvasRoot)",
+   "severity": "medium",
+   "scenario": "A production panel follows a canvas before its inspection dep publishes. The coordinate watch and subscription bind to NO_COORDS. Publishing inspection syncs dispatch trace and history only, so subsequent coordinate conversions are not recorded or announced until a panel reads the coordinate ring and moves the watch.",
+   "size": "function",
+   "cause": "coordinate follower omitted from inspection replacement callback",
+   "confidence": "sure",
+   "recurs": "D8",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Closing during transport subscription leaves the transport listener attached",
+   "where": "packages/devtools/src/page/hook.ts:70 (createDevtoolsHook.connect)",
+   "severity": "low",
+   "scenario": "An embedder supplies a PageTransport that drains its queued messages when onMessage subscribes, including the panel's bye. Closing invokes the cleanup before onMessage returns its unsubscribe. The returned unsubscribe is then stored in the already closed connection and subsequent closes leave it attached.",
+   "size": "function",
+   "cause": "cleanup can run before unsubscribe assignment",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "An optional overlay value that the types allow is rejected by the wire message check",
+   "where": "packages/devtools/src/page/messageShape.ts:17 (isOverlays)",
+   "severity": "low",
+   "scenario": "A typed client builds `{ bounds: props.showBounds }` from an optional boolean prop. With the prop omitted, the declared DevtoolsOverlays type accepts the object and structured clone preserves its undefined value, but the page rejects the request. Omitting the property entirely succeeds.",
+   "fix": [
+    "packages/devtools/src/page/protocol.ts",
+    "packages/devtools/src/page/session.ts"
+   ],
+   "size": "design",
+   "cause": "optional wire properties and runtime validation disagree on explicit undefined",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Repeated window greetings from the same panel clear that panel's overlays",
+   "where": "packages/devtools/src/page/hook.ts:94 (serveWindow)",
+   "severity": "medium",
+   "scenario": "A panel enables bounds or holds a highlight, then the extension relay repeats that panel's yo when its frame wakes, as described in serveWindow. The same-session check suppresses the replacement error but still closes the live session, dropping its overrides. The newly greeted session has no override, so the visualization disappears.",
+   "fix": [
+    "packages/devtools/src/page/session.ts"
+   ],
+   "size": "design",
+   "cause": "repeated handshake uses replacement teardown",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "The History tab keeps the previous scene's steps after a scene swap",
+   "where": "packages/devtools/src/page/attach.ts:63 (canvasRoot.followHistory)",
+   "severity": "medium",
+   "scenario": "With History open on a canvas, make an edit, then replace the canvas's scene with a fresh one. The history ring changes and triggers a read with the existing cursor. The reply contains the fresh stack position and no steps, so HistoryView keeps the old scene's rows and later appends the fresh scene's edits beside them.",
+   "fix": [
+    "packages/devtools/src/page/history.ts",
+    "packages/devtools/src/page/protocol.ts",
+    "packages/devtools/src/views/HistoryView.tsx",
+    "packages/devtools/src/page/attach.ts"
+   ],
+   "size": "design",
+   "cause": "ring replacement preserves cursors without communicating a scene boundary",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A synchronous metadata notification can send a change notice for a root that has been removed",
+   "where": "packages/devtools/src/page/notices.ts:46 (createNotices.flush)",
+   "severity": "low",
+   "scenario": "An in-page client reacts to a root-added metadata update by removing that canvas synchronously. If the flush also contains a dirty area, the panel receives root-removed from the nested call and then a changed message for the removed root when the flush resumes.",
+   "size": "function",
+   "cause": "followed root checked only before a reentrant send",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A failed opening handshake leaves its connection subscribed",
+   "where": "packages/devtools/src/page/hook.ts:73 (createDevtoolsHook.connect)",
+   "severity": "medium",
+   "scenario": "A transport disconnects after its listener is installed and its send throws while connect processes the opening yo. The greeting throws before connect returns its close function, leaving the transport and root listeners attached and the trace watches active.",
+   "size": "function",
+   "cause": "no rollback for a failed opening greeting",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Canvas label changes inside a shadow root go unobserved, leaving the Devtools label stale",
+   "where": "packages/devtools/src/page/canvasSubscribe.ts:89 (watchLabelAttributes)",
+   "severity": "medium",
+   "scenario": "Mount a canvas in a web component's shadow root and change the canvas's aria-label while the panel is open. The getter reads the new label, but the document-element observer cannot see the mutation inside the shadow tree. Without another root event the panel keeps the old label.",
+   "size": "function",
+   "cause": "observer is rooted outside the canvas's DOM tree",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Returning to a previously followed trace ring replays its old records",
+   "where": "packages/devtools/src/page/followRing.ts:31 (followRing.sync)",
+   "severity": "medium",
+   "scenario": "A canvas follows a dispatch trace, reads its records, then temporarily has a different trace registered above the first. When that source is removed and the original ring is visible again, the next read rebases it at cursor zero, replaying surviving records already delivered from that ring, even if it recorded nothing new.",
+   "size": "design",
+   "cause": "rolling cursor tracks the current ring offset but forgets previous ring positions",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A single group deletion bypasses the per-step history size limits",
+   "where": "packages/devtools/src/page/history.ts:14 (opOf)",
+   "severity": "low",
+   "scenario": "Delete a group containing thousands of nodes. The kit:remove op carries all those nodes in its snapshot. The serialized summary is capped, but targets contains every snapshot node id, so one operation can send thousands of ids and repeated large deletions can retain all those ids in the rolling history buffer.",
+   "fix": [
+    "packages/devtools/src/page/protocol.ts",
+    "packages/devtools/src/views/HistoryTable.tsx"
+   ],
+   "size": "function",
+   "cause": "target expansion is outside the record limits",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Replacing a canvas's inspection can leave the panel displaying the previous scene",
+   "where": "packages/devtools/src/page/canvasSubscribe.ts:68 (subscribeCanvas)",
+   "severity": "medium",
+   "scenario": "An already followed root's inspection is replaced while its scene and selection change. The replacement callback announces only tool and registry. If the replacement inspection has already published its initial state, the root retains its old scene content subscription and the panel sees no scene or selection invalidation.",
+   "size": "function",
+   "cause": "incomplete inspection replacement notifications",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Steering sent before the inspection publishes is acknowledged and then lost",
+   "where": "packages/devtools/src/page/attach.ts:84 (canvasRoot)",
+   "severity": "medium",
+   "scenario": "A connected panel sets Bounds while the registered canvas still has no inspection. The session records the override and returns success, but the optional call applies nothing. When the inspection appears the override is never replayed, so Bounds stays off until another steering request.",
+   "size": "function",
+   "cause": "merged override is not retained at the inspection boundary",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Re-registering the same root sends duplicate additions and lets the first registration's teardown remove it",
+   "where": "packages/devtools/src/page/hook.ts:58 (register)",
+   "severity": "low",
+   "scenario": "A caller registers the same root twice through the public hook API. The panel receives two root-added messages and disposing the first registration removes the currently registered root. The stale disposer should leave the current registration in place.",
+   "size": "function",
+   "cause": "registration lifetime keyed by root identity",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "An incompatible window greeting can get two protocol mismatch replies",
+   "where": "packages/devtools/src/page/hook.ts:89 (serveWindow)",
+   "severity": "low",
+   "scenario": "An untagged window panel is already greeted and an older untagged panel sends yo. The top-level listener opens a temporary session that refuses the greeting, and the existing session also hears and refuses it because its tag is undefined. The sender should receive one refusal while the working session continues.",
+   "fix": [
+    "packages/devtools/src/page/session.ts"
+   ],
+   "size": "function",
+   "cause": "two listeners handle the same incompatible greeting",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Moving a detached-input canvas out of its labeled wrapper leaves its previous label in the panel",
+   "where": "packages/devtools/src/page/canvasSubscribe.ts:78 (touchesLabel)",
+   "severity": "low",
+   "scenario": "A canvas uses an external input element with no own label or id and the host removes that element from a labeled wrapper while leaving the canvas mounted. The removal changes the fallback name to the root id. The observer checks only added nodes for child-list mutations, so the panel continues showing the wrapper's label until another notification.",
+   "size": "line",
+   "cause": "label watcher ignores removed nodes",
+   "confidence": "sure",
+   "recurs": "D1",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Reorder steps in history omit their target node IDs",
+   "where": "packages/devtools/src/page/history.ts:13 (opOf)",
+   "severity": "medium",
+   "scenario": "Move selected nodes forward with the core reorder action. The op from packages/core/src/core/ops/reorder/index.ts stores the affected nodes in args.ids. The history projection uses touchedIdsOf, which only reads id, node.id and nodes[].id, so the step reports an empty targets list.",
+   "fix": [
+    "packages/history/src/serialized.ts"
+   ],
+   "size": "function",
+   "cause": "target extraction lacks the reorder argument shape",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "An info subscriber can miss a canvas dimension change made by editing the scene",
+   "where": "packages/devtools/src/page/canvasSubscribe.ts:96 (subscribeCanvasInfo)",
+   "severity": "low",
+   "scenario": "On a canvas with no camera3d dep, insert the first 3D root into an empty scene, or remove the first 3D root. The root's dimension changes but the info subscription observes neither scene content nor scene replacement. A normal panel may get a scene notice for content edits, but a consumer listening through subscribeInfo alone misses the dimension change promised by that API.",
+   "size": "function",
+   "cause": "dimension watch omits the scene input",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "History step details show forward ops for undo and cumulative ops for coalesce",
+   "where": "packages/devtools/src/page/history.ts:25 (recordOf)",
+   "severity": "medium",
+   "scenario": "Move a node from A to B, then undo. The Undo row's details describe the forward A-to-B op instead of the B-to-A change. A coalesced edit likewise shows the merged entry's forward operations rather than the ops the latest coalesce applied, which can include targets the latest step never touched.",
+   "size": "function",
+   "cause": "step records read stored forward ops instead of applied ops",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A removed root can receive steering during its replacement notice",
+   "where": "packages/devtools/src/page/hook.ts:60 (register)",
+   "severity": "low",
+   "scenario": "Register a replacement under the same id over the synchronous in-page transport. A panel handler for root-removed sends set-overlays with bounds false to clean up. The session already dropped its override, but host.root still resolves to the departing root, so the request succeeds and installs an override that stays on the old canvas until the session closes. Requests made during removal should no longer resolve to the old root.",
+   "size": "line",
+   "cause": "removal is broadcast before the old root leaves the live map",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Disconnecting a panel can leave its override applied on an inspection that has since been replaced",
+   "where": "packages/devtools/src/page/attach.ts:84 (canvasRoot)",
+   "severity": "medium",
+   "scenario": "A panel turns on bounds through a published inspection. A stacked inspection dep then becomes active. The replacement receives no replay of bounds, and closing the panel sends null only to that replacement. Removing the stacked source restores the original inspection with the departed panel's override still applied.",
+   "size": "function",
+   "cause": "override writes follow the current inspection without transferring or clearing ownership",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Overlay overrides are lost when the canvas inspection is replaced",
+   "where": "packages/devtools/src/page/attach.ts:84 (canvasRoot)",
+   "severity": "medium",
+   "scenario": "A panel enables bounds on a canvas, then the canvas publishes a replacement inspection. The replacement callback synchronizes history and trace only. The stored override never reaches the new inspection until another steering request changes it.",
+   "size": "function",
+   "cause": "override writes are tied to the current inspection with no replay",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "The scene inspector reports descendants as visible and unlocked under hidden or locked ancestors",
+   "where": "packages/devtools/src/page/handlers.ts:18 (summaryOf)",
+   "severity": "medium",
+   "scenario": "Expand a group in Elements, then hide or lock the group. Its child row and child detail still report the child as visible or unlocked if its own flags are absent. The scene's effective isHidden and isLocked queries both incorporate ancestors and layers, and the inspector presents the fields as the node's status.",
+   "size": "function",
+   "cause": "the inspector reads local flags for effective state",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -394,8 +941,48 @@
     "matcher": "claude-opus-5-5",
     "findings": 7
    }
-  ]
+  ],
+  "lines": 1544
  },
  "lines": 759,
- "firstArea": "devtools.page_1"
+ "firstArea": "devtools.page_1",
+ "reviewAt": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+ "fixMoves": [
+  {
+   "run": 599,
+   "after": 1,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "28a8d022ec2d627df0c763887b3d20ab3b1c8693",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 1,
+   "from": "28a8d022ec2d627df0c763887b3d20ab3b1c8693",
+   "to": "999cb98185ced4f53fb376e7937674dd7ac2b19e",
+   "kept": 0.998,
+   "gained": 1
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D12",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "999cb98185ced4f53fb376e7937674dd7ac2b19e",
+   "to": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "changed": true
+  },
+  {
+   "id": "D17",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "to": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "changed": false
+  }
+ ]
 }

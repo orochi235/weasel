@@ -4,8 +4,8 @@ Repeated blind reviews of the area `svg.paintServers` (8 files, 1308 lines) at t
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.27, or 40 occasions have run.
-Stopped: D44 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.18. `skulkr scour report svg.paintServers` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.18. `skulkr scour report svg.paintServers` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -33,7 +33,6 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |       19 |       43.2 |   24.2 |    27.3% |       – |
 | all sources | Chao2     |        11 |       56 |       10.0 |   40.6 |    18.6% |       – |
 
 ## Defects

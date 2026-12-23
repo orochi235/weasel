@@ -1,0 +1,280 @@
+{
+ "run": 1139,
+ "areas": [
+  {
+   "area": "geom.paths.transform",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "2a308073d05f799d7173a15a559c17e1ac15b116",
+     "defects": [
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/spiroPath.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/spiroPath.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/symmetryPairing.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/symmetryPairing.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/transformPath.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": true,
+       "files": [
+        "packages/geom/src/paths/transformPath.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/spanFit.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/winding.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "- [D55] deleting a spiro point passes its kind to a near neighbor (scour): fixed 0f9c11071e",
+       "sha": "0f9c11071e"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "- [D50] an extra anchor at a shared place inherits a used-up kind (scour): fixed 0f9c11071e",
+       "sha": "0f9c11071e"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "- [D48] coincident anchors blow up the symmetry search (scour): fixed 845d6a5a88. 8 coincident dots went from 21.4 ms to 5.5 µs, and a 4-anchor contour from 2.4 to 0.6 µs.",
+       "sha": "845d6a5a88"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "- [D52] unrelated subpath pairings are enumerated factorially (scour): fixed 845d6a5a88. 8 overlaid lines went from 75.7 ms to 7.6 µs.",
+       "sha": "845d6a5a88"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "- [D51] a rect with no width or height is misplaced under shear (scour): fixed 2d9ee872ac",
+       "sha": "2d9ee872ac"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "- [D47] a zero-translation map moves an implicit start (scour): fixed 2cc2aef711. Same rule as D8: having an implicit start now decides it alone, for every map.",
+       "sha": "2cc2aef711"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "- [D53] deleting a split at an early cusp changes the curve (scour): fixed a5088e7444",
+       "sha": "a5088e7444"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "- [D54] reversing drops the corner on a coincident closing anchor (scour): fixed 500ff482fe. This also covers the opposite case. Corner expansion now reads the written-out straight close, so the corner still cuts.",
+       "sha": "500ff482fe"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour1139-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 40,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5643,
+       "total": 5643
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 2.566633,
+     "minutes": 19.887516666666667
+    }
+   ]
+  },
+  {
+   "area": "geom.paths.corners",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "2a308073d05f799d7173a15a559c17e1ac15b116",
+     "defects": [
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/crossingsAmong.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/crossingsAmong.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/crossingsAmong.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/corners.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/corners.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/cornerSpec.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/cornerSpec.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": true,
+       "files": [
+        "packages/geom/src/paths/drape.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "- [D57] coincident curves give crossings at subdivision seams (scour): fixed c4c39ddcf8",
+       "sha": "c4c39ddcf8"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "- [D60] a straight cubic with a stationary point misses a crossing (scour): fixed c4c39ddcf8",
+       "sha": "c4c39ddcf8"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "- [D54] crossing chords report disjoint cubics as meeting (scour): fixed c4c39ddcf8. Recorded in `docs/unruled.md`.",
+       "sha": "c4c39ddcf8"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "- [D59] a closed one-cubic loop cannot round its seam (scour): fixed 91e2dacf50",
+       "sha": "91e2dacf50"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "- [D56] an ineffective corner reports an anchor remapping (scour): fixed 9220efd61c",
+       "sha": "9220efd61c"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "- [D52] `cornerAt` misses a closing corner that is drawn (scour): fixed fd8c1e4f40. Recorded in `docs/unruled.md`.",
+       "sha": "fd8c1e4f40"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "- [D58] corner interpolation loses the cut when the closing alias changes (scour): fixed fd8c1e4f40",
+       "sha": "fd8c1e4f40"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "- [D53] the drape preview skips corners added to the live path (scour): fixed 5cbdc9c7d4. `SegmentMeasure.cutParts` is now `cutSpan`; `cutParts` was added on 2026-12-22 and its changeset is still pending, so I took it as unreleased.",
+       "sha": "5cbdc9c7d4"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour1139-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 40,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5643,
+       "total": 5643
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 2.566633,
+     "minutes": 19.887516666666667
+    }
+   ]
+  }
+ ],
+ "commit": "2a308073d05f799d7173a15a559c17e1ac15b116",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-23T08:07:09.657Z",
+ "landing": "main merged ee3cf86b7f by hand"
+}

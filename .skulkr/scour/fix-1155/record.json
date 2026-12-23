@@ -1,0 +1,144 @@
+{
+ "run": 1155,
+ "areas": [
+  {
+   "area": "plot.part1_1",
+   "ledgerCommit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b5b81ba5f582d31c74238c18af38d531a084fa2c",
+     "defects": [
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/chartTitle.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": true,
+       "files": [
+        "packages/plot/src/chartTitle.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/chartTitle.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": true,
+       "files": [
+        "packages/plot/src/axes.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/axes.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/xychart/compile.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/plotViewSync.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/PlotView.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "- [D8] Chart titles run off both sides of a narrow canvas (scour): fixed 03286fb888",
+       "sha": "03286fb888"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "- [D9] `withTitle` can return a title outside its declared type (scour): fixed 5f29a476e5",
+       "sha": "5f29a476e5"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "- [D13] Clearing an already empty title leaves the title field in place (scour): fixed 5f29a476e5",
+       "sha": "5f29a476e5"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "- [D7] Axis reserves room for ticks and labels it doesn't draw (scour): fixed fa85c9f1dd",
+       "sha": "fa85c9f1dd"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "- [D11] Axis labels overlap their neighbors when categories are close (scour): fixed fa85c9f1dd",
+       "sha": "fa85c9f1dd"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "- [D14] End category label runs off the canvas on an XY axis (scour): fixed fa85c9f1dd",
+       "sha": "fa85c9f1dd"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "- [D6] Resizing a `PlotView` throws away its edits (scour): fixed d69990d807",
+       "sha": "d69990d807"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "- [D10] `PlotView`'s text editor opens offset from the title (scour): fixed 263c388c37",
+       "sha": "263c388c37"
+      }
+     ],
+     "commits": 6,
+     "branch": "scour1155-plot.part1_1-b1",
+     "verify": {
+      "ok": true,
+      "files": 23,
+      "testFiles": {
+       "failed": 0,
+       "passed": 229,
+       "total": 229
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 2.3186373999999996,
+     "minutes": 15.108
+    }
+   ]
+  }
+ ],
+ "commit": "b5b81ba5f582d31c74238c18af38d531a084fa2c",
+ "on": "main",
+ "started": "2026-12-23T11:43:24.552Z",
+ "landing": "main merged cb913cd83c by hand"
+}

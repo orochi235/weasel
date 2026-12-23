@@ -114,6 +114,61 @@
    "at": "2026-12-20T16:14:19.802Z",
    "matcher": "claude-opus-5-5",
    "findings": 2
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.255961,
+   "minutes": 0.8979833333333334,
+   "at": "2026-12-22T22:37:06.847Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.25525319999999996,
+   "minutes": 0.8933166666666666,
+   "at": "2026-12-22T22:38:02.706Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.23549020000000004,
+   "minutes": 0.8017,
+   "at": "2026-12-22T22:38:52.503Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.242346,
+   "minutes": 0.82015,
+   "at": "2026-12-22T22:39:45.986Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.24952100000000002,
+   "minutes": 0.8247166666666667,
+   "at": "2026-12-22T22:40:37.144Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
   }
  ],
  "defects": [
@@ -597,6 +652,106 @@
    "fix": [
     "packages/text/src/runs.ts"
    ]
+  },
+  {
+   "id": "D20",
+   "claim": "Escaped delimiters make the writer drop styling from more visible text than necessary",
+   "where": "packages/text/src/runs.ts:255 (runsToMarkdown)",
+   "severity": "low",
+   "scenario": "Use a grammar with `*` for italic, `**` for bold, and `***` for underline. Serialize an italic run containing two literal asterisks followed by a bold run containing `cat`. The shared delimiter cannot switch directly from italic to bold, so the writer fits the styles. It treats the two asterisks as four units because each needs an escape, and drops bold across all three letters. Even if fitting keeps input runs whole, retaining bold would leave only two visible characters unstyled.",
+   "fix": [
+    "packages/text/src/runs/delimiterRuns.ts"
+   ],
+   "size": "function",
+   "cause": "Style-loss cost uses escaped output length.",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "The writer drops styling that could be preserved by splitting an italic run",
+   "where": "packages/text/src/runs.ts:253 (runsToMarkdown)",
+   "severity": "low",
+   "scenario": "Use a grammar with `*` for italic, `**` for bold, and `***` for underline. Write bold `Hello` followed by italic `world`. With one run for each word, the writer drops an entire word's style because the grammar has no direct bold-to-italic transition. Give it the same styled text with the italic word split into `w` and `orld` runs, as can happen when the first letter has its own fill. Now it can emit `**Hello**w*orld*`, leaving only one letter unstyled. The inline format ignores fill, so the input boundary should not determine how much italic survives.",
+   "fix": [
+    "packages/text/src/runs/delimiterRuns.ts"
+   ],
+   "size": "design",
+   "cause": "Fitting permits transitions only at authored run boundaries.",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A flag repeated in a custom marker's flags list cancels itself, so the marker applies no style",
+   "where": "packages/text/src/runs.ts:137 (RunMarker.flags)",
+   "severity": "low",
+   "scenario": "Build a custom marker by concatenating two style bundles, `['bold', 'italic']` and `['bold', 'underline']`, into the flags for `!`. The resulting array typechecks and passes grammar validation. Reading `!Heading!` sets italic and underline but leaves bold off, even though the marker declares bold. The writer collects the requested flags as a set, so it also fails to write the heading with all three flags using that marker. The grammar should treat the repeated flag as one flag or reject the ambiguous definition.",
+   "fix": [
+    "packages/text/src/runs/delimiterRuns.ts"
+   ],
+   "size": "design",
+   "cause": "flag arrays are interpreted as sets by the writer and as parity by the reader",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A custom newline delimiter consumes line breaks promised as literal text",
+   "where": "packages/text/src/runs.ts:271 (markdownToRuns)",
+   "severity": "low",
+   "scenario": "A caller supplies a one-unit newline delimiter with repeat 1 and the underline flag. Reading `a\\nb\\nc` then returns three fragments with `b` underlined and both line breaks removed. The parser documents newline preservation even with a custom grammar, so the delimiter should be rejected or the public grammar contract should explicitly permit this exception.",
+   "fix": [
+    "packages/text/src/runs/delimiterRuns.ts"
+   ],
+   "size": "line",
+   "cause": "marker validation accepts a character reserved by the parser contract",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -667,7 +822,7 @@
    "changed": false
   }
  ],
- "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "reviewAt": "71c9794afc40e8fea632fcc95196e956eb9c171e",
  "drifts": [
   {
    "after": 6,
@@ -675,6 +830,21 @@
    "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "kept": 0.991,
    "lost": 5
+  },
+  {
+   "after": 10,
+   "from": "e3877c75b6dedbef9a5e47adbe9821bd812edfc3",
+   "to": "71c9794afc40e8fea632fcc95196e956eb9c171e",
+   "kept": 1
+  }
+ ],
+ "fixMoves": [
+  {
+   "run": 819,
+   "after": 10,
+   "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "to": "e3877c75b6dedbef9a5e47adbe9821bd812edfc3",
+   "changed": true
   }
  ]
 }

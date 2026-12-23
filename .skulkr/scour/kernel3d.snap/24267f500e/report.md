@@ -1,11 +1,11 @@
 # kernel3d.snap: saturation
 
-Repeated blind reviews of the area `kernel3d.snap` (9 files, 826 lines) at the frozen commit
+Repeated blind reviews of the area `kernel3d.snap` (11 files, 826 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
-Stopped: D8 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.41. `skulkr scour report kernel3d.snap` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
+Stopped: D15 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.24. `skulkr scour report kernel3d.snap` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -23,6 +23,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   6 | claude |        2 |   0 |       10 |   7 |   1 |       18.8 |    8.8 |    44.1% | $0.74 |    $0.39 |     1.0 |
 |   7 | claude |        4 |   1 |       11 |   6 |   3 |       16.1 |    5.1 |    27.1% | $0.50 |    $0.40 |     2.1 |
 |   8 | claude |        2 |   0 |       11 |   6 |   3 |       16.3 |    5.3 |    25.0% | $0.62 |    $0.46 |     1.8 |
+|   9 | codex  |        7 |   7 |       18 |  13 |   3 |       43.0 |   25.0 |    43.9% | $0.40 |    $0.30 |     2.1 |
+|  10 | codex  |        6 |   2 |       20 |  11 |   7 |       27.8 |    7.8 |    28.3% | $0.37 |    $0.29 |     1.6 |
+|  11 | codex  |        8 |   2 |       22 |  11 |   5 |       33.0 |   11.0 |    24.0% | $0.42 |    $0.28 |     2.2 |
+|  12 | codex  |        5 |   0 |       22 |  10 |   5 |       31.2 |    9.2 |    19.5% | $0.40 |    $0.30 |     1.9 |
+|  13 | codex  |        6 |   3 |       25 |  12 |   6 |       36.1 |   11.1 |    20.9% | $0.43 |    $0.28 |     2.3 |
 
 ## Estimates
 
@@ -31,10 +36,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         2 |        2 |        2.5 |    0.5 |    33.3% |       – |
-| claude         | Chao2     |         7 |       10 |       13.6 |    3.6 |    20.8% |       – |
-| all sources    | Chao2     |         9 |       12 |        8.0 |    9.0 |    42.9% |       – |
-| codex × claude | Chapman   |         – |       11 |       21.0 |   10.0 |        – |       0 |
+| codex          | Chao2     |         5 |       14 |       18.8 |    4.8 |    15.0% |       – |
+| all sources    | Chao2     |        14 |       26 |       13.0 |  149.0 |    85.1% |       – |
+| codex × claude | Chapman   |         – |       25 |      175.0 |  150.0 |        – |       0 |
 
 ## Defects
 
@@ -54,3 +58,17 @@ Each source's column counts the occasions that found the defect.
 | D10 | remappedPose scales about the pose's position, so a primitive whose box is off its origin drifts away from the target rect       | packages/kernel3d/src/screenPose.ts:69 (remappedPose)      |     5 |     0 |      2 | medium   |
 | D11 | projectSnapMarks drops a whole guide line when one end is behind the camera instead of clipping it at the near plane             | packages/kernel3d/src/snap/marks.ts:45 (projectSnapMarks)  |     5 |     0 |      1 | low      |
 | D12 | withAabb cannot resize an axis whose current scale is zero                                                                       | packages/kernel3d/src/pose3.ts:68-72 (withAabb)            |     7 |     0 |      1 | low      |
+| D13 | A right-angle rotation can prevent a collapsed (zero-scale) axis from growing in withAabb                                        | packages/kernel3d/src/pose3.ts:113 (withAabb)              |     9 |     4 |      0 | medium   |
+| D14 | Translating a perspective screen box overshoots the requested rectangle                                                          | packages/kernel3d/src/screenPose.ts:111 (remappedPose)     |     9 |     3 |      0 | medium   |
+| D15 | Tall geometry can make level dragging stop before the gesture starts                                                             | packages/kernel3d/src/screenPose.ts:69 (draggedOnLevel)    |     9 |     5 |      0 | medium   |
+| D16 | A settled snap index can serve boxes from a replaced scene                                                                       | packages/kernel3d/src/snap/boxIndex.ts:51 (current)        |     9 |     5 |      0 | medium   |
+| D17 | Reusing a mutable exclusion array keeps its old snap exclusions                                                                  | packages/kernel3d/src/snap/boxIndex.ts:62 (excludedOf)     |     9 |     2 |      0 | medium   |
+| D18 | Resizing an off-origin primitive changes the pose's camera depth                                                                 | packages/kernel3d/src/screenPose.ts:120 (remappedPose)     |     9 |     1 |      0 | medium   |
+| D19 | Geometry beyond the far clip plane can win a snap with no visible guide                                                          | packages/kernel3d/src/snap/reach3d.ts:82 (coneAt)          |     9 |     1 |      0 | medium   |
+| D20 | Perspective bounds conversion makes a centered box larger than the requested rectangle                                           | packages/kernel3d/src/screenPose.ts:202 (poseFromBounds)   |    10 |     3 |      0 | medium   |
+| D21 | The world landing drops the fixed offset of an angle constraint                                                                  | packages/kernel3d/src/snap/landing.ts:61 (landingOf)       |    10 |     1 |      0 | medium   |
+| D22 | Uniform screen resize overshoots the requested rectangle even for a centered cube                                                | packages/kernel3d/src/screenPose.ts:124 (remappedPose)     |    11 |     2 |      0 | medium   |
+| D23 | A positive fractional pane height changes the horizontal projection scale                                                        | packages/kernel3d/src/project.ts:51 (viewProjectionOf)     |    11 |     2 |      0 | low      |
+| D24 | A zero-width rectangle produces a box shorter than the available view-plane height                                               | packages/kernel3d/src/screenPose.ts:163 (extentsCovering)  |    13 |     1 |      0 | low      |
+| D25 | Unlimited reach admits snap targets behind the camera                                                                            | packages/kernel3d/src/snap/reach3d.ts:97 (reachedFrom)     |    13 |     1 |      0 | low      |
+| D26 | Exact snap coordinates can move a node off its tilted level plane                                                                | packages/kernel3d/src/snap/landing.ts:68 (landingOf)       |    13 |     1 |      0 | low      |

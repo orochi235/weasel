@@ -4,8 +4,8 @@ Repeated blind reviews of the area `text_3` (1 file, 829 lines) at the frozen co
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.26, or 40 occasions have run.
-Stopped: the next defect would cost about $0.49, over the limit of $0.26 (4× the $0.07 going rate). The next defect should cost about $0.49. `skulkr scour report text_3` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
+Stopped: the next defect would cost about $0.32, over the limit of $0.29 (4× the $0.07 going rate). The next defect should cost about $0.32. `skulkr scour report text_3` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -25,6 +25,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   8 | codex  |        2 |   0 |       19 |  10 |   3 |       33.6 |   14.6 |    20.9% | $0.26 |    $0.09 |     0.9 |
 |   9 | codex  |        2 |   0 |       19 |  10 |   1 |       39.0 |   20.0 |    21.2% | $0.25 |    $0.10 |     0.6 |
 |  10 | codex  |        2 |   0 |       19 |   9 |   2 |       37.2 |   18.2 |    17.9% | $0.24 |    $0.11 |     0.7 |
+|  11 | codex  |        2 |   2 |       21 |  11 |   2 |       48.5 |   27.5 |    21.2% | $0.26 |    $0.12 |     0.9 |
+|  12 | codex  |        2 |   1 |       22 |  11 |   3 |       40.5 |   18.5 |    20.2% | $0.26 |    $0.12 |     0.9 |
+|  13 | codex  |        3 |   1 |       23 |  10 |   5 |       32.2 |    9.2 |    16.8% | $0.24 |    $0.13 |     0.8 |
+|  14 | codex  |        1 |   0 |       23 |  10 |   4 |       34.6 |   11.6 |    16.8% | $0.24 |    $0.14 |     0.8 |
+|  15 | codex  |        2 |   0 |       23 |  10 |   3 |       38.6 |   15.6 |    16.5% | $0.25 |    $0.15 |     0.8 |
 
 ## Estimates
 
@@ -33,8 +38,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         4 |        3 |        3.0 |    0.0 |     0.0% |       – |
-| all sources | Chao2     |        11 |       19 |       10.0 |   18.4 |    18.0% |       – |
+| codex       | Chao2     |         5 |        4 |        4.0 |    0.0 |     6.7% |       – |
+| all sources | Chao2     |        16 |       23 |       15.0 |   15.6 |    16.6% |       – |
 
 ## Defects
 
@@ -61,3 +66,7 @@ Each source's column counts the occasions that found the defect.
 | D17 | Fallback serialization adds italic to an unstyled span to preserve styling elsewhere                                    | packages/text/src/runs.ts:251 (runsToMarkdown)                         |     7 |     2 | medium   |
 | D18 | Duplicate delimiter definitions silently make one marker unreadable                                                     | packages/text/src/runs.ts:147 (RunGrammar)                             |     7 |     4 | low      |
 | D19 | Markdown can make text bold when an explicit weight makes it regular                                                    | packages/text/src/runs.ts:186 (flagsOf)                                |     7 |     3 | medium   |
+| D20 | Escaped delimiters make the writer drop styling from more visible text than necessary                                   | packages/text/src/runs.ts:255 (runsToMarkdown)                         |    11 |     4 | low      |
+| D21 | The writer drops styling that could be preserved by splitting an italic run                                             | packages/text/src/runs.ts:253 (runsToMarkdown)                         |    11 |     2 | low      |
+| D22 | A flag repeated in a custom marker's flags list cancels itself, so the marker applies no style                          | packages/text/src/runs.ts:137 (RunMarker.flags)                        |    12 |     3 | low      |
+| D23 | A custom newline delimiter consumes line breaks promised as literal text                                                | packages/text/src/runs.ts:271 (markdownToRuns)                         |    13 |     1 | low      |

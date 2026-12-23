@@ -9,7 +9,8 @@
   "packages/geom/src/paths/cubicContours.ts",
   "packages/geom/src/paths/cubicMath.ts",
   "packages/geom/src/paths/curvature.ts",
-  "packages/geom/src/paths/drape.ts"
+  "packages/geom/src/paths/drape.ts",
+  "packages/geom/src/paths/drapeGeometry.ts"
  ],
  "occasions": [
   {
@@ -133,6 +134,61 @@
    "at": "2026-12-22T14:58:33.366Z",
    "matcher": "claude-opus-5-6",
    "findings": 7
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.374353,
+   "minutes": 1.63285,
+   "at": "2026-12-22T22:31:07.630Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.3336908,
+   "minutes": 1.4440166666666667,
+   "at": "2026-12-22T22:32:37.716Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.3399377,
+   "minutes": 1.3455166666666667,
+   "at": "2026-12-22T22:34:01.256Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.3466631,
+   "minutes": 1.4024333333333334,
+   "at": "2026-12-22T22:35:26.559Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.3790376,
+   "minutes": 2.0170166666666667,
+   "at": "2026-12-22T22:37:29.631Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -1293,6 +1349,203 @@
      10
     ]
    }
+  },
+  {
+   "id": "D52",
+   "claim": "A closing corner can render while cornerAt reports it absent",
+   "where": "packages/geom/src/paths/cornerSpec.ts:20 (cornerAt)",
+   "severity": "medium",
+   "scenario": "Set a positive radius through the last L of an explicitly closed rectangle whose last L returns to M. The cut appears at the first vertex and cornerFrameAt finds it under either index, but cornerAt returns null at the first index. Querying the cut should honor the same alias as rendering.",
+   "size": "function",
+   "cause": "direct slot lookup bypasses closing alias resolution",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    14,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     14,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Drape preview skips rounded corners added to the live geometry",
+   "where": "packages/geom/src/paths/drape.ts:219 (drapeBand)",
+   "severity": "medium",
+   "scenario": "Measure an open three-anchor right angle with a sharp middle anchor. Pass the same anchors with a round radius on the middle anchor as the live geometry. With a band covering both segments, both measured segments lack cutParts, so the preview samples only the middle third of each live segment. It skips both halves of the round corner and bridges between samples with a straight chord. The band should follow the live arc.",
+   "size": "function",
+   "cause": "bare-to-cut parameter mapping drops newly drawn half-cuts",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Intersecting chords produce a crossing between disjoint cubics",
+   "where": "packages/geom/src/paths/crossingsAmong.ts:293 (refine)",
+   "severity": "medium",
+   "scenario": "Compare the cubic with controls (0,0), (1000,.002), (2000,.002), (3000,0) against (1000,-.0001), (1300,.0002), (1700,-.0002), (2000,.0001). The first stays at or above .00133 throughout the second's x range, and the second stays below .0002. Both pass the pair's .003 flatness test and their chords cross at x=1500. At that guess the gap is .0015, already smaller than the .012 acceptance radius. Refinement therefore returns a crossing even if it cannot improve the guess. Disjoint SVG curves should produce no crossing.",
+   "size": "design",
+   "cause": "residual threshold accepts a chord guess without a curve intersection",
+   "confidence": "sure",
+   "recurs": "D8",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "A rounded seam assigns the incoming cut point to a different source anchor",
+   "where": "packages/geom/src/paths/corners.ts:300 (emitContour)",
+   "severity": "medium",
+   "scenario": "Give the first M and the final L of an explicitly closed square different vertex colors, then round the first vertex. The endpoint of the shortened closing line is now the incoming point of the first corner's arc, but it inherits the final L's color while the arc's other points inherit the first anchor's color. The source map promises that points added by the cut belong to the corner's anchor.",
+   "size": "line",
+   "cause": "closing command source takes precedence over the cut owner",
+   "confidence": "sure",
+   "recurs": "D38",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Expanding a path with an ineffective corner reports invented anchor remapping",
+   "where": "packages/geom/src/paths/corners.ts:210 (expand)",
+   "severity": "low",
+   "scenario": "Set a positive corner on the endpoint of an open M0 0 L20 0 path. No corner can be cut and the two output anchors are the same as the two input anchors. resolveCornersWithSources still returns a Uint32Array, although ResolvedCorners promises null when expansion added no anchors.",
+   "size": "function",
+   "cause": "selection of expansion by stored radius alone",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "Coincident curved segments produce spurious crossings at subdivision seams",
+   "where": "packages/geom/src/paths/crossingsAmong.ts:202 (split)",
+   "severity": "medium",
+   "scenario": "Pass two copies of the cubic from (0,0) to (100,0) with controls (0,100) and (100,100), as when a contour is duplicated in place. Adjacent flat spans of the two copies meet at their common subdivision endpoint with nonparallel chords. linesCross accepts this, refine finds zero gap immediately, and keep emits a crossing at an interior parameter despite the curves coinciding along their full length.",
+   "size": "function",
+   "cause": "chord crossings accepted at overlap seams",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    16
+   ],
+   "sources": {
+    "codex": [
+     14,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "Corner interpolation loses the active cut when a closing-line alias changes between keyframes",
+   "where": "packages/geom/src/paths/cornerSpec.ts:135 (lerpCorners)",
+   "severity": "medium",
+   "scenario": "Interpolate two closed polygons with the same command and anchor counts. In A the final L ends on the first anchor and carries a round setback of 20. In B the corresponding endpoint has moved away from the first and both anchors are sharp. Once the endpoint moves off the seam the final anchor has a separate corner, and the first anchor immediately loses its cut. The intended interpolation from the cut on A's first corner to B's sharp first corner should taper the cut there.",
+   "size": "function",
+   "cause": "endpoint alias lookup requires identical aliases in both keyframes",
+   "confidence": "likely",
+   "recurs": "D48",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "A closed one-cubic loop cannot round its sharp seam",
+   "where": "packages/geom/src/paths/corners.ts:59 (contourCuts)",
+   "severity": "medium",
+   "scenario": "Apply a round setback of 10 at anchor 0 of `M0 0 C100 0 0 100 0 0 Z`. The incoming tangent points down and the outgoing tangent points right, so there is a 90-degree corner. The frame lookup returns null and expansion leaves the seam sharp because the incoming and outgoing ends belong to the same segment. Both setbacks should be taken from that segment, sharing its length.",
+   "size": "function",
+   "cause": "segment identity substitutes for comparing the two endpoint tangents",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "A straight cubic with a stationary handle configuration can miss a transverse intersection",
+   "where": "packages/geom/src/paths/crossingsAmong.ts:205 (split)",
+   "severity": "medium",
+   "scenario": "Cross the horizontal cubic with controls (0,0), (100,0), (0,0), (100,0) with the bent cubic (50.001,-50), (60.001,-25), (40.001,25), (50.001,50). The latter crosses y=0 at t=0.5, x=50.001. The horizontal cubic stays unsplit because its controls lie within its chord, but its parameter at that x is about 0.514, far from the chord guess of 0.50001 relative to the stationary point. Newton first clamps the horizontal parameter to 1, then runs out of steps while its remaining x error still exceeds the acceptance tolerance. The intersection is omitted.",
+   "size": "function",
+   "cause": "flat chord fraction used as the parameter of a nonlinear straight cubic",
+   "confidence": "sure",
+   "recurs": "D39",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -1360,7 +1613,7 @@
  },
  "lines": 1296,
  "firstArea": "geom.paths.part1_3",
- "reviewAt": "4edbc35f7907d9f4aaa340c0042e929f65f611b0",
+ "reviewAt": "5d0c7c72ebc504e9c5988556cfce42fe87f7aed7",
  "fixMoves": [
   {
    "run": 334,
@@ -1374,6 +1627,13 @@
    "after": 6,
    "from": "840f0e6e79bbd54ac970e7f752f2389b6c4a7b1c",
    "to": "b41d0593672dee42afbe2e065c350266ce2167ab",
+   "changed": true
+  },
+  {
+   "run": 939,
+   "after": 11,
+   "from": "4edbc35f7907d9f4aaa340c0042e929f65f611b0",
+   "to": "fae03baa06d430d074e475ed204108d6edc2fcbb",
    "changed": true
   }
  ],
@@ -1413,6 +1673,24 @@
    "from": "840f0e6e79bbd54ac970e7f752f2389b6c4a7b1c",
    "to": "840f0e6e79bbd54ac970e7f752f2389b6c4a7b1c",
    "changed": false
+  },
+  {
+   "id": "D39",
+   "run": null,
+   "verdict": "fixed",
+   "after": 11,
+   "from": "fae03baa06d430d074e475ed204108d6edc2fcbb",
+   "to": "fae03baa06d430d074e475ed204108d6edc2fcbb",
+   "changed": false
+  },
+  {
+   "id": "D40",
+   "run": null,
+   "verdict": "fixed",
+   "after": 11,
+   "from": "fae03baa06d430d074e475ed204108d6edc2fcbb",
+   "to": "fae03baa06d430d074e475ed204108d6edc2fcbb",
+   "changed": false
   }
  ],
  "drifts": [
@@ -1421,6 +1699,12 @@
    "from": "b41d0593672dee42afbe2e065c350266ce2167ab",
    "to": "4edbc35f7907d9f4aaa340c0042e929f65f611b0",
    "kept": 0.907
+  },
+  {
+   "after": 11,
+   "from": "fae03baa06d430d074e475ed204108d6edc2fcbb",
+   "to": "5d0c7c72ebc504e9c5988556cfce42fe87f7aed7",
+   "kept": 1
   }
  ]
 }

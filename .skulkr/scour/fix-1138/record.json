@@ -1,0 +1,223 @@
+{
+ "run": 1138,
+ "areas": [
+  {
+   "area": "routing.interactions.dispatcher.matching",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b09b45de6585a47ad0fdbf58b67a5bcab4b22f31",
+     "defects": [
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/walk.ts"
+       ]
+      },
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/dispatcher.ts",
+        "packages/routing/src/interactions/dispatcher/gestureRun.ts"
+       ]
+      },
+      {
+       "id": "D63",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/gestureRun.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/walk.ts",
+        "packages/routing/src/interactions/dispatcher/dispatcher.ts",
+        "packages/routing/src/interactions/dispatcher/dispatcherApi.ts"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/dispatcherApi.ts"
+       ]
+      },
+      {
+       "id": "D68",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/keymapRoute.ts"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/keymapRoute.ts"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/invoker.ts",
+        "packages/routing/src/interactions/dispatcher/invokerFit.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/uiOngoing.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": true,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/inFlightGestures.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/useGestureDispatcher.tsx"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/inputFacts.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": true,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/ranking.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "- [D61] fixed 1b8ea69573: a keymap reserved a press for a click binding the active mode bars (scour). The walk and the reservation now share one gate check.",
+       "sha": "1b8ea69573"
+      },
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "- [D67] fixed 3c43b29ce8: carry prediction ignored the handle that owns the release (scour). One pure query, `settledInFlight`, now answers for both the pump and all three predictions.",
+       "sha": "3c43b29ce8"
+      },
+      {
+       "id": "D63",
+       "verdict": "fixed",
+       "line": "- [D63] fixed 3c43b29ce8: a multitouch release was predicted as a new start (scour). Same query as D67.",
+       "sha": "3c43b29ce8"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "- [D60] fixed 3216f18f6e: hover prediction hid bindings that dispatch also runs (scour). Recorded in `docs/unruled.md`.",
+       "sha": "3216f18f6e"
+      },
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "- [D64] fixed aa5f79d6dc: wrong-stage candidates were labeled shadowed when nothing won (scour). There is a new `cannot-run` verdict and a `wrong-stage` walk step, recorded in `docs/unruled.md`. A `switch` over `verdict.kind` needs a case for it.",
+       "sha": "aa5f79d6dc"
+      },
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "- [D68] fixed 6fe025b83b: a keymap's long-press binding withheld mouse drags (scour). Recognizer presses now carry `pointerType`, and `canLongPress` is exported from gestures.",
+       "sha": "6fe025b83b"
+      },
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "- [D62] fixed 7b1b5f41ef: prediction hid Escape's outside bindings while a keymap and a gesture were both active (scour).",
+       "sha": "7b1b5f41ef"
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "- [D65] fixed 1bb6f1c604: ongoing drop and paste actions could not read what arrived (scour). The new field is `InvocationCtx.arrival`, `{ items, via }`, recorded in `docs/unruled.md`.",
+       "sha": "1bb6f1c604"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "- [D57] fixed 04255079d5: auto-commit erased a UI handle begun by the prior handle's unsubscribe (scour). The action is now claimed before any other code runs.",
+       "sha": "04255079d5"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "- [D56] fixed 04255079d5: a UI handle begun from a subscription notification was orphaned (scour). Same claim as D57. The later begin now always wins, so a nested begin inside `start` keeps the action and the outer one returns `null`. That reverses D2's outcome, so I rewrote D2's test and recorded it in `docs/unruled.md`.",
+       "sha": "04255079d5"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "- [D58] fixed f02f9a43de: a canvas removed under a stable ref kept the page's keys (scour).",
+       "sha": "f02f9a43de"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "- [D55] fixed ee236270d3: immediate bindings with different modifier roles were treated as duplicates (scour).",
+       "sha": "ee236270d3"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "- [D54] fixed aa5f79d6dc: resolving candidates called params thunks twice (scour). Verdicts are now read off the walk's steps.",
+       "sha": "aa5f79d6dc"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour1138-routing.interactions.dispatcher.matching-b1",
+     "verify": {
+      "ok": true,
+      "files": 51,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4385,
+       "total": 4385
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 4.4904702,
+     "minutes": 55.56515
+    }
+   ]
+  }
+ ],
+ "commit": "b09b45de6585a47ad0fdbf58b67a5bcab4b22f31",
+ "on": "main",
+ "started": "2026-12-23T07:25:54.824Z",
+ "landing": "main merged 9b49f0313a by hand",
+ "relands": [
+  {
+   "attempt": 1,
+   "failures": 0,
+   "ok": false,
+   "why": "its last gate names no failure of its own",
+   "at": "2026-12-23T11:37:59.313Z"
+  }
+ ],
+ "finished": "2026-12-23T11:37:59.742Z"
+}

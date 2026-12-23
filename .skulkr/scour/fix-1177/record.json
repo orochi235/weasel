@@ -1,0 +1,185 @@
+{
+ "run": 1177,
+ "areas": [
+  {
+   "area": "text-dom.harness",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ca16cc5870f5dadd4f85a5bc21233b4cf7b583b6",
+     "defects": [
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/useTextEdit.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/useTextEdit.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/useTextEdit.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/useTextEdit.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/testing/textEditHarness.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/testing/textEditHarness.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/testing/textEditHarness.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/textEditTypes.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/textEditTypes.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/textEditTypes.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": true,
+       "files": [
+        "packages/text-dom/src/testing/overlayReady.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "- [D30] the draft callback reports formatting that commit discards (scour): fixed f3a98ba8b2. One function now answers what the configured writers can save. Drafts, commits, the unchanged-edit test, and the node-rewrite check all use it. Recorded in `docs/unruled.md`.",
+       "sha": "f3a98ba8b2"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "- [D25] switching targets overwrites an edit the commit callback opened (scour): fixed 8ae3f546bf. The two tests that pinned the old outcome are rewritten. Recorded in `docs/unruled.md`.",
+       "sha": "8ae3f546bf"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "- [D27] selection and armed style disappear while an edit waits for a container (scour): fixed 942cdbfd7f",
+       "sha": "942cdbfd7f"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "- [D31] the previous node's selection and formatting are published under the new id (scour): fixed 942cdbfd7f. It has the same cause as D27: published state is now stored under the edit session, not the overlay.",
+       "sha": "942cdbfd7f"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "- [D24] `appendChar` bypasses the typing behavior (scour): fixed 03608a38f9",
+       "sha": "03608a38f9"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "- [D32] `selectChars` collapses backward selections (scour): fixed a4af338700",
+       "sha": "a4af338700"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "- [D29] the tracking harness reopens committed text from the original runs (scour): fixed 2efde57eca",
+       "sha": "2efde57eca"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "- [D33] the pose's font-size instructions are wrong for screen-pixel text (scour): fixed c083be2b18. Documentation only, in the type docs and the reference.",
+       "sha": "c083be2b18"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "- [D28] the `setStyle` doc promises that bold and italic persist with no run writer (scour): fixed e62a52eaa0. Documentation only.",
+       "sha": "e62a52eaa0"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "- [D26] `startEdit` on the active edit drops its requested caret (scour): fixed 72c209cee9. A same-id call now does nothing at all, and both doc comments say so.",
+       "sha": "72c209cee9"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "- [D23] `overlayReady` can return a closed overlay (scour): fixed ee4ea1a7cf",
+       "sha": "ee4ea1a7cf"
+      }
+     ],
+     "commits": 10,
+     "branch": "scour1177-text-dom.harness-b1",
+     "verify": {
+      "ok": true,
+      "files": 27,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1243,
+       "total": 1243
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 2.2511152,
+     "minutes": 14.1682
+    }
+   ]
+  }
+ ],
+ "commit": "ca16cc5870f5dadd4f85a5bc21233b4cf7b583b6",
+ "on": "main",
+ "started": "2026-12-23T16:39:02.440Z",
+ "ready": "scour1177-text-dom.harness-b1",
+ "finished": "2026-12-23T16:53:15.124Z",
+ "landing": "main merged da618696d5 by hand"
+}

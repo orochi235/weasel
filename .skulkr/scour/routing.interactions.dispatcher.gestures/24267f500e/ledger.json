@@ -9,6 +9,7 @@
   "packages/routing/src/interactions/dispatcher/dispatcher.ts",
   "packages/routing/src/interactions/dispatcher/dispatcherApi.ts",
   "packages/routing/src/interactions/dispatcher/dispatcherWatch.ts",
+  "packages/routing/src/interactions/dispatcher/firstSeen.ts",
   "packages/routing/src/interactions/dispatcher/gestureDispatcherOptions.ts",
   "packages/routing/src/interactions/dispatcher/gestureFacts.ts",
   "packages/routing/src/interactions/dispatcher/gestureIds.ts",
@@ -127,6 +128,61 @@
    "at": "2026-12-07T17:00:53.431Z",
    "matcher": "claude-opus-5-5",
    "findings": 13
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.4423398,
+   "minutes": 1.5605,
+   "at": "2026-12-22T22:16:19.328Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.5028478,
+   "minutes": 1.9012,
+   "at": "2026-12-22T22:18:20.995Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.3971532,
+   "minutes": 1.4542666666666666,
+   "at": "2026-12-22T22:19:51.435Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.46482429999999997,
+   "minutes": 1.8831666666666667,
+   "at": "2026-12-22T22:21:47.417Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.3983424,
+   "minutes": 1.5548833333333332,
+   "at": "2026-12-22T22:23:25.240Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -143,9 +199,7 @@
     2,
     3,
     4,
-    5,
-    7,
-    8
+    5
    ],
    "sources": {
     "codex": [
@@ -153,13 +207,15 @@
      2,
      3,
      4,
-     5,
-     7,
-     8
+     5
     ]
    },
    "size": "function",
-   "confidence": "sure"
+   "confidence": "sure",
+   "late": [
+    7,
+    8
+   ]
   },
   {
    "id": "D2",
@@ -349,7 +405,7 @@
     "packages/routing/src/interactions/dispatcher/walk.ts",
     "packages/routing/src/interactions/dispatcher/invokerFit.ts"
    ],
-   "size": "function",
+   "size": "design",
    "cause": "ongoing invocation accepted without a continuation or termination path",
    "confidence": "sure",
    "firstOccasion": 2,
@@ -358,7 +414,8 @@
     5,
     7,
     8,
-    10
+    10,
+    14
    ],
    "sources": {
     "codex": [
@@ -366,7 +423,8 @@
      5,
      7,
      8,
-     10
+     10,
+     14
     ]
    }
   },
@@ -495,23 +553,21 @@
    "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
-    3,
-    7,
-    8,
-    9,
-    10
+    3
    ],
    "sources": {
     "codex": [
-     3,
-     7,
-     8,
-     9,
-     10
+     3
     ]
    },
    "fix": [
     "packages/routing/src/interactions/dispatcher/dispatchCore.ts"
+   ],
+   "late": [
+    7,
+    8,
+    9,
+    10
    ]
   },
   {
@@ -620,21 +676,19 @@
    "confidence": "sure",
    "firstOccasion": 4,
    "sightings": [
-    4,
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   },
+   "late": [
     7,
     8,
     9,
     10
-   ],
-   "sources": {
-    "codex": [
-     4,
-     7,
-     8,
-     9,
-     10
-    ]
-   }
+   ]
   },
   {
    "id": "D21",
@@ -1407,6 +1461,315 @@
      10
     ]
    }
+  },
+  {
+   "id": "D54",
+   "claim": "A deferred drag loses its release commit when the synthetic move sent on a threshold-crossing release passes",
+   "where": "packages/routing/src/interactions/dispatcher/deferredStart.ts:92 (onEnd)",
+   "severity": "medium",
+   "scenario": "A thresholded drag first crosses its threshold at pointerup, and its newly started handle returns 'pass' from the synthetic onMove. The wrapper ignores that result and commits that handle, even though the same sample arriving as a pointermove would cancel it and offer the drag to the next binding.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/gestureRun.ts",
+    "packages/routing/src/interactions/dispatcher/handOff.ts"
+   ],
+   "size": "design",
+   "cause": "release sampling bypasses the hand-off path",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "A pencil stroke drops the lift point once its drag has started",
+   "where": "packages/routing/src/interactions/dispatcher/gestureRun.ts:207 (pumpGesture)",
+   "severity": "medium",
+   "scenario": "Draw with the insert action's pencil kind, cross its drag threshold on a move, then lift beyond the last delivered move. The end context reports the lift position but its trail stops at the last move, and the insert action commits that trail as the pencil samples. A lift that itself crosses the threshold instead gets appended by the deferred wrapper.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/invocationCtx.ts",
+    "packages/routing/src/interactions/dispatcher/deferredStart.ts"
+   ],
+   "size": "function",
+   "cause": "release sampling only occurs during deferred startup",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "A nested wheel handler can leave the previous canvas holding the keyboard",
+   "where": "packages/routing/src/interactions/dispatcher/dispatchCore.ts:284 (createDispatchCore.activate)",
+   "severity": "medium",
+   "scenario": "Start with keys on a third canvas. A wheel-enabled inner surface leaves an unmatched wheel to its ancestor, which handles it on the bubble phase. The inner surface's activation wins even when its keyboard channel is off, and the ancestor is barred from activating because the inner surface runs the wheel channel. The ancestor handles the scroll but its keyboard bindings remain inactive.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/wheel.ts"
+   ],
+   "size": "design",
+   "cause": "activation uses channel registration instead of the handler that took the wheel",
+   "confidence": "likely",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "A start that opens a replacement drag and then throws erases the replacement's trail",
+   "where": "packages/routing/src/interactions/dispatcher/gestureRun.ts:320 (invokeAction)",
+   "severity": "medium",
+   "scenario": "A drag invoker dispatches another pointerdown for the same pointer with a different binding, whose ongoing handle starts successfully, then the outer start throws. The catch deletes the replacement's origin, trail and modifier roles. Its subsequent moves report zero drag delta and no accumulated points even though the replacement handle stays in flight.",
+   "size": "function",
+   "cause": "failed start deletes facts by slot without checking ownership",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "A new press can overwrite a drag opened by the old drag's end callback",
+   "where": "packages/routing/src/interactions/dispatcher/gestureRun.ts:291 (invokeAction)",
+   "severity": "medium",
+   "scenario": "A host starts another programmatic drag on an occupied pointer slot. The old drag's onEnd dispatches a new press for that slot. The outer press then overwrites the new drag's facts before it checks whether the slot was taken. The replacement survives but its delta and trail now start at the outer press.",
+   "size": "function",
+   "cause": "slot occupancy is checked after writing gesture facts",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "Trace subscribers can replace the hand-off taker before the move is delivered to it",
+   "where": "packages/routing/src/interactions/dispatcher/handOff.ts:33 (handOff)",
+   "severity": "low",
+   "scenario": "A trace subscriber reacts to the hand-off record by canceling the taker and starting another drag for the same pointer. The hand-off then grafts the canceled gesture's trail and skip set onto that replacement and sends it the old move. The replacement should retain its own trail and receive only moves belonging to its press.",
+   "size": "function",
+   "cause": "synchronous trace notification precedes completion of the hand-off",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14,
+     15
+    ]
+   },
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/gestureRun.ts"
+   ]
+  },
+  {
+   "id": "D60",
+   "claim": "Canceling from an action's start leaves the pending gesture's facts behind",
+   "where": "packages/routing/src/interactions/dispatcher/gestureRun.ts:332 (invokeAction)",
+   "severity": "medium",
+   "scenario": "An ongoing pointer action calls cancelAll synchronously from start, as supported by this function. Its press trail and origin have already been stored, but endAllGestures drops facts only for handles already in flight. Both the empty and nonempty return paths abandon the start without deleting those facts. Repeating with fresh touch pointer IDs retains each press after teardown.",
+   "size": "function",
+   "cause": "pending gesture facts are outside teardown ownership",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "A move delivered during initial subscription cannot hand off the drag",
+   "where": "packages/routing/src/interactions/dispatcher/gestureRun.ts:360 (invokeAction)",
+   "severity": "low",
+   "scenario": "An ongoing drag handle's subscribe immediately calls changed, and a dispatcher subscriber uses that notification to synchronously send the held pointer's next move. If the drag returns pass for that move, pumpGesture sees the registered handle but finds no opened press record, since invokeAction only installs it after subscribe returns. The original action remains in flight and can commit on release despite having passed.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/inFlightGestures.ts"
+   ],
+   "size": "function",
+   "cause": "subscription runs before drag hand-off metadata is published",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "A replacement started by an ending handle receives the outer press's origin",
+   "where": "packages/routing/src/interactions/dispatcher/gestureRun.ts:293 (invokeAction)",
+   "severity": "medium",
+   "scenario": "A new press on the same pointer slot commits the previous gesture, whose onEnd synchronously dispatches a press and opens a replacement in that slot. The outer invocation resumes and overwrites the replacement's origin and trail with the outer press before it checks for displacement. The surviving replacement's next move measures travel from the wrong press.",
+   "size": "function",
+   "cause": "gesture slot checked after writing facts",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     13,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "A deferred subscription failure cancels the drag at its press coordinates",
+   "where": "packages/routing/src/interactions/dispatcher/gestureRun.ts:313 (invokeAction)",
+   "severity": "low",
+   "scenario": "A drag begins at x=10 and crosses its threshold at x=30. Its newly started handle throws while subscribing. The error callback ends the gesture using the captured pointerdown, so the handle's cancel callback sees x=10 and a zero delta even though the gesture had already reached x=30. It can also lose the sampled trail because the context is built as a press.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/deferredStart.ts"
+   ],
+   "size": "function",
+   "cause": "deferred error cleanup captures the opening event",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "A held key repeat can be consumed outside its binding's reach",
+   "where": "packages/routing/src/interactions/dispatcher/gestureRun.ts:179 (pumpGesture)",
+   "severity": "low",
+   "scenario": "Holding a key starts an ordinary focused binding. A repeat delivered with keyReach held=false and over=true still returns handled for that existing slot, whereas the same reach would not reach the binding on press and cannot end it on release. A host sending over-only key events can suppress a repeat that belongs to the newly focused surface.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/dispatcher.ts"
+   ],
+   "size": "function",
+   "cause": "held-repeat fast path ignores key reach",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "Adding view routing during a root drag can reroute the held pointer",
+   "where": "packages/routing/src/interactions/dispatcher/dispatchCore.ts:204 (createDispatchCore)",
+   "severity": "medium",
+   "scenario": "A host starts a drag without views and enables pane routing before release. The next move or release uses the new resolver with no active pin and can hit a pane's dispatcher, leaving the root action without its end. The press should stay routed to the root.",
+   "size": "function",
+   "cause": "an absent resolver at press is indistinguishable from an unpinned pointer",
+   "confidence": "sure",
+   "recurs": "D15",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "A deferred action turns a reentrant release into a cancellation",
+   "where": "packages/routing/src/interactions/dispatcher/deferredStart.ts:66 (deferredStart)",
+   "severity": "low",
+   "scenario": "A programmatic drag crosses its threshold and its start synchronously dispatches that pointer's release before returning a handle. The wrapper receives onEnd with commit while starting, saves only the context, then calls the returned handle's onEnd with cancel. The same release after start returns commits, and the reentrant release should preserve that reason.",
+   "size": "function",
+   "cause": "the pending end stores its context without its reason",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
   }
  ],
  "target": 2600,
@@ -1791,11 +2154,12 @@
     "at": "2026-12-01T03:04:39.987Z",
     "findings": 0
    }
-  ]
+  ],
+  "lines": 5606
  },
  "lines": 1997,
  "firstArea": "routing.interactions.dispatcher_2",
- "reviewAt": "ab11b20f2f30f67212845a8a1abac5ebe9cee83c",
+ "reviewAt": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
  "fixMoves": [
   {
    "run": 313,
@@ -1816,6 +2180,13 @@
    "after": 10,
    "from": "ffa52ec5d5430c3f18a4e49770f99b85c18a3788",
    "to": "ab11b20f2f30f67212845a8a1abac5ebe9cee83c",
+   "changed": true
+  },
+  {
+   "run": 764,
+   "after": 10,
+   "from": "ab11b20f2f30f67212845a8a1abac5ebe9cee83c",
+   "to": "e0b017fb09d8f04a6efa24dadd5a6abe4546d3cb",
    "changed": true
   }
  ],
@@ -1855,6 +2226,24 @@
    "from": "ffa52ec5d5430c3f18a4e49770f99b85c18a3788",
    "to": "ffa52ec5d5430c3f18a4e49770f99b85c18a3788",
    "changed": false
+  },
+  {
+   "id": "D59",
+   "run": null,
+   "verdict": "fixed",
+   "after": 15,
+   "from": "4e7edae0a3c7501bc79dabe9ec3b4f68539edf57",
+   "to": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 10,
+   "from": "e0b017fb09d8f04a6efa24dadd5a6abe4546d3cb",
+   "to": "4e7edae0a3c7501bc79dabe9ec3b4f68539edf57",
+   "kept": 0.964,
+   "gained": 1
   }
  ]
 }

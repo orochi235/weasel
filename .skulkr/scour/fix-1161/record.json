@@ -1,0 +1,209 @@
+{
+ "run": 1161,
+ "areas": [
+  {
+   "area": "lottie_1",
+   "ledgerCommit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b5b81ba5f582d31c74238c18af38d531a084fa2c",
+     "defects": [
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/lottie/src/read/layers.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": true,
+       "files": [
+        "packages/lottie/src/read/layers.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/lottie/src/read/layers.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/lottie/src/read/layers.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/lottie/src/read/layers.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": true,
+       "files": [
+        "packages/lottie/src/read/keys.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/lottie/src/read/keys.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/lottie/src/read/keys.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/lottie/src/read/geometry.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/lottie/src/read/geometry.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/lottie/src/read.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/lottie/src/read/shapes.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/lottie/src/read/transform.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] a missing layer in or out point does not round-trip through JSON (scour): fixed 613c5f2c14",
+       "sha": "613c5f2c14"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] a negatively stretched precomposition plays forward (scour): fixed 6baefbfa7b",
+       "sha": "6baefbfa7b"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] a stretched precomposition's children appear before its start time (scour): fixed 6baefbfa7b",
+       "sha": "6baefbfa7b"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] a third time-remap key turns holds into ramps (scour): fixed f1ca778a7d. Eased spans are now sampled at every whole frame too, with a warning.",
+       "sha": "f1ca778a7d"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] a masked precomposition loses its viewport clip (scour): fixed cbecf59bd4",
+       "sha": "cbecf59bd4"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] combining staggered shape parameters turns holds into motion (scour): fixed 1a17880ddd",
+       "sha": "1a17880ddd"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] built shapes lose per-axis easing (scour): fixed 1a17880ddd",
+       "sha": "1a17880ddd"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] sampling a vector uses the first axis's easing for every axis (scour): fixed 1a17880ddd",
+       "sha": "1a17880ddd"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] a growing rectangle loses its fixed corner radius (scour): fixed 1a17880ddd. The span rule is slightly wider than the ruling's: a rectangle span also stays two keys where its capped radius changes in a straight line, since that is exact.",
+       "sha": "1a17880ddd"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] closed-to-open path keys evade the incompatible-outline warning (scour): fixed b6a4f9d5fa. The warning now also stays quiet where the first key is held or the keys jump, since nothing would morph there.",
+       "sha": "b6a4f9d5fa"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] a JSON `null` throws a property-access error (scour): fixed 25b5f3dac2. Any JSON that is not an object now throws a `TypeError` naming what was given.",
+       "sha": "25b5f3dac2"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] a path that starts empty never appears (scour): fixed ee47632160",
+       "sha": "ee47632160"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] a split position's X cannot be typed (scour): fixed 2a09007047. The types are internal, so it has no changeset.",
+       "sha": "2a09007047"
+      }
+     ],
+     "commits": 13,
+     "branch": "scour1161-lottie_1-b1",
+     "verify": {
+      "ok": true,
+      "files": 24,
+      "testFiles": {
+       "failed": 0,
+       "passed": 10,
+       "total": 10
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 2.7204367999999994,
+     "minutes": 17.975216666666668
+    }
+   ]
+  }
+ ],
+ "commit": "b5b81ba5f582d31c74238c18af38d531a084fa2c",
+ "on": "main",
+ "started": "2026-12-23T12:43:57.404Z",
+ "landing": "main merged 9716f4da94 by hand"
+}

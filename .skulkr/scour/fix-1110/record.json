@@ -224,7 +224,7 @@
  "commit": "f6b6c852517f0cc32fe7a493069f603a57f58aa8",
  "on": "main",
  "started": "2026-12-23T04:10:10.911Z",
- "landing": "left out: scour1110-forge.shell.loupe.pixels-b1 is not in main; red: batch/2026-12-23-scour1110 and its branches kept; worktree /Users/mike/src/weasel/.worktrees/batch-2026-12-23-scour1110; logs in /Users/mike/.local/state/weasel-skulkr/scour/fix-1110; capstone repair: unattributed: scripts/core-inventory.test.ts; nothing to retest",
+ "landing": "main merged 06f45d1a2e by hand",
  "relands": [
   {
    "attempt": 1,

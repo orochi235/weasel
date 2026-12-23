@@ -300,5 +300,6 @@
  "started": "2026-12-23T05:16:27.382Z",
  "finished": "2026-12-23T09:46:30.949Z",
  "stopped": true,
- "relanded": "2026-12-23T09:46:54.199Z"
+ "relanded": "2026-12-23T09:46:54.199Z",
+ "landing": "main merged fa54447ea7 by hand"
 }

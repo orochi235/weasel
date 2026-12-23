@@ -1799,7 +1799,7 @@
  },
  "lines": 1482,
  "firstArea": "routing.tools_2",
- "reviewAt": "5e06bff002b6235e5fbd72c4e415d90d0d81d7f3",
+ "reviewAt": "17680a465421069f957a5bd749a6cff835ca4507",
  "fixMoves": [
   {
    "run": 337,
@@ -1816,6 +1816,26 @@
    "to": "5e06bff002b6235e5fbd72c4e415d90d0d81d7f3",
    "kept": 0.964,
    "gained": 1
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D41",
+   "run": null,
+   "verdict": "fixed",
+   "after": 11,
+   "from": "5e06bff002b6235e5fbd72c4e415d90d0d81d7f3",
+   "to": "17680a465421069f957a5bd749a6cff835ca4507",
+   "changed": true
+  },
+  {
+   "id": "D44",
+   "run": null,
+   "verdict": "fixed",
+   "after": 11,
+   "from": "17680a465421069f957a5bd749a6cff835ca4507",
+   "to": "17680a465421069f957a5bd749a6cff835ca4507",
+   "changed": false
   }
  ]
 }

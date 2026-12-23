@@ -4,6 +4,7 @@
  "files": [
   "packages/geom/src/paths/markers.ts",
   "packages/geom/src/paths/mergeRegion.ts",
+  "packages/geom/src/paths/mergeRegionSides.ts",
   "packages/geom/src/paths/nearestAnchor.ts",
   "packages/geom/src/paths/pathAt.ts",
   "packages/geom/src/paths/pathAwayFromAnchors.ts",
@@ -12,6 +13,7 @@
   "packages/geom/src/paths/pathEndExtension.ts",
   "packages/geom/src/paths/pathFromD.ts",
   "packages/geom/src/paths/pathInWorld.ts",
+  "packages/geom/src/paths/pathMap.ts",
   "packages/geom/src/paths/pathMeasure.ts"
  ],
  "occasions": [
@@ -70,6 +72,61 @@
    "at": "2026-12-05T15:40:17.611Z",
    "matcher": "claude-opus-5-5",
    "findings": 14
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3178847,
+   "minutes": 1.0792666666666666,
+   "at": "2026-12-22T22:28:56.424Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.4309992,
+   "minutes": 1.71115,
+   "at": "2026-12-22T22:30:40.384Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.35281609999999997,
+   "minutes": 1.2571333333333332,
+   "at": "2026-12-22T22:32:01.037Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.4917827,
+   "minutes": 2.0597333333333334,
+   "at": "2026-12-22T22:34:07.514Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.37510330000000003,
+   "minutes": 1.4825333333333335,
+   "at": "2026-12-22T22:35:37.707Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
   }
  ],
  "defects": [
@@ -245,6 +302,10 @@
     "sightings": [
      20
     ]
+   },
+   "movedTo": {
+    "area": "geom.paths.fairing",
+    "id": "D29"
    }
   },
   {
@@ -714,7 +775,11 @@
    },
    "fix": [
     "packages/geom/src/paths/markers.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "geom.paths.fairing",
+    "id": "D30"
+   }
   },
   {
    "id": "D27",
@@ -805,6 +870,500 @@
      10,
      12,
      13
+    ]
+   },
+   "movedTo": {
+    "area": "geom.paths.fairing",
+    "id": "D31"
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "roundRectPath returns NaN coordinates for a NaN radius instead of a plain rectangle or a RangeError",
+   "where": "packages/geom/src/paths/markers.ts:63 (roundRectPath)",
+   "severity": "low",
+   "scenario": "`roundRectPath(0, 0, 10, 10, NaN)` (a radius read from an unset style or a cleared input) → `Math.max(0, Math.min(NaN, 5))` is NaN, `radius === 0` is false, and every coordinate comes out NaN, so the marker draws nothing and its bounds are NaN. The function already validates `cornerSamples` with a RangeError and clamps `r` into range; a non-finite `r` should take one of those two paths too (a rect, as `r <= 0` does, or a throw).",
+   "size": "line",
+   "cause": "NaN passes through the clamp",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "geom.paths.fairing",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D29",
+    "sightings": [],
+    "from": {
+     "area": "geom.paths.measure",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D7",
+     "sightings": [],
+     "from": {
+      "area": "geom.paths.part2",
+      "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+      "id": "D24",
+      "sightings": [
+       20
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "roundRectPath still emits zero-length straight edges when the radius is just short of a pill",
+   "where": "packages/geom/src/paths/markers.ts:80 (roundRectPath)",
+   "severity": "low",
+   "scenario": "Build a rounded marker at (0,0) with width 20.0000001, height 20, and radius 10. The top and bottom straight runs count as positive in doubles, but their respective tangency coordinates round to the same float32 pairs in the returned path. The samples should be coalesced where the stored straight edge has zero length.",
+   "size": "function",
+   "cause": "testing side length before quantizing the emitted vertices",
+   "confidence": "sure",
+   "fix": [
+    "packages/geom/src/paths/markers.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "geom.paths.fairing",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D30",
+    "sightings": [],
+    "from": {
+     "area": "geom.paths.measure",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D26",
+     "sightings": [
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "roundRectPath writes duplicate consecutive points when the radius is half a side (pill shapes)",
+   "where": "packages/geom/src/paths/markers.ts:79 (roundRectPath)",
+   "severity": "low",
+   "scenario": "`roundRectPath(0, 0, 40, 20, 10)` clamps the radius to 10 = height/2. The right corners' arcs then end and start at the same point (x+w, y+r): the top-right arc's last sample and the bottom-right arc's first sample. The path gets a zero-length `L` at each side that has no straight run. A stroked pill marker then has degenerate segments, where join and miter math has no direction to work from. The answer should skip a corner's first sample when it equals the previous corner's last.",
+   "size": "function",
+   "cause": "every corner emits both of its end samples, even when the straight run between corners has no length",
+   "confidence": "sure",
+   "fix": [
+    "packages/geom/src/paths/markers.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "geom.paths.fairing",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D31",
+    "sightings": [],
+    "from": {
+     "area": "geom.paths.measure",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D30",
+     "sightings": [],
+     "from": {
+      "area": "geom.paths.part2",
+      "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+      "id": "D4",
+      "sightings": [
+       2,
+       7,
+       10,
+       12,
+       13
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Stray punctuation after a close command is ignored, so pathFromD keeps parsing instead of ending the path",
+   "where": "packages/geom/src/paths/pathFromD.ts:73 (pathFromD)",
+   "severity": "medium",
+   "scenario": "`M0 0 L10 0 Z? M20 20 L30 30` closes the first contour and draws the second without warning. Parsing should warn and stop at the question mark.",
+   "size": "line",
+   "cause": "close branch skips the stray flag",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Malformed commas in path data are treated as ordinary SVG whitespace instead of ending the path",
+   "where": "packages/geom/src/paths/pathData.ts:59 (readNumbers), packages/geom/src/paths/pathData.ts:82 (readArcArgs)",
+   "severity": "low",
+   "scenario": "`M0 0 L10,,10 L20 20` draws both lines. SVG permits only one comma in an argument separator, so the incomplete first line and everything after the second comma should be dropped.",
+   "size": "function",
+   "cause": "separator scan discards arbitrary comma runs",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A resize of a polygon far from the origin can be classified as an exact move",
+   "where": "packages/geom/src/paths/pathMap.ts:30 (pathMapFor)",
+   "severity": "medium",
+   "scenario": "Translate a 20-unit square to x=2,000,000, then resize its width to 21 while keeping its first vertex fixed. The move check accepts the identity because its tolerance grows to roughly 2 units from the world position. A consumer carrying derived geometry via the reported move misses the resize.",
+   "size": "function",
+   "cause": "tolerance uses absolute coordinates instead of extent",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Rounded corners can pass the affine-map check even when they change shape",
+   "where": "packages/geom/src/paths/pathMap.ts:26 (pathMapFor)",
+   "severity": "medium",
+   "scenario": "Double a polygon rectangle's anchor coordinates while reusing its original fixed-radius corner metadata. The helper reports a 2× scale because the raw anchors match and the metadata reference matches. The target still draws the old corner radius, while scaling the source drawing doubles that radius.",
+   "size": "function",
+   "cause": "affine fit checks unresolved anchors only",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "nearest picks by nearest chord, which can hide the truly nearest curve on another subpath",
+   "where": "packages/geom/src/paths/pathMeasure.ts:155 (measurePath)",
+   "severity": "medium",
+   "scenario": "Measure `M0 0 Q5 0.4 10 0 M0 0.25 L10 0.25` with flattenTolerance 1 and query (5, 0.2), the quadratic's midpoint. The flattened quadratic chord at y=0 loses to the line at y=0.25. Refinement skips the quadratic because it is on another run, so nearest returns distance 0.05 instead of zero.",
+   "size": "function",
+   "cause": "exact search restricted to the chord winner's run",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A sharp join on short straight edges is smoothed even with keepCorners enabled",
+   "where": "packages/geom/src/paths/pathMeasure.ts:317 (isCorner)",
+   "severity": "medium",
+   "scenario": "Measure `M0 0 L4 0 L4 4` with keepCorners and default tolerance. The 90-degree turn fails the 2-radian threshold. The smooth heading bends along both straight edges, and breaks omits the join. This authored right angle should keep each straight edge's heading and report the corner.",
+   "size": "function",
+   "cause": "flattening threshold also applied to authored straight joins",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Differently subdivided copies of the same curved outline are not deduplicated and survive merging",
+   "where": "packages/geom/src/paths/mergeRegion.ts:46 (mergeRegion)",
+   "severity": "medium",
+   "scenario": "Merge `M0 0 Q10 20 20 0 Z M0 0 Q5 10 10 10 Q15 10 20 0 Z`. Both contours fill the same region. Deduplication checks whole segments with the same ends, and overlap cuts handle straight pieces. The full quadratic and its two equivalent halves can all survive the fill-side test, leaving overlapping boundary pieces in a result intended to trace the edge once.",
+   "fix": [
+    "packages/geom/src/paths/crossingsAmong.ts"
+   ],
+   "size": "design",
+   "cause": "coincident curved spans are only deduplicated when segmentation matches",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "The singular-transform branch of worldEditToStorage returns a pose that can violate its declared type",
+   "where": "packages/geom/src/paths/pathInWorld.ts:94 (worldEditToStorage)",
+   "severity": "medium",
+   "scenario": "A caller passes a pose typed with a required transform, such as a pose with one axis collapsed during resize. The returned pose is typed as the caller's P, so reading its required transform typechecks, but the singular branch deletes that field. The result type should expose that the transform can be absent.",
+   "size": "design",
+   "cause": "generic pose assertion hides field removal",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "An already oriented outline can retain two lobes joined in a single self-touching contour",
+   "where": "packages/geom/src/paths/mergeRegion.ts:73 (mergeRegion)",
+   "severity": "low",
+   "scenario": "`M0 0 H10 V10 H0 V0 H-10 V-10 H0 Z` draws two same-winding squares that meet at (0,0). Every edge survives with its original direction and there are no interior cuts, so the fast path emits one contour that revisits the shared vertex. The ring chaining used on the changed path would split it there, giving each square its own closed stroke join.",
+   "size": "function",
+   "cause": "unchanged-edge shortcut bypasses ring extraction",
+   "confidence": "sure",
+   "recurs": "D12",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Endpoint corner cuts that consume a full edge leave that edge in the drag snap target",
+   "where": "packages/geom/src/paths/pathAwayFromAnchors.ts:39 (trimTo)",
+   "severity": "medium",
+   "scenario": "On a 100-unit square A–B–C–D with a single corner at B with a 100-unit setback, drag A. The held run B–C–D starts at B, although the resolved B corner rejoins its outgoing edge at C. The projection onto B–C is at t=1, so trimming does nothing and drag snapping sees the entire invisible B–C edge.",
+   "size": "function",
+   "cause": "endpoint guard discards a valid full-segment trim",
+   "confidence": "sure",
+   "recurs": "D20",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Path measurement can lose a positive-length excursion when another chord survives",
+   "where": "packages/geom/src/paths/pathMeasure.ts:276 (pushChords)",
+   "severity": "medium",
+   "scenario": "Measure `M0 0 Q0 .4 0 0 L10 0` with the default flattening tolerance. The quadratic becomes a zero-length chord and is discarded, while its arc length remains in the table and the line survives, preventing reflattening. At distance 0.2, the path should be at the quadratic's turning point (0,0.2), but lookup uses the line and returns its start.",
+   "size": "function",
+   "cause": "discarded chords leave gaps in arc-length coverage",
+   "confidence": "sure",
+   "recurs": "D16",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Uniform scaling of a rounded path is rejected as having no affine map",
+   "where": "packages/geom/src/paths/pathMap.ts:24 (pathMapFor)",
+   "severity": "medium",
+   "scenario": "Uniformly double a rounded square with transformPath and pass the original and scaled path to pathMapFor. The scaled radius creates a different corner array, so the function returns null even though the same 2× map carries the full drawn outline, including the rounded corners.",
+   "size": "function",
+   "cause": "corner array identity required before checking geometry",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Eased path growth silently clips requested turns above 90 degrees",
+   "where": "packages/geom/src/paths/pathEndExtension.ts:90 (easeTurnOf)",
+   "severity": "low",
+   "scenario": "Request an eased extension with easeTurn equal to 2π/3 and enough distance to reach its straight run. The documented angle is 120 degrees, but the straight run begins after 90 degrees and easeLength returns the shorter run for that angle.",
+   "size": "function",
+   "cause": "undocumented upper clamp on easeTurn",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Path maps ignore the start of a path drawn without a moveto",
+   "where": "packages/geom/src/paths/pathMap.ts:26 (pathMapFor)",
+   "severity": "medium",
+   "scenario": "Compare two origin-free polygon paths whose commands are three lines with endpoints (10,0), (10,10), (20,10) and (15,0), (15,10), (25,10). Both start implicitly at (0,0), as supported by transformPath's drawsBeforeMove handling. The endpoints force a five-unit translation, but that would also move the start. pathMapFor returns that translation even though no affine map carries the entire path.",
+   "size": "function",
+   "cause": "coordinate fitting omits the implicit initial vertex",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Measuring a rounded path uses incompatible segment numbering",
+   "where": "packages/geom/src/paths/pathMeasure.ts:195 (chordsOf)",
+   "severity": "medium",
+   "scenario": "Measure a square whose four anchors have round corners. The length table is built from straight spans and corner curves, but the chord walk uses the four authored edges and advances its exact-table index once per authored vertex. Stations and headings then represent different edges, and at(length) still evaluates one of the first four resolved segments instead of reaching the closed path's seam.",
+   "size": "function",
+   "cause": "chord walk uses unresolved geometry",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Region merging can erase a thin curved region altogether",
+   "where": "packages/geom/src/paths/mergeRegion.ts:56 (mergeRegion)",
+   "severity": "low",
+   "scenario": "At default tolerance, merge `M0 0 Q500 0.00015 1000 0 Z`. The elevated controls are 0.0001 off the chord, greater than the 0.00001 snap, so this curve survives straightening. The winding polyline flattens it onto the closing chord at tolerance 0.00015625. Both sides then report winding zero everywhere and the output is empty, although the source encloses a nonzero region that can be inspected under zoom.",
+   "fix": [
+    "packages/geom/src/paths/mergeRegionSides.ts"
+   ],
+   "size": "design",
+   "cause": "winding approximation collapses distinct boundaries",
+   "confidence": "sure",
+   "recurs": "D22",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "World edits redraw editable rounded corners when mapped to storage under a non-uniform inverse, changing their shape",
+   "where": "packages/geom/src/paths/pathInWorld.ts:90 (worldEditToStorage)",
+   "severity": "medium",
+   "scenario": "Store a world-space square with a radius-4 round corner under a pose with transform [2, 0, 0, 1]. The inverse transforms the anchors and replaces the radius with a single mean-scaled radius. Applying pathInWorld again stretches that new corner, producing unequal setbacks in world space where the original had equal setbacks.",
+   "size": "line",
+   "cause": "inverse transform retains corner specs through anisotropic scaling",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
     ]
    }
   }
@@ -1034,8 +1593,75 @@
     "matcher": "claude-opus-5-5",
     "findings": 3
    }
-  ]
+  ],
+  "lines": 5272
  },
  "lines": 1706,
- "firstArea": "geom.paths.part2_1"
+ "firstArea": "geom.paths.part2_1",
+ "reviewAt": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+ "fixMoves": [
+  {
+   "run": 499,
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "5e5e9ea6bb4c0ab1783414b1ca15d25805f8f1ab",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D9",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "5e5e9ea6bb4c0ab1783414b1ca15d25805f8f1ab",
+   "to": "7297a5e94677e9b19c9d263b5410f9d7c78a74a7",
+   "changed": false
+  },
+  {
+   "id": "D34",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "5d0c7c72ebc504e9c5988556cfce42fe87f7aed7",
+   "to": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "changed": true
+  },
+  {
+   "id": "D35",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "to": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "changed": false
+  },
+  {
+   "id": "D36",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "to": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "changed": false
+  },
+  {
+   "id": "D38",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "to": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "7297a5e94677e9b19c9d263b5410f9d7c78a74a7",
+   "to": "5d0c7c72ebc504e9c5988556cfce42fe87f7aed7",
+   "kept": 0.992,
+   "gained": 2
+  }
+ ]
 }

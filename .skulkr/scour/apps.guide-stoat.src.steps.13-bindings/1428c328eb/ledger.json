@@ -51,6 +51,61 @@
    "at": "2026-12-20T06:53:57.849Z",
    "matcher": "claude-opus-5-5",
    "findings": 12
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.4319674,
+   "minutes": 1.9060000000000001,
+   "at": "2026-12-22T23:56:29.558Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.42266060000000005,
+   "minutes": 1.7062666666666666,
+   "at": "2026-12-22T23:58:14.361Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.37423740000000005,
+   "minutes": 1.66145,
+   "at": "2026-12-23T00:00:04.216Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3579302,
+   "minutes": 1.26545,
+   "at": "2026-12-23T00:01:22.145Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.4319867,
+   "minutes": 1.8052333333333332,
+   "at": "2026-12-23T00:03:16.505Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -338,13 +393,21 @@
    "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
-    3
+    3,
+    4,
+    6
    ],
    "sources": {
     "codex": [
-     3
+     3,
+     4,
+     6
     ]
-   }
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/13-bindings/drawBox.ts",
+    "apps/guide-stoat/src/steps/13-bindings/file.ts"
+   ]
   },
   {
    "id": "D13",
@@ -367,17 +430,275 @@
      3
     ]
    }
+  },
+  {
+   "id": "D14",
+   "claim": "Canceling a color drag destroys the existing redo branch",
+   "where": "apps/guide-stoat/src/steps/13-bindings/StartColor.tsx:39 (StartColor)",
+   "severity": "medium",
+   "scenario": "Add a box, undo Add box, then start moving the Start color slider and cancel. The first live color write pushes history and clears the redo branch. Cancel undoes Color, leaving the canceled color edit redoable while the original Add box redo is lost. Cancel should preserve the pre-drag history as well as the color.",
+   "fix": [
+    "apps/guide-stoat/src/steps/13-bindings/edits.ts"
+   ],
+   "size": "design",
+   "cause": "live preview writes committed history and cancellation uses undo",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A color outside the palette cannot be replaced directly with the first swatch",
+   "where": "apps/guide-stoat/src/steps/13-bindings/StartColor.tsx:31 (StartColor)",
+   "severity": "low",
+   "scenario": "Paint Start with a custom color. The palette places its thumb at zero even though the first swatch is unapplied. Clicking that position or pressing Home leaves the slider value unchanged, so there is no input callback to apply blue. The user must first apply an unwanted intermediary swatch.",
+   "fix": [
+    "apps/guide-stoat/src/steps/13-bindings/StartColor.tsx"
+   ],
+   "size": "function",
+   "cause": "off-palette state shares the first swatch's slider value",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Canceling a color drag after another command can leave the preview applied",
+   "where": "apps/guide-stoat/src/steps/13-bindings/StartColor.tsx:38 (StartColor)",
+   "severity": "medium",
+   "scenario": "Drag Start from blue to purple, keep the pointer down, and activate Add box with a second pointer. Cancel the slider with Escape. The slider sends its original blue value to onInput before onCancel. Since Add box is now on top, that restoration creates another Color entry and replaces the tracked ID. onCancel undoes the restoration, leaving Start purple. Cancel should restore blue and keep Add box.",
+   "fix": [
+    "apps/guide-stoat/src/steps/13-bindings/edits.ts"
+   ],
+   "size": "design",
+   "cause": "rollback input is committed as a new edit across an intervening history entry",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "The sidebar collapses when wrapped toolbars consume the available height",
+   "where": "apps/guide-stoat/src/steps/13-bindings/Stoat.css:54 (.stoat-body)",
+   "severity": "medium",
+   "scenario": "Open the demo in a short, narrow window where the toolbar wraps. The flex body can shrink to zero while the canvas and dispatch-log column keeps its intrinsic minimum height. The outer scroll container exposes the overflowing canvas, but the stretched sidebar and resize seam still have the collapsed body's height. Scrolling the editor should expose usable panels beside the canvas.",
+   "fix": [
+    "apps/guide-stoat/src/steps/13-bindings/Stoat.css"
+   ],
+   "size": "line",
+   "cause": "the body's flex minimum is smaller than its overflowing canvas column",
+   "confidence": "sure",
+   "recurs": "D7",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Paint offers to edit a locked box",
+   "where": "apps/guide-stoat/src/steps/13-bindings/paint.ts:22 (boxesIn)",
+   "severity": "medium",
+   "scenario": "Lock Start in Paint order, then select Start in Boxes. Paint stays enabled because the list can select locked nodes and the predicate checks only the data role. Paint then submits a data update that the scene's lock guard refuses. With Start and an unlocked box selected together, the locked operand can also prevent the batch from painting the unlocked one.",
+   "size": "function",
+   "cause": "operand filter ignores effective locks",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/13-bindings/paint.ts"
+   ]
+  },
+  {
+   "id": "D19",
+   "claim": "Selection catches the transparent corners of a rounded box",
+   "where": "apps/guide-stoat/src/steps/13-bindings/drawBox.ts:45 (BOX_PAINTER)",
+   "severity": "low",
+   "scenario": "Click near the outer corner of Start, inside its pose but clear of the rounded stroke and fill. The shape has no silhouette, so the hit test accepts the rectangular corner as Start. The selection binding should only select Start where its rounded shape can be hit.",
+   "size": "function",
+   "cause": "rounded paint has no matching silhouette",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Opening a large file can overwrite a newer Open",
+   "where": "apps/guide-stoat/src/steps/13-bindings/file.ts:29 (openFromFile)",
+   "severity": "medium",
+   "scenario": "Choose a large saved document and immediately open a small one while the first File.text read is pending. If the small read finishes first, its scene and history appear, then the earlier request replaces them and overwrites the status. The latest Open should determine the displayed document.",
+   "fix": [
+    "apps/guide-stoat/src/steps/13-bindings/commands.ts",
+    "apps/guide-stoat/src/steps/13-bindings/file.ts"
+   ],
+   "size": "function",
+   "cause": "concurrent opens commit in read completion order",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "The sidebar resize range pushes panels outside the frame",
+   "where": "apps/guide-stoat/src/steps/13-bindings/Stoat.tsx:62 (StoatEditor)",
+   "severity": "low",
+   "scenario": "In a 900px-wide frame, widen the sidebar to 480px. The fixed 560px stage and non-shrinking sidebar already need 1040px before the handle and padding, so the panels extend past the editor and require horizontal scrolling. The seam's maximum should fit the space left beside the canvas.",
+   "fix": [
+    "apps/guide-stoat/src/steps/13-bindings/Stoat.tsx",
+    "apps/guide-stoat/src/steps/13-bindings/Stoat.css"
+   ],
+   "size": "function",
+   "cause": "resize bounds ignore available width",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "The page caption floats in the workspace after the page corner leaves the canvas",
+   "where": "apps/guide-stoat/src/steps/13-bindings/PageCaption.tsx:10 (PageCaption)",
+   "severity": "low",
+   "scenario": "Pan the page left until its left edge is a few pixels outside the canvas. The translated label extends into the stage and stays partly visible although its anchor has left. The stage clips the glyphs at its own boundary and never checks the anchor.",
+   "size": "function",
+   "cause": "clipping the caption's bounds instead of checking its anchor",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Activating a locked or hidden box in the list clears an unrelated selection",
+   "where": "apps/guide-stoat/src/steps/13-bindings/SelectionList.tsx:40 (SelectionList)",
+   "severity": "low",
+   "scenario": "Lock Work in Paint order, select Start, then click Work's row in Boxes. The row still accepts activation. The ordinary click replaces the selection with Work, which the scene's reachability guard then removes, leaving Start deselected. An unavailable row should decline selection without disturbing the current selection, and the same applies when the box inherits a lock or is hidden.",
+   "size": "function",
+   "cause": "the list dispatches selection clicks for unreachable nodes",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
   }
  ],
  "target": 1000,
  "lines": 1049,
- "reviewAt": "e3877c75b6dedbef9a5e47adbe9821bd812edfc3",
+ "reviewAt": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
  "fixMoves": [
   {
    "run": 821,
    "after": 3,
    "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "to": "e3877c75b6dedbef9a5e47adbe9821bd812edfc3",
+   "changed": true
+  },
+  {
+   "run": 840,
+   "after": 3,
+   "from": "e3877c75b6dedbef9a5e47adbe9821bd812edfc3",
+   "to": "daa4d2be950aa7c9bbc1d7710688b58be365dba5",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 3,
+   "from": "daa4d2be950aa7c9bbc1d7710688b58be365dba5",
+   "to": "32efc8f764a0dbe93fa5ecd8296176db49181261",
+   "kept": 1
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D14",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "32efc8f764a0dbe93fa5ecd8296176db49181261",
+   "to": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
    "changed": true
   }
  ]

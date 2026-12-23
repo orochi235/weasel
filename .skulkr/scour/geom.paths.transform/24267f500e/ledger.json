@@ -8,6 +8,8 @@
   "packages/geom/src/paths/spiroPath.ts",
   "packages/geom/src/paths/splitByClosure.ts",
   "packages/geom/src/paths/splitSubpaths.ts",
+  "packages/geom/src/paths/straightOverlaps.ts",
+  "packages/geom/src/paths/symmetryPairing.ts",
   "packages/geom/src/paths/transform.ts",
   "packages/geom/src/paths/transformPath.ts",
   "packages/geom/src/paths/tugPathEnd.ts",
@@ -126,6 +128,61 @@
    "at": "2026-12-07T02:00:30.332Z",
    "matcher": "claude-opus-5-5",
    "findings": 15
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.3575688,
+   "minutes": 1.4729999999999999,
+   "at": "2026-12-22T21:33:11.754Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.48320700000000005,
+   "minutes": 2.4940333333333333,
+   "at": "2026-12-22T21:35:49.166Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.46979760000000004,
+   "minutes": 2.4217,
+   "at": "2026-12-22T21:38:16.611Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.3573847,
+   "minutes": 1.4223333333333334,
+   "at": "2026-12-22T21:39:50.080Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.3647104,
+   "minutes": 1.5102499999999999,
+   "at": "2026-12-22T21:41:23.780Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -256,13 +313,21 @@
    "sightings": [
     8,
     9,
-    10
+    10,
+    11,
+    12,
+    13,
+    14
    ],
    "sources": {
     "codex": [
      8,
      9,
-     10
+     10,
+     11,
+     12,
+     13,
+     14
     ]
    },
    "carried": {
@@ -1315,6 +1380,229 @@
      10
     ]
    }
+  },
+  {
+   "id": "D47",
+   "claim": "A zero-translation affine can move an implicit path start",
+   "where": "packages/geom/src/paths/transformPath.ts:101 (transformPolygon)",
+   "severity": "medium",
+   "scenario": "Build an origin-free path consisting of lines from the implicit start to (20,0) and (20,10), then close it. Scale it so its coordinates exceed the automatic origin threshold. The implicit start must stay at (0,0), but automatic rebasing subtracts the picked origin only from explicit coordinates, and the implicit start moves to the picked origin. The first and closing edges both change.",
+   "size": "function",
+   "cause": "automatic rebasing ignores implicit starts when translation is zero",
+   "confidence": "sure",
+   "recurs": "D8",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Coincident anchors make a failed symmetry search revisit interchangeable assignments",
+   "where": "packages/geom/src/paths/symmetryPairing.ts:151 (pairAnchors)",
+   "severity": "medium",
+   "scenario": "Check reflection across the y-axis for a compound path with 12 coincident move-only subpaths at (0,0), followed by an open triangle with vertices (1,1), (2,1), (1,2) and three move-only subpaths at the reflected vertices. Every anchor has a candidate. The triangle has no matching segments, but discovering that at the triangle makes the search backtrack through all 12! assignments of the unrelated on-axis anchors before returning null.",
+   "size": "design",
+   "cause": "unrestricted backtracking over interchangeable candidates",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "A drag past a full curvature turn jumps to a short extension",
+   "where": "packages/geom/src/paths/tugPathEnd.ts:108 (lengthToward)",
+   "severity": "medium",
+   "scenario": "In curvature mode, move the tug pointer along the circle to just short of a full turn, then just past it. With near close to one turn and the new principal angle slightly positive, the upper bound forces turns to zero and the extension jumps from almost a whole circle to a tiny arc. The continuous length nearest the previous sweep reaches the full-turn stop.",
+   "size": "function",
+   "cause": "wrapping is bounded before clamping the continuous sweep",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Extra coincident control points inherit a Spiro kind from an already matched point",
+   "where": "packages/geom/src/paths/spiroPath.ts:209 (spiroContoursFromControl)",
+   "severity": "low",
+   "scenario": "Add another anchor at a right-kind point's position in a Spiro control path, changing the anchor count. The original point consumes its old kind, and the new anchor also gets right from the exhausted bucket, even with fallback set to smooth. The new point can force an additional straight segment although no prior point remains for it to match.",
+   "size": "line",
+   "cause": "exhausted position buckets repeat their last kind",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Axis-aligned transforms misplace degenerate rectangles under shear",
+   "where": "packages/geom/src/paths/transformPath.ts:33 (transformPath)",
+   "severity": "medium",
+   "scenario": "Apply the x-shear [1, 0, 2, 1, 0, 0] to a zero-height rectangle at (10, 20) of width 30. Its horizontal segment stays axis-aligned and should start at (50, 20), but the rect fast path drops the shear contribution to its base point and starts at (10, 20). A zero-width rectangle has the analogous failure under y-shear.",
+   "size": "line",
+   "cause": "omitted off-diagonal terms in base-point transform",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Symmetry search can enumerate factorially many unrelated pairings",
+   "where": "packages/geom/src/paths/symmetryPairing.ts:154 (pairAnchors)",
+   "severity": "medium",
+   "scenario": "Test reflection across x=0 on a compound path containing twelve overlaid open line subpaths on the mirror axis, followed by a line from (1, 0) to (2, 0) and isolated moves at (-1, 0) and (-2, 0). Every point has candidates, but the final line has no reflected segment. The search discovers that same failure for every permutation of the twelve earlier lines, making an interactive symmetry check effectively hang instead of returning null promptly.",
+   "size": "design",
+   "cause": "unrestricted backtracking across independent subpaths",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Deleting a split at an early cubic cusp changes the original curve",
+   "where": "packages/geom/src/paths/spanFit.ts:71 (fitSpan)",
+   "severity": "low",
+   "scenario": "Split the cubic with Bézier controls (3,-1), (-125,63), (3843,-3969), (11907,250047), all divided by 1024, at t=1/64 and then delete the inserted anchor. This cubic traces (3(64t−1)²,(64t−1)³)/1024, so the two handles at the split coincide with the cusp. impliedSplit rejects that pair and the fitter only tries parameters from 0.02 to 0.98, missing the exact split and refitting the controls instead of restoring the original cubic.",
+   "size": "function",
+   "cause": "split inference requires nonzero derivative and fallback excludes near-end splits",
+   "confidence": "likely",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Reversing a closed path drops a stored corner on a coincident closing anchor",
+   "where": "packages/geom/src/paths/winding.ts:135 (reversePath)",
+   "severity": "low",
+   "scenario": "Start a closed contour with a cubic and return to the starting point with an explicit line before Z. Store distinct corner specs on the initial M and the final L, which are separate editable anchors. The reversed final segment is now a cubic and folds onto the initial M. carryCorners keeps only the first spec, so reversing twice cannot recover the closing anchor's spec.",
+   "size": "function",
+   "cause": "reversing changes the closing anchor's folding eligibility",
+   "confidence": "sure",
+   "recurs": "D25",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "Removing a spiro control point can transfer its kind to a nearby surviving point",
+   "where": "packages/geom/src/paths/spiroPath.ts:203 (spiroContoursFromControl)",
+   "severity": "low",
+   "scenario": "A control contour contains a corner at (0, 0) followed by a smooth point at (0.0004, 0) and a third point farther away. Delete the first point. Both nearby points use the same rounded lookup key, so the surviving smooth point becomes a corner even though its coordinates still identify it exactly.",
+   "size": "function",
+   "cause": "rounded position key conflates distinct control points",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Spiro reshaping can add the old path origin to the new curve",
+   "where": "packages/geom/src/paths/spiroPath.ts:118 (spiroToPath)",
+   "severity": "medium",
+   "scenario": "Reshape a spiro path with an origin such as (20000, 0) so its new points lie wholly near (100, 100). The spiro editor passes the old polygon as like. anchorsToPath builds origin-free coordinates for the new curve but retains like.origin when the builder produces no origin. The curve and the points read back from it are then offset by 20000 units instead of landing at the edited positions.",
+   "fix": [
+    "packages/geom/src/paths/anchorWrite.ts"
+   ],
+   "size": "line",
+   "cause": "stale template origin survives coordinate replacement",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
   }
  ],
  "target": 2600,
@@ -1542,11 +1830,12 @@
     "matcher": "claude-opus-5-5",
     "findings": 3
    }
-  ]
+  ],
+  "lines": 5272
  },
  "lines": 1651,
  "firstArea": "geom.paths.part2_3",
- "reviewAt": "064feec1dc156ebbb23d207963d837243752ed03",
+ "reviewAt": "54bd1a6af0f10342954b71ff1a4037242f426e4c",
  "spotFixes": [
   {
    "id": "D8",
@@ -1655,6 +1944,22 @@
    "from": "04dfb0ed9554b7a6b93a34f5dc92ff7e439005f9",
    "to": "ef95e62cf3248f685607fa8b30b623b5255103bb",
    "changed": true
+  },
+  {
+   "run": 766,
+   "after": 10,
+   "from": "064feec1dc156ebbb23d207963d837243752ed03",
+   "to": "32eef14ba55b456e6c01e34c4450ce9be77d7b5b",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 10,
+   "from": "32eef14ba55b456e6c01e34c4450ce9be77d7b5b",
+   "to": "54bd1a6af0f10342954b71ff1a4037242f426e4c",
+   "kept": 0.989,
+   "gained": 2
   }
  ]
 }

@@ -1,11 +1,11 @@
 # routing.interactions.dispatcher.matching: saturation
 
-Repeated blind reviews of the area `routing.interactions.dispatcher.matching` (16 files, 2067 lines) at the frozen commit
+Repeated blind reviews of the area `routing.interactions.dispatcher.matching` (19 files, 2067 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.48, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.19. `skulkr scour report routing.interactions.dispatcher.matching` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
+Stopped: D54 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.34. `skulkr scour report routing.interactions.dispatcher.matching` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -20,9 +20,14 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   3 | codex  |       17 |   4 |       19 |   5 |  14 |       19.6 |    0.6 |     4.0% | $0.42 |    $0.04 |     2.7 |
 |   4 | codex  |       16 |   2 |       21 |   5 |   4 |       23.3 |    2.3 |     6.7% | $0.39 |    $0.06 |     2.6 |
 |   5 | codex  |       17 |   5 |       26 |   8 |   5 |       31.1 |    5.1 |     9.2% | $0.42 |    $0.06 |     3.0 |
-|   6 | codex  |        1 |   0 |       26 |   8 |   5 |       31.3 |    5.3 |     9.6% | $0.26 |    $0.07 |     1.8 |
-|   7 | codex  |       11 |  10 |       36 |  18 |   5 |       63.8 |   27.8 |    21.1% | $0.69 |    $0.07 |     3.7 |
-|   8 | codex  |       13 |   3 |       39 |  14 |  12 |       46.1 |    7.1 |    12.5% | $0.61 |    $0.08 |     3.6 |
+|   6 | codex  |        1 |   0 |       26 |   8 |   5 |       31.3 |    5.3 |     9.7% | $0.26 |    $0.07 |     1.8 |
+|   7 | codex  |       11 |  10 |       36 |  18 |   5 |       63.8 |   27.8 |    21.7% | $0.69 |    $0.07 |     3.7 |
+|   8 | codex  |       13 |   3 |       39 |  15 |  11 |       47.9 |    8.9 |    14.6% | $0.61 |    $0.08 |     3.6 |
+|   9 | codex  |        9 |   9 |       48 |  24 |  11 |       71.3 |   23.3 |    22.9% | $0.51 |    $0.08 |     2.5 |
+|  10 | codex  |        6 |   3 |       51 |  24 |  14 |       69.5 |   18.5 |    21.2% | $0.53 |    $0.08 |     2.3 |
+|  11 | codex  |        5 |   2 |       53 |  25 |  13 |       74.9 |   21.9 |    21.6% | $0.42 |    $0.09 |     1.6 |
+|  12 | codex  |        5 |   0 |       53 |  23 |  14 |       70.3 |   17.3 |    18.8% | $0.42 |    $0.09 |     1.6 |
+|  13 | codex  |        5 |   1 |       54 |  23 |  15 |       70.3 |   16.3 |    18.0% | $0.44 |    $0.10 |     1.8 |
 
 ## Estimates
 
@@ -31,7 +36,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| all sources | Chao2     |        45 |       53 |        8.0 |   15.4 |    15.6% |       – |
+| codex       | Chao2     |         5 |       15 |       21.4 |    6.4 |    21.3% |       – |
+| all sources | Chao2     |        50 |       68 |       13.0 |   25.9 |    18.8% |       – |
 
 ## Defects
 
@@ -40,11 +46,11 @@ Each source's column counts the occasions that found the defect.
 | id  | defect                                                                                                                                               | where                                                                                                                              | first | codex | severity |
 |-----|------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------|------:|------:|----------|
 | D1  | Auto-commit gives the outgoing UI action the incoming action’s dependencies.                                                                         | packages/routing/src/interactions/dispatcher/uiOngoing.ts:85                                                                       |     1 |     4 | medium   |
-| D2  | Reentrant UI starts orphan a live handle for the same action                                                                                         | packages/routing/src/interactions/dispatcher/uiOngoing.ts:108 (begin)                                                              |     2 |     7 | medium   |
+| D2  | Reentrant UI starts orphan a live handle for the same action                                                                                         | packages/routing/src/interactions/dispatcher/uiOngoing.ts:108 (begin)                                                              |     2 |     4 | medium   |
 | D3  | A UI start can survive cancellation during the prior handle's commit                                                                                 | packages/routing/src/interactions/dispatcher/uiOngoing.ts:85 (begin)                                                               |     2 |     2 | medium   |
 | D4  | An ineligible keymap binding can reserve a press and suppress a working drag                                                                         | packages/routing/src/interactions/dispatcher/predict.ts:18 (bindsInKeymap)                                                         |     2 |     4 | medium   |
 | D5  | A synchronous handle subscription can leave a listener and engaged owner behind after cancellation                                                   | packages/routing/src/interactions/dispatcher/inFlightGestures.ts:72 (open)                                                         |     2 |     4 | medium   |
-| D6  | A click-only keymap can block middle-button panning                                                                                                  | packages/routing/src/interactions/dispatcher/keymapRoute.ts:115 (routeThroughKeymap)                                               |     2 |     5 | medium   |
+| D6  | A click-only keymap can block middle-button panning                                                                                                  | packages/routing/src/interactions/dispatcher/keymapRoute.ts:115 (routeThroughKeymap)                                               |     2 |     4 | medium   |
 | D7  | Double-click keymap reservation tests the single-click body                                                                                          | packages/routing/src/interactions/dispatcher/keymapRoute.ts:122 (routeThroughKeymap)                                               |     2 |     4 | medium   |
 | D8  | Prediction chooses a carry action that cannot run at the current stage                                                                               | packages/routing/src/interactions/dispatcher/walk.ts:179 (walk)                                                                    |     2 |     4 | medium   |
 | D9  | Prediction says an ongoing eager-press binding fires when dispatch stops as misbound                                                                 | packages/routing/src/interactions/dispatcher/walk.ts:179 (walk)                                                                    |     2 |     2 | low      |
@@ -62,7 +68,7 @@ Each source's column counts the occasions that found the defect.
 | D21 | A teardown that explicitly preserves UI handles cancels a UI start.                                                                                  | packages/routing/src/interactions/dispatcher/uiOngoing.ts:100 (begin)                                                              |     4 |     2 | low      |
 | D22 | Prediction stops at an invalid hover binding that live dispatch skips.                                                                               | packages/routing/src/interactions/dispatcher/predict.ts:47 (routed)                                                                |     5 |     1 | low      |
 | D23 | Canceling an in-flight drag by hand-off publishes a live trail at onEnd.                                                                             | packages/routing/src/interactions/dispatcher/invocationCtx.ts:73 (pumpDrag)                                                        |     5 |     1 | low      |
-| D24 | An unbound long-press closes the keymap before its bound context-menu fallback can run.                                                              | packages/routing/src/interactions/dispatcher/keymapRoute.ts:123 (routeThroughKeymap)                                               |     5 |     2 | medium   |
+| D24 | An unbound long-press closes the keymap before its bound context-menu fallback can run.                                                              | packages/routing/src/interactions/dispatcher/keymapRoute.ts:123 (routeThroughKeymap)                                               |     5 |     1 | medium   |
 | D25 | The keymap can consume Escape without performing either Escape operation.                                                                            | packages/routing/src/interactions/dispatcher/keymapRoute.ts:83 (routeThroughKeymap)                                                |     5 |     1 | low      |
 | D26 | A throwing handle subscription leaves an ongoing action partially registered.                                                                        | packages/routing/src/interactions/dispatcher/inFlightGestures.ts:73 (open)                                                         |     5 |     1 | medium   |
 | D27 | `isEmptyOngoingHandle` treats a handle with only `onWheel` or `cursor` as empty, so the dispatcher drops it                                          | packages/routing/src/interactions/dispatcher/inFlightGestures.ts:118 (isEmptyOngoingHandle)                                        |     – |     0 | medium   |
@@ -92,3 +98,18 @@ Each source's column counts the occasions that found the defect.
 | D51 | Binding params are evaluated separately for the gate and for the action, so the action can run with params different from those that passed the gate | packages/routing/src/interactions/dispatcher/walk.ts:219 (walk)                                                                    |     8 |     1 | medium   |
 | D52 | resolveAll leaves out the declined candidates from the first keymap pass                                                                             | packages/routing/src/interactions/dispatcher/predict.ts:82 (resolveAll)                                                            |     8 |     1 | low      |
 | D53 | A replacement surface inherits the old surface's pending double-click state                                                                          | packages/routing/src/interactions/dispatcher/useGestureDispatcher.tsx:122 (useDispatcherIn)                                        |     8 |     1 | medium   |
+| D54 | Resolving candidates evaluates binding params thunks twice                                                                                           | packages/routing/src/interactions/dispatcher/walk.ts:306 (passVerdicts)                                                            |     9 |     5 | medium   |
+| D55 | Immediate bindings with different modifier roles are treated as duplicates, so one variant is suppressed                                             | packages/routing/src/interactions/dispatcher/walk.ts:192 (repeats)                                                                 |     9 |     4 | medium   |
+| D56 | Starting a UI handle from a subscription notification can orphan it                                                                                  | packages/routing/src/interactions/dispatcher/uiOngoing.ts:133 (begin)                                                              |     9 |     5 | medium   |
+| D57 | Auto-commit can erase a UI handle started by the prior handle's unsubscribe                                                                          | packages/routing/src/interactions/dispatcher/uiOngoing.ts:44 (commitPrior)                                                         |     9 |     1 | medium   |
+| D58 | A surface that removes its element can retain keyboard ownership                                                                                     | packages/routing/src/interactions/dispatcher/useKeyLease.ts:13 (useKeyLease)                                                       |     9 |     2 | medium   |
+| D59 | An ongoing action can get stuck in flight when started from a one-shot key                                                                           | packages/routing/src/interactions/dispatcher/invokerFit.ts:20 (invokerFit)                                                         |     9 |     1 | medium   |
+| D60 | Hover prediction hides bindings that dispatch will also run                                                                                          | packages/routing/src/interactions/dispatcher/predict.ts:58 (routed)                                                                |     9 |     2 | medium   |
+| D61 | An input consumed by a held keymap can be reserved using an action that cannot run                                                                   | packages/routing/src/interactions/dispatcher/predict.ts:18 (bindsInKeymap)                                                         |     9 |     1 | low      |
+| D62 | Prediction hides Escape's outside binding while a keymap and a gesture are both active                                                               | packages/routing/src/interactions/dispatcher/predict.ts:72 (routed)                                                                |     9 |     2 | low      |
+| D63 | Prediction says a multitouch release starts a new action                                                                                             | packages/routing/src/interactions/dispatcher/predict.ts:48 (routed)                                                                |    10 |     1 | low      |
+| D64 | Wrong-stage carry candidates are labeled shadowed even when no action won                                                                            | packages/routing/src/interactions/dispatcher/walk.ts:319 (passVerdicts)                                                            |    10 |     2 | low      |
+| D65 | Ongoing drop and paste bindings accept payloads their invoker cannot read                                                                            | packages/routing/src/interactions/dispatcher/invocationCtx.ts:188 (buildInvocationCtx)                                             |    10 |     1 | medium   |
+| D66 | Prediction names container scrolling at an edge where dispatch pans the viewport                                                                     | packages/routing/src/interactions/dispatcher/walk.ts:254 (walk)                                                                    |    11 |     1 | medium   |
+| D67 | Carry prediction ignores the handle that already owns the release                                                                                    | packages/routing/src/interactions/dispatcher/predict.ts:47 (routed)                                                                |    11 |     1 | medium   |
+| D68 | A keymap's long-press binding steals mouse drags                                                                                                     | packages/routing/src/interactions/dispatcher/keymapRoute.ts:52 (settlesInto)                                                       |    13 |     1 | medium   |

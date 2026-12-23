@@ -66,6 +66,61 @@
    "at": "2026-12-20T06:11:09.893Z",
    "matcher": "claude-opus-5-5",
    "findings": 10
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.28696239999999995,
+   "minutes": 0.9662999999999999,
+   "at": "2026-12-22T23:58:19.987Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.32071890000000003,
+   "minutes": 1.14235,
+   "at": "2026-12-22T23:59:32.591Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.2961593,
+   "minutes": 1.0156166666666666,
+   "at": "2026-12-23T00:00:35.109Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3095173,
+   "minutes": 1.0615,
+   "at": "2026-12-23T00:01:40.661Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3542358,
+   "minutes": 1.3134833333333333,
+   "at": "2026-12-23T00:03:04.602Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -85,12 +140,14 @@
    "confidence": "sure",
    "sightings": [
     1,
-    5
+    5,
+    10
    ],
    "sources": {
     "codex": [
      1,
-     5
+     5,
+     10
     ]
    },
    "carried": {
@@ -490,12 +547,14 @@
    "firstOccasion": 4,
    "sightings": [
     4,
-    5
+    5,
+    6
    ],
    "sources": {
     "codex": [
      4,
-     5
+     5,
+     6
     ]
    }
   },
@@ -557,6 +616,266 @@
    "sources": {
     "codex": [
      5
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Overlay readiness can return an overlay that has already closed",
+   "where": "packages/text-dom/src/testing/overlayReady.ts:14 (overlayReady)",
+   "severity": "low",
+   "scenario": "Call the helper for a loaded edit and switch the editing target or unmount it during either of the two settling frames. The helper resolves with the removed editable element, so the test can inspect or type into stale DOM. It should confirm the returned element still belongs to the host and is loaded after settling.",
+   "size": "function",
+   "cause": "readiness checked before yielding",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "The harness append helper bypasses the typing behavior it claims to exercise",
+   "where": "packages/text-dom/src/testing/textEditHarness.ts:35 (appendChar)",
+   "severity": "low",
+   "scenario": "In a commit test, arm bold at the end of plain text and use appendChar to simulate a keystroke. It inserts a DOM character directly, so pending bold never applies and onInput never runs. dispatchBeforeInput in the same harness exercises both paths. The helper should model a keystroke or explicitly expose itself as direct DOM seeding.",
+   "size": "function",
+   "cause": "DOM mutation bypasses input events",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Switching edit targets overwrites an edit opened by the commit callback",
+   "where": "packages/text-dom/src/useTextEdit.ts:60 (startEdit)",
+   "severity": "medium",
+   "scenario": "Edit A, change its text, then call startEdit(\"b\"). In A's onChange, call startEdit(\"c\"), as the ownership tests already do with a replacement edit during a standalone commit. The nested call opens C and the commit correctly leaves it open, but the outer startEdit resumes and replaces it with B. C receives onStart and onEnd without ever opening an overlay. A replacement edit explicitly started by the commit callback should survive the original switch.",
+   "size": "function",
+   "cause": "switch resumes without checking session ownership",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Calling startEdit on the already active edit silently drops its requested caret",
+   "where": "packages/text-dom/src/useTextEdit.ts:59 (startEdit)",
+   "severity": "low",
+   "scenario": "Start editing A, then call startEdit(\"a\", { caret: \"end\" }) while the text is selected. The call updates initialCaretRef, but useEditingId skips the same ID and no overlay work runs, so the next keystroke still replaces the selection. Apply the explicit caret request to the active overlay or document that a same-ID call ignores it.",
+   "fix": [
+    "packages/text-dom/src/textEditTypes.ts"
+   ],
+   "size": "function",
+   "cause": "caret option consumed only on session creation",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Selection and armed style disappear while an edit waits for a replacement container",
+   "where": "packages/text-dom/src/useTextEdit.ts:85 (useTextEdit)",
+   "severity": "medium",
+   "scenario": "A host selects a word or arms bold at a caret, temporarily passes container: null during a container swap, and keeps its editing controls mounted. Cleanup clears the selection and pending style. The next effect recovers the carried edit but returns before republishing either, so the controls show node-wide style for a session that is still open and still holds its selection and armed style.",
+   "size": "function",
+   "cause": "public selection state tied to overlay teardown",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "The setStyle doc promises a persistence path for bold and italic when no run writer is given",
+   "where": "packages/text-dom/src/textEditTypes.ts:129 (TextEditOptionsBase.setStyle)",
+   "severity": "medium",
+   "scenario": "A plain-text integration with only setText selects a word and presses the bold shortcut. The overlay styles the word, but commit writes only the plain string and reopening loses the bold span. The documentation says bold and italic need neither of the stated writers, although scoped formatting still needs setRuns or onChange to survive a commit.",
+   "size": "line",
+   "cause": "run expressibility conflated with persistence",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "The styling-only test harness reopens committed text from the original runs instead of the committed ones",
+   "where": "packages/text-dom/src/testing/textEditHarness.ts:149 (makeTrackingHarness)",
+   "severity": "low",
+   "scenario": "Extend the overlay style suite's existing tracking-harness edit-and-commit flow to reopen the same node and check its text or formatting. The first commit records the changed runs in runCommits, but both readers still read the constructor argument, so the reopened overlay silently loses the committed edit.",
+   "size": "function",
+   "cause": "commit log disconnected from harness read state",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "The draft callback can report formatting that commit will discard",
+   "where": "packages/text-dom/src/textEditTypes.ts:149 (TextEditOptionsBase.onInput)",
+   "severity": "low",
+   "scenario": "A plain-text host supplies `setText` and `onInput` to mirror text on a path. Select a word and press the bold shortcut. The draft includes bold runs, so the mirror shows bold, but committing only invokes the plain-text setter and loses the formatting. The documented \"what a commit would write now\" contract needs to describe the writer-dependent payload or the hook needs to project the draft through the configured writers.",
+   "fix": [
+    "packages/text-dom/src/useTextEdit.ts"
+   ],
+   "size": "design",
+   "cause": "draft projection ignores the configured writers",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Switching nodes publishes the previous node's selection and formatting under the new ID",
+   "where": "packages/text-dom/src/useTextEdit.ts:143 (useTextEdit)",
+   "severity": "medium",
+   "scenario": "Apply a pending bold style at A's caret, then open B. The first committed render with `editingId === 'b'` still returns A's selection, pending style and range style, and computes B's effective style using those values. A toolbar observing B in a layout effect reads A's formatting. The previous session's selection state needs to be excluded from the return value when the session changes.",
+   "size": "function",
+   "cause": "selection and style state are reset only during passive effect cleanup",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "The selection helper collapses backward selections",
+   "where": "packages/text-dom/src/testing/textEditHarness.ts:64 (selectChars)",
+   "severity": "low",
+   "scenario": "A test calls selectChars(overlay, 3, 1) on \"abcd\" to select \"bc\" with its focus at offset 1. Setting the Range end before its start collapses the range at offset 1, so a test of selection styling instead exercises pending caret styling. The helper should preserve both endpoints and their direction.",
+   "size": "function",
+   "cause": "directed endpoints written into an ordered Range",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "The pose's font-size instructions give the wrong size for screen-pixel text",
+   "where": "packages/text-dom/src/textEditTypes.ts:37 (TextEditScreenPose.fontSize)",
+   "severity": "medium",
+   "scenario": "A host edits a label with style.fontSize of { px: 16 } at view scale 2. The documented formula treats the style as a number without zoom and calls for the world-unit style value with zoom. With zoom set to 2, using 16 for the stated style value renders 32px. The renderer's own caller in textEditScreenPose.ts resolves the screen length against the view scale first and supplies 8, which the overlay scales back to 16px. The instructions need to cover the supported screen-length variant.",
+   "size": "line",
+   "cause": "pose contract assumes numeric font sizes",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Atomic and split commit writers can be supplied together",
+   "where": "packages/text-dom/src/textEditTypes.ts:218 (TextEditWriters)",
+   "severity": "low",
+   "scenario": "Migrate a host with an existing setText and setRuns to onChange by spreading its existing options and adding the atomic writer. The resulting options typecheck, although writeEdit calls only onChange and silently drops the existing writers. The types can require an exclusive writer choice so this migration is checked at compile time.",
+   "fix": [
+    "packages/text-dom/src/overlayDraft.ts",
+    "packages/text-dom/src/useTextEdit.session.test.ts"
+   ],
+   "size": "design",
+   "cause": "fallback writers allowed in the atomic writer variant",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
     ]
    }
   }
@@ -722,13 +1041,19 @@
   "lines": 3872
  },
  "firstArea": "text-dom_5",
- "reviewAt": "daa4d2be950aa7c9bbc1d7710688b58be365dba5",
+ "reviewAt": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
  "drifts": [
   {
    "after": 0,
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "kept": 0.931
+  },
+  {
+   "after": 5,
+   "from": "36d916243fb33ac82e61dbe8f47315d13c11f9dd",
+   "to": "32efc8f764a0dbe93fa5ecd8296176db49181261",
+   "kept": 1
   }
  ],
  "lines": 755,
@@ -738,6 +1063,24 @@
    "after": 5,
    "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "to": "daa4d2be950aa7c9bbc1d7710688b58be365dba5",
+   "changed": true
+  },
+  {
+   "run": 931,
+   "after": 5,
+   "from": "daa4d2be950aa7c9bbc1d7710688b58be365dba5",
+   "to": "36d916243fb33ac82e61dbe8f47315d13c11f9dd",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D23",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "32efc8f764a0dbe93fa5ecd8296176db49181261",
+   "to": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
    "changed": true
   }
  ]

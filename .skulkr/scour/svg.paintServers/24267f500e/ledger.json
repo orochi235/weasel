@@ -1813,9 +1813,27 @@
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "e5288791229bf90ac8ac6297b00065de66b62530",
    "changed": true
+  },
+  {
+   "id": "D44",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "2b1a2fcd6f989b52955002e55e20a4310dab4089",
+   "to": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "changed": true
+  },
+  {
+   "id": "D46",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "to": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "changed": false
   }
  ],
- "reviewAt": "d21aa22c83e6f006ef71a6fa2b8482962b89cd36",
+ "reviewAt": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
  "firstArea": "svg.part2_2",
  "fixMoves": [
   {
@@ -1823,6 +1841,13 @@
    "after": 5,
    "from": "e5288791229bf90ac8ac6297b00065de66b62530",
    "to": "d4d995f81233ff71b786a43a318831b75710de2c",
+   "changed": true
+  },
+  {
+   "run": 992,
+   "after": 10,
+   "from": "d21aa22c83e6f006ef71a6fa2b8482962b89cd36",
+   "to": "2b1a2fcd6f989b52955002e55e20a4310dab4089",
    "changed": true
   }
  ],

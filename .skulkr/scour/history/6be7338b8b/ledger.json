@@ -2,6 +2,7 @@
  "area": "history",
  "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
  "files": [
+  "packages/history/src/branchReachability.ts",
   "packages/history/src/createSwapOp.ts",
   "packages/history/src/entryOps.ts",
   "packages/history/src/forks.ts",
@@ -1025,13 +1026,20 @@
   }
  ],
  "lines": 2087,
- "reviewAt": "63f65565727e99edbb9e95f438494544cc43e09d",
+ "reviewAt": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
  "fixMoves": [
   {
    "run": 181,
    "after": 9,
    "from": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
    "to": "d84d80fcfa589fb171ac235343e319211b7f07c1",
+   "changed": true
+  },
+  {
+   "run": 1013,
+   "after": 16,
+   "from": "63f65565727e99edbb9e95f438494544cc43e09d",
+   "to": "2299bea70ed0deb38e06812416ada9a133eeb9de",
    "changed": true
   }
  ],
@@ -1042,6 +1050,35 @@
    "to": "63f65565727e99edbb9e95f438494544cc43e09d",
    "kept": 0.946,
    "gained": 1
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D12",
+   "run": null,
+   "verdict": "fixed",
+   "after": 16,
+   "from": "2299bea70ed0deb38e06812416ada9a133eeb9de",
+   "to": "2299bea70ed0deb38e06812416ada9a133eeb9de",
+   "changed": false
+  },
+  {
+   "id": "D17",
+   "run": null,
+   "verdict": "fixed",
+   "after": 16,
+   "from": "2299bea70ed0deb38e06812416ada9a133eeb9de",
+   "to": "2299bea70ed0deb38e06812416ada9a133eeb9de",
+   "changed": false
+  },
+  {
+   "id": "D23",
+   "run": null,
+   "verdict": "fixed",
+   "after": 16,
+   "from": "2299bea70ed0deb38e06812416ada9a133eeb9de",
+   "to": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "changed": true
   }
  ]
 }

@@ -1,0 +1,369 @@
+{
+ "run": 1163,
+ "areas": [
+  {
+   "area": "apps.guide-stoat.src.steps.15-keys",
+   "ledgerCommit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b5b81ba5f582d31c74238c18af38d531a084fa2c",
+     "defects": [
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/15-keys/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/15-keys/Stoat.tsx",
+        "apps/guide-stoat/src/steps/15-keys/commands.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/15-keys/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/15-keys/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/15-keys/move.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/15-keys/move.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/15-keys/Stoat.css"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "- [D20] The dispatch log misses the press that activates a canvas (scour): fixed 968bb07730",
+       "sha": "968bb07730"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "- [D23] Fit page shows only part of the page on a narrow canvas (scour): fixed 30e6ac3647. The narrow-frame browser test has not run.",
+       "sha": "30e6ac3647"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "- [D16] The panned caption makes the stage scrollable (scour): fixed 30e6ac3647. I used `overflow: clip` where the ruling said `hidden`, because a `hidden` box can still be scrolled by focus or script. The browser test has not run.",
+       "sha": "30e6ac3647"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "- [D27] Canceling a color drag undoes a separate layer edit (scour): fixed bcbb1e3940",
+       "sha": "bcbb1e3940"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "- [D24] Own move uses the press-time parent transform (scour): fixed 3646d10c09",
+       "sha": "3646d10c09"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "- [D22] A box locked mid-drag is still written on release (scour): fixed 3646d10c09. A box hidden mid-drag now stays put too.",
+       "sha": "3646d10c09"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "- [D21] The log has no height in a short frame (scour): fixed eb812af705. The minimum height is on the row holding the canvas and panels, not on `.stoat-main` as in step 13, so the sidebar stays reachable too. The browser test has not run.",
+       "sha": "eb812af705"
+      }
+     ],
+     "commits": 18,
+     "branch": "scour1163-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 42,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3,
+       "total": 3
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.9913166,
+     "minutes": 8.02669
+    }
+   ]
+  },
+  {
+   "area": "apps.guide-stoat.src.steps.11-save",
+   "ledgerCommit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b5b81ba5f582d31c74238c18af38d531a084fa2c",
+     "defects": [
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/11-save/file.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": true,
+       "files": [
+        "apps/guide-stoat/src/steps/11-save/Stoat.tsx",
+        "apps/guide-stoat/src/steps/11-save/commands.ts",
+        "apps/guide-stoat/src/steps/11-save/file.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": true,
+       "files": [
+        "apps/guide-stoat/src/steps/11-save/commands.ts",
+        "apps/guide-stoat/src/steps/11-save/file.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/11-save/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/11-save/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/11-save/drawBox.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/11-save/TreePanel.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "- [D20] Add box is enabled with no boxes layer (scour): fixed dfc24d20ab. The same fix is in step 14.",
+       "sha": "dfc24d20ab"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "- [D15] Save can persist a color preview that has no undo entry (scour): fixed 4a7a191dbd. The call is recorded in `docs/unruled.md`.",
+       "sha": "4a7a191dbd"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "- [D14] An earlier Open finishing late overwrites a later one (scour): fixed e4e532b6a8",
+       "sha": "e4e532b6a8"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "- [D18] A narrow frame pushes the sidebar offscreen (scour): fixed 4207753f9f. I took step 10's sidebar limits but not its scrolling stage, which the step 15 ruling found leaves Fit page showing part of the page. The canvas narrows instead. The browser test has not run.",
+       "sha": "4207753f9f"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "- [D17] The color slider rescales mid-drag (scour): fixed 3d26b7d969",
+       "sha": "3d26b7d969"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "- [D16] Rounded boxes are hit in their empty corners (scour): fixed 5f715ab17d. The test covers the corner and the stroke with no pick tolerance.",
+       "sha": "5f715ab17d"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "- [D21] A node id starting `layer:` aliases a layer's row (scour): fixed 794e077c3e",
+       "sha": "794e077c3e"
+      }
+     ],
+     "commits": 18,
+     "branch": "scour1163-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 42,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3,
+       "total": 3
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.9913166,
+     "minutes": 8.02669
+    }
+   ]
+  },
+  {
+   "area": "apps.guide-stoat.src.steps.14-drags",
+   "ledgerCommit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b5b81ba5f582d31c74238c18af38d531a084fa2c",
+     "defects": [
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/14-drags/move.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/14-drags/move.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/14-drags/Stoat.tsx",
+        "apps/guide-stoat/src/steps/14-drags/Stoat.css"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/14-drags/Stoat.css"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/14-drags/edits.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/14-drags/commands.ts",
+        "apps/guide-stoat/src/steps/14-drags/file.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "- [D20] A box hidden mid-drag still moves (scour): fixed 1c9e24497b",
+       "sha": "1c9e24497b"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "- [D23] Own move overwrites a newer pose edit (scour): fixed 1c9e24497b",
+       "sha": "1c9e24497b"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "- [D17] Widening the panels pushes them out of the frame (scour): fixed f20e5c1659. The browser test has not run.",
+       "sha": "f20e5c1659"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "- [D21] The log collapses to zero height (scour): fixed eb812af705. The browser test has not run.",
+       "sha": "eb812af705"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "- [D19] Recolor is enabled with fewer than two boxes (scour): fixed 61c9904bcb",
+       "sha": "61c9904bcb"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "- [D22] An older Open overwrites a newer document (scour): fixed e4e532b6a8",
+       "sha": "e4e532b6a8"
+      }
+     ],
+     "commits": 18,
+     "branch": "scour1163-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 42,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3,
+       "total": 3
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.7068428,
+     "minutes": 6.880019999999999
+    }
+   ]
+  }
+ ],
+ "commit": "b5b81ba5f582d31c74238c18af38d531a084fa2c",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-23T12:48:20.893Z",
+ "landing": "main merged 6ed3c76641 by hand"
+}

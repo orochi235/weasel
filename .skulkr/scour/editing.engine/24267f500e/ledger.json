@@ -4,6 +4,7 @@
  "files": [
   "packages/editing/src/deps/presetDeps.tsx",
   "packages/editing/src/deps/resizePolicy.ts",
+  "packages/editing/src/deps/sceneLeaves.ts",
   "packages/editing/src/engine.ts",
   "packages/editing/src/engineStandardActions.ts",
   "packages/editing/src/groups.ts",
@@ -36,6 +37,61 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
    "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.36634140000000004,
+   "minutes": 1.3549,
+   "at": "2026-12-22T23:47:17.168Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.4141575,
+   "minutes": 1.81175,
+   "at": "2026-12-22T23:49:07.156Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.40300800000000003,
+   "minutes": 1.7254999999999998,
+   "at": "2026-12-22T23:50:56.720Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3730153,
+   "minutes": 1.48875,
+   "at": "2026-12-22T23:52:28.397Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.36234199999999994,
+   "minutes": 1.3969,
+   "at": "2026-12-22T23:53:57.364Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
   }
  ],
  "defects": [
@@ -82,6 +138,335 @@
      1
     ]
    }
+  },
+  {
+   "id": "D3",
+   "claim": "SVG text is discarded when an unsupported file accompanies it",
+   "where": "packages/editing/src/ingest/svgHandler.ts:108 (kitSvgHandler.handle)",
+   "severity": "medium",
+   "scenario": "A drag carries valid SVG markup as text/plain and a PDF with no registered PDF handler. Ingest routes the SVG string to kit:svg, but the presence of the unmatched PDF suppresses conversion of that string and nothing lands. The SVG should land, as the ghost for this combination indicates.",
+   "fix": [
+    "packages/editing/src/ingest/ghost.ts"
+   ],
+   "size": "function",
+   "cause": "file presence is treated as successful handling of another representation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A malformed first clipboard flavor masks a usable copy in another flavor",
+   "where": "packages/editing/src/ingest/weaselJsonHandler.ts:65 (kitWeaselJsonHandler.handle)",
+   "severity": "medium",
+   "scenario": "A clipboard event offers an empty custom Weasel MIME string first and a valid Weasel copy as text/plain second. Both are claimed by kit:weasel-json. It tries the empty custom flavor, returns on parse failure, and loses the usable copy. It should use the first usable representation of the copy.",
+   "fix": [
+    "packages/editing/src/ingest/weaselJsonHandler.ts"
+   ],
+   "size": "function",
+   "cause": "first match wins before validation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A newly attached scene is seeded from the hook's original props instead of the current ones",
+   "where": "packages/editing/src/selection/useSelection.ts:130 (useSelection)",
+   "severity": "medium",
+   "scenario": "Mount the hook with scene A and initial ['a'], then reuse the component for empty scene B with initial ['b']. The effect writes 'a' into scene B, or leaves B empty if B rejects unknown ids. The initial value supplied for scene B should seed it with 'b'.",
+   "fix": [
+    "packages/editing/src/selection/useSelection.ts"
+   ],
+   "size": "line",
+   "cause": "initial options are captured for the component lifetime instead of the store attachment",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "An intervening selection change can leave a stale range anchor after undo, so the next range click starts from the wrong ID",
+   "where": "packages/editing/src/selection/useSelection.ts:83 (createSelection.applyClick)",
+   "severity": "medium",
+   "scenario": "In order A–E click B, then Shift-click D to select B–D with anchor B. A command changes the selection, then undo restores B–D. Shift-click E extends from B because the restored ids compare equal by value. The documented fallback after an external write such as undo should range from D, the last restored id.",
+   "fix": [
+    "packages/editing/src/selection/useSelection.ts"
+   ],
+   "size": "design",
+   "cause": "equal selection contents are mistaken for uninterrupted selection history",
+   "confidence": "sure",
+   "recurs": "D1",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "The kit binding sweep omits the opacity scrub tool, so its bindings go unchecked",
+   "where": "packages/editing/src/integration/core/canvas/SceneCanvas/kitSweep.fixture.tsx:132 (builtinTools)",
+   "severity": "low",
+   "scenario": "Run the kit binding ID, phase, or collision checks. The exported useOpacityScrubTool hook used by WeaselDraw builds two wheel bindings and an action, but the module walk only visits values and builtinTools never calls that hook. Changes to those bindings escape the kit-wide checks.",
+   "fix": [
+    "packages/editing/src/integration/core/canvas/SceneCanvas/kitSweep.fixture.tsx"
+   ],
+   "size": "function",
+   "cause": "incomplete hook-built tool inventory",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "The kit binding sweep misses double-click group entry and Escape group exit, so those bindings go unchecked",
+   "where": "packages/editing/src/integration/core/canvas/SceneCanvas/kitSweep.fixture.tsx:95 (Sweep.preset)",
+   "severity": "low",
+   "scenario": "The select preset creates the group-entry contribution through its build callback. The sweep visits only static fields and ambient, and no factory call in the sweep creates that contribution separately. The group.enter and group.leave.key bindings escape both checks even though they run on the bundled select canvas.",
+   "size": "function",
+   "cause": "ignores contributions built by presets",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A drop restarts the next clipboard paste cascade from its drop point",
+   "where": "packages/editing/src/ingest/weaselJsonHandler.ts:97 (kitWeaselJsonHandler.handle)",
+   "severity": "low",
+   "scenario": "Paste a Weasel payload, then use SceneCanvasApi.ingest with the same payload and an explicit point elsewhere. Paste the same clipboard payload again. The handler correctly ignores the paste cache on the pointed arrival but then replaces it with the drop result, so the next Cmd+V continues from the drop instead of the previous paste.",
+   "size": "line",
+   "cause": "pointed arrivals overwrite the paste-only cascade cache",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A locked outlined mark remains a Pathfinder operand",
+   "where": "packages/editing/src/deps/sceneLeaves.ts:103 (createSceneBooleansAdapter.getOutline)",
+   "severity": "medium",
+   "scenario": "Select an outlined text mark and an overlapping rectangle, then lock the text. The scene adapter still supplies the text outline because sourceOf checks frame invertibility and mark kind only. A locked path mark is excluded by leafPath in the same adapter. A caller previewing or applying the boolean directly through the exported adapter receives the locked text as a valid operand.",
+   "size": "line",
+   "cause": "outline fallback bypasses the path leaf editability checks",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "SVG text with an internal DOCTYPE subset is rejected",
+   "where": "packages/editing/src/ingest/svgHandler.ts:66 (sniffSvgText)",
+   "severity": "low",
+   "scenario": "Paste a valid SVG document as plain text with an internal DOCTYPE subset, such as an exported drawing that declares entities for repeated style values. The sniff stops at the first declaration's closing angle bracket inside the subset and then looks for the SVG root before reaching the actual end of the DOCTYPE. The same SVG is accepted by MIME when supplied as a file.",
+   "size": "function",
+   "cause": "DOCTYPE scan ignores internal subsets",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "The kit binding sweep omits the image tool, so its bindings go unchecked",
+   "where": "packages/editing/src/integration/core/canvas/SceneCanvas/kitSweep.fixture.tsx:132 (builtinTools)",
+   "severity": "low",
+   "scenario": "The binding-ID and phase tests run sweepKit. The image and opacity scrub hooks are exported as functions, which module scanning does not instantiate, and builtinTools calls neither. Their binding IDs and phases therefore escape the sweep, including both opacity wheel bindings and its hook-owned action.",
+   "size": "function",
+   "cause": "incomplete hook fixture",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "The imperative selection getter exposes the store's array as mutable, so a caller can alter the selection in place",
+   "where": "packages/editing/src/selection/useSelection.ts:50 (createSelection.get)",
+   "severity": "medium",
+   "scenario": "A host sorts the array returned by selection.get() to order the selected nodes for a menu command. The operation typechecks and mutates the store's live selection in place. Subscribers hear no change, and a later range press can use a different last ID. An imperative read should leave the stored order and its subscriptions intact.",
+   "fix": [
+    "packages/routing/src/vocabulary.ts"
+   ],
+   "size": "design",
+   "cause": "readonly store snapshot cast to mutable array",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A deferred scene adapter makes repeated OS paste use page-local coordinates as world coordinates",
+   "where": "packages/editing/src/ingest/weaselJsonHandler.ts:97 (kitWeaselJsonHandler.handle)",
+   "severity": "medium",
+   "scenario": "Paste OS clipboard JSON onto a page whose world origin is x=100 using a React-state adapter like the deferred adapter exercised in clipboardOps.test.tsx. The immediate snapshot is empty, so the handler caches the newly created nodes in page-local coordinates. Once the insert flushes, a second paste still uses that local data as a world snapshot and shifts the copy by the page origin in addition to the cascade offset. The in-memory paste path rereads the inserted IDs on the second paste and cascades from their world poses.",
+   "size": "function",
+   "cause": "cached local fallback without retrying the world snapshot",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Disabling native clipboard paste also drops the embedded SVG fallback",
+   "where": "packages/editing/src/ingest/weaselJsonHandler.ts:50 (kitWeaselJsonHandler.match)",
+   "severity": "medium",
+   "scenario": "Paste a WeaselDraw SVG through its plain-text flavor into an ingest canvas with clipboard.enabled false. The JSON handler claims the metadata-bearing SVG, then returns because there is no clipboard adapter. runIngest assigns the string to only that handler, so the SVG handler never gets to embed or unpack an otherwise valid SVG.",
+   "fix": [
+    "packages/core/src/domains/ingestion/contentHandlers.ts",
+    "packages/editing/src/ingest/svgHandler.ts"
+   ],
+   "size": "design",
+   "cause": "exclusive match before checking canvas capabilities",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "The SVG handler ignores clipboard strings explicitly typed as SVG",
+   "where": "packages/editing/src/ingest/svgHandler.ts:97 (kitSvgHandler.match)",
+   "severity": "medium",
+   "scenario": "An app copies an SVG-only flavor using the documented produceFlavors hook, as exercised by clipboardOps.test.tsx. A receive path supplying the resulting SVG as a string with MIME web image/svg+xml or image/svg+xml has no kit handler for it. The same markup supplied as text/plain is imported.",
+   "size": "line",
+   "cause": "only recognizes the plain-text string flavor",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
   }
  ],
  "target": 2600,
@@ -100,8 +485,48 @@
     "at": "2026-11-25T21:17:00.517Z",
     "findings": 1
    }
-  ]
+  ],
+  "lines": 3074
  },
  "lines": 1520,
- "firstArea": "editing_2"
+ "firstArea": "editing_2",
+ "reviewAt": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+ "fixMoves": [
+  {
+   "run": 639,
+   "after": 1,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "7679f7352df27d24c16415943ad347501e8825df",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 1,
+   "from": "7679f7352df27d24c16415943ad347501e8825df",
+   "to": "90491b2f73c62cab379240a7bd4ba7123a58b328",
+   "kept": 0.976,
+   "gained": 1
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D4",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "90491b2f73c62cab379240a7bd4ba7123a58b328",
+   "to": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "changed": true
+  },
+  {
+   "id": "D6",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "to": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "changed": false
+  }
+ ]
 }

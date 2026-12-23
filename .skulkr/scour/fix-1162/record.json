@@ -1,0 +1,306 @@
+{
+ "run": 1162,
+ "areas": [
+  {
+   "area": "svg.part4_6",
+   "ledgerCommit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b5b81ba5f582d31c74238c18af38d531a084fa2c",
+     "defects": [
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/draftWalk.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/draftWalk.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/draftWalk.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": true,
+       "files": [
+        "packages/svg/src/unpackFiles.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/unpackFiles.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/unpackFiles.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/use.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/use.ts",
+        "packages/svg/src/parse.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/use.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/underlyingValue.ts",
+        "packages/svg/src/lowerLeaf.ts",
+        "packages/svg/src/smil.ts",
+        "packages/svg/src/shapes.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cssGeometry.ts",
+        "packages/svg/src/underlyingValue.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/unreadProperties.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/unreadProperties.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/styleAt.ts",
+        "packages/svg/src/cssTransformBox.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/unpack.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/dropped.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] a page group's paint is lost on its children (scour): fixed 9751a526b7. A mark's children now also inherit a paint only where the mark's own element holds the same one.",
+       "sha": "9751a526b7"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] fit bounds include hidden layers (scour): fixed 72f716ae35",
+       "sha": "72f716ae35"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] a clipped mark hides its copies and leaves them out of the fit (scour): fixed 0a120c4662. The choice is recorded in `docs/unruled.md`.",
+       "sha": "0a120c4662"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] quadratic copying of child arrays (scour): fixed 72f716ae35",
+       "sha": "72f716ae35"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] fit leaves out stroke width (scour): fixed 72f716ae35. It recurs after D5, so the hand-built measurement is gone and core's `sceneContentBounds` now answers for every case.",
+       "sha": "72f716ae35"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] dropped files flatten live path effects (scour): fixed ef8c8cd542. An effect's own lengths shrink with a file shrunk to fit. Insert, undo, and redo are tested with the effect written ahead of its source.",
+       "sha": "ef8c8cd542"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] percent-encoded references are not resolved (scour): fixed 0e3ee327aa. This covers `<use>`, gradient `href`, paint, clip, marker, animation target, and `<mpath>` lookups.",
+       "sha": "0e3ee327aa"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] hidden `<use>` targets spend the budget (scour): fixed 5f865610b9",
+       "sha": "5f865610b9"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] inert descendants spend the budget (scour): fixed 5f865610b9",
+       "sha": "5f865610b9"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] a to-only radius animation loses the base radius (scour): fixed 7a39074531",
+       "sha": "7a39074531"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] a to-only animation starts from a rejected CSS length (scour): fixed 7a39074531",
+       "sha": "7a39074531"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] paint-order reported for an invisible stroke (scour): fixed 07b921f977",
+       "sha": "07b921f977"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] kerning of 0 is lost without a warning (scour): fixed ecb5e56faa",
+       "sha": "ecb5e56faa"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] a stroke-box origin in a `<use>` copy measures the original's stroke (scour): fixed 4569b930f6. The same climb is fixed for the transform box's viewport, white space, and language.",
+       "sha": "4569b930f6"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] the `mark` option's docs leave out the single-child case (scour): fixed 97680a9f06. Documentation only.",
+       "sha": "97680a9f06"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] paint-order reported for a line (scour): fixed 07b921f977",
+       "sha": "07b921f977"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour1162-svg.part4_6-b1",
+     "verify": {
+      "ok": true,
+      "files": 58,
+      "testFiles": {
+       "failed": 0,
+       "passed": 793,
+       "total": 793
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 4.734254600000001,
+     "minutes": 21.388766666666665
+    },
+    {
+     "n": 2,
+     "on": "5e49e7039faaf248d7f9f5ef2897af0676e87db9",
+     "defects": [
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/lengths.ts",
+        "packages/svg/src/useInstances.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/warm.ts",
+        "packages/text/src/textToPath.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "- [D39] A `<symbol>` used through `<use>` resolved percentages against the outer viewport (scour): fixed 2ad0d59e69. A symbol with no viewBox now sets up its own viewport the way a nested `<svg>` does. For a symbol or an `<svg>` drawn by a `<use>`, the size comes from the `<use>`'s `width` and `height` first, then the target's own, then 100% of the viewport around the `<use>`. The `<use>`'s values, including percentages and `auto`, are read against the viewport it sits in. With no sizes given, the result is the same as before, so the existing use.test.ts case still passes. The fix covers both the symbol case and the referenced `<svg>` case, and I added five `use.test.ts` cases for them. All five failed against the old `lengths.ts`.",
+       "sha": "2ad0d59e69"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "- [D33] Warm-up missed a failed outline load for the face a request actually draws in (scour): fixed eda27782ee. `loadOutlinesOf` now checks the requested face and the face it resolves to. The resolved face comes from a new `renderedFace` helper that `embeddingOf` also uses now. The report names the face that failed (family, weight, style). The new `warm.test.ts` test asks for bold from a family that only has regular, with the regular outlines broken. It failed before the fix and passes now.",
+       "sha": "eda27782ee"
+      }
+     ],
+     "commits": 2,
+     "branch": "scour1162-svg.part4_6-b2",
+     "verify": {
+      "ok": true,
+      "files": 58,
+      "testFiles": {
+       "failed": 0,
+       "passed": 793,
+       "total": 793
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.8988557999999996,
+     "minutes": 5.11955
+    }
+   ]
+  }
+ ],
+ "commit": "b5b81ba5f582d31c74238c18af38d531a084fa2c",
+ "on": "main",
+ "started": "2026-12-23T12:47:33.845Z",
+ "landing": "main merged 1a8201248a by hand"
+}

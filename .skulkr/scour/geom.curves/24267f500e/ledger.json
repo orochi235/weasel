@@ -73,6 +73,61 @@
    "at": "2026-12-20T05:24:10.256Z",
    "matcher": "claude-opus-5-5",
    "findings": 9
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.405084,
+   "minutes": 1.7982333333333334,
+   "at": "2026-12-22T21:08:34.079Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.47740829999999995,
+   "minutes": 2.7361666666666666,
+   "at": "2026-12-22T21:11:21.892Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.46995960000000003,
+   "minutes": 2.24695,
+   "at": "2026-12-22T21:13:40.469Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.362409,
+   "minutes": 1.2101833333333332,
+   "at": "2026-12-22T21:14:57.612Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3842349,
+   "minutes": 1.4892333333333334,
+   "at": "2026-12-22T21:16:28.563Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -436,6 +491,398 @@
      4
     ]
    }
+  },
+  {
+   "id": "D17",
+   "claim": "NURBS endpoint curvature is evaluated at an interior parameter instead of at the endpoint",
+   "where": "packages/geom/src/curves/nurbs.ts:126 (curvatureAt)",
+   "severity": "medium",
+   "scenario": "Use four anchors (0,0), (0,100), (100,100), (100,0) with weights 1, 0.001, 1, 1, all offered by the representation. At t=0 the derivative is (0,0.3) and the second derivative has x component 600, so signed curvature is about −6667. The stencil centered at 0.001 averages over the rapid change in tangent and yields a much smaller magnitude. The endpoint tooth reports that estimate rather than the endpoint curvature.",
+   "size": "function",
+   "cause": "fixed centered stencil shifted off endpoints",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7,
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "packages/geom/src/curves/nurbs.ts"
+   ]
+  },
+  {
+   "id": "D18",
+   "claim": "NURBS path conversion cuts off tight bends near light-weight endpoints",
+   "where": "packages/geom/src/curves/nurbs.ts:114 (toPath)",
+   "severity": "medium",
+   "scenario": "Use weights 0.001, 1, 1, 1 and anchors (0,0), (0,300), (300,0), (300,300). The first uniform chord spans t=0 to 1/64 and ends around (4.6,289), while at t=0.002 the curve is around (0.51,257). That point is over three world units from the rendered chord, enough to separate a point evaluated on the curve from the displayed stroke at 1× zoom.",
+   "size": "function",
+   "cause": "fixed parameter sampling ignores geometric flatness",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/geom/src/curves/nurbs.ts"
+   ]
+  },
+  {
+   "id": "D19",
+   "claim": "Polygon hit regions can exclude a point exactly on a horizontal boundary",
+   "where": "packages/geom/src/hitRegion.ts:66 (onRing)",
+   "severity": "medium",
+   "scenario": "For the ring (0,0), (49,0), (49,−10), (0,−10), ask whether it covers (1,0). The even-odd ray test excludes the maximum y edge. Projecting onto that edge and reconstructing x computes (49 / 2401) × 49, which rounds below 1. The resulting nonzero distance makes the boundary test fail, although the point lies exactly on the edge.",
+   "size": "function",
+   "cause": "exact zero test after rounded projection",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "packages/geom/src/hitRegion.ts"
+   ]
+  },
+  {
+   "id": "D20",
+   "claim": "Two quadratic strokes that touch can have no reported crossing",
+   "where": "packages/geom/src/intersect/segmentIntersections.ts:232 (segmentCrossings)",
+   "severity": "medium",
+   "scenario": "Intersect quadratic segments with controls (0,1), (3,−2), (6,4) and (0,−1), (3,2), (6,−4). They touch at (2,0) with both parameters 1/3. Every dyadic subdivision endpoint misses 1/3, so the two sets of chord endpoints stay strictly on opposite sides of y=0. Around the contact the chord extension slack is too small to seed Newton, and the flatness cutoff drops the contact.",
+   "size": "function",
+   "cause": "refinement requires a crossing between chords",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7,
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "packages/geom/src/intersect/segmentIntersections.ts"
+   ]
+  },
+  {
+   "id": "D21",
+   "claim": "Empty subpaths shift the reported index of later crossings",
+   "where": "packages/geom/src/intersect/pathSegments.ts:27 (pathSegments)",
+   "severity": "medium",
+   "scenario": "Read the SVG path M0 0 M10 10 L20 10 and cross it with M15 0 L15 20. The horizontal segment is in subpath 1 of the source. The parser drops the first move-only subpath, so the crossing reports subpath 0 despite PathSegment documenting an index among the path's subpaths. A caller using that stop to address the source path selects the move-only subpath.",
+   "fix": [
+    "packages/geom/src/booleans/contours.ts",
+    "packages/geom/src/intersect/pathCrossings.ts",
+    "packages/geom/src/paths/snipPath.ts"
+   ],
+   "size": "design",
+   "cause": "positional index assigned after removing empty subpaths",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A cache builder that reads its own key can recurse until the stack overflows",
+   "where": "packages/geom/src/bvh/settledCache.ts:49 (createSettledCache.read)",
+   "severity": "low",
+   "scenario": "A memoized geometry builder calls a helper that requests the same key from the cache with the same builder. With reads set to 1 the nested read immediately invokes the builder again, repeatedly, because the entry has no in-progress state. The cache should detect a circular build or give the nested read the same fallback it uses before a value is available.",
+   "fix": [
+    "packages/geom/src/bvh/settledCache.ts"
+   ],
+   "size": "function",
+   "cause": "cache entry has no in-progress state",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "The command coordinate-count API types unsupported opcodes as valid numbers",
+   "where": "packages/geom/src/commands.ts:52 (pathCommandCoordCount)",
+   "severity": "low",
+   "scenario": "A caller validating an imported Uint8Array of path commands can ask for the coordinate count of byte 5, for example when summing the expected coordinate count before walking the stream. The signature says number but returns undefined, so the sum becomes NaN. The walker already relies on this undefined result to identify an unknown opcode.",
+   "fix": [
+    "packages/geom/src/index.ts",
+    "packages/geom/src/paths/transform.ts",
+    "packages/geom/src/paths/cornerCarry.ts",
+    "packages/geom/src/booleans/ops.laws.pbt.test.ts"
+   ],
+   "size": "design",
+   "cause": "numeric lookup signature omits missing entries",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A point-sized query rectangle misses an open stroke that passes through it",
+   "where": "packages/geom/src/hitRegion.ts:105 (segmentMeets)",
+   "severity": "medium",
+   "scenario": "Query pathIntersectsRect with linePath from (0,0) to (10,0) and a rectangle at (5,0) with width and height zero. Neither segment endpoint is covered and the ring has only zero-length edges, which segmentsCross rejects. The function returns false even though the stroke and the query share (5,0).",
+   "fix": [
+    "packages/geom/src/hitRegion.ts"
+   ],
+   "size": "function",
+   "cause": "region contact uses a proper-segment crossing predicate for point edges",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Crossing deduplication can stall on an ordinary dense grid",
+   "where": "packages/geom/src/intersect/pathCrossings.ts:60 (pathCrossings)",
+   "severity": "medium",
+   "scenario": "Ask for crossings between two imported paths containing 500 separate horizontal lines and 500 separate vertical lines, each running across the grid. Their 250,000 distinct crossings each scan all earlier results to confirm uniqueness. That takes over 31 billion stop-pair comparisons in a synchronous API even though each segment pair is cheap.",
+   "fix": [
+    "packages/geom/src/intersect/pathCrossings.ts"
+   ],
+   "size": "function",
+   "cause": "deduplication scans every accepted result",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Cubic easing exports can emit time handles the runtime already clamps",
+   "where": "packages/geom/src/easingSpec.ts:57 (easingBezier)",
+   "severity": "medium",
+   "scenario": "Provide an animation key with a custom bezier of [-0.2, 0.3, 1.2, 0.7]. The runtime resolver clamps the first and third entries to 0 and 1, while easingBezier returns the original tuple. The CSS writer in packages/svg/src/animate/easing.ts uses that tuple verbatim and produces an invalid CSS timing function. The exported timing should match the curve that plays.",
+   "fix": [
+    "packages/svg/src/animate/easing.ts",
+    "packages/geom/src/easingSpec.ts"
+   ],
+   "size": "function",
+   "cause": "export reads unnormalized control points",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "The root package documentation omits a required runtime dependency",
+   "where": "packages/geom/src/index.ts:1 (package documentation)",
+   "severity": "low",
+   "scenario": "A consumer integrating the geometry kernel based on the root reference reads that blits is its only dependency. The root also re-exports easingSpec, which imports getOwn from @weasel-js/registry, and the manifest declares registry. The stated dependency footprint is wrong for consumers checking which packages their integration must resolve.",
+   "fix": [
+    "packages/geom/src/index.ts"
+   ],
+   "size": "line",
+   "cause": "package overview predates the registry import",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A zero-size RectPath produces four stroke segments and self-crossings",
+   "where": "packages/geom/src/intersect/pathSegments.ts:27 (pathSegments)",
+   "severity": "low",
+   "scenario": "Pass a RectPath with x=10, y=20, width=0, and height=0 to pathSegments. The rectangle parser supplies four zero-length lines and this function returns all four despite its documented omission of zero-length lines. pathCrossings then reports distinct self-crossings at (10,20) because their segment indices differ. The equivalent polygon command stream yields no segments or self-crossings.",
+   "fix": [
+    "packages/geom/src/booleans/contours.ts"
+   ],
+   "size": "function",
+   "cause": "rectangle parsing bypasses the zero-length filtering used for command paths",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Overlapping chords can invent a cut where the curves are disjoint",
+   "where": "packages/geom/src/intersect/segmentIntersections.ts:231 (segmentCrossings)",
+   "severity": "medium",
+   "scenario": "Intersect the horizontal quadratic with controls (0,0), (50,0), (100,0) and the shallow quadratic with controls (25,0), (75,0.00008), (125,0). Both pass the flatness test immediately. Their chords overlap from x=25 to x=100, so the code reports both ends. At x=100 the second curve is 0.00003 above the first, which passes the extent-scaled residual test. The only real intersection is at x=25. A trim using these crossings gets a false stop.",
+   "fix": [
+    "packages/geom/src/intersect/segmentIntersections.ts"
+   ],
+   "size": "function",
+   "cause": "chord overlap treated as curve overlap",
+   "confidence": "sure",
+   "recurs": "D9",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Offset flattening ignores errors past the finite chord's ends",
+   "where": "packages/geom/src/flatten.ts:61 (edgesWithin)",
+   "severity": "low",
+   "scenario": "Flatten the quadratic (0,0), (50,0.5), (100,0) with tolerance 0.6 and offset 100. The centerline bound is 0.5 and the normal contribution tested is about 0.005, so one chord is emitted. At its start the true upper offset edge is approximately (-1,99.995), one unit from the closest point of the emitted upper edge running from (0,100) to (100,100). The wide stroke exceeds the stated tolerance at its open end.",
+   "fix": [
+    "packages/geom/src/flatten.ts"
+   ],
+   "size": "function",
+   "cause": "offset error bounded against an infinite line",
+   "confidence": "sure",
+   "recurs": "D13",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Quadratic root solver returns the same real root twice",
+   "where": "packages/geom/src/curve.ts:38 (quadraticRoots)",
+   "severity": "low",
+   "scenario": "Solving t² - t + 0.25 for a tangency returns [0.5, 0.5]. The same solver feeds cubicAxisExtremaTs, which reports the same parameter twice for axis controls (0, 1, 0, 1). There is one distinct real solution, and the solver already returns a single root for a double root at zero.",
+   "size": "line",
+   "cause": "missing zero-discriminant case",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A point on a diagonal polygon edge can be classified as interior instead of on the boundary",
+   "where": "packages/geom/src/hitRegion.ts:62 (onRing)",
+   "severity": "medium",
+   "scenario": "For polygonRegion with vertices (0,0), (49,49), (49,0), inside(1,1) should be false. The ray cast counts the crossing at x=49 and excludes the one at x=1. The boundary test projects (1,1) onto the first edge, where 49 × (1/49) rounds below 1, so its squared distance is positive and inside returns true.",
+   "size": "function",
+   "cause": "boundary membership uses exact equality after a rounded projection",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
   }
  ],
  "target": 2600,
@@ -458,13 +905,20 @@
   "lines": 4856
  },
  "firstArea": "geom.part1_2",
- "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "reviewAt": "ecd8e389daf3ef0dac8f015b5d7bcca8b3add006",
  "fixMoves": [
   {
    "run": 682,
    "after": 0,
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "89cc8547d2873003568d097714143c77af8cafc6",
+   "changed": true
+  },
+  {
+   "run": 818,
+   "after": 4,
+   "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "to": "dcfd8d45053d5cf21ac511d446fc6d6a456deb0c",
    "changed": true
   }
  ],
@@ -475,6 +929,12 @@
    "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "kept": 1,
    "gained": 2
+  },
+  {
+   "after": 4,
+   "from": "dcfd8d45053d5cf21ac511d446fc6d6a456deb0c",
+   "to": "ecd8e389daf3ef0dac8f015b5d7bcca8b3add006",
+   "kept": 0.999
   }
  ],
  "lines": 2546

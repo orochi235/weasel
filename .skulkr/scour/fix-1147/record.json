@@ -1,0 +1,213 @@
+{
+ "run": 1147,
+ "areas": [
+  {
+   "area": "routing.interactions.dispatcher.gestures",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "2a308073d05f799d7173a15a559c17e1ac15b116",
+     "defects": [
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/gestureRun.ts",
+        "packages/routing/src/interactions/dispatcher/handOff.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/gestureRun.ts"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/gestureRun.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/gestureRun.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/gestureRun.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": true,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/gestureRun.ts"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/deferredStart.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/invocationCtx.ts",
+        "packages/routing/src/interactions/dispatcher/deferredStart.ts"
+       ]
+      },
+      {
+       "id": "D63",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/deferredStart.ts"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/dispatchCore.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/wheel.ts"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/dispatcher.ts"
+       ]
+      },
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/inFlightGestures.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "- `[D54]` a crossing release ignores a pass (scour): fixed f5cd6bc45d. The call that a declining start hands the drag on too is in `docs/unruled.md`.",
+       "sha": "f5cd6bc45d"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "- `[D58]` a new press overwrites a drag opened by the old drag's end (scour): fixed 6e14931ee5",
+       "sha": "6e14931ee5"
+      },
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "- `[D62]` a replacement gets the outer press's origin (scour): fixed 6e14931ee5",
+       "sha": "6e14931ee5"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "- `[D57]` a start that opens a replacement and then throws erases its trail (scour): fixed 6e14931ee5",
+       "sha": "6e14931ee5"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "- `[D60]` canceling from `start` leaves the gesture's facts behind (scour): fixed 6e14931ee5",
+       "sha": "6e14931ee5"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "- `[D59]` a trace subscriber can replace the hand-off taker (scour): fixed 6e14931ee5",
+       "sha": "6e14931ee5"
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "- `[D66]` a release during a held `start` becomes a cancel (scour): fixed d6ce20c90c",
+       "sha": "d6ce20c90c"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "- `[D55]` a pencil stroke drops its lift point (scour): fixed f5cd6bc45d. The trail rule is in `docs/unruled.md`.",
+       "sha": "f5cd6bc45d"
+      },
+      {
+       "id": "D63",
+       "verdict": "fixed",
+       "line": "- `[D63]` a deferred subscribe failure cancels at the press point (scour): fixed d6ce20c90c",
+       "sha": "d6ce20c90c"
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "- `[D65]` views added mid-drag reroute the held pointer (scour): fixed cbf4bfd683. It is the same rule as D15, so one map now decides routing for every pressed pointer, including those pinned to the root.",
+       "sha": "cbf4bfd683"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "- `[D56]` a nested wheel leaves the previous canvas holding the keyboard (scour): fixed 500d17ae5a. The call is in `docs/unruled.md`. One case is left as it was: a nested canvas with its keyboard on, which leaves the wheel to an outer one with its keyboard off, still takes the keys when the wheel reaches it.",
+       "sha": "500d17ae5a"
+      },
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "- `[D64]` a held key's repeat is taken outside its binding's reach (scour): fixed 2f98af4a93",
+       "sha": "2f98af4a93"
+      },
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "- `[D61]` a move sent during subscribe cannot hand off the drag (scour): fixed 6e14931ee5",
+       "sha": "6e14931ee5"
+      }
+     ],
+     "commits": 8,
+     "branch": "scour1147-routing.interactions.dispatcher.gestures-b1",
+     "verify": {
+      "ok": true,
+      "files": 41,
+      "testFiles": {
+       "failed": 0,
+       "passed": 694,
+       "total": 694
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 3.9329254000000007,
+     "minutes": 45.17465
+    }
+   ]
+  }
+ ],
+ "commit": "2a308073d05f799d7173a15a559c17e1ac15b116",
+ "on": "main",
+ "started": "2026-12-23T09:35:45.537Z",
+ "finished": "2026-12-23T13:55:42.545Z",
+ "stopped": true,
+ "landing": "main merged 05d03a3ce8 by hand"
+}

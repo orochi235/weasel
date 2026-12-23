@@ -1,0 +1,226 @@
+{
+ "run": 1140,
+ "areas": [
+  {
+   "area": "kernel3d.snap",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "2a308073d05f799d7173a15a559c17e1ac15b116",
+     "defects": [
+      {
+       "id": "D15",
+       "recurrent": true,
+       "files": [
+        "packages/kernel3d/src/screenPose.ts",
+        "packages/kernel3d/src/snap/session3d.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/deps.ts",
+        "packages/kernel3d/src/screenPose.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/screenPose.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/screenPose.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/screenPose.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/screenPose.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/snap/landing.ts",
+        "packages/kernel3d/src/snap/session3d.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/snap/landing.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/snap/reach3d.ts",
+        "packages/kernel3d/src/snap/session3d.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/snap/reach3d.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": true,
+       "files": [
+        "packages/kernel3d/src/snap/boxIndex.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/snap/boxIndex.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/pose3.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/project.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "- [D15] Tall geometry stops a level drag before it starts (scour): fixed 47c1873709",
+       "sha": "47c1873709"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "- [D14] Translating a perspective screen box overshoots (scour): fixed 67eef10e72",
+       "sha": "67eef10e72"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "- [D18] Resizing an off-origin primitive changes its camera depth (scour): fixed 67eef10e72",
+       "sha": "67eef10e72"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "- [D22] Uniform screen resize overshoots for a centered cube (scour): fixed 67eef10e72",
+       "sha": "67eef10e72"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "- [D24] A zero-width rectangle gives a box too short for the height (scour): fixed cb937f17ec",
+       "sha": "cb937f17ec"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "- [D20] `fromBounds` makes a box larger than the rectangle (scour): fixed 67eef10e72",
+       "sha": "67eef10e72"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "- [D21] The landing drops an angle constraint's fixed offset (scour): fixed 48e19997c6",
+       "sha": "48e19997c6"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "- [D26] Exact snap coordinates move a node off its tilted level plane (scour): fixed 48e19997c6. This covers a target that leaves some axis free. Where a target pins every axis, as in the reported scenario, its own coordinates win by the ruling, so the landing can still stand off the plane by up to 1e-6.",
+       "sha": "48e19997c6"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "- [D19] Geometry past the far plane can win a snap (scour): fixed 8e4f21c386",
+       "sha": "8e4f21c386"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "- [D25] Unlimited reach admits targets behind the camera (scour): fixed 8e4f21c386",
+       "sha": "8e4f21c386"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "- [D16] A settled snap index serves a replaced scene's boxes (scour): fixed 1489d960d0",
+       "sha": "1489d960d0"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "- [D17] A reused exclusion array keeps its old exclusions (scour): fixed 7755f777ca",
+       "sha": "7755f777ca"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "- [D13] A right-angle rotation stops a collapsed axis growing in `withAabb` (scour): fixed 007ebe8530. It is the same rule as D12, so one helper now decides collapse for both the ratio and the growth.",
+       "sha": "007ebe8530"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "- [D23] A fractional pane height changes the horizontal projection scale (scour): fixed 577529d3dd, with the same clamp in `axisMove/handles.ts`",
+       "sha": "577529d3dd"
+      }
+     ],
+     "commits": 10,
+     "branch": "scour1140-kernel3d.snap-b1",
+     "verify": {
+      "ok": true,
+      "files": 40,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2982,
+       "total": 2982
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 3.1802879999999996,
+     "minutes": 35.88845
+    }
+   ]
+  }
+ ],
+ "commit": "2a308073d05f799d7173a15a559c17e1ac15b116",
+ "on": "main",
+ "started": "2026-12-23T08:22:02.039Z",
+ "landing": "main merged e4b6fd7dc7 by hand"
+}

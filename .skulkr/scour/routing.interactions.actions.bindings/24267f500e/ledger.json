@@ -8,6 +8,7 @@
   "packages/routing/src/interactions/actions/actionIcon.typetest.ts",
   "packages/routing/src/interactions/actions/actionIds.ts",
   "packages/routing/src/interactions/actions/actionItems.ts",
+  "packages/routing/src/interactions/actions/actionScope.ts",
   "packages/routing/src/interactions/actions/actionSettings.ts",
   "packages/routing/src/interactions/actions/actionShortcuts.ts",
   "packages/routing/src/interactions/actions/actionTags.ts",
@@ -92,6 +93,61 @@
    "at": "2026-12-07T14:42:04.398Z",
    "matcher": "claude-opus-5-5",
    "findings": 12
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.4717827,
+   "minutes": 2.099,
+   "at": "2026-12-22T22:13:35.609Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3928724,
+   "minutes": 1.5814333333333335,
+   "at": "2026-12-22T22:15:16.130Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.4014575,
+   "minutes": 1.5327166666666667,
+   "at": "2026-12-22T22:16:52.103Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3775342,
+   "minutes": 1.51565,
+   "at": "2026-12-22T22:18:27.445Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.341431,
+   "minutes": 1.0926500000000001,
+   "at": "2026-12-22T22:19:36.546Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -392,14 +448,16 @@
     3,
     4,
     5,
-    6
+    6,
+    7
    ],
    "sources": {
     "codex": [
      3,
      4,
      5,
-     6
+     6,
+     7
     ]
    },
    "fix": [
@@ -914,6 +972,294 @@
      15
     ]
    }
+  },
+  {
+   "id": "D36",
+   "claim": "A second UI edit starts with a deps bag captured before the first edit commits, so it runs on stale dependencies",
+   "where": "packages/routing/src/interactions/actions/ActionsProvider.tsx:279 (registry.begin)",
+   "severity": "medium",
+   "scenario": "A UI-driven action reads a selection snapshot exposed as a dep, and its first handle changes that selection on commit. Starting another edit of the same action commits the first handle inside the dispatcher. The admission callback checks fresh deps after that commit, but the second handle starts and receives updates with the old bag, so it can edit the previous selection.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/uiOngoing.ts",
+    "packages/routing/src/interactions/dispatcher/dispatcherApi.ts"
+   ],
+   "size": "design",
+   "cause": "deps captured before committing prior handle",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Committing the prior UI edit can remove the action that the next edit then still starts",
+   "where": "packages/routing/src/interactions/actions/ActionsProvider.tsx:282 (registry.begin)",
+   "severity": "medium",
+   "scenario": "A settings action's first handle commits and mutes or unregisters its action, for example when committing closes the editing mode that owns it. A second begin made while the first is open reaches commitPrior, then admission and start both use the already-resolved descriptor. The vanished action can still start and leave a second handle in flight.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/uiOngoing.ts"
+   ],
+   "size": "function",
+   "cause": "admission captures descriptor across a side-effecting commit",
+   "confidence": "sure",
+   "recurs": "D21",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A hold whose action was replaced runs the replacement with the original action's dependency bag",
+   "where": "packages/routing/src/interactions/actions/holdPreview.ts:75 (holding)",
+   "severity": "medium",
+   "scenario": "Press a Pathfinder hold, then install a replacement for its target while the key is down. A replacement can declare an additional dep or an eligibility rule. Releasing resolves the replacement but checks and invokes it with the press's deps. For a newly required dep, a dev bag throws on the read and production supplies undefined. The replacement needs its own deps from the held scope.",
+   "fix": [
+    "packages/routing/src/interactions/actions/ActionsProvider.tsx"
+   ],
+   "size": "design",
+   "cause": "live descriptor paired with captured dependency bag",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A held action checks eligibility against a stale dep even when its descriptor stays registered",
+   "where": "packages/routing/src/interactions/actions/holdPreview.ts:79 (holding)",
+   "severity": "medium",
+   "scenario": "While a key is held, replace the ruleCtx source with one that now refuses the action, as a mode change can do. Release asks the rule again through the function captured on press. If that function still answers the old mode, the hold commits even though a fresh registry trigger would refuse it.",
+   "fix": [
+    "packages/routing/src/interactions/actions/ActionsProvider.tsx"
+   ],
+   "size": "function",
+   "cause": "release uses the press-time rule source",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "The ActionPresentation type lets an action declare both forms of presentation although they are meant to exclude each other",
+   "where": "packages/routing/src/interactions/actions/action.ts:84 (ActionPresentation)",
+   "severity": "low",
+   "scenario": "Give a settings action one form and two variants while assembling the descriptor with defineAction. It typechecks despite the declared exclusion. actionItems creates two entries and resolveMenu renders each as a settings submenu, so the same form appears twice and each edit can carry different variant params.",
+   "fix": [
+    "packages/routing/src/interactions/actions/defineAction.ts"
+   ],
+   "size": "design",
+   "cause": "mutually exclusive presentation fields typed independently",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Shortcut lists drop distinct non-ASCII letter alternatives",
+   "where": "packages/routing/src/interactions/actions/actionShortcuts.ts:47 (keySpecShortcuts)",
+   "severity": "low",
+   "scenario": "Give a key binding the alternatives ['n', 'ñ'] so that users can press either key. The event matcher takes either spelling, but the chip list drops ñ solely because it is non-ASCII and comes second, even for an unmodified shortcut.",
+   "size": "function",
+   "cause": "non-ASCII alternatives assumed to be modifier spellings",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/gestures/src/ui/usLayout.ts"
+   ]
+  },
+  {
+   "id": "D42",
+   "claim": "Held-action previews omit the view parameter that the final run is given",
+   "where": "packages/routing/src/interactions/actions/holdPreview.ts:67 (holding)",
+   "severity": "medium",
+   "scenario": "Bind a held action whose preview and immediate run use params.viewId to choose a camera. Press in a named view with no explicit binding params. The gate receives the view separately, but preview receives undefined params and uses its default view. Release injects the press's view into params and runs in the named view.",
+   "size": "function",
+   "cause": "view params assembled only at release",
+   "confidence": "sure",
+   "recurs": "D28",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Shortcut chips omit an additional physical key that the binding accepts",
+   "where": "packages/routing/src/interactions/actions/actionShortcuts.ts:45 (keySpecShortcuts)",
+   "severity": "low",
+   "scenario": "Use the held spec with key F13 and code ShiftLeft from packages/gestures/src/ui/match.test.ts. The matcher accepts the physical left Shift in addition to F13, but the shortcut projection lists only F13. Users inspecting the binding cannot discover the other key from its chips.",
+   "size": "function",
+   "cause": "projection ignores physical-code alternatives",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "During scope activation a dep subscriber can invoke an action on the previous canvas, because deps and actions are not switched together",
+   "where": "packages/routing/src/interactions/actions/ActionsProvider.tsx:227 (ActionsNode.activate)",
+   "severity": "medium",
+   "scenario": "Two canvases share root registries. Canvas A is active and a root dep subscriber reacts to selection changing across canvases by triggering an action through the root actions registry. Activating B synchronously notifies the dep subscriber before the actions tree switches, so the subscriber reads B's deps but trigger resolves and invokes on A. Scope activation should publish the new canvas consistently to subscribers.",
+   "fix": [
+    "packages/routing/src/interactions/actions/scopeNode.ts",
+    "packages/routing/src/interactions/actions/inputScope.tsx"
+   ],
+   "size": "design",
+   "cause": "scope trees publish activation separately",
+   "confidence": "sure",
+   "recurs": "D11",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A held shortcut drops the routed view when it rechecks eligibility on release",
+   "where": "packages/routing/src/interactions/actions/holdPreview.ts:79 (holding)",
+   "severity": "medium",
+   "scenario": "In a canvas with a minimap view, hold a preview shortcut whose action has an eligible.when rule that accepts only the minimap by RuleCtx.viewId. The dispatcher adds that view id when admitting the press. The release asks the published getRuleCtx thunk directly through eligibleNow, so it can see an absent or different view id and cancel a release that is still eligible in the hold's view.",
+   "size": "function",
+   "cause": "the release gate uses the base rule context without the routed view",
+   "confidence": "sure",
+   "recurs": "D9",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Imperative actions ignore the requested view in their eligibility gate",
+   "where": "packages/routing/src/interactions/actions/ActionsProvider.tsx:181 (ActionsNode.eligibleNow)",
+   "severity": "medium",
+   "scenario": "A menu triggers an action with { viewId: 'minimap' } and the action's eligible.when checks RuleCtx.viewId. The enabled predicate sees 'minimap', but the eligibility gate reads the base ruleCtx thunk without the requested view. Trigger, preview and begin can refuse an action admitted by the gesture dispatcher in that same view, or admit one excluded there.",
+   "fix": [
+    "packages/routing/src/interactions/actions/scopeOperationHost.ts"
+   ],
+   "size": "function",
+   "cause": "invocation view is forwarded only to enabled",
+   "confidence": "sure",
+   "recurs": "D7",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Distinct variants can generate the same registry item key",
+   "where": "packages/routing/src/interactions/actions/actionItems.ts:46 (actionItems)",
+   "severity": "low",
+   "scenario": "Register doc:align with variant left and doc with variant align:left. Both action ids are legal and each variant key is unique within its action. Both entries become doc:align:left. Menu lookup tries the first colon first, so that key always selects the variant of doc and cannot name the variant of doc:align. Neither action is registered under doc:align:left, so the documented standalone-action precedence does not address this collision.",
+   "fix": [
+    "packages/routing/src/menus/resolveMenu.ts"
+   ],
+   "size": "design",
+   "cause": "ambiguous delimiter in compound variant key",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
   }
  ],
  "target": 2600,
@@ -1082,17 +1428,25 @@
     "matcher": "claude-opus-5-5",
     "findings": 3
    }
-  ]
+  ],
+  "lines": 4087
  },
  "firstArea": "routing.interactions.actions_1",
  "lines": 2134,
- "reviewAt": "f4e201bc68bc5392daef8c5cc3c1bfe32fa16f8d",
+ "reviewAt": "8cd53a9a08a073c17b4d88df2c3c30b9ccc6a1b3",
  "fixMoves": [
   {
    "run": 342,
    "after": 6,
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "840f0e6e79bbd54ac970e7f752f2389b6c4a7b1c",
+   "changed": true
+  },
+  {
+   "run": 719,
+   "after": 6,
+   "from": "f4e201bc68bc5392daef8c5cc3c1bfe32fa16f8d",
+   "to": "89fbfcaca877cc8f2264bd26b583e4e6a0908f9e",
    "changed": true
   }
  ],
@@ -1105,6 +1459,15 @@
    "from": "840f0e6e79bbd54ac970e7f752f2389b6c4a7b1c",
    "to": "f4e201bc68bc5392daef8c5cc3c1bfe32fa16f8d",
    "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 6,
+   "from": "89fbfcaca877cc8f2264bd26b583e4e6a0908f9e",
+   "to": "8cd53a9a08a073c17b4d88df2c3c30b9ccc6a1b3",
+   "kept": 0.981,
+   "gained": 1
   }
  ]
 }

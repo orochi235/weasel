@@ -1,0 +1,287 @@
+{
+ "run": 1156,
+ "areas": [
+  {
+   "area": "svg.part4_4",
+   "ledgerCommit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b5b81ba5f582d31c74238c18af38d531a084fa2c",
+     "defects": [
+      {
+       "id": "D63",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/supports.ts"
+       ]
+      },
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/supports.ts"
+       ]
+      },
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/supports.ts"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/textBounds.ts"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/textBounds.ts"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/textBounds.ts"
+       ]
+      },
+      {
+       "id": "D68",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/serializeText.ts",
+        "packages/svg/src/readText.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/serializeText.ts"
+       ]
+      },
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/textWhitespace.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": true,
+       "files": [
+        "packages/svg/src/textWhitespace.ts"
+       ]
+      },
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/properties.ts"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": true,
+       "files": [
+        "packages/svg/src/svgTag.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/testing/roundTrip.ts"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/textLang.ts"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/textModes.ts"
+       ]
+      },
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/textOutlines.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D63",
+       "verdict": "fixed",
+       "line": "- **[D63] `@supports` rejected a declaration containing a CSS comment** (scour): fixed 42b78b9c69.",
+       "sha": "42b78b9c69"
+      },
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "- **[D67] `@supports` accepted two declarations as one** (scour): fixed 42b78b9c69.",
+       "sha": "42b78b9c69"
+      },
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "- **[D72] `@supports` rejected the `marker` shorthand the cascade honors** (scour): fixed 42b78b9c69. The cascade's `take` and the `@supports` test now share one recursive shorthand expansion (`longhandsOf`).",
+       "sha": "42b78b9c69"
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "- **[D65] Automatic bounds kept a bottom alignment the writer doesn't write** (scour): fixed dfe02f8bb4, test value corrected in 5171b29033.",
+       "sha": "dfe02f8bb4"
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "- **[D66] A declining layout callback suppressed the fallback bounds** (scour): fixed dfe02f8bb4.",
+       "sha": "dfe02f8bb4"
+      },
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "- **[D64] Automatic bounds left out glyph overhang when no layout callback was given** (scour): fixed dfe02f8bb4. Without a usable layout, each written line is now measured on its own, a line height below the last.",
+       "sha": "dfe02f8bb4"
+      },
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "- **[D68] Auto direction came back as a fixed RTL after a round trip** (scour): fixed 3bc25c2496. The writer adds a new `data-weasel-direction=\"auto\"` attribute and keeps `start`/`end` in `data-weasel-align`. The reader places the box using the written direction, then drops it.",
+       "sha": "3bc25c2496"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "- **[D59] Embedded fallback faces sharing a first family overwrote each other** (scour): fixed 4c87847278. The exact scenario doesn't happen, because weasel resolves a family list as one name, so \"Missing, Lato\" and \"Missing, Roboto\" both draw in the default face. The same collision does happen for lists like `A` and `A, B` that draw in different faces, so aliases are now assigned once per list after every node is known.",
+       "sha": "4c87847278"
+      },
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "- **[D70] A text drawn by a `<use>` ignored the `<use>`'s `white-space`** (scour): fixed 30c6cf7143.",
+       "sha": "30c6cf7143"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "- **[D58] `white-space: initial` took the parent's `pre` instead of collapsing** (scour): fixed 30c6cf7143.",
+       "sha": "30c6cf7143"
+      },
+      {
+       "id": "D74",
+       "verdict": "fixed",
+       "line": "- **[D74] `@supports (fill: revert)` failed although the cascade applies it** (scour): fixed 42b78b9c69. `isDeclarationHonored` now answers true for `revert` and `revert-layer`.",
+       "sha": "42b78b9c69"
+      },
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "- **[D62] A `wzl` prefix bound to another namespace was read as a weasel gradient** (scour): fixed 017691e3e8. I also removed the gradient reader's duplicate `gradientTagOf`, and a mesh now reads only the patch names the writer uses.",
+       "sha": "017691e3e8"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "- **[D60] Round-trip comparison passed values farther apart than its tolerance** (scour): fixed 9acff9c4e6, plus 92efae9548. That second commit makes the image golden compare its rotation within tolerance, since the comparison no longer rounds.",
+       "sha": "9acff9c4e6"
+      },
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "- **[D69] A text drawn by a `<use>` lost the language set on the `<use>`** (scour): fixed 30c6cf7143.",
+       "sha": "30c6cf7143"
+      },
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "- **[D71] An empty run sent a whole label out of embed mode** (scour): fixed 047571e6c7. Warming still loads that run's face, since layout measures the line it sits on.",
+       "sha": "047571e6c7"
+      },
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "- **[D61] Outlined text dropped the default black fill** (scour): fixed 33691da8ac.",
+       "sha": "33691da8ac"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour1156-svg.part4_4-b1",
+     "verify": {
+      "ok": true,
+      "files": 53,
+      "testFiles": {
+       "failed": 0,
+       "passed": 792,
+       "total": 792
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 6.254609800000002,
+     "minutes": 36.29075
+    },
+    {
+     "n": 2,
+     "on": "d5971486026d9623c27044b9e19ac6a79b2a67a8",
+     "defects": [
+      {
+       "id": "D73",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/framedPath.ts",
+        "packages/svg/src/serialize.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D73",
+       "verdict": "fixed",
+       "line": "- [D73] Outlining stretched text turns its radial gradient into a circle (scour): fixed d311f3a2f8. The path now keeps its transform as `SvgPathNode.frame` when either paint is a radial gradient that a skew or uneven scale would stretch. This covers text outlines, `parseSvg`, `svgLeafFromKit`, and baked group transforms. The \"painted circular\" warning now appears only where no frame is kept. Conic gradients are unchanged.",
+       "sha": "d311f3a2f8"
+      }
+     ],
+     "commits": 3,
+     "branch": "scour1156-svg.part4_4-b2",
+     "verify": {
+      "ok": true,
+      "files": 53,
+      "testFiles": {
+       "failed": 0,
+       "passed": 792,
+       "total": 792
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 2.0097964,
+     "minutes": 8.071033333333334
+    }
+   ]
+  }
+ ],
+ "commit": "b5b81ba5f582d31c74238c18af38d531a084fa2c",
+ "on": "main",
+ "started": "2026-12-23T11:46:56.907Z",
+ "landing": "main merged f2c3f9edd6 by hand"
+}

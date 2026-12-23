@@ -1,0 +1,332 @@
+{
+ "run": 1178,
+ "areas": [
+  {
+   "area": "ui.components.TokenPanel.scale",
+   "ledgerCommit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ca16cc5870f5dadd4f85a5bc21233b4cf7b583b6",
+     "defects": [
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/TokenPanel/ScaleSlider.tsx",
+        "packages/ui/src/components/TokenPanel/useScaleEdits.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/TokenPanel/ScaleSlider.tsx"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/TokenPanel/useScaleEdits.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/TokenPanel/useScaleEdits.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/TokenPanel/useScaleEdits.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/TokenPanel/useScaleEdits.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/TokenPanel/ScaleSlider.tsx"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/TokenPanel/ScaleSlider.tsx"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/NumberField/NumberField.tsx",
+        "packages/ui/src/components/TokenPanel/TokenControl.tsx"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/TokenPanel/TokenControl.tsx"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/TokenPanel/TokenControl.tsx"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/TokenPanel/TokenControl.tsx"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/TokenPanel/TokenControl.tsx"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/TokenPanel/TokenPanel.tsx",
+        "apps/theme-editor/src/TokenLayer.tsx"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/TokenPanel/items.ts",
+        "packages/ui/src/components/TokenPanel/TokenPanel.tsx"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/TokenPanel/Scale.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "- `[D40]` a factor drag replaces an override in another section (scour): fixed 5d2e906719",
+       "sha": "5d2e906719"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "- `[D25]` a scale finer than the slider writes cannot be dragged (scour): fixed 1d013c59c9. It now draws its fields without a slider; recorded in `docs/unruled.md`.",
+       "sha": "1d013c59c9"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "- `[D42]` a controlled preview changes the drag's precision (scour): fixed 1d013c59c9",
+       "sha": "1d013c59c9"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "- `[D26]` a thumb reports a value outside its range during a drag (scour): fixed 1d013c59c9. Track ends round outward to amounts the slider writes; recorded in `docs/unruled.md`.",
+       "sha": "1d013c59c9"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "- `[D33]` Home writes below the slider's minimum (scour): fixed 1d013c59c9",
+       "sha": "1d013c59c9"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "- `[D38]` a rule-only preview callback is dropped (scour): fixed 6f73330006. The mirror case, `onInput` alone on a factor drag, is fixed too.",
+       "sha": "6f73330006"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "- `[D30]` scale readouts ignore the field locale (scour): fixed 34be4ca316",
+       "sha": "34be4ca316"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "- `[D23]` a drag skips amounts the arrow keys reach (scour): fixed 1d013c59c9",
+       "sha": "1d013c59c9"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "- `[D36]` typed edits that round to the old display are dropped (scour): fixed 24a28c357c. Retyping the text shown now commits it; recorded in `docs/unruled.md`.",
+       "sha": "24a28c357c"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "- `[D24]` hydration mismatch on a color only the browser converts (scour): fixed bf2c2c263d",
+       "sha": "bf2c2c263d"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "- `[D35]` a numeric token stays in text mode after its focused editor is replaced (scour): fixed 0648184b84",
+       "sha": "0648184b84"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "- `[D37]` a custom font weight disappears after another is picked (scour): fixed 9fe2d13a7f. Recorded in `docs/unruled.md`.",
+       "sha": "9fe2d13a7f"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "- `[D29]` the color picker is announced as editable in a read-only panel (scour): fixed 0a2d011f34",
+       "sha": "0a2d011f34"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "- `[D41]` a group reset keeps only its last removal (scour): fixed db8bf18796. **Breaking, as the ruling directed:** `onChange` and `onInput` take a list of `{ name, value }` changes. The changeset is `major`; Forge and the theme editor are updated, `TokenChange` is also exported from labkit, and the choice is recorded in `docs/unruled.md`.",
+       "sha": "db8bf18796"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "- `[D22]` typing a numeric value unmounts the focused field (scour): fixed 0648184b84. The arrangement is now held for the whole panel while a group is edited; recorded in `docs/unruled.md`.",
+       "sha": "0648184b84"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "- `[D32]` a group reset leaves overrides in another section (scour): fixed 5d2e906719. The color family reset had the same fault and is fixed too.",
+       "sha": "5d2e906719"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour1178-ui.components.TokenPanel.scale-b1",
+     "verify": {
+      "ok": true,
+      "files": 66,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1323,
+       "total": 1323
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 3.6019592,
+     "minutes": 15.185116666666667
+    },
+    {
+     "n": 2,
+     "on": "6a9434fd0a92c76c29bf25c7fb6fa4d3b7e96163",
+     "defects": [
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/SliderBody.tsx"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/types.ts",
+        "packages/ui/src/components/Slider/SliderThumb.tsx",
+        "packages/ui/src/components/Slider/SliderBody.tsx"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/TokenPanel/tokenTypes.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/TokenPanel/TokenPanel.module.css"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "- [D27] equal steps leave only the topmost thumb pressable (scour): fixed a6089426f2. Thumbs at one place now share the hit area, in `Slider`, so every multi-thumb slider gets it. A right-click follows the same rule. The focused thumb draws on top. The call is recorded in `docs/unruled.md`.",
+       "sha": "a6089426f2"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "- [D34] scale thumbs drawn as tabs though dots were asked for (scour): fixed 71bda997aa. The custom form of `ThumbShape` gains an optional `box`, `'tab'` by default, and `ThumbBox` is a new exported type.",
+       "sha": "71bda997aa"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "- [D28] refit compares amounts in different units (scour): fixed 4bb9eb1943. A step in another unit counts as what the rule gives it. Forge's `standingScale` had the same fault and now counts such a step as the theme's own value. The call is recorded in `docs/unruled.md`.",
+       "sha": "4bb9eb1943"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "- [D31] an overridden step's digits are clipped in the step grid (scour): fixed d7b777d3de. The new layout has not been seen in a browser: its test at 300px, with and without mixed units, is unrun.",
+       "sha": "d7b777d3de"
+      }
+     ],
+     "commits": 4,
+     "branch": "scour1178-ui.components.TokenPanel.scale-b2",
+     "verify": {
+      "ok": true,
+      "files": 66,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1323,
+       "total": 1323
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 1.8389115999999999,
+     "minutes": 8.170083333333332
+    }
+   ]
+  }
+ ],
+ "commit": "ca16cc5870f5dadd4f85a5bc21233b4cf7b583b6",
+ "on": "main",
+ "started": "2026-12-23T16:44:56.171Z",
+ "ready": "scour1178-ui.components.TokenPanel.scale-b2",
+ "finished": "2026-12-23T17:12:49.747Z",
+ "landing": "main merged b0134fecea by hand"
+}

@@ -2225,7 +2225,7 @@
   "after": 10,
   "lines": 2064
  },
- "reviewAt": "ab13c7e1ac1b46d15a354b002c07a8b8e5f3f7d3",
+ "reviewAt": "17680a465421069f957a5bd749a6cff835ca4507",
  "drifts": [
   {
    "after": 0,
@@ -2248,6 +2248,17 @@
    "after": 3,
    "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "to": "041932b80303ce665a457cd4fd57c32895cbd9c0",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D63",
+   "run": null,
+   "verdict": "fixed",
+   "after": 9,
+   "from": "ab13c7e1ac1b46d15a354b002c07a8b8e5f3f7d3",
+   "to": "17680a465421069f957a5bd749a6cff835ca4507",
    "changed": true
   }
  ]

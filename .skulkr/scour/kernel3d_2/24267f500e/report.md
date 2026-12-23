@@ -5,7 +5,7 @@ Repeated blind reviews of the area `kernel3d_2` (11 files, 824 lines) at the fro
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
 finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
-Stopped: D19 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.27. `skulkr scour report kernel3d_2` rewrites this file from the ledger.
+Not stopped yet. The next defect should cost about $0.27. `skulkr scour report kernel3d_2` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -33,7 +33,6 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |       11 |       13.1 |    2.1 |    12.1% |       – |
 | all sources | Chao2     |        11 |       25 |       10.0 |    9.1 |    15.9% |       – |
 
 ## Defects

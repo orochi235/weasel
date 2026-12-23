@@ -256,7 +256,7 @@
  "on": "main",
  "pooled": true,
  "started": "2026-12-23T06:38:26.056Z",
- "landing": "left out: scour1133-group-b1 is not in main; red: batch/2026-12-23-scour1133 and its branches kept; worktree /Users/mike/src/weasel/.worktrees/batch-2026-12-23-scour1133; logs in /Users/mike/.local/state/weasel-skulkr/scour/fix-1133; capstone repair: repaired group-b1; unattributed: scripts/ci-checks.gate.ts; 2 cycles; the capstone ran again red",
+ "landing": "main merged a76e1aa712 by hand",
  "relands": [
   {
    "attempt": 1,
@@ -275,6 +275,24 @@
    },
    "costUsd": 0.45002319999999996,
    "at": "2026-12-23T09:08:42.248Z"
+  },
+  {
+   "attempt": 2,
+   "failures": 1,
+   "ok": true,
+   "commits": 0,
+   "verify": {
+    "ok": true,
+    "files": 51,
+    "testFiles": {
+     "failed": 0,
+     "passed": 5508,
+     "total": 5508
+    },
+    "gui": true
+   },
+   "costUsd": 0.1945004,
+   "at": "2026-12-23T13:25:01.468Z"
   }
  ]
 }

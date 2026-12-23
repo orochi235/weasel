@@ -5,13 +5,16 @@
   "packages/routing/src/interactions/dispatcher/inFlightGestures.ts",
   "packages/routing/src/interactions/dispatcher/inputFacts.ts",
   "packages/routing/src/interactions/dispatcher/invocationCtx.ts",
+  "packages/routing/src/interactions/dispatcher/invokerFit.ts",
   "packages/routing/src/interactions/dispatcher/keymapRoute.ts",
   "packages/routing/src/interactions/dispatcher/longPressState.ts",
   "packages/routing/src/interactions/dispatcher/matcher.ts",
   "packages/routing/src/interactions/dispatcher/predicates.ts",
   "packages/routing/src/interactions/dispatcher/predict.ts",
+  "packages/routing/src/interactions/dispatcher/pressOpens.ts",
   "packages/routing/src/interactions/dispatcher/ranking.ts",
   "packages/routing/src/interactions/dispatcher/testing/dispatcherStubs.ts",
+  "packages/routing/src/interactions/dispatcher/trackDispatchers.ts",
   "packages/routing/src/interactions/dispatcher/uiOngoing.ts",
   "packages/routing/src/interactions/dispatcher/underPointer.ts",
   "packages/routing/src/interactions/dispatcher/useGestureDispatcher.tsx",
@@ -109,6 +112,61 @@
    "at": "2026-12-07T16:56:01.742Z",
    "matcher": "claude-opus-5-5",
    "findings": 13
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.5125153,
+   "minutes": 2.47575,
+   "at": "2026-12-22T21:27:01.379Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.5268315,
+   "minutes": 2.2594833333333333,
+   "at": "2026-12-22T21:29:19.940Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.41693140000000006,
+   "minutes": 1.5590666666666666,
+   "at": "2026-12-22T21:30:58.997Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.4195831,
+   "minutes": 1.5963,
+   "at": "2026-12-22T21:32:43.179Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.4389893,
+   "minutes": 1.8166833333333334,
+   "at": "2026-12-22T21:34:35.555Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -154,24 +212,23 @@
     2,
     3,
     4,
-    5,
-    6,
-    7,
-    8
+    5
    ],
    "sources": {
     "codex": [
      2,
      3,
      4,
-     5,
-     6,
-     7,
-     8
+     5
     ]
    },
    "fix": [
     "packages/routing/src/interactions/dispatcher/uiOngoing.ts"
+   ],
+   "late": [
+    6,
+    7,
+    8
    ]
   },
   {
@@ -268,20 +325,21 @@
     2,
     3,
     4,
-    5,
-    8
+    5
    ],
    "sources": {
     "codex": [
      2,
      3,
      4,
-     5,
-     8
+     5
     ]
    },
    "fix": [
     "packages/routing/src/interactions/dispatcher/keymapRoute.ts"
+   ],
+   "late": [
+    8
    ]
   },
   {
@@ -721,15 +779,16 @@
    "confidence": "sure",
    "firstOccasion": 5,
    "sightings": [
-    5,
-    8
+    5
    ],
    "sources": {
     "codex": [
-     5,
-     8
+     5
     ]
-   }
+   },
+   "late": [
+    8
+   ]
   },
   {
    "id": "D25",
@@ -1410,6 +1469,371 @@
      8
     ]
    }
+  },
+  {
+   "id": "D54",
+   "claim": "Resolving candidates evaluates binding params thunks twice",
+   "where": "packages/routing/src/interactions/dispatcher/walk.ts:306 (passVerdicts)",
+   "severity": "medium",
+   "scenario": "Inspect bindings with thunked params such as the polygon tool's, with a matching binding ahead of them. The walk skips shadowed thunks by default, but resolveAll calls them anyway while preparing verdicts. Thunks on reached bindings run again and their second values can change which verdict is inherited.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/ranking.ts"
+   ],
+   "size": "function",
+   "cause": "verdict generation resolves params independently of the walk",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "Immediate bindings with different modifier roles are treated as duplicates, so one variant is suppressed",
+   "where": "packages/routing/src/interactions/dispatcher/walk.ts:192 (repeats)",
+   "severity": "medium",
+   "scenario": "Bind one immediate action twice with the same params and different role mappings. Hold Shift on a gesture both specs accept. The first binding can return pass because its role is mapped to Alt. The second binding maps the role to Shift and would handle the input, but the walk skips it after the first attempt even though immediateRunParams would give it different roles.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/inputFacts.ts"
+   ],
+   "size": "function",
+   "cause": "immediate deduplication ignores invocation options",
+   "confidence": "sure",
+   "recurs": "D42",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Starting a UI handle from a subscription notification can orphan it",
+   "where": "packages/routing/src/interactions/dispatcher/uiOngoing.ts:133 (begin)",
+   "severity": "medium",
+   "scenario": "A UI action's handle subscription immediately reports its initial state. A dispatcher subscriber responding to that notification starts the same action again, once. The nested begin installs its own handle before the outer begin records its handle in byAction. Both remain in flight and the next begin commits only the outer one, leaving the nested overlay or preview active.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/inFlightGestures.ts"
+   ],
+   "size": "function",
+   "cause": "the action slot is published after subscription callbacks",
+   "confidence": "sure",
+   "recurs": "D2",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "Auto-commit can erase a UI handle started by the prior handle's unsubscribe",
+   "where": "packages/routing/src/interactions/dispatcher/uiOngoing.ts:44 (commitPrior)",
+   "severity": "medium",
+   "scenario": "Begin a second scrub whose predecessor's unsubscribe starts another scrub for the same action. take detaches the old handle and calls unsubscribe. The nested begin installs its handle, then commitPrior deletes the slot when take returns. The outer begin's second commitPrior misses the nested handle, which stays live alongside the outer handle.",
+   "size": "line",
+   "cause": "action slot deleted after a reentrant callback",
+   "confidence": "sure",
+   "recurs": "D2",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "A surface that removes its element can retain keyboard ownership",
+   "where": "packages/routing/src/interactions/dispatcher/useKeyLease.ts:13 (useKeyLease)",
+   "severity": "medium",
+   "scenario": "Keep a dispatcher enabled under a stable canvasRef and conditionally remove its canvas after the user activates it. The surface-swap effect reattaches input with a null surface, but the lease's dependencies stay equal and dropKeys never runs. A registry with no remaining surface can retain its spot in key order.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/useGestureDispatcher.tsx"
+   ],
+   "size": "function",
+   "cause": "lease cleanup follows ref identity but ownership depends on its committed element",
+   "confidence": "sure",
+   "recurs": "D49",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "An ongoing action can get stuck in flight when started from a one-shot key",
+   "where": "packages/routing/src/interactions/dispatcher/invokerFit.ts:20 (invokerFit)",
+   "severity": "medium",
+   "scenario": "Bind a scrub-style ongoing action to an ordinary key such as J using a typed action or binding override. Press J once and release it. The action starts under ongoing-key, but the keyup is keyHeld and pumps a different gesture ID. Its overlay and engaged channel persist until another J press or a global cancel. A one-shot key needs a complete invocation or a rejected binding.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/gestureRun.ts",
+    "packages/routing/src/interactions/actions/action.ts"
+   ],
+   "size": "design",
+   "cause": "fit accepts an ongoing action for input with no continuation",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "Hover prediction hides bindings that dispatch will also run",
+   "where": "packages/routing/src/interactions/dispatcher/predict.ts:58 (routed)",
+   "severity": "medium",
+   "scenario": "Register two immediate hover actions on the same view, such as updating a hover highlight and independently updating a status readout. Real hover dispatch fans out to both, but resolveAll labels the second shadowed and explain predicts a single winner.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/walk.ts",
+    "packages/routing/src/interactions/dispatcher/dispatcher.ts",
+    "packages/routing/src/interactions/dispatcher/dispatcherApi.ts"
+   ],
+   "size": "design",
+   "cause": "prediction uses first-winner routing for a broadcast input",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "An input consumed by a held keymap can be reserved using an action that cannot run",
+   "where": "packages/routing/src/interactions/dispatcher/predict.ts:18 (bindsInKeymap)",
+   "severity": "low",
+   "scenario": "Open a keymap with a click binding to an action gated by offhandAllowed for a tool blocked in the current mode. The press is withheld from a canvas drag because bindsInKeymap sees a registered eligible action. The walk would decline the binding for the entire mode, so the keymap blocks a drag even though its click cannot run.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/walk.ts"
+   ],
+   "size": "function",
+   "cause": "binding probe bypasses variant-level mode restrictions",
+   "confidence": "likely",
+   "recurs": "D4",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "Prediction hides Escape's outside binding while a keymap and a gesture are both active",
+   "where": "packages/routing/src/interactions/dispatcher/predict.ts:72 (routed)",
+   "severity": "low",
+   "scenario": "Open a held keymap, start a UI scrub, and bind Escape outside the keymap to an immediate action that leaves the scrub active. The dispatcher's keymap test covers this sequence and expects the outside action to run before the keymap closes. resolveOnly instead returns null and resolveAll returns an empty list because the prediction discards the pass after the keymap handles Escape.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/keymapRoute.ts"
+   ],
+   "size": "design",
+   "cause": "candidate reach is inferred from the final outcome instead of whether the outside pass ran",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "Prediction says a multitouch release starts a new action",
+   "where": "packages/routing/src/interactions/dispatcher/predict.ts:48 (routed)",
+   "severity": "low",
+   "scenario": "Ask resolveOnly about the two-finger multitouch event with end set to commit that the recognizer emits on lift. With a two-finger binding, prediction reports a fresh winner and asks its enabled gate. The real dispatcher sends the event only to its termination path, including when the opening gesture found no handle.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/gestureRun.ts"
+   ],
+   "size": "function",
+   "cause": "prediction enters the binding walk for a terminal event",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "Wrong-stage carry candidates are labeled shadowed even when no action won",
+   "where": "packages/routing/src/interactions/dispatcher/walk.ts:319 (passVerdicts)",
+   "severity": "low",
+   "scenario": "Bind an immediate action to carry and resolve a matching carry enter with evaluateShadowed enabled. The walk correctly passes the action because it can only run on drop, but resolveAll labels it shadowed even when it is the only candidate. The same label is returned for an ongoing hover binding that cannot fire. The option promises that shadowed means a candidate would have fired if a higher one had not won.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/dispatcherApi.ts"
+   ],
+   "size": "design",
+   "cause": "candidate verdict conversion drops invoker fit outcomes",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "Ongoing drop and paste bindings accept payloads their invoker cannot read",
+   "where": "packages/routing/src/interactions/dispatcher/invocationCtx.ts:188 (buildInvocationCtx)",
+   "severity": "medium",
+   "scenario": "Bind an ongoing action to an image drop or text paste. The ingestion event carries the items and enabled can inspect them, but start receives neither the items nor the arrival type in InvocationCtx. The action can consume the binding without any supported way to read the dropped file or pasted text. The invocation needs to carry the payload, or the binding must reject this combination.",
+   "fix": [
+    "packages/routing/src/interactions/actions/invoker.ts",
+    "packages/routing/src/interactions/dispatcher/invokerFit.ts"
+   ],
+   "size": "design",
+   "cause": "only immediate arrival invocations carry ingest items",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "Prediction names container scrolling at an edge where dispatch pans the viewport",
+   "where": "packages/routing/src/interactions/dispatcher/walk.ts:254 (walk)",
+   "severity": "medium",
+   "scenario": "Wheel farther down over a scrollable container already at its bottom, with no ancestor container able to scroll. The container.scroll gate accepts because the scroll chain exists. Prediction reports container.scroll as the winner, but its immediate invoker returns pass and dispatch runs the fallback wheel binding. The documented prediction exceptions cover empty ongoing handles and a live handle's onWheel.",
+   "fix": [
+    "packages/core/src/interactions/actions/defaults/containerScroll.ts",
+    "packages/routing/src/interactions/dispatcher/dispatcherApi.ts"
+   ],
+   "size": "design",
+   "cause": "prediction treats passing the gate as sufficient for an immediate action to consume input",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "Carry prediction ignores the handle that already owns the release",
+   "where": "packages/routing/src/interactions/dispatcher/predict.ts:47 (routed)",
+   "severity": "medium",
+   "scenario": "An ongoing carry binding opens on enter, and an immediate binding matches the same carried type on drop. resolveOnly for the drop reports the immediate action, while handleInput commits the live carry through pumpCarry and never reaches that binding. The query can determine this from the live carry slot without running the handle.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/dispatcher.ts",
+    "packages/routing/src/interactions/dispatcher/gestureRun.ts"
+   ],
+   "size": "function",
+   "cause": "prediction starts at binding routing and skips deterministic gesture ownership",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "A keymap's long-press binding steals mouse drags",
+   "where": "packages/routing/src/interactions/dispatcher/keymapRoute.ts:52 (settlesInto)",
+   "severity": "medium",
+   "scenario": "Open a keymap with a longPress binding and no drag binding, then mouse-drag with the hand tool. The router synthesizes a longpress candidate for the buffered primary mouse press and withholds it from the hand tool. pointerRecognizer.press only arms long-press for touch or pen, so the mouse drag is withheld for a gesture that this press cannot produce.",
+   "size": "function",
+   "cause": "synthesized press outcomes ignore the pointer type",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
   }
  ],
  "target": 2600,
@@ -1794,11 +2218,12 @@
     "at": "2026-12-01T03:04:39.987Z",
     "findings": 0
    }
-  ]
+  ],
+  "lines": 5606
  },
  "lines": 2067,
  "firstArea": "routing.interactions.dispatcher_3",
- "reviewAt": "b34f82710059c3c4001b7e2845f2551182099f09",
+ "reviewAt": "bcfe2b95e262272d267bc0a1c5a7f533f95c8e1f",
  "fixMoves": [
   {
    "run": 341,
@@ -1812,6 +2237,13 @@
    "after": 8,
    "from": "36fbd6c7eed0503330a3ff62bce9ea183402aadc",
    "to": "b34f82710059c3c4001b7e2845f2551182099f09",
+   "changed": true
+  },
+  {
+   "run": 464,
+   "after": 8,
+   "from": "b34f82710059c3c4001b7e2845f2551182099f09",
+   "to": "ab11b20f2f30f67212845a8a1abac5ebe9cee83c",
    "changed": true
   }
  ],
@@ -1833,6 +2265,15 @@
    "from": "c6685d996c36901f824eb712bc99dbd23318c5c8",
    "to": "36fbd6c7eed0503330a3ff62bce9ea183402aadc",
    "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 8,
+   "from": "ab11b20f2f30f67212845a8a1abac5ebe9cee83c",
+   "to": "bcfe2b95e262272d267bc0a1c5a7f533f95c8e1f",
+   "kept": 0.958,
+   "gained": 3
   }
  ]
 }
