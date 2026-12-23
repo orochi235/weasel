@@ -174,6 +174,8 @@ export function serveCapture(
 ): CaptureEndpoint {
   const cache = createCaptureCache();
   let launched: Promise<Launched> | null = null;
+  /** Whether the last launch came back unavailable, which an install check cannot see. */
+  let launchFailed = false;
   /** Bumped by `revise()`, so a capture that started before an edit is not cached after it. */
   let revision = 0;
   let closed = false;
@@ -186,7 +188,8 @@ export function serveCapture(
       launched = launching;
       // An unavailable answer is asked again next time: Playwright may have been installed since.
       void launching.then((result) => {
-        if ('unavailable' in result && launched === launching) launched = null;
+        launchFailed = 'unavailable' in result;
+        if (launchFailed && launched === launching) launched = null;
       });
     }
     return launched;
@@ -240,9 +243,10 @@ export function serveCapture(
     res.end(png);
   };
 
-  /** Answered without starting Chromium; a launch failure surfaces on the first POST instead. */
+  /** Answered without starting Chromium, so a launch failure surfaces on the first POST. After one, a launch is tried
+   *  again here: a lens told captures are unavailable sends no POST, so nothing else would find it recovered. */
   const status = async (res: ServerResponse) => {
-    const result = closed ? { unavailable: CLOSING } : await captureAvailability();
+    const result = closed || launchFailed ? await browser() : await captureAvailability();
     json(res, 200, 'unavailable' in result ? { available: false, reason: result.unavailable } : { available: true });
   };
 
