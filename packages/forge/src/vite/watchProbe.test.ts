@@ -155,6 +155,8 @@ describe('fileEventsArrive', () => {
 });
 
 describe('warnWhenWatchIsSilent', () => {
+  const LINUX = { platform: 'linux', env: {}, fseventsLoads: false } as const;
+  const warnOn = (server: ViteDevServer, probe: () => Promise<boolean>) => warnWhenWatchIsSilent(server, probe, LINUX);
   const serverWith = (watch: unknown, plugins: { name: string }[] = []) => {
     const warn = vi.fn();
     const server = { config: { server: { watch }, logger: { warn }, plugins } } as unknown as ViteDevServer;
@@ -163,41 +165,41 @@ describe('warnWhenWatchIsSilent', () => {
 
   it('warns that edits will not be served when no file event arrives', async () => {
     const { server, warn } = serverWith(undefined);
-    await warnWhenWatchIsSilent(server, async () => false);
+    await warnOn(server, async () => false);
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn.mock.calls[0]?.[0]).toContain('usePolling');
   });
 
   it('claims a five-second wait only for its own probe, not for one it was handed', async () => {
     const { server, warn } = serverWith(undefined);
-    await warnWhenWatchIsSilent(server, async () => false);
+    await warnOn(server, async () => false);
     expect(warn.mock.calls[0]?.[0]).not.toContain('5 s ago');
     expect(warn.mock.calls[0]?.[0]).toMatch(/^\[watch\] the watch probe found the OS file watcher reporting no changes, so/);
   });
 
   it('says edits are found by modification time instead when the server recovers missed events', async () => {
     const { server, warn } = serverWith(undefined, [watchRecovery()]);
-    await warnWhenWatchIsSilent(server, async () => false);
+    await warnOn(server, async () => false);
     expect(warn.mock.calls[0]?.[0]).toContain('modification times');
     expect(warn.mock.calls[0]?.[0]).not.toContain('will not reach the page');
   });
 
   it('promises no sweep when the recovery plugin checks files only as they are served', async () => {
     const { server, warn } = serverWith(undefined, [watchRecovery({ quietMs: Infinity })]);
-    await warnWhenWatchIsSilent(server, async () => false);
+    await warnOn(server, async () => false);
     expect(warn.mock.calls[0]?.[0]).toContain('modification times');
     expect(warn.mock.calls[0]?.[0]).not.toContain('within seconds');
   });
 
   it("describes the copy of the recovery plugin that runs, the config's own ahead of forge's", async () => {
     const { server, warn } = serverWith(undefined, [createFallbackWatchRecovery(), watchRecovery({ quietMs: Infinity })]);
-    await warnWhenWatchIsSilent(server, async () => false);
+    await warnOn(server, async () => false);
     expect(warn.mock.calls[0]?.[0]).not.toContain('within seconds');
   });
 
   it('warns that it could not check, rather than rejecting, when the probe fails', async () => {
     const { server, warn } = serverWith(undefined);
-    await warnWhenWatchIsSilent(server, async () => {
+    await warnOn(server, async () => {
       throw new Error('ENOSPC');
     });
     expect(warn.mock.calls).toEqual([['[watch] could not check whether the OS file watcher reports changes: ENOSPC']]);
@@ -205,14 +207,14 @@ describe('warnWhenWatchIsSilent', () => {
 
   it('says nothing when the event arrives', async () => {
     const { server, warn } = serverWith(undefined);
-    await warnWhenWatchIsSilent(server, async () => true);
+    await warnOn(server, async () => true);
     expect(warn).not.toHaveBeenCalled();
   });
 
   it('probes a server once however many times it is asked', async () => {
     const { server, warn } = serverWith(undefined);
     const probe = vi.fn(async () => false);
-    await Promise.all([warnWhenWatchIsSilent(server, probe), warnWhenWatchIsSilent(server, probe)]);
+    await Promise.all([warnOn(server, probe), warnOn(server, probe)]);
     expect(probe).toHaveBeenCalledTimes(1);
     expect(warn).toHaveBeenCalledTimes(1);
   });
@@ -221,9 +223,17 @@ describe('warnWhenWatchIsSilent', () => {
     const probe = vi.fn(async () => false);
     for (const watch of [null, { usePolling: true }]) {
       const { server, warn } = serverWith(watch);
-      await warnWhenWatchIsSilent(server, probe);
+      await warnOn(server, probe);
       expect(warn).not.toHaveBeenCalled();
     }
+    expect(probe).not.toHaveBeenCalled();
+  });
+
+  it('does not probe a server whose watcher polls because the environment or a missing fsevents says so', async () => {
+    const probe = vi.fn(async () => false);
+    const { server } = serverWith(undefined);
+    await warnWhenWatchIsSilent(server, probe, { ...LINUX, env: { CHOKIDAR_USEPOLLING: 'true' } });
+    await warnWhenWatchIsSilent(serverWith(undefined).server, probe, { platform: 'darwin', env: {}, fseventsLoads: false });
     expect(probe).not.toHaveBeenCalled();
   });
 });

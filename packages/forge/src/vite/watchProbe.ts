@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import type { Plugin, ViteDevServer } from 'vite';
 import { messageOf } from '../messageOf.ts';
 import { LONGEST_TIMER_MS, recoveryIn } from './watchRecovery.ts';
+import { watchBackend, type WatchHost } from './watchSettle.ts';
 
 /**
  * Starts a watch on a directory and returns what stops it. Only a report made after the probe has written its file
@@ -143,9 +144,9 @@ function probeDirOf(server: ViteDevServer): string {
  * Logs a warning when a dev server that relies on file events is getting none. Probes each server once, by default by
  * writing a file where the server's sources are.
  */
-export async function warnWhenWatchIsSilent(server: ViteDevServer, probe?: () => Promise<boolean>): Promise<void> {
+export async function warnWhenWatchIsSilent(server: ViteDevServer, probe?: () => Promise<boolean>, host?: WatchHost): Promise<void> {
   const { watch } = server.config.server;
-  if (watch === null || watch?.usePolling || probed.has(server)) return;
+  if (watch === null || watchBackend(watch, host) === 'polling' || probed.has(server)) return;
   probed.add(server);
   let arrived: boolean;
   try {
