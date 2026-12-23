@@ -37,14 +37,14 @@ export interface DispatchCore {
   hasView(id: string | null): boolean;
   dispatcherNow(): Dispatcher;
   ctxNow(): DispatcherContext;
-  /** Client point to the routed view's world point. */
-  toWorld(clientX: number, clientY: number): { x: number; y: number };
+  /** Client point to the routed view's world point, or null where it maps to nothing, as on a flattened canvas. */
+  toWorld(clientX: number, clientY: number): { x: number; y: number } | null;
   /** Client point to CSS pixels from the canvas's top-left, the space `zoomAt`
-   *  anchors in and a `space: 'screen'` layer draws in. Unchanged with no canvas. */
-  toCanvasLocal(clientX: number, clientY: number): { x: number; y: number };
+   *  anchors in and a `space: 'screen'` layer draws in. Unchanged with no canvas; null as for `toWorld`. */
+  toCanvasLocal(clientX: number, clientY: number): { x: number; y: number } | null;
   /** Client point to CSS pixels from the routed view's top-left, the space its
    *  camera anchors in; the canvas-local point for a view that names none. */
-  toViewLocal(clientX: number, clientY: number): { x: number; y: number };
+  toViewLocal(clientX: number, clientY: number): { x: number; y: number } | null;
   /** Dispatch on the routed view's dispatcher, or on `on` for an event that
    *  belongs to the one an earlier event ran on. `refused` hears a key the actions it reached all refused. */
   dispatch(ev: InputEvent, on?: Dispatcher, reach?: KeyReach, refused?: DispatcherContext['refused']): 'handled' | 'unhandled';
@@ -211,12 +211,12 @@ export function createDispatchCore(src: DispatchCoreSources): PointerDispatchCor
   };
   const target = (): DispatcherViewTarget => targetOf(routedId);
   const dispatcherNow = (): Dispatcher => target().dispatcher;
-  const toCanvasLocal = (cx: number, cy: number): { x: number; y: number } => {
+  const toCanvasLocal = (cx: number, cy: number): { x: number; y: number } | null => {
     const own = src.clientToLocal();
     if (own) return own(cx, cy);
     if (!canvas) return { x: cx, y: cy };
-    const [x, y] = clientToCanvas(canvas, cx, cy);
-    return { x, y };
+    const at = clientToCanvas(canvas, cx, cy);
+    return at && { x: at[0], y: at[1] };
   };
   const batch = <T,>(fn: () => T): T => {
     const keymaps = src.context().keymaps;
@@ -262,7 +262,10 @@ export function createDispatchCore(src: DispatchCoreSources): PointerDispatchCor
       return fn ? fn(cx, cy) : { x: cx, y: cy };
     },
     toCanvasLocal,
-    toViewLocal: (cx, cy) => target().clientToLocal?.(cx, cy) ?? toCanvasLocal(cx, cy),
+    toViewLocal: (cx, cy) => {
+      const fn = target().clientToLocal;
+      return fn ? fn(cx, cy) : toCanvasLocal(cx, cy);
+    },
     dispatch: (ev, on, reach, refused) => batch(() => {
       const d = on ?? dispatcherNow();
       src.uses(d);

@@ -49,7 +49,8 @@ export function useOverlayDrags(nearest = false): OverlayDrags {
       begin: (press, ctx) => {
         if (!offered.has(press.element)) return null;
         const svg = ref.current;
-        const element = chooseNearest.current && svg ? nearestHandle(offered, boxPoint(svg, press.at.x, press.at.y)) : press.element;
+        const at = chooseNearest.current && svg ? boxPoint(svg, press.at.x, press.at.y) : null;
+        const element = at ? nearestHandle(offered, at) : press.element;
         return element ? offered.get(element)?.begin({ ...press, element }, ctx) ?? null : null;
       },
     }];
@@ -152,13 +153,14 @@ export function DragPoint<V, P>({
     event.preventDefault();
     // A held point, or a second finger while one drags, starts no drag, so it takes no Escape from one either.
     const svg = circle.current?.ownerSVGElement;
-    const edit = taken || !svg ? null : edits.begin(part);
-    if (!edit || !svg) return null;
+    const start = svg && boxPoint(svg, down.x, down.y);
+    const edit = taken || !start ? null : edits.begin(part);
+    if (!edit || !svg || !start) return null;
     onStart?.();
-    const local = (p: OverlayPoint): OverlayPoint => boxPoint(svg, p.x, p.y);
-    // Where the pointer last was over the overlay, which a scroll moves under a still one.
-    const start = local(down);
+    // Where the pointer last was over the overlay, which a scroll moves under a still one. A point that
+    // maps nowhere, as while a transform flattens the overlay, leaves it be.
     let last = start;
+    const local = (p: OverlayPoint): OverlayPoint => boxPoint(svg, p.x, p.y) ?? last;
     const placed = (p: { x: number; y: number }): P => {
       last = local(p);
       return live.current.place({ x: at.x + (last.x - start.x), y: at.y + (last.y - start.y) }, edit.from);

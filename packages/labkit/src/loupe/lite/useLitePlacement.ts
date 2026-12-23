@@ -38,13 +38,13 @@ function ratioOf(host: LoupePoint, into: LoupePoint): LoupePoint {
 }
 
 /** Where a lens over `host` centered on `center` and showing `shows` (both host px) is drawn, at `density`, the last
- *  one the display reported, or the host window's own before any report. */
+ *  one the display reported, or the host window's own before any report. Null while a transform flattens what it would be drawn in. */
 function placementOf(
   host: HTMLElement,
   center: LoupePoint,
   shows: LoupePoint,
   density: number | null,
-): LitePlacement {
+): LitePlacement | null {
   const client = clientPointIn(host, center);
   const reticle = clientPointIn(host, shows);
   const dpr = density ?? host.ownerDocument.defaultView?.devicePixelRatio ?? 1;
@@ -53,10 +53,11 @@ function placementOf(
   if (body) {
     // The bubble is positioned absolutely in the body: from inside its border, in its scrolled content.
     const box = layoutBoxOf(body);
-    const [x, y] = clientToCanvasRect(box, client.x, client.y);
+    const at = clientToCanvasRect(box, client.x, client.y);
+    if (!at) return null;
     const aim = {
-      x: x - body.clientLeft + body.scrollLeft,
-      y: y - body.clientTop + body.scrollTop,
+      x: at[0] - body.clientLeft + body.scrollLeft,
+      y: at[1] - body.clientTop + body.scrollTop,
     };
     return {
       into: body,
@@ -69,7 +70,9 @@ function placementOf(
     };
   }
   const seat = liteSeatOf(host);
-  const aim = { x: (client.x - seat.left) / seat.scale.x, y: (client.y - seat.top) / seat.scale.y };
+  const at = clientToCanvasRect(seat, client.x, client.y);
+  if (!at) return null;
+  const aim = { x: at[0], y: at[1] };
   const scale = ratioOf(hostScale, seat.scale);
   return { into: seat.host, fixed: true, aim, reticle, dpr, scale, theme: seat.theme };
 }

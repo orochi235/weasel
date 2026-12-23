@@ -292,8 +292,8 @@ registry it is handed. It publishes three deps: `keymaps` (its `KeymapStack`), `
 | `channels` | all on | `DispatcherChannels`, below. |
 | `affordanceAt` | none | World point to `AffordanceHit | null`; packed onto the event as `affordance`. |
 | `classifyTarget` | none | World point to `BodyClassification`. Without it every body target form never matches. |
-| `clientToWorld` | raw client coords | Client point to world. |
-| `clientToLocal` | element rect subtracted | Client point to canvas-local CSS pixels: painted cursor, zoom anchor, long-press position. |
+| `clientToWorld` | raw client coords | Client point to world. `null` where it maps nowhere: a hover, move, or wheel there is skipped, and a gesture in progress keeps its last point. |
+| `clientToLocal` | element rect subtracted | Client point to canvas-local CSS pixels: painted cursor, zoom anchor, long-press position. `null` as for `clientToWorld`. |
 | `dispatcher` | one of its own | A `Dispatcher` to pump; swapping it cancels the old one's gestures. |
 | `trace` | one of its own | The `DispatchTrace` every dispatcher it drives records to. |
 | `getRuleCtx` | no eligibility filter | The root view's `RuleCtx`. |

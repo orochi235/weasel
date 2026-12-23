@@ -19,7 +19,7 @@ function pinchTarget(core: DispatchCore) {
   const { canvas, routeAt, toWorld, target } = core;
   // The view under the gesture's first sample stays pinned for every step.
   let pinView: string | null | undefined;
-  const eventOf = (e: Event, scale: number, rotation: number): InputEvent => {
+  const eventOf = (e: Event, scale: number, rotation: number): InputEvent | null => {
     const g = e as Event & {
       clientX?: number; clientY?: number;
       altKey?: boolean; ctrlKey?: boolean; metaKey?: boolean; shiftKey?: boolean;
@@ -38,6 +38,7 @@ function pinchTarget(core: DispatchCore) {
     }
     const local = core.toViewLocal(cx, cy);
     const hitPoint = toWorld(cx, cy);
+    if (!local || !hitPoint) return null;
     const mods = {
       altKey: g.altKey === true, ctrlKey: g.ctrlKey === true,
       metaKey: g.metaKey === true, shiftKey: g.shiftKey === true,
@@ -110,7 +111,7 @@ export function webkitPinchInput(core: DispatchCore): {
     // `direction`-filtered bindings cannot match a unit step, so they are
     // resolved per change instead and do not claim the start.
     const probe = target.eventOf(e, 1, 0);
-    if (dispatcherNow().resolveOnly(probe, ctxNow()) === null) return;
+    if (!probe || dispatcherNow().resolveOnly(probe, ctxNow()) === null) return;
     gestureOwners.set(page, live);
     pinchLive = true;
     takeEvent(e);
@@ -137,7 +138,8 @@ export function webkitPinchInput(core: DispatchCore): {
     }
     const owner = gestureOwners.get(page);
     if (owner !== undefined && owner !== live) return;
-    if (dispatch(target.eventOf(e, step, turn)) === 'handled') {
+    const ev = target.eventOf(e, step, turn);
+    if (ev && dispatch(ev) === 'handled') {
       gestureOwners.set(page, live);
       pinchLive = true;
       takeEvent(e);

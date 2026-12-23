@@ -103,13 +103,15 @@ export function holdPublisher(core: PointerDispatchCore, longPress: PointerInput
     published = pending ? store : null;
     if (!store || !pending) return;
     const { press } = pending;
+    const local = core.toCanvasLocal(press.clientX, press.clientY);
+    if (!local) { store.set(null); return; }
     const evs = longPressEvents(press);
     const d = core.dispatcherNow();
     store.set({
       pointerId: pending.pointerId,
       pointerType: pending.pointerType,
       client: { x: press.clientX, y: press.clientY },
-      local: core.toCanvasLocal(press.clientX, press.clientY),
+      local,
       world: { ...press.world },
       viewId: core.target().id,
       startedAt: pending.startedAt,
@@ -234,9 +236,10 @@ function takesPress(
   return { button, onControl };
 }
 
-/** What the recognizer is fed for the press `e`, hit-tested in the view it was just routed to. */
-function pressSampleOf(core: PointerDispatchCore, e: PointerEvent, button: PointerButton): PressSample {
+/** What the recognizer is fed for the press `e`, hit-tested in the view it was just routed to; null where it maps to nothing. */
+function pressSampleOf(core: PointerDispatchCore, e: PointerEvent, button: PointerButton): PressSample | null {
   const w = core.toWorld(e.clientX, e.clientY);
+  if (!w) return null;
   return {
     ...sampleOf(e), x: w.x, y: w.y, pointerType: e.pointerType, ...underPointer(core.target(), e, w),
     ...(button !== 'primary' ? { pointerButton: button } : {}),
@@ -329,7 +332,7 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
       routeDown(e.pointerId, e.clientX, e.clientY);
       const press = pressSampleOf(core, e, button);
       // A press nothing would drag stays the browser's: its autoscroll, its paste, its menu, or a primary press's click.
-      if ((button !== 'primary' || opts.presses() === 'resolved') && !resolves(core, press, button)) {
+      if (!press || ((button !== 'primary' || opts.presses() === 'resolved') && !resolves(core, press, button))) {
         routeRelease(e.pointerId);
         return;
       }

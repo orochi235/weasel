@@ -119,10 +119,10 @@ export interface Plot2DHandle {
   plotToModel(pt: Point): Point;
   modelToPlot(pt: Point): Point;
   /** Convert a DOM event's clientX/clientY (e.g. from a window-attached
-   *  pointermove during drag) to plot-space. */
-  clientToPlot(e: { clientX: number; clientY: number }): Point;
+   *  pointermove during drag) to plot-space. Null while a transform flattens the plot. */
+  clientToPlot(e: { clientX: number; clientY: number }): Point | null;
   /** Convenience: clientToPlot → plotToModel. */
-  clientToModel(e: { clientX: number; clientY: number }): Point;
+  clientToModel(e: { clientX: number; clientY: number }): Point | null;
   readonly width: number;
   readonly height: number;
 }
@@ -155,7 +155,7 @@ export const Plot2D = forwardRef<Plot2DHandle, Plot2DProps>(function Plot2D(prop
   const plotSize = useMemo(() => ({ width, height }), [width, height]);
 
   const clientToPlot = useCallback(
-    (e: { clientX: number; clientY: number }): Point => {
+    (e: { clientX: number; clientY: number }): Point | null => {
       const svg = svgRef.current;
       // The screen matrix carries a CSS rotation or a scale on one axis, which no client rect can.
       if (svg?.getScreenCTM?.()) return boxPoint(svg, e.clientX, e.clientY);
@@ -179,14 +179,17 @@ export const Plot2D = forwardRef<Plot2DHandle, Plot2DProps>(function Plot2D(prop
     plotToModel: (pt: Point) => plotToModel(pt, modelRange, plotSize),
     modelToPlot: (pt: Point) => modelToPlot(pt, modelRange, plotSize),
     clientToPlot,
-    clientToModel: (e) => plotToModel(clientToPlot(e), modelRange, plotSize),
+    clientToModel: (e) => {
+      const plot = clientToPlot(e);
+      return plot && plotToModel(plot, modelRange, plotSize);
+    },
     get width() { return plotSize.width; },
     get height() { return plotSize.height; },
   }), [modelRange, plotSize, clientToPlot]);
 
-  const coordsOf = useCallback((e: { clientX: number; clientY: number }): Plot2DCoords => {
+  const coordsOf = useCallback((e: { clientX: number; clientY: number }): Plot2DCoords | null => {
     const plot = clientToPlot(e);
-    return { plot, model: plotToModel(plot, modelRange, plotSize) };
+    return plot && { plot, model: plotToModel(plot, modelRange, plotSize) };
   }, [clientToPlot, modelRange, plotSize]);
 
   const xTickList = xTicks
@@ -215,8 +218,8 @@ export const Plot2D = forwardRef<Plot2DHandle, Plot2DProps>(function Plot2D(prop
         aria-describedby={props['aria-describedby']}
         data-held={props['data-held']}
         tabIndex={tabIndex}
-        onPointerDown={onPointerDown ? (e) => onPointerDown(e, coordsOf(e)) : undefined}
-        onContextMenu={onContextMenu ? (e) => onContextMenu(e, coordsOf(e)) : undefined}
+        onPointerDown={onPointerDown ? (e) => { const at = coordsOf(e); if (at) onPointerDown(e, at); } : undefined}
+        onContextMenu={onContextMenu ? (e) => { const at = coordsOf(e); if (at) onContextMenu(e, at); } : undefined}
         onKeyDown={onKeyDown}
       >
         {grid && <PlotGrid grid={grid} width={width} height={height} />}

@@ -231,7 +231,7 @@ describe('the 2D camera', () => {
           const back = hostToClient(b, host.x, host.y);
           expect(close(back.x, c.x, b.left)).toBe(true);
           expect(close(back.y, c.y, b.top)).toBe(true);
-          expect(clientToHost(null, c.x, c.y)).toEqual(c);
+          expect(clientToHost(null, c.x, c.y)).toBeNull();
         }),
         runs(RUNS),
       );

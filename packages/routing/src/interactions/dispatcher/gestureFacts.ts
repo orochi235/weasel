@@ -19,6 +19,8 @@ export interface GestureFacts {
   origin?: DragOrigin;
   /** The live accumulator: it grows with each move. */
   points?: DragSample[];
+  /** How far the drag had moved in the surface's own px when it was last measured. */
+  screenDelta?: { x: number; y: number };
   startSpread?: number;
   /** Degrees a multitouch gesture's fingers have turned since it began. */
   rotation?: number;
@@ -35,6 +37,8 @@ export interface GestureFactsStore {
    *  `onEnd` is handed the same trail, so an action that only reads the
    *  finished path, and declares no `onMove`, still gets every vertex. */
   sample(gestureId: string, event: InputEvent & { kind: 'pointermove' }): void;
+  /** Record how far a drag has moved in the surface's own px, for an ending that cannot be measured. */
+  measured(gestureId: string, screenDelta: { x: number; y: number }): void;
   /** Give a drag taken over mid-gesture the trail drawn before the hand-off, if it began. */
   resumeTrail(gestureId: string, trail: readonly DragSample[]): void;
   /** Add a multitouch move's change of angle to the gesture's turn. */
@@ -47,6 +51,7 @@ export interface GestureFactsStore {
 export function createGestureFacts(): GestureFactsStore {
   const origins = new Map<string, DragOrigin>();
   const points = new Map<string, DragSample[]>();
+  const deltas = new Map<string, { x: number; y: number }>();
   const startSpreads = new Map<string, number>();
   const turns = new Map<string, { last: number; total: number }>();
   const roles = new Map<string, Readonly<Record<string, RoleKeys>>>();
@@ -72,6 +77,9 @@ export function createGestureFacts(): GestureFactsStore {
     sample(gestureId, event) {
       points.get(gestureId)?.push({ x: event.x, y: event.y, ...stylusOf(event) });
     },
+    measured(gestureId, screenDelta) {
+      if (origins.has(gestureId)) deltas.set(gestureId, screenDelta);
+    },
     resumeTrail(gestureId, trail) {
       if (points.has(gestureId)) points.set(gestureId, [...trail]);
     },
@@ -89,6 +97,7 @@ export function createGestureFacts(): GestureFactsStore {
       if (gestureId === undefined) return {};
       const origin = origins.get(gestureId);
       const trail = points.get(gestureId);
+      const screenDelta = deltas.get(gestureId);
       const startSpread = startSpreads.get(gestureId);
       const turn = turns.get(gestureId);
       const roleKeys = roles.get(gestureId);
@@ -96,6 +105,7 @@ export function createGestureFacts(): GestureFactsStore {
         ...(roleKeys !== undefined ? { roleKeys } : {}),
         ...(origin !== undefined ? { origin } : {}),
         ...(trail !== undefined ? { points: trail } : {}),
+        ...(screenDelta !== undefined ? { screenDelta } : {}),
         ...(startSpread !== undefined ? { startSpread } : {}),
         ...(turn !== undefined ? { rotation: turn.total } : {}),
       };
@@ -103,6 +113,7 @@ export function createGestureFacts(): GestureFactsStore {
     drop(gestureId) {
       origins.delete(gestureId);
       points.delete(gestureId);
+      deltas.delete(gestureId);
       startSpreads.delete(gestureId);
       turns.delete(gestureId);
       roles.delete(gestureId);
@@ -110,6 +121,7 @@ export function createGestureFacts(): GestureFactsStore {
     clear() {
       origins.clear();
       points.clear();
+      deltas.clear();
       startSpreads.clear();
       turns.clear();
       roles.clear();

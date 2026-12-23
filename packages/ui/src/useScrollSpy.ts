@@ -229,8 +229,8 @@ export function useScrollSpy(options: UseScrollSpyOptions): ScrollSpy {
     settle();
     root.addEventListener('scrollend', release);
     root.addEventListener('scroll', settle, { passive: true });
-    const top = scrolledPlaceOf(el, root).y;
-    root.scrollTo?.({ top, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+    const place = scrolledPlaceOf(el, root);
+    if (place) root.scrollTo?.({ top: place.y, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
   }, [rootRef, measure]);
 
   useEffect(() => () => {

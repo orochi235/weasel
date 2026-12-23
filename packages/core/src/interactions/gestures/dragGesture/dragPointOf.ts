@@ -10,13 +10,13 @@ const IDENTITY: View = { x: 0, y: 0, scale: { x: 1, y: 1 } };
  * `useDragGesture` from raw pointer handlers (`useDragRect` and
  * `useDragRadial` take `(worldX, worldY, modifiers)` instead). `element` is the surface the gesture is measured on. With no
  * `view`, world coordinates are the position inside the element's content box,
- * in CSS pixels.
+ * in CSS pixels. Null while a transform flattens the element: skip the event, or end the gesture without it.
  */
 export function dragPointOf(
   event: { clientX: number; clientY: number },
   element: ShownElement,
   view: View = IDENTITY,
-): DragGesturePoint {
-  const [worldX, worldY] = clientToWorld(event.clientX, event.clientY, contentBoxOf(element), view);
-  return { clientX: event.clientX, clientY: event.clientY, worldX, worldY };
+): DragGesturePoint | null {
+  const world = clientToWorld(event.clientX, event.clientY, contentBoxOf(element), view);
+  return world && { clientX: event.clientX, clientY: event.clientY, worldX: world[0], worldY: world[1] };
 }

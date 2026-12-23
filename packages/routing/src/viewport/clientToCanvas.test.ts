@@ -21,7 +21,7 @@ describe('clientToCanvas under an ancestor transform', () => {
 
   it('round-trips through canvasToClient', () => {
     const el = shown(1.5);
-    expect(canvasToClient(el, ...clientToCanvas(el, 70, 50))).toEqual([70, 50]);
+    expect(canvasToClient(el, ...clientToCanvas(el, 70, 50)!)).toEqual([70, 50]);
   });
 
   it('measures the layout box, not the transformed one', () => {
@@ -44,6 +44,12 @@ describe('clientToCanvas under an ancestor transform', () => {
     } finally {
       el.remove();
     }
+  });
+
+  it('maps no client point into a box flattened on either axis', () => {
+    expect(clientToCanvasRect({ left: 10, top: 20, scale: { x: 0, y: 1 } }, 60, 60)).toBeNull();
+    expect(clientToCanvasRect({ left: 10, top: 20, scale: { x: 1, y: 0 } }, 60, 60)).toBeNull();
+    expect(clientToCanvas(shown(0), 60, 60)).toBeNull();
   });
 
   it('keeps the layout size of an element a transform flattens to nothing', () => {

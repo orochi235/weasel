@@ -75,7 +75,9 @@ export function RotatedResizeMathDemo() {
   ): { x: number; y: number } | null => {
     const canvas = wrapper.querySelector('canvas');
     if (!canvas) return null;
-    const [x, y] = clientToCanvas(canvas, e.clientX, e.clientY);
+    const at = clientToCanvas(canvas, e.clientX, e.clientY);
+    if (!at) return null;
+    const [x, y] = at;
     const { width, height } = contentBoxOf(canvas);
     if (x < 0 || y < 0 || x > width || y > height) return null;
     return { x, y };

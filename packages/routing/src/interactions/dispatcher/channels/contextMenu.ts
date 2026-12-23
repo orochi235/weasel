@@ -30,6 +30,7 @@ export function contextMenuInput(
     core.activate(e);
     routeAt(null, e.clientX, e.clientY);
     const w = toWorld(e.clientX, e.clientY);
+    if (!w) return;
     // A secondary press reaches the pointer channel only where it could drag,
     // so here there is no press to replay the classification from.
     const ev: InputEvent = {

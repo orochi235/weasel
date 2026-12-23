@@ -101,7 +101,7 @@ action ([§5.12](12-tools.md)). There is no lasso primitive: lasso selection is 
 Every controller has `start`, `move`, `end`, `cancel`, and `isActive`; `move` returns `false` when no gesture is
 live. `useDragRect` and `useDragRadial` add `overlay`, the live shape as React state for drawing, `null` between
 gestures. `dragPointOf(event, element, view?)` turns a pointer event into a `DragGesturePoint`, measured in the
-element's content box, through `view` when one is given.
+element's content box, through `view` when one is given. It answers `null` while a transform flattens the element.
 
 | Option | Default | Meaning |
 |---|---|---|

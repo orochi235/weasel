@@ -184,7 +184,11 @@ export function pumpGesture(run: GestureRun, event: InputEvent, reach?: KeyReach
     if (!handle) return 'unhandled';
     run.facts.sample(gestureId, event);
     if (!handle.onMove) return 'unhandled';
-    const said = feed(gestureId, 'onMove', () => handle.onMove!(ctxFor(run, event, {}, gestureId)));
+    const said = feed(gestureId, 'onMove', () => {
+      const ctx = ctxFor(run, event, {}, gestureId);
+      if (ctx.drag?.screenDelta) run.facts.measured(gestureId, ctx.drag.screenDelta);
+      return handle.onMove!(ctx);
+    });
     // The pass is the handle's that heard the move, not a drag its callback opened in the same slot.
     const passed = said === 'pass' && inFlight.handles.get(gestureId) === handle && run.opened.has(gestureId);
     return passed ? 'pass' : 'handled';

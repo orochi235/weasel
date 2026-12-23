@@ -11,20 +11,21 @@ import { underPointer } from '../underPointer';
 export function carryInput(core: DispatchCore): () => void {
   const { canvas } = core;
   if (!canvas) return () => {};
-  // The view each pointer's carry came over in: the handle it started lives
+  // The view each pointer's carry came over in, and where it last was there. The handle it started lives
   // on that view's dispatcher, so its moves and its release go there too.
-  const pinned = new Map<number, string | null>();
+  const pinned = new Map<number, { view: string | null; last: InputEvent & { kind: 'carry' } }>();
 
   return addCarrySurface({
     element: canvas,
     receive(stage: CarryStage, payload, at: CarryPointer, pointerId) {
       if (core.disposed()) return 'unhandled';
       // Built in the view routed at the time, which places it and classifies what is under it.
-      const event = (): InputEvent => {
+      const event = (as: CarryStage): (InputEvent & { kind: 'carry' }) | null => {
         const w = core.toWorld(at.clientX, at.clientY);
+        if (!w) return null;
         const { affordance, bodyTarget, bodyKind } = underPointer(core.target(), at, w);
         return {
-          kind: 'carry', stage, pointerId, type: payload.type, value: payload.value,
+          kind: 'carry', stage: as, pointerId, type: payload.type, value: payload.value,
           x: w.x, y: w.y, clientX: at.clientX, clientY: at.clientY,
           altKey: at.altKey, ctrlKey: at.ctrlKey, metaKey: at.metaKey, shiftKey: at.shiftKey,
           ...(affordance !== undefined ? { affordance } : {}),
@@ -34,20 +35,31 @@ export function carryInput(core: DispatchCore): () => void {
       };
       const routedNow = core.routedView();
       try {
-        if (stage === 'enter') {
+        const pin = pinned.get(pointerId);
+        // An enter that mapped to nothing is made by the first move that maps.
+        if (stage === 'enter' || (stage === 'move' && !pin)) {
           core.routeAt(null, at.clientX, at.clientY);
-          pinned.set(pointerId, core.routedView());
-          return core.dispatch(event());
+          const ev = event('enter');
+          if (!ev) return 'unhandled';
+          pinned.set(pointerId, { view: core.routedView(), last: ev });
+          return core.dispatch(ev);
         }
-        if (pinned.has(pointerId)) core.setRoutedView(pinned.get(pointerId)!);
-        if (stage === 'drop' || stage === 'leave') pinned.delete(pointerId);
+        if (!pin) return 'unhandled';
+        core.setRoutedView(pin.view);
+        const ending = stage === 'drop' || stage === 'leave';
+        if (ending) pinned.delete(pointerId);
         if (stage !== 'leave' && !core.dispatcherNow().inFlight().has(carryGestureId(pointerId))) {
           // A move or a release nothing has taken yet is the walk's again, in
           // whichever view it is over; a handle a move starts there keeps it.
           core.routeAt(null, at.clientX, at.clientY);
-          if (stage === 'move') pinned.set(pointerId, core.routedView());
+          if (stage === 'move') pin.view = core.routedView();
         }
-        return core.dispatch(event());
+        const ev = event(stage);
+        if (ev) pin.last = ev;
+        // Ended where it maps to nothing, it ends where it last was.
+        else if (ending) core.setRoutedView(pin.view);
+        else return 'unhandled';
+        return core.dispatch(ev ?? { ...pin.last, stage });
       } finally {
         core.setRoutedView(routedNow);
       }

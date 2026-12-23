@@ -34,7 +34,7 @@ export interface DispatcherViewTarget {
    * its camera (`view`) anchors in, and the one a multitouch centroid is
    * reported in. Absent: the surface's own canvas-local space.
    */
-  clientToLocal?: (clientX: number, clientY: number) => { x: number; y: number };
+  clientToLocal?: (clientX: number, clientY: number) => { x: number; y: number } | null;
   /**
    * The deps this view answers for itself — its camera, its selection, and
    * whatever else is per-view rather than per-canvas. Read per event; every
@@ -249,8 +249,12 @@ export interface UseGestureDispatcherOptions {
    * silently breaks any action whose overlay/output uses absolute world
    * positions (marquee, lasso polyline, world-space affordances).
    * `<SceneCanvas>` always wires this via its canvas rect + current view.
+   *
+   * Null where the point maps to nothing, as `clientToCanvas` answers on a
+   * canvas a transform flattens. A press, hover, wheel or drag-over there is
+   * not dispatched; a gesture in progress keeps its last point and ends there.
    */
-  clientToWorld?: (clientX: number, clientY: number) => WorldPoint;
+  clientToWorld?: (clientX: number, clientY: number) => WorldPoint | null;
 
   /**
    * Converts a client point to CSS pixels from the canvas's top-left: where
@@ -259,9 +263,9 @@ export interface UseGestureDispatcherOptions {
    * pending long-press is published. Without this, the element's rect is
    * subtracted — wrong for a canvas under a CSS transform, whose host already
    * owns the mapping. `<SceneCanvas>` wires it from its own camera, so a
-   * `clientToWorld` override reaches it.
+   * `clientToWorld` override reaches it. Null as for `clientToWorld`.
    */
-  clientToLocal?: (clientX: number, clientY: number) => { x: number; y: number };
+  clientToLocal?: (clientX: number, clientY: number) => { x: number; y: number } | null;
 
   /**
    * Called whenever one of this hook's dispatchers notifies its subscribers:

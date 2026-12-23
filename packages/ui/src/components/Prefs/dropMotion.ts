@@ -73,6 +73,12 @@ export function useDropMotion(form: RefObject<Element | null>, on: boolean, drop
       const key = claimKey(e, drop, counts);
       const scroller = e.parentElement!.closest('[data-pref-scroll]');
       const at = scrolledPlaceOf(e, scroller && el.contains(scroller) ? scroller : el);
+      if (!at) {
+        // Flattened: nothing says where it lies, so it keeps the place it last had.
+        const kept = key === null ? undefined : was?.spots.get(key);
+        if (key !== null && kept) spots.set(key, kept);
+        continue;
+      }
       const under = slide(e);
       const spot = { x: at.x - under.x, y: at.y - under.y };
       if (key !== null) spots.set(key, spot);

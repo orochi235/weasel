@@ -54,6 +54,7 @@ export function lineGeometry(rail: () => HTMLElement | null, frame: () => SVGGra
       const f = frame();
       const matrixed = f?.getScreenCTM?.() ? f : null;
       const p = boxPoint(matrixed ?? el, clientX, clientY);
+      if (!p) return null;
       const { width, height } = matrixed ? layoutBox(el) : el.getBoundingClientRect();
       const run = trackRun(lineShape({ x: 0, y: height / 2 }, { x: width, y: height / 2 }), 0, 1, { direction });
       const { f: g, distance: dist } = run.nearest(p);
@@ -106,6 +107,7 @@ export function curvedGeometry(run: TrackRun, band: () => SVGGraphicsElement | n
       const el = band();
       if (!el) return null;
       const p = boxPoint(el, clientX, clientY);
+      if (!p) return null;
       const { f: g, distance: dist } = run.nearest(p);
       const thickness = thicknessOf(el);
       return { g, gRaw: run.nearest(p, OPEN).f, distance: dist, across: acrossAt(run, g, p), length: run.length, thickness, reach: ticked ? reachOf(el, thickness) : thickness };

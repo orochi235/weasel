@@ -148,7 +148,10 @@ function MinimapCanvasInner<TData, TLayer extends string, TPose>(
     canvasRef: localCanvasRef, mainView, mainViewDims, onMainViewChange, fitView, size: { width, height }, zoom, markers,
   });
 
-  usePublishPointer(localCanvasRef, (_pointer, cx, cy) => ({ world: clientToWorld(cx, cy), viewId: id }));
+  usePublishPointer(localCanvasRef, (_pointer, cx, cy) => {
+    const world = clientToWorld(cx, cy);
+    return world && { world, viewId: id };
+  });
 
   const pointer = usePointerPosition();
   const { dpr } = useDeviceProfile();

@@ -39,6 +39,7 @@ export function wheelInput(core: DispatchCore, pinchLive: () => boolean, first: 
     // by the view's offset from the viewport's top-left.
     const local = core.toViewLocal(e.clientX, e.clientY);
     const hitPoint = toWorld(e.clientX, e.clientY);
+    if (!local || !hitPoint) return;
     const px = wheelPixels(e, pageOf(core.canvas));
     const ev: InputEvent = {
       kind: 'wheel',
