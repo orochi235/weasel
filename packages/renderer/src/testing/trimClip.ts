@@ -1,3 +1,4 @@
+import { trimSeam } from '../draw/clippedTrim';
 /**
  * A trimmed stroke clipped from its cached ribbon in the shader, against the
  * same stroke rebuilt trimmed on the CPU. On a straight edge both end on the
@@ -83,13 +84,13 @@ export function cutsOf(path: Path, trim: StrokeTrim): { x: number; y: number }[]
  *  screen under `view`, built in `metric` where one is given. */
 export function edgesOf(
   path: Path, stroke: CommandStroke, insets: { start?: number; end?: number } = {},
-  metric?: StrokeMetric, view: Affine = [1, 0, 0, 1, 0, 0], seam = 1,
+  metric?: StrokeMetric, view: Affine = [1, 0, 0, 1, 0, 0], seam?: number,
 ): number[] {
   const resolved = resolveStrokeLengths(mat3.fromAffine(view), { kind: 'path', path, stroke });
   const { paint: _paint, trim, ...untrimmed } = resolved.cmd.stroke;
   const opts = { flattenTolerance: TOLERANCE, startInset: insets.start, endInset: insets.end, metric: metric ?? resolved.spaces.ribbon?.metric };
   const ribbon = clipRibbon(path, untrimmed, opts);
-  const window = clipWindow(ribbon, path, trim, seam);
+  const window = clipWindow(ribbon, path, trim, seam ?? trimSeam(mat3.fromAffine(view), opts.metric !== undefined));
   const meshes = [tessellateStroke(path, { ...untrimmed, trim }, opts), window?.ends];
   const out: number[] = [];
   const [a, b, c, d, e, f] = view;

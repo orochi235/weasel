@@ -53,7 +53,7 @@ export function drawClippedTrim(
   const ribbon = strokeClipRibbon(cmd.path, stroke, flattenToleranceOf(ctx), spaces);
   if (ribbon.mesh.indices.length === 0) return true;
   if (canBatchMesh(ctx, ribbon.mesh)) return false;
-  const window = clipWindow(ribbon, cmd.path, stroke.trim, metric ? onePixelInMetric(ctx) : oneScreenPixel(ctx));
+  const window = clipWindow(ribbon, cmd.path, stroke.trim, trimSeam(ctx.state.transform, metric !== undefined));
   if (window === null) return true;
 
   flushForOwnDraw(ctx);
@@ -139,19 +139,13 @@ function opaque(ctx: DrawContext, paint: { color: string; opacity?: number }): b
   return m[15] === 0 && m[16] === 0 && m[17] === 0 && m[18] === 1 && m[19] === 0;
 }
 
-/** One screen pixel in a stroke metric's units, which the screen measures alike in every direction. */
-function onePixelInMetric(ctx: DrawContext): number {
-  const m = ctx.state.transform;
-  const det = Math.abs(m[0] * m[4] - m[1] * m[3]);
-  return det > 0 ? 1 / Math.sqrt(det) : 0;
-}
-
-/** The shortest world length that spans a pixel on screen whichever way it runs. */
-function oneScreenPixel(ctx: DrawContext): number {
-  const m = ctx.state.transform;
+/** The world length that covers a screen pixel along the stroke’s ribbon. */
+export function trimSeam(m: ArrayLike<number>, inMetric: boolean): number {
   const a = m[0], b = m[1], c = m[3], d = m[4];
-  const sum = a * a + b * b + c * c + d * d;
   const det = Math.abs(a * d - b * c);
+  if (det === 0) return 0;
+  if (inMetric) return 1 / Math.sqrt(det);
+  const sum = a * a + b * b + c * c + d * d;
   const largest = Math.sqrt((sum + Math.sqrt(Math.max(0, sum * sum - 4 * det * det))) / 2);
-  return det > 0 ? largest / det : 0;
+  return largest / det;
 }
