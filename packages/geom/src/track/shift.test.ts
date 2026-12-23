@@ -110,3 +110,11 @@ test('shifts disjoint strokes without counting travel between them', () => {
     expect(shifted.at(0.5, { side: 'after' }).point).toEqual({ x, y: 45 });
   }
 });
+
+test('projects onto the closest shifted stroke', () => {
+  const shape = pathShape(pathFromD('M0 0 H10 M11 10 H21'))!;
+  const shifted = shiftTrack(shape, 4)!;
+  const foot = shifted.nearest({ x: 10.5, y: 4 });
+  expect(foot.distance).toBeCloseTo(Math.hypot(0.5, 2));
+  expect(shifted.at(foot.f, foot).point).toEqual({ x: 11, y: 6 });
+});

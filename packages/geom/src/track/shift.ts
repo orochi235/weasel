@@ -2,6 +2,8 @@ import type { Point } from '../paths/cubicMath';
 import { clamp, lerp } from '../scalar';
 import type { TrackAtOptions, TrackNearestOptions, TrackShape, TrackStation } from './shape';
 
+import { nearestWithin } from './slice';
+
 const SAMPLES = 256;
 
 const dot = (a: Point, b: Point): number => a.x * b.x + a.y * b.y;
@@ -83,10 +85,36 @@ export function shiftTrack(shape: TrackShape, shift: number): TrackShape | null 
     ...(lifts?.length ? { lifts } : {}),
     at,
     nearest(p: Point, options?: TrackNearestOptions) {
-      const base = shape.nearest(p, options?.open ? { open: true, about: toBase(options.about ?? 0.5) } : undefined);
+      const base = shape.nearest(p);
       const f = fromBase(base.f);
-      const q = at(f, { open: shape.closed, side: base.side }).point;
-      return { ...base, f, distance: Math.hypot(p.x - q.x, p.y - q.y) };
+      const q = at(f, { side: base.side }).point;
+      let bounded = { ...base, f, distance: Math.hypot(p.x - q.x, p.y - q.y) };
+      if (shape.kind === 'path' || shape.kind === 'ellipse') {
+        const sampled = nearestWithin(shifted, 0, 1, p);
+        if (sampled.distance < bounded.distance) bounded = sampled;
+      }
+      if (!options?.open) return bounded;
+      const about = options.about ?? 0.5;
+      if (shape.closed) return { ...bounded, f: bounded.f + Math.round(about - bounded.f) };
+      if (shape.kind === 'path' && length > 0) {
+        let best = bounded;
+        let distance = bounded.distance;
+        for (const end of [0, 1]) {
+          const { point } = at(end);
+          const extension = at(end === 0 ? -1 : 2, { open: true }).point;
+          const dx = extension.x - point.x;
+          const dy = extension.y - point.y;
+          const t = Math.max(0, ((p.x - point.x) * dx + (p.y - point.y) * dy) / (dx * dx + dy * dy));
+          const candidate = Math.hypot(p.x - point.x - t * dx, p.y - point.y - t * dy);
+          if (candidate < distance) {
+            best = { f: end === 0 ? -t : 1 + t, distance: bounded.distance };
+            distance = candidate;
+          }
+        }
+        return best;
+      }
+      const open = shape.nearest(p, { open: true, about: toBase(about) });
+      return { ...open, f: fromBase(open.f), distance: bounded.distance };
     },
   };
   return shifted;
