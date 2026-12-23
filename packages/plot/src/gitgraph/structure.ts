@@ -26,6 +26,10 @@ const mainOf = (data: GitGraphData): string => data.mainBranch ?? 'main';
 export const gitBranchNames = (data: GitGraphData): string[] =>
   [mainOf(data), ...data.commands.flatMap((c) => (c.kind === 'branch' && c.name !== mainOf(data) ? [c.name] : []))];
 
+/** Whether a checkout or merge at `at` has a branch `name` to refer to: the main branch, or one a command before makes. */
+const branchMadeBefore = (data: GitGraphData, at: number, name: string): boolean =>
+  name === mainOf(data) || data.commands.slice(0, at).some((c) => c.kind === 'branch' && c.name === name);
+
 /** `data` with `command` inserted before command `at`; absent, a plain commit. Each cherry-pick after it keeps the
  *  commit it named, as with {@link removeGitCommand}, {@link moveGitCommand}, and {@link setGitCommandKind}. */
 export const insertGitCommand = (data: GitGraphData, at: number, command: GitCommand = { kind: 'commit' }): GitGraphData =>
@@ -56,7 +60,8 @@ export function setGitCommand(data: GitGraphData, at: number, command: GitComman
 }
 
 /**
- * `data` with command `at` turned into a command of `kind`, keeping the fields both kinds hold. What the new kind needs
+ * `data` with command `at` turned into a command of `kind`, keeping the fields both kinds hold; a branch keeps a
+ * checkout's name only where no branch has it, and a checkout a branch's only where one still does. What the new kind needs
  * and the old did not hold is filled in, from the history before it: a fresh name for a branch, the main branch to check
  * out, the latest other branch to merge, the latest commit on another branch to pick, one with
  * an id of its own first.
@@ -70,6 +75,9 @@ export function setGitCommandKind(data: GitGraphData, at: number, kind: GitComma
     return v === undefined || (f === 'id' && (old.kind === 'cherry-pick') !== (kind === 'cherry-pick')) ? [] : [[f, v]];
   }));
   const branches = gitBranchNames(data);
+  // A branch declares its name and a checkout refers to one, so a name carries over only where it still does its job.
+  if (old.kind === 'checkout' && kind === 'branch' && branches.includes(old.name)) delete kept.name;
+  if (old.kind === 'branch' && kind === 'checkout' && !branchMadeBefore(data, at, old.name)) delete kept.name;
   const needs: Record<string, unknown> =
     kind === 'branch' ? { name: freshName('branch', branches, branches.length, '-') }
     : kind === 'checkout' ? { name: mainOf(data) }

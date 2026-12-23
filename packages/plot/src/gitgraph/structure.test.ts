@@ -220,4 +220,17 @@ describe('gitgraph structure', () => {
     expect(last([...side, main, { kind: 'commit' }, { kind: 'checkout', name: 'side' }, { kind: 'merge', branch: 'main' }, main, { kind: 'commit' }]))
       .toEqual({ kind: 'cherry-pick', id: '#2', parent: '#0' });
   });
+
+  it('turns a checkout into a branch, and back, under a name that works for the new kind', () => {
+    const d: GitGraphData = { kind: 'gitgraph', commands: [
+      { kind: 'commit' }, { kind: 'branch', name: 'feature' }, { kind: 'checkout', name: 'main' }, { kind: 'checkout', name: 'feature' },
+    ] };
+    expect(setGitCommandKind(d, 2, 'branch').commands[2]).toEqual({ kind: 'branch', name: 'branch-2' });
+    expect(setGitCommandKind(d, 3, 'branch').commands[3]).toEqual({ kind: 'branch', name: 'branch-2' });
+    expect(setGitCommandKind(d, 1, 'checkout').commands[1]).toEqual({ kind: 'checkout', name: 'main' });
+    const missing: GitGraphData = { ...d, commands: [{ kind: 'commit' }, { kind: 'checkout', name: 'dev' }] };
+    expect(setGitCommandKind(missing, 1, 'branch').commands[1]).toEqual({ kind: 'branch', name: 'dev' });
+    const twice: GitGraphData = { ...d, commands: [...d.commands, { kind: 'branch', name: 'feature' }] };
+    expect(setGitCommandKind(twice, 4, 'checkout').commands[4]).toEqual({ kind: 'checkout', name: 'feature' });
+  });
 });
