@@ -47,10 +47,12 @@ function probe({ name, rule, sample, run }: Probe): string[] {
   const warns = (s: Swept) => !deepEqual(s.warnings, base.warnings);
   let written = 0;
   let said = 0;
+  let warned = 0;
   if (sample.changes.length === 0) faults.push(`${name}: no value to try.`);
   for (const value of sample.changes) {
     const swept = run({ set: value });
     const at = `${name} = ${show(value)}`;
+    if (warns(swept)) warned++;
     if (rule === 'kept' || rule === 'warned' || rule === 'read') {
       if (outputs(swept)) written++;
       else if (!warns(swept)) faults.push(`${at} is lost without a word.`);
@@ -69,6 +71,7 @@ function probe({ name, rule, sample, run }: Probe): string[] {
     }
   }
   if (rule === 'kept' && written === 0 && sample.changes.length > 0) faults.push(`${name} is declared kept, and no value changed the output.`);
+  if (rule === 'warned' && warned === 0 && sample.changes.length > 0) faults.push(`${name} is declared warned, and no value warned.`);
   if (typeof rule === 'object' && said === 0 && sample.changes.length > 0) faults.push(`${name} is declared lost, and every value tried is excused.`);
   for (const value of sample.same ?? []) {
     const swept = run({ set: value });

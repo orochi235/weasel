@@ -48,6 +48,12 @@ describe('sweepCoverage', () => {
     expect(sweep(write, TABLE, given)).toEqual(['pad = 4 cannot be checked: the item it is set on already gives its warning.']);
   });
 
+  it('catches a warned field no value of which warns', () => {
+    const table: Coverage<Item> = { ...TABLE, color: 'warned' };
+    expect(sweep(good, table)).toEqual(['color is declared warned, and no value warned.']);
+    expect(sweep((i) => ({ ...good(i), warnings: i.color === 'blue' ? ['No blue.'] : good(i).warnings }), table)).toEqual([]);
+  });
+
   it('holds a writer that takes its time to the same rules', async () => {
     const written = (i: Item): Swept => ({ ...good(i), out: [i.name, i.color, i.pad] });
     const later = (write: (item: Item) => Swept) =>
