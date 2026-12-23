@@ -97,7 +97,7 @@ export interface ActionPresentation {
  * One entry a parametric action contributes to a bar, menu or palette.
  */
 export interface ActionVariant {
-  /** Unique within the action; joined to its id to make the entry's key. */
+  /** Unique within the action; joined to its id to make the entry's key (`ActionItem.key`). */
   key: string;
   label: string;
   /** Falls back to the action's own `icon`. */

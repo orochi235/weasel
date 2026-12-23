@@ -6622,3 +6622,6 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call, minor changeset): outside dispatch, an `eligible` rule is asked in the view the run's
   params name, as `enabled` already was; with none named, the rule context is read as published
   (routing.interactions.actions.bindings D46).
+- 2026-12-23 (the fixer's call): an action item's key escapes `:` as `~1` and `~` as `~0` in its variant's part, as a
+  JSON pointer does `/`, so the last colon parts id from variant. A saved key naming a variant whose own key holds
+  either character no longer resolves (routing.interactions.actions.bindings D47).

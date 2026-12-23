@@ -11,7 +11,7 @@ import type { Action } from '../interactions/actions/action';
 import type { ActionDeps } from '../interactions/actions/invoker';
 import type { UiOngoingControl } from '../interactions/dispatcher/dispatcherApi';
 import type { ImmediateParams } from '../interactions/dispatcher/inputFacts';
-import { actionItems, type ActionItem } from '../interactions/actions/actionItems';
+import { actionItems, variantOwnerId, type ActionItem } from '../interactions/actions/actionItems';
 import { actionItemShortcuts, type ActionShortcut } from '../interactions/actions/actionShortcuts';
 import { checkActive, checkEnabled, type ActionEnabledResult } from '../interactions/actions/actionEnabled';
 import { actionSettingsParams, readActionSettings } from '../interactions/actions/actionSettings';
@@ -173,14 +173,10 @@ function itemsNamed(ctx: Ctx, name: string): ActionItem[] {
 
 const warnCollision = createWarnOnce();
 
-/** The variant `name` picks as `id:variant`, trying each colon, since an action id may hold one itself. */
+/** The variant `name` picks as `id:variant`. */
 function variantNamed(ctx: Ctx, name: string): ActionItem[] {
-  for (let colon = name.indexOf(':'); colon > 0; colon = name.indexOf(':', colon + 1)) {
-    const owner = ctx.byId.get(name.slice(0, colon));
-    const hit = owner ? actionItems(owner).filter((it) => it.key === name) : [];
-    if (hit.length) return hit;
-  }
-  return [];
+  const owner = ctx.byId.get(variantOwnerId(name) ?? '');
+  return owner ? actionItems(owner).filter((it) => it.key === name) : [];
 }
 
 function actionRows(ctx: Ctx, leaf: PrefAction, key: string, off: boolean): MenuEntry[] {

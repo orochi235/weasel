@@ -26,6 +26,12 @@ describe('actionItems', () => {
     ]);
   });
 
+  it('keys apart every id and variant key, whichever of them hold a colon or an escape', () => {
+    const one = (id: string, key: string): Action => ({ id, label: id, invoker: { timing: 'immediate', run }, variants: [{ key, label: key, params: {} }] });
+    const keys = [one('a:b', 'c'), one('a', 'b:c'), one('a', 'b~1c'), one('a', 'b~c')].map((a) => actionItems(a)[0]!.key);
+    expect(keys).toEqual(['a:b:c', 'a:b~1c', 'a:b~01c', 'a:b~0c']);
+  });
+
   it('is nothing for an action a trigger cannot start', () => {
     const drag = {
       id: 'slice',

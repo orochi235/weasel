@@ -8,10 +8,25 @@ import type { Action, ActionVariant } from './action';
 
 const NO_TAGS: readonly string[] = Object.freeze([]);
 
+const ESCAPES: Readonly<Record<string, string>> = { '~': '~0', ':': '~1' };
+
+/** The key of the entry `variant` of the action `id` contributes: `id:variant`, a `:` in the variant's part written `~1`
+ *  and a `~` written `~0`, so the last colon always parts the two. */
+export function variantItemKey(id: string, variant: string): string {
+  return `${id}:${variant.replace(/[~:]/g, (c) => ESCAPES[c]!)}`;
+}
+
+/** The action id in `key` when it is a {@link variantItemKey}, or `undefined` for one with no variant part. */
+export function variantOwnerId(key: string): string | undefined {
+  const colon = key.lastIndexOf(':');
+  return colon > 0 ? key.slice(0, colon) : undefined;
+}
+
 /** One renderable entry: an action, optionally with params. */
 export interface ActionItem {
-  /** `action.id`, or `action.id:variant.key`: unique across a registry unless another action is registered under
-   *  that very id, which a menu row naming it warns of in dev. */
+  /** `action.id`, or `action.id:variant.key`, with a `:` in the variant's key written `~1` and a `~` written `~0`:
+   *  unique across a registry unless another action is registered under that very id, which a menu row naming it warns
+   *  of in dev. */
   key: string;
   action: Action;
   label: string;
@@ -40,7 +55,7 @@ export function actionItems(action: Action): ActionItem[] {
     return [{ key: action.id, action, label: action.label, icon: action.icon, tags: action.tags ?? NO_TAGS, ...shown(action) }];
   }
   return action.variants.map((v) => ({
-    key: `${action.id}:${v.key}`,
+    key: variantItemKey(action.id, v.key),
     action,
     label: v.label,
     icon: v.icon ?? action.icon,
