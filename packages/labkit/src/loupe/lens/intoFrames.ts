@@ -91,12 +91,20 @@ function frameMapOf(frame: HTMLIFrameElement): { m: Linear; left: number; top: n
   return { m, left: box.left - span(m, 0).min, top: box.top - span(m, 1).min };
 }
 
-/** Where `frame`'s document's client px start in the frame's own px: past its border and padding. */
-function contentOffsetOf(frame: HTMLIFrameElement): { x: number; y: number } {
+/** `frame`'s viewport in the frame's own px: inside its border and padding, where its document's client px start. */
+function contentOf(frame: HTMLIFrameElement): {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+} {
   const style = (frame.ownerDocument.defaultView ?? window).getComputedStyle(frame);
+  const pad = (side: string) => parseFloat(style.getPropertyValue(`padding-${side}`)) || 0;
   return {
-    x: frame.clientLeft + parseFloat(style.paddingLeft),
-    y: frame.clientTop + parseFloat(style.paddingTop),
+    x: frame.clientLeft + pad('left'),
+    y: frame.clientTop + pad('top'),
+    width: Math.max(0, frame.clientWidth - pad('left') - pad('right')),
+    height: Math.max(0, frame.clientHeight - pad('top') - pad('bottom')),
   };
 }
 
@@ -113,7 +121,7 @@ function intoFrameBox(
   const det = m[0] * m[3] - m[1] * m[2];
   const dx = x - map.left;
   const dy = y - map.top;
-  const offset = contentOffsetOf(frame);
+  const offset = contentOf(frame);
   return {
     x: (m[3] * dx - m[2] * dy) / det - offset.x,
     y: (m[0] * dy - m[1] * dx) / det - offset.y,
@@ -127,10 +135,55 @@ export function outOfFrame(frame: HTMLIFrameElement, x: number, y: number): Loup
   const map = frameMapOf(frame);
   if (!map) return null;
   const { m } = map;
-  const offset = contentOffsetOf(frame);
+  const offset = contentOf(frame);
   const lx = x + offset.x;
   const ly = y + offset.y;
   return { x: m[0] * lx + m[2] * ly + map.left, y: m[1] * lx + m[3] * ly + map.top };
+}
+
+/** `frame` and each frame it lies in, innermost first, out to the one `outer` holds. */
+export function framesTo(frame: HTMLIFrameElement, outer: Document): HTMLIFrameElement[] {
+  const holder =
+    frame.ownerDocument === outer ? null : frame.ownerDocument.defaultView?.frameElement;
+  return holder && isFrame(holder) ? [frame, ...framesTo(holder, outer)] : [frame];
+}
+
+/** A frame's document as a point outside the frame meets it. */
+export interface FrameView {
+  /** The point in the document's client px. */
+  at: LoupePoint;
+  /** Outer client px per client px of the document, on each axis. */
+  scale: { x: number; y: number };
+  /** The viewport the document is laid out in. */
+  width: number;
+  height: number;
+}
+
+/** Where `client`, a client point of `outer`, lies in the document `frame` shows, through every frame between the two,
+ *  whether or not it is inside their viewports. Null where the point has no place there. */
+export function frameViewAt(
+  frame: HTMLIFrameElement,
+  client: LoupePoint,
+  outer: Document,
+): FrameView | null {
+  let { x, y } = client;
+  let scale = { x: 1, y: 1 };
+  if (frame.ownerDocument !== outer) {
+    const holder = frame.ownerDocument.defaultView?.frameElement;
+    const view = holder && isFrame(holder) ? frameViewAt(holder, client, outer) : null;
+    if (!view) return null;
+    ({ x, y } = view.at);
+    scale = view.scale;
+  }
+  const local = intoFrameBox(frame, x, y);
+  if (!local) return null;
+  const { width, height } = contentOf(frame);
+  return {
+    at: { x: local.x, y: local.y },
+    scale: { x: scale.x * local.scale.x, y: scale.y * local.scale.y },
+    width,
+    height,
+  };
 }
 
 /**

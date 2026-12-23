@@ -12,6 +12,7 @@ import { useFrameSchedule } from '../sources/useFrameSchedule';
 import { createCloneSource } from './cloneSource';
 import { LensActions } from './LensActions';
 import { LensOverlay } from './LensOverlay';
+import { MAX_LENSES } from './lensActionDefs';
 import { useLensFocus } from './lensApi';
 import { addLensOps, applyLensOps, createLensScene } from './lensScene';
 import type { LensScene, LensSettings, LoupePoint } from './lensTypes';
@@ -23,13 +24,14 @@ import { type Remeasurable, useLensRemeasure } from './useLensRemeasure';
 /** A plain lab compares nothing, so the opposite preset clears a lens's comparison. */
 const NO_COMPARISON = () => null;
 
-/** A lab loupe's sources: each routed to the region under a lens's reticle, with `clone` where no region is Live. */
+/** A lab loupe's sources, each routed to the region under a lens's reticle. Live shows a region's Live source, else its
+ *  Pixels one, since a copy of a canvas can be blank, and `clone` where no region is declared. */
 export function createLabLoupeSources<C>(
   regions: LensRegions<C>,
   clone: LensSource<C>,
 ): { live: LensSource<C> & Remeasurable; pixels: LensSource<C> & Remeasurable } {
   return {
-    live: createRoutedSource(regions, 'live', clone),
+    live: createRoutedSource(regions, 'live', createRoutedSource(regions, 'pixels', clone)),
     pixels: createRoutedSource(regions, 'pixels', null),
   };
 }
@@ -44,11 +46,16 @@ export interface ParkedLens {
 
 /** What `<LabLoupe>` and `createFullLoupe` take. */
 export interface LabLoupeProps {
-  /** Lenses parked when the loupe mounts, as one undo step. */
+  /** Lenses parked when the loupe mounts, as one undo step: at most `MAX_LENSES` (8), past which it throws a
+   *  `RangeError`. */
   lenses?: readonly ParkedLens[];
 }
 
 export function createParkedScene(lenses: readonly ParkedLens[]): LensScene<null> {
+  if (lenses.length > MAX_LENSES)
+    throw new RangeError(
+      `labkit: a loupe opens with at most ${MAX_LENSES} lenses, and was given ${lenses.length}`,
+    );
   const scene = createLensScene<null>();
   const ops = lenses.flatMap((l) => addLensOps(scene, l.id, l, l.settings));
   applyLensOps(scene, ops);

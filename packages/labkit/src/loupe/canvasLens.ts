@@ -12,6 +12,7 @@ import type { CanvasLayerDescriptor } from '../canvas/useLayerScheduler';
 import { DEFAULT_FRAME, resolveFrame, type WorldFrame, type WorldSpec } from '../canvas/worldSpec';
 import type { ViewTransform2D } from '../instrument/types';
 import { resolveLoupeSource } from './sourceLens';
+import { drawEnlarged } from './sources/captureRect';
 
 /** The camera a lens of `size` shows a magnified region through, and
  *  the coordinate system it is read in — the instrument's own `WorldSpec`,
@@ -147,14 +148,14 @@ export function drawCanvasLens(
 
     if (mode === 'pixel') {
       const sourceDpr = opts.sourceDpr ?? dpr;
-      ctx.imageSmoothingEnabled = false;
       for (const layer of layers) {
         if (!layer.visible) continue;
         const canvas = canvases.get(layer.id);
         if (!canvas || canvas.width === 0 || canvas.height === 0) continue;
         const k = opts.sourceSize ? backingScaleOf(canvas, opts.sourceSize, sourceDpr) : sourceDpr;
-        const { sx, sy, sw, sh } = lensSourceRect(aim, factor, diameter, k);
-        ctx.drawImage(canvas, sx, sy, sw, sh, 0, 0, width, height);
+        const region = lensSourceRect(aim, factor, diameter, k);
+        const scale = typeof k === 'number' ? { x: k, y: k } : k;
+        drawEnlarged(ctx, canvas, region, scale, { aim, factor, size: { width, height }, dpr });
       }
       return;
     }

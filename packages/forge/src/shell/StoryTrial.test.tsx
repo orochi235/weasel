@@ -204,6 +204,28 @@ describe('StoryTrial', () => {
     expect(seen).toHaveBeenCalledWith({ n: 1 });
   });
 
+  it("calls the story's answers as a method of their own object, on mount and unmount", () => {
+    class Answers {
+      held = new Map<string | null, unknown>();
+      subscribe = () => () => {};
+      version = () => 0;
+      setGlobals(trialId: string | null, globals: unknown) {
+        if (globals === undefined) this.held.delete(trialId);
+        else this.held.set(trialId, globals);
+      }
+    }
+    const answers = new Answers();
+    const ctx = { config: { label: 'clicks' }, state: { n: 1 }, setConfig: () => {}, setState: () => {} };
+    const { unmount } = renderWithIcons(
+      <StoryGlobalsContext.Provider value={{ mode: 'light' }}>
+        <StoryTrial story={{ ...counter!, answers }} setup={{}} ctx={ctx} />
+      </StoryGlobalsContext.Provider>,
+    );
+    expect([...answers.held.values()]).toEqual([{ mode: 'light' }]);
+    unmount();
+    expect(answers.held.size).toBe(0);
+  });
+
   it("writes the story's setState and setConfig to the committed trial, not an abandoned render's", async () => {
     const trial = () => ({ setConfig: vi.fn(), setState: vi.fn() });
     const committed = trial();

@@ -60,6 +60,61 @@
    "at": "2026-12-20T05:55:34.264Z",
    "matcher": "claude-opus-5-5",
    "findings": 11
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.4833226,
+   "minutes": 2.111066666666667,
+   "at": "2026-12-23T00:05:43.372Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.38997780000000004,
+   "minutes": 1.63875,
+   "at": "2026-12-23T00:07:27.998Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.521998,
+   "minutes": 2.3339999999999996,
+   "at": "2026-12-23T00:09:49.598Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.5281709,
+   "minutes": 2.5484166666666668,
+   "at": "2026-12-23T00:12:27.390Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.5741682,
+   "minutes": 3.0526666666666666,
+   "at": "2026-12-23T00:16:00.071Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
   }
  ],
  "defects": [
@@ -77,12 +132,18 @@
    "confidence": "sure",
    "sightings": [
     2,
-    3
+    3,
+    5,
+    6,
+    9
    ],
    "sources": {
     "codex": [
      2,
-     3
+     3,
+     5,
+     6,
+     9
     ]
    },
    "carried": {
@@ -123,16 +184,24 @@
    "id": "D3",
    "claim": "The clone source copies no shadow DOM, so web-component content renders blank in a Live lens",
    "where": "packages/labkit/src/loupe/lens/cloneSource.ts:203 (CloneCell.recopy)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "a trial rendering a custom element with an (open, non-clonable) shadow root. `root.cloneNode(true)` copies the host but not its shadow root, so the lens shows the host empty (or only its light-DOM children unslotted); canvases and control state inside the shadow tree are never mirrored either, since `querySelectorAll` does not enter shadow roots.",
    "fix": [
     "packages/labkit/src/loupe/lens/cloneSource.ts"
    ],
    "size": "design",
    "cause": "cloneNode skips shadow roots",
-   "confidence": "likely",
-   "sightings": [],
-   "sources": {},
+   "confidence": "sure",
+   "sightings": [
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9
+    ]
+   },
    "carried": {
     "area": "labkit.loupe.lens",
     "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
@@ -141,7 +210,8 @@
      12,
      19
     ]
-   }
+   },
+   "firstOccasion": 7
   },
   {
    "id": "D4",
@@ -968,6 +1038,569 @@
      4
     ]
    }
+  },
+  {
+   "id": "D39",
+   "claim": "A dialog shown as a popover disappears in the lens copy",
+   "where": "packages/labkit/src/loupe/lens/cloneSource.ts:103 (mirrorState)",
+   "severity": "low",
+   "scenario": "Show a trial's `<dialog popover>` with `showPopover()` and aim a Live lens at it. The clone loses the popover attribute and has no `open` attribute. The user agent's closed-dialog rule takes precedence over the zero-specificity marker rule, so the visible dialog disappears from the copy.",
+   "fix": [
+    "packages/labkit/src/loupe/lens/Lens.less"
+   ],
+   "size": "function",
+   "cause": "popover state mirroring leaves a closed dialog",
+   "confidence": "likely",
+   "recurs": "D25",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A large lens's toolbar intercepts presses meant for overlapping lenses",
+   "where": "packages/labkit/src/loupe/lens/Lens.less:226 (.lk-lens-chrome)",
+   "severity": "medium",
+   "scenario": "Arrange two lenses so the second body's center overlaps the first body's toolbar. The toolbar's positive stacking order puts it above the entire hit-box layer, so pressing the visibly overlapping second lens can toggle the first lens instead of picking the second body.",
+   "fix": [
+    "packages/labkit/src/loupe/lens/LensOverlay.tsx"
+   ],
+   "size": "design",
+   "cause": "toolbar and body input use separate stacking orders",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Lens chrome captures the pointer even while its Glass lens is latched",
+   "where": "packages/labkit/src/loupe/lens/LensOverlay.tsx:318 (LensOverlay)",
+   "severity": "medium",
+   "scenario": "Latch a Glass lens and move the pointer just past a control you want to press, so the riding lens's toolbar lies over the control. The rider filter removes body/reticle/seam boxes only. The toolbar still accepts the press and the control underneath cannot receive it.",
+   "fix": [
+    "packages/labkit/src/loupe/lens/Lens.less"
+   ],
+   "size": "function",
+   "cause": "riding state applies only to dispatcher hit boxes",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A mirrored camera reverses split-seam drags",
+   "where": "packages/labkit/src/loupe/lens/compare.ts:174 (seamAction)",
+   "severity": "medium",
+   "scenario": "Attach a Split lens to a pane whose camera has a negative horizontal scale and drag the seam right. The world X delta is negative, so the seam fraction shrinks. The seam is placed left-to-right in the normalized screen rectangle, so it travels left instead of following the pointer.",
+   "size": "function",
+   "cause": "world-space delta updates a screen-space fraction",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Grid lines round to a different origin than the pixels below them",
+   "where": "packages/labkit/src/loupe/lens/GridCanvas.tsx:156 (GridCanvas)",
+   "severity": "medium",
+   "scenario": "At 8× over a 1× canvas, move the reticle a fractional source pixel, as browser pointer coordinates can after scaling. The Pixels cell draws the fractional source crop across its output buffer. The grid instead snaps the enlarged capture origin to screen device pixels even when the cell renders at another DPR, so its lines and tint can fall on the neighboring displayed pixels.",
+   "fix": [
+    "packages/labkit/src/loupe/sourceLens.ts"
+   ],
+   "size": "function",
+   "cause": "source rendering and grid use independent pixel alignment",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Grid capture readback errors escape as unhandled rejections",
+   "where": "packages/labkit/src/loupe/lens/GridCanvas.tsx:108 (GridCanvas)",
+   "severity": "medium",
+   "scenario": "An embedder's Pixels source supplies a bitmap from a canvas that has drawn a cross-origin image. Its capture can resolve and the bitmap can be painted, but reading the bitmap for the edge mask throws a SecurityError. The rejection handler on the same then handles only capture failures, so the lens emits an unhandled rejection instead of falling back to an untinted grid or clearing it.",
+   "size": "function",
+   "cause": "mask readback runs outside the rejection handler",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    9
+   ],
+   "sources": {
+    "codex": [
+     5,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Difference view runs its two captures concurrently on the same source",
+   "where": "packages/labkit/src/loupe/lens/LensSlot.tsx:193 (LensDifference)",
+   "severity": "medium",
+   "scenario": "A host implements capture by applying the requested conditions to its renderer, awaiting the rendered frame, then taking a bitmap. Switch to Difference. The compared request can change the renderer before the base request takes its snapshot, so both captures can contain the comparison and report no change. The LensSource interface provides no requirement that simultaneous captures can safely overlap.",
+   "size": "function",
+   "cause": "two condition-specific reads are started before either completes",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A padded iframe is copied at the wrong viewport size",
+   "where": "packages/labkit/src/loupe/lens/cloneSource.ts:170 (framedView)",
+   "severity": "medium",
+   "scenario": "Aim the lens into a same-origin iframe styled with 16px of padding. Hit testing subtracts the padding to find the reticle in the frame's document, but framedView sizes the copy using clientWidth and clientHeight, which include the padding. Responsive content wraps or lays out against a wider viewport in the lens, so the reticle can land over a different item.",
+   "size": "line",
+   "cause": "iframe padding box used as document viewport",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A stationary lens keeps an obsolete aim when the iframe under it moves",
+   "where": "packages/labkit/src/loupe/lens/cloneSource.ts:189 (CloneCell)",
+   "severity": "medium",
+   "scenario": "A responsive trial moves a same-origin iframe sideways when a local sidebar opens, and the stationary reticle is still inside the frame. Even if the frame also resizes, the resize observer calls position with the saved framed.at and scale from the previous hit test. The lens resizes around the old frame-local point until the host remeasures or the reticle moves.",
+   "size": "function",
+   "cause": "resize callback reuses frame-local coordinates",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Difference chrome omits the base capture from its source label",
+   "where": "packages/labkit/src/loupe/lens/LensChrome.tsx:66 (LensChrome)",
+   "severity": "low",
+   "scenario": "Supply a Pixels source whose label depends on the request conditions, such as labels for light and dark renders, then compare dark in Difference → the chrome labels only the compared capture because requestsOf returns one request with the comparison conditions, while the image compares both the base and compared captures.",
+   "size": "line",
+   "cause": "Difference labels reuse a single cell request",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Cloning an inline SVG breaks its local paint and symbol references",
+   "where": "packages/labkit/src/loupe/lens/cloneSource.ts:145 (stillCopy)",
+   "severity": "medium",
+   "scenario": "Aim the default Live DOM lens at a trial containing an inline SVG with a gradient fill or a use element → the clone strips the referenced IDs but keeps the references, so they resolve to the original trial or fail, rather than resolving within the copy.",
+   "size": "design",
+   "cause": "copied references are left pointing at IDs removed from the clone",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Continuous frame notifications starve the Pixel grid capture",
+   "where": "packages/labkit/src/loupe/lens/GridCanvas.tsx:89 (GridCanvas)",
+   "severity": "medium",
+   "scenario": "Enable Grid at a sufficient factor over a captured canvas that republishes every animation frame → every frame bumps tick, invalidates the grid and restarts the capture delay. After the initial capture the grid can stay blank for the entire animation, even with a stationary reticle.",
+   "size": "function",
+   "cause": "frame notifications share the movement debounce",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Difference view freezes while its source keeps publishing frames",
+   "where": "packages/labkit/src/loupe/lens/LensSlot.tsx:221 (LensDifference)",
+   "severity": "medium",
+   "scenario": "Compare a continuously redrawn Pixels source in Difference → source frame notifications repeatedly cancel and reschedule the delayed capture, so the view keeps the initial image or stays blank until the source stops.",
+   "size": "function",
+   "cause": "source frame notifications restart the settle timer",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "The chrome keeps old cell order when a host reorders DPRs",
+   "where": "packages/labkit/src/loupe/lens/LensChrome.tsx:80 (LensChrome)",
+   "severity": "medium",
+   "scenario": "A Pixels lens showing 1× then 2× is updated to show 2× then 1×. The keyed cells move without reattaching, so the chrome still lists their labels in registration order while the images appear in the new order.",
+   "fix": [
+    "packages/labkit/src/loupe/lens/LensSlot.tsx",
+    "packages/labkit/src/loupe/lens/lensCells.ts"
+   ],
+   "size": "design",
+   "cause": "cell labels track registration order",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "An interior probe can return the lens's own hit box",
+   "where": "packages/labkit/src/loupe/lens/Lens.less:77 (interior probe)",
+   "severity": "medium",
+   "scenario": "A host hit-tests the center of a regular lens with probeUnderLens in interior mode to read the element shown there. The input element comes after the interior and its hit boxes keep pointer-events auto in that mode, so the hit box can win over the shown element.",
+   "size": "line",
+   "cause": "probe leaves input hit boxes active",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "An empty overlay still takes a keyboard tab stop",
+   "where": "packages/labkit/src/loupe/lens/LensOverlay.tsx:358 (LensOverlay)",
+   "severity": "low",
+   "scenario": "Open a default Lab with no lenses and tab through its controls. Focus lands on an invisible application called Lenses with an outline suppressed by CSS. There is no lens to operate. Keep the input available for programmatic focus and keyboard routing when a lens can be operated.",
+   "size": "line",
+   "cause": "unconditional tabIndex",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "A standalone overlay keeps sampling old client coordinates after scrolling",
+   "where": "packages/labkit/src/loupe/lens/LensOverlay.tsx:336 (LensOverlay)",
+   "severity": "medium",
+   "scenario": "Put the WithoutALab story's host in a scrollable page and scroll while the parked lens is visible. The reticle moves with the host, while its source request retains the old client coordinates until some unrelated render. The Pixels source continues drawing around the old client point relative to the canvas's new position.",
+   "size": "function",
+   "cause": "client coordinates only refreshed on render",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "A clone root selector can choose an SVG element the source cannot size",
+   "where": "packages/labkit/src/loupe/lens/cloneSource.ts:46 (rootAt)",
+   "severity": "low",
+   "scenario": "Configure the documented clone root selector to match an inline SVG and aim a lens at it. closest returns the SVG, while the placement code reads HTMLElement offsetWidth and offsetHeight from it. The wrapper receives invalid dimensions instead of showing the selected SVG at its measured size.",
+   "size": "function",
+   "cause": "closest generic asserts an unchecked HTML element type",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "A chrome press can leave the action target on a different lens",
+   "where": "packages/labkit/src/loupe/lens/LensOverlay.tsx:345 (LensOverlay)",
+   "severity": "medium",
+   "scenario": "Select lens A, then press the label on lens B's chrome. The overlay promises a focus report for presses on chrome, but its press reporter only recognizes .lk-lens-hit and the chrome calls onFocus only when a registered toggle fires. A following Loupe keymap action can still target A after the press on B.",
+   "fix": [
+    "packages/labkit/src/loupe/lens/LensChrome.tsx",
+    "packages/labkit/src/loupe/lens/useFocusReports.ts"
+   ],
+   "size": "function",
+   "cause": "chrome focus is reported only on action activation",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "Parking lenses bypasses the eight-lens limit",
+   "where": "packages/labkit/src/loupe/lens/LabLoupe.tsx:53 (createParkedScene)",
+   "severity": "low",
+   "scenario": "Pass nine distinct parked lenses to createFullLoupe. All nine bodies are inserted when the lab opens, though the loupe guide sets a maximum of eight and the interactive add path enforces it.",
+   "size": "function",
+   "cause": "parked initialization bypasses the count limit",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "Open popovers in a Live clone lose their displayed position",
+   "where": "packages/labkit/src/loupe/lens/cloneSource.ts:104 (mirrorState)",
+   "severity": "medium",
+   "scenario": "Inspect an open native popover with no author positioning, such as a trial using a button with popovertarget. The original sits in the viewport's top layer, centered by user-agent popover layout. The clone removes popover and only applies display:block, so the copy lays out at its normal DOM position and the lens aimed at the original popover can show other content.",
+   "fix": [
+    "packages/labkit/src/loupe/lens/Lens.less"
+   ],
+   "size": "design",
+   "cause": "visibility is mirrored without top-layer geometry",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "A beneath probe can hit pointer-enabled content inside the lens instead of what lies under it",
+   "where": "packages/labkit/src/loupe/lens/Lens.less:45 (beneath probe styles)",
+   "severity": "medium",
+   "scenario": "A host uses the documented LensRegion render API to display a stage with a control that explicitly sets pointer-events:auto. When a routed source looks beneath a lens at a point covered by that control's magnified copy, the probe suppresses the hit boxes, chrome and zoom, but leaves the slot's descendant eligible. The probe can return the lens's own content instead of the underlying trial.",
+   "size": "function",
+   "cause": "probe suppression omits source content",
+   "confidence": "sure",
+   "recurs": "D31",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "The fallback reason and the host readout occupy the same line in the lens, so they overlap",
+   "where": "packages/labkit/src/loupe/lens/Lens.less:183 (.lk-lens-readouts)",
+   "severity": "low",
+   "scenario": "In a round lens with a host Token readout enabled, request an unavailable source that falls back to a render with a valid token. The readout and the source failure message both start at 14% and overlap across the middle of the lens, so one obscures the other.",
+   "size": "function",
+   "cause": "independent overlays use the same position",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "The Foreign WebGL story opens on the clone path, which shows blank",
+   "where": "packages/labkit/src/loupe/lens/LensOverlay.stories.tsx:148 (ForeignGl)",
+   "severity": "medium",
+   "scenario": "Follow OverForeignWebGl's instructions and open a lens with F2 or the toolbar over the stripes. Both open with Live selected. The region only supplies Pixels, so Live uses a DOM clone of the WebGL canvas after its drawing buffer has been discarded. The lens shows blank until the user explicitly switches to Pixels.",
+   "size": "function",
+   "cause": "the example registers only the source its instructions never select",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "An overlay with no source still lets an invisible split seam claim drags",
+   "where": "packages/labkit/src/loupe/lens/LensOverlay.tsx:315 (LensOverlay)",
+   "severity": "medium",
+   "scenario": "Keep a scene with a Split comparison and remove the optional sources prop while the source recovers. The interior and visible divider disappear, but the seam hit box and claiming layer remain. A drag through the middle of the visible lens rim moves the invisible divider instead of moving the lens body.",
+   "fix": [
+    "packages/labkit/src/loupe/lens/compare.ts",
+    "packages/labkit/src/loupe/lens/lensHitBoxes.ts"
+   ],
+   "size": "function",
+   "cause": "seam visibility and seam input use different conditions",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "The chrome reports a failed grid capture as insufficient zoom",
+   "where": "packages/labkit/src/loupe/lens/LensChrome.tsx:136 (LensChrome)",
+   "severity": "low",
+   "scenario": "A Forge Pixels lens at 16× and DPR 1 has Grid enabled, then its capture is refused while the Pixels service remains available. GridCanvas drops the capture and publishes false, so the chrome tells the user that Grid needs a higher per-pixel zoom even though the lens already meets the threshold. The capture error and a real density shortfall should produce different feedback.",
+   "fix": [
+    "packages/labkit/src/loupe/lens/GridCanvas.tsx",
+    "packages/labkit/src/loupe/lens/lensCells.ts"
+   ],
+   "size": "design",
+   "cause": "capture success and pixel density share a single fit flag",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
   }
  ],
  "target": 2600,
@@ -1170,14 +1803,40 @@
   "lines": 3940
  },
  "firstArea": "labkit.loupe.lens_1",
- "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "reviewAt": "2923afbf58d61f1885d04180dcdc1f7cf17743cb",
  "drifts": [
   {
    "after": 0,
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "kept": 0.948
+  },
+  {
+   "after": 4,
+   "from": "8eb8200b0d36499a0dc4e6ac3131b55ed9bfcf7e",
+   "to": "2923afbf58d61f1885d04180dcdc1f7cf17743cb",
+   "kept": 1
   }
  ],
- "lines": 2244
+ "lines": 2244,
+ "fixMoves": [
+  {
+   "run": 828,
+   "after": 4,
+   "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "to": "8eb8200b0d36499a0dc4e6ac3131b55ed9bfcf7e",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "filed",
+   "after": 9,
+   "from": "2923afbf58d61f1885d04180dcdc1f7cf17743cb",
+   "to": "2923afbf58d61f1885d04180dcdc1f7cf17743cb",
+   "changed": false
+  }
+ ]
 }

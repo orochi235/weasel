@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { probeUnderLens } from '../regions/probeUnderLens';
+import { elementsBeneath } from '../regions/probeUnderLens';
 import { intoFrames } from './intoFrames';
 import { scrollByWheel } from './scrollByWheel';
 
@@ -10,10 +10,9 @@ export function useWheelPassThrough(input: HTMLElement | null, layer: HTMLElemen
   useEffect(() => {
     if (!input || !layer) return;
     const onWheel = (e: WheelEvent): void => {
-      const hit = probeUnderLens(layer, 'beneath', () =>
-        layer.ownerDocument.elementFromPoint(e.clientX, e.clientY),
-      );
-      if (!hit || layer.contains(hit)) return;
+      const at = { x: e.clientX, y: e.clientY };
+      const [hit] = elementsBeneath(layer, layer.ownerDocument, at);
+      if (!hit) return;
       const beneath = intoFrames(hit, e.clientX, e.clientY);
       e.stopPropagation();
       // A frame's listeners test the wheel against their own realm's WheelEvent.

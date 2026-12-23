@@ -1,0 +1,395 @@
+{
+ "run": 1180,
+ "areas": [
+  {
+   "area": "labkit.loupe.lens.chrome",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ca16cc5870f5dadd4f85a5bc21233b4cf7b583b6",
+     "defects": [
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/Lens.less"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/Lens.less"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/Lens.less"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/Lens.less"
+       ]
+      },
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/Lens.less"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/Lens.less"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/GridCanvas.tsx"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/GridCanvas.tsx"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/LensSlot.tsx",
+        "packages/labkit/src/loupe/lens/lensCells.ts"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/GridCanvas.tsx",
+        "packages/labkit/src/loupe/lens/lensCells.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/LensSlot.tsx"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/LensSlot.tsx"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/cloneSource.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/cloneSource.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/cloneSource.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/sourceLens.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "- [D39] A dialog shown as a popover disappears in the lens copy (scour): fixed 8824a3c61d",
+       "sha": "8824a3c61d"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "- [D59] Open popovers in a Live clone lose their position (scour): fixed 8824a3c61d",
+       "sha": "8824a3c61d"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "- [D60] A beneath probe can hit pointer-enabled content inside the lens (scour): fixed b1a4b3054d",
+       "sha": "b1a4b3054d"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "- [D53] An interior probe can return the lens's own hit box (scour): fixed b1a4b3054d",
+       "sha": "b1a4b3054d"
+      },
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "- [D61] The fallback reason and the host readout overlap (scour): fixed 57e7102670",
+       "sha": "57e7102670"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "- [D41] Chrome takes the pointer while its Glass lens is latched (scour): fixed 8fb7baa800",
+       "sha": "8fb7baa800"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "- [D50] Frame notifications starve the pixel grid capture (scour): fixed cbde56a075",
+       "sha": "cbde56a075"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "- [D44] Grid readback errors escape as unhandled rejections (scour): fixed e98ff67517",
+       "sha": "e98ff67517"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "- [D52] The chrome keeps the old cell order when DPRs are reordered (scour): fixed 999daa9776",
+       "sha": "999daa9776"
+      },
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "- [D64] The chrome reports a failed grid capture as too little zoom (scour): fixed 999daa9776",
+       "sha": "999daa9776"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "- [D45] Difference runs its two captures concurrently (scour): fixed 69ff3433a8. This is a docs-only change, as the ruling directed: the `capture` contract now says calls overlap and that a source sharing one renderer queues its own.",
+       "sha": "69ff3433a8"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "- [D51] Difference freezes while its source keeps publishing (scour): fixed cbde56a075",
+       "sha": "cbde56a075"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "- [D56] A clone root selector can choose an SVG the source cannot size (scour): fixed 467d63fd89",
+       "sha": "467d63fd89"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "- [D46] A padded iframe is copied at the wrong viewport size (scour): fixed d4d0a0a24c",
+       "sha": "d4d0a0a24c"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "- [D47] A stationary lens keeps an obsolete aim when the iframe moves (scour): fixed d4d0a0a24c",
+       "sha": "d4d0a0a24c"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "- [D43] Grid lines round to a different origin than the pixels (scour): fixed a705faa5b4",
+       "sha": "a705faa5b4"
+      }
+     ],
+     "commits": 13,
+     "branch": "scour1180-labkit.loupe.lens.chrome-b1",
+     "verify": {
+      "ok": true,
+      "files": 82,
+      "testFiles": {
+       "failed": 0,
+       "passed": 544,
+       "total": 544
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 5.4707656,
+     "minutes": 21.157583333333335
+    },
+    {
+     "n": 2,
+     "on": "08cf7790bcb2b1fbcfbc032604701c6e524b137e",
+     "defects": [
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/LensOverlay.tsx"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/LensOverlay.tsx"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/LensOverlay.tsx"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/compare.ts"
+       ]
+      },
+      {
+       "id": "D63",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/compare.ts",
+        "packages/labkit/src/loupe/lens/lensHitBoxes.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/LensChrome.tsx"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/LensChrome.tsx",
+        "packages/labkit/src/loupe/lens/useFocusReports.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/LabLoupe.tsx"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/LensOverlay.stories.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "- [D40] An earlier lens's toolbar takes presses meant for a later lens over it (scour): fixed a7e009cdcc. Boxes and interiors now share one stacking order. A lens's own reticle now also wins over its own toolbar and zoom, recorded in `docs/unruled.md`.",
+       "sha": "a7e009cdcc"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "- [D55] A standalone overlay keeps sampling old client points after a scroll (scour): fixed f116cf6f1e. The overlay now watches its own container's moves, shadow trees around it included.",
+       "sha": "f116cf6f1e"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "- [D54] An empty overlay takes a Tab stop (scour): fixed b2c500224f",
+       "sha": "b2c500224f"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "- [D42] A mirrored camera reverses seam drags (scour): fixed d1a1671e47",
+       "sha": "d1a1671e47"
+      },
+      {
+       "id": "D63",
+       "verdict": "fixed",
+       "line": "- [D63] An overlay with no sources lets an invisible seam claim drags (scour): fixed 774b69f6a0",
+       "sha": "774b69f6a0"
+      },
+      {
+       "id": "D48",
+       "verdict": "not a defect",
+       "line": "- [D48] Difference's label omits the base capture (scour): not a defect (no longer applies). 2b42ea2efb already has Difference report both sides' labels to the cells store, and `LensChrome.cells.test.tsx` covers it.",
+       "sha": null
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "- [D57] A press on a lens's chrome leaves the action target on another lens (scour): fixed 0608b31863",
+       "sha": "0608b31863"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "- [D58] Parked lenses bypass the eight-lens limit (scour): fixed 94076f961e. More than eight now throws a `RangeError` as the loupe mounts, recorded in `docs/unruled.md`.",
+       "sha": "94076f961e"
+      },
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "- [D62] A Live lens over a Pixels-only region shows a blank copy (scour): fixed d3a88a2264",
+       "sha": "d3a88a2264"
+      }
+     ],
+     "commits": 9,
+     "branch": "scour1180-labkit.loupe.lens.chrome-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 82,
+      "testFiles": {
+       "failed": 0,
+       "passed": 544,
+       "total": 544
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 3.2283603999999997,
+     "minutes": 9.262566666666666
+    }
+   ]
+  }
+ ],
+ "commit": "ca16cc5870f5dadd4f85a5bc21233b4cf7b583b6",
+ "on": "main",
+ "started": "2026-12-23T16:53:46.067Z",
+ "ready": "scour1180-labkit.loupe.lens.chrome-b2-v",
+ "finished": "2026-12-23T17:44:11.121Z",
+ "landing": "main merged f10dfe4551 by hand"
+}

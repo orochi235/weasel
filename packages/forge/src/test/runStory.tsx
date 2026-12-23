@@ -9,6 +9,7 @@ import { storyConfig } from '../shell/globals';
 import { StoryGlobalsContext } from '../shell/StoryGlobalsContext';
 import { StoryTrial } from '../shell/StoryTrial';
 import { loadStories } from '../story/load';
+import { openingState } from '../story/openingState';
 import type { LoadedStory } from '../story/types';
 
 /** Prefixes `error` with the phase it came from, keeping its stack. */
@@ -38,7 +39,7 @@ interface TestTrialProps {
 function TestTrial({ story, setup, hostRef, onConfig, onRendered, onError }: TestTrialProps) {
   const [config, setConfigState] = useState<unknown>(() => story.config.defaults());
   // Seeded before the first render, as the workshop's trial is, so the story never renders with `null` state.
-  const [state, setState] = useState<unknown>(() => story.initialState?.(storyConfig(config)) ?? null);
+  const [state, setState] = useState<unknown>(() => openingState(story, storyConfig(config)));
   useEffect(() => onConfig(config), [config, onConfig]);
   const ctx = {
     config,

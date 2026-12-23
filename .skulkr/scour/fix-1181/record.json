@@ -1,0 +1,240 @@
+{
+ "run": 1181,
+ "areas": [
+  {
+   "area": "ui.components.Keycaps.legends",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "2b24609ac24b24afef15988ff27254418bfa990c",
+     "defects": [
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Keycaps/Keycap.tsx"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Keycaps/useLegendFit.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Keycaps/Keycaps.module.css"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Keycaps/Keycaps.module.css"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Keycaps/Keycaps.module.css"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Keycaps/Keycaps.module.css"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Keycaps/Keycap.tsx",
+        "packages/ui/src/components/Keycaps/Keycaps.module.css",
+        "packages/ui/src/components/Keycaps/legendMeasure.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Keycaps/legendMeasure.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Keycaps/Keycap.tsx",
+        "packages/ui/src/components/Keycaps/useLegendFit.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Keycaps/legendMeasure.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Keycaps/useLegendFit.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Keycaps/keycapLegends.story.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Keycaps/keyLegendsFromChord.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Keycaps/keyLegendsFromFormatted.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Keycaps/useHeldKeys.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "- [D34] ⏎ and ↵ get different key widths (scour): fixed f5e4f7f9bb",
+       "sha": "f5e4f7f9bb"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "- [D33] a fixed bank key keeps a stale fit when inherited type changes (scour): fixed b67d482b71",
+       "sha": "b67d482b71"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "- [D28] shortcut order reverses in right-to-left prose (scour): fixed 47a759dfe9",
+       "sha": "47a759dfe9"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "- [D42] two-line legends soft-wrap past the measured lines (scour): fixed 916f8deee8",
+       "sha": "916f8deee8"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "- [D39] a width below the key's side padding is not honored (scour): fixed d734bd72ba",
+       "sha": "d734bd72ba"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "- [D35] a separator can wrap onto a line by itself (scour): fixed 1f2f4a7539",
+       "sha": "1f2f4a7539"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "- [D29] an explicit font size defeats bank fitting (scour): fixed 404e9d3769",
+       "sha": "404e9d3769"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "- [D36] a fixed key with no content width is left out of fitting (scour): fixed 02f496fa18",
+       "sha": "02f496fa18"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "- [D30] a bank measures missing icons as if drawn (scour): fixed a307cb4b26",
+       "sha": "a307cb4b26"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "- [D38] letter spacing is counted for combining marks (scour): fixed a9531fad6e",
+       "sha": "a9531fad6e"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "- [D32] a bank reuses a spelling from an obsolete fit (scour): fixed ef52b262d3",
+       "sha": "ef52b262d3"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "- [D37] the story's relabel names Windows Enter \"Return\" (scour): fixed 1548e60f18",
+       "sha": "1548e60f18"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "- [D27] `Control` bypasses modifier deduplication (scour): fixed e86dcd44d2. Adds a public export, `modifierOfKey`, to `@weasel-js/gestures`, with its own minor changeset.",
+       "sha": "e86dcd44d2"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "- [D41] a plus with a combining mark is split in a formatted shortcut (scour): fixed 64971526b7",
+       "sha": "64971526b7"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "- [D31] a stopped `focusout` leaves keys lit (scour): fixed 8cb393768e",
+       "sha": "8cb393768e"
+      }
+     ],
+     "commits": 16,
+     "branch": "scour1181-ui.components.Keycaps.legends-b1",
+     "verify": {
+      "ok": true,
+      "files": 43,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1950,
+       "total": 1950
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 3.4683666,
+     "minutes": 27.19161666666667
+    }
+   ]
+  }
+ ],
+ "commit": "2b24609ac24b24afef15988ff27254418bfa990c",
+ "on": "main",
+ "started": "2026-12-23T17:08:38.698Z",
+ "ready": "scour1181-ui.components.Keycaps.legends-b1",
+ "finished": "2026-12-23T17:47:55.997Z",
+ "landing": "main merged 6f051a1c3f by hand"
+}

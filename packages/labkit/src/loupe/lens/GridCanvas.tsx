@@ -1,20 +1,27 @@
 import { FALLBACK_ACCENT, useDeviceProfile } from '@weasel-js/core';
 import { useLatest } from '@weasel-js/react';
 import { createPart } from '@weasel-js/registry';
-import { useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { type ThemeColorSpec, useThemeColors } from '../../canvas/useThemeColors';
+import { captureOrigin } from '../sources/captureRect';
 import type { LensCapture, LensSource, LensSourceRequest } from '../sources/lensSource';
-import { LensCellsContext } from './lensCells';
+import { type GridStatus, LensCellsContext } from './lensCells';
 import { drawPixelGrid, gridFits, readBitmap, softEdgeMask } from './pixelGrid';
-import { useCaptureDelay } from './useCaptureDelay';
+import { useCaptures } from './useCaptures';
 
 const GRID_COLORS: ThemeColorSpec<'line' | 'tint'> = {
   line: ['--wzl-fg', '#ffffff'],
   tint: ['--wzl-accent', FALLBACK_ACCENT],
 };
 
+/** The request a capture answered, and the source that answered it. */
+interface Answered<C> {
+  asked: LensSourceRequest<C>;
+  source: LensSource<C>;
+}
+
 /** What the grid keeps of a capture: never its bitmap, which is the source's and good only until its next capture. */
-interface Read<C> {
+interface Read<C> extends Answered<C> {
   at: LensCapture['at'];
   /** The capture's own pixels per host px on each axis, whatever the request asked: a canvas stretched unevenly
    *  has pixels that are not square. */
@@ -23,20 +30,23 @@ interface Read<C> {
   /** The capture's size in its own pixels. */
   columns: number;
   rows: number;
-  /** The request it answered, by the fields the draw lays its lines out with. */
-  asked: LensSourceRequest<C>;
-  source: LensSource<C>;
-  tick: number;
 }
 
+/** Why a capture gave the grid nothing to draw. */
+interface Refusal<C> extends Answered<C> {
+  reason: string;
+}
+
+const FITS: GridStatus = { state: 'fits' };
+const COARSE: GridStatus = { state: 'coarse' };
+const PENDING: GridStatus = { state: 'pending' };
+
 const answers = <C,>(
-  read: Read<C>,
+  read: Answered<C>,
   source: LensSource<C>,
   request: LensSourceRequest<C>,
-  tick: number,
 ): boolean =>
   read.source === source &&
-  read.tick === tick &&
   read.asked.lensId === request.lensId &&
   read.asked.reticle.x === request.reticle.x &&
   read.asked.reticle.y === request.reticle.y &&
@@ -52,9 +62,15 @@ const densityOf = (got: LensCapture): { x: number; y: number } => ({
   y: got.box.height > 0 ? got.bitmap.height / got.box.height : got.dpr,
 });
 
+/** Which of `bitmap`'s pixels to tint; null where the browser will not hand its pixels over, as for a canvas that has
+ *  drawn a cross-origin image. */
 const maskOf = createPart((bitmap: ImageBitmap): Uint8Array | null => {
-  const img = readBitmap(bitmap);
-  return img ? softEdgeMask(img) : null;
+  try {
+    const img = readBitmap(bitmap);
+    return img ? softEdgeMask(img) : null;
+  } catch {
+    return null;
+  }
 });
 
 /**
@@ -79,59 +95,50 @@ export function GridCanvas<C>({
     canvas.current = el;
     setMounted(el);
   }, []);
-  const [read, setRead] = useState<Read<C> | null>(null);
-  const [tick, setTick] = useState(0);
+  const [read, setRead] = useState<Read<C> | Refusal<C> | null>(null);
   const latest = useLatest(request);
-  const captureDelay = useCaptureDelay();
   const { reticle, factor, size, conditions, dpr } = request;
   const { width: w, height: h } = size;
   // The screen's density, which the buffer is sized for; `dpr` is the capture's.
   const { dpr: sd } = useDeviceProfile();
-  useEffect(() => source.subscribe(() => setTick((n) => n + 1)), [source]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the request's fields and `tick` are the signal to capture again; the capture reads `latest`
-  useEffect(() => {
-    let live = true;
-    const timer = setTimeout(() => {
-      const asked = latest.current;
-      if (!source.capture) return;
-      const capture = source.capture.bind(source);
-      void (async () => capture(asked))().then(
-        (got) => {
-          if (!live) return;
-          if ('reason' in got) {
-            setRead(null);
-            return;
-          }
-          setRead({
-            at: got.at,
-            dpr: densityOf(got),
-            mask: maskOf(got.bitmap),
-            columns: got.bitmap.width,
-            rows: got.bitmap.height,
-            asked,
-            source,
-            tick,
-          });
-        },
-        () => {
-          if (live) setRead(null);
-        },
-      );
-    }, captureDelay());
-    return () => {
-      live = false;
-      clearTimeout(timer);
-    };
-  }, [source, reticle.x, reticle.y, factor, w, h, conditions, dpr, tick, latest, captureDelay]);
-  const current =
-    read && answers(read, source, request, tick) && gridFits(source.kind, factor, read.dpr)
-      ? read
-      : null;
-  const fits = current !== null;
-  useEffect(() => {
-    cells?.grid(id, fits);
-    return () => cells?.grid(id, false);
-  }, [cells, id, fits]);
+  const subscribe = useCallback((fn: () => void) => source.subscribe(fn), [source]);
+  useCaptures(
+    {
+      enabled: source.capture !== undefined,
+      subscribe,
+      capture: async (live) => {
+        const asked = latest.current;
+        const got = await source.capture?.(asked);
+        if (!live() || !got) return;
+        if ('reason' in got) {
+          setRead({ reason: got.reason, asked, source });
+          return;
+        }
+        setRead({
+          at: got.at,
+          dpr: densityOf(got),
+          mask: maskOf(got.bitmap),
+          columns: got.bitmap.width,
+          rows: got.bitmap.height,
+          asked,
+          source,
+        });
+      },
+      failed: (reason) => setRead({ reason, asked: latest.current, source }),
+    },
+    [source, reticle.x, reticle.y, factor, w, h, conditions, dpr],
+  );
+  const answer = read && answers(read, source, request) ? read : null;
+  const reason = answer && 'reason' in answer ? answer.reason : null;
+  const landed = answer && !('reason' in answer) ? answer : null;
+  const current = landed && gridFits(source.kind, factor, landed.dpr) ? landed : null;
+  const status = useMemo((): GridStatus => {
+    if (reason !== null) return { state: 'failed', reason };
+    if (current) return FITS;
+    return landed ? COARSE : PENDING;
+  }, [reason, current, landed]);
+  useEffect(() => cells?.grid(id, status), [cells, id, status]);
+  useEffect(() => () => cells?.grid(id, undefined), [cells, id]);
   useEffect(() => {
     const el = canvas.current;
     const ctx = el?.getContext('2d');
@@ -152,10 +159,9 @@ export function GridCanvas<C>({
       rows: current.rows,
       size: { width: w, height: h },
     };
-    // Where the lens puts the capture's first pixel, rounded to a device pixel as it is.
     const origin = {
-      x: Math.round(width / 2 - current.at.x * factor * sd) / sd,
-      y: Math.round(height / 2 - current.at.y * factor * sd) / sd,
+      x: captureOrigin(w, current.at.x, factor, sd),
+      y: captureOrigin(h, current.at.y, factor, sd),
     };
     drawPixelGrid(ctx, { ...view, origin }, current.mask, colors);
   }, [colors, current, factor, sd, w, h]);

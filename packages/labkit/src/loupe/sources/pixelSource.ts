@@ -17,7 +17,7 @@ import {
 } from '../sourceLens';
 import { createCanvasHold } from './canvasHold';
 import { captureRect, createCaptureSides, sideOf, wholePixels } from './captureRect';
-import { attachFrameCell, clearCell } from './frameCell';
+import { attachFrameCell, clearCell, screenDensity } from './frameCell';
 import type { LensCapture, LensSource, LensSourceRequest } from './lensSource';
 
 /** Options for {@link createPixelSource}. */
@@ -130,7 +130,7 @@ export function createPixelSource<C>({
         slot,
         request,
         onFrame,
-        (ctx, r) => {
+        (ctx, r, dpr) => {
           const current = ready(reading.resolve());
           if ('reason' in current) return clearCell(ctx);
           const { src, el, box } = current;
@@ -138,13 +138,14 @@ export function createPixelSource<C>({
             aim: aimIn(el, r.reticle),
             factor: r.factor,
             diameter: r.size,
-            dpr: r.dpr,
+            dpr,
             source: src,
             box,
           });
         },
         () => true,
         () => reading.count(-1),
+        screenDensity,
       );
     },
     async capture(request): Promise<LensCapture | { reason: string }> {

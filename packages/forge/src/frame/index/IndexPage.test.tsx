@@ -65,6 +65,13 @@ describe('IndexPage', () => {
     expect(within(usedBy).getByRole('link').textContent).toBe('draw/CommandBar');
   });
 
+  it('links a component whose meta names an id to the page made from it', () => {
+    const pages = new Map([['ui/Badge', 'badge:index']]);
+    render(<IndexPage env={envOf({ dependencies: DEPS, pages })} render={null} />);
+    const [badge] = within(screen.getByRole('list', { name: 'Uses' })).getAllByRole('link');
+    expect(badge?.getAttribute('href')).toBe('#/badge:index');
+  });
+
   it('links each story’s title to the story, with no separate button', () => {
     const env = envOf();
     render(<IndexPage env={env} render={null} />);
@@ -134,6 +141,62 @@ describe('IndexPage', () => {
     expect(within(plainSection).queryByText('Lab')).toBeNull();
     expect(plainSection.querySelector('.fg-index-story__main > .fg-index-cell')).not.toBeNull();
     expect(within(plainSection).getByRole('region', { name: `${plain?.name}: Dense` })).toBeTruthy();
+  });
+
+  describe('for a story that needs a document of its own', () => {
+    const config = f.schema({ dense: f.boolean(false) });
+    const [apart, plain] = loadNativeModule(
+      {
+        default: meta({ title: 'ui/Menu' }),
+        Edge: story({ config, isolate: 'opens against the window edge', render: () => <p>edge specimen</p> }),
+        Plain: story({ config, render: () => <p>specimen</p> }),
+      },
+      'ui/Menu',
+    );
+    const env = () => envOf({ title: 'ui/Menu', stories: [apart!, plain!] });
+
+    it('gives its reason and a link in place of the specimen, leaving the variants to the next story', async () => {
+      const own = env();
+      render(<IndexPage env={own} render={null} />);
+      expect((await screen.findAllByText('specimen')).length).toBe(3);
+      expect(screen.queryByText('edge specimen')).toBeNull();
+      const section = within(screen.getByRole('region', { name: 'Edge' }));
+      expect(section.getByText(/opens against the window edge/)).toBeTruthy();
+      expect(section.queryByRole('region', { name: 'Edge: Dense' })).toBeNull();
+      fireEvent.click(section.getByRole('link', { name: 'Open Edge' }));
+      expect(own.open).toHaveBeenCalledWith('ui-menu--edge');
+    });
+
+    it("does the same in a custom page's Story and Variants", () => {
+      const { container } = render(
+        <IndexPage
+          env={env()}
+          render={({ stories: [first], Story, Variants }) => (
+            <>
+              <Story story={first!} label="At the edge" />
+              <Variants story={first!} />
+            </>
+          )}
+        />,
+      );
+      expect(screen.getAllByRole('link', { name: 'Open Edge' })).toHaveLength(2);
+      expect(screen.getByText('At the edge')).toBeTruthy();
+      expect(container.querySelector('.fg-index-cell__stage')).toBeNull();
+    });
+  });
+
+  it('shows each story that failed to load in its place, with its error, and ahead of a custom page', () => {
+    const failures = [
+      { id: 'ui-dialog--early', name: 'Early', error: new Error('no early'), before: 0 },
+      { id: 'ui-dialog--late', name: 'Late', error: new Error('no late'), before: 1 },
+    ];
+    const { container, rerender } = render(<IndexPage env={envOf({ failures })} render={null} />);
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Early', 'Basic', 'Late']);
+    expect(within(screen.getByRole('region', { name: 'Late' })).getByText('no late')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Late' }).getAttribute('href')).toBe('#/ui-dialog--late');
+    rerender(<IndexPage env={envOf({ failures })} render={({ DefaultIndex }) => <DefaultIndex />} />);
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Early', 'Late', 'Basic']);
+    expect(container.querySelectorAll('.fg-frame__fault')).toHaveLength(2);
   });
 
   it('heads the path with the package as a badge, in place of a first segment naming it', () => {

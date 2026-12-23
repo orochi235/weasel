@@ -1,6 +1,6 @@
 import { getOwn, setOwn } from './ownKeys.ts';
 import type * as t from '@babel/types';
-import { objectOf, parseFile, type Wrappers } from './ast.ts';
+import { objectOf, parseFile, prop, stringOf, uncast, type Wrappers } from './ast.ts';
 import { indexProgram, scan } from './indexFile.ts';
 import { type Foreign, type ForeignSpec, type ForeignStories, mayBeStory, mayCallStory, type Scope } from './nativeExports.ts';
 import { isolateOf, tagsOf, viewportOf } from './storySpec.ts';
@@ -83,11 +83,11 @@ export async function foreignStories(
     }
     const node = scope.bindings.get(local);
     if (!node) return undefined;
-    const { result } = await settled(
+    const { result, known } = await settled(
       (foreign) => (called ? mayCallStory : mayBeStory)(node, { ...scope, foreign }),
       asking(at, depth + 1),
     );
-    const spec = result && !called ? specOf(node, scope) : undefined;
+    const spec = result && !called ? (specOf(node, scope) ?? aliasedSpec(node, known)) : undefined;
     return { story: result, ...(spec ? { spec } : {}) };
   };
 
@@ -138,7 +138,13 @@ export async function foreignStories(
   }
 }
 
-/** The isolate, viewport, and tags a story's declaration sets on its own spec, where it sets any. */
+/** What the declaration of an import that `node` only renames sets. */
+function aliasedSpec(node: t.Node, known: ForeignStories): ForeignSpec | undefined {
+  const bare = uncast(node);
+  return bare?.type === 'Identifier' ? getOwn(known.specs, bare.name) : undefined;
+}
+
+/** The name, isolate, viewport, and tags a story's declaration sets on its own spec, where it sets any. */
 function specOf(node: t.Node, { bindings, wrappers }: Scope): ForeignSpec | undefined {
   const spec = objectOf(node, bindings, wrappers);
   if (!spec) return undefined;
@@ -148,9 +154,11 @@ function specOf(node: t.Node, { bindings, wrappers }: Scope): ForeignSpec | unde
   } catch {
     // A reason that is not a literal is refused where the story file declares it, not here.
   }
+  const name = stringOf(prop(spec, 'name', bindings, wrappers), bindings);
   const viewport = viewportOf(spec, bindings, wrappers);
   const tags = tagsOf(spec, bindings, wrappers);
   const out: ForeignSpec = {
+    ...(name ? { name } : {}),
     ...(isolate === undefined ? {} : { isolate }),
     ...(viewport === undefined ? {} : { viewport }),
     ...(tags === undefined ? {} : { tags }),
