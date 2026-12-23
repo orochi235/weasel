@@ -102,6 +102,7 @@ export function fakeGpuDevice(width = 64, height = 64): FakeGpuDevice {
 
   const device = {
     limits: { maxBufferSize: 256 * 1024 * 1024, maxTextureDimension2D: 8192, minUniformBufferOffsetAlignment: 256 },
+    adapterInfo: { vendor: '', architecture: '', device: '', description: 'fake device' },
     lost,
     queue: { writeBuffer() {}, writeTexture() {}, copyExternalImageToTexture() {}, submit() {} },
     createBuffer: buffer,

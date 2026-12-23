@@ -46,7 +46,7 @@ function stubCanvases(fake: FakeGpuDevice) {
   return { unconfigured, contexts };
 }
 
-const { closeBackends, diff, openBackends, parityDevice, releaseDevice, renderEach, report, scoped, takeErrors } = await import('./parityHarness');
+const { closeBackends, diff, openBackends, parityDevice, releaseDevice, renderEach, requireGpu, report, scoped, takeErrors } = await import('./parityHarness');
 
 afterEach(() => {
   closeBackends();
@@ -103,6 +103,13 @@ describe('parityDevice', () => {
     expect(await parityDevice()).toBe(kept);
     expect(requested).toHaveLength(2);
   });
+});
+
+it('skips a test, naming both backends, where the device names no vendor', async () => {
+  stubCanvases(fakeGpuDevice());
+  const skip = vi.fn();
+  await requireGpu({ skip } as unknown as Parameters<typeof requireGpu>[0]);
+  expect(skip).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/WebGL: .*; WebGPU: fake device$/));
 });
 
 describe('renderEach', () => {
