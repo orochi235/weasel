@@ -346,7 +346,7 @@ of its own.
 | `poseDescriptor` | `AUTO_POSE_DESCRIPTOR` | Pass the canvas's, so the boxes agree with what it draws. |
 | `planeOf` | none | `(id) => PlaneMap` for a node on a parallax layer. |
 | `includeStroke` | `true` | `false` measures the pose box alone. |
-| `scale` | 1 | View scale a screen-pixel stroke width resolves at. |
+| `scale` | 1 | The camera's scale, which a screen-pixel stroke width resolves at; on a plane, at the scale the camera draws that plane at. |
 
 Rules of `matchSpacing`:
 
