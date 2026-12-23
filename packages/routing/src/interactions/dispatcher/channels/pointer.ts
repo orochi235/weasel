@@ -295,11 +295,12 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
   const onMove = (e: PointerEvent): void => {
     const session = sessions.get(e.pointerId);
     if (claims.yielded(e, session)) { session!.cancel(); claims.tookOnMove(e.pointerId); return; }
-    claims.moved(e, session);
     routeAt(e.pointerId, e.clientX, e.clientY);
     const sample = sampleOf(e);
     if (sessions.has(e.pointerId)) lastSample.set(e.pointerId, sample);
     recognizer.move(sample);
+    // Read again: what the move ran may have ended the session.
+    claims.moved(e, sessions.get(e.pointerId), opened(core, e.pointerId));
     opts.hover.moved(e);
   };
 
