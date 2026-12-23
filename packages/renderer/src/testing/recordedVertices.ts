@@ -48,6 +48,10 @@ export function recordVertexState() {
           break;
         case 'deleteBuffer':
           if (buffer === args[0]) buffer = null;
+          for (const [index, pointer] of layout().pointers) {
+            if (pointer.buffer === args[0]) layout().pointers.delete(index);
+          }
+          pending.delete(args[0] as object);
           break;
         case 'useProgram':
           program = args[0];
