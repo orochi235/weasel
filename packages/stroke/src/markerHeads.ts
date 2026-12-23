@@ -3,33 +3,27 @@
  */
 
 import type { MarkerRef, Stroke } from '@weasel-js/paint';
-import { type Path, type PolygonPath, boundsOfPath } from '@weasel-js/geom';
+import { type Path, type PolygonPath, asPolygonPath, boundsOfPath, transformPath } from '@weasel-js/geom';
 import { extractPolylines, type Polyline } from '@weasel-js/geom/tessellate';
 import { createPart, createWarnOnce } from '@weasel-js/registry';
 import { markerOf, type MarkerEntry } from './strokeMarkers';
 import { markerKeyOf, resolveMarkerSize, strokeInsets } from './markerInset';
-import { markerSites, type MarkerSite } from './markerSites';
+import { markerSites } from './markerSites';
 import { strokeFlattening } from './tessellate/flattening';
 import { ribbonAligns } from './tessellate/stroke';
 import { widestStrokeWidth } from './tessellate/vertexWidths';
 import { windowTrim } from './trim/windowPolylines';
 import {
-  coordsOutOfMetric, polylineIntoMetric, type ScreenSpace, type StrokeSpaces, type StrokeMetric,
+  polylineIntoMetric, type ScreenSpace, type StrokeSpaces, type StrokeMetric,
 } from './tessellate/metric';
 
-/** Rotate + translate a marker's geometry onto its site, measured from
- *  `origin`, the stroked path's, as the site is. */
-function placed(path: Path, site: MarkerSite, origin: PolygonPath['origin']): PolygonPath {
-  const { origin: _own, ...src } = path as PolygonPath;
-  const cos = Math.cos(site.angle);
-  const sin = Math.sin(site.angle);
-  const coords = new Float32Array(src.coords.length);
-  for (let i = 0; i < src.coords.length; i += 2) {
-    const x = src.coords[i], y = src.coords[i + 1];
-    coords[i] = site.x + x * cos - y * sin;
-    coords[i + 1] = site.y + x * sin + y * cos;
-  }
-  return origin ? { ...src, coords, origin } : { ...src, coords };
+/** A marker's shape carried through its placement, its corners as the curves the placement makes of them,
+ *  measured from `origin`, the stroked path's, as the placement is. */
+function placed(shape: PolygonPath, at: MarkerPlacement, origin: PolygonPath['origin']): PolygonPath {
+  const head = transformPath(asPolygonPath(shape), markerPlacementMap(at), { expandCorners: true, autoOrigin: false }) as PolygonPath;
+  if (!origin) return head;
+  const own = head.origin;
+  return { ...head, origin: own ? { x: origin.x + own.x, y: origin.y + own.y } : origin };
 }
 
 /** One head's placed geometry, before any paint is applied. */
@@ -67,7 +61,7 @@ export function markerShape(entry: MarkerEntry, size: number, stroke: Stroke, to
 /**
  * `placement` as the affine map `[a, b, c, d, tx, ty]` (x' = a·x + c·y + tx)
  * taking its shape into the stroked path's coordinates — what `markerHeads`
- * applies to the shape's points.
+ * applies to the shape.
  */
 export function markerPlacementMap(placement: MarkerPlacement): [number, number, number, number, number, number] {
   const cos = Math.cos(placement.angle), sin = Math.sin(placement.angle);
@@ -102,7 +96,6 @@ export function markerHeads(
     path, stroke, strokeWidth, flattenTolerance, spaces, markerPolylines(path, stroke, strokeWidth, flattenTolerance, metric),
   ).map((at) => {
     const head = placed(markerShape(at.entry, at.size, stroke, flattenTolerance), at, origin);
-    if (at.space) coordsOutOfMetric(head.coords, at.space.metric);
     const { entry, size, space } = at;
     return space ? { entry, size, path: head, space } : { entry, size, path: head };
   });

@@ -128,7 +128,7 @@ export function placedMarkerCommands(
 /** A draw in the line's paint with its shape placed by `map`. An outline placed out of a screen space
  *  goes out as the screen width it stands for. */
 function placedDraw(cmd: PathDrawCommand, map: Affine, space: MarkerPlacement['space']): PathDrawCommand {
-  const placed = { ...cmd, path: transformPath(cmd.path, map) };
+  const placed = { ...cmd, path: transformPath(cmd.path, map, { expandCorners: true }) };
   if (!cmd.stroke || !space) return placed;
   return { ...placed, stroke: { ...cmd.stroke, width: { px: (cmd.stroke.width as number) * space.pxPerUnit } } };
 }
