@@ -3,12 +3,18 @@
  * an element that sets it may only hand it to what it holds; `OWN` says what each element does with the rest.
  */
 import type { KeyRule } from '@weasel-js/registry';
+import { readRatio, readStrokeWidth } from './propertyLengths';
+import { readPaint } from './propertyPaint';
 
 /** The elements that draw or paint something with a property they inherit. */
 export type LeafKind = 'shape' | 'image' | 'text' | 'tspan' | 'gradient';
 
+type Lost = Extract<KeyRule, { lost: string }>;
+/** A rule's `unless`, told too whether the element has an area to fill, which a line has not. */
+type Unless = (...args: [...Parameters<NonNullable<Lost['unless']>>, fillable?: boolean]) => boolean;
+
 /** An inherited property no element reads: what is lost where one of `on` draws under it, or why nothing is. */
-export type InheritedRule = { readonly inert: string } | (Extract<KeyRule, { lost: string }> & { readonly on: readonly LeafKind[] });
+export type InheritedRule = { readonly inert: string } | (Omit<Lost, 'unless'> & { readonly on: readonly LeafKind[]; readonly unless?: Unless });
 
 const TEXT = ['text', 'tspan'] as const;
 
@@ -20,12 +26,25 @@ function paintOrder(value: string): string[] {
 
 const none = (value: string | undefined): boolean => value === undefined || value.trim().toLowerCase() === 'none';
 
+const quiet = (): void => {};
+
+/** Whether the paint and the opacity in effect for `prop` put down any color, `initial` where none is set. */
+function inks(prop: 'fill' | 'stroke', initial: string, get: (key: string) => string | undefined): boolean {
+  if (readRatio(get(`${prop}-opacity`) ?? '1') === 0) return false;
+  const own = (get(prop) ?? initial).trim();
+  const paint = readPaint(own.toLowerCase() === 'currentcolor' ? get('color') ?? 'black' : own, quiet, prop);
+  if (paint?.kind === 'solid') return paint.alpha > 0;
+  // A paint that cannot be read is painted black, and one from a marker's context is none outside a marker.
+  return paint?.kind !== 'none' && paint?.kind !== 'context';
+}
+
 /** Whether an element's fill, stroke and heads come out the same in SVG's own order as in `value`'s. */
-function paintsInOrder(value: string, get: (key: string) => string | undefined): boolean {
+function paintsInOrder(value: string, get: (key: string) => string | undefined, fillable = true): boolean {
   const order = paintOrder(value);
   const before = (a: string, b: string): boolean => order.indexOf(a) < order.indexOf(b);
-  const stroked = !none(get('stroke'));
-  const filled = get('fill')?.trim().toLowerCase() !== 'none';
+  // The cascade holds a font-relative width computed, so the font size plays no part.
+  const stroked = inks('stroke', 'none', get) && readStrokeWidth(get('stroke-width') ?? '1', quiet, 'stroke-width', 16) !== 0;
+  const filled = fillable && inks('fill', 'black', get);
   const marked = ['marker-start', 'marker-mid', 'marker-end'].some((m) => !none(get(m)));
   return (!filled || !stroked || before('fill', 'stroke')) && (!marked || ((!filled || before('fill', 'markers')) && (!stroked || before('stroke', 'markers'))));
 }
@@ -51,7 +70,7 @@ export const UNREAD_INHERITED = {
   'font-stretch': { on: TEXT, lost: 'font-stretch is not read; text is set at its font\'s normal width', unless: oneOf('100%') },
   'font-size-adjust': { on: TEXT, lost: 'font-size-adjust is not read; text is set at its font-size' },
   'font-kerning': face('font-kerning'),
-  'kerning': { on: TEXT, lost: 'kerning is not read; letters are set at the font\'s own spacing', unless: isZero },
+  'kerning': { on: TEXT, lost: 'kerning is not read; letters are set at the font\'s own spacing' },
   'font-feature-settings': face('font-feature-settings'),
   'font-variation-settings': face('font-variation-settings'),
   'font-variant-ligatures': face('font-variant-ligatures'),

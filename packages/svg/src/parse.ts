@@ -22,16 +22,16 @@ import { ownOf, ownRaw } from './own';
 import { mediaEnvironmentFor } from './media';
 import { IGNORED_TAGS } from './lowerLeaf';
 import { type ClipTable, collectClipPaths, clipFor, clipWrapperOf, shapeOf } from './readClips';
-import { isStrokeOutline, unwrapStrokeGroup } from './strokeOutlineSvg';
+import { unwrapStrokeGroup } from './strokeOutlineSvg';
 import { parseCroppedImage } from './readImage';
 import { parseLeaf } from './parseLeaf';
 import { ingestMarkers } from './readMarkers';
-import { isHiddenElement, SUPPORTED_GROUP_TAGS } from './hiddenElement';
+import { isHiddenElement, isPassedOver, leavesOutHidden, SUPPORTED_GROUP_TAGS } from './hiddenElement';
 import { contentPaintFrom, groupPaint, NO_GROUP_PAINT, type GroupPaintFrom } from './groupPaint';
 import { booleanAttrOf } from './booleanGroup';
 import { textFrameAttrOf } from './framedText';
 import { groupBoxAttrOf } from './groupBox';
-import { conditionsHold, drawnChildren } from './conditional';
+import { drawnChildren } from './conditional';
 import { parseUse, spaceOfUse } from './use';
 import { insideUse } from './useInstances';
 import { readAnimations } from './animations';
@@ -40,7 +40,7 @@ import { collectDocumentMeta, collectElementMeta } from './readMeta';
 import { SCENE_META_NAMESPACES } from './sceneMeta';
 import { rootFactsOf, wrapRoot } from './rootElement';
 import { nested } from './nestingLimit';
-import { SVG_NS, tagOf } from './svgTag';
+import { tagOf } from './svgTag';
 
 export { NESTING_LIMIT } from './nestingLimit';
 
@@ -172,12 +172,9 @@ function readChild(
   uriToPrefix: Map<string, string>,
   keepHidden: boolean,
 ): SvgNode[] {
-  // Skip namespaced children — they belong to `meta.elements`, not nodes.
-  // (DOM gives SVG-native elements `http://www.w3.org/2000/svg`.)
-  const ns = el.namespaceURI;
-  if ((ns && ns !== SVG_NS) || isStrokeOutline(el) || !conditionsHold(el)) return [];
+  if (isPassedOver(el)) return [];
   const hidden = isHiddenElement(el, style);
-  if (hidden && !keepHidden && booleanAttrOf(el).boolean === undefined) return [];
+  if (hidden && leavesOutHidden(el, keepHidden)) return [];
   const node = unwrapStrokeGroup(el, parseElement(el, ctm, style, from, gradients, clips, onWarn, uriToPrefix, keepHidden));
   if (!node) return [];
   const parsed = Array.isArray(node) ? node : [node];

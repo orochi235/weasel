@@ -3,18 +3,19 @@
  * and insert their node trees into a scene.
  */
 import { parseSvg } from './parse';
-import { scaleRuns, scaleStroke, scaleTextStyle } from './metricScale';
+import { scalePathEffect, scaleRuns, scaleStroke, scaleTextStyle } from './metricScale';
 import { svgNodesToKitDrafts } from './unpack';
 import {
-  arrivalBounds, dwarn, insertLayerOf, unionAabb, type IngestCtx, type MinSize, type Op, type PoseComposition, type RectPose, type Stroke,
+  arrivalBounds, dwarn, insertLayerOf, registeredPathEffects, type IngestCtx, type MinSize, type Op, type PoseComposition, type Stroke,
 } from '@weasel-js/core';
 import { type StyledRun, type TextStyle } from '@weasel-js/text';
+import { drawnDraftBounds, rootPoseBounds } from './draftBounds';
 import type { SvgDraftPose } from './draftPose';
 import { lockedSpecIds, svgDraftSpecs, type SvgDraftSpecsOptions } from './draftSpecs';
 import * as coreOps from '@weasel-js/core/ops';
 import { readFileText } from './fileText';
 import type { SceneFrameFields } from './sceneMetaNode';
-import type { SvgSceneDraft } from './unpack';
+import type { SvgDraftEffect } from './unpack';
 
 const VIEWPORT_FIT = 0.9;
 
@@ -51,22 +52,14 @@ function scaledFrame({ edge, shadow }: SceneFrameFields, scale: number): SceneFr
   };
 }
 
-/** Each root's bounds with what it holds outside its own pose: a child a clip on its parent does not hide. */
-function treeBounds(drafts: readonly SvgSceneDraft<unknown>[]): (RectPose | null)[] {
-  const children = new Map<string, SvgSceneDraft<unknown>[]>();
-  for (const d of drafts) if (d.parentId !== null) children.set(d.parentId, [...(children.get(d.parentId) ?? []), d]);
-  const poses = (d: SvgSceneDraft<unknown>): SvgDraftPose[] =>
-    (d.clip ? [d.pose] : [d.pose, ...(children.get(d.id) ?? []).flatMap(poses)]);
-  return drafts.filter((d) => d.parentId === null).map((d) => unionAabb(poses(d)));
-}
-
 /**
  * Parse each file and insert its node tree, one undo step per file. Pass it
  * as `<SceneCanvas ingestion={{ svg: { unpack: unpackSvgFiles } }}>`.
  *
  * Each file is fit-clamped to 90% of the visible viewport and centered on the
  * drop point (or the viewport center), with later files cascading by a fixed
- * offset. A multi-root file is wrapped in one container so it arrives as a
+ * offset. What it draws is what is fitted: strokes count, and what it hides or clips away
+ * does not, unless it hides everything. A multi-root file is wrapped in one container so it arrives as a
  * single selectable unit. Content the file hides arrives hidden
  * (`SceneNode.hidden`) rather than being left out, and a node it wrote locked
  * arrives locked. A file that fails to parse, parses to nothing, or cannot be
@@ -91,11 +84,12 @@ export async function unpackSvgFiles(files: File[], ctx: IngestCtx): Promise<voi
       }
 
       // Fit-clamp and center on all a file draws. Pose-only: the painter rebases stored geometry into the pose box.
-      const union = unionAabb(treeBounds(drafts))!;
+      const poses = rootPoseBounds(drafts)!;
+      const union = drawnDraftBounds(drafts, ctx.scene) ?? poses;
       if (drafts.filter((d) => d.parentId === null).length > 1) {
         const wrapperId = ctx.scene.mintId();
         drafts = [
-          { kind: 'group' as const, id: wrapperId, parentId: null, pose: union, data: {} },
+          { kind: 'group' as const, id: wrapperId, parentId: null, pose: poses, data: {} },
           ...drafts.map((d) => (d.parentId === null ? { ...d, parentId: wrapperId } : d)),
         ];
       }
@@ -118,14 +112,16 @@ export async function unpackSvgFiles(files: File[], ctx: IngestCtx): Promise<voi
       const onWarn = (w: string): void => dwarn('ingest', `svg "${file.name}":`, w);
       const placed = drafts.map((d) => {
         // A layout's own gaps and tracks are its registered object's, so it would space what it holds at full size.
-        const { layout, ...rest } = d;
+        const { layout, effect, ...rest } = d as typeof d & { effect?: SvgDraftEffect };
         if (layout !== undefined && scale !== 1) onWarn(`the layout "${layout}" is left off a container shrunk to fit`);
         return {
-          ...rest, ...(layout !== undefined && scale === 1 ? { layout } : {}), pose: place(d.pose), data: scaleDraftData(d.data as Record<string, unknown>, scale),
+          ...rest, ...(layout !== undefined && scale === 1 ? { layout } : {}),
+          ...(effect ? { effect: { ...effect, effect: scalePathEffect(effect.effect, scale) } } : {}),
+          pose: place(d.pose), data: scaleDraftData(d.data as Record<string, unknown>, scale),
         } as typeof d;
       });
       const specs = svgDraftSpecs(placed, {
-        layer, composition: ctx.scene.composition as PoseComposition<SvgDraftPose>, registry: ctx.scene.registry as SvgDraftSpecsOptions<string>['registry'], onWarn,
+        layer, composition: ctx.scene.composition as PoseComposition<SvgDraftPose>, pathEffects: registeredPathEffects(ctx.scene.registry), registry: ctx.scene.registry as SvgDraftSpecsOptions<string>['registry'], onWarn,
       });
       // A draft can still draw nothing: a path effect with no derivation and no paths it was written as.
       if (specs.length === 0) {

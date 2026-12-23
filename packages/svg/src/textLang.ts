@@ -1,4 +1,5 @@
 /** A text's language, which SVG states with `xml:lang` (SVG 1.1) or `lang` (SVG 2). */
+import { instanceParentOf } from './useInstances';
 
 import { instanceParentOf } from './useInstances';
 
