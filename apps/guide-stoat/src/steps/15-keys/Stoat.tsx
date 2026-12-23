@@ -24,7 +24,7 @@ import { ARRANGE } from './arrange';
 import { ACTIONS } from './bindings';
 import { useCommands } from './commands';
 import { BOX_PAINTER, GROUP_BORDER, GROUP_FACTORIES, LABEL_PAINTER, type StoatData } from './drawBox';
-import { BOX_COLORS, ROW_SLOTS, addBox, addedBoxesOf, canSetBoxColor, colorIndexOf, setBoxColor } from './edits';
+import { BOX_COLORS, addBox, canAddBox, canSetBoxColor, colorIndexOf, setBoxColor } from './edits';
 import { DispatchLog } from './DispatchLog';
 import { HistoryPanel } from './HistoryPanel';
 import { icon } from '../../icons.gen';
@@ -158,7 +158,7 @@ function StoatEditor() {
     // B adds a box, between gestures only, so a key pressed mid-drag cannot change what the drag is moving.
     defaultBinding: [{ spec: { ...key('B'), phase: BETWEEN_GESTURES }, opts: { id: 'stoat.addBox.key' } }],
     invoker: { timing: 'immediate', run: () => addBox(scene) },
-    enabled: () => addedBoxesOf(scene).length < ROW_SLOTS || 'The row is full',
+    enabled: () => canAddBox(scene),
   }), [scene]);
   useAction(addBoxAction);
   // --8<-- [end:add-box-action]

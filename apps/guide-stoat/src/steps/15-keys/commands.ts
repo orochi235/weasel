@@ -6,7 +6,7 @@ import {
 import { icon } from '../../icons.gen';
 import { CANVAS, PAGE, type StoatLayer } from './Stoat';
 import type { StoatData } from './drawBox';
-import { recolor } from './edits';
+import { canRecolor, recolor } from './edits';
 import { openFromFile, saveToFile } from './file';
 
 /** How far the zoom commands may zoom: 25% to 400%. */
@@ -93,3 +93,4 @@ export function useCommands({ scene, canvas, group, report }: CommandsOf): void 
     return () => disposers.forEach((dispose) => { dispose(); });
   }, [registry, scene, canvas, group, report]);
 }
+      enabled: () => canRecolor(scene),
