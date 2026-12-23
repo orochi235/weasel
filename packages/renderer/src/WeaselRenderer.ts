@@ -7,7 +7,7 @@ import { PaintScratch } from './paintScratch';
 import type { ImageMinification } from './cache/GLImageCache';
 import { GroupState } from './state/GroupState';
 import type { DrawCommand } from './DrawCommand';
-import { inCssPixels, type FlattenTolerance } from './draw/flattenTolerance';
+import { DEFAULT_FLATTEN_TOLERANCE_PX, inCssPixels, type FlattenTolerance } from './draw/flattenTolerance';
 import type { GlMat3, Rect } from '@weasel-js/geom';
 import { OUTLINE_MIN_SCREEN_PX, type DrawContext } from './draw';
 import { drawInPass, drawStream, now } from './drawStream';
@@ -129,11 +129,13 @@ export class WeaselRenderer {
   }
 
   /**
-   * Compile a consumer-registered shader program against this renderer's GL context.
+   * Start compiling a consumer-registered shader program on this renderer.
    *
    * Optional: a program compiles on the first frame that draws with it. Call
    * this after the module-level `registerProgram()` to pay for the compile
-   * before that frame, or to catch the `ShaderCompileError` it throws.
+   * before that frame. Missing registrations or source for the active backend throw
+   * immediately. GLSL compilation failures throw `ShaderCompileError`; WGSL
+   * compilation failures are logged asynchronously.
    *
    * A source replaced in the module-level registry (`replace: true`) recompiles on the next frame.
    */
@@ -217,7 +219,10 @@ export class WeaselRenderer {
     const gpu = this.gpu;
     this.res.imageCache.beginFrame();
     this.beginFrame();
-    this.retained.beginFrame(retainStampFor([this.programs.epoch, this.tileTextures.released, this.flattenTolerance, this.widthCss, this.heightCss,
+    const tolerance = this.flattenTolerance;
+    const worldTolerance = typeof tolerance === 'number';
+    const toleranceValue = worldTolerance ? tolerance : tolerance?.px ?? DEFAULT_FLATTEN_TOLERANCE_PX;
+    this.retained.beginFrame(retainStampFor([this.programs.epoch, this.tileTextures.released, worldTolerance, toleranceValue, this.widthCss, this.heightCss,
       this.dpr, this.imageMinification]));
     // The effect buffer a frame that threw was drawing into, and whichever
     // offscreen buffer it had bound, are still out on loan.
@@ -294,7 +299,7 @@ export class WeaselRenderer {
       ...opts, width: device.width, height: device.height, dpr: this.dpr,
       scaleX: device.width / this.widthCss, scaleY: device.height / this.heightCss,
     };
-    this.effectTargets.reclaim();
+    this.effectTargets.reclaim('id');
     res.imageCache.beginOffscreen();
     try {
       return drawIdFrame(gpu, this.effectTargets, res.idComposite, spec, commands, (renderTarget, ids, culled) => drawStream(
@@ -304,9 +309,7 @@ export class WeaselRenderer {
       // A throw must not leave a shared context bound to a target back in the pool.
       res.meshCache.freeTransient();
       res.textLayers.endIdFrame();
-      gpu.beginFrame();
-      gpu.beginPass(this.canvasPass());
-      gpu.endPass();
+      gpu.restoreCanvasBinding?.(this.canvasPass());
     }
   }
 
@@ -355,7 +358,7 @@ export class WeaselRenderer {
   }
 
   /** Whether every program started compiling has finished, asked without waiting; a frame drawn sooner waits. */
-  programsReady(): boolean { return this.res.programsReady(); }
+  programsReady(): boolean { return this.res.programsReady() && this.programs.programsReady(); }
 
   /** Change `flattenTolerance` after construction; `undefined` restores the default. */
   setFlattenTolerance(tolerance: FlattenTolerance | undefined): void {

@@ -314,6 +314,8 @@ export interface GpuDevice {
   /** Start drawing into a target. Passes do not nest: end one before the next. */
   beginPass(desc: GpuPassDesc): void;
   endPass(): void;
+  /** Restore shared canvas framebuffer state after offscreen drawing. */
+  restoreCanvasBinding?(desc: Pick<GpuPassDesc, 'viewport' | 'scissor'>): void;
   setViewport(rect: GpuRect): void;
   setScissor(rect: GpuRect | null): void;
   /** Zero the stencil bits `mask` holds, inside the scissor. */

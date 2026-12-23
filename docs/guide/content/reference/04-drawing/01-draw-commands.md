@@ -125,8 +125,8 @@ leaves them as given; a gradient or pattern fill contributes only its opacity.
   overlapping children no longer show through each other as they do when each is faded alone. It costs a
   device-resolution buffer and a full-screen composite.
 - **A `composite` other than `'source-over'` isolates the group**, and its composite covers the whole target
-  inside the enclosing clip. So an operator that scales the destination by the source's alpha
-  (`'source-in'`, `'destination-in'`, `'destination-atop'`, `'copy'`) also clears everything the group left
+  inside the enclosing clip. So an operator that scales the destination by zero or by the source's alpha
+  (`'source-in'`, `'source-out'`, `'destination-in'`, `'destination-atop'`, and `'copy'`) also clears everything the group left
   empty, and one reading the destination's alpha sees a context created with `alpha: false` as opaque.
 
 | `CompositeOp` |
@@ -251,10 +251,10 @@ a `columns` that is not a positive whole number or an `index` that is not a whol
 |---|---|---|---|---|---|---|---|---|---|
 | Float | `dx` | `dy` | `dw` | `dh` | `sx` | `sy` | `sw` | `sh` | `opacity` |
 
-The destination is in the group's space and the source in bitmap pixels, as an image's `source`. A negative
-`sw` or `sh` mirrors that axis within the source rect. A trailing partial sprite is ignored. The sprites are one
+The destination is in the group's space and the source in bitmap pixels, as an image's `source`. The source point `sx, sy` lands at `dx, dy`. A negative `sw` or `sh` starts at the far edge of the cell.
+For example, mirror a cell at x = 16 with width 8 using `sx = 24, sw = -8`. A trailing partial sprite is ignored. The sprites are one
 run: they share the texture, the filter, and whatever transform, alpha, color matrix, and clip are live, so
-anything that varies per sprite has to be in the array. It draws what a run of image commands would, without
+anything that varies per sprite has to be in the array. Sprites never sample mipmaps, so a whole bitmap drawn at half size or smaller can alias. Packing also avoids
 walking an object per quad; the source puts the point where that matters past a few thousand sprites.
 
 ## Tile
@@ -281,7 +281,7 @@ A tile that was released or lost to a context loss draws nothing. Baking is §4.
 - **The kit sets `u_bounds`, `u_view`, `u_proj`, `u_screenToLocal`, `u_worldOrigin`, and, where the shader
   declares it, `u_fragOrigin`.** Do not put those in `uniforms`.
 - **No setup on the canvas.** Each renderer compiles the program the first time it draws one.
-- **The enclosing groups' `alpha` and `colorMatrix` apply** to the color the shader writes, as to any paint.
+- **The kit applies group alpha and color matrices** to WGSL `fragment()` and GLSL fragment shaders it can wrap. Full WGSL modules and GLSL shaders the kit cannot wrap apply them themselves.
 - **A `ShaderUniform`** is a `number`, a tuple of two to four numbers, a `readonly number[]`, a `Float32Array`
   (length 9 or 16 is a matrix, column-major), a `Float64Array`, an `Int32Array`, a `Uint32Array`, or a
   `TextureHandle`. A flat array keyed by an array uniform's bare name fills it from slot 0. Writing the

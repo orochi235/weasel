@@ -225,3 +225,35 @@ describe('mesh handles along a seam', () => {
     expect(twice.patches[0].points[1].x).toBeCloseTo(m.patches[0].points[1].x + 11, 12);
   });
 });
+
+it('keeps coincident edge controls separate when the rest of the cubic differs', () => {
+  const right = square(1);
+  const paint = mesh(square(), { ...right, points: right.points.map((p, i) => i === 10 ? { ...p, x: 1.1 } : p) });
+  const handle = meshHandles(paint).find((h) => h.id === '0:4')!;
+  expect(handle.refs).toHaveLength(1);
+  expect(moveMeshHandle(paint, handle, { x: 0.9, y: 0.3 }).patches[1]).toEqual(paint.patches[1]);
+});
+
+it('keeps coincident tensor interiors independently editable', () => {
+  expect(meshHandles(mesh(tensor(), tensor())).filter((h) => h.kind === 'interior')).toHaveLength(8);
+});
+
+it('skips a retained corner’s carried points when its patch disappears or becomes invalid', () => {
+  const handle = handleAt(meshHandles(mesh(square(), square(3))), 'corner', 3, 0);
+  for (const paint of [mesh(square()), mesh(square(), { ...square(3), points: [] })]) {
+    expect(meshHandlePoints(paint, handle)).toEqual(handle.refs);
+    expect(moveMeshHandle(paint, handle, { x: 4, y: 1 })).toEqual(paint);
+  }
+});
+
+it('moves welded corner copies without separating coincident seam controls', () => {
+  const left = square();
+  const right = square(1);
+  const points = [...right.points];
+  points[0] = { ...points[0], x: 1 + 5e-10 };
+  points[11] = left.points[4];
+  const paint = mesh(left, { ...right, points });
+  const handle = handleAt(meshHandles(paint), 'corner', 1, 0);
+  const moved = moveMeshHandle(paint, handle, { x: 1.5, y: 0.5 });
+  expect(moved.patches[0].points[4]).toEqual(moved.patches[1].points[11]);
+});

@@ -180,7 +180,7 @@ the first time it draws one.
   `u_fragOrigin`, `u_screenToLocal`, and `u_worldOrigin`. `u_worldOrigin` stays 0 until the world point under
   the bounds' corner is 8192 units or more from the origin, where it rebases so `v_worldLocal` keeps float32
   precision. A transform with no inverse sends zeros for both.
-- **The enclosing clip applies,** as do the groups' `alpha` and `colorMatrix`.
+- **The enclosing clip applies.** The kit maps group alpha and color matrices for WGSL `fragment()` and GLSL fragment shaders it can wrap. Full WGSL modules and GLSL shaders the kit cannot wrap apply those operations themselves.
 
 ## Color matrices
 
@@ -193,8 +193,7 @@ four weights against `r, g, b, a` plus its bias in column 5 ([§4.1](01-draw-com
 | `composeColorMatrix(outer, inner, out)` | Writes `outer ∘ inner` (inner first) into `out` and returns it. `out` may alias either input. |
 | `applyColorMatrix(m, r, g, b, a)` | One straight color through `m`, each channel clamped to 0..1. Group alpha is not part of it. |
 
-- **Nested matrices compose,** outer after inner, and every command below meets the product: paths, text,
-  images, sprites, vertex colors, and shader output alike.
+- **Nested matrices compose,** outer after inner, and the product applies to paths, text, images, sprites, vertex colors, and shaders whose output the kit maps.
 - **The result is clamped per fragment.** A matrix moving a channel out of 0..1 clips there.
 - **A bias tints only pixels the group paints.** Under `effects` or `isolate` the matrix runs once on the
   finished surface, after un-premultiplying, and pixels the group left empty stay empty.

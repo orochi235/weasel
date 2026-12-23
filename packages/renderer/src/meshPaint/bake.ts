@@ -34,6 +34,8 @@ export type MeshRect = Rect;
 export interface BakedMesh {
   /** `size` × `size` texels, premultiplied RGBA, so a bilinear sample across a patch's edge keeps its color. */
   pixels: Uint8ClampedArray;
+  /** RGBA8 coverage in alpha, or absent when color alpha already gives coverage. */
+  coverage?: Uint8ClampedArray;
   /** Texels on a side; `MESH_BAKE_SIZE` unless the caller asked otherwise. */
   size: number;
   /** Where the bitmap sits in paint space, which is what the shader maps a
@@ -137,7 +139,15 @@ export function bakeMesh(
     });
   }
 
-  return { pixels, size, box };
+  const coverage = meshCoverage(claims, pixels);
+  return { pixels, coverage, size, box };
+}
+
+function meshCoverage(claims: Uint8Array, pixels: Uint8ClampedArray): Uint8ClampedArray | undefined {
+  if (!claims.some((claim, i) => claim !== 0 && pixels[4 * i + 3] !== 255)) return undefined;
+  const coverage = new Uint8ClampedArray(pixels.length);
+  claims.forEach((claim, i) => { coverage[4 * i + 3] = claim === 0 ? 0 : 255; });
+  return coverage;
 }
 
 /**

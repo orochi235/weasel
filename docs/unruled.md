@@ -6482,3 +6482,11 @@ Calls the lanes made without a ruling:
   announcement payload when the database cannot confirm it was the alternative.
 - 2026-12-22 (the fixer's call): JSON storage warns when a record contains shared object references. JSON
   writes a separate copy at each reference, so reading it back loses the shared identity.
+
+## Mesh gradient rendering (2026-12-22)
+
+- 2026-12-22 (the fixer's call): The mesh gradient predicate exposes the mesh fields on a `Paint`. Its
+  predicate omits the extension's discriminant so the built-in `Paint.kind` union stays closed.
+
+- 2026-12-22 (the fixer's call): A mesh color matrix applies only where patches cover the shape.
+  Its alpha bias can reveal a transparent patch, and gaps between patches stay empty.

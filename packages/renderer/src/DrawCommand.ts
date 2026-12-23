@@ -89,9 +89,9 @@ export interface GroupDrawCommand {
    * How the group's finished surface joins what is already drawn. Default
    * `source-over`. Any other operator isolates the group, and its composite
    * covers the whole target inside the enclosing clip, so an operator that
-   * scales the destination by the source's alpha (`source-in`,
-   * `destination-in`, `destination-atop`, `copy`) also clears everything the
-   * group left empty. Operators reading the destination's alpha need a target
+   * scales the destination by zero or by the source's alpha (`source-in`,
+   * `source-out`, `destination-in`, `destination-atop`, and `copy`) also clears
+   * everything the group left empty. See `leavesUncovered` for any operator or blend factors. Operators reading the destination's alpha need a target
    * that has one: a context created with `alpha: false` reads as opaque.
    */
   composite?: CompositeOp | BlendFactors;
@@ -271,7 +271,8 @@ export const SPRITE_STRIDE = 9;
  * Draw many quads sampling one bitmap — an atlas, a sprite sheet, a wall of
  * thumbnails. The same picture as a run of `ImageDrawCommand`s the renderer
  * would coalesce anyway, handed over already packed so it never walks a
- * command object per quad. Reach for it past a few thousand sprites: at
+ * command object per quad. Sprites never sample mipmaps, so a whole bitmap
+ * drawn at half size or smaller can alias. Reach for it past a few thousand sprites: at
  * 20,000 the object walk is about half the frame.
  *
  * The sprites are one run: they share a texture, a filter, and whatever group
@@ -288,8 +289,9 @@ export interface SpritesDrawCommand {
    * `dx, dy, dw, dh, sx, sy, sw, sh, opacity`.
    *
    * Destination is in the group's coordinates; source is in bitmap pixels,
-   * like `ImageDrawCommand.source`. A negative `sw` or `sh` mirrors that axis
-   * within the source rect, which is what `flipX` / `flipY` do. A trailing
+   * like `ImageDrawCommand.source`. The source point `sx, sy` lands at `dx, dy`.
+   * A negative `sw` or `sh` starts at the far edge of the cell. For example,
+   * mirror the cell at x = 16 with width 8 using `sx = 24, sw = -8`. A trailing
    * partial sprite is ignored.
    */
   sprites: Float32Array;
@@ -308,8 +310,9 @@ export interface SpritesDrawCommand {
  * renderer compiles it the first time it draws one, so a layer emits this
  * command with nothing set up on the canvas or the renderer beforehand.
  *
- * What the shader paints takes the enclosing groups' `alpha` and `colorMatrix`
- * as any other paint does: the kit maps the color the shader's `main` writes.
+ * The kit applies enclosing group alpha and color matrices to WGSL `fragment()`
+ * and GLSL fragment shaders it can wrap. Full WGSL modules and GLSL shaders
+ * the kit cannot wrap must apply those operations themselves.
  */
 export interface ShaderDrawCommand {
   kind: 'shader';

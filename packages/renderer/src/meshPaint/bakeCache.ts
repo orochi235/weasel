@@ -49,6 +49,7 @@ function floorPow2(n: number): number {
 interface Entry<T> {
   value: T;
   size: number;
+  bytes: number;
   /** The paint's own bucket map, which is what eviction removes it from. */
   bySize: Map<number, Entry<T>>;
 }
@@ -87,7 +88,7 @@ export class MeshBakeCache<T> {
     return entry.value;
   }
 
-  set(paint: object, size: number, value: T): void {
+  set(paint: object, size: number, value: T, bytes = size * size * 4): void {
     let bySize = this.byPaint.get(paint);
     if (!bySize) {
       bySize = new Map();
@@ -95,10 +96,10 @@ export class MeshBakeCache<T> {
     }
     const old = bySize.get(size);
     if (old) this.drop(old);
-    const entry: Entry<T> = { value, size, bySize };
+    const entry: Entry<T> = { value, size, bytes, bySize };
     bySize.set(size, entry);
     this.order.add(entry);
-    this.held += size * size * 4;
+    this.held += bytes;
     this.evict(entry);
   }
 
@@ -119,7 +120,7 @@ export class MeshBakeCache<T> {
   private drop(entry: Entry<T>): void {
     if (!this.order.delete(entry)) return;
     entry.bySize.delete(entry.size);
-    this.held -= entry.size * entry.size * 4;
+    this.held -= entry.bytes;
     this.free(entry.value);
   }
 }
