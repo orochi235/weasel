@@ -7,6 +7,7 @@
  * (Clough–Tocher) interpolation of the deformed mesh, so a bend has no kink
  * where two triangles meet.
  */
+import { fillsOpenSubpaths } from '../openFill';
 import type { PolygonPath } from '../path';
 import type { Point } from '../paths/cubicMath';
 import { createArapSolver, type ArapSolveOptions, type ArapSolver } from './arap';
@@ -34,7 +35,8 @@ interface Rig {
 const rigs = new WeakMap<PolygonPath, Rig>();
 
 function ensureRig(source: PolygonPath, pins: readonly WarpPin[]): Rig {
-  const key = pins.map((p) => `${p.from.x},${p.from.y}`).join(';');
+  // The mesh covers what fills, which the default open fill can change under a path that names no rule.
+  const key = [fillsOpenSubpaths(source), ...pins.map((p) => `${p.from.x},${p.from.y}`)].join(';');
   const held = rigs.get(source);
   if (held?.key === key) return held;
   const mesh = pinWarpMesh(source, pins.map((p) => p.from));

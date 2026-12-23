@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { asPolygonPath, PathBuilder, rectPath, type PolygonPath } from '@weasel-js/geom';
+import { asPolygonPath, PathBuilder, rectPath, setDefaultOpenFill, type PolygonPath } from '@weasel-js/geom';
 import { planeOver } from '@weasel-js/geom/warp';
-import { heldPathWarpOf, resolvePathWarp } from './pathWarp';
+import { heldPathWarpOf, heldWarpResult, resolvePathWarp, type HeldPathWarp } from './pathWarp';
 
 const box = { x: 0, y: 0, width: 10, height: 10 };
 const held = (warp: unknown) => ({ id: 'w', source: asPolygonPath(rectPath(0, 0, 10, 10)), warp, tolerance: 0.5, frame: [1, 0, 0, 1, 0, 0] });
@@ -35,4 +35,20 @@ describe('a held warp over a path whose commands changed', () => {
     expect(resolvePathWarp(nodeWith(path('line')) as never)).not.toBeNull();
     expect(resolvePathWarp(nodeWith(path('move')) as never)).toBeNull();
   });
+});
+
+it('makes a held pin warp again when the default open fill changes under it', () => {
+  const source = new PathBuilder().moveTo(0, 0).lineTo(100, 0).lineTo(50, 80).build();
+  const pins = [{ from: { x: 20, y: 10 }, to: { x: 40, y: 10 } }, { from: { x: 80, y: 10 }, to: { x: 80, y: 50 } }];
+  const h: HeldPathWarp = { id: 'w', source, warp: { kind: 'pin', pins }, tolerance: 0.5, frame: [1, 0, 0, 1, 0, 0] };
+  const filled = heldWarpResult(h);
+  expect(heldWarpResult(h)).toBe(filled);
+  try {
+    setDefaultOpenFill('none');
+    // Nothing fills, so the first pin carries the whole path.
+    expect(Array.from(heldWarpResult(h).coords)).toEqual([20, 0, 120, 0, 70, 80]);
+  } finally {
+    setDefaultOpenFill('close');
+  }
+  expect(heldWarpResult(h).coords).toEqual(filled.coords);
 });

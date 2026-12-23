@@ -13,6 +13,7 @@
  */
 import {
   boundsOfPath,
+  fillsOpenSubpaths,
   rectToRect,
   fitAffine,
   identity,
@@ -49,21 +50,21 @@ export interface ResolvedPathWarp {
   toWorld: Affine;
 }
 
-const results = new WeakMap<HeldPathWarp, PolygonPath>();
+/** Each result with whether its source's open subpaths filled when it was made, which a pin warp's pull goes through. */
+const results = new WeakMap<HeldPathWarp, { fills: boolean; path: PolygonPath }>();
 
 /** The warped path `held` makes, in its own frame. Cached per held warp. */
 export function heldWarpResult(held: HeldPathWarp): PolygonPath {
-  let out = results.get(held);
-  if (!out) {
-    out = applyPathWarp(held.source, held.warp, held.tolerance);
-    results.set(held, out);
-  }
-  return out;
+  const was = results.get(held);
+  if (was && was.fills === fillsOpenSubpaths(held.source)) return was.path;
+  const path = applyPathWarp(held.source, held.warp, held.tolerance);
+  rememberWarpResult(held, path);
+  return path;
 }
 
 /** Record that `held` makes `result`, so resolving it later skips the warp. */
 export function rememberWarpResult(held: HeldPathWarp, result: PolygonPath): void {
-  results.set(held, result);
+  results.set(held, { fills: fillsOpenSubpaths(held.source), path: result });
 }
 
 const WARP_KINDS: Readonly<Record<PathWarp['kind'], true>> = { plane: true, cloth: true, pin: true };
