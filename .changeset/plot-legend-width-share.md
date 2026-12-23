@@ -2,6 +2,6 @@
 '@weasel-js/plot': patch
 ---
 
-A journey, pie, or radar legend takes at most a third of the chart's width and stays inside the chart, shrinking its text and swatches together where it has to.
+A journey, pie, or radar legend stays inside the chart, taking at most a third of its width and shrinking to fit.
 
 <!-- entry: fix visual -->
