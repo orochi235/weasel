@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { pathSignedArea, reversePath } from './winding';
 import { pathFromD } from './pathFromD';
 import { pathToD } from './pathToD';
-import { countPathAnchors } from './anchors';
+import { countPathAnchors, pathToAnchors } from './anchors';
+import { cornerCuts } from './corners';
 import { PATH_M, PATH_L, PATH_C, PATH_Q, PATH_Z } from '../commands';
 import type { PolygonPath } from '../path';
 
@@ -79,6 +80,22 @@ describe('reversePath', () => {
     const r = reversePath(pathFromD('M0 0 L1 0 L1 1'));
     expect(Array.from(r.commands)).toEqual([PATH_M, PATH_L, PATH_L]);
     expect(Array.from(r.coords)).toEqual([1, 1, 1, 0, 0, 0]);
+  });
+
+  it.each([
+    ['a line onto the start of a contour that opens with a cubic', 'M0 0 C30 -30 70 -30 100 0 L100 100 L0 100 L0 0 Z', 5],
+    ['a line onto the start of a contour that opens with a quadratic', 'M0 0 Q50 -30 100 0 L100 100 L0 100 L0 0 Z', 5],
+    ['a curve onto the start of a contour that opens with a line', 'M0 0 L100 0 L100 100 C50 150 0 50 0 0 Z', 3],
+  ])('keeps every anchor and its corner, closing by %s', (_name, d, count) => {
+    const p: PolygonPath = { ...pathFromD(d), corners: Array.from({ length: count }, (_, i) => ({ shape: 'round', radius: i + 1 })) };
+    const placed = (q: PolygonPath) => pathToAnchors(q).anchors[0].map((a) => `${a.x},${a.y}:${a.corner?.radius}`);
+    const r = reversePath(p);
+    expect(placed(r)).toHaveLength(count);
+    expect([...placed(r)].sort()).toEqual([...placed(p)].sort());
+    expect(cornerCuts(r)).toHaveLength(cornerCuts(p).length);
+    const back = reversePath(r);
+    expect(pathToD(back)).toBe(pathToD(p));
+    expect(back.corners).toEqual(p.corners);
   });
 
   it('is its own inverse on the region it describes', () => {
