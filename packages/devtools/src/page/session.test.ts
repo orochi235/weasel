@@ -178,6 +178,16 @@ describe('devtools session', () => {
     expect(t.setOverride).toHaveBeenLastCalledWith(null);
   });
 
+  it('takes an undefined overlay flag as leaving that flag as it was', () => {
+    const t = setup();
+    t.panel.send({ type: 'yo', protocol: P });
+    t.result({ type: 'set-overlays', overlays: { bounds: undefined } });
+    expect(t.setOverride).not.toHaveBeenCalled();
+    t.result({ type: 'set-overlays', overlays: { hitboxes: true } });
+    t.result({ type: 'set-overlays', overlays: { hitboxes: undefined, fps: true } });
+    expect(t.setOverride).toHaveBeenLastCalledWith({ overlays: { hitboxes: true, fps: true }, highlight: [] });
+  });
+
   it('merges the overrides two panels lay over one canvas, and one leaving takes only its own away', () => {
     const t = setup();
     t.panel.send({ type: 'yo', protocol: P });

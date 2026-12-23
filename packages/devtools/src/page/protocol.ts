@@ -20,7 +20,8 @@ export interface DevtoolsRootInfo {
   dimension: '2d' | '3d';
 }
 
-/** Debug overlay features a panel turns on or off over the canvas's own `debug` prop. */
+/** Debug overlay features a panel turns on or off over the canvas's own `debug` prop. A flag left undefined
+ *  keeps whatever the panel set it to before, as an absent one does. */
 export type DevtoolsOverlays = Partial<Record<DebugFeature, boolean>>;
 
 /** A request a panel sends about one root. */

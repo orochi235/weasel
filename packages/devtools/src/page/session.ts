@@ -42,6 +42,11 @@ export interface Override {
 
 let nextSeq = 1;
 
+/** `overlays` less the flags it leaves undefined, which keep what was there. */
+function definedFlags(overlays: DevtoolsOverlays): DevtoolsOverlays {
+  return Object.fromEntries(Object.entries(overlays).filter(([, on]) => on !== undefined));
+}
+
 /** `onClose` runs once, when the session closes: on the panel's `bye` or a call to `close`. */
 export function openSession(host: SessionHost, transport: PageTransport, onClose?: () => void): DevtoolsSession {
   // The `session` the panel's `yo` named, tagged on everything sent it so a panel sharing the channel ignores it.
@@ -67,7 +72,7 @@ export function openSession(host: SessionHost, transport: PageTransport, onClose
   const steer = (root: DevtoolsRoot, change: Partial<Override>): void => {
     const prev = overrides.get(root.id)?.override ?? { overlays: {}, highlight: [] };
     const next: Override = {
-      overlays: change.overlays ? { ...prev.overlays, ...change.overlays } : prev.overlays,
+      overlays: change.overlays ? { ...prev.overlays, ...definedFlags(change.overlays) } : prev.overlays,
       highlight: change.highlight ?? prev.highlight,
     };
     if (Object.keys(next.overlays).length === 0 && next.highlight.length === 0) return dropOverride(root.id);
