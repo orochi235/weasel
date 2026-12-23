@@ -6,7 +6,7 @@
 import type { Path, PolygonPath } from '../path';
 import type { Point } from './cubicMath';
 import { evalSeg, nearestOnSeg, subSeg, type Seg } from '../booleans/contourSegments';
-import { parseSubpaths } from '../booleans/contours';
+import { parseSubpaths, type ParsedSubpath } from '../booleans/contours';
 import { crossingStops } from '../intersect/pathCrossings';
 import { writeSubpaths, type SegmentRun } from '../intersect/writeSubpaths';
 import { joinPathsFrom } from './pathOrigin';
@@ -64,20 +64,20 @@ export function snipPathAt(
   opts: SnipPathOptions = {},
 ): SnipResult | null {
   const subs = parseSubpaths(path, false);
-  let hit: { sub: number; at: number; distance: number } | null = null;
-  subs.forEach(({ segs }, sub) => {
-    segs.forEach((s, k) => {
+  let hit: { sub: ParsedSubpath; at: number; distance: number } | null = null;
+  subs.forEach((sub) => {
+    sub.segs.forEach((s, k) => {
       const n = nearestOnSeg(s, probe);
       if (!hit || n.distance < hit.distance) hit = { sub, at: k + n.t, distance: n.distance };
     });
   });
-  const found = hit as { sub: number; at: number; distance: number } | null;
+  const found = hit as { sub: ParsedSubpath; at: number; distance: number } | null;
   if (!found || found.distance > (opts.radius ?? Infinity)) return null;
 
-  const { segs, closed } = subs[found.sub];
+  const { segs, closed, index } = found.sub;
   const n = segs.length;
   const touches = crossingStops(path, cutters)
-    .filter((s) => s.sub === found.sub)
+    .filter((s) => s.sub === index)
     .map((s) => s.index + s.t);
   if (touches.length === 0) return null;
   const stops = touches
@@ -105,22 +105,19 @@ export function snipPathAt(
 
   const snipped = keepCorners([path], writeSubpaths(keep, path));
   return {
-    path: path.kind === 'rect' ? snipped : withOthersAsHeld(path, found.sub, snipped),
+    path: path.kind === 'rect' ? snipped : withOthersAsHeld(path, index, snipped),
     removed: writeSubpaths([{ segs: removed, closed: false }], path),
   };
 }
 
-/** `path` with its stroked subpath `sub` (as `parseSubpaths` counts them) replaced
- *  by `snipped`, every other subpath as `path` holds it, one that strokes nothing
- *  (a lone `M`) included, and `path`'s fill settings. */
+/** `path` with its subpath `sub` replaced by `snipped`, every other subpath as
+ *  `path` holds it, and `path`'s fill settings. */
 function withOthersAsHeld(path: PolygonPath, sub: number, snipped: PolygonPath): PolygonPath {
   const parts: PolygonPath[] = [];
-  let stroked = 0;
-  for (const { sub: slice } of placeSubpaths(path)) {
-    if (parseSubpaths(slice, false).length === 0) parts.push(slice);
-    else if (stroked++ !== sub) parts.push(slice);
+  placeSubpaths(path).forEach(({ sub: slice }, i) => {
+    if (i !== sub) parts.push(slice);
     else if (snipped.commands.length > 0) parts.push(snipped);
-  }
+  });
   // Rejoined in `path`'s own frame, so an untouched subpath keeps the coordinates it had.
   const joined = joinPathsFrom(parts, path.origin);
   return { ...joined, fillRule: path.fillRule, ...(path.openFill !== undefined ? { openFill: path.openFill } : {}) };

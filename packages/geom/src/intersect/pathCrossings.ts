@@ -8,6 +8,7 @@ import { boxesNear, pathSegments, type PathSegment } from './pathSegments';
 export interface PathStop {
   /** Index of the path in the list it came from. */
   path: number;
+  /** Index of its subpath among all the path's subpaths, as `splitSubpaths` counts them. */
   sub: number;
   /** Segment index within the subpath. */
   index: number;
