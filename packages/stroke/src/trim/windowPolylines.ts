@@ -1,7 +1,7 @@
 import {
   closingAnchor, pathLengthTable, type CurvePosition, type CurveSpan, type LengthRun, type Path,
 } from '@weasel-js/geom';
-import { type Polyline, polylineAtCurve, trimPolyline } from '@weasel-js/geom/tessellate';
+import { cutPolyline, type Polyline, polylineAtCurve } from '@weasel-js/geom/tessellate';
 import type { StrokeTrim } from '@weasel-js/paint';
 import { polylinesLength } from '../tessellate/dash';
 import { endsOnClose } from '../tessellate/nib';
@@ -58,7 +58,7 @@ export function windowPolylines(
       continue;
     }
     const base = pl.closed ? opened(pl) : pl;
-    const cut = trimPolyline(base, lo, total - hi);
+    const cut = cutPolyline(base, lo, hi);
     if (!cut) continue;
     let dashPhase = lo;
     if (cut !== base) {

@@ -159,6 +159,14 @@ describe('windowPolylines', () => {
     expect(polyline.anchorB![polyline.anchorB!.length - 1]).toBe(end);
   });
 
+  it('keeps a window one unit long on a route of three million', () => {
+    const [{ polyline }] = windowSpan(
+      [anchored([0, 0, 3_000_000, 0], false)], { from: { run: 0, segment: 0, t: 0.5 }, to: { run: 0, segment: 0, t: 0.5 + 1 / 3_000_000 } },
+    );
+    expect(polyline.points[0]).toBe(1_500_000);
+    expect(last(polyline)[0]).toBeCloseTo(1_500_001, 6);
+  });
+
   it('interpolates widths at a cut', () => {
     const run: Polyline = { ...anchored([0, 0, 10, 0], false), widths: Float32Array.from([2, 4]) };
     const [{ polyline }] = windowPolylines([run], { start: 0.5 });
