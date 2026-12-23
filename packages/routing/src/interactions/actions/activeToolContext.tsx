@@ -165,16 +165,30 @@ export function useOptionalActiveToolContext(): ActiveToolContextValue | null {
   return useNodeValue(useContext(ActiveToolContext));
 }
 
+/** What an {@link ActiveToolScope} hands down, and whether it is a node of its own. */
+interface HeldTool {
+  own: boolean;
+  node: ToolNode;
+}
+
 /**
- * Mounts an `<ActiveToolContextProvider>` only when no parent provider is in
- * scope; otherwise renders children unwrapped.
+ * Hands down the active-tool state in scope, or a root of its own under `isolate` and where none is in scope. Its
+ * tree is the same element either way, so switching never remounts `children`; taking over from the state in
+ * scope, its own starts on the tool then in effect.
  */
-export function ActiveToolContextProviderIfRoot({
-  children,
-}: {
-  children: ReactNode;
-}) {
-  const parent = useContext(ActiveToolContext);
-  if (parent !== null) return <>{children}</>;
-  return <ActiveToolContextProvider>{children}</ActiveToolContextProvider>;
+export function ActiveToolScope({ children, isolate = false }: { children: ReactNode; isolate?: boolean }) {
+  const outer = useContext(ActiveToolContext);
+  const own = isolate || outer === null;
+  const rootOn = (tool: string | null): HeldTool => ({ own: true, node: new ToolNode(null, true, true, tool) });
+  const [held, setHeld] = useState((): HeldTool => (own ? rootOn(null) : { own: false, node: outer }));
+  let now = held;
+  if (own && !held.own) now = rootOn(held.node.snapshot().active);
+  else if (!own && held.node !== outer) now = { own: false, node: outer };
+  if (now !== held) setHeld(now);
+  return <ActiveToolContext.Provider value={now.node}>{children}</ActiveToolContext.Provider>;
+}
+
+/** Hands down the active-tool state in scope, or a root of its own where none is. */
+export function ActiveToolContextProviderIfRoot({ children }: { children: ReactNode }) {
+  return <ActiveToolScope>{children}</ActiveToolScope>;
 }

@@ -1,26 +1,16 @@
-import type { ComponentType, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { IconRegistryScope, type IconRegistryProviderProps } from '@weasel-js/icons/react';
-import { DepRegistryProviderIfRoot } from './canvas/SceneCanvas/DepRegistryProviderIfRoot';
-import { ActionsProviderIfRoot } from './canvas/SceneCanvas/ActionsProviderIfRoot';
-import { PointerProviderIfRoot } from './canvas/SceneCanvas/PointerProviderIfRoot';
-import { ToolsScope } from '@weasel-js/routing/react';
-import { ActiveToolContextProvider, ActiveToolContextProviderIfRoot } from '@weasel-js/routing/react';
 import {
-  SelectionContextProvider,
-  SelectionContextProviderIfRoot,
+  ActionsScope, ActiveToolScope, DepRegistryScope, PointerScope, SelectionScope, ToolsScope,
 } from '@weasel-js/routing/react';
-import { DepRegistryProvider } from '@weasel-js/routing/react';
-import { ActionsProvider } from '@weasel-js/routing/react';
-import { PointerContextProvider } from '@weasel-js/routing/react';
-
-type Wrapper = ComponentType<{ children: ReactNode }>;
 
 /** Props for {@link WeaselProvider}. */
 export interface WeaselProviderProps {
   children: ReactNode;
   /**
-   * Mount every provider unconditionally rather than deferring to one already
-   * in scope.
+   * Provide state of its own rather than deferring to what is already in
+   * scope. Changing it keeps `children` mounted, and moves what they register
+   * and publish to the scope it now provides.
    *
    * Each `<SceneCanvas>` mounts an input scope of its own under the root this
    * provides, so two canvases need no isolation to keep their input apart.
@@ -45,29 +35,20 @@ export interface WeaselProviderProps {
  * any `useTools(...)` call, or the dispatcher sees a stale active tool.
  */
 export function WeaselProvider({ children, isolate = false, icons, iconVariants }: WeaselProviderProps) {
-  const Deps: Wrapper = isolate ? DepRegistryProvider : DepRegistryProviderIfRoot;
-  const Actions: Wrapper = isolate ? ActionsProvider : ActionsProviderIfRoot;
-  const ActiveTool: Wrapper = isolate
-    ? ActiveToolContextProvider
-    : ActiveToolContextProviderIfRoot;
-  const Selection: Wrapper = isolate
-    ? SelectionContextProvider
-    : SelectionContextProviderIfRoot;
-  const Pointer: Wrapper = isolate ? PointerContextProvider : PointerProviderIfRoot;
   // `isolate` leaves the icon registry alone: icons are the app's, settled when it is built.
   return (
     <IconRegistryScope icons={icons} variants={iconVariants}>
-      <Deps>
-        <Actions>
-          <ActiveTool>
-            <Selection>
-              <Pointer>
+      <DepRegistryScope isolate={isolate}>
+        <ActionsScope isolate={isolate}>
+          <ActiveToolScope isolate={isolate}>
+            <SelectionScope isolate={isolate}>
+              <PointerScope isolate={isolate}>
                 <ToolsScope isolate={isolate}>{children}</ToolsScope>
-              </Pointer>
-            </Selection>
-          </ActiveTool>
-        </Actions>
-      </Deps>
+              </PointerScope>
+            </SelectionScope>
+          </ActiveToolScope>
+        </ActionsScope>
+      </DepRegistryScope>
     </IconRegistryScope>
   );
 }

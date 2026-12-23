@@ -1,7 +1,8 @@
 import { boundsOfPath, isPathMove, pathMapFor, type Path } from '@weasel-js/geom';
-import { resolveScreenLength, scaleVertexWidth, type Stroke } from '@weasel-js/paint';
+import { resolveScreenLength, type Stroke } from '@weasel-js/paint';
 import {
-  markerGeneration, markerHeads, strokeAtScale, strokeInsets, tessellateStroke, widthHasInk,
+  alignedRibbonStroke, markerGeneration, markerHeads, paintedMarkerParts, ribbonAligns, strokeAtScale, strokeInsets,
+  tessellateStroke, widthHasInk,
   type InsetLength, type ScreenSpace, type StrokeSpaces,
 } from '@weasel-js/stroke';
 import { worldFlattenTolerance, resolveStrokeLengths, type GlMat3, type StrokedPathCommand } from '@weasel-js/renderer';
@@ -13,9 +14,10 @@ import { strokeOutsetPerAxis } from './nodePaint';
 /**
  * The box `stroke` covers along `path`, from the ribbon the renderer draws:
  * joins, caps, dashes, and per-vertex widths as tessellated, and marker heads.
- * An inner stroke stays inside the path, and an outer one reaches as far out as
- * a centered stroke twice as wide, and one with no paint covers only its
- * heads. `null` when the stroke paints nothing.
+ * An inner stroke stays inside the path, and one with no paint covers only the
+ * heads with a paint of their own. An outer one is measured along the shifted
+ * rect where the renderer strokes that, and as the centered ribbon twice as
+ * wide it is cut from elsewhere. `null` when the stroke paints nothing.
  *
  * With `screen` (see `NodeInkCtx.screen`), each screen-sized part is built the
  * way the renderer builds it under that map, so a `{ px }` stroke is exact in
@@ -29,11 +31,10 @@ export function strokedBounds(path: Path, stroke: Stroke, scale: number, screen?
   const align = stroke.align ?? 'center';
   const tolerance = flattenFor(path, scale, screen);
   if (align !== 'inner' && stroke.paint != null) {
-    const k = align === 'outer' ? 2 : 1;
     const insets = strokeInsets(sized, width);
     const mesh = tessellateStroke(
       path,
-      { ...sized, width: width * k, align: 'center', vertexWidths: stroke.vertexWidths?.map((w) => scaleVertexWidth(w, k)) },
+      ribbonAligns(path, sized, spaces.ribbon?.metric) ? sized : alignedRibbonStroke(sized),
       {
         flattenTolerance: tolerance.flatten,
         startInset: insetIn(insets.start, spaces.start, spaces.ribbon),
@@ -46,8 +47,10 @@ export function strokedBounds(path: Path, stroke: Stroke, scale: number, screen?
     for (let i = 0; i + 1 < v.length; i += 2) box.add(v[i]! + ox, v[i + 1]! + oy, tolerance.pad);
   }
   for (const { entry, path: head, size, space } of markerHeads(path, sized, width, tolerance.flatten, spaces)) {
+    const parts = paintedMarkerParts(entry, stroke);
+    if (!parts.fill && !parts.outline) continue;
     const b = boundsOfPath(head);
-    const pad = entry.outline ? (entry.outline.width * size) / 2 : 0;
+    const pad = parts.outline && entry.outline ? (entry.outline.width * size) / 2 : 0;
     const metric = space?.metric;
     const padX = metric ? pad * Math.hypot(metric.r, metric.q) : pad;
     const padY = metric ? pad * Math.hypot(metric.q, metric.p) : pad;
@@ -191,11 +194,11 @@ function union(a: Bounds, b: Bounds): Bounds {
   return { x, y, width: Math.max(a.x + a.width, b.x + b.width) - x, height: Math.max(a.y + a.height, b.y + b.height) - y };
 }
 
-/** Whether `stroke`'s reach past a smooth closed outline is uneven: a marker head, a width that varies along it,
- *  or a square cap on an end a dash or a trim opens, whose corners stand off a curve. */
+/** Whether `stroke`'s reach past a smooth closed outline is uneven: a marker head, a width that varies along it
+ *  or, from a nib, with its direction, or a square cap on an end a dash or a trim opens, whose corners stand off a curve. */
 function reachesUnevenly(stroke: Stroke): boolean {
   if (stroke.markerStart !== undefined || stroke.markerMid !== undefined || stroke.markerEnd !== undefined) return true;
-  if ((stroke.vertexWidths?.length ?? 0) > 0) return true;
+  if (stroke.nib !== undefined || (stroke.vertexWidths?.length ?? 0) > 0) return true;
   return stroke.cap === 'square' && ((stroke.dash?.length ?? 0) > 0 || stroke.trim !== undefined);
 }
 

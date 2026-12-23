@@ -102,7 +102,7 @@ function connected(aY = 110) {
   const { scene, c, s } = scrolled();
   const a = scene.add({ kind: 'mark', layer: 'main', data: {}, pose: box(0, aY) });
   const edge = scene.add({
-    kind: 'mark', layer: 'main', data: {}, pose: box(0, 0, 0, 0),
+    kind: 'mark', layer: 'main', data: { stroke: { paint: { color: '#000' }, width: 1 } }, pose: box(0, 0, 0, 0),
     dependsOn: [a, s],
     derivePath: (_n: Node<unknown, string, RectPose>, deps: readonly (DerivedDep<RectPose> | undefined)[]) => {
       const [from, to] = [deps[0]?.pose, deps[1]?.pose];

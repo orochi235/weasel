@@ -90,8 +90,8 @@ describe('the slops overlay draws the regions the hit-test walks', () => {
     if (c.kind !== 'path' || c.path.kind !== 'polygon') return false;
     const q = c.path.coords;
     let pos = 0, neg = 0;
-    for (let i = 0; i < 8; i += 2) {
-      const j = (i + 2) % 8;
+    for (let i = 0; i < q.length; i += 2) {
+      const j = (i + 2) % q.length;
       const cr = (q[j]! - q[i]!) * (y - q[i + 1]!) - (q[j + 1]! - q[i + 1]!) * (x - q[i]!);
       if (cr > 0) pos++; else if (cr < 0) neg++;
     }

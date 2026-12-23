@@ -5,6 +5,9 @@ import {
   PORT_AFFORDANCE_KIND, PORT_LAYER_ID, createPortAffordance, portScratchOf,
 } from './portAffordance';
 
+/** A view at scale 1, for an affordance asked directly. */
+const AT_ONE = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+
 interface Data { diagram?: unknown }
 interface Rect { x: number; y: number; width: number; height: number }
 
@@ -115,7 +118,7 @@ describe('createPortLayer and the scene\'s gates', () => {
     100, 20, state, { x: 0, y: 0, scale: { x: 1, y: 1 } }, { width: 200, height: 200 },
   );
   const regionsOf = (scene: Scene<Data, 'main', Rect>) =>
-    createPortAffordance(sceneParticipants(scene)).regions(state as never);
+    createPortAffordance(sceneParticipants(scene)).regions(state as never, AT_ONE);
 
   it('draws and hits no port on a node hidden on its own', () => {
     const scene = sceneWith();
@@ -161,7 +164,7 @@ describe('createPortLayer and the scene\'s gates', () => {
     const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
     for (const [painted, ports] of [[false, 0], [true, 4]] as const) {
       const asked = { ...state, layerIsPainted: (layer: string) => layer !== 'main' || painted };
-      expect(createPortAffordance(sceneParticipants(scene)).regions(asked)).toHaveLength(ports);
+      expect(createPortAffordance(sceneParticipants(scene)).regions(asked, AT_ONE)).toHaveLength(ports);
       const hit = createPortLayer(sceneParticipants(scene)).hitTest!(100, 20, asked, view, { width: 200, height: 200 });
       expect(hit !== null).toBe(painted);
     }

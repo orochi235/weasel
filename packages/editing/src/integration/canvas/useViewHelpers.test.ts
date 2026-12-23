@@ -6,6 +6,9 @@ import { asNodeId } from '@weasel-js/core/engine';
 import { createCornerResizeAffordance } from '../../chrome/affordances/cornerResize';
 import type { Bounds } from '@weasel-js/core';
 
+/** A view at scale 1, for an affordance asked directly. */
+const AT_ONE = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+
 describe('useViewHelpers chrome state', () => {
   // A committed move changes poses in the adapter without changing the
   // selection, the adapter, or the geometry, so nothing the chrome state is
@@ -29,7 +32,7 @@ describe('useViewHelpers chrome state', () => {
     const { result, rerender } = renderHook((o) => useViewHelpers(o), { initialProps: opts });
     const corners = createCornerResizeAffordance();
     const cornerAt = (tag: string) => {
-      const r = corners.regions(result.current.helpers.getChromeState()).find((x) => x.id === `corner-${tag}`);
+      const r = corners.regions(result.current.helpers.getChromeState(), AT_ONE).find((x) => x.id === `corner-${tag}`);
       return r && r.shape.kind === 'point' ? { x: r.shape.x, y: r.shape.y } : null;
     };
 

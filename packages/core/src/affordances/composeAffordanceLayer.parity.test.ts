@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { composeAffordanceLayer } from './composeAffordanceLayer';
-import type { Affordance, AffordanceRegion } from './types';
+import type { Affordance, AnnulusRegionShape } from './types';
 import { PATH_M, PATH_Z } from '@weasel-js/geom';
 import type { ChromeState } from 'core/selection/chromeState';
 
@@ -13,9 +13,8 @@ const STATE: ChromeState = {
   selection: [], multiActive: false, boundsOf: () => null, unionBounds: null, modifiers: NO_MOD,
 };
 
-type AnnulusShape = Extract<AffordanceRegion['shape'], { kind: 'annulus' }>;
 
-function ringLayer(shape: AnnulusShape) {
+function ringLayer(shape: AnnulusRegionShape) {
   const a: Affordance = {
     id: 'ring',
     regions: () => [{

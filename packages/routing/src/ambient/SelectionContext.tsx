@@ -87,15 +87,24 @@ const SelectionSlotContext = createContext<SelectionSlot | null>(null);
  * Usually placed at the demo / app root, alongside `<ActionsProvider>`.
  */
 export function SelectionContextProvider({ children }: { children: ReactNode }): ReactNode {
+  return <SelectionScope isolate>{children}</SelectionScope>;
+}
+
+/** Hands down the selection context in scope, or one of its own under `isolate` and where none is in scope. Its tree
+ *  is the same element either way, so switching never remounts `children`. */
+export function SelectionScope({ children, isolate = false }: { children: ReactNode; isolate?: boolean }): ReactNode {
+  const outer = useContext(SelectionContext);
+  const outerSlot = useContext(SelectionSlotContext);
   const [slot] = useState(createSelectionSlot);
   const { ids, kinds } = useSyncExternalStore(slot.claims.subscribe, slot.shown, slot.shown);
   const value = useMemo<SelectionContextValue>(
     () => ({ selection: ids, ...(kinds !== undefined ? { kinds } : {}), publishSelection: slot.publishByHand }),
     [ids, kinds, slot],
   );
+  const joins = outer !== null && !isolate;
   return (
-    <SelectionSlotContext.Provider value={slot}>
-      <SelectionContext.Provider value={value}>{children}</SelectionContext.Provider>
+    <SelectionSlotContext.Provider value={joins ? outerSlot : slot}>
+      <SelectionContext.Provider value={joins ? outer : value}>{children}</SelectionContext.Provider>
     </SelectionSlotContext.Provider>
   );
 }
@@ -108,18 +117,9 @@ export function useSelectionContext(): SelectionContextValue | null {
   return useContext(SelectionContext);
 }
 
-/**
- * Mounts a `<SelectionContextProvider>` only when no parent provider is in
- * scope; otherwise renders children unwrapped.
- */
-export function SelectionContextProviderIfRoot({
-  children,
-}: {
-  children: ReactNode;
-}): ReactNode {
-  const parent = useContext(SelectionContext);
-  if (parent !== null) return <>{children}</>;
-  return <SelectionContextProvider>{children}</SelectionContextProvider>;
+/** Hands down the selection context in scope, or one of its own where none is. */
+export function SelectionContextProviderIfRoot({ children }: { children: ReactNode }): ReactNode {
+  return <SelectionScope>{children}</SelectionScope>;
 }
 
 /**

@@ -9,6 +9,7 @@ import { describe, it, expect, vi, beforeAll, afterEach } from 'vitest';
 import { act, cleanup } from '@testing-library/react';
 import { renderWithKeys as render } from '@weasel-js/react/testing/giveKeys';
 import { pathInWorld, polygonFromPoints, type Path } from '@weasel-js/geom';
+import type { Fill } from '@weasel-js/paint';
 import { createModeRegistry, DEFAULT_MODES } from '@weasel-js/modes';
 import { useDepRegistry } from '@weasel-js/routing/react';
 import { createScene } from '@weasel-js/core/engine';
@@ -21,7 +22,7 @@ import { useOptionalViewRegistryForTests as useOptionalViewRegistry, type ViewRe
 import { drawPreset } from '../../../presets/composites';
 
 type P = { x: number; y: number; width: number; height: number };
-type D = { path: Path; fill: string };
+type D = { path: Path; fill: Fill };
 
 beforeAll(() => {
   const proto = HTMLCanvasElement.prototype as unknown as {
@@ -52,7 +53,7 @@ function setup(props: Record<string, unknown> = {}) {
   const at: Record<string, [number, number]> = { a: [100, 100], b: [200, 100], c: [100, 200] };
   for (const id of [A, B, C]) {
     const [x, y] = at[id];
-    scene.add({ id, kind: 'mark', layer: 'main', pose: { x, y, width: 40, height: 40 }, data: { path: square(), fill: '#000' } });
+    scene.add({ id, kind: 'mark', layer: 'main', pose: { x, y, width: 40, height: 40 }, data: { path: square(), fill: { paint: { color: '#000' } } } });
   }
   scene.setSelection([A]);
   const grabbed = {} as {

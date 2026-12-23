@@ -1,4 +1,6 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect } from 'vitest';
+import { solid } from '@weasel-js/paint';
+import { registerMarker } from '@weasel-js/stroke';
 import { findNodeShape, shapeCoversPoint } from './NodeShape';
 import { PATH_M, PATH_L, type PolygonPath } from '@weasel-js/geom';
 
@@ -56,7 +58,8 @@ describe('markers on a path node', () => {
 
   // A stroke with no paint draws its heads alone, so its line is no grab target.
   it('picks a paint-less stroke only at its heads', () => {
-    const node = nodeWith({ paint: null, width: 2, markerEnd: 'arrow' });
+    const markerEnd = { key: 'test-red-arrow', drawing: { d: 'M0 0 L-3 1.5 L-3 -1.5 Z', fill: solid('#f00') } };
+    const node = nodeWith({ paint: null, width: 2, markerEnd });
     const covers = (x: number, y: number) => shapeCoversPoint(node, POSE as never, x, y, { scale: 1 });
     expect(covers(100, 1)).toBe(true);
     expect(covers(50, 0)).toBe(false);
@@ -106,5 +109,29 @@ describe('markers on a derived path', () => {
     const cmds = paint(derivedNodeWith({ ...STROKE, markerEnd: 'arrow' }));
     expect(cmds).toHaveLength(1);
     expect((cmds[0] as { stroke?: { markerEnd?: unknown } }).stroke?.markerEnd).toBe('arrow');
+  });
+});
+
+describe('a head with no paint to draw with', () => {
+  const REGISTERED = [
+    { id: 'test-own-fill', fill: solid('#f00') },
+    { id: 'test-ring-only', fill: 'none' as const, outline: { width: 1, paint: solid('#f00') } },
+  ].map((e) => ({ ...e, path: () => ({ kind: 'rect' as const, x: -2, y: -2, width: 4, height: 4 }), reads: [] }));
+  let dispose: (() => void)[] = [];
+  beforeEach(() => { dispose = REGISTERED.map((e) => registerMarker(e as never)); });
+  afterEach(() => { for (const d of dispose) d(); });
+
+  const at = (markerEnd: string) => nodeWith({ width: 2, markerEnd });
+  const picks = (markerEnd: string) => shapeCoversPoint(at(markerEnd), POSE as never, 100, 1, { scale: 1 });
+  const drawn = (markerEnd: string) => findNodeShape(at(markerEnd))!.drawnBounds!(at(markerEnd), POSE as never, { scale: 1 } as never)!;
+
+  it('is neither picked nor measured when it inherits the paint the stroke lacks', () => {
+    expect(picks('dot')).toBe(false);
+    expect(drawn('dot')).toMatchObject({ x: 0, y: 0, width: 100, height: 1 });
+  });
+
+  it.each(['test-own-fill', 'test-ring-only'])('is picked and measured when %s brings its own', (key) => {
+    expect(picks(key)).toBe(true);
+    expect(drawn(key).width).toBeGreaterThan(100);
   });
 });

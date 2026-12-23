@@ -40,7 +40,7 @@ selection as state, [§3.16](../03-the-scene/16-selection.md). The resize and ro
 | Field | Shape | Role |
 |---|---|---|
 | `id` | `string` | Required. Its chrome id: chrome-caps gates every region it returns by it. |
-| `regions` | `(state: ChromeState) => readonly AffordanceRegion[]` | Required. Its regions for this state; `[]` draws nothing. |
+| `regions` | `(state: ChromeState, view: View) => readonly AffordanceRegion[]` | Required. Its regions for this state; `[]` draws nothing. `view` is the one being painted or pressed, for regions left out by their distance on screen. |
 | `regionsAt` | `(state, wx, wy, view) => readonly AffordanceRegion[]` | Optional. The regions a press at world `(wx, wy)` can hit, in `regions`' order; a hit test reads these in place of `regions`. For an affordance with many regions, narrowed by an index. |
 | `decorate` | `(state, view) => DrawCommand[]` | Optional. Paint only, run after the affordance's regions; for a decoration outside any one target's frame. |
 
@@ -58,7 +58,7 @@ frame. A target whose bounds are null is drawn in the world frame too.
 | `targetId` | `string | null` | required | Whose bounds give the local frame; `null` for world. |
 | `shape` | see "Shapes" | required | Where it is, in the local frame. |
 | `paint` | see "Paints" | none | How it is drawn. Omitted, the region is hit-only. |
-| `hitKind` | `string` | `` `${affordanceId}:${regionId}` `` | What a press reports as `AffordanceHit.kind`: `'handle:top-left'`, `'rotate-handle'`, `'anchor:3'`. Inside a layer an app registers, a press reports `layer:<layerId>` instead, and `hitKind` is dropped. |
+| `hitKind` | `string` | `` `${affordanceId}:${regionId}` `` | What a press reports as `AffordanceHit.kind`: `'handle:top-left'`, `'rotate-handle'`, `'anchor:3'`. Inside a layer an app registers, the default is `layer:<layerId>`. |
 | `cursor` | `CursorSpec | ((at, view) => CursorSpec)` | none | The hover cursor: one spec, or one worked out from the world point `at`. |
 | `strength` | `'exclusive' | 'shared'` | `'shared'` | Read only inside `composeAffordanceLayer`. Kit chrome always reports `'shared'`. |
 | `claimedKinds` | `readonly ClaimableGesture[]` | all | Which gestures an exclusive claim bars. |
@@ -82,13 +82,13 @@ Hit sizes are in screen pixels; positions are target-local.
 | `'point'` | `x`, `y`, `hitRadiusPx`, `standoff?`, `turned?`, `cornerOf?`, `edgeOf?` | A square of half-extent `hitRadiusPx` on screen, square to the screen unless `turned`. |
 | `'rect'` | `x`, `y`, `width`, `height` | The rect in the local frame, so it turns with the target. |
 | `'annulus'` | `cx`, `cy`, `rx`, `ry`, `innerX`, `innerY`, `innerWidth`, `innerHeight`, `minBandPx?` | Inside the outer ellipse and outside the inner rect. |
-| `'outline'` | `path: PolygonPath`, `hitRadiusPx` | Within `hitRadiusPx` of the path's outline, either side. Hit-only. |
+| `'outline'` | `path: PolygonPath`, `hitRadiusPx` | Within `hitRadiusPx` of the path's outline, either side. It has no built-in paint. |
 
 | Point option | Effect |
 |---|---|
 | `standoff: { px, normal }` | Pushes the anchor `px` screen pixels off the edge whose target-local outward normal is `normal`, along that normal as it lands on screen. |
 | `turned: true` | Turns the square to the angle the target's x axis lands at on screen. |
-| `cornerOf: { width, height, outward }` | A corner of a body that size. On an axis where the body spans under four `hitRadiusPx` on screen, only the outward half of the square takes a press, so a small body can still be grabbed. The cut runs along the square's axes: pair it with `turned`. |
+| `cornerOf: { width, height, outward }` | A corner of a body that size. On an axis where the body spans under four `hitRadiusPx` on screen, the square is cut along the body's edge as it lands on screen, and only the part outside takes a press, so a small body can still be grabbed. |
 | `edgeOf: { width, height }` | An edge midpoint. While either side spans under `EDGE_HANDLE_MIN_RADII` (6) hit radii on screen, it is neither hit nor painted. |
 
 `minBandPx` widens the annulus's `rx` and `ry` so the band reaches at least that many screen pixels past the inner
@@ -99,9 +99,12 @@ see is the ring you grab. The floor is in screen pixels because `ChromeState` ca
 
 | `kind` | Fields | Valid over |
 |---|---|---|
-| `'square'` | `sizePx`, `fill?: CommandFill`, `stroke?: CommandStroke` | A `point` shape; over any other, nothing is drawn. Sized in screen pixels, turned with the hit square, and cut where `cornerOf` cuts it. |
-| `'annulus'` | `fill?`, `stroke?`, `insetPx?` | An `annulus` shape; over any other, nothing is drawn. The ring, its outer edge pulled in by `insetPx` screen pixels (default 0). |
-| `'custom'` | `draw: (ctx: CustomPaintContext) => DrawCommand[]` | Any shape. |
+| `'square'` | `sizePx`, `fill?: CommandFill`, `stroke?: CommandStroke` | A `point` shape. Sized in screen pixels, turned with the hit square, and cut where `cornerOf` cuts it. |
+| `'annulus'` | `fill?`, `stroke?`, `insetPx?` | An `annulus` shape. The ring, its outer edge pulled in by `insetPx` screen pixels (default 0). |
+| `'custom'` | `draw: (ctx: CustomPaintContext) => DrawCommand[]` | Any shape. The only paint a `rect` or an `outline` takes. |
+
+The types refuse any other pairing. `PointRegionPaint`, `AnnulusRegionPaint`, and `CustomRegionPaint` name what each
+shape takes, for a helper that returns a paint.
 
 `CustomPaintContext` is `{ world, local, view, state }`. `local` is the region's `shape` object itself. `world` is
 `{ x, y }` for a point (its standoff applied), and for the other shapes the world-axis box around the shape: under
@@ -161,7 +164,7 @@ function hitAffordanceRegions(
   does not beat a farther one on a higher.
 - **Within one, the nearest wins.** Regions overlap (the four corners of a small selection all contain one
   press), so among the regions under the point the one whose center is nearest on screen wins, ties going to the
-  later-declared region. An `outline` region counts as distance 0.
+  later-declared region. An `outline` region is as near as the nearest point of its path.
 - **Visible is hittable.** With `isVisible`, an affordance whose `id`, or a region whose `chromeId`, it answers
   `false` for is skipped, the same test paint makes.
 - **`bind` runs once**, on the winning region.
@@ -172,7 +175,7 @@ the point. The helpers it shares with paint:
 | Function | Returns |
 |---|---|
 | `annulusSemiAxes(shape, view, xf?)` | `{ rx, ry }` in local units, `minBandPx` applied. `xf` defaults to the identity frame. |
-| `pointRegionFrame(shape, xf, view)` | `{ x, y, angle, half, u, v }`: the hit square's world center, its turn on screen, its half-extent, and the span along each of its axes that takes a press. |
+| `pointRegionFrame(shape, xf, view, half?)` | `{ x, y, angle, half, area }`: the square's world center, its turn on screen, its half-extent (`hitRadiusPx` unless given), and the convex part of it that takes a press, as screen offsets from the center. |
 | `transformOf(state, targetId)` | The `TargetTransform` (`{ identity, toWorld, toLocal }`) a target's regions are drawn in. |
 | `localToWorld(xf, x, y)` | A local point in world coordinates. |
 
@@ -192,7 +195,7 @@ handed a bare `ChromeState` instead, it paints every affordance.
 - **Paint** follows the list's order, each affordance's regions then its `decorate`. A region that is gated off,
   or an edge point with no room, is skipped. With a debug sink, each region's hit box is recorded.
 - **`hitTest`** runs `hitAffordanceRegions` and returns the winner's binding as a `LayerHit`, with the region's
-  `cursor`, `strength`, and `claimedKinds` lifted on. This is the one route by which a region's `strength:
+  `hitKind` (as `kind`), `cursor`, `strength`, and `claimedKinds` lifted on. This is the one route by which a region's `strength:
   'exclusive'` reaches the dispatcher.
 
 ## Hits and claims

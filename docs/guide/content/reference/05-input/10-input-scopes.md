@@ -144,8 +144,12 @@ through it, and reaches the scope last used.
 | `<ActionsProvider>` | `ActionsNode`, descending | Also provides the tree's menu host. Runs actions with the dep registry in scope where it is mounted, or, for an action run from a scope, that scope's. Mounts no input listener. |
 | `<DepRegistryProvider>` | `DepNode` from `createDepRegistry()`, descending | |
 | `<ActiveToolContextProvider initialActive>` | `ToolNode`, descending, owning a tool | `initialActive` (default `null`) seeds the slot and wins over the first `useTools` call's `active`. |
-| `ActiveToolContextProviderIfRoot`; core's `ActionsProviderIfRoot` and `DepRegistryProviderIfRoot` | | Each mounts its provider only when none is in scope. |
-| `WeaselProvider` (core) | One of each, plus selection, pointer, and `ToolsScope` | Each mounted only where none is in scope, or every one unconditionally with `isolate`. |
+| `ActionsScope`, `DepRegistryScope`, `ActiveToolScope`, with `SelectionScope` and `PointerScope` | One root each | Hands down the state in scope, or a root of its own with `isolate` or where none is in scope. |
+| `ActiveToolContextProviderIfRoot`; core's `ActionsProviderIfRoot` and `DepRegistryProviderIfRoot` | | The scope of its kind, without `isolate`. |
+| `WeaselProvider` (core) | One of each, plus selection, pointer, and `ToolsScope` | Passes its `isolate` to every one. |
+
+Changing `isolate`, or the providers above, keeps a scope's children mounted: their registrations and what they
+publish move to the scope now in effect. An `ActiveToolScope` that takes over from the tool in scope starts on it.
 
 `createDepRegistry()` is a root dep node's registry and works without React, for a dispatcher driven by hand.
 

@@ -76,6 +76,14 @@ export function PointerContextProvider(
   return <PointerContext.Provider value={store ?? own}>{children}</PointerContext.Provider>;
 }
 
+/** Hands down the pointer store in scope, or one of its own under `isolate` and where none is in scope. Its tree is the
+ *  same element either way, so switching never remounts `children`. */
+export function PointerScope({ children, isolate = false }: { children: ReactNode; isolate?: boolean }): ReactNode {
+  const outer = useContext(PointerContext);
+  const [own] = useState(createPointerStore);
+  return <PointerContext.Provider value={outer && !isolate ? outer : own}>{children}</PointerContext.Provider>;
+}
+
 /** The surrounding pointer store, or `null` when no provider is
  *  in scope. */
 export function usePointerContext(): PointerContextValue | null {

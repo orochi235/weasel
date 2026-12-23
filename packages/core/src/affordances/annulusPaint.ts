@@ -1,14 +1,10 @@
 import type { DrawCommand } from '@weasel-js/renderer';
 import type { CommandFill, CommandStroke } from '@weasel-js/paint';
 import { PATH_L, PATH_M, PATH_Z, lerp } from '@weasel-js/geom';
-import type { AffordanceRegion } from './types';
+import type { AnnulusRegionShape } from './types';
 
-type AnnulusShape = Extract<AffordanceRegion['shape'], { kind: 'annulus' }>;
 type Pt = { x: number; y: number };
 type Cut = { l: number; r: number; t: number; b: number };
-type Run = { pts: Pt[]; closed: boolean };
-/** The parts of a segment `a → b` to keep, as sorted parameter intervals in `[0, 1]`. */
-type Keep = (a: Pt, b: Pt) => Array<[number, number]>;
 
 /** Segments around the whole ellipse; 24 a quarter is smooth at typical zooms. */
 const ELLIPSE_SAMPLES = 96;
@@ -18,11 +14,11 @@ const ELLIPSE_SAMPLES = 96;
  * minus the (expanded) inner rect, in target-local coords carried to the screen
  * by `toScreen`. The fill is the ring split into disjoint pieces, one above the
  * rect, one below and one either side, so it is the ring under either fill rule
- * wherever the rect sits. The stroke is the ring's own outline: the ellipse
- * outside the rect and the rect inside the ellipse. Empty when the band collapses.
+ * wherever the rect sits. The stroke is the ring's own outline, a closed contour
+ * round each of its parts. Empty when the band collapses.
  */
 export function annulusCommands(
-  shape: AnnulusShape,
+  shape: AnnulusRegionShape,
   semiAxes: { rx: number; ry: number },
   insetLocal: { x: number; y: number },
   toScreen: (x: number, y: number) => [number, number],
@@ -46,16 +42,12 @@ export function annulusCommands(
   }
   const out: DrawCommand[] = [];
   if (fill) {
-    const pieces = ringPieces(ellipse, cut).map((pts) => ({ pts, closed: true }));
+    const pieces = ringPieces(ellipse, cut);
     if (pieces.length > 0) out.push({ kind: 'path', path: polygonOf(pieces, toScreen), fill });
   }
   if (stroke) {
-    const rect = [{ x: cut.l, y: cut.t }, { x: cut.r, y: cut.t }, { x: cut.r, y: cut.b }, { x: cut.l, y: cut.b }];
-    const lines = [
-      ...runsOf(ellipse, (a, b) => outsideCut(a, b, cut)),
-      ...runsOf(rect, (a, b) => insideEllipse(a, b, cx, cy, rx, ry)),
-    ];
-    if (lines.length > 0) out.push({ kind: 'path', path: { ...polygonOf(lines, toScreen), openFill: 'none' }, stroke });
+    const contours = ringContours(ellipse, cut);
+    if (contours.length > 0) out.push({ kind: 'path', path: polygonOf(contours, toScreen), stroke });
   }
   return out;
 }
@@ -85,77 +77,101 @@ function clip(poly: Pt[], axis: 'x' | 'y', v: number, below: boolean): Pt[] {
   return out;
 }
 
-/** The parts of `a → b` outside the cut rect. */
-function outsideCut(a: Pt, b: Pt, cut: Cut): Array<[number, number]> {
+/**
+ * The ring's outline, one closed contour per boundary: each run of the ellipse
+ * outside the cut, closed along the cut's edge between the points where the run
+ * meets it. Both being convex, that edge lies inside the ellipse. Where they do
+ * not cross, the ellipse, and the cut with it when it is inside.
+ */
+function ringContours(ellipse: Pt[], cut: Cut): Pt[][] {
+  const { runs, whole } = runsOutside(ellipse, cut);
+  if (!whole) return runs.map((run) => [...run, ...cornersBetween(run[run.length - 1]!, run[0]!, cut)]);
+  const holed = cut.r > cut.l && cut.b > cut.t && holds(ellipse, { x: (cut.l + cut.r) / 2, y: (cut.t + cut.b) / 2 });
+  return holed ? [ellipse, cornersOf(cut)] : [ellipse];
+}
+
+/** The cut's corners in the order the ellipse's points run. */
+function cornersOf({ l, r, t, b }: Cut): Pt[] {
+  return [{ x: l, y: t }, { x: r, y: t }, { x: r, y: b }, { x: l, y: b }];
+}
+
+/** The cut's corners passed going back along its edge from `from` to `to`, points on that edge. */
+function cornersBetween(from: Pt, to: Pt, cut: Cut): Pt[] {
+  const w = cut.r - cut.l, h = cut.b - cut.t, round = 2 * (w + h);
+  const start = alongCut(from, cut);
+  const back = (s: number) => (start - s + round) % round;
+  const span = back(alongCut(to, cut));
+  return cornersOf(cut)
+    .map((p, i) => ({ p, d: back([0, w, w + h, 2 * w + h][i]!) }))
+    .filter(({ d }) => d > 0 && d < span)
+    .sort((a, b) => a.d - b.d)
+    .map(({ p }) => p);
+}
+
+/** How far along the cut's edge from its first corner `p` is, `p` being on the edge. */
+function alongCut(p: Pt, cut: Cut): number {
+  const w = cut.r - cut.l, h = cut.b - cut.t;
+  const sides: [off: number, along: number][] = [
+    [Math.abs(p.y - cut.t), p.x - cut.l], [Math.abs(p.x - cut.r), w + p.y - cut.t],
+    [Math.abs(p.y - cut.b), w + h + cut.r - p.x], [Math.abs(p.x - cut.l), 2 * w + h + cut.b - p.y],
+  ];
+  return sides.reduce((best, side) => (side[0] < best[0] ? side : best))[1];
+}
+
+/** Whether the convex `poly`, its points running clockwise on screen, holds `p`. */
+function holds(poly: Pt[], p: Pt): boolean {
+  return poly.every((a, i) => {
+    const b = poly[(i + 1) % poly.length]!;
+    return (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x) >= 0;
+  });
+}
+
+/** A crossing this short, or this near a segment's end, as a fraction of the segment, may be rounding's alone: a
+ *  corner or a side of the cut that only touches the ellipse. */
+const TOUCH = 1e-9;
+
+/** The parameter interval of `a → b` inside the cut, by Liang–Barsky, or null when it only touches it. */
+function insideCut(a: Pt, b: Pt, cut: Cut): [number, number] | null {
   const dx = b.x - a.x, dy = b.y - a.y;
   let t0 = 0, t1 = 1;
-  // Liang–Barsky: the parameter interval inside the rect.
   for (const [p, q] of [[-dx, a.x - cut.l], [dx, cut.r - a.x], [-dy, a.y - cut.t], [dy, cut.b - a.y]] as const) {
     if (p === 0) {
-      if (q < 0) return [[0, 1]];
+      if (q < 0) return null;
       continue;
     }
     const u = q / p;
     if (p < 0) t0 = Math.max(t0, u);
     else t1 = Math.min(t1, u);
-    if (t0 >= t1) return [[0, 1]];
   }
-  const keep: Array<[number, number]> = [];
-  if (t0 > 0) keep.push([0, t0]);
-  if (t1 < 1) keep.push([t1, 1]);
-  return keep;
+  return t1 - t0 > TOUCH ? [t0 < TOUCH ? 0 : t0, t1 > 1 - TOUCH ? 1 : t1] : null;
 }
 
-/** The part of `a → b` inside the ellipse. */
-function insideEllipse(a: Pt, b: Pt, cx: number, cy: number, rx: number, ry: number): Array<[number, number]> {
-  const ux = (a.x - cx) / rx, uy = (a.y - cy) / ry;
-  const vx = (b.x - a.x) / rx, vy = (b.y - a.y) / ry;
-  const A = vx * vx + vy * vy;
-  const B = 2 * (ux * vx + uy * vy);
-  const C = ux * ux + uy * uy - 1;
-  const disc = B * B - 4 * A * C;
-  if (A === 0 || disc <= 0) return [];
-  const s = Math.sqrt(disc);
-  const t0 = Math.max(0, (-B - s) / (2 * A));
-  const t1 = Math.min(1, (-B + s) / (2 * A));
-  return t1 > t0 ? [[t0, t1]] : [];
-}
-
-/** The kept parts of a closed loop as polylines, joined across vertices and
- *  across the loop's own start; the whole loop, closed, when all of it is kept. */
-function runsOf(loop: Pt[], keep: Keep): Run[] {
+/** The parts of the closed `loop` outside the cut as polylines, joined across its vertices and its own start; `whole`
+ *  when that is all of it. */
+function runsOutside(loop: Pt[], cut: Cut): { runs: Pt[][]; whole: boolean } {
   const runs: Pt[][] = [];
-  let cur: Pt[] | null = null;
+  let cur: Pt[] | null = [loop[0]!];
   let whole = true;
-  let startsAtLoopStart = false;
-  for (let i = 0; i < loop.length; i++) {
-    const a = loop[i], b = loop[(i + 1) % loop.length];
-    const kept = keep(a, b);
-    if (kept.length !== 1 || kept[0][0] !== 0 || kept[0][1] !== 1) whole = false;
-    if (i === 0 && kept.length > 0 && kept[0][0] === 0) startsAtLoopStart = true;
-    if (kept.length === 0) {
-      if (cur) runs.push(cur);
-      cur = null;
+  loop.forEach((a, i) => {
+    const b = loop[(i + 1) % loop.length]!;
+    const inside = insideCut(a, b, cut);
+    if (!inside) {
+      (cur ??= [a]).push(b);
+      return;
     }
-    for (const [t0, t1] of kept) {
-      const end = at(a, b, t1);
-      if (cur && t0 === 0) cur.push(end);
-      else {
-        if (cur) runs.push(cur);
-        cur = [at(a, b, t0), end];
-      }
-      if (t1 < 1) {
-        runs.push(cur);
-        cur = null;
-      }
-    }
+    whole = false;
+    if (inside[0] > 0) (cur ??= [a]).push(at(a, b, inside[0]));
+    if (cur && cur.length > 1) runs.push(cur);
+    cur = inside[1] < 1 ? [at(a, b, inside[1]), b] : null;
+  });
+  if (whole) return { runs: [loop], whole };
+  const last: Pt[] | null = cur;
+  if (last) {
+    // The run that reaches the loop's start goes on into the one that leaves it.
+    if (runs[0]?.[0] === loop[0]) runs[0] = [...last, ...runs[0]!.slice(1)];
+    else runs.push(last);
   }
-  if (whole) return [{ pts: loop.slice(), closed: true }];
-  if (cur) {
-    if (startsAtLoopStart && runs.length > 0) runs[0] = cur.concat(runs[0].slice(1));
-    else runs.push(cur);
-  }
-  return runs.map((pts) => ({ pts, closed: false }));
+  return { runs, whole };
 }
 
 function at(a: Pt, b: Pt, t: number): Pt {
@@ -164,15 +180,16 @@ function at(a: Pt, b: Pt, t: number): Pt {
   return { x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t) };
 }
 
-function polygonOf(runs: readonly Run[], toScreen: (x: number, y: number) => [number, number]) {
+/** `contours`, each closed, as one path on screen. */
+function polygonOf(contours: readonly Pt[][], toScreen: (x: number, y: number) => [number, number]) {
   const cmds: number[] = [];
   const coords: number[] = [];
-  for (const run of runs) {
-    run.pts.forEach((p, i) => {
+  for (const pts of contours) {
+    pts.forEach((p, i) => {
       cmds.push(i === 0 ? PATH_M : PATH_L);
       coords.push(...toScreen(p.x, p.y));
     });
-    if (run.closed) cmds.push(PATH_Z);
+    cmds.push(PATH_Z);
   }
   return {
     kind: 'polygon' as const,

@@ -17,8 +17,15 @@ export const DepRegistryContext = createContext<DepRegistry | null>(null);
  *  makes a root only when no registry is above it; a consumer registering its own dep
  *  sources must be inside one. */
 export function DepRegistryProvider({ children }: { children: ReactNode }) {
-  const [registry] = useState(createDepRegistry);
-  return <DepRegistryContext.Provider value={registry}>{children}</DepRegistryContext.Provider>;
+  return <DepRegistryScope isolate>{children}</DepRegistryScope>;
+}
+
+/** Hands down the dep registry in scope, or a root of its own under `isolate` and where none is in scope. Its tree
+ *  is the same element either way, so switching never remounts `children`. */
+export function DepRegistryScope({ children, isolate = false }: { children: ReactNode; isolate?: boolean }) {
+  const outer = useContext(DepRegistryContext);
+  const [own] = useState(createDepRegistry);
+  return <DepRegistryContext.Provider value={outer && !isolate ? outer : own}>{children}</DepRegistryContext.Provider>;
 }
 
 /** The dep registry in scope. Throws outside a `<DepRegistryProvider>`. */

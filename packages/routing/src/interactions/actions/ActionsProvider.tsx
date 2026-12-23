@@ -338,15 +338,24 @@ export function actionsNodeOf(registry: ActionsRegistry | null): ActionsNode | n
  * listener of its own — the gesture dispatcher owns input.
  */
 export function ActionsProvider({ children }: { children: ReactNode }): ReactElement {
+  return <ActionsScope isolate>{children}</ActionsScope>;
+}
+
+/** Hands down the actions registry and menu host in scope, or a root's of its own under `isolate` and where no
+ *  registry is in scope. Its tree is the same element either way, so switching never remounts `children`. */
+export function ActionsScope({ children, isolate = false }: { children: ReactNode; isolate?: boolean }): ReactElement {
+  const outer = useContext(ActionsContext);
+  const outerMenus = useContext(MenuHostContext);
   // `trigger` consults the dep registry in scope, so actions can be fired
   // imperatively from ActionBar / palette callers.
   const depReg = useOptionalDepRegistry();
   const depRegRef = useLatest<DepRegistry | null>(depReg);
   const node = useMemo(() => new ActionsNode(null, true, () => depRegRef.current), [depRegRef]);
-  useEffect(() => node.mount(), [node]);
+  const owns = isolate || outer === null;
+  useEffect(() => (owns ? node.mount() : undefined), [node, owns]);
   return (
-    <ActionsContext.Provider value={node.registry}>
-      <MenuHostContext.Provider value={node.menuHost()}>{children}</MenuHostContext.Provider>
+    <ActionsContext.Provider value={owns ? node.registry : outer}>
+      <MenuHostContext.Provider value={owns ? node.menuHost() : outerMenus}>{children}</MenuHostContext.Provider>
     </ActionsContext.Provider>
   );
 }

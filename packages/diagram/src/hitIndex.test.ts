@@ -11,6 +11,9 @@ import { createLabelDragLayer, labelUnder } from './labelDragLayer';
 import { createPortLayer, sceneParticipants } from './portLayer';
 import { createPortAffordance, type ParticipantSource } from './portAffordance';
 
+/** A view at scale 1, for an affordance asked directly. */
+const AT_ONE = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+
 interface Rect { x: number; y: number; width: number; height: number; rotation?: number }
 type Sc = Scene<unknown, 'back' | 'main', Rect>;
 
@@ -144,21 +147,21 @@ describe('painting ports', () => {
     const states = [state([], () => true), state([], (l) => l !== 'back')];
     const strip = (rs: readonly AffordanceRegion[]) => rs.map(({ bind: _bind, ...r }) => r);
     for (let frame = 0; frame < 3; frame++) {
-      for (const s of states) expect(strip(cached.regions(s))).toEqual(strip(linear.regions(s)));
+      for (const s of states) expect(strip(cached.regions(s, AT_ONE))).toEqual(strip(linear.regions(s, AT_ONE)));
     }
     expect(reads).toBe(1);
-    expect(cached.regions(states[0]!)[0]).toBe(cached.regions(states[0]!)[0]);
+    expect(cached.regions(states[0]!, AT_ONE)[0]).toBe(cached.regions(states[0]!, AT_ONE)[0]);
 
     // A theme's new color makes the regions again, once, and still reads no participant.
     const themed = (color: string) => ({ ...states[0]!, chromeColor: () => color });
-    const [red, again, blue] = ['#ff0000', '#ff0000', '#0000ff'].map((c) => cached.regions(themed(c))[0]!);
+    const [red, again, blue] = ['#ff0000', '#ff0000', '#0000ff'].map((c) => cached.regions(themed(c), AT_ONE)[0]!);
     expect(red).toBe(again);
     expect(red!.paint).toMatchObject({ fill: { paint: { color: '#ff0000' } } });
     expect(blue!.paint).toMatchObject({ fill: { paint: { color: '#0000ff' } } });
     expect(reads).toBe(1);
 
     scene.setPose('n0' as never, { x: 1000, y: 1000, width: 40, height: 40 });
-    const moved = cached.regions(states[0]!).find((r) => r.id === 'n0:e');
+    const moved = cached.regions(states[0]!, AT_ONE).find((r) => r.id === 'n0:e');
     expect(moved?.shape).toMatchObject({ x: 1040, y: 1020 });
     expect(reads).toBe(2);
   });

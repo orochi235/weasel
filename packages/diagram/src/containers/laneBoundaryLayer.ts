@@ -16,6 +16,7 @@ import {
   viewToTransform,
   type Affordance,
   type AffordanceRegion,
+  type CustomRegionPaint,
   type ChromeState,
   type CommandFill,
   type CommandStroke,
@@ -139,7 +140,7 @@ function boundaryOf(axis: 'x' | 'y', lane: RectPose) {
 }
 
 /** The add-lane button: a ring with a plus, drawn in screen pixels. */
-function addPaint(sizePx: number, fill: CommandFill, stroke: CommandStroke): AffordanceRegion['paint'] {
+function addPaint(sizePx: number, fill: CommandFill, stroke: CommandStroke): CustomRegionPaint {
   return {
     kind: 'custom',
     draw: ({ world, view }) => {

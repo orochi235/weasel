@@ -198,7 +198,7 @@ function extensionParts(
   cursor: CursorSpec,
 ): Affordance {
   let warned = false;
-  const partRegions = (scale?: { x: number; y: number }): readonly AffordanceRegion[] => {
+  const partRegions = (scale: { x: number; y: number }): readonly AffordanceRegion[] => {
     const anchorState = getAnchorState();
     const editingId = anchorState?.editingId ?? null;
     const extensions = anchorState?.extensions?.filter((e) => e.parts) ?? [];
@@ -215,7 +215,7 @@ function extensionParts(
     if (!node || !pose || (pose as { kind?: string }).kind !== 'polygon') return [];
     const target = {
       id: editingId, node, path: pose as PolygonPath, anchors: pathToAnchors(pose as PolygonPath) as AnchorSet,
-      ...(scale ? { scale } : {}),
+      scale,
     };
     return extensions.flatMap((ext) => ext.parts!(target).map((part): AffordanceRegion => ({
       id: `${editingId}:${part.hitKind}`,
@@ -232,9 +232,7 @@ function extensionParts(
   };
   return {
     id: PATH_ANCHOR_CHROME_ID,
-    regions: () => partRegions(),
-    // A press knows the view, so parts placed by screen distance answer as drawn.
-    regionsAt: (_state, _wx, _wy, view) => partRegions(view.scale),
+    regions: (_state, view) => partRegions(view.scale),
   };
 }
 

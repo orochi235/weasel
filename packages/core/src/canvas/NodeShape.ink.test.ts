@@ -359,3 +359,28 @@ describe('shapeCoversPoint — a { px } stroke under non-uniform zoom', () => {
     expect(at(103.1)).toBe(false);
   });
 });
+
+describe('shapeCoversPoint: a blank mark', () => {
+  const NONE = { fill: null, stroke: null };
+  const near = { tolerance: 4 };
+  const mark = (data: Record<string, unknown>) => ({ ...pathNode({}), data }) as Node<unknown, string, RectPose>;
+
+  it('is not picked within the tolerance of an outline it does not draw', () => {
+    for (const blank of [
+      mark({ shape: 'ellipse', ...NONE }), pathNode(NONE), pathNode({ fill: null, stroke: solidStroke('#000', 0) }),
+      pathNode({ fill: null, stroke: { ...solidStroke('#000', 0), trim: { end: 0.9 } } }),
+    ]) expect(shapeCoversPoint(blank, POSE, 1, 50, near)).toBe(false);
+  });
+
+  it('keeps the tolerance around a hairline, and a blank fallback rect grabbable', () => {
+    expect(shapeCoversPoint(pathNode({ fill: null, stroke: { ...solidStroke('#000', 1), width: { px: 0.1 } } }), POSE, 3, 50, near)).toBe(true);
+    expect(shapeCoversPoint(mark(NONE), POSE, 50, 50, near)).toBe(true);
+    expect(shapeCoversPoint(mark(NONE), POSE, -3, 50, near)).toBe(true);
+  });
+
+  it('lets the pick reach a visible mark behind it', () => {
+    const behind = pathNode({ fill: { paint: solid('#f00') } });
+    const topmost = [mark({ shape: 'ellipse', ...NONE }), behind].find((n) => shapeCoversPoint(n, POSE, 1, 50, near));
+    expect(topmost).toBe(behind);
+  });
+});

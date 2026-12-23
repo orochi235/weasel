@@ -19,6 +19,9 @@ import { createAddLaneAction, createLaneResizeAction, createReleaseMembersAction
 import { createLaneAffordance, type LaneScratch } from './laneBoundaryLayer';
 import { runs, tally, timeoutFor } from '../pbt.fixture';
 
+/** A view at scale 1, for an affordance asked directly. */
+const AT_ONE = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+
 const RUNS = 150;
 
 function pool() {
@@ -92,7 +95,7 @@ describe('the container actions, among locks', () => {
           continue;
         }
         if (o.kind === 'click') {
-          const regions = createLaneAffordance(h.scene as never).regions({} as never);
+          const regions = createLaneAffordance(h.scene as never).regions({} as never, AT_ONE);
           if (regions.length === 0) continue;
           const region = regions[o.at % regions.length]!;
           const payload = (region.bind!() as { initialScratch: LaneScratch }).initialScratch;
@@ -108,7 +111,7 @@ describe('the container actions, among locks', () => {
         if (h.scene.get(h.poolId as NodeId) === undefined || h.scene.isLocked(h.poolId as NodeId)) continue;
         const laneId = h.lanes[o.lane % h.lanes.length]!;
         if (h.scene.get(laneId as NodeId) === undefined) continue;
-        const offered = createLaneAffordance(h.scene as never).regions({} as never).some((r) => r.id === `${laneId}:boundary`);
+        const offered = createLaneAffordance(h.scene as never).regions({} as never, AT_ONE).some((r) => r.id === `${laneId}:boundary`);
         const payload: LaneScratch = { targetId: h.poolId, poolId: h.poolId, laneId };
         const at = { x: 200, y: 120 };
         const ctx = {

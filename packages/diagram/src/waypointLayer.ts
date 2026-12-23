@@ -13,6 +13,7 @@ import {
   viewToTransform,
   type Affordance,
   type AffordanceRegion,
+  type CustomRegionPaint,
   type ChromeState,
   type CommandFill,
   type CommandStroke,
@@ -86,7 +87,7 @@ export const WAYPOINT_HIT_PX = 7;
 const DEFAULT_SIZE_PX = 8;
 
 /** A handle's mark, drawn in screen pixels so it keeps its size at any zoom. */
-function paintOf(handle: RouteHandle, sizePx: number, fill: CommandFill, stroke: CommandStroke): AffordanceRegion['paint'] {
+function paintOf(handle: RouteHandle, sizePx: number, fill: CommandFill, stroke: CommandStroke): CustomRegionPaint {
   return {
     kind: 'custom',
     draw: ({ world, view }) => {

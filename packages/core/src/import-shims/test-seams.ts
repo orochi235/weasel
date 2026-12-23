@@ -53,7 +53,7 @@ export { heldPose as heldPoseForTests, moveEnd as moveEndForTests } from '../int
 export { createGestureSource as createGestureSourceForTests } from '../canvas/SceneCanvas/dispatcherGestureBounds';
 export { usePreviewGhostLayer as usePreviewGhostLayerForTests } from '../canvas/SceneCanvas/usePreviewGhostLayer';
 
-export { pointRegionScreenQuad as pointRegionScreenQuadForTests } from '../affordances/hitAffordanceRegions';
+export { pointRegionScreenArea as pointRegionScreenAreaForTests } from '../affordances/hitAffordanceRegions';
 
 export { mergeLayersWithDefaults as mergeLayersWithDefaultsForTests } from '../canvas/SceneCanvas';
 export { useSelectionOverlayLayer as useSelectionOverlayLayerForTests } from '../canvas/SceneCanvas/useSelectionOverlayLayer';

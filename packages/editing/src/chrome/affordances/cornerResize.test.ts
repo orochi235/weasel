@@ -2,12 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { createCornerResizeAffordance, type CornerResizeScratch } from './cornerResize';
 import { composeAffordanceLayer } from '@weasel-js/core';
 import { hitAffordanceRegions, transformOf } from '@weasel-js/core';
-import { pointRegionScreenQuadForTests as pointRegionScreenQuad } from '@weasel-js/core/test-seams';
+import { pointRegionScreenAreaForTests as pointRegionScreenArea } from '@weasel-js/core/test-seams';
 import type { ChromeState } from '@weasel-js/core';
 import type { View } from '@weasel-js/core';
 import type { CursorGlyphSpec } from '@weasel-js/cursor';
 import { asNodeId } from '@weasel-js/core/engine';
 import { MULTI_RESIZE_TARGET_ID } from '@weasel-js/core';
+
+/** A view at scale 1, for an affordance asked directly. */
+const AT_ONE = { x: 0, y: 0, scale: { x: 1, y: 1 } };
 
 const NO_MOD = { alt: false, shift: false, meta: false, ctrl: false };
 const VIEW = { x: 0, y: 0, scale: { x: 1, y: 1 } };
@@ -50,12 +53,12 @@ describe('createCornerResizeAffordance', () => {
       unionBounds: null,
       modifiers: NO_MOD,
     };
-    expect(aff.regions(state)).toEqual([]);
+    expect(aff.regions(state, AT_ONE)).toEqual([]);
   });
 
   it('produces a point region per corner and edge for a single selection in single-mode', () => {
     const aff = createCornerResizeAffordance();
-    const regions = aff.regions(stateWithSingle());
+    const regions = aff.regions(stateWithSingle(), AT_ONE);
     expect(regions).toHaveLength(8);
     for (const r of regions) {
       expect(r.shape.kind).toBe('point');
@@ -65,7 +68,7 @@ describe('createCornerResizeAffordance', () => {
 
   it('produces 8 point regions for the union AABB in multi-mode', () => {
     const aff = createCornerResizeAffordance();
-    const regions = aff.regions(stateWithMulti());
+    const regions = aff.regions(stateWithMulti(), AT_ONE);
     expect(regions).toHaveLength(8);
     for (const r of regions) {
       expect(r.targetId).toBe(MULTI_RESIZE_TARGET_ID);
@@ -146,7 +149,7 @@ function stateRotated(rotation: number): ChromeState {
 }
 
 const cursorOf = (state: ChromeState, tag: string, view: View = VIEW) => {
-  const r = createCornerResizeAffordance().regions(state).find((x) => x.id === `corner-${tag}`);
+  const r = createCornerResizeAffordance().regions(state, AT_ONE).find((x) => x.id === `corner-${tag}`);
   const c = typeof r?.cursor === 'function' ? r.cursor({ x: 0, y: 0 }, view) : r?.cursor;
   return c as CursorGlyphSpec | undefined;
 };
@@ -233,9 +236,9 @@ describe('corner handles on a small selection', () => {
   });
 
   it('records the narrowed square as the debug hitbox', () => {
-    const [topLeft] = createCornerResizeAffordance().regions(small());
+    const [topLeft] = createCornerResizeAffordance().regions(small(), AT_ONE);
     if (topLeft.shape.kind !== 'point') throw new Error('expected a point region');
-    const quad = pointRegionScreenQuad(topLeft.shape, transformOf(small(), 'a'), VIEW, (x, y) => [x, y]);
+    const quad = pointRegionScreenArea(topLeft.shape, transformOf(small(), 'a'), VIEW, (x, y) => [x, y]);
     expect(quad).toEqual([{ x: 92, y: 92 }, { x: 100, y: 92 }, { x: 100, y: 100 }, { x: 92, y: 100 }]);
   });
 });
@@ -284,7 +287,7 @@ describe('edge handles', () => {
   });
 
   it('can be left out', () => {
-    expect(createCornerResizeAffordance({ edges: false }).regions(roomy())).toHaveLength(4);
+    expect(createCornerResizeAffordance({ edges: false }).regions(roomy(), AT_ONE)).toHaveLength(4);
     expect(hitAt(200, 130, roomy(), { edges: false })).toBeNull();
   });
 

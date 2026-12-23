@@ -7074,3 +7074,9 @@ Calls the lanes made without a ruling:
   no `variants`), since the type cannot tell it from an app-defined kind. `prefLeafLacks` names the field at run time: a
   store warns of it at creation and keeps the value as stored, a form draws a placeholder, and a menu a disabled row.
   Closing `PrefCustom` was the alternative (`prefs-schema.scope~b1` D24).
+## Audit scour fix 1200 (2026-12-23): affordance regions
+
+- 2026-12-23 (the fixer's call): `AffordanceRegion` is a union pairing each shape with the paints that can be drawn over
+  it, so a square over anything but a point, or a ring over anything but an annulus, does not typecheck. A layer still
+  skips such a paint handed to it untyped. Drawing nothing and accepting the pair was the alternative
+  (`core.affordances` D3).

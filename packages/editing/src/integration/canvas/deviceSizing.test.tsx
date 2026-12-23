@@ -21,6 +21,9 @@ import type { ChromeState } from '@weasel-js/core';
 import { asNodeId } from '@weasel-js/core/engine';
 import { SELECTION_CHROME } from '../../chrome/selectionChrome';
 
+/** A view at scale 1, for an affordance asked directly. */
+const AT_ONE = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+
 const coarse = resolveDeviceProfile({ coarsePointer: true, canHover: false, dpr: 2 });
 
 function singleSelection(): ChromeState {
@@ -63,7 +66,7 @@ describe('device-scaled chrome sizing', () => {
     const painted = handleSizeOf(coarse.targetScale);
     const handles = chromeAffordances({ selectionChrome: SELECTION_CHROME, targetScale: coarse.targetScale })
       .find((a) => a.id === 'selection.resize-handles')!
-      .regions(singleSelection());
+      .regions(singleSelection(), AT_ONE);
 
     expect(painted).toBeGreaterThan(HANDLE_BASE_PX);
     expect(handles).toHaveLength(8);
@@ -71,7 +74,7 @@ describe('device-scaled chrome sizing', () => {
   });
 
   it('a caller passing neither option gets an agreeing unscaled pair', () => {
-    const regions = createCornerResizeAffordance().regions(singleSelection());
+    const regions = createCornerResizeAffordance().regions(singleSelection(), AT_ONE);
     for (const r of regions) {
       expect(r.paint).toMatchObject({ sizePx: HANDLE_BASE_PX });
       expect(r.shape).toMatchObject({ hitRadiusPx: HANDLE_BASE_PX });

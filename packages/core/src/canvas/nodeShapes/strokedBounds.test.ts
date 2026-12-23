@@ -1,9 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { boundsOfPath, PathBuilder, pathFromD, transformPath } from '@weasel-js/geom';
-import { strokedBounds, strokedPoseBox, strokedPosePathBounds } from './strokedBounds';
+import { boundsOfPath, ellipsePath, PathBuilder, pathFromD, transformPath } from '@weasel-js/geom';
+import { poseOutlineDrawnBounds, strokedBounds, strokedPoseBox, strokedPosePathBounds } from './strokedBounds';
 
 const LINE = new PathBuilder().moveTo(0, 0).lineTo(100, 0).build();
 const PAINT = { color: '#000' };
+/** An arrowhead in a paint of its own, so it draws on a stroke with none. */
+const RED_ARROW = { key: 'test-red-arrow', drawing: { d: 'M0 0 L-3 1.5 L-3 -1.5 Z', fill: { color: '#f00' } } };
 
 describe('strokedBounds at a view scale', () => {
   it('sizes a { px } marker at the scale', () => {
@@ -43,7 +45,7 @@ describe('strokedPoseBox', () => {
 describe('strokedBounds of a stroke that draws no line', () => {
 
   it('holds only the heads of a stroke with no paint', () => {
-    const b = strokedBounds(LINE, { width: 20, markerEnd: { key: 'arrow', size: 4 } }, 1)!;
+    const b = strokedBounds(LINE, { width: 20, markerEnd: { ...RED_ARROW, size: 4 } }, 1)!;
     const painted = strokedBounds(LINE, { paint: PAINT, width: 20, markerEnd: { key: 'arrow', size: 4 } }, 1)!;
     expect(b.x).toBeGreaterThan(50);
     expect(b.height).toBeLessThan(painted.height);
@@ -61,7 +63,7 @@ describe('strokedBounds of a path far from the origin', () => {
 });
 
 describe('strokedPosePathBounds', () => {
-  const stroke = { width: 6, join: 'round', cap: 'round', markerEnd: 'arrow' } as const;
+  const stroke = { width: 6, join: 'round', cap: 'round', markerEnd: RED_ARROW } as const;
   const path = pathFromD('M 0 0 C 10 30 20 -30 30 0 L 60 10');
 
   it('moves the box with a moved path, and measures a reshaped one again', () => {
@@ -82,4 +84,49 @@ it('includes a marker placed at the authored trim endpoint', () => {
     paint: PAINT, width: 2, markerEnd: { key: 'dot', size: 10 }, trim: { start: 0, end: 0.5 },
   }, 1);
   expect(box?.y).toBeLessThan(-5);
+});
+
+describe('strokedBounds of an outer stroke', () => {
+  const rect = { kind: 'rect', x: 0, y: 0, width: 100, height: 100 } as const;
+  const outer = { paint: PAINT, width: 20, align: 'outer', cap: 'butt' } as const;
+
+  it('starts a rect\'s first dash where the shifted rect does', () => {
+    const b = strokedBounds(rect, { ...outer, dash: [10, 1000] }, 1)!;
+    // The rect the renderer strokes runs from (-10, -10), 20 wide about its edge.
+    expect(b).toMatchObject({ x: -10, y: -20, width: 10, height: 20 });
+  });
+
+  it('measures the doubled ribbon where a turned screen map keeps the rect from shifting', () => {
+    const px = (width: number, align: 'outer' | 'center') =>
+      strokedBounds(rect, { ...outer, align, width: { px: width }, dash: [10, 1000] }, 1, [1, 0, 0.5, 1]);
+    expect(px(20, 'outer')).toEqual(px(40, 'center'));
+  });
+
+  it('doubles per-vertex widths, which no one shift lands', () => {
+    const b = strokedBounds(rect, { ...outer, vertexWidths: [20, 20, 20, 20] }, 1)!;
+    expect(b.x).toBeCloseTo(-20, 4);
+    expect(b.width).toBeCloseTo(140, 4);
+  });
+});
+
+describe('poseOutlineDrawnBounds under a broad nib', () => {
+  const pose = { x: 0, y: 0, width: 100, height: 60 };
+  const rectAt = (p: typeof pose) => ({ kind: 'rect' as const, ...p });
+  const nibbed = (angle: number) => ({ paint: PAINT, width: 20, join: 'bevel', nib: { angle, ratio: 0.1 } }) as const;
+  const past = (b: { x: number; y: number }) => ({ x: -b.x, y: -b.y });
+
+  it('reaches past each side of a rect as far as the nib is wide across it', () => {
+    const flat = past(poseOutlineDrawnBounds({ data: {} }, pose, nibbed(0), undefined, 'rect', rectAt));
+    expect(flat.x).toBeCloseTo(10, 3);
+    expect(flat.y).toBeCloseTo(1, 3);
+    const turned = past(poseOutlineDrawnBounds({ data: {} }, pose, nibbed(Math.PI / 4), undefined, 'rect', rectAt));
+    expect(turned.x).toBeCloseTo(turned.y, 3);
+    expect(turned.x).toBeLessThan(10);
+  });
+
+  it('measures an ellipse from its ribbon', () => {
+    const b = past(poseOutlineDrawnBounds({ data: {} }, pose, nibbed(0), undefined, 'ellipse', (p) => ellipsePath(p)));
+    expect(b.x).toBeCloseTo(10, 0);
+    expect(b.y).toBeLessThan(3);
+  });
 });
