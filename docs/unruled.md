@@ -2353,6 +2353,22 @@ Calls the lanes made without a ruling:
 - A Mermaid flowchart keyword line's `;` inside double quotes doesn't end the line. Sequence participant ids hold no
   whitespace in messages, notes, and activations, as in declarations. Numbers past the double range are refused at
   read; `niceDomain` keeps an end that would overflow, and a span too fine to cut.
+- 2026-12-23 (the fixer's call): tool options that bound each other in a ring (`a`'s `maxAt` reads `b`, and `b`'s
+  reads `a`) are each read against what the other holds inside its own `min` and `max`, so neither depends on the
+  order the options are declared in. Throwing on a ring was the alternative.
+- 2026-12-23 (the fixer's call): a tool option held as `undefined` in its slot is cleared where its leaf is `clearable`
+  and reads `undefined` whatever its default, as a cleared pref does; a leaf that is not clearable still reads its
+  default. A clear from the last-operation panel is written even where the slot holds nothing.
+- 2026-12-23 (the fixer's call): a wheel event counted in lines or pages steps a tool's size, or the opacity scrub,
+  once however far it goes, so two notches a browser merged into one event count as one.
+- 2026-12-23 (the fixer's call): in `toolOptionsPrefs`' schema a shared option drops a `minAt`, `maxAt`, `showIf`, or
+  `enableIf` that reads an option its tools keep apart, since one tool's would restrict what the others write; each
+  tool still holds the value to its own bounds as it reads it. A condition over several options goes whole.
+- 2026-12-23 (the fixer's call): canvases sharing an active tool and a mode registry follow a mode's `defaultTool` as
+  one, so it is activated if any of them holds it, and the last of them to unmount restores the tool active before the
+  mode was entered; before, a canvas unmounting in the mode left its default tool active.
+- 2026-12-23 (the fixer's call): a tool's `keybinding` listing several keys is one binding of `tool.activate`,
+  `tool.activate.<tool>`, rather than one per key, so an override of that id replaces every key at once.
 - A clearable pref set to `undefined` is pinned empty, stored as its own record, and reads `undefined` whatever its
   default or Auto; only `reset` returns it to where its schema starts it (2026-12-06).
 - Open: negative stroke widths pass through the draw.io, DOT, and Mermaid readers unchanged.

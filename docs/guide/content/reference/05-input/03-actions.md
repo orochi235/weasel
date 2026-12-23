@@ -281,6 +281,7 @@ them by hand.
 |---|---|
 | `params` | `ActionParams<P>`: params, or a thunk read on every call, laid under whatever a binding or `trigger` passes. |
 | `under` | Its params lie under every other tuning's, the last-operation panel's included. |
+| `enabled` | Asked in place of the action's own `enabled`. |
 | `bindings` | `TunedBinding<P>[]`, added after the action's own `defaultBinding`. |
 | `roles` | `RoleRebinds`: keys for some of its `modifierRoles`. A binding's `opts.roles` is laid over these. |
 | `keep(params)` | Told the leaves a last-operation change set, so a host store holds them. |

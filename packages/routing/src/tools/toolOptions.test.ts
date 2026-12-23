@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { PrefNumber } from '@weasel-js/prefs-schema';
 import type { ImmediateInvoker } from '../interactions/actions/invoker';
 import { defineTool } from './defineTool';
-import { createToolOptionValues, keepToolOptions, setToolOption, steppedOption, toolOptionParams, withToolOptionDefault, type ToolOptionsSpec } from './toolOptions';
+import { createToolOptionValues, heldToolOptions, keepToolOptions, setToolOption, steppedOption, toolOptionParams, withToolOptionDefault, type ToolOptionsSpec } from './toolOptions';
 import { toolOptionSteps, WHEEL_SIZE_BURST_MS, WHEEL_SIZE_STEP_PX } from './toolOptionSteps';
 
 const OPTIONS: ToolOptionsSpec = {
@@ -169,6 +169,22 @@ describe('toolOptionParams', () => {
   });
 });
 
+describe('a label among the options', () => {
+  it('leaves a param of its key alone, read or written', () => {
+    const labeled: ToolOptionsSpec = {
+      actionId: 'brush',
+      prefs: { name: 'Brush', children: {
+        tip: { kind: 'label', name: 'Tip', description: '', default: undefined },
+        flow: { kind: 'number', name: 'Flow', description: '', default: 1 },
+      } },
+    };
+    const values = createToolOptionValues();
+    expect(Object.keys(toolOptionParams('b', labeled, values))).toEqual(['flow']);
+    keepToolOptions('b', labeled, values, { tip: 'round', flow: 2 });
+    expect(values.get('b')).toEqual({ flow: 2 });
+  });
+});
+
 describe('an option in a group', () => {
   const tipped = (share?: Record<string, string>): ToolOptionsSpec => ({
     actionId: 'brush',
@@ -193,6 +209,26 @@ describe('an option in a group', () => {
     expect(toolOptionParams('b', options, values)).toEqual({ flow: 1, tip: { size: 12 } });
   });
 
+  it('takes a starting value at its path, the group around it kept', () => {
+    const started = withToolOptionDefault(tipped(), 'tip.size', 12);
+    expect(toolOptionParams('b', started, undefined)).toEqual({ flow: 1, tip: { size: 12 } });
+    expect(Object.keys(started.prefs.children)).toEqual(['flow', 'tip']);
+  });
+
+  it('steps from its held value by key and by Shift+wheel', () => {
+    const options: ToolOptionsSpec = { ...tipped(), size: { option: 'tip.size', plus: 1 } };
+    const values = createToolOptionValues();
+    setToolOption('b', options, values, 'tip.size', 9);
+    const { actions } = toolOptionSteps('b', 'Brush', options);
+    expect(actions.map((a) => a.id)).toEqual(['b.grow', 'b.shrink', 'b.wheelSize']);
+    const run = (i: number, params?: object) =>
+      (actions[i]!.invoker as ImmediateInvoker).run({ activeTool: { active: 'b' }, toolOptionValues: values } as never, params as never);
+    run(0);
+    expect(values.get('b')).toEqual({ tip: { size: 10 } });
+    run(2, { deltaY: -4 });
+    expect(values.get('b')).toEqual({ tip: { size: 11 } });
+  });
+
   it('goes with the group a share names', () => {
     const options = tipped({ tip: 'tip' });
     const values = createToolOptionValues();
@@ -213,6 +249,23 @@ describe('keepToolOptions', () => {
     keepToolOptions('b', options, values, { spacing: undefined });
     expect(toolOptionParams('b', options, values)).toEqual({ spacing: undefined });
     expect(Object.hasOwn(toolOptionParams('b', options, values), 'spacing')).toBe(true);
+  });
+
+  it('clears a clearable option that has a default, held or not, rather than returning it to the default', () => {
+    const options: ToolOptionsSpec = {
+      actionId: 'brush',
+      prefs: { name: 'Brush', children: { spacing: { kind: 'number', name: 'Spacing', description: '', clearable: true, default: 12 } } },
+    };
+    for (const start of [undefined, 20]) {
+      const values = createToolOptionValues();
+      if (start !== undefined) setToolOption('b', options, values, 'spacing', start);
+      expect(toolOptionParams('b', options, values)).toEqual({ spacing: start ?? 12 });
+      keepToolOptions('b', options, values, { spacing: undefined });
+      expect(toolOptionParams('b', options, values)).toStrictEqual({ spacing: undefined });
+      expect(heldToolOptions('b', options, values)).toStrictEqual({ spacing: undefined });
+      keepToolOptions('b', options, values, { spacing: 12 });
+      expect(toolOptionParams('b', options, values)).toEqual({ spacing: 12 });
+    }
   });
 
   it('leaves a clearable option alone where params do not name it', () => {
@@ -278,7 +331,7 @@ describe('the Shift+wheel size step', () => {
     const values = createToolOptionValues();
     const wheel = toolOptionSteps('b', 'Brush', OPTIONS).actions.find((a) => a.id === 'b.wheelSize')!;
     const deps = { activeTool: { active: 'b' }, toolOptionValues: values };
-    const turn = (delta: { deltaX?: number; deltaY?: number }) =>
+    const turn = (delta: { deltaX?: number; deltaY?: number; deltaMode?: number }) =>
       (wheel.invoker as ImmediateInvoker).run(deps as never, delta);
     const size = () => toolOptionParams('b', OPTIONS, values).radiusPx;
     return { turn, size };
@@ -315,6 +368,21 @@ describe('the Shift+wheel size step', () => {
       }
       // 40 → 50 at once, then two more steps of 1.25×, each rounded to whole px: 63, 79.
       expect(size()).toBe(79);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('steps once for each notch of a wheel that counts in lines, however close together', () => {
+    vi.useFakeTimers();
+    try {
+      const { turn, size } = setup();
+      const sizes = [-48, -48, -48, 48, 48, 48].map((deltaY) => {
+        turn({ deltaY, deltaMode: 1 });
+        vi.advanceTimersByTime(50);
+        return size();
+      });
+      expect(sizes).toEqual([50, 63, 79, 63, 50, 40]);
     } finally {
       vi.useRealTimers();
     }

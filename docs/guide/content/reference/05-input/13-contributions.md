@@ -157,6 +157,7 @@ active-tool node in scope (`<ActiveToolContextProvider>`, `<WeaselProvider>`, or
 | `focused` | The focused id, or `null`. |
 | `setFocused(id)` | Writes through to the shared active-tool context. |
 | `routed` | The newest hold the mode allows, else the focused entry if the mode allows it, else `null`. |
+| `routedNow()` | `routed` as it is at the call, before a move of the slot or the mode has rendered. |
 | `overlays(position?)` | Every live entry's overlay layers at `position` (default `'top'`), ordered active, then hotkey, then ambient. An entry the mode bars draws nothing. |
 
 - **It binds `tool.offhand`** for every entry declaring `offhand`, in the nearest actions registry, by

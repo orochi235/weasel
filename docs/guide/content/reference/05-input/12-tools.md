@@ -124,6 +124,7 @@ lives there ([§5.10](10-input-scopes.md#the-active-tool-in-a-tree)).
 | `active` | The active tool's id, or `null`. |
 | `setActive(id)` | Sets the slot, or clears it with `null`. Throws for an id not in `registry`. The dispatcher cancels any gesture in flight. |
 | `routed` | The tool input routes to and whose cursor shows: the newest held tool the active mode allows, else the active tool if the mode allows it, else `null`. |
+| `routedNow()` | `routed` as it is at the call: a `setActive` or a mode change earlier in the same event shows here. |
 | `hotkeyEngaged` | The newest tool of this registry on the hotkey stack, or `null`. |
 | `engageHotkey(id)` | Pushes a hold of `id`. Throws for an id not in `registry`. |
 | `disengageHotkey()` | Releases the newest hold this api made; with none, releases nothing, so a tool held on its key stays held. |
@@ -153,8 +154,9 @@ host routing an always-on entry without `useTools`. An entry declaring `claimed`
 ### Modes and the default tool
 
 With `modes`, entering a mode whose `defaultTool` names a registry tool makes it active, and leaving that mode
-restores the tool active at entry. A mode already active on mount counts as entered then; a default tool that
-registers after its mode was entered is activated as it registers.
+restores the tool active at entry. A mode already active on mount counts as entered then. A default tool that
+registers after its mode was entered is activated as it registers, and if the tool active at entry is gone when the
+mode is left, the tool the default replaced comes back instead.
 
 `returnToModeDefault(deps)` makes the active mode's default tool active when another tool holds the slot, and
 returns whether it did; `modeDefaultToReturnTo(deps)` returns that target without acting, or `null`. Both read
@@ -348,7 +350,8 @@ kept by owner: a tool's id, or `SHARED_TOOL_OPTIONS` (`'shared'`). `batchToolOpt
 its default, and returns the same object until one changes. `createToolOptionValues()` keeps them in memory,
 a dotted key nested. `prefsToolOptionValues(store, base)` keeps them in a prefs store at
 `<base>.<owner>.<key>`, the layout `toolOptionsPrefs(tools, spec?)` builds a schema for: a group per tool with
-options of its own, and a `shared` group holding each shared key once, widened to take every tool's values.
+options of its own, and a `shared` group holding each shared key once, widened to take every tool's values. Give
+`spec.base` the same `base`, so an option bounded or shown by another reads it where the schema keeps it.
 `toolOptionsPrefs` throws where tools give one shared key different kinds or declare another kind differently,
 where the host's default for a shared key is no value a tool takes, and where two tools of one id declare
 different options.

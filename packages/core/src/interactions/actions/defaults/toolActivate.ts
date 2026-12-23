@@ -1,4 +1,4 @@
-import { ActionDisabledReason, BETWEEN_GESTURES, TOOL_ACTIVATE_ID, defineAction, type Action } from '@weasel-js/routing';
+import { ActionDisabledReason, TOOL_ACTIVATE_ID, defineAction, toolKeySpec, type Action, type ToolKeybinding } from '@weasel-js/routing';
 import type { ActionParamsOf, BoundGesture } from '@weasel-js/routing';
 import type {} from '../actionParamSchema';
 
@@ -6,14 +6,8 @@ type ToolActivateParams = ActionParamsOf<typeof TOOL_ACTIVATE_ID>;
 
 export { TOOL_ACTIVATE_ID };
 
-/** Per-tool key spec consumed by `createToolActivateAction`. `mod/alt/shift`
- *  sit at the top level, mirroring the `KeyBinding` shape tools declare. */
-export interface ToolActivateKeyOptions {
-  key: string;
-  mod?: boolean;
-  alt?: boolean;
-  shift?: boolean | 'optional';
-}
+/** The keys that activate a tool, as its `keybinding` declares them. */
+export type ToolActivateKeyOptions = ToolKeybinding;
 
 /** Single entry pairing a tool id with the key spec that activates it. */
 export interface ToolActivateBindingSpec {
@@ -22,32 +16,21 @@ export interface ToolActivateBindingSpec {
 }
 
 /** Build the per-tool `BoundGesture` list for the consolidated action's
- *  `defaultBinding`. Each entry carries `opts.params.toolId` so the
+ *  `defaultBinding`, one for each spec that names a key, whatever aliases it lists. Each entry carries `opts.params.toolId` so the
  *  invoker's `run` can pick out which tool to activate. */
 export function buildToolActivateBindings(
   specs: readonly ToolActivateBindingSpec[],
 ): BoundGesture<ToolActivateParams>[] {
   const seen = new Set<string>();
-  return specs.map(({ toolId, keyOpts }) => {
+  return specs.flatMap(({ toolId, keyOpts }) => {
+    const spec = toolKeySpec(keyOpts);
+    if (!spec) return [];
     const base = `${TOOL_ACTIVATE_ID}.${toolId}`;
-    let id = seen.has(base) ? `${base}.${keyOpts.key}` : base;
-    for (let n = 2; seen.has(id); n++) id = `${base}.${keyOpts.key}.${n}`;
+    const keys = [spec.key].flat().join('.');
+    let id = seen.has(base) ? `${base}.${keys}` : base;
+    for (let n = 2; seen.has(id); n++) id = `${base}.${keys}.${n}`;
     seen.add(id);
-    // Modifiers belong under `mods` (a `ModSpec`), not at the top level of
-    // the spec: the matcher treats an absent modifier as "must NOT be held".
-    const mods: Record<string, boolean | 'optional'> = {};
-    if (keyOpts.mod !== undefined) mods.mod = keyOpts.mod;
-    if (keyOpts.alt !== undefined) mods.alt = keyOpts.alt;
-    if (keyOpts.shift !== undefined) mods.shift = keyOpts.shift;
-    return {
-      spec: {
-        kind: 'key',
-        key: keyOpts.key,
-        ...(Object.keys(mods).length > 0 ? { mods } : {}),
-        phase: BETWEEN_GESTURES,
-      },
-      opts: { id, params: { toolId } },
-    };
+    return [{ spec, opts: { id, params: { toolId } } }];
   });
 }
 
