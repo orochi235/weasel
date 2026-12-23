@@ -22,6 +22,14 @@ describe('withCornersResolved', () => {
     expect(second.stroke!.vertexColors).toBe(first.stroke!.vertexColors);
     expect(strokeMesh(second.path, second.stroke!, undefined)).toBe(strokeMesh(first.path, first.stroke!, undefined));
   });
+
+  it('leaves empty per-anchor arrays empty, as every reader takes them for absent', () => {
+    const bare = { kind: 'path', path, fill: { paint: { color: '#fff' } }, vertexColors: [], stroke: { paint: { color: '#000' }, vertexColors: [], vertexWidths: [] } };
+    const out = withCornersResolved(bare as unknown as PathDrawCommand);
+    expect(out.path).not.toBe(path);
+    expect(out.vertexColors).toEqual([]);
+    expect(out.stroke).toMatchObject({ vertexColors: [], vertexWidths: [] });
+  });
 });
 
 it('requires a painted fill for path vertex colors', () => {
