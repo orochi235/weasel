@@ -1,6 +1,7 @@
 import '@weasel-js/theme/tokens.css';
 import { act, cleanup, fireEvent, render, within } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
+import { page } from 'vitest/browser';
 import { pixelAt } from '@weasel-js/core/testing/canvasPixels';
 import { Stoat } from './Stoat';
 
@@ -35,6 +36,7 @@ const BOX_2_ALIGNED = { x: 50, y: 190 };
 /** Stoat at 100%, where a world unit is a CSS pixel, with ways to click either canvas, press keys, and read the
  *  history and the open keymap. */
 async function atHome() {
+  await page.viewport(1280, 800);
   const view = render(<Stoat />);
   const canvas = view.container.querySelector('canvas')!;
   const overview = view.getByRole('group', { name: 'Overview' }).querySelector('canvas')!;
@@ -130,4 +132,47 @@ it('sends the keys to the canvas last pressed, and keeps the keymap to its own c
   await expect.poll(entries).toEqual([...before, 'Add box']);
   expect(keymap()).toBe('');
   expect(color(ON_BOX_2)).toBe(BOX_2);
+});
+
+it('keeps the panels in a narrow frame, and fits the whole page beside them', async () => {
+  await page.viewport(600, 700);
+  const view = render(<div style={{ height: 700 }}><Stoat /></div>);
+  const stage = view.container.querySelector<HTMLElement>('.stoat-stage')!;
+  const canvas = stage.querySelector('canvas')!;
+  const panels = view.getByRole('complementary', { name: 'Panels' });
+  // The seam at its left end asks for the widest sidebar.
+  fireEvent.keyDown(view.getByRole('separator', { name: 'Resize panels' }), { key: 'End' });
+  await expect.poll(() => canvas.getBoundingClientRect().width).toBe(stage.clientWidth);
+  expect(stage.clientWidth).toBeLessThan(560);
+  expect(panels.getBoundingClientRect().right).toBeLessThanOrEqual(600);
+
+  // Just inside each of the page's corners the canvas shows the page, and in its margin it shows nothing.
+  fireEvent.click(view.getByRole('button', { name: 'Fit page' }));
+  const { width, height } = canvas.getBoundingClientRect();
+  const scale = (width - 32) / 600;
+  const corners = [-1, 1].flatMap((x) => [-1, 1].map((y) => (
+    { x: width / 2 + x * (300 * scale - 4), y: height / 2 + y * (150 * scale - 4) })));
+  const onPage = () => corners.map(({ x, y }) => colorAt(canvas, x, y) !== colorAt(canvas, 4, height / 2));
+  await expect.poll(onPage).toEqual([true, true, true, true]);
+});
+
+it('keeps the log and the panels in reach in a short frame', async () => {
+  await page.viewport(900, 300);
+  const view = render(<div style={{ height: 300 }}><Stoat /></div>);
+  const app = view.container.querySelector<HTMLElement>('.stoat')!;
+  const log = view.getByRole('list', { name: /^Dispatches/ });
+  await expect.poll(() => log.clientHeight).toBeGreaterThanOrEqual(96);
+  app.scrollTop = app.scrollHeight;
+  expect(log.getBoundingClientRect().bottom).toBeLessThanOrEqual(app.getBoundingClientRect().bottom);
+  expect(view.getByRole('complementary', { name: 'Panels' }).clientHeight).toBeGreaterThanOrEqual(320);
+});
+
+it('gives the stage nothing to scroll when the caption is panned past its edge', async () => {
+  await atHome();
+  const stage = document.querySelector<HTMLElement>('.stoat-stage')!;
+  const caption = stage.querySelector<HTMLElement>('.stoat-page-caption')!;
+  caption.style.setProperty('--at-x', '540px');
+  expect(caption.getBoundingClientRect().right).toBeGreaterThan(stage.getBoundingClientRect().right);
+  stage.scrollLeft = 100;
+  expect(stage.scrollLeft).toBe(0);
 });

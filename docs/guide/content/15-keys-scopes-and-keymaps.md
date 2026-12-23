@@ -217,6 +217,7 @@ dispatcher listens. B adds a box before anything is pressed, because the main ca
 tooltips of Add box and Undo, opened by focus from the keyboard, name keys read from their bindings. With Start and
 a second added box selected, tapping A opens Arrange and L aligns the box left to Start, as one "Align" entry.
 After a Shift-click on empty overview, which takes the keys and leaves the selection alone, A and L do nothing and
-B still adds a box. They read pixels because the alignment is only visible in what the canvas paints, and they run
+B still adds a box. The last three shrink the window and pan the caption past the canvas's edge, and find the panels, the
+log, and the whole page still in reach. They read pixels because the alignment is only visible in what the canvas paints, and they run
 in a real browser because the canvas needs WebGL and the dispatcher measures real pointer events against each
 canvas's rect.
