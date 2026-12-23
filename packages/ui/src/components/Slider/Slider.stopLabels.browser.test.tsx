@@ -85,3 +85,31 @@ test('a straight track hides a stop label that would print over one before it', 
     .map((e) => e.textContent);
   expect(shown).toEqual(['None', 'Full']);
 });
+
+test('a slider nested in a region takes none of the outer one\'s label room, thumb room, or strict marks', async () => {
+  const inner = (label: string) => <Slider aria-label={label} min={0} max={1} stops={[0, 0.5, 1]} thumbs={[{ value: 0 }]} onInput={() => {}} />;
+  const { container } = render(
+    <div style={{ width: 300 }}>
+      {inner('alone')}
+      <Slider
+        min={0}
+        max={1}
+        snap="strict"
+        thumbSize={40}
+        thumbShape="dot"
+        stops={[{ value: 0, label: <>Two<br />lines</> }, 1]}
+        thumbs={[{ value: 1 }]}
+        renderRegion={({ index }) => (index === 0 ? inner('nested') : null)}
+        onInput={() => {}}
+      />
+    </div>,
+  );
+  await document.fonts.ready;
+  const drawn = (label: string) => {
+    const track = container.querySelector(`[role="slider"][aria-label="${label}"]`)!.closest('[data-slider-track]')!;
+    const tick = getComputedStyle(track.querySelector('[data-slider-tick]')!);
+    return { room: getComputedStyle(track.parentElement!).paddingBottom, cursor: getComputedStyle(track).cursor, tick: [tick.top, tick.bottom] };
+  };
+  expect(drawn('alone').room).toBe('0px');
+  expect(drawn('nested')).toEqual(drawn('alone'));
+});
