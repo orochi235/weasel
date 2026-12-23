@@ -6608,3 +6608,5 @@ Calls the lanes made without a ruling:
   action does not run at `wrong-stage`. Both used to read as outranked or as an empty handle.
 - 2026-12-23 (the fixer's call): `resolveAll` and `explain` mark every binding a hover would run `would-fire`, so a hover
   may have several, since a dispatch runs them all. `resolveOnly` and the record's `fired` name the first.
+- 2026-12-23 (the fixer's call): an ongoing action started by a drop or a paste reads its items from a new
+  `InvocationCtx.arrival`, `{ items, via }`. How long such a handle stays in flight is unchanged.

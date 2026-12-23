@@ -7,7 +7,7 @@
  */
 
 import type { ModifierState, ResizeAnchor } from '../../vocabulary';
-import type { ClaimableGesture } from '@weasel-js/gestures';
+import type { ClaimableGesture, IngestItem } from '@weasel-js/gestures';
 import type { Point } from '@weasel-js/geom';
 
 import type { CursorSpec } from '@weasel-js/cursor';
@@ -174,6 +174,8 @@ export interface InvocationCtx<P = Record<string, unknown>> {
   /** What a carry over the surface brings: its payload, as `startCarry` was
    *  handed it. Present for every event of a `carry` binding's gesture. */
   carry?: { type: string; value: unknown };
+  /** What a drop or a paste brings, and which of the two brought it: the `items` an immediate action's params carry. */
+  arrival?: { items: readonly IngestItem[]; via: 'drop' | 'paste' };
   /**
    * The view the input landed in, as the surface's view resolver assigned it:
    * a view id, or `null` for the surface's own camera. Absent where no
