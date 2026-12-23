@@ -39,4 +39,26 @@ describe('kit:text rung size', () => {
     expect(head).toBeCloseTo(60 * 0.6);
     expect(body).toBeCloseTo(16 * 0.6);
   });
+
+  it('reads a relative size, a script, and an absolute size over either', () => {
+    const sized = (run: object, style = {}) => textFontSizeOf({ style: { fontSize: 10, ...style }, runs: [{ text: 'a', ...run }] });
+    expect(sized({ fontScale: 3 })).toBe(30);
+    expect(sized({ fontScale: 0.5 })).toBe(5);
+    expect(sized({ script: 'super' })).toBeCloseTo(5.83);
+    expect(sized({ script: 'super', fontScale: 2 })).toBe(20);
+    expect(sized({ fontSize: 12, fontScale: 3, script: 'super' })).toBe(12);
+    expect(textFontSizeOf({ style: { fontSize: 10, script: 'sub' } })).toBeCloseTo(5.83);
+    expect(rungAt(textNode({ text: 'a', style: { fontSize: 10 }, runs: [{ text: 'a', fontScale: 3 }] }), 0.3)).toBe('full');
+  });
+
+  it('sets a relatively sized line at its size, no closer to the next than the node size holds it', () => {
+    const tops = (fontScale: number) => {
+      const data: TextNodeData = { text: 'a\nb', style: { fontSize: 10, lineHeight: 1 }, runs: [{ text: 'a', fontScale }, { text: '\nb' }] };
+      const cmds = paintGreekText({ data }, { x: 0, y: 0, width: 400, height: 200 });
+      const group = cmds.find((c) => c.kind === 'group');
+      return { heights: barHeights(cmds), second: group?.kind === 'group' && group.children[1]?.kind === 'path' && group.children[1].path.kind === 'rect' ? group.children[1].path.y : NaN };
+    };
+    expect(tops(0.5)).toEqual({ heights: [3, 6], second: 12 });
+    expect(tops(2)).toEqual({ heights: [12, 6], second: 22 });
+  });
 });
