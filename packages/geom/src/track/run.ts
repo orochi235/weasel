@@ -28,7 +28,9 @@ const pointsDown = (normal: Point): boolean => normal.y > 1e-9;
  *  in reading order, g = 0 at the reading start. */
 export interface TrackRun extends TrackShape {
   readonly shape: TrackShape;
+  /** The supplied start fraction clamped to the shape. */
   readonly from: number;
+  /** The supplied end fraction clamped to the shape. */
   readonly to: number;
   /** True when items stand on the shape's normal turned over: under `side: 'auto'`, when that normal points down the screen
    *  at `about`, so they stand upright. */
@@ -61,6 +63,8 @@ export interface TrackRunOptions {
 /** The stretch `from..to` (default the whole shape) as items read it: on the side `options.side` picks, reversed to read
  *  left to right on that side, or right to left under `options.direction: 'rtl'`. */
 export function trackRun(shape: TrackShape, from = 0, to = 1, options: TrackRunOptions = {}): TrackRun {
+  from = clamp(from, 0, 1);
+  to = clamp(to, 0, 1);
   const { side = 'auto', about = (from + to) / 2, direction = 'ltr' } = options;
   const rtl = direction === 'rtl';
   const mid = shape.at(about);

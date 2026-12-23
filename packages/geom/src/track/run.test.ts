@@ -199,3 +199,12 @@ describe('trackRun given from above to', () => {
     expect(down.toShape(0.3)).toBeCloseTo(0.3);
   });
 });
+
+test('clamps run endpoints before measuring the stretch', () => {
+  const line = lineShape({ x: 0, y: 0 }, { x: 100, y: 0 });
+  for (const [from, to, length] of [[0.75, 1.25, 25], [1.25, 0.75, 25], [2, 3, 0]] as const) {
+    const run = trackRun(line, from, to);
+    expect(run.length).toBe(length);
+    expect(run.at(1).point.x - run.at(0).point.x).toBe(length);
+  }
+});
