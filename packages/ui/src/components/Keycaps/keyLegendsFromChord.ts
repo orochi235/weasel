@@ -1,7 +1,11 @@
 import type { KeyLegend } from './Keycaps';
-import { detectPlatform, keyLegendFromKey, keyLegendsFromMods, VALID_MOD_NAMES, type KeyLegendOptions, type ModifierKey } from '@weasel-js/gestures';
+import {
+  detectPlatform, keyLegendFromKey, keyLegendsFromMods, modifierOfKey, VALID_MOD_NAMES, type KeyLegendOptions, type ModifierKey,
+} from '@weasel-js/gestures';
 
-const isModifier = (part: string): part is ModifierKey => (VALID_MOD_NAMES as readonly string[]).includes(part);
+/** The modifier a part names, by its logical name (`Ctrl`, `Mod`) or its `KeyboardEvent.key` (`Control`), in any case. */
+const modifierNamed = (part: string): ModifierKey | undefined =>
+  modifierOfKey(part) ?? VALID_MOD_NAMES.find((name) => name === part.toLowerCase());
 
 /** A chord's parts, each trimmed. A `+` opening a part is the plus key itself (`Mod++`), and a part of nothing but
  *  spaces is the space key, as `KeyboardEvent.key` names it (`' '`, `Ctrl+ `). */
@@ -21,17 +25,27 @@ function chordParts(chord: string): string[] {
 /**
  * A shortcut written for any platform, as prose names one (`Mod+Shift+Z`, `Ctrl+Z`, `Alt`, `Escape`), as
  * `KeySequence` keys in the reader's own legend: `Mod` is `⌘` on macOS and `Ctrl` elsewhere. `Mod`, `Shift`, `Alt`,
- * `Ctrl`, and `Meta` are the modifiers, drawn in that order; every other part is a key, named as
+ * `Ctrl` (or `Control`), and `Meta` are the modifiers, drawn in that order; every other part is a key, named as
  * `KeyboardEvent.key` names it (`' '` for the space bar), drawn after them as written.
  */
 export function keyLegendsFromChord(chord: string, opts: KeyLegendOptions = {}): readonly KeyLegend[] {
   if (!chord.trim() && chord !== ' ') return [];
-  const parts = chordParts(chord);
-  const named = new Set(parts.map((part) => part.toLowerCase()));
   const platform = opts.platform ?? detectPlatform();
+  const legendOpts = { ...opts, platform };
+  const written = new Map<ModifierKey, string>();
+  const keys: KeyLegend[] = [];
+  for (const part of chordParts(chord)) {
+    const mod = modifierNamed(part);
+    if (!mod) keys.push(keyLegendFromKey(part, legendOpts));
+    else if (!written.has(mod)) written.set(mod, part);
+  }
   // `Mod` is the platform's Meta or Ctrl, so naming both holds one key.
   const modAlias: ModifierKey = platform === 'macos' ? 'meta' : 'ctrl';
-  const mods = VALID_MOD_NAMES.filter((name) => named.has(name) && !(name === modAlias && named.has('mod'))).map((name) => ({ name }));
-  const keys = parts.filter((part) => !isModifier(part.toLowerCase())).map((key) => keyLegendFromKey(key, { ...opts, platform }));
-  return [...keyLegendsFromMods(mods, { ...opts, platform }), ...keys];
+  const mods = VALID_MOD_NAMES.filter((name) => written.has(name) && !(name === modAlias && written.has('mod')));
+  // A modifier written as its key takes a label given for that key.
+  const legendOf = (name: ModifierKey) => {
+    const part = written.get(name)!;
+    return modifierOfKey(part) ? keyLegendFromKey(part, legendOpts) : keyLegendsFromMods([{ name }], legendOpts)[0]!;
+  };
+  return [...mods.map(legendOf), ...keys];
 }

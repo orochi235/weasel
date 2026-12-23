@@ -10,7 +10,8 @@ import { KEY_SPELLINGS, pickSpelling, spellingsOf } from './legendFit';
 const RUNS = 400;
 const scale = fc.oneof(uniform(0, 1.5), fc.constantFrom(0, 0.6, 1, 2));
 const short = uniform(0, 0.99);
-const fit = fc.record({ label: fc.string({ maxLength: 3 }), lines: fc.constantFrom(1, 1, 2), scale });
+const width = uniform(0, 100);
+const fit = fc.record({ label: fc.string({ maxLength: 3 }), lines: fc.constantFrom(1, 1, 2), scale, width });
 
 describe('spellingsOf', () => {
   it('gives the legend first, then its own alternates, for any legend, prototype names included', async () => {
@@ -25,7 +26,7 @@ describe('spellingsOf', () => {
 describe('pickSpelling', () => {
   it('picks an offered form: the first whole one, else the largest allowed two-line one at minScale or more, else the largest', async () => {
     const t = tally();
-    await fc.assert(fc.property(fc.array(fc.oneof(fit, fc.record({ label: fc.string({ maxLength: 3 }), lines: fc.constantFrom(1, 2), scale: short })), { minLength: 1, maxLength: 5 }), fc.boolean(), uniform(0.3, 1), (forms, wrap, minScale) => {
+    await fc.assert(fc.property(fc.array(fc.oneof(fit, fc.record({ label: fc.string({ maxLength: 3 }), lines: fc.constantFrom(1, 2), scale: short, width })), { minLength: 1, maxLength: 5 }), fc.boolean(), uniform(0.3, 1), (forms, wrap, minScale) => {
       const got = pickSpelling(forms, { wrap, minScale });
       expect(forms).toContain(got);
       const allowed = wrap ? forms : forms.filter((f, i) => i === 0 || f.lines === 1);

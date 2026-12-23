@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { KEY_SPELLINGS, pickSpelling, spellingsOf } from './legendFit';
 
-const fit = (label: string, scale: number) => ({ label, lines: label.split('\n').length, scale });
+const fit = (label: string, scale: number) => {
+  const lines = label.split('\n');
+  return { label, lines: lines.length, scale, width: Math.max(...lines.map((l) => l.length)) };
+};
 
 describe('pickSpelling', () => {
   it('takes a spelling that fits at the floor over a near tie that would overflow there', () => {
@@ -34,6 +37,11 @@ describe('pickSpelling', () => {
   it('passes over a two-line form that would still print below the floor', () => {
     const forms = [fit('PgUp', 0.7), fit('Pg\nUp', 0.5)];
     expect(pickSpelling(forms, { wrap: true, minScale: 0.6 }).label).toBe('PgUp');
+  });
+
+  it('takes the narrowest spelling where a key leaves none any room', () => {
+    const forms = [fit('Backspace', 0), fit('Bksp', 0), fit('Back\nspace', 0)];
+    expect(pickSpelling(forms, { wrap: false, minScale: 0.6 }).label).toBe('Bksp');
   });
 });
 

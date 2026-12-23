@@ -1,5 +1,22 @@
 import type { KeyLegend } from './Keycaps';
 import { MODIFIER_LABELS } from '@weasel-js/gestures';
+import { graphemeEnds } from '@weasel-js/text';
+
+/** The parts of a legend joined by `+`, as the platforms that spell their modifiers out write one. A `+` opening a
+ *  part or ending the legend is the plus key (`Ctrl++`), as is one a combining mark makes another character. */
+function spelledParts(legend: string): string[] {
+  const parts: string[] = [];
+  let start = 0;
+  let at = 0;
+  for (const end of graphemeEnds(legend)) {
+    if (at > start && end < legend.length && legend.slice(at, end) === '+') {
+      parts.push(legend.slice(start, at));
+      start = end;
+    }
+    at = end;
+  }
+  return [...parts, legend.slice(start)];
+}
 
 /**
  * A shortcut already written out, as `formatShortcut` writes one (`⇧⌘Z`,
@@ -7,8 +24,7 @@ import { MODIFIER_LABELS } from '@weasel-js/gestures';
  * own, then the key. For a shortcut held as data, use `keyLegendsFromShortcut`.
  */
 export function keyLegendsFromFormatted(legend: string): readonly KeyLegend[] {
-  // Joined by `+`, as the platforms that spell their modifiers out write one. A trailing `+` is the plus key: `Ctrl++`.
-  const spelled = legend.split(/\+(?=.)/);
+  const spelled = spelledParts(legend);
   if (spelled.length > 1) return spelled.map((label) => ({ label }));
   const keys: KeyLegend[] = [];
   const glyphs = [...legend];
