@@ -1,4 +1,4 @@
-import type { MenuController, MenuEntry } from '@weasel-js/menu';
+import { isRow, type MenuController, type MenuEntry } from '@weasel-js/menu';
 import type { MenuPanelLayout, MenuPanelMetrics } from '@weasel-js/ui-logic';
 import type { HudPointerEvent } from '../widget';
 import { levelAt, type ChipHold } from './chipRepeat';
@@ -55,6 +55,7 @@ export function createMenuPointer(d: MenuPointerDeps): {
   // The row being chosen: ending another row's edit runs its setter, which can redraw the menu under the press.
   let pressing: MenuEntry | undefined;
   const panels = () => d.placed().map((p) => p.rect);
+  const indexIn = (level: number, y: number) => rowUnder(c.entriesAt(level), d.metrics(), d.placed()[level]!, y);
   /** The pointer is now over `level` (null: no panel). Leaving a panel clears
    *  its row, as the DOM menu's per-panel `pointerleave` does. */
   const enter = (level: number | null) => {
@@ -79,8 +80,12 @@ export function createMenuPointer(d: MenuPointerDeps): {
     if (evt.type === 'cancel') { armed = false; chips.stop(); return; }
     if (evt.type === 'down') {
       // A number row's chips step it, since this menu has no field to type in: once on the press, then
-      // repeating while held, as a number field's steppers do. A press a chip takes chooses no row on release.
-      armed = !chips.press(evt.x, evt.y);
+      // repeating while held, as a number field's steppers do. A press a chip takes, or one on no row, chooses none
+      // on release.
+      const level = levelAt(panels(), evt.x, evt.y);
+      const index = level < 0 ? null : indexIn(level, evt.y);
+      const onRow = index !== null && isRow(c.entriesAt(level)[index]!);
+      armed = !chips.press(evt.x, evt.y) && onRow;
       return;
     }
     if (evt.type !== 'hovermove' && evt.type !== 'move' && evt.type !== 'up') return;
@@ -92,13 +97,11 @@ export function createMenuPointer(d: MenuPointerDeps): {
     if (evt.type === 'up') armed = false;
     if (!choose) enter(level < 0 ? null : level);
     if (level < 0) { point(null); return; }
-    const entries = c.entriesAt(level);
-    const m = d.metrics();
-    const index = rowUnder(entries, m, d.placed()[level]!, evt.y);
+    const index = indexIn(level, evt.y);
     point(index === null ? null : { level, index });
     if (!choose) c.hover(level, index, { x: evt.x, y: evt.y });
     else if (index !== null) {
-      pressing = entries[index];
+      pressing = c.entriesAt(level)[index];
       typing.leave(pressing);
       if (pressing && !d.closed()) pressRow(d, pressing, evt.x);
     }

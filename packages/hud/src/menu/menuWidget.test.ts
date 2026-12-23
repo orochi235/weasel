@@ -6,7 +6,7 @@ import type { OpenMenu } from '@weasel-js/core';
 import type { DrawCommand } from '@weasel-js/core/renderer';
 import type { MenuEntry } from '@weasel-js/menu';
 import { createMenuWidget } from './menuWidget';
-import { menuTokens, measureBy } from './menu.fixture';
+import { THEME_METRICS as m, menuTokens, measureBy } from './menu.fixture';
 import { menuMeasureEnv } from './menuEnv';
 import { menuPanelMetrics, menuRowSpans } from '@weasel-js/ui-logic';
 import type { HudDrawCtx, HudKeyEvent } from '../widget';
@@ -123,6 +123,15 @@ describe('createMenuWidget', () => {
   it('ignores a release with no press on it, as when the opening right-click lets go', () => {
     run.mockClear();
     const { w, close } = widget();
+    w.onPointer({ type: 'up', x: 110, y: 110, native: null });
+    expect(run).not.toHaveBeenCalled();
+    expect(close).not.toHaveBeenCalled();
+  });
+
+  it.each([['its padding', 1], ['a separator', m.padY + m.rowHeight + 1]])('runs no row on a release after a press on %s', (_, dy) => {
+    run.mockClear();
+    const { w, close } = widget();
+    w.onPointer({ type: 'down', x: 110, y: w.bounds.y + dy, native: null });
     w.onPointer({ type: 'up', x: 110, y: 110, native: null });
     expect(run).not.toHaveBeenCalled();
     expect(close).not.toHaveBeenCalled();
