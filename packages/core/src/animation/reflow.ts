@@ -1,10 +1,13 @@
 import { useEffect, useMemo } from 'react';
 import { useLatest } from '@weasel-js/react';
+import { createPart } from '@weasel-js/registry';
 import { RECT_POSE_DESCRIPTOR, type PoseDescriptor } from '../core/geometry/poseDescriptor';
 import { documentPose, effectivePose, type PosedNode, type PoseSource } from '../core/scene/effectivePose';
 import type { NodeId, PoseOverrides } from '../core/scene/types';
 import type { ReflowTransition } from '../layout/types';
-import { animateGlide, createGlide, halt, type Glide } from './reflowGlide';
+import {
+  animateGlide, anyCarried, carried, createGlide, createGlideFeed, halt, standAt, wayTo, type Glide,
+} from './reflowGlide';
 import type { Animator, KeyEasing, SpringPresetName } from '@weasel-js/animator';
 
 /** How a reflowed sibling travels: a duration and easing, or a spring. */
@@ -22,7 +25,9 @@ export interface ReflowTransitionOptions<TPose> {
   };
   /** Supplies the pose's axes, and its `lerp` is the path a timed glide
    *  follows. Default `RECT_POSE_DESCRIPTOR`, each axis in a straight line.
-   *  A pose with no axes glides by `lerp` alone, and a retarget restarts it. */
+   *  A pose with no axes glides by `lerp` alone, and a retarget restarts it. Keep it one object:
+   *  a glide asked for under another descriptor starts over, at rest, from
+   *  the pose on screen. */
   geometry?: PoseDescriptor<TPose>;
   /** Names each glide in `animator.watch` and `live()`. Default `'reflow'`. */
   label?: string;
@@ -34,7 +39,8 @@ export interface AnimatedReflow<TPose = unknown> extends ReflowTransition<TPose>
   dispose(): void;
   /** The same transition over another scene: its animator, timing and label,
    *  for poses `geometry` describes given this one's descriptor. Option
-   *  changes reach it as they reach this one. */
+   *  changes reach it as they reach this one. A node settling there whose glide
+   *  is canceled through the animator is let go of, not held where it stopped. */
   over<TOther>(
     scene: ReflowScene<TOther>,
     geometry: (mine: PoseDescriptor<TPose>) => PoseDescriptor<TOther>,
@@ -48,8 +54,13 @@ export interface ReflowScene<TPose> extends PoseSource<TPose> {
   incarnation?(id: NodeId): number | undefined;
 }
 
-/** The animator's cancel-key for one node's glide. */
-const keyFor = (id: string): string => `reflow:${id}`;
+/** What precedes a node's id in the animator's cancel-key for its glide. */
+const KEY = 'reflow:';
+
+/** False for a glide canceled through the animator: it stopped short of its slot and nothing is carrying it there. */
+function onCourse<TPose>(animator: Animator, g: Glide<TPose>): boolean {
+  return samePoseDeep(g.entry.pose, g.slot) || carried(animator, g);
+}
 
 function samePoseDeep(a: unknown, b: unknown): boolean {
   if (Object.is(a, b)) return true;
@@ -63,136 +74,136 @@ function samePoseDeep(a: unknown, b: unknown): boolean {
   return true;
 }
 
-/** One commit per animator frame for every override marked since the last.
- *  Ticks only mark the frame dirty, so all glides publish at once. */
-function createTickCommits(
-  overrides: { commit(): void },
-  animator: Animator,
-): { mark(): void; subscribe(): void; unsubscribe(): void } {
-  let dirty = false;
-  let unsubscribe: (() => void) | null = null;
-  return {
-    mark: () => { dirty = true; },
-    subscribe() {
-      if (unsubscribe) return;
-      unsubscribe = animator.onTick(() => {
-        if (!dirty) return;
-        dirty = false;
-        overrides.commit();
-      });
-    },
-    unsubscribe() {
-      if (!unsubscribe) return;
-      unsubscribe();
-      unsubscribe = null;
-    },
-  };
-}
-
 function makeReflow<TPose>(
   scene: ReflowScene<TPose>,
   animator: Animator,
   read: () => ReflowTransitionOptions<TPose>,
+  letsGo = false,
 ): AnimatedReflow<TPose> {
   return {
-    ...makeGlides(scene, animator, read),
-    over: (other, geometry) => makeReflow(other, animator, () => {
-      const { geometry: own, ...timing } = read();
-      return { ...timing, geometry: geometry(own ?? (RECT_POSE_DESCRIPTOR as unknown as PoseDescriptor<TPose>)) };
-    }),
+    ...makeGlides(scene, animator, read, letsGo),
+    over: (other, geometry) => {
+      // One descriptor for each of this one's: a new one on every read would restart every glide.
+      const described = createPart(geometry);
+      return makeReflow(other, animator, () => {
+        const { geometry: own, ...timing } = read();
+        return { ...timing, geometry: described(own ?? (RECT_POSE_DESCRIPTOR as unknown as PoseDescriptor<TPose>)) };
+      }, true);
+    },
   };
 }
 
-/** False for a glide canceled through the animator: it stopped short of its slot and nothing is carrying it there. */
-function onCourse<TPose>(animator: Animator, g: Glide<TPose>): boolean {
-  return samePoseDeep(g.entry.pose, g.slot) ||
-    (g.target ? g.target.active : g.handle !== null && animator.live().some(({ id }) => id === g.handle?.id));
-}
-
-function makeGlides<TPose>(
-  scene: ReflowScene<TPose>,
-  animator: Animator,
-  read: () => ReflowTransitionOptions<TPose>,
-): Omit<AnimatedReflow<TPose>, 'over'> {
+/** The glides one transition holds, each shown through an override of its own; `emptied` runs as the last is stopped. */
+function createClaims<TPose>(scene: ReflowScene<TPose>, emptied: () => void) {
   const glides = new Map<string, Glide<TPose>>();
-  const commits = createTickCommits(scene.overrides, animator);
-  const unsubscribeIfIdle = (): void => {
-    if (glides.size === 0) commits.unsubscribe();
-  };
-
-  const release = (id: string, g: Glide<TPose>): void => {
-    if (glides.get(id) === g) glides.delete(id);
-    const nid = id as NodeId;
-    scene.overrides.clear(nid, g.entry);
-    commits.mark();
-  };
-
-  const run = (id: string, g: Glide<TPose>, to: TPose, settling: boolean): void => {
-    const from = g.entry.pose as TPose;
-    g.settling = settling;
-    if (samePoseDeep(from, to)) {
-      halt(g);
-      g.slot = to;
-      g.entry.pose = to;
-      if (settling) release(id, g);
-      scene.overrides.commit();
-      unsubscribeIfIdle();
-      return;
-    }
-    // Already on its way there: whatever is moving it finishes the job.
-    if (g.target?.active && samePoseDeep(g.slot, to)) return;
-    const onDone = (): void => {
-      if (g.target?.active || !g.settling) return;
-      release(id, g);
-      unsubscribeIfIdle();
-    };
-    commits.subscribe();
-    g.handle = animateGlide(animator, g, from, to, read(), keyFor(id), onDone, commits.mark);
-    scene.overrides.commit();
-  };
-
   const stop = (id: string): void => {
     const g = glides.get(id);
     if (!g) return;
     glides.delete(id);
     halt(g);
-    const nid = id as NodeId;
-    scene.overrides.clear(nid, g.entry);
-    unsubscribeIfIdle();
+    scene.overrides.clear(id as NodeId, g.entry);
+    if (glides.size === 0) emptied();
+  };
+  return {
+    stop,
+    stopAll(): void {
+      for (const id of [...glides.keys()]) stop(id);
+    },
+    all: () => glides.values(),
+    held: (id: string) => glides.get(id),
+    /** The glide of the node `id` names now: one left from a node that had the id before it ends here. */
+    of(id: string): Glide<TPose> | undefined {
+      const g = glides.get(id);
+      if (!g || !scene.incarnation || !scene.get(id as NodeId) || scene.incarnation(id as NodeId) === g.born) return g;
+      stop(id);
+      return undefined;
+    },
+    /** Installed as a ply only if it is not one: its place among other writers' is left alone. */
+    install(id: string, g: Glide<TPose>): void {
+      glides.set(id, g);
+      if (!scene.overrides.has(id as NodeId, g.entry)) scene.overrides.set(id as NodeId, g.entry);
+    },
+  };
+}
+
+/** `letsGo`: a settling glide stopped from outside lets go of its node, rather than holding it to be asked again. */
+function makeGlides<TPose>(
+  scene: ReflowScene<TPose>,
+  animator: Animator,
+  read: () => ReflowTransitionOptions<TPose>,
+  letsGo: boolean,
+): Omit<AnimatedReflow<TPose>, 'over'> {
+  const glides = createClaims(scene, () => feed.close());
+  const { stop, install } = glides;
+
+  const letGoIfStopped = (id: string): void => {
+    const g = glides.held(id);
+    if (g?.settling && !carried(animator, g)) stop(id);
   };
 
-  /** The glide of the node `id` names now: one left from a node that had the id before it ends here. */
-  const glideOf = (id: string): Glide<TPose> | undefined => {
-    const g = glides.get(id);
-    if (!g || !scene.incarnation || !scene.get(id as NodeId) || scene.incarnation(id as NodeId) === g.born) return g;
-    stop(id);
-    return undefined;
-  };
+  const feed = createGlideFeed(
+    scene.overrides, animator, () => anyCarried(animator, glides.all()),
+    letsGo ? (key) => { if (key.startsWith(KEY)) letGoIfStopped(key.slice(KEY.length)); } : undefined,
+  );
 
-  const start = (id: string, pose: TPose): Glide<TPose> => {
-    const descriptor = read().geometry ?? (RECT_POSE_DESCRIPTOR as unknown as PoseDescriptor<TPose>);
-    const g = createGlide(pose, descriptor, commits.mark, scene.incarnation?.(id as NodeId));
-    glides.set(id, g);
+  /** `g`, or a new glide, at rest at `pose`. */
+  const at = (id: string, g: Glide<TPose> | undefined, pose: TPose, by: PoseDescriptor<TPose>): Glide<TPose> => {
+    if (!g) return createGlide(pose, by, feed.mark, scene.incarnation?.(id as NodeId));
+    standAt(g, pose, by, feed.mark);
     return g;
   };
 
-  // The glide for `id`, created if absent, starting from `from` when given,
-  // and installed as a ply if it is not one: its place among other writers' is left alone.
-  const claim = (
-    id: string,
-    node: PosedNode<TPose>,
-    g: Glide<TPose> | undefined,
-    from: TPose | undefined,
-  ): Glide<TPose> => {
-    if (!g) {
-      g = start(id, from ?? effectivePose(scene, node));
-    } else if (from !== undefined) {
-      halt(g);
-      g.slot = from;
-      g.entry.pose = from;
+  /** Show `id` at `to` now: held there by a preview, or by the document once settled. */
+  const land = (id: string, g: Glide<TPose> | undefined, to: TPose, settling: boolean, by: PoseDescriptor<TPose>): void => {
+    if (settling) {
+      stop(id);
+      return;
     }
-    if (!scene.overrides.has(id as NodeId, g.entry)) scene.overrides.set(id as NodeId, g.entry);
-    return g;
+    install(id, at(id, g, to, by));
+    scene.overrides.commit();
+  };
+
+  /** Move `id` from `from`, or from where it is shown, to `to`. Throws, and moves nothing, for a pose with neither
+   *  axes nor `lerp`; one `to` cannot be reached from by degrees lands at once. */
+  const run = (
+    id: string, node: PosedNode<TPose>, g: Glide<TPose> | undefined, from: TPose | undefined, to: TPose, settling: boolean,
+  ): void => {
+    const opts = read();
+    const by = opts.geometry ?? (RECT_POSE_DESCRIPTOR as unknown as PoseDescriptor<TPose>);
+    const start = from ?? (g ? g.entry.pose as TPose : effectivePose(scene, node));
+    if (samePoseDeep(start, to)) {
+      land(id, g, to, settling, by);
+      return;
+    }
+    // A glide settled from nowhere new is left out of the table if something has cleared it.
+    const shows = !settling || from !== undefined;
+    // Already on its way there: whatever is moving it finishes the job.
+    if (g?.target?.active && from === undefined && samePoseDeep(g.slot, to)) {
+      g.settling = settling;
+      if (shows) install(id, g);
+      return;
+    }
+    const way = wayTo(g, by, start, to);
+    if (way === null) {
+      land(id, g, to, settling, by);
+      return;
+    }
+    const next = g && way === 'on' && from === undefined ? g : at(id, g, start, by);
+    const onDone = (): void => {
+      if (!next.target?.active && next.settling) stop(id);
+    };
+    // Not settling while it changes hands: the animation this one interrupts was not stopped from outside.
+    next.settling = false;
+    try {
+      next.handle = animateGlide(animator, next, start, to, opts, KEY + id, onDone, feed.mark);
+    } finally {
+      next.settling = settling;
+    }
+    feed.open();
+    if (shows) install(id, next);
+    scene.overrides.commit();
+    // A listener to its start may have stopped it already.
+    if (letsGo) letGoIfStopped(id);
   };
 
   return {
@@ -200,28 +211,24 @@ function makeGlides<TPose>(
       const node = scene.get(id as NodeId);
       if (!node) return;
       const from = opts?.from;
-      const g = glideOf(id);
+      const g = glides.of(id);
       if (g && from === undefined && !g.settling && samePoseDeep(g.slot, pose) && onCourse(animator, g)) return;
-      run(id, claim(id, node, g, from), pose, false);
+      run(id, node, g, from, pose, false);
     },
     settle(id, opts) {
       const from = opts?.from;
-      const g = glideOf(id);
+      const g = glides.of(id);
       if (!g && from === undefined) return;
       const node = scene.get(id as NodeId);
       if (!node) { stop(id); return; }
       const home = documentPose(scene, node);
-      if (g && from === undefined) {
-        if (g.settling && samePoseDeep(g.slot, home) && onCourse(animator, g)) return;
-        run(id, g, home, true);
-        return;
-      }
-      run(id, claim(id, node, g, from), home, true);
+      if (g?.settling && from === undefined && samePoseDeep(g.slot, home) && onCourse(animator, g)) return;
+      run(id, node, g, from, home, true);
     },
     stop,
-    poseOf: (id) => glideOf(id)?.entry.pose,
+    poseOf: (id) => glides.of(id)?.entry.pose,
     dispose() {
-      for (const id of [...glides.keys()]) stop(id);
+      glides.stopAll();
     },
   };
 }
