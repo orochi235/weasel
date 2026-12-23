@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { equalGaps, matchSpacing, measureGapSpans, measureGaps } from './spacing';
+import { equalGaps, matchSpacing, measureGapSpans, measureGaps, referenceGaps } from './spacing';
 import type { SpacingEdge } from './types';
 import type { Bounds } from '@weasel-js/core';
 
@@ -185,6 +185,18 @@ describe('who a box is spaced from', () => {
 
   it('a box touching another is its neighbor, and hides the gap past it', () => {
     expect(measureGaps([bx(0, 10, 0, 20), bx(10, 10, 0, 8), bx(30, 10, 12, 8)], 'x')).toEqual([]);
+  });
+
+  it('a gap several pairs mark is occupied by a box in the widest pair\'s rows, whatever their order', () => {
+    const wide = bx(0, 10, 0, 40);
+    const narrow = bx(0, 10, 10, 20);
+    const others = [bx(30, 10, 0, 40), bx(30, 10, 10, 20)];
+    for (const pair of [[wide, narrow], [narrow, wide]]) {
+      const targets = [...pair, ...others];
+      const measured = measureGapSpans(targets, 'x');
+      expect(measured.map((m) => m.gap)).toEqual([{ axis: 'x', min: 10, max: 30, at: 20 }]);
+      expect(referenceGaps(bx(15, 10, 32, 6), measured)).toEqual([]);
+    }
   });
 
   it('a moved box is spaced from a neighbor past a sibling it overlaps', () => {

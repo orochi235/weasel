@@ -3,7 +3,7 @@ import * as fc from 'fast-check';
 import type { Bounds } from '@weasel-js/core';
 import { eighth, runs, tally, timeoutFor } from '../../pbt.fixture';
 import type { SpacingGap } from '../types';
-import { applyEdges, matchSpacing, measureGaps } from './spacing';
+import { applyEdges, matchSpacing, measureGapSpans, measureGaps, spacingOffers } from './spacing';
 import type { SpacingEdge } from './types';
 
 const RUNS = runs(300);
@@ -15,13 +15,13 @@ const lo = (b: Bounds, a: Axis) => (a === 'x' ? b.x : b.y);
 const hi = (b: Bounds, a: Axis) => (a === 'x' ? b.x + b.width : b.y + b.height);
 const cross = (a: Axis): Axis => (a === 'x' ? 'y' : 'x');
 
-/** Boxes on a small eighth lattice with area, so they line up, share rows, and tie often. */
+/** Boxes on a small eighth lattice, some of them lines, so they line up, abut, share rows, and tie often. */
 const scattered = fc.array(
   fc.record({
     x: fc.integer({ min: 0, max: 6 }).map((n) => n * 20),
     y: fc.integer({ min: 0, max: 3 }).map((n) => n * 20),
-    width: fc.integer({ min: 1, max: 3 }).map((n) => n * 5),
-    height: fc.integer({ min: 1, max: 4 }).map((n) => n * 5),
+    width: fc.constantFrom(0, 5, 10, 15, 20),
+    height: fc.constantFrom(0, 5, 10, 15, 20),
   }),
   { maxLength: 4 },
 );
@@ -44,33 +44,51 @@ const run = (axis: Axis) => fc.record({
 const layout = fc.tuple(run('x'), run('y'), scattered, fc.integer())
   .map(([row, col, rest, seed]) => [...row, ...col, ...rest].map((b, i) => ({ b, k: (i * 7919 + seed) % 17 })).sort((p, q) => p.k - q.k).map((e) => e.b));
 
-/** Where two boxes share `axis`, by the rule `measureGaps` documents. */
+/** Where two boxes share `axis`, by the rule `measureGaps` documents: some extent, or a line's point. */
 function shared(a: Bounds, b: Bounds, axis: Axis): [number, number] | null {
   const min = Math.max(lo(a, axis), lo(b, axis));
   const max = Math.min(hi(a, axis), hi(b, axis));
-  return max - min > EPS ? [min, max] : null;
+  const line = lo(a, axis) === hi(a, axis) || lo(b, axis) === hi(b, axis);
+  return max > min || (line && max === min) ? [min, max] : null;
 }
 
-/** The documented gaps, from scratch: each box to every nearest box to its right that shares
- *  some of its cross range, kept where no third box stands in the strip between them, each
- *  gap once however many identical boxes give it. */
-function oracle(targets: readonly Bounds[], axis: Axis): SpacingGap[] {
-  const c = cross(axis);
-  const out: SpacingGap[] = [];
-  for (const a of targets) {
-    const right = targets.filter((t) => t !== a && lo(t, axis) >= hi(a, axis) + EPS && shared(a, t, c));
-    if (right.length === 0) continue;
-    const nearest = Math.min(...right.map((t) => lo(t, axis)));
-    for (const b of right.filter((t) => lo(t, axis) <= nearest + EPS)) {
-      const span = shared(a, b, c)!;
-      const blocked = targets.some((t) => t !== a && t !== b
-        && lo(t, axis) < nearest - EPS && hi(t, axis) > hi(a, axis) + EPS
-        && lo(t, c) < span[1] - EPS && hi(t, c) > span[0] + EPS);
-      const gap = { axis, min: hi(a, axis), max: lo(b, axis), at: (span[0] + span[1]) / 2 };
-      if (!blocked && !out.some((g) => key(g) === key(gap))) out.push(gap);
-    }
+/** Whether `t` stands in the strip `g` runs over, `across` the rows it is measured in. */
+function inStrip(t: Bounds, g: SpacingGap, across: [number, number]): boolean {
+  const strip: Bounds = g.axis === 'x'
+    ? { x: g.min, width: g.max - g.min, y: across[0], height: across[1] - across[0] }
+    : { y: g.min, height: g.max - g.min, x: across[0], width: across[1] - across[0] };
+  return lo(t, g.axis) < g.max && hi(t, g.axis) > g.min && shared(t, strip, cross(g.axis)) !== null;
+}
+
+interface Found { gap: SpacingGap; across: [number, number] }
+
+/** The documented gaps past `a`, from scratch: to every nearest box to its right that shares some of its cross
+ *  range, one touching it included, kept where there is a gap and no third box stands in the strip between. */
+function gapsAfter(a: Bounds, targets: readonly Bounds[], axis: Axis): Found[] {
+  const right = targets.filter((t) => t !== a && lo(t, axis) >= hi(a, axis) && hi(t, axis) > lo(a, axis) && shared(a, t, cross(axis)));
+  const nearest = Math.min(...right.map((t) => lo(t, axis)));
+  return right.filter((t) => lo(t, axis) === nearest && nearest > hi(a, axis)).flatMap((b) => {
+    const across = shared(a, b, cross(axis))!;
+    const gap = { axis, min: hi(a, axis), max: nearest, at: (across[0] + across[1]) / 2 };
+    return targets.some((t) => t !== a && t !== b && inStrip(t, gap, across)) ? [] : [{ gap, across }];
+  });
+}
+
+/** `measureGaps` from scratch, each gap once however many boxes give it, over the widest rows any do. */
+function oracleSpans(targets: readonly Bounds[], axis: Axis): Found[] {
+  const out = new Map<string, Found>();
+  for (const f of targets.flatMap((a) => gapsAfter(a, targets, axis))) {
+    const held = out.get(key(f.gap));
+    if (!held || held.across[1] - held.across[0] < f.across[1] - f.across[0]) out.set(key(f.gap), f);
   }
-  return out;
+  return [...out.values()];
+}
+const oracle = (targets: readonly Bounds[], axis: Axis): SpacingGap[] => oracleSpans(targets, axis).map((f) => f.gap);
+
+/** The gaps on the near side: those on the far side of the layout seen in a mirror. */
+function gapsBefore(a: Bounds, targets: readonly Bounds[], axis: Axis): Found[] {
+  const flip = (b: Bounds): Bounds => (axis === 'x' ? { ...b, x: -hi(b, 'x') } : { ...b, y: -hi(b, 'y') });
+  return gapsAfter(flip(a), targets.map(flip), axis).map(({ gap, across }) => ({ gap: { ...gap, min: -gap.max, max: -gap.min }, across }));
 }
 
 const key = (g: SpacingGap) => `${g.axis}:${g.min}:${g.max}:${g.at}`;
@@ -150,6 +168,43 @@ describe('equal spacing, property', () => {
     t.atLeast('both axes', 5);
     t.atLeast('overlapping', 5);
   }, TIMEOUT);
+
+  it('offers every placement in reach that spaces the box equally, and no other', async () => {
+    const t = tally();
+    const REACH = 12;
+    /** Every size the box, placed at `p`, spaces equally on a side that moved without running into a target. */
+    const sizesAt = (b: Bounds, p: Bounds, axis: Axis, edge: SpacingEdge, targets: readonly Bounds[], refs: readonly Found[]): number[] => {
+      const row = targets.filter((r) => shared(r, b, cross(axis)));
+      const meets = (q: Bounds, r: Bounds) => lo(q, axis) < hi(r, axis) && hi(q, axis) > lo(r, axis);
+      const deep = (q: Bounds, r: Bounds) => Math.min(hi(q, axis), hi(r, axis)) - Math.max(lo(q, axis), lo(r, axis));
+      if (row.some((r) => meets(p, r) && !meets(b, r))) return [];
+      const deeper = row.filter((r) => meets(p, r) && deep(p, r) > deep(b, r));
+      const before = gapsBefore(p, targets, axis);
+      const after = gapsAfter(p, targets, axis);
+      const sides = [...(edge === 'max' ? [] : [[before, after]]), ...(edge === 'min' ? [] : [[after, before]])];
+      const free = refs.filter((r) => !inStrip(b, r.gap, r.across) && !inStrip(p, r.gap, r.across));
+      return sides.flatMap(([mine, other]) => mine!.filter(({ gap, across }) => {
+        const band: Bounds = axis === 'x' ? { x: 0, width: 0, y: across[0], height: across[1] - across[0] } : { y: 0, height: 0, x: across[0], width: across[1] - across[0] };
+        return !deeper.some((r) => shared(r, band, cross(axis)))
+          && [...other!, ...free].some((o) => o.gap.max - o.gap.min === gap.max - gap.min && !mine!.some((m) => key(m.gap) === key(o.gap)));
+      })).map(({ gap }) => gap.max - gap.min);
+    };
+    await fc.assert(fc.property(scene, fc.constantFrom<SpacingEdge>('both', 'min', 'max'), fc.constantFrom<Axis>('x', 'y'), ({ b, targets }, edge, axis) => {
+      const refs = oracleSpans(targets, axis);
+      const want = new Set<string>();
+      for (let i = -REACH * 16; i <= REACH * 16; i++) {
+        const d = i / 16;
+        const p = applyEdges(b, axis === 'x' ? d : 0, axis === 'y' ? d : 0, { x: axis === 'x' ? edge : null, y: axis === 'y' ? edge : null });
+        if (edge !== 'both' && hi(p, axis) <= lo(p, axis)) continue;
+        for (const size of sizesAt(b, p, axis, edge, targets, refs)) want.add(`${d}:${size}`);
+      }
+      const got = new Set(spacingOffers(b, axis, edge, targets, measureGapSpans(targets, axis), REACH).map((o) => `${o.delta + 0}:${o.size}`));
+      expect([...got].sort()).toEqual([...want].sort());
+      if (want.size > 0) t.count(edge);
+      if (want.size > 1) t.count('several');
+    }), runs(1000));
+    for (const e of ['both', 'min', 'max', 'several']) t.atLeast(e, 20);
+  }, timeoutFor(1000, 20));
 
   it('translating the whole layout carries the match with it', async () => {
     const t = tally();

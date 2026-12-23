@@ -88,21 +88,26 @@ export interface MeasuredGap { gap: SpacingGap; span: Range }
 export function measureGapSpans(targets: readonly Bounds[], axis: Axis): MeasuredGap[] {
   const finite = targets.filter(isFiniteBox);
   const out = finite.flatMap((a) => neighborGaps(a, axis, 'after', finite));
-  return distinctGaps(out.sort((p, q) => p.gap.min - q.gap.min || p.gap.at - q.gap.at), (m) => m.gap);
+  // Gaps with one marker are centered on one line, so the widest span holds the others'.
+  const width = ({ span }: MeasuredGap) => span[1] - span[0];
+  return distinctGaps(
+    out.sort((p, q) => p.gap.min - q.gap.min || p.gap.at - q.gap.at), (m) => m.gap,
+    (kept, dup) => (width(dup) > width(kept) ? dup : kept),
+  );
 }
 
 const sameGap = (g: SpacingGap, h: SpacingGap): boolean =>
   Math.abs(g.min - h.min) <= EPS && Math.abs(g.max - h.max) <= EPS && Math.abs(g.at - h.at) <= EPS;
 
 /** `sorted`, ordered by gap `min`, less each gap a kept one already marks: identical boxes stacked in place give
- *  one gap, not one per copy. */
-function distinctGaps<T>(sorted: readonly T[], gapOf: (item: T) => SpacingGap): T[] {
+ *  one gap, not one per copy. `merge` picks what stands for the two; by default the one kept. */
+function distinctGaps<T>(sorted: readonly T[], gapOf: (item: T) => SpacingGap, merge: (kept: T, dup: T) => T = (kept) => kept): T[] {
   const kept: T[] = [];
   for (const item of sorted) {
     const g = gapOf(item);
     let dup = false;
     for (let i = kept.length - 1; i >= 0 && gapOf(kept[i]!).min >= g.min - EPS; i--) {
-      if (sameGap(gapOf(kept[i]!), g)) { dup = true; break; }
+      if (sameGap(gapOf(kept[i]!), g)) { kept[i] = merge(kept[i]!, item); dup = true; break; }
     }
     if (!dup) kept.push(item);
   }
