@@ -1,0 +1,11 @@
+pairAnchors before (2a308073d0) and after, median of 7 samples in us; the numbers after lines and dots are how many coincide, with a last subpath nothing matches.
+Apple M2 Max, node v24.24.0.
+4-gon old 2.37us new 0.63us
+12-gon old 7.19us new 1.02us
+200-gon old 332.69us new 13.39us
+40x8 compound old 874.15us new 282.73us
+lines 6 old 1524.42us new 7.45us
+lines 8 old 75673.46us new 7.63us
+dots 6 old 317.58us new 3.48us
+dots 8 old 21363.21us new 5.53us
+new 12: 10.32us 9.64us

@@ -6619,3 +6619,7 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): `cornerAt` answers for a corner the first anchor and the end of a closing line both
   name under either index, with the spec it is drawn by: null under both where the first anchor holds a zero radius
   over a cut stored on the closing line's end. It used to read the one slot it was asked for, as `cornerSpecAt` still does.
+- 2026-12-23 (the fixer's call): `crossingsAmong`, behind `mergeRegion` and grown outlines, reports two curves as crossing
+  only where they meet to within their coordinates' rounding and pass to each other's other side, or one ends on the
+  other at an angle. Curves within four millionths of their size of each other used to count, and so did a touch, two
+  curves running along each other, and a curve that ends running along another.
