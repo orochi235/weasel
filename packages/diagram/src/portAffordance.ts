@@ -31,6 +31,7 @@ import { ellipsePath, paintsLayer, viewToTransform } from '@weasel-js/core';
 import { createSettledCache } from '@weasel-js/geom/nd';
 import { boxIndex, boxesMeeting, keyedIndex } from './keyedIndex';
 import { frameFor, type FrameOptions } from './layoutFrame';
+import { outlineRegistry } from './outline';
 import { portsOf } from './ports';
 import type { DiagramNodeLike, DiagramNodeReader } from './trait';
 import type { Port } from './types';
@@ -215,7 +216,9 @@ export function createPortAffordance<TPose>(
     /** The region in the theme's look, and the look it was made in. */
     themed?: { look: PortLook; region: AffordanceRegion };
   };
-  const generation = participants.generation;
+  // Ports are cast onto outlines, so a registration shadowing one in use moves them with no scene edit.
+  const sourceGeneration = participants.generation;
+  const generation = sourceGeneration && ((): readonly unknown[] => [...sourceGeneration(), outlineRegistry.getVersion()]);
   const allPorts = (): PortAt[] => {
     const at: PortAt[] = [];
     for (const participant of participants()) {
