@@ -934,6 +934,10 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 - 2026-11-23 (font, audit round 78, the fixer's call): `enableLocalFontOutlines` keeps an outline face the app
   registered for the same variant rather than replacing it with the installed copy, and reports how many it kept;
   `replace: true` restores replacing. A face an earlier call registered is always replaced.
+- 2026-12-23 (font, scour fix 1157): a local outline face that replaces one an earlier local-font request registered
+  inherits that face's holds, so it stays until every request that wanted it lets go, and `enableLocalFontOutlines`
+  never does. So `disableMachineFontOutlines` leaves a face that call registered too. A face the app registers over
+  one, or unregisters, ends its holds.
 - 2026-11-20 (font, audit round 47): `parseBmFont` refuses an atlas with a glyph on any page but 0, naming it, since
   `registerFont` takes one atlas image per face and the renderer samples that one for every glyph. Whether the
   registry should take a URL per page instead is open.

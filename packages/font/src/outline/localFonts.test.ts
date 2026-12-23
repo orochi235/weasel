@@ -243,6 +243,55 @@ describe('enableLocalFontOutlines', () => {
     expect(listFontOutlines()).toEqual([]);
   });
 
+  describe('holds on a face several requests want', () => {
+    const inter = () => listFontOutlines().filter((f) => f.family === 'Inter').length;
+    const hold = (replace = false) => registerLocalFontOutlines({ replace }, true);
+    beforeEach(() => { vi.stubGlobal('queryLocalFonts', vi.fn(async () => [fontData('Inter', 'Regular')])); });
+
+    it('leaves a face enabled for good registered when a later hold on it is released', async () => {
+      await enableLocalFontOutlines();
+      (await hold()).release();
+      expect(inter()).toBe(1);
+      (await hold(true)).release();
+      expect(inter()).toBe(1);
+    });
+
+    it('leaves a face registered when it was enabled for good between two holds', async () => {
+      const first = await hold();
+      await enableLocalFontOutlines();
+      const second = await hold();
+      second.release();
+      expect(inter()).toBe(1);
+      first.release();
+      expect(inter()).toBe(1);
+    });
+
+    it.each([[0, 1, 2], [2, 1, 0], [1, 0, 2]])('drops a replaced face with the last of its holds (%i, %i, %i)', async (...order) => {
+      const all = [await hold(), await hold(true), await registerLocalFontOutlines()];
+      for (const i of order.slice(0, 2)) {
+        all[i]!.release();
+        all[i]!.release();
+        expect(inter()).toBe(1);
+      }
+      all[order[2]!]!.release();
+      expect(inter()).toBe(0);
+    });
+
+    it('ends its holds where the app unregisters the face or registers its own', async () => {
+      const first = await hold();
+      unregisterFontOutlines('Inter');
+      const second = await hold();
+      first.release();
+      expect(inter()).toBe(1);
+      registerFontOutlines('Inter', {}, 'https://example.com/inter.ttf');
+      const third = await hold(true);
+      second.release();
+      expect(inter()).toBe(1);
+      third.release();
+      expect(inter()).toBe(0);
+    });
+  });
+
   it('registers the rest when a glyph-ready subscriber drops or takes over a face as it lands', async () => {
     vi.stubGlobal('queryLocalFonts', vi.fn(async () => [
       fontData('Inter', 'Regular'), fontData('Inter', 'Bold'), fontData('Inter', 'Italic'),

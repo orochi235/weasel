@@ -194,11 +194,13 @@ function chooseFaces(
   return chosen.values();
 }
 
-/** The registrations this module made, which a later call may replace whatever `replace` says. */
-const registeredHere = new WeakSet<OutlineFaceInfo>();
-const sharedHolds = new WeakMap<OutlineFaceInfo, { count: number; release: () => void }>();
+/** The requests holding one face this module registered. `release` drops the face's current registration. */
+interface FaceHold { count: number; release: () => void }
 
-function retain(hold: { count: number; release: () => void }): () => void {
+/** The hold on each registration this module made. A later call may replace any of them, whatever `replace` says. */
+const holds = new WeakMap<OutlineFaceInfo, FaceHold>();
+
+function retain(hold: FaceHold): () => void {
   hold.count++;
   return () => { if (--hold.count === 0) hold.release(); };
 }
@@ -220,7 +222,7 @@ export async function enableLocalFontOutlines(
 /** The outline faces one request registered or shares, and the release of its hold on them. */
 export interface HeldLocalFontOutlines {
   readonly result: LocalFontOutlinesResult;
-  /** Lets go of this request's faces. Each is dropped once nothing else holds it, unless something has registered over it since. */
+  /** Lets go of this request's faces. Each is dropped once no other request holds it, unless the app has registered over it since. */
   release(): void;
 }
 
@@ -246,12 +248,12 @@ export async function registerLocalFontOutlines(
     const variant = parseFontStyle(font.style);
     const existing = outlineCssSource(family, variant.weight, variant.style)?.registration;
     families.add(family);
-    if (existing && !registeredHere.has(existing) && !opts.replace) {
+    const held = existing && holds.get(existing);
+    if (existing && !held && !opts.replace) {
       kept++;
       continue;
     }
-    const held = share && existing ? sharedHolds.get(existing) : undefined;
-    if (held && !opts.replace) {
+    if (held && share && !opts.replace) {
       releases.push(retain(held));
       continue;
     }
@@ -263,15 +265,12 @@ export async function registerLocalFontOutlines(
       // the collection file a second time.
       cssSrc: font.postscriptName ? `local(${cssString(font.postscriptName)})` : undefined,
     });
-    registeredHere.add(registration);
     faces++;
-    if (share) {
-      const hold = { count: 0, release };
-      sharedHolds.set(registration, hold);
-      releases.push(retain(hold));
-    } else {
-      releases.push(release);
-    }
+    // Requests holding the face this replaced still want one here, so their hold passes to the new registration.
+    const hold = held ?? { count: 0, release };
+    hold.release = release;
+    holds.set(registration, hold);
+    releases.push(retain(hold));
   }
   return {
     result: { families: [...families].sort((a, b) => a.localeCompare(b)), faces, kept },

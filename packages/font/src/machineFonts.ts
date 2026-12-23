@@ -156,7 +156,7 @@ function explicitFamilies(): string[] {
 }
 
 /** Return the families {@link enableMachineFontOutlines} upgraded to distance fields: every outline face it
- *  registered that nothing has registered over since. A face the app registered itself stays. */
+ *  registered that nothing else holds. A face the app or `enableLocalFontOutlines` registered stays. */
 export function disableMachineFontOutlines(): void {
   for (const release of machineOutlineReleases.splice(0)) release();
 }
