@@ -123,7 +123,7 @@ are what it is made of, and an emptied group is still a group.
 | `clip: 'outline'` | Clips children to the painter's silhouette. | Clips children to the silhouette of its `data.path`, else to its box. |
 
 - **Ink.** A mark whose fill resolves to none is hit along its outline, within the stroke's reach, and not
-  through its empty middle. The two fallback painters report a fill whatever the data says, so their whole
+  through its empty middle. One with no stroke either paints nothing, and a press goes through it. The two fallback painters report a fill whatever the data says, so their whole
   box or outline stays grabbable. A painter that declares no silhouette is hit anywhere in its box.
 - **A press on a node inside a group selects the outermost group above it**, unless a group is entered
   ([§3.3](03-the-tree.md)). A group, and a node that declares `consumesChildren`, can be

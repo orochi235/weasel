@@ -10,6 +10,7 @@ import { useCallback } from 'react';
 import { useActionsRegistry, useDepSource, useOptionalDepRegistry } from '@weasel-js/routing/react';
 import type { ActionsRegistry, SelectionApi } from '@weasel-js/routing';
 import { useSceneAdapter, asNodeId, type NodeId, SceneCanvas } from '@weasel-js/core';
+import type { Fill } from '@weasel-js/paint';
 import { pathFromD, type PolygonPath } from '@weasel-js/geom';
 import { createScene, createEnteredGroup } from '@weasel-js/core/engine';
 import { useSelection, useClipboardOps } from '@weasel-js/editing';
@@ -23,7 +24,8 @@ beforeAll(() => {
 });
 afterEach(() => cleanup());
 
-type D = { path?: PolygonPath };
+type D = { path?: PolygonPath; fill?: Fill };
+const FILL: Fill = { paint: { color: '#888' } };
 type P = { x: number; y: number; width: number; height: number };
 const box = (x: number, w = 30): P => ({ x, y: 0, width: w, height: 30 });
 const triangle = () => pathFromD('M 0 0 L 30 0 L 30 30 Z') as PolygonPath;
@@ -31,8 +33,8 @@ const triangle = () => pathFromD('M 0 0 L 30 0 L 30 30 Z') as PolygonPath;
 function setup(tool: 'select' | 'rect' = 'select') {
   const scene = createScene<D, 'main', P>({ systemLayers: [{ id: 'main' }] });
   scene.add({ id: asNodeId('g'), kind: 'group', layer: 'main', pose: box(0, 100), data: {} } as never);
-  scene.add({ id: asNodeId('a'), kind: 'mark', layer: 'main', parent: asNodeId('g'), pose: box(0), data: { path: triangle() } } as never);
-  scene.add({ id: asNodeId('f'), kind: 'mark', layer: 'main', pose: box(150), data: { path: triangle() } } as never);
+  scene.add({ id: asNodeId('a'), kind: 'mark', layer: 'main', parent: asNodeId('g'), pose: box(0), data: { path: triangle(), fill: FILL } } as never);
+  scene.add({ id: asNodeId('f'), kind: 'mark', layer: 'main', pose: box(150), data: { path: triangle(), fill: FILL } } as never);
   const entered = createEnteredGroup(scene);
   let sel!: SelectionApi;
   let actions!: ActionsRegistry;

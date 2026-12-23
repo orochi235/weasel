@@ -7,6 +7,7 @@ import { describe, it, expect, vi, beforeAll, afterEach } from 'vitest';
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { renderWithKeys as render } from '@weasel-js/react/testing/giveKeys';
 import { createModeRegistry, DEFAULT_MODES } from '@weasel-js/modes';
+import type { Fill } from '@weasel-js/paint';
 import { pathFromD, type PolygonPath } from '@weasel-js/geom';
 import { createModeTriggersContribution, SceneCanvas } from '@weasel-js/core';
 import { createScene, asNodeId, createEnteredGroup, useEnteredGroup, type EnteredGroupApi } from '@weasel-js/core/engine';
@@ -22,7 +23,8 @@ beforeAll(() => {
 });
 afterEach(() => cleanup());
 
-type D = { path?: PolygonPath };
+type D = { path?: PolygonPath; fill?: Fill };
+const FILL: Fill = { paint: { color: '#888' } };
 type P = { x: number; y: number; width: number; height: number };
 const box = (x: number, w = 30): P => ({ x, y: 0, width: w, height: 30 });
 const triangle = () => pathFromD('M 0 0 L 30 0 L 30 30 Z') as PolygonPath;
@@ -32,9 +34,9 @@ function setup(opts: { entered?: (scene: never) => EnteredGroupApi; overrides?: 
   const enter = vi.fn();
   const scene = createScene<D, 'main', P>({ systemLayers: [{ id: 'main' }] });
   scene.add({ id: asNodeId('g'), kind: 'group', layer: 'main', pose: box(0, 100), data: {} } as never);
-  scene.add({ id: asNodeId('a'), kind: 'mark', layer: 'main', parent: asNodeId('g'), pose: box(0), data: { path: triangle() } } as never);
-  scene.add({ id: asNodeId('b'), kind: 'mark', layer: 'main', parent: asNodeId('g'), pose: box(40), data: { path: triangle() } } as never);
-  scene.add({ id: asNodeId('f'), kind: 'mark', layer: 'main', pose: box(150), data: { path: triangle() } } as never);
+  scene.add({ id: asNodeId('a'), kind: 'mark', layer: 'main', parent: asNodeId('g'), pose: box(0), data: { path: triangle(), fill: FILL } } as never);
+  scene.add({ id: asNodeId('b'), kind: 'mark', layer: 'main', parent: asNodeId('g'), pose: box(40), data: { path: triangle(), fill: FILL } } as never);
+  scene.add({ id: asNodeId('f'), kind: 'mark', layer: 'main', pose: box(150), data: { path: triangle(), fill: FILL } } as never);
   const entered = opts.entered?.(scene as never);
   let sel!: SelectionApi;
   function Canvas() {

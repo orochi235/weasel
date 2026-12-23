@@ -46,6 +46,7 @@ export function trimmedOutline(local: Path, world: Path, pose: unknown, trim: St
 export function inkCovers(
   fill: Path, ink: NodeInk, trimmed: TrimmedOutline | undefined, x: number, y: number, opts: PickReach,
 ): boolean {
+  if (!ink.filled && !reaches(ink)) return false;
   const inside = pathContainsPoint(fill, x, y);
   if (ink.filled && inside) return true;
   // A stroke with no paint draws only its heads, so only they are grabbable.
@@ -59,6 +60,11 @@ export function inkCovers(
   if (trimmed.span && outlineWithin(trimmed.drawn, x, y, reach, slop, trimmed.span)) return true;
   // A fill's edge is grabbable by the tolerance alone, all the way round.
   return ink.filled && outlineWithin(fill, x, y, 0, opts.tolerance);
+}
+
+/** Whether `ink` puts anything down along the outline. */
+function reaches(ink: NodeInk): boolean {
+  return ink.outset > 0 || ink.inset > 0 || (ink.outsetPx ?? 0) > 0 || (ink.insetPx ?? 0) > 0;
 }
 
 /** The painted dash region, with pick slop around its boundary and any fill. */
