@@ -35,8 +35,13 @@ export interface Polyline {
   /** For each point, the arc-length fraction along (A, B). 0 at anchor A; for anchor-aligned, set to 0. */
   anchorT?: Float32Array;
   /** A closed contour's last anchor when it repeated the first point and was
-   *  dropped for that; the closing edge ends at it. */
+   *  dropped for that; the closing edge ends at it. The first of
+   *  `closeAnchors` where there are several. */
   closeAnchor?: number;
+  /** Every anchor dropped off a closed contour's end for repeating its first
+   *  point, in drawing order. Each one past the first ends a segment that
+   *  starts there too, such as a loop too small for the flattening to keep. */
+  closeAnchors?: readonly number[];
   /** Per-point stroke width, populated by the tessellator when the Stroke
    *  carries `vertexWidths`. Undefined means uniform `Stroke.width`. */
   widths?: Float32Array;
@@ -104,15 +109,18 @@ function createContourBuilder(origin: Polyline['origin']): ContourBuilder {
   let aB: number[] | null = null;
   let aT: number[] | null = null;
   let current: Polyline | null = null;
-  let dropped: number | undefined;
+  let dropped: number[] = [];
 
   const commit = (target: Polyline): void => {
     if (!pts || !aA || !aB || !aT) return;
     target.anchorA = new Uint32Array(aA);
     target.anchorB = new Uint32Array(aB);
     target.anchorT = new Float32Array(aT);
-    if (dropped !== undefined) target.closeAnchor = dropped;
-    dropped = undefined;
+    if (dropped.length > 0) {
+      target.closeAnchor = dropped[0];
+      target.closeAnchors = dropped;
+    }
+    dropped = [];
   };
 
   return {
@@ -232,17 +240,17 @@ function extractPolygon(p: PolygonPath, opts: ExtractOptions): Polyline[] {
  * straight closing edge written out as a curve (`anchorsToPath`, where the
  * last anchor sits on the first) repeats it twice. Exact equality is the right
  * test: the duplicate is a re-emission of the same number, and a near-miss is
- * a genuine (if tiny) segment the author asked for. Answers the anchor of the
- * first point dropped, in drawing order, when it was one.
+ * a genuine (if tiny) segment the author asked for. Answers the anchors
+ * dropped, in drawing order.
  */
-function dropDuplicateClosingPoint(pts: number[], aA: number[], aB: number[], aT: number[]): number | undefined {
-  let anchor: number | undefined;
+function dropDuplicateClosingPoint(pts: number[], aA: number[], aB: number[], aT: number[]): number[] {
+  const anchors: number[] = [];
   for (let n = pts.length / 2; n >= 2 && pts[0] === pts[(n - 1) * 2] && pts[1] === pts[(n - 1) * 2 + 1]; n--) {
-    anchor = aA[n - 1] === aB[n - 1] ? aA[n - 1] : undefined;
+    if (aA[n - 1] === aB[n - 1]) anchors.push(aA[n - 1]);
     pts.length -= 2;
     aA.length -= 1;
     aB.length -= 1;
     aT.length -= 1;
   }
-  return anchor;
+  return anchors.reverse();
 }

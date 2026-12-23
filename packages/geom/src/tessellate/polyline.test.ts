@@ -71,6 +71,7 @@ describe('extractPolylines', () => {
     const out = extractPolylines(p);
     expect(out[0].points).toEqual([0, 0, 10, 0, 0, 10]);
     expect(out[0].closeAnchor).toBe(3);
+    expect(out[0].closeAnchors).toEqual([3, 4]);
   });
 
   it('keeps a repeated point that is not the closing one', () => {
