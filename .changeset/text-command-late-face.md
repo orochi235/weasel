@@ -1,7 +1,7 @@
 ---
-"@weasel-js/renderer": patch
-"@weasel-js/svg": patch
-"@weasel-js/core": patch
+"@weasel-js/renderer": minor
+"@weasel-js/svg": minor
+"@weasel-js/core": minor
 ---
 
 Text drawn or exported from a command built before its face loaded uses the face's own small capitals and script sizes.
