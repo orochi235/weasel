@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
-import { stackAlong, type AlongBox } from './stackAlong';
+import type { AlongBox } from './alongBox';
+import { stackAlong } from './stackAlong';
 
 const GAP = 4;
 /** A box centered at `(x, y)` whose rows step down the normal at `deg` from straight down. */
@@ -34,4 +35,12 @@ test('a readout dropped into a new row is checked there too, where converging no
   // The two ends of a small top semicircle, their normals pointing at each other, 8 px apart: one row down puts the
   // second 8 px past the first on its other side, so it takes the row after.
   expect(stackAlong([box(-4, 0, { deg: -90 }), box(4, 0, { deg: 90 })], GAP)).toEqual([0, 2 * (12 + GAP)]);
+});
+
+test('a tall readout placed last leaves the ones it moves down clear of the rest', () => {
+  // Two rightward runs 40 px apart: the second readout steps down past the first, and the row it takes moves when the
+  // last readout, far to the side, makes the first row 36 px tall.
+  const boxes = [box(0, 0, { height: 10 }), box(0, 40, { height: 10 }), box(0, 0, { height: 10 }), box(500, 0, { height: 36 })];
+  const [, , drop] = stackAlong(boxes, GAP);
+  expect(Math.abs(drop! - 40)).toBeGreaterThanOrEqual(10);
 });
