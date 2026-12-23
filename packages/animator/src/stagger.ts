@@ -45,7 +45,7 @@ class CompositeHandle implements AnimationHandle {
   /** Children started and not yet done. */
   private running = 0;
   private finished = false;
-  /** While its first items start: one already done then does not end it before the rest start. */
+  /** While its first items start: neither one already done then nor a backward rate ends it. */
   private opening = true;
   private dispatching = false;
 
@@ -82,16 +82,17 @@ class CompositeHandle implements AnimationHandle {
     if (this.canceled || this.finished) return;
     const at = this.children.indexOf(h);
     if (at >= 0) this.children.splice(at, 1);
+    this.supervisor.doneWith(h);
     this.outstanding -= 1;
     this.running -= 1;
     if (this.outstanding <= 0) this.finish();
-    else if (!this.opening && !this.dispatching) this.rewound();
+    else if (!this.dispatching) this.rewound();
   }
 
-  /** Its first items have started: from here a backward run ends once none is running. */
+  /** Its first items have started: from its next frame a backward run ends once none is running.
+   *  Not at once, as whoever started it has yet to give it its time scale. */
   opened(): void {
     this.opening = false;
-    if (!this.canceled && !this.finished) this.rewound();
   }
 
   private finish(): void {
@@ -104,6 +105,7 @@ class CompositeHandle implements AnimationHandle {
   /** Played backward, it ends once every item running has run back to its start: the items
    *  still waiting are not reached going that way. */
   private rewound(): void {
+    if (this.opening) return;
     if (this.running <= 0 && !(this.supervisor.atEnd && this.pending.length > 0) && this.supervisor.rate() < 0) this.finish();
   }
 
@@ -119,6 +121,7 @@ class CompositeHandle implements AnimationHandle {
     }
     this.running += 1;
     this.children.push(h);
+    this.supervisor.waitOn(h);
     if (this.paused_) h.pause();
     if (this.timeScale_ !== 1) h.setTimeScale(this.timeScale_);
   }
@@ -141,7 +144,7 @@ class CompositeHandle implements AnimationHandle {
     } finally {
       this.dispatching = false;
     }
-    if (!this.opening && this.pending.length === 0) this.rewound();
+    if (this.pending.length === 0) this.rewound();
     this.waitFrom(virtualNow);
   }
 
@@ -151,11 +154,11 @@ class CompositeHandle implements AnimationHandle {
       if (this.ended()) return;
       const rate = this.supervisor.rate();
       if (rate === 0 || (!atEnd && rate < 0)) {
-        this.pending.push(...due.slice(k));
+        this.pending = this.pending.concat(due.slice(k));
         break;
       }
       const p = due[k]!;
-      this.supervisor.starting(atEnd, p.fire, atEnd ? 0 : virtualNow - Math.max(p.at, 0));
+      this.supervisor.starting(atEnd, p.fire, atEnd ? 0 : virtualNow - p.at);
     }
   }
 
@@ -284,20 +287,19 @@ function runStagger<TItem>(
       try {
         child = supervisor.cancelStartsOnError(() => {
           const handle = factory(item, i);
-          if (handle.id === supervisor.id) {
-            throw new Error(`animator.stagger: item ${i}'s factory returned its own stagger`);
+          if (supervisor.closesRing(handle)) {
+            throw new Error(`animator.stagger: item ${i}'s factory returned its own stagger, or one waiting on it`);
+          }
+          if (!supervisor.owns(handle)) {
+            throw new Error(`animator.stagger: item ${i}'s factory returned another animator's animation; start each item on the stagger's own animator`);
           }
           return handle;
         });
       } catch (err) {
         // An item that cannot start ends the stagger, the items started before it with it: left
         // registered, it would wait on that item for good.
-        try { composite.cancel(); } catch { /* Preserve the factory error. */ }
+        try { composite.cancel(); } catch { /* Preserve the start's error. */ }
         throw err;
-      }
-      if (!supervisor.owns(child)) {
-        composite.cancel();
-        throw new Error(`animator.stagger: item ${i}'s factory returned another animator's animation; start each item on the stagger's own animator`);
       }
       // Added before it is watched: a child that has already left is heard done at once.
       composite.addChild(child);

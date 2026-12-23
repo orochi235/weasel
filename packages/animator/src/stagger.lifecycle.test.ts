@@ -272,3 +272,13 @@ it('starts overdue nested items in due-time order', () => {
   advance(16);
   expect(started).toEqual([0, 10]);
 });
+
+it('starts an item as far in as its delay is below 0', () => {
+  const { animator, advance } = mountAnimator();
+  const seen: number[] = [];
+  animator.stagger([0], () => -50, () => animator.tween({
+    from: 0, to: 1, ms: 100, easing: (t) => t, onTick: (v) => { seen.push(v); },
+  }));
+  advance(16);
+  expect(seen[0]).toBeCloseTo(0.66, 5);
+});

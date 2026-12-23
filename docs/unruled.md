@@ -6757,3 +6757,9 @@ Calls the lanes made without a ruling:
   run. On equal loss it makes fewer changes inside runs, then writes the shorter string. Keeping runs whole and
   counting escaped output was the alternative, which let an escape or where a run happened to be cut decide how much
   styling survived.
+
+## Audit scour fix 1159 (2026-12-23): a stagger's `onTick` form
+
+- 2026-12-23 (the fixer's call): `animator.stagger(items, delay)`'s `.tween` and `.spring` refuse, in the types, their
+  `onTick` form for items whose type a target fits: `unknown`, `object`, `{}`, or an interface a target satisfies. A
+  target among them would be moved, by values typed apart from its own. Such a caller names a `target` or uses `.each`.

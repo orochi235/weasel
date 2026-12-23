@@ -24,6 +24,12 @@ export interface Supervisor {
   /** Whether `handle` is one this animator started, by its id: a composite watches its children
    *  by id, and another animator's ids mean nothing here. */
   owns(handle: AnimationHandle): boolean;
+  /** Whether `handle` is this composite, or a stagger waiting on it, directly or through others:
+   *  were it to wait on that, neither would ever leave. */
+  closesRing(handle: AnimationHandle): boolean;
+  /** Counts `handle` among what this composite waits on, until `doneWith` or its own end. */
+  waitOn(handle: AnimationHandle): void;
+  doneWith(handle: AnimationHandle): void;
   /** How far into its clock it was registered, in virtual ms: a composite started late, as an
    *  outer one's item that came due between frames. Its children due by then start that late. */
   readonly ahead: number;
@@ -83,12 +89,38 @@ export interface SupervisorHost {
   rateOf(id: number): number;
 }
 
+/** Which live staggers wait on which. Loops are left out: one moves on by `next`, not by its
+ *  pass leaving, so a ring through a loop may still end. */
+function createWaits() {
+  const waits = new Map<number, Set<number>>();
+  return {
+    open(id: number): void { waits.set(id, new Set()); },
+    close(id: number): void { waits.delete(id); },
+    add(id: number, child: number): void { if (waits.has(child)) waits.get(id)?.add(child); },
+    drop(id: number, child: number): void { waits.get(id)?.delete(child); },
+    /** Whether `from` is `to`, or waits on it. */
+    reaches(from: number, to: number): boolean {
+      if (from === to) return true;
+      if (!waits.get(from)?.size) return false;
+      // Walking a set reaches what is added to it on the way.
+      const seen = new Set([from]);
+      for (const id of seen) {
+        if (id === to) return true;
+        for (const child of waits.get(id) ?? []) seen.add(child);
+      }
+      return false;
+    },
+  };
+}
+
 /** Makes the animator's supervisor factory: each is a registered animation whose tick never
  *  finishes, so loop and stagger sit in the id table and answer `cancel`, `cancelKey` and
  *  `isActive`. */
 export function supervisors(host: SupervisorHost): SupervisorFactory {
+  const waits = createWaits();
   return ({ kind, cancelKey, label }) => {
     const id = host.nextId();
+    if (kind === 'stagger') waits.open(id);
     const atEnd = host.atEnd();
     const ahead = host.ahead();
     let onCancelCb: (() => void) | undefined;
@@ -108,6 +140,7 @@ export function supervisors(host: SupervisorHost): SupervisorFactory {
         return false;
       },
       onCancel: () => {
+        waits.close(id);
         if (onCancelCb) onCancelCb();
         else canceledEarly = true;
       },
@@ -128,6 +161,9 @@ export function supervisors(host: SupervisorHost): SupervisorFactory {
       atEnd,
       ahead,
       owns: (handle) => host.issued(handle.id),
+      closesRing: (handle) => waits.reaches(handle.id, id),
+      waitOn: (handle) => waits.add(id, handle.id),
+      doneWith: (handle) => waits.drop(id, handle.id),
       starting: host.starting,
       cancelStartsOnError: host.cancelStartsOnError,
       setOnCancel: (cb) => {
@@ -146,7 +182,10 @@ export function supervisors(host: SupervisorHost): SupervisorFactory {
       },
       setOnFrame: (cb) => { onFrameCb = cb; },
       sleep: (ms) => host.sleep(id, ms),
-      finish: () => host.finish(id),
+      finish: () => {
+        waits.close(id);
+        host.finish(id);
+      },
       cancelKey,
     };
   };

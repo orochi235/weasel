@@ -1,7 +1,9 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { createTarget, type Target } from './target';
-import type { StaggerItemSpringOptions, StaggerItemTweenOptions } from './staggerTypes';
+import type {
+  OffTargets, StaggerItemSpringOptions, StaggerItemTweenOptions, StaggerSpringOptions, StaggerTweenOptions,
+} from './staggerTypes';
 import { useAnimator } from './useAnimator';
 
 function mountAnimator() {
@@ -129,4 +131,34 @@ it('requires a shared target value type for implicit target options', () => {
   expectTypeOf<StaggerItemSpringOptions<WithLabel>>().toBeNever();
   expectTypeOf<StaggerItemTweenOptions<MixedTargets>>().toBeNever();
   expectTypeOf<StaggerItemSpringOptions<MixedTargets>>().toBeNever();
+});
+
+it('offers the onTick form only where no item can be a target', () => {
+  type Tween<TItem> = OffTargets<TItem, StaggerTweenOptions<string, TItem>>;
+  type Spring<TItem> = OffTargets<TItem, StaggerSpringOptions<{ x: number }, TItem>>;
+  interface Readable { committed(): unknown }
+  expectTypeOf<Tween<unknown>>().toBeNever();
+  expectTypeOf<Spring<unknown>>().toBeNever();
+  expectTypeOf<Tween<object>>().toBeNever();
+  expectTypeOf<Spring<object>>().toBeNever();
+  expectTypeOf<Tween<Readable>>().toBeNever();
+  expectTypeOf<Spring<Readable>>().toBeNever();
+  expectTypeOf<Tween<string | object>>().toBeNever();
+  type Plain = string | number | { id: string };
+  expectTypeOf<Tween<string>>().toEqualTypeOf<StaggerTweenOptions<string, string>>();
+  expectTypeOf<Tween<number>>().toEqualTypeOf<StaggerTweenOptions<string, number>>();
+  expectTypeOf<Tween<{ id: string }>>().toEqualTypeOf<StaggerTweenOptions<string, { id: string }>>();
+  expectTypeOf<Tween<Plain>>().toEqualTypeOf<StaggerTweenOptions<string, Plain>>();
+  expectTypeOf<Spring<Plain>>().toEqualTypeOf<StaggerSpringOptions<{ x: number }, Plain>>();
+
+  const { animator } = mountAnimator();
+  const plain: Plain[] = [];
+  const hidden: unknown[] = [];
+  const onTick = (): void => {};
+  animator.stagger(plain, 0).tween({ from: 0, to: 1, ms: 10, onTick });
+  animator.stagger(plain, 0).spring({ from: 0, to: 1, onTick });
+  // @ts-expect-error an unknown item may be a target
+  animator.stagger(hidden, 0).tween({ from: 0, to: 1, ms: 10, onTick });
+  // @ts-expect-error an unknown item may be a target
+  animator.stagger(hidden, 0).spring({ from: 0, to: 1, onTick });
 });
