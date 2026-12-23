@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { MenuEntry } from '@weasel-js/menu';
-import type { HudKeyEvent } from '../widget';
-import { THEME_METRICS as m, measureBy } from './menu.fixture';
+import type { HudDrawCtx, HudKeyEvent } from '../widget';
+import { THEME, THEME_METRICS as m, measureBy } from './menu.fixture';
 import { createMenuWidget, type MenuWidget } from './menuWidget';
 import { numberChips } from './valueRows';
 
@@ -26,6 +26,8 @@ function click(w: MenuWidget, index: number): void {
   w.onPointer({ type: 'down', ...at, native: null });
   w.onPointer({ type: 'up', ...at, native: null });
 }
+
+const ctx = { dims: { width: 800, height: 600 }, defaultFont: 'Inter', tokens: THEME, color: () => undefined } as never as HudDrawCtx;
 
 afterEach(() => { vi.useRealTimers(); });
 
@@ -105,5 +107,25 @@ describe('a HUD menu redrawn while one of its rows is in use', () => {
     type(w, 'Enter', 'x');
     click(w, 1);
     expect(w.textInput!.read()).toBeNull();
+  });
+
+  it('draws the redrawn rows when the edit they end throws from its setter', () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const w = widget([text('name', () => { throw new Error('rejected'); }), item('cut')]);
+    type(w, 'Enter', 'x');
+    const revision = w.deps!(ctx)[0];
+    w.setEntries([item('a'), item('b'), item('c'), item('d')]);
+    expect(w.bounds.height).toBe(2 * m.padY + 4 * m.rowHeight);
+    expect(w.deps!(ctx)[0]).not.toBe(revision);
+    expect(logged).toHaveBeenCalledOnce();
+    logged.mockRestore();
+  });
+
+  it('asks for a redraw when Enter commits to a setter that throws', () => {
+    const w = widget([text('name', () => { throw new Error('rejected'); })]);
+    type(w, 'Enter', 'x');
+    const revision = w.deps!(ctx)[0];
+    expect(() => type(w, 'Enter')).toThrow('rejected');
+    expect(w.deps!(ctx)[0]).not.toBe(revision);
   });
 });

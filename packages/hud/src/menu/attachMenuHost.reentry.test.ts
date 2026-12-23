@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { MenuHost, OpenMenu } from '@weasel-js/core';
 import type { MenuEntry } from '@weasel-js/menu';
 import { createHud } from '../hud';
@@ -51,6 +51,29 @@ describe('attachMenuHost with a host that changes while a menu comes down', () =
     expect(host.current()).toBeNull();
     expect(hud.widgets()).toHaveLength(0);
     detach();
+  });
+
+  it('shows the menu that replaces one whose text row throws as it commits, or the one it opened first', () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const hud = createHud();
+    const host = fakeHost();
+    const detach = attachMenuHost(hud, host, opts);
+    let reopen = false;
+    const rejecting = (): MenuEntry => ({
+      kind: 'text', key: 'name', label: 'Name', value: 'a',
+      set: () => { if (reopen) host.show([item('follow')]); throw new Error('rejected'); },
+    });
+    for (reopen of [false, true]) {
+      host.show([rejecting()]);
+      hud.focused!.onKey!(keydown('Enter'));
+      hud.focused!.onKey!(keydown('x'));
+      host.show([item('replacement')]);
+      expect(hud.widgets().map((w) => w.id)).toEqual([`weasel-menu-${host.current()!.seq}`]);
+      expect(host.current()!.entries[0]!.key).toBe(reopen ? 'follow' : 'replacement');
+      expect(hud.focused).toBe(hud.widgets()[0]);
+    }
+    detach();
+    logged.mockRestore();
   });
 });
 

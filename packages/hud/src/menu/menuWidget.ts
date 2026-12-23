@@ -160,7 +160,8 @@ export function createMenuWidget(opts: MenuWidgetOptions): MenuWidget {
   let disposed = false;
   const typing = createTextEditor(texts, rev.changed, lineOf);
   const chips = createChipHold(c, (x, y) => chipUnder(c, placed(), metrics(), x, y), opts.repeat);
-  c.subscribe(() => { leaveHidden(c, typing); panels.replace(); rev.changed(); });
+  // Leaving an edit runs its row's setter, which may throw with the menu already changed.
+  c.subscribe(() => { try { leaveHidden(c, typing); } finally { panels.replace(); rev.changed(); } });
   /** Scroll `level` to `y`, redrawing when its rows moved. */
   const scrollTo = (level: number, y: number) => { if (panels.scrollTo(level, y)) rev.changed(); };
   /** Scroll the level the keys move in to show its highlighted row. */
