@@ -39,6 +39,8 @@ export interface RigNodeParts {
 }
 
 interface Reading extends RigNodeParts {
+  scene: unknown;
+  node: NodeId;
   /** What the parts were read from: every node, its container, and its data, to tell when they are stale. */
   refs: unknown[];
   /** What was resolved from elsewhere to read them, compared by content since each reading makes it anew: the
@@ -160,7 +162,7 @@ function read<TPose>(
 
   const names = new Set(skeleton.joints.map((joint) => joint.name));
   const out: Reading = {
-    skeleton, bindings: {}, skins: {}, refs: [descriptor, restPath, id, node.data], resolved: [at], dangling: [], pathless: [],
+    scene, node: id, skeleton, bindings: {}, skins: {}, refs: [scene, id, descriptor, restPath, node.data], resolved: [at], dangling: [], pathless: [],
   };
   for (const child of rigMembersOf(scene, id)) {
     const n = scene.get(child)!;
@@ -244,7 +246,8 @@ export interface UseRigNodeOptions<TPose>
  * target they were started on and show through the new one, so a joint that was renamed stops moving.
  * A bake stops what is animating it and leaves it at the bind pose and unplaced, since the nodes it
  * binds then hold the baked frame as their rest. A node with a skin and no path to bend is left out, with a warning. While the rig
- * node is deleted or has no skeleton, the last rig holds.
+ * node is deleted or has no skeleton, the last rig holds. Given another `scene` or `node`, it starts
+ * afresh on that rig, as if just mounted.
  */
 export function useRigNode<TPose>(options: UseRigNodeOptions<TPose>): Rig {
   const { scene, node, apply, descriptor, restPath, storePath, painting } = options;
@@ -257,7 +260,6 @@ export function useRigNode<TPose>(options: UseRigNodeOptions<TPose>): Rig {
   const readNow = (): Reading =>
     read(scene, node, descriptor ?? (AUTO_POSE_DESCRIPTOR as PoseDescriptor<TPose>), painted, restPath ?? dataRestPath);
   const next = useMemo(
-    // A rig node deleted, or its skeleton taken away, keeps the last rig: an undo can bring it back.
     () => ((scene.get(node)?.data as RigNodeData | null | undefined)?.skeleton ? readNow() : null),
     // `version` is what says the scene may answer differently.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -265,10 +267,14 @@ export function useRigNode<TPose>(options: UseRigNodeOptions<TPose>): Rig {
   );
   // Each read makes new objects; the rig must outlive a read that found nothing changed.
   const [held, setHeld] = useState(() => next ?? readNow());
-  const parts = next === null || sameReading(held, next) ? held : next;
+  let parts = held;
+  if (next !== null) parts = sameReading(held, next) ? held : next;
+  // A rig node deleted, or its skeleton taken away, keeps the last rig: an undo can bring it back. A node this rig
+  // was never read from has no last rig, and throws as it would on mount.
+  else if (held.scene !== scene || held.node !== node) parts = readNow();
   if (parts !== held) setHeld(parts);
   useRigNodeWarnings(node, parts);
-  const seat = useRigSeat(parts.skeleton);
+  const seat = useRigSeat(parts.skeleton, scene, node);
   const rig = useSeatedRig({
     scene, skeleton: parts.skeleton, bindings: parts.bindings, skins: parts.skins, apply, descriptor, restPath, storePath,
   }, seat);
