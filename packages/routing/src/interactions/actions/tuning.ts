@@ -115,12 +115,14 @@ function wrapInvoker(outer: Invoker, params: ActionParams): Invoker {
 }
 
 /** The params `action`'s invoker runs with when a binding passes `given`: each tuning wrapped around it, a later
- *  one's over an earlier one's, and `given` over them all, as the wrapped `run` and `start` layer them. */
-export function invokedParams(action: Pick<Action, 'invoker'>, given?: Record<string, unknown>): Record<string, unknown> {
+ *  one's over an earlier one's, and `given` over them all, as the wrapped `run` and `start` layer them. An action
+ *  with no invoker, which can still show a preview, is read by the tunings wrapped around its `enabled`. */
+export function invokedParams(action: Pick<Action, 'invoker' | 'enabled'>, given?: Record<string, unknown>): Record<string, unknown> {
   const tunings: ActionTuning[] = [];
   for (let w = action.invoker, rec = w && WRAPS.get(w); rec; w = rec.inner, rec = WRAPS.get(w)) {
     if (rec.params) tunings.unshift(...asTunings(rec.params));
   }
+  if (!action.invoker && action.enabled) tunings.push(...asTunings(FN_WRAPS.get(action.enabled)?.params ?? []));
   return tunedParams(tunings, given);
 }
 
