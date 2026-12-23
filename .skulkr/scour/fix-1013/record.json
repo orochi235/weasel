@@ -1,0 +1,368 @@
+{
+ "run": 1013,
+ "areas": [
+  {
+   "area": "history",
+   "ledgerCommit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "3439c86b421bdc767d4d81373d7df12c8de9730e",
+     "defects": [
+      {
+       "id": "D23",
+       "recurrent": true,
+       "files": [
+        "packages/history/src/walk.ts",
+        "packages/history/src/journal.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": true,
+       "files": [
+        "packages/history/src/walk.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/walk.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/journal.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/journal.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/restore.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/serialized.ts",
+        "packages/history/src/walk.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/serialized.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/restore.ts",
+        "packages/history/src/walk.ts",
+        "packages/history/src/snapshotShape.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/snapshotShape.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/walk.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/walk.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/forks.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/forks.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/forks.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/forks.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D23",
+       "verdict": "question",
+       "line": "[D23] Failed journal redo unwinds later edits (scour) | question (Can replay preserve each journal run’s boundaries so rollback touches only the runs it reached? This needs to cover restored entries as well.)",
+       "sha": null
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] Failed batch inverts a no-op (scour) | fixed 756efde4c3",
+       "sha": "756efde4c3"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Selection setter failures behave differently in `goto` and `undo` (scour) | fixed 8a21e062a6",
+       "sha": "8a21e062a6"
+      },
+      {
+       "id": "D22",
+       "verdict": "question",
+       "line": "[D22] Interleaved child edits survive outer cancellation (scour) | question (Exact cancellation needs a chronological log of adapter writes across nested journals. The current depth tracking cannot represent a child editing on both sides of an outer edit.)",
+       "sha": null
+      },
+      {
+       "id": "D28",
+       "verdict": "question",
+       "line": "[D28] Dropping redo changes sibling cancellation order (scour) | question (The cancellation log in D22 needs to track adapter writes. Dropping redo changes the stack without writing to the adapter.)",
+       "sha": null
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Strict replay invokes `onSkip` (scour) | fixed 11efad3028",
+       "sha": "11efad3028"
+      },
+      {
+       "id": "D24",
+       "verdict": "question",
+       "line": "[D24] Restore loses replay-memory pairing when rebuilt ops omit keys (scour) | question (The optional snapshot metadata needs to preserve the recorded pairing through serialization and session-only filtering.)",
+       "sha": null
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Serialized redo ordering is documented incorrectly (scour) | fixed b583206f27",
+       "sha": "b583206f27"
+      },
+      {
+       "id": "D16",
+       "verdict": "duplicate",
+       "line": "[D16] Restore loses reordered replay-memory pairing (scour) | duplicate of D24. Both occur when the rebuilder omits recording-time keys.",
+       "sha": null
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] Reversed branch chains cause quadratic validation (scour) | fixed d98cd93a04. A throwaway probe reproduced the repeated scans and verified the fix.",
+       "sha": "d98cd93a04"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Failed walk leaves the live selection changed (scour) | fixed 8a21e062a6",
+       "sha": "8a21e062a6"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Failed `goto` can change state without notifying observers (scour) | fixed c60f1fc09a, de75b635df",
+       "sha": "c60f1fc09a"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Deep branch eviction overflows the call stack (scour) | fixed 3186c10351. A throwaway probe reproduced the overflow and verified eviction of a 15,000-branch chain.",
+       "sha": "3186c10351"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Eviction callbacks see orphaned branches (scour) | fixed 1a55e91253",
+       "sha": "1a55e91253"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Floor-only clear emits no notification (scour) | fixed 976ddead09",
+       "sha": "976ddead09"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Eviction callbacks run before the push is published (scour) | fixed 1a55e91253",
+       "sha": "1a55e91253"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour1013-history-b1",
+     "verify": {
+      "ok": true,
+      "files": 37,
+      "testFiles": {
+       "failed": 0,
+       "passed": 539,
+       "total": 539
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.6248998,
+     "minutes": 7.7400166666666665
+    },
+    {
+     "n": 2,
+     "on": "c44ef1cf4b3a55fb88459438cffbb0056e93018d",
+     "defects": [
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/entryOps.ts",
+        "packages/history/src/recording.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/entryOps.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/journalSlot.ts",
+        "packages/history/src/history.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/journalSlot.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/createSwapOp.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/versionClock.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": true,
+       "files": [
+        "packages/history/src/op.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D13",
+       "verdict": "not a defect",
+       "line": "[D13] scour, reused operation dropped from history | not a defect (no longer applies). Elision already tracks each batch position independently.",
+       "sha": null
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] scour, touched IDs change after restore | fixed `f93bebbe46`",
+       "sha": null
+      },
+      {
+       "id": "D15",
+       "verdict": "question",
+       "line": "[D15] scour, outer cancellation resurrects an undone edit | question (how should journal traversal capture reversible writes?). Reproduced. `HistoryStep.applied` alone cannot supply the return operation for a coalesced undo, so exact cancellation needs a shared log that captures both directions at the write site.",
+       "sha": null
+      },
+      {
+       "id": "D21",
+       "verdict": "question",
+       "line": "[D21] scour, outer cancellation activates two siblings | question (how should the shared cancellation log close children while preserving the active slot on failure?). Reproduced. The same redesign needs to unwind writes without resuming children.",
+       "sha": null
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] scour, swapping to `false` skips undo | fixed `ec886fea0f`",
+       "sha": null
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] scour, nested steps reach observers out of order | fixed `aaab2f38a3`",
+       "sha": null
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] scour, throwing replay-memory handoff leaves the entry on the wrong stack | fixed `edce86525c`",
+       "sha": null
+      }
+     ],
+     "commits": 4,
+     "branch": "scour1013-history-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 37,
+      "testFiles": {
+       "failed": 0,
+       "passed": 539,
+       "total": 539
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 0.4445116,
+     "minutes": 3.0002166666666668
+    }
+   ]
+  }
+ ],
+ "commit": "3439c86b421bdc767d4d81373d7df12c8de9730e",
+ "on": "main",
+ "started": "2026-12-22T22:50:43.131Z"
+}

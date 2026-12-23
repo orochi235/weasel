@@ -13,6 +13,7 @@
   "packages/history/src/op.ts",
   "packages/history/src/recording.ts",
   "packages/history/src/restore.ts",
+  "packages/history/src/rollback.ts",
   "packages/history/src/serialized.ts",
   "packages/history/src/snapshotShape.ts",
   "packages/history/src/stackTime.ts",
@@ -115,6 +116,84 @@
    "at": "2026-12-03T04:59:02.247Z",
    "matcher": "claude-opus-5-5",
    "findings": 1
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.1469322,
+   "minutes": 0.07283333333333333,
+   "at": "2026-12-22T15:57:42.420Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "41b79be53fe0747c2bb511a86edd4a503f632ad3",
+   "findings": 1
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.39488890000000004,
+   "minutes": 2.0609333333333333,
+   "at": "2026-12-22T15:59:48.410Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.44822510000000004,
+   "minutes": 2.6127333333333334,
+   "at": "2026-12-22T16:02:27.769Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.3690595,
+   "minutes": 1.6253166666666667,
+   "at": "2026-12-22T16:04:08.427Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.3788642,
+   "minutes": 1.7349333333333332,
+   "at": "2026-12-22T16:05:55.147Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.44362460000000004,
+   "minutes": 2.8143000000000002,
+   "at": "2026-12-22T16:08:44.905Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.4756341,
+   "minutes": 2.4777666666666667,
+   "at": "2026-12-22T16:11:15.914Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -354,7 +433,615 @@
      8
     ]
    }
+  },
+  {
+   "id": "D11",
+   "claim": "Snapshot validation rescans all unresolved branches in serialized order, so a chain of nested branches listed deepest first resolves one per scan and costs quadratic time on restore",
+   "where": "packages/history/src/snapshotShape.ts (unreachedBranch)",
+   "severity": "low",
+   "scenario": "A saved history whose chain of valid nested branches is serialized deepest first: each scan resolves only one more branch and revisits all the others, so synchronous validation grows quadratically and can delay opening the history",
+   "fix": [
+    "packages/history/src/snapshotShape.ts"
+   ],
+   "size": "function",
+   "cause": "reachability repeatedly scans unresolved branches instead of indexing them by fork point",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A failed batch can undo an edit that its no-op never made",
+   "where": "packages/history/src/entryOps.ts:91 (applyAllOrNothing)",
+   "severity": "medium",
+   "scenario": "A batch includes an insertion that reports false because the item already exists, followed by an op that throws before writing. Rollback calls the insertion's inverse, which can remove the pre-existing item. Rollback should invert only the operations that changed state.",
+   "size": "design",
+   "cause": "rollback tracks completed calls rather than mutations",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     11,
+     13,
+     14,
+     15,
+     16
+    ]
+   },
+   "fix": [
+    "packages/history/src/walk.ts"
+   ]
+  },
+  {
+   "id": "D13",
+   "claim": "A reused op can be dropped from the entry even when one of its occurrences changed state",
+   "where": "packages/history/src/entryOps.ts:129 (recordedOps)",
+   "severity": "medium",
+   "scenario": "A batch runs the same elidable add-if-missing Op twice. The first call adds the item and the second reports noop. Both occurrences are dropped because idle.includes matches the shared object, so the addition cannot be undone.",
+   "fix": [
+    "packages/history/src/entryOps.ts",
+    "packages/history/src/recording.ts"
+   ],
+   "size": "function",
+   "cause": "no-op elision uses object identity instead of batch position",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Pending journal edits can be serialized against the wrong undo baseline",
+   "where": "packages/history/src/history.ts:149 (createHistory)",
+   "severity": "medium",
+   "scenario": "Apply a document edit, open a journal, and edit the same value again. Save the current document and history.serialize() before committing the journal. The document contains the journal's value, but the saved history's top entry describes the earlier value. Undo and redo after reload cross the earlier edit and cannot recover the saved value.",
+   "fix": [
+    "packages/history/src/historyTypes.ts"
+   ],
+   "size": "design",
+   "cause": "serialization ignores journal edits already applied to the adapter",
+   "confidence": "likely",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Cancelling an outer journal can resurrect an edit it already undid",
+   "where": "packages/history/src/journal.ts:182 (cancelInside)",
+   "severity": "medium",
+   "scenario": "In an outer journal change x from 0 to 1. In a child change x from 1 to 2 and suspend it. Undo the outer edit, then apply an unrelated y edit in the outer journal, retiring its redo. Cancelling the outer journal now undoes y and then the child's x edit, restoring x to 1. The outer cancellation should restore x to 0. Returning to a saved depth cannot recover the outer entry that would have to be undone after the child.",
+   "fix": [
+    "packages/history/src/journalSlot.ts",
+    "packages/history/src/history.ts"
+   ],
+   "size": "design",
+   "cause": "suspended child ancestry is tracked by stack depth only",
+   "confidence": "sure",
+   "recurs": "D3",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     13,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Restoring a coalesced entry can lose the op correspondence needed to transfer replay memory",
+   "where": "packages/history/src/serialized.ts:218 (opToSerial)",
+   "severity": "medium",
+   "scenario": "Coalesce two absolute edits keyed by target, with the second batch listing the same two targets in reverse order. Save and restore through a rebuilder that reconstructs apply, invert and replayMemory from the stored arguments but leaves the optional coalesceKey unset. Undo runs the base ops, then passMemory sees two unkeyed ops per half and transfers neither memory. A redo can therefore apply an edit whose undo was skipped. The correspondence survived in the live entry and should survive the snapshot too.",
+   "fix": [
+    "packages/history/src/restore.ts",
+    "packages/history/src/walk.ts",
+    "packages/history/src/snapshotShape.ts"
+   ],
+   "size": "design",
+   "cause": "wire format omits the pairing information used on replay",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A throwing replay-memory handoff leaves an applied step on the wrong stack",
+   "where": "packages/history/src/walk.ts:109 (stepBack)",
+   "severity": "medium",
+   "scenario": "A custom coalescing op publishes replay memory through a pass callback that throws when the receiving owner is disposed. Undo applies the inverse successfully and then throws in passMemory before moving the entry to redo or reporting a version change. A retry undoes the same entry again. Redo has the same ordering.",
+   "fix": [
+    "packages/history/src/op.ts"
+   ],
+   "size": "design",
+   "cause": "extensible handoff runs after applying but before committing the stack move",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14,
+    16
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Restore accepts snapshots missing the required dropped-entry count",
+   "where": "packages/history/src/snapshotShape.ts:35 (snapshotFault)",
+   "severity": "low",
+   "scenario": "Read a stored wire snapshot whose droppedEntries field was lost or changed to a string. Even strict restore replaces the current stacks and reports success because the validator never checks that field, although SerializedHistory requires it and restore promises to refuse malformed snapshots whole.",
+   "size": "line",
+   "cause": "required wire field omitted from shape validation",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Eviction callbacks can publish a snapshot with orphaned branches",
+   "where": "packages/history/src/forks.ts:85 (evictFloor)",
+   "severity": "medium",
+   "scenario": "In branching history with limit 2, push A and B, undo B, push C to keep B as a future at A, then push D to evict A. An onEvict callback serializing history sees A already removed from undo while the floor still names A's predecessor. The snapshot drops B even though A is about to become the floor and B stays reachable.",
+   "size": "function",
+   "cause": "callback runs between removing the undo entry and advancing the floor",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    16
+   ],
+   "sources": {
+    "codex": [
+     11,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Swapping a boolean to false can silently skip the undo entry",
+   "where": "packages/history/src/createSwapOp.ts:29 (createSwapOp)",
+   "severity": "medium",
+   "scenario": "Make a swap with before true, after false and emit: value => (enabled = value). The assignment callback typechecks as a void-returning emitter. The swap changes enabled to false but forwards the assignment's false result to history, which interprets it as a no-op and skips the undo entry.",
+   "size": "line",
+   "cause": "apply leaks the void callback's runtime return value",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Cancelling an outer journal can temporarily leave two sibling journals active and lose the active slot",
+   "where": "packages/history/src/journal.ts:182 (cancelInside)",
+   "severity": "medium",
+   "scenario": "Suspend edited child A, then open, edit, and suspend B on a different value. Resume A without editing and cancel the outer journal. B sorts first and is resumed directly while A still reports active. When B closes it clears the slot. An observer of B's close can now edit the outer history even though A is active, and if B's cancellation throws before close, the outer journal instead retains two active children.",
+   "fix": [
+    "packages/history/src/journalSlot.ts"
+   ],
+   "size": "function",
+   "cause": "cancellation resumes children outside the active-slot guard",
+   "confidence": "sure",
+   "recurs": "D8",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Cancelling a nested journal loses the baseline when one child edits on both sides of an outer edit",
+   "where": "packages/history/src/journal.ts:146 (createChildren)",
+   "severity": "medium",
+   "scenario": "Start x at 0. A child writes x=1 and suspends, the outer journal writes x=2, and the resumed child writes x=3. Cancel the outer journal. The last child edit replaces its saved depth with 1, so cancellation first undoes the child to x=0, then inverts the outer write to x=1. The outer session is closed with its first edit still visible. There is only one child, so the documented caveat about interleaved siblings does not cover this sequence.",
+   "size": "design",
+   "cause": "one depth per child loses ordering across suspend and resume",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A failed redo can apply the inverse of a later journal edit to a value that edit never touched",
+   "where": "packages/history/src/entryOps.ts:72 (settleApart)",
+   "severity": "high",
+   "scenario": "Commit a journal containing a coalesced x edit, an unkeyed op that can throw before writing on redo, an unkeyed write y=1 from y=0, and a coalesced y edit from y=1 to y=3. Undo the session, then redo while the second op throws. Once the x forward op runs, settleApart replays the base inverse of the later coalesced y edit even though neither y entry ran. The shared y=1 write is filtered out, leaving y=1 instead of y=0 with the session still on redo.",
+   "fix": [
+    "packages/history/src/walk.ts",
+    "packages/history/src/journal.ts"
+   ],
+   "size": "design",
+   "cause": "rollback replays the far half without the original entry boundaries",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A valid rebuild hook can lose the replay-memory pairing between an entry's ops after reload",
+   "where": "packages/history/src/restore.ts:187 (serialToEntry)",
+   "severity": "medium",
+   "scenario": "Coalesce two batches of absolute edits to x and y, with separate keys and replay memory for each. Save, then restore with a hook that reconstructs the named edits and their memory from the serialized args but omits their recording-only keys. Undo skips x and remembers that skip. With two unkeyed ops the restored halves are neither aligned nor matchable by key, so the subsequent redo does not know x was skipped. The same undo and redo before serialization pass the memory between the two x ops.",
+   "fix": [
+    "packages/history/src/serialized.ts",
+    "packages/history/src/walk.ts"
+   ],
+   "size": "design",
+   "cause": "wire form discards the keys that pair the replay halves",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A failed goto can return to the original depth with a different value and send no notification",
+   "where": "packages/history/src/walk.ts:181 (reported)",
+   "severity": "medium",
+   "scenario": "Start at depth two with a restored entry that skips a replay when its target is missing. On goto(0), undo the top entry successfully and let the next undo throw before writing. If the return redo takes a best-effort skip, walkTo still moves the top entry onto undo, reaching depth two while its effect remains undone. The engine emits no step because the depths match, despite the remaining mutation. A best-effort rebuilder may decide to skip the redo through RebuildContext.skipped.",
+   "size": "design",
+   "cause": "depth equality is used as a proxy for successful rollback",
+   "confidence": "sure",
+   "recurs": "D4",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "An eviction callback can observe undo as available before the push that enabled it is reported",
+   "where": "packages/history/src/recording.ts:45 (push)",
+   "severity": "medium",
+   "scenario": "Use historyLimit=1 and a guarded onEvict callback that undoes the current entry. When B replaces A, B is already on undo when A's callback runs. Observers receive undo B inside the callback and then push B after it returns, although B ends on redo. Applying the reported steps to a copy leaves B applied, contrary to the live state.",
+   "fix": [
+    "packages/history/src/forks.ts"
+   ],
+   "size": "design",
+   "cause": "eviction callbacks reenter a push before its step is published",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "clear() silently changes the persisted floor of an empty history",
+   "where": "packages/history/src/history.ts:114 (clear)",
+   "severity": "low",
+   "scenario": "Use historyLimit=0, apply one edit, and serialize. Both stacks are empty but the snapshot carries the evicted entry's id as floor. Clear resets that floor to zero while its change check only sees entries and branches. A persistence subscriber receives no clear step and retains a different snapshot than serialize now produces.",
+   "fix": [
+    "packages/history/src/forks.ts"
+   ],
+   "size": "line",
+   "cause": "change detection ignores the floor",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Dropping a child journal's redo changes sibling cancellation order without any change to the adapter",
+   "where": "packages/history/src/journal.ts:156 (createChildren)",
+   "severity": "medium",
+   "scenario": "Child A writes x=1 and makes and undoes an unrelated edit, then suspends. Child B writes x=2 and suspends. Resume A just to discard its unrelated redo and suspend it again. Cancel the outer journal. Dropping redo was counted as A's latest adapter edit, so A cancels before B and writes x=0. B then writes x=1, leaving part of the session applied.",
+   "size": "function",
+   "cause": "every observed step counts as an adapter edit",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A failed walk can restore the original depth while leaving the selection changed",
+   "where": "packages/history/src/walk.ts:157 (walkOrReturn)",
+   "severity": "low",
+   "scenario": "Starting at depth two, goto(0) undoes the top entry, and restoring its selection throws after updating the selection. The return walk redoes the entry and its selection setter throws before restoring the original selection. Both stack moves completed so depth is back at two, but the failed goto leaves selection changed, skips restoring saved selection fields, and reports no step.",
+   "size": "function",
+   "cause": "walk recovery and notification infer recovery from depth despite selection failures",
+   "confidence": "sure",
+   "recurs": "D4",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A failed replay can permanently consume a skip notification",
+   "where": "packages/history/src/restore.ts:105 (rebuilt)",
+   "severity": "low",
+   "scenario": "Restore in best-effort mode with onSkip counting degraded undo steps. Undo reaches an unresolved placeholder before an ordinary inverse throws. The callback already counted the skip even though the entry remains on the undo stack. A failed goto that walks all the way back similarly reports the skips from its abandoned outbound walk.",
+   "fix": [
+    "packages/history/src/walk.ts",
+    "packages/history/src/entryOps.ts"
+   ],
+   "size": "design",
+   "cause": "skip callbacks fire immediately before replay success is known",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A snapshot can advertise touched ids that disappear on restore",
+   "where": "packages/history/src/entryOps.ts:138 (coalesceEntry)",
+   "severity": "low",
+   "scenario": "A tool emits absolute writes under one key for a fixed set of targets, with different auxiliary ids in the middle of a coalescing run. The live entry retains those middle-only ids in touchedIds even after its forward half is replaced. After serialize and restore, the same entry derives touchedIds from its first and last halves and loses those ids. A history consumer filtering by touched id gets different results across reload.",
+   "size": "design",
+   "cause": "live history accumulates ids that the wire format cannot reconstruct",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "The documentation of SerializedHistory states the order of the serialized redo entries in reverse",
+   "where": "packages/history/src/serialized.ts:72 (SerializedHistory)",
+   "severity": "low",
+   "scenario": "Undo B, then undo A. A consumer reading the snapshot sees redoStack as [B, A], but entries().redo is [A, B]. The comment says their ordering matches, so a consumer using the documented order to display or inspect the next redo picks B.",
+   "size": "line",
+   "cause": "the wire ordering and public view ordering are conflated",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Evicting a deeply nested branch can throw after removing only part of it",
+   "where": "packages/history/src/forks.ts:77 (evict)",
+   "severity": "low",
+   "scenario": "In an unbounded branching history, start with a long undo line and repeatedly undo to the next shallower point and push an alternate edit. That produces a chain of branches whose depth grows with the number of edits. Drop the outermost kept branch once the chain exceeds the JavaScript call-stack depth. Recursive eviction throws after deleting some of the branch links, leaving deeper entries in the map without any reachable fork point.",
+   "size": "function",
+   "cause": "recursive traversal of an unbounded branch tree",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Nested steps reach observers out of execution order",
+   "where": "packages/history/src/versionClock.ts:25 (bump)",
+   "severity": "medium",
+   "scenario": "Register an observer that conditionally calls undo on a push, then a second observer that maintains a mirror by applying each step in order. Pushing a swap from 0 to 1 sends the second observer undo before push. Its mirror ends at 1 while history has returned to 0. The journal commit path explicitly lets parent listeners edit the parent in turn, so this can also happen when a journal closes.",
+   "size": "function",
+   "cause": "a nested emit overtakes delivery of the current step",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Undo and redo leave a completed move behind when selection restoration throws",
+   "where": "packages/history/src/history.ts:103 (undo, redo)",
+   "severity": "medium",
+   "scenario": "An editor supplies a selection setter that throws when restoring a selection in a detached view. Undo applies the entry's inverse and moves it to redo before that setter throws. The call throws with the edit undone even though the documented step contract says the history stays where the call found it. A single-step move should have the same recovery behavior as goto.",
+   "fix": [
+    "packages/history/src/walk.ts"
+   ],
+   "size": "function",
+   "cause": "undo and redo walk directly without the return path used by goto",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A replay can invoke onSkip in strict mode",
+   "where": "packages/history/src/restore.ts:120 (rebuilt)",
+   "severity": "low",
+   "scenario": "A caller supplies an onSkip callback alongside a rebuilder that reports a replay skip when a previously known target disappears. Restore with default strict recovery succeeds because the op rebuilt. A later undo calls the callback through RebuildContext.skipped even though RestoreOptions documents onSkip as best-effort only. The strict path should follow the stated callback contract.",
+   "size": "line",
+   "cause": "skip callback checks rollback state but omits recovery mode",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
   }
  ],
- "lines": 2087
+ "lines": 2087,
+ "reviewAt": "63f65565727e99edbb9e95f438494544cc43e09d",
+ "fixMoves": [
+  {
+   "run": 181,
+   "after": 9,
+   "from": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+   "to": "d84d80fcfa589fb171ac235343e319211b7f07c1",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 9,
+   "from": "d84d80fcfa589fb171ac235343e319211b7f07c1",
+   "to": "63f65565727e99edbb9e95f438494544cc43e09d",
+   "kept": 0.946,
+   "gained": 1
+  }
+ ]
 }
