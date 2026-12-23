@@ -1,5 +1,3 @@
-import { getOwn } from '@weasel-js/registry';
-
 /** A stepper's accessible name, given the name of the field it steps. */
 export type StepperLabel = (a: { fieldLabel: string }) => string;
 
@@ -50,11 +48,24 @@ const LABELS: Readonly<Record<string, StepperLabels>> = {
 /** Whether `label` puts the field's name ahead of its own words, as German does. */
 export const startsWithField = (label: StepperLabel): boolean => label({ fieldLabel: '#' }).startsWith('#');
 
-/** The stepper labels for `locale`: its own, else the first for its language, else US English. */
+/** The stepper labels for `locale`, a BCP 47 tag in any case and with any extensions: of the entries in its language,
+ *  those in its script if any are, the one for its region, else the first. US English for any other tag. */
 export function stepperLabelsFor(locale: string): StepperLabels {
-  const own = getOwn(LABELS, locale);
-  if (own) return own;
-  const language = locale.split('-')[0];
-  const kin = Object.keys(LABELS).find((l) => l.split('-')[0] === language);
-  return getOwn(LABELS, kin ?? 'en-US') ?? LABELS['en-US'];
+  const asked = likelyParts(locale);
+  const kin = Object.entries(LABELS)
+    .map(([tag, labels]) => ({ labels, parts: likelyParts(tag) }))
+    .filter(({ parts }) => parts?.language === asked?.language);
+  const sameScript = kin.filter(({ parts }) => parts?.script === asked?.script);
+  const near = sameScript.length > 0 ? sameScript : kin;
+  return (near.find(({ parts }) => parts?.region === asked?.region) ?? near[0])?.labels ?? LABELS['en-US'];
+}
+
+/** `tag`'s language, script, and region, each filled in with the likeliest where the tag leaves it out; undefined for
+ *  a tag `Intl` refuses. */
+function likelyParts(tag: string): Intl.Locale | undefined {
+  try {
+    return new Intl.Locale(tag).maximize();
+  } catch {
+    return undefined;
+  }
 }

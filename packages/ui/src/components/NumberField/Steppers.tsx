@@ -1,4 +1,4 @@
-import { useId, type RefObject } from 'react';
+import { useId, useMemo, type RefObject } from 'react';
 import s from './NumberField.module.css';
 import { useStepRepeat, type StepKey } from './useStepRepeat';
 import { isPrimaryPress } from '@weasel-js/gestures';
@@ -21,7 +21,7 @@ export function Steppers({ spin, spent, disabled, atMax, atMin, naming }: {
   atMin: boolean;
   naming: StepperNaming;
 }) {
-  const labels = stepperLabelsFor(naming.locale);
+  const labels = useMemo(() => stepperLabelsFor(naming.locale), [naming.locale]);
   const ids = { up: useId(), down: useId() };
   const named = (id: string, label: StepperLabel) => ({
     id,
