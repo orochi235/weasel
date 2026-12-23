@@ -2,6 +2,8 @@
 '@weasel-js/routing': patch
 ---
 
-Route conflict checks no longer report a key, multi-touch, drop, or paste binding of an entry live only through `claimed`, which input hitting no affordance never reaches
+Route conflict checks skip the key, multi-touch, drop, and paste bindings of an entry live only through `claimed`
+
+Input that hits no affordance never reaches such an entry.
 
 <!-- entry: fix -->

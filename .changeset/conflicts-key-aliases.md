@@ -2,6 +2,6 @@
 '@weasel-js/routing': patch
 ---
 
-Route conflict checks report two bindings that spell one key differently, such as `Esc` and `Escape`, `Space` and `' '`, or `Asterisk` and `'*'`
+Route conflict checks report two spellings of one key, such as `Esc` and `Escape` or `Space` and `' '`
 
 <!-- entry: fix -->

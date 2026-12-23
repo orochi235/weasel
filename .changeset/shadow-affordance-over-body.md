@@ -2,6 +2,8 @@
 '@weasel-js/routing': patch
 ---
 
-Route conflict checks report a hotkey action bound on an affordance that shadows a tool's binding on the body, kind, or empty canvas beneath it, and the other way round
+Route conflict checks report a hotkey action on an affordance shadowing a binding on the body beneath it
+
+This holds either way round, and for a kind or the empty canvas beneath the affordance.
 
 <!-- entry: fix -->

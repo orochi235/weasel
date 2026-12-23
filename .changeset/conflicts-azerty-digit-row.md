@@ -2,6 +2,6 @@
 '@weasel-js/routing': patch
 ---
 
-Route conflict checks report a chord on a digit-row character, such as Ctrl+`&`, against the same chord on the digit an AZERTY keyboard types it with, as the matcher reads that press
+Route conflict checks report Ctrl+`&` against Ctrl+`1`, which one AZERTY digit-row press fires
 
 <!-- entry: fix -->
