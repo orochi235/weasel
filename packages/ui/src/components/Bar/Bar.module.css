@@ -327,21 +327,26 @@
 
 /* Where the dragged unit would land: a bar on that side of the unit it lands beside, drawn outside its box so nothing
    moves. Along a curve each item is turned to the run, so its own inline sides are the run's, unless it took the half
-   turn that stands it upright (`--at-upright`), which swaps them. */
-:is(.cell, .unit)[data-bar-drop='before'] {
-  box-shadow: calc(-2px * cos(var(--at-upright, 0deg))) 0 0 var(--wzl-accent);
+   turn that stands it upright (`--at-upright`), or the run reads right to left (`--bar-run`), either of which swaps
+   them. What sits inside an item is laid out in the bar's own inline direction. */
+.cell[data-bar-drop='before'] {
+  box-shadow: calc(-2px * cos(var(--at-upright, 0deg)) * var(--bar-run, 1)) 0 0 var(--wzl-accent);
 }
 
-:is(.cell, .unit)[data-bar-drop='after'] {
-  box-shadow: calc(2px * cos(var(--at-upright, 0deg))) 0 0 var(--wzl-accent);
+.cell[data-bar-drop='after'] {
+  box-shadow: calc(2px * cos(var(--at-upright, 0deg)) * var(--bar-run, 1)) 0 0 var(--wzl-accent);
 }
 
-.bar:dir(rtl) :is(.cell, .unit)[data-bar-drop='before'] {
-  box-shadow: 2px 0 0 var(--wzl-accent);
-}
-
-.bar:dir(rtl) :is(.cell, .unit)[data-bar-drop='after'] {
+.unit[data-bar-drop='before'],
+.bar:dir(rtl) .cell[data-bar-drop='after'],
+.unit:dir(rtl)[data-bar-drop='after'] {
   box-shadow: -2px 0 0 var(--wzl-accent);
+}
+
+.unit[data-bar-drop='after'],
+.bar:dir(rtl) .cell[data-bar-drop='before'],
+.unit:dir(rtl)[data-bar-drop='before'] {
+  box-shadow: 2px 0 0 var(--wzl-accent);
 }
 
 .bar[data-orientation='vertical'] :is(.cell, .unit)[data-bar-drop='before'] {

@@ -121,3 +121,14 @@ test('a drop marker on an item turned upright along a curve is drawn on the side
   cell.style.setProperty('--at-upright', '180deg');
   expect(getComputedStyle(cell).boxShadow).toMatch(/ 2px 0px 0px/);
 });
+
+test('a drop marker on a curve that reads right to left is drawn on the side the unit lands on', async () => {
+  const shape = arcShape({ center: { x: 120, y: 120 }, radius: 100, start: 110, end: 250 });
+  render(host(<div className={s.box}><Along shape={shape}><PrefsBar schema={ARRANGE} label="Tools" onReorder={() => {}} /></Along></div>));
+  const marked = (el: Element) => { el.setAttribute('data-bar-drop', 'after'); return getComputedStyle(el).boxShadow; };
+  // The run goes on to the left of `a`; inside the run of actions, `back` is to the right of `front`.
+  expect(mid(button('front')).x).toBeLessThan(mid(button('A')).x);
+  expect(marked(button('A').closest('[data-bar-item]')!)).toMatch(/ -2px 0px 0px/);
+  expect(mid(button('back')).x).toBeGreaterThan(mid(button('front')).x);
+  expect(marked(document.querySelector('[data-bar-unit="front"]')!)).toMatch(/ 2px 0px 0px/);
+});

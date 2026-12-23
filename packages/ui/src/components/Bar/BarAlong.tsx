@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactElement } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactElement } from 'react';
 import { runLength, type TrackShape } from '@weasel-js/geom';
 import { screenDirection } from '../Along/rowRun';
 import { useRowRun } from '../Along/useRowRun';
@@ -128,6 +128,7 @@ export function BarAlong(props: BarAlongProps): ReactElement {
       className={[s.root, props.sm && f.sm, className].filter(Boolean).join(' ')}
       {...{ [BAR_ROOT]: props.onReorder && '' }}
       data-shape={shape.kind}
+      style={run.direction === 'rtl' ? ({ '--bar-run': -1 } as CSSProperties) : undefined}
       data-overflow={menu ? 'menu' : undefined}
       role={role}
       aria-label={label}
