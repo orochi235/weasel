@@ -645,6 +645,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   (`HEAD_MIN_PX`), and its shaft runs to the end. A last segment foreshortened to nearly nothing leaves the cap such a
   head, and the shaft cut for it was half the line. Since 2026-12-23 (the fixer's call) a head whose base is under half a
   pixel is not drawn either.
+- 2026-12-23 (the fixer's call): the stencil's bit 0 is reserved for kernel3d's whole line pass, opaque lines included. A
+  host drawing under its own stencil test has that bit withheld from its writes while the pass draws; its test, ops,
+  and other bits apply to opaque lines as before.
 - Ruled 2026-11-10 (my call, overnight sweep): kernel3d's `headFor` gives a head whose `maxShare` is 0 no length
   on a line of unknown (infinite) length, reading `0 · ∞` at its limit: a head allowed no share of the line has none.
 - Ruled 2026-11-10 (my call, overnight sweep): kernel3d's `aimSpace3d` unprojects onto the ground at height 0 when
