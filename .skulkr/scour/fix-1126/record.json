@@ -1,0 +1,304 @@
+{
+ "run": 1126,
+ "areas": [
+  {
+   "area": "routing.tools.options",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "c8fa9eab3ce6df7dc9447fc667c0d75d5cfb7037",
+     "defects": [
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/tools/toolOptions.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": true,
+       "files": [
+        "packages/routing/src/tools/toolOptionSteps.ts",
+        "packages/routing/src/tools/toolOptions.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/tools/toolOptions.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": true,
+       "files": [
+        "packages/routing/src/tools/toolOptions.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/tools/toolOptions.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/tools/toolOptionSteps.ts",
+        "packages/routing/src/tools/wheelSteps.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/tools/wheelSteps.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/tools/toolOptionPrefs.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/tools/toolOptionPrefs.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/tools/toolOptionPrefs.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/tools/toolOptionPrefs.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/tools/tuneToolOptions.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/tools/tuneToolOptions.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/tools/useTools.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/tools/useTools.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/tools/toolShortcuts.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "`[D42]` withToolOptionDefault ignores a nested option (scour): fixed 0c800d6422",
+       "sha": "0c800d6422"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "`[D41]` nested numeric options get no step actions (scour): fixed 0c800d6422. The new `stepToolOption` is the one place that steps an option, and editing's `stepCountOption` now uses it.",
+       "sha": "0c800d6422"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "`[D49]` presentation leaves are passed as option values (scour): fixed ecb7b8b464",
+       "sha": "ecb7b8b464"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "`[D44]` dependent bounds change with field order (scour): fixed a979563beb. The choice for options that bound each other in a ring is in `docs/unruled.md`.",
+       "sha": "a979563beb"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "`[D50]` a panel edit that relaxes a bound revives an older value (scour): fixed 993e41eaf1",
+       "sha": "993e41eaf1"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "`[D52]` three-line wheel notches sometimes fail to step (scour): fixed 368488d8d7. The opacity scrub is fixed too, and the merged-notch choice is in `docs/unruled.md`.",
+       "sha": "368488d8d7"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "`[D59]` one wheel notch steps the size more than once (scour): fixed 368488d8d7, same cause as D52",
+       "sha": "368488d8d7"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "`[D46]` host defaults bypass an encoded enum's choices (scour): fixed 8310c44f0b. It also covers encoded booleans and encoded leaves inside objects, unions, lists, and maps.",
+       "sha": "8310c44f0b"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "`[D57]` matching tool options built separately are rejected as conflicting (scour): fixed aec8032efe. Functions still compare by identity, so a tool that builds a new `minAt` or `maxAt` per instance still conflicts.",
+       "sha": "aec8032efe"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "`[D56]` shared numeric options lose the sibling their bounds read (scour): fixed a493b49443. It adds `ToolOptionsPrefsSpec.base`, which draw now passes. `showIf`, `enableIf`, and alias paths broke the same rule and are fixed with it. The choice to drop a shared option's bound or condition that reads a per-tool option is in `docs/unruled.md`.",
+       "sha": "a493b49443"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "`[D43]` clearing an option restores its default (scour): fixed d80c0ee1a6, choice recorded in `docs/unruled.md`",
+       "sha": "d80c0ee1a6"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "`[D47]` step actions implicitly reserve the `liveTool` param (scour): fixed 29434c7bdb. This is breaking: `ToolsApi` and `ContributionsApi` gain a required `routedNow()`, and `useToolOptionTunings` takes that reader instead of an id. It also adds `ActionTuning.enabled`. The changeset is `major`.",
+       "sha": "29434c7bdb"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "`[D48]` a held operation writes into a replacement store (scour): fixed 71b732e1dd",
+       "sha": "71b732e1dd"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "`[D51]` two canvases sharing a mode restore the wrong tool (scour): fixed a7b5394071. The last canvas to unmount in such a mode now restores the earlier tool, which is recorded in `docs/unruled.md`.",
+       "sha": "a7b5394071"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "`[D53]` an `engageHotkey` hold survives its tool leaving the registry (scour): fixed f69138c854",
+       "sha": "f69138c854"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "`[D54]` duplicate chips for one activation key (scour): fixed 76911c79ae. A `keybinding` listing several keys is now one `tool.activate.<tool>` binding, so overriding that id replaces every key. This is recorded in `docs/unruled.md`.",
+       "sha": "76911c79ae"
+      }
+     ],
+     "commits": 15,
+     "branch": "scour1126-routing.tools.options-b1",
+     "verify": {
+      "ok": true,
+      "files": 54,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3553,
+       "total": 3553
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 4.516965000000002,
+     "minutes": 20.235433333333333
+    },
+    {
+     "n": 2,
+     "on": "f806e63b1db63b5678cd7d69f2156f957a6af7de",
+     "defects": [
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/tools/useModeDefaultTool.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/tools/useToolOptionValues.ts",
+        "packages/routing/src/contributions/useContributions.ts",
+        "packages/core/src/canvas/SceneCanvas/useContributionRoles.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "- [D55] A mode's late default can leave a removed tool in the active slot (scour): fixed af8af94e0f. Leaving the mode now returns to the tool active at entry, or to the one the late default replaced if that is gone. The choice is made on leaving, so it also covers an entry tool removed after the default activated. The new test covers both orders; it failed on the old code and passes now.",
+       "sha": "af8af94e0f"
+      },
+      {
+       "id": "D58",
+       "verdict": "not a defect",
+       "line": "- [D58] An immediate invocation after switching tools uses the outgoing tool's options (scour): not a defect (no longer applies). c5af57ac59, the D47 fix, already did what the ruling asks. `useToolOptionTunings` now asks `ToolsApi.routedNow()` as each action runs, which reads the tool node and the mode live, and `useContributionRoles` passes it. `LIVE_TOOL_PARAM` is gone, and step actions are gated by `ActionTuning.enabled`. Tests there already cover `setActive` followed by reading the tuned params in one event, and a step passed its own `liveTool` param.",
+       "sha": null
+      }
+     ],
+     "commits": 1,
+     "branch": "scour1126-routing.tools.options-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 54,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3553,
+       "total": 3553
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 1.2200228000000002,
+     "minutes": 2.6306833333333333
+    }
+   ]
+  }
+ ],
+ "commit": "c8fa9eab3ce6df7dc9447fc667c0d75d5cfb7037",
+ "on": "main",
+ "started": "2026-12-23T05:16:27.382Z",
+ "finished": "2026-12-23T09:46:30.949Z",
+ "stopped": true,
+ "relanded": "2026-12-23T09:46:54.199Z"
+}
