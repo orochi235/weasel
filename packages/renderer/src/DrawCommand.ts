@@ -138,8 +138,8 @@ export interface GroupDrawCommand {
    * Ignored, and the group drawn as usual, inside another retained group,
    * where it or anything in it composites with something other than
    * `source-over`, which reads pixels a retained surface does not have, or
-   * where anything in it is a custom shader reading `gl_FragCoord` without
-   * `u_fragOrigin`, which a surface drawn in tiles would restart at each tile.
+   * where anything in it is a custom shader reading device-pixel components of `gl_FragCoord` without directly
+   * subtracting `u_fragOrigin` from each read, which a surface drawn in tiles would restart at each tile.
    */
   retain?: string;
   /**

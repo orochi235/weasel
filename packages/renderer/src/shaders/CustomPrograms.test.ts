@@ -1,3 +1,6 @@
+import { mat3 } from '@weasel-js/geom';
+import { contentBox } from '../retain/contentBounds';
+import { holdsRawFragShader } from '../paintedBounds';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import type { GpuDevice } from '../gpu/types';
 import type { ShaderProgram } from './ShaderProgram';
@@ -181,6 +184,26 @@ describe('CustomPrograms re-registration', () => {
     expect(programs.epoch).toBeGreaterThan(epoch);
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     expect(programs.ensure('fx')).toBeNull();
+  });
+
+  it('uses the drawn source for bounds and raw fragment reads after a failed replacement', () => {
+    const { gpu } = countingDevice();
+    const programs = new CustomPrograms(gpu);
+    const program = registerProgram('fx', {
+      glsl: { vert: 'void main() {}', frag: FRAG.replace('1.0', 'gl_FragCoord.x') },
+    });
+    expect(programs.ensure('fx')).not.toBeNull();
+    registerProgram('fx', { glsl: { frag: `${FRAG}// BROKEN\n` } }, { replace: true });
+    programs.refresh();
+    const commands = [{
+      kind: 'shader' as const, program, uniforms: {}, bounds: { x: 10, y: 20, width: 30, height: 40 },
+    }];
+    expect(contentBox(commands, mat3.identity(), [], 1, programs.drawnSource).x0).toBe(-Infinity);
+    expect(holdsRawFragShader(commands, programs.drawnSource, programs.epoch)).toBe(true);
+    registerProgram('fx', { glsl: { frag: FRAG } }, { replace: true });
+    programs.refresh();
+    expect(contentBox(commands, mat3.identity(), [], 1, programs.drawnSource).x0).toBe(9);
+    expect(holdsRawFragShader(commands, programs.drawnSource, programs.epoch)).toBe(false);
   });
 
   it('keeps drawing the previous source across a context restore when the re-registered one fails', () => {

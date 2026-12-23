@@ -57,6 +57,8 @@ export class CustomPrograms {
 
   constructor(private readonly gpu: GpuDevice) {}
 
+  readonly drawnSource = (id: string): ProgramSource | null => this.sources.get(id) ?? getProgramSource(id);
+
   /** Compile `id`'s registered source, unless the program held is already
    *  built from it. Throws when there is none, or on a compile failure. */
   register(id: string): void {
@@ -208,6 +210,7 @@ export class CustomPrograms {
    *  context's program; and a compile that failed before the loss is tried
    *  again, as the loss may be why it failed. */
   restore(): void {
+    this.invalidate();
     for (const id of [...this.pending.keys()]) this.discardPending(id);
     this.declined.clear();
     for (const id of [...this.registry.keys()]) {

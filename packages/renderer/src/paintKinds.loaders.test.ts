@@ -166,3 +166,55 @@ describe('registerPaintDrawKindLoader, edge cases', () => {
       .not.toThrow();
   });
 });
+
+it('warms the replacement of a loader that never settles', async () => {
+  registerPaintDrawKindLoader('slow', never, { fallback: true });
+  const warming = warmPaintKinds(['slow']);
+  const kind = { id: 'slow' };
+  registerPaintDrawKindLoader('slow', async () => kind);
+  await warming;
+  expect(getPaintDrawKind('slow')).toBe(kind);
+}, 500);
+
+it('rejects when another loader synchronously removes a kind before it starts', async () => {
+  const off = registerPaintDrawKindLoader('gone', never);
+  registerPaintDrawKindLoader('first', async () => {
+    off();
+    return { id: 'first' };
+  });
+  await expect(warmPaintKinds(['first', 'gone'])).rejects.toThrow('lost its loader');
+});
+
+it('warms a replacement installed while registering a loaded kind', async () => {
+  const replacement = { id: 'swap' };
+  registerPaintDrawKindLoader('swap', async () => ({ id: 'swap' }), {
+    fallback: true,
+    register(entry) {
+      const drop = registerPaintDrawKind(entry);
+      registerPaintDrawKindLoader('swap', async () => replacement);
+      return drop;
+    },
+  });
+  await warmPaintKinds(['swap']);
+  expect(getPaintDrawKind('swap')).toBe(replacement);
+});
+
+it('reloads after a competing registration disappears while another kind loads', async () => {
+  const kind = { id: 'temporary' };
+  let finishFirst!: (entry: PaintDrawKind) => void;
+  let finishOther!: (entry: PaintDrawKind) => void;
+  const first = new Promise<PaintDrawKind>((resolve) => { finishFirst = resolve; });
+  const other = new Promise<PaintDrawKind>((resolve) => { finishOther = resolve; });
+  const load = vi.fn(async () => kind).mockImplementationOnce(() => first);
+  registerPaintDrawKindLoader(kind.id, load);
+  registerPaintDrawKindLoader('other', () => other);
+  const warming = warmPaintKinds([kind.id, 'other']);
+  const off = registerPaintDrawKind({ id: kind.id });
+  finishFirst(kind);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  off();
+  finishOther({ id: 'other' });
+  await warming;
+  expect(load).toHaveBeenCalledTimes(2);
+  expect(getPaintDrawKind(kind.id)).toBe(kind);
+});

@@ -296,7 +296,7 @@ export class WeaselRenderer {
     const res = this.res;
     res.idComposite ??= createIdComposite(gpu);
     const spec = {
-      ...opts, width: device.width, height: device.height, dpr: this.dpr,
+      ...opts, drawnProgramSource: this.programs.drawnSource, width: device.width, height: device.height, dpr: this.dpr,
       scaleX: device.width / this.widthCss, scaleY: device.height / this.heightCss,
     };
     this.effectTargets.reclaim('id');
@@ -328,6 +328,8 @@ export class WeaselRenderer {
     const device = this.deviceRect();
     return this.res.drawContext({
       programRegistry: this.programs.registry,
+      drawnProgramSource: this.programs.drawnSource,
+      drawnProgramEpoch: this.programs.epoch,
       ensureProgram: (id) => (this.disposed ? null : this.programs.ensure(id)),
       state: this.groupState,
       widthCss: this.widthCss,

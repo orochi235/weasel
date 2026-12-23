@@ -1,7 +1,7 @@
 import type { GlMat3, Rect } from '@weasel-js/geom';
 import type { DrawCommand } from '../DrawCommand';
 import { CULL_SLACK_PX } from '../cullDrawCommands';
-import { clipped, listBox, pathBox, type ScreenBox } from '../paintedBounds';
+import { clipped, listBox, pathBox, type ProgramLookup, type ScreenBox } from '../paintedBounds';
 import type { RetainedClip } from './retainedKey';
 import { scaleXOf, scaleYOf, type DeviceScale } from '../deviceScale';
 
@@ -24,9 +24,9 @@ export interface DeviceBox {
  * are bounded only by the clips around them.
  */
 export function contentBox(
-  children: readonly DrawCommand[], transform: GlMat3, clips: readonly RetainedClip[], scale: DeviceScale,
+  children: readonly DrawCommand[], transform: GlMat3, clips: readonly RetainedClip[], scale: DeviceScale, lookup?: ProgramLookup,
 ): DeviceBox {
-  let box = listBox(children, transform, scale);
+  let box = listBox(children, transform, scale, lookup);
   for (const clip of clips) box = clipped(box, pathBox(clip.path, undefined, clip.transform));
   return snapOut(box, scale);
 }

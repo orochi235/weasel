@@ -7,7 +7,7 @@
  * this registry for any kind it does not recognize.
  */
 
-import { createReflectable, ExtensionConflictError, getOwn, type PushOptions, type Reflection } from '@weasel-js/registry';
+import { createReflectable, ExtensionConflictError, getOwn, type PushOptions, type Reflection, type Registrant } from '@weasel-js/registry';
 import { programHasOtherHolders, programSourceRegistry, sameProgramSource, type ProgramSource } from './shaders/registerProgram';
 import { assemblePaintWgsl } from './gpu/webgpu/wgsl/paintPrelude';
 import type { PaintDrawKind } from './paintKindTypes';
@@ -21,13 +21,13 @@ const KINDS = createReflectable<PaintDrawKind>({ name: 'draw kinds' });
 /** Every registered draw kind, with the overrides each displaced. */
 export const paintDrawKindRegistry: Reflection<PaintDrawKind> = KINDS.reflection;
 
-/** The release of each program a registered kind holds, by kind and then program id. */
-const PROGRAMS_HELD = new Map<PaintDrawKind, Map<string, () => void>>();
+const PROGRAMS_HELD = new Map<Registrant<PaintDrawKind>, Map<string, () => void>>();
 
 /** Register the programs `entry` declares in place of whatever another kind's registration of those ids holds:
  *  the kind owns them. Throws `ExtensionConflictError` for one a kind of another id declares with other source,
  *  or one registered outside any kind (`registerProgram`) with other source. */
-function holdPrograms(entry: PaintDrawKind): void {
+function holdPrograms(registration: Registrant<PaintDrawKind>): void {
+  const entry = registration.value;
   const declaredPrograms = Object.entries(entry.programs ?? {});
   // Every source is checked before any is registered, so a throw leaves no program behind.
   for (const [id, declared] of declaredPrograms) {
@@ -36,7 +36,7 @@ function holdPrograms(entry: PaintDrawKind): void {
     }
   }
   for (const [id, declared] of declaredPrograms) {
-    for (const held of PROGRAMS_HELD.keys()) {
+    for (const { value: held } of PROGRAMS_HELD.keys()) {
       const theirs = held.id === entry.id || !held.programs ? undefined : getOwn(held.programs, id);
       if (theirs && !sameProgramSource(theirs, declared)) throw new ExtensionConflictError('shader program', id);
     }
@@ -45,13 +45,13 @@ function holdPrograms(entry: PaintDrawKind): void {
       throw new ExtensionConflictError('shader program', id);
     }
   }
-  const releases = PROGRAMS_HELD.get(entry) ?? new Map<string, () => void>();
+  const releases = PROGRAMS_HELD.get(registration) ?? new Map<string, () => void>();
   for (const [id, declared] of declaredPrograms) {
     const release = programSourceRegistry.register(id, paintProgramSource(declared), { replace: true });
     releases.get(id)?.();
     releases.set(id, release);
   }
-  if (releases.size > 0) PROGRAMS_HELD.set(entry, releases);
+  if (releases.size > 0) PROGRAMS_HELD.set(registration, releases);
 }
 
 function programHolds(id: string): (() => void)[] {
@@ -63,9 +63,9 @@ function programHolds(id: string): (() => void)[] {
   return holds;
 }
 
-function releasePrograms(entry: PaintDrawKind): void {
-  for (const release of PROGRAMS_HELD.get(entry)?.values() ?? []) release();
-  PROGRAMS_HELD.delete(entry);
+function releasePrograms(registration: Registrant<PaintDrawKind>): void {
+  for (const release of PROGRAMS_HELD.get(registration)?.values() ?? []) release();
+  PROGRAMS_HELD.delete(registration);
 }
 
 /** Register a kind's draw half. Returns a disposer that removes it, and the
@@ -82,19 +82,25 @@ export function registerPaintDrawKind(entry: PaintDrawKind, options?: Pick<PushO
       'resize; supply both or neither.',
     );
   }
-  holdPrograms(entry);
-  const drop = KINDS.push(entry.id, entry, options);
-  let done = false;
-  return () => {
-    if (done) return;
-    done = true;
-    const wasLive = KINDS.get(entry.id) === entry;
-    drop();
-    const live = KINDS.get(entry.id);
-    if (live === entry) return;
-    releasePrograms(entry);
+  const id = entry.id;
+  const registration = KINDS.batch(() => {
+    const drop = KINDS.push(id, entry, options);
+    const record = KINDS.stack(id).at(-1)!;
+    try {
+      holdPrograms(record);
+    } catch (err) {
+      drop();
+      throw err;
+    }
+    return record;
+  });
+  return () => KINDS.batch(() => {
+    const wasLive = KINDS.stack(id).at(-1) === registration;
+    if (!KINDS.release(id, registration)) return;
+    releasePrograms(registration);
+    const live = KINDS.stack(id).at(-1);
     if (wasLive && live) holdPrograms(live);
-  };
+  });
 }
 
 /** A kind's program as the registry holds it: its WGSL inside the paint prelude. */
@@ -107,7 +113,7 @@ function paintProgramSource(src: ProgramSource): ProgramSource {
 export function getPaintDrawKind(kind: string | undefined): PaintDrawKind | undefined {
   const id = kind ?? 'solid';
   const loader = LOADERS.get(id);
-  if (loader && !loader.has(id)) void startLoad(id).catch(() => {});
+  if (loader && !loader.has(id)) void startLoad(id)?.catch(() => {});
   return KINDS.get(id);
 }
 
@@ -191,27 +197,33 @@ function leaveLoader(loader: Loader): void {
   drop?.();
 }
 
-function startLoad(id: string): Promise<void> {
-  const loader = LOADERS.get(id)!;
+function startLoad(id: string): Promise<void> | undefined {
+  const loader = LOADERS.get(id);
+  if (!loader) return undefined;
   if (loader.started) return loader.started;
-  let pending: Promise<PaintDrawKind>;
-  try {
-    pending = loader.load();
-  } catch (err) {
-    pending = Promise.reject(err);
-  }
   const from = generation;
+  let resolveLoad!: (entry: Promise<PaintDrawKind>) => void;
+  let rejectLoad!: (err: unknown) => void;
+  const pending = new Promise<PaintDrawKind>((resolve, reject) => {
+    resolveLoad = resolve;
+    rejectLoad = reject;
+  });
   const done: Promise<void> = pending.then(
     (entry) => {
       if (from !== generation) return;
-      return LOADERS.get(id) === loader && loader.started === done ? land(id, loader, entry) : handOn(id);
+      if (LOADERS.get(id) === loader && loader.started === done) land(id, loader, entry);
     },
     (err: unknown) => {
       if (from !== generation) return;
-      return LOADERS.get(id) === loader && loader.started === done ? failed(id, err) : handOn(id);
+      if (LOADERS.get(id) === loader && loader.started === done) failed(id, err);
     },
   );
   loader.started = done;
+  try {
+    resolveLoad(loader.load());
+  } catch (err) {
+    rejectLoad(err);
+  }
   return done;
 }
 
@@ -234,12 +246,34 @@ function land(id: string, loader: Loader, entry: PaintDrawKind): void {
   }
 }
 
-/** A load that settled after its loader was displaced or disposed, whatever its outcome: the live loader answers
- *  instead, and this one loads again should it be uncovered. */
-function handOn(id: string): Promise<void> | void {
-  const live = LOADERS.get(id);
-  if (live) return live.has(id) ? undefined : startLoad(id);
-  if (!KINDS.has(id)) throw new Error(`weasel: paint kind "${id}" lost its loader while loading.`);
+function kindReady(id: string, loader = LOADERS.get(id)): boolean {
+  return loader ? loader.has(id) : KINDS.has(id);
+}
+
+async function waitForKind(id: string): Promise<void> {
+  for (;;) {
+    const loader = LOADERS.get(id);
+    if (kindReady(id, loader)) return;
+    if (!loader) throw new Error(`weasel: paint kind "${id}" lost its loader while loading.`);
+
+    let unsubscribe: () => void = () => {};
+    const changed = new Promise<void>((resolve) => {
+      unsubscribe = LOADERS.subscribe(() => {
+        if (LOADERS.get(id) !== loader) resolve();
+      });
+    });
+    const started = startLoad(id);
+    try {
+      await Promise.race([started, changed]);
+    } catch (err) {
+      if (LOADERS.get(id) === loader && loader.started === started) throw err;
+    } finally {
+      unsubscribe();
+    }
+    if (LOADERS.get(id) === loader && loader.started === started && !kindReady(id, loader)) {
+      throw new Error(`weasel: the loader for paint kind "${id}" did not register it.`);
+    }
+  }
 }
 
 /** Is `id` registered, or declared with a loader? */
@@ -256,20 +290,16 @@ export function isPaintKindKnown(id: string): boolean {
  * as loaded. Rejects when a load fails, or for a kind that is neither
  * registered nor loadable.
  */
-export function warmPaintKinds(kinds?: readonly string[]): Promise<void> {
-  const ids = kinds ?? LOADERS.entries().map((e) => e.key);
-  const pending: string[] = [];
+export async function warmPaintKinds(kinds?: readonly string[]): Promise<void> {
+  const ids = [...new Set(kinds ?? LOADERS.entries().map((e) => e.key))];
   for (const id of ids) {
-    const loader = LOADERS.get(id);
-    if (loader ? loader.has(id) : KINDS.has(id)) continue;
-    if (!loader) {
-      return Promise.reject(new Error(
-        `weasel warmPaintKinds: "${id}" is neither registered nor loadable.`,
-      ));
+    if (!kindReady(id) && !LOADERS.has(id)) {
+      throw new Error(`weasel warmPaintKinds: "${id}" is neither registered nor loadable.`);
     }
-    pending.push(id);
   }
-  return Promise.all(pending.map(startLoad)).then(() => undefined);
+  while (!ids.every((id) => kindReady(id))) {
+    await Promise.all(ids.map(waitForKind));
+  }
 }
 
 /** @internal Test helper — do not call from product code. */

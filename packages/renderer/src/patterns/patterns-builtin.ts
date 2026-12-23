@@ -37,7 +37,7 @@ export interface HatchParams {
 
 /** Build a diagonal-hatch pattern texture. */
 export function hatch(params: HatchParams): TextureHandle | null {
-  return build({ kind: 'hatch', ...params });
+  return build({ ...params, kind: 'hatch' });
 }
 
 /** Diagonal hatch in both directions. */
@@ -49,7 +49,7 @@ export interface CrosshatchParams {
 
 /** Build a crosshatch pattern texture. */
 export function crosshatch(params: CrosshatchParams): TextureHandle | null {
-  return build({ kind: 'crosshatch', ...params });
+  return build({ ...params, kind: 'crosshatch' });
 }
 
 /** Regular grid of filled dots. */
@@ -61,7 +61,7 @@ export interface DotsParams {
 
 /** Build a dot-grid pattern texture. */
 export function dots(params: DotsParams): TextureHandle | null {
-  return build({ kind: 'dots', ...params });
+  return build({ ...params, kind: 'dots' });
 }
 
 /**
@@ -81,5 +81,5 @@ export interface ChunksParams {
 
 /** Build a seeded random-scatter pattern texture. */
 export function chunks(params: ChunksParams): TextureHandle | null {
-  return build({ kind: 'chunks', ...params });
+  return build({ ...params, kind: 'chunks' });
 }

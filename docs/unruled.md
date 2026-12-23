@@ -9,6 +9,12 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Renderer (2026-12-22)
+
+- 2026-12-22 (the fixer's call): a cropped render target requires every device-pixel fragment position read to
+  directly subtract the matching origin. When the renderer cannot recognize the subtraction, it treats the read
+  as raw and uses the full buffer.
+
 ## Quantity (2026-12-22)
 
 - 2026-12-22 (the fixer's call): unit scope conversion ignores the outermost scope's scale. A nested scope

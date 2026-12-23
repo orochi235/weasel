@@ -32,8 +32,9 @@ export class PaintScratch {
   acquire(width: number, height: number): PaintScratchTarget {
     const have = this.target;
     if (have && have.width >= width && have.height >= height) return have;
-    const w = Math.max(have?.width ?? 0, pow2(width));
-    const h = Math.max(have?.height ?? 0, pow2(height));
+    const limit = this.gpu.limits.maxTextureSize ?? Infinity;
+    const w = Math.max(have?.width ?? 0, Math.min(pow2(width), limit));
+    const h = Math.max(have?.height ?? 0, Math.min(pow2(height), limit));
     this.release();
     this.target = { target: this.gpu.createTarget({ width: w, height: h, filter: 'nearest' }), width: w, height: h };
     return this.target;

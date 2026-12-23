@@ -1,7 +1,7 @@
 import { mat3, type GlMat3, type Rect } from '@weasel-js/geom';
 import type { DrawCommand } from './DrawCommand';
 import { isOwnComposite } from './effects/compositeOp';
-import { commandBox, paintedBox, screenBox, type ScreenBox } from './paintedBounds';
+import { commandBox, type ProgramLookup, paintedBox, screenBox, type ScreenBox } from './paintedBounds';
 import { settledTextBox, textLayerBox } from './textBounds';
 
 /** Screen pixels added to every bound: antialiasing, and the 1/8 px a `{ px }`
@@ -38,17 +38,18 @@ export function cullDrawCommands(
   transform: GlMat3,
   rect: Rect,
   dpr: number,
+  lookup?: ProgramLookup,
 ): DrawCommand[] {
-  return cullList(cmds, transform, slackBox(rect), dpr);
+  return cullList(cmds, transform, slackBox(rect), dpr, lookup);
 }
 
 type Box = ScreenBox;
 
-function cullList(cmds: DrawCommand[], m: GlMat3, box: Box, dpr: number): DrawCommand[] {
+function cullList(cmds: DrawCommand[], m: GlMat3, box: Box, dpr: number, lookup?: ProgramLookup): DrawCommand[] {
   let out: DrawCommand[] | null = null;
   for (let i = 0; i < cmds.length; i++) {
     const cmd = cmds[i];
-    const kept = cullOne(cmd, m, box, dpr);
+    const kept = cullOne(cmd, m, box, dpr, lookup);
     if (kept === cmd) {
       out?.push(cmd);
       continue;
@@ -59,15 +60,15 @@ function cullList(cmds: DrawCommand[], m: GlMat3, box: Box, dpr: number): DrawCo
   return out ?? cmds;
 }
 
-function cullOne(cmd: DrawCommand, m: GlMat3, box: Box, dpr: number): DrawCommand | null {
+function cullOne(cmd: DrawCommand, m: GlMat3, box: Box, dpr: number, lookup?: ProgramLookup): DrawCommand | null {
   switch (cmd.kind) {
     case 'group': {
       if (isOwnComposite(cmd.composite)) return cmd;
       if ((cmd.effects && cmd.effects.length > 0) || cmd.retain !== undefined) {
-        return boxMisses(commandBox(cmd, m, dpr), box) ? null : cmd;
+        return boxMisses(commandBox(cmd, m, dpr, lookup), box) ? null : cmd;
       }
       const inner = cmd.transform ? mat3.multiply(m, cmd.transform) : m;
-      const children = cullList(cmd.children, inner, box, dpr);
+      const children = cullList(cmd.children, inner, box, dpr, lookup);
       if (children === cmd.children) return cmd;
       return children.length === 0 ? null : { ...cmd, children };
     }

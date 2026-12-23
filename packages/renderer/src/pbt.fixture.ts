@@ -3,7 +3,7 @@
  * renderer that need no GPU. Test-only: nothing in the package imports it.
  */
 import * as fc from 'fast-check';
-import { mat3, PathBuilder, type GlMat3, type Path, type PolygonPath } from '@weasel-js/geom';
+import { mat3, PathBuilder, withCorner, type GlMat3, type Path, type PolygonPath } from '@weasel-js/geom';
 import type { Stroke } from '@weasel-js/paint';
 
 /** `{ numRuns: n }`, or the count in `WEASEL_PBT_RUNS` when it is a positive whole number: a deep run on the fleet raises every property's at once. */
@@ -87,20 +87,31 @@ export const rectPath: fc.Arbitrary<Path> = fc.record({
 export const polygonPath: fc.Arbitrary<Path> = fc.record({
   pts: fc.array(point(), { minLength: 2, maxLength: 6 }),
   closed: fc.boolean(),
+  implicitStart: fc.boolean(),
   origin: fc.option(point(1000), { nil: undefined }),
   curve: fc.option(fc.tuple(point(), point(), point()), { nil: undefined }),
 }).filter(({ pts }) => pts.every((p, i) => i === 0 || p.x !== pts[i - 1]!.x || p.y !== pts[i - 1]!.y))
-  .map(({ pts, closed, origin, curve }) => {
+  .map(({ pts, closed, origin, curve, implicitStart }) => {
     const b = new PathBuilder();
     if (origin) b.setOrigin(origin.x, origin.y);
-    b.moveTo(pts[0]!.x, pts[0]!.y);
+    if (implicitStart) b.lineTo(pts[0]!.x, pts[0]!.y);
+    else b.moveTo(pts[0]!.x, pts[0]!.y);
     for (const p of pts.slice(1)) b.lineTo(p.x, p.y);
     if (curve) b.curveTo(curve[0].x, curve[0].y, curve[1].x, curve[1].y, curve[2].x, curve[2].y);
     if (closed) b.close();
     return b.build();
   });
 
-export const anyPath: fc.Arbitrary<Path> = fc.oneof(rectPath, polygonPath);
+const notchedPath = fc.record({
+  halfBase: fc.integer({ min: 10, max: 25 }),
+  radius: fc.integer({ min: 65, max: 95 }),
+  origin: fc.option(point(1000), { nil: undefined }),
+}).map(({ halfBase, radius, origin }) => withCorner(
+  pathOf([{ x: 0, y: 0 }, { x: 100, y: -halfBase }, { x: 100, y: halfBase }], true, origin),
+  0, { shape: 'notch', radius },
+));
+
+export const anyPath: fc.Arbitrary<Path> = fc.oneof(rectPath, polygonPath, notchedPath);
 
 /** A stroke of any shape the tessellator draws, markers left out: a world or `{ px }` width, caps, joins, a miter
  *  limit, alignment, a dash, per-vertex widths, and a nib. */
