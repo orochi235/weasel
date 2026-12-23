@@ -50,7 +50,7 @@ function positionParts(raw: RawTransform['p'], faces: boolean, ctx: ReadCtx, wha
     if (faces) ctx.warn(`${what} turns to face along its path while its x and y move on keys or easings of their own, which the import does not carry; it moves without turning`);
   };
   if (raw?.s === true) {
-    const x = readScalar(raw.x as RawProp, 0, ctx, `${what}'s position x`);
+    const x = readScalar(raw.x, 0, ctx, `${what}'s position x`);
     const y = readScalar(raw.y, 0, ctx, `${what}'s position y`);
     if (x.keys || y.keys) apart();
     return [partOf('translate', mapProp(x, (v) => [v, 0]), 'x'), partOf('translate', mapProp(y, (v) => [0, v]), 'y')];
