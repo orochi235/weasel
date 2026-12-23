@@ -6,10 +6,9 @@
 
 import type { AimOutline, AimPoint, AimSpace, ViewAim } from '@weasel-js/core/engine';
 import { add, dot, normalize, scale, sub, type Vec3 } from '@weasel-js/geom/3d';
-import { cameraBasis, type Camera3d } from './camera';
+import { cameraBasis, unitUpFor, type Camera3d } from './camera';
 import { fromAimPoint, groundAxes, groundHit, toAimPoint, type GroundAxes } from './ground';
 import { projectPoint, rayAt, rectOf, type Viewport3d } from './project';
-import { DEFAULT_UP } from './world';
 
 /** The frustum a camera shows: its eye, and its near and far rectangles, corners clockwise from the top-left as seen. */
 export interface Frustum3d {
@@ -26,6 +25,12 @@ export interface Aim3dOptions {
   /** The world's up: the axis the camera turns about and the ground, where a 2D world lies, is at right angles to.
    *  `World3d.up`, as `createInsert3dDep` takes it. Default the viewport's own `up`, else `+y`. */
   up?: Vec3;
+}
+
+/** `given` turned about the up its aim runs on, as the camera reads one, and the ground at right angles to it. */
+function groundedView(given: Viewport3d, opts: Aim3dOptions): { viewport: Viewport3d; up: Vec3; axes: GroundAxes } {
+  const up = unitUpFor(opts.up ?? given.up);
+  return { viewport: { ...given, up }, up, axes: groundAxes(up) };
 }
 
 function paneCorners(viewport: Viewport3d): { x: number; y: number }[] {
@@ -102,9 +107,7 @@ function projectAll(space: AimSpace, points: readonly AimPoint[]): AimOutline | 
  * outlines its footprint on the ground, the ground's two axes carrying the 2D world's x and y.
  */
 export function aimOf3d(given: Viewport3d, viewId: string | null, opts: Aim3dOptions = {}): Aim3d {
-  const up = opts.up ?? given.up ?? DEFAULT_UP;
-  const viewport = { ...given, up };
-  const axes = groundAxes(up);
+  const { viewport, up, axes } = groundedView(given, opts);
   const { frustum: extent, cast } = frustumOf(viewport);
   return {
     viewId,
@@ -133,9 +136,7 @@ export function aimOf3d(given: Viewport3d, viewId: string | null, opts: Aim3dOpt
  * so a 2D world's points lie on the ground. It projects through `projectPoint` and unprojects onto the ground.
  */
 export function aimSpace3d(given: Viewport3d, viewId: string | null, opts: Aim3dOptions = {}): AimSpace {
-  const up = opts.up ?? given.up ?? DEFAULT_UP;
-  const viewport = { ...given, up };
-  const axes = groundAxes(up);
+  const { viewport, up, axes } = groundedView(given, opts);
   const { x: ox, y: oy } = rectOf(viewport);
   return {
     viewId,

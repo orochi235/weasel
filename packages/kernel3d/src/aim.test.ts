@@ -71,6 +71,18 @@ describe('aimOf3d', () => {
     expect(aimSpace3d(zUp, null).unproject({ x: 100, y: 80 })).toEqual(aimSpace3d(VP, null, Z_UP).unproject({ x: 100, y: 80 }));
   });
 
+  it('meets the y = 0 ground for an up with no direction, as the camera reads one', () => {
+    for (const up of [{ x: 0, y: 0, z: 0 }, { x: NaN, y: 1, z: 0 }, { x: 0, y: Infinity, z: 0 }]) {
+      const want = aimOf3d(DOWN, 'p').outlineIn(FLAT);
+      expect(want).not.toBeNull();
+      expect(aimOf3d({ ...DOWN, up }, 'p').outlineIn(FLAT)).toEqual(want);
+      expect(aimOf3d(DOWN, 'p', { up }).outlineIn(FLAT)).toEqual(want);
+      const center = aimSpace3d(DOWN, null, { up }).unproject({ x: 100, y: 50 })!;
+      expect(center.x).toBeCloseTo(1, 6);
+      expect(center.y).toBeCloseTo(2, 6);
+    }
+  });
+
   it('outlines nothing for a pane with no width', () => {
     const collapsed = aimOf3d({ ...VP, width: 0 }, 'p');
     const overview = aimSpace3d({ ...VP, camera: createCamera({ distance: 30, yaw: 1 }) }, null);
