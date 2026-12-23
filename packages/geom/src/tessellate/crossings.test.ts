@@ -141,6 +141,23 @@ describe('the contact tolerance', () => {
   });
 });
 
+describe('a thin contour beside a distant one', () => {
+  const rect = (x0: number, y0: number, x1: number, y1: number) => [x0, y0, x1, y0, x1, y1, x0, y1];
+  /** The filled area of `flat`'s boundary left of x = 1000. */
+  const near = (c: FlattenedContours) => Math.abs(signedArea({ ...c, coords: c.coords.map((v, i, all) => (all[i - (i % 2)] > 1000 ? 0 : v)) }));
+
+  it.each([['nonzero'], ['evenodd']])('resolves as it does alone, %s', (rule) => {
+    const boundary = (flat: FlattenedContours) => (rule === 'nonzero' ? nonzeroContours(flat).contours : resolveEvenOdd(flat)!);
+    const thin = rect(0, 0, 10, 0.0005), over = rect(4, -1, 5, 1);
+    const far = rect(1e6, 0, 1e6 + 10, 10);
+    for (const nearby of [[thin], [thin, over]]) {
+      const alone = near(boundary(contours(...nearby)));
+      expect(alone).toBeGreaterThan(0.004);
+      expect(near(boundary(contours(...nearby, far)))).toBeCloseTo(alone, 9);
+    }
+  });
+});
+
 describe('the even-odd work limit', () => {
   it('counts the cuts where outlines touch, not only where they cross', () => {
     // 1024 edges and no crossing, but each long side is cut at hundreds of others' corners.

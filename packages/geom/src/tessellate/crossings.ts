@@ -3,7 +3,7 @@
 import { forEachCrossing } from './sweep';
 import { lerp } from '../scalar';
 import { anchorParamsBetween } from './anchorParams';
-import { anyContact, contactToleranceFor } from './evenOdd';
+import { anyContact, contourTolerances } from './evenOdd';
 import { nestRings, type Ring } from './nesting';
 import { forEachNearPair, segmentBoxes } from './nearPairs';
 
@@ -22,11 +22,15 @@ interface Node {
   a: number;
   b: number;
   t: number;
+  /** How near another node or edge is to count as touching this one. */
+  eps: number;
 }
 
 interface Edge {
   from: Node;
   to: Node;
+  /** Its contour's contact tolerance. */
+  eps: number;
   /** Where crossings cut this edge, by parameter along it. */
   cuts: { s: number; node: Node }[];
 }
@@ -81,11 +85,10 @@ function resolve(
   flat: FlattenedContours, filled: (winding: number) => boolean, maxCuts = Infinity,
 ): { contours: FlattenedContours; complete: boolean } | null {
   const edges = edgesOf(flat);
-  const eps = contactTolerance(edges);
-  const crossingCuts = cutAtCrossings(edges, eps, maxCuts);
-  if (crossingCuts < 0 || !cutAtContacts(edges, eps, maxCuts - crossingCuts)) return null;
-  weld(edges, eps);
-  const pieces = boundaryPieces(edges, filled, eps);
+  const crossingCuts = cutAtCrossings(edges, maxCuts);
+  if (crossingCuts < 0 || !cutAtContacts(edges, maxCuts - crossingCuts)) return null;
+  weld(edges);
+  const pieces = boundaryPieces(edges, filled);
   const { loops, complete } = chainLoops(pieces);
   return { contours: loopsToContours(loops), complete };
 }
@@ -107,13 +110,16 @@ function edgeCount(flat: FlattenedContours): number {
 function edgesOf(flat: FlattenedContours): Edge[] {
   const { coords, contourStarts, anchorA, anchorB, anchorT } = flat;
   const total = coords.length / 2;
-  const node = (i: number): Node => ({ x: coords[i * 2], y: coords[i * 2 + 1], a: anchorA[i], b: anchorB[i], t: anchorT[i] });
+  const tolerances = contourTolerances(flat);
+  const node = (i: number, eps: number): Node =>
+    ({ x: coords[i * 2], y: coords[i * 2 + 1], a: anchorA[i], b: anchorB[i], t: anchorT[i], eps });
   const edges: Edge[] = [];
   contourStarts.forEach((start, c) => {
     const end = c + 1 < contourStarts.length ? contourStarts[c + 1] : total;
     for (let i = start; i < end; i++) {
-      const from = node(i), to = node(i + 1 < end ? i + 1 : start);
-      if (from.x !== to.x || from.y !== to.y) edges.push({ from, to, cuts: [] });
+      const eps = tolerances[c];
+      const from = node(i, eps), to = node(i + 1 < end ? i + 1 : start, eps);
+      if (from.x !== to.x || from.y !== to.y) edges.push({ from, to, eps, cuts: [] });
     }
   });
   return edges;
@@ -128,18 +134,21 @@ function endsOf(edges: Edge[]): Float64Array {
   return ends;
 }
 
-/** Record every crossing farther than `eps` from the ends on both edges it
+const tolerancesOf = (edges: Edge[]): Float64Array => Float64Array.from(edges, (e) => e.eps);
+
+/** Record every crossing farther than the pair's tolerance from the ends on both edges it
  *  cuts, each cut with the same coordinates and its own edge's anchors, and
  *  answer how many cuts that made; -1, having stopped, past `max`. */
-function cutAtCrossings(edges: Edge[], eps: number, max: number): number {
+function cutAtCrossings(edges: Edge[], max: number): number {
   let count = 0;
-  forEachCrossing(endsOf(edges), edges.length, eps, (ei, fi, s, u) => {
+  forEachCrossing(endsOf(edges), edges.length, tolerancesOf(edges), (ei, fi, s, u) => {
     count += 2;
     if (count > max) return true;
     const e = edges[ei], f = edges[fi];
     const x = lerp(e.from.x, e.to.x, s), y = lerp(e.from.y, e.to.y, s);
-    e.cuts.push({ s, node: { x, y, ...anchorsAlong(e, s) } });
-    f.cuts.push({ s: u, node: { x, y, ...anchorsAlong(f, u) } });
+    const eps = Math.max(e.eps, f.eps);
+    e.cuts.push({ s, node: { x, y, ...anchorsAlong(e, s), eps } });
+    f.cuts.push({ s: u, node: { x, y, ...anchorsAlong(f, u), eps } });
     return false;
   });
   return count <= max ? count : -1;
@@ -153,44 +162,35 @@ function cutAtCrossings(edges: Edge[], eps: number, max: number): number {
  * anchors of its own edge at that point. `false`, having stopped, past `max`
  * cuts.
  */
-function cutAtContacts(edges: Edge[], eps: number, max: number): boolean {
+function cutAtContacts(edges: Edge[], max: number): boolean {
   let count = 0;
-  forEachNearPair(segmentBoxes(endsOf(edges), edges.length), edges.length, eps, (a, b) => {
+  forEachNearPair(segmentBoxes(endsOf(edges), edges.length), edges.length, tolerancesOf(edges), (a, b) => {
     const e = edges[a], f = edges[b];
+    const eps = Math.max(e.eps, f.eps);
     count += +cutAt(e, f.from, eps) + +cutAt(e, f.to, eps) + +cutAt(f, e.from, eps) + +cutAt(f, e.to, eps);
     return count > max;
   });
   return count <= max;
 }
 
-/** How near two points are to count as touching: the tolerance
- *  `evenOddRings` judges contact by. */
-function contactTolerance(edges: Edge[]): number {
-  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-  for (const { from: p } of edges) {
-    minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x);
-    minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y);
-  }
-  return contactToleranceFor(minX, minY, maxX, maxY);
-}
-
-/** Move every node within `eps` of one before it onto that one, so loops
- *  chain through points that differ only by rounding. The nodes kept in place
- *  are filed by `eps`-sized cell, so a node is judged against the few kept
- *  near it, not every node in a dense cluster. */
-function weld(edges: Edge[], eps: number): void {
+/** Move every node within the larger of their tolerances of one before it onto
+ *  that one, so loops chain through points that differ only by rounding; the
+ *  two then share that tolerance, having moved by up to it. The nodes kept in
+ *  place are filed by cell, the largest tolerance wide, so a node is judged
+ *  against the few kept near it, not every node in a dense cluster. */
+function weld(edges: Edge[]): void {
   const nodes: Node[] = [];
   for (const e of edges) {
     nodes.push(e.from, e.to);
     for (const c of e.cuts) nodes.push(c.node);
   }
   nodes.sort((p, q) => p.x - q.x || p.y - q.y);
-  const size = eps > 0 ? eps : 1;
+  const size = nodes.reduce((m, n) => Math.max(m, n.eps), 0) || 1;
   const kept = new Map<string, Node[]>();
   const nearest = (n: Node, cx: number, cy: number): Node | undefined => {
     for (let i = cx - 1; i <= cx + 1; i++) {
       for (let j = cy - 1; j <= cy + 1; j++) {
-        const hit = kept.get(`${i},${j}`)?.find((k) => Math.hypot(k.x - n.x, k.y - n.y) <= eps);
+        const hit = kept.get(`${i},${j}`)?.find((k) => Math.hypot(k.x - n.x, k.y - n.y) <= Math.max(k.eps, n.eps));
         if (hit) return hit;
       }
     }
@@ -202,6 +202,7 @@ function weld(edges: Edge[], eps: number): void {
     if (onto) {
       n.x = onto.x;
       n.y = onto.y;
+      n.eps = onto.eps = Math.max(n.eps, onto.eps);
       continue;
     }
     const key = `${cx},${cy}`;
@@ -221,7 +222,7 @@ function cutAt(e: Edge, p: Node, eps: number): boolean {
   if (Math.hypot(e.from.x + dx * s - p.x, e.from.y + dy * s - p.y) > eps) return false;
   const at = (q: Node): boolean => Math.hypot(q.x - p.x, q.y - p.y) <= eps;
   if (at(e.from) || at(e.to) || e.cuts.some((c) => at(c.node))) return false;
-  e.cuts.push({ s, node: { x: p.x, y: p.y, ...anchorsAlong(e, s) } });
+  e.cuts.push({ s, node: { x: p.x, y: p.y, ...anchorsAlong(e, s), eps } });
   return true;
 }
 
@@ -234,7 +235,7 @@ function anchorsAlong(e: Edge, s: number): { a: number; b: number; t: number } {
 
 /** The pieces between cuts that have fill on exactly one side, turned so it
  *  is on the left. A stretch two edges share comes out once. */
-function boundaryPieces(edges: Edge[], filledBy: (winding: number) => boolean, eps: number): Piece[] {
+function boundaryPieces(edges: Edge[], filledBy: (winding: number) => boolean): Piece[] {
   const out: Piece[] = [];
   const seen = new Set<string>();
   const keep = (from: Node, to: Node): void => {
@@ -249,7 +250,7 @@ function boundaryPieces(edges: Edge[], filledBy: (winding: number) => boolean, e
       const p = stops[k], q = stops[k + 1];
       const len = Math.hypot(q.x - p.x, q.y - p.y);
       if (len === 0) continue;
-      const w = windingBeside(edges, (p.x + q.x) / 2, (p.y + q.y) / 2, (q.x - p.x) / len, (q.y - p.y) / len, eps);
+      const w = windingBeside(edges, (p.x + q.x) / 2, (p.y + q.y) / 2, (q.x - p.x) / len, (q.y - p.y) / len, Math.max(p.eps, q.eps));
       const left = filledBy(w.left), right = filledBy(w.left - w.along);
       if (left && !right) keep(p, q);
       else if (right && !left) keep(q, p);
@@ -264,9 +265,11 @@ function boundaryPieces(edges: Edge[], filledBy: (winding: number) => boolean, e
  * lying along `d` through `m`, each +1 running with it and -1 against. Counted
  * on a ray from `m` along the left normal, not at a point offset from `m`,
  * which a sliver or spike narrower than the offset would put past another edge.
+ * `pieceEps` is the tolerance of the piece `m` is on; each edge lies along it within
+ * the larger of that and its own.
  */
 function windingBeside(
-  edges: Edge[], mx: number, my: number, dx: number, dy: number, eps: number,
+  edges: Edge[], mx: number, my: number, dx: number, dy: number, pieceEps: number,
 ): { left: number; along: number } {
   // A frame with `m` at the origin, the ray along +u and v = -d.
   const u = (x: number, y: number) => (x - mx) * -dy + (y - my) * dx;
@@ -275,6 +278,7 @@ function windingBeside(
   for (const { from, to } of edges) {
     const pu = u(from.x, from.y), pv = v(from.x, from.y);
     const qu = u(to.x, to.y), qv = v(to.x, to.y);
+    const eps = Math.max(pieceEps, from.eps, to.eps);
     if (Math.abs(pu) <= eps && Math.abs(qu) <= eps) {
       if (Math.min(pv, qv) < 0 && Math.max(pv, qv) > 0) along += qv < pv ? 1 : -1;
       continue;
