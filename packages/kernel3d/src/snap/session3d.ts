@@ -77,16 +77,15 @@ export function createSession3d<TData, TLayer extends string>(inputs: Session3dI
       if (!frame) return unsnapped(p);
       const vp = viewportOf(world, inputs.viewId);
       const plane = frame.plane(vp);
-      const screen = plane && frame.anchor(vp);
-      const anchor = screen && castOntoPlane(vp, screen, plane.normal, plane.offset);
-      const hit = screen && castOntoPlane(vp, { x: screen.x + p.x - req.press.x, y: screen.y + p.y - req.press.y }, plane.normal, plane.offset);
-      if (!plane || !screen || !anchor || !hit) return unsnapped(p);
+      const found = plane && castFrom(req, frame, plane, vp, p);
+      if (!plane || !found) return unsnapped(p);
+      const { screen, base, anchor, hit, pressed } = found;
       const cast = sub(hit, anchor);
       const delta0 = frame.along ? scale(frame.along, dot(cast, frame.along)) : cast;
       const origin = req.origin ? castOntoPlane(vp, req.origin, plane.normal, plane.offset) : null;
       const input = frame.along
         ? { at: [0, 0, 0], dirs: [tuple(frame.along)] }
-        : inputFlat3d(req.constrain, mods.constrain, basis, delta0, origin ? sub(origin, anchor) : ZERO);
+        : inputFlat3d(req.constrain, mods.constrain && (pressed || req.constrain !== 'axis'), basis, delta0, origin ? sub(origin, anchor) : ZERO);
       const probes = frame.probes(anchor);
       const at = probes.map((q) => ({ id: q.id, at: tuple(q.at), role: q.role }));
       const lens = { viewProjection: viewProjectionOf(vp), rect: rectOf(vp) };
@@ -118,7 +117,7 @@ export function createSession3d<TData, TLayer extends string>(inputs: Session3dI
       const landed = projectPoint(add(anchor, delta), vp);
       if (!landed) return unsnapped(p);
       last = {
-        point: { x: req.press.x + landed.x - screen.x, y: req.press.y + landed.y - screen.y },
+        point: { x: base.x + landed.x - screen.x, y: base.y + landed.y - screen.y },
         landing: landingOf(frame.from(anchor), delta, input.dirs, probes, met),
       };
       return { ...last, held, marks: store.get() };
@@ -129,6 +128,31 @@ export function createSession3d<TData, TLayer extends string>(inputs: Session3dI
       store.setHeld(false);
     },
   };
+}
+
+/** What one frame's move is measured from: the pointer at `base` stands for the screen point `screen`, which casts to
+ *  `anchor`, and the pointer now casts to `hit`. */
+interface Cast {
+  screen: Point;
+  base: Point;
+  anchor: Vec3;
+  hit: Vec3;
+  /** Whether `base` is the press. */
+  pressed: boolean;
+}
+
+/** The {@link Cast} of the pointer at `p`, or null when it meets no plane. A point gesture whose own press meets none
+ *  is measured from `p` itself, so it lands where one pressed there would. */
+function castFrom(req: SnapBegin, frame: Frame, { normal, offset }: { normal: Vec3; offset: number }, vp: Viewport3d, p: Point): Cast | null {
+  const screen = frame.anchor(vp);
+  if (!screen) return null;
+  const anchor = castOntoPlane(vp, screen, normal, offset);
+  if (!anchor && req.gesture === 'point') {
+    const at = castOntoPlane(vp, p, normal, offset);
+    return at && { screen: p, base: p, anchor: at, hit: at, pressed: false };
+  }
+  const hit = castOntoPlane(vp, { x: screen.x + p.x - req.press.x, y: screen.y + p.y - req.press.y }, normal, offset);
+  return anchor && hit && { screen, base: req.press, anchor, hit, pressed: true };
 }
 
 function frameOf<TData, TLayer extends string>(req: SnapBegin, world: World3d<TData, TLayer>, up: Vec3): Frame | null {

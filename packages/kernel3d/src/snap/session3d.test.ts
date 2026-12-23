@@ -328,6 +328,36 @@ describe('createSnap3dDep: a move along a line its camera looks down', () => {
 });
 
 describe('createSnap3dDep: a point gesture', () => {
+  it('trails, once it reaches the ground from above the horizon, where a point placed there lands', () => {
+    const { world } = worldOf([], viewport(createCamera({ distance: 12, pitch: 0.2 })));
+    const vp = world.viewport();
+    const dep = createSnap3dDep(world, { sources: [groundGridSource({ world, step: 1 })] });
+    const sky = { x: 400, y: 5 };
+    expect(rayAt(vp, sky)!.direction.y).toBeGreaterThan(0);
+    const at = projectPoint({ x: 1.3, y: 0, z: 0.8 }, vp)!;
+    for (const [origin, constrain] of [
+      [undefined, false], [projectPoint({ x: -2, y: 0, z: 1 }, vp)!, false], [projectPoint({ x: -2, y: 0, z: 1 }, vp)!, true],
+    ] as const) {
+      const mods = { suspend: false, constrain };
+      const begin = (press: Point) => dep.begin({ gesture: 'point', press, constrain: { step: Math.PI / 6 }, ...(origin ? { origin } : {}) });
+      const trail = begin(sky);
+      expect(trail.at(sky, mods)).toMatchObject({ point: sky, held: false });
+      const out = trail.at(at, mods);
+      const placed = begin(at).at(at, mods);
+      expect(out.held).toBe(true);
+      expect(out).toEqual(placed);
+    }
+  });
+
+  it('holds no axis for a press with no point on the ground', () => {
+    const { world } = worldOf([], viewport(createCamera({ distance: 12, pitch: 0.2 })));
+    const at = projectPoint({ x: 1.3, y: 0, z: 0.8 }, world.viewport())!;
+    const run = (constrain: boolean) => createSnap3dDep(world, { sources: [groundGridSource({ world, step: 1 })] })
+      .begin({ gesture: 'point', press: { x: 400, y: 5 }, constrain: 'axis' }).at(at, { suspend: false, constrain });
+    expect(run(false).held).toBe(true);
+    expect(run(true)).toEqual(run(false));
+  });
+
   it('lands a constrained point where it does with nothing to snap to while snapping is suspended', () => {
     const { world } = worldOf([], viewport(createCamera({ distance: 12, pitch: 0.2, yaw: 0.7 })));
     const press = { x: 400, y: 350 };
