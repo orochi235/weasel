@@ -1,5 +1,4 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import type { TileItem } from './IsoTile';
 import { TileStacks, type TileStacksProps } from './TileStacks';
@@ -131,17 +130,6 @@ describe('TileStacks', () => {
     expect(traced(container)).toEqual([false, true, false]);
     rerender(<TileStacks aria-label="Passes" columns={COLUMNS} traced="zzz" />);
     expect(container.querySelector('svg')!.getAttribute('class')).not.toMatch(/tracing/);
-  });
-
-  it('shares one trace with another chart through traced and onTrace', () => {
-    function Pair() {
-      const [key, setKey] = useState<string | null>(null);
-      return <><TileStacks aria-label="one" columns={COLUMNS} traced={key} onTrace={setKey} /><TileStacks aria-label="two" columns={COLUMNS} traced={key} onTrace={setKey} /></>;
-    }
-    const { container } = render(<Pair />);
-    const [one, two] = [...container.querySelectorAll('svg')];
-    fireEvent.pointerEnter(one!.querySelector('g')!);
-    expect([...two!.querySelectorAll(':scope > g')].map((g) => g.hasAttribute('data-traced'))).toEqual([true, false, true]);
   });
 
   it('names a pickable tile with no title by its key', () => {

@@ -1,0 +1,135 @@
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { describe, expect, it, vi } from 'vitest';
+import { TileShelf, type TileShelfProps } from './TileShelf';
+import { TileStacks } from './TileStacks';
+import { useTileTrace } from './tileTrace';
+
+const KEYS = ['a', 'b', 'c'];
+const COLUMNS = [KEYS.map((key) => ({ key }))];
+const GROUPS = [{ key: 'g', label: 'g', items: KEYS.map((key) => ({ key })) }];
+const pick = () => {};
+
+/** Stacks and a shelf holding the same keys on one trace. */
+function Shared({ onTrace, shelf = true }: { onTrace?: (key: string | null) => void; shelf?: boolean }) {
+  const trace = useTileTrace();
+  return (
+    <>
+      <TileStacks aria-label="stacks" columns={COLUMNS} trace={trace} onPick={pick} onTrace={onTrace} />
+      {shelf && <TileShelf aria-label="shelf" groups={GROUPS} trace={trace} onPick={pick} />}
+    </>
+  );
+}
+
+const tile = (chart: string, key: string): Element =>
+  [...screen.getByRole('group', { name: chart }).querySelectorAll('[role="button"]')].find((t) => t.getAttribute('aria-label') === key)!;
+const shown = (chart: string): string[] => KEYS.filter((key) => tile(chart, key).hasAttribute('data-traced'));
+
+describe('a trace shared between charts', () => {
+  it('lights a hovered key in every chart', () => {
+    render(<Shared />);
+    fireEvent.pointerEnter(tile('stacks', 'a'));
+    expect([shown('stacks'), shown('shelf')]).toEqual([['a'], ['a']]);
+  });
+
+  it('falls back to a tile focused in one chart when a hover in the other ends', () => {
+    render(<Shared />);
+    fireEvent.focus(tile('stacks', 'a'));
+    fireEvent.pointerEnter(tile('shelf', 'b'));
+    expect(shown('stacks')).toEqual(['b']);
+    fireEvent.pointerLeave(tile('shelf', 'b'));
+    expect([shown('stacks'), shown('shelf')]).toEqual([['a'], ['a']]);
+  });
+
+  it('keeps a tile hovered in one chart traced when focus leaves the other', () => {
+    render(<Shared />);
+    fireEvent.focus(tile('stacks', 'a'));
+    fireEvent.pointerEnter(tile('shelf', 'b'));
+    fireEvent.blur(tile('stacks', 'a'));
+    expect([shown('stacks'), shown('shelf')]).toEqual([['b'], ['b']]);
+  });
+
+  it('holds a hover per pointer, tracing the latest still there', () => {
+    render(<Shared />);
+    fireEvent.pointerEnter(tile('stacks', 'a'));
+    fireEvent.pointerEnter(tile('shelf', 'b'));
+    fireEvent.pointerLeave(tile('shelf', 'b'));
+    expect(shown('stacks')).toEqual(['a']);
+    fireEvent.pointerEnter(tile('shelf', 'b'));
+    fireEvent.pointerLeave(tile('stacks', 'a'));
+    expect(shown('stacks')).toEqual(['b']);
+  });
+
+  it('drops only an unmounted chart\'s claims', () => {
+    const { rerender } = render(<Shared />);
+    fireEvent.pointerEnter(tile('stacks', 'a'));
+    fireEvent.pointerEnter(tile('shelf', 'b'));
+    rerender(<Shared shelf={false} />);
+    expect(shown('stacks')).toEqual(['a']);
+  });
+
+  it('carries a hover over to a trace given while it lasts', () => {
+    function Swap({ joined }: { joined: boolean }) {
+      const trace = useTileTrace();
+      return (
+        <>
+          <TileStacks aria-label="stacks" columns={COLUMNS} trace={joined ? trace : undefined} onPick={pick} />
+          <TileShelf aria-label="shelf" groups={GROUPS} trace={trace} onPick={pick} />
+        </>
+      );
+    }
+    const { rerender } = render(<Swap joined={false} />);
+    fireEvent.pointerEnter(tile('stacks', 'a'));
+    expect(shown('shelf')).toEqual([]);
+    rerender(<Swap joined />);
+    expect(shown('shelf')).toEqual(['a']);
+    fireEvent.pointerLeave(tile('stacks', 'a'));
+    expect([shown('stacks'), shown('shelf')]).toEqual([[], []]);
+  });
+});
+
+describe('a chart\'s own trace', () => {
+  const shelf = (props: Partial<TileShelfProps>): ReactNode => <TileShelf aria-label="shelf" groups={GROUPS} onPick={pick} {...props} />;
+
+  it('notifies once for a key both hovered and focused', () => {
+    const onTrace = vi.fn();
+    render(shelf({ onTrace }));
+    fireEvent.pointerEnter(tile('shelf', 'a'));
+    fireEvent.focus(tile('shelf', 'a'));
+    fireEvent.pointerLeave(tile('shelf', 'a'));
+    expect(onTrace.mock.calls).toEqual([['a']]);
+    fireEvent.blur(tile('shelf', 'a'));
+    expect(onTrace.mock.calls).toEqual([['a'], [null]]);
+  });
+
+  it('shows what is hovered now once `traced` is no longer given', () => {
+    const { rerender } = render(shelf({}));
+    fireEvent.pointerEnter(tile('shelf', 'a'));
+    rerender(shelf({ traced: null }));
+    expect(shown('shelf')).toEqual([]);
+    fireEvent.pointerLeave(tile('shelf', 'a'));
+    rerender(shelf({}));
+    expect(shown('shelf')).toEqual([]);
+  });
+
+  it('traces the tile that takes focus as the focused one is removed', () => {
+    function Successor({ keys }: { keys: string[] }) {
+      const root = useRef<HTMLDivElement>(null);
+      useLayoutEffect(() => { root.current!.querySelector<SVGGElement>('[role="button"]')!.focus(); }, [keys]);
+      return <div ref={root}>{shelf({ groups: [{ key: 'g', label: 'g', items: keys.map((key) => ({ key })) }] })}</div>;
+    }
+    const { rerender } = render(<Successor keys={['a', 'b', 'c']} />);
+    expect(shown('shelf')).toEqual(['a']);
+    act(() => rerender(<Successor keys={['b', 'c']} />));
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('b');
+    expect(tile('shelf', 'b').hasAttribute('data-traced')).toBe(true);
+  });
+
+  it('notifies of the release when it unmounts while hovered', () => {
+    const onTrace = vi.fn();
+    const { unmount } = render(shelf({ onTrace }));
+    fireEvent.pointerEnter(tile('shelf', 'a'));
+    unmount();
+    expect(onTrace.mock.calls).toEqual([['a'], [null]]);
+  });
+});
