@@ -117,6 +117,23 @@ it('draws the bubble, and asks its source for a box, at the size a scaled host s
   expect(requests.at(-1)?.size).toEqual({ width: 100, height: 100 });
 });
 
+it('tells its source how much the page scales the element the bubble is drawn in', () => {
+  const { source, requests } = recordingSource();
+  render(
+    <div className="lk-lab__body" data-testid="body">
+      <Host source={source} />
+    </div>,
+  );
+  const body = screen.getByTestId('body');
+  Object.defineProperty(body, 'offsetWidth', { value: 400 });
+  Object.defineProperty(body, 'offsetHeight', { value: 400 });
+  vi.spyOn(body, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 200, 100));
+  fireEvent.pointerMove(host(), { clientX: 40, clientY: 25 });
+  expect(requests.at(-1)?.slotScale).toEqual({ x: 0.5, y: 0.25 });
+  // 200 host px, which the page shows unscaled, in the body's own px.
+  expect(requests.at(-1)?.size).toEqual({ width: 400, height: 800 });
+});
+
 it('moves a still lens’s report to a new onLens, telling the one it replaced null', () => {
   function Reporting({ onLens }: { onLens: (l: unknown) => void }) {
     const ref = useRef<HTMLDivElement | null>(null);

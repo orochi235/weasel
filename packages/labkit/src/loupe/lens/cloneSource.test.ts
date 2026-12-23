@@ -8,6 +8,7 @@ const request = (over: Partial<LensSourceRequest<null>> = {}): LensSourceRequest
   reticle: { x: 30, y: 20 },
   factor: 4,
   size: { width: 100, height: 80 },
+  slotScale: { x: 1, y: 1 },
   conditions: null,
   dpr: 1,
   ...over,

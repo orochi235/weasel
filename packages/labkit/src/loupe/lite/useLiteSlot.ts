@@ -4,29 +4,33 @@ import type { LoupePoint } from '../lens/lensTypes';
 import type { LensSource, LensSourceHandle, LensSourceRequest } from '../sources/lensSource';
 import type { LiteTheme } from './liteSeat';
 
-/** What a lite lens asks its source for: its id, where it aims in client px, how far in, its box and the screen's density. */
+/** What a lite lens asks its source for: its id, where it aims in client px, how far in, its box, how
+ *  much the page scales that, and the screen's density. */
 export interface LiteRequest {
   lensId: string;
   reticle: LoupePoint;
   factor: number;
   width: number;
   height: number;
+  slotScale: LoupePoint;
   dpr: number;
 }
 
 /** The request a lite lens sends, the same object until one of its values changes. */
-function useRequest({ lensId, reticle, factor, width, height, dpr }: LiteRequest) {
+function useRequest({ lensId, reticle, factor, width, height, slotScale, dpr }: LiteRequest) {
   const { x, y } = reticle;
+  const { x: kx, y: ky } = slotScale;
   return useMemo<LensSourceRequest<unknown>>(
     () => ({
       lensId,
       reticle: { x, y },
       factor,
       size: { width, height },
+      slotScale: { x: kx, y: ky },
       conditions: null,
       dpr,
     }),
-    [lensId, x, y, factor, width, height, dpr],
+    [lensId, x, y, factor, width, height, kx, ky, dpr],
   );
 }
 

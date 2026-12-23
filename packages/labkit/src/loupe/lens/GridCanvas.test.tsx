@@ -44,6 +44,7 @@ function mount(
     sources,
     reticle: { x: 10, y: 20 },
     size: SIZE,
+    slotScale: { x: 1, y: 1 },
     describe: String,
   };
   render(

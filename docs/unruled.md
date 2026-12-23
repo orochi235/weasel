@@ -7080,3 +7080,9 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): a lite lens seats in a themed host that has `overflow: hidden` and no containing block
   for fixed boxes, since that overflow does not clip it. It used to seat past any such host. Only paint containment, or
   overflow at or outside the containing block, sends it further out (`labkit.loupe.lite~b1` D24).
+- 2026-12-23 (the fixer's call): a lite lens stays on a still pointer while its host scrolls or moves under it, and goes
+  away once a hit test finds the host no longer there. It used to ride along with the host (`labkit.loupe.lite~b1` D34).
+- 2026-12-23 (the fixer's call): a lens's factor is client px per client px, whatever scales its host and the element it
+  is drawn in. `LensSourceRequest` and `LensSlotProps` gain a required `slotScale` for it, a breaking change; a
+  `LensCapture` that leaves out the new `drawn` is taken as drawn at `factor`, as forge's captures are
+  (`labkit.loupe.lite~b1` D26).

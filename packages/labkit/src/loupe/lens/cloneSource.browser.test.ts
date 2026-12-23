@@ -39,6 +39,7 @@ const requestAt = (reticle: Point): LensSourceRequest<null> => ({
   reticle,
   factor: FACTOR,
   size: { width: SIZE, height: SIZE },
+  slotScale: { x: 1, y: 1 },
   conditions: null,
   dpr: 1,
 });

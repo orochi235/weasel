@@ -18,6 +18,9 @@ export interface LensSourceRequest<C> {
   factor: number;
   /** The interior, in CSS px. */
   size: { width: number; height: number };
+  /** Client px per CSS px of the interior on each axis, where an ancestor transform scales it: a source draws at the
+   *  factor over this, so the page shows the lens at `factor`. */
+  slotScale: { x: number; y: number };
   /** Null: the story as it is. */
   conditions: C | null;
   dpr: number;
@@ -38,6 +41,9 @@ export interface LensCapture {
   box: { width: number; height: number };
   /** The reticle in host px. */
   at: LoupePoint;
+  /** Interior CSS px the source's lens shows each host px at, on each axis, which what is drawn over it lines up with.
+   *  Omitted, the request's `factor`. */
+  drawn?: { x: number; y: number };
 }
 
 /** The lens a color is read through: its id, and where it aims in client px. */
@@ -89,6 +95,8 @@ export interface LensSlotProps<C> {
   sources: LensSources<C>;
   reticle: LoupePoint;
   size: { width: number; height: number };
+  /** Client px per CSS px of the interior, on each axis. */
+  slotScale: { x: number; y: number };
   describe: (c: C, at: LensDescribeContext) => string;
 }
 
@@ -198,6 +206,7 @@ export function requestsOf<C>(
   settings: LensSettings<C>,
   reticle: LoupePoint,
   size: { width: number; height: number },
+  slotScale: { x: number; y: number },
 ): LensSourceRequest<C>[] {
   const paired = settings.compare !== null && settings.view !== 'swap';
   const dprs =
@@ -208,6 +217,7 @@ export function requestsOf<C>(
     reticle,
     factor: settings.factor,
     size: { width: size.width / each.length, height: size.height },
+    slotScale,
     conditions: settings.compare,
     dpr,
   }));

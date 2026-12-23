@@ -25,6 +25,8 @@ import { clientPointIn, useLitePlacement } from './useLitePlacement';
 import { useCarriedTheme, useLiteSlot } from './useLiteSlot';
 import { useLoupe } from './useLoupe';
 
+const UNSCALED: LoupePoint = { x: 1, y: 1 };
+
 /** Props for `<LiteLoupe>`. */
 export interface LiteLoupeProps extends LoupeOptions {
   /** What the lens shows: a `LensSource` such as `createPixelSource`'s. Omitted, the region under the reticle's,
@@ -158,12 +160,20 @@ export function LiteLoupe({
   const placement = useLitePlacement(host, loupe.visible, center, loupe.lens.shows);
   const reticle = placement?.reticle ?? loupe.lens.shows;
   const dpr = placement?.dpr ?? 1;
+  const slotScale = placement?.slotScale ?? UNSCALED;
   // The lens's box in the portal's px, the size the host shows it at.
   const drawn = {
     width: width * (placement?.scale.x ?? 1),
     height: height * (placement?.scale.y ?? 1),
   };
-  useLiteSlot(slot, options.hollow ? null : shows, { lensId, reticle, factor, dpr, ...drawn });
+  useLiteSlot(slot, options.hollow ? null : shows, {
+    lensId,
+    reticle,
+    factor,
+    slotScale,
+    dpr,
+    ...drawn,
+  });
   useCarriedTheme(slot, placement?.theme ?? null);
 
   // Outside the visibility gate: hold-to-peek is what raises a lens that is down.

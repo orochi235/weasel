@@ -66,6 +66,7 @@ it('enlarges real pixels nearest-neighbor: a 1px hairline at 8× is an 8px band 
     reticle: { x: rect.left + LINE_X + 0.5, y: rect.top + SIDE / 2 },
     factor: 8,
     size: { width: 160, height: 160 },
+    slotScale: { x: 1, y: 1 },
     conditions: null,
     dpr: 1,
   };

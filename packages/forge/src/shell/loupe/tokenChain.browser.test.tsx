@@ -228,6 +228,7 @@ function mountReadout(settings: Partial<LensSettings<ForgeComparison>>, kind: 'l
       sources={{ [kind]: source(kind) }}
       reticle={reticle}
       size={{ width: 160, height: 160 }}
+      slotScale={{ x: 1, y: 1 }}
       describe={String}
       interior={null}
     />,

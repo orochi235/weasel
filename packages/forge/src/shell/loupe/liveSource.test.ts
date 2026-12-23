@@ -26,6 +26,7 @@ const request = (x: number, conditions: ForgeComparison | null): LensSourceReque
   reticle: { x, y: 10 },
   factor: 4,
   size: { width: 160, height: 160 },
+  slotScale: { x: 1, y: 1 },
   conditions,
   dpr: 1,
 });

@@ -2,6 +2,7 @@
  * The Difference view: which pixels of two captures differ, and how a lens
  * draws that enlarged about its reticle.
  */
+import { axesOf } from '../sources/lensAim';
 import type { LensCapture } from '../sources/lensSource';
 import { readBitmap } from './pixelGrid';
 
@@ -67,6 +68,7 @@ function pixelsOf(doc: Document, capture: LensCapture, dpr: number): ImageData |
 export interface DifferenceView {
   /** The interior, in CSS px. */
   size: { width: number; height: number };
+  /** How far a capture that names no `drawn` of its own is enlarged. */
   factor: number;
   /** The screen's device px per CSS px, which the canvas is sized for. Defaults to the window's. */
   density?: number;
@@ -150,9 +152,10 @@ export function paintDifference(
   if (!ctx) return null;
   ctx.imageSmoothingEnabled = false;
   ctx.clearRect(0, 0, width, height);
-  const scale = (view.factor * sd) / dpr;
-  const x = Math.round(width / 2 + aligned.left * scale);
-  const y = Math.round(height / 2 + aligned.top * scale);
-  ctx.drawImage(diff, x, y, image.width * scale, image.height * scale);
+  const drawn = axesOf(base.drawn ?? view.factor);
+  const scale = { x: (drawn.x * sd) / dpr, y: (drawn.y * sd) / dpr };
+  const x = Math.round(width / 2 + aligned.left * scale.x);
+  const y = Math.round(height / 2 + aligned.top * scale.y);
+  ctx.drawImage(diff, x, y, image.width * scale.x, image.height * scale.y);
   return changed;
 }

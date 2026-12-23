@@ -68,6 +68,7 @@ test('a drag across the readout toggles fires the toggle of each readout it reac
         sources={{ live, pixels }}
         reticle={{ x: 10, y: 20 }}
         size={{ width: 160, height: 160 }}
+        slotScale={{ x: 1, y: 1 }}
         describe={(c: string) => `vs ${c}`}
         hostReadouts
       />

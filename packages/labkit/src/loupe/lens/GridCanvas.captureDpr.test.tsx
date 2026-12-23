@@ -26,6 +26,7 @@ const request: LensSourceRequest<null> = {
   reticle: { x: 0, y: 0 },
   factor: 16,
   size: { width: 50, height: 40 },
+  slotScale: { x: 1, y: 1 },
   conditions: null,
   dpr: 2,
 };

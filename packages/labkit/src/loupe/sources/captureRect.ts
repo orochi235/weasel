@@ -1,3 +1,4 @@
+import { axesOf, type PerAxis } from './lensAim';
 import type { LensSourceRequest } from './lensSource';
 
 /** The most lens sides whose last bitmap a source keeps; past it, the longest unwritten is closed. */
@@ -55,7 +56,7 @@ export const captureOrigin = (extent: number, at: number, factor: number, dpr: n
  *  the context is scaled by. */
 export interface Enlargement {
   aim: { x: number; y: number };
-  factor: number;
+  factor: PerAxis;
   size: { width: number; height: number };
   dpr: number;
 }
@@ -70,10 +71,11 @@ export function drawEnlarged(
   { aim, factor, size, dpr }: Enlargement,
 ): void {
   const { sx, sy, sw, sh } = wholePixels(region);
-  const x = captureOrigin(size.width, aim.x - sx / k.x, factor, dpr);
-  const y = captureOrigin(size.height, aim.y - sy / k.y, factor, dpr);
+  const f = axesOf(factor);
+  const x = captureOrigin(size.width, aim.x - sx / k.x, f.x, dpr);
+  const y = captureOrigin(size.height, aim.y - sy / k.y, f.y, dpr);
   ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(image, sx, sy, sw, sh, x, y, (sw / k.x) * factor, (sh / k.y) * factor);
+  ctx.drawImage(image, sx, sy, sw, sh, x, y, (sw / k.x) * f.x, (sh / k.y) * f.y);
 }
 
 /** `rect` of `images` drawn one over another, bottom first, as one bitmap: a stack's layers as it presents them.

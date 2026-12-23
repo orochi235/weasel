@@ -72,6 +72,7 @@ it('the lite loupe and the lab’s full loupe pick the same region’s source', 
     reticle: { x: 40, y: 25 },
     factor: 2,
     size: { width: 100, height: 100 },
+    slotScale: { x: 1, y: 1 },
     conditions: null,
     dpr: 1,
   });

@@ -1,5 +1,6 @@
 import {
   type ActionsRegistry,
+  clientScaleOf,
   effectivePose,
   type NodeId,
   type RectPose,
@@ -96,17 +97,20 @@ const sameSize = (
   b: { width: number; height: number },
 ) => a !== null && a.width === b.width && a.height === b.height;
 
-/** A lens's reticle center in client px: its pose through the view, from the layer's own origin and at its scale. */
-function reticleClient<C>(
+/** Where a lens aims on the page: its reticle center in client px, its pose through the view from the layer's own origin
+ *  and at its scale, and that scale. */
+function aimOnPage<C>(
   scene: LensScene<C>,
   lens: LensIds,
   view: View,
   layer: HTMLElement,
-): LoupePoint {
+): { reticle: LoupePoint; slotScale: { x: number; y: number } } {
+  const slotScale = clientScaleOf(layer);
   const node = scene.get(lens.reticle);
-  if (!node) return { x: 0, y: 0 };
+  if (!node) return { reticle: { x: 0, y: 0 }, slotScale };
   const p = effectivePose(scene, node);
-  return sceneToClient(layer, view, { x: p.x + p.width / 2, y: p.y + p.height / 2 });
+  const center = { x: p.x + p.width / 2, y: p.y + p.height / 2 };
+  return { reticle: sceneToClient(layer, view, center), slotScale };
 }
 
 /** Registers the lens tile on the layer and keeps the layer's size, which is
@@ -292,7 +296,7 @@ export function LensOverlay<C>({
                 lens={lens}
                 rect={interiorOf(b.rect, selected.has(b.nodeId as NodeId))}
                 z={stack.interior(b)}
-                reticle={reticleClient(scene, lens, view, layer)}
+                {...aimOnPage(scene, lens, view, layer)}
                 scene={scene}
                 sources={sources}
                 describe={describe}

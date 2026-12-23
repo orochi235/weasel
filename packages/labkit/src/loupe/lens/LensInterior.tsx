@@ -24,6 +24,7 @@ export function LensInterior<C>({
   rect,
   z,
   reticle,
+  slotScale,
   scene,
   sources,
   describe,
@@ -38,6 +39,8 @@ export function LensInterior<C>({
   /** Its place in the layer's stacking order (`lensStack`). */
   z: number;
   reticle: LoupePoint;
+  /** Client px per px of the layer, on each axis. */
+  slotScale: { x: number; y: number };
   scene: LensScene<C>;
   sources: LensSources<C>;
   describe: (compare: C, at: LensDescribeContext) => string;
@@ -58,6 +61,7 @@ export function LensInterior<C>({
     sources,
     reticle,
     size: { width: rect.width, height: rect.height },
+    slotScale,
     describe,
   };
   return (

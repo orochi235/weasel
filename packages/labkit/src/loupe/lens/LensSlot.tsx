@@ -118,13 +118,25 @@ function LensCell<C>({
       handle.current = null;
     };
   }, [source, latest]);
-  const { reticle, factor, size, conditions, dpr } = request;
+  const { reticle, factor, size, slotScale, conditions, dpr } = request;
   // biome-ignore lint/correctness/useExhaustiveDependencies: `request` is a new object every render, so its fields are the signal; the effect reads `latest`
   useEffect(() => {
     if (latest.current === attached.current) return;
     attached.current = latest.current;
     handle.current?.update(latest.current);
-  }, [reticle.x, reticle.y, factor, size.width, size.height, conditions, dpr, latest, source]);
+  }, [
+    reticle.x,
+    reticle.y,
+    factor,
+    size.width,
+    size.height,
+    slotScale.x,
+    slotScale.y,
+    conditions,
+    dpr,
+    latest,
+    source,
+  ]);
   // Below the effects that attach and update: a routed source names what the cell was last handed.
   useCellLabel(source, place, () => source.label(request));
   return (
@@ -157,7 +169,8 @@ async function ownCapture(take: () => Promise<OwnedCapture>): Promise<OwnedCaptu
  * the comparison, whatever the lens's own source, with the pixels that differ
  * lit. A DOM render has no pixels, so without a Pixels source it says why.
  */
-function LensDifference<C>({ lens, settings, sources, reticle, size }: LensSlotProps<C>) {
+function LensDifference<C>(props: LensSlotProps<C>) {
+  const { lens, settings, sources, reticle, size, slotScale } = props;
   const pixels = sources.pixels;
   const subscribe = useCallback((fn: () => void) => pixels?.subscribe(fn) ?? (() => {}), [pixels]);
   const status = useSyncExternalStore(
@@ -173,7 +186,7 @@ function LensDifference<C>({ lens, settings, sources, reticle, size }: LensSlotP
     setSaidFor(status);
     say(null);
   }
-  const latest = useLatest({ reticle, size });
+  const latest = useLatest({ reticle, size, slotScale });
   const dpr = settings.dprs[0] ?? 1;
   // The screen's, which the diff is drawn at; `dpr` is the captures'.
   const { dpr: density } = useDeviceProfile();
@@ -182,12 +195,13 @@ function LensDifference<C>({ lens, settings, sources, reticle, size }: LensSlotP
   const run = async (live: () => boolean) => {
     const el = canvas.current;
     if (!pixels?.capture || !el) return;
-    const { reticle: at, size: box } = latest.current;
+    const { reticle: at, size: box, slotScale: scale } = latest.current;
     const base: LensSourceRequest<C> = {
       lensId,
       reticle: at,
       factor,
       size: box,
+      slotScale: scale,
       conditions: null,
       dpr,
     };
@@ -238,6 +252,8 @@ function LensDifference<C>({ lens, settings, sources, reticle, size }: LensSlotP
       reticle.y,
       size.width,
       size.height,
+      slotScale.x,
+      slotScale.y,
       factor,
       compare,
       dpr,
@@ -245,7 +261,7 @@ function LensDifference<C>({ lens, settings, sources, reticle, size }: LensSlotP
     ],
   );
   useCellLabel(status === true ? pixels : null, 0, () => {
-    const [request] = requestsOf(pixels ?? null, lens, settings, reticle, size);
+    const [request] = requestsOf(pixels ?? null, lens, settings, reticle, size, slotScale);
     return pixels && request && differenceLabel(pixels, request);
   });
   const reason = status === true ? said : unavailableText('pixels', status);
@@ -269,11 +285,11 @@ function LensDifference<C>({ lens, settings, sources, reticle, size }: LensSlotP
  * unavailable, it says why and falls back to the first that answers.
  */
 export function LensSlot<C>(props: LensSlotProps<C>) {
-  const { lens, settings, sources, reticle, size } = props;
+  const { lens, settings, sources, reticle, size, slotScale } = props;
   const { source, reason } = useLensResolution(settings.source, sources);
   if (settings.compare !== null && settings.view === 'difference')
     return <LensDifference {...props} />;
-  const requests = requestsOf(source, lens, settings, reticle, size);
+  const requests = requestsOf(source, lens, settings, reticle, size, slotScale);
   const sides = lensSides(settings);
   const wantsGrid = settings.readouts.includes('grid');
   const split = sides.length > 1;

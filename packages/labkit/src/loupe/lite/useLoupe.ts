@@ -189,6 +189,29 @@ function useLensPick(
   return { holds, pick };
 }
 
+/** Aims the model at the pointer's last spot over the host, for a lens that has just come up under a pointer that has
+ *  not moved since, as one turned on has. Stable, because the loupe's `input` captures it once. */
+function useAimAtPointer(
+  modelRef: { readonly current: LoupeModel | null },
+  hostRefRef: { readonly current: RefObject<HTMLElement | null> },
+  pointer: HostPointer,
+  enabled: boolean,
+  changed: () => void,
+): () => void {
+  const aimAtPointer = useCallback((): void => {
+    const at = hostPointOf(hostRefRef.current.current, pointer);
+    if (at) modelRef.current?.aimAt(at);
+  }, [modelRef, hostRefRef, pointer]);
+  // Turning the loupe off with the pointer still inside must put the lens away,
+  // and the model only reconsiders on an aim; turning it on must open the lens
+  // where the pointer already is, which the model takes only once it is on.
+  useEffect(() => {
+    if (enabled) aimAtPointer();
+    changed();
+  }, [enabled, aimAtPointer, changed]);
+  return aimAtPointer;
+}
+
 /** Whether the hook's host has unmounted. The model holds no resources, and `dispose` is one-way, so unmounting only
  *  reports the lens gone: disposing instead leaves StrictMode's mount / unmount / remount with a dead model that
  *  ignores every aim. */
@@ -266,26 +289,8 @@ export function useLoupe({
   // After `useGoneRef`'s effect, so a remount marks the lens alive before the model is told to follow the props.
   useFollowOptions(model, options);
 
-  // Aim at the pointer's last spot over the host, for a lens that has just
-  // come up under a pointer that has not moved since. Stable, because `input`
-  // captures it once.
   const hostRefRef = useLatest(hostRef);
-  const pointerOnHost = useCallback(
-    (): LoupePoint | null => hostPointOf(hostRefRef.current.current, pointer),
-    [hostRefRef, pointer],
-  );
-  const aimAtPointer = useCallback((): void => {
-    const at = pointerOnHost();
-    if (at) modelRef.current?.aimAt(at);
-  }, [pointerOnHost]);
-
-  // Turning the loupe off with the pointer still inside must put the lens away,
-  // and the model only reconsiders on an aim; turning it on must open the lens
-  // where the pointer already is, which the model takes only once it is on.
-  useEffect(() => {
-    if (enabled) aimAtPointer();
-    bump();
-  }, [enabled, aimAtPointer]);
+  const aimAtPointer = useAimAtPointer(modelRef, hostRefRef, pointer, enabled, bump);
 
   // Off as soon as this render's `enabled` is, but on only once `enabledRef`
   // has committed it and the effect above has aimed the model at the pointer,
