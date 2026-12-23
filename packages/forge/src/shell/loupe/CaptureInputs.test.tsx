@@ -1,4 +1,5 @@
 import { act, render } from '@testing-library/react';
+import { type ClockHandle, createClock } from '@weasel-js/clock';
 import { TrialIdContext } from '@weasel-js/labkit';
 import { useContext, useLayoutEffect } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -19,10 +20,17 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  lab.clock = null;
   vi.useRealTimers();
   vi.unstubAllGlobals();
   document.body.replaceChildren();
 });
+
+const lab = vi.hoisted(() => ({ clock: null as ClockHandle | null }));
+vi.mock('@weasel-js/labkit', async (actual) => ({
+  ...(await actual<typeof import('@weasel-js/labkit')>()),
+  useTrialClockHandle: () => lab.clock,
+}));
 
 const LAB: { current: LabConditions } = { current: { labValues: {}, mode: 'light', declarations: {}, modeGlobal: 'mode' } };
 
@@ -135,4 +143,37 @@ it("publishes a trial and the globals its story declares with no capture base, f
     </LoupeProvider>,
   );
   expect(got.trials?.get('trial-a')?.storyGlobals).toEqual({ mode: 'dark' });
+});
+
+it("republishes a timed trial when its paused playhead moves, or it pauses or plays, and for no frame played", () => {
+  const got: { trials: CaptureTrials | null } = { trials: null };
+  const handle = createClock({ duration: 1000 });
+  handle.clock.rate = 0;
+  lab.clock = handle;
+  const { unmount } = render(
+    <LoupeProvider>
+      <TrialsProbe onTrials={(t) => (got.trials = t)} />
+      <TrialIdContext.Provider value="trial-a">
+        <CaptureInputs entry={{ id: 'ui-a--b' }} layout="padded" config={{}} state={null} timed />
+      </TrialIdContext.Provider>
+    </LoupeProvider>,
+  );
+  const trials = got.trials!;
+  const { clock } = handle;
+  const heard: (number | null | undefined)[] = [];
+  trials.subscribe(() => heard.push(trials.get('trial-a')?.playhead()));
+  clock.seek(400);
+  expect(heard).toEqual([400]);
+  clock.rate = 1;
+  expect(heard).toEqual([400, null]);
+  clock.sync(0);
+  clock.sync(100);
+  clock.sync(200);
+  expect(heard).toEqual([400, null]);
+  clock.rate = 0;
+  expect(heard).toEqual([400, null, 600]);
+  unmount();
+  heard.length = 0;
+  clock.seek(0);
+  expect(heard).toEqual([]);
 });
