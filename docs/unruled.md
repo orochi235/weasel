@@ -6490,3 +6490,7 @@ Calls the lanes made without a ruling:
 
 - 2026-12-22 (the fixer's call): A mesh color matrix applies only where patches cover the shape.
   Its alpha bias can reveal a transparent patch, and gaps between patches stay empty.
+## Audit scour fix 1035 (2026-12-22): renderer.testing.parity~b1
+
+- 2026-12-22 (the fixer's call): The fake WebGPU device advances canvas frames through explicit presentation.
+  Submitting GPU commands leaves current canvas textures available for later submissions in the same frame.

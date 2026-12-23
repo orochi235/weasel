@@ -17,6 +17,8 @@ describe('createGLRecorder', () => {
     const a = gl.createProgram()!;
     const b = gl.createProgram()!;
     gl.bindAttribLocation(a, 3, 'a_position');
+    gl.linkProgram(a);
+    gl.linkProgram(b);
     expect(gl.getAttribLocation(a, 'a_position')).toBe(3);
     const color = gl.getAttribLocation(a, 'a_color');
     expect([0, 1, 2]).toContain(color);
@@ -126,4 +128,33 @@ it('reads back assigned context color spaces', () => {
   gl.drawingBufferColorSpace = gl.unpackColorSpace = 'display-p3';
   expect(gl.drawingBufferColorSpace).toBe('display-p3');
   expect(gl.unpackColorSpace).toBe('display-p3');
+});
+
+it('reports the resized canvas dimensions', () => {
+  const { gl } = createGLRecorder();
+  gl.canvas.width = 40;
+  gl.canvas.height = 30;
+  expect([gl.drawingBufferWidth, gl.drawingBufferHeight]).toEqual([40, 30]);
+});
+
+it('keeps linked attribute locations until the next link', () => {
+  const { gl } = createGLRecorder();
+  const program = gl.createProgram()!;
+  gl.bindAttribLocation(program, 0, 'position');
+  gl.linkProgram(program);
+  gl.bindAttribLocation(program, 3, 'position');
+  expect(gl.getAttribLocation(program, 'position')).toBe(0);
+  gl.linkProgram(program);
+  expect(gl.getAttribLocation(program, 'position')).toBe(3);
+});
+
+it('tracks independent read and draw framebuffer bindings', () => {
+  const { gl } = createGLRecorder();
+  const framebuffer = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+  gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
+  expect(gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING)).toBeNull();
+  expect(gl.getParameter(gl.READ_FRAMEBUFFER_BINDING)).toBe(framebuffer);
+  gl.deleteFramebuffer(framebuffer);
+  expect(gl.getParameter(gl.READ_FRAMEBUFFER_BINDING)).toBeNull();
 });

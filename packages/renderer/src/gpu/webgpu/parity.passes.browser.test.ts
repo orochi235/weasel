@@ -120,7 +120,7 @@ describe('WebGL and WebGPU draw the same passes', () => {
       if (first.length < 8) first.push(`${i % gl.width},${Math.floor(i / gl.width)}: ${gl.data[i]} / ${gpu.data[i]}`);
     }
     const ids = new Set(gl.data);
-    const line = report('renderIdsAsync ids', { max: over > 0 ? 1 : 0, over, first });
+    const line = report('renderIdsAsync ids', { max: over > 0 ? 1 : 0, over, compared: gl.data.length, first });
     expect(ids.has(1) && ids.has(2) && ids.has(3), line).toBe(true);
     expect([ids.has(4), ids.has(5)], line).toEqual([true, false]);
     expect(over, line).toBe(0);

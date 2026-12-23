@@ -14,6 +14,7 @@ function webgl(): GpuDevice {
 
 function webgpu(): GpuDevice {
   const fake = fakeGpuDevice();
+  fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
   return new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
 }
 

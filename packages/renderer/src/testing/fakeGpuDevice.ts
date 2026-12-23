@@ -5,6 +5,7 @@
  * steer the promises a real device settles (`lose`, `failMaps`, `failPipelines`).
  */
 
+import { TextureUsage } from '../gpu/webgpu/flags';
 import { NOT_METHODS } from './standInKeys';
 
 export interface FakeGpuObject {
@@ -27,6 +28,7 @@ export interface FakeGpuDevice {
   readonly passCalls: unknown[][];
   /** Settle `device.lost`. */
   lose(reason?: string): void;
+  present(): void;
   /** Reject every later `mapAsync`, as a lost or destroyed device does. */
   failMaps: boolean;
   /** Report a validation error for every later pipeline made. */
@@ -64,7 +66,11 @@ export function fakeGpuDevice(width = 64, height = 64): FakeGpuDevice {
     return {
       size: desc.size, usage: desc.usage,
       destroy: () => { record.destroyed = true; },
-      mapAsync: () => (isLost || state.failMaps ? Promise.reject(new DOMException('lost', 'OperationError')) : Promise.resolve()),
+      mapAsync: () => {
+        if (record.destroyed) return Promise.reject(new DOMException('buffer destroyed', 'OperationError'));
+        if (isLost || state.failMaps) return Promise.reject(new DOMException('lost', 'OperationError'));
+        return Promise.resolve();
+      },
       getMappedRange: () => bytes,
       unmap: () => {},
     } as unknown as GPUBuffer;
@@ -78,7 +84,7 @@ export function fakeGpuDevice(width = 64, height = 64): FakeGpuDevice {
       ? Array.from(size)
       : [size.width, size.height, size.depthOrArrayLayers];
     return {
-      width, height, depthOrArrayLayers, format: desc.format,
+      width, height, depthOrArrayLayers, format: desc.format, usage: desc.usage,
       createView: (view?: GPUTextureViewDescriptor) => ({ texture: record, desc: view }),
       destroy: () => { record.destroyed = true; },
     } as unknown as GPUTexture;
@@ -93,7 +99,7 @@ export function fakeGpuDevice(width = 64, height = 64): FakeGpuDevice {
   const device = {
     limits: { maxBufferSize: 256 * 1024 * 1024, maxTextureDimension2D: 8192, minUniformBufferOffsetAlignment: 256 },
     lost,
-    queue: { writeBuffer() {}, writeTexture() {}, copyExternalImageToTexture() {}, submit: () => { present(); } },
+    queue: { writeBuffer() {}, writeTexture() {}, copyExternalImageToTexture() {}, submit() {} },
     createBuffer: buffer,
     createTexture: texture,
     createSampler: () => ({}),
@@ -120,15 +126,12 @@ export function fakeGpuDevice(width = 64, height = 64): FakeGpuDevice {
     }),
   } as unknown as GPUDevice;
 
-  const { contextOf, present } = fakeContexts((w, h) => {
-    const tex = texture({ label: 'context', size: [w, h], format: 'rgba8unorm', usage: 0 });
-    return { texture: tex, record: textures[textures.length - 1] };
-  });
+  const { contextOf, present } = fakeContexts(texture);
   const canvas = { width, height };
   const context = contextOf(canvas);
 
   return {
-    device, context, contextOf, canvas, buffers, textures, passCalls,
+    device, context, contextOf, canvas, buffers, textures, passCalls, present,
     lose: (reason = 'unknown') => lose(reason as GPUDeviceLostReason, 'lost'),
     get failMaps() { return state.failMaps; },
     set failMaps(v) { state.failMaps = v; },
@@ -137,42 +140,49 @@ export function fakeGpuDevice(width = 64, height = 64): FakeGpuDevice {
   };
 }
 
-type Made = { texture: GPUTexture; record: FakeGpuObject };
-
-/** One context per canvas. A real context's texture lasts one frame, sized to the canvas when it was taken;
- *  `present`, which a submit calls, stands in for the frame's end. */
-function fakeContexts(make: (width: number, height: number) => Made) {
-  const presents: (() => void)[] = [];
+function fakeContexts(make: (descriptor: GPUTextureDescriptor) => GPUTexture) {
+  const presents = new Set<() => void>();
   const contexts = new WeakMap<object, GPUCanvasContext>();
   const contextOf = (canvas: { width: number; height: number }): GPUCanvasContext => {
     const known = contexts.get(canvas);
     if (known) return known;
-    let current: Made | null = null;
+    let configuration: GPUCanvasConfiguration | null = null;
+    let current: GPUTexture | null = null;
     const drop = (): void => {
-      if (current) current.record.destroyed = true;
+      current?.destroy();
       current = null;
+      presents.delete(drop);
     };
-    presents.push(drop);
     const state = {
       canvas,
-      configured: false,
-      configure() {
+      get configured() { return configuration !== null; },
+      configure(descriptor: GPUCanvasConfiguration) {
         drop();
-        state.configured = true;
+        configuration = { ...descriptor };
       },
       unconfigure() {
-        state.configured = false;
         drop();
+        configuration = null;
       },
       getCurrentTexture: () => {
-        if (current && (current.texture.width !== canvas.width || current.texture.height !== canvas.height)) drop();
-        current ??= make(canvas.width, canvas.height);
-        return current.texture;
+        if (!configuration) throw new DOMException('canvas is unconfigured', 'InvalidStateError');
+        const { width, height } = canvas;
+        if (current && (current.width !== width || current.height !== height)) drop();
+        if (!current) {
+          current = make({
+            label: 'context',
+            size: [width, height],
+            format: configuration.format,
+            usage: configuration.usage ?? TextureUsage.RENDER_ATTACHMENT,
+          });
+          presents.add(drop);
+        }
+        return current;
       },
     };
     const context = state as unknown as GPUCanvasContext;
     contexts.set(canvas, context);
     return context;
   };
-  return { contextOf, present: (): void => { for (const p of presents) p(); } };
+  return { contextOf, present: (): void => { for (const drop of presents) drop(); } };
 }

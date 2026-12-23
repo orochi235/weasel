@@ -73,6 +73,7 @@ describe('a WebGPU device drawing with a program the GPU refuses', () => {
 
   it('stops drawing with it once the refusal arrives, which would void every command beside it', async () => {
     const fake = fakeGpuDevice();
+    fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
     const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
     const program = gpu.createProgram({ wgsl: KIT_WGSL.pathFill.code });
     const vertices = gpu.createBuffer('vertex', new Float32Array(6), 'static');
@@ -93,6 +94,7 @@ describe('a WebGPU device drawing with a program the GPU refuses', () => {
 
   it('still draws with its other pipelines once one of them is refused', async () => {
     const fake = fakeGpuDevice();
+    fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
     const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
     const program = gpu.createProgram({ wgsl: KIT_WGSL.pathFill.code });
     const vertices = gpu.createBuffer('vertex', new Float32Array(6), 'static');
@@ -117,6 +119,7 @@ describe('a WebGPU device drawing with a program the GPU refuses', () => {
 
   it('draws with it in a submit of its own until the GPU answers, so the draws beside it survive a refusal', async () => {
     const fake = fakeGpuDevice();
+    fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
     const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
     const good = gpu.createProgram({ wgsl: KIT_WGSL.pathFill.code });
     const bad = gpu.createProgram({ wgsl: KIT_WGSL.pathFill.code });
@@ -152,6 +155,7 @@ describe('a WebGPU device drawing with a program the GPU refuses', () => {
 describe('a WebGPU device reading back across a device loss', () => {
   it('answers no ids, as a lost WebGL context does, rather than rejecting, and frees the readback buffer', async () => {
     const fake = fakeGpuDevice();
+    fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
     const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
     const target = gpu.createTarget({ width: 8, height: 8, ids: true });
     fake.lose('destroyed');
@@ -165,6 +169,7 @@ describe('a WebGPU device reading back across a device loss', () => {
 describe('a WGSL program written by array slot', () => {
   it('takes a write to one slot by its GLSL name, as a GL program does', () => {
     const fake = fakeGpuDevice();
+    fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
     const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
     const program = gpu.createProgram({ wgsl: [
       'struct U { u_ripples: array<vec4f, 3> }',
@@ -182,6 +187,7 @@ describe('a WGSL program written by array slot', () => {
 
   it('writes from that slot to the array\'s end, as GL writes from an element\'s location', () => {
     const fake = fakeGpuDevice();
+    fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
     const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
     const program = gpu.createProgram({ wgsl: [
       'struct U { u_ripples: array<vec4f, 4>, after: vec4f }',
@@ -200,6 +206,7 @@ describe('a WGSL program written by array slot', () => {
 describe('a WGSL program whose own struct shares a member name with the kit block', () => {
   it('writes the kit name to the kit block and the bare name to its own', () => {
     const fake = fakeGpuDevice();
+    fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
     const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
     const program = gpu.createProgram({ wgsl: [
       'struct Kit { bounds: vec4f }',
@@ -222,6 +229,7 @@ describe('a WGSL program whose own struct shares a member name with the kit bloc
 describe('a WGSL program looked up through some of its uniforms', () => {
   it('ignores the names left out, as the GpuProgram contract and a GL program do', () => {
     const fake = fakeGpuDevice();
+    fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
     const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
     const program = gpu.createProgram({ wgsl: [
       'struct Params { tint: vec4f, opacity: f32, ramp: array<vec4f, 2> }',
@@ -242,6 +250,7 @@ describe('a WGSL program looked up through some of its uniforms', () => {
 describe('a WGSL program with a member of its own named u_targetHeight', () => {
   it('keeps the value it was given across a draw, which writes the target height only for the kit hull stage', () => {
     const fake = fakeGpuDevice();
+    fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
     const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
     const program = gpu.createProgram({ wgsl: [
       'struct Params { u_targetHeight: i32 }',
@@ -267,6 +276,7 @@ describe('a WGSL program with a member of its own named u_targetHeight', () => {
 describe('a WebGPU buffer written off a 4-byte boundary', () => {
   function device() {
     const fake = fakeGpuDevice();
+    fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
     return new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
   }
 
@@ -287,6 +297,7 @@ describe('a WebGPU buffer written off a 4-byte boundary', () => {
 describe('a WebGPU target asked for a sample count the device does not make', () => {
   it('reports the samples it made and the bytes they take', () => {
     const fake = fakeGpuDevice();
+    fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
     const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
     const eight = gpu.createTarget({ width: 4, height: 4, samples: 8, stencil: true });
     expect([eight.samples, eight.bytes]).toEqual([4, 16 * 4 * 8]);
@@ -296,6 +307,7 @@ describe('a WebGPU target asked for a sample count the device does not make', ()
 
   it('refuses a multisampled target with ids, whose attachments could not share a pass', () => {
     const fake = fakeGpuDevice();
+    fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
     const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
     expect(() => gpu.createTarget({ width: 4, height: 4, samples: 4, ids: true })).toThrow('multisampled target cannot have ids');
   });
@@ -304,6 +316,7 @@ describe('a WebGPU target asked for a sample count the device does not make', ()
 describe('a WebGPU target whose color texture is replaced', () => {
   it('draws into level 0 of the texture its color now holds, after mipmapping', () => {
     const fake = fakeGpuDevice();
+    fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
     const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
     const target = gpu.createTarget({ width: 4, height: 4, ids: true }) as WgpuTarget;
     gpu.writeTexture(target.color!, { width: 4, height: 4, data: null });
@@ -320,6 +333,7 @@ describe('a WebGPU target whose color texture is replaced', () => {
 describe('a mipmapped WebGPU target written by a pass', () => {
   function setup() {
     const fake = fakeGpuDevice();
+    fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
     const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
     const target = gpu.createTarget({ width: 4, height: 4, ids: true }) as WgpuTarget;
     const program = gpu.createProgram({ wgsl: KIT_WGSL.pathFill.code });
@@ -395,6 +409,7 @@ describe('WebGPU renderers built and freed on one shared device', () => {
 describe('a WebGPU canvas with no area', () => {
   it('keeps the buffers it made for it from pass to pass rather than making new ones each time', () => {
     const fake = fakeGpuDevice(0, 0);
+    fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
     const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
     const before = fake.textures.length;
     for (let i = 0; i < 3; i++) {
@@ -406,6 +421,7 @@ describe('a WebGPU canvas with no area', () => {
   });
   it('takes no context texture, which a canvas with no area cannot have, so the submit stays valid', () => {
     const fake = fakeGpuDevice(0, 10);
+    fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
     const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
     gpu.beginPass({ target: null, viewport: { x: 0, y: 0, width: 0, height: 10 } });
     gpu.endPass();
@@ -427,6 +443,7 @@ describe('a WebGPU canvas read back before and after a resize', () => {
 
   it('reads the bottom rows of the frame drawn while the size is unchanged', () => {
     const fake = fakeGpuDevice(64, 64);
+    fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
     const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
     gpu.beginPass({ target: null, viewport: { x: 0, y: 0, width: 64, height: 64 } });
     gpu.endPass();
@@ -437,6 +454,7 @@ describe('a WebGPU canvas read back before and after a resize', () => {
 
   it.each([[64, 32], [128, 128]])('reads transparent pixels once resized to %ix%i, as a resized WebGL canvas holds', async (width, height) => {
     const fake = fakeGpuDevice(64, 64);
+    fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
     const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
     gpu.beginPass({ target: null, viewport: { x: 0, y: 0, width: 64, height: 64 } });
     gpu.endPass();
@@ -452,6 +470,7 @@ describe('a WebGPU canvas read back before and after a resize', () => {
 
   it('discards the frame when notified of a same-size resize during a pass', async () => {
     const fake = fakeGpuDevice();
+    fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
     const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
     gpu.beginPass({ target: null, viewport: { x: 0, y: 0, width: 64, height: 64 } });
     const calls = copies(fake);
@@ -466,6 +485,7 @@ describe('a WebGPU canvas read back before and after a resize', () => {
 describe('a WebGPU target with no area', () => {
   it('makes every attachment at least 1×1, as its color is, so a pass over it stays valid', () => {
     const fake = fakeGpuDevice();
+    fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
     const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
     const before = fake.textures.length;
     const msaa = gpu.createTarget({ width: 0, height: 10, samples: 4, stencil: true });
@@ -491,6 +511,7 @@ describe('a WGSL program holding a texture since freed', () => {
 
   it('samples nothing in its place, as with none set, rather than a destroyed texture that voids the submit', () => {
     const fake = fakeGpuDevice();
+    fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
     const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
     const program = gpu.createProgram({ wgsl }) as WgpuProgram;
     const texture = gpu.createTexture('rgba8', { min: 'nearest', mag: 'nearest', wrapS: 'clamp', wrapT: 'clamp' }, { width: 2, height: 2, data: null });
@@ -521,6 +542,7 @@ describe('a WGSL program given a texture index outside its sampler', () => {
       '@fragment fn fs() -> @location(0) vec4f { return textureSample(u_a_1, u_a_1_sampler, vec2f(0.0)) + textureSample(u_b, u_b_sampler, vec2f(0.0)); }',
     ].join('\n');
     const fake = fakeGpuDevice();
+    fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
     const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
     const program = gpu.createProgram({ wgsl });
     const tex = gpu.createTexture('rgba8', { min: 'nearest', mag: 'nearest', wrapS: 'clamp', wrapT: 'clamp' }, { width: 1, height: 1, data: null });
@@ -538,6 +560,7 @@ describe('a WebGPU resource deleted', () => {
 
   it('is destroyed at once when no unsubmitted command uses it, even with no frame after', () => {
     const fake = fakeGpuDevice();
+    fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
     const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
     const before = { textures: fake.textures.length, buffers: fake.buffers.length };
     gpu.deleteTexture(gpu.createTexture('rgba8', sampling, { width: 2, height: 2, data: null }));
@@ -549,6 +572,7 @@ describe('a WebGPU resource deleted', () => {
 
   it('waits for the submit when the open encoder uses it', () => {
     const fake = fakeGpuDevice();
+    fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
     const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
     const target = gpu.createTarget({ width: 2, height: 2 }) as WgpuTarget;
     gpu.beginPass({ target, viewport: { x: 0, y: 0, width: 2, height: 2 } });
@@ -561,6 +585,7 @@ describe('a WebGPU resource deleted', () => {
 
   it('keeps the texture mipmap generation copied from until the copy is submitted', () => {
     const fake = fakeGpuDevice();
+    fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
     const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
     const before = fake.textures.length;
     const texture = gpu.createTexture('rgba8', sampling, { width: 4, height: 4, data: null });
@@ -576,6 +601,7 @@ describe('a WebGPU resource deleted', () => {
 describe('a WebGPU buffer write', () => {
   it('refuses one running past the buffer, which would drop the write with a device error', () => {
     const fake = fakeGpuDevice();
+    fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
     const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
     const buffer = gpu.createBuffer('vertex', 6, 'dynamic');
     gpu.writeBuffer(buffer, 0, new Uint8Array(6));
@@ -587,6 +613,7 @@ describe('a WebGPU buffer write', () => {
 describe('reflection of custom WGSL uniforms', () => {
   it('reads spaced attributes, flat nested array sizes, and independent numbered textures', () => {
     const fake = fakeGpuDevice();
+    fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
     const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
     const program = gpu.createProgram({ wgsl: `
       struct Nested { items: array<vec4f, 2> }

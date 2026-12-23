@@ -19,7 +19,6 @@
  */
 import type { TestContext } from 'vitest';
 import type { GlMat3 } from '@weasel-js/geom';
-import { createPart } from '@weasel-js/registry';
 import { WeaselRenderer } from '../WeaselRenderer';
 import type { DrawCommand } from '../DrawCommand';
 import { forgetRendererDevice, requestRendererDevice } from '../gpu/webgpu/requestRendererDevice';
@@ -53,6 +52,7 @@ export interface Backends {
 export interface Diff {
   readonly max: number;
   readonly over: number;
+  readonly compared: number;
   readonly first: readonly string[];
 }
 
@@ -110,31 +110,22 @@ export async function requireGpu(ctx: TestContext): Promise<void> {
   if (/swiftshader/i.test(gl) || /swiftshader/i.test(gpu)) ctx.skip(`parity needs a GPU under both backends; WebGL: ${gl}; WebGPU: ${gpu}`);
 }
 
-/** Each device's queue of validation scopes: `tail` settles when the last one queued has closed. */
-const scopeQueueOf = createPart((_gpu: GPUDevice): { tail: Promise<void> } => ({ tail: Promise.resolve() }));
-
-/** Run `fn` inside a validation scope, keeping its first error under `label`. */
-export function scoped<T>(gpu: GPUDevice, label: string, fn: () => T | Promise<T>): Promise<T> {
-  const queue = scopeQueueOf(gpu);
-  const result = queue.tail.then(() => runScoped(gpu, label, fn));
-  queue.tail = result.then(() => {}, () => {});
-  return result;
-}
-
-async function runScoped<T>(gpu: GPUDevice, label: string, fn: () => T | Promise<T>): Promise<T> {
+/** Scope the GPU calls issued synchronously by `fn`. */
+export async function scoped<T>(gpu: GPUDevice, label: string, fn: () => T | Promise<T>): Promise<T> {
   gpu.pushErrorScope('validation');
-  let out: T;
+  let result: Promise<T>;
   try {
-    out = await fn();
+    result = Promise.resolve(fn());
   } catch (err) {
-    // A lost device rejects the pop too; the error `fn` threw is the one to report.
-    const error = await gpu.popErrorScope().catch(() => null);
-    if (error) errors.push(`${label}: ${error.message}`);
-    throw err;
+    result = Promise.reject(err);
   }
-  const error = await gpu.popErrorScope();
-  if (error) errors.push(`${label}: ${error.message}`);
-  return out;
+  const popped = gpu.popErrorScope().then((error) => {
+    if (error) errors.push(`${label}: ${error.message}`);
+  });
+  const [outcome, scope] = await Promise.allSettled([result, popped]);
+  if (outcome.status === 'rejected') throw outcome.reason;
+  if (scope.status === 'rejected') throw scope.reason;
+  return outcome.value;
 }
 
 function openGlContext(canvas: HTMLCanvasElement, antialias?: boolean): WebGL2RenderingContext {
@@ -143,19 +134,42 @@ function openGlContext(canvas: HTMLCanvasElement, antialias?: boolean): WebGL2Re
   return context;
 }
 
-const opened: Backends[] = [];
+interface OpeningBackend {
+  readonly glContext: WebGL2RenderingContext;
+  readonly canvas: HTMLCanvasElement;
+  gl?: WeaselRenderer;
+  gpu?: WeaselRenderer;
+}
+
+const opened = new Set<OpeningBackend>();
+let teardownGeneration = 0;
+
+function disposeBackend(b: OpeningBackend): void {
+  if (!opened.delete(b)) return;
+  b.gl?.dispose();
+  b.gpu?.dispose();
+  b.glContext.getExtension('WEBGL_lose_context')?.loseContext();
+  if (b.gpu) (b.canvas.getContext('webgpu') as GPUCanvasContext).unconfigure();
+}
+
+function requireOpen(generation: number): void {
+  if (generation !== teardownGeneration) throw new Error('parity: backends closed during setup');
+}
 
 export async function openBackends({ width, height, dpr, antialias = false }: ParitySize): Promise<Backends> {
+  const generation = teardownGeneration;
   const gpuDevice = await parityDevice();
+  requireOpen(generation);
   const glCanvas = document.createElement('canvas');
   glCanvas.width = Math.round(width * dpr);
   glCanvas.height = Math.round(height * dpr);
   const glContext = openGlContext(glCanvas, antialias);
   const canvas = document.createElement('canvas');
-  const built: { gl?: WeaselRenderer; gpu?: WeaselRenderer } = {};
+  const built: OpeningBackend = { glContext, canvas };
+  opened.add(built);
   try {
     const b = await scoped(gpuDevice, 'building the renderer', (): Backends => {
-      const gl = new WeaselRenderer({ gl: glContext, width, height, dpr });
+      const gl = new WeaselRenderer({ gl: glContext, canvas: glCanvas, width, height, dpr });
       built.gl = gl;
       const gpu = new WeaselRenderer({ gpu: { device: gpuDevice, canvas, antialias }, width, height, dpr });
       built.gpu = gpu;
@@ -165,28 +179,18 @@ export async function openBackends({ width, height, dpr, antialias = false }: Pa
         get height() { return glContext.drawingBufferHeight; },
       };
     });
-    opened.push(b);
+    requireOpen(generation);
     return b;
   } catch (err) {
-    built.gl?.dispose();
-    glContext.getExtension('WEBGL_lose_context')?.loseContext();
-    if (built.gpu) {
-      built.gpu.dispose();
-      (canvas.getContext('webgpu') as GPUCanvasContext).unconfigure();
-    }
+    disposeBackend(built);
     throw err;
   }
 }
 
-/** Dispose every renderer `openBackends` built, and let go of both
- *  contexts now rather than at collection: a page holds only so many. */
+/** Dispose all backend pairs, including those still awaiting validation. */
 export function closeBackends(): void {
-  for (const b of opened.splice(0)) {
-    b.gl.dispose();
-    b.gpu.dispose();
-    b.glContext.getExtension('WEBGL_lose_context')?.loseContext();
-    (b.canvas.getContext('webgpu') as GPUCanvasContext).unconfigure();
-  }
+  teardownGeneration++;
+  for (const b of opened) disposeBackend(b);
 }
 
 /** Destroy the shared device, once a file is done with it. */
@@ -248,11 +252,13 @@ export function diff(a: Uint8Array, b: Uint8Array, width: number, interiorOnly =
   }
   let max = 0;
   let over = 0;
+  let compared = 0;
   const first: string[] = [];
   const height = a.length / 4 / width;
   for (let i = 0; i < a.length; i += 4) {
     const p = i / 4;
     if (interiorOnly && !interior(a, p, width, height)) continue;
+    compared++;
     let d = 0;
     for (let c = 0; c < 4; c++) d = Math.max(d, Math.abs(a[i + c] - b[i + c]));
     max = Math.max(max, d);
@@ -260,7 +266,7 @@ export function diff(a: Uint8Array, b: Uint8Array, width: number, interiorOnly =
     over++;
     if (first.length < 8) first.push(`${p % width},${Math.floor(p / width)}: ${a.subarray(i, i + 4).join(' ')} / ${b.subarray(i, i + 4).join(' ')}`);
   }
-  return { max, over, first };
+  return { max, over, compared, first };
 }
 
 /** Render `commands` on both backends: what each canvas holds, rows top-down. */
@@ -282,6 +288,7 @@ function renderFrame(b: Backends, commands: DrawCommand[], view?: GlMat3) {
     if (width !== drawingBufferWidth || height !== drawingBufferHeight) {
       throw new Error(`parity: the drawing buffers differ in size (WebGL ${drawingBufferWidth}×${drawingBufferHeight}, WebGPU ${width}×${height})`);
     }
+    if (width === 0 || height === 0) throw new Error(`parity: cannot read a zero-area drawing buffer (${width}×${height})`);
     const gl = readGl(b.glContext, width, height);
     const gpu = await readGpu(b, width, height);
     return { gl, gpu, width };
@@ -297,8 +304,10 @@ export async function renderBoth(b: Backends, commands: DrawCommand[], view?: Gl
 /** The line a failure prints, and every case logs, so a run's log is the parity table. */
 export function report(name: string, d: Diff, gpuErrors: readonly string[] = takeErrors()): string {
   const line = `parity ${name}: max ${d.max}, ${d.over} pixel(s) past ${TOLERANCE}`
+    + (d.compared === 0 ? '; no pixels compared' : '')
     + (d.first.length ? `; first ${d.first.join('; ')}` : '')
     + (gpuErrors.length ? `; WebGPU errors: ${[...new Set(gpuErrors)].slice(0, 4).join(' | ')}` : '');
   console.warn(line);
+  if (d.compared === 0 || gpuErrors.length > 0) throw new Error(line);
   return line;
 }

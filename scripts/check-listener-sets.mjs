@@ -37,6 +37,7 @@ const ALLOWED = new Map([
   ['packages/audio/src/testing/fakeWorker.ts', "a fake of a Worker, reproducing the platform's semantics rather than the kit's"],
   ['packages/core/src/canvas/renderWorker/testing/fakeWorker.ts', "a fake of a Worker, reproducing the platform's semantics rather than the kit's"],
   ['packages/core/src/testing/matchMedia.ts', "a double of matchMedia, reproducing the platform's semantics rather than the kit's"],
+  ['packages/renderer/src/testing/fakeGpuDevice.ts', 'not subscribers: the drop of each canvas texture now current, run once when the frame is presented and removed'],
   ['apps/devtools-extension/src/testing/fakePorts.ts', "a fake of the browser's port events, reproducing the platform's semantics rather than the kit's"],
 ]);
 
