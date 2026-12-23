@@ -37,6 +37,12 @@ interface Held {
   closing?: number;
 }
 
+/** The point `h` has where its subpath, `reversed` or not, now leaves it or arrives at it: the two differ only on an
+ *  anchor that held a closing curve's end beside its own point. -1 where no command stored one. */
+export function pointOn(h: Held, side: 'leaving' | 'arriving', reversed = false): number {
+  return (side === 'arriving') !== reversed ? h.closing ?? h.point : h.point;
+}
+
 const at = (x: number): Point => ({ x, y: x });
 const keyOf = (p: Point): string => `${p.x},${p.y}`;
 
@@ -116,14 +122,17 @@ function neighbor(sub: readonly (Held | undefined)[], closed: boolean, i: number
 function blended(
   anchors: readonly PenAnchor[],
   held: readonly (Held | undefined)[],
+  flipped: readonly boolean[],
   closed: boolean,
   i: number,
 ): PointOrigin | null {
   const p = neighbor(held, closed, i, -1);
   const n = neighbor(held, closed, i, 1);
   if (p === -1 && n === -1) return null;
-  const a = held[p === -1 ? n : p]!.point;
-  const b = held[n === -1 ? p : n]!.point;
+  const before = p === -1 ? -1 : pointOn(held[p]!, 'leaving', flipped[p]);
+  const after = n === -1 ? -1 : pointOn(held[n]!, 'arriving', flipped[n]);
+  const a = p === -1 ? after : before;
+  const b = n === -1 ? before : after;
   if (p === -1 || n === -1 || a === b) return { a, b: a, t: 0, made: true };
   const dp = Math.hypot(anchors[i].x - anchors[p].x, anchors[i].y - anchors[p].y);
   const dn = Math.hypot(anchors[i].x - anchors[n].x, anchors[i].y - anchors[n].y);
@@ -242,7 +251,10 @@ export function editAnchorSetTracked(
     sub.forEach((_, i) => {
       const h = subHeld[i];
       held.push(h);
-      const origin = h ? { a: h.point, b: h.point, t: 0 } : blended(sub, subHeld, set.closed[s], i);
+      // One that ends an open subpath is only arrived at, and any subpath's first is written where it leaves.
+      const side = i === 0 ? 'leaving' : i === sub.length - 1 && !set.closed[s] ? 'arriving' : null;
+      const from = h && (side ? pointOn(h, side, flipped[i]) : h.point);
+      const origin = from !== undefined ? { a: from, b: from, t: 0 } : blended(sub, subHeld, flipped, set.closed[s], i);
       own.push(origin && flipped[i] ? { ...origin, reversed: true } : origin);
     });
   });
@@ -256,21 +268,30 @@ export function writeTrackedAnchors(
 ): { path: PolygonPath; origins: (PointOrigin | null)[] } {
   const flat = set.anchors.flat();
   const handleOf = (h: Point | undefined, side: number | undefined) => (h && byHandle?.get(h)) ?? side;
+  /** The origin of an anchor's point where its subpath arrives at it. */
+  const arriving = (anchor: number): PointOrigin | null => {
+    const o = own[anchor], h = held[anchor];
+    const point = h ? pointOn(h, 'arriving', o?.reversed) : -1;
+    return point < 0 ? o : { a: point, b: point, t: 0, ...(o?.reversed ? { reversed: true as const } : {}) };
+  };
+  const firsts = new Set<number>();
+  set.anchors.reduce((first, sub) => { firsts.add(first); return first + sub.length; }, 0);
   const written = new Set<number>();
   const out = writeAnchors(set.anchors, set.closed, path);
   const origins = Array.from(writtenFrom(set, out.spelled).filter((_, i) => i % 2 === 0), (code) => {
     const anchor = Math.floor(code / 3);
     if (code % 3 === 0) {
       // An anchor's point written a second time ends its subpath's closing curve.
-      const closing = written.has(anchor) ? held[anchor]?.closing : undefined;
+      const again = written.has(anchor);
       written.add(anchor);
-      const o = own[anchor];
-      return closing === undefined ? o : { a: closing, b: closing, t: 0, ...(o?.reversed ? { reversed: true as const } : {}) };
+      return again ? arriving(anchor) : own[anchor];
     }
-    const handle = code % 3 === 1
+    const isIn = code % 3 === 1;
+    const handle = isIn
       ? handleOf(flat[anchor].inHandle, held[anchor]?.in)
       : handleOf(flat[anchor].outHandle, held[anchor]?.out);
-    return handle === undefined ? own[anchor] : { a: handle, b: handle, t: 0 };
+    if (handle !== undefined) return { a: handle, b: handle, t: 0 };
+    return isIn && firsts.has(anchor) ? arriving(anchor) : own[anchor];
   });
   return { path: out.path, origins };
 }

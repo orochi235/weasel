@@ -8,6 +8,7 @@ import { anchorPointIndices, editAnchorSetTracked, remapPointValues } from './an
 import { anchorOriginsOf, remapAnchorValues } from './anchorValues';
 import { pathFromD } from './pathFromD';
 import { reverseAnchors } from './nearestAnchor';
+import { reverseSubpaths } from './pathStructure';
 
 /** Closed square, points 0..3 at its corners. */
 function square(): PolygonPath {
@@ -180,7 +181,27 @@ describe('a closing edge written out as a curve', () => {
     // Anchor, out handle, in handle, anchor, then the closing edge: its two controls and the first anchor again.
     const seamed = editAnchorSetTracked(loop, (set) => translateAnchorBy(set, 1, -10, 0))!.path;
     expect(seamed.coords).toHaveLength(14);
-    expect(carried(seamed, (set) => moveHandleTo(set, 0, 'in', -5, -5, false))).toEqual([0, 1, 2, 3, 3, 0, 6]);
+    expect(carried(seamed, (set) => moveHandleTo(set, 0, 'in', -5, -5, false))).toEqual([0, 1, 2, 3, 3, 6, 6]);
     expect(carried(seamed, (set) => moveHandleTo(set, 1, 'out', 5, -5, false))).toEqual([0, 1, 2, 3, 3, 6, 6]);
+  });
+});
+
+describe("a closing curve's endpoint, stored apart from the first point it lands on", () => {
+  /** Two curves: anchor 0, anchor 1, and anchor 2 back on anchor 0. */
+  const loop = () => pathFromD('M0 0 C10 0 10 10 0 10 C-5 10 -5 0 0 0 Z');
+
+  it('ends the subpath cut open at its first anchor', () => {
+    expect(anchorsCarried(loop(), (set) => openSubpathAt(set, 0))).toEqual([0, 1, 2]);
+    expect(anchorsCarried(loop(), (set) => openSubpathAt(set, 1))).toEqual([1, 0, 1]);
+  });
+
+  it('starts the subpath when it is turned around, the first point ending it', () => {
+    expect(anchorsCarried(loop(), (set) => reverseSubpaths(set))).toEqual([2, 1, 0]);
+    expect(anchorsCarried(loop(), (set) => { openSubpathAt(set, 0); reverseSubpaths(set); })).toEqual([2, 1, 0]);
+  });
+
+  it('is what an anchor put on the closing curve blends toward', () => {
+    expect(anchorsCarried(loop(), (set) => { insertAnchorOnSegment(set, { sub: 0, segIdx: 1, t: 0.5 }); })).toEqual([0, 1, 1.5, 2]);
+    expect(anchorsCarried(loop(), (set) => { insertAnchorOnSegment(set, { sub: 0, segIdx: 0, t: 0.5 }); })).toEqual([0, 0.5, 1, 2]);
   });
 });

@@ -177,3 +177,10 @@ it('fits collinear reversals in their original travel order', () => {
   const result = resamplePath(source, { count: 2, keepCorners: false });
   expect(gaps(result).reduce((sum, length) => sum + length, 0)).toBeGreaterThan(275);
 });
+
+it("blends an anchor put on a closing curve toward the curve's own end, not the first point it lands on", () => {
+  const { origins } = resamplePathTracked(polygon('M0 0 C10 0 10 10 0 10 C-10 10 -10 0 0 0 Z'), { count: 4 });
+  const made = origins.filter((o) => o!.made && o!.a === 3);
+  expect(made.length).toBeGreaterThan(0);
+  for (const o of made) expect(o!.b).toBe(6);
+});
