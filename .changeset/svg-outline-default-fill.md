@@ -2,6 +2,6 @@
 '@weasel-js/svg': patch
 ---
 
-Text with no `fill` written as outlines (`text: 'outline'`, or `'embed'` falling back to outlines) draws in the default black, as live text does, rather than disappearing.
+Text with no `fill` written as outlines draws in the default black, as live text does. This holds for `text: 'outline'` and for `'embed'` falling back to outlines.
 
 <!-- entry: fix visual -->
