@@ -268,7 +268,7 @@ function sliced(piece: MeasuredPolyline, s0: number, s1: number): MeasuredPolyli
   const last = ownEnd ? endStation(piece, true, 0)! : stationAt(piece, s1, false, 0)!;
   push(last.x, last.y, s1, last.w, last.o, last.a, last.b, last.t, 0);
   return {
-    points, closed: false,
+    points, closed: false, ...(piece.origin ? { origin: piece.origin } : {}),
     anchorA: Uint32Array.from(as), anchorB: Uint32Array.from(bs), anchorT: Float32Array.from(ts),
     lengths: Float64Array.from(lengths),
     ...(W ? { widths: Float32Array.from(widths) } : {}),

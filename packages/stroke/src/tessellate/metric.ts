@@ -84,7 +84,7 @@ export function metricKey(metric: StrokeMetric | undefined): string {
   return metric === undefined ? '' : `${metric.p},${metric.q},${metric.r}`;
 }
 
-/** Map `pl`'s points through `P`, in place. */
+/** Map `pl`'s points through `P`, in place. Its `origin` stays the path's own, in world. */
 export function polylineIntoMetric(pl: Polyline, m: StrokeMetric): void {
   const pts = pl.points;
   for (let i = 0; i < pts.length; i += 2) {
@@ -94,7 +94,7 @@ export function polylineIntoMetric(pl: Polyline, m: StrokeMetric): void {
   }
 }
 
-/** Map `pl`'s points back out through `P⁻¹`, in place. */
+/** Map `pl`'s points back out through `P⁻¹`, in place, leaving its `origin`. */
 export function polylineOutOfMetric(pl: Polyline, m: StrokeMetric): void {
   const pts = pl.points;
   for (let i = 0; i < pts.length; i += 2) {

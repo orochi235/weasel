@@ -18,6 +18,7 @@ interface Run {
   w: number[] | null;
   o: number[] | null;
   l: number[] | null;
+  origin: Polyline['origin'];
 }
 
 /** One point of the source walk, or a point between two of them. */
@@ -29,13 +30,14 @@ interface At {
   l: number;
 }
 
-/** Which optional channels a run carries. */
-interface Channels { w: boolean; o: boolean; l: boolean }
+/** Which optional channels a run carries, and the origin its points are measured from. */
+interface Channels { w: boolean; o: boolean; l: boolean; origin: Polyline['origin'] }
 
 function runFrom(p: At, has: Channels): Run {
   return {
     pts: [p.x, p.y], a: [p.a], b: [p.b], t: [p.t],
     w: has.w ? [p.w] : null, o: has.o ? [p.o] : null, l: has.l ? [p.l] : null,
+    origin: has.origin,
   };
 }
 
@@ -54,6 +56,7 @@ function toPolyline(run: Run, closed = false): MeasuredPolyline {
     anchorB: new Uint32Array(run.b),
     anchorT: new Float32Array(run.t),
   };
+  if (run.origin) pl.origin = run.origin;
   if (run.w) pl.widths = new Float32Array(run.w);
   if (run.o) pl.offsets = new Float32Array(run.o);
   if (run.l) pl.lengths = new Float64Array(run.l);
@@ -136,7 +139,7 @@ export function splitForDash(pl: MeasuredPolyline, pattern: readonly number[], p
   const W = pl.widths;
   const O = pl.offsets;
   const L = pl.lengths;
-  const has: Channels = { w: !!W, o: !!O, l: !!L };
+  const has: Channels = { w: !!W, o: !!O, l: !!L, origin: pl.origin };
   const pointAt = (i: number): At => ({
     x: pl.points[i * 2], y: pl.points[i * 2 + 1], a: plA[i], b: plB[i], t: plT[i],
     w: W ? W[i] : 0, o: O ? O[i] : 0, l: L ? L[i] : 0,
@@ -225,7 +228,7 @@ export function splitForDash(pl: MeasuredPolyline, pattern: readonly number[], p
     const twice = <T>(xs: T[] | null): T[] | null => (xs ? [...xs, ...xs] : null);
     const dot: Run = {
       pts: twice(tail.pts)!, a: twice(tail.a)!, b: twice(tail.b)!, t: twice(tail.t)!,
-      w: twice(tail.w), o: twice(tail.o), l: twice(tail.l),
+      w: twice(tail.w), o: twice(tail.o), l: twice(tail.l), origin: tail.origin,
     };
     out.push({ ...toPolyline(dot), tangent });
     return out;
@@ -263,7 +266,7 @@ function closeOut(pl: Polyline, tail: Run, out: MeasuredPolyline[], tol: number)
     out.push(toPolyline({
       pts: tail.pts.slice(0, -2), a: tail.a.slice(0, -1), b: tail.b.slice(0, -1), t: tail.t.slice(0, -1),
       w: tail.w ? tail.w.slice(0, -1) : null, o: tail.o ? tail.o.slice(0, -1) : null,
-      l: tail.l ? tail.l.slice(0, -1) : null,
+      l: tail.l ? tail.l.slice(0, -1) : null, origin: tail.origin,
     }, true));
   } else {
     out.push(toPolyline(tail));
@@ -275,6 +278,7 @@ function closeOut(pl: Polyline, tail: Run, out: MeasuredPolyline[], tol: number)
 function joinAtSeam(tail: MeasuredPolyline, head: MeasuredPolyline): MeasuredPolyline {
   const pl: MeasuredPolyline = {
     points: [...tail.points, ...head.points.slice(2)],
+    ...(tail.origin ? { origin: tail.origin } : {}),
     closed: false,
     anchorA: Uint32Array.from([...tail.anchorA!, ...head.anchorA!.subarray(1)]),
     anchorB: Uint32Array.from([...tail.anchorB!, ...head.anchorB!.subarray(1)]),

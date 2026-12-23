@@ -8,7 +8,7 @@ import type { Polyline } from './polyline';
 export interface PolylinePlace {
   /** How far from the polyline's first point it sits, along the polyline: the polyline's own measure. */
   length: number;
-  /** The point itself, on the curve rather than on the chord beside it. */
+  /** The point itself, on the curve rather than on the chord beside it, measured from the polyline's origin. */
   x: number;
   y: number;
 }

@@ -118,6 +118,7 @@ export function opened(pl: Polyline): Polyline {
   };
   return {
     points: ends ? pl.points.slice() : [...pl.points, pl.points[0], pl.points[1]],
+    ...(pl.origin ? { origin: pl.origin } : {}),
     closed: false,
     anchorA: grow(A ?? new Uint32Array(n), end),
     anchorB: grow(B ?? new Uint32Array(n), end),

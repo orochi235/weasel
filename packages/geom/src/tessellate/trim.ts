@@ -166,6 +166,7 @@ function cutBetween(pl: Polyline, cum: Float64Array, from: number, to: number, s
 
   return {
     points,
+    ...(pl.origin ? { origin: pl.origin } : {}),
     closed: false,
     anchorA: new Uint32Array(aOut),
     anchorB: new Uint32Array(bOut),

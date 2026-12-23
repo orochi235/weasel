@@ -229,14 +229,19 @@ import { extractPolylines } from '@weasel-js/geom/tessellate';
 const ellipse = ellipsePath({ x: 0, y: 0, width: 200, height: 100 });
 
 for (const line of extractPolylines(ellipse, { flattenTolerance: 0.25 })) {
-  const { points, closed } = line;   // points is [x0, y0, x1, y1, ...]
+  const { points, closed, origin } = line;   // points is [x0, y0, x1, y1, ...]
+  const ox = origin?.x ?? 0, oy = origin?.y ?? 0;
   for (let i = 0; i < points.length; i += 2) {
-    const x = points[i], y = points[i + 1];
+    const x = ox + points[i], y = oy + points[i + 1];
     // draw or measure the vertex
   }
   // when `closed`, the last point connects back to the first
 }
 ```
+
+A path far from zero stores its coordinates as offsets from an `origin`, and
+its polylines carry the same one. Without it, `points` are the path's own
+coordinates.
 
 The tolerance is the largest allowed gap between curve and segments, in the
 path's own units. It defaults to `DEFAULT_FLATTEN_TOLERANCE`, 0.5, which suits

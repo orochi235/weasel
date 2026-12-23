@@ -23,6 +23,9 @@ export function anchorSlot(id: number): number {
 export interface Polyline {
   /** Interleaved x,y vertices (length = 2 × point count). */
   points: number[];
+  /** The point `points` are measured from, as `PolygonPath.origin`, which a
+   *  polyline of such a path carries. Absent is `(0, 0)`. */
+  origin?: { readonly x: number; readonly y: number };
   /** Whether the contour was closed (ends with Z, or is a RectPath). */
   closed: boolean;
   /** For each point, the previous anchor index. Anchor-aligned points set A === B. */
@@ -94,7 +97,7 @@ interface ContourBuilder {
   finish(): Polyline[];
 }
 
-function createContourBuilder(): ContourBuilder {
+function createContourBuilder(origin: Polyline['origin']): ContourBuilder {
   const out: Polyline[] = [];
   let pts: number[] | null = null;
   let aA: number[] | null = null;
@@ -119,7 +122,7 @@ function createContourBuilder(): ContourBuilder {
       aA = [];
       aB = [];
       aT = [];
-      current = { points: pts, closed: false };
+      current = { points: pts, closed: false, ...(origin ? { origin } : {}) };
       out.push(current);
     },
     points: () => pts!,
@@ -155,7 +158,7 @@ function createContourBuilder(): ContourBuilder {
 function extractPolygon(p: PolygonPath, opts: ExtractOptions): Polyline[] {
   const tolerance = opts.flattenTolerance ?? DEFAULT_FLATTEN_TOLERANCE;
   const { commands, coords } = p;
-  const b = createContourBuilder();
+  const b = createContourBuilder(p.origin);
   // Anchors are numbered globally (across all contours) in command-stream order.
   let anchorCounter = 0;
   let prevAnchor = -1;

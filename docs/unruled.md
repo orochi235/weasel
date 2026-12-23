@@ -6606,3 +6606,6 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): `tessellate` and `tessellateStroke` number a mesh's `anchorA` and `anchorB` by the
   path as authored. A point a cut corner adds is on that corner's anchor. `extractPolylines` keeps numbering the path
   with its corners cut, since curve positions count that outline's segments; its doc says so.
+- 2026-12-23 (the fixer's call): a `Polyline` carries the `origin` its points are measured from, as `Mesh` and
+  `LengthTable` do, and `points` stay offsets from it. Adding the origin into the points was the alternative; the
+  readers that pair them with the path's origin would then count it twice.
