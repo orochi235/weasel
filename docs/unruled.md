@@ -6601,3 +6601,6 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): A perspective plane warp of a path whose outline reaches the map's horizon, where it
   would divide by zero, warps bilinearly, as one with non-convex corners does. The alternative was a `RangeError`.
   Shapes sharing one warp decide this each for themselves (geom.warp D16).
+- 2026-12-23 (the fixer's call): `applyPathWarp` warps a path's drawn outline, so a warped rounded corner is plain curves
+  and carries no corner spec; `warpPath` still keeps specs unless `expandCorners` is set. A held warp keeps its source's
+  specs, and one saved with them on its result still resolves; its next edit stores the new result (geom.warp D15).

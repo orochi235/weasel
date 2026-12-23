@@ -424,8 +424,8 @@ again later.
 
 | Function | Answers |
 |---|---|
-| `warpPath(path, map, { tolerance = 0.5 })` | The path carried through any point map and refitted as cubics. Every anchor stays an anchor, and a segment the map keeps straight stays straight. |
-| `applyPathWarp(source, warp, tolerance = 0.5)`, `pathWarpMap(warp, source)` | `source` warped by `PathWarp` data, and the point map that data makes. |
+| `warpPath(path, map, { tolerance = 0.5, expandCorners = false })` | The path carried through any point map and refitted as cubics. Every anchor stays an anchor, and a segment the map keeps straight stays straight. `expandCorners` warps corner specs as the curves they draw rather than keeping them on their anchors. |
+| `applyPathWarp(source, warp, tolerance = 0.5)`, `pathWarpMap(warp, source)` | `source`'s drawn outline warped by `PathWarp` data, and the point map that data makes. |
 | `warpControls(warp)`, `moveWarpControl(warp, index, to)` | The points a user drags, and the warp with one moved. |
 | `resizeCloth(warp, rows, cols)`, `meshGridOver(box, rows, cols)` | A cloth warp at a new resolution, and an even grid over a box. |
 | `pinWarpMesh(path, pins, { vertices = 400 })`, `createArapSolver(mesh, pinned)` | The triangle mesh a pin warp deforms, and the as-rigid-as-possible solve behind it. |

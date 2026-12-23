@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { PathBuilder } from '../paths/builder';
-import { withCorner } from '../paths/cornerSpec';
+import type { PolygonPath } from '../path';
+import { resolveCorners } from '../paths/corners';
+import { hasCorners, withCorner } from '../paths/cornerSpec';
 import { pathToAnchors } from '../paths/anchors';
 import { nearestOnPath } from '../nearest';
 import { PATH_C, PATH_L, PATH_M } from '../commands';
-import type { Point } from '../paths/cubicMath';
+import { cubicPointAt, type Point } from '../paths/cubicMath';
 import {
   applyPathWarp, bicubicMesh, bilinearQuad, coonsMesh, planeOver, clothOver, meshGridOver,
   moveWarpControl, pathWarpMap, projectiveQuad, resizeCloth, warpPath,
@@ -136,6 +138,36 @@ describe('a perspective warp of a path past its horizon', () => {
       close(p, { x: 1 / 3, y: 2 / 3 });
       expect(p).not.toEqual(pathWarpMap(free, path)(at));
     }
+  });
+});
+
+describe('a warp of a path with rounded corners', () => {
+  const rounded = (radius = 10) => withCorner(square(0, 0, 100), 0, { shape: 'round', radius });
+  const strays = (out: PolygonPath, source: PolygonPath, map: (p: Point) => Point) => {
+    const { anchors } = pathToAnchors(resolveCorners(source));
+    const arc = anchors[0].find((a) => a.outHandle)!;
+    const end = anchors[0][(anchors[0].indexOf(arc) + 1) % anchors[0].length];
+    return Math.max(...Array.from({ length: 21 }, (_, k) => {
+      const p = map(cubicPointAt(arc, arc.outHandle!, end.inHandle!, end, k / 20));
+      return nearestOnPath(out.commands, out.coords, p.x, p.y, { x: 0, y: 0 })!.distance;
+    }));
+  };
+
+  it('lands each corner as the curve the warp makes of it', () => {
+    const stretch = { ...planeOver({ x: 0, y: 0, width: 100, height: 100 }), corners: [
+      { x: 0, y: 0 }, { x: 300, y: 0 }, { x: 300, y: 200 }, { x: 0, y: 200 },
+    ] as Quad };
+    const out = applyPathWarp(rounded(), stretch);
+    expect(hasCorners(out)).toBe(false);
+    expect(pathToAnchors(out).anchors[0]).toHaveLength(5);
+    expect(strays(out, rounded(), ({ x, y }) => ({ x: 3 * x, y: 2 * y }))).toBeLessThan(0.5);
+  });
+
+  it('carries a corner beside a pin with the fill the pin pulls', () => {
+    const pins = [{ from: { x: 20, y: 0 }, to: { x: 30, y: -15 } }, { from: { x: 90, y: 90 }, to: { x: 90, y: 90 } }];
+    const source = rounded(20);
+    const warp = { kind: 'pin' as const, pins };
+    expect(strays(applyPathWarp(source, warp), source, pathWarpMap(warp, source))).toBeLessThan(0.6);
   });
 });
 
