@@ -157,6 +157,22 @@ describe('createReconnectAction', () => {
     ]);
   });
 
+  it('aims a fixed named port at the same site as the drawn edge', () => {
+    const participants = () => PARTICIPANTS().map((p) => p.node.id !== 'A' ? p : {
+      ...p,
+      node: { ...p.node, data: { diagram: {
+        ports: [{ id: 'e', at: { u: 0.5, v: 1 }, sites: [{ u: 0.5, v: 0 }] }],
+      } } },
+    });
+    const invoker = createReconnectAction<Rect>({ participants, selected: () => ['ab'] }).invoker!;
+    if (invoker.timing !== 'ongoing') throw new Error('expected an ongoing invoker');
+    const handle = invoker.start(ctxAt(300, 20, endPress('to')));
+    handle.onMove!(ctxAt(200, -100));
+    expect(previewPoints(handle)[0]).toEqual({ x: 50, y: 0 });
+    handle.onMove!(ctxAt(200, 100));
+    expect(previewPoints(handle)[0]).toEqual({ x: 50, y: 40 });
+  });
+
   it('aims a fixed body end at the first waypoint, as the committed edge does, not at the pointer', () => {
     const bodyEnd = () => PARTICIPANTS().map((p) => p.node.id !== 'ab' ? p : {
       ...p,

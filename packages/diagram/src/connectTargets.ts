@@ -207,15 +207,15 @@ function createResolver<TPose>(opts: TargetOptions<TPose>) {
     return participant === undefined ? end.point : boxCenter(frame, participant.pose);
   }
 
-  /** The port an end is drawn to: itself, or for a body, the port facing
-   *  `toward` — the one the committed edge will resolve to. */
+  /** Resolve the same port and site the committed edge uses for this aim. */
   function portFor(end: ConnectEnd, toward: Vec2): Port | null {
-    if (!isBodyEnd(end)) return end;
+    const body = isBodyEnd(end);
+    const fallback = body ? null : end;
     const participant = participantOf(end.nodeId);
-    if (participant === undefined) return null;
+    if (participant === undefined) return fallback;
     const dep = { node: participant.node, pose: participant.pose } as unknown as DerivedDep<TPose>;
     const all = (d: DerivedDep<TPose>): Port[] => shownPorts(d.node, d.pose);
-    return resolveEnd({}, dep, toward, portOpts, all) ?? null;
+    return resolveEnd(body ? {} : { port: end.id }, dep, toward, portOpts, all) ?? fallback;
   }
 
   /**
