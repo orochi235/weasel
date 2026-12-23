@@ -131,7 +131,7 @@ describe('bendAlongPath at spine corners and gaps', () => {
     expect(Math.max(...tracePoints(out).map((p) => p.y))).toBeGreaterThan(3.5);
   });
 
-  it('follows a bump too gentle to be a corner that falls between even samples', () => {
+  it('follows a gentle bump that falls between even samples', () => {
     const bump = pathFromD('M0 0 L100 0 L105 0.75 L110 0 L10000 0');
     const out = bendAlongPath(pathFromD('M0 0 L100 0'), bump)!;
     expect(Math.max(...tracePoints(out).map((p) => p.y))).toBeGreaterThan(0.4);

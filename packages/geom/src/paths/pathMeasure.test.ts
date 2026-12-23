@@ -154,3 +154,13 @@ describe('measurePath over a loop whose flattened chord has no length', () => {
     expect(m.nearest(turning).distance).toBeLessThan(1e-6);
   });
 });
+
+describe('measurePath keeping corners', () => {
+  it('keeps a right angle on short straight edges, and no vertex inside a curve', () => {
+    const m = measurePath(pathFromD('M0 0 L4 0 L4 4'), { keepCorners: true })!;
+    expect(m.at(3, true).tangent).toEqual({ x: 1, y: 0 });
+    expect(m.at(5, true).tangent).toEqual({ x: 0, y: 1 });
+    expect(m.breaks.map(({ s, lift }) => ({ s, lift }))).toEqual([{ s: 4, lift: false }]);
+    expect(measurePath(pathFromD('M0 0 C0 50 100 50 100 0 L200 0'), { keepCorners: true })!.breaks).toHaveLength(1);
+  });
+});

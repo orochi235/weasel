@@ -1,6 +1,7 @@
 /** The chords `measurePath` flattens a path into, each placed on the exact arc it stands for. */
 import { segmentArc, tableInternals, type LengthTable, type SegmentArc } from '../along/lengthTable';
-import { pointOnSegmentOnly } from '../along/positions';
+import { pointOnSegment, pointOnSegmentOnly } from '../along/positions';
+import { MIN_TURN } from './corners';
 import type { Path } from '../path';
 import { extractPolylines, type Polyline } from '../tessellate/polyline';
 import type { Point } from './cubicMath';
@@ -24,15 +25,15 @@ export interface Segment {
   t0x: number; t0y: number; t1x: number; t1y: number;
 }
 
-export /** A path's chords flattened at `tolerance`, with the corners `keepCorners` keeps, its first point, and whether it is
+/** A path's chords flattened at `tolerance`, with the corners `keepCorners` keeps, its first point, and whether it is
  *  one closed contour; null for a path with no points. */
-function chordsOf(
+export function chordsOf(
   path: Path, table: LengthTable, tolerance: number | undefined, keepCorners: boolean,
 ): { segments: Segment[]; corners: [Segment, Segment][]; origin: Point; closed: boolean } | null {
   const polylines = extractPolylines(path, tolerance === undefined ? {} : { flattenTolerance: tolerance });
   const ox = table.origin?.x ?? 0;
   const oy = table.origin?.y ?? 0;
-  const cornerTolerance = keepCorners ? (tolerance ?? 0.5) : null;
+  const isCorner = keepCorners ? (a: Segment, b: Segment) => authoredCorner(table, a, b) : null;
   const segments: Segment[] = [];
   // Per corner kept, the segments that meet there.
   const corners: [Segment, Segment][] = [];
@@ -47,7 +48,7 @@ function chordsOf(
     origin ??= { x: pl.points[0]! + ox, y: pl.points[1]! + oy };
     const startIndex = segments.length;
     pushChords(pl, r, table, segments);
-    smoothVertexHeadings(segments, startIndex, pl.closed, cornerTolerance, cornerAt);
+    smoothVertexHeadings(segments, startIndex, pl.closed, isCorner, cornerAt);
   });
   return origin === undefined ? null : { segments, corners, origin, closed: contours === 1 && lastClosed };
 }
@@ -123,10 +124,10 @@ function chordExactly(table: LengthTable, r: number, from: number, to: number, s
 }
 
 /** Give each interior vertex of one contour the mean heading of the two
- *  segments meeting there; a closed contour's seam is interior too. Given a
- *  `cornerTolerance`, a vertex turning further than a flattened curve could is left a corner. */
+ *  segments meeting there; a closed contour's seam is interior too. A vertex `isCorner` names is left a corner. */
 function smoothVertexHeadings(
-  segments: Segment[], from: number, closed: boolean, cornerTolerance: number | null, corner: (a: Segment, b: Segment) => void,
+  segments: Segment[], from: number, closed: boolean, isCorner: ((a: Segment, b: Segment) => boolean) | null,
+  corner: (a: Segment, b: Segment) => void,
 ): void {
   const n = segments.length - from;
   if (n < 2) return;
@@ -134,7 +135,7 @@ function smoothVertexHeadings(
   for (let k = 0; k < pairs; k++) {
     const a = segments[from + k]!;
     const b = segments[from + ((k + 1) % n)]!;
-    if (cornerTolerance !== null && isCorner(a, b, cornerTolerance)) {
+    if (isCorner?.(a, b)) {
       corner(a, b);
       continue;
     }
@@ -150,10 +151,13 @@ function smoothVertexHeadings(
   }
 }
 
-/** Whether `a` turns into `b` by more than twice what a curve flattened to `tolerance` turns between chords that long:
- *  a chord of length L whose sagitta is the tolerance turns from the next by about 8·tolerance/L. */
-function isCorner(a: Segment, b: Segment, tolerance: number): boolean {
-  const turn = Math.acos(Math.min(1, Math.max(-1, a.tx * b.tx + a.ty * b.ty)));
-  return turn > (16 * tolerance) / Math.min(a.len, b.len);
+/** Whether chords `a` and `b` meet at an authored vertex where the path turns: one table segment ends there and the
+ *  next leaves in a heading more than `MIN_TURN` apart. A vertex flattening made inside a curve is never one. */
+function authoredCorner(table: LengthTable, a: Segment, b: Segment): boolean {
+  if (a.run === b.run && a.seg === b.seg && b.start > a.start) return false;
+  const [ax, ay] = pointOnSegment(table, a.run, a.seg, tableInternals(table).cum[a.run]![a.seg + 1]!).tangent;
+  const [bx, by] = pointOnSegment(table, b.run, b.seg, tableInternals(table).cum[b.run]![b.seg]!).tangent;
+  const turn = Math.atan2(Math.abs(ax * by - ay * bx), ax * bx + ay * by);
+  return turn > MIN_TURN;
 }
 

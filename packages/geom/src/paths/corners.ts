@@ -14,7 +14,7 @@ import type { Point } from './cubicMath';
 import { createPart } from '@weasel-js/registry';
 
 /** Below this turn (radians) an anchor is smooth, and no corner can be cut. */
-const MIN_TURN = 1e-3;
+export const MIN_TURN = 1e-3;
 
 /** Where and how a corner anchor can be cut. */
 export interface CornerFrame {

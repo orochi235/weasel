@@ -26,8 +26,9 @@ export interface MeasurePathOptions {
   /** Curve flattening tolerance, in world units, for the headings `at` and the search `nearest` read; lengths
    *  and points are exact whatever it is. Default 0.5. */
   flattenTolerance?: number;
-  /** Keep a vertex that turns further than flattening at the tolerance could as a corner: `at`'s `smooth` heading then
-   *  blends only across the vertices flattening made, and a straight edge heads along itself. Default false. */
+  /** Keep each authored vertex where the path turns, however slightly or on however short an edge, as a corner:
+   *  `at`'s `smooth` heading then blends only across the vertices flattening made inside a curve, and a straight edge
+   *  heads along itself. Default false. */
   keepCorners?: boolean;
 }
 
