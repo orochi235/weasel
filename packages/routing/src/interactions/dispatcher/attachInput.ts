@@ -137,7 +137,8 @@ export function attachInput(
   // With its own ingest off, a paste reaches the surface's other dispatchers only through the one holding the keys.
   else if (channels.keyboard) listeners.on(win, 'paste', pasteRelay(core));
   const offCarry = channels.carry ? carryInput(core) : null;
-  const releaseSurface = canvas ? holdSurface(canvas, channels) : null;
+  const takeKeys = channels.keyboard ? () => { src.actions().activate(); } : undefined;
+  const releaseSurface = canvas ? holdSurface(canvas, channels, takeKeys) : null;
 
   return () => {
     if (channels.pointer) src.heldPointer()?.(null);

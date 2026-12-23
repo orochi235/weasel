@@ -6623,3 +6623,8 @@ Calls the lanes made without a ruling:
   move had reached that point. A drag already started hears no extra move for it.
 - 2026-12-23 (the fixer's call): a drag that a new press on its pointer replaces commits with its own last point, delta,
   and trail. It used to commit at the new press with no travel.
+- 2026-12-23 (the fixer's call): a wheel activates the surface whose dispatcher handled it, wherever inside it landed: an
+  outer canvas that takes a nested wheel first, or once the nested one left it, gets the keys. They go to that
+  surface's first attached dispatcher with its keyboard on. With none, handling moves no keys, though a nested canvas
+  that left the wheel to it keeps those it took when the wheel reached it. A wheel nobody handles still activates the
+  innermost surface running the channel.

@@ -316,7 +316,7 @@ registry it is handed. It publishes three deps: `keymaps` (its `KeymapStack`), `
   context carries its own deps over the canvas's and its own `getRuleCtx`.
 - **Nested surfaces.** A press, wheel, or context menu activates the input scope of the innermost surface that
   runs its channel ([§5.10](10-input-scopes.md)); a wheel that landed in a nested surface reaches
-  this one only after that one leaves it, unless `wheelFirst`.
+  this one only after that one leaves it, unless `wheelFirst`, and activates this one's scope if it is handled here.
 
 ### Channels
 

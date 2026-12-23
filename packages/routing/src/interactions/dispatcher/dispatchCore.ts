@@ -68,8 +68,13 @@ export interface DispatchCore {
    *  the scope is the innermost surface's that runs the event's channel (or,
    *  with none, the innermost it landed in), and of two on one surface, the
    *  first attached, though one with its keyboard off leaves the keys to the
-   *  other. With no event, activate unconditionally. */
+   *  other. With no event, activate unconditionally. A wheel's channel asks before it dispatches, so a wheel
+   *  nobody handles activates by where it landed; {@link activateHandled} then corrects it. */
   activate(event?: Event): void;
+  /** Make this canvas's input scope the active one for `event`, which a dispatcher on it handled, though it landed in
+   *  a surface nested inside. The keys go to the surface's first attached dispatcher with its keyboard on, and stay
+   *  where they are when it has none. */
+  activateHandled(event: Event): void;
   /** Whether the hook's effect has been torn down. */
   disposed(): boolean;
 }
@@ -113,9 +118,11 @@ const CHANNEL_SURFACES: Record<SurfaceChannel, WeakMap<Element, number>> = {
   pointer: new WeakMap(), wheel: new WeakMap(), contextMenu: new WeakMap(),
 };
 const CHANNEL_OF: ReadonlyMap<string, SurfaceChannel> = new Map([['pointerdown', 'pointer'], ['wheel', 'wheel'], ['contextmenu', 'contextMenu']]);
-// Events a dispatcher has activated a scope for, and those it took the keys for, so a second one on the same surface leaves them.
-const CLAIMED = new WeakSet<Event>();
-const KEYED = new WeakSet<Event>();
+// The surface each event has activated a scope on, and the one it gave the keys to, so a second dispatcher there leaves them.
+const CLAIMED = new WeakMap<Event, Element | null>();
+const KEYED = new WeakMap<Event, Element | null>();
+// What gives the keys to each keyboard-on dispatcher on a surface, in the order they attached.
+const KEY_TAKERS = new WeakMap<Element, ReadonlyArray<() => void>>();
 
 function counted(map: WeakMap<Element, number>, el: Element): () => void {
   map.set(el, (map.get(el) ?? 0) + 1);
@@ -127,11 +134,19 @@ function counted(map: WeakMap<Element, number>, el: Element): () => void {
   };
 }
 
-/** Count `el` as a dispatcher's surface until the returned release runs, and as one running each channel `channels` turns on. */
-export function holdSurface(el: Element, channels: Readonly<Partial<Record<SurfaceChannel, boolean>>>): () => void {
+/** Count `el` as a dispatcher's surface until the returned release runs, and as one running each channel `channels` turns
+ *  on. `takeKeys` gives that dispatcher the keys; leave it out for one with its keyboard off. */
+export function holdSurface(
+  el: Element, channels: Readonly<Partial<Record<SurfaceChannel, boolean>>>, takeKeys?: () => void,
+): () => void {
   const releases = [counted(SURFACES, el)];
   for (const channel of Object.keys(CHANNEL_SURFACES) as SurfaceChannel[]) {
     if (channels[channel]) releases.push(counted(CHANNEL_SURFACES[channel], el));
+  }
+  if (takeKeys) {
+    const taker = () => { takeKeys(); };
+    KEY_TAKERS.set(el, [...(KEY_TAKERS.get(el) ?? []), taker]);
+    releases.push(() => { KEY_TAKERS.set(el, (KEY_TAKERS.get(el) ?? []).filter((t) => t !== taker)); });
   }
   return () => { for (const release of releases) release(); };
 }
@@ -179,8 +194,8 @@ function innermostSurface(target: EventTarget | null, surfaces: WeakMap<Element,
   return null;
 }
 
-/** The surface whose scope `event` activates: the innermost one running its channel, which is the one that
- *  handles it, or with none, the innermost it landed in. */
+/** The surface whose scope `event` activates by where it landed: the innermost one running its channel, or with none,
+ *  the innermost it landed in. */
 function activatingSurface(event: Event): Element | null {
   const channel = CHANNEL_OF.get(event.type);
   const target = pressedElementOf(event);
@@ -289,10 +304,21 @@ export function createDispatchCore(src: DispatchCoreSources): PointerDispatchCor
         // dispatches on. The first to activate keeps the event, and an instrument attaches first;
         // one with its keyboard off leaves the keys to the next.
         if (KEYED.has(event) || (!keys && CLAIMED.has(event))) return;
-        CLAIMED.add(event);
-        if (keys) KEYED.add(event);
+        CLAIMED.set(event, canvas);
+        if (keys) KEYED.set(event, canvas);
       }
       src.actions().activate({ keys });
+    },
+    activateHandled: (event) => {
+      if (canvas === null || KEYED.get(event) === canvas) return;
+      const takeKeys = KEY_TAKERS.get(canvas)?.[0];
+      if (takeKeys) {
+        KEYED.set(event, canvas);
+        takeKeys();
+      } else if (CLAIMED.get(event) !== canvas) {
+        src.actions().activate({ keys: false });
+      }
+      CLAIMED.set(event, canvas);
     },
     disposed: src.disposed,
   };
