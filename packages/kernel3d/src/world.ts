@@ -2,7 +2,7 @@
  *  viewport it is seen through, and how wide each node is. */
 
 import { nodeAsShown, type Scene, type SceneNode } from '@weasel-js/core/engine';
-import { worldPoses, type LodState, type PoseReading } from '@weasel-js/core';
+import { DRAWS_STAND_IN, drawnParts, partsAtRung, worldPoses, type LodState, type PoseReading } from '@weasel-js/core';
 import { type NodeId } from '@weasel-js/routing';
 import type { Aabb, Vec3 } from '@weasel-js/geom/3d';
 import { aabbOfPose, type Pose3 } from './pose3';
@@ -55,6 +55,18 @@ export function lodStateOf<TData, TLayer extends string>(
   world: Pick<World3d<TData, TLayer>, 'lod'>, viewId: string | null | undefined,
 ): LodState | undefined {
   return viewId == null ? world.lod : world.lod?.within?.(viewId);
+}
+
+/** Each node the view that drew `lod` left out or drew in place of what it holds, with its rung. One that draws in place
+ *  of its children at every rung (`consumesChildren`) is not among them: it was drawn as itself. */
+export function* foldedIn<TData, TLayer extends string>(
+  scene: Scene3d<TData, TLayer>, lod: LodState,
+): Iterable<readonly [id: NodeId, rung: string]> {
+  for (const [key, rung] of lod.skipping()) {
+    const id = key as NodeId;
+    const node = scene.get(id);
+    if (rung === 'none' || (node && partsAtRung(drawnParts(node, true), { rung, skip: true }) & DRAWS_STAND_IN)) yield [id, rung];
+  }
 }
 
 export const DEFAULT_UP: Vec3 = { x: 0, y: 1, z: 0 };

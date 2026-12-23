@@ -6,7 +6,7 @@ import {
 import { cameraBasis, unitUpFor } from '../camera';
 import { castOntoPlane, projectPoint, projectThrough, rectOf, viewProjectionOf, type Viewport3d } from '../project';
 import { inDepth, projectAabbToScreen } from '../screen';
-import { lodStateOf, viewportOf, type World3d } from '../world';
+import { foldedIn, lodStateOf, viewportOf, type World3d } from '../world';
 import { drawnAsIn, type LodState } from '@weasel-js/core';
 import { inputFlat3d, planeBasis, tuple, vec3Of } from './plane';
 import { landingOf, type Landing3d } from './landing';
@@ -225,7 +225,7 @@ function offeringOf<TData, TLayer extends string>({ req, world, viewId }: Sessio
     if (!lod) return { exclude: own };
     const generation = lod.generation?.();
     if (last?.lod === lod && generation !== undefined && last.generation === generation) return last.offering;
-    const folded = [...lod.skipping()].map(([id]) => id);
+    const folded = Array.from(foldedIn(world.scene, lod), ([id]) => id);
     const offering: Offering = {
       exclude: folded.length > 0 ? [...own, ...folded] : own,
       drawnAs: drawnAsIn(world.scene as never, lod), drawnGeneration: generation ?? NaN,

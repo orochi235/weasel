@@ -17,7 +17,7 @@ import {
 } from '@weasel-js/core';
 import { rectOf, viewProjectionOf, type Viewport3d } from './project';
 import { projectAabbToScreen, screenToNdc, type ScreenRect } from './screen';
-import { boxIndexable, inWorld, worldBoxes, type Node3d, type World3d } from './world';
+import { boxIndexable, foldedIn, inWorld, worldBoxes, type Node3d, type World3d } from './world';
 
 /** Whether the asking view draws `layer`. */
 type LayerGate = (layer: string) => boolean;
@@ -191,11 +191,13 @@ class WorldIndex<TData, TLayer extends string> implements WorldPickIndex {
     if (!lod || lod.size() === 0) return null;
     const drawnAs = drawnAsIn(this.world.scene as never, lod);
     const folded: [NodeId, Aabb][] = [];
-    for (const [id, rung] of lod.skipping()) {
+    const notItself = new Set<string>();
+    for (const [id, rung] of foldedIn(this.world.scene, lod)) {
+      notItself.add(id);
       const box = rung === 'none' ? null : this.reachOf(id);
-      if (box !== null) folded.push([id as NodeId, box]);
+      if (box !== null) folded.push([id, box]);
     }
-    return { itself: (id) => !lod.skips(id) && drawnAs(id) !== null, folded };
+    return { itself: (id) => !notItself.has(id) && drawnAs(id) !== null, folded };
   }
 
   /** The containers drawn as one item a pick may answer with. */
