@@ -391,6 +391,11 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   anywhere and scaled by 1/4 to 8 (property tested), but drawn at a millionth of its size its lines merge and its
   gaps vanish. Whether they should scale with the boxes, or the view, is undecided.
 
+- 2026-12-23 (the fixer's call): a 3D snap's landing stays on the gesture's plane or line by moving the axes no
+  target pins. Where a target pins every axis, or the plane or line runs so nearly across the free ones that they
+  would move more than ten times the gap, the target's own coordinates win, and the landing may stand off the
+  plane by the resolver's tolerance (1e-6).
+
 ## Scene, move, and history
 
 - 2026-11-25 (my call, audit round 89, history lane): `History.restore` refuses a snapshot naming a negative id, floor,

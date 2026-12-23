@@ -119,7 +119,7 @@ export function createSession3d<TData, TLayer extends string>(inputs: Session3dI
       if (!landed) return unsnapped(p);
       last = {
         point: { x: req.press.x + landed.x - screen.x, y: req.press.y + landed.y - screen.y },
-        landing: landingOf(frame.from(anchor), delta, input.dirs, probes, met),
+        landing: landingOf(frame.from(anchor), delta, input, probes, met),
       };
       return { ...last, held, marks: store.get() };
     },
