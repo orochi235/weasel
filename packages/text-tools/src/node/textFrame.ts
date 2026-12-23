@@ -4,7 +4,7 @@
  * drawn by the canvas painter and written by the SVG export from it.
  */
 import { isSolidPaint, mixOklab, parseColor, resolveFill, rgbaToHex, type Fill } from '@weasel-js/paint';
-import { commandFill, dropShadowLayers, type DrawCommand } from '@weasel-js/renderer';
+import { commandFill, dropShadowCommand, dropShadowLayers, type DrawCommand } from '@weasel-js/renderer';
 import type { Path, Rect } from '@weasel-js/geom';
 
 /** A rule just inside a text node's box, in its background's color mixed toward black. */
@@ -86,14 +86,11 @@ export function textBackdropOf(
   const bg = resolveFill(d.background);
   if (!bg) return [];
   const fill = commandFill(bg, box);
-  const { shadow, edge } = textFrameOf(d, box);
+  const edge = edgeOf(d.edge, bg, box);
   const out: DrawCommand[] = [];
-  if (shadow) {
-    const paint = { paint: { kind: 'solid' as const, color: shadow.color } };
-    out.push({
-      kind: 'group',
-      children: shadow.paths.map((path, i) => ({ kind: 'group', alpha: shadow.alphas[i], children: [{ kind: 'path', path, fill: paint }] })),
-    });
+  const shadow = d.shadow;
+  if (shadow && shadow.alpha > 0) {
+    out.push(dropShadowCommand(box, 0, shadow, rgbaToHex([0, 0, 0, Math.min(1, shadow.alpha)])));
   }
   out.push({ kind: 'path', path: { kind: 'rect', x: box.x, y: box.y, width: box.width, height: box.height }, ...(fill ? { fill } : {}) });
   if (edge) out.push({ kind: 'path', path: edge.path, stroke: { paint: { kind: 'solid', color: edge.color }, width: edge.width } });
