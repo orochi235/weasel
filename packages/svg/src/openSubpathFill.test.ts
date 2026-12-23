@@ -139,9 +139,18 @@ describe('svg export: a path written as parts', () => {
   const BAR = { ...STROKE, markerEnd: 'bar' } as const;
   const childrenOf = (n: SvgNode) => (n as SvgGroupNode).children as SvgPathNode[];
 
-  it('gives each part the vertex widths of its own anchors', () => {
-    const out = pathAsSvgDraws(node('M0 0L10 0 M20 0L30 0', { fill: { kind: 'none' }, stroke: { ...BAR, vertexWidths: [1, 2, 10, 20] } }, 'none'));
-    expect(childrenOf(out).map((p) => p.stroke?.vertexWidths)).toEqual([[1, 2], [10, 20]]);
+  it('keeps a stroke written as its outline whole, its vertex widths the whole path\'s', () => {
+    const stroke = { ...BAR, vertexWidths: [1, 2, 10, 20] };
+    const out = pathAsSvgDraws(node('M0 0L10 0 M20 0L30 0', { fill: { kind: 'none' }, stroke }, 'none')) as SvgPathNode;
+    expect(out.kind).toBe('path');
+    expect(out.stroke).toBe(stroke);
+  });
+
+  it('draws the dot a trim reaches on a zero-length open subpath beside a filled closed one', () => {
+    const stroke = { ...STROKE, cap: 'round' as const, vertexWidths: [2, 4, 6, 8], trim: {} };
+    const xml = serializeSvg([node('M0 0L20 0L20 20Z M40 40L40 40', { stroke }, 'none')]);
+    const outline = /<path d="([^"]*)"[^>]*wzl:role="stroke-outline"/.exec(xml)?.[1];
+    expect(outline, xml).toMatch(/L44 40L/);
   });
 
   it('places a box-relative fill on the whole path, not the part it fills', () => {
