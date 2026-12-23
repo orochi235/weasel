@@ -32,7 +32,7 @@ function setup() {
       result.current.end({ target });
     });
   };
-  return { scene, focused, press };
+  return { scene, focused, press, reports: result.current };
 }
 
 it('focuses the lens pressed in a selection of several, not the first selected', () => {
@@ -63,6 +63,21 @@ it('focuses the lens pressed in a portal in another window', () => {
   } finally {
     frame.remove();
   }
+});
+
+it('focuses the lens whose chrome is pressed, whatever is selected', () => {
+  const { scene, focused, reports } = setup();
+  act(() => scene.setSelection([asNodeId('a:body')]));
+  focused.length = 0;
+  const interior = document.createElement('div');
+  interior.className = 'lk-lens-interior';
+  interior.dataset.lens = 'b';
+  const target = interior.appendChild(document.createElement('span'));
+  act(() => {
+    reports.start({ target });
+    reports.end({ target });
+  });
+  expect(focused).toEqual(['b']);
 });
 
 it('focuses the lens a scene comes with selected', () => {

@@ -59,6 +59,16 @@ describe('mountCapture', () => {
     expect(document.querySelector('[data-fg-capture]')?.textContent).toBe('only');
   });
 
+  it("hands a story of a file whose meta names an id the id the workshop does", async () => {
+    const Only = { render: (_args: unknown, ctx: { id: string }) => <p>{ctx.id}</p> };
+    const capture = mount({}, {
+      index: [{ id: 'mine--only', title: 'ui/A', metaId: 'mine', name: 'Only', exportName: 'Only', file: FILE }],
+      importers: { [FILE]: async () => ({ default: { title: 'ui/A', id: 'mine' }, Only }) },
+    });
+    await capture.render({ ...payload, story: 'mine--only' });
+    expect(document.querySelector('[data-fg-capture]')?.textContent).toBe('mine--only');
+  });
+
   it('rejects a render with what throws outside the story’s own boundary', async () => {
     const capture = mount({
       applyGlobals: () => {

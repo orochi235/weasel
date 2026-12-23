@@ -11,10 +11,17 @@ function pressedLens<C>(scene: LensScene<C>, target: EventTarget | null): string
   return node === undefined ? null : (lensIdsOf(scene, node)?.lensId ?? null);
 }
 
+/** The lens whose own DOM over its body (its chrome, zoom or a readout's control) `target` is in, if any. */
+function interiorLens(target: EventTarget | null): string | null {
+  const interior = isElement(target) ? target.closest<HTMLElement>('.lk-lens-interior') : null;
+  return interior?.dataset.lens ?? null;
+}
+
 /**
  * Reports the lens the scene's selection focuses on mount and each new selection focuses after, and the selected lens again on a press on a lens that leaves the
  * selection as it was, so a press takes the focus back from a chrome toggle. A press focuses the lens it lands on
- * when that lens is selected, and otherwise the first selected. The press half runs around the dispatcher's own:
+ * when that lens is selected, and otherwise the first selected. A press on a lens's chrome or zoom, which selects
+ * nothing, focuses that lens. The press half runs around the dispatcher's own:
  * `start` in the capture phase, before the press picks, and `end` after it.
  */
 export function useFocusReports<C>(
@@ -49,6 +56,9 @@ export function useFocusReports<C>(
     () => ({
       start: (e: { target: EventTarget | null }) => {
         press.current = { on: true, reported: false, lens: pressedLens(scene, e.target) };
+        // Ahead of the control pressed, so an action it fires lands on this lens.
+        const over = interiorLens(e.target);
+        if (over !== null) focusRef.current?.(over);
       },
       end: (e: { target: EventTarget | null }) => {
         const { on, reported } = press.current;
@@ -57,6 +67,6 @@ export function useFocusReports<C>(
         press.current = { on: false, reported: false, lens: null };
       },
     }),
-    [scene, report],
+    [scene, report, focusRef],
   );
 }

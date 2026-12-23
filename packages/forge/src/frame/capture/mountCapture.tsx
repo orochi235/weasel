@@ -74,7 +74,7 @@ export function mountCapture(options: MountCaptureOptions): void {
   const loadStory = async (id: string): Promise<Loaded> => {
     const entry = index.find((e) => e.id === id);
     if (!entry) throw new Error(`No story with id "${id}"`);
-    const story = loadStories(await importOf(entry.file), entry.title, setup.parameters).find(
+    const story = loadStories(await importOf(entry.file), entry.title, setup.parameters, entry.metaId).find(
       (s) => s.exportName === entry.exportName,
     );
     if (!story) throw new Error(`${entry.file} has no story export "${entry.exportName}"`);
@@ -90,7 +90,9 @@ export function mountCapture(options: MountCaptureOptions): void {
     if (!loading) {
       loading = isIndexId(id) ? loadIndex(id) : loadStory(id);
       prepared.set(id, loading);
-      loading.catch(() => prepared.delete(id));
+      // One that failed, or an index page missing a story that did, loads again at the next capture.
+      const forget = () => prepared.delete(id);
+      loading.then((l) => { if (l.kind === 'index' && l.bundle.failures.length > 0) forget(); }, forget);
     }
     return loading;
   };

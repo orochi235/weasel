@@ -2,7 +2,7 @@ import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { LensCapture, LensSource, LensSourceRequest } from '../sources/lensSource';
 import { LensSlot } from './LensSlot';
-import { LENS_DEFAULTS, type LensIds } from './lensTypes';
+import { LENS_DEFAULTS, LENS_REST_MS, type LensIds } from './lensTypes';
 
 const painted = vi.hoisted(
   () => [] as { base: FakeBitmap; compared: FakeBitmap; open: boolean[] }[],
@@ -249,4 +249,45 @@ it('says why Difference is blank when its Pixels source answers but has no captu
   expect(view.container.querySelector('.lk-lens-reason')?.textContent).toBe(
     'Pixels unavailable: the source has no capture',
   );
+});
+
+it('keeps drawing Difference over a source that publishes every frame, letting a slow capture land', async () => {
+  vi.useFakeTimers();
+  vi.stubGlobal('createImageBitmap', async (from: FakeBitmap) => bitmap(`copy of ${from.name}`));
+  const listeners = new Set<() => void>();
+  const pixels: LensSource<string> = {
+    kind: 'pixels',
+    produces: 'pixels',
+    label: () => 'Pixels',
+    status: () => true,
+    subscribe: (fn) => {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    },
+    attach: () => ({ update() {}, detach() {} }),
+    capture: (r) =>
+      new Promise((resolve) =>
+        setTimeout(() => resolve(captured(r.conditions === null ? 'base' : 'compared')), 40),
+      ),
+  };
+  try {
+    render(
+      <LensSlot
+        lens={LENS}
+        settings={SETTINGS}
+        sources={{ pixels }}
+        reticle={{ x: 10, y: 20 }}
+        size={{ width: 40, height: 40 }}
+        describe={(c) => `vs ${c}`}
+      />,
+    );
+    for (let t = 0; t < 3 * (LENS_REST_MS + 40); t += 16)
+      await act(async () => {
+        for (const fn of listeners) fn();
+        await vi.advanceTimersByTimeAsync(16);
+      });
+  } finally {
+    vi.useRealTimers();
+  }
+  expect(painted.length).toBeGreaterThanOrEqual(3);
 });

@@ -124,7 +124,8 @@ async function mount(props: Partial<LensOverlayProps<string>> = {}): Promise<HTM
   await screen.findByRole('button', { name: 'Under' });
   return waitFor(() => {
     const hits = document.querySelectorAll('.lk-lens-hit');
-    if (hits.length < 2) throw new Error('the hit boxes have not mounted');
+    // A lens riding the pointer has none.
+    if (hits.length < 2 && !props.riding) throw new Error('the hit boxes have not mounted');
     return document.querySelector('.lk-lens-input') as HTMLElement;
   });
 }
@@ -252,6 +253,23 @@ test('drags a split lens’s seam rather than its body, and clips each side to i
   expect(settingsOf(scene, 'a')?.seam).toBe(0.5);
 });
 
+test('drags a split lens by its middle while no sources draw its divider', async () => {
+  sceneToAdapter(scene).applyOps(setLensOps(scene, 'a', { compare: 'b', view: 'split' }), 'split');
+  await mount();
+  expect(document.querySelector('.lk-lens-hit[data-role="lens-seam"]')).toBeNull();
+  const before = pose('a:body');
+  const [x, y] = client(BODY_AT);
+  await commands.pointer([
+    { to: [x, y] },
+    { down: true },
+    { to: [x + 20, y] },
+    { to: [x + 40, y] },
+    { up: true },
+  ]);
+  await waitFor(() => expect(pose('a:body').x).toBe(before.x + 40));
+  expect(settingsOf(scene, 'a')?.seam).toBe(0.5);
+});
+
 test('reports the lens a press focuses, and renders an interior over each body', async () => {
   const focused: (string | null)[] = [];
   await mount({
@@ -275,6 +293,49 @@ test('reports the lens a press focuses, and renders an interior over each body',
   expect(focused.at(-1)).toBe('a');
   scene.setSelection([]);
   await waitFor(() => expect(focused.at(-1)).toBeNull());
+});
+
+test('lets a press on the chrome of a lens riding the pointer through to the trial', async () => {
+  await mount({ sources: { live: liveSource }, riding: () => 'a' });
+  const chrome = await waitFor(() =>
+    requireValue(document.querySelector<HTMLElement>('.lk-lens-chrome')),
+  );
+  for (const el of [
+    requireValue(chrome.querySelector('button')),
+    requireValue(document.querySelector('.lk-lens-zoom [role="slider"]')),
+  ]) {
+    const r = el.getBoundingClientRect();
+    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    expect(hit?.closest('.lk-lens-layer')).toBeNull();
+  }
+});
+
+test('gives a press where a later lens covers an earlier one’s toolbar to the later lens', async () => {
+  const at = { x: 200, y: 160 };
+  sceneToAdapter(scene).applyOps(
+    [
+      ...addLensOps(scene, 'b', { body: at, reticle: { x: 700, y: 60 } }, { shape: 'square' }),
+      ...addLensOps(
+        scene,
+        'c',
+        { body: { x: at.x + BODY_SIZE / 2, y: at.y + BODY_SIZE }, reticle: { x: 760, y: 60 } },
+        { shape: 'square' },
+      ),
+    ],
+    'add',
+  );
+  await mount({ sources: { live: liveSource } });
+  const chrome = await waitFor(() =>
+    requireValue(document.querySelector<HTMLElement>('[data-lens="b"] .lk-lens-chrome')),
+  );
+  const r = chrome.getBoundingClientRect();
+  const y = r.top + r.height / 2;
+  const hitAt = (x: number) => requireValue(document.elementFromPoint(x, y));
+  // The left half of B's toolbar is clear of C, and still B's own.
+  expect(chrome.contains(hitAt(r.left + 8))).toBe(true);
+  expect((hitAt(r.right - 8) as HTMLElement).dataset.node).toBe('c:body');
+  await commands.pointer([{ to: [r.right - 8, y] }, { down: true }, { up: true }]);
+  await waitFor(() => expect(scene.getSelection()).toEqual(['c:body']));
 });
 
 test('attaches a lens’s source first at its reticle, not at the page’s corner', async () => {

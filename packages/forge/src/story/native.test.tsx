@@ -1,4 +1,4 @@
-import { f } from '@weasel-js/labkit/config';
+import { type ConfigSchema, f } from '@weasel-js/labkit/config';
 import { describe, expect, it } from 'vitest';
 import { meta, story } from './define';
 import { loadNativeModule } from './native';
@@ -56,6 +56,21 @@ describe('loadNativeModule', () => {
       'thing',
     );
     expect([only?.id, only?.title]).toEqual(['thing--a', 'thing']);
+  });
+});
+
+describe('a native story whose config declares a key forge owns', () => {
+  it.each(['$globals', '$playhead'])('is refused for a top-level %s, naming the export and the key', (key) => {
+    const config: ConfigSchema<Record<string, unknown>> = f.schema({ [key]: f.number(0) });
+    const load = () => loadNativeModule({ Clip: story({ config, render: () => null }) }, 'ui/Clip');
+    expect(load).toThrow(`Clip: config may not declare "${key}"`);
+  });
+
+  it('loads with the key nested', () => {
+    const config = f.schema({ own: f.group({ $playhead: f.number(3) }) });
+    expect(loadNativeModule({ Clip: story({ config, render: () => null }) }, 'ui/Clip')[0]?.config.defaults()).toEqual({
+      own: { $playhead: 3 },
+    });
   });
 });
 

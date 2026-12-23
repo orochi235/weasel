@@ -60,6 +60,7 @@ function mount(
 }
 
 const grids = () => screen.getByTestId('slot').querySelectorAll('canvas.lk-lens-grid');
+const gridToggle = () => screen.getByRole('button', { name: /^Grid/ }).textContent;
 const settle = () => act(async () => void (await new Promise((r) => setTimeout(r, 0))));
 
 describe('the Pixel grid canvas', () => {
@@ -128,6 +129,23 @@ describe('the Pixel grid canvas', () => {
     expect(screen.getByTestId('chrome').textContent).not.toContain(GRID_NEEDS);
   });
 
+  it('says why a capture was refused, not that the lens needs more zoom', async () => {
+    const pixels = source('pixels');
+    pixels.capture.mockResolvedValue({ reason: 'too large to capture' } as never);
+    mount({ source: 'pixels', factor: 16, readouts: ['grid'] }, { pixels: pixels.s });
+    expect(gridToggle()).toBe('Grid');
+    await settle();
+    expect(gridToggle()).toBe('Grid: too large to capture');
+  });
+
+  it('says that Difference shows no grid, whatever the zoom', () => {
+    mount(
+      { source: 'pixels', factor: 16, compare: 'b', view: 'difference', readouts: ['grid'] },
+      { pixels: source('pixels').s },
+    );
+    expect(gridToggle()).toBe('Grid does not show in Difference');
+  });
+
   it('drops its grid, rather than rejecting unhandled, when the capture fails', async () => {
     const pixels = source('pixels');
     pixels.capture.mockRejectedValue(new Error('the context was lost'));
@@ -139,6 +157,7 @@ describe('the Pixel grid canvas', () => {
       await settle();
       expect(pixels.capture).toHaveBeenCalledTimes(1);
       expect(unhandled).not.toHaveBeenCalled();
+      expect(gridToggle()).toBe('Grid: the context was lost');
     } finally {
       process.off('unhandledRejection', unhandled);
     }

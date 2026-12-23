@@ -23,6 +23,7 @@ export interface ForeignStories {
 
 /** The fields the index reads off a story's own spec, as its declaration in another module sets them. */
 export interface ForeignSpec {
+  name?: string;
   isolate?: string;
   viewport?: StoryViewport;
   tags?: string[];

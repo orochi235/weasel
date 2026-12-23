@@ -313,7 +313,7 @@ describe('a clone source keeping its copy current', () => {
     expect(copied('select').selectedIndex).toBe(1);
   });
 
-  it('marks the copy of a showing popover, and unmarks it once the popover hides', () => {
+  it('shows the copy of a showing popover, and leaves it as it was once the popover hides', () => {
     const { root, slot } = setup('<p class="probe">hi</p><div class="tip" popover>tip</div>');
     const tip = root.querySelector('.tip') as HTMLElement;
     let showing = true;
@@ -323,11 +323,12 @@ describe('a clone source keeping its copy current', () => {
     );
     createCloneSource<null>({ onFrame }).attach(slot, request());
     const copied = slot.querySelector('.lk-lens-copy .tip') as HTMLElement;
-    expect(copied.hasAttribute('data-lk-popover-open')).toBe(true);
+    expect(copied.style.getPropertyValue('position')).toBe('fixed');
+    expect(copied.style.getPropertyPriority('display')).toBe('important');
     showing = false;
     tip.dispatchEvent(new Event('toggle'));
     frame();
-    expect(copied.hasAttribute('data-lk-popover-open')).toBe(false);
+    expect(copied.outerHTML).toBe(tip.outerHTML);
   });
 
   it('scrolls its copy’s scrollers as far as the trial’s own', () => {

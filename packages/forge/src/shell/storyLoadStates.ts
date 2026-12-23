@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { Loaded } from './documentInstrument';
-import { toError } from './storyFileLoads';
+import { toError } from '../story/prepareStory';
 
 /** A map less every key `ids` does not hold; the same map when there is none. */
 export const pruned = <V>(map: ReadonlyMap<string, V>, ids: Set<string>): ReadonlyMap<string, V> =>

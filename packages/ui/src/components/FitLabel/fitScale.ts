@@ -10,6 +10,9 @@ export interface ScaleFit {
 /** One element fitted by a {@link FitScale}. */
 export interface ScaleMember<T extends ScaleFit> {
   readonly el: HTMLElement;
+  /** An element whose size follows the member's type and not the shared scale: a change in it measures the member
+   *  again, as one in `el`'s box does. */
+  readonly probe?: HTMLElement;
   /** Reads the member's room and fits a form to it, or returns null where nothing can be measured. Runs beside
    *  every other waiting member's, before any of them hears its fit, so a pass lays the page out once. */
   readonly measure: () => T | null;
@@ -38,17 +41,28 @@ export interface FitScaleOptions {
   readonly property: string;
 }
 
+/** An element whose size a member's fit depends on. */
+interface Watch {
+  readonly el: HTMLElement;
+  /** The box size last observed, so only a real change re-measures. */
+  observed?: string;
+  /** The client size last read, by a measurement or an observation. */
+  client?: string;
+  /** Whether a measurement was the first to read `client`, so the observation of that change needs no other. */
+  measured: boolean;
+  /** The shared scale in force when `client` was last read. */
+  scale: number | null;
+}
+
 interface Entry {
-  el: HTMLElement;
+  watched: readonly Watch[];
   measure: () => ScaleFit | null;
   hear: (fit: ScaleFit) => void;
   /** Makes the next fit heard even if it prints the same as the last. */
   forget: () => void;
   fit: ScaleFit | null;
-  /** The box size last observed, so only a real change re-measures. */
-  observed?: string;
-  /** The client size the member was last measured at, for its first observation to check. */
-  measuredAt?: string;
+  /** How many of the document's font faces had loaded when the member was last measured. */
+  faces?: number;
 }
 
 /** The scale every shared fit prints at: the smallest any of them needs, never past 1 and never below `min`; null
@@ -62,14 +76,14 @@ export function sharedScale(fits: Iterable<ScaleFit | null>, min: number): numbe
 }
 
 /** An element's client size, which a resize observation or a measurement has just laid out. */
-const clientSizeOf = (el: HTMLElement): string => `${el.clientWidth}x${el.clientHeight}`;
+const clientSizeOf = (el: Element): string => `${el.clientWidth}x${el.clientHeight}`;
 
 const sameFit = (a: ScaleFit, b: ScaleFit) => a.shared === b.shared && Math.abs(a.scale - b.scale) < 0.001;
 
 /**
  * Fits a scope's members in batches. Every member waiting on a measurement is read in one pass and told after, so
  * a pass lays the page out once however many members it covers. A member re-measures only when it joins, when its
- * box is resized, when `min` changes, or when a font finishes loading — never because the shared scale moved.
+ * box or its probe is resized, when `min` changes, or when a font finishes loading — never because the shared scale moved.
  */
 export class ScaleStage implements FitScale {
   private readonly members = new Map<string, Entry>();
@@ -109,37 +123,28 @@ export class ScaleStage implements FitScale {
       for (const el of this.ids.keys()) this.resize.observe(el);
     }
     this.fonts = host.ownerDocument.fonts;
-    this.fonts?.addEventListener?.('loadingdone', this.markAll);
+    this.fonts?.addEventListener?.('loadingdone', this.fontsLoaded);
     this.write();
   }
 
   detach(): void {
     this.resize?.disconnect();
     this.resize = null;
-    this.fonts?.removeEventListener?.('loadingdone', this.markAll);
+    this.fonts?.removeEventListener?.('loadingdone', this.fontsLoaded);
     this.fonts = undefined;
     this.host?.style.removeProperty(this.property);
     this.host = null;
   }
 
-  join<T extends ScaleFit>(id: string, { el, measure, onFit, same = sameFit }: ScaleMember<T>): void {
+  join<T extends ScaleFit>(id: string, { el, probe, measure, onFit, same = sameFit }: ScaleMember<T>): void {
     const prev = this.members.get(id);
-    if (prev?.el !== el) {
-      if (prev) this.releaseRoom(id, prev.el);
-      let ids = this.ids.get(el);
-      if (!ids) {
-        ids = new Set();
-        this.ids.set(el, ids);
-        this.resize?.observe(el);
-      }
-      ids.add(id);
-    }
+    const watched = (probe ? [el, probe] : [el]).map((e) => prev?.watched.find((w) => w.el === e) ?? this.watch(id, e));
+    for (const w of prev?.watched ?? []) if (!watched.includes(w)) this.releaseRoom(id, w.el);
     let last: T | null = null;
     const entry: Entry = {
-      el,
+      watched,
       measure,
       fit: null,
-      observed: prev?.el === el ? prev.observed : undefined,
       hear: (fit) => {
         const next = fit as T;
         entry.fit = next;
@@ -159,10 +164,21 @@ export class ScaleStage implements FitScale {
   leave(id: string): void {
     const m = this.members.get(id);
     if (!m) return;
-    this.releaseRoom(id, m.el);
+    for (const w of m.watched) this.releaseRoom(id, w.el);
     this.members.delete(id);
     this.dirty.delete(id);
     this.resolve();
+  }
+
+  private watch(id: string, el: HTMLElement): Watch {
+    let ids = this.ids.get(el);
+    if (!ids) {
+      ids = new Set();
+      this.ids.set(el, ids);
+      this.resize?.observe(el);
+    }
+    ids.add(id);
+    return { el, measured: false, scale: null };
   }
 
   private releaseRoom(id: string, el: Element): void {
@@ -180,7 +196,17 @@ export class ScaleStage implements FitScale {
     this.dirty.clear();
     const fits = waiting.map((m) => m.measure());
     // Read while the measurements have the layout fresh, before any member hears its fit and writes.
-    for (const m of waiting) m.measuredAt = clientSizeOf(m.el);
+    const faces = this.loadedFaces();
+    for (const m of waiting) {
+      m.faces = faces;
+      for (const w of m.watched) {
+        const client = clientSizeOf(w.el);
+        w.scale = this.scale;
+        if (client === w.client) continue;
+        w.client = client;
+        w.measured = true;
+      }
+    }
     waiting.forEach((m, i) => {
       const fit = fits[i];
       // A member that can no longer be measured, as when it is hidden, holds the shared scale no longer.
@@ -212,26 +238,55 @@ export class ScaleStage implements FitScale {
     queueMicrotask(() => this.flush());
   }
 
-  private readonly markAll = (): void => {
+  private markAll(): void {
     for (const id of this.members.keys()) this.dirty.add(id);
+    this.queue();
+  }
+
+  private loadedFaces(): number | undefined {
+    if (!this.fonts?.forEach) return undefined;
+    let loaded = 0;
+    this.fonts.forEach((face) => {
+      if (face.status === 'loaded') loaded++;
+    });
+    return loaded;
+  }
+
+  /** Measures the members no measurement has read since the last face loaded: a probe can report a new face before
+   *  the document says its fonts are done. */
+  private readonly fontsLoaded = (): void => {
+    const faces = this.loadedFaces();
+    for (const [id, m] of this.members) if (faces === undefined || m.faces !== faces) this.dirty.add(id);
     this.queue();
   };
 
   private readonly resized = (entries: ResizeObserverEntry[]): void => {
+    let now = false;
     for (const entry of entries) {
       const ids = this.ids.get(entry.target);
       if (!ids) continue;
       const size = `${entry.contentRect.width}x${entry.contentRect.height}`;
+      const client = clientSizeOf(entry.target);
       for (const id of ids) {
-        const m = this.members.get(id);
-        if (!m) continue;
-        // The first observation can come after the box changed from the size it was measured at.
-        const moved = m.observed === undefined ? clientSizeOf(m.el) !== m.measuredAt : m.observed !== size;
-        if (moved) this.dirty.add(id);
-        m.observed = size;
+        const watched = this.members.get(id)?.watched;
+        const w = watched?.find(({ el }) => el === entry.target);
+        if (!w) continue;
+        // A first observation, or one after a font loads, usually reports a size already measured at.
+        const covered = w.measured && w.client === client;
+        if (!covered && w.observed !== size) {
+          this.dirty.add(id);
+          now ||= w === watched![0] || w.scale === this.scale;
+        }
+        w.scale = this.scale;
+        w.observed = size;
+        w.client = client;
+        w.measured = false;
       }
     }
-    this.flush();
+    // Spacing in ems moves a probe with the shared scale. Its new fit may move the scale again, which this
+    // delivery would report as a ResizeObserver loop.
+    if (now) this.flush();
+    else if (this.dirty.size) setTimeout(() => this.flush(), 0);
   };
 }
 
