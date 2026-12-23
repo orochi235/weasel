@@ -1,0 +1,300 @@
+{
+ "run": 1185,
+ "areas": [
+  {
+   "area": "ui.components.part5_1",
+   "ledgerCommit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ea0179ea67cd162ea803fcb28f38f140973a50ff",
+     "defects": [
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Jog/Jog.stories.tsx"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Jog/Jog.stories.tsx"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Jog/Jog.stories.tsx"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Jog/Jog.stories.tsx"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ListEditor/listEntries.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ListEditor/listEntries.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ListEditor/listEntries.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ListEditor/listEntries.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ListEditor/ListEditor.tsx"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ListEditor/ListEditor.tsx"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ListEditor/ListEditor.tsx"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/LiveQuantity/LiveQuantity.tsx"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/LiveQuantity/LiveQuantity.tsx"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/LiveQuantity/LiveQuantity.tsx"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Jog/JogAlong.module.css"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Legend/Legend.module.css"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Jog stories cannot restart playback after the last step (scour): fixed 18f5962798",
+       "sha": "18f5962798"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] The Jog story keeps advancing while held (scour): fixed 18f5962798",
+       "sha": "18f5962798"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] The Jog story keeps advancing after it is disabled (scour): fixed 18f5962798",
+       "sha": "18f5962798"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] The Jog story steps from the hidden out-of-range index (scour): fixed 18f5962798",
+       "sha": "18f5962798"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Reordering can leave focus on a different entry (scour): fixed 2be3f91eb1",
+       "sha": "2be3f91eb1"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] A declined edit leaves its focus request pending (scour): fixed 39fd7fb02e",
+       "sha": "39fd7fb02e"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Removing a row can steal focus back from an unrelated control (scour): fixed c096bda103",
+       "sha": "c096bda103"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Keyboard reordering can interrupt IME composition (scour): fixed 4cef2fd814, `EffectList` included",
+       "sha": "4cef2fd814"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] An external reorder splits the open draft from the caret (scour): fixed 39fd7fb02e",
+       "sha": "39fd7fb02e"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] Enter silently adds the first entry kind (scour): fixed abe59b558b",
+       "sha": "abe59b558b"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] A delayed edit from a custom control overwrites later changes (scour): fixed 39fd7fb02e",
+       "sha": "39fd7fb02e"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] A replacement reading renders against an old clock (scour): fixed 89613477aa",
+       "sha": "89613477aa"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] LiveQuantity discards a hold its first reading carries (scour): fixed d679967978",
+       "sha": "d679967978"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] LiveQuantity can shrink after a paused readout is revealed (scour): fixed eb6dcc1058",
+       "sha": "eb6dcc1058"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] A curved Jog's caption can push the transport off the curve (scour): fixed 90d9424ddc",
+       "sha": "90d9424ddc"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] A long legend label overflows a narrow host (scour): fixed c82b111ab8",
+       "sha": "c82b111ab8"
+      }
+     ],
+     "commits": 11,
+     "branch": "scour1185-ui.components.part5_1-b1",
+     "verify": {
+      "ok": true,
+      "files": 42,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1208,
+       "total": 1208
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 2.9207216000000003,
+     "minutes": 15.820266666666667
+    },
+    {
+     "n": 2,
+     "on": "da7b74bc99fd5daec71e18be5d4553ec6cdce97f",
+     "defects": [
+      {
+       "id": "D39",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/ListEditor/entryDraft.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/LiveQuantity/LiveQuantity.stories.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D39",
+       "verdict": "not a defect",
+       "line": "- [D39] Replacing a row with an equal string can transfer an open draft to a different entry (scour): not a defect (no longer applies). e4fa589fce on this branch already gave entries internal ids, following the ruling, and removed the `value[at] !== began` shortcut. In the reported case, `['*.ts','*.ts','*.tsx']` losing one `*.ts`, the draft is now dropped and the surviving entry isn't overwritten. `ListEditor.draft.test.tsx` covers that case and passes, and `docs/unruled.md` records the ambiguous-duplicate rule. That commit's trailer left out D39 and it had no changeset for the draft change, so I added one in c5b44dd47b (no `Defect:` trailer, since it fixes no code).",
+       "sha": null
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "- [D49] The Countdown story counts below zero after its minute expires (scour): fixed 78387dc47b. The story now replaces its reading with one standing at zero when the minute is up. The other stories in the file have no end to run past. I checked it with a throwaway fake-timer test, since deleted: over 70 seconds the readout went from 1:00 to 0:00, never went negative, and left no timer running. It has no changeset because only a story changed.",
+       "sha": "78387dc47b"
+      }
+     ],
+     "commits": 2,
+     "branch": "scour1185-ui.components.part5_1-b2",
+     "verify": {
+      "ok": true,
+      "files": 42,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1208,
+       "total": 1208
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.4888356,
+     "minutes": 2.65505
+    }
+   ]
+  }
+ ],
+ "commit": "ea0179ea67cd162ea803fcb28f38f140973a50ff",
+ "on": "main",
+ "started": "2026-12-23T17:53:20.591Z",
+ "ready": "scour1185-ui.components.part5_1-b2",
+ "finished": "2026-12-23T18:19:30.667Z",
+ "landing": "main merged 47268cada0 by hand"
+}

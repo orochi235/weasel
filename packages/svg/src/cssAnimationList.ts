@@ -1,5 +1,6 @@
 /** An element's CSS animations as the cascade leaves their longhands, one record per animation. */
 import { declaredOf } from './cascade';
+import { nameOf } from './cssScan';
 import {
   COMPOSITIONS, cssEasing, cssTime, DIRECTIONS, FILLS, iterationCount, longhandOf, NAMED_EASE, nonNegativeTime, splitList,
   type CssAnimation, type CssComposition, type CssDirection, type CssFillMode,
@@ -10,8 +11,9 @@ export function animationsOf(el: Element): CssAnimation[] {
   const names = declaredOf(el, 'animation-name');
   if (names === null) return [];
   const declared = (l: string) => declaredOf(el, `animation-${l}`);
-  return splitList(names).flatMap((name, i): CssAnimation[] => {
-    if (name === 'none') return [];
+  return splitList(names).flatMap((item, i): CssAnimation[] => {
+    const name = nameOf(item);
+    if (!name || (!name.quoted && name.value.toLowerCase() === 'none')) return [];
     const read = <T>(l: string, parse: (raw: string) => T | null): T | undefined => {
       const raw = longhandOf(declared(l), i);
       const v = raw === undefined ? null : parse(raw.trim());
@@ -21,7 +23,7 @@ export function animationsOf(el: Element): CssAnimation[] {
     const easing = easingRaw === undefined ? null : cssEasing(easingRaw);
     const word = <T extends string>(set: ReadonlySet<string>) => (v: string): T | null => (set.has(v.toLowerCase()) ? v.toLowerCase() as T : null);
     return [{
-      name: name.replace(/^(["'])(.*)\1$/, '$2'),
+      name: name.value,
       duration: read('duration', nonNegativeTime) ?? 0,
       delay: read('delay', cssTime) ?? 0,
       easing: easing !== null ? easing : NAMED_EASE,

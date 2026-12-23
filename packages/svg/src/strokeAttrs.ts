@@ -1,12 +1,12 @@
 /** The paint, opacity, and stroke attributes every drawn element shares. */
 
 import { escapeAttr } from '@weasel-js/registry';
-import { isSolidPaint, type Stroke, type StrokeAlign } from '@weasel-js/core';
+import { dashPattern, isSolidPaint, type Stroke, type StrokeAlign } from '@weasel-js/core';
 import type { ScreenLength, SvgPaint, SvgStroke } from './types';
 import { trimNumber } from './transform';
 import { WEASEL_NS_PREFIX } from './gradients';
 import type { PaintServerRegistry } from './paintServers';
-import { nibAttr, varyingAttrs } from './strokeOutlineSvg';
+import { nibAttr, nonFiniteDashAttr, varyingAttrs } from './strokeOutlineSvg';
 import { lossesOf } from '@weasel-js/registry';
 import { TEXT_STROKE_COVERAGE } from './coverage';
 
@@ -64,9 +64,10 @@ function strokeWidthAttrs(width: ScreenLength): string[] {
 
 /**
  * Attributes for a kit `Stroke` — the shape text carries, whose `paint` is a
- * `Paint` rather than an `SvgPaint`. Absent, unpainted, or zero-width
- * emits nothing at all, and `null` is `stroke="none"`. An inner or outer one
- * draws nothing here: it is written at zero width with its own in the
+ * `Paint` rather than an `SvgPaint`. Absent, unpainted, or of a width that is
+ * none emits nothing at all, and `null` is `stroke="none"`. One of zero width
+ * is written whole, its markers in the private namespace so none is drawn. An
+ * inner or outer one draws nothing here: it is written at zero width with its own in the
  * private namespace, for `alignedTextXml`'s copies to draw.
  */
 export function coreStrokeAttrs(stroke: Stroke | null | undefined, registry: PaintServerRegistry, warn: Warn): string[] {
@@ -75,10 +76,12 @@ export function coreStrokeAttrs(stroke: Stroke | null | undefined, registry: Pai
   if (!stroke || !paint) return [];
   const width = stroke.width ?? 1;
   const w = typeof width === 'object' ? width.px : width;
-  if (!(w > 0)) return [];
+  if (!(w >= 0)) return [];
+  const drawn = w > 0;
   const attrs: string[] = [`stroke="${isSolidPaint(paint) ? escapeAttr(paint.color) : registry.ref(paint)}"`];
   attrs.push(...opacityAttr('stroke-opacity', paint.opacity));
   if (stroke.align === 'inner' || stroke.align === 'outer') {
+    registry.usePrivateNamespace();
     attrs.push(...strokeWidthAttrs(typeof width === 'object' ? { px: 0 } : 0));
     attrs.push(`${WEASEL_NS_PREFIX}:stroke-width="${trimNumber(w)}"`, `${WEASEL_NS_PREFIX}:stroke-align="${stroke.align}"`);
   } else {
@@ -86,22 +89,24 @@ export function coreStrokeAttrs(stroke: Stroke | null | undefined, registry: Pai
   }
   if (stroke.cap) attrs.push(`stroke-linecap="${stroke.cap}"`);
   if (stroke.join) attrs.push(`stroke-linejoin="${stroke.join}"`);
-  attrs.push(...dashAttrs(stroke));
+  attrs.push(...dashAttrs(stroke, registry));
   if (stroke.miterLimit != null) attrs.push(`stroke-miterlimit="${trimNumber(stroke.miterLimit)}"`);
-  attrs.push(...markerAttrs(stroke, registry, warn));
+  const markers = markerAttrs(stroke, registry, warn);
+  if (markers.length > 0 && !drawn) registry.usePrivateNamespace();
+  attrs.push(...(drawn ? markers : markers.map((a) => `${WEASEL_NS_PREFIX}:${a}`)));
   for (const { lost } of lossesOf(TEXT_STROKE_COVERAGE, stroke)) warn(lost);
   const varying = varyingAttrs(stroke);
   if (varying.length > 0) {
     registry.usePrivateNamespace();
     attrs.push(...varying);
-    if (stroke.vertexWidths?.length || stroke.trim) {
+    if (drawn && (stroke.vertexWidths?.length || stroke.trim)) {
       warn('a text stroke with per-vertex widths or a trim is written uniform and whole; viewers other than weasel draw it so, and weasel reads them back');
     }
   }
   if (stroke.nib) {
     registry.usePrivateNamespace();
     attrs.push(nibAttr(stroke.nib));
-    warn('a text stroke with a nib is written uniform; viewers other than weasel draw it so, and weasel reads the nib back');
+    if (drawn) warn('a text stroke with a nib is written uniform; viewers other than weasel draw it so, and weasel reads the nib back');
   }
   return attrs;
 }
@@ -127,7 +132,7 @@ export function strokeAttrsFor(
   if (stroke.join) {
     attrs.push(`stroke-linejoin="${stroke.join}"`);
   }
-  attrs.push(...dashAttrs(stroke));
+  attrs.push(...dashAttrs(stroke, registry));
   if (stroke.miterLimit != null) {
     attrs.push(`stroke-miterlimit="${trimNumber(stroke.miterLimit)}"`);
   }
@@ -136,10 +141,16 @@ export function strokeAttrsFor(
 }
 
 /** `stroke-dasharray` and `stroke-dashoffset`; the offset on a solid stroke too, where an animated dash takes it up. */
-function dashAttrs(stroke: { dash?: readonly number[]; dashOffset?: number }): string[] {
-  const attrs = stroke.dash && stroke.dash.length > 0 ? [`stroke-dasharray="${stroke.dash.map((n) => trimNumber(n)).join(' ')}"`] : [];
-  if (stroke.dashOffset && Number.isFinite(stroke.dashOffset)) {
-    attrs.push(`stroke-dashoffset="${trimNumber(stroke.dashOffset)}"`);
+function dashAttrs({ dash, dashOffset }: { dash?: readonly number[]; dashOffset?: number }, registry: PaintServerRegistry): string[] {
+  const attrs: string[] = [];
+  if (dash && dashPattern(dash) === 'non-finite') {
+    registry.usePrivateNamespace();
+    attrs.push(nonFiniteDashAttr(dash));
+  } else if (dash && dash.length > 0) {
+    attrs.push(`stroke-dasharray="${dash.map((n) => trimNumber(n)).join(' ')}"`);
+  }
+  if (dashOffset && Number.isFinite(dashOffset)) {
+    attrs.push(`stroke-dashoffset="${trimNumber(dashOffset)}"`);
   }
   return attrs;
 }

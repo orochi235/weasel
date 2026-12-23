@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseSvg, serializeSvg, type SvgNode } from './index';
+import { parseSvg, serializeSvg, type SvgNode, type SvgTextNode } from './index';
 import * as F from './__fixtures__/fixtures';
 import { roundTrip } from './testing/roundTrip';
 
@@ -199,6 +199,26 @@ describe('round-trip', () => {
    * leave a whole stroke behind with no `paint`. The painters read that as no
    * stroke; the serializer dereferenced it and took the export down with it.
    */
+  it('keeps a stroke of zero width, on a node and on a run, drawing no marker of it', () => {
+    const red = { paint: { kind: 'solid' as const, color: '#ff0000' } };
+    const zero = { ...red, width: 0, dash: [4, 2], markerEnd: { key: 'arrow', size: 5 } };
+    const box = { kind: 'text' as const, x: 0, y: 0, width: 40, height: 20, text: 'ab' };
+    const read = (node: SvgTextNode) => {
+      const warnings: string[] = [];
+      const xml = serializeSvg([node], { onWarn: (m) => warnings.push(m) });
+      expect(warnings).toEqual([]);
+      expect(xml).not.toMatch(/ marker-end=/);
+      return { xml, back: parseSvg(xml).nodes[0] as SvgTextNode };
+    };
+    expect(read({ ...box, stroke: zero }).back.stroke).toMatchObject({ ...red, width: 0, dash: [4, 2], markerEnd: expect.anything() });
+    const aligned = read({ ...box, stroke: { ...red, width: 0, align: 'inner' } });
+    expect(aligned.xml.match(/<text/g)).toHaveLength(1);
+    expect(aligned.back.stroke).toMatchObject({ width: 0, align: 'inner' });
+    const { back } = read({ ...box, stroke: { ...red, width: 3 }, runs: [{ text: 'a' }, { text: 'b', stroke: { paint: { kind: 'solid', color: '#0000ff' }, width: 0 } }] });
+    expect(back.stroke?.width).toBe(3);
+    expect(back.runs?.[1].stroke).toMatchObject({ paint: { color: '#0000ff' }, width: 0 });
+  });
+
   it('a stroke carrying no paint serializes as no stroke', () => {
     const node = parseSvg(F.TEXT_PLAIN_SVG).nodes[0];
     if (node.kind !== 'text') throw new Error('expected a text node');

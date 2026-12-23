@@ -243,4 +243,13 @@ describe('MenuButton tooltip', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: 'Later' }));
     expect(run).toHaveBeenCalledOnce();
   });
+
+  it('tells onOpenChange once the menu opens, and once it closes after a row was chosen', () => {
+    const calls: unknown[] = [];
+    render(<MenuButton label="Add" items={ITEMS} onAction={(v) => calls.push(v)} onOpenChange={(open) => calls.push(open)} />);
+    expect(calls).toEqual([]);
+    press(trigger('Add'));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Garden' }));
+    expect(calls).toEqual([true, 'garden', false]);
+  });
 });

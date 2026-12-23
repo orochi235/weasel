@@ -1,8 +1,8 @@
 import { holdEndOf, nextReading, readingAt, type Reading, type ReadingOptions } from '@weasel-js/clock';
 import { nextChangeFor, tag, type Display, type Unit } from '@weasel-js/quantity';
-import { useVisibleRaf } from '@weasel-js/react';
+import { useVisibleRaf, watchResize } from '@weasel-js/react';
 import { after } from '@weasel-js/registry';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useFieldLocale } from '../../useFieldLocale';
 import { QuantityText } from '../QuantityText';
 import s from './LiveQuantity.module.css';
@@ -60,13 +60,23 @@ export function LiveQuantity({ reading, display, unit, locale: localeProp, mute,
   const locale = useFieldLocale(localeProp);
   const box = useRef<HTMLSpanElement>(null);
   // Drawn as of the host's time, which a reading measured a while ago lags.
-  const [state, setState] = useState<Followed>(() => ({ from: reading, shown: nextReading(undefined, reading, { maxHold }), now: Math.max(reading.at, performance.now()) }));
+  const [state, setState] = useState<Followed>(() => ({ from: reading, shown: reading, now: Math.max(reading.at, performance.now()) }));
   let current = state;
   if (state.from !== reading) {
     current = followed(state, reading, maxHold);
     setState(current);
   }
   const { shown, now } = current;
+
+  // Rendering cannot read the clock, so a replacement drawn as of the last draw is brought up to now before the paint.
+  const drawn = useRef(reading);
+  useLayoutEffect(() => {
+    if (drawn.current === reading) return;
+    drawn.current = reading;
+    const t = performance.now();
+    setState((s) => (t > s.now ? { ...s, now: t } : s));
+  }, [reading]);
+
   const loop = useVisibleRaf(() => {
     const t = performance.now();
     setState((s) => (t > s.now ? { ...s, now: t } : s));
@@ -79,7 +89,7 @@ export function LiveQuantity({ reading, display, unit, locale: localeProp, mute,
   }, [shown, now, display, unit, locale, loop]);
 
   const widest = useRef(0);
-  useLayoutEffect(() => {
+  const widen = useCallback(() => {
     const el = box.current;
     if (!el) return;
     // Its layout width: a bounding box carries an ancestor's transform, which a scale would feed back.
@@ -88,7 +98,10 @@ export function LiveQuantity({ reading, display, unit, locale: localeProp, mute,
     widest.current = width;
     // The one value no stylesheet can know: how wide the readout has been.
     el.style.setProperty('--live-quantity-widest', `${width}px`);
-  });
+  }, []);
+  useLayoutEffect(widen);
+  // A reveal or a font load widens it with no commit.
+  useEffect(() => watchResize(box.current, widen), [widen]);
 
   return (
     <span ref={box} className={[s.live, className].filter(Boolean).join(' ')}>

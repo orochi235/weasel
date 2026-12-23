@@ -201,10 +201,10 @@ function nodeXml(
   return withDecoration(shown, attrs, children);
 }
 
-/** `xml` hidden: its first element, and an outlined stroke's outline or a cut shaft's mid markers, which follow its path. */
+/** `xml` hidden: its first element, and an outlined stroke's outline and heads or a cut shaft's mid markers, which follow its path. */
 function hiddenXml(xml: string): string {
   return xml.replace(/^<[\w:]+/, (open) => `${open} display="none"`)
-    .replace(/<path (?=[^>]*:role="stroke-(?:outline|marks)")/, '<path display="none" ');
+    .replace(/<path (?=[^>]*:role="stroke-(?:outline|marks)")/g, '<path display="none" ');
 }
 
 /** What a leaf takes from its group. A stroke drawn otherwise than the group's
@@ -362,7 +362,7 @@ function pathXml(
     : `<path ${attrs.join(' ')}${metaAttrs}/>`;
   // The outline's box is wider than the path's, which a box-relative paint is placed on.
   const onPath = () => ({ ...node.stroke!, paint: paintOnWhole(node.stroke!.paint, node.path) });
-  const headFill = (p: SvgPaint): string[] => paintAttrs(p, 'fill', registry);
+  const headPaint = (p: SvgPaint, name: 'fill' | 'stroke'): string[] => paintAttrs(p, name, registry);
   const copied = outlined && drawsAlignedCopy(node.stroke);
   if (outlined && !copied && node.stroke && typeof node.stroke.width === 'object') {
     warn(`a ${node.stroke.width.px}px stroke with per-vertex widths, a nib, a trim, or a marker, or a see-through one SVG would draw in parts, is written as its outline, whose width scales with the SVG`);
@@ -372,7 +372,7 @@ function pathXml(
     node.path, node.stroke!, strokeAttrsFor(node.stroke!, registry, () => {}), transform, evenOdd, registry.mintId('strokecut'),
   );
   const after = copied ? copy()
-    : outlined ? strokeOutlineXml(node.path, node.stroke!, strokePaintAsFillAttrs(onPath(), registry), transform, headFill)
+    : outlined ? strokeOutlineXml(node.path, node.stroke!, strokePaintAsFillAttrs(onPath(), registry), transform, headPaint)
     : midApart ? strokeMarksXml(node.seat!.authored, strokeAttrsFor(withoutEndMarkers(node.stroke!), registry, () => {}), transform)
     : '';
   if (!after) return xml;

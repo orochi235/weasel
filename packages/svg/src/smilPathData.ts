@@ -5,9 +5,6 @@
 import { lerp } from '@weasel-js/geom';
 import { getOwn } from '@weasel-js/registry';
 
-/** Every number in a path string. */
-export const PATH_NUMBERS = /[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?/gi;
-
 /** A path string split into its numbers and the syntax around them. */
 export interface PathParts {
   readonly numbers: number[];

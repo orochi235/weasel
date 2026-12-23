@@ -10,6 +10,7 @@ import { hrefElement } from './fragment';
 import { nameOf } from './smilElement';
 import { keyPointKeys, type MeasuredPath, type Stop } from './smilKeyPoints';
 import { tagOf } from './svgTag';
+import { readNumbers } from './transform';
 
 /** The path data `el` moves along: its `<mpath>`'s path, else its `path`; null where it has neither. */
 export function motionPathOf(el: Element): string | null {
@@ -23,8 +24,8 @@ export function motionPathOf(el: Element): string | null {
 
 /** A point `x,y` or `x y` of an `<animateMotion>`'s values, as a list; null where it is not one. */
 export function readPoint(raw: string): number[] | null {
-  const parts = raw.trim().split(/[\s,]+/).map(Number);
-  return parts.length === 2 && parts.every(Number.isFinite) ? parts : null;
+  const parts = readNumbers(raw);
+  return parts?.length === 2 ? parts : null;
 }
 
 const minus = (a: readonly number[], b: readonly number[]): [number, number] => [a[0] - b[0], a[1] - b[1]];
