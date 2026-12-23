@@ -215,4 +215,28 @@ describe('watchElementMove', () => {
     box.style.transform = 'translateX(-10px)';
     await expect.poll(() => onMove.mock.calls.length).toBe(2);
   });
+
+  it.each(['in a shadow tree under the clip', 'slotted into a clip in a shadow tree'])('promptly reports a move of a fully clipped element %s', async (place) => {
+    page = document.createElement('div');
+    document.body.appendChild(page);
+    const clip = document.createElement('div');
+    clip.style.cssText = 'width:200px;height:100px;overflow:hidden';
+    const box = document.createElement('div');
+    box.style.cssText = 'width:50px;height:20px;margin-top:300px';
+    if (place.startsWith('in')) {
+      page.append(clip);
+      clip.appendChild(document.createElement('div')).attachShadow({ mode: 'open' }).append(box);
+    } else {
+      page.attachShadow({ mode: 'open' }).append(clip);
+      clip.append(document.createElement('slot'));
+      page.append(box);
+    }
+    const onMove = vi.fn();
+    stop = watchElementMove(box, onMove);
+    await baseline();
+    await baseline();
+    onMove.mockClear();
+    clip.scrollTop = 150;
+    await expect.poll(() => onMove.mock.calls.length, { timeout: 500 }).toBeGreaterThanOrEqual(1);
+  });
 });

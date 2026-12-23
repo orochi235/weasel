@@ -12,11 +12,15 @@ function movedTo(box: DOMRectReadOnly, now: DOMRectReadOnly): boolean {
     || Math.abs(now.width - box.width) > 0.5 || Math.abs(now.height - box.height) > 0.5;
 }
 
+/** The element `el` is laid out inside: the slot it is assigned to, else its parent, else its shadow root's host. */
+const laidOutIn = (el: Element): Element | null =>
+  el.assignedSlot ?? el.parentElement ?? (el.parentNode as Partial<ShadowRoot> | null)?.host ?? null;
+
 const clips = (overflow: string): boolean => overflow !== '' && overflow !== 'visible';
 
 /**
- * The nearest ancestor that clips `element`'s overflow on its containing-block chain, short of the document: the
- * root its moves are framed in. Null for a fixed box with no transformed (or otherwise containing) ancestor, whose
+ * The nearest ancestor that clips `element`'s overflow on its containing-block chain, short of the document and
+ * across shadow roots: the root its moves are framed in. Null for a fixed box with no transformed (or otherwise containing) ancestor, whose
  * containing block is the viewport.
  */
 function clipRootOf(element: Element): Element | null {
@@ -24,7 +28,7 @@ function clipRootOf(element: Element): Element | null {
   if (!view) return null;
   const top = element.ownerDocument.documentElement;
   let position = view.getComputedStyle(element).position;
-  for (let a = element.parentElement; a && a !== top; a = a.parentElement) {
+  for (let a = laidOutIn(element); a && a !== top; a = laidOutIn(a)) {
     const style = view.getComputedStyle(a);
     if (!isContainingBlock(a, position, style)) continue;
     if (clips(style.overflowX) || clips(style.overflowY)) return a;
