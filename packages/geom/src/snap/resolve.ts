@@ -48,8 +48,8 @@ export interface SnapProblem<M> {
   candidates: readonly SnapCandidate<M>[];
   /** World to screen pixels. A non-finite result puts that position out of reach. */
   toScreen(world: Vec): Vec;
-  /** Candidates kept per probe, nearest first, besides the required ones,
-   *  which are all kept. Default 24. */
+  /** Candidates kept per probe in each tier, nearest first, besides the
+   *  required ones, which are all kept. Default 24. */
   poolSize?: number;
   /** World-space tolerance for "on the locus". Default 1e-6. */
   tolerance?: number;
@@ -171,7 +171,8 @@ function liveCandidates<M>(problem: SnapProblem<M>, at: readonly Placed[], m: Me
   return live;
 }
 
-/** Each probe's `size` nearest ordinary candidates and all its required ones. Exported for its test. */
+/** Each probe's `size` nearest ordinary candidates in each tier, so that none of one tier is crowded out by the
+ *  other, and all its required ones. Exported for its test. */
 export function pool<M>(live: Live<M>[], size: number): Live<M>[] {
   const byProbe = new Map<string, Live<M>[]>();
   for (const l of live) {
@@ -182,8 +183,8 @@ export function pool<M>(live: Live<M>[], size: number): Live<M>[] {
   const out: Live<M>[] = [];
   for (const list of byProbe.values()) {
     list.sort((a, b) => (Math.abs(a.px - b.px) > SAME_PX ? a.px - b.px : a.c.order - b.c.order));
-    let ordinary = 0;
-    for (const l of list) if (l.c.required || ordinary++ < size) out.push(l);
+    const taken = { target: 0, fallback: 0 };
+    for (const l of list) if (l.c.required || taken[l.c.tier]++ < size) out.push(l);
   }
   return out;
 }

@@ -42,6 +42,18 @@ describe('the pool', () => {
   });
 });
 
+describe('the pool, by tier', () => {
+  it('keeps a target however many nearer fallbacks there are, and a fallback however many nearer targets', () => {
+    const grid = Array.from({ length: 24 }, (_, i) => cand(vline(0.5 + i * 0.01), { tier: 'fallback' }));
+    const anchor = cand(point(3, 0));
+    expect(resolveSnap(problem([...grid, anchor])).members).toEqual([anchor]);
+
+    const guides = Array.from({ length: 24 }, (_, i) => cand(vline(0.5 + i * 0.01)));
+    const row = cand(hline(3), { tier: 'fallback' });
+    expectVecClose(resolveSnap(problem([...guides, row])).delta, [0.5, 3]);
+  });
+});
+
 describe('a large pool', () => {
   it('takes more candidates for one probe than a call can take arguments', () => {
     const c = cand(point(1, 0));
