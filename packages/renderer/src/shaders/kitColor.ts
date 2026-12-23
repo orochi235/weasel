@@ -5,6 +5,7 @@
  * (`idOutput.ts`): its `main` is renamed and called from one that maps the color it wrote. Each uniform's zero is
  * the identity, so a draw that never sets them (an effect pass, a paint kind's) paints as the source says.
  */
+import { glslNames } from './glslSource';
 import { kitUniform } from './kitUniforms';
 import type { ShaderProgram } from './ShaderProgram';
 import { freeName, wrappableFrag } from './idOutput';
@@ -24,11 +25,11 @@ export function withKitColor(vert: string, source: string): { frag: string; unif
   const shape = wrappableFrag(source, 'weasel_kitMain');
   if (!shape) return null;
   const { frag, main, color: c } = shape;
-  const stages = vert + '\n\n' + frag;
-  const m = freeName(stages, 'weasel_m');
-  const fade = freeName(stages, FADE);
-  const delta = freeName(stages, DELTA);
-  const bias = freeName(stages, BIAS);
+  const names = glslNames(vert + '\n\n' + frag);
+  const m = freeName(names, 'weasel_m');
+  const fade = freeName(names, FADE);
+  const delta = freeName(names, DELTA);
+  const bias = freeName(names, BIAS);
   return {
     uniforms: new Map([[FADE, fade], [DELTA, delta], [BIAS, bias]]),
     frag: `${frag}

@@ -86,7 +86,7 @@ export class GlProgram implements GpuProgram {
     gl.linkProgram(program);
     this.handle = program;
     this.stages = [vs, fs];
-    const injected = new Map([...color?.uniforms ?? [], ...rewritten?.uniforms ?? []]);
+    const injected = new Map([...(color?.uniforms ?? []), ...(rewritten?.uniforms ?? [])]);
     glKitUniforms.set(this, injected);
     if (injected.size) this.lookupUniforms([...injected.values()]);
     // Unflushed, the compile waits in the client until the next call that syncs, usually the first draw.

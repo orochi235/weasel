@@ -86,7 +86,7 @@ export function wrappableFrag(source: string, base: string): { frag: string; col
   const entries = entryPoints(tokens, globals);
   const output = colorOutput(tokens, globals);
   if (!entries || !output) return null;
-  const main = freeName(source, base);
+  const main = freeName(glslNames(source), base);
   const edits = entries.map(({ start, end }) => ({
     start, end, text: main + (source.slice(start, end).match(/\\(?:\r\n|\r|\n)/g) ?? []).join(''),
   }));
@@ -99,8 +99,7 @@ export function wrappableFrag(source: string, base: string): { frag: string; col
 }
 
 /** `base`, or `base` numbered, whichever the shader does not already use. */
-export function freeName(src: string, base: string): string {
-  const used = glslNames(src);
+export function freeName(used: ReadonlySet<string>, base: string): string {
   let name = base;
   for (let k = 1; used.has(name); k++) name = `${base}${k}`;
   return name;
@@ -117,10 +116,10 @@ export function withIdOutput(vert: string, source: string): { vert: string; frag
   const shape = wrappableFrag(source, 'weasel_main');
   if (!shape) return null;
   const { frag, main, color } = shape;
-  const stages = vert + '\n\n' + frag;
-  const idOut = freeName(stages, 'weasel_idOut');
-  const id = freeName(stages, ID_UNIFORM);
-  const map = freeName(stages, ID_MAP_UNIFORM);
+  const names = glslNames(vert + '\n\n' + frag);
+  const idOut = freeName(names, 'weasel_idOut');
+  const id = freeName(names, ID_UNIFORM);
+  const map = freeName(names, ID_MAP_UNIFORM);
   return {
     vert,
     uniforms: new Map([[ID_UNIFORM, id], [ID_MAP_UNIFORM, map]]),
