@@ -4,7 +4,7 @@ import {
   type SceneCanvasApi,
   type SceneCanvasProps,
 } from '@weasel-js/core';
-import { useLatest } from '@weasel-js/react';
+import { relayRef, useLatest } from '@weasel-js/react';
 import {
   type ForwardedRef,
   forwardRef,
@@ -84,8 +84,9 @@ function TrialSceneCanvasInner<TData, TLayer extends string, TPose>(
   const both = useCallback(
     (v: SceneCanvasApi | null) => {
       api.current = v;
-      if (typeof ref === 'function') ref(v);
-      else if (ref) ref.current = v;
+      return relayRef(ref, v, () => {
+        api.current = null;
+      });
     },
     [ref],
   );
