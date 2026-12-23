@@ -75,3 +75,22 @@ it('keeps an interior loop when the remainder of the knife grazes the boundary',
   const cut = [P(2, 8), P(4, 8), P(3, 6), P(2, 8), P(5, 0), P(6, 2), P(7, 3), P(8, 2), P(9, 3)];
   expect(splitPathByPolyline(square(0, 0, 10, 10).build(), cut)).toHaveLength(2);
 });
+
+it('rejects a loop crossed by a chord at sampled vertices', () => {
+  const cut = [P(-1, 5), P(4, 5), P(6, 5), P(11, 5), P(11, -1), P(3, -1),
+    P(3, 3), P(7, 3), P(5, 7), P(3, 3)];
+  const pieces = splitPathByPolyline(square(0, 0, 10, 10).build(), cut)!;
+  expect(pieces).toHaveLength(2);
+  expect(filledBy(pieces, 5, 6)).toBe(1);
+});
+
+it('cuts a repeated interior ring once in either direction', () => {
+  const start = P(2, 2);
+  const middle = [P(6, 2), P(6, 6), P(2, 6)];
+  for (const repeat of [middle, [...middle].reverse()]) {
+    const cut = [start, ...middle, start, ...repeat, start];
+    const pieces = splitPathByPolyline(square(0, 0, 10, 10).build(), cut)!;
+    expect(pieces).toHaveLength(2);
+    expect(filledBy(pieces, 4, 4)).toBe(1);
+  }
+});
