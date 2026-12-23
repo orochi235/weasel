@@ -74,7 +74,7 @@ export function mountCapture(options: MountCaptureOptions): void {
   const loadStory = async (id: string): Promise<Loaded> => {
     const entry = index.find((e) => e.id === id);
     if (!entry) throw new Error(`No story with id "${id}"`);
-    const story = loadStories(await importOf(entry.file), entry.title, setup.parameters).find(
+    const story = loadStories(await importOf(entry.file), entry.title, setup.parameters, entry.metaId).find(
       (s) => s.exportName === entry.exportName,
     );
     if (!story) throw new Error(`${entry.file} has no story export "${entry.exportName}"`);
