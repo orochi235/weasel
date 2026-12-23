@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { byComponent, indexEntries, primaryFile } from './indexPages';
+import { byComponent, indexEntries, pageIds, primaryFile } from './indexPages';
 import type { IndexEntry } from './types';
 
 const entry = (title: string, name: string, tags?: string[], file = '/x.stories.tsx'): IndexEntry => ({
@@ -28,6 +28,30 @@ describe('titles differing only in case or punctuation', () => {
   it('get one index page, as their story ids already share one prefix', () => {
     const pages = indexEntries([entry('labkit/Lab', 'One'), entry('Labkit/Lab', 'Two'), entry('ui/Color Field', 'A'), entry('ui/Color-Field', 'B')]);
     expect(pages.map((p) => p.id)).toEqual(['labkit-lab:index', 'ui-color-field:index']);
+  });
+});
+
+describe('titles alike whose metas name ids of their own', () => {
+  const field = { ...entry('ui/Color Field', 'Basic', undefined, '/a.stories.tsx'), metaId: 'color-field' };
+  const legacy = { ...entry('ui/Color-Field', 'Basic', undefined, '/b.stories.tsx'), metaId: 'color-field-legacy' };
+
+  it('get a page each, by the ids their stories are made from', () => {
+    expect(indexEntries([field, legacy]).map((p) => [p.id, p.title])).toEqual([
+      ['color-field:index', 'ui/Color Field'],
+      ['color-field-legacy:index', 'ui/Color-Field'],
+    ]);
+  });
+
+  it('share a page where the ids match, and a title keeps one page whichever of its files names an id', () => {
+    expect(indexEntries([field, { ...legacy, metaId: 'Color Field' }]).map((p) => p.id)).toEqual(['color-field:index']);
+    const own = entry('ui/Bar', 'Own', undefined, '/Bar.stories.tsx');
+    const lab = { ...entry('ui/Bar', 'Lab', undefined, '/BarArc.stories.tsx'), metaId: 'bar-arc' };
+    expect(indexEntries([lab, own]).map((p) => p.id)).toEqual(['ui-bar:index']);
+  });
+
+  it('keep their page ids where the index holds the pages too', () => {
+    const stories = [field, legacy];
+    expect(pageIds([...indexEntries(stories), ...stories])).toEqual(pageIds(stories));
   });
 });
 

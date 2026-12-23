@@ -13,8 +13,8 @@ it('hit-tests the document the lens layer lives in, not the module’s own', () 
   layer.className = 'lk-lens-layer';
   const input = layer.appendChild(doc.createElement('div'));
   const beneath = doc.body.appendChild(doc.createElement('div'));
-  doc.elementFromPoint = vi.fn(() => beneath);
-  document.elementFromPoint = vi.fn(() => null);
+  doc.elementsFromPoint = vi.fn(() => [beneath]);
+  document.elementsFromPoint = vi.fn(() => []);
   const heard = vi.fn();
   beneath.addEventListener('wheel', heard);
   renderHook(() => useWheelPassThrough(input, layer));

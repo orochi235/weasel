@@ -20,6 +20,8 @@ export interface LegendFit {
   label: string;
   lines: number;
   scale: number;
+  /** Its widest line at full size. */
+  width: number;
 }
 
 /** The legend itself, then its alternates from `spellings`. */
@@ -37,7 +39,7 @@ export function clampScale(scale: number, minScale: number): number {
  * when `wrap` allows — a two-line one that fits at or above `minScale`, else
  * the one that fits at the largest type. Between those, one that fits at
  * `minScale` beats one that does not, and of two within 1% of each other the
- * earlier is kept. With `wrap` off a two-line spelling is chosen only when the
+ * earlier is kept; where none has any room, the narrowest. With `wrap` off a two-line spelling is chosen only when the
  * legend itself is one.
  */
 export function pickSpelling<T extends LegendFit>(
@@ -46,7 +48,10 @@ export function pickSpelling<T extends LegendFit>(
 ): T {
   const allowed = wrap ? forms : forms.filter((f, i) => i === 0 || f.lines === 1);
   const fits = (f: T) => f.scale >= minScale;
-  const better = (a: T, b: T) => (fits(a) === fits(b) ? b.scale > a.scale + 0.01 : fits(b));
+  const better = (a: T, b: T) => {
+    if (fits(a) !== fits(b)) return fits(b);
+    return a.scale === 0 && b.scale === 0 ? b.width < a.width : b.scale > a.scale + 0.01;
+  };
   const largest = (list: readonly T[]) => list.reduce((a, b) => (better(a, b) ? b : a));
   const whole = allowed.find((f) => f.scale >= 1);
   if (whole) return whole;

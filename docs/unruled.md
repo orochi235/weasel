@@ -6918,6 +6918,19 @@ Calls the lanes made without a ruling:
   `readonly` arrays, rather than `get()` handing out a copy per read: stores keep their array's identity on purpose for
   readers that compare by it, as `applyClick`'s range anchor now does. A caller that sorts or pushes copies first.
 
+## Audit scour fix 1180 (2026-12-23): labkit's lenses
+
+- 2026-12-23 (the fixer's call): a clone source's root selector that matches a shape inside an inline SVG copies the
+  whole SVG, since a shape copied out of it draws nothing. Skipping the match for the next one out was the alternative.
+- 2026-12-23 (the fixer's call): labkit's own Pixels cells are drawn at the screen's density whatever DPR the lens asks
+  for, so the pixel grid over them lines up. The pixels enlarged are the canvas's own either way.
+- 2026-12-23 (the fixer's call): with Grid on in Difference, which draws no grid, the toggle reads "Grid does not show in
+  Difference". Drawing a grid there was the alternative.
+- 2026-12-23 (the fixer's call): a lens's own reticle takes a press where it lies over that lens's toolbar or zoom, as a
+  later lens and its reticle do, since a reticle is painted after its body. Keeping a lens's chrome above its own
+  reticle was the alternative.
+- 2026-12-23 (the fixer's call): a lab loupe given more than `MAX_LENSES` parked lenses (`createFullLoupe({ lenses })`,
+  `<LabLoupe lenses>`) throws a `RangeError` as it mounts. Parking the first eight and warning was the alternative.
 ## Audit scour fix 1177 (2026-12-23): what an in-place text edit saves, and which edit wins
 
 - 2026-12-23 (the fixer's call): `useTextEdit`'s `onInput` drafts and its commits carry only what the configured writers
@@ -6957,3 +6970,10 @@ Calls the lanes made without a ruling:
   at the same place was the alternative, and could write it over a different one.
 - 2026-12-23 (the fixer's call): Enter in a `ListEditor` text entry opens the add menu when there are several kinds, and
   the kind chosen goes in after that entry; it used to add the first kind. A declared default kind was the alternative.
+## Audit scour fix 1182 (2026-12-23): index pages whose stories fail or stand apart
+
+- 2026-12-23 (the fixer's call): a custom index page is handed only the stories that loaded, and forge lists those that
+  failed, each with its error, ahead of the page. Handing the failures to the page on `IndexContext` was the
+  alternative, and left them silent on every page that did not read them.
+- 2026-12-23 (the fixer's call): a custom page's `Variants` for an isolated story shows the reason and link once,
+  rather than once per value.

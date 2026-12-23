@@ -20,8 +20,11 @@ describe('KeyCap', () => {
   });
 
   it('tags wide glyphs (tab/enter/space) with data-kind="wide"', () => {
-    const { container } = renderWithIcons(<KeyCap label="␣" />);
-    expect(container.querySelector('kbd')?.getAttribute('data-kind')).toBe('wide');
+    for (const label of ['⇥', '↵', '⏎', '␣']) {
+      const { container, unmount } = renderWithIcons(<KeyCap label={label} />);
+      expect([label, container.querySelector('kbd')?.getAttribute('data-kind')]).toEqual([label, 'wide']);
+      unmount();
+    }
   });
 
   it('tags ordinary glyphs with data-kind="square"', () => {

@@ -7,6 +7,7 @@ import { LensRegionsContext } from '../regions/lensRegionContext';
 import { createLensRegions, type LensRegions } from '../regions/lensRegions';
 import type { LensSource, LensSourceRequest } from '../sources/lensSource';
 import { createLabLoupeSources, createParkedScene } from './LabLoupe';
+import { MAX_LENSES } from './lensActionDefs';
 import { lensesOf, settingsOf } from './lensScene';
 
 const realGetContext = HTMLCanvasElement.prototype.getContext;
@@ -103,6 +104,46 @@ describe('a lab loupe’s sources', () => {
   });
 });
 
+describe('a Live lens over a region offering only Pixels', () => {
+  /** The routed Live source over `el`, whose region offers `pixels` alone, with a slot attached and what it said. */
+  function overPixels() {
+    const regions = createLensRegions<null>();
+    const clone = spySource('clone');
+    const shown = spySource('pixels');
+    const pixels = {
+      ...shown,
+      kind: 'pixels',
+      produces: 'pixels',
+      capture: async () => ({ reason: 'no test capture' }),
+    } as LensSource<null>;
+    const { live } = createLabLoupeSources(regions, clone);
+    const canvas = document.body.appendChild(document.createElement('canvas'));
+    const text = document.body.appendChild(document.createElement('p'));
+    regions.register(canvas, { pixels });
+    const probe = vi.spyOn(document, 'elementsFromPoint').mockReturnValue([canvas, document.body]);
+    const slot = document.createElement('div');
+    live.attach(slot, request);
+    return { live, clone, shown, slot, text, probe };
+  }
+
+  it('shows and names those pixels, not a copy of the canvas', () => {
+    const { live, clone, shown, slot } = overPixels();
+    expect(shown.slots).toEqual([slot]);
+    expect(clone.slots).toHaveLength(0);
+    expect(live.label(request)).toBe('pixels');
+  });
+
+  it('is handed to the clone, and says so, once a remeasure finds plain DOM under its still reticle', () => {
+    const { live, clone, slot, text, probe } = overPixels();
+    const labels: string[] = [];
+    live.subscribe(() => labels.push(live.label(request)));
+    probe.mockReturnValue([text, document.body]);
+    live.remeasure();
+    expect(clone.slots).toEqual([slot]);
+    expect(labels.at(-1)).toBe('clone');
+  });
+});
+
 describe('createParkedScene', () => {
   it('opens with each parked lens and its settings, in one undo step', () => {
     const scene = createParkedScene([
@@ -113,6 +154,16 @@ describe('createParkedScene', () => {
     expect(settingsOf(scene, 'a')?.factor).toBe(8);
     scene.history.undo();
     expect(lensesOf(scene)).toHaveLength(0);
+  });
+
+  it('opens with MAX_LENSES, and refuses one more', () => {
+    const parked = Array.from({ length: MAX_LENSES + 1 }, (_, i) => ({
+      id: `p${i}`,
+      body: { x: 100 * i, y: 100 },
+      reticle: { x: 50, y: 50 },
+    }));
+    expect(lensesOf(createParkedScene(parked.slice(1)))).toHaveLength(MAX_LENSES);
+    expect(() => createParkedScene(parked)).toThrow(RangeError);
   });
 
   it('opens empty with no lenses', () => {

@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom';
 import type { createKitRoot } from '../kitIcons';
 import { type FromFrame, type StoryGlobals, configKey, type ToFrame } from '../protocol/messages';
 import { answerSchema, schemaActionAt } from '../protocol/schema';
+import { openingState } from '../story/openingState';
 import type { Decorator, LoadedStory, StoryContext } from '../story/types';
 import { afterPaint } from './afterPaint';
 import { fault } from './fault';
@@ -88,8 +89,8 @@ export function createStorySession({
   };
 
   const initialize = () => {
-    const needsState = state === null && story.initialState !== undefined;
-    const initialState = needsState ? story.initialState?.(config) : state;
+    const needsState = state === null && story.initialState !== null;
+    const initialState = needsState ? openingState(story, config) : state;
     applyStoryGlobals();
     state = initialState;
     initialized = true;

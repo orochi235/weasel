@@ -4,6 +4,7 @@ import { type RefObject, useCallback, useContext, useEffect, useMemo, useRef, us
 import { StoryRoleContext } from '../csf/argsContext';
 import type { FrameSetup } from '../frame/FrameController';
 import type { StoryGlobals } from '../protocol/messages';
+import { openingState } from '../story/openingState';
 import type { LoadedStory } from '../story/types';
 import { ClockContext } from '../timeline/context';
 import { frameDecorators } from '../frame/frameDecorators';
@@ -34,10 +35,7 @@ export function StoryTrial({ story, setup, ctx, hostRef, onRendered, onError }: 
   const config = storyConfig(ctx.config, heldConfig);
   if (config !== heldConfig) setHeldConfig(config);
 
-  const [seed] = useState(() => {
-    const initialize = story.initialState;
-    return ctx.state === null && initialize ? () => initialize(config) : null;
-  });
+  const [seed] = useState(() => (ctx.state === null && story.initialState ? () => openingState(story, config) : null));
   const [initialization, setInitialization] = useState<
     { kind: 'pending' } | { kind: 'ready' } | { kind: 'fault'; error: unknown }
   >({ kind: seed ? 'pending' : 'ready' });
@@ -67,9 +65,9 @@ export function StoryTrial({ story, setup, ctx, hostRef, onRendered, onError }: 
   const trialId = useContext(TrialIdContext);
   const role = useMemo(() => ({ trialId }), [trialId]);
   const globals = useTrialGlobals((ctx.config as Record<string, unknown> | undefined)?.[GLOBALS_KEY]);
-  const setGlobals = story.answers?.setGlobals;
-  useEffect(() => setGlobals?.(trialId, globals), [setGlobals, trialId, globals]);
-  useEffect(() => () => setGlobals?.(trialId, undefined), [setGlobals, trialId]);
+  const { answers } = story;
+  useEffect(() => answers?.setGlobals?.(trialId, globals), [answers, trialId, globals]);
+  useEffect(() => () => answers?.setGlobals?.(trialId, undefined), [answers, trialId]);
   const ownHost = useRef<HTMLElement | null>(null);
   const host = hostRef ?? ownHost;
   const spec = story.timeline?.(config, trialId) ?? null;

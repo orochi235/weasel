@@ -6,6 +6,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { readModuleCss } from '../../testing/readModuleCss';
 import { KeyBank } from './KeyBank';
 import { KeyCap } from './Keycap';
+import type { KeySpellings } from './legendFit';
 import { measureLegend } from './legendMeasure';
 
 vi.mock('./legendMeasure', async (actual) => {
@@ -80,4 +81,23 @@ it('fits a key only in a bank: not in a generic fit scope outside one, and in it
   );
   expect([...container.querySelectorAll('kbd')].map((k) => k.hasAttribute('data-banked'))).toEqual([false, true]);
   expect(vi.mocked(measureLegend).mock.calls.map(([el]) => el)).not.toContain(container.querySelector('kbd'));
+});
+
+it('drops a fitted spelling its options no longer allow, before anything measures it again', () => {
+  const measured = vi.mocked(measureLegend);
+  const tree = (wrap: boolean, spellings: KeySpellings) => (
+    <KeyBank wrap={wrap} spellings={spellings}><KeyCap label="PgUp" fixed /></KeyBank>
+  );
+  const printed = (container: HTMLElement) => container.querySelector('kbd')!.textContent;
+  for (const [wrap, spellings] of [[false, { PgUp: ['Pg\nUp'] }], [true, { PgUp: ['Up'] }]] as const) {
+    measured.mockReturnValue({ label: 'Pg\nUp', shared: false, scale: 0.8 });
+    const { container, rerender, unmount } = render(tree(true, { PgUp: ['Pg\nUp'] }));
+    expect(printed(container)).toBe('Pg\nUp');
+    measured.mockReturnValue(null);
+    rerender(tree(true, { PgUp: ['Pg\nUp'] }));
+    expect(printed(container)).toBe('Pg\nUp');
+    rerender(tree(wrap, spellings));
+    expect(printed(container)).toBe('PgUp');
+    unmount();
+  }
 });

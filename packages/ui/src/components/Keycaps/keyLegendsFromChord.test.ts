@@ -57,4 +57,12 @@ describe('keyLegendsFromChord', () => {
   it('reads a part named like an Object.prototype member as the key, not a modifier', () => {
     expect(labels('Shift+constructor', 'windows')).toEqual(labels('Shift+x', 'windows').slice(0, -1).concat(['constructor']));
   });
+
+  it('reads Control as the modifier it is, once and in order, under the label its key is given', () => {
+    expect(labels('Mod+Control+Z', 'windows')).toEqual(['Ctrl', 'Z']);
+    expect(labels('Control+Ctrl', 'windows')).toEqual(['Ctrl']);
+    expect(labels('Shift+Control+Z', 'windows')).toEqual(labels('Shift+Ctrl+Z', 'windows'));
+    expect(keyLegendsFromChord('Control+Z', { platform: 'windows', labels: { Control: 'Strg' } }).map((k) => k.label)).toEqual(['Strg', 'Z']);
+    expect(keyLegendsFromChord('Control+Z', { platform: 'windows', labels: { ctrl: 'Strg' } }).map((k) => k.label)).toEqual(['Strg', 'Z']);
+  });
 });

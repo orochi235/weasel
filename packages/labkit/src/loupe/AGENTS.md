@@ -35,12 +35,12 @@ This directory binds that model to a labkit trial and draws it.
 | `sources/renderSource.tsx` | `createRenderSource` and `<RenderSourcePortals>`: React content portaled into each slot inside its owner's tree; `domLensContent` |
 | `sources/sceneSource.tsx` | `createSceneSource`: a bare core scene re-rendered through a zoomed view |
 | `sources/sampling.ts` | `sampleOf(source)`: the color under a client point, for the eyedropper |
-| `sources/captureRect.ts` | The capture crop the stack and pixel sources share |
+| `sources/captureRect.ts` | The capture crop the stack and pixel sources share, and where a lens draws it, which the pixel grid lines up with |
 | `regions/lensRegions.ts` | `createLensRegions`: what each registered element offers a lens |
 | `regions/lensRegionContext.ts` | `LensRegionsContext` and `useLensRegion`, with no source imported, so `<CanvasStack>` can register |
 | `regions/LensRegion.tsx` | `<LensRegion>`: declares a render, scene, pixel or stack source over its children |
 | `regions/routedSource.ts` | `createRoutedSource`: per lens, the innermost region under the reticle offering the kind, else a fallback |
-| `regions/probeUnderLens.ts` | Hit tests under the lens layer, standing its hit boxes down or its interiors up |
+| `regions/probeUnderLens.ts` | Hit tests under the lens layer, standing everything in it down or its slots up |
 | `canvasLens.ts` | The stack source's geometry and drawing, with no React in it |
 | `sourceLens.ts` | The pixel source's source resolution, box measurement and drawing |
 | `lite/LiteLoupe.tsx` | `@weasel-js/labkit/loupe/lite`'s one hover lens: `useLoupe` and the gestures, with a `LensSource` in its slot, portaled out of the host |
@@ -94,9 +94,10 @@ clears annotation marks. The layer and its input element take no pointer input;
 each body, reticle and split seam has a `.lk-lens-hit` box that does, so a press
 that misses every lens falls through to the trials. Every hit test under the
 layer goes through `probeUnderLens(el, kind, fn)`, which marks the layer for one
-synchronous call: `'beneath'` stands the hit boxes down, so a point lands on
-what lies under the lenses, and `'interior'` stands each lens interior up, so a
-point lands on what a source attached there. A wheel over a hit box is handed on
+synchronous call: `'beneath'` stands everything in it down, so a point lands on
+what lies under the lenses, and `'interior'` stands only each lens's slot up, so a
+point lands on what a source attached there. `elementsBeneath` is the `'beneath'` one
+for what lies under a point, less anything a shadow root in a lens stands up again. A wheel over a hit box is handed on
 by `useWheelPassThrough`, which finds what is beneath that way and dispatches a
 copy of the wheel on it. A browser scrolls nothing for an untrusted copy, so when
 nothing cancels it the hook scrolls the nearest scroller that can move
@@ -109,8 +110,13 @@ Each body carries its zoom (`lens/LensZoom.tsx`), a `Slider` across the bottom o
 with a stop at every factor the zoom keys step through (`FACTOR_STOPS`). Its track follows the body: an arc on a
 round body, `ellipseShape` from `@weasel-js/geom` on a stretched one, a straight slider on a square
 (`zoomTrackOf`). It writes through `setLensOps` as the keys do, inside a `scene.batch` keyed per edit
-(`lens/zoomWrites.ts`), so a drag is one undo entry and a canceled one leaves none. It sits in the interior, above the hit boxes as the chrome does, and only its band and thumb take
+(`lens/zoomWrites.ts`), so a drag is one undo entry and a canceled one leaves none. It sits in the interior, as the chrome does, and only its band and thumb take
 presses.
+
+The layer has one stacking order, `lensStack`: each hit box takes its place in the scene's paint order as a z-index, and
+each interior sits just above its own body and seam and below everything painted after them. A lens's chrome and zoom so take
+presses over their own body, and a later lens or its reticle takes the press where it covers them, as `seamHit` rules for a
+seam.
 
 The canvas overrides `delete`: deleting any node of a lens deletes all three
 (`lensClosure`). Core's delete cascades only down from a deleted body, so a
@@ -145,9 +151,11 @@ Every `<Lab>` mounts `<LabLoupe>` (`lens/LabLoupe.tsx`) over its body, as the
 preset `LOUPE_FULL` (`presets.tsx`), which loads it lazily; `loupe={preset}` mounts
 another `LoupePreset` in its place and `loupe={false}` none. It is a lens host like
 forge's `ForgeLoupe`, sharing its API (`createLensApi`, `useLensFocus` in
-`lens/lensApi.ts`) and its re-measuring (`useLensRemeasure`). Its sources are routed
+`lens/lensApi.ts`) and its re-measuring (`useLensRemeasure`), which has
+the sources look again; `<LensOverlay>` measures its own reticles again when the page scrolls or resizes, in any host. Its sources are routed
 (`createLabLoupeSources`): a lens shows whatever region its trial declared under the
-reticle (`regions/`, which `<Lab>` provides as `LensRegionsContext`), and where none is
+reticle (`regions/`, which `<Lab>` provides as `LensRegionsContext`), a Live lens falling back to a region's
+`pixels` source where none offers `live`, and where none is
 declared `createCloneSource` (`lens/cloneSource.ts`), a Live source that copies the
 trial body under the reticle and scales it about that point. A plain lab compares
 nothing, so the opposite preset clears a comparison.
@@ -173,7 +181,7 @@ region registers an element with the sources it offers, by kind. Inside a
 | The same, enlarged | `<LensRegion mode="pixel">` inside the stack | the stack's `pixel` | the stack's `pixel` |
 | DOM content | `<LensRegion render>` | `createRenderSource` over `domLensContent`: `render` is handed a camera at the lens's factor | — |
 | A bare `@weasel-js/core` scene | `<LensRegion sceneView>` | `createSceneSource`: `SceneViewCanvas` through a zoomed view, in a `<canvas>` of its own | — |
-| A canvas labkit need not own | `<LensRegion source>` | — | `createPixelSource` |
+| A canvas labkit need not own | `<LensRegion source>` | its `pixels` source | `createPixelSource` |
 | Nothing declared | — | the lab loupe's `createCloneSource` | none |
 
 `source` beside `render` or `sceneView` is the region's `pixels` source, and
@@ -187,9 +195,10 @@ capture rule (`preserveDrawingBuffer`, `capture()` after each frame) lives with
 
 A lens finds its source through `createRoutedSource(regions, kind, fallback)`:
 the innermost region under the reticle that offers `kind`, walking out past
-regions that offer only the other kind, and `fallback` where none does. The
+regions that offer only the other kind, and `fallback` where none does. The lab loupe's `live` nests a routed `pixels`
+source as its fallback, and the clone source as that one's; an update or a remeasure passes down through both. The
 region under the reticle is the topmost element there that is not a lens copy,
-found with `probeUnderLens(…, 'beneath')`. A region mounting or leaving under a
+found with `elementsBeneath`. A region mounting or leaving under a
 still lens re-routes it, and the label, `sample` and `capture` follow the
 region chosen. `sampleOf(source)` is the color under a client point, or `null`
 for a source that cannot sample.

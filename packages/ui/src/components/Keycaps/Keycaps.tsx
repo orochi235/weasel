@@ -56,18 +56,18 @@ export function KeySequence({ keys, separator = '+', joins = 'key', variant = 'd
   return (
     <span className={[s.keys, className].filter(Boolean).join(' ')} data-inline={inline || undefined}>
       {leader?.map((step, i) => (
-        <Fragment key={`leader-${i}`}>
+        <span key={`leader-${i}`} className={s.unbroken}>
           <span className={s.leader}>{step.label}</span>
           <span className={s.leaderSep} aria-hidden="true">{SHORTCUT_LEADER_SEPARATOR.trim()}</span>
-        </Fragment>
+        </span>
       ))}
       {empty ? <span className={[s.sep, s.keysEmpty].join(' ')}>—</span> : null}
-      {ordered.map((k, i) => (
-        <Fragment key={i}>
-          {sepBefore(i) ? <span className={s.sep}>{separator}</span> : null}
-          <KeyCap label={k.label} modifier={k.modifier} name={k.name} inverted={k.optional ?? false} variant={variant} font={font} />
-        </Fragment>
-      ))}
+      {ordered.map((k, i) => {
+        const chip = <KeyCap label={k.label} modifier={k.modifier} name={k.name} inverted={k.optional ?? false} variant={variant} font={font} />;
+        return sepBefore(i)
+          ? <span key={i} className={s.unbroken}><span className={s.sep}>{separator}</span>{chip}</span>
+          : <Fragment key={i}>{chip}</Fragment>;
+      })}
     </span>
   );
 }

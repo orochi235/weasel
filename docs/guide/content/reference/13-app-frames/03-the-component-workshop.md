@@ -53,7 +53,8 @@ export const Primary = story({
 | `MetaSpec` field | Meaning |
 |---|---|
 | `title` | The sidebar path, `/`-separated. Omitted, it comes from the file's path ([The index](#the-index)). |
-| `id` | What the file's story ids are made from in place of `title`. A string literal, inline or in a top-level `const`. |
+| `id` | What the file's story ids, and its index page's, are made from in place of `title`. A string literal, inline or in a top-level `const`. |
+| `component` | The component the stories show, whose dependencies, history, and API its [index page](#index-pages) lists. Omitted, the import the title's last segment names stands in. |
 | `decorators` | `Decorator[]`, around every story of the file, inside the story's own. |
 | `layout` | `'centered'`, `'padded'` (default, `DEFAULT_LAYOUT`), or `'fullscreen'`. |
 | `isolate` | A reason, as a string literal: every story of the file renders in a frame document of its own ([Where a story renders](#where-a-story-renders)). |
@@ -64,8 +65,8 @@ export const Primary = story({
 | `StorySpec<C, S>` field | Meaning |
 |---|---|
 | `name` | Overrides the name made from the export's identifier (`PrimaryButton` → `Primary Button`). |
-| `config` | An `f.schema(...)`: the story's controls, drawn in the trial's settings panel. `C` is inferred from it. |
-| `initialState(config)` | The state a trial opens on; `S` is inferred from it. Without it the state is `null`. |
+| `config` | An `f.schema(...)`: the story's controls, drawn in the trial's settings panel. `C` is inferred from it. Required where `C` has a required field. Its top level may not declare `$globals` or `$playhead`, which forge keeps for itself: the types refuse one, and so does loading the file. |
+| `initialState(config)` | The state a trial opens on; `S` is inferred from it. Without it the state is `null`, so it is required where `S` does not admit `null`. |
 | `render(ctx)` | Required. Handed a `StoryContext`. |
 | `decorators`, `layout`, `isolate`, `tags`, `timeline` | As on the meta; the story's win, and its `tags` add to the meta's, `'!tag'` dropping one. |
 | `viewport` | `{ width, height }` in CSS px: the story renders as a box of that size, which the trial pans and zooms. |
@@ -163,7 +164,8 @@ workshop page, not the host.
 
 A story that needs a document of its own says why with `isolate: '<reason>'` (CSF: `parameters.forge.isolate`) and
 renders in an iframe of `/frame.html`, which talks to the workshop over a `MessagePort`. The value must be a string
-literal. The frame path gains no new features: `npm run check:forge-isolate` fails when the number of isolated stories
+literal. The component's index page, a custom one included, shows the reason and a link to the story rather than a
+specimen. The frame path gains no new features: `npm run check:forge-isolate` fails when the number of isolated stories
 rises above the one the script holds, so the count only goes down.
 
 ### Config modules
@@ -302,9 +304,11 @@ out first), cleared on any client module update. One Chromium starts on the firs
 
 ## Index pages
 
-Every title has an index page, routed at `#/<sanitized title>:index` and opened from the component's row in the
-sidebar. It renders all of the component's stories in one trial: each at its defaults, then once per value of each of
-its boolean and enum controls, one control at a time. Above the stories it lists the components this one uses and
+Every title has an index page, opened from the component's row in the sidebar and routed at `#/<id>:index`, the id
+being the one its story ids start with: its meta's `id`, else its title, sanitized. Titles share a page only where
+those ids match. It renders all of the component's stories in one trial: each at its defaults, then once per value of each of
+its boolean and enum controls, one control at a time. A story that fails to load shows its error in its place, or
+ahead of a custom page. Above the stories it lists the components this one uses and
 those that use it, and when its source file was created and last changed, each with the release that shipped it; beside
 them, the component's API.
 
@@ -331,7 +335,7 @@ A custom page is a native meta's `index` or a CSF meta's `parameters.forge.index
 | `Variants` | One story once per value of each boolean and enum control. |
 | `DefaultIndex` | The whole generated page. |
 | `Dependencies`, `History`, `Api` | The generated page's parts. |
-| `gallery` | Whether the meta is tagged `gallery`. |
+| `gallery` | Whether every story of the component is tagged `gallery`, by its meta or itself. |
 | `open(id)` | Shows story `id` in this page's trial. |
 
 ## Galleries and labs
