@@ -162,6 +162,7 @@ describe('createInsert3dDep with a node factory', () => {
   });
 
   it('says what it needs when the world carries no scene', () => {
+    // @ts-expect-error A `node` factory's world has to carry the scene its node goes into.
     expect(() => createInsert3dDep({ world: { viewport: () => TOP }, node: boxOn })).toThrow(/needs `world.scene`/);
   });
 });
