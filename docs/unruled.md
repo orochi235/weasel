@@ -6635,3 +6635,10 @@ Calls the lanes made without a ruling:
   opener that a pair uses only part of keeps the rest as text before the mark, so `~~~a~~` reads as `~` and struck
   `a`; it used to read as struck `~a`. The glob rules above still decide which runs open and close.
 
+## Audit scour fix 1166 (2026-12-23): forge's trial theme
+
+- 2026-12-23 (the fixer's call): forge's frame publishes the Theme, Density, and Mode globals' theme to every story
+  but labkit's through `ThemeContext`, with no wrapper element, so `ModeScope` galleries show the selected theme in both
+  modes. Any story component that reads `useThemeOptional`, such as `useHud`, now follows the selected theme too
+  rather than its built-in fallback.
+
