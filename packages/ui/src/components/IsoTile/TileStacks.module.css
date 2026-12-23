@@ -23,7 +23,10 @@
 /* A column with nothing in it: a patch on the ground where its stack would stand. */
 .empty { fill: color-mix(in srgb, var(--wzl-fg) 25%, var(--wzl-surface)); }
 
+/* Starts at its left edge, where its room starts, whatever the page's direction: `plaintext` leaves the text its own. */
 .trailing {
+  direction: ltr;
+  unicode-bidi: plaintext;
   font-size: var(--wzl-font-size-sm);
   fill: var(--wzl-fg-muted);
 }
