@@ -1,8 +1,8 @@
 import { getOwn, setOwn, sameList } from '@weasel-js/registry';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { transformPoint, poseFrameInverseOf, poseFrameOf, type Affine } from '@weasel-js/geom';
+import { boxFrameOf, invert, mat3, multiply, transformPoint, translate, type Affine } from '@weasel-js/geom';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
-import type { PoseDescriptor } from '../../core/geometry/poseDescriptor';
+import { framedBounds, type PoseDescriptor } from '../../core/geometry/poseDescriptor';
 import type { NodeId } from '../../core/scene/types';
 import { samePoseValue } from '../../core/scene/poseSnapshot';
 import type { BindRigOptions, Rig, RigScene } from './bindRig';
@@ -17,7 +17,7 @@ import { dataRestPath, type RestPath } from './skinBinding';
  *  under it a `skin` for a path that bends or a `joint` for a node that rides one whole. */
 export interface RigNodeData {
   /** Root joints relative to the node's pose (its box's top-left corner, turned as the node is); the rest
-   *  relative to their parents. */
+   *  relative to their parents. Kept with no `frame`: {@link placeSkeleton} gives it one. */
   skeleton?: Skeleton;
   skin?: Skin;
   joint?: string;
@@ -61,14 +61,12 @@ function skinOn(skin: Skin, names: ReadonlySet<string>): { kept: Skin; lost: str
   return { kept, lost };
 }
 
-const through = (m: Affine | null, x: number, y: number): [number, number] => (m ? transformPoint(m, x, y) : [x, y]);
-
 type Bind = Skeleton['joints'][number]['bind'];
 
-/** `bind` with its turn and scale carried through `m`'s linear part, keeping the sign of its `scaleX`. */
-function turnBind(bind: Bind, m: Affine | null): Pick<Bind, 'rotation' | 'scaleX' | 'scaleY'> {
+/** `bind` carried through `m`: its origin exactly, and its axes as near as a turn and two scales come, keeping the
+ *  sign of its `scaleX`. */
+function carryBind(bind: Bind, m: Affine): Bind {
   const { rotation, scaleX, scaleY } = bind;
-  if (!m) return { rotation, scaleX, scaleY };
   const cos = Math.cos(rotation), sin = Math.sin(rotation);
   const a = m[0] * cos * scaleX + m[2] * sin * scaleX;
   const b = m[1] * cos * scaleX + m[3] * sin * scaleX;
@@ -77,50 +75,53 @@ function turnBind(bind: Bind, m: Affine | null): Pick<Bind, 'rotation' | 'scaleX
   const sign = scaleX < 0 ? -1 : 1;
   const sx = sign * Math.hypot(a, b);
   const turned = Math.atan2(sign * b, sign * a) - rotation;
+  const [x, y] = transformPoint(m, bind.x, bind.y);
   return {
+    x, y,
     rotation: rotation + Math.atan2(Math.sin(turned), Math.cos(turned)),
     scaleX: sx,
     scaleY: sx === 0 ? scaleY : (a * d - b * c) / sx,
   };
 }
 
+/** The frame a rig node at `pose` keeps its root joints in: its box's, from the top-left corner, as it is drawn. */
+function rigFrameOf<TPose>(pose: TPose, descriptor: PoseDescriptor<TPose>): Affine {
+  const box = framedBounds(pose, descriptor);
+  return boxFrameOf(box) ?? translate(box.x, box.y);
+}
+
 /**
  * A skeleton as a rig node's data keeps it, moved to where `pose`, the node's, puts it, in the space that pose is in
- * (`worldPoseOf(scene, id, 'document')` for the scene's): its root
- * joints are offset from the pose box's top-left corner and turned, scaled, and mirrored as the
- * node is drawn. Joints under a root are relative to their parents and are left as they are.
+ * (`worldPoseOf(scene, id, 'document')` for the scene's). Its joints are left as they are, and its `frame` says where
+ * its roots are: offset from the pose box's top-left corner and turned, scaled, skewed, and mirrored as the node is
+ * drawn. So a pose's delta on a root joint moves it along the node's axes.
  */
 export function placeSkeleton<TPose>(
   skeleton: Skeleton,
   pose: TPose,
   descriptor: PoseDescriptor<TPose> = AUTO_POSE_DESCRIPTOR as PoseDescriptor<TPose>,
 ): Skeleton {
-  const box = descriptor.getBounds(pose);
-  const frame = poseFrameOf(pose);
-  return {
-    joints: skeleton.joints.map((joint) => {
-      if (joint.parent != null) return joint;
-      const [x, y] = through(frame, box.x + joint.bind.x, box.y + joint.bind.y);
-      return { ...joint, bind: { ...joint.bind, x, y, ...turnBind(joint.bind, frame) } };
-    }),
-  };
+  const at = mat3.fromAffine(rigFrameOf(pose, descriptor));
+  return { ...skeleton, frame: skeleton.frame ? mat3.multiply(at, skeleton.frame) : at };
 }
 
 /** The inverse of {@link placeSkeleton}: a skeleton in the space `pose` is in, as the node at
- *  `pose` would keep it in its data. */
+ *  `pose` would keep it in its data, with no `frame`. One placed by another pose, or by none, has its
+ *  roots carried over as near as a joint's turn and scales come. */
 export function unplaceSkeleton<TPose>(
   skeleton: Skeleton,
   pose: TPose,
   descriptor: PoseDescriptor<TPose> = AUTO_POSE_DESCRIPTOR as PoseDescriptor<TPose>,
 ): Skeleton {
-  const box = descriptor.getBounds(pose);
-  const inverse = poseFrameInverseOf(pose);
+  const at = rigFrameOf(pose, descriptor);
+  const { frame, ...own } = skeleton;
+  if (frame && sameList(mat3.toAffine(frame), at)) return own;
+  const { x, y } = descriptor.getBounds(pose);
+  const back = invert(at) ?? translate(-x, -y);
+  const by = frame ? multiply(back, mat3.toAffine(frame)) : back;
   return {
-    joints: skeleton.joints.map((joint) => {
-      if (joint.parent != null) return joint;
-      const [x, y] = through(inverse, joint.bind.x, joint.bind.y);
-      return { ...joint, bind: { ...joint.bind, x: x - box.x, y: y - box.y, ...turnBind(joint.bind, inverse) } };
-    }),
+    ...own,
+    joints: own.joints.map((joint) => (joint.parent == null ? { ...joint, bind: carryBind(joint.bind, by) } : joint)),
   };
 }
 

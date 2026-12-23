@@ -33,7 +33,7 @@ Node data is [§3.2](../03-the-scene/02-nodes.md). The guide teaches this in
 |---|---|
 | `JointTransform` | `{ x, y, rotation, scaleX, scaleY }`, `rotation` in radians. Not the scene's `TPose`, which may have no rotation to compose through. |
 | `Joint` | `{ name, parent, bind }`: `parent` is a joint name or `null` for a root; `bind` is the local transform at rest. |
-| `Skeleton` | `{ joints: Joint[] }`, in topological order: every joint after its parent. |
+| `Skeleton` | `{ joints: Joint[], frame?: GlMat3 }`, the joints in topological order: every joint after its parent. `frame` is the frame the roots are in, resolved ahead of each. |
 | `SkeletonPose` | `Record<string, Partial<JointTransform>>`: deltas from the bind pose, by joint name. A joint or field left out is no change. |
 | `IDENTITY_JOINT` | `{ x: 0, y: 0, rotation: 0, scaleX: 1, scaleY: 1 }`. |
 
@@ -233,14 +233,14 @@ A rig can live in the document as node data, which `RigNodeData` types:
 
 | Field | On | Meaning |
 |---|---|---|
-| `skeleton` | The rig node | A `Skeleton` relative to the node's pose: root joints offset from its box's top-left corner and turned, scaled, and mirrored with the node. Joints under a root are relative to their parents. |
+| `skeleton` | The rig node | A `Skeleton` relative to the node's pose: root joints offset from its box's top-left corner and turned, scaled, skewed, and mirrored with the node, so a pose's delta on a root acts along the node's axes. Joints under a root are relative to their parents. |
 | `skin` | A path under it | The `Skin` its path bends by. |
 | `joint` | Any node under it | The joint it rides whole. A node with a `skin` is skinned, and its `joint` is not read. |
 
 | Function | Answers |
 |---|---|
-| `placeSkeleton(skeleton, pose, descriptor?)` | The skeleton moved by the rig node's `pose`, into the space that pose is in: the scene's, for `worldPoseOf(scene, id, 'document')`. |
-| `unplaceSkeleton(skeleton, pose, descriptor?)` | The inverse: a skeleton in the space `pose` is in, as the node would keep it. |
+| `placeSkeleton(skeleton, pose, descriptor?)` | The skeleton moved by the rig node's `pose`, into the space that pose is in: the scene's, for `worldPoseOf(scene, id, 'document')`. The joints are as stored; `frame` places them. |
+| `unplaceSkeleton(skeleton, pose, descriptor?)` | The inverse: a skeleton in the space `pose` is in, as the node would keep it, with no `frame`. |
 | `rigMembersOf(scene, id)` | The nodes under rig `id`, depth first, not descending into a node with a `skeleton` of its own. |
 | `rigFromNode(scene, id, descriptor?)` | `RigNodeParts`, `{ skeleton, bindings, skins }`, as `bindRig` takes them: the placed skeleton and every member with a `skin` or a `joint`. |
 | `useRigNode(options)` | A `Rig` read from a node and kept bound to it. |

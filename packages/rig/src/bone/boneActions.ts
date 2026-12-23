@@ -6,6 +6,7 @@ import { commitOps } from '@weasel-js/core';
 import { rigMembersOf, unplaceSkeleton, worldPoseOf, type RigNodeData } from '@weasel-js/core';
 import { addJoint, dropSkinJoints, jointPositions, moveJoint, removeJoint } from '@weasel-js/animator';
 import type { Skeleton } from '@weasel-js/animator';
+import { mat3 } from '@weasel-js/geom';
 import { screenJointAt, viewScaleFor, type PlacedRig } from './placedRig';
 import { activeJointIn, type RigEditState } from './rigEditState';
 import type {} from '../actionParamSchema';
@@ -61,13 +62,13 @@ function commitSkeleton(
   commitOps({ ...deps, scene }, ops, label);
 }
 
-function shapeAction(env: BoneEnv, editing: () => true | ActionDisabledReason): Action {
+function shapeAction(env: BoneEnv, shaping: () => true | ActionDisabledReason): Action {
   return {
     id: 'bone.shape',
     label: 'Bone — move a joint or draw a bone',
     eligible,
     requires: ['view', 'operands', 'applyOps'],
-    enabled: editing,
+    enabled: shaping,
     invoker: {
       timing: 'ongoing',
       start: ({ deps, drag, world }: InvocationCtx) => {
@@ -119,12 +120,17 @@ function shapeAction(env: BoneEnv, editing: () => true | ActionDisabledReason): 
 /** The bone tool's actions: `bone.shape`, `bone.pick`, `bone.remove`, and `bone.deselect`. */
 export function createBoneActions(env: BoneEnv): Action[] {
   const editing = () => (env.placed() ? true : ActionDisabledReason.NotApplicable);
+  // Nothing drawn on a node flattened to a line has a place in it.
+  const shaping = () => {
+    const frame = env.placed()?.skeleton.frame;
+    return frame && mat3.invert(frame) ? true : ActionDisabledReason.NotApplicable;
+  };
   const hasActive = () => {
     const at = env.placed();
     return at && activeJointIn(env.state, at.id, at.skeleton) !== null ? true : ActionDisabledReason.NotApplicable;
   };
   return [
-    shapeAction(env, editing),
+    shapeAction(env, shaping),
     defineAction({
       id: 'bone.pick',
       label: 'Bone — pick the active joint',

@@ -6980,3 +6980,7 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): a `useRigNode` rig's `bake` stops every animation and hold on its target, and any still
   running on a target it took over from, committing none of them. Letting them run on, relative to the baked rest, was the
   alternative, and moved the nodes off the frame just baked. A `bindRig` or `useRig` rig's bake still leaves them running.
+- 2026-12-23 (the fixer's call): a `Skeleton` has an optional `frame`, a matrix ahead of every root joint, and
+  `placeSkeleton` sets it to the node's drawn box frame and leaves the binds as stored. Folding the frame into each root's
+  bind was the alternative, and a turn and two scales cannot hold the skew. A delta on a root joint now acts along the
+  node's axes, and a root the bone tool draws on a turned node is turned with it. `frame` is never written to node data.

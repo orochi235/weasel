@@ -39,6 +39,16 @@ describe('solveIk', () => {
     expect(dist(tipOf(ARM, out.pose, 'elbow'), target)).toBeLessThan(0.01);
   });
 
+  it('reaches a target through the skeleton\'s frame, mirrored or skewed', () => {
+    for (const frame of [[-1, 0, 0, 1, 50, 20], [2, 0.3, 0.4, 1, 50, 20]] as const) {
+      const framed: Skeleton = { ...ARM, frame: mat3.fromAffine([...frame]) };
+      const [x, y] = tipOf(framed, { shoulder: { rotation: 0.4 }, elbow: { rotation: 0.9 } }, 'elbow');
+      const { pose, reached } = solveIk(framed, {}, { joints: ['shoulder', 'elbow'], tip: TIP, target: { x, y }, iterations: 100 });
+      expect(reached).toBe(true);
+      expect(dist(tipOf(framed, pose, 'elbow'), { x, y })).toBeLessThan(0.02);
+    }
+  });
+
   it('converges a longer chain within the iteration cap', () => {
     const target = { x: 5, y: 25 };
     const out = solveIk(LONG, {}, { ...LONG_CHAIN, target });

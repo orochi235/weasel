@@ -30,11 +30,15 @@ export function jointAt(skeleton: Skeleton, x: number, y: number, reach: number)
 
 /** `(x, y)` in the frame `parent`'s children are placed in. */
 function inParent(skeleton: Skeleton, parent: string | null, x: number, y: number): [number, number] {
-  if (parent == null) return [x, y];
-  const world = resolveSkeleton(skeleton, {}).get(parent);
-  if (!world) throw new Error(`The skeleton has no joint "${parent}".`);
+  const world = parent == null ? skeleton.frame : resolveSkeleton(skeleton, {}).get(parent);
+  if (!world) {
+    if (parent == null) return [x, y];
+    throw new Error(`The skeleton has no joint "${parent}".`);
+  }
   const inverse = mat3.invert(world);
-  if (!inverse) throw new Error(`Joint "${parent}" is singular at the bind pose.`);
+  if (!inverse) {
+    throw new Error(parent == null ? "The skeleton's frame is singular." : `Joint "${parent}" is singular at the bind pose.`);
+  }
   return mat3.transformPoint(inverse, x, y);
 }
 
@@ -45,6 +49,7 @@ export function moveJoint(skeleton: Skeleton, name: string, x: number, y: number
   if (!joint) throw new Error(`moveJoint: the skeleton has no joint "${name}".`);
   const [lx, ly] = inParent(skeleton, joint.parent, x, y);
   return {
+    ...skeleton,
     joints: skeleton.joints.map((j) => (j === joint ? { ...j, bind: { ...j.bind, x: lx, y: ly } } : j)),
   };
 }
@@ -68,7 +73,7 @@ export function addJoint(
   }
   const [lx, ly] = inParent(skeleton, parent, x, y);
   const joint: Joint = { name: picked, parent, bind: { ...IDENTITY_JOINT, x: lx, y: ly } };
-  return { skeleton: { joints: [...skeleton.joints, joint] }, name: picked };
+  return { skeleton: { ...skeleton, joints: [...skeleton.joints, joint] }, name: picked };
 }
 
 /** `skeleton` without `name` and the joints under it, and the names that went. */
@@ -77,7 +82,7 @@ export function removeJoint(skeleton: Skeleton, name: string): { skeleton: Skele
   // Topological order: a joint's parent is decided before it is reached.
   for (const j of skeleton.joints) if (j.parent != null && gone.has(j.parent)) gone.add(j.name);
   const removed = skeleton.joints.filter((j) => gone.has(j.name)).map((j) => j.name);
-  return { skeleton: { joints: skeleton.joints.filter((j) => !gone.has(j.name)) }, removed };
+  return { skeleton: { ...skeleton, joints: skeleton.joints.filter((j) => !gone.has(j.name)) }, removed };
 }
 
 /** `skin` without the weights of `joints`; the same object when it weighs none of them. */

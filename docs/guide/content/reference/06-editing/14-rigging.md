@@ -65,11 +65,12 @@ With no rig node, both tools' actions are disabled (`NotApplicable`).
 ### Placing the skeleton
 
 A rig node keeps its skeleton relative to its own pose: root joints are offset from the pose box's top-left
-corner and turned, scaled, and mirrored with the node. The tools edit it in the scene's space.
+corner and turned, scaled, skewed, and mirrored with the node. The tools edit it in the scene's space.
 `placedRig(scene, id, descriptor?)` answers a `PlacedRig`, `{ id, skeleton, descriptor? }`, the skeleton carried
 through core's `placeSkeleton`; an empty skeleton (`{ joints: [] }`) for a node with none yet; or `null` when
 `id` is `null` or names no node. Every write goes back through `unplaceSkeleton` with the same descriptor.
-Only root joints move between the two spaces; a joint under a root is relative to its parent and is stored as is.
+The placed skeleton's joints are the stored ones, with a `frame` saying where the node puts its roots. A node
+flattened to a line or a point has no place to draw in, so `bone.shape` is disabled on it.
 
 ## Shared state
 

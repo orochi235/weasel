@@ -1,13 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, render } from '@testing-library/react';
-import type { Path, PolygonPath } from '@weasel-js/geom';
+import { mat3, poseFrameOf, transformPoint, type Path, type PolygonPath } from '@weasel-js/geom';
 import { createScene } from '../../core/scene/scene';
 import type { NodeId, RectPose } from '../../core/scene/types';
 import type { Rig } from './bindRig';
 import { RECT_POSE_DESCRIPTOR, type PoseDescriptor } from '../../core/geometry/poseDescriptor';
 import { placeSkeleton, rigFromNode, unplaceSkeleton, useRigNode } from './rigNode';
 import type { Skin } from '@weasel-js/animator';
-import type { Skeleton } from '@weasel-js/animator';
+import { resolveSkeleton, type Skeleton, type SkeletonPose } from '@weasel-js/animator';
 
 type Data = { skeleton?: Skeleton; skin?: Skin; joint?: string; path?: Path };
 
@@ -20,6 +20,8 @@ const ARM: Skeleton = {
 };
 const SLEEVE: Skin = { upper: [1, 0, 0, 1], lower: [0, 1, 1, 0] };
 const BOX: RectPose = { x: 100, y: 50, width: 100, height: 100 };
+
+const rootAt = (skeleton: Skeleton) => mat3.transformPoint(resolveSkeleton(skeleton, {}).get('upper')!, 0, 0);
 
 function rigScene(pose: RectPose = BOX) {
   const scene = createScene<Data, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
@@ -39,20 +41,20 @@ function rigScene(pose: RectPose = BOX) {
 }
 
 describe('rigFromNode', () => {
-  it('places the skeleton at the node\'s box, leaving child joints as they are', () => {
+  it('places the skeleton at the node\'s box, leaving its joints as they are', () => {
     const { scene, rig } = rigScene();
     const { skeleton } = rigFromNode(scene, rig);
-    expect(skeleton.joints[0].bind).toMatchObject({ x: 100, y: 100, rotation: 0 });
-    expect(skeleton.joints[1]).toBe(ARM.joints[1]);
+    expect(rootAt(skeleton)).toEqual([100, 100]);
+    expect(skeleton.joints).toEqual(ARM.joints);
   });
 
   it('turns the root joints with a turned node', () => {
     const { scene, rig } = rigScene({ ...BOX, rotation: Math.PI / 2 });
-    const root = rigFromNode(scene, rig).skeleton.joints[0].bind;
+    const root = resolveSkeleton(rigFromNode(scene, rig).skeleton, {}).get('upper')!;
     // (100, 100) a quarter turn about the box's center, (150, 100).
-    expect(root.x).toBeCloseTo(150, 4);
-    expect(root.y).toBeCloseTo(50, 4);
-    expect(root.rotation).toBeCloseTo(Math.PI / 2, 6);
+    expect(root[6]).toBeCloseTo(150, 4);
+    expect(root[7]).toBeCloseTo(50, 4);
+    expect(Math.atan2(root[1], root[0])).toBeCloseTo(Math.PI / 2, 6);
   });
 
   it('gathers skins and joint bindings from every node under it', () => {
@@ -92,29 +94,50 @@ describe('rigFromNode', () => {
   });
 });
 
-describe('unplaceSkeleton', () => {
-  it('undoes placeSkeleton, turned node included', () => {
-    const pose = { ...BOX, rotation: 0.7 };
-    const back = unplaceSkeleton(placeSkeleton(ARM, pose), pose);
-    expect(back.joints[0].bind.x).toBeCloseTo(0, 4);
-    expect(back.joints[0].bind.y).toBeCloseTo(50, 4);
-    expect(back.joints[0].bind.rotation).toBeCloseTo(0, 6);
-    expect(back.joints[1]).toBe(ARM.joints[1]);
+describe('placeSkeleton and unplaceSkeleton', () => {
+  const TURNED: Skeleton = { joints: [{ ...ARM.joints[0], bind: { ...ARM.joints[0].bind, rotation: Math.PI / 4 } }, ARM.joints[1]] };
+
+  it.each<[string, RectPose]>([
+    ['turned', { ...BOX, rotation: 0.7 }],
+    ['stretched', { ...BOX, transform: [2, 0, 0, 1] }],
+    ['mirrored', { ...BOX, transform: [-1, 0, 0, 1] }],
+    ['turned and skewed', { ...BOX, rotation: 0.7, transform: [1, 0.2, 0.5, 1] }],
+  ])('put every joint of a %s node\'s skeleton where the node\'s frame draws it, posed or not, and undo it', (_what, pose) => {
+    const placed = placeSkeleton(TURNED, pose);
+    for (const by of [{}, { upper: { x: 3, rotation: 0.4 } }, { lower: { rotation: 1 } }] as SkeletonPose[]) {
+      const local = resolveSkeleton(TURNED, by);
+      for (const [name, m] of resolveSkeleton(placed, by)) {
+        const [x, y] = mat3.transformPoint(local.get(name)!, 10, 20);
+        const want = transformPoint(poseFrameOf(pose)!, BOX.x + x, BOX.y + y);
+        mat3.transformPoint(m, 10, 20).forEach((v, i) => expect(v).toBeCloseTo(want[i]!, 6));
+      }
+    }
+    expect(unplaceSkeleton(placed, pose)).toEqual(TURNED);
   });
 
-  it('mirrors a root joint\'s turn with a node mirrored by its transform, and undoes it', () => {
-    const pose = { ...BOX, transform: [-1, 0, 0, 1] as const };
-    const turned = { joints: [{ ...ARM.joints[0], bind: { ...ARM.joints[0].bind, rotation: 0.3 } }, ARM.joints[1]] };
-    const root = placeSkeleton(turned, pose).joints[0].bind;
-    // The bone's +x axis, turned 0.3, drawn through x → -x.
-    const angle = root.rotation;
-    expect(Math.cos(angle) * root.scaleX).toBeCloseTo(-Math.cos(0.3), 6);
-    expect(Math.sin(angle) * root.scaleX).toBeCloseTo(Math.sin(0.3), 6);
-    expect(root.scaleX * root.scaleY).toBeCloseTo(-1, 6);
-    const back = unplaceSkeleton(placeSkeleton(turned, pose), pose).joints[0].bind;
-    expect(back.rotation).toBeCloseTo(0.3, 6);
-    expect(back.scaleX).toBeCloseTo(1, 6);
-    expect(back.scaleY).toBeCloseTo(1, 6);
+  it('keeps a skeleton given in the scene\'s space, or placed by another pose, where it is', () => {
+    const pose = { ...BOX, rotation: 0.7 };
+    for (const skeleton of [TURNED, placeSkeleton(TURNED, { ...BOX, x: 7, rotation: 0.2 })]) {
+      const back = unplaceSkeleton(skeleton, pose);
+      expect(back.frame).toBeUndefined();
+      const want = resolveSkeleton(skeleton, {});
+      for (const [name, m] of resolveSkeleton(placeSkeleton(back, pose), {})) {
+        m.forEach((v, i) => expect(v).toBeCloseTo(want.get(name)![i]!, 6));
+      }
+    }
+  });
+
+  it('read the frame of a pose only its descriptor can read', () => {
+    interface Nested { box: { x: number; y: number; width: number; height: number }; angle: number }
+    const descriptor: PoseDescriptor<Nested> = {
+      getBounds: (p) => p.box,
+      remapBounds: (p) => p,
+      fromBounds: (box) => ({ box, angle: 0 }),
+      getRotation: (p) => p.angle,
+    };
+    const nested = placeSkeleton(TURNED, { box: BOX, angle: 0.7 }, descriptor);
+    expect(nested).toEqual(placeSkeleton(TURNED, { ...BOX, rotation: 0.7 }));
+    expect(unplaceSkeleton(nested, { box: BOX, angle: 0.7 }, descriptor)).toEqual(TURNED);
   });
 });
 
@@ -145,7 +168,7 @@ describe('useRigNode', () => {
     act(() => { scene.update(sleeve, { data: { ...scene.get(sleeve)!.data, skin: { upper: [1, 1, 1, 1] } } }); });
     expect(seen[seen.length - 1]).not.toBe(seen[0]);
     act(() => { scene.setPose(rig, { ...BOX, x: 300 }); });
-    expect(seen[seen.length - 1].skeleton.joints[0].bind.x).toBe(300);
+    expect(rootAt(seen[seen.length - 1].skeleton)[0]).toBe(300);
   });
   it('leaves out, with a warning, a node naming a joint the skeleton no longer has', () => {
     const { scene, rig, sleeve, hand } = rigScene();
@@ -174,9 +197,9 @@ describe('useRigNode', () => {
       return null;
     }
     const { rerender } = render(<Probe descriptor={RECT_POSE_DESCRIPTOR as PoseDescriptor<RectPose>} />);
-    expect(seen[seen.length - 1].skeleton.joints[0].bind.x).toBe(100);
+    expect(rootAt(seen[seen.length - 1].skeleton)[0]).toBe(100);
     rerender(<Probe descriptor={shifted} />);
-    expect(seen[seen.length - 1].skeleton.joints[0].bind.x).toBe(110);
+    expect(rootAt(seen[seen.length - 1].skeleton)[0]).toBe(110);
   });
 
   it('keeps its rig while its node is deleted, and reads it again when an undo brings it back', () => {
@@ -185,7 +208,7 @@ describe('useRigNode', () => {
     act(() => { scene.remove(rig); });
     expect(seen[seen.length - 1]).toBe(seen[0]);
     act(() => { scene.undo(); });
-    expect(seen[seen.length - 1].skeleton.joints[0].bind.x).toBe(100);
+    expect(rootAt(seen[seen.length - 1].skeleton)[0]).toBe(100);
   });
 
   it('leaves out, with a warning, a skinned node with no path to bend', () => {
