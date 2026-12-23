@@ -102,7 +102,7 @@ describe('off-page tags as a set', () => {
     const scene = split();
     const id = 'ab/offpage-from' as NodeId;
     const gradient = { kind: 'linear', stops: [{ at: 0, color: '#ff0000' }, { at: 1, color: '#0000ff' }] };
-    const authored = { ...(get(scene, id)!.data as object), fill: { paint: { color: '#123456' }, opacity: 0.5 }, background: { paint: gradient }, padding: 6 };
+    const authored = { ...(get(scene, id)!.data as { style: unknown }), fill: { paint: { color: '#123456' }, opacity: 0.5 }, background: { paint: gradient }, padding: 6 };
     scene.update(id, { data: authored });
     renamePage(scene, 'p2', 'Appendix');
     const data = get(scene, id)!.data as Record<string, unknown>;
