@@ -8,7 +8,7 @@ import type { Clip, ClipKey, ClipSampledTrack, ClipTimelineTrack, ClipTrack } fr
 import { createTimes, type Interval } from './smilTime';
 import { FOREVER, placed } from './smilLayout';
 import {
-  addScaled, addValues, distance, neutralOf, ownTransformValue, sameShape, smilKind, transformKeyOf, transformValue, dashesAlike,
+  addScaled, addValues, distance, neutralOf, ownTransformValue, sameShape, smilKind, STACKS, transformKeyOf, transformValue, dashesAlike,
   type SmilKind, type SmilValue,
 } from './smilValues';
 import { underlyingValueOf } from './underlyingValue';
@@ -121,9 +121,6 @@ const zeroOf = (v: SmilValue): SmilValue => (typeof v === 'number' ? 0 : Array.i
 /** `a` less `b`, for values that add; `a` where they do not. Not held to a color's range. */
 const less = (a: SmilValue, b: SmilValue): SmilValue => addValues(a, typeof b === 'number' ? -b : Array.isArray(b) ? b.map((x) => -x) : b) ?? a;
 
-/** The kinds whose sum a target holds as it is: a color's is held to its range, which an added hold does not do. */
-const STACKS: readonly SmilKind[] = ['number', 'opacity', 'list'];
-
 /**
  * The tracks one interval of an animation element makes, or null, warned, where it makes none. Where `stack` says
  * others animate the same attribute, it replaces them or adds onto them, frozen holds its value as long as they play,
@@ -159,7 +156,7 @@ function trackOf(el: Element, target: Element, at: Interval, stack: Stack, key: 
   const sums = adds.sum && !steps && kind !== 'path';
   if (adds.sum && !sums) warn(`${nameOf(el)} adds to the value under it, which ${attribute} cannot be added to; it is imported replacing it`);
   // An added transform is composed onto the element's own by the binder, and the binder stacks an element's transforms.
-  const composite = stack.shared && (!transform || motion) ? (sums && STACKS.includes(kind) ? 'add' : 'replace') : undefined;
+  const composite = stack.shared && (!transform || motion) ? (sums && STACKS.has(kind) ? 'add' : 'replace') : undefined;
   if (stack.shared && sums && composite === 'replace') warn(`${nameOf(el)} adds a ${attribute} onto another animation of it, which the import cannot sum for a ${kind}; it is imported replacing it`);
   const toOnly = tagOf(el) !== 'set' && el.hasAttribute('to') && !el.hasAttribute('from') && !el.hasAttribute('values');
   if (composite && toOnly) warn(`${nameOf(el)} animates to a value from what another animation of ${attribute} shows, which the import does not read; it is imported from the attribute's own`);
@@ -168,7 +165,7 @@ function trackOf(el: Element, target: Element, at: Interval, stack: Stack, key: 
   let stride = adds.accumulate && !steps && kind !== 'path' ? (adds.byOnly ? addScaled(kind, last, values[0], -1) : last) : null;
   // A repeat moves on along the path, never further round.
   if (turn && stride !== null) stride = [...(stride as number[]).slice(0, 2), 0];
-  const stair = stride !== null && !Number.isFinite(at.end) && !transform && STACKS.includes(kind)
+  const stair = stride !== null && !Number.isFinite(at.end) && !transform && STACKS.has(kind)
     ? (n: number): SmilValue => addScaled(kind, zeroOf(stride), stride, n) ?? stride
     : undefined;
   if (stride !== null && !Number.isFinite(at.end) && !stair) warn(`${nameOf(el)} accumulates over a repeat that never ends, which the import carries for numbers and lists alone; each repeat is imported from its first value`);

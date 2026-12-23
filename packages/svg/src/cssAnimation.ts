@@ -14,7 +14,7 @@ import { keysOf, periodKeys, periodOf, repeatsOf, type Stop } from './cssKeys';
 import { accumulated, added, transformListOf, type TransformFn } from './cssTransformList';
 import { aboutOrigin, cssTransformRest, transformValuesOf } from './cssTransformTrack';
 import { transformOriginOf } from './cssTransformBox';
-import { dashesAlike, sameShape, smilKind, type SmilValue } from './smilValues';
+import { dashesAlike, sameShape, smilKind, STACKS, type SmilValue } from './smilValues';
 import { attributeReader } from './attributeValue';
 
 type Warn = (message: string) => void;
@@ -64,9 +64,6 @@ function withEnds(stops: Stop[], under: string | null): Stop[] {
   return out;
 }
 
-/** The kinds an animation adds onto another animation of, its sum a value the target holds as it is. */
-const STACKS = new Set(['number', 'opacity', 'list']);
-
 /** `v` with every number 0. */
 const zeroOf = (v: SmilValue): SmilValue => (typeof v === 'number' ? 0 : Array.isArray(v) ? v.map(() => 0) : v);
 
@@ -95,7 +92,7 @@ function valuesMoved(el: Element, id: string, a: CssAnimation, prop: string, giv
   if (a.composition !== 'replace') {
     const sum = (v: SmilValue): SmilValue | null => {
       if (typeof v === 'number' && typeof under === 'number') return v + under;
-      if ((kind === 'list' || kind === 'dashes') && Array.isArray(v) && Array.isArray(under) && v.length === under.length) return v.map((x, i) => x + under[i]);
+      if ((kind === 'pair' || kind === 'list' || kind === 'dashes') && Array.isArray(v) && Array.isArray(under) && v.length === under.length) return v.map((x, i) => x + under[i]);
       return null;
     };
     const summed = values.map((v, i) => (stops[i].under ? v : sum(v)));

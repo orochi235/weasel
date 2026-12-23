@@ -43,6 +43,19 @@ describe('SMIL values', () => {
     expect(smilValue('opacity', '%')).toBeNull();
   });
 
+  it('reads one number or two of a filter attribute as a pair, which interpolates, adds, and accumulates', () => {
+    const keysOf = (attrs: string) => {
+      const { clip } = parseSvg('<svg xmlns="http://www.w3.org/2000/svg"><filter id="f"><feGaussianBlur id="b" stdDeviation="1 2">'
+        + `<animate attributeName="stdDeviation" dur="1s" fill="freeze" ${attrs}/></feGaussianBlur></filter></svg>`);
+      return (clip?.tracks[0] as { keys: { value: unknown }[] } | undefined)?.keys.map((k) => k.value);
+    };
+    expect(keysOf('values="2;4 8"')).toEqual([[2, 2], [4, 8]]);
+    expect(keysOf('by="3"')).toEqual([[1, 2], [4, 5]]);
+    expect(keysOf('values="0;1 2" accumulate="sum" repeatCount="2"')?.at(-1)).toEqual([2, 4]);
+    expect(keysOf('values="1 2 3;4"')).toBeUndefined();
+    expect(['baseFrequency', 'radius'].map((name) => smilValue(smilKind(name), '0.5'))).toEqual([[0.5, 0.5], [0.5, 0.5]]);
+  });
+
   it('animates opacity between percentages', () => {
     const { clip } = parseSvg(
       '<svg xmlns="http://www.w3.org/2000/svg"><rect width="5" height="5"><animate attributeName="opacity" values="0%;100%" dur="1s" fill="freeze"/></rect></svg>',

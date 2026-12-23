@@ -14,23 +14,25 @@ const quiet = (): void => {};
 export type SmilValue = number | number[] | string;
 
 /** How an attribute's values are read and whether they interpolate: an `opacity` (an opacity, or a gradient stop's
- *  `offset`) as a number or a percentage of 1,
+ *  `offset`) as a number or a percentage of 1, a `pair` (one number or two, a filter's per axis) always as both,
  *  `dashes` as a list where `none` is the empty one, and `display` as 1 where it shows and 0 at `none`, as its clip
  *  target takes it, stepping. */
-export type SmilKind = 'number' | 'opacity' | 'list' | 'dashes' | 'color' | 'path' | 'display' | 'string';
+export type SmilKind = 'number' | 'opacity' | 'pair' | 'list' | 'dashes' | 'color' | 'path' | 'display' | 'string';
 
 const OPACITIES = new Set(['opacity', 'fill-opacity', 'stroke-opacity', 'stop-opacity', 'flood-opacity', 'offset']);
 const NUMBERS = new Set([
   'stroke-width', 'stroke-dashoffset',
   'stroke-miterlimit', 'r', 'rx', 'ry', 'cx', 'cy', 'x', 'y', 'x1', 'y1', 'x2', 'y2', 'width', 'height', 'font-size',
-  'pathLength', 'stdDeviation',
+  'pathLength',
 ]);
+const PAIRS = new Set(['stdDeviation', 'baseFrequency', 'radius', 'kernelUnitLength']);
 const COLORS = new Set(['fill', 'stroke', 'stop-color', 'color', 'flood-color', 'lighting-color']);
 const LISTS = new Set(['points', 'viewBox']);
 
 export function smilKind(attribute: string): SmilKind {
   if (NUMBERS.has(attribute)) return 'number';
   if (OPACITIES.has(attribute)) return 'opacity';
+  if (PAIRS.has(attribute)) return 'pair';
   if (COLORS.has(attribute)) return 'color';
   if (LISTS.has(attribute)) return 'list';
   if (attribute === 'stroke-dasharray') return 'dashes';
@@ -61,6 +63,10 @@ export function smilValue(kind: SmilKind, raw: string): SmilValue | null {
       const percent = /^\s*(.*)%\s*$/.exec(raw);
       const n = number(percent ? percent[1] : raw);
       return n !== null && percent ? n / 100 : n;
+    }
+    case 'pair': {
+      const n = numberList(raw);
+      return n && n.length <= 2 ? [n[0], n[1] ?? n[0]] : null;
     }
     case 'list': return numberList(raw);
     case 'dashes': return dashesValue(raw, DEFAULT_FONT_SIZE);
@@ -106,6 +112,9 @@ export function dashesAlike(values: SmilValue[], rest: SmilValue | null): { valu
   };
   return { values: values.map(alike), rest: rest === null ? null : alike(rest) };
 }
+
+/** The kinds whose sum a target holds as it is: a color's is held to its range, which an added hold does not do. */
+export const STACKS: ReadonlySet<SmilKind> = new Set(['number', 'opacity', 'pair', 'list']);
 
 /** A value plus `by`, for a `by` animation: numbers and lists of one length add. Null where they do not, or where a
  *  sum leaves the finite range. */
