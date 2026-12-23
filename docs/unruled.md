@@ -4272,10 +4272,6 @@ Calls the lanes made without a ruling:
 - 2026-11-22 (the fixer's call): `configFromPrefs` (`f.prefs`) merges a group's `object` leaf with the dotted keys
   under it in either member order, and throws where a plain leaf and a branch, or two leaves, claim one path, rather
   than letting the later member replace the earlier.
-- 2026-11-22 (the fixer's call): a bare `AUTO` written at a group path (`setConfig('grid', AUTO)`) leaves the auto
-  set as it was when any leaf under the group is auto, rather than pinning those leaves; `applyConfigWrite` has no
-  schema to tell which of the group's leaves may be auto, so unpinning all of them was not an option, and throwing
-  was the alternative. A reset writes a record holding `AUTO` at each leaf.
 ## Audit round sixty-nine (2026-11-22): labkit.loupe
 
 - 2026-11-22 (my call, audit round 69): two loupes in one camera (`<CanvasStack>`, `<Stage>`) stay unsupported, since
@@ -5706,10 +5702,6 @@ Calls the lanes made without a ruling:
 
 ## Audit scour fix 691 (2026-12-10): labkit, open questions
 
-- 2026-12-10 (the fixer's call): a bare `AUTO` written at a path whose held value is a record unpins nothing, read as a
-  group, so a leaf whose value is an object (a point `{ x, y }`) can no longer be made auto by a bare `AUTO`; passing
-  the resolved schema to `applyConfigWrite`, a published signature, was the alternative (labkit.config.auto D3,
-  050ec81cb4).
 - 2026-12-21 (the fixer's call): routing's `keysOf` option supplies the keyboard window for dispatchers without a
   canvas. The lab passes its root so page shortcuts work in its own document (labkit.lab.page D6).
 - 2026-12-10 (question, not fixed): should the menu's Zoom in and Zoom out read as disabled at the camera's limit, as

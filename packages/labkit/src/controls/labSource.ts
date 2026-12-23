@@ -127,10 +127,11 @@ export function createLabConfigSource(input: LabConfigInput): PrefsSource {
 /** Whether resetting `paths` would leave auto leaves whose resolvers read each other in a cycle, so resolving
  *  the config would throw out of the panel's render: the same check that withholds a row's auto toggle. */
 export function resetCloses(input: LabConfigInput, paths: readonly string[]): boolean {
+  const schema = { group: input.resolved.group, over: input.over };
   let config = input.config;
   let autoPaths: readonly string[] = [...(input.auto ?? [])];
   const setConfig = (path: string, value: unknown): void => {
-    ({ config, autoPaths } = applyConfigWrite(config, autoPaths, path, value));
+    ({ config, autoPaths } = applyConfigWrite(schema, config, autoPaths, path, value));
   };
   createLabConfigSource({ ...input, setConfig }).reset(paths);
   try {

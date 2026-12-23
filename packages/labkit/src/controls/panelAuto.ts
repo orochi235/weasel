@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { AUTO, isAuto } from '../config/auto';
 import { applyConfigWrite, startAutoPathsOf } from '../config/autoConfig';
-import { configLeaves } from '../config/leaves';
+import { type ConfigLeafSchema, configLeaves } from '../config/leaves';
 import { configValueAt, isConfigPathUnder } from '../config/path';
 import type { ResolvedConfig } from '../config/types';
 
@@ -48,6 +48,7 @@ export function usePanelAuto(given: ReadonlySet<string> | undefined, resolved: R
  */
 export function usePanelWrites(
   { given, auto, shape, setOwnAuto }: ReturnType<typeof usePanelAuto>,
+  schema: ConfigLeafSchema,
   config: Record<string, unknown>,
   writes: { setConfig: Write; draftConfig?: Write },
 ) {
@@ -72,14 +73,14 @@ export function usePanelWrites(
     (path: string, value: unknown): void => {
       // Folded into the latest set, not this render's: a reset of several leaves writes each in one event.
       setOwnAuto((prev) => {
-        const { autoPaths } = applyConfigWrite(config, [...prev], path, value);
+        const { autoPaths } = applyConfigWrite(schema, config, [...prev], path, value);
         return autoPaths.length === prev.size && autoPaths.every((p) => prev.has(p))
           ? prev
           : new Set(autoPaths);
       });
       // What a write stores does not depend on the set, only on the sentinels in `value`.
       if (!isAuto(value))
-        write(path, configValueAt(applyConfigWrite(config, [], path, value).config, path));
+        write(path, configValueAt(applyConfigWrite(schema, config, [], path, value).config, path));
     };
   const settle = pinning(writes.setConfig);
   const setConfig: Write = (path, value) => {

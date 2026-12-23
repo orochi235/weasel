@@ -226,10 +226,12 @@ function PanelBody<TC extends Record<string, unknown>>({
   const autoSet = usePanelAuto(given, resolved);
   const { auto } = autoSet;
   const shown = useShown(resolved, config, auto, reported);
-  const { setRowAuto, ...writes } = usePanelWrites(autoSet, config, {
-    setConfig,
-    draftConfig,
-  });
+  const { setRowAuto, ...writes } = usePanelWrites(
+    autoSet,
+    { group: resolved.group, over },
+    config,
+    { setConfig, draftConfig },
+  );
   const prefs = useLabConfigSource({
     resolved,
     config,
