@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { holdScope, type HoldProps } from '../Disabled';
+import { useRun } from '../Run';
 import s from './barParts.module.css';
 
 /** Props for {@link BarGroup}. `disabled` and `readOnly` hold every control in it. */
@@ -15,9 +16,10 @@ export interface BarGroupProps extends HoldProps {
  *  into the menu whole. */
 export function BarGroup(props: BarGroupProps) {
   const { children, 'aria-label': ariaLabel, className } = props;
+  const { orientation } = useRun();
   return (
     // biome-ignore lint/a11y/useSemanticElements: a group inside role="toolbar" is the APG pattern. <fieldset> means form controls, needs a <legend> to be named, and its UA min-width breaks flex children.
-    <div className={[s.group, className].filter(Boolean).join(' ')} role="group" aria-label={ariaLabel}>
+    <div className={[s.group, className].filter(Boolean).join(' ')} role="group" aria-label={ariaLabel} data-orientation={orientation}>
       {holdScope(props, children)}
     </div>
   );

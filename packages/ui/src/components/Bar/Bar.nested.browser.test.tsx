@@ -76,3 +76,16 @@ it('stacks actions opened from an overflow menu, and not those of a bar across i
   const [front, back] = within(row).getAllByRole('button').map((b) => b.getBoundingClientRect());
   expect(back!.top).toBe(front!.top);
 });
+
+it('stacks a group a vertical bar folded as it does one on its line', async () => {
+  const button = { width: 20, height: 20, padding: 0, border: 0 };
+  const { container } = draw(
+    <div style={{ height: 60 }}>
+      <Bar label="Tools" orientation="vertical" overflow="menu">
+        <button type="button" style={button}>a</button>
+        <Bar.Group aria-label="Pair"><button type="button" style={button}>b</button><button type="button" style={button}>c</button></Bar.Group>
+      </Bar>
+    </div>,
+  );
+  await expect.poll(() => container.querySelector('[data-bar-lane] [role="group"]')?.getBoundingClientRect().height).toBeGreaterThan(40);
+});
