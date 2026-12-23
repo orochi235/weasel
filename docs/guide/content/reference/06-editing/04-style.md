@@ -289,14 +289,14 @@ out on purpose: on a canvas it is dragged on the artwork.
 | Component | Package | Edits | Props that bind it |
 |---|---|---|---|
 | `PaintInput` | ui | A whole `Paint` or None: a kind bar over the body that kind's registry entry supplies. Kinds sharing a family are one segment. | `value` (`Paint`, `'inherit'`, `null`, or `undefined`), `onChange`, `onInput?`, `onCancel?`, `inherit?` (a `PaintInherit`: `paint`, `onInherit`), `mixed?`, `unset?`, `kinds?` (default every registered kind), `allowNone?` (default `true`), `subject?` |
-| `PaintField` | ui | The same paint in a narrow slot: a swatch naming the kind it holds, opening `PaintInput` in a popover. | `PaintInput`'s, less `subject`; plus `portalContainer` and the hold props |
-| `PaintEditorPopover` | ui | `PaintInput` in a popover; what `PaintField` and each `FillStrokeSwatch` chip open. | `PaintInput`'s, less `className` and `subject`; plus `triggerRef?`, `open?`, `onOpenChange?` |
+| `PaintField` | ui | The same paint in a narrow slot: a swatch naming the kind it holds, opening `PaintInput` in a popover. | `PaintInput`'s; plus `portalContainer` and the hold props |
+| `PaintEditorPopover` | ui | `PaintInput` in a popover; what `PaintField` and each `FillStrokeSwatch` chip open. | `PaintInput`'s, less `className`; plus `triggerRef?`, `open?`, `onOpenChange?` |
 | `GradientEditor` | ui | A gradient's kind and colors: stops on a track, one selected and edited in a row beneath, or a kind's own `Editor` such as the mesh's. | `value`, `onChange`, `onInput?`, `onCancel?`, `kindSwitch?` (`true`), `spaceSwitch?` (`true`, writes `interpolate`), `svg?` (`false`), `selectedStop?`, `onSelectionChange?` |
 | `GradientHandles` | ui | A linear, radial, or conic gradient's geometry as an SVG overlay: endpoints, center and radius, or center and an angle arm. | `value` (a `GradientPaint` in a resolved, isotropic frame), `toScreen`, `toLocal`, `width`, `height`, `onChange`, `onInput?`, `onCancel?` |
 | `MeshEditor` | ui | A mesh gradient's corner colors and blend space. | `value` (`MeshGradientPaint`), `onChange`, `onInput?`, `onCancel?`, `spaceSwitch?` (`true`) |
 | `MeshHandles` | ui | A mesh's geometry as an SVG overlay: corners, edge controls, and a tensor patch's interior points. | `value`, `toScreen`, `toLocal`, `width`, `height`, `onChange`, `onInput?`, `onCancel?` |
 | `PatternPicker` | ui | A pattern: a grid of tile swatches, a size switch, a rotation field, and an image upload. | `value` (`PatternPaint`), `color` (what new tiles are seeded with), `onChange`, `readImage?`, `kinds?` |
-| `FillStrokeSwatch` | ui | The active fill and stroke as one overlapping pair, each chip opening the whole paint editor. | `fill`, `stroke`, `target`, `onTargetChange`, `onChange(slot, paint)`, `onInput?(slot, paint)`, `onToggleNone?`, `onSwap?`, `onReset?`, `shortcuts?` |
+| `FillStrokeSwatch` | ui | The active fill and stroke as one overlapping pair, each chip opening the whole paint editor. | `fill`, `stroke`, `target`, `subject?`, `onTargetChange`, `onChange(slot, paint)`, `onInput?(slot, paint)`, `onToggleNone?`, `onSwap?`, `onReset?`, `shortcuts?` |
 | `SceneGradientHandles` | ui-canvas | One node's fill or stroke gradient or mesh, on the canvas. | `scene`, `containerRef`, `nodeId`, `slot`, `view?` |
 
 Rules that bite:

@@ -100,10 +100,12 @@
 
 /* The `padding` prop arrives as the --badge-pad-<side> properties; a shape's insets add to it. */
 .badge {
+  --_badge-inset-left: var(--badge-inset-left, 0px);
+  --_badge-inset-right: var(--badge-inset-right, 0px);
   --_pad-top: calc(var(--badge-pad-top, var(--badge-pad-y, 1px)) + var(--badge-inset-top, 0px));
-  --_pad-right: calc(var(--badge-pad-right, var(--badge-pad-x, 6px)) + var(--badge-inset-right, 0px));
+  --_pad-right: calc(var(--badge-pad-right, var(--badge-pad-x, 6px)) + var(--_badge-inset-right));
   --_pad-bottom: calc(var(--badge-pad-bottom, var(--badge-pad-y, 1px)) + var(--badge-inset-bottom, 0px));
-  --_pad-left: calc(var(--badge-pad-left, var(--badge-pad-x, 6px)) + var(--badge-inset-left, 0px));
+  --_pad-left: calc(var(--badge-pad-left, var(--badge-pad-x, 6px)) + var(--_badge-inset-left));
   padding: var(--_pad-top) var(--_pad-right) var(--_pad-bottom) var(--_pad-left);
 }
 
@@ -142,9 +144,9 @@
   display: inline;
   background: transparent;
   --_pad-top: calc(var(--badge-pad-top, 0px) + var(--badge-inset-top, 0px));
-  --_pad-right: calc(var(--badge-pad-right, 0px) + var(--badge-inset-right, 0px));
+  --_pad-right: calc(var(--badge-pad-right, 0px) + var(--_badge-inset-right));
   --_pad-bottom: calc(var(--badge-pad-bottom, 0px) + var(--badge-inset-bottom, 0px));
-  --_pad-left: calc(var(--badge-pad-left, 0px) + var(--badge-inset-left, 0px));
+  --_pad-left: calc(var(--badge-pad-left, 0px) + var(--_badge-inset-left));
   letter-spacing: 0.04em;
   text-transform: none;
   color: var(--badge-fg);
@@ -385,3 +387,12 @@ a.badge:hover,
 }
 
 /* END GENERATED stance rules: badge */
+
+.powerline:dir(rtl) {
+  --_badge-inset-left: var(--badge-inset-right, 0px);
+  --_badge-inset-right: var(--badge-inset-left, 0px);
+}
+
+.powerline:dir(rtl) > .deco {
+  transform: scaleX(-1);
+}

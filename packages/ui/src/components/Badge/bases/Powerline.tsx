@@ -15,10 +15,12 @@ export interface BadgePowerlineBaseParams {
   depth?: number;
 }
 
+export const DEFAULT_POWERLINE_DEPTH = 6;
+
 const DEFAULTS: Required<BadgePowerlineBaseParams> = {
   leftEdge: 'flat',
   rightEdge: 'flat',
-  depth: 6,
+  depth: DEFAULT_POWERLINE_DEPTH,
 };
 
 // Insets can't see the measured height. Profile averages don't depend on it;

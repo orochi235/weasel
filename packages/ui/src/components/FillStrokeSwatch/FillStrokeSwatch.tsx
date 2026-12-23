@@ -3,6 +3,7 @@ import { paintPreviewCss, type PaintSlot, type Paint } from '@weasel-js/paint';
 import { Button } from '../Button';
 import type { HoldProps } from '../Disabled';
 import { useControlHold, type ButtonHoldAttrs } from '../Disabled/controlHold';
+import { imageSwatchOpacity } from '../PaintInput/paintSwatch';
 import { PaintEditorPopover } from '../PaintField/PaintEditorPopover';
 import { useOverlayPortal, type OverlayPortalProps } from '../../overlays/portalHost';
 import s from './FillStrokeSwatch.module.css';
@@ -17,6 +18,11 @@ export interface FillStrokeSwatchProps extends OverlayPortalProps, HoldProps {
    *  button, a palette click, a keyboard shortcut the app binds. */
   target: PaintSlot;
   onTargetChange: (slot: PaintSlot) => void;
+  /** What the control is pointed at: a selection key, a node id. Switching
+   *  kinds brings back the paint last seen for that kind, and that memory is
+   *  dropped when this changes, so one subject is never offered another's
+   *  paints. Leave it off for a control that only ever edits one thing. */
+  subject?: string | number;
   /** Every tick of an edit in a chip's paint editor. `null` is no paint. */
   onInput?: (slot: PaintSlot, paint: Paint | null) => void;
   /** Once per edit in a chip's paint editor. Return the paint actually
@@ -44,6 +50,7 @@ function Chip(props: {
   slot: PaintSlot;
   paint: Paint | null | undefined;
   targeted: boolean;
+  subject?: FillStrokeSwatchProps['subject'];
   portalContainer?: Element | null;
   onTargetChange: (slot: PaintSlot) => void;
   onInput?: (slot: PaintSlot, paint: Paint | null) => void;
@@ -73,7 +80,7 @@ function Chip(props: {
     >
       {anchor}
       <span className={s.well} aria-hidden="true">
-        {preview && <span className={s.paint} style={{ background: preview }} />}
+        {preview && <span className={s.paint} style={{ background: preview, opacity: imageSwatchOpacity(paint) }} />}
       </span>
       <button
         ref={trigger}
@@ -104,6 +111,7 @@ function Chip(props: {
       />
       {ready && provide(
         <PaintEditorPopover
+          subject={props.subject}
           triggerRef={trigger}
           open={open}
           onOpenChange={setOpen}
@@ -145,7 +153,7 @@ export function FillStrokeSwatch(props: FillStrokeSwatchProps): ReactElement {
     refuses: hold.refuses,
   };
   const targetPaint = target === 'fill' ? fill : stroke;
-  const chip = { onTargetChange, onInput, onChange, onCancel, onToggleNone, portalContainer, held };
+  const chip = { onTargetChange, onInput, onChange, onCancel, onToggleNone, portalContainer, held, subject: props.subject };
   const anyButton = onToggleNone || onSwap || onReset;
   // Read-only refuses Swap and Default as it does the None toggle, which follows it by being pressed.
   const readOnlyButton = hold.access.state === 'readOnly'

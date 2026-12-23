@@ -334,6 +334,15 @@ describe('PaintInput — solid opacity', () => {
     expect(opacitySlider().value).toBe('40');
   });
 
+  it.each([['rgb(255, 0, 0)', 50], ['red', 50], ['rgba(255, 0, 0, 0.4)', 20]])(
+    'shows the solid CSS color %s with its effective opacity',
+    (color, percent) => {
+      renderWithIcons(<PaintInput value={{ color, opacity: 0.5 }} onChange={() => {}} aria-label="Fill" />);
+      expect(screen.getByLabelText('Fill')).toHaveValue('#ff0000');
+      expect(opacitySlider()).toHaveValue(String(percent));
+    },
+  );
+
   it('follows an opacity written from outside the control', () => {
     const { rerender } = renderWithIcons(<PaintInput value={{ color: '#336699' }} onChange={() => {}} />);
     expect(opacitySlider().value).toBe('100');
@@ -341,13 +350,15 @@ describe('PaintInput — solid opacity', () => {
     expect(opacitySlider().value).toBe('25');
   });
 
-  it('keeps an opacity finer than the slider\'s steps through a color edit that leaves it alone', () => {
+  it.each([0.999, 0.703, 0.001])('keeps opacity %s through a color edit', (opacity) => {
     const onChange = vi.fn();
-    renderWithIcons(<PaintInput value={{ color: '#336699', opacity: 1 / 255 }} onChange={onChange} aria-label="Fill" />);
+    const onInput = vi.fn();
+    renderWithIcons(<PaintInput value={{ color: '#336699', opacity }} onChange={onChange} onInput={onInput} aria-label="Fill" />);
     const input = screen.getByLabelText('Fill');
     fireEvent.input(input, { target: { value: '#445566' } });
     fireEvent.blur(input);
-    expect(onChange).toHaveBeenLastCalledWith({ color: '#445566', opacity: 1 / 255 });
+    expect(onInput).toHaveBeenLastCalledWith({ color: '#445566', opacity });
+    expect(onChange).toHaveBeenLastCalledWith({ color: '#445566', opacity });
   });
 
   it('commits alpha into the opacity slot, not the hex', () => {

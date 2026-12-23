@@ -70,11 +70,11 @@ const joined = (at: string, key: string): string => (at === '' ? key : `${at}.${
 export function prefResets(
   node: PrefLeaf | PrefGroup | PrefSection,
   at: string,
-  alias?: (leaf: PrefLeaf) => Pick<PrefResetEntry, 'path' | 'leaf'> | undefined,
+  alias?: (leaf: PrefLeaf, path: string) => Pick<PrefResetEntry, 'path' | 'leaf'> | undefined,
 ): PrefResetEntry[] {
   if (isPrefLeaf(node)) {
     if (node.kind === 'alias') {
-      const target = alias?.(node);
+      const target = alias?.(node, at);
       return target ? prefResets(target.leaf, target.path) : [];
     }
     if (!prefHoldsValue(node) || (node as { readout?: boolean }).readout === true) return [];
@@ -134,7 +134,7 @@ export function resetPlan(
   path: string,
   read: (path: string) => LeafReading | undefined,
   isAtReset?: (path: string) => boolean,
-  alias?: (leaf: PrefLeaf) => Pick<PrefResetEntry, 'path' | 'leaf'> | undefined,
+  alias?: (leaf: PrefLeaf, path: string) => Pick<PrefResetEntry, 'path' | 'leaf'> | undefined,
 ): ResetWrite[] {
   return prefResets(node, path, alias).flatMap((r) => {
     const reading = read(r.path);

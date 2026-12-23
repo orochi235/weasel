@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ChangeEvent, type CSSProperties, type ReactElement } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ChangeEvent, type CSSProperties, type ReactElement } from 'react';
 import {
   composePatternTransform,
   decomposePatternTransform,
@@ -89,8 +89,8 @@ export function seedImagePattern(
 }
 
 function imageExtent(size: { width: number; height: number }, longest: number): { width: number; height: number } {
-  const k = longest / Math.max(size.width, size.height, Number.MIN_VALUE);
-  return { width: size.width * k, height: size.height * k };
+  const extent = Math.max(size.width, size.height, Number.MIN_VALUE);
+  return { width: (size.width / extent) * longest, height: (size.height / extent) * longest };
 }
 
 /** Props for {@link PatternPicker}. Disabled or read-only, no tile, upload, size, or rotation commits. */
@@ -111,6 +111,8 @@ export interface PatternPickerProps extends HoldProps {
   /** The kinds a pick may write, as `PaintInput`'s `kinds`: a tile kind left out has no swatch, and leaving out
    *  `image` drops the upload swatch. Default: every tile kind and `image`. */
   kinds?: readonly PaintKind[];
+  /** The editing subject. Changing it cancels a pending image import. */
+  owner?: unknown;
 }
 
 /** A new pattern in place of `of`, keeping the placement the picker's own controls don't set: its units, origin,
@@ -124,6 +126,19 @@ function carried(next: PatternPaint, of: PatternPaint): PatternPaint {
     ...(of.transform !== undefined && { transform: of.transform }),
     ...(of.opacity !== undefined && { opacity: of.opacity }),
   } as PatternPaint;
+}
+
+function sizedPreview(tile: TilePatternSpec, size: number): TilePatternSpec {
+  const scale = PREVIEW_SIZE / size;
+  switch (tile.kind) {
+    case 'hatch':
+    case 'crosshatch':
+      return { ...tile, size: PREVIEW_SIZE, ...(tile.lineWidth !== undefined && { lineWidth: tile.lineWidth * scale }) };
+    case 'dots':
+      return { ...tile, size: PREVIEW_SIZE, ...(tile.radius !== undefined && { radius: tile.radius * scale }) };
+    case 'chunks':
+      return { ...tile, size: PREVIEW_SIZE, ...(tile.chunkSize !== undefined && { chunkSize: tile.chunkSize * scale }) };
+  }
 }
 
 /**
@@ -147,11 +162,13 @@ export function PatternPicker(props: PatternPickerProps): ReactElement {
   const size = tile?.size ?? DEFAULT_TILE_SIZE;
   const extent = useImageExtent(image);
   const fileInput = useRef<HTMLInputElement>(null);
-  // Which file read may still commit: a later pick, of a file or a tile, or unmounting retires it.
   const reading = useLatestOnly();
+  const canUpload = offers('image') && !hold.refuses;
+  const { owner } = props;
+  useLayoutEffect(() => { reading.drop(); }, [reading, owner, canUpload]);
   // A read finishes renders later: it commits the value and calls the onChange it finds then.
   const latest = useRef({ value, onChange });
-  useEffect(() => { latest.current = { value, onChange }; });
+  useLayoutEffect(() => { latest.current = { value, onChange }; });
 
   const pick = (kind: TileKind): void => {
     reading.drop();
@@ -164,14 +181,16 @@ export function PatternPicker(props: PatternPickerProps): ReactElement {
     const file = e.target.files?.[0];
     // Cleared so picking the same file again still fires a change.
     e.target.value = '';
-    if (!file) return;
+    if (!file || !canUpload) return;
     const mine = reading.take();
     readImage(file).then(
       (read) => {
         const now = latest.current;
         if (mine()) now.onChange(carried(seedImagePattern(read), now.value));
       },
-      (err: unknown) => console.warn(`weasel PatternPicker: "${file.name}" could not be read as an image`, err),
+      (err: unknown) => {
+        if (mine()) console.warn(`weasel PatternPicker: "${file.name}" could not be read as an image`, err);
+      },
     );
   };
 
@@ -185,8 +204,8 @@ export function PatternPicker(props: PatternPickerProps): ReactElement {
       {hold.wrap(
         <div className={s.grid}>
           {TILE_KINDS.filter(offers).map((kind) => {
-            const preview: TilePatternSpec = { ...seedTile(kind, color), size: PREVIEW_SIZE };
             const selected = tile?.kind === kind;
+            const preview = selected ? sizedPreview(tile, size) : { ...seedTile(kind, color), size: PREVIEW_SIZE };
             return (
               <button
                 key={kind}
@@ -236,7 +255,7 @@ export function PatternPicker(props: PatternPickerProps): ReactElement {
         <>
           <SegmentedBar<number>
             items={image ? IMAGE_TILE_SIZES : TILE_SIZES}
-            value={extent ? Math.round(Math.max(extent.width, extent.height)) : tile ? size : null}
+            value={extent ? Math.max(extent.width, extent.height) : tile ? size : null}
             disabled={!tile && !extent}
             size="sm"
             aria-label="Tile size"

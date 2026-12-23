@@ -3,7 +3,7 @@ import type { BadgeProps } from './Badge';
 
 /**
  * A badge's props as it draws them: inside a `Powerline`, a badge with no `base` of its own takes the
- * powerline base, its left edge from the segment before it and its right from its own `endCap`, and the
+ * powerline base, its start edge from the segment before it and its end from its own `endCap`, and the
  * row's variant and size wherever it sets none.
  */
 export function usePowerlineProps({ endCap, ...props }: BadgeProps): BadgeProps {

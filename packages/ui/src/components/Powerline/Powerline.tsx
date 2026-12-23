@@ -10,7 +10,7 @@ import s from './Powerline.module.css';
 export interface PowerlineProps {
   /** The segments, in order: `Badge`s, or anything that calls `usePowerlineSegment`. */
   children?: ReactNode;
-  /** Left edge of the first segment. Defaults to 'flat'. */
+  /** Start edge of the first segment. Defaults to 'flat'. */
   startCap?: EdgeCap;
   /** Default size for every segment (a segment's own `size` wins). */
   size?: BadgeSize;
@@ -28,7 +28,7 @@ export interface PowerlineProps {
 /**
  * A row of chevron-linked badge segments, in the style of a shell powerline
  * prompt. Each child `Badge` draws on the powerline base: its `endCap` shapes
- * its own right edge and the next segment's left edge, so the run reads as one
+ * its own end edge and the next segment's start edge, so the run reads as one
  * continuous chain.
  *
  * Built for showing a path through a sequence of steps — the inspector uses
