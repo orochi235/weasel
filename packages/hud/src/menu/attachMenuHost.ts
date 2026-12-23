@@ -17,7 +17,7 @@ const NOWHERE: ReturnTo = { widget: null, visible: false };
  *  outside it closes the menu, as do focus leaving it, a wheel outside it, the
  *  window losing focus and a resize, all heard on the window of the canvas the
  *  hud is bound to. Closing while the menu holds focus gives focus back to the
- *  widget that held it when the menu opened, unless another widget took focus
+ *  widget that held it when the menu took it, unless another widget took focus
  *  meanwhile, and so does the detach this returns. */
 export function attachMenuHost(hud: Hud, host: MenuHost, options: AttachMenuHostOptions = {}): () => void {
   const opts = { ...options, toCanvas: options.toCanvas ?? hud.toCanvas, canvasSize: options.canvasSize ?? hud.canvasSize };
@@ -86,13 +86,17 @@ export function attachMenuHost(hud: Hud, host: MenuHost, options: AttachMenuHost
       if (open.entries !== entries) { entries = open.entries; widget.setEntries(open.entries); }
       return;
     }
-    if (!widget && !owed) returnTo = { widget: hud.focused, visible: hud.focusVisible };
     if (widget && hud.focused === widget) owed = true;
     drop();
     if (again) return;
-    if (open) install(open);
-    else if (owed) giveBack();
-    else returnTo = NOWHERE;
+    if (!open) {
+      if (owed) giveBack();
+      else returnTo = NOWHERE;
+      return;
+    }
+    // Read once the last menu is down, since its last edit's setter can have moved focus.
+    if (!owed) returnTo = { widget: hud.focused, visible: hud.focusVisible };
+    install(open);
   };
   const sync = () => {
     if (syncing) { again = true; return; }

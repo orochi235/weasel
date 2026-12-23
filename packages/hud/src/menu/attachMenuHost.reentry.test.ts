@@ -94,4 +94,28 @@ describe('attachMenuHost giving focus back', () => {
     expect(hud.focused).toBe(b);
     if (how === 'close') detach();
   });
+
+  it('gives focus back to the widget that held it when a replacement menu took it', () => {
+    const hud = createHud();
+    const host = fakeHost();
+    const a = focusable('a'), b = focusable('b');
+    hud.add(a);
+    hud.add(b);
+    hud.focus(a);
+    const detach = attachMenuHost(hud, host, opts);
+    const naming = (set: () => void): MenuEntry[] => [{ kind: 'text', key: 'name', label: 'Name', value: 'a', set }];
+    const editThenReplace = (set: () => void) => {
+      host.show(naming(set));
+      hud.focused!.onKey!(keydown('Enter'));
+      hud.focused!.onKey!(keydown('x'));
+      host.show([item('replacement')]);
+      host.close();
+    };
+    editThenReplace(() => {});
+    expect(hud.focused).toBe(a);
+    editThenReplace(() => { hud.focus(b, { visible: true }); });
+    expect(hud.focused).toBe(b);
+    expect(hud.focusVisible).toBe(true);
+    detach();
+  });
 });
