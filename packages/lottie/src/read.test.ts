@@ -261,6 +261,31 @@ describe('readLottie', () => {
     expect(warned(1)).toEqual([]);
   });
 
+  it('plays a time remap of many keys as each says: held, jumping, eased and straight', () => {
+    const line = { o: { x: [0], y: [0] }, i: { x: [1], y: [1] } };
+    const slow = { o: { x: [1], y: [0] }, i: { x: [1], y: [1] } };
+    const x = { a: 1, k: [{ t: 0, s: [0], ...line }, { t: 60, s: [60] }] };
+    const child = shapeLayer({ op: 90, ks: { ...shapeLayer({}).ks, p: { s: true, x, y: still(0) } } });
+    /** The inner frame shown at each of `frames`. */
+    const innerAt = (k: unknown[], frames: number[]) => {
+      const played = playLottie(anim([{ ty: 0, nm: 'pre', refId: 'inner', ip: 0, op: 90, tm: { a: 1, k } }], { op: 90, assets: [{ id: 'inner', layers: [child] }] }));
+      const id = played.idOf(leaves(played.imported.nodes)[0].id!);
+      const seen = frames.map((f) => {
+        played.at((f / 30) * 1000);
+        return Math.round(worldPoseOf(played.scene, id)!.x * 100) / 100 + 0;
+      });
+      played.dispose();
+      return { seen, warnings: played.warnings };
+    };
+    expect(innerAt([{ t: 0, s: [0], h: 1 }, { t: 30, s: [1], ...line }, { t: 60, s: [2] }], [1, 29, 31, 45, 70])).toEqual({ seen: [0, 0, 31, 45, 60], warnings: [] });
+    expect(innerAt([{ t: 10, s: [0], h: 1 }, { t: 10, s: [1], ...line }, { t: 40, s: [2] }], [5, 11, 40])).toEqual({ seen: [0, 31, 60], warnings: [] });
+    const eased = innerAt([{ t: 0, s: [0], ...slow }, { t: 30, s: [1], h: 1 }, { t: 60, s: [2] }], [15, 40, 61]);
+    const alone = innerAt([{ t: 0, s: [0], ...slow }, { t: 30, s: [1] }], [15]);
+    expect(eased.seen[0]).toBeCloseTo(alone.seen[0], 1);
+    expect(eased.seen.slice(1)).toEqual([30, 60]);
+    expect(eased.warnings).toEqual([expect.stringMatching(/keyed at every frame there/)]);
+  });
+
   it('records no moving transform for a group that draws nothing', () => {
     const turning = { a: 1, k: [{ t: 0, s: [0], o: { x: [0], y: [0] }, i: { x: [1], y: [1] } }, { t: 20, s: [90] }] };
     const empty = { ty: 'gr', nm: 'empty', it: [{ ty: 'rc', hd: true, p: still([0, 0]), s: still([10, 10]), r: still(0) }, shapeLayer({}).shapes[1], { ty: 'tr', r: turning }] };

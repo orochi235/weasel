@@ -78,11 +78,11 @@ How a time remap becomes a `ClipRemap`:
 | `tm` | `remap` |
 |---|---|
 | Not keyed | Frozen at its value: `window: [v, v + 1]`, `curve: { linear: [0, 0] }`, `length: 1`. |
-| Keyed, but every key holds one value, or every key is at one time | Frozen at the first key's value. |
+| Keyed, but every key holds one value | Frozen at that value. |
 | Two keys | `window` from the first key's value to the last's, `length` the time between them, `curve` the second key's easing. |
-| More keys | `window` from the least value to the greatest, `curve: { linear: points }` through every key, straight between them. An easing on any key after the first is warned of. |
+| More keys | `window` from the least value to the greatest, `curve: { linear: points }` through every key, a hold two points at one time. A span with an easing has a point at every whole frame, straight between frames, warned. |
 
-A keyed remap's track starts at its first key's time.
+A keyed remap's track starts at its first key's time, or a frame before where it jumps there.
 
 ### Keyframes and easing
 

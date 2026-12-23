@@ -10,7 +10,8 @@ import type { ClipRemap, ClipTrack } from '@weasel-js/animator';
 import type { Affine } from '@weasel-js/geom';
 import type { SvgNode } from '@weasel-js/svg';
 import { mintId, msOf, type ReadCtx } from './context';
-import { mapProp, readScalar, trackOf, type Prop } from './keys';
+import { flattened, laneOf } from './flatten';
+import { HOLD, mapProp, readScalar, trackOf, type Prop } from './keys';
 import type { RawAsset, RawLayer } from './json';
 import { shapeLayerNodes } from './shapes';
 import { chainOf } from './transform';
@@ -107,24 +108,28 @@ function remapRange({ rest, keys = [] }: Prop<number>): Span {
 /** A precomposition's tracks played through time remap `tm`, given in seconds of the precomposition against the layer's frames. */
 function remapped(layer: RawLayer, inner: ClipTrack[], ctx: ReadCtx): ClipTrack {
   const tm = remapOf(layer, ctx);
-  const freeze = (v: number): ClipRemap => ({ window: [v, v + 1], curve: { linear: [0, 0] }, length: 1 });
   const keys = tm.keys;
-  if (!keys) return { kind: 'timeline', at: 0, timeline: { tracks: inner }, remap: freeze(tm.rest) };
+  const frozen: ClipTrack = { kind: 'timeline', at: 0, timeline: { tracks: inner }, remap: { window: [tm.rest, tm.rest + 1], curve: { linear: [0, 0] }, length: 1 } };
+  if (!keys) return frozen;
   const [first, last] = [keys[0], keys[keys.length - 1]];
-  const values = keys.map((k) => k.value);
-  const [lo, hi] = [Math.min(...values), Math.max(...values)];
-  let remap: ClipRemap;
-  if (hi === lo || last.t === first.t) remap = freeze(first.value);
-  else if (keys.length === 2) {
-    remap = { window: [first.value, last.value], length: last.t - first.t, ...(last.ease[0] !== undefined ? { curve: last.ease[0] as ClipRemap['curve'] } : {}) };
-  } else {
-    if (keys.some((k, n) => n > 0 && k.ease[0] !== undefined)) {
-      ctx.warn(`layer "${layer.nm}"'s time remap eases between more than two keys, which the import carries as straight runs between them`);
-    }
-    const points = keys.map((k): [number, number] => [(k.value - lo) / (hi - lo), (k.t - first.t) / (last.t - first.t)]);
-    remap = { window: [lo, hi], length: last.t - first.t, curve: { linear: points } };
+  if (keys.length === 2 && last.t > first.t && last.value !== first.value) {
+    const remap: ClipRemap = { window: [first.value, last.value], length: last.t - first.t, ...(last.ease[0] !== undefined ? { curve: last.ease[0] as ClipRemap['curve'] } : {}) };
+    return { kind: 'timeline', at: first.t, timeline: { tracks: inner }, remap };
   }
-  return { kind: 'timeline', at: first.t, timeline: { tracks: inner }, remap };
+  const { rows, sampled } = flattened([laneOf(tm)], ctx.fr, (_from, _to, ease) => ease === undefined);
+  if (rows.every((r) => r.values[0] === rows[0].values[0])) return frozen;
+  if (sampled) ctx.warn(`layer "${layer.nm}"'s time remap eases between more than two keys; it is keyed at every frame there, straight between frames`);
+  // A jump at the very first key needs a frame before it to jump from.
+  const start = rows[1].t === rows[0].t ? first.t - msOf(1, ctx.fr) : first.t;
+  const values = rows.map((r) => r.values[0]);
+  const [lo, hi] = [Math.min(...values), Math.max(...values)];
+  const point = (value: number, t: number): [number, number] => [(value - lo) / (hi - lo), (t - start) / (last.t - start)];
+  const points = rows.flatMap((r, n) => [
+    ...(n === 0 ? [point(values[0], start)] : []),
+    ...(n > 0 && r.ease === HOLD ? [point(values[n - 1], r.t)] : []),
+    point(values[n], r.t),
+  ]).filter((p, n, all) => n === 0 || p[0] !== all[n - 1][0] || p[1] !== all[n - 1][1]);
+  return { kind: 'timeline', at: start, timeline: { tracks: inner }, remap: { window: [lo, hi], length: last.t - start, curve: { linear: points } } };
 }
 
 /** `raw`'s own content, drawn under `ctm`, its tracks pushed to `tracks`. */
