@@ -1,0 +1,47 @@
+import { createScene, type RectPose } from '@weasel-js/core';
+import { describe, expect, it } from 'vitest';
+import { withDiagramRegistry } from '../edge';
+import { labelSize } from '../edgeLabel';
+import { diagramScene } from '../fromData';
+import { offPageTagLook, offPageTagSize, offPageTagSpec } from '../offPage/tag';
+import { applyDiagramTheme, diagramStyleOf, setDiagramFontSize, setDiagramStyle } from './applyTheme';
+import { AB, THEMED } from './themeFixture';
+import { forkTheme, setThemeValue } from './themeEdit';
+import { DIAGRAM_THEMES } from './themes';
+import { DIAGRAM_THEME_KEY, type DiagramTheme } from './types';
+
+const night = DIAGRAM_THEMES.night!;
+const sized = (size: number) => setThemeValue(forkTheme(night), ['font', 'size'], size);
+const labelSized = (size: number): DiagramTheme => ({ ...forkTheme(night), label: { ...night.label, font: { family: 'Label', size } } });
+const TAG = `${AB}/offpage-from`;
+const TEXT = 'Page 2 · A';
+
+/** The themed fixture built in `theme`, with an off-page tag on its labeled connector. */
+function sceneIn(theme: DiagramTheme) {
+  const scene = createScene<unknown, 'main', RectPose>({
+    systemLayers: [{ id: 'main' }], initial: diagramScene(THEMED, { theme }) as never, registry: withDiagramRegistry(),
+  });
+  scene.add(offPageTagSpec(AB, 'from', TEXT, { ...offPageTagLook(theme), layer: 'main' }) as never);
+  scene.doc.set(DIAGRAM_THEME_KEY, theme);
+  return scene;
+}
+type Scene = ReturnType<typeof sceneIn>;
+const data = (scene: Scene, id: string) =>
+  scene.get(id as never)!.data as { text: string; style: { fontSize: number; fontFamily: string }; fill: { paint: { color: string } } };
+const sizeOf = (scene: Scene, id: string) => data(scene, id).style.fontSize;
+const boxOf = (scene: Scene, id: string) => {
+  const { width, height } = scene.get(id as never)!.pose;
+  return { width, height };
+};
+
+describe('choosing a role for a split connector', () => {
+  it('leaves its tags as they are, and a whole theme repaints them', () => {
+    const scene = sceneIn(labelSized(14));
+    scene.doc.set(DIAGRAM_THEME_KEY, night);
+    const before = scene.get(TAG as never)!.data;
+    setDiagramStyle(scene, [AB], 'accent');
+    expect(scene.get(TAG as never)!.data).toBe(before);
+    applyDiagramTheme(scene, DIAGRAM_THEMES.paper!);
+    expect(data(scene, TAG).fill.paint.color).toBe(DIAGRAM_THEMES.paper!.label.fill);
+  });
+});

@@ -228,7 +228,8 @@ const ownerOf = (node: ThemedNode): string | null =>
 /**
  * The new `data` for every node `theme` recolors: shapes, their text rows,
  * clusters and containers and their titles, connectors and their labels. Given
- * `ids`, only those boxes and connectors, and the text that belongs to them.
+ * `ids`, only those boxes and connectors, and the text that belongs to them, less
+ * their off-page tags, which take nothing from a role.
  * Given `from`, the theme the scene was in, text moves by the step between the
  * two themes' sizes, except where its owner's author set the size, and a
  * connector's end markers and trim move to the theme's where they are still
@@ -268,8 +269,7 @@ export function themeWrites(scene: ThemedScene, theme: DiagramTheme, ids?: Reado
       continue;
     }
     if (trait !== null && 'offPageTag' in trait) {
-      const edgeId = ownerOf(node);
-      if (ids === undefined || (edgeId !== null && ids.has(edgeId))) write(node.id, paintTag(data, theme, labelStep));
+      if (ids === undefined) write(node.id, paintTag(data, theme, labelStep));
       continue;
     }
     if (trait !== null && 'mark' in trait) continue;
