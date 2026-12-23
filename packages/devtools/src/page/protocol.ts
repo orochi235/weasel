@@ -194,7 +194,9 @@ export interface DevtoolsHistoryOp {
 export interface DevtoolsHistoryRecord {
   ts: number;
   step: 'push' | 'coalesce' | 'undo' | 'redo' | 'goto' | 'branch' | 'prune' | 'drop' | 'clear' | 'restore';
-  /** The entries the step pushed, merged into or walked across, in the order it touched them. */
+  /** The entries the step pushed, merged into or walked across, in the order it touched them. For a step that applies
+   *  something (a push, a coalesce, an undo, a redo, a goto), each entry's ops are what the step applied for it: a
+   *  coalesce's own, an undo's inverses. For the rest, they are the entry's forward ops. */
   entries: { id: string; label: string; opCount: number; ops: DevtoolsHistoryOp[] }[];
   /** How many entries the step touched, and ops among them: `entries` and each entry's `ops` may hold fewer. */
   entryCount: number;

@@ -156,10 +156,13 @@ only while a panel is connected. Each record is `{ ts, step, entries, position }
 - `step` — `push`, `coalesce` (a push merged into the entry on top), `undo`, `redo`, `goto`,
   `branch`, `prune`, `drop` (the redo entries `dropRedo` took), `clear` or `restore`.
 - `entries` — what the step pushed, merged into or walked across, in the order it touched them,
-  up to 50: each `{ id, label, opCount, ops }`, where `ops` holds up to 50 of the entry's ops as
+  up to 50: each `{ id, label, opCount, ops }`, where `ops` holds up to 50 ops as
   `{ kind, targets, summary }`. `kind` is the op's registered name (`kit:setPose`, a consumer's
-  `registerOp` kind); `targets` are the node ids its args address; `summary` is its args through
-  `serialize`. A coalesce lists the ops it brought, not the merged entry's.
+  `registerOp` kind); `targets` are the node ids its args address;
+  `summary` is its args through `serialize`. A step that applies something lists what it applied for the entry:
+  a push its ops, a coalesce the ops it brought (not the merged entry's), a redo or a forward `goto` the forward
+  ops, and an undo or a backward `goto` the inverses, named `revert:<kind>` for a scene op. `branch`, `prune`,
+  `drop`, `clear` and `restore` apply nothing and list the entry's forward ops.
 - `position` — entries applied, and entries in all, after the step.
 
 `get-history` also returns the position now, with `canUndo` and `canRedo`, and with
