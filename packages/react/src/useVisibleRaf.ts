@@ -61,7 +61,7 @@ export interface VisibleRaf {
   request(): void;
   /** Drop the outstanding request, held or scheduled. */
   cancel(): void;
-  /** Whether a frame would run right now. */
+  /** Whether a frame would run right now, going by the element the target names now. */
   isVisible(): boolean;
 }
 
@@ -99,7 +99,10 @@ export function useVisibleRafOnClock(
   const syncGateRef = useRef<() => void>(() => {});
   const { intersectingRef, syncObserver, syncRemoval, attach } = useRafTarget(optsRef, syncGateRef);
 
-  const isVisible = useCallback(() => gateOpen(optsRef.current, intersectingRef.current), [intersectingRef, optsRef]);
+  const isVisible = useCallback(() => {
+    syncObserver();
+    return gateOpen(optsRef.current, intersectingRef.current);
+  }, [intersectingRef, optsRef, syncObserver]);
 
   const documentOf = useCallback(() => documentFor(optsRef.current), [optsRef]);
   const { scheduleRaf, cancelRaf, hasStaleSchedule } = useScheduledFrame({
@@ -122,7 +125,6 @@ export function useVisibleRafOnClock(
   const syncGate = useCallback(() => {
     if (!aliveRef.current) return;
     listenTo(documentOf());
-    syncObserver();
     if (hasStaleSchedule()) cancelRaf();
     if (!isVisible()) {
       if (!suspendedRef.current) {
@@ -138,7 +140,7 @@ export function useVisibleRafOnClock(
     }
     syncRemoval(aliveRef.current && suspendedRef.current);
     if (pendingRef.current && !suspendedRef.current) scheduleRaf();
-  }, [cancelRaf, documentOf, hasStaleSchedule, isVisible, listenTo, optsRef, scheduleRaf, syncObserver, syncRemoval]);
+  }, [cancelRaf, documentOf, hasStaleSchedule, isVisible, listenTo, optsRef, scheduleRaf, syncRemoval]);
 
   const request = useCallback(() => {
     pendingRef.current = true;

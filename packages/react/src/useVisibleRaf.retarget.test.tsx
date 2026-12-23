@@ -1,7 +1,8 @@
 /** A loop whose target a descendant re-points without the host rendering again. */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { act, cleanup, render } from '@testing-library/react';
-import { type RefObject, useRef, useState } from 'react';
+import { type RefObject, useLayoutEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useVisibleRaf, type VisibleRaf } from './useVisibleRaf';
 
 let report: IntersectionObserverCallback | null = null;
@@ -124,5 +125,85 @@ it('drops a report queued for an earlier observation of the element it observes 
     view.unmount();
     a.remove();
     b.remove();
+  }
+});
+
+const placed = (top: number): HTMLElement => {
+  const el = document.body.appendChild(document.createElement('div'));
+  el.getBoundingClientRect = () => new DOMRect(0, top, 10, 10);
+  return el;
+};
+
+it('goes by the element its target names when the frame runs, not when it was requested', () => {
+  const [shown, offscreen] = [placed(0), placed(10_000)];
+  const target = { current: shown };
+  const queued: FrameRequestCallback[] = [];
+  const frame = vi.fn();
+  let loop!: VisibleRaf;
+  function Owner() {
+    loop = useVisibleRaf(frame, { target, requestFrame: (cb) => queued.push(cb), cancelFrame: () => {} });
+    return null;
+  }
+  const view = render(<Owner />);
+  const step = () => act(() => { for (const cb of queued.splice(0)) cb(16); });
+  try {
+    act(() => loop.request());
+    target.current = offscreen;
+    step();
+    expect(frame).not.toHaveBeenCalled();
+    expect(loop.isVisible()).toBe(false);
+    target.current = shown;
+    expect(loop.isVisible()).toBe(true);
+    act(() => report!([{ isIntersecting: true, target: shown } as unknown as IntersectionObserverEntry], null as never));
+    step();
+    expect(frame).toHaveBeenCalledOnce();
+  } finally {
+    view.unmount();
+    shown.remove();
+    offscreen.remove();
+  }
+});
+
+it('keeps the request of a paint loop an update points offscreen in the same frame', () => {
+  const [shown, offscreen] = [placed(0), placed(10_000)];
+  const queued = new Map<number, FrameRequestCallback>();
+  let handle = 0;
+  const clock = {
+    requestFrame: (cb: FrameRequestCallback) => { queued.set(++handle, cb); return handle; },
+    cancelFrame: (id: number) => { queued.delete(id); },
+  };
+  const paint = vi.fn();
+  let paintLoop!: VisibleRaf;
+  let updateLoop!: VisibleRaf;
+  let point!: (el: Element) => void;
+  function Painter() {
+    const [el, setEl] = useState<Element>(shown);
+    const target = useRef<Element | null>(null);
+    useLayoutEffect(() => { target.current = el; }, [el]);
+    point = setEl;
+    paintLoop = useVisibleRaf(paint, { ...clock, target });
+    return null;
+  }
+  function Updater() {
+    updateLoop = useVisibleRaf(() => flushSync(() => point(offscreen)), { ...clock, phase: 'update' });
+    return null;
+  }
+  const view = render(<><Painter /><Updater /></>);
+  const step = (time: number) => {
+    const due = [...queued.values()];
+    queued.clear();
+    for (const cb of due) cb(time);
+  };
+  try {
+    act(() => { paintLoop.request(); updateLoop.request(); });
+    step(16);
+    expect(paint).not.toHaveBeenCalled();
+    act(() => point(shown));
+    step(32);
+    expect(paint).toHaveBeenCalledOnce();
+  } finally {
+    view.unmount();
+    shown.remove();
+    offscreen.remove();
   }
 });
