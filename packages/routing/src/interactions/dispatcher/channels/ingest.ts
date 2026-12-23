@@ -54,7 +54,9 @@ export function ingestInput(core: DispatchCore): {
       altKey: e.altKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey,
     };
     const ctx = core.ctxNow();
-    return { event, winner: core.dispatcherNow().resolveOnly(event, ctx), ctx };
+    // A drag carrying nothing the kit reads is no drop's, though a binding naming no types would match it.
+    const winner = items.length > 0 ? core.dispatcherNow().resolveOnly(event, ctx) : null;
+    return { event, winner, ctx };
   };
 
   // Run for dragenter too: cancelling dragenter (WHATWG)
