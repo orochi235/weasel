@@ -8,25 +8,18 @@ import { lerp } from '../scalar';
  * arriving there (leaving, at a run's start); on a curve, the exact point and
  * the curve's own direction. Components past the table's
  * `dim` read 0. Clamps to the path; where two runs meet, answers the end of the
- * earlier one. A path with no length answers a zero tangent.
+ * earlier one. A path with no length answers its first point and a zero tangent.
  */
 export function pointAtLength(t: LengthTable, s: number): { point: [number, number, number]; tangent: [number, number, number] } {
   const { cum } = tableInternals(t);
+  if (!(t.total > 0)) {
+    const first = t.runs.findIndex((run) => run.points.length >= t.dim);
+    return { point: first < 0 ? [0, 0, 0] : at(t, first, 0), tangent: [0, 0, 0] };
+  }
   const len = Number.isNaN(s) ? 0 : Math.min(Math.max(s, 0), t.total);
+  // A run with no length ties with its neighbor, and the one drawn answers. The last with length ends at `total`.
   let r = 0;
-  while (r < cum.length) {
-    const end = t.runStart[r + 1];
-    const coversLength = t.total === 0 ? cum[r].length >= 2 : end > t.runStart[r];
-    if (coversLength && len <= end) break;
-    r++;
-  }
-  if (r === cum.length) r = -1;
-  if (r < 0) {
-    r = t.runs.length - 1;
-    while (r >= 0 && t.runs[r].points.length < t.dim) r--;
-    if (r < 0) return { point: [0, 0, 0], tangent: [0, 0, 0] };
-    return { point: at(t, r, 0), tangent: [0, 0, 0] };
-  }
+  while (!(t.runStart[r + 1] > t.runStart[r] && len <= t.runStart[r + 1])) r++;
   const c = cum[r];
   let lo = 0;
   let hi = c.length - 2;

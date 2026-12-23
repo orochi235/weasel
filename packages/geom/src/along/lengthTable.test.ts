@@ -163,6 +163,12 @@ describe('lengthTable', () => {
     expect(pointAtLength(table, 0)).toEqual({ point: [100, 0, 0], tangent: [1, 0, 0] });
   });
 
+  it('answers a path with no length at its first point, whether or not that subpath draws', () => {
+    for (const d of ['M10 20 M30 40', 'M10 20 L10 20 M30 40', 'M10 20 M30 40 L30 40']) {
+      expect(pointAtLength(pathLengthTable(pathFromD(d)), 0)).toEqual({ point: [10, 20, 0], tangent: [0, 0, 0] });
+    }
+  });
+
   it('anchorAtLength answers the later anchor where a pen lift sits at length 0', () => {
     const t = lengthTable([{ points: [0, 0, 0, 0], closed: false }, { points: [10, 0, 20, 0], closed: false }], 2);
     expect(anchorAtLength(t, 0)).toBe(2);
