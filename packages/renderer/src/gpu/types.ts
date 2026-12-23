@@ -194,8 +194,8 @@ export interface GpuProgram {
   set4f(name: string, x: number, y: number, z: number, w: number): void;
   set1i(name: string, x: number): void;
   /** `data` as `type`, all of it or `count` of its numbers from `offset`
-   *  (numbers, not elements of `type`), written from the uniform's start. A
-   *  matrix is column-major. */
+   *  (numbers, not elements of `type`), written from the uniform's start. The range must fit in
+   *  `data` and contain whole elements, or the write throws `RangeError`. A matrix is column-major. */
   set(name: string, type: GpuUniformType, data: GpuUniformData, offset?: number, count?: number): void;
   /** The texture a sampler samples; `index` names an element of a sampler array. */
   setTexture(name: string, texture: GpuTexture | null, index?: number): void;
