@@ -1306,8 +1306,8 @@ Written up: [Modes and capabilities](reference/05-input/19-modes-and-capabilitie
   workspace visual (`WorkspaceVisual`).
 - **Shipped modes.** Normal, path edit, free transform, text edit, crop (`DEFAULT_MODES`, `defaultModeById`).
 - **The registry and eligibility.** `createModeRegistry`, `activeModeOf`, `createActiveModeReader`,
-  `eligibleForMode`; `isContributionEligible` gates an assembled tool or contribution, and `isToolEligible`
-  a `ToolDef`.
+  `eligibleForMode`; `isToolEligible` gates a tool, as a `ToolDef` or assembled, and `isContributionEligible`
+  a contribution.
 - **The mode machine.** `createModeMachine`: enter, exit, leave, commit, cancel, discard, attach, detach; a
   strict mode is one undo step, and so is a soft mode that keeps a journal. `enterModeOn`, `canEnterModeOn`.
 - **Decorations and scoping.** Painters that belong to a mode (`createModeDecorations`); dimming what is out

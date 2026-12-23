@@ -199,13 +199,10 @@ Everything that only reads which mode is active takes a **`ReadonlyModeRegistry`
 
 | Function | Signature | Returns |
 |---|---|---|
-| `isToolEligible(reg, tool)` | `(ReadonlyModeRegistry, ToolLike) => boolean` | `eligibleForMode(reg.current(), tool.capabilities ?? [])`. `ToolLike` is `{ id, capabilities? }`: a `ToolDef` satisfies it. |
-| `isContributionEligible(reg, entry)` | `(ReadonlyModeRegistry, ContributionLike) => boolean` | The same over `entry.eligibility?.capabilities`. `ContributionLike` is `{ id, eligibility?: { capabilities? } }`: an assembled `Tool` satisfies it. |
+| `isToolEligible(reg, tool)` | `(ReadonlyModeRegistry, ToolLike) => boolean` | `eligibleForMode` of the active mode and every tag `tool` claims, in `capabilities` or `eligibility.capabilities`. `ToolLike` is `{ id, capabilities?, eligibility?: { capabilities? } }`: a `ToolDef`, an assembled `Tool`, and a contribution all satisfy it. |
+| `isContributionEligible(reg, entry)` | `(ReadonlyModeRegistry, ContributionLike) => boolean` | The same answer. `ContributionLike` is `ToolLike`. |
 | `activeModeOf(mode)` | `(ModeDefinition) => ActiveMode` | `{ id, allowedCapabilities }`: the shape a canvas gates on. `allowedCapabilities` is an `AllowedCapabilities`, `{ has(tag) }`, compiled once from the mode's patterns, with no list to give. |
 | `createActiveModeReader(registry)` | `(ReadonlyModeRegistry) => () => ActiveMode` | A reader returning the same object until the registry's version changes. `<SceneCanvas modes>` builds one. |
-
-**Pass an assembled `Tool` to `isContributionEligible`, not `isToolEligible`.** A `Tool` keeps its tags under
-`eligibility`, so `isToolEligible` reads no tags from it and answers true in every mode.
 
 **No registry is not the same answer everywhere.** A contribution or tool gate with no registry allows every
 entry. A rule (an action's `eligible`, or a chrome rule) with no registry sees mode `'normal'` and
