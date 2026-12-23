@@ -1,4 +1,5 @@
-import { type KeyboardEvent, type ReactElement, type ReactNode, useEffect, useRef } from 'react';
+import { type KeyboardEvent, type MouseEvent, type ReactElement, type ReactNode, useEffect, useRef } from 'react';
+import { isInControlWithin } from '@weasel-js/gestures';
 import { sideFaceOf, topFaceOf } from './isoGeometry';
 import s from './IsoTile.module.css';
 
@@ -39,7 +40,8 @@ export interface IsoTileProps {
   /** Given, the tile shows a pointer cursor, hears clicks, and is a button named by its `name`: it takes focus and
    *  answers Enter and Space. */
   onClick?: () => void;
-  /** Drawn after the faces, in the same coordinates: a marker on the tile. */
+  /** Drawn after the faces, in the same coordinates: a marker on the tile. A link or other control among them keeps its
+   *  own clicks and keys. */
   children?: ReactNode;
 }
 
@@ -56,7 +58,11 @@ export function IsoTile({
   const box = { x, y, width, height, depth };
   const { enter, leave, gain, lose } = useHeldUntilUnmount(onPointerEnter, onPointerLeave, onFocus, onBlur);
   const className = [s.tile, tone, onClick ? s.pickable : ''].filter(Boolean).join(' ');
+  const click = onClick && ((e: MouseEvent) => {
+    if (!isInControlWithin(e.target, e.currentTarget)) onClick();
+  });
   const press = onClick && ((e: KeyboardEvent) => {
+    if (e.target !== e.currentTarget) return;
     if (e.key !== 'Enter' && e.key !== ' ') return;
     e.preventDefault();
     if (!e.repeat) onClick();
@@ -64,7 +70,7 @@ export function IsoTile({
   const button = onClick ? { role: 'button', tabIndex: 0, 'aria-label': name, onKeyDown: press, onFocus: gain, onBlur: lose } : {};
   return (
     <g className={className} data-traced={traced ? '' : undefined} onPointerEnter={enter} onPointerLeave={leave}
-      onClick={onClick} {...button}>
+      onClick={click} {...button}>
       {title !== undefined && <title>{title}</title>}
       <rect className={s.face} x={x} y={y} width={width} height={height} />
       <polygon className={`${s.face} ${s.top}`} points={topFaceOf(box)} />

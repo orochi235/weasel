@@ -85,6 +85,17 @@ describe('IsoTile', () => {
     expect(click).toHaveBeenCalledTimes(1);
   });
 
+  it('leaves a control among its children its own clicks and keys, and hears a click on a plain marker', () => {
+    const click = vi.fn();
+    const g = draw({ title: 'd1', onClick: click, children: <><a href="#there"><circle r={1} /></a><rect className="mark" /></> });
+    const link = g.querySelector('a')!;
+    expect(fireEvent.keyDown(link, { key: 'Enter' })).toBe(true);
+    fireEvent.click(link.firstElementChild!);
+    expect(click).not.toHaveBeenCalled();
+    fireEvent.click(g.querySelector('.mark')!);
+    expect(click).toHaveBeenCalledTimes(1);
+  });
+
   it('draws its children after the faces', () => {
     const g = render(<svg><IsoTile {...BOX}><circle data-testid="dot" r={1} /></IsoTile></svg>).container.querySelector('g')!;
     expect(g.lastElementChild?.tagName).toBe('circle');
