@@ -289,11 +289,13 @@ export function wholeCases(antialias: boolean): void {
           const at = (s: CommandStroke): DrawCommand[] => (view
             ? [{ kind: 'group', transform: mat3.fromAffine(view), children: frame(path, { ...s, width: { px: 9 } }) }]
             : frame(path, s));
-          const untrimmed = paint(at(stroke), antialias, true).px;
-          expect(inked(untrimmed)).toBeGreaterThan(0);
+          const untrimmed = paint(at(stroke), antialias, true);
+          expect(untrimmed.programs).toBe(1);
+          expect(inked(untrimmed.px)).toBeGreaterThan(0);
           for (const trim of [{}, { start: 0, end: 1 }]) {
-            const whole = paint(at({ ...stroke, trim }), antialias, true).px;
-            expect(offCuts(whole, untrimmed, [], [], 0, 0), `${JSON.stringify(trim)}${view ? ' stretched' : ''}`).toEqual([]);
+            const whole = paint(at({ ...stroke, trim }), antialias, true);
+            expect(whole.programs).toBe(1);
+            expect(offCuts(whole.px, untrimmed.px, [], [], 0, 0), `${JSON.stringify(trim)}${view ? ' stretched' : ''}`).toEqual([]);
           }
         }
       });
