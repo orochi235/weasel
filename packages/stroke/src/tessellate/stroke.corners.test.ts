@@ -36,3 +36,16 @@ describe('a stroke on a far-out path with a cut corner and no origin', () => {
     expect(Math.min(...mesh.vertices.filter((_v, i) => i % 2 === 0))).toBeCloseTo(20_000, 1);
   });
 });
+
+describe('the anchors of a ribbon along a path with a cut corner', () => {
+  it('are the authored ones', () => {
+    const path = withCorner(
+      new PathBuilder().moveTo(0, 0).lineTo(100, 0).lineTo(100, 100).build(), 1, { shape: 'round', radius: 20 },
+    );
+    const mesh = tessellateStroke(path, base);
+    expect(new Set([...mesh.anchorA!, ...mesh.anchorB!])).toEqual(new Set([0, 1, 2]));
+    mesh.vertices.forEach((y, i) => {
+      if (i % 2 === 1 && y > 99.9) expect(mesh.anchorA![(i - 1) / 2]).toBe(2);
+    });
+  });
+});

@@ -12,4 +12,4 @@ export { extractPolylines, IMPLICIT_ANCHOR, anchorSlot, type Polyline, type Extr
 export { trimPolyline } from './trim';
 export { polylineAtCurve, type PolylinePlace } from './atCurve';
 export { anchorParamsBetween } from './anchorParams';
-export type { Mesh } from './mesh';
+export { withAuthoredAnchors, type Mesh } from './mesh';

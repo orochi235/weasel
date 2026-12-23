@@ -1,6 +1,6 @@
 import earcut from 'earcut';
 import { forEachSegment, PATH_M, PATH_L, PATH_Z, PATH_C, PATH_Q } from '../commands';
-import { resolveCorners } from '../paths/corners';
+import { resolveCornersWithSources } from '../paths/corners';
 import { coordsFrom, originFor } from '../paths/pathOrigin';
 import { rectToContour } from '../box';
 import type { Path, PolygonPath, RectPath } from '../path';
@@ -10,7 +10,7 @@ import {
   flattenCubicWithArcLen,
   flattenQuadraticWithArcLen,
 } from '../flatten';
-import type { Mesh } from './mesh';
+import { withAuthoredAnchors, type Mesh } from './mesh';
 import { IMPLICIT_ANCHOR } from './polyline';
 import { nonzeroContours, resolveEvenOdd, type FlattenedContours } from './crossings';
 import { nestRings, type Ring } from './nesting';
@@ -28,7 +28,8 @@ export interface TessellateOptions {
  *  line segments, then the resulting polygon triangulated. */
 export function tessellate(path: Path, opts: TessellateOptions = {}): Mesh {
   if (path.kind === 'rect') return tessellateRect(path);
-  const mesh = tessellatePolygon(resolveCorners(path), opts);
+  const { path: resolved, anchorSources } = resolveCornersWithSources(path);
+  const mesh = withAuthoredAnchors(tessellatePolygon(resolved, opts), anchorSources);
   return path.origin ? { ...mesh, origin: path.origin } : mesh;
 }
 

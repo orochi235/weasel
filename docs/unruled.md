@@ -6600,3 +6600,9 @@ Calls the lanes made without a ruling:
 
 - 2026-12-23 (the fixer's call): `pointAtLength` on a path that covers no distance answers the first subpath's point,
   even when that subpath is a lone `M` and a later one of no length has a segment. The later one used to answer.
+
+## Audit scour fix 1136 (2026-12-23): fill tessellation
+
+- 2026-12-23 (the fixer's call): `tessellate` and `tessellateStroke` number a mesh's `anchorA` and `anchorB` by the
+  path as authored. A point a cut corner adds is on that corner's anchor. `extractPolylines` keeps numbering the path
+  with its corners cut, since curve positions count that outline's segments; its doc says so.

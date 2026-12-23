@@ -54,7 +54,9 @@ export interface ExtractOptions {
 }
 
 /** Flatten each contour of a path to a straight-segment polyline, carrying the
- *  anchor parameterization per point. A rect yields one closed contour. */
+ *  anchor parameterization per point. A rect yields one closed contour. Anchor
+ *  ids number the path with its corners cut, as `resolveCornersWithSources`
+ *  answers it; map them through its `anchorSources` for the authored ones. */
 export function extractPolylines(path: Path, opts: ExtractOptions = {}): Polyline[] {
   if (path.kind === 'rect') return [extractRect(path)];
   return extractPolygon(resolveCorners(path), opts);
