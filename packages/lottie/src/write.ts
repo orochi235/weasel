@@ -8,9 +8,10 @@ import { dashPattern, tryParseColor } from '@weasel-js/paint';
 import { lossesOf } from '@weasel-js/registry';
 import { framedContentOf, svgBoundsOf, type SvgGroupNode, type SvgNode, type SvgPaint, type SvgPathNode, type SvgStroke } from '@weasel-js/svg';
 import {
-  createWarnOnce, nodeKindsIn, pathsIn, planClip, strokeLossWarning, strokelessTrimWarning, trimEdgesOf, trimsByLength, type Frame, type PlannedTrack,
+  createWarnOnce, nodeKindsIn, pathsIn, planClip, strokeLossWarning, strokelessTrimWarning, trimEdgesOf, trimsByLength, uniformScaleOf, type Frame, type PlannedTrack,
   type Warn,
 } from '@weasel-js/svg/internal';
+import { crossingsIn, SAME, sideIn } from './crossings';
 import { scalarOf } from './keyframes';
 import { lottieShapesOf } from './shape';
 import type {
@@ -119,21 +120,16 @@ function colorOf(paint: SvgPaint, alpha: number, what: string, warn: Warn): { c:
   return { c: held([r, g, b, 1]), o: held(a * (paint.opacity ?? 1) * alpha * 100) };
 }
 
-/** How much `ctm` scales a width: the square root of its area scale, exact where it scales evenly. */
-function widthScaleOf([a, b, c, d]: Affine): number {
-  return Math.sqrt(Math.abs(a * d - b * c));
-}
-
 /**
  * What a length of `leaf`'s stroke, its width or a dash, is multiplied by as written: into root units where its path is in
  * them, else left in its own, which its group scales.
  */
 function lengthScaleOf(stroke: SvgStroke, { ctm, placed }: Leaf, label: string, warn: Warn): number {
-  if (typeof stroke.width === 'number') return placed ? 1 : widthScaleOf(ctm);
+  if (typeof stroke.width === 'number') return placed ? 1 : uniformScaleOf(ctm);
   warn(`${label}'s stroke keeps its width on screen, which a Lottie stroke cannot; it is written as a width that scales with the animation`);
   if (!placed) return 1;
   warn(`${label}'s stroke keeps its width on screen under an uneven scale; it is written at the mean scale, which its group scales unevenly`);
-  return 1 / widthScaleOf(ctm);
+  return 1 / uniformScaleOf(ctm);
 }
 
 /** The `dash` of a stroke as Lottie lists it, each length times `scale`. An odd list is written twice over, as SVG repeats it. */
@@ -181,13 +177,14 @@ function edgeOf(track: PlannedTrack | undefined, rest: number): (t: number) => n
   const { still, frames } = track;
   if (still) return () => still.value as number;
   const keyed = { kind: 'sampled', keys: frames.map(({ t, value, easing }) => ({ t, value, easing })) } as SampledTrack<number>;
-  return (t) => sampleTrack(keyed, t) as number;
+  const built = new Map();
+  return (t) => sampleTrack(keyed, t, built) as number;
 }
 
 /**
  * A trim as Lottie's `tm`. lottie-web swaps `s` and `e` where `s > e`, drawing the span between
  * them where SVG draws nothing, so a trim that never moves and is empty is written as `s = e`, and
- * one whose edges cross at a frame Lottie draws warns.
+ * one whose edges cross while it plays, between two frames included, warns.
  */
 function trimOf(
   edges: [start: PlannedTrack | undefined, end: PlannedTrack | undefined], rest: readonly [number, number], label: string,
@@ -200,8 +197,11 @@ function trimOf(
     return { ty: 'tm', s: held(Math.min(startAt(0) * 100, e)), e: held(e), o: held(0), m: 2 };
   }
   const drawn = Array.from({ length: Math.ceil(op) + 1 }, (_, k) => (k * 1000) / fps);
-  const times = [...edges.flatMap((track) => track?.frames.map((f) => f.t) ?? []), ...drawn];
-  if (times.some((t) => startAt(t) > endAt(t))) {
+  const keyed = [...new Set(edges.flatMap((track) => track?.frames.map((f) => f.t) ?? []))].sort((a, b) => a - b);
+  const gap = (t: number): number => endAt(t) - startAt(t);
+  const passes = [...keyed, ...drawn].some((t) => gap(t) < -SAME)
+    || keyed.slice(1).some((t, n) => sideIn(gap, keyed[n], t) < 0 || crossingsIn(gap, keyed[n], t).length > 0);
+  if (passes) {
     warn(`${label}'s trim start passes its end while it plays; Lottie draws the span between them there, where SVG draws nothing`);
   }
   return { ty: 'tm', s: percentOf(start, rest[0] * 100, fps), e: percentOf(end, rest[1] * 100, fps), o: held(0), m: 2 };

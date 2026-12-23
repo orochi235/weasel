@@ -176,6 +176,10 @@ describe('writeLottie', () => {
         'a.trim.start': [{ t: 0, value: 0.2 }],
         'a.trim.end': [{ t: 0, value: 0.2 }, { t: 1000, value: 0.6 }],
       }],
+      'a start that eases ahead of its end inside one frame': [path('a'), {
+        'a.trim.start': [{ t: 101, value: 0.2 }, { t: 110, value: 0.6, easing: { bezier: [0, 1, 0, 1] } }],
+        'a.trim.end': [{ t: 101, value: 0.2 }, { t: 110, value: 0.6 }],
+      }],
     };
     const warned = Object.entries(cases).map(([name, [node, tracks]]) => {
       const warnings: string[] = [];
@@ -187,6 +191,7 @@ describe('writeLottie', () => {
       ['an own start above a tracked end', crossing],
       ['an end that dips below a held start mid-span', crossing],
       ['edges that never cross', []],
+      ['a start that eases ahead of its end inside one frame', crossing],
     ]);
   });
 
