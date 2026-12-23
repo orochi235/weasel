@@ -2,6 +2,7 @@
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { type InlineToken, parseInline } from '@weasel-js/ui/components/InlineMarkdown';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { ReadApi } from '../apiTable';
 import { readTypedoc, type TypedocDocs, type TypedocHref, typedocSource, withTypedoc } from './index';
@@ -728,10 +729,23 @@ describe('markdownOf', () => {
     expect(markdownOf(link('https://example.com/a (b)'), linker)).toBe('[the guide](https://example.com/a%20%28b%29)');
   });
 
-  it("prints a link's label as its text, whatever brackets or backticks it holds", () => {
+  it("keeps a link whole and its label's words intact, whatever brackets or backticks it holds", () => {
     const linker = { index: { exportOf: new Map() }, href: undefined } as unknown as Parameters<typeof markdownOf>[1];
-    const tag = (kind: string, text: string) => markdownOf([{ kind: 'inline-tag', tag: kind, text, target: 'https://example.com' }], linker);
-    expect(tag('@linkplain', 'array[T')).toBe('[array\\[T](https://example.com)');
-    expect(tag('@link', 'a`b')).toBe('[``a`b``](https://example.com)');
+    const read = (tag: string, text: string) =>
+      parseInline(markdownOf([{ kind: 'inline-tag', tag, text, target: 'https://example.com' }, { kind: 'text', text: ' or `null`' }], linker));
+    const linked = (...children: InlineToken[]) => [
+      { type: 'link', href: 'https://example.com', children },
+      { type: 'text', text: ' or ' },
+      { type: 'code', text: 'null' },
+    ];
+    expect(read('@linkplain', 'array[T')).toEqual(linked({ type: 'text', text: 'array[T' }));
+    expect(read('@linkplain', 'a`b')).toEqual(linked({ type: 'text', text: 'a`b' }));
+    expect(read('@link', 'a`b')).toEqual(linked({ type: 'text', text: 'a`b' }));
+    expect(read('@link', 'array[T')).toEqual(linked({ type: 'code', text: 'array[T' }));
+    for (const tag of ['@link', '@linkplain']) {
+      expect(read(tag, 'the `items[0]` entry')).toEqual(
+        linked({ type: 'text', text: 'the ' }, { type: 'code', text: 'items[0]' }, { type: 'text', text: ' entry' }),
+      );
+    }
   });
 });

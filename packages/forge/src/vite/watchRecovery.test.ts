@@ -142,13 +142,25 @@ describe('watchRecovery', () => {
     expect(warnings).toEqual([expect.stringContaining('[watch] part.css changed with no file event; serving the new text')]);
   });
 
-  // Vite replaces a sheet's imports in its graph only while it has one, so the edit keeps another.
-  it('stops recovering a stylesheet another one no longer imports', async () => {
+  it('stops recovering one of the stylesheets another one imported, once dropped', async () => {
     const files = { 'sheet.css': "@import './part.css';\n@import './keep.css';\n", 'part.css': '.part { top: 0px; }\n', 'keep.css': '.keep { top: 0px; }\n' };
     const { root, get, warnings } = await start([watchRecovery({ quietMs: Infinity })], files, undefined, ['**/*.css']);
     await get('/sheet.css');
     await get('/sheet.css');
     edit(join(root, 'sheet.css'), "@import './keep.css';\n.sheet { left: 0px; }\n");
+    expect(await get('/sheet.css')).toContain('left: 0px');
+    await get('/sheet.css');
+    await editAfterReads(join(root, 'part.css'), '.part { top: 1px; }\n');
+    await get('/sheet.css');
+    expect(warnings).toEqual([expect.stringContaining('[watch] sheet.css changed with no file event')]);
+  });
+
+  it('stops recovering the only stylesheet another one imported, which vite keeps in its graph', async () => {
+    const files = { 'sheet.css': "@import './part.css';\n", 'part.css': '.part { top: 0px; }\n' };
+    const { root, get, warnings } = await start([watchRecovery({ quietMs: Infinity })], files, undefined, ['**/*.css']);
+    await get('/sheet.css');
+    await get('/sheet.css');
+    edit(join(root, 'sheet.css'), '.sheet { left: 0px; }\n');
     expect(await get('/sheet.css')).toContain('left: 0px');
     await get('/sheet.css');
     await editAfterReads(join(root, 'part.css'), '.part { top: 1px; }\n');

@@ -189,20 +189,20 @@ export function markdownOf(parts: readonly TdPart[] | undefined, linker: Linker)
 
 function inlineTag(part: TdPart, { index, href }: Linker): string {
   if (!part.tag?.startsWith('@link')) return part.text;
-  const plain = part.tag === '@linkplain';
-  const { target } = part;
+  const { target, text } = part;
   const exported = typeof target === 'number' ? index.exportOf.get(target) : undefined;
   const to = typeof target === 'string' ? target : exported && href?.(exported);
-  if (!to) return plain ? part.text : codeSpan(part.text);
-  return `[${plain ? part.text.replace(/[\\[\]]/g, '\\$&') : codeSpan(part.text)}](${linkAddress(to)})`;
+  // A label with backticks of its own already says which of its words are code.
+  const label = part.tag === '@linkplain' || text.includes('`') ? labelText(text) : `\`${text}\``;
+  return to ? `[${label}](${linkAddress(to)})` : label;
 }
 
-/** `text` as a markdown code span, fenced past its longest run of backticks and padded where an edge would join it. */
-function codeSpan(text: string): string {
-  const fence = '`'.repeat(Math.max(0, ...(text.match(/`+/g) ?? []).map((run) => run.length)) + 1);
-  const pad = /^`|`$/.test(text) || /^ .*[^ ].* $/s.test(text) ? ' ' : '';
-  return `${fence}${pad}${text}${pad}${fence}`;
-}
+/**
+ * A tag's label as `InlineMarkdown` reads one: its code spans, shortcuts, and escapes as written, and any other
+ * backtick, bracket, or backslash escaped.
+ */
+const labelText = (text: string): string =>
+  text.replace(/`[^`]+`|<kbd>.+?<\/kbd>|\\[`*~[\]\\<]|[`[\]\\]/gs, (mark) => (mark.length === 1 ? `\\${mark}` : mark));
 
 /** `url` with its parentheses and whitespace percent-encoded, which would otherwise end a markdown link early. */
 const linkAddress = (url: string): string =>
