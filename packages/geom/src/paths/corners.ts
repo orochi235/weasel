@@ -57,7 +57,7 @@ function contourCuts(path: PolygonPath, c: Contour): (AnchorCut | null)[] {
     const outSeg = i < c.segs.length ? c.segs[i] : null;
     // An implicit start no index numbers takes a corner only through the twin a closing line left on it.
     const index = flatIndexOf(c, i) ?? (i === 0 ? c.twin : undefined);
-    if (!inSeg || !outSeg || inSeg === outSeg || index === undefined) return null;
+    if (!inSeg || !outSeg || index === undefined) return null;
     const tIn = tangentAt(inSeg, 1);
     const tOut = tangentAt(outSeg, 0);
     if (!tIn || !tOut) return null;
@@ -96,7 +96,8 @@ function clampTrims(c: Contour, wants: readonly number[], lengths: readonly numb
   for (;;) {
     let scale = 1, tight = -1;
     c.segs.forEach((_seg, k) => {
-      const ends = [k, (k + 1) % n].filter((e, j) => j === 0 || e !== k);
+      // On a contour of one segment both ends are the same anchor, whose cut takes its length from each.
+      const ends = [k, (k + 1) % n];
       const free = ends.reduce((sum, e) => sum + (done[e] ? 0 : wants[e]), 0);
       if (!(free > 0)) return;
       const taken = ends.reduce((sum, e) => sum + (done[e] ? trims[e] : 0), 0);
@@ -124,7 +125,7 @@ export function cornerFrames(path: PolygonPath): CornerFrame[] {
       const next = (i + 1) % n;
       const inLen = segLength(c.segs[prev]);
       const outLen = segLength(c.segs[i]);
-      const room = (len: number, j: number): number => len - Math.min(len, cuts[j]?.trim ?? 0);
+      const room = (len: number, j: number): number => (j === i ? len / 2 : len - Math.min(len, cuts[j]?.trim ?? 0));
       out.push({
         ...cut.frame,
         trim: cut.trim,

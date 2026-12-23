@@ -258,3 +258,18 @@ function signedArea(pts: number[][]): number {
   }
   return a / 2;
 }
+
+it('rounds the sharp seam of a closed loop of one cubic, its two setbacks sharing the segment', () => {
+  const loop = pathFromD('M0 0 C100 0 0 100 0 0 Z');
+  const cut = withCorner(loop, 0, { shape: 'round', radius: 10 });
+  const frame = cornerFrameAt(cut, 0)!;
+  expect(frame.trim).toBe(10);
+  expect(frame.halfAngle).toBeCloseTo(Math.PI / 4, 6);
+  const [corner] = cornerCuts(cut);
+  expect(corner.start.x).toBeCloseTo(0, 0);
+  expect(corner.start.y).toBeGreaterThan(9);
+  expect(corner.end.x).toBeGreaterThan(9);
+  expect([loop, cut].map((p) => pathContainsPoint(p, 1, 1))).toEqual([true, false]);
+  const deep = cornerFrameAt(withCorner(loop, 0, { shape: 'round', radius: 1000 }), 0)!;
+  expect(deep.trim).toBeCloseTo(frame.maxTrim, 9);
+});
