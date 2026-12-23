@@ -27,9 +27,10 @@ import { createEmitter } from '@weasel-js/registry';
 import type { Action } from '../actions/action';
 import { reportDeadClaim, type InputEvent } from './matcher';
 import { buildDispatchRecord } from './buildDispatchRecord';
-import { createGestureFacts } from './gestureFacts';
-import { endAllGestures, invokeAction, isHeldAgain, pumpGesture, type GestureRun } from './gestureRun';
+import type { PassedOn } from './gestureRecord';
+import { endAllGestures, isHeldAgain, pumpGesture, type GestureRun } from './gestureRun';
 import { handOff } from './handOff';
+import { invokeAction } from './startGesture';
 import { createInFlightGestures } from './inFlightGestures';
 import { createUiOngoing } from './uiOngoing';
 import { bindsInKeymap, explain, firesInKeymap, keymapSettledRecord, resolveAll, resolveOnly, unwalkedRecord } from './predict';
@@ -86,7 +87,6 @@ export function createDispatcher(opts?: {
   getAction?: (id: string) => Action | undefined;
 }): Dispatcher {
   const inFlight = createInFlightGestures(() => notify());
-  const facts = createGestureFacts();
 
   /** Subscribers fired after every state mutation. Layers that read from
    *  `inFlight()` use this to know when to re-render. */
@@ -109,11 +109,10 @@ export function createDispatcher(opts?: {
   let routedToLocal: DispatcherContext['toLocal'];
 
   const run: GestureRun = {
-    inFlight, facts, viewId: () => routedView, apple: () => routedApple, toLocal: () => routedToLocal, opened: new Map(),
-    endings: 0,
+    inFlight, viewId: () => routedView, apple: () => routedApple, toLocal: () => routedToLocal, endings: 0,
   };
-  const invoking = (event: InputEvent, routed?: KeymapRouted): Attempt =>
-    (match, action, deps, params) => invokeAction(run, event, match, action, deps, params, routed);
+  const invoking = (event: InputEvent, routed?: KeymapRouted, taken?: PassedOn): Attempt =>
+    (match, action, deps, params) => invokeAction(run, event, match, action, deps, params, routed, taken);
 
   /** Route `event` under `ctx`'s view, platform and mapping, and restore the outer input's after, so a dispatch an
    *  action makes from inside another leaves the outer walk's later candidates their own. */
@@ -131,8 +130,8 @@ export function createDispatcher(opts?: {
 
   function handleRouted(event: InputEvent, ctx: DispatcherContext): 'handled' | 'unhandled' {
     const pumped = pumpGesture(run, event, ctx.keyReach);
-    if (pumped === 'pass') return handOff(run, event, ctx, invoking, inFlight.engagedOwners);
-    if (pumped !== undefined) return pumped;
+    if (pumped === 'pass' && event.kind === 'pointermove') return handOff(run, event, ctx, invoking, inFlight.engagedOwners);
+    if (pumped !== undefined && pumped !== 'pass') return pumped;
 
     if (event.kind === 'hover') return hover(event, ctx);
 

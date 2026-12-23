@@ -434,7 +434,7 @@ From `@weasel-js/routing`'s root; none needs React.
 
 `packages/routing/package.json`, `src/index.ts`, `src/react.ts`, and `src/internal.ts`;
 `packages/routing/src/interactions/dispatcher/`: `dispatcher.ts`, `dispatcherApi.ts`, `ranking.ts`, `walk.ts`,
-`matcher.ts`, `predict.ts`, `handOff.ts`, `gestureRun.ts`, `gestureIds.ts`, `inFlightGestures.ts`,
+`matcher.ts`, `predict.ts`, `handOff.ts`, `startGesture.ts`, `gestureRun.ts`, `gestureRecord.ts`, `gestureIds.ts`, `inFlightGestures.ts`,
 `invokerFit.ts`, `deferredStart.ts`, `uiOngoing.ts`, `dispatchRecord.ts`, `dispatchTrace.ts`,
 `useGestureDispatcher.tsx`, `gestureDispatcherOptions.ts`, `attachInput.ts`, `dispatchCore.ts`,
 `trackDispatchers.ts`, `dispatcherWatch.ts`, `underPointer.ts`, `useKeyLease.ts`, `usePageActions.ts`, and

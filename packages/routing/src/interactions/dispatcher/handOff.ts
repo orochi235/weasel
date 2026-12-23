@@ -2,7 +2,8 @@
 import { buildDispatchRecord } from './buildDispatchRecord';
 import type { DispatcherContext } from './dispatcherApi';
 import { gestureIdFor } from './gestureIds';
-import { endPassed, notePassed, pumpGesture, type GestureRun } from './gestureRun';
+import type { PassedOn } from './gestureRecord';
+import { endPassed, feedMove, type GestureRun } from './gestureRun';
 import type { InputEvent } from './matcher';
 import { routedAgain, type KeymapRouted } from './keymapRoute';
 import { rank, walk, type Attempt } from './walk';
@@ -12,27 +13,33 @@ import { rank, walk, type Attempt } from './walk';
  *  ends. */
 export function handOff(
   run: GestureRun,
-  event: InputEvent,
+  event: InputEvent & { kind: 'pointermove' },
   ctx: DispatcherContext,
-  invoking: (event: InputEvent, routed: KeymapRouted) => Attempt,
+  invoking: (event: InputEvent, routed: KeymapRouted, taken: PassedOn) => Attempt,
   engaged: () => ReadonlySet<string>,
 ): 'handled' {
-  for (let endings = run.endings, passed = endPassed(run, event); passed !== null; passed = endPassed(run, event)) {
+  const { inFlight, endings } = run;
+  const gestureId = gestureIdFor(event);
+  for (let record = inFlight.recordOf(gestureId); record?.drag !== undefined;) {
+    const { event: press, routed } = record.drag;
+    const taken = endPassed(run, event, record, record.drag);
     // The passing handle's `onEnd` ended every gesture, or opened a drag of its own in this slot, which keeps it: the
     // drag is not passed on.
-    if (run.endings !== endings || run.inFlight.handles.has(gestureIdFor(event))) break;
-    const { event: press, skip, routed } = passed;
-    const invoke = invoking(press, routed);
+    if (run.endings !== endings || inFlight.handles.has(gestureId)) break;
+    const invoke = invoking(press, routed, taken);
     const pressCtx = routedAgain(ctx, routed);
     const trace = ctx.trace?.recording() ? ctx.trace : null;
     const r = rank(press, pressCtx, engaged(), trace !== null);
     const walked = walk(r, press, pressCtx, (match, action, deps, params) => (
-      skip.has(action.id) ? 'empty-handle' : invoke(match, action, deps, params)
+      taken.passed.has(action.id) ? 'empty-handle' : invoke(match, action, deps, params)
     ), false);
+    // The taker's by the set it was handed: a callback may have put another drag in the slot, or passed this one on again.
+    const taker = inFlight.recordOf(gestureId);
+    const took = taker?.drag?.passed === taken.passed;
     // The press ranked again, as a record of its own: which action took the drag, and over which.
     trace?.push(buildDispatchRecord([{ r, walked }], press, pressCtx, false, walked.stop === 'fired' ? 'handled' : 'unhandled'));
-    notePassed(run, event, passed);
-    if (pumpGesture(run, event) !== 'pass') break;
+    if (!took || inFlight.recordOf(gestureId) !== taker || feedMove(run, event) !== 'pass') break;
+    record = taker;
   }
   return 'handled';
 }

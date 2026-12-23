@@ -321,7 +321,7 @@ wants it.
 
 `packages/routing/src/interactions/actions/`: `invoker.ts`, `overlay.ts`, `useOngoingAction.ts`, `handleWith.ts`,
 `showPreview.ts`, `holdPreview.ts`, `bindingOpts.ts`, `tuning.ts`, and `lastOperation.ts` (the `replay` keeper);
-`packages/routing/src/interactions/dispatcher/`: `gestureRun.ts`, `handOff.ts`, `deferredStart.ts`,
+`packages/routing/src/interactions/dispatcher/`: `startGesture.ts`, `gestureRun.ts`, `handOff.ts`, `deferredStart.ts`,
 `inFlightGestures.ts`, `uiOngoing.ts`, `invocationCtx.ts` (`uiInvocationCtx`, `endingCtx`,
 `withReleaseSampled`), `dispatcherApi.ts`, `dispatcher.ts`, `attachInput.ts`, and `channels/pointer.ts`;
 `packages/routing/src/interactions/pointerSession/pointerSession.ts`; `packages/routing/src/interactions/handleDrag/handleDrag.ts`;
