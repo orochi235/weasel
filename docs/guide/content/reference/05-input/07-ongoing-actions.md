@@ -63,9 +63,9 @@ Rules that bite:
   dispatcher reads it as "matched but decided at runtime not to handle this" and walks on to the next candidate
   ([§5.6](06-the-dispatcher.md#the-walk)). Return `{}` from `start` for a missing dep, the wrong affordance, or
   the wrong selection. A handle with only `replay`, `params`, `autoPan`, or `previewHidesSource` is empty too.
-- **Deps come once.** `start`'s `ctx.deps` is the action's deps; every `onMove` and `onEnd` from a gesture gets an
-  empty bag, so close over what `start` was given. A UI-driven handle is the exception: its updates and end carry
-  the deps it began with.
+- **Deps come once.** `start`'s `ctx.deps` is the action's deps, so close over what it was given: every later
+  callback from a gesture gets an empty bag. A UI-driven handle's updates and end carry the deps it began with,
+  except when a cancel-all ends it, with an empty bag.
 - **The handle is out of flight before `onEnd` runs,** so an `onEnd` that reads the dispatcher sees it gone. A
   throw from `start`, `onMove`, `onWheel`, `onEnd`, or `subscribe` is logged with `console.error` and leaves
   nothing in flight.

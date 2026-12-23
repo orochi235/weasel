@@ -112,8 +112,10 @@ export interface InvocationCtx<P = Record<string, unknown>> {
    */
   screen?: Point2;
   modifiers: ModifierState;
-  /** The action's deps on `start`. A gesture's `onMove` and `onEnd` are handed
-   *  an empty bag, so a handle commits through the deps its `start` was given. */
+  /** The action's deps on `start`. A gesture's later callbacks are handed an
+   *  empty bag. A UI control's updates and end carry the deps it began with,
+   *  except when a cancel-all ends it, with an empty bag. So for both, a handle
+   *  commits through the deps its `start` was given. */
   deps: ActionDeps;
   drag?: {
     start: WorldPoint;
