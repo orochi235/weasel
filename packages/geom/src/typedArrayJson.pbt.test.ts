@@ -86,7 +86,7 @@ describe('typed arrays through JSON, property', () => {
   }, TIMEOUT);
 });
 
-it('writes the same JSON from both entry points after value conversion', () => {
+it('writes the same JSON from both entry points after value conversion', async () => {
   class Payload {
     constructor(readonly data: unknown) {}
   }
@@ -97,7 +97,7 @@ it('writes the same JSON from both entry points after value conversion', () => {
     value.map((entry) => new Payload(entry)),
     value.map((entry) => ({ toJSON: () => entry })),
   );
-  fc.assert(fc.property(fc.array(converted, { maxLength: 8 }), (entries) => {
+  await fc.assert(fc.property(fc.array(converted, { maxLength: 8 }), (entries) => {
     expect(JSON.stringify(entries, typedArrayReplacer)).toBe(JSON.stringify(tagTypedArrays(entries)));
   }), RUNS);
 }, TIMEOUT);
