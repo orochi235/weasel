@@ -37,9 +37,9 @@ export interface AreaSelectDep {
    *  not entered, as a click picks. Absent means `id` itself. */
   targetOf?(id: string): string;
   /** Return the current selection id list. */
-  getSelection(): NodeId[];
+  getSelection(): readonly NodeId[];
   /** Replace the current selection. */
-  setSelection(ids: NodeId[]): void;
+  setSelection(ids: readonly NodeId[]): void;
 }
 
 /**
@@ -67,7 +67,7 @@ export interface LassoSelectDep {
    *  not entered, as a click picks. Absent means `id` itself. */
   targetOf?(id: string): string;
   /** Return the current selection id list. */
-  getSelection(): string[];
+  getSelection(): readonly string[];
   /** Replace the current selection. */
-  setSelection(ids: string[]): void;
+  setSelection(ids: readonly string[]): void;
 }

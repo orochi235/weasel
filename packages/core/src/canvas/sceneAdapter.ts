@@ -80,10 +80,10 @@ function scenePoseReads<TData, TLayer extends string, TPose>(scene: Scene<TData,
  *  `setSelection`. Matches `useSelection().adapterMethods` plus an imperative
  *  read; pass `useSelection()` itself or `selection.adapterMethods`. */
 export interface SceneAdapterSelection {
-  get?(): string[];
-  set?(ids: string[]): void;
-  getSelection?(): string[];
-  setSelection?(ids: string[]): void;
+  get?(): readonly string[];
+  set?(ids: readonly string[]): void;
+  getSelection?(): readonly string[];
+  setSelection?(ids: readonly string[]): void;
 }
 
 /** Everything the interaction layer can ask of a scene, as one type: the
@@ -122,8 +122,8 @@ export type SceneCanvasAdapter<TData, TLayer extends string, TPose> =
       childFrame?(id: string, world: TPose): TPose;
       /** The `pickId` a node's paint carries into an id frame: `scenePickIds`. */
       pickIdOf?(id: string): number;
-      getSelection(): string[];
-      setSelection(ids: string[]): void;
+      getSelection(): readonly string[];
+      setSelection(ids: readonly string[]): void;
       insertNode(node: Node<TData, TLayer, TPose>, index?: number): void;
       removeNode(id: string): void;
       /** Replace a node's `data` — what a `setData` op writes through. */
@@ -183,7 +183,7 @@ export function sceneToAdapter<TData, TLayer extends string, TPose>(
 ): SceneCanvasAdapter<TData, TLayer, TPose> {
   const sel = options.selection;
   const getSelection = sel?.getSelection ?? sel?.get ?? (() => [...scene.getSelection()] as string[]);
-  const setSelection = sel?.setSelection ?? sel?.set ?? ((ids: string[]) => scene.setSelection(ids.map(asNodeId)));
+  const setSelection = sel?.setSelection ?? sel?.set ?? ((ids: readonly string[]) => scene.setSelection(ids.map(asNodeId)));
   const d = (options.poseDescriptor ?? AUTO_POSE_DESCRIPTOR) as PoseDescriptor<TPose>;
   const poseBounds = (p: TPose, node: unknown): Bounds =>
     visualBoundsViaDescriptor(p, poseDescriptorForNode(d, node));

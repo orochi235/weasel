@@ -37,9 +37,9 @@ export type SvgUnpacker = (
  * (`IngestCtx.clipboard`). Built by `<SceneCanvas>` from its own synthesized
  * adapter + the `ingestion.clipboard` prop; absent when the consumer set
  * `ingestion.clipboard.enabled === false` or the adapter lacks `commitPaste`.
- * Absence makes the handler decline inert (dwarn, nothing ingested) — its
- * matched items were already consumed at match time and do not fall through
- * to other handlers.
+ * Absent, the handler still claims the raw weasel JSON flavors and declines
+ * them inert (dwarn, nothing ingested), while a `text/plain` SVG carrying the
+ * payload is left to `kit:svg`, which places it as a picture.
  */
 export interface ClipboardIngestCtx {
   /** The hosting canvas's adapter — `commitPaste` materializes the pasted

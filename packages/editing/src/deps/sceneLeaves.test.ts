@@ -1,7 +1,7 @@
 /** `createSceneBooleansAdapter`: Pathfinder results over a scene's leaves — where they go, what they keep, and in
  *  which frame they are stored. */
 import { describe, it, expect } from 'vitest';
-import { asNodeId, createScene, defaultCommitAdapter, pathFromD, rectPath, type NodeId, type Path, type Scene } from '@weasel-js/core';
+import { asNodeId, createScene, defaultCommitAdapter, nodeShapesOf, pathFromD, rectPath, type NodeId, type Path, type Scene } from '@weasel-js/core';
 import { applyBooleanOp } from '../booleans';
 import { createSceneBooleansAdapter, type SceneLeafReads } from './sceneLeaves';
 
@@ -12,7 +12,7 @@ type Pose = { x: number; y: number; width: number; height: number };
 function readsOf(scene: Scene<Data, 'default', Pose>): SceneLeafReads {
   const selection = {
     getSelection: () => [...scene.getSelection()],
-    setSelection: (ids: NodeId[]) => scene.setSelection(ids),
+    setSelection: (ids: readonly NodeId[]) => scene.setSelection(ids),
   };
   return {
     scene: () => scene as unknown as Scene<unknown, string, unknown>,
@@ -121,6 +121,22 @@ describe('createSceneBooleansAdapter', () => {
     expect(made.data.fill).toEqual({ paint: { color: '#f00' } });
     expect(made.data.stroke).toBeUndefined();
     expect(made.pose).toMatchObject({ x: -5, width: 30 });
+  });
+});
+
+describe('createSceneBooleansAdapter over an outlined leaf', () => {
+  it('offers no outline for a locked one, as it offers no path for a locked path leaf', () => {
+    const { scene, adapter } = setup();
+    nodeShapesOf(scene).register({
+      id: 'test:outlined',
+      matches: (node: { data: Data }) => node.data.label === 'outlined',
+      paint: () => [],
+      outline: () => ({ path: () => rectPath(0, 0, 10, 10), fill: true }),
+    } as never);
+    scene.add({ id: asNodeId('t'), kind: 'mark', layer: 'default', pose: { x: 0, y: 0, width: 10, height: 10 }, data: { label: 'outlined' } });
+    expect(adapter.getOutline(asNodeId('t'))).toBeDefined();
+    scene.setLocked(asNodeId('t'), true);
+    expect(adapter.getOutline(asNodeId('t'))).toBeUndefined();
   });
 });
 

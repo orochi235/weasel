@@ -4,7 +4,7 @@ import type { NodeId } from '@weasel-js/core';
 import { dispatchApplyBatch } from '@weasel-js/core';
 import type { ClipboardSnapshot, InsertAdapter, PasteOmission } from '@weasel-js/core/engine';
 import type { WorldPoint } from '@weasel-js/routing';
-import { materializePaste } from './materializePaste';
+import { materializePaste, pasteAgainSource, rememberPaste, type PastedRun } from './materializePaste';
 import type { ClipboardFlavors } from './osClipboard';
 import { useClipboard } from './useClipboard';
 
@@ -60,16 +60,16 @@ export function useClipboardOps<TNode extends { id: string }>(
 ): UseClipboardOpsReturn {
   const { getSelection, onPaste, onPasteOmitted, pasteLabel = 'Paste', getDropPoint, produceFlavors, jsonReplacer } = options;
   const live = useLatest({ adapter, getSelection, onPasteOmitted, pasteLabel });
-  // A paste the adapter could not snapshot yet: its ids, and the created nodes handed back in their place.
-  const unread = useRef<{ ids: string[]; created: readonly unknown[] } | null>(null);
+  // The last paste, while `useClipboard` still holds the items it handed back.
+  const last = useRef<PastedRun | null>(null);
   const copy = useCallback((ids: readonly string[]) => {
     const snap = live.current.adapter.snapshotSelection;
     return snap ? snap.call(live.current.adapter, [...ids]).items : null;
   }, [live]);
   const paste = useCallback((items: readonly unknown[], at: { dropPoint?: WorldPoint }) => {
     const { adapter: a, getSelection: selected, onPasteOmitted: omitted, pasteLabel: label } = live.current;
-    const source = flushedSnapshot(a, unread.current, items) ?? items;
-    unread.current = null;
+    const source = last.current?.items === items ? pasteAgainSource(a, last.current) : items;
+    last.current = null;
     const result = materializePaste(a, { items: [...source] }, {
       currentSelection: selected(),
       dropPoint: at.dropPoint,
@@ -77,13 +77,8 @@ export function useClipboardOps<TNode extends { id: string }>(
     });
     if (!result) return null;
     dispatchApplyBatch(a, result.ops, label);
-    // A snapshot captures roots in world, as a copy does; a created node's pose is local to the page or container
-    // it landed in. A React-state adapter has not flushed the insert yet, so its created nodes stand in until the
-    // next paste snapshots them again.
-    const again = a.snapshotSelection?.call(a, [...result.newIds]).items ?? [];
-    if (again.length > 0) return { ids: result.newIds, items: again };
-    unread.current = { ids: result.newIds, created: result.created };
-    return { ids: result.newIds, items: result.created };
+    last.current = rememberPaste(a, result);
+    return { ids: result.newIds, items: last.current.items };
   }, [live]);
   return useClipboard<unknown>({
     getSelection,
@@ -96,14 +91,3 @@ export function useClipboardOps<TNode extends { id: string }>(
   });
 }
 
-/** The world-space snapshot of the paste `unread` names, now that the adapter holds it, when `items` are still the
- *  created nodes that paste handed back; else `null`. */
-function flushedSnapshot<TNode extends { id: string }>(
-  adapter: InsertAdapter<TNode>,
-  unread: { ids: string[]; created: readonly unknown[] } | null,
-  items: readonly unknown[],
-): readonly unknown[] | null {
-  if (unread === null || unread.created !== items) return null;
-  const now = adapter.snapshotSelection?.call(adapter, [...unread.ids]).items ?? [];
-  return now.length > 0 ? now : null;
-}

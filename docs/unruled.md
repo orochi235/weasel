@@ -6899,3 +6899,14 @@ Calls the lanes made without a ruling:
   modes. Any story component that reads `useThemeOptional`, such as `useHud`, now follows the selected theme too
   rather than its built-in fallback.
 
+## Audit scour fix 1173 (2026-12-23): weasel copies on a canvas that cannot paste
+
+- 2026-12-23 (the fixer's call): on a canvas that cannot paste a weasel copy (`ingestion.clipboard.enabled` false, or an
+  adapter without `commitPaste`), a `text/plain` SVG carrying the copy in its `<metadata>` lands through `kit:svg` as a
+  picture, while the raw weasel JSON flavors (the custom MIME, and `text/plain` JSON) are still claimed and declined
+  inert, so they never land as a text node. A content handler's predicate `match` is handed the arrival's ctx to decide
+  this, and none when `couldClaim` asks.
+- 2026-12-23 (the fixer's call): `SelectionApi.get()` and `adapterMethods.getSelection()` answer the store's own array
+  typed `readonly NodeId[]`, and every selection getter and setter in core's adapter contracts reads and takes
+  `readonly` arrays, rather than `get()` handing out a copy per read: stores keep their array's identity on purpose for
+  readers that compare by it, as `applyClick`'s range anchor now does. A caller that sorts or pushes copies first.

@@ -11,7 +11,7 @@ const ignore = (): void => {};
  * moves it. One view per store.
  */
 export const viewerSelection = createPart((store: SelectionStore): SelectionApi => {
-  const get = (): NodeId[] => store.getSelection() as NodeId[];
+  const get = (): readonly NodeId[] => store.getSelection();
   return {
     get current() { return get(); },
     get,

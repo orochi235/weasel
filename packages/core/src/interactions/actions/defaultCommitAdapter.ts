@@ -19,8 +19,8 @@ import type { OperandsDep } from './operands';
 
 /** The selection reads and writes a commit adapter takes. */
 export interface CommitSelectionMethods {
-  getSelection: () => NodeId[];
-  setSelection: (ids: NodeId[]) => void;
+  getSelection: () => readonly NodeId[];
+  setSelection: (ids: readonly NodeId[]) => void;
 }
 
 /** Build the adapter the default actions commit through when the consumer

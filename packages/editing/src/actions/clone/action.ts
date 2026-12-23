@@ -224,7 +224,7 @@ export const cloneAction: Action & { requires: string[] } = inPlane({
 
         if (!selection || !scene) return null;
 
-        const ids = selection.get() as NodeId[];
+        const ids = selection.get();
         if (ids.length === 0) return null;
 
         // Capture origin poses once at drag start.

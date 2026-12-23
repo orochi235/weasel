@@ -21,6 +21,8 @@ import type { IngestItem } from '@weasel-js/routing';
 import { embedFilesAsImageNodes, type Measure } from './imageHandler';
 
 export const SVG_MIME = 'image/svg+xml';
+/** The SVG MIME as Chromium's async clipboard round-trips a web custom format. */
+const SVG_MIME_WEB = `web ${SVG_MIME}`;
 
 // CSS default object size — what browsers use for replaced content with no
 // intrinsic dimensions (e.g. a viewBox-only SVG in an <img>).
@@ -61,9 +63,9 @@ export function sniffSvgText(text: string): boolean {
       continue;
     }
     // Skipping ANY doctype is safe — a non-SVG doctype's root element fails
-    // the final `<svg` check anyway. No internal-subset (`[...]`) handling.
+    // the final `<svg` check anyway.
     if (/^<!doctype/i.test(t)) {
-      const end = t.indexOf('>');
+      const end = doctypeEnd(t);
       if (end < 0) return false;
       t = t.slice(end + 1);
       continue;
@@ -71,6 +73,32 @@ export function sniffSvgText(text: string): boolean {
     break;
   }
   return /^<svg[\s>/]/i.test(t);
+}
+
+/** The index of the `>` closing the DOCTYPE `t` opens, past quoted literals and an internal subset
+ *  (`[ … ]`, whose declarations hold `>`s of their own); -1 when it never closes. */
+function doctypeEnd(t: string): number {
+  let quote = '';
+  let inSubset = false;
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (quote) {
+      if (c === quote) quote = '';
+    } else if (c === '"' || c === "'") {
+      quote = c;
+    } else if (c === '[') {
+      inSubset = true;
+    } else if (c === ']') {
+      inSubset = false;
+    } else if (c === '>' && !inSubset) {
+      return i;
+    } else if (inSubset && t.startsWith('<!--', i)) {
+      const close = t.indexOf('-->', i + 4);
+      if (close < 0) return -1;
+      i = close + 2;
+    }
+  }
+  return -1;
 }
 
 const defaultMeasure: Measure = async (file) => {
@@ -92,23 +120,25 @@ let measure: Measure = defaultMeasure;
 
 export const kitSvgHandler: ContentHandlerEntry = {
   id: 'kit:svg',
-  // Files by MIME/extension, plus the text/plain fallback flavor: SVG markup
-  // pasted as plain text (the only flavor Safari lets an SVG copy keep).
+  // Files by MIME/extension, strings typed as SVG, and the text/plain fallback
+  // flavor: SVG markup pasted as plain text (the only flavor Safari lets an SVG copy keep).
   match: (item) =>
     isSvgFileItem(item)
-    || (item.kind === 'string' && item.mime === 'text/plain' && sniffSvgText(item.text)),
-  types: [SVG_MIME, 'application/octet-stream', 'text/plain'],
+    || (item.kind === 'string'
+      && (item.mime === SVG_MIME || item.mime === SVG_MIME_WEB
+        || (item.mime === 'text/plain' && sniffSvgText(item.text)))),
+  types: [SVG_MIME, SVG_MIME_WEB, 'application/octet-stream', 'text/plain'],
   priority: -90,
   handle(items, ctx: IngestCtx) {
     const files = items.flatMap((it) => (it.kind === 'file' ? [it.file] : []));
-    // String items are other spellings of the copy: skipped when a file rides
-    // beside them, or when the weasel-JSON handler already pasted this event's copy.
-    // WARNING: this read must stay before any `await` in this handle — the
-    // sync-ordering of handler microtasks is what makes the flag visible.
-    if (!ctx.consumedWeaselPayload && !(ctx.items ?? items).some((it) => it.kind === 'file')) {
-      for (const it of items) {
-        if (it.kind === 'string') files.push(new File([it.text], 'pasted.svg', { type: SVG_MIME }));
-      }
+    // String items are spellings of one copy, so one of them lands, typed SVG ahead of text/plain: none when
+    // a file some handler took rides beside them, or when the weasel-JSON handler already pasted this event's
+    // copy. WARNING: this read must stay before any `await` in this handle — the sync-ordering of handler
+    // microtasks is what makes the flag visible.
+    const strings = items.filter((it) => it.kind === 'string');
+    const markup = strings.find((it) => it.mime !== 'text/plain') ?? strings[0];
+    if (markup && !ctx.consumedWeaselPayload && !(ctx.claimed ?? ctx.items ?? items).some((it) => it.kind === 'file')) {
+      files.push(new File([markup.text], 'pasted.svg', { type: SVG_MIME }));
     }
     if (files.length === 0) return;
     if (ctx.svg?.unpack) return ctx.svg.unpack(files, ctx);

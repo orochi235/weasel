@@ -34,7 +34,7 @@ function makeLassoDepFactory(hits: string[] = [], initial: string[] = []) {
     getSelection() { return selection; },
     setSelection(ids) {
       this.calls.setSelection.push(ids.slice());
-      selection = ids;
+      selection = [...ids];
     },
   };
   return dep;

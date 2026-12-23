@@ -17,8 +17,8 @@ export function useSolidSelection() {
       get current() {
         return selectionRef.current;
       },
-      get: () => [...selectionRef.current],
-      set: (ids: NodeId[]) => setSelection(ids),
+      get: () => selectionRef.current,
+      set: (ids: readonly NodeId[]) => setSelection(ids),
       add: (id: NodeId) => setSelection((prev) => (prev.includes(id) ? prev : [...prev, id])),
       remove: (id: NodeId) => setSelection((prev) => prev.filter((x) => x !== id)),
       clear: () => setSelection([]),
@@ -33,7 +33,7 @@ export function useSolidSelection() {
       intentOf: (modifiers: Modifiers) => (modifiers.shift ? 'toggle' as const : 'replace' as const),
       adapterMethods: {
         getSelection: () => [...selectionRef.current],
-        setSelection: (ids: NodeId[]) => setSelection(ids),
+        setSelection: (ids: readonly NodeId[]) => setSelection(ids),
       },
     }),
     [selectionRef],

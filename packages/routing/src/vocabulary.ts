@@ -26,10 +26,11 @@ export type Bounds = FramedRect;
 export interface SelectionApi {
   /** Current selection. Re-renders trigger when this reference changes. */
   current: readonly NodeId[];
-  /** Imperative read for use inside event callbacks (avoids stale closures). */
-  get(): NodeId[];
+  /** Imperative read for use inside event callbacks (avoids stale closures). The store's own array:
+   *  copy it before sorting or otherwise changing it. */
+  get(): readonly NodeId[];
   /** Replace selection. */
-  set(ids: NodeId[]): void;
+  set(ids: readonly NodeId[]): void;
   /** Add id (multi-mode appends; single-mode replaces). */
   add(id: NodeId): void;
   /** Remove id from selection. */
@@ -61,8 +62,8 @@ export interface SelectionApi {
   intentOf(modifiers: { shift: boolean; meta: boolean; ctrl: boolean }): SelectIntent;
   /** Pre-built methods for spreading into an adapter that needs them. */
   adapterMethods: {
-    getSelection: () => NodeId[];
-    setSelection: (ids: NodeId[]) => void;
+    getSelection: () => readonly NodeId[];
+    setSelection: (ids: readonly NodeId[]) => void;
   };
 }
 

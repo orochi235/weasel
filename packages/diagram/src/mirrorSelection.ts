@@ -36,10 +36,10 @@ export function useMirroredSelection(
   useEffect(() => {
     if (pushed.current?.key === key && pushed.current.to === selection) return;
     pushed.current = { key, to: selection };
-    if (!agrees(selection.get() as string[], want)) {
+    if (!agrees(selection.get(), want)) {
       selection.set((want === null ? [] : typeof want === 'string' ? [want] : [...new Set(want)]) as NodeId[]);
     }
-    known.current = idsKey(selection.get() as string[]);
+    known.current = idsKey(selection.get());
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `want` is read through `key`, so a new array of the same ids pushes nothing
   }, [key, selection]);
   const onSelectRef = useLatest(onSelect);
@@ -51,7 +51,7 @@ export function useMirroredSelection(
   useEffect(() => {
     if (subscribe === undefined) return;
     let live = true;
-    const changed = () => known.current !== null && idsKey(selection.get() as string[]) !== known.current;
+    const changed = () => known.current !== null && idsKey(selection.get()) !== known.current;
     const off = subscribe(() => {
       // Later, so a click's own report goes first and this one finds nothing new.
       if (changed()) queueMicrotask(() => { if (live && changed()) report(); });

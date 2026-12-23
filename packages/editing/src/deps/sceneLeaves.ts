@@ -33,11 +33,11 @@ export interface ScenePieceOptions {
 }
 
 /** The leaf behind `id` as a source a piece can be stored in place of; `path` is null for one that is not a free
- *  path leaf, an outlined text node say. Null for no leaf, or one in a singular frame, which draws flat. */
+ *  path leaf, an outlined text node say. Null for no leaf, a locked one, or one in a singular frame, which draws flat. */
 function sourceOf(reads: SceneLeafReads, id: string) {
   const sc = reads.scene();
   const node = sc.get(asNodeId(id));
-  if (!node || node.kind !== 'mark' || !storesEdits(sc, node)) return null;
+  if (!node || node.kind !== 'mark' || sc.isLocked(node.id) || !storesEdits(sc, node)) return null;
   const frame = scenePoseFrame(sc);
   const g = poseDescriptorForNode(reads.poseDescriptor() ?? AUTO_POSE_DESCRIPTOR, node);
   const drawn = drawnPose(g, frame.world(node.id));
@@ -103,7 +103,7 @@ export function createSceneBooleansAdapter(
     },
     getOutline: (id) => {
       const source = sourceOf(reads, id);
-      // A path leaf that is not a free one (locked, derived) is no operand, and has no outline to fall back on.
+      // A path leaf that is not a free one (derived) is no operand, and has no outline to fall back on.
       return source && (source.node.data as { path?: unknown } | null)?.path === undefined
         ? sceneNodeOutline(reads.scene(), id)
         : undefined;
