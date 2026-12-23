@@ -74,6 +74,15 @@ describe('layer names', () => {
   });
 });
 
+describe('a layer name holding an escaped dot', () => {
+  it('is a layer apart from the nested one its text spells', () => {
+    const rules = '@layer ui\\.buttons { rect { fill: #f00 } } @layer mid { rect { fill: #0f0 } } @layer ui.buttons { rect { fill: #00f } }';
+    expect(fill(`@layer ui\\.buttons, mid, ui.buttons; ${rules}`)).toBe('#00f');
+    expect(fill(`@layer ui.buttons, mid, ui\\.buttons; ${rules}`)).toBe('#f00');
+    expect(fill('@layer ui\\.buttons, mid, ui.buttons; @layer ui\\.buttons { rect { fill: #f00 } } @layer mid { rect { fill: #0f0 } }')).toBe('#0f0');
+  });
+});
+
 describe('keyframes in layers', () => {
   const body = (...sheets: string[]): string | undefined => keyframesOf(new DOMParser().parseFromString(
     `<svg xmlns="http://www.w3.org/2000/svg">${sheets.map((css) => `<style>${css}</style>`).join('')}</svg>`, 'image/svg+xml',

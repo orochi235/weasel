@@ -14,7 +14,8 @@ export interface StyleRule {
   readonly specificity: Specificity;
   /** Source position across every `<style>` in the document. */
   readonly order: number;
-  /** The cascade layer's full dotted name; `''` is unlayered. An anonymous layer's segment starts with U+0000. */
+  /** The cascade layer's full dotted name; `''` is unlayered. A `.` or `\` inside a segment is written
+   *  after a `\`, and an anonymous layer's segment starts with U+0000. */
   readonly layer: string;
   /** The prelude of each `@container` block around the rule, outermost first. */
   readonly containers?: readonly string[];
@@ -48,7 +49,8 @@ export class CascadeLayers {
   declare(parent: string, name: string | readonly string[]): string {
     let full = parent;
     for (const segment of typeof name === 'string' ? name.split('.') : name) {
-      const child = full ? `${full}.${segment}` : segment;
+      const written = segment.replace(/[.\\]/g, '\\$&');
+      const child = full ? `${full}.${written}` : written;
       const siblings = this.children.get(full) ?? [];
       if (!siblings.includes(child)) {
         siblings.push(child);
