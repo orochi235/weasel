@@ -91,3 +91,43 @@ it('counts the hidden page around a dialog inside a shadow root', () => {
   host.attachShadow({ mode: 'open' }).append(dialog);
   expect(inModalOver(button, null)).toBe(true);
 });
+
+describe('inModalOver for a native dialog not opened with showModal', () => {
+  /** The page of `page`, its dialog a native one opened with `show()`. */
+  function nativePage(pageAttrs: Record<string, string>) {
+    const { canvas, button, dialog } = page(pageAttrs);
+    const native = document.createElement('dialog');
+    native.setAttribute('open', '');
+    native.append(button);
+    dialog.replaceWith(native);
+    return { canvas, button, native };
+  }
+
+  it('is modal with aria-modal, though it declares no role', () => {
+    const { canvas, button, native } = nativePage({});
+    native.setAttribute('aria-modal', 'true');
+    expect(inModalOver(button, canvas)).toBe(true);
+  });
+
+  it('is modal when it hides the page around it', () => {
+    const { canvas, button } = nativePage({ inert: '' });
+    expect(inModalOver(button, canvas)).toBe(true);
+    expect(inModalOver(button, null)).toBe(true);
+  });
+
+  it('is not modal with neither', () => {
+    const { canvas, button } = nativePage({});
+    expect(inModalOver(button, canvas)).toBe(false);
+  });
+});
+
+it('finds a dialog opened with showModal in an XHTML document, whose tag names are lowercase', () => {
+  const doc = new DOMParser().parseFromString(
+    '<html xmlns="http://www.w3.org/1999/xhtml"><body><canvas/><dialog><button/></dialog></body></html>', 'application/xhtml+xml',
+  );
+  const dialog = doc.querySelector('dialog')!;
+  // jsdom has no `:modal`.
+  const matches = dialog.matches.bind(dialog);
+  dialog.matches = (selector: string) => selector === ':modal' || matches(selector);
+  expect(inModalOver(doc.querySelector('button'), doc.querySelector('canvas'))).toBe(true);
+});

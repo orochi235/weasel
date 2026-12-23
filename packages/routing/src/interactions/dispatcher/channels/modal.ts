@@ -4,9 +4,14 @@ import { containsComposed, flatParentOf } from '../../elementAt';
 
 const DIALOG = '[role="dialog"], [role="alertdialog"]';
 
+// By `localName`: an XHTML document's `tagName` is lowercase.
+const isNativeDialog = (el: Element): boolean => el.localName === 'dialog';
+
+const isDialog = (el: Element): boolean => isNativeDialog(el) || el.matches(DIALOG);
+
 /** True for a native `<dialog>` opened with `showModal()`. */
 function isModalDialog(el: Element): boolean {
-  if (el.tagName !== 'DIALOG') return false;
+  if (!isNativeDialog(el)) return false;
   try {
     return el.matches(':modal');
   } catch {
@@ -17,7 +22,7 @@ function isModalDialog(el: Element): boolean {
 
 const HIDDEN = '[inert], [aria-hidden="true"]';
 // Never hidden by a modal, so neither shows that one is open.
-const INERT_TAGS = new Set(['SCRIPT', 'STYLE', 'TEMPLATE', 'LINK', 'META', 'NOSCRIPT']);
+const INERT_TAGS = new Set(['script', 'style', 'template', 'link', 'meta', 'noscript']);
 
 /** True when `el` sits in an element hidden from interaction beside one holding `dialog`, as a modal hides the page around it. */
 function hiddenBy(dialog: Element, el: Element): boolean {
@@ -36,7 +41,7 @@ function hiddenOutside(dialog: Element): boolean {
     const slot = el.assignedSlot;
     const siblings = slot ? slot.assignedElements({ flatten: true }) : el.parentNode?.children ?? [];
     for (const sib of siblings) {
-      if (sib === el || INERT_TAGS.has(sib.tagName) || sib.matches('[aria-live]')) continue;
+      if (sib === el || INERT_TAGS.has(sib.localName) || sib.matches('[aria-live]')) continue;
       if (!sib.matches(HIDDEN)) return false;
       outside++;
     }
@@ -45,8 +50,8 @@ function hiddenOutside(dialog: Element): boolean {
 }
 
 /**
- * True when `target` sits inside an open modal dialog that `canvas` is not inside: an ARIA
- * dialog with `aria-modal="true"`, a native `<dialog>` opened modally, or an ARIA dialog that
+ * True when `target` sits inside an open modal dialog that `canvas` is not inside: a native
+ * `<dialog>` opened modally, or a dialog, native or ARIA, with `aria-modal="true"` or that
  * has made the page around it inert or `aria-hidden`, as React Aria's modals do in place of
  * `aria-modal`: the canvas, through an element beside one holding the dialog, or with no canvas,
  * everything outside the dialog. A canvas inside the dialog keeps its keys.
@@ -55,11 +60,10 @@ export function inModalOver(target: EventTarget | null, canvas: HTMLElement | nu
   if (!isElement(target)) return false;
   // Out through each shadow root to its host: a field inside one names its host as the event's target.
   for (let el: Element | null = target; el; el = flatParentOf(el)) {
-    const aria = el.matches(DIALOG);
-    if (!aria && el.tagName !== 'DIALOG') continue;
+    if (!isDialog(el)) continue;
     if (canvas && containsComposed(el, canvas)) return false;
-    if (isModalDialog(el)) return true;
-    if (aria && (el.getAttribute('aria-modal') === 'true' || (canvas ? hiddenBy(el, canvas) : hiddenOutside(el)))) return true;
+    if (isModalDialog(el) || el.getAttribute('aria-modal') === 'true') return true;
+    if (canvas ? hiddenBy(el, canvas) : hiddenOutside(el)) return true;
   }
   return false;
 }
