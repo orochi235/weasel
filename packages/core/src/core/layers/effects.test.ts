@@ -13,7 +13,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { createGLRecorder } from '@weasel-js/renderer/testing/glRecorder';
 import { WeaselRenderer } from '@weasel-js/renderer';
 import { registerEffect } from '@weasel-js/renderer';
-import { registerProgram } from '@weasel-js/renderer';
+import { registerEffect } from '@weasel-js/renderer';
 import { _resetProgramRegistryForTests } from '@weasel-js/renderer/test-seams';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { drawLayers, type LayerGroup } from './render';
@@ -137,7 +137,7 @@ describe('group effects', () => {
     const { recorder, renderer } = setup([]);
     // Registered as a source, never compiled onto this renderer, and the
     // fragment shader is nonsense so `ensureProgram` cannot rescue it.
-    const program = registerProgram('fx-broken', { glsl: { vert: 'not glsl', frag: 'not glsl' } });
+    const program = registerEffect('fx-broken', { glsl: 'not glsl' });
     renderer.render([{ kind: 'group', effects: [{ program }], children: [RECT] }]);
     // The rect still reached the buffer, and the frame ended on the default one.
     expect(recorder.calls.some((c) => c.name === 'drawElements')).toBe(true);
