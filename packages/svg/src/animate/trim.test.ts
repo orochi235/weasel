@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { resolveKeyEasing, sampleTrack, type Clip, type ClipKey, type ClipSampledTrack, type SampledTrack } from '@weasel-js/animator';
 import { pathFromD } from '@weasel-js/core';
 import type { SvgPathNode, SvgStroke } from '../types';
-import { dashTracksOf, trimEdgesOf } from './trim';
+import { dashTracksOf, trimEdgesOf, trimsByLength } from './trim';
 
 const clipOf = (tracks: Record<string, ClipKey[]>): Clip => ({
   version: 1, tracks: Object.entries(tracks).map(([target, keys]) => ({ kind: 'sampled', target, keys })),
@@ -57,6 +57,32 @@ describe('dashTracksOf', () => {
     const { clip } = dashTracksOf(clipOf({ 'a.trim.end': [{ t: 0, value: 0.5 }, { t: 1000, value: 1 }] }), () => [0.25, 1]);
     expect(keysOf(clip, 'a.stroke-dasharray')).toEqual([{ t: 0, value: [0.25, 1.0001] }, { t: 1000, value: [0.75, 1.0001] }]);
     expect(keysOf(clip, 'a.stroke-dashoffset')).toEqual([{ t: 0, value: -0.25 }, { t: 1000, value: -0.25 }]);
+  });
+});
+
+describe('trimsByLength', () => {
+  const node = { kind: 'path', path: pathFromD('M0 0 L10 0 L100 0'), fill: { kind: 'none' }, stroke: { paint: { kind: 'solid', color: '#000' }, width: 1, trim: { pace: 'anchor' } } } as SvgPathNode;
+  const endAt = (keys: ClipKey[], t: number, by: SvgPathNode = node) =>
+    sampleTrack({ kind: 'sampled', keys: keysOf(trimsByLength(clipOf({ 'a.trim.end': keys }), () => by), 'a.trim.end')! } as SampledTrack<number>, t) as number;
+
+  it('takes an anchor-paced edge to its fraction of the length, keyed where it passes an anchor', () => {
+    const keys = [{ t: 0, value: 0 }, { t: 1000, value: 1 }];
+    expect([250, 500, 750, 1000].map((t) => Number(endAt(keys, t).toFixed(6)))).toEqual([0.05, 0.1, 0.55, 1]);
+    expect(keysOf(trimsByLength(clipOf({ 'a.trim.end': keys }), () => node), 'a.trim.end')).toHaveLength(3);
+    const eased = resolveKeyEasing({ bezier: [0.9, 0, 1, 0.1] })(0.9);
+    expect(endAt([keys[0], { ...keys[1], easing: { bezier: [0.9, 0, 1, 0.1] } }], 900)).toBeCloseTo(eased < 0.5 ? eased / 5 : 0.1 + (eased - 0.5) * 1.8, 2);
+  });
+
+  it('keeps a jump, stepped or held, a jump', () => {
+    const held = [{ t: 0, value: 0 }, { t: 1000, value: 1, easing: { steps: 1 } }];
+    expect([999, 1000].map((t) => endAt(held, t))).toEqual([0, 1]);
+    const stepped = [{ t: 0, value: 0 }, { t: 1000, value: 1, easing: { steps: 4 } }];
+    expect([249, 251, 499, 501, 749, 751, 999].map((t) => Number(endAt(stepped, t).toFixed(6)))).toEqual([0, 0.05, 0.05, 0.1, 0.1, 0.55, 0.55]);
+  });
+
+  it('leaves a length-paced edge as it is', () => {
+    const clip = clipOf({ 'a.trim.end': [{ t: 0, value: 0 }, { t: 1000, value: 1, easing: 'easeOutQuad' }] });
+    expect(trimsByLength(clip, () => ({ ...node, stroke: { ...node.stroke!, trim: { start: 0.1 } } }))).toEqual(clip);
   });
 });
 

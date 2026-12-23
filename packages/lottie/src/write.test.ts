@@ -278,6 +278,12 @@ describe('writeLottie', () => {
     expect(warnings).toEqual(['a.stroke-width moves stroke-width, which Lottie cannot animate on a path; it is skipped']);
   });
 
+  it('keys a trim paced by anchor where it is along the path\'s length', () => {
+    const anchored = path('a', 'M0 0 L10 0 L100 0', { stroke: { paint: { kind: 'solid', color: '#ff0000' }, width: 2, trim: { pace: 'anchor' } } } as Partial<SvgNode>);
+    const [layer] = writeLottie([anchored], clipOf({ 'a.trim.end': [{ t: 0, value: 0 }, { t: 1000, value: 0.5 }] })).layers;
+    expect((itemsOf(layer.shapes[0], 'tm')[0] as LottieTrim).e).toMatchObject({ k: [{ t: 0, s: [0] }, { t: 60, s: [10] }] });
+  });
+
   it('frames the canvas by the viewBox it is given', () => {
     const anim = writeLottie([path('a', 'M10 10 L50 10')], clipOf({}), { viewBox: { x: 0, y: 0, width: 100, height: 50 } });
     expect(anim).toMatchObject({ w: 100, h: 50 });

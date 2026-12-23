@@ -8,7 +8,8 @@ import { dashPattern, tryParseColor } from '@weasel-js/paint';
 import { lossesOf } from '@weasel-js/registry';
 import { framedContentOf, svgBoundsOf, type SvgGroupNode, type SvgNode, type SvgPaint, type SvgPathNode, type SvgStroke } from '@weasel-js/svg';
 import {
-  createWarnOnce, nodeKindsIn, planClip, strokeLossWarning, strokelessTrimWarning, trimEdgesOf, type Frame, type PlannedTrack, type Warn,
+  createWarnOnce, nodeKindsIn, pathsIn, planClip, strokeLossWarning, strokelessTrimWarning, trimEdgesOf, trimsByLength, type Frame, type PlannedTrack,
+  type Warn,
 } from '@weasel-js/svg/internal';
 import { scalarOf } from './keyframes';
 import { lottieShapesOf } from './shape';
@@ -261,7 +262,7 @@ function warnClip(clip: Clip, written: readonly PlannedTrack[], warn: Warn): voi
  * transform that scales unevenly or skews, which its group carries over the path's own coordinates
  * so its stroke and trim follow it as SVG's do. A track
  * `<id>.opacity` keys the layer's opacity, and `<id>.trim.start` / `<id>.trim.end` (fractions of
- * the path's length) a trim of its stroke; an edge with no track rests where the stroke's own trim
+ * the path by its stroke's own pace) a trim of its stroke; an edge with no track rests where the stroke's own trim
  * puts it. The clip's ranges are written as markers. The canvas is `opts.viewBox`, else `svgBoundsOf(nodes)`. Lottie players loop,
  * so a clip that does not loop warns; so does each track, paint or node this cannot write, through
  * `opts.onWarn`, once each.
@@ -269,7 +270,8 @@ function warnClip(clip: Clip, written: readonly PlannedTrack[], warn: Warn): voi
 export function writeLottie(nodes: SvgNode[], clip: Clip, opts: WriteLottieOptions = {}): LottieAnimation {
   const fps = opts.fps ?? 60;
   const warn = createWarnOnce(opts.onWarn);
-  const plan = planClip(clip, nodeKindsIn(nodes), 'Lottie', warn);
+  const paths = pathsIn(nodes);
+  const plan = planClip(trimsByLength(clip, (id) => paths.get(id)), nodeKindsIn(nodes), 'Lottie', warn);
   warnClip(clip, plan.tracks, warn);
   if (plan.passes !== Infinity) {
     const times = plan.passes === 1 ? 'once' : `${plan.passes} times`;

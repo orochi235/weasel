@@ -13,7 +13,7 @@ import { withTrimsDrawn } from '../trimmedStroke';
 import { writesStrokeGroup } from '../alignedTextStroke';
 import type { SvgNode, SvgPathNode, SvgStroke } from '../types';
 import { fineText, numText } from './easing';
-import { dashTracksOf, holdsFractions, trimEdgesOf, trimmedIdOf, writesOnePath } from './trim';
+import { dashTracksOf, holdsFractions, trimEdgesOf, trimmedIdOf, trimsByLength, writesOnePath } from './trim';
 
 /** Where a writer reports what it could not write as given. */
 export type Warn = (message: string) => void;
@@ -214,7 +214,8 @@ function withPathsEdited(nodes: readonly SvgNode[], ids: ReadonlySet<string>, ed
     : n.kind === 'path' && n.id !== undefined && ids.has(n.id) ? edit(n) : n));
 }
 
-function pathsIn(nodes: readonly SvgNode[], out = new Map<string, SvgPathNode>()): Map<string, SvgPathNode> {
+/** The path nodes under `nodes`, by id. */
+export function pathsIn(nodes: readonly SvgNode[], out = new Map<string, SvgPathNode>()): Map<string, SvgPathNode> {
   for (const n of nodes) {
     if (n.kind === 'group') pathsIn(n.children, out);
     else if (n.kind === 'path' && n.id !== undefined) out.set(n.id, n);
@@ -264,7 +265,7 @@ function withTrimsAsDashes(nodes: readonly SvgNode[], clip: Clip, warn: Warn): {
     const node = paths.get(id);
     return node && trimEdgesOf(node);
   };
-  const { clip: lowered, trimmed } = dashTracksOf({ ...clip, tracks }, restOf);
+  const { clip: lowered, trimmed } = dashTracksOf(trimsByLength({ ...clip, tracks }, (id) => paths.get(id)), restOf);
   return { nodes: withPathsEdited(nodes, kept, (n) => ({ ...n, stroke: bareStroke(n.stroke!) })), clip: lowered, trimmed };
 }
 
