@@ -1,5 +1,5 @@
 import { roundRectPath, type Path, type Rect } from '@weasel-js/geom';
-import { parseColor } from '@weasel-js/paint';
+import { parseColor, rgbaToHex } from '@weasel-js/paint';
 import type { DrawCommand } from './DrawCommand';
 
 /** A shadow a box casts, as CSS `box-shadow` measures one: offset, blur, and how far it grows past the box. */
@@ -77,18 +77,23 @@ export function dropShadowLayers(
   return { paths, alphas, alpha: BLUR_LAYER_ALPHA };
 }
 
-/** {@link dropShadowLayers} as a draw command, filled in `color`. */
+/**
+ * {@link dropShadowLayers} as a draw command, filled in `color`. A stack is built opaque and takes the color's alpha
+ * once, as a whole: a faint layer on its own can round to nothing in an 8-bit buffer.
+ */
 export function dropShadowCommand(
   box: Rect,
   radius: number,
   s: DropShadow,
   color: string,
 ): DrawCommand {
-  const { paths, alphas } = dropShadowLayers(box, radius, s, parseColor(color)[3]);
-  const fill = { paint: { kind: 'solid' as const, color } };
+  const { paths, alphas } = dropShadowLayers(box, radius, s);
+  const stacked = paths.length > 1;
+  const [r, g, b, alpha] = parseColor(color);
+  const fill = { paint: { kind: 'solid' as const, color: stacked && alpha < 1 ? rgbaToHex([r, g, b]) : color } };
   return {
     kind: 'group',
-    ...(paths.length > 1 ? { isolate: true } : {}),
+    ...(stacked ? { isolate: true, alpha } : {}),
     children: paths.map((path, i): DrawCommand => {
       const cmd = { kind: 'path' as const, path, fill };
       return alphas[i] < 1 ? { kind: 'group', alpha: alphas[i], children: [cmd] } : cmd;
