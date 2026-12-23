@@ -109,4 +109,14 @@ describe('prefPairRows', () => {
     const rows = prefPairRows([['a', leaf('Size', { with: ['b', 'c'] })], ['b', leaf('B')], ['c', leaf('C')]]);
     expect(rows.get('c')).toEqual({ key: 'a', label: 'Size' });
   });
+
+  it('puts a path two leaves name on the row of the later one, and keeps a chain on one row', () => {
+    const c = ['c', leaf('C')] as const;
+    const shared = prefPairRows([['a', leaf('A', { with: 'c' })], ['b', leaf('B', { with: 'c' })], c]);
+    expect([...shared].map(([path, row]) => [path, row.key])).toEqual([['a', 'a'], ['c', 'b'], ['b', 'b']]);
+    for (const first of ['b', ['b', 'c']]) {
+      const chain = prefPairRows([['a', leaf('A', { with: first })], ['b', leaf('B', { with: 'c' })], c]);
+      expect(['a', 'b', 'c'].map((path) => chain.get(path)?.key)).toEqual(['a', 'a', 'a']);
+    }
+  });
 });

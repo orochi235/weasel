@@ -4,9 +4,10 @@ import { getOwn } from '@weasel-js/registry';
 import { prefConditionHolds, prefConditionReadsItem, type PrefCondition, type PrefConditionReader } from './condition';
 import type { PrefGroup, PrefSection } from './groups';
 import { isPrefLeaf, isPrefSection, prefHoldsValue, prefSectionLeaves, prefValueAt } from './helpers';
-import { fieldHolding, prefEntrySplit, prefFirstEntrySplit, prefSchemaHolding } from './holding';
+import { fieldHolding, prefEntrySplits, prefSchemaHolding } from './holding';
 import { prefObjectField, prefObjectOf } from './object';
 import { prefIsClearable, prefValueAbsent } from './leafValue';
+import { prefChildrenOf, prefLeafLacks } from './lacks';
 import { prefListHeld, type PrefList } from './list';
 import type { PrefMap } from './map';
 import { isBuiltinPref, type PrefLeaf, type PrefObject } from './schema';
@@ -158,7 +159,7 @@ function fieldValue(leaf: PrefLeaf, value: unknown, rest: string, read: Read): u
   if (leaf.kind !== 'object') return prefValueAt(value, rest);
   const held = prefObjectOf(leaf as PrefObject, value);
   if (held === undefined && !prefValueAbsent(leaf, value)) return undefined;
-  const found = fieldHolding(prefSectionLeaves((leaf as PrefObject).children), rest);
+  const found = fieldHolding(prefSectionLeaves(prefChildrenOf(leaf as PrefObject)), rest);
   if (found === undefined) return prefValueAt(held, rest);
   const [key, field] = found;
   const own = prefObjectField(held, key);
@@ -170,9 +171,9 @@ function fieldValue(leaf: PrefLeaf, value: unknown, rest: string, read: Read): u
 function entryAt(leaf: PrefLeaf, value: unknown, rest: string, read: Read): unknown {
   const { item } = leaf as Partial<PrefList | PrefMap>;
   if (item === undefined || typeof value !== 'object' || value === null) return prefValueAt(value, rest);
-  let [key, inner] = prefEntrySplit(leaf, rest);
-  if (!Object.hasOwn(value, key)) [key, inner] = prefFirstEntrySplit(leaf, rest);
-  if (!Object.hasOwn(value, key)) return undefined;
+  const split = prefEntrySplits(leaf, rest).find(([key]) => Object.hasOwn(value, key));
+  if (split === undefined) return undefined;
+  const [key, inner] = split;
   return entryValue({ item, value: getOwn(value as Record<string, unknown>, key) }, inner ?? '', read);
 }
 
@@ -184,7 +185,7 @@ function shownValue(leaf: PrefLeaf, held: unknown, read: Read): unknown {
   const fallback = STORED_FORM.has(read) && isEncoded(leaf) ? undefined : leaf.default;
   const scoped = scopedValue(leaf, prefValueAbsent(leaf, held) ? unsetValue(leaf, fallback) : held, read, fallback);
   const value = leaf.kind === 'list' && Array.isArray(scoped) ? prefListHeld(leaf as PrefList, scoped) : scoped;
-  const stale = leaf.kind === 'union' && value !== undefined && prefVariantOf(leaf as PrefUnion, value) === undefined;
+  const stale = leaf.kind === 'union' && value !== undefined && prefLeafLacks(leaf) === undefined && prefVariantOf(leaf as PrefUnion, value) === undefined;
   return stale ? leaf.default : value;
 }
 

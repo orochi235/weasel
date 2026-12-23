@@ -57,6 +57,25 @@ describe('a closed selector in a store', () => {
     expect(store.get('limit', { at: { mode: 'dark' } })).toBe(20);
   });
 
+  it('edits one option of a split value the declaration proposes, and leaves its others', () => {
+    const { mode } = SCHEMA.children;
+    const schema = {
+      name: 'Nested',
+      children: {
+        mode,
+        density: { kind: 'enum', name: 'Density', description: '', default: 'compact', options: [{ value: 'compact', label: 'C' }, { value: 'roomy', label: 'R' }] },
+        size: {
+          kind: 'number', name: 'Size', description: '', default: 1,
+          scopes: [{ selector: 'mode', overrides: { dark: { $by: 'density', $in: { compact: 2, roomy: 8 } } } }, { selector: 'density' }],
+        },
+      },
+    } satisfies PrefGroup;
+    const store = createPrefsStore(schema, createRecordCache({ storage: createMemoryAdapter(), prefix: 'p.', initial: [] }));
+    store.set('size', 3);
+    expect(store.get('size')).toBe(3);
+    expect(store.get('size', { at: { density: 'roomy' } })).toBe(8);
+  });
+
   it('ignores a stored member of an option no longer named, and drops it on the next write', () => {
     const { cache, store } = make([['limit', { $by: 'mode', $in: { dark: 1 }, [PREF_ELSE]: 2 }]]);
     expect(store.get('limit')).toBe(2);

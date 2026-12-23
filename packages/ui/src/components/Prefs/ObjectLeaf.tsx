@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { prefDrawsAsBox, prefObjectOf, prefValueOrDefault, type PrefLeaf, type PrefObject } from '@weasel-js/prefs';
+import { prefChildrenOf, prefDrawsAsBox, prefObjectOf, prefValueOrDefault, type PrefLeaf, type PrefObject } from '@weasel-js/prefs';
 import type { ControlForm } from '../ActionButton/controlForm';
 import { MotifFrame } from '../MotifFrame';
 import { PropertyRow } from '../Properties/PropertyRow';
@@ -100,5 +100,5 @@ export function ObjectLeaf({
       return [...heading, ...parts.lead!(key, section), ...inner];
     },
   };
-  return <div className={s.objectLeaf}>{objectRows(pref.children, parts)}</div>;
+  return <div className={s.objectLeaf}>{objectRows(prefChildrenOf(pref), parts)}</div>;
 }

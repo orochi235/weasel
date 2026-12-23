@@ -1,3 +1,4 @@
+import { prefLeafLacks } from './lacks';
 import type { PrefBase, PrefLeaf } from './schema';
 
 /**
@@ -23,14 +24,15 @@ export function prefAliasTarget(
   leafAt: (path: string) => PrefLeaf | undefined,
 ): { path: string; leaf: PrefLeaf } | undefined {
   const passed = new Set<string>();
-  let path = alias.of;
+  let from = alias;
   for (;;) {
-    if (passed.has(path)) return undefined;
+    const path = from.of;
+    if (prefLeafLacks(from) !== undefined || passed.has(path)) return undefined;
     passed.add(path);
     const leaf = leafAt(path);
     if (leaf === undefined) return undefined;
     if (leaf.kind !== 'alias') return { path, leaf };
-    path = (leaf as PrefAlias).of;
+    from = leaf as PrefAlias;
   }
 }
 

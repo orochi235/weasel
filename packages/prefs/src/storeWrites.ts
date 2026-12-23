@@ -3,7 +3,7 @@
 
 import { setOwn } from '@weasel-js/registry';
 import type { OwnedRecordCache } from '@weasel-js/storage';
-import { prefSectionLeaves, type PrefList, isPrefScope, PREF_ELSE, type PrefScope, type PrefSelection, type PrefMap, type PrefLeaf, type PrefObject, prefScopedDefault, prefVariantOf, type PrefUnion, prefObjectField, prefObjectWithField } from '@weasel-js/prefs-schema';
+import { prefChildrenOf, prefSectionLeaves, type PrefList, isPrefScope, PREF_ELSE, type PrefScope, type PrefSelection, type PrefMap, type PrefLeaf, type PrefObject, prefScopedDefault, prefVariantOf, type PrefUnion, prefObjectField, prefObjectWithField } from '@weasel-js/prefs-schema';
 import { dropUnlisted, mapScopeValues, repairScope, writeDeclared, prefOverridesLookup, declaredSelectorsOf } from '@weasel-js/prefs-schema/internal';
 import { knownSelectorsOf, optionsOf } from './snapshot';
 import { emptyRecord, isAutoRecord, isClearable, recordValue, stampRecord } from './stamp';
@@ -23,7 +23,7 @@ const encodeInfinity = (leaf: PrefLeaf, value: unknown): unknown => {
   const fields = leaf.kind === 'union' ? prefVariantOf(leaf as PrefUnion, held)?.[1] : leaf;
   if (fields?.kind !== 'object') return value;
   let out: Record<string, unknown> = held;
-  for (const [key, field] of prefSectionLeaves((fields as PrefObject).children)) {
+  for (const [key, field] of prefSectionLeaves(prefChildrenOf(fields as PrefObject))) {
     const at = prefObjectField(held, key);
     if (at === undefined) continue;
     const encoded = encodeInfinity(field, at);

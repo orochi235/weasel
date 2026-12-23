@@ -1,4 +1,4 @@
-import type { PrefCondition, PrefEnum, PrefGroup, PrefList, PrefMap, PrefSection } from '../index';
+import { prefLeafLacks, type PrefCondition, type PrefEnum, type PrefGroup, type PrefList, type PrefMap, type PrefSection } from '../index';
 import { testRowOf, type TestRow } from './conditionGroups';
 import { conditionLeaves, conditionLeafOf, type ConditionLeaf } from './conditionLeaves';
 import { clausesOf, COMPARISON_LABEL, operatorOf, printOperators } from './conditionRows';
@@ -56,7 +56,7 @@ function testLines({ test, negated }: TestRow, found: ConditionLeaf | undefined)
   const clauses = clausesOf({ test, negated }, found.leaf);
   if (!clauses) return negated ? undefined : [`${where}${found.leaf.name || test.path}`, printOperators(test)];
   const label = (value: unknown): string =>
-    (found.leaf.kind === 'enum' ? (found.leaf as PrefEnum).options.find((o) => o.value === value)?.label : undefined) ?? String(value);
+    (found.leaf.kind === 'enum' && prefLeafLacks(found.leaf) === undefined ? (found.leaf as PrefEnum).options.find((o) => o.value === value)?.label : undefined) ?? String(value);
   const words = clauses.map((comparison) => {
     const op = operatorOf(comparison);
     if (op === undefined) return COMPARISON_LABEL[comparison];

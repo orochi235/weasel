@@ -2,6 +2,7 @@ import type { Endless } from '@weasel-js/quantity';
 import { getOwn, matchQuery, setOwn } from '@weasel-js/registry';
 import { prefAliasedLeaf, prefAliasName, prefAliasTarget, type PrefAlias } from './alias';
 import type { PrefGroup, PrefSection } from './groups';
+import { prefChildrenOf, prefLeafLacks, prefVariantsOf } from './lacks';
 import type { PrefList } from './list';
 import type { PrefMap } from './map';
 import type { PrefLeaf, PrefNumber, PrefObject } from './schema';
@@ -141,9 +142,9 @@ function refuseSectionMark(key: string): void {
 /** Throws for a field anywhere in `leaf`'s value whose key begins as a section's path does. */
 function refuseMarkedFields(leaf: PrefLeaf): void {
   if (leaf.kind === 'object') {
-    for (const [, field] of prefSectionLeaves((leaf as PrefObject).children)) refuseMarkedFields(field);
+    for (const [, field] of prefSectionLeaves(prefChildrenOf(leaf as PrefObject))) refuseMarkedFields(field);
   } else if (leaf.kind === 'union') {
-    for (const variant of Object.values((leaf as PrefUnion).variants)) refuseMarkedFields(variant);
+    for (const variant of Object.values(prefVariantsOf(leaf as PrefUnion))) refuseMarkedFields(variant);
   } else if (leaf.kind === 'list' || leaf.kind === 'map') {
     const { item } = leaf as Partial<PrefList | PrefMap>;
     if (item !== undefined) refuseMarkedFields(item);
@@ -195,11 +196,13 @@ function visibleFields(fields: PrefObject['children'], keepEmpty: boolean): Pref
 /** `leaf` without the hidden fields of an object, of a union's variants, or of a list's or a map's item. The item
  *  itself is kept even when hidden, being the shape of the entries rather than a row. */
 function visibleInside(leaf: PrefLeaf, keepEmpty: boolean): PrefLeaf {
+  // Kept as declared, so what draws it can still name what it lacks.
+  if (prefLeafLacks(leaf) !== undefined) return leaf;
   if (leaf.kind === 'object') return { ...leaf, children: visibleFields((leaf as PrefObject).children, keepEmpty) } as PrefLeaf;
   if (leaf.kind === 'union') {
     const variants: PrefUnion['variants'] = {};
     for (const [key, variant] of Object.entries((leaf as PrefUnion).variants)) {
-      setOwnPrefValue(variants, key, { ...variant, children: visibleFields(variant.children, keepEmpty) });
+      setOwnPrefValue(variants, key, { ...variant, children: visibleFields(prefChildrenOf(variant), keepEmpty) });
     }
     return { ...leaf, variants } as PrefLeaf;
   }

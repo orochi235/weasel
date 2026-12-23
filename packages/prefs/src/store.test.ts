@@ -1,7 +1,7 @@
 import { createMemoryAdapter, createRecordCache, localStorageAdapter } from '@weasel-js/storage';
 import { recordValue } from './stamp';
 import { describe, expect, it, vi } from 'vitest';
-import { type PrefGroup, VERSION_RECORD } from '@weasel-js/prefs-schema';
+import { type PrefGroup, type PrefLeaf, VERSION_RECORD } from '@weasel-js/prefs-schema';
 import { createPrefsStore, type PrefChange } from './store';
 
 const SCHEMA = {
@@ -316,6 +316,32 @@ describe('createPrefsStore', () => {
     await cache.flush();
     expect(recordValue(backing.get('p.pen'))).toEqual({ nib: { limit: 'Infinity' } });
     expect(store.get('pen')).toEqual({ nib: { limit: Infinity } });
+  });
+
+  it('warns at open of a leaf that lacks a field its kind needs, at any depth, and keeps its value as stored', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const bare = { kind: 'union', name: 'Fill', description: '', default: null, tag: 'type' };
+    const on = { kind: 'boolean', name: 'On', description: '', default: false, showIf: { path: 'mode', is: 'a' } };
+    const schema: PrefGroup = {
+      name: 'T',
+      children: {
+        fill: bare,
+        mode: { kind: 'enum', name: 'Mode', description: '', default: 'a' },
+        size: { kind: 'number', name: 'Size', description: '', default: 1, scopes: [{ selector: 'mode' }] },
+        pen: { kind: 'object', name: 'Pen', description: '', default: {}, children: { fill: bare, on } } as PrefLeaf,
+      },
+    };
+    const cache = createRecordCache({ storage: createMemoryAdapter(), prefix: 'p.' });
+    const store = createPrefsStore(schema, cache);
+    const said = warn.mock.calls.map(([message]) => String(message));
+    warn.mockRestore();
+    expect(said.filter((message) => message.includes('with no `')).map((message) => message.split(';')[0])).toEqual([
+      '[prefs] "fill" is a leaf of kind "union" with no `variants`',
+      '[prefs] "mode" is a leaf of kind "enum" with no `options`',
+      '[prefs] "pen.fill" is a leaf of kind "union" with no `variants`',
+    ]);
+    store.set('fill' as never, { type: 'solid' } as never);
+    expect(store.get('fill' as never)).toEqual({ type: 'solid' });
   });
 
   it('stores a list and a map that declare no item as given, and warns at open', async () => {

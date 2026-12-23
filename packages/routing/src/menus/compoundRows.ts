@@ -1,5 +1,6 @@
 import type { MenuEntry } from '@weasel-js/menu';
 import {
+  prefChildrenOf,
   prefHoldsValue, prefLeaves, prefObjectBase, prefVariantDefault, prefVariantOf,
   type PrefField, type PrefGroup, type PrefLeaf, type PrefList, type PrefMap, type PrefObject, type PrefPaint,
   type PrefUnion,
@@ -186,7 +187,7 @@ export function unionRows(draw: MenuDraw, leaf: PrefUnion, key: string, path: st
   const [v, variant] = current;
   const holds = () => prefVariantOf(leaf, holding())?.[0] === v;
   const held = () => (holds() ? holding() : prefVariantDefault(leaf, v));
-  const fields = draw.fields(variant.children, path, below(draw.access, path, held, holds), frozen);
+  const fields = draw.fields(prefChildrenOf(variant), path, below(draw.access, path, held, holds), frozen);
   return submenu(key, leaf, fields.length ? [...choices, sep(`${path}/|`), ...fields] : choices);
 }
 

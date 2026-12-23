@@ -1,6 +1,6 @@
 import { createContext } from 'react';
 import { getOwn } from '@weasel-js/registry';
-import { isPrefLeaf, pairRuns, prefDrawsAsBox, prefSectionLeaves, type PrefLeaf, type PrefObject, type PrefUnion } from '@weasel-js/prefs';
+import { isPrefLeaf, pairRuns, prefChildrenOf, prefVariantsOf, prefDrawsAsBox, prefSectionLeaves, type PrefLeaf, type PrefObject, type PrefUnion } from '@weasel-js/prefs';
 import { GroupTabs, type GroupTab } from '../Prefs/GroupTabs';
 import { pathWithin, useHeldTab, type PrefMarks } from '../Prefs/selection';
 import { isFlagLeaf } from './cells';
@@ -26,7 +26,7 @@ function drawnFields(leaf: PrefLeaf, path: string, variantAt: PanelVariantAt | u
   if (leaf.kind === 'object') return leaf as PrefObject;
   if (leaf.kind !== 'union' || variantAt === undefined) return undefined;
   const key = variantAt(path, leaf as PrefUnion);
-  return key === null ? undefined : getOwn((leaf as PrefUnion).variants, key);
+  return key === null ? undefined : getOwn(prefVariantsOf(leaf as PrefUnion), key);
 }
 
 /**
@@ -50,7 +50,7 @@ export function panelShownPath(
   const { at, leaf, fields, by } = best;
   const inner = by === path ? undefined : drawnFields(leaf, fields, variantAt);
   if (inner === undefined) return at;
-  const rowsIn = prefSectionLeaves(inner.children).map(([key, field]) => [`${at}.${key}`, field, `${fields}.${key}`] as const);
+  const rowsIn = prefSectionLeaves(prefChildrenOf(inner)).map(([key, field]) => [`${at}.${key}`, field, `${fields}.${key}`] as const);
   return panelShownPath(rowsIn, at + path.slice(by.length), variantAt) ?? at;
 }
 
@@ -100,7 +100,7 @@ function sharedFields(
     }
     flush();
   };
-  walk(leaf.children, false);
+  walk(prefChildrenOf(leaf), false);
 }
 
 /**

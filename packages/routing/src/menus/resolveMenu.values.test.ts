@@ -162,8 +162,19 @@ describe('resolveSchemaMenu: a compound leaf with nothing reading values', () =>
       fill: { kind: 'paint', name: 'Fill', description: '', default: null } as never,
       obj: { kind: 'object', name: 'Obj', description: '', default: {}, children: { a: pref.number('A', 1) } } as never,
       list: { kind: 'list', name: 'List', description: '', default: [], item: pref.number('N', 1) } as never,
-      union: { kind: 'union', name: 'U', description: '', default: null, variants: { a: { name: 'A', children: {} } } } as never,
+      union: { kind: 'union', name: 'U', description: '', default: null, tag: 'type', variants: { a: { name: 'A', children: {} } } } as never,
     };
     for (const [k, leaf] of Object.entries(leaves)) expect(resolveSchemaMenu(menu({ [k]: leaf }), src)).toEqual([]);
   });
+});
+
+it('resolveSchemaMenu draws a leaf that lacks a field its kind needs as a disabled row', () => {
+  const src: MenuSources = { actions: () => [], depsFor: () => undefined, trigger: () => true, values: () => undefined };
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  for (const kind of ['enum', 'object', 'union', 'actions']) {
+    const leaf: PrefLeaf = { kind, name: 'Bare', description: '', default: null };
+    expect(resolveSchemaMenu(menu({ bare: leaf }), src)).toEqual([expect.objectContaining({ kind: 'item', label: 'Bare', disabled: true })]);
+  }
+  expect(warn).toHaveBeenCalledTimes(4);
+  warn.mockRestore();
 });

@@ -8,6 +8,7 @@ import {
   type PrefLeaf,
   type PrefObject,
   type PrefSection,
+  prefChildrenOf,
   prefSectionLeaves,
 } from '@weasel-js/prefs';
 import { setOwn } from '@weasel-js/registry';
@@ -32,7 +33,7 @@ export function prefFieldChoices(schema: PrefGroup | PrefSection): PrefFieldChoi
     if (prefDrawsNoControl(leaf)) return;
     out.push({ path, name: leaf.name, kind: leaf.kind });
     if (leaf.kind !== 'object') return;
-    for (const [key, field] of prefSectionLeaves((leaf as PrefObject).children)) add(`${path}.${key}`, field);
+    for (const [key, field] of prefSectionLeaves(prefChildrenOf(leaf as PrefObject))) add(`${path}.${key}`, field);
   };
   const walk = (group: PrefGroup, prefix: string): void => {
     for (const [key, child] of Object.entries(group.children)) {

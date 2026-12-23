@@ -7065,3 +7065,12 @@ Calls the lanes made without a ruling:
   Delete after it removes its hidden members too, as it does for a pressed group. A group with no children is selected.
 - 2026-12-23 (the fixer's call): an Alt-drag clone makes no copies when a locked parent or layer would refuse them, as
   Duplicate, now disabled with `Locked`, does not.
+## Audit scour fix 1199 (2026-12-23): the prefs schema
+
+- 2026-12-23 (the fixer's call): where two leaves declare a `pair` with the same later leaf, that leaf joins the row of
+  the later of the two, which can neighbor it (`prefPairRows`). Rejecting the schema as conflicting was the alternative
+  (`prefs-schema.scope~b1` D25).
+- 2026-12-23 (the fixer's call): `PrefLeaf` still admits a built-in `kind` missing a field that kind needs (a `union` with
+  no `variants`), since the type cannot tell it from an app-defined kind. `prefLeafLacks` names the field at run time: a
+  store warns of it at creation and keeps the value as stored, a form draws a placeholder, and a menu a disabled row.
+  Closing `PrefCustom` was the alternative (`prefs-schema.scope~b1` D24).

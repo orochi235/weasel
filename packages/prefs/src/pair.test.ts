@@ -50,4 +50,14 @@ describe('pairRuns', () => {
     const items = [['a', leaf('A', { with: 'b', label: 'Size' })], ['b', leaf('B', { with: 'c' })], ['c', leaf('C')]] as const;
     expect(pairRuns(items, own)).toEqual([{ items: [...items], pair: { key: 'a', label: 'Size' } }]);
   });
+
+  it('pairs a leaf two leaves name with the one it neighbors', () => {
+    const items = [['a', leaf('A', { with: 'c' })], ['b', leaf('B', { with: 'c' })], ['c', leaf('C')]] as const;
+    expect(pairRuns(items, own)).toEqual([{ items: [items[0]] }, { items: [items[1], items[2]], pair: { key: 'b', label: 'B' } }]);
+  });
+
+  it('is one row where a leaf and its partner both name the next', () => {
+    const items = [['a', leaf('A', { with: ['b', 'c'] })], ['b', leaf('B', { with: 'c' })], ['c', leaf('C')]] as const;
+    expect(pairRuns(items, own)).toEqual([{ items: [...items], pair: { key: 'a', label: 'A' } }]);
+  });
 });
