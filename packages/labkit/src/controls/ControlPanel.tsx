@@ -96,7 +96,8 @@ export interface ControlPanelProps<TC extends Record<string, unknown>>
   collapsed?: Readonly<Record<string, boolean>>;
   /** A fold moved. The key is a group's own path, or a section's label after a
    *  `#` and its group's path: `#Advanced` at the root, `look#Advanced` inside
-   *  the group at `look`. */
+   *  the group at `look`. A `#` in the path or the label is written `%23`, and
+   *  a `%` is written `%25`. */
   onCollapse?: (key: string, collapsed: boolean) => void;
   /** Dotted paths currently unpinned. A row in this set reads out `auto` beside its live, ghosted control,
    *  an edit to which writes the new value and so pins it, and clicking its label writes the sentinel back

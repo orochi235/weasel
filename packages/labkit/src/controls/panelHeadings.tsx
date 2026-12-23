@@ -79,9 +79,15 @@ export function sectionFrame(
   return { title: section.label, className: section.className, motif: section.motif ?? motif };
 }
 
+/** A path or a label as a fold key holds it, with no `#` of its own, so the one `#` in a key is a section's. */
+const keyPart = (name: string): string => name.replaceAll('%', '%25').replaceAll('#', '%23');
+
+/** How the group at `path` is keyed for folding. */
+export const groupKey = (path: string): string => keyPart(path);
+
 /** How a section is keyed for folding: its label after a `#`, so a section and a group of the same name fold
  *  apart, with its group's path in front, so two groups may both have an `Advanced`: `#Advanced` at the root,
  *  `look#Advanced` in the group at `look`. */
 export function sectionKey(section: SectionSpec): string {
-  return `${section.at}#${section.label}`;
+  return `${keyPart(section.at)}#${keyPart(section.label)}`;
 }

@@ -15,7 +15,7 @@ import { ControlRow } from './ControlRow';
 import type { Rows } from './controlPack';
 import { bareSpans } from './fields';
 import { resetCloses } from './labSource';
-import { headingActions, type liftedControl } from './panelHeadings';
+import { groupKey, headingActions, type liftedControl } from './panelHeadings';
 import { keepsOwnRow } from './panelPaths';
 import type { PanelRowsSource } from './panelRows';
 import { ResetGroup } from './ResetGroup';
@@ -208,7 +208,7 @@ function groupRow<TC extends Record<string, unknown>>(
   );
   // `as: 'section'` is a heading over the rows, unframed: the panel's motif doesn't reach it.
   if (group.as === 'section') {
-    const folds = s.fold(path, undefined, rows.grid);
+    const folds = s.fold(groupKey(path), undefined, rows.grid);
     return (
       <Subpanel
         key={path}
@@ -235,7 +235,7 @@ function groupRow<TC extends Record<string, unknown>>(
       span
       motif={s.resolved.motifs?.get(path) ?? s.motif}
       actions={actions}
-      {...s.fold(path, undefined, rows.grid)}
+      {...s.fold(groupKey(path), undefined, rows.grid)}
     >
       {draw.body(group, path, rows, lifted.path)}
     </PropertyGroup>
