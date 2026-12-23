@@ -5,15 +5,19 @@
   "packages/react/src/testing/renderSettled.tsx",
   "packages/react/src/testing/stubMatchMedia.ts",
   "packages/react/src/useCanvasFocus.ts",
+  "packages/react/src/useClaim.ts",
+  "packages/react/src/useCommittedElement.ts",
   "packages/react/src/useElapsed.ts",
   "packages/react/src/useKitSetting.ts",
   "packages/react/src/useLatest.ts",
   "packages/react/src/useLatestOnly.ts",
+  "packages/react/src/useListenOn.ts",
   "packages/react/src/useNearViewport.ts",
   "packages/react/src/useNotified.ts",
   "packages/react/src/useStableByContent.ts",
   "packages/react/src/useVisibleRaf.ts",
   "packages/react/src/useWindowEvent.ts",
+  "packages/react/src/visibleRafTarget.ts",
   "packages/react/src/watchDevicePixelRatio.ts",
   "packages/react/src/watchElementMove.ts",
   "packages/react/src/watchResize.ts"
@@ -74,6 +78,61 @@
    "at": "2026-12-06T11:23:11.603Z",
    "matcher": "claude-opus-5-5",
    "findings": 19
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3259428,
+   "minutes": 1.5325166666666667,
+   "at": "2026-12-22T16:13:15.031Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3532655,
+   "minutes": 1.7756666666666665,
+   "at": "2026-12-22T16:15:04.749Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 13
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.35094060000000005,
+   "minutes": 1.8730666666666667,
+   "at": "2026-12-22T16:17:00.001Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3106461,
+   "minutes": 1.4392833333333335,
+   "at": "2026-12-22T16:18:30.059Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3294197,
+   "minutes": 1.7138,
+   "at": "2026-12-22T16:20:15.536Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
   }
  ],
  "defects": [
@@ -94,7 +153,8 @@
     2,
     3,
     4,
-    5
+    5,
+    6
    ],
    "sources": {
     "codex": [
@@ -102,7 +162,8 @@
      2,
      3,
      4,
-     5
+     5,
+     6
     ]
    },
    "carried": {
@@ -351,18 +412,20 @@
    "id": "D12",
    "claim": "Rounding the frame outward hides fractional translations larger than the movement tolerance",
    "where": "packages/react/src/watchElementMove.ts:44 (marginAround)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "Start with an unobstructed box spanning x=10.125 to x=110.125 and let the observer establish ratio 1. Translate it right by 0.75px. The new right edge is 110.875, still inside the frame rounded out to x=111, so no intersection report occurs even though movedTo would report that displacement.",
    "size": "design",
    "cause": "frame rounding leaves a blind zone up to one pixel",
    "confidence": "sure",
    "firstOccasion": 2,
    "sightings": [
-    2
+    2,
+    7
    ],
    "sources": {
     "codex": [
-     2
+     2,
+     7
     ]
    }
   },
@@ -702,6 +765,627 @@
      5
     ]
    }
+  },
+  {
+   "id": "D29",
+   "claim": "Moving focus out of a removed shadow-tree canvas leaves the focus flag set",
+   "where": "packages/react/src/useCanvasFocus.ts:107 (watchFocusLoss)",
+   "severity": "medium",
+   "scenario": "A canvas inside a web component's shadow root receives focus, then React removes just the canvas while keeping the host mounted. Removal can omit blur and the document observer never sees the shadow-tree mutation, leaving focus-gated affordances enabled until another qualifying event or mutation.",
+   "size": "function",
+   "cause": "observing only the document tree",
+   "confidence": "sure",
+   "recurs": "D21",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Reasserting focus disables focus-loss tracking",
+   "where": "packages/react/src/useCanvasFocus.ts:55 (useCanvasFocus)",
+   "severity": "medium",
+   "scenario": "After a canvas receives DOM focus, call the exposed setFocused(true) to reaffirm its state. The watcher is removed before the identical-value check and is never reattached. Removing the focused canvas without blur then leaves getFocused() true.",
+   "size": "function",
+   "cause": "same-value imperative update tears down the DOM watcher",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A child-only commit can leave the committed element pointing to a detached node",
+   "where": "packages/react/src/useCommittedElement.ts:11 (useCommittedElement)",
+   "severity": "medium",
+   "scenario": "A parent passes the object ref to a child that alternates keyed host elements using its own local state. The ref gets the new element, but the parent's layout effect does not run for that child-only update, so effects keyed on the returned element keep the previous node until the parent happens to render.",
+   "size": "design",
+   "cause": "object ref changes do not notify the hook owner",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A throwing held frame prevents later held frames from running",
+   "where": "packages/react/src/testing/renderSettled.tsx:67 (holdFrames)",
+   "severity": "low",
+   "scenario": "Two components schedule frames during renderSettled and the first callback throws. In a browser the second callback still runs. Here forEach exits on the throw and the second callback has already been consumed from the native queue, so it is lost.",
+   "size": "function",
+   "cause": "shared callback dispatch aborts at the first exception",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "An oversized element can move inside a clip without reporting the move",
+   "where": "packages/react/src/watchElementMove.ts:225 (watchElementMove)",
+   "severity": "medium",
+   "scenario": "Inside a stationary 200px-wide positioned overflow-hidden panel, a 400px-wide child spans the panel at left -100px. A layout update moves it to -80px. It still covers the full clip, so the framed observer and the wide-root observer both keep the same intersection ratio and the clip-root watcher sees no move. The nonzero-ratio branch has no retry, so onMove never sees the new box.",
+   "size": "design",
+   "cause": "position inferred from overlap ratios that can both stay constant",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Retargeting a loop to a visible element in another window leaves visibility events on the old document",
+   "where": "packages/react/src/useVisibleRaf.ts:141 (useVisibleRaf)",
+   "severity": "medium",
+   "scenario": "A running loop uses a target getter, which now points to an in-view element in a popout without a React render. request() switches the observed element, but its visible branch never moves the visibility listener. If the old and new targets share an observer delivery or the new report has yet to arrive when the popout hides, its visibilitychange is missed. A suspended native clock can then resume without the loop's onSuspend and onResume pair.",
+   "size": "function",
+   "cause": "visible request path skips document synchronization",
+   "confidence": "sure",
+   "recurs": "D19",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/react/src/useVisibleRaf.ts"
+   ]
+  },
+  {
+   "id": "D35",
+   "claim": "A frame requested in a descendant's layout effect can be lost on Strict Mode replay",
+   "where": "packages/react/src/useVisibleRaf.ts:142 (useVisibleRaf)",
+   "severity": "medium",
+   "scenario": "A parent creates the loop and a child starts it with loop.request() in its layout effect. The first mount works. Strict Mode cleanup cancels the frame and marks the loop dead, then the child's layout effect runs again before the parent's layout setup marks it alive. The replay request is ignored and the loop never starts.",
+   "size": "design",
+   "cause": "request liveness relies on parent layout setup preceding child setup",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Elapsed time can jump when the default frame clock changes windows",
+   "where": "packages/react/src/useElapsed.ts:23 (useElapsedRaf)",
+   "severity": "medium",
+   "scenario": "Keep the hook mounted and switch its visible target from the main window to a newly opened same-origin popout. useVisibleRaf moves to the popout's clock. Both options.requestFrame values are undefined, so the transport syncs a timestamp from the new time origin without rebasing and can jump instead of preserving accumulated elapsed time.",
+   "fix": [
+    "packages/react/src/useElapsed.ts",
+    "packages/react/src/useVisibleRaf.ts",
+    "packages/react/src/scheduledFrame.ts"
+   ],
+   "size": "design",
+   "cause": "compares the injected option instead of the effective clock",
+   "confidence": "sure",
+   "recurs": "D26",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Changing a settings override gives descendant render and layout different values",
+   "where": "packages/react/src/useKitSetting.ts:33 (KitSettingsProvider)",
+   "severity": "medium",
+   "scenario": "Update a provider's override and a descendant prop in one commit. The descendant renders with the previous useKitSetting value because the store is staged only during commit. Its layout effect for the changed prop can act on that stale rendered value while store.get already returns the new one. The later subscription-driven render cannot undo an imperative action the layout effect already took.",
+   "size": "design",
+   "cause": "render snapshot updates after the consumers have rendered",
+   "confidence": "sure",
+   "recurs": "D8",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A listener stays on the old node after a child-only replacement",
+   "where": "packages/react/src/useListenOn.ts:11 (useListenOn)",
+   "severity": "medium",
+   "scenario": "A parent passes its ref into a child that replaces a keyed host element in response to the child's own state update. The child commits and changes ref.current without running the parent's effects. The old element keeps its listener and events on the new one are missed until the owner renders.",
+   "size": "design",
+   "cause": "observes owner renders instead of ref attachment changes",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A near-viewport observer stays on the old node after a child-only replacement",
+   "where": "packages/react/src/useNearViewport.ts:76 (useNearViewport)",
+   "severity": "medium",
+   "scenario": "A child with its parent's element ref swaps a near node for a far one using local state. The parent hook's effect does not run. The old observer can report the detached node, but only a later owner render causes the actual replacement to be watched, and if the old answer stays false there may be no such render when a replacement comes into view.",
+   "size": "design",
+   "cause": "target synchronization depends on the hook owner's commit",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A near-viewport result survives removal of the observed element",
+   "where": "packages/react/src/useNearViewport.ts:79 (useNearViewport)",
+   "severity": "medium",
+   "scenario": "Start with initial=false, let a visible host report true, then conditionally remove it while keeping the hook mounted. Its observer stops but the hook keeps answering true indefinitely. A replacement also inherits that true answer until its first report, even when it mounts far outside the margin.",
+   "size": "function",
+   "cause": "cached intersection answer is retained across observation identities",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A loop suspended only by document visibility misses a target arriving in another document",
+   "where": "packages/react/src/visibleRafTarget.ts:88 (syncRemoval)",
+   "severity": "medium",
+   "scenario": "Request a one-shot frame while the document is hidden and the target getter returns null. Then the getter starts naming a host inserted into a visible popout by a child-only commit. There is no observed element, hence no intersection report or mutation watch. The frame remains pending until the original document changes visibility or the owner happens to render or request again.",
+   "fix": [
+    "packages/react/src/useVisibleRaf.ts"
+   ],
+   "size": "design",
+   "cause": "suspended target tracking requires an existing offscreen target",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Resize listeners can miss border-box changes under the default options",
+   "where": "packages/react/src/watchResize.ts:23 (watchResize)",
+   "severity": "low",
+   "scenario": "Watch an element with a fixed content width and height, then change its padding or border. The rendered element grows, but the default ResizeObserver watches the content box and never calls onResize for that change. The hook's documentation promises a callback whenever the element resizes without specifying this limit.",
+   "size": "line",
+   "cause": "undocumented content-box default",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A synchronous first frame can run before the offscreen gate is initialized",
+   "where": "packages/react/src/useVisibleRaf.ts:141 (request)",
+   "severity": "medium",
+   "scenario": "Give a loop a connected offscreen target and an injected clock that invokes its callback synchronously. Have a child request its first frame in a layout effect. The child runs before the owner attaches the observer, so syncObserver returns without measuring the box and isVisible reads the initial true. The frame runs even though the offscreen target should hold it.",
+   "fix": [
+    "packages/react/src/visibleRafTarget.ts"
+   ],
+   "size": "function",
+   "cause": "first target measurement depends on layout effect ordering",
+   "confidence": "sure",
+   "recurs": "D6",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "The matchMedia test stub keeps firing a listener registered with once",
+   "where": "packages/react/src/testing/stubMatchMedia.ts:25 (stubMatchMedia)",
+   "severity": "low",
+   "scenario": "Register a one-shot change listener on a stubbed color-scheme query via matchMedia, using { once: true }, then switch dark and back to light. The listener runs twice and remains in the exposed subscription set. A browser removes it at the first delivery.",
+   "size": "function",
+   "cause": "listener registration ignores event options",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A canceled frame can still run after the settling helper returns",
+   "where": "packages/react/src/testing/renderSettled.tsx:53 (holdFrames)",
+   "severity": "low",
+   "scenario": "Use the timer-backed requestAnimationFrame stub from renderSettled.test.tsx, schedule a frame during actSettled, and cancel it immediately. If its timer callback arrives after release, the wrapper invokes it without consulting the recorded cancellation. The original cancelAnimationFrame cannot cancel the stub's timeout.",
+   "size": "line",
+   "cause": "cancellation check applies only to the drained queue",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A near-viewport watcher keeps its old document after the host is adopted into another",
+   "where": "packages/react/src/useNearViewport.ts:79 (useNearViewport)",
+   "severity": "medium",
+   "scenario": "Keep the host element and move it into a same-origin popout with DOM adoption, then render the hook again. The identity and margin match its cached pair, leaving an observer rooted in the old document and scroll and resize listeners tied to that document. The hook should measure against the popout viewport.",
+   "size": "function",
+   "cause": "observation identity omits ownerDocument",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Raising a changed claim publishes an intermediate winner",
+   "where": "packages/react/src/useClaim.ts:34 (useClaim)",
+   "severity": "medium",
+   "scenario": "A selection publisher in SelectionContext changes its value with raise enabled while a newer publisher holds the slot. A synchronous Claims.subscribe listener sees the lower claim change while current() still returns the previous winner, then gets a second notification with the new winner. The changed value and its promotion are one update to the slot.",
+   "fix": [
+    "packages/react/src/useClaim.ts",
+    "packages/registry/src/claims.ts"
+   ],
+   "size": "design",
+   "cause": "separate notifying transactions for replacement and promotion",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Strict Mode drops the removal watch for a canvas focused on mount",
+   "where": "packages/react/src/useCanvasFocus.ts:74 (useCanvasFocus)",
+   "severity": "medium",
+   "scenario": "A React autoFocus host fires onFocus in the mount commit. Strict Mode runs the effect cleanup and then setup again without focusing the already focused element again. Cleanup disconnects the observer and setup only returns a cleanup function. Later removal of that host while the hook stays mounted leaves focused true.",
+   "size": "function",
+   "cause": "effect cleanup has no matching setup",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Window handlers can run after their owner has unmounted",
+   "where": "packages/react/src/useWindowEvent.ts:32 (useWindowEvent)",
+   "severity": "medium",
+   "scenario": "A component listening for resize unmounts and a surviving component dispatches a resize from its layout effect in the same commit. The removed component's passive cleanup has yet to run and its last committed options still say enabled, so its handler runs after removal.",
+   "size": "function",
+   "cause": "unmount is invisible to the committed listener guard",
+   "confidence": "sure",
+   "recurs": "D9",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A pending frame retains its old phase when the phase option changes",
+   "where": "packages/react/src/useVisibleRaf.ts:103 (syncClock)",
+   "severity": "medium",
+   "scenario": "A paint loop has requested a frame. Before delivery, its owner changes phase to update while keeping the same requestFrame. An earlier paint loop on that clock can paint before the changed loop runs, since syncing leaves the old callback outside the update queue.",
+   "fix": [
+    "packages/react/src/useVisibleRaf.ts",
+    "packages/react/src/scheduledFrame.ts"
+   ],
+   "size": "function",
+   "cause": "schedule reconciliation compares only the clock",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "A suspended loop can miss removal after its target moves into another shadow root",
+   "where": "packages/react/src/visibleRafTarget.ts:45 (watchRemoval)",
+   "severity": "medium",
+   "scenario": "A loop is suspended on an offscreen element in one shadow root. DOM code moves that same element to another shadow root where it remains offscreen. The old root's mutation callback sees the same connected element and keeps watching the old roots. If the new root later removes it with no owner render, the removal goes unnoticed and the pending frame stays suspended even though the disconnected element should stop gating.",
+   "size": "function",
+   "cause": "removal watch keys on element identity alone",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "A scaled clipping root produces a mispositioned movement frame",
+   "where": "packages/react/src/watchElementMove.ts:43 (marginAround)",
+   "severity": "medium",
+   "scenario": "An overlay anchor sits in an overflow-hidden panel scaled to half size. The code adds the panel's unscaled clientWidth to its transformed viewport edge. For a 200px panel rendered at 100px, the right inset is overestimated by 100px, which can collapse the intersection frame for a small, fully visible anchor. A layout shift then waits for the one-second zero-ratio retry before the overlay can follow.",
+   "size": "function",
+   "cause": "mixing layout and viewport coordinates",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Media stubs emit change even when a query's match is unchanged",
+   "where": "packages/react/src/testing/stubMatchMedia.ts:44 (stubMatchMedia)",
+   "severity": "low",
+   "scenario": "Register a change callback on the reduced-motion list from stubReducedMotion(false), then set false again. The listener runs even though the browser would have no change to report, so a test can pass on a notification production never receives.",
+   "size": "function",
+   "cause": "dispatch does not compare previous and next match results",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "A display-none target can be reported near even when its host was far below the fold",
+   "where": "packages/react/src/useNearViewport.ts:43 (observeNear)",
+   "severity": "medium",
+   "scenario": "A tile far below the fold hides the observed element with display:none while an expensive child is still lazy. Its empty bounding rect is reported at the viewport origin. With margin 0px, meets accepts the origin on the root boundary and mounts the child despite there being no target box near the viewport.",
+   "size": "function",
+   "cause": "missing layout box treated as a rectangle at the origin",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "Thin elements can resize inside their frame without a movement report",
+   "where": "packages/react/src/watchElementMove.ts:193 (watchInner)",
+   "severity": "medium",
+   "scenario": "Watch a 2px-wide vertical rule and shorten it from 100px to 80px without changing its top-left position. The outer frame still contains the entire rule and reports ratio 1, and the inner watcher is skipped due to the width check. The callback never reports the changed bounding box.",
+   "size": "function",
+   "cause": "no size fallback for narrow boxes",
+   "confidence": "sure",
+   "recurs": "D11",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "A loop whose target is in a popout window observes it against the opener's intersection root",
+   "where": "packages/react/src/visibleRafTarget.ts:97 (useRafTarget)",
+   "severity": "medium",
+   "scenario": "A component in the opener names a visible host portaled into a separate popout window. The initial geometry check uses the popout viewport, but the implicit-root IntersectionObserver belongs to the opener's browsing context. The target belongs to a different top-level context and cannot intersect that root. Its report closes the gate even while the host is visible in the popout.",
+   "size": "design",
+   "cause": "intersection observer is shared across target documents",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -720,7 +1404,8 @@
     "at": "2026-11-26T05:20:19.023Z",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 1900
  },
  "firstArea": "react_2",
  "lines": 931,
@@ -733,6 +1418,25 @@
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "24267f500e7d76012c05a69c968d752b85e7d809",
    "changed": false
+  }
+ ],
+ "reviewAt": "807cd06803f896593ec8b841a561dc002e43c49f",
+ "fixMoves": [
+  {
+   "run": 748,
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "846bda0f8e9f23d3d890c6eac38388d58c147444",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "846bda0f8e9f23d3d890c6eac38388d58c147444",
+   "to": "807cd06803f896593ec8b841a561dc002e43c49f",
+   "kept": 0.916,
+   "gained": 4
   }
  ]
 }
