@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { createLodState, createLodWalk, defaultDrawOne, type SceneNode as Node } from '@weasel-js/core';
 import type { RectPose } from '@weasel-js/core';
 import { withTextPainter } from '../testing/textPainter';
-import { INHERIT } from '@weasel-js/paint';
+import { INHERIT, isSolidPaint, solidStroke, type SolidPaint } from '@weasel-js/paint';
+import { DEFAULT_TEXT_FILL } from '@weasel-js/text';
 import type { TextNodeData } from './textPainter';
 import { paintGreekText } from './textLadder';
 
@@ -12,7 +13,7 @@ withTextPainter();
 const node = {
   id: 't', kind: 'mark', layer: 'main', parent: null,
   pose: { x: 0, y: 0, width: 200, height: 60 },
-  data: { text: 'Hello\nworld', style: { fontSize: 20 } },
+  data: { text: 'Hello\nworld', style: { fontSize: 20 }, fill: DEFAULT_TEXT_FILL },
 } as unknown as Node<TextNodeData, string, RectPose>;
 
 const view = (s: number) => ({ x: 0, y: 0, scale: { x: s, y: s } });
@@ -77,10 +78,37 @@ describe('paintGreekText', () => {
   });
 });
 
+describe('paintGreekText paint', () => {
+  const pose = { x: 0, y: 0, width: 100, height: 40 };
+  const red = { paint: { kind: 'solid' as const, color: '#ff0000' } };
+  const blue = { paint: { kind: 'solid' as const, color: '#0000ff' } };
+  const bars = (data: Partial<TextNodeData>) => {
+    const group = paintGreekText({ data: { text: 'abcd', style: { fontSize: 10 }, ...data } }, pose).find((c) => c.kind === 'group');
+    return (group?.kind === 'group' ? group.children : []).map((c) => (
+      c.kind === 'path' && c.path.kind === 'rect' && isSolidPaint(c.fill?.paint ?? null) ? [(c.fill!.paint as SolidPaint).color, c.path.x, c.path.width] : null));
+  };
+
+  it('fills the bars of unfilled text with its stroke, and draws none for text that paints nothing', () => {
+    expect(bars({ fill: null, stroke: solidStroke('#ff0000', 1) })).toEqual([['#ff0000', 0, 20]]);
+    expect(bars({ fill: null })).toEqual([]);
+    expect(bars({})).toEqual([]);
+  });
+
+  it("draws each run's stretch of a line in the run's own paint", () => {
+    expect(bars({ runs: [{ text: 'a', fill: red }, { text: 'bc' }, { text: 'd', fill: blue }] })).toEqual([['#ff0000', 0, 5], ['#0000ff', 15, 5]]);
+    expect(bars({ fill: red, runs: [{ text: 'a' }, { text: 'b', bold: true }, { text: 'cd', fill: null }] })).toEqual([['#ff0000', 0, 10]]);
+  });
+
+  it('runs its stretches from the right in a right-to-left line', () => {
+    expect(bars({ style: { fontSize: 10, align: 'start', direction: 'rtl' }, fill: red, runs: [{ text: 'a' }, { text: 'bcd', fill: blue }] }))
+      .toEqual([['#ff0000', 95, 5], ['#0000ff', 80, 15]]);
+  });
+});
+
 describe('paintGreekText frame', () => {
   it('draws the shadow and edge the full rung draws under its lines', () => {
     const d = {
-      text: 'Hi', background: { paint: { kind: 'solid' as const, color: '#ffe680' } },
+      text: 'Hi', fill: DEFAULT_TEXT_FILL, background: { paint: { kind: 'solid' as const, color: '#ffe680' } },
       edge: { width: 2, shade: 0.2 }, shadow: { x: 0, y: 4, blur: 8, alpha: 0.3 },
     };
     const pose = { x: 0, y: 0, width: 100, height: 100 };
@@ -94,7 +122,7 @@ describe('paintGreekText frame', () => {
 describe('paintGreekText placement', () => {
   const pose = { x: 0, y: 0, width: 100, height: 100 };
   const bars = (data: Partial<TextNodeData>) => {
-    const cmds = paintGreekText({ data: { text: 'one\ntwo', style: { fontSize: 10, lineHeight: 1 }, ...data } }, pose);
+    const cmds = paintGreekText({ data: { text: 'one\ntwo', style: { fontSize: 10, lineHeight: 1 }, fill: DEFAULT_TEXT_FILL, ...data } }, pose);
     const group = cmds.find((c) => c.kind === 'group');
     return (group && group.kind === 'group' ? group.children : []).map((c) => (c.kind === 'path' && c.path.kind === 'rect' ? c.path : null)!);
   };
@@ -110,6 +138,23 @@ describe('paintGreekText placement', () => {
     expect(Math.max(...cut.map((r) => r.y + r.height))).toBeLessThanOrEqual(100);
     const shown = bars({ text: lines });
     expect(shown).toHaveLength(30);
+  });
+
+  // Twenty characters at half of 10: 100 wide, in a 40-wide box.
+  const long = { text: 'x'.repeat(20), padding: 30 };
+  const spans = (data: Partial<TextNodeData>) => bars({ ...long, ...data }).map((r) => [r.x, r.x + r.width]);
+  const aligned = (align: 'left' | 'center' | 'right') => ({ fontSize: 10, lineHeight: 1, align });
+
+  it('runs a line wider than its box past it, on the side its alignment leaves', () => {
+    expect(spans({ style: aligned('left') })).toEqual([[30, 130]]);
+    expect(spans({ style: aligned('center') })).toEqual([[0, 100]]);
+    expect(spans({ style: aligned('right') })).toEqual([[-30, 70]]);
+  });
+
+  it('cuts a line at the pose box, not the padding, when overflow is clip', () => {
+    expect(spans({ style: aligned('left'), overflow: 'clip' })).toEqual([[30, 100]]);
+    expect(spans({ style: aligned('center'), overflow: 'clip' })).toEqual([[0, 100]]);
+    expect(spans({ style: aligned('right'), overflow: 'clip' })).toEqual([[0, 70]]);
   });
 
   it('sets its lines at the shrunk size when fit is shrink', () => {

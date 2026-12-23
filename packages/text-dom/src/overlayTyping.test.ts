@@ -12,6 +12,7 @@ function mount(pending: RunStylePatch = {}, armedAt = 2) {
   const host: TypingHost = {
     pending: (at) => (at === armedAt ? pending : {}),
     base: () => DEFAULT_TEXT_STYLE,
+    holder: { trim: (runs) => runs, expect: vi.fn(), edited: vi.fn() },
     lastRange: () => null,
     onWritten: vi.fn(),
     onEdited: vi.fn(),
@@ -221,6 +222,21 @@ describe('typingHandlers: a composition', () => {
     expect(h.host.onWritten).toHaveBeenCalledWith({ start: 2, end: 2 });
   });
 
+  it('gives a composition over a selection the style of the first character it replaces', () => {
+    const h = mount();
+    runsToDom([{ text: 'ab' }, { text: 'cd', bold: true }], h.overlay);
+    const [first, last] = Array.from(h.overlay.children, (el) => el.firstChild as Text);
+    window.getSelection()!.setBaseAndExtent(first, 2, last, 2);
+    h.onCompositionStart();
+    // The browser deletes the selection and types at the end of the run before it.
+    last.data = '';
+    first.insertData(2, 'か');
+    caretAt(first, 3);
+    h.onInput(new InputEvent('input', { inputType: 'insertCompositionText', data: 'か', isComposing: true }));
+    h.onCompositionEnd();
+    expect(domToRuns(h.overlay)).toEqual([{ text: 'ab' }, { text: 'か', bold: true }]);
+  });
+
   it('puts small-caps letters in their pieces once the composition ends', () => {
     const h = mount();
     runsToDom([{ text: 'A', fontVariantCaps: 'small-caps' }], h.overlay);
@@ -300,5 +316,44 @@ describe('typingHandlers: a paste or a drop', () => {
     const bare = paste('insertFromPaste', null);
     onBeforeInput(bare);
     expect(bare.defaultPrevented).toBe(false);
+  });
+});
+
+describe('typingHandlers: input that cannot be canceled', () => {
+  beforeEach(() => { document.body.innerHTML = ''; });
+
+  /** Send `ev`, then what the browser does with it: `typed` put into the second run's text, and its `input`. */
+  function landInSecondRun(h: ReturnType<typeof mount>, ev: InputEvent, typed: string): void {
+    const text = h.overlay.children[1].firstChild as Text;
+    caretAt(text, 0);
+    const before = h.overlay.innerHTML;
+    h.onBeforeInput(ev);
+    expect(h.overlay.innerHTML).toBe(before);
+    text.insertData(0, typed);
+    caretAt(text, typed.length);
+    h.onInput(new InputEvent('input', { inputType: ev.inputType, data: ev.data }));
+  }
+
+  it.each([
+    ['insertText', 'x', 'x'],
+    ['insertLineBreak', null, '\n'],
+  ])('lets the browser make an %s, then styles it as typing there is', (inputType, data, typed) => {
+    const h = mount({ italic: true }, 1);
+    runsToDom([{ text: 'a', bold: true }, { text: 'b' }], h.overlay);
+    landInSecondRun(h, new InputEvent('beforeinput', { inputType, data }), typed);
+    expect(domToRuns(h.overlay)).toEqual([{ text: 'a', bold: true }, { text: typed, bold: true, italic: true }, { text: 'b' }]);
+    expect(h.host.onEdited).toHaveBeenCalledTimes(1);
+  });
+
+  it('puts a paste the browser made through the runs, in place of its own markup', () => {
+    const h = mount();
+    runsToDom([{ text: 'a', bold: true }, { text: 'b' }], h.overlay);
+    const ev = paste('insertFromPaste', { 'text/html': 'x<i>y</i>' });
+    Object.defineProperty(ev, 'cancelable', { value: false });
+    Object.defineProperty(ev, 'defaultPrevented', { value: false });
+    landInSecondRun(h, ev, 'xy');
+    expect(domToRuns(h.overlay)).toEqual([
+      { text: 'ax', bold: true }, { text: 'y', bold: true, italic: true }, { text: 'b' },
+    ]);
   });
 });

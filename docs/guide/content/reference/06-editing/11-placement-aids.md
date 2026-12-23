@@ -262,6 +262,8 @@ guides and the derived alignment lines share the type and the layer.
 | `offset` | World position on `axis`. |
 | `span` | `{ min, max }` on the other axis: the stretch worth drawing. Absent, the line runs across the canvas. |
 
+Every field is read-only, as are the lists `useGuides` hands out: change a guide by adding its replacement.
+
 **Guides are not scene objects.** They live in a `GuideStore` outside the scene, which keeps no history and
 persists nothing. The ops make a change an undo step on the canvas's history; they write to the store they close
 over, leave the commit adapter alone, and are `sessionOnly`, so a serialized history leaves them out and keeps
@@ -276,14 +278,15 @@ the steps around them.
 | Op builder | Label | Applied | Inverse |
 |---|---|---|---|
 | `createAddGuideOp(store, guide, index?)` | `'Add Guide'` | Adds, or replaces the guide with its id; a no-op over an equal one. | Puts back the guide it replaced, else removes it. |
-| `createReplaceGuideOp(store, from, to)` | `'Move Guide'` | Puts `to` in place of the guide with its id; a no-op when the store already holds `to`. | Puts back the guide it replaced, which may differ from `from` if the store changed; removes `to` where it held none. Before apply, puts `from` back. |
+| `createReplaceGuideOp(store, from, to)` | `'Move Guide'` | Puts `to` in place of `from`: over the guide with its id, or, where the ids differ, where `from`'s guide stood, which is removed. A no-op when that changes nothing. | Puts back what the store held, which may differ from `from` if the store changed; removes `to` where it held none. Before apply, puts `from` back. |
 | `createRemoveGuideOp(store, guide)` | `'Remove Guide'` | Removes the guide with `guide`'s id; a no-op when there is none. | Adds back the removed guide where it stood. Before apply, adds `guide`. |
 
 Guides are compared field by field (`span` by its ends, a field set to `undefined` counting as absent).
 
 ### `useGuides` { .react }
 
-`useGuides(initial = [])` is an in-memory `GuideStore` in React state.
+`useGuides(initial = [])` is an in-memory `GuideStore` in React state. Of two guides in `initial` with one id, the
+later stands, in the first one's place.
 
 | Member | Meaning |
 |---|---|
@@ -328,7 +331,7 @@ of its own.
 |---|---|
 | `deriveAlignmentGuides(targets, opts?)` | Candidate `Guide`s: each box's two edges and center on each axis, and the page box's. Offsets within `1e-3` merge into one guide, placed and named by the first found, its `span` covering every box that produced it. Ids are `align:<axis>:<offset to 3 places>`, with `~2`, `~3` on a clash. x guides first, then y, each in the order found. A box with a non-finite coordinate offers none. |
 | `matchSpacing(bounds, targets, worldTolerance, moving?)` | `SpacingMatchResult`, `{ dx, dy, gapsX, gapsY }`: the nearest move within `worldTolerance` (`{ x, y }`, world units) on each axis that gives `bounds` a gap to a neighbor equal to one already between two other boxes, or centers it between its two neighbors; and every gap equal to the one snapped to, its own included, ready for `getGaps`. |
-| `measureGaps(targets, axis)` | The visible gaps on `axis`: each box to the nearest box past it sharing some of its cross range (every one tied for nearest), where no third box stands in the strip between. Each gap once. |
+| `measureGaps(targets, axis)` | The visible gaps on `axis`: each box to the nearest box past it sharing some of its cross range (every one tied for nearest), where no third box stands in the strip between. A box that touches its nearest has no gap there. Each gap once. |
 | `worldBoundsOf(scene, ids, opts?)` | Each id's world drawn box, stroke and rotation included; ids the scene no longer holds are skipped. |
 | `worldUnionOf(scene, ids, opts?)` | The union of those, or `null`. |
 | `siblingBounds(scene, ids, opts?)` | The boxes of the nodes sharing a parent with one of `ids`, less the set, the subtrees it moves, the containers holding any of it, and hidden nodes: what equal spacing measures while `ids` move. |
@@ -345,15 +348,15 @@ of its own.
 | `poseDescriptor` | `AUTO_POSE_DESCRIPTOR` | Pass the canvas's, so the boxes agree with what it draws. |
 | `planeOf` | none | `(id) => PlaneMap` for a node on a parallax layer. |
 | `includeStroke` | `true` | `false` measures the pose box alone. |
-| `scale` | 1 | View scale a screen-pixel stroke width resolves at. |
+| `scale` | 1 | The camera's scale, which a screen-pixel stroke width resolves at; on a plane, at the scale the camera draws that plane at. |
 
 Rules of `matchSpacing`:
 
 - **`moving` says which edges move**, per axis: `'both'` for a translate (the default on each axis), `'min'` or
   `'max'` for a resize dragging that edge (`SpacingEdge`), `null` to leave the axis alone. A resized edge can also
-  match the box's own gap on the side that stays put.
+  match the box's own gap on the side that stays put, and snaps only for a gap on the side that moves.
 - **Every gap marked is one the box has.** A reference gap the box stands inside does not count, no placement is
-  offered across a gap another box blocks, and a snap on one axis that the other's move carries off its gap is
+  offered across a gap another box blocks or runs the box into a target, and a snap on one axis that the other's move carries off its gap is
   dropped.
 - **Targets exclude the box.** A target with a non-finite coordinate counts for nothing. Measuring is quadratic in
   the targets, so the last call's gaps are kept while the targets stand still.

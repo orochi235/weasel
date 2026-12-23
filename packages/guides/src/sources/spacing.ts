@@ -78,19 +78,19 @@ export function spacingSnapSource(opts: SpacingSnapSourceOptions = {}): SnapSour
       for (const { axis, edge, rate } of movingSides(q)) {
         // A move in reach lies in an ellipse `half` wide on each axis; this is its extent along `rate`.
         const reach = Math.hypot(rate.x * half.x, rate.y * half.y);
-        for (const o of spacingOffers(box, axis, edge, measured.boxes, measured[axis])) {
+        for (const o of spacingOffers(box, axis, edge, measured.boxes, measured[axis], reach)) {
           const key = `${axis}:${edge}:${o.delta.toFixed(6)}:${o.size.toFixed(6)}`;
-          if (Math.abs(o.delta) > reach || seen.has(key)) continue;
+          if (seen.has(key)) continue;
           seen.add(key);
           yield {
             probe: probe.id,
             locus: sideLine(probe.at, rate, o.delta),
             mark: (delta: Point) => {
               const landed = landedBox(q, delta) ?? box;
-              return equalGaps(landed, axis, o.size, measured.boxes, measured[axis]).map((g) => gapMark(g, opts.color, magnification));
+              return equalGaps(landed, axis, edge, o.size, measured.boxes, measured[axis]).map((g) => gapMark(g, opts.color, magnification));
             },
             // Another axis's snap can carry the box to where its neighbors leave it no such gap.
-            holds: (delta: Point) => equalGaps(landedBox(q, delta) ?? box, axis, o.size, measured.boxes, measured[axis]).length > 0,
+            holds: (delta: Point) => equalGaps(landedBox(q, delta) ?? box, axis, edge, o.size, measured.boxes, measured[axis]).length > 0,
           };
         }
       }

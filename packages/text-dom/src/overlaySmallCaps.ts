@@ -10,10 +10,10 @@ import {
   type FontVariantCaps, type ResolvedTextStyle, type TextTransform,
 } from '@weasel-js/text';
 import { appendOverlayText } from './overlayBreaks';
-import { BLOCK_TAGS, BREAK_ATTR, createLineRule, restoreBreak, SHOWS_ATTR, sourceText } from './overlayLines';
+import { BREAK_ATTR, SHOWS_ATTR, walkOverlayNodes } from './overlayLines';
 import { docOf, isHtmlElement, isText } from './ownDocument';
 import { endsInHolder } from './overlayHolder';
-import { cssFontVariant, EMPTY_STYLE, isSmallCapsPiece, styleStateFromElement, toRun, TRANSFORMS, type StyleState } from './runStyle';
+import { cssFontVariant, cssTextTransform, EMPTY_STYLE, isSmallCapsPiece, styleStateFromElement, toRun, type StyleState } from './runStyle';
 
 /** What a run inherits from its node, for the overlay's small caps: which
  *  runs have it, and the face and transform that decide their pieces. */
@@ -121,27 +121,55 @@ export function writeSmallCaps(
   }
 }
 
-/** A run's child that holds only text: a text node, a `<br>`, a small-caps piece, a shown stand-in, or a break stand-in holding no
- *  element but a `<br>`. One an edit put styled text in is walked as any other element is, keeping that style. */
-function flatNode(n: ChildNode): string | null {
-  if (isText(n)) return n.data;
-  if (!isHtmlElement(n)) return null;
-  if (n.tagName === 'BR') return '\n';
-  if (n.hasAttribute(BREAK_ATTR)) {
-    return Array.from(n.children).every((c) => c.tagName === 'BR') ? restoreBreak(n) : null;
-  }
-  if (n.hasAttribute(SHOWS_ATTR)) return n.firstChild?.textContent ?? '';
-  return isSmallCapsPiece(n) ? n.textContent ?? '' : null;
+/** Whether a run's child holds only text: a text node, a `<br>`, a small-caps piece, a shown stand-in, or a break
+ *  stand-in holding no element but a `<br>`. One an edit put styled text in is walked as any other element is, keeping
+ *  that style. */
+function isFlat(n: ChildNode): boolean {
+  if (isText(n)) return true;
+  if (!isHtmlElement(n)) return false;
+  if (n.tagName === 'BR' || n.hasAttribute(SHOWS_ATTR)) return true;
+  if (n.hasAttribute(BREAK_ATTR)) return Array.from(n.children).every((c) => c.tagName === 'BR');
+  return isSmallCapsPiece(n);
+}
+
+/** An overlay's source text, and where each text node and each `<br>` that reads as a line feed sits in it. */
+interface SourceMap { text: string; at: ReadonlyMap<Node, { start: number; end: number }> }
+
+function mapSource(parent: Element): SourceMap {
+  const at = new Map<Node, { start: number; end: number }>();
+  let text = '';
+  const add = (source: string, node: Node | null): void => {
+    if (node) at.set(node, { start: text.length, end: text.length + source.length });
+    text += source;
+  };
+  walkOverlayNodes(parent.childNodes, {
+    text: (node, source) => add(source, node),
+    lineBreak: (br) => add('\n', 'br' in br ? br.br : null),
+  });
+  return { text, at };
+}
+
+/** The stretch of the source text `nodes`, siblings in a row, read as; `null` where they read as nothing. */
+function sourceRange(nodes: Iterable<Node>, map: SourceMap): { start: number; end: number } | null {
+  let range: { start: number; end: number } | null = null;
+  const visit = (n: Node): void => {
+    const own = map.at.get(n);
+    if (own) range = { start: (range ?? own).start, end: own.end };
+    n.childNodes.forEach(visit);
+  };
+  for (const n of nodes) visit(n);
+  return range;
 }
 
 /** What `nodes` show, piece by piece: plain text run together, and each small-caps piece and break stand-in as
- *  written, so a stand-in that should be another, or holds what an edit typed, reads apart from the one wanted. */
-function shapeOf(nodes: Iterable<ChildNode>): string[] {
+ *  written, so a stand-in that should be another, or holds what an edit typed, reads apart from the one wanted. A
+ *  `<br>` shows the line feed it reads as in `map`, if any. */
+function shapeOf(nodes: Iterable<ChildNode>, map: SourceMap): string[] {
   const out: string[] = [];
   let plain = '';
   for (const n of nodes) {
     const el = isHtmlElement(n) && n.tagName !== 'BR' ? n : null;
-    if (!el) { plain += flatNode(n) ?? ''; continue; }
+    if (!el) { plain += isText(n) ? n.data : map.at.has(n) ? '\n' : ''; continue; }
     if (plain) out.push(`t${plain}`);
     plain = '';
     out.push(el.hasAttribute(BREAK_ATTR) ? `b${el.getAttribute(BREAK_ATTR)}:${el.innerHTML}` : `s${el.innerHTML}`);
@@ -159,56 +187,44 @@ function shapeOf(nodes: Iterable<ChildNode>): string[] {
 export function normalizeSmallCaps(parent: HTMLElement, base: OverlayRunBase = DEFAULT_TEXT_STYLE): boolean {
   const doc = docOf(parent);
   let changed = false;
-  /** The overlay's source text ahead of the walk, by the rule `sourceText` reads it with. */
-  let before = '';
-  const lines = createLineRule<null>(() => { before += '\n'; });
-  const all = sourceText(parent);
+  const map = mapSource(parent);
   // The caret holder follows no CR as the LF of a CRLF: it is written apart, and the text before it ends there.
-  const source = endsInHolder(parent, all) ? all.slice(0, -1) : all;
+  const source = endsInHolder(parent, map.text) ? map.text.slice(0, -1) : map.text;
   /** Rewrite `nodes`, a stretch of text-only children, as the pieces its face and caps need: in a run span of its
-   *  own when they sit outside one, which is where a piece's scale is set. */
+   *  own when they sit outside one. */
   const normalizeText = (
     nodes: readonly ChildNode[], v: FontVariantCaps, t: TextTransform, lang: string | undefined,
     own: StyleState, inRun = true,
   ): void => {
-    const text = nodes.map((n) => flatNode(n) ?? '').join('');
-    let prior: string | undefined;
-    for (const n of nodes) {
-      if (isHtmlElement(n) && n.tagName === 'BR') { lines.br(null); continue; }
-      const piece = flatNode(n) ?? '';
-      lines.text(piece);
-      prior ??= before;
-      before += piece;
-    }
+    const { start, end } = sourceRange(nodes, map) ?? { start: 0, end: 0 };
+    const text = map.text.slice(start, end);
     const face = resolveRunFace(toRun(text, own), base);
     const synth = v === 'small-caps' && !hasOwnSmallCaps(face.fontFamily, face.fontWeight, face.fontStyle);
-    const next = source.charCodeAt(before.length);
-    const holds = before.length > source.length;
+    const next = source.charCodeAt(end);
+    const holds = end > source.length;
     const shown = holds ? text.slice(0, -1) : text;
     let scratch = doc.createElement('span');
-    if (synth) writeSmallCaps(scratch, shown, t, lang, prior ?? before, next);
+    if (synth) writeSmallCaps(scratch, shown, t, lang, map.text.slice(0, start), next);
     else appendOverlayText(scratch, shown, next);
     if (holds) scratch.append('\n');
-    if (synth && !inRun) {
-      const run = doc.createElement('span');
-      run.setAttribute('data-run', '');
-      run.style.setProperty(SMALL_CAPS_SCALE_PROPERTY, String(smallCapsScaleFor(face.fontFamily, face.fontWeight, face.fontStyle)));
-      run.append(...scratch.childNodes);
-      scratch = doc.createElement('span');
-      scratch.append(run);
+    if (synth) {
+      let run = nodes[0].parentElement!;
+      if (!inRun) {
+        run = doc.createElement('span');
+        run.setAttribute('data-run', '');
+        run.append(...scratch.childNodes);
+        scratch = doc.createElement('span');
+        scratch.append(run);
+      }
+      // On the element the pieces sit in, since one nested in a run can be set in another face than the run's.
+      const scale = String(smallCapsScaleFor(face.fontFamily, face.fontWeight, face.fontStyle));
+      if (run.style.getPropertyValue(SMALL_CAPS_SCALE_PROPERTY) !== scale) run.style.setProperty(SMALL_CAPS_SCALE_PROPERTY, scale);
     }
-    if (shapeOf(nodes).join('\0') !== shapeOf(scratch.childNodes).join('\0')) {
+    if (shapeOf(nodes, map).join('\0') !== shapeOf(scratch.childNodes, map).join('\0')) {
       nodes[0].before(...scratch.childNodes);
       for (const n of nodes) n.remove();
       changed = true;
     }
-  };
-  /** Visit `el`, each edge of a block ending the line before it as `sourceText` reads it. */
-  const visitNested = (el: HTMLElement, visitIt: () => void): void => {
-    const block = BLOCK_TAGS.has(el.tagName);
-    if (block) lines.boundary(null);
-    visitIt();
-    if (block) lines.boundary(null);
   };
   /** A run span, or an element the browser nested in one: its text in pieces, each nested element by its own style. */
   const normalizeRun = (
@@ -222,10 +238,10 @@ export function normalizeSmallCaps(parent: HTMLElement, base: OverlayRunBase = D
     }
     let flat: ChildNode[] = [];
     for (const n of Array.from(el.childNodes)) {
-      if (flatNode(n) !== null) { flat.push(n); continue; }
+      if (isFlat(n)) { flat.push(n); continue; }
       if (flat.length > 0) normalizeText(flat, v, t, lang, own);
       flat = [];
-      if (isHtmlElement(n)) visitNested(n, () => visit(n, v, t, lang, own, true));
+      if (isHtmlElement(n)) visit(n, v, t, lang, own, true);
     }
     if (flat.length > 0) normalizeText(flat, v, t, lang, own);
   };
@@ -234,8 +250,7 @@ export function normalizeSmallCaps(parent: HTMLElement, base: OverlayRunBase = D
     state: StyleState, inRun = false,
   ): void => {
     const v = cssFontVariant(el) ?? variant;
-    const tt = el.style.textTransform;
-    const t = TRANSFORMS.has(tt) ? (tt as TextTransform) : transform;
+    const t = cssTextTransform(el) ?? transform;
     const lang = el.hasAttribute('lang') ? el.lang || undefined : inherited;
     const own = el === parent ? state : styleStateFromElement(el, state);
     if (inRun || el.hasAttribute('data-run')) {
@@ -245,10 +260,10 @@ export function normalizeSmallCaps(parent: HTMLElement, base: OverlayRunBase = D
     // Text a browser left outside any run span, set as the node's own style sets it.
     let flat: ChildNode[] = [];
     for (const n of Array.from(el.childNodes)) {
-      if (flatNode(n) !== null) { flat.push(n); continue; }
+      if (isFlat(n)) { flat.push(n); continue; }
       if (flat.length > 0) normalizeText(flat, v, t, lang, own, false);
       flat = [];
-      if (isHtmlElement(n)) visitNested(n, () => visit(n, v, t, lang, own));
+      if (isHtmlElement(n)) visit(n, v, t, lang, own);
     }
     if (flat.length > 0) normalizeText(flat, v, t, lang, own, false);
   };

@@ -28,7 +28,8 @@ export interface SceneBoundsOptions {
   /** `false` measures the pose box alone. Default `true`: the box with its
    *  stroke, as the snap sources measure their targets. */
   includeStroke?: boolean;
-  /** View scale a screen-pixel stroke width is resolved at. Default 1. */
+  /** The camera's scale, which a screen-pixel stroke width is resolved at: on a plane, at the scale the camera
+   *  draws that plane at. Default 1. */
   scale?: number | Scale2;
 }
 
@@ -45,13 +46,14 @@ export function worldBoundsOf(
     descriptor: opts.poseDescriptor ?? AUTO_POSE_DESCRIPTOR,
     worldPoseOf: (id: NodeId) => frame.world(id),
     includeStroke: opts.includeStroke ?? true,
-    ...(opts.scale !== undefined ? { scale: opts.scale } : {}),
   };
+  const camera = typeof opts.scale === 'object' ? opts.scale : { x: opts.scale ?? 1, y: opts.scale ?? 1 };
   const out: Bounds[] = [];
   for (const id of ids) {
     if (scene.get(id) === undefined) continue;
-    const box = drawnAabbOf(drawn, id, frame.world(id), read);
     const plane = opts.planeOf?.(id);
+    const scale = plane ? { x: camera.x / plane.scale.x, y: camera.y / plane.scale.y } : opts.scale;
+    const box = drawnAabbOf(drawn, id, frame.world(id), { ...read, ...(scale !== undefined ? { scale } : {}) });
     out.push(plane ? rectFromPlane(plane, box) : box);
   }
   return out;

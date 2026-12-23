@@ -28,9 +28,9 @@ export type {
 } from './textStyle';
 
 export {
-  resolveRuns, resolveRunsInto, resolveRunFace, SCRIPT_METRICS, scriptMetrics, scriptMetricsFor, halfLeadingFor, numericWeight, isBoldWeight,
+  resolveRuns, resolveRunsInto, resolveRunFace, runFontSize, SCRIPT_METRICS, scriptMetrics, scriptMetricsFor, halfLeadingFor, numericWeight, isBoldWeight,
 } from './runs/resolveRuns';
-export type { ResolvedRun, ScriptPreset } from './runs/resolveRuns';
+export type { ResolvedRun, RunSizeStyle, ScriptPreset } from './runs/resolveRuns';
 export { DEFAULT_DECORATION_METRICS, decorationMetrics } from './layout/decorationMetrics';
 export type { DecorationKind } from './layout/decorationMetrics';
 export { transformRunTexts } from './runs/textTransform';

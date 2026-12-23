@@ -134,6 +134,9 @@ export interface PickQuery<TPose> {
   /** Default `false`. Every selecting or editing query passes over locked
    *  nodes; one that only samples what is painted can take them back. */
   includeLocked?: boolean;
+  /** Default `false`. A query that looks for what is painted at the region rather than what a press takes, such as
+   *  the text to edit there, sets it to be asked about `pickable: false` nodes too. */
+  includeUnpickable?: boolean;
   /** Default `false`. A query with an extent sets it: a node under several
    *  clips is drawn only where they all cover, and each clip meeting the
    *  region does not mean their common part does, so the walk asks
@@ -263,7 +266,7 @@ export function pickWalk<TPose>(
   let places: Map<string, PaintPlace> | null = null;
   for (const node of visit) {
     if (!includeGroups && node.kind === 'group' && lod?.skips(node.id) !== true) continue;
-    if (!passesPickGates(src, node, q.includeLocked === true)) continue;
+    if (!passesPickGates(src, node, q.includeLocked === true, q.includeUnpickable === true)) continue;
 
     const query = queryFor(node.layer);
     if (query === null) continue;
@@ -311,10 +314,11 @@ export function passesPickGates<TPose>(
   src: PickSource<TPose>,
   node: PickCandidate<TPose>,
   includeLocked = false,
+  includeUnpickable = false,
 ): boolean {
   // Transparent to picking: the click belongs to whatever is behind it,
   // which for a label inside a box is the box.
-  if (node.pickable === false) return false;
+  if (node.pickable === false && !includeUnpickable) return false;
   if (src.isHidden?.(node) === true) return false;
   if (node.layer !== undefined && src.layerIsPainted?.(node.layer) === false) return false;
   if (src.alphaOf !== undefined && src.alphaOf(node.id) <= 0) return false;

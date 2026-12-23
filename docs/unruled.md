@@ -374,6 +374,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   is always one the box has.
 - Ruled 2026-11-10: no equal-spacing placement is offered across a gap another box blocks, a sibling
   the box overlaps included.
+- 2026-12-23 (the fixer's call): an equal-spacing placement never runs a box into a sibling it stood clear of, and in
+  the row of its new gap never goes deeper into one it already overlapped. Elsewhere an overlap may deepen, as where a
+  box spaced from one sibling lies over another in lower rows (D19).
 - 2026-11-11 (my call, kernel3d second property pass): kernel3d's `groundGridSource` offers no line along an axis
   whose line index (the probe's coordinate over the step) is past a safe integer, as guides' `linesIn` lists none
   there: lines a step apart are one number, or none is finite.
@@ -7139,3 +7142,42 @@ Calls the lanes made without a ruling:
   is drawn in. `LensSourceRequest` and `LensSlotProps` gain a required `slotScale` for it, a breaking change; a
   `LensCapture` that leaves out the new `drawn` is taken as drawn at `factor`, as forge's captures are
   (`labkit.loupe.lite~b1` D26).
+
+## Audit scour fix 1204 (2026-12-23): text on a canvas
+
+- 2026-12-23 (the fixer's call): `startEdit` on the node already being edited moves the caret where `caret` says and
+  focuses the overlay, keeping the draft and its undo history. With no `caret` it leaves the selection alone, rather
+  than selecting the whole text as an opening edit does (`text-tools~b1` D19).
+- 2026-12-23 (the fixer's call): a text edit ends when its node, a parent, or its layer locks or hides: a lock cancels
+  it, since a locked node takes no write, and a hide commits what was typed. Undoing a change so that the node hides
+  commits too, which drops the redo stack. Canceling on both was the alternative, and would lose typed text
+  (`text-tools~b1` D12, D21).
+- 2026-12-23 (the fixer's call): a double-click opens the text a pick finds under it: on a text's lines, past its box
+  included, inside its containers' clips. Blank space in a pickable text's box opens nothing, where the whole box did.
+  A `pickable: false` text still opens from anywhere in its box, as Stoat's labels do, but only where no text's lines
+  are under the point (`text-tools~b1` D20, D24).
+- 2026-12-23 (the fixer's call): the text editing overlay is cut by its containers' clips while typing, as the canvas
+  cuts the glyphs, so a caret can sit in text that does not show. Uncut while editing was the alternative, and showed
+  text the canvas hides. Text edited for a path effect that hides it is not cut (`text-tools~b1` D25).
+## Text editing (2026-12-23)
+
+- 2026-12-23 (the fixer's call): a line break typed at a caret between two styled runs takes the run before it, as a
+  typed character does. Leaving the browser to put it in the run after was the alternative (`text-dom.typing~b1` D52).
+- 2026-12-23 (the fixer's call): a browser undo or redo that cannot be canceled runs, and then the edit's own step
+  replaces what it left. With no step to take, what the browser did stands as a step of its own (D49).
+- 2026-12-23 (the fixer's call): `isEditorChrome` is asked about a pressed or focused element and then about the host of
+  each shadow root around it, so a toolbar built as a component counts by its own element (D39).
+## Audit scour fix 1217 (2026-12-23): guides
+
+- 2026-12-23 (the fixer's call): a `Guide` and the lists `useGuides` takes and hands out are read-only types, so a change
+  goes through the store and reaches its subscribers. Copying the list on each read was the alternative, and would have
+  cost `getGuides` its identity between changes (`guides.guides~b1` D26).
+- 2026-12-23 (the fixer's call): `createReplaceGuideOp` between two ids removes `from`'s guide and puts `to` where it
+  stood, or over a guide already holding `to`'s id. Refusing two ids was the alternative (D17).
+## Audit scour fix 1218 (2026-12-23): isometric tile charts
+
+- 2026-12-23 (the fixer's call): tile charts share a trace through an object from `useTileTrace`, passed to each as
+  `trace`, which holds a claim per hovered or focused tile. `traced` overrides what one chart shows and `onTrace` hears
+  every change of the trace, one made in another chart included; the pair is no longer documented as the way to share.
+- 2026-12-23 (the fixer's call): `IsoTile`'s props refuse `onClick` without a `name` or a `title`, a breaking type change
+  (D23). A generic fallback name was the alternative, and would have hidden the omission.

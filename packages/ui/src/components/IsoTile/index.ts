@@ -1,5 +1,8 @@
 export { IsoTile } from './IsoTile';
 export type { IsoTileProps, TileItem } from './IsoTile';
+export { useTileTrace } from './tileTrace';
+export type { TileTrace, TileTraceSource } from './tileTrace';
+export type { TileTraceProps } from './useTrace';
 export { TileStacks } from './TileStacks';
 export type { TileStacksProps } from './TileStacks';
 export { TileShelf } from './TileShelf';

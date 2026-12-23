@@ -68,6 +68,14 @@ describe('editEffectText', () => {
     expect(editEffectTextAction.enabled!(deps as never, { x: 100, y: 50 })).toBe(ActionDisabledReason.NotApplicable);
   });
 
+  it('opens no source the editor says is not text', () => {
+    const { deps, startEdit } = depsFor({ under: 'fx' });
+    const picky = { ...deps, textEdit: { startEdit, isTextNode: (id: string) => id !== 't' } };
+    expect(editEffectTextAction.enabled!(picky as never, AT)).toBe(ActionDisabledReason.NotApplicable);
+    click(picky);
+    expect(startEdit).not.toHaveBeenCalled();
+  });
+
   it('opens no locked text', () => {
     const { deps, scene, startEdit } = depsFor({ under: 'fx' });
     scene.setLocked(asNodeId('t'), true);

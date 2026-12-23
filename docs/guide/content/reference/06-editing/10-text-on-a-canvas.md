@@ -90,8 +90,8 @@ content keys.
   box. The outline is cut with a boolean only where a glyph's bounds cross the box.
 - **The ladder.** Below 3 device pixels of the largest font size (`TEXT_GREEK_FROM_PX`), after any shrink, the
   node draws only its backdrop (background, edge, shadow). From there to 6 (`TEXT_FULL_FROM_PX`) each line is a
-  bar estimated from character counts at half an em per character, never laid out (`paintGreekText`). Text sized
-  in `{ px }` always draws in full (`textFontSizeOf` answers `Infinity`).
+  bar estimated from character counts at half an em per character, never laid out (`paintGreekText`), painted as
+  its runs are filled, or stroked where they have no fill. Text sized in `{ px }` always draws in full (`textFontSizeOf` answers `Infinity`).
 - **Generation.** The painter's memo and geometry follow the font faces and the registered layout engines, so a
   face that loads late redraws and re-measures every text node.
 
@@ -137,7 +137,7 @@ wanting its own node overrides `insertNodeFactories.text` or `.sticky`, not the 
 |---|---|---|---|---|
 | `enterTextEdit` | Enter text edit | None of its own; the tools bind a click on `'selected-body'` | `textEdit`, `operands` | Opens the one selected node. Passes the gesture on (`'pass'`) for a selection of other than one, no `textEdit`, or a node `isTextNode` rejects; with no `isTextNode` it opens any one selected node. |
 | `enterTextEditAt` | Edit text here | Double-click on a body (`enterTextEditAt.doubleClick`, `yields`) | `textEdit`, `hitAt` | Opens `textEdit.textAt(world)`, the caret at the glyph under the pointer. Disabled where no text is there, or where the double-click names a group above the text, which is the group's to enter. |
-| `editEffectText` | Edit text along the path | Click on a body, no modifiers (`editEffectText.click`) | `textEdit`, `nodeAtPoint`, `scene`, `editAnchors` | In path edit of a path a text-along effect hides, a click on the effect opens its text with the caret at the end. Disabled off the effect, on an anchor, on locked text, and over any path but the one open. |
+| `editEffectText` | Edit text along the path | Click on a body, no modifiers (`editEffectText.click`) | `textEdit`, `nodeAtPoint`, `scene`, `editAnchors` | In path edit of a path a text-along effect hides, a click on the effect opens its text with the caret at the end. Disabled off the effect, on an anchor, on locked text, on a source `isTextNode` rejects, and over any path but the one open. |
 
 `enterTextEdit` and `enterTextEditAt` are eligible in mode `'normal'`; `editEffectText` under the
 `anchors.edit` capability. The last two take `world` as a param.
@@ -169,7 +169,7 @@ Three sources answer it, each over the one before:
 - **It stands down for a host's editor**: a `useSceneTextEdit` of the same scene whose container holds the canvas.
   The `textEdit` dep then answers with the host's, so a double-click opens one overlay, not two.
 - **Its overlay stands in for the glyphs** of the node it has open (core's `registerPaintStandIn`): the canvas
-  leaves out that node's text commands and goes on painting the rest, a background among it.
+  leaves out that node's text, at every rung of the ladder, and goes on painting the rest, a background among it.
 
 ### `useSceneTextEdit` { .react }
 
@@ -195,19 +195,23 @@ It answers `useTextEdit`'s return ([§7.5](../07-text/05-editing-text-in-the-dom
 
 | Member | Meaning |
 |---|---|
-| `textAt(at)` | The top-most unlocked, unhidden text node at world `at`, hit as painted, and the caret at the glyph there. The whole box takes the point, padding included. A text-along effect hiding its text answers for it within any glyph's bounds, caret at the end. |
+| `textAt(at)` | The top-most unlocked, unhidden text node at world `at`, hit as painted, and the caret at the glyph there. Text is hit where a pick hits it: on its lines, past its box too, or across its box when it has a background or no lines, and only inside its containers' clips. A `pickable: false` label is hit too, across its box where no text's lines are under the point. A text-along effect hiding its text answers for it within any glyph's bounds, caret at the end. |
 | `isTextNode(id)` | `isText` of the node, `false` for a locked one. |
 | `drawOne` | `defaultDrawOne` less the glyphs of the node being edited, for anything else that draws the scene. |
 
 - **The overlay is placed in the node's painted frame**, so text inside a container whose pose is a frame is
   edited where it is drawn. Width and height stay in world units and reach the screen through the overlay's
   CSS zoom, which keeps run-level `fontSize` and `letterSpacing` right at any zoom.
+- **The clips of the node's containers cut the overlay** as they cut the glyphs, while typing too.
 - **Text that `fit` shrinks** is edited at its own size, under a zoom smaller by the fit and in a box larger by
   it, so it shows at the drawn size and writes its own sizes back.
-- **A node removed or locked during the edit** takes no write, and the edit still ends. Replacing the `scene`
+- **A node locked during the edit**, itself or through a parent or its layer, cancels it, and **one hidden** commits
+  it: what was typed is kept. Text a path effect hides goes on being edited while the effect shows. A node removed
+  takes no write, and its edit goes on in case the removal is undone. Replacing the `scene`
   cancels any open edit, since a node of the same id in the new scene is another node.
 - `drawOneWithoutEditedText(editingId, base = defaultDrawOne)` and `withoutText(cmds)` are the pieces: the
-  second drops every text command at any depth, and any group left empty by it.
+  second drops every text command at any depth, the bars the ladder draws for small text, and any group left
+  empty by it.
 
 ### Drafts and the commit
 

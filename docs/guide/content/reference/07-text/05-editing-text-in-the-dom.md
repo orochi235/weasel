@@ -36,7 +36,7 @@ through the latest render, so the callbacks need not be stable.
 | `getScreenPose(id)` | required | Where the text is, as a `TextEditScreenPose`, or `null` while it is off screen. Called every frame while editing. |
 | `getRuns(id)` | none | The node's runs. A non-empty array seeds the overlay as run spans; otherwise it is seeded from `getText`. |
 | `getPaint(id)` | none | The node's `TextPaint`. The overlay's text and caret take the fill; without it every edit draws in black. |
-| `getClipRect()` | none | The box, in CSS pixels relative to `container`, the overlay is visible within. Re-read every frame; `null` clips nothing. |
+| `getClipRect(id)` | none | The box, in CSS pixels relative to `container`, the overlay is visible within, and a CSS `clipPath` to cut it to as well where the region is not a box. Re-read every frame; `null` clips nothing. |
 | `setText(id, text)` | none | Writes the plain text. Required unless `onChange` is given. |
 | `setRuns(id, runs)` | none | Writes the runs, called after `setText`, and only when runs are in play. |
 | `setStyle(id, style)` | none | Writes the node style an edit rewrote, called before `setText`. |
@@ -71,8 +71,8 @@ and `style` only with `setStyle`. A word made bold with `setText` alone sends no
 
 Rules of the session:
 
-- **`startEdit` on another id commits the open edit first.** On the id already open it does nothing, the caret
-  option included. `onEnd` for the edit closing runs before `onStart` for the one opening, from the call itself.
+- **`startEdit` on another id commits the open edit first.** On the id already open it moves
+  the selection where `opts.caret` says and focuses the overlay, or does nothing without one. `onEnd` for the edit closing runs before `onStart` for the one opening, from the call itself.
   An edit that the commit's callbacks (its write, or `onEnd`) open stays open, and the id asked for does not open.
 - **A commit that changes nothing writes nothing**: what the writers given would save, less the caret holder, equals
   what the overlay opened with.

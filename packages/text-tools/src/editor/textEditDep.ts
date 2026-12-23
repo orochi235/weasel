@@ -26,7 +26,7 @@ export interface TextEditDep {
   /**
    * The top-most text node this editor would open at world point `at`, and
    * the caret at the glyph there, or `null` where there is none. A
-   * double-click opens what this answers (`enterTextEdit.doubleClick`).
+   * double-click opens what this answers (`enterTextEditAt.doubleClick`).
    */
   textAt(at: Point2): { id: string; caret: number } | null;
   /**

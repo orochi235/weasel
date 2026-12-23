@@ -68,16 +68,31 @@ describe('useTextEdit reports the edit opening and closing', () => {
     expect(events).toEqual(['start a']);
   });
 
-  it('leaves the selection alone, and the opening caret, when the open edit is started again', () => {
-    const { h, edit } = session({ a: 'hello' });
+  it('moves the caret of the open edit where a second startEdit asks, keeping the draft', () => {
+    const { h, events, edit } = session({ a: 'hello' });
     act(() => {
       edit().startEdit('a', { caret: 2 });
-      edit().startEdit('a', { caret: 'end' });
+      edit().startEdit('a', { caret: 1 });
     });
     const overlay = getOverlay(h.container)!;
-    expect(readSelectionOffsets(overlay)).toEqual({ start: 2, end: 2 });
-    selectChars(overlay, 1, 3);
+    expect(readSelectionOffsets(overlay)).toEqual({ start: 1, end: 1 });
+    overlay.textContent = 'hello!';
+    act(() => edit().startEdit('a', { caret: 'all' }));
+    expect(edit().selection).toEqual({ start: 0, end: 6 });
     act(() => edit().startEdit('a', { caret: 'end' }));
+    expect(getOverlay(h.container)).toBe(overlay);
+    expect(document.activeElement).toBe(overlay);
+    expect(readSelectionOffsets(overlay)).toEqual({ start: 6, end: 6 });
+    expect(edit().selection).toEqual({ start: 6, end: 6 });
+    expect(events).toEqual(['start a']);
+  });
+
+  it('leaves the selection alone when the open edit is started again with no caret', () => {
+    const { h, edit } = session({ a: 'hello' });
+    act(() => edit().startEdit('a', { caret: 2 }));
+    const overlay = getOverlay(h.container)!;
+    selectChars(overlay, 1, 3);
+    act(() => edit().startEdit('a'));
     expect(readSelectionOffsets(overlay)).toEqual({ start: 1, end: 3 });
   });
 });

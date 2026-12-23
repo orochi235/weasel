@@ -121,7 +121,7 @@ query hits, **back to front, as they are painted: the topmost is last**. A `Pick
 region is asked and what covers it. The walk applies, in order:
 
 1. Groups are skipped when the query excludes them, unless level of detail drew the group as one rung that skips its children.
-2. `passesPickGates`: the node is not `pickable: false`, not hidden, on a layer the view paints (an annotation
+2. `passesPickGates`: the node is not `pickable: false` unless the query takes such nodes, not hidden, on a layer the view paints (an annotation
    layer never is), painted at alpha above zero, and not locked unless the query takes locked nodes.
 3. The query's own `hits`, in the node's plane and through each copy an ancestor paints. A container drawn as one
    rung that skips its children is painted in each of its own copies too, so it is hit there.
@@ -148,6 +148,7 @@ reach.
 | `clipAdmits(clip, node, pose, derived?)` | required | Does an ancestor's clip leave anything of `node` for this query? A point query asks point-in-clip; an area query asks about the node as well. |
 | `includeGroups` | `true` | The region walks pass `false`, so a marquee does not return a group and its members both. |
 | `includeLocked` | `false` | Every selecting or editing query passes over locked nodes. |
+| `includeUnpickable` | `false` | A query for what is painted at the region, such as the text to edit there, is asked about `pickable: false` nodes too. |
 | `intersectClips` | `false` | Asks `clipAdmits` once more of the common part of every clip met. A query with an extent sets it. |
 | `broad` | none | `PickBroad`, `{ box, pxPerWorld? }`: the world box the query cannot hit outside of, for the index. Without it the walk visits every node. |
 | `scale` | 1 | The view's scale, at which a container's `{ px }` text outline is clipped. |

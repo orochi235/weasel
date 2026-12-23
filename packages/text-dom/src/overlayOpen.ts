@@ -5,7 +5,8 @@ import { resolveRunFace } from '@weasel-js/text';
 import { cssFontFamily, cssFontFamilyLoading } from '@weasel-js/font';
 import { parsesAsColor } from '@weasel-js/paint';
 import { charOffsetToDomPosition } from './domRuns';
-import { docOf } from './ownDocument';
+import { docOf, selectionIn, shadowOf } from './ownDocument';
+import { selectOffsets } from './overlaySelection';
 import type { TextEditSelection } from './textEditTypes';
 
 /**
@@ -66,14 +67,26 @@ export function openingRange(overlay: HTMLElement, caret: number | 'all' | 'end'
   return range;
 }
 
+/** Focus `overlay` and put its selection where `caret` says. */
+export function moveCaret(overlay: HTMLElement, caret: number | 'all' | 'end' | TextEditSelection, focus: () => void): void {
+  const range = openingRange(overlay, caret);
+  // Focus first, then place the caret: focusing an editable host itself
+  // moves the selection (jsdom collapses to the start; browsers vary).
+  focus();
+  if (typeof caret === 'object' && caret.backward) return selectOffsets(overlay, caret);
+  const sel = selectionIn(overlay);
+  sel?.removeAllRanges();
+  sel?.addRange(range);
+}
+
 /**
- * Inject a `<style>` element into `doc`, scoped to `overlayClass` so the edit overlay's
+ * Inject a `<style>` element where it reaches `container`, scoped to `overlayClass` so the edit overlay's
  * `::selection` matches the configured colors, or `null` when none are set.
  * A value that is not a CSS color is left out with a warning: it comes from
  * stored document data and is written into a page-wide stylesheet.
  */
 export function installSelectionStyle(
-  doc: Document,
+  container: HTMLElement,
   overlayClass: string,
   style: ResolvedTextStyle,
 ): HTMLStyleElement | null {
@@ -83,10 +96,11 @@ export function installSelectionStyle(
   const color = selectionColorOf('selectionColor', style.selectionColor);
   if (color !== null) decls.push(`color: ${color};`);
   if (decls.length === 0) return null;
+  const doc = docOf(container);
   const el = doc.createElement('style');
   // A run span's text takes its own `::selection`, not the overlay's, where highlights don't inherit.
   el.textContent = `.${overlayClass}::selection, .${overlayClass} *::selection { ${decls.join(' ')} }`;
-  doc.head.appendChild(el);
+  (shadowOf(container) ?? doc.head).appendChild(el);
   return el;
 }
 

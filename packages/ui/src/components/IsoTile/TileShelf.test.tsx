@@ -8,7 +8,8 @@ const GROUPS: TileShelfGroup[] = [
   { key: 'b1', label: 'b1', items: [{ key: 'd1', tone: 'fixed', title: 'd1 fixed' }, { key: 'd2', marked: true }] },
   { key: 'done', label: 'done', items: [{ key: 'd3' }] },
 ];
-const SIZES = { tileWidth: 7, gap: 2, groupGap: 14, depth: 6, charWidth: 6 };
+const SIZES = { tileWidth: 7, gap: 2, groupGap: 14, depth: 6 };
+const layoutOf = (groups: TileShelfGroup[]) => shelfLayoutFor(groups, groups.map((g) => g.label.length * 6), SIZES);
 
 const draw = (props: Partial<TileShelfProps> = {}) => render(<TileShelf aria-label="Fixes" groups={GROUPS} {...props} />);
 const groups = (root: HTMLElement) => [...root.querySelectorAll<SVGGElement>('svg > g')];
@@ -16,31 +17,31 @@ const tiles = (root: HTMLElement) => [...root.querySelectorAll<SVGGElement>('svg
 
 describe('shelfLayoutFor', () => {
   it('lays tiles a gap apart, groups a group gap apart, each label centered under its group', () => {
-    const layout = shelfLayoutFor(GROUPS, SIZES);
+    const layout = layoutOf(GROUPS);
     expect(layout.groups.map((g) => g.tiles.map((t) => t.x))).toEqual([[0, 9], [36 + (24 - 13) / 2]]);
     expect(layout.groups.map((g) => g.labelX)).toEqual([(0 + 22) / 2, 36 + 24 / 2]);
     expect(layout.width).toBe(36 + 24);
   });
 
   it('makes a group as wide as its label where the label is wider than its tiles, so labels neither overlap nor overflow', () => {
-    const layout = shelfLayoutFor([
+    const layout = layoutOf([
       { key: 'p', label: 'pending', items: [{ key: 'a' }] },
       { key: 'b', label: 'blocked', items: [{ key: 'b' }] },
-    ], SIZES);
+    ]);
     expect(layout.groups.map((g) => g.labelX)).toEqual([21, 42 + 14 + 21]);
     expect(layout.groups[0]!.tiles[0]!.x).toBe((42 - 13) / 2);
     expect(layout.width).toBe(42 + 14 + 42);
   });
 
   it('gives an empty group no tile room', () => {
-    const layout = shelfLayoutFor([{ key: 'e', label: '', items: [] }, ...GROUPS], SIZES);
+    const layout = layoutOf([{ key: 'e', label: '', items: [] }, ...GROUPS]);
     expect(layout.groups.map((g) => g.labelX)[0]).toBe(0);
     expect(layout.groups[1]!.tiles[0]!.x).toBe(14);
-    expect(shelfLayoutFor([{ key: 'e', label: '', items: [] }], SIZES).width).toBe(0);
+    expect(layoutOf([{ key: 'e', label: '', items: [] }]).width).toBe(7 + 6);
   });
 
-  it('is empty with no groups', () => {
-    expect(shelfLayoutFor([], SIZES).width).toBe(0);
+  it('keeps a tile\'s width with no groups, so the shelf keeps its height', () => {
+    expect(layoutOf([]).width).toBe(7 + 6);
   });
 });
 

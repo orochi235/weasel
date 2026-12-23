@@ -95,6 +95,9 @@ export interface TextEditClipRect {
   y: number;
   width: number;
   height: number;
+  /** A CSS `clip-path` value the box is cut to as well, measured from its top left: `path("…")` for a region that is
+   *  not a box. Absent cuts to the box alone. */
+  clipPath?: string;
 }
 
 /** What one edit session changed, as `UseTextEditOptions.onChange` receives it. */
@@ -145,14 +148,14 @@ export interface TextEditOptionsBase {
   /** Read screen-space pose for `id`. Called per frame while editing. */
   getScreenPose: (id: string) => TextEditScreenPose | null;
   /**
-   * The box, in CSS pixels relative to `container`, the overlay is visible
-   * within — where the canvas clips the glyphs the overlay stands in for.
+   * The box, in CSS pixels relative to `container`, the overlay of `id` is
+   * visible within — where the canvas clips the glyphs the overlay stands in for.
    * Re-read every frame. Omit it, or return `null`, to clip nothing.
    *
    * The clip cannot scroll, so a caret moving past its edge leaves the page
    * where it is; a scrollable container would drag the canvas after the caret.
    */
-  getClipRect?: () => TextEditClipRect | null;
+  getClipRect?: (id: string) => TextEditClipRect | null;
   /**
    * Called on each edit to the overlay's text, and on each restyle of it, with
    * what a commit would write now: `runs` present when runs are in play (see
@@ -189,6 +192,9 @@ export interface TextEditOptionsBase {
    * the caret the control was about to act on is gone. Toggle buttons can
    * dodge it by `preventDefault()`-ing their own mousedown, but a field the
    * user has to type into cannot.
+   *
+   * It is asked about the element itself, then about the host of each shadow
+   * root around it.
    *
    * Chrome focus does not disturb the reported `selection` either — see
    * `UseTextEditReturn.selection`.
@@ -250,7 +256,8 @@ export const TEXT_EDIT_FONT_HOLD = 100;
 export interface StartEditOptions {
   /** Where to place the caret on edit start. Number = caret offset (0..text.length);
    *  `'end'` places it after the last character; `'all'` selects the whole text (default).
-   *  Ignored when the id is the one already being edited. */
+   *  On the id already being edited, a caret given moves the selection there and
+   *  focuses the overlay; with none given, the selection stays where it is. */
   caret?: number | 'all' | 'end';
 }
 
@@ -258,7 +265,8 @@ export interface StartEditOptions {
 export interface UseTextEditReturn {
   editingId: string | null;
   /** Open an edit of `id`, committing the one open on another id first. An edit that commit's callbacks open stays
-   *  open, and `id` does not. On the id already being edited it does nothing, its caret option included. */
+   *  open, and `id` does not. On the id already being edited it moves the caret where `opts.caret` says, and
+   *  does nothing without one: the edit is not reopened. */
   startEdit: (id: string, opts?: StartEditOptions) => void;
   cancelEdit: () => void;
   /** End the edit and write it. An edit that leaves the text, the runs, and

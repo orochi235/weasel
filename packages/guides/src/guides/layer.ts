@@ -53,18 +53,24 @@ export interface GuidesLayerOptions {
   label?: string;
 }
 
-/** The layer's `subscribe`: one hearing both the guides and the gaps. */
-function subscriptionOf(opts: GuidesLayerOptions): { subscribe?: (listener: () => void) => () => void } {
-  const sources = [opts.subscribe, opts.subscribeGaps].filter((s) => s !== undefined);
-  if (sources.length === 0) return {};
-  if (sources.length === 1) return { subscribe: sources[0]! };
+/** The layer's `subscribe`: one hearing both the guides and the gaps, or none when `opts` names neither. */
+function subscriptionOf(opts: GuidesLayerOptions): Pick<RenderLayer<unknown>, 'subscribe'> {
+  if (!opts.subscribe && !opts.subscribeGaps) return {};
   return {
     subscribe: (listener) => {
-      const offs = sources.map((s) => s(listener));
-      return () => { for (const off of offs) off(); };
+      const offGuides = opts.subscribe?.(listener);
+      let offGaps: (() => void) | undefined;
+      try {
+        offGaps = opts.subscribeGaps?.(listener);
+      } catch (error) {
+        offGuides?.();
+        throw error;
+      }
+      return () => { offGuides?.(); offGaps?.(); };
     },
   };
 }
+
 /** Build a `RenderLayer` that draws guide lines and spacing gaps in screen
  *  space, projected from world coordinates via the active view. */
 export function createGuidesLayer(opts: GuidesLayerOptions): RenderLayer<unknown> {
@@ -93,20 +99,22 @@ export function createGuidesLayer(opts: GuidesLayerOptions): RenderLayer<unknown
       const out: DrawCommand[] = [];
       for (const g of guides) {
         const span = spanned ? g.span : undefined;
+        // How far to each side of the line its drawing goes, with some to spare.
+        const reach = lineWidth + (span ? Math.max(0, ticks) / 2 : 0);
         if (g.axis === 'x') {
           const lo = viewWorldToScreen(view, { x: g.offset, y: span?.min ?? 0 });
           const x = lo.x;
-          if (x < -lineWidth || x > dims.width + lineWidth) continue;
+          if (x < -reach || x > dims.width + reach) continue;
           const path = span
-            ? tickedSegment(x, lo.y, x, viewWorldToScreen(view, { x: g.offset, y: span.max }).y, ticks)
+            ? tickedSegment(x, lo.y, x, viewWorldToScreen(view, { x: g.offset, y: span.max }).y, ticks, 'y')
             : tickedSegment(x, 0, x, dims.height, 0);
           out.push({ kind: 'path', path, stroke });
         } else {
           const lo = viewWorldToScreen(view, { x: span?.min ?? 0, y: g.offset });
           const y = lo.y;
-          if (y < -lineWidth || y > dims.height + lineWidth) continue;
+          if (y < -reach || y > dims.height + reach) continue;
           const path = span
-            ? tickedSegment(lo.x, y, viewWorldToScreen(view, { x: span.max, y: g.offset }).x, y, ticks)
+            ? tickedSegment(lo.x, y, viewWorldToScreen(view, { x: span.max, y: g.offset }).x, y, ticks, 'x')
             : tickedSegment(0, y, dims.width, y, 0);
           out.push({ kind: 'path', path, stroke });
         }
@@ -115,7 +123,7 @@ export function createGuidesLayer(opts: GuidesLayerOptions): RenderLayer<unknown
       for (const g of gaps) {
         const a = viewWorldToScreen(view, g.axis === 'x' ? { x: g.min, y: g.at } : { x: g.at, y: g.min });
         const b = viewWorldToScreen(view, g.axis === 'x' ? { x: g.max, y: g.at } : { x: g.at, y: g.max });
-        out.push(...measuredSegmentCommands(a.x, a.y, b.x, b.y, ticks, gapStroke, format?.(g.max - g.min) ?? null, gapColor));
+        out.push(...measuredSegmentCommands(a.x, a.y, b.x, b.y, ticks, gapStroke, format?.(g.max - g.min) ?? null, gapColor, g.axis));
       }
       return out;
     },

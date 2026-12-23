@@ -60,6 +60,10 @@ describe('findShapeInk — text', () => {
       .toEqual({ filled: true, outset: 4, inset: 4 });
   });
 
+  it('reaches nothing past the box of a clipped node, which cuts its stroke', () => {
+    expect(reachOf(textNode({ stroke: solidStroke('#000', 40), overflow: 'clip' }), POSE)).toEqual({ filled: true, outset: 0, inset: 0 });
+  });
+
   it('stays filled when no fill is declared — undeclared text is black text', () => {
     expect(reachOf(textNode({}), POSE))
       .toEqual({ filled: true, outset: 0, inset: 0 });
