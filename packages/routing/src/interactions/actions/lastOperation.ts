@@ -247,6 +247,17 @@ export class LastOperationKeeper implements LastOperationStore {
     return { ...action, invoker: runsInvoker({ timing: 'immediate', run }, invoker) };
   }
 
+  /** The params a gesture's commit is about to read, and the keep bound for them: read ahead of it, since a commit may
+   *  move what the thunks answer on to the next run's. `null` where a thunk throws, so the gesture still ends. */
+  private atRelease(id: string, host: LastOperationHost, given: () => Record<string, unknown> | undefined): { params: Record<string, unknown>; keep: Held['keep'] } | null {
+    try {
+      return { params: host.paramsOf(id, given()), keep: keepOf(host, id) };
+    } catch (err) {
+      console.error(`weasel last operation: reading the params of "${id}" threw`, err);
+      return null;
+    }
+  }
+
   /** `invoker` with each gesture whose handle can `replay` kept as the last operation when its commit leaves
    *  one entry. The selection is taken at the press and the params at the release, as the commit read them. */
   private ongoing(id: string, label: string, schemaOf: (params: Readonly<Record<string, unknown>>) => PrefGroup | null, invoker: OngoingInvoker, host: LastOperationHost): OngoingInvoker {
@@ -291,25 +302,25 @@ export class LastOperationKeeper implements LastOperationStore {
         return within(() => onMove?.call(handle, moveCtx));
       };
       const ended: OngoingHandle['onEnd'] = (endCtx, reason) => {
+        // A UI-driven edit's last update replaced its params whole; a gesture runs on what its binding passed.
+        const read = reason === 'commit' ? this.atRelease(id, host, () => (uiDriven ? driven : resolveParams(opts?.params))) : null;
         let entry: number | null = null;
         try {
           within(() => onEnd.call(handle, endCtx, reason));
         } finally {
           entry = watch.stop().entry;
         }
-        if (reason !== 'commit' || entry === null) return;
-        // A UI-driven edit's last update replaced its params whole; a gesture runs on what its binding passed.
-        const given = uiDriven ? driven : resolveParams(opts?.params);
-        const resolved = tunedParams([{ params: host.paramsOf(id, given) }], handle.params?.());
+        if (!read || entry === null) return;
+        const { params, keep } = read;
+        const resolved = tunedParams([{ params }], handle.params?.());
         const schema = schemaOf(resolved);
         if (!schema) return;
         const values = formValues(schema, leavesOf(resolved));
         const op = { id, label: schema.name || label, schema, values };
-        const keep = keepOf(host, id);
         const rerun = (v: Record<string, unknown>) => {
-          const params = withValues(resolved, v);
-          if (!host.admits(id, params, where)) return false;
-          replay.call(handle, params);
+          const again = withValues(resolved, v);
+          if (!host.admits(id, again, where)) return false;
+          replay.call(handle, again);
           return true;
         };
         this.hold({ op, gesture: !uiDriven, entry, stack, history, restore, takeSelection: host.takeSelection, keep, rerun, host });

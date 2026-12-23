@@ -92,4 +92,18 @@ describe('adjusting a gesture', () => {
     expect((outer ?? history).entries().undo).toHaveLength(1);
     error.mockRestore();
   });
+
+  it("shows and replays the params its commit ran with, though the commit moved the binding's on to the next run", () => {
+    const { node, registry, grow, send } = setup();
+    let next = 3;
+    const replayed: unknown[] = [];
+    registry.register(heldGrow(grow, { defaultBinding: { spec: { kind: 'keyHeld', key: 'k' }, opts: { params: () => ({ by: next, seed: next }) } } }, {
+      onEnd: () => { grow(next++); },
+      replay: (p) => { replayed.push(p); grow(byOf(p)); },
+    }));
+    hold(send);
+    expect(node.lastOperation.get()?.values).toEqual({ by: 3 });
+    node.lastOperation.adjust({ by: 5 });
+    expect(replayed).toEqual([{ by: 5, seed: 3 }]);
+  });
 });

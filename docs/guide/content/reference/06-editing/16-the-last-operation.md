@@ -68,7 +68,8 @@ A run is kept only when all of these hold; anything else runs as it would withou
 
 The params read are the run's resolved params: every tuning's, root first and those marked `under` first, with
 what the run was handed laid over them (an immediate run's `trigger` or binding params; a gesture's binding
-params; a control's last update). For a gesture, what its handle's `params()` answers at the end is laid over
+params; a control's last update). A gesture's are read at its release, before `onEnd` runs, so a commit that moves a
+setting on for the next run does not change them. For a gesture, what its handle's `params()` answers at the end is laid over
 those: params the commit took from what it edited rather than from its binding.
 
 A tuning's `form` is merged into the action's own: the tuning's leaves first, then the action's, an action leaf
