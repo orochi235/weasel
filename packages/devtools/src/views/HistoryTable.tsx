@@ -42,7 +42,11 @@ function StepDetail({ step }: { step: DevtoolsHistoryRecord }): ReactElement {
             {entry.ops.map((op, i) => (
               <li key={i} className={s.op}>
                 <Code size="sm">{op.kind}</Code>
-                {op.targets.length > 0 && <span className={s.targets}>{op.targets.join(', ')}</span>}
+                {op.targets.length > 0 && (
+                  <span className={s.targets}>
+                    {[...op.targets, ...[more(op.targetCount ?? 0, op.targets.length)].filter(Boolean)].join(', ')}
+                  </span>
+                )}
                 <ValueView value={op.summary} label={`${op.kind} arguments`} />
               </li>
             ))}

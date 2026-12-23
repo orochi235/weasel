@@ -20,7 +20,8 @@ export interface DevtoolsRootInfo {
   dimension: '2d' | '3d';
 }
 
-/** Debug overlay features a panel turns on or off over the canvas's own `debug` prop. */
+/** Debug overlay features a panel turns on or off over the canvas's own `debug` prop. A flag left undefined
+ *  keeps whatever the panel set it to before, as an absent one does. */
 export type DevtoolsOverlays = Partial<Record<DebugFeature, boolean>>;
 
 /** A request a panel sends about one root. */
@@ -69,8 +70,10 @@ export interface DevtoolsNodeSummary {
   kind: 'mark' | 'group';
   layer: string;
   childCount: number;
+  /** Whether the canvas hides or locks the node, through its own flag, an ancestor's, or its layer's. */
   hidden: boolean;
   locked: boolean;
+  /** The node's own flag: pickability does not pass down a subtree. */
   pickable: boolean;
 }
 
@@ -182,8 +185,10 @@ export interface DevtoolsRegistry {
 export interface DevtoolsHistoryOp {
   /** The op's registered name, `'kit:setPose'` and the like; `'?'` for an op with none. */
   kind: string;
-  /** The node ids its args address. */
+  /** The node ids its args address, up to `HISTORY_RECORD_LIMITS.targets`. */
   targets: string[];
+  /** How many node ids its args address: `targets` may hold fewer. Absent from a page that never cut them. */
+  targetCount?: number;
   summary: SerializedValue;
 }
 
@@ -191,7 +196,9 @@ export interface DevtoolsHistoryOp {
 export interface DevtoolsHistoryRecord {
   ts: number;
   step: 'push' | 'coalesce' | 'undo' | 'redo' | 'goto' | 'branch' | 'prune' | 'drop' | 'clear' | 'restore';
-  /** The entries the step pushed, merged into or walked across, in the order it touched them. */
+  /** The entries the step pushed, merged into or walked across, in the order it touched them. For a step that applies
+   *  something (a push, a coalesce, an undo, a redo, a goto), each entry's ops are what the step applied for it: a
+   *  coalesce's own, an undo's inverses. For the rest, they are the entry's forward ops. */
   entries: { id: string; label: string; opCount: number; ops: DevtoolsHistoryOp[] }[];
   /** How many entries the step touched, and ops among them: `entries` and each entry's `ops` may hold fewer. */
   entryCount: number;
@@ -208,6 +215,9 @@ export interface DevtoolsHistorySlice {
   position: { index: number; total: number; canUndo: boolean; canRedo: boolean };
   /** Every entry on the stacks, oldest applied first, then the redoable ones. */
   historyEntries?: { id: string; label: string }[];
+  /** Which scene the steps belong to: a count the page moves on each scene swap. A reader holding steps read under
+   *  another value drops them, since they belong to a scene the canvas no longer shows. */
+  scene?: number;
 }
 
 /** The body of a `result` reply; which one depends on the request it answers. */

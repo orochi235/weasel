@@ -62,6 +62,33 @@ describe('recordHistory', () => {
     expect(jump).toMatchObject({ entryCount: HISTORY_RECORD_LIMITS.entries + extra, opCount: HISTORY_RECORD_LIMITS.entries + extra });
   });
 
+  it('lists what an undo and a coalesce applied, not the entry\'s forward ops', () => {
+    const t = setup();
+    const id = t.add('a');
+    t.scene.setPose(id as NodeId, { x: 5, y: 0, width: 1, height: 1 });
+    t.scene.undo();
+    const undo = t.ring.since(0).entries.at(-1)!;
+    expect(undo.step).toBe('undo');
+    expect(undo.entries[0]!.ops.map((o) => o.kind)).toEqual(['revert:kit:setPose']);
+    const op = (target: string) => ({ name: 'tag', args: { id: target } }) as never;
+    t.scene.history.recordEntry([op('p')], 'tag', { coalesceKey: 'k' });
+    t.scene.history.recordEntry([op('q')], 'tag', { coalesceKey: 'k' });
+    const merged = t.ring.since(0).entries.at(-1)!;
+    expect(merged.step).toBe('coalesce');
+    expect(merged.entries[0]!.ops.map((o) => o.targets)).toEqual([['q']]);
+    expect(merged.opCount).toBe(1);
+  });
+
+  it('keeps up to the target limit of one op, counting every node it addresses', () => {
+    const t = setup();
+    const many = HISTORY_RECORD_LIMITS.targets + 5;
+    const nodes = Array.from({ length: many }, (_, i) => ({ id: `n${i}` }));
+    t.scene.history.recordEntry([{ name: 'wipe', args: { nodes } } as never], 'wipe');
+    const op = t.ring.since(0).entries.at(-1)!.entries[0]!.ops[0]!;
+    expect(op.targets).toHaveLength(HISTORY_RECORD_LIMITS.targets);
+    expect(op.targetCount).toBe(many);
+  });
+
   it('keeps nothing in a production build until something watches the ring, and stops when released', () => {
     const t = setup(false);
     t.add('a');

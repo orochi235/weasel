@@ -48,9 +48,16 @@ export function HistoryView({ client, rootId }: DevtoolsViewProps): ReactElement
 
   useEffect(() => {
     let live = true;
+    let scene: number | undefined;
     const once = (): Promise<void> => (!live ? Promise.resolve() : follower.read().then((slice) => {
       if (!live) return;
-      if (slice.entries.length) setSteps((prev) => [...prev, ...sequenced(slice.entries, slice.cursor)].slice(-KEEP));
+      const read = sequenced(slice.entries, slice.cursor);
+      if (slice.scene !== scene && scene !== undefined) {
+        // Steps of a scene the canvas swapped away; seqs keep counting up, but open rows go with them.
+        setGeneration((g) => g + 1);
+        setSteps(read.slice(-KEEP));
+      } else if (read.length) setSteps((prev) => [...prev, ...read].slice(-KEEP));
+      scene = slice.scene;
       setPosition(slice.position);
       setHistoryEntries(slice.historyEntries ?? null);
       setNow(Date.now());

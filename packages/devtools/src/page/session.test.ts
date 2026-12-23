@@ -178,6 +178,16 @@ describe('devtools session', () => {
     expect(t.setOverride).toHaveBeenLastCalledWith(null);
   });
 
+  it('takes an undefined overlay flag as leaving that flag as it was', () => {
+    const t = setup();
+    t.panel.send({ type: 'yo', protocol: P });
+    t.result({ type: 'set-overlays', overlays: { bounds: undefined } });
+    expect(t.setOverride).not.toHaveBeenCalled();
+    t.result({ type: 'set-overlays', overlays: { hitboxes: true } });
+    t.result({ type: 'set-overlays', overlays: { hitboxes: undefined, fps: true } });
+    expect(t.setOverride).toHaveBeenLastCalledWith({ overlays: { hitboxes: true, fps: true }, highlight: [] });
+  });
+
   it('merges the overrides two panels lay over one canvas, and one leaving takes only its own away', () => {
     const t = setup();
     t.panel.send({ type: 'yo', protocol: P });
@@ -214,6 +224,15 @@ describe('devtools session', () => {
     t.result({ type: 'highlight', ids: [t.leaf] });
     t.panel.send({ type: 'yo', protocol: P });
     expect(t.setOverride).toHaveBeenLastCalledWith(null);
+    expect(t.heard.filter((m) => m.type === 'sup')).toHaveLength(2);
+  });
+
+  it('keeps the overrides of a panel whose own session says yo again', () => {
+    const t = setup();
+    t.panel.send({ type: 'yo', protocol: P, session: 's' } as PanelMessage);
+    t.panel.send({ type: 'highlight', protocol: P, session: 's', requestId: 1, rootId: t.root.id, ids: [t.leaf] } as PanelMessage);
+    t.panel.send({ type: 'yo', protocol: P, session: 's' } as PanelMessage);
+    expect(t.setOverride).not.toHaveBeenCalledWith(null);
     expect(t.heard.filter((m) => m.type === 'sup')).toHaveLength(2);
   });
 

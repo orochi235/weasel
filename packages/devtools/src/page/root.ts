@@ -38,6 +38,8 @@ export interface DevtoolsRootSource {
   probes?: ReadonlyMap<string, () => unknown>;
   /** The scene's history steps. Absent, `get-history` is refused. */
   history?: TraceRing<DevtoolsHistoryRecord>;
+  /** Which scene `history` holds the steps of now: a count that moves on each scene swap. */
+  historyScene?(): number;
 }
 
 /** One canvas as the devtools hook holds it. */

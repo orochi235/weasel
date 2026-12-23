@@ -105,7 +105,7 @@ for older panels.
 | panel → page | `bye` | optional `session`: drops this panel's overlays and highlight, and stops tracing for it |
 | page → panel | `root-added` / `root-removed` | the root / its id |
 | page → panel | `changed` | `areas`: each of `scene`, `selection`, `view`, `tool`, `trace`, `registry`, `history` that moved, with its version; at most one per root per animation frame |
-| panel → page | `get-children` | `nodeId`, or none for the top level → each child's id, kind, layer, child count, hidden / locked / pickable |
+| panel → page | `get-children` | `nodeId`, or none for the top level → each child's id, kind, layer, child count, hidden / locked (in effect, through an ancestor or the layer too) / pickable (its own flag) |
 | panel → page | `get-node` | `nodeId` → the same, plus parent, pose and data |
 | panel → page | `get-state` | → selection, view, active tool, registered tools, overlay flags in effect, probe values |
 | panel → page | `get-trace` | `cursor`, optional `coordCursor` → dispatch and mode-switch records after the cursor, the next cursor, `live` (what a press at the pointer would do), and coord records when asked |
@@ -156,15 +156,23 @@ only while a panel is connected. Each record is `{ ts, step, entries, position }
 - `step` — `push`, `coalesce` (a push merged into the entry on top), `undo`, `redo`, `goto`,
   `branch`, `prune`, `drop` (the redo entries `dropRedo` took), `clear` or `restore`.
 - `entries` — what the step pushed, merged into or walked across, in the order it touched them,
-  up to 50: each `{ id, label, opCount, ops }`, where `ops` holds up to 50 of the entry's ops as
-  `{ kind, targets, summary }`. `kind` is the op's registered name (`kit:setPose`, a consumer's
-  `registerOp` kind); `targets` are the node ids its args address; `summary` is its args through
-  `serialize`. A coalesce lists the ops it brought, not the merged entry's.
+  up to 50: each `{ id, label, opCount, ops }`, where `ops` holds up to 50 ops as
+  `{ kind, targets, targetCount, summary }`. `kind` is the op's registered name (`kit:setPose`, a consumer's
+  `registerOp` kind); `targets` are up to 50 of the node ids its args address, and `targetCount` all of them;
+  `summary` is its args through `serialize`. A step that applies something lists what it applied for the entry:
+  a push its ops, a coalesce the ops it brought (not the merged entry's), a redo or a forward `goto` the forward
+  ops, and an undo or a backward `goto` the inverses, named `revert:<kind>` for a scene op. `branch`, `prune`,
+  `drop`, `clear` and `restore` apply nothing and list the entry's forward ops.
 - `position` — entries applied, and entries in all, after the step.
 
 `get-history` also returns the position now, with `canUndo` and `canRedo`, and with
 `historyEntries: true`, every entry on the stacks as `{ id, label }`, oldest applied first. Edits made
 inside a mode's journal reach the scene's history only when the journal commits, as one push.
+
+Each scene the canvas shows gets a buffer of its own, and the slice's `scene` says which: a count the page
+moves on each scene swap. A panel holding steps read under another `scene` drops them, so a swapped-in
+scene's steps never sit beside the old one's, even when the new scene has none yet. A page that omits
+`scene` is read as one scene throughout.
 
 ## Mounting the panel
 

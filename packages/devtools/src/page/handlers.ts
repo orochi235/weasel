@@ -15,14 +15,14 @@ function requireScene(root: DevtoolsRoot): AnyScene {
   return scene;
 }
 
-function summaryOf(node: AnyNode): DevtoolsNodeSummary {
+function summaryOf(scene: AnyScene, node: AnyNode): DevtoolsNodeSummary {
   return {
     id: node.id,
     kind: node.kind,
     layer: node.layer,
     childCount: node.children?.length ?? 0,
-    hidden: node.hidden === true,
-    locked: node.locked === true,
+    hidden: scene.isHidden(node.id),
+    locked: scene.isLocked(node.id),
     pickable: node.pickable !== false,
   };
 }
@@ -36,13 +36,14 @@ function requireNode(scene: AnyScene, id: string): AnyNode {
 export function childrenOf(root: DevtoolsRoot, nodeId: string | undefined): DevtoolsNodeSummary[] {
   const scene = requireScene(root);
   const ids = nodeId === undefined ? scene.roots : (requireNode(scene, nodeId), scene.childrenOf(nodeId as NodeId));
-  return ids.map((id) => summaryOf(requireNode(scene, id)));
+  return ids.map((id) => summaryOf(scene, requireNode(scene, id)));
 }
 
 export function nodeDetail(root: DevtoolsRoot, nodeId: string): DevtoolsNodeDetail {
-  const node = requireNode(requireScene(root), nodeId);
+  const scene = requireScene(root);
+  const node = requireNode(scene, nodeId);
   return {
-    ...summaryOf(node),
+    ...summaryOf(scene, node),
     parent: node.parent ?? null,
     pose: serialize(node.pose),
     data: serialize(node.data),
