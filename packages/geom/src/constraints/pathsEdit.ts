@@ -135,6 +135,33 @@ function itemOf(g: number, offsets: readonly number[]): { item: number; anchor: 
   return { item, anchor: g - offsets[item] };
 }
 
+/** Every constraint of `items` and `links`, numbered over all the anchors before the edit: the items' own first. */
+function numbered(items: readonly PathsEditItem[], links: readonly PathLink[], counts: readonly number[], offsets: readonly number[]) {
+  const all: PathConstraint[] = [];
+  const angles: (number | undefined)[] = [];
+  // One naming an anchor its own path lacks stays out of the solve, and comes back as it was, failing.
+  const misfit = new Map<number, { item: number; c: PathConstraint }>();
+  items.forEach((it, i) => {
+    for (const c of it.constraints) {
+      const mapped = constraintFits(c, counts[i]) && mapConstraintAnchors(c, (a) => offsets[i] + a);
+      if (!mapped) misfit.set(all.length, { item: i, c });
+      all.push(mapped || { kind: 'fixed', anchor: -1 });
+      angles.push(it.axisAngle);
+    }
+  });
+  const ownCount = all.length;
+  // For each link, the place in its `paths` each anchor it names was reached through: a path it lists twice has two.
+  const places = links.map((link) => constraintAnchors(link.constraint).map((a) => linkAnchorAt(link, counts, a)?.place ?? -1));
+  links.forEach((link) => {
+    all.push(mapConstraintAnchors(link.constraint, (a) => {
+      const at = linkAnchorAt(link, counts, a);
+      return at && offsets[link.paths[at.place]] + at.anchor;
+    }) ?? { kind: 'fixed', anchor: -1 });
+    angles.push(0);
+  });
+  return { all, angles, misfit, ownCount, places };
+}
+
 /**
  * An edit of constrained paths, finished so their constraints and the links
  * between them hold, as one solve over every anchor: the anchors and handles
@@ -157,31 +184,7 @@ export function constrainPathsEdit(items: readonly PathsEditItem[], links: reado
     return map.map((old) => (old === undefined ? undefined : wasStart[i] + old));
   });
 
-  // Every constraint numbered over all the anchors before the edit, the items' own first.
-  const all: PathConstraint[] = [];
-  const angles: (number | undefined)[] = [];
-  // One naming an anchor its own path lacks stays out of the solve, and comes back as it was, failing.
-  const misfit = new Map<number, { item: number; c: PathConstraint }>();
-  items.forEach((it, i) => {
-    for (const c of it.constraints) {
-      const mapped = constraintFits(c, was[i].length) && mapConstraintAnchors(c, (a) => wasStart[i] + a);
-      if (!mapped) misfit.set(all.length, { item: i, c });
-      all.push(mapped || { kind: 'fixed', anchor: -1 });
-      angles.push(it.axisAngle);
-    }
-  });
-  const ownCount = all.length;
-  // For each link, the place in its `paths` each anchor it names was reached through: a path it lists twice has two.
-  const wasCounts = was.map((p) => p.length);
-  const places = links.map((link) => constraintAnchors(link.constraint).map((a) => linkAnchorAt(link, wasCounts, a)?.place ?? -1));
-  links.forEach((link) => {
-    all.push(mapConstraintAnchors(link.constraint, (a) => {
-      const at = linkAnchorAt(link, wasCounts, a);
-      return at && wasStart[link.paths[at.place]] + at.anchor;
-    }) ?? { kind: 'fixed', anchor: -1 });
-    angles.push(0);
-  });
-
+  const { all, angles, misfit, ownCount, places } = numbered(items, links, was.map((p) => p.length), wasStart);
   /** The maps constraint `i` of `all` reads its anchors through, those at `slots` of the ones it named, when given. */
   const mapsOf = (i: number, slots?: readonly number[]): ConstraintProjections | undefined => {
     const l = i - ownCount;
