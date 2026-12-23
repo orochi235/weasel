@@ -18,3 +18,27 @@ export function specDeps(specs: readonly DiagramSpec[], world: ReadonlyMap<strin
     return { node: { ...s, parent: null, pose } as never, pose, path: null };
   };
 }
+
+/** `specs` in the order a scene loaded from them draws: tree preorder, each beside its siblings where its `index`
+ *  puts it, else after them. One whose parent is not listed is a root; one in a parent cycle, which no scene
+ *  loads, is left out. */
+export function specRenderOrder(specs: readonly DiagramSpec[]): DiagramSpec[] {
+  const ids = new Set(specs.map((s) => s.id as string));
+  const childrenOf = new Map<string | null, DiagramSpec[]>();
+  for (const spec of specs) {
+    const parent = spec.parent != null && ids.has(spec.parent) ? (spec.parent as string) : null;
+    const siblings = childrenOf.get(parent) ?? [];
+    const last = siblings.length;
+    siblings.splice(Math.max(0, Math.min(spec.index ?? last, last)), 0, spec);
+    childrenOf.set(parent, siblings);
+  }
+  const out: DiagramSpec[] = [];
+  const stack = [...(childrenOf.get(null) ?? [])].reverse();
+  while (stack.length > 0) {
+    const spec = stack.pop()!;
+    out.push(spec);
+    const children = childrenOf.get(spec.id as string) ?? [];
+    for (let i = children.length - 1; i >= 0; i--) stack.push(children[i]!);
+  }
+  return out;
+}

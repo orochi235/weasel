@@ -1,6 +1,6 @@
 /**
  * Line jumps for a data-backed diagram: the specs `diagramScene` builds, with
- * each edge carrying the hops it makes over the edges before it. The hops
+ * each edge carrying the hops it makes over the edges drawn before it. The hops
  * derive from the specs, so they live there and are never reported back.
  */
 import { RIGID_POSE_COMPOSITION, type PoseComposition, type RectPose } from '@weasel-js/core';
@@ -10,7 +10,7 @@ import { diagramEdgeOf } from '../edgeTrait';
 import type { DiagramSpec } from '../dataTypes';
 import { edgeHops } from './crossings';
 import { withHopsData } from './sceneEdges';
-import { specDeps, specWorldPoses } from '../specWorld';
+import { specDeps, specRenderOrder, specWorldPoses } from '../specWorld';
 
 /** How {@link createSpecHops} reads its specs: the composition their poses are stored under, which must be the one
  *  `diagramScene` was given. Default {@link RIGID_POSE_COMPOSITION}, as there. */
@@ -19,7 +19,8 @@ export interface SpecHopsOptions {
 }
 
 /** A function from specs to the same specs with every edge's hops of radius
- *  `r`, edges hopping those earlier in the list. An edge split across pages,
+ *  `r`, each edge hopping those the scene draws before it.
+ *  The specs keep their order. An edge split across pages,
  *  or hidden itself or by a spec it sits in, takes no part. */
 export function createSpecHops(r: number, options: SpecHopsOptions = {}): (specs: readonly DiagramSpec[]) => DiagramSpec[] {
   const { composition = RIGID_POSE_COMPOSITION } = options;
@@ -35,7 +36,7 @@ export function createSpecHops(r: number, options: SpecHopsOptions = {}): (specs
     };
     const polylines = new Map<string, Vec2[]>();
     const order: string[] = [];
-    for (const spec of specs) {
+    for (const spec of specRenderOrder(specs)) {
       const ends = spec.dependsOn;
       if (diagramEdgeOf(spec) === null || !Array.isArray(ends) || ends.length !== 2 || hidden(spec)) continue;
       const routed = route(spec, [dep(ends[0]), dep(ends[1])]);
