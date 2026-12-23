@@ -248,7 +248,7 @@ function PanelBody<TC extends Record<string, unknown>>({
     onCollapse,
     twisty,
   });
-  const { body, lift, loosePaths } = panelRows({
+  const { body, lift, loosePaths, rootActions } = panelRows({
     resolved,
     config,
     shown,
@@ -267,6 +267,7 @@ function PanelBody<TC extends Record<string, unknown>>({
     fold,
   });
 
+  const rows = { pack, layout, grid: gridPack };
   const titled =
     title === undefined
       ? { path: undefined, control: undefined }
@@ -278,7 +279,7 @@ function PanelBody<TC extends Record<string, unknown>>({
       align={align}
       className={className ? `lk-control-panel ${className}` : 'lk-control-panel'}
     >
-      {body(resolved.group, '', { pack, layout, grid: gridPack }, titled.path)}
+      {body(resolved.group, '', rows, titled.path)}
     </PropertyList>
   );
   // A remembered root fold implies the panel folds, as a controlled state does for every other fold; the
@@ -294,7 +295,7 @@ function PanelBody<TC extends Record<string, unknown>>({
       <PropertyPanel
         className="lk-control-panel-frame"
         title={title}
-        actions={titled.control}
+        actions={title === undefined ? undefined : rootActions(titled.control, rows)}
         {...appearance}
         spacing={spacing}
         {...(panelFolds

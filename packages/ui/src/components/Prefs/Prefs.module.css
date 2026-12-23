@@ -360,6 +360,12 @@
   margin-top: var(--wzl-space-4);
 }
 
+/* A tab's name sits in the strip, so its group's reset heads the rows. */
+.tabReset {
+  display: flex;
+  justify-content: flex-end;
+}
+
 .paneSubsection {
   display: flex;
   flex-direction: column;

@@ -704,9 +704,10 @@ those surfaces that sets its size, case or tracking any other way.
 The structure of a schema's groups is shared: every surface keeps a nested group where the
 schema puts it, with its `as`, and asks `prefTabRuns` (`@weasel-js/prefs`) which neighboring
 `tab` groups share a strip, so a tab with no row to draw is left out everywhere. How a group is
-drawn is each surface's own: labkit draws `panel` and `section` compactly and shows no
-description on a tab or a section, while ui's `PrefsForm` and `PrefsPane` box a panel and head a
-section (ruled 2026-10-30, from a side-by-side render).
+drawn is each surface's own: labkit draws `panel` and `section` compactly, while ui's
+`PrefsForm` and `PrefsPane` box a panel and head a section (ruled 2026-10-30, from a side-by-side
+render). An open tab shows its group's description and its reset above its rows, since the strip
+holds only its name.
 
 ### Numeric text
 

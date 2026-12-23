@@ -71,3 +71,25 @@ describe('a run of tabs whose first has nothing to draw, in PrefsPane', () => {
     expect(screen.getByRole('tab', { name: 'Three' })).toHaveAttribute('aria-selected', 'true');
   });
 });
+
+describe('a resettable tab, in PrefsPane', () => {
+  const page: PrefGroup = {
+    name: 'Page',
+    children: { look: { name: 'Look', as: 'tab', resettable: true, children: { a: flag('Alpha'), b: flag('Beta') } } },
+  };
+  const draw = (values: Record<string, unknown>, onChange: (path: string, value: unknown) => void) => {
+    const ctx: WalkCtx = { source: createValuesSource(page, () => values, onChange), values, onChange };
+    render(<PrefsPane ctx={ctx} group={page} path="" scrollRef={createRef()} />);
+    return screen.getByRole('button', { name: 'Reset Look' });
+  };
+
+  it('resets every setting in it', () => {
+    const wrote: string[] = [];
+    fireEvent.click(draw({ look: { a: true, b: true } }, (path) => { wrote.push(path); }));
+    expect(wrote).toEqual(['look.a', 'look.b']);
+  });
+
+  it('draws its reset disabled at the defaults', () => {
+    expect(draw({ look: { a: false, b: false } }, () => {})).toHaveAttribute('aria-disabled', 'true');
+  });
+});

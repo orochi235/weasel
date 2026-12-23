@@ -26,10 +26,10 @@ import { headingActions, liftedControl, sectionFrame, sectionKey } from './panel
 import {
   mergedResets,
   nodeRow,
+  openGroup,
   type PanelDraw,
   type PanelScope,
   pairedRow,
-  underOwnHeading,
 } from './panelNode';
 import { drawsAnyAt, loosePathsIn, pairableAt } from './panelPaths';
 
@@ -128,7 +128,7 @@ export function panelRows<TC extends Record<string, unknown>>(source: PanelRowsS
         const tabs = step.tabs.flatMap((run) => run.items);
         const group = (path: string) => schemaNodeAt(resolved.group, path) as PrefGroup;
         const content = (found: PrefGroup, path: string) =>
-          draw.list(rows, body(found, path, underOwnHeading(rows)));
+          openGroup(scope, draw, drawsAny, found, path, rows);
         out.push(controlTabs(step.first.items[0], tabs, { group, enabled, content }));
         continue;
       }
@@ -160,7 +160,7 @@ export function panelRows<TC extends Record<string, unknown>>(source: PanelRowsS
               key={sectionKey(section)}
               {...sectionFrame(section, source.motif)}
               span
-              actions={headingActions(heading.control, resets.length > 0 ? resets : undefined)}
+              actions={headingActions(heading.control, resets)}
               {...fold(sectionKey(section), section.collapsed, inner.grid)}
             >
               {rowsFor(paths, inner)}
@@ -171,7 +171,15 @@ export function panelRows<TC extends Record<string, unknown>>(source: PanelRowsS
     );
   };
 
-  return { body, lift: draw.lift, loosePaths: draw.loosePaths };
+  /** What the panel's own title row carries beside its lifted control: the resets of the groups at the root that
+   *  merge into its rows. */
+  const rootActions = (control: ReactNode, rows: Rows): ReactNode =>
+    headingActions(
+      control,
+      mergedResets(scope, draw, drawsAny, draw.loosePaths(resolved.group, ''), rows),
+    );
+
+  return { body, lift: draw.lift, loosePaths: draw.loosePaths, rootActions };
 }
 
 /** A run of groups drawn as tabs: one strip of their names, each dimmed while its group is disabled. */

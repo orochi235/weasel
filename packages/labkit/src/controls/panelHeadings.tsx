@@ -22,11 +22,7 @@ export interface LiftScope extends BareSource {
 
 /** The control a heading carries in its title row, lifted out of the rows
  *  beneath it — see `headingLeaf`. */
-export function liftedControl(
-  heading: ReactNode,
-  paths: readonly string[],
-  scope: LiftScope,
-) {
+export function liftedControl(heading: ReactNode, paths: readonly string[], scope: LiftScope) {
   const { resolved, renderers, shown, setConfig, draftConfig, cancelDraft, visible } = scope;
   const found = headingLeaf(resolved, heading, paths, renderers);
   if (!found) return { path: undefined, control: undefined };
@@ -64,13 +60,13 @@ export function liftedControl(
   };
 }
 
-/** What a group's heading carries: its lifted control, its reset button, or both. */
-export function headingActions(control: ReactNode, reset: ReactNode): ReactNode {
-  if (!control || !reset) return control ?? reset;
+/** What a heading carries: its lifted control, and its reset buttons. */
+export function headingActions(control: ReactNode, resets: readonly ReactNode[]): ReactNode {
+  if (!control || resets.length === 0) return control ?? (resets.length > 0 ? resets : undefined);
   return (
     <>
       {control}
-      {reset}
+      {resets}
     </>
   );
 }
