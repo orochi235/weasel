@@ -606,7 +606,7 @@ test.each(['slant', 'puzzle'] as const)('joins %s caps in right-to-left reading 
   };
   const firstPoints = points(first);
   const secondPoints = points(second);
-  const end = firstPoints.slice(1, -65);
+  const end = firstPoints.slice(1, -64);
   const start = [secondPoints[0], ...secondPoints.slice(66).reverse()];
   expect(end).toHaveLength(start.length);
   expect(end.some((point) => point.x < end[0].x - 1)).toBe(true);
