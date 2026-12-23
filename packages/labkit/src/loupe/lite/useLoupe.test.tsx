@@ -380,6 +380,27 @@ describe('useLoupe', () => {
     expect(read('color')).toBe('#00ff00');
   });
 
+  it('forgets the color as the lens goes down, and reports it afresh when it comes back', () => {
+    const onColorChange = vi.fn();
+    const sample = () => '#ff0000';
+    const { rerender } = render(<Harness sample={sample} onColorChange={onColorChange} />);
+    move(40, 25);
+    fireEvent.pointerLeave(screen.getByTestId('host'));
+    expect(onColorChange.mock.calls).toEqual([['#ff0000'], [null]]);
+    expect(read('color')).toBe('null');
+    move(40, 25);
+    expect(onColorChange).toHaveBeenLastCalledWith('#ff0000');
+    rerender(<Harness enabled={false} sample={sample} onColorChange={onColorChange} />);
+    expect(onColorChange).toHaveBeenLastCalledWith(null);
+  });
+
+  it('samples a still aim again through a replaced sampler', () => {
+    const { rerender } = render(<Harness sample={() => '#ff0000'} />);
+    move(40, 25);
+    rerender(<Harness sample={() => '#0000ff'} />);
+    expect(read('color')).toBe('#0000ff');
+  });
+
   it('picks what the lens shows at a point inside it', () => {
     const seen: LoupeState[] = [];
     render(<Harness sample={(p) => `#${Math.round(p.x)}`} seen={(l) => seen.push(l)} />);

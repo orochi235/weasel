@@ -137,19 +137,22 @@ function useFollowOptions(
 /** A client point as a pointer's. */
 const clientOf = (p: LoupePoint) => ({ clientX: p.x, clientY: p.y });
 
-/** Subscribed while the lens is up, then sampled once: a child's effect (a source taking the first hold) can provoke a
- *  frame before this one runs. Sampled again when the subscription goes too: a source taken away leaves no color. */
-function useResampleWhileShown(
+/** Keeps the model's color current without an aim: on each `subscribeResample` call while the lens is up, and once the
+ *  lens goes up or down, the sampler is replaced, or the subscription changes. A lens that is down has no color. */
+function useCurrentColor(
   model: LoupeModel,
   visible: boolean,
-  subscribeResample: UseLoupeOptions['subscribeResample'],
+  { sample, subscribeResample }: Pick<UseLoupeOptions, 'sample' | 'subscribeResample'>,
 ): void {
   useEffect(() => {
-    if (!visible) return;
-    const off = subscribeResample?.(() => model.resample());
-    model.resample();
-    return off;
+    if (visible) return subscribeResample?.(() => model.resample());
   }, [visible, subscribeResample, model]);
+  // After subscribing: a child's effect (a source taking the first hold) can provoke a frame before that one runs.
+  // Never in a cleanup, which on unmount would dispose the model for good.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: each is a change that can leave the color stale, and the effect's job is to re-run on it
+  useEffect(() => {
+    model.resample();
+  }, [visible, sample, subscribeResample, model]);
 }
 
 /** Whether the hook's host has unmounted. The model holds no resources, and `dispose` is one-way, so unmounting only
@@ -253,7 +256,7 @@ export function useLoupe({
   const lensRef = useLatest(lens);
 
   useLensReport(options.onLens, visible ? lens : null);
-  useResampleWhileShown(model, visible, subscribeResample);
+  useCurrentColor(model, visible, { sample, subscribeResample });
 
   const wheelRateRef = useLatest(useKitSetting('loupe.wheelRate') ?? LOUPE_WHEEL_RATE);
   const inputRef = useRef<LoupeInputApi | null>(null);
