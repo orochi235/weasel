@@ -19,6 +19,8 @@ const SET_SLOT = 'shape:text-greek-set';
 const BACKDROP_SLOT = 'shape:text-backdrop';
 /** A bar's height, as a fraction of the font size. */
 const BAR_HEIGHT = 0.6;
+/** The share of a line's slack in its box that falls on its left. */
+const ALIGN_SHARE = { left: 0, center: 0.5, right: 1 } as const;
 
 /** `node`'s greek lines in its box at `pose`, memoized beside its bars. */
 function greekSetAt(node: { data?: unknown }, pose: RectPose): GreekSet {
@@ -65,9 +67,12 @@ export function paintGreekText(node: { data?: unknown }, pose: RectPose, inherit
       if (clip && barBottom <= pose.y) continue;
       if (clip && barTop >= pose.y + pose.height) break;
       if (line.width === 0) continue;
-      const width = Math.min(box.width, line.width * k);
-      const edge = resolveAlign(align, line.direction);
-      const x = edge === 'center' ? box.x + (box.width - width) / 2 : edge === 'right' ? box.x + box.width - width : box.x;
+      // Past the box where the line is wider than it, on the side the full rung runs over.
+      const left = box.x + (box.width - line.width * k) * ALIGN_SHARE[resolveAlign(align, line.direction)];
+      const right = left + line.width * k;
+      const x = clip ? Math.max(left, pose.x) : left;
+      const width = (clip ? Math.min(right, pose.x + pose.width) : right) - x;
+      if (width <= 0) continue;
       const y = clip ? Math.max(barTop, pose.y) : barTop;
       const bottom = clip ? Math.min(barBottom, pose.y + pose.height) : barBottom;
       const rect = { x, y, width, height: bottom - y };

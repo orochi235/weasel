@@ -112,6 +112,23 @@ describe('paintGreekText placement', () => {
     expect(shown).toHaveLength(30);
   });
 
+  // Twenty characters at half of 10: 100 wide, in a 40-wide box.
+  const long = { text: 'x'.repeat(20), padding: 30 };
+  const spans = (data: Partial<TextNodeData>) => bars({ ...long, ...data }).map((r) => [r.x, r.x + r.width]);
+  const aligned = (align: 'left' | 'center' | 'right') => ({ fontSize: 10, lineHeight: 1, align });
+
+  it('runs a line wider than its box past it, on the side its alignment leaves', () => {
+    expect(spans({ style: aligned('left') })).toEqual([[30, 130]]);
+    expect(spans({ style: aligned('center') })).toEqual([[0, 100]]);
+    expect(spans({ style: aligned('right') })).toEqual([[-30, 70]]);
+  });
+
+  it('cuts a line at the pose box, not the padding, when overflow is clip', () => {
+    expect(spans({ style: aligned('left'), overflow: 'clip' })).toEqual([[30, 100]]);
+    expect(spans({ style: aligned('center'), overflow: 'clip' })).toEqual([[0, 100]]);
+    expect(spans({ style: aligned('right'), overflow: 'clip' })).toEqual([[0, 70]]);
+  });
+
   it('sets its lines at the shrunk size when fit is shrink', () => {
     const lines = Array.from({ length: 20 }, () => 'x').join('\n');
     const shrunk = bars({ text: lines, fit: 'shrink' });
