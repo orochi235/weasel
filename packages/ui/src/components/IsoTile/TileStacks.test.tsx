@@ -37,6 +37,10 @@ describe('stacksLayoutFor', () => {
     expect(stacksLayoutFor(COLUMNS, 3, { ...wide, trailingWidth: 120 }).trailingX).toBe(2 * 38 + 48 + 6);
   });
 
+  it('keeps a column\'s width with no columns, so the chart keeps its height', () => {
+    expect(stacksLayoutFor([], 0, SIZES).width).toBe(38);
+  });
+
   it('labels the first column and every fifth', () => {
     expect(defaultTicksFor(3)).toEqual([1]);
     expect(defaultTicksFor(12)).toEqual([1, 5, 10]);

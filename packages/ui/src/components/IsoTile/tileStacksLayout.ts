@@ -43,7 +43,8 @@ export function stacksLayoutFor(columns: readonly (readonly TileItem[])[], span:
     axisEnd: span * pitch,
     trailingX,
     tickX: (column: number) => colX(column) + tileWidth / 2,
-    width: Math.max(rightOf(span), sz.trailingWidth ? trailingX + sz.trailingWidth : 0),
+    // At least a column wide with none on the axis: a zero-width view box draws nothing and has no height.
+    width: Math.max(rightOf(Math.max(1, span)), sz.trailingWidth ? trailingX + sz.trailingWidth : 0),
     height: base + AXIS,
   };
 }

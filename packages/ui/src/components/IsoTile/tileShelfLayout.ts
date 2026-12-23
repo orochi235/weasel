@@ -37,5 +37,6 @@ export function shelfLayoutFor(groups: readonly TileShelfGroup[], labelWidths: r
     x += room + groupGap;
     return { group, tiles, labelX };
   });
-  return { groups: placed, width: Math.max(0, x - groupGap) };
+  // At least a tile wide with nothing on it: a zero-width view box draws nothing and has no height.
+  return { groups: placed, width: Math.max(tileWidth + depth, x - groupGap) };
 }
