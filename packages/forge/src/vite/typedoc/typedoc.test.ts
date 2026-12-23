@@ -661,9 +661,9 @@ describe('typeText', () => {
     const str: TdType = { type: 'intrinsic', name: 'string' };
     const member = (name: string, extra = {}) => ({ id: 2, kind: 1024, name, type: str, ...extra });
     const method = { id: 3, kind: 2048, name: 'on-change', signatures: [{ id: 4, kind: 4096, name: 'on-change', type: str }] };
-    const children = [member('data-id'), member('id'), member('0'), member('[iterator]'), member("it's", { flags: { isOptional: true } }), method];
+    const children = [member('data-id'), member('id'), member('0'), member('[iterator]'), member('[a-b]'), member('[0]'), member("it's", { flags: { isOptional: true } }), method];
     expect(typeText({ type: 'reflection', declaration: { id: 1, kind: 65536, name: '__type', children } })).toBe(
-      "{ 'data-id': string; id: string; 0: string; [iterator]: string; 'it\\'s'?: string; 'on-change'(): string }",
+      "{ 'data-id': string; id: string; 0: string; [iterator]: string; '[a-b]': string; '[0]': string; 'it\\'s'?: string; 'on-change'(): string }",
     );
   });
 

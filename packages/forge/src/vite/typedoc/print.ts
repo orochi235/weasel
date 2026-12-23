@@ -106,10 +106,15 @@ function reflectionText(declaration: TdReflection | undefined): string {
   return members.length ? `{ ${members.join('; ')} }` : '{}';
 }
 
-/** A member's name as source writes it: quoted unless an identifier, a plain number, or a computed `[name]`. */
+const IDENTIFIER = /^[\p{ID_Start}_$][\p{ID_Continue}$\u200c\u200d]*$/u;
+
+/**
+ * A member's name as source writes it: quoted unless an identifier, a plain number, or a symbol's `[name]`. TypeDoc's
+ * JSON names a string property `'[foo]'` exactly as it names a computed `[foo]`, so that one prints as computed.
+ */
 function nameText(name: string): string {
-  if (/^[\p{ID_Start}_$][\p{ID_Continue}$\u200c\u200d]*$/u.test(name) || /^(0|[1-9]\d*)$/.test(name)) return name;
-  if (name.startsWith('[') && name.endsWith(']')) return name;
+  if (IDENTIFIER.test(name) || /^(0|[1-9]\d*)$/.test(name)) return name;
+  if (name.startsWith('[') && name.endsWith(']') && name.slice(1, -1).split('.').every((part) => IDENTIFIER.test(part))) return name;
   return literalText(name);
 }
 
