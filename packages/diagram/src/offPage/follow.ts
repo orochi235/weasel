@@ -16,7 +16,7 @@ import {
   type InvocationCtx,
 } from '@weasel-js/core';
 import { diagramEdgeOf } from '../edgeTrait';
-import { offPageTagOf } from './trait';
+import { offPageTagOwner } from './trait';
 import type {} from '../actionParamSchema';
 
 /** The action that follows an off-page tag to its far page. */
@@ -30,16 +30,17 @@ export interface OffPageTarget {
   page: string;
 }
 
-/** Where tag `tagId` leads, or `null` when it is no tag of a split connector. */
+/** Where tag `tagId` leads, or `null` when it is no tag of a split connector, or the shape at the far end is gone. */
 export function offPageTargetOf(scene: NonNullable<ActionDeps['scene']>, tagId: string): OffPageTarget | null {
   const node = scene.get(tagId as never);
-  const tag = node === undefined ? null : offPageTagOf(node);
+  const tag = node === undefined ? null : offPageTagOwner(node);
   const edgeNode = tag === null ? undefined : scene.get(tag.edge as never);
   const split = edgeNode === undefined ? undefined : diagramEdgeOf(edgeNode)?.offPage;
-  const deps = edgeNode?.dependsOn;
-  if (tag === null || split === undefined || !Array.isArray(deps)) return null;
+  if (tag === null || split === undefined || !Array.isArray(edgeNode?.dependsOn)) return null;
   const far = tag.end === 'from' ? 1 : 0;
-  return { tag: tagId, edge: tag.edge, node: deps[far]!, page: far === 1 ? split.to : split.from };
+  const shape = edgeNode.dependsOn[far];
+  if (shape === undefined || scene.get(shape) === undefined) return null;
+  return { tag: tagId, edge: tag.edge, node: shape, page: far === 1 ? split.to : split.from };
 }
 
 /** Options for {@link createFollowOffPageAction}. */

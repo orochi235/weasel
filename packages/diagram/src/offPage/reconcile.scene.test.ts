@@ -3,6 +3,7 @@ import { renamePage, sceneToAdapter, type NodeId } from '@weasel-js/core';
 import { EDGE_DERIVE_PATH } from '../edge';
 import type { DiagramEdge } from '../edgeTrait';
 import { offPageOps, installOffPageMarkers } from './install';
+import { offPageTargetOf } from './follow';
 import { dragTo, pagedScene, type PagedScene } from './pagedFixture';
 
 const LOOK = { style: { fontFamily: 'sans-serif', fontSize: 10 }, fill: '#111111', background: '#ffffff' };
@@ -120,4 +121,10 @@ describe('off-page tags as a set', () => {
     expect((get(scene, 'ab/offpage-to')!.data as { text: string }).text).toBe('Page 1 · A');
   });
 
+  it('leads nowhere from a tag whose connector lost its far end', () => {
+    const scene = split();
+    scene.untracked(() => scene.setDependsOn('ab' as NodeId, ['a'] as never));
+    expect(offPageTargetOf(scene as never, 'ab/offpage-from')).toBeNull();
+    expect(offPageTargetOf(scene as never, 'ab/offpage-to')).toMatchObject({ node: 'a', page: 'p1' });
+  });
 });
