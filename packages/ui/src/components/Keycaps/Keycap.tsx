@@ -9,7 +9,7 @@ import { getOwn } from '@weasel-js/registry';
 import { iconParts } from '@weasel-js/icons';
 import { useIconGlyph } from '@weasel-js/icons/react';
 
-const WIDE_GLYPHS = new Set(['⇥', '↵', '␣']);
+const WIDE_GLYPHS = new Set(['⇥', '↵', '⏎', '␣']);
 const FUNCTION_KEY = /^F([1-9]|1\d|2[0-4])$/;
 
 /**
