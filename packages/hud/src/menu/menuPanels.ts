@@ -30,12 +30,12 @@ const metricsByDirection = createPart((tokens: ResolvedTheme): Record<InlineDire
 
 let builtIn: ResolvedTheme | null = null;
 
-/** The panels of the menu `c` runs, placed as `opts` says. */
-export function createMenuPanels(c: MenuController, opts: PlaceOptions): MenuPanels {
+/** The panels of the menu `c` runs, placed as `opts` says, reading `dir` or else the way the hud does. */
+export function createMenuPanels(c: MenuController, opts: PlaceOptions & { dir: InlineDirection | undefined }): MenuPanels {
   const place = createPlacer(opts);
   // The hud's font, theme and direction are known only once it draws.
   let family: string | null = null;
-  let direction: InlineDirection = 'ltr';
+  let direction: InlineDirection = opts.dir ?? 'ltr';
   builtIn ??= resolveTheme(weaselTheme);
   let tokens = builtIn;
   let placed: PlacedPanel[] = [];
@@ -53,7 +53,7 @@ export function createMenuPanels(c: MenuController, opts: PlaceOptions): MenuPan
     adopt(ctx) {
       family = ctx.defaultFont;
       tokens = ctx.tokens;
-      direction = ctx.direction ?? 'ltr';
+      direction = opts.dir ?? ctx.direction ?? 'ltr';
       replace();
     },
     scrollTo(level, y) {

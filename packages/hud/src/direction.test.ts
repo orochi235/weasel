@@ -113,6 +113,22 @@ describe('a HUD menu reading right to left', () => {
   });
 });
 
+it("reads a menu the way its opener does, over the HUD's own direction", () => {
+  const entries: MenuEntry[] = [
+    { kind: 'submenu', key: 'more', label: 'More', entries: [{ kind: 'item', key: 'x', label: 'X', run: () => {} }] },
+  ];
+  const opened = (dir?: 'ltr' | 'rtl') => createMenuWidget({
+    open: { seq: 1, source: 'keyboard', client: { x: 400, y: 100 }, entries, ...(dir ? { dir } : {}) }, close: () => {},
+    toCanvas: (p) => p, canvasSize: () => ({ width: 800, height: 600 }), measure: measureBy((t) => t.length * 7), onChange: () => {},
+  });
+  const own = opened('rtl'), huds = opened();
+  expect(own.bounds.x + own.bounds.width).toBe(400);
+  expect(own.draw(ctxIn('ltr'))).toEqual(huds.draw(ctxIn('rtl')));
+  own.onKey!(keydown('ArrowLeft'));
+  expect(own.accessibleTree!.read().children![0]!.expanded).toBe(true);
+  expect(own.bounds.x).toBeLessThan(huds.bounds.x);
+});
+
 describe("the direction a HUD's widgets are drawn in", () => {
   afterEach(() => { document.body.replaceChildren(); });
 

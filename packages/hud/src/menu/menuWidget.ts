@@ -155,7 +155,7 @@ export function createMenuWidget(opts: MenuWidgetOptions): MenuWidget {
     ...(under ? { under } : {}),
     ...(opts.open.side ? { side: opts.open.side } : {}),
     canvasSize: opts.canvasSize,
-    measure, locale,
+    measure, locale, dir: opts.open.dir,
   });
   const { placed, rects, metrics, lineOf } = panels;
   let disposed = false;
@@ -199,8 +199,9 @@ export function createMenuWidget(opts: MenuWidgetOptions): MenuWidget {
         number: c.numberValue, text: texts.textValue, color: c.colorValue, editing: typing.current(), swatch: pickers.swatchOf,
         measure, locale,
       };
+      const read = { ...ctx, direction: panels.direction() };
       return placed().flatMap(({ rect, layout, scroll, height }, level) => panelCommands(
-        ctx, rect, c.entriesAt(level), paintedHighlight(c, level, pointer.overRow()), opts.icons, values, layout, { scroll, height },
+        read, rect, c.entriesAt(level), paintedHighlight(c, level, pointer.overRow()), opts.icons, values, layout, { scroll, height },
       ));
     },
     hitTest: (x, y) => levelAt(rects(), x, y) >= 0,
