@@ -199,10 +199,10 @@ export interface GpuProgram {
   set(name: string, type: GpuUniformType, data: GpuUniformData, offset?: number, count?: number): void;
   /** The texture a sampler samples; `index` names an element of a sampler array. */
   setTexture(name: string, texture: GpuTexture | null, index?: number): void;
-  /** Whether the program has finished compiling, asked without waiting. A program the backend compiles in
-   *  the background waits for that when first used; one it builds at once is always ready. */
+  /** Whether compilation has completed and its result is known, asked without waiting. */
   ready(): boolean;
-  /** Wait for the program to finish compiling, and throw `ShaderCompileError` if it failed. */
+  /** Throw `ShaderCompileError` for a known compilation failure. WebGL waits for compilation first.
+   *  WebGPU returns while diagnostics are pending, so call after `ready()` for a conclusive result. */
   settle(): void;
 }
 
