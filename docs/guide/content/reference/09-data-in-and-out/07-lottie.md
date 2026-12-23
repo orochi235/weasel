@@ -117,8 +117,9 @@ first, its transform groups taking ids from `<id>^<ancestor id>`. A loop of pare
 **Opacity.** The layer's `ks.o`, in percent, becomes the group's `opacity` (a fraction) and, where keyed, a track
 `<id>.opacity`.
 
-**Warned and drawn without:** masks (`hasMask`), a track matte (`tt`), and effects (`ef`). A 3D layer (`ddd: 1`) is
-drawn flat, a blend mode (`bm`) as normal, and auto-orient (`ao: 1`) is not carried.
+**Warned and drawn without:** masks (a `masksProperties` list that is not empty, unless `hasMask` is `false`), a
+track matte (`tt`), and effects (`ef`). A 3D layer (`ddd: 1`) is drawn flat, a blend mode (`bm`) as normal, and
+auto-orient (`ao: 1`) is not carried.
 
 **Precompositions** that nest deeper than 32, or that name an asset the file does not hold, are skipped with a
 warning.

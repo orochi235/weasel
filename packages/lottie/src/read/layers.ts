@@ -14,7 +14,7 @@ import { mapProp, readScalar, trackOf } from './keys';
 import type { RawAsset, RawLayer } from './json';
 import { shapeLayerNodes } from './shapes';
 import { chainOf } from './transform';
-import { ASSET_KEYS, checkKeys, LAYER_KEYS } from './vocabulary';
+import { ASSET_KEYS, checkKeys, LAYER_KEYS, WITHOUT } from './vocabulary';
 
 /** A composition being read: its layers, and the frames it plays. */
 export interface Comp {
@@ -105,9 +105,13 @@ function contentOf(layer: Placed, comp: Comp, ctm: Affine, ctx: ReadCtx, tracks:
   return boxed(raw, inner.nodes);
 }
 
+/** Whether `raw` has masks to be cut by. */
+const hasMasks = (raw: RawLayer): boolean =>
+  raw.hasMask !== false && Array.isArray(raw.masksProperties) && raw.masksProperties.length > 0;
+
 /** A precomposition's `nodes` clipped to its layer's `w` × `h`, as lottie-web clips one with no masks. */
 function boxed(raw: RawLayer, nodes: SvgNode[]): SvgNode[] {
-  if (raw.hasMask || typeof raw.w !== 'number' || typeof raw.h !== 'number') return nodes;
+  if (hasMasks(raw) || typeof raw.w !== 'number' || typeof raw.h !== 'number') return nodes;
   return [{ kind: 'group', clip: { kind: 'rect', x: 0, y: 0, width: raw.w, height: raw.h }, children: nodes }];
 }
 
@@ -142,7 +146,9 @@ export function compOf(comp: Comp, ctm: Affine, ctx: ReadCtx): CompRead {
       ctx.warn(`layer "${raw.nm}" is a matte for another, which the import does not carry; it is not drawn`);
       continue;
     }
-    checkKeys(LAYER_KEYS, raw, `layer "${raw.nm ?? raw.ind}"`, ctx);
+    const what = `layer "${raw.nm ?? raw.ind}"`;
+    checkKeys(LAYER_KEYS, raw, what, ctx);
+    if (hasMasks(raw)) ctx.warn(`${what} has masks, ${WITHOUT}`);
     let at = ctm;
     let collapsed = false;
     const wraps: ((n: SvgNode[]) => SvgNode[])[] = [];

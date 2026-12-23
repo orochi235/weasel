@@ -92,7 +92,9 @@ export interface RawLayer {
   sr?: number;
   hd?: boolean;
   td?: number;
+  /** False where its masks are switched off; a file may leave it out. */
   hasMask?: boolean;
+  masksProperties?: unknown[];
   shapes?: RawShape[];
   refId?: string;
   /** A precomposition layer's size, which its content is clipped to. */

@@ -65,14 +65,13 @@ export const SHAPE_KEYS = {
   tr: TRANSFORM_KEYS,
 } satisfies { readonly [T in RawReadShape['ty']]: Vocabulary<Rules> };
 
-const WITHOUT = 'which the import does not carry; it is drawn without';
+export const WITHOUT = 'which the import does not carry; it is drawn without';
 const isEmptyList = (v: string): boolean => v === '[]';
 
 /** A layer of any type the import draws. */
 export const LAYER_KEYS = /* @__PURE__ */ vocabulary({
-  ...NAMED, ind: 'read', nm: 'read', hd: 'read', parent: 'read', ks: 'read', ip: 'read', op: 'read', st: 'read', sr: 'read', td: 'read', hasMask: 'read',
+  ...NAMED, ind: 'read', nm: 'read', hd: 'read', parent: 'read', ks: 'read', ip: 'read', op: 'read', st: 'read', sr: 'read', td: 'read', hasMask: 'read', masksProperties: 'read',
   shapes: 'read', refId: 'read', w: 'read', h: 'read', tm: 'read', sc: 'read', sw: 'read', sh: 'read',
-  masksProperties: { lost: `has masks, ${WITHOUT}`, unless: (v, get) => isEmptyList(v) || get('hasMask') !== 'true' },
   tt: { lost: `has a track matte, ${WITHOUT}`, unless: isZero },
   tp: { inert: 'names the layer a track matte, which is reported, is cut by' },
   ef: { lost: `has effects, ${WITHOUT}`, unless: isEmptyList },
