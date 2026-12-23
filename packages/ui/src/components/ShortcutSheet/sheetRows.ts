@@ -25,7 +25,7 @@ function strokeNames(shortcut: Omit<ShortcutInput, 'leader'>, platform: Platform
  *  a leader's stroke goes by its keymap's label too, as the sheet shows it (`Loupe ▸ 2`). */
 function keyStrokes(row: ShortcutRow, platform: Platform): Set<string>[][] {
   return row.shortcuts.map(({ leader = [], ...own }) => [
-    ...leader.map((l) => new Set([...strokeNames(l.shortcut, platform), foldText(l.label)])),
+    ...leader.map((l) => new Set([...(l.shortcut ? strokeNames(l.shortcut, platform) : []), foldText(l.label)])),
     new Set(strokeNames(own, platform)),
   ]);
 }

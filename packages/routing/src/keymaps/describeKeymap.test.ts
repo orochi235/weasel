@@ -143,7 +143,20 @@ describe('keymapShortcuts', () => {
 
   it('follows an override of the leader', () => {
     const o = resolveBindingOverrides([{ 'keymap.loupe.leader': key('M') }]);
-    expect(keymapShortcuts(def, o).get('zoom')![0]!.leader?.[0]?.shortcut.key).toBe('M');
+    expect(keymapShortcuts(def, o).get('zoom')![0]!.leader?.[0]?.shortcut?.key).toBe('M');
+  });
+
+  it('keeps the path through a keymap whose leader no chip can draw', () => {
+    const paths = (leader: KeymapDef['leader'], o = {}) =>
+      keymapShortcuts({ ...def, leader }, resolveBindingOverrides([o])).get('zoom')!;
+    for (const [zoom] of [
+      paths(key('L'), { 'keymap.loupe.leader': null }),
+      paths({ kind: 'key', key: 'l', mods: { ctrl: true } }),
+      paths({ kind: 'longPress' }),
+    ]) {
+      expect(zoom!.leader).toEqual([{ label: 'Loupe' }]);
+      expect(formatShortcut(zoom, { platform: 'macos' })).toBe('Loupe ▸ 2');
+    }
   });
 
   it('draws no leader key an override gave a phase registration drops', () => {

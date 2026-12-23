@@ -195,7 +195,7 @@ overrides in force (`ResolvedBindingOverrides`, default none), so a rebound key 
 |---|---|
 | `describeKeymap(level, actions, overrides?, opts?)` | `KeymapDescription` for an `OpenKeymap`: its rows, Escape first. |
 | `describeGesture(spec, opts?)` | A gesture in words, modifiers first as `opts.platform`'s keyboard prints them: `Cmd-click`, `Scroll up`, `Ctrl-1`. `undefined` for a kind with no word, such as `hover`. |
-| `keymapShortcuts(def, overrides?)` | `ReadonlyMap<string, readonly ShortcutInput[]>`: every `key` binding in `def` as a chip, by action id, each carrying its path through the leader. An action's entry holds the keys of all its variants. |
+| `keymapShortcuts(def, overrides?)` | `ReadonlyMap<string, readonly ShortcutInput[]>`: every `key` binding in `def` as a chip, by action id, each carrying its path through the keymap. An action's entry holds the keys of all its variants. |
 | `keymapActionShortcuts(def, action, params?, overrides?)` | The keys in `def` that run `action`, drawn the same way. With `params`, only the keys whose binding runs it with those values, so each variant gets its own. |
 
 | `KeymapDescription` field | Meaning |
@@ -220,8 +220,9 @@ overrides in force (`ResolvedBindingOverrides`, default none), so a rebound key 
   direction (`scroll up`), and a touch's fingers (`two-finger tap`). A `keyHeld` is `Hold` and its key. `DescribeKeymapOptions.platform` defaults to the
   detected platform.
 - **The leader path.** `keymapShortcuts` and `keymapActionShortcuts` set each chip's `leader` to
-  `[{ label: def.label, shortcut }]`, the first leader binding a chip can draw, under the overrides. A keymap
-  with no key leader gives its keys no path. `formatShortcut` writes a chip with a leader as `Loupe ▸ 2`
+  `[{ label: def.label, shortcut }]`, the first leader binding a chip can draw, under the overrides. `shortcut` is
+  absent when there is none: the leader is unbound, needs Ctrl or Meta as such, or is a pointer gesture. The key
+  keeps its path, since `trigger('keymap.<id>')` can still open the keymap. `formatShortcut` writes a chip with a leader as `Loupe ▸ 2`
   ([§5.9](09-keys.md#showing-shortcuts)).
 
 ## Reading the open keymap { .react }

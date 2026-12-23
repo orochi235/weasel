@@ -35,6 +35,12 @@ describe('rowMatches', () => {
     expect(rowMatches(LOUPE_2, 'Shift+L Ctrl+2', 'linux')).toBe(false);
   });
 
+  it('finds a row by a keymap no drawable key opens', () => {
+    const row: ShortcutRow = { id: 'pin', label: 'Pin', shortcuts: [{ key: '2', leader: [{ label: 'Loupe' }] }] };
+    expect(rowMatches(row, 'Loupe ▸ 2', 'linux')).toBe(true);
+    expect(rowMatches(row, 'Alt+L 2', 'linux')).toBe(false);
+  });
+
   it('finds a row by the keymap path it shows', () => {
     const lens: ShortcutRow = { id: 'lens', label: 'Zoom in', shortcuts: [{ key: '2', leader: [{ label: 'Zoom Lens', shortcut: { key: 'l', alt: true } }] }] };
     expect(rowMatches(LOUPE_2, 'Loupe ▸ 2', 'linux')).toBe(true);

@@ -6602,3 +6602,6 @@ Calls the lanes made without a ruling:
   was called. A level opened later in that input stays open, even above the closed one.
 - 2026-12-23 (the fixer's call): `describeGesture` words a multitouch `Two-finger touch` and `Two-finger tap`, and a
   drop, carry, and paste `Drop`, `Drag in`, and `Paste`. Hover alone has no word.
+- 2026-12-23 (the fixer's call): a keymap key's chip always names its keymap, whose leader's `shortcut` is absent when
+  the leader is unbound, needs Ctrl or Meta as such, or is a pointer gesture. `ShortcutInput.leader[].shortcut` is
+  optional for it, a breaking type change.
