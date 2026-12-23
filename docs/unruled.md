@@ -6622,3 +6622,8 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): a run grammar whose delimiter is a line break (LF, CR, VT, FF, NEL, U+2028, or U+2029)
   throws in `markdownToRuns` and `runsToMarkdown`, since the format keeps line breaks as text inside a run. Letting a
   custom grammar consume them as markers, and saying so in the contract, was the alternative.
+- 2026-12-23 (the fixer's call): where `runsToMarkdown` respells a change its grammar cannot say directly, it measures
+  the styling it drops in grapheme clusters of the text shown, and may open or close a flag between two clusters of a
+  run. On equal loss it makes fewer changes inside runs, then writes the shorter string. Keeping runs whole and
+  counting escaped output was the alternative, which let an escape or where a run happened to be cut decide how much
+  styling survived.

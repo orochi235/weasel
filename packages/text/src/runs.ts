@@ -233,6 +233,7 @@ export function runsToMarkdown(
   };
   const spell = (markers: readonly RunMarker[]): string => markers.map((m) => m.delimiter.repeat(m.repeat)).join('');
   const byDelimiter = markersByDelimiter({ markers });
+  const escape = (text: string): string => escapeFor(text, chars);
   /** Writes the markers for the change to `want`, unless they would read back as another change. */
   const moveTo = (want: ReadonlySet<RunFlag>): boolean => {
     const kept = open.filter((f) => want.has(f));
@@ -255,11 +256,11 @@ export function runsToMarkdown(
   const wants = shown.map((r) => flagsOf(r, markers));
   for (let i = 0; i < shown.length; i++) {
     // Markers on one delimiter written in a row fuse, and the run they make can read as another marker.
-    if (!moveTo(wants[i]!)) return fittedMarkdown(shown.map((r) => escapeFor(r.text, chars)), wants, byDelimiter);
-    out += escapeFor(shown[i]!.text, chars);
+    if (!moveTo(wants[i]!)) return fittedMarkdown(shown.map((r) => r.text), wants, byDelimiter, escape);
+    out += escape(shown[i]!.text);
   }
   // The reader takes a marker nothing closes as text, so closing markers that would misread are fitted too.
-  if (!moveTo(new Set())) return fittedMarkdown(shown.map((r) => escapeFor(r.text, chars)), wants, byDelimiter);
+  if (!moveTo(new Set())) return fittedMarkdown(shown.map((r) => r.text), wants, byDelimiter, escape);
   return out;
 }
 

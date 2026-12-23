@@ -285,7 +285,9 @@ the kit writes to the clipboard beside plain text, and what the canvas markdown 
   between runs is rejoined first.
 - **Writing checks itself by reading back.** Markers written in a row on one delimiter fuse into one delimiter
   run that can read as another marker. Where a change would misread, the whole string is respelled so that no
-  run gains a flag it lacks and the flags dropped cover as little text as possible.
+  run gains a flag it lacks and the flags dropped cover as few characters as possible, an escaped delimiter
+  counting as the one character it shows. A flag can open or close inside a run, between two grapheme clusters,
+  where that keeps more of it.
 
 A grammar wanting `~~struck~~` adds `{ delimiter: '~', repeat: 2, flags: ['strikethrough'] }`.
 
