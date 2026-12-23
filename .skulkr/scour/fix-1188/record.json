@@ -1,0 +1,343 @@
+{
+ "run": 1188,
+ "areas": [
+  {
+   "area": "forge.vite.watch",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "4bdafe5aaff95c7e99cebaedf61e58d78052709a",
+     "defects": [
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/watchServed.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/watchServed.ts",
+        "packages/forge/src/vite/watchRecovery.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/watchRecovery.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": true,
+       "files": [
+        "packages/forge/src/vite/watchRecovery.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": true,
+       "files": [
+        "packages/forge/src/vite/watchRecovery.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/watchRecovery.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/watchRecovery.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": true,
+       "files": [
+        "packages/forge/src/vite/watchRecovery.ts",
+        "packages/forge/src/vite/watchServed.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/watchServed.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/watchServed.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/watchProbe.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/watchProbe.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/watchProbe.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/watchProbe.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/typedoc/json.ts",
+        "packages/forge/src/vite/typedoc/collect.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/typedoc/json.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D47",
+       "verdict": "not a defect",
+       "line": "- [D47] silently recreated module after a missed deletion (scour): not a defect (no longer applies). 89111caf75 keeps a deleted file as `gone`, and a file that is back owes an `add`. \"pushes a served file deleted and then made again with no event\" passes.",
+       "sha": null
+      },
+      {
+       "id": "D45",
+       "verdict": "not a defect",
+       "line": "- [D45] request replays a deletion before the grace period (scour): not a defect (no longer applies). 0bd746ce48 measures the grace period in `servedFiles` for requests and sweeps, deletions included. The replace-by-rename test passes.",
+       "sha": null
+      },
+      {
+       "id": "D57",
+       "verdict": "not a defect",
+       "line": "- [D57] future timestamp delays request recovery (scour): not a defect (no longer applies). 0bd746ce48 falls back to when the change was first observed if the file is dated ahead of the clock. The test under `quietMs: Infinity` passes.",
+       "sha": null
+      },
+      {
+       "id": "D39",
+       "verdict": "not a defect",
+       "line": "- [D39] unmatched request URLs accumulate (scour): not a defect (no longer applies). 9a289bcd72 removed the `unnamed` cache, so a URL is looked up only after a 2xx or 304.",
+       "sha": null
+      },
+      {
+       "id": "D40",
+       "verdict": "not a defect",
+       "line": "- [D40] cached alias miss survives the first good transform (scour): not a defect (no longer applies). 9a289bcd72 removed the cache that held the miss. The test that loads, fixes and edits `/entry` passes.",
+       "sha": null
+      },
+      {
+       "id": "D55",
+       "verdict": "not a defect",
+       "line": "- [D55] reported and replayed deletions invalidate differently (scour): not a defect (no longer applies). 89111caf75 sends both through one `deleted` function that invalidates every environment. The reported-unlink test without HMR passes.",
+       "sha": null
+      },
+      {
+       "id": "D41",
+       "verdict": "not a defect",
+       "line": "- [D41] watcher callbacks kept after teardown (scour): not a defect (no longer applies). c889fe5b3c removes all three listeners in `stop`, and a test counts them.",
+       "sha": null
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "- [D43] former dependencies keep triggering recovered updates (scour): fixed 04a3297ae4. ec0263d533 covered only a sheet that keeps another `@import`. Removing the only one, as reported, still replayed edits, because vite leaves the old import set in its graph when a stylesheet's transform finds no imports. Recovery now recognizes that untouched set as no imports. The new test fails without the fix and passes with it.",
+       "sha": "04a3297ae4"
+      },
+      {
+       "id": "D42",
+       "verdict": "not a defect",
+       "line": "- [D42] dependency deleted before discovery gets no unlink (scour): not a defect (no longer applies). 89111caf75 stamps a file-only dependency that is already gone as owing one unlink, then marks it gone. Its test passes.",
+       "sha": null
+      },
+      {
+       "id": "D44",
+       "verdict": "not a defect",
+       "line": "- [D44] second save inherits the first save's deadline (scour): not a defect (no longer applies). 0bd746ce48 restarts the wait whenever the observed state changes. Its test passes.",
+       "sha": null
+      },
+      {
+       "id": "D58",
+       "verdict": "not a defect",
+       "line": "- [D58] probe tests the temp filesystem (scour): not a defect (no longer applies). 98849ef904 probes in vite's cache directory, or in the root when the cache is on another device.",
+       "sha": null
+      },
+      {
+       "id": "D48",
+       "verdict": "not a defect",
+       "line": "- [D48] callback settles the probe before its write (scour): not a defect (no longer applies). 05ed066232 ignores reports until a probe write has succeeded.",
+       "sha": null
+      },
+      {
+       "id": "D54",
+       "verdict": "not a defect",
+       "line": "- [D54] synchronous report triggers a write after cleanup (scour): not a defect (no longer applies). Same cause as D48, also fixed by 05ed066232.",
+       "sha": null
+      },
+      {
+       "id": "D51",
+       "verdict": "not a defect",
+       "line": "- [D51] polling set through the environment still triggers the probe (scour): not a defect (no longer applies). 09a63a1031 added `watchBackend`, which reads `CHOKIDAR_USEPOLLING`. I checked its precedence against the chokidar bundled in the installed vite 8.4.4.",
+       "sha": null
+      },
+      {
+       "id": "D50",
+       "verdict": "not a defect",
+       "line": "- [D50] TypeDoc re-export links but cannot resolve its type (scour): not a defect (no longer applies). 81a2489cda also enters a re-export's id in `byId`, through chains of re-exports. Its test passes.",
+       "sha": null
+      },
+      {
+       "id": "D37",
+       "verdict": "not a defect",
+       "line": "- [D37] bracketed string names print as computed keys (scour): not a defect (no longer applies). 295bf9ce7b leaves only bracketed identifiers bare, so `'[a-b]'` and `'[0]'` are quoted. I ran the installed TypeDoc on both forms: its JSON for `'[foo]'` and a computed `[foo]` is identical, so that case cannot be told apart, as the comment on `nameText` says.",
+       "sha": null
+      }
+     ],
+     "commits": 1,
+     "branch": "scour1188-forge.vite.watch-b1",
+     "verify": {
+      "ok": true,
+      "files": 5,
+      "testFiles": {
+       "failed": 0,
+       "passed": 17,
+       "total": 17
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 1.2090762000000002,
+     "minutes": 10.343766666666667
+    },
+    {
+     "n": 2,
+     "on": "417984625b7fcd9c411fb32a5a5551892e6168aa",
+     "defects": [
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/typedoc/print.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/typedoc/print.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/typedoc/print.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/wrappers.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/foreignStories.ts",
+        "packages/forge/src/vite/wrappers.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D38",
+       "verdict": "not a defect",
+       "line": "- [D38] setter-only accessor printed as readable (scour): not a defect (no longer applies). 761e11b01f already prints it as `set value(input: string)`, and `memberText` is the only place an accessor's type is printed.",
+       "sha": null
+      },
+      {
+       "id": "D46",
+       "verdict": "not a defect",
+       "line": "- [D46] defaulted parameter before a required one loses `undefined` (scour): not a defect (no longer applies). 1b608793d8 already prints `retries: number | undefined` there, and `retries?:` only where nothing required follows.",
+       "sha": null
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "- [D49] bracketed TypeDoc link label breaks its Markdown link (scour): fixed 3987a2ff24. 99aa2a0072 had already fixed the reported `array[T` case, but the same rule still broke for other labels when I ran them through `InlineMarkdown`'s parser:",
+       "sha": "3987a2ff24"
+      },
+      {
+       "id": "D56",
+       "verdict": "not a defect",
+       "line": "- [D56] source and built forge entries in one package directory conflated (scour): not a defect (no longer applies). 1352dd2860 traces `meta` and `story` once per resolved entry file, and `indexStory.test.ts` covers a source entry beside a built one.",
+       "sha": null
+      },
+      {
+       "id": "D53",
+       "verdict": "not a defect",
+       "line": "- [D53] linked helper's own forge missed when the helper returns a story (scour): not a defect (no longer applies). 1352dd2860 records every file `@weasel-js/forge` resolves to during the trace. `wrappers.ts` and `foreignStories.ts` both ask the one lazy `forgeKinds` question, and `indexStory.test.ts` covers a helper reaching its nested forge through a local re-export.",
+       "sha": null
+      }
+     ],
+     "commits": 1,
+     "branch": "scour1188-forge.vite.watch-b2",
+     "verify": {
+      "ok": true,
+      "files": 5,
+      "testFiles": {
+       "failed": 0,
+       "passed": 17,
+       "total": 17
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.6832449999999999,
+     "minutes": 3.7042333333333333
+    }
+   ]
+  }
+ ],
+ "commit": "4bdafe5aaff95c7e99cebaedf61e58d78052709a",
+ "on": "main",
+ "started": "2026-12-23T18:26:04.711Z",
+ "ready": "scour1188-forge.vite.watch-b2",
+ "finished": "2026-12-23T18:46:04.739Z",
+ "landing": "main merged 100f55a9aa by hand"
+}

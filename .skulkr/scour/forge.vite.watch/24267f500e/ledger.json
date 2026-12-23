@@ -1760,5 +1760,25 @@
    "kept": 0.946,
    "gained": 1
   }
+ ],
+ "spotFixes": [
+  {
+   "id": "D39",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 10,
+   "from": "d04273b2ce8b98c66c2ae90ed282437260d144f5",
+   "to": "d04273b2ce8b98c66c2ae90ed282437260d144f5",
+   "changed": false
+  },
+  {
+   "id": "D40",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 10,
+   "from": "d04273b2ce8b98c66c2ae90ed282437260d144f5",
+   "to": "d04273b2ce8b98c66c2ae90ed282437260d144f5",
+   "changed": false
+  }
  ]
 }

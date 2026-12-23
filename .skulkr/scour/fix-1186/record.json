@@ -1,0 +1,383 @@
+{
+ "run": 1186,
+ "areas": [
+  {
+   "area": "core.animation.pose",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "faac2af38b974314ae85ffd9a35acabd74f2a6e8",
+     "defects": [
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/poseHelpers.ts",
+        "packages/core/src/animation/rewind.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/poseHelpers.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/poseHelpers.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/poseHelpers.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/rewind.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/rewind.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/rewind.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/rewind.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/rewind.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/rewind.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/animation/rewind.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/engine/offsetTween.ts",
+        "packages/core/src/animation/rewind.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/poseTarget.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/poseTarget.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/poseTarget.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/poseTarget.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] coalesced history bypasses rewind (scour): fixed 9f0d087b60",
+       "sha": "9f0d087b60"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] an invalid easing throws after the op is applied (scour): fixed 63ea9d70ac",
+       "sha": "63ea9d70ac"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] the per-frame fallback records history (scour): fixed 32b85e340e",
+       "sha": "32b85e340e"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] a spring records its op before its `from` is refused (scour): fixed 63ea9d70ac",
+       "sha": "63ea9d70ac"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] redo does not recognize a destination the scene rounded (scour): fixed 6047efc0e9",
+       "sha": "6047efc0e9"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] undo of a tween with an explicit `from` leaves its path (scour): fixed 6047efc0e9",
+       "sha": "6047efc0e9"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] rewind ends at once on an easing's opening plateau (scour): fixed 6047efc0e9",
+       "sha": "6047efc0e9"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] undo of a curved `lerp` takes a new route (scour): fixed 6047efc0e9",
+       "sha": "6047efc0e9"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] redo after a partial rewind misses the original path (scour): fixed 6047efc0e9",
+       "sha": "6047efc0e9"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] a forward leg played backward calls `onDone` (scour): fixed 6047efc0e9",
+       "sha": "6047efc0e9"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] undo or redo resets the time scale (scour): fixed 6047efc0e9",
+       "sha": "6047efc0e9"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] rewinding one tween cancels the others on its target (scour): fixed 6047efc0e9, using the new `cancel({ commit: false })` from 583b4a4db3",
+       "sha": "6047efc0e9"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] pose targets lose axis names and rotation blocks (scour): fixed 38b3b45b63, using `offsetValue` from ec0e0f1337",
+       "sha": "38b3b45b63"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] an animation reattaches to a replacement node (scour): fixed 1dd984a380",
+       "sha": "1dd984a380"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] a moving target is answered for a removed node (scour): fixed c5bb0446ee",
+       "sha": "c5bb0446ee"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] a topology edit leaves the moving target unusable (scour): fixed c5bb0446ee",
+       "sha": "c5bb0446ee"
+      }
+     ],
+     "commits": 9,
+     "branch": "scour1186-core.animation.pose-b1",
+     "verify": {
+      "ok": true,
+      "files": 71,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3393,
+       "total": 3393
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 4.0912492,
+     "minutes": 16.83935
+    },
+    {
+     "n": 2,
+     "on": "128018dab8737d5be84cd6a1008b34283db8e647",
+     "defects": [
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/reflow.ts",
+        "packages/core/src/animation/reflowGlide.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/reflow.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/reflowGlide.ts",
+        "packages/core/src/animation/reflow.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/reflow.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/reflow.ts",
+        "packages/core/src/animation/reflowGlide.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/poseTransition.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/poseTransition.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/poseWrites.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] A departure canceled through its animation key leaves its ghost (scour): fixed cc1d4b9229. The transition departures get through `over` lets go of a settling node once nothing is moving it. I applied this to a fade stopped by another animation taking its key or by a throw, as well as to a cancel. It covers poses with only a `lerp`, and timed and spring retargets keep the ghost.",
+       "sha": "cc1d4b9229"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Reflow keeps its tick listener after its previews stop (scour): fixed cc1d4b9229. The listener closes after the frame that commits the last pose.",
+       "sha": "cc1d4b9229"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] A changed command stream strands a stale pose override (scour): fixed cc1d4b9229. The two shapes are compared before anything is claimed. A settle then snaps to the document pose, and a preview stands at its new slot on a glide rebuilt for the new shape.",
+       "sha": "cc1d4b9229"
+      },
+      {
+       "id": "D6",
+       "verdict": "not a defect",
+       "line": "[D6] Loading a snapshot leaves the reflow's glides stale (scour): not a defect (no longer applies). ab5cf5a4fc, already in this branch as D15, stamps reflow glides, pose targets, and data targets with the scene's incarnation, and records the undo case in `docs/unruled.md`. Its tests pass here.",
+       "sha": null
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Changed reflow geometry mixes the old axes with the new interpolation (scour): fixed cc1d4b9229. The glide is rebuilt from the pose on screen. `over` keeps one wrapped descriptor per source descriptor, and the option's comment asks for a stable object.",
+       "sha": "cc1d4b9229"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] A pose write the predicate refuses leaves the older glide in control (scour): fixed 9e9ff4e0b4. This adds an optional `ReflowTransition.settling(id)`. Layout writes and drag previews are left alone.",
+       "sha": "9e9ff4e0b4"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Turning the pose transition seat off leaves an old ghost over a restored node (scour): fixed a3a8c4bd1d. `bindPoseTransition` also recalls returning nodes while it has no seat.",
+       "sha": "a3a8c4bd1d"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Removing a group leaves its descendants' glides running (scour): fixed 5e5be20d45. `RemovedNode` now carries `id`, a required field on a published type, so code that builds one by hand must add it.",
+       "sha": "5e5be20d45"
+      }
+     ],
+     "commits": 4,
+     "branch": "scour1186-core.animation.pose-b2",
+     "verify": {
+      "ok": true,
+      "files": 71,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3393,
+       "total": 3393
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 2.3860736000000005,
+     "minutes": 12.988533333333333
+    }
+   ]
+  }
+ ],
+ "commit": "faac2af38b974314ae85ffd9a35acabd74f2a6e8",
+ "on": "main",
+ "started": "2026-12-23T18:05:09.520Z",
+ "ready": "scour1186-core.animation.pose-b2",
+ "finished": "2026-12-23T18:43:22.650Z",
+ "landing": "main merged 930f5e81e7 by hand"
+}

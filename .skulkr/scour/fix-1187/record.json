@@ -1,0 +1,472 @@
+{
+ "run": 1187,
+ "areas": [
+  {
+   "area": "core.animation.rig",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "4bdafe5aaff95c7e99cebaedf61e58d78052709a",
+     "defects": [
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/rig/bindRig.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/rig/bindRig.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/rig/bindRig.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/rig/bindRig.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/rig/bindRig.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/rig/bindRig.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": true,
+       "files": [
+        "packages/animator/src/rig/types.ts",
+        "packages/core/src/animation/rig/bindRig.ts",
+        "packages/rig/src/bone/boneActions.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/rig/bindRig.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/rig/skinBinding.ts",
+        "packages/core/src/animation/rig/rigNode.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/rig/rigNode.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/rig/rigNode.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/rig/rigNode.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/rig/rigNode.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/rig/skinBinding.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/rig/useRig.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/rig/useRig.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "- `[D12]` A mirrored rig gives a rigidly bound node a half turn instead of a reflection (scour): fixed 5238214d81",
+       "sha": "5238214d81"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "- `[D18]` A bake writes a member the current frame could not pose (scour): fixed 0d1c12ad93",
+       "sha": "0d1c12ad93"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "- `[D29]` A flattened parent leaves the child's old override up (scour): fixed 0d1c12ad93",
+       "sha": "0d1c12ad93"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "- `[D19]` A throwing `apply` leaves an override behind after release (scour): fixed 0d1c12ad93",
+       "sha": "0d1c12ad93"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "- `[D31]` A bake through a kept `Rig` skips the current binding (scour): fixed 8243e33b9d",
+       "sha": "8243e33b9d"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "- `[D34]` A deleted and restored member bakes a frame it no longer shows (scour): fixed 0d1c12ad93",
+       "sha": "0d1c12ad93"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "- `[D13]` A nonuniformly scaled rig node with a turned root misplaces child joints (scour): fixed b885ff43d8",
+       "sha": "b885ff43d8"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "- `[D35]` Release through the original handle leaves a carried rig's overrides up (scour): fixed 8243e33b9d",
+       "sha": "8243e33b9d"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "- `[D37]` A bake writes `data.path` when `restPath` reads elsewhere (scour): fixed 5488af7521",
+       "sha": "5488af7521"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "- `[D22]` `placeSkeleton` loses a rotation only the pose descriptor can read (scour): fixed b885ff43d8",
+       "sha": "b885ff43d8"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "- `[D21]` A rig stays put when its derived pose moves through an outside node (scour): fixed 38cdfdc069",
+       "sha": "38cdfdc069"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "- `[D30]` A path starting or ceasing to be answered leaves the old binding (scour): fixed 38cdfdc069",
+       "sha": "38cdfdc069"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "- `[D14]` A `useRigNode` bake leaves its animation running (scour): fixed 8243e33b9d",
+       "sha": "8243e33b9d"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "- `[D41]` Inherited skin weights are read as real joints (scour): fixed bc655c7841",
+       "sha": "bc655c7841"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "- `[D36]` Another scene reuses the last scene's seated rig (scour): fixed 566015eb4f. `useRig`'s `scene` must now keep its identity between renders, as its docs say; one built inline in the component would loop.",
+       "sha": "566015eb4f"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "- `[D23]` A replaced seat still shows its successor after the carry was reset (scour): fixed 8243e33b9d",
+       "sha": "8243e33b9d"
+      }
+     ],
+     "commits": 10,
+     "branch": "scour1187-core.animation.rig-b1",
+     "verify": {
+      "ok": true,
+      "files": 76,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3396,
+       "total": 3396
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 4.1854944,
+     "minutes": 22.367833333333333
+    },
+    {
+     "n": 2,
+     "on": "18e47a24661f03ebacd918762b0d4e811461037d",
+     "defects": [
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/wrappers/animateLifecycle.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/wrappers/animateLifecycle.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/wrappers/animateLifecycle.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/wrappers/animateLifecycle.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/wrappers/animateLifecycle.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/staggerSpringPose.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/staggerSpringPose.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/wrappers/animateOnSetPose.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/wrappers/animateOnSetPose.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/wrappers/overlayAdapter.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/wrappers/overlayAdapter.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/writtenPoseTarget.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/writtenPoseTarget.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/rig/rigFrames.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/rig/rigSeat.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "- [D27] exit on a write-only adapter bakes in an entrance frame (scour): fixed f657a4033a. A `setPose` through the wrapper now also ends the entrance and stands. That was my call, recorded in `docs/unruled.md`.",
+       "sha": "f657a4033a"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "- [D42] exit completion hits a replacement with the same id (scour): fixed f657a4033a. It adds an optional `LifecycleAdapter.incarnation`, which `sceneToAdapter` answers from `Scene.incarnation`. The exit is dropped at the first frame after its node goes.",
+       "sha": "f657a4033a"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "- [D40] reinserting from the exit's start event leaves the tween alive (scour): fixed f657a4033a. The new test failed on the old source only for the adapter without a pose target; the scene-backed one already passed there and is kept as a guard.",
+       "sha": "f657a4033a"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "- [D15] exit adds to an earlier glide's remaining offset (scour): fixed f657a4033a",
+       "sha": "f657a4033a"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "- [D39] exit destination becomes the document pose (scour): fixed f657a4033a. The exit is now a hold that commits nothing. One limit: if outside code calls the node's `target.stop()` mid-exit with its default commit, the frame on screen is still committed.",
+       "sha": "f657a4033a"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "- [D25] a first-item throw leaves the delayed items held (scour): fixed 4a6ca76b98",
+       "sha": "4a6ca76b98"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "- [D24] a stagger canceled by its start watcher leaves its holds running (scour): fixed 4a6ca76b98",
+       "sha": "4a6ca76b98"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "- [D26] spring options silently drop duration and easing (scour): fixed f1bc2cc086. This is a breaking type change with a `major` changeset, and an `interface` extending `AnimateOnSetPoseOptions` has to become a type.",
+       "sha": "f1bc2cc086"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "- [D16] a write passed straight through is overwritten by the running glide (scour): fixed 695b527140",
+       "sha": "695b527140"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "- [D38] a wrapped class instance loses its class identity (scour): fixed 90c62afc25",
+       "sha": "90c62afc25"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "- [D33] a wrapped adapter swallows writes to read-only members (scour): fixed 90c62afc25",
+       "sha": "90c62afc25"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "- [D28] a written pose target puts back a deleted node (scour): fixed 72c479a0fd",
+       "sha": "72c479a0fd"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "- [D32] an idle commit calls `onRest` (scour): fixed 72c479a0fd",
+       "sha": "72c479a0fd"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "- [D17] a reparented bound node follows its parent's previous frame (scour): fixed 66744c02f9",
+       "sha": "66744c02f9"
+      },
+      {
+       "id": "D20",
+       "verdict": "not a defect",
+       "line": "- [D20] an old rig handle reports obsolete joint transforms (scour): not a defect (no longer applies). 068e87a585 on this branch already makes `world()` resolve the current seat and binding, and `rigNode.handles.test.tsx` checks it across both a rebind and a change of joints.",
+       "sha": null
+      }
+     ],
+     "commits": 8,
+     "branch": "scour1187-core.animation.rig-b2",
+     "verify": {
+      "ok": true,
+      "files": 76,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3396,
+       "total": 3396
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 3.4031032000000008,
+     "minutes": 14.892566666666667
+    }
+   ]
+  }
+ ],
+ "commit": "4bdafe5aaff95c7e99cebaedf61e58d78052709a",
+ "on": "main",
+ "started": "2026-12-23T18:12:27.470Z",
+ "ready": "scour1187-core.animation.rig-b2",
+ "finished": "2026-12-23T19:08:21.679Z",
+ "landing": "main merged 7ab7b1ddb7 by hand"
+}

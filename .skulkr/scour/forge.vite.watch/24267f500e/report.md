@@ -5,7 +5,7 @@ Repeated blind reviews of the area `forge.vite.watch` (9 files, 892 lines) at th
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
 finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
-Stopped: D39 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.12. `skulkr scour report forge.vite.watch` rewrites this file from the ledger.
+Stopped: D43 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.12. `skulkr scour report forge.vite.watch` rewrites this file from the ledger.
 
 ## Yield by occasion
 

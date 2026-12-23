@@ -4,10 +4,12 @@
  "files": [
   "packages/core/src/animation/rig/bindRig.ts",
   "packages/core/src/animation/rig/index.ts",
+  "packages/core/src/animation/rig/rigFrames.ts",
   "packages/core/src/animation/rig/rigNode.ts",
   "packages/core/src/animation/rig/rigSeat.ts",
   "packages/core/src/animation/rig/skinBinding.ts",
   "packages/core/src/animation/rig/useRig.ts",
+  "packages/core/src/animation/staggerSpringPose.ts",
   "packages/core/src/animation/wrappers/animateLifecycle.ts",
   "packages/core/src/animation/wrappers/animateOnSetPose.ts",
   "packages/core/src/animation/wrappers/index.ts",
@@ -38,6 +40,62 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
    "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.1969642,
+   "minutes": 0.30268333333333336,
+   "at": "2026-12-23T00:51:39.329Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 5
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.39729459999999994,
+   "minutes": 1.9663333333333333,
+   "at": "2026-12-23T00:53:47.209Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 13
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.38757759999999997,
+   "minutes": 1.9013,
+   "at": "2026-12-23T00:55:50.160Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.4238429,
+   "minutes": 2.35845,
+   "at": "2026-12-23T00:58:19.117Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 17
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.4751468,
+   "minutes": 2.6917999999999997,
+   "at": "2026-12-23T01:01:14.041Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 17
   }
  ],
  "defects": [
@@ -231,6 +289,678 @@
     "id": "D20",
     "sightings": [
      16
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Mirroring a rig moves a rigidly bound node's center to the reflected position but never reflects the node's frame, so an asymmetric node is drawn with the wrong handedness",
+   "where": "packages/core/src/animation/rig/bindRig.ts:108 (rigidRigApply)",
+   "severity": "medium",
+   "scenario": "Rig.place is given a mirroring root; reflecting an unrotated node across the vertical axis gives it a half-turn, which also reverses its vertical direction",
+   "cause": "only the transformed x-axis is matched by a turn; the reflection is dropped",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Nonuniform scaling of a rig node with a rotated root places child joints at different positions from the same skeleton drawn through the node's frame",
+   "where": "packages/core/src/animation/rig/rigNode.ts:81 (placeSkeleton / turnBind)",
+   "severity": "medium",
+   "scenario": "A 45-degree root under a 2x horizontal stretch has nonperpendicular transformed axes, so a child offset along the root's local y-axis follows the substituted perpendicular axis",
+   "cause": "turnBind forces the second axis perpendicular to the first, losing the shear",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "packages/animator/src/rig/types.ts",
+    "packages/core/src/animation/rig/bindRig.ts",
+    "packages/rig/src/bone/boneActions.ts"
+   ],
+   "size": "design",
+   "confidence": "sure"
+  },
+  {
+   "id": "D14",
+   "claim": "Baking a rig under useRigNode midway through an animation leaves the animation live, so its remaining offset is applied to the already-baked rest geometry, recreating overrides and making the node jump off the baked frame",
+   "where": "packages/core/src/animation/rig/rigNode.ts:277 (useRigNode), with bindRig.ts:249 and rigSeat.ts:113 (resetSeat)",
+   "severity": "medium",
+   "scenario": "Bake midway through an animation; when the animator publishes again, the node jumps away from the frame just baked",
+   "cause": "resetSeat clears the seat's state but does not stop the animation on its target",
+   "recurs": "D10",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Removing a node during a scene-backed pose tween can delete it before it reaches its exit pose, or after passing it, because the earlier tween's remaining offset still contributes when the exit tween ends",
+   "where": "packages/core/src/animation/wrappers/animateLifecycle.ts:108",
+   "severity": "medium",
+   "scenario": "An exit that finishes before an existing horizontal glide finishes removes the node at a different x-coordinate from exitTo",
+   "cause": "the exit tween starts with interrupt: false and onDone ignores the earlier tween's offset",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A write skipped by shouldAnimate or skipDuringGesture to a createWrittenPoseTarget store is overwritten on the next frame by the glide left running, and the store can settle on the earlier destination",
+   "where": "packages/core/src/animation/wrappers/animateOnSetPose.ts:65 (endGlide skip branch), with writtenPoseTarget.ts:32",
+   "severity": "medium",
+   "scenario": "A pose write is skipped while a glide is running on a single-value written pose target; it appears immediately, then the glide writes over it",
+   "cause": "endGlide leaves the glide running whenever poseTarget exists, and the target's retained committed value bypasses the direct write",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5,
+     7
+    ]
+   },
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D17",
+   "claim": "Reparenting a bound node can make it follow the previous frame of its bound parent",
+   "where": "packages/core/src/animation/rig/bindRig.ts:180 (bindRigOn)",
+   "severity": "medium",
+   "scenario": "Bind two sibling nodes, with the future parent ordered after the future child, then reparent the child into that parent while keeping the rig. Subsequent frames rebase the child before posing its parent, so the child uses the parent's document pose on the first frame and its previous rig pose thereafter. Both nodes should reach their joints' current world poses.",
+   "fix": [
+    "packages/core/src/animation/rig/rigFrames.ts"
+   ],
+   "size": "function",
+   "cause": "bind-time traversal order reused with live parent links",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A released rig can overwrite edits when baked after a member could not be posed",
+   "where": "packages/core/src/animation/rig/bindRig.ts:215 (show)",
+   "severity": "medium",
+   "scenario": "Pose a bound child, release the rig, and flatten its container with a singular transform such as [0, 0, 0, 1]. Pose the rig again and bake. Rebasing the child fails so no child override is installed, but bake writes the prior entry's pose and path into the document. Bake should only write members successfully shown in the current frame.",
+   "size": "function",
+   "cause": "skipped members retain their previous frame's bake data",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A throwing custom apply can leave an override behind after release",
+   "where": "packages/core/src/animation/rig/bindRig.ts:222 (show)",
+   "severity": "medium",
+   "scenario": "On the rig's first pose, a custom apply succeeds for the first member and throws for the second. The first member's override is already set, but release and hook cleanup both skip clearing it because installed was never set.",
+   "size": "function",
+   "cause": "installation flag set after partially mutating the scene",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "An older rig handle commands the current binding but reports obsolete joint transforms",
+   "where": "packages/core/src/animation/rig/bindRig.ts:242 (bindRigOn)",
+   "severity": "medium",
+   "scenario": "Retain the rig in the callback for a running animation. Edit a member's rest pose so useRigNode rebinds on the same seat, then call place on the retained handle. The current binding places the nodes, but world on the same handle still returns the old binding's cached matrices.",
+   "size": "design",
+   "cause": "commands follow the seat but world reads a binding-local cache",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     7
+    ]
+   },
+   "fix": [
+    "packages/core/src/animation/rig/rigSeat.ts"
+   ]
+  },
+  {
+   "id": "D21",
+   "claim": "Rig reads retain stale rest data when a derived pose changes through an external dependency",
+   "where": "packages/core/src/animation/rig/rigNode.ts:185 (sameRefs)",
+   "severity": "medium",
+   "scenario": "Use a rig node with derivePose following a node outside the rig subtree. Move that external node. read computes a newly placed skeleton from the updated document pose, but its refs contain the rig node's authored pose and data, so the new skeleton is discarded and the rig stays at its previous origin.",
+   "size": "function",
+   "cause": "rebind comparison tracks authored inputs instead of resolved poses",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A custom pose descriptor can lose rotation when placing a skeleton",
+   "where": "packages/core/src/animation/rig/rigNode.ts:93 (placeSkeleton)",
+   "severity": "medium",
+   "scenario": "Supply a descriptor for a pose with nested bounds and an angle returned by getRotation. getBounds locates the box correctly, but poseFrameOf requires flat x/y/width/height and rotation fields. A root joint offset from the box center stays unturned even when the node is drawn rotated. unplaceSkeleton has the same gap.",
+   "size": "function",
+   "cause": "frame extraction bypasses the supplied descriptor",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A replaced seat retains its successor, and that successor still shows after its carry was reset",
+   "where": "packages/core/src/animation/rig/rigSeat.ts:108 (seatBinding)",
+   "severity": "medium",
+   "scenario": "Start a hold, change joint order so a new seat carries it, then bake through useRigNode. resetSeat drops the carry, but touching the original hold still calls the forwarding binding and reinstalls the new rig's overrides. The old target keeps its forwarding closure even after the carry ends or the successor unmounts.",
+   "fix": [
+    "packages/core/src/animation/rig/useRig.ts"
+   ],
+   "size": "function",
+   "cause": "forwarding binding has no teardown",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A stagger canceled by its start watcher leaves every start-pose hold running",
+   "where": "packages/core/src/animation/staggerSpringPose.ts:89 (staggerSpringPose)",
+   "severity": "medium",
+   "scenario": "Supply from and a cancelKey, and register the start-event cancellation used in packages/animator/src/stagger.lifecycle.test.ts. The holds are installed before the stagger starts and the cleanup watcher is registered after synchronous cancellation. No item runs and the nodes keep their held poses indefinitely.",
+   "size": "function",
+   "cause": "cancellation subscription installed after start",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A synchronous first-item failure leaves the delayed items held",
+   "where": "packages/core/src/animation/staggerSpringPose.ts:66 (staggerSpringPose)",
+   "severity": "medium",
+   "scenario": "Supply from for a stagger of two nodes and resolve each destination from the store in to. If the first lookup throws because its destination disappeared, the first factory runs synchronously and the stagger cancels and rethrows. The delayed node's hold was already installed and survives because the cleanup watcher was never reached.",
+   "size": "function",
+   "cause": "setup lacks rollback for holds",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Spring options silently discard duration and easing",
+   "where": "packages/core/src/animation/wrappers/animateOnSetPose.ts:9 (AnimateOnSetPoseOptions)",
+   "severity": "low",
+   "scenario": "Typecheck a wrapper configuration with spring and ms or easing, for example by spreading shared tween options and adding a spring preset. The declaration accepts the combination its documentation calls mutually exclusive, and the spring branch silently ignores the timing options.",
+   "size": "design",
+   "cause": "mutually exclusive modes share one options interface",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Exit animations on write-only adapters bake an interrupted entrance into the removal",
+   "where": "packages/core/src/animation/wrappers/animateLifecycle.ts:80 (animateLifecycle)",
+   "severity": "medium",
+   "scenario": "Insert a node with enterFrom on an adapter without poseTarget, then remove it halfway through the entrance. The exit interrupts the entrance and restores its halfway pose before removing it, so an undoable adapter's removal records a transient entrance frame instead of the inserted pose. The target-backed path restores the committed entrance destination for the same sequence.",
+   "size": "function",
+   "cause": "exit captures a transient write as the original document pose",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A written pose target keeps writing after its node is deleted",
+   "where": "packages/core/src/animation/writtenPoseTarget.ts:53 (createWrittenPoseTarget)",
+   "severity": "medium",
+   "scenario": "Use the documented plain-record store with read returning the entry and write assigning it. Delete the entry during a tween. The next frame writes it back, and a landing write can also recreate it. read explicitly supports a missing node, but the active get bypasses it and the write paths never check it.",
+   "size": "function",
+   "cause": "writes ignore the store's missing-node signal",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A flattened parent leaves the child's previous rig override installed",
+   "where": "packages/core/src/animation/rig/bindRig.ts:215 (show)",
+   "severity": "medium",
+   "scenario": "Pose a bound child, then resize its unbound container to zero scale and pose the rig again. Rebasing returns null but the previous child override survives, and bake can write that old local pose to the document even though the current frame could not place the child.",
+   "size": "function",
+   "cause": "failed rebase preserves the previous frame's entry",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A path becoming eligible for skinning can leave the old binding in place",
+   "where": "packages/core/src/animation/rig/rigNode.ts:185 (sameRefs)",
+   "severity": "low",
+   "scenario": "Supply a stable restPath callback that resolves paths through a separate source, initially returning null for a skinned node. When that source provides a path and a scene version change triggers a reread, the new reading includes the skin, but its refs are identical and the hook keeps the pathless reading. The reverse transition also keeps a skin bound to a path the callback no longer supplies.",
+   "size": "function",
+   "cause": "equality compares input identities without comparing path eligibility",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Baking through a retained rig silently skips the current binding",
+   "where": "packages/core/src/animation/rig/bindRig.ts:243 (bake)",
+   "severity": "medium",
+   "scenario": "Retain the Rig returned by useRig, change a binding option while preserving joint names, and use the retained Rig to pose and bake. Pose routes through the shared seat and updates the new binding. Bake checks the old binding's installed flag, which cleanup cleared, so the displayed frame never reaches the document.",
+   "size": "function",
+   "cause": "bake closes over the retired binding",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "An idle commit calls the written pose target's rest callback",
+   "where": "packages/core/src/animation/writtenPoseTarget.ts:59 (createWrittenPoseTarget)",
+   "severity": "low",
+   "scenario": "Give a written target an onRest callback to save a completed move, then use target.commit to seed or update it while idle. createTarget calls show even on an idle commit, and show calls onRest unconditionally in the idle branch. A series of idle commits therefore triggers completion work for moves that never ran.",
+   "size": "function",
+   "cause": "idle display treated as a transition to rest",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A wrapped class adapter silently accepts writes to read-only members",
+   "where": "packages/core/src/animation/wrappers/overlayAdapter.ts:21 (overlayAdapter)",
+   "severity": "low",
+   "scenario": "Wrap a class adapter exposing a getter-only numeric property. TypeScript structural assignment permits passing that adapter to a typed consumer that writes the property. On the original class strict-mode assignment throws, but on the wrapper the setter discards Reflect.set's false result and the write silently disappears.",
+   "size": "line",
+   "cause": "forwarding accessor hides failed assignment",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A deleted and restored member can bake a frame it has never shown since restoration",
+   "where": "packages/core/src/animation/rig/bindRig.ts:243 (bake)",
+   "severity": "low",
+   "scenario": "Pose a bound node, delete it, then undo deletion and immediately bake before the next rig frame. The override table dropped its entry on deletion, but bake sees the restored node and the old stored pose in the member entry, and writes the pose that is no longer shown.",
+   "size": "line",
+   "cause": "bake treats cached entry as installed",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Releasing a carried rig through the original handle leaves the current overrides up",
+   "where": "packages/core/src/animation/rig/rigSeat.ts:107 (seatBinding)",
+   "severity": "medium",
+   "scenario": "Start a clip on seat A and add a joint so B takes over mid-clip. A callback holding the original Rig invokes release. The old binding has already been dropped and its forwarding binding has a no-op drop, so B's overrides remain and its shown flag stays set.",
+   "fix": [
+    "packages/core/src/animation/rig/bindRig.ts"
+   ],
+   "size": "function",
+   "cause": "forwarding binding does not forward release",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Switching to a different scene can reuse the previous scene's seated rig state",
+   "where": "packages/core/src/animation/rig/rigNode.ts:260 (useRigNode)",
+   "severity": "medium",
+   "scenario": "Mount a rig for one document, pose it, and switch the same component to another scene with the same joint names. The old committed pose, placement, and active animations are reused on the other document. If the new scene is still loading and lacks that rig node, the hook instead attempts to bind the previous scene's parts against it and can throw for missing members.",
+   "fix": [
+    "packages/core/src/animation/rig/useRig.ts"
+   ],
+   "size": "design",
+   "cause": "retained parts and seat have no scene identity",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Skin baking can save a path that the rig never reads back",
+   "where": "packages/core/src/animation/rig/bindRig.ts:246 (bake)",
+   "severity": "medium",
+   "scenario": "Supply restPath for a typed custom node that keeps its polygon on data.outline. The displayed override bends that polygon, but bake writes data.path and leaves outline unchanged. When the override drops, the custom node no longer shows the baked shape, and the next binding reads the unbent outline again.",
+   "fix": [
+    "packages/core/src/animation/rig/skinBinding.ts",
+    "packages/core/src/animation/rig/rigNode.ts"
+   ],
+   "size": "design",
+   "cause": "custom rest path reader has a fixed storage writer",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Wrapping a class instance erases its runtime class identity",
+   "where": "packages/core/src/animation/wrappers/overlayAdapter.ts:7 (overlayAdapter)",
+   "severity": "low",
+   "scenario": "Wrap a class-based adapter with animateOnSetPose and pass the returned adapter to code using instanceof to select class-specific handling. The return type remains the original class and its methods are forwarded, but the proxy has Object.prototype, so the class check fails.",
+   "size": "function",
+   "cause": "plain-object proxy target",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "The exit destination becomes the document pose before the node is removed",
+   "where": "packages/core/src/animation/wrappers/animateLifecycle.ts:109 (removeNode)",
+   "severity": "medium",
+   "scenario": "Start an exit over a scene-backed adapter and save or read the document before the tween completes. tweenPose's scene target commits the exit destination immediately even with recordOp false. The saved node has the temporary exit pose. The final restore helps the removal's undo entry but cannot undo an intervening save or document read.",
+   "size": "function",
+   "cause": "exit uses a destination-committing pose target",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Reinserting a node from its exit's start callback leaves the exit tween alive",
+   "where": "packages/core/src/animation/wrappers/animateLifecycle.ts:95 (removeNow)",
+   "severity": "medium",
+   "scenario": "On an exit animation's synchronous start event, insert a replacement with the same id through the wrapper and omit enterFrom. removeNow restores and removes the old node, but the exit tween has not returned its handle yet so nothing cancels it. After insertion the exit tween continues to target the replacement id, visibly moving it or writing into its pose.",
+   "size": "function",
+   "cause": "cancellation requested before handle assignment is lost",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Skin bindings treat inherited weights as real joint names",
+   "where": "packages/core/src/animation/rig/skinBinding.ts:71 (skinMembers)",
+   "severity": "low",
+   "scenario": "Use a skin with a prototype holding default weights and an own property for the actual joint. The Skin contract says inherited weights count as zero, and skinPath uses Object.entries, but bindRig enumerates the inherited name and can throw for a joint that the skin never uses. remapSkin also copies those inherited weights into own entries, making them active after a path edit.",
+   "size": "line",
+   "cause": "for-in enumeration of a record with own-key semantics",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Lifecycle completion can restore a deleted node's pose into its replacement",
+   "where": "packages/core/src/animation/wrappers/animateLifecycle.ts:84 (animateLifecycle.removeNode)",
+   "severity": "medium",
+   "scenario": "Start an exit, then use the underlying scene's undo or other document mutation to remove that node and insert a different node with the same id before the exit ends. The pending exit is keyed solely by id. Its completion restores the old pose by id and then removes the replacement. Reinsertion through the wrapper has a guard, but document mutations bypass it.",
+   "size": "design",
+   "cause": "delayed removal tracks an id without tracking node lifetime",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
     ]
    }
   }
@@ -481,8 +1211,28 @@
     "at": "2026-11-25T07:50:36.622Z",
     "findings": 5
    }
-  ]
+  ],
+  "lines": 2953
  },
  "lines": 1152,
- "firstArea": "core.animation_3"
+ "firstArea": "core.animation_3",
+ "reviewAt": "7478b962901c4bf636b3186758652ff0af90e328",
+ "fixMoves": [
+  {
+   "run": 564,
+   "after": 2,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "95da8950d3b1faf038233bed7c49b058ea568e8e",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 2,
+   "from": "95da8950d3b1faf038233bed7c49b058ea568e8e",
+   "to": "7478b962901c4bf636b3186758652ff0af90e328",
+   "kept": 0.79,
+   "gained": 2
+  }
+ ]
 }
