@@ -72,6 +72,7 @@ export { layerAffordance } from '../canvas/affordanceAt';
 export type { ClaimableGesture } from '@weasel-js/gestures';
 export type { ChromeState } from '../core/selection/chromeState';
 export { paintsLayer } from '../core/selection/chromeState';
+export { isVisibleFrom } from '../canvas/drawEnvelope';
 export { CHROME_COLORS, chromeColorFrom, resolveChromeColor } from '../core/selection/chromeColors';
 export type { ChromeColorReader, ChromeColorRole, ChromeColors } from '../core/selection/chromeColors';
 

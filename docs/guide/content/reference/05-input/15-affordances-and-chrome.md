@@ -367,6 +367,7 @@ under the same precedence), and a container with no leaves to null.
 | `'selection.outline'` | At least one selected, and the mode does not allow `'anchors.edit'`. |
 | `'selection.resize-handles'` | At least one selected, not gesturing, `'selection.transform'` allowed, and the selection resizable. |
 | `'selection.rotation-handle'` | At least one selected, the canvas focused, not gesturing, and `'selection.transform'` allowed. |
+| `'selection.axis-handles'` | `'selection.transform'` allowed. kernel3d's axis move draws and hits its handles under it. |
 | `'action.marquee'`, `'action.lasso'`, `'action.move-ghosts'` | While the action in flight is `marquee`, `lasso`, `move`. |
 | `'path-edit.anchors'`, `'path-edit.overlay'` | While a path is in anchor edit. |
 | `'snap.guides'` | While gesturing. |
@@ -392,7 +393,7 @@ An id the active tool lists in `ToolDef.hides` is hidden over all four. An id wi
 
 `chromeVisibility?: VisibilityRules` takes a `Condition` or a raw `Rule` per id; `never` turns a piece off and out
 of hit-testing, and `always` forces it on. The canvas hands the resulting predicate to its layers on the draw
-envelope as `getIsVisible`.
+envelope as `getIsVisible`, which `isVisibleFrom(data)` reads.
 
 The **`chromeRules` dep** is `ChromeRulesDep`, `{ get(id), set(id, rule) }`, sourced by `<SceneCanvas>`. `get`
 answers the rule in force, or `undefined` where none is set; `set` lays a rule over the presets' and

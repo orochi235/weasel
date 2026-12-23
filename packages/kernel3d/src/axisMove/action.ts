@@ -49,12 +49,15 @@ export interface AxisMove {
   /** An always-live entry binding a drag on any axis handle to {@link action}, and carrying it. */
   contribution: Contribution;
   /** The handle under a point in the space the dispatcher's points arrive in, as an exclusive claim on the press:
-   *  what a host hands the dispatcher as `affordanceAt`. */
+   *  what a host hands the dispatcher as `affordanceAt`. It claims in every mode; a host whose modes bar
+   *  `selection.transform` asks it only where they allow it, as {@link layer} does. */
   handleAt(point: { x: number; y: number }): AffordanceHit | null;
   /** The selection's handles in `viewport`, for a host to draw. */
   handles(viewport: Parameters<typeof axisHandles>[2]): AxisHandle[];
   /** The handles as a layer for a `<SceneCanvas>`'s `layers`: drawn in screen space through the `viewId` camera, and
-   *  hit as {@link handleAt} hits them, so the canvas routes a press on one to {@link contribution}'s binding. */
+   *  hit as {@link handleAt} hits them, so the canvas routes a press on one to {@link contribution}'s binding. Neither
+   *  drawn nor hit where the canvas's chrome rules hide `selection.axis-handles`, as in a mode that does not allow
+   *  `selection.transform`. */
   layer: RenderLayer<unknown>;
 }
 
@@ -96,6 +99,7 @@ export function createAxisMove<TData, TLayer extends string>(
     activeCursor: 'move',
     modifierRoles: SNAP_ROLES,
     requires: moveAction.requires,
+    eligible: moveAction.eligible,
     invoker: {
       timing: 'ongoing',
       start(ctx: InvocationCtx, binding): OngoingHandle {

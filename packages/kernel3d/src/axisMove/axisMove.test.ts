@@ -288,4 +288,15 @@ describe("the axis move's layer", () => {
     expect(hit.strength).toBe('exclusive');
     expect(layer.hitTest!(-1000, -1000, undefined, view, r.vp)).toBeNull();
   });
+
+  it('neither draws the handles nor takes a press on one where the chrome rules hide them', () => {
+    const r = rig([pose3({ x: 0, y: 0, z: 0 })]);
+    const tip = r.move.handles(r.vp)[0]!.head[0];
+    const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+    const { layer } = r.move;
+    const hidden = (id: string) => id !== 'selection.axis-handles';
+    expect(layer.draw({ getIsVisible: () => hidden }, view, { ...r.vp, dpr: 1 })).toEqual([]);
+    expect(layer.hitTest!(tip.x, tip.y, undefined, view, r.vp, hidden)).toBeNull();
+    expect(layer.hitTest!(tip.x, tip.y, undefined, view, r.vp)).not.toBeNull();
+  });
 });
