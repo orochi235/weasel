@@ -13,6 +13,6 @@ const drawn = request.factor;
 const drawn = { x: request.factor / request.slotScale.x, y: request.factor / request.slotScale.y };
 ```
 
-One that measures in a host's px also multiplies by that host's own scale. A source whose `capture` feeds the Pixel grid or Difference reports the result as `drawn` on its `LensCapture`. `drawSourceLens` and `drawCanvasLens` take a `factor` per axis as well as one number.
+One that measures in a host's px also multiplies by that host's own scale. A source whose `capture` feeds the Pixel grid or Difference reports the result as `drawn` on its `LensCapture`. `drawSourceLens` and `drawCanvasLens` take a `factor` per axis as well as one number (`PerAxis`).
 
 <!-- entry: breaking api fix -->

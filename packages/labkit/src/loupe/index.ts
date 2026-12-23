@@ -103,6 +103,7 @@ export { probeUnderLens } from './regions/probeUnderLens';
 export { createRoutedSource } from './regions/routedSource';
 export type { LoupeSource, LoupeSourceTarget } from './sourceLens';
 export { drawSourceLens, resolveLoupeSource, sourceBoxIn } from './sourceLens';
+export type { PerAxis } from './sources/lensAim';
 export type {
   LensCapture,
   LensDescribeContext,
