@@ -9,19 +9,21 @@ import { isEmptyOngoingHandle } from './inFlightGestures';
  * that declines, with an empty handle, passes the drag on, as it would have fallen through at the
  * press. A release ends a gesture that never started: one past the threshold is handed to it as a move first, by whoever
  * asked `crossedBy`, which says whether a move to a client point would call `start`. A `start` that throws is
- * handed to `threw`, which ends the drag, and is never called again; so is a throw from the started handle's
- * `subscribe`. A `start` that ends the drag itself (a `cancelAll` from inside it) has the handle it returns canceled
- * at once, and one ended while its subscription is set up hears no move after. `started` says
+ * handed to `threw` with the context of the move that called it; `threw` ends the drag, and `start` is never called again; so
+ * is a throw from the started handle's `subscribe`. A `start` that ends the drag itself (a `cancelAll` or a release from
+ * inside it) has the handle it returns ended at once, for the same reason, and one ended while its subscription is set up hears no move after. `started` says
  * whether `start` has returned a handle that engages.
  */
 export function deferredStart(
-  start: () => OngoingHandle, thresholdPx: number, threw: (err: unknown, on: 'start' | 'subscribe') => void,
+  start: () => OngoingHandle, thresholdPx: number, threw: (err: unknown, on: 'start' | 'subscribe', ctx: InvocationCtx) => void,
   from: Point2 | undefined,
 ): { handle: OngoingHandle; started: () => boolean; crossedBy: (at: Point2 | undefined) => boolean } {
   let inner: OngoingHandle | null = null;
   let failed = false;
   let starting = false;
-  let ended: InvocationCtx | null = null;
+  let ended: { ctx: InvocationCtx; reason: 'commit' | 'cancel' } | null = null;
+  // Asked again after `start` and `subscribe`, either of which may end the drag.
+  const end = (): typeof ended => ended;
   const traveled = (at: Point2 | undefined): number | undefined =>
     (from && at ? Math.hypot(at.x - from.x, at.y - from.y) : undefined);
   // A drag with no client point to measure (a programmatic one) cannot be held, and starts at its first move.
@@ -39,7 +41,7 @@ export function deferredStart(
   };
   /** Run `start`, handing a throw to `threw`: the handle it returned, or `null` when it threw. A move or release that
    *  `start` dispatches itself finds it starting, and starts nothing again. */
-  const begin = (): OngoingHandle | null => {
+  const begin = (ctx: InvocationCtx): OngoingHandle | null => {
     starting = true;
     let thrown: { err: unknown } | null = null;
     try {
@@ -51,34 +53,34 @@ export function deferredStart(
     }
     if (thrown) {
       failed = true;
-      threw(thrown.err, 'start');
+      threw(thrown.err, 'start', ctx);
     }
     return inner;
   };
   const onMove = (ctx: InvocationCtx): void | 'pass' => {
-    if (ended) return;
+    if (end()) return;
     if (!inner) {
       if (failed || starting || shortOf(ctx)) return;
-      const started = begin();
+      const started = begin(ctx);
       if (!started) return;
       if (isEmptyOngoingHandle(started)) return 'pass';
-      if (ended) {
-        started.onEnd?.(ended, 'cancel');
+      const early = end();
+      if (early) {
+        started.onEnd?.(early.ctx, early.reason);
         return;
       }
       try {
         hear(started);
       } catch (err) {
-        threw(err, 'subscribe');
+        threw(err, 'subscribe', ctx);
         return;
       }
-      // A listener the subscription told at once may have ended the drag.
-      if (ended) return;
+      if (end()) return;
     }
     return inner?.onMove?.(ctx);
   };
   const onEnd = (ctx: InvocationCtx, reason: 'commit' | 'cancel'): void => {
-    ended = ctx;
+    ended = { ctx, reason };
     inner?.onEnd?.(ctx, reason);
   };
   // Heard from the press on, so a dispatcher subscribing then hears the handle `start` returns later.

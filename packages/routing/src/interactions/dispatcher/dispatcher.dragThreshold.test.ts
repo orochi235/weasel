@@ -284,6 +284,45 @@ describe('a release that first crosses a drag threshold', () => {
   });
 });
 
+describe('where a drag its threshold held ends', () => {
+  it('is where the pointer had got to when the started handle throws on subscribe', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { handle, send } = setup(8);
+    Object.assign(handle, { subscribe: () => { throw new Error('subscribe failed'); } });
+    send(at('pointerdown', 10));
+    send({ ...at('pointermove', 30), shiftKey: true });
+    const [ctx, reason] = handle.onEnd.mock.calls[0] as unknown as [InvocationCtx, string];
+    expect(reason).toBe('cancel');
+    expect(ctx).toMatchObject({ world: { x: 30 }, modifiers: { shift: true }, drag: { start: { x: 10 }, delta: { x: 20 } } });
+    expect(ctx.drag?.points?.map((p) => p.x)).toEqual([10, 30]);
+    error.mockRestore();
+  });
+
+  it.each(['commit', 'cancel'] as const)('keeps the %s it was ended with while its start ran', (reason) => {
+    const { handle, start, send, dispatcher } = setup(8);
+    start.mockImplementationOnce(() => {
+      if (reason === 'commit') send(at('pointerup', 125));
+      else dispatcher.cancelAll('cancel');
+      return handle;
+    });
+    send(at('pointerdown', 100));
+    send(at('pointermove', 120));
+    expect(handle.onEnd).toHaveBeenCalledOnce();
+    expect(handle.onEnd).toHaveBeenCalledWith(expect.anything(), reason);
+    expect(dispatcher.inFlight().size).toBe(0);
+  });
+});
+
+it('commits a drag that a new press on its pointer replaces where it had got to', () => {
+  const { handle, send } = setup(undefined);
+  send(at('pointerdown', 10));
+  send(at('pointermove', 30));
+  send(at('pointerdown', 200));
+  const [ctx, reason] = handle.onEnd.mock.calls[0] as unknown as [InvocationCtx, string];
+  expect(reason).toBe('commit');
+  expect(ctx).toMatchObject({ world: { x: 30 }, drag: { start: { x: 10 }, delta: { x: 20 } } });
+});
+
 describe("a release's trail", () => {
   const trailOf = (events: InputEvent[]) => {
     const { handle, send } = setup(undefined);

@@ -6621,3 +6621,5 @@ Calls the lanes made without a ruling:
   hears the move, and commits. It used to end the drag, and a pass was ignored.
 - 2026-12-23 (the fixer's call): every pointer drag's trail ends at the point it lifted, with no stylus state unless a
   move had reached that point. A drag already started hears no extra move for it.
+- 2026-12-23 (the fixer's call): a drag that a new press on its pointer replaces commits with its own last point, delta,
+  and trail. It used to commit at the new press with no travel.

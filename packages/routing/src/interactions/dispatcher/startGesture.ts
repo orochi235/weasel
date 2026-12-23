@@ -45,6 +45,13 @@ function recordFor(
   };
 }
 
+/** The event to end `press`'s pointer's drag with where it last was, rather than at a press. */
+const whereItIs = (press: InputEvent & { kind: 'pointerdown' }, mods: Pick<InputEvent, 'altKey' | 'ctrlKey' | 'metaKey' | 'shiftKey'>): InputEvent => ({
+  kind: 'pointercancel',
+  ...(press.pointerId !== undefined ? { pointerId: press.pointerId } : {}),
+  altKey: mods.altKey, ctrlKey: mods.ctrlKey, metaKey: mods.metaKey, shiftKey: mods.shiftKey,
+});
+
 const logThrow = (action: Action, on: 'start' | 'subscribe', err: unknown): void => {
   console.error(`weasel dispatcher: action "${action.id}" threw on ${on}`, err);
 };
@@ -56,15 +63,16 @@ function startHandle(
   const { invoker } = action;
   const begin = () => invoker.start(pressCtx, bindingOptionsOf(match.binding));
   // A drag's alone: an action bound to the press itself starts there.
-  const threshold = event.kind === 'pointerdown' && event.stage !== 'press'
-    ? match.binding.opts?.dragThresholdPx ?? invoker.dragThresholdPx
-    : undefined;
+  if (event.kind !== 'pointerdown' || event.stage === 'press') return { handle: begin() };
+  const threshold = match.binding.opts?.dragThresholdPx ?? invoker.dragThresholdPx;
   if (threshold === undefined || threshold <= 0) return { handle: begin() };
   const gestureId = gestureIdFor(event);
-  return deferredStart(begin, threshold, (err, on) => {
+  return deferredStart(begin, threshold, (err, on, { modifiers: m }) => {
     logThrow(action, on, err);
     // Only its own: a `start` that canceled may have opened a fresh drag in this slot before it threw.
-    if (run.inFlight.recordOf(gestureId) === record) endGesture(run, gestureId, event, 'cancel');
+    if (run.inFlight.recordOf(gestureId) === record) {
+      endGesture(run, gestureId, whereItIs(event, { altKey: m.alt, ctrlKey: m.ctrl, metaKey: m.meta, shiftKey: m.shift }), 'cancel');
+    }
   }, pressCtx.screen);
 }
 
@@ -77,7 +85,7 @@ function startGesture(
   const { inFlight } = run;
   const gestureId = gestureIdFor(event);
   // A gesture no later input continues (a key, a click, a wheel) is ended by nothing else.
-  endGesture(run, gestureId, event, 'commit');
+  endGesture(run, gestureId, event.kind === 'pointerdown' ? whereItIs(event, event) : event, 'commit');
   // Its end opened another here, which keeps the slot: the press is spent.
   if (inFlight.handles.has(gestureId)) return 'fired';
   const record = recordFor(run, event, match, action, routed, taken);
