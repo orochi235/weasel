@@ -8,7 +8,7 @@ import { createRevision, type HudAccessibleTree, type HudTextInput, type HudKeyE
 import { accessibleMenu, UNNAMED_MENU } from './accessibleMenu';
 import { menuRowSpans, type InlineDirection } from '@weasel-js/ui-logic';
 import { panelCommands, type MenuIcons } from './panelCommands';
-import { rowUnder, scrollShowing } from './menuScroll';
+import { rowUnder, scrollShowing, shownSpan } from './menuScroll';
 import { createMenuPointer, fieldEdge, rowOf } from './menuPointer';
 import { createMenuPanels, type MenuPanels } from './menuPanels';
 import { textLine, type TextMeasure } from './textWidth';
@@ -81,7 +81,7 @@ function createMenuTextInput(
       if (i < 0) continue;
       const { rect: p, layout, scroll } = ps[level]!, r = menuRowSpans(entries, m)[i]!;
       const x = p.x + caretX(edit, p.width, m, panels.lineOf, fieldEdge(layout, i));
-      return { rect: { x, y: p.y + r.y - scroll, width: Math.max(1, p.x + p.width - x), height: r.h }, label: edit.entry.label };
+      return { rect: { x, width: Math.max(1, p.x + p.width - x), ...shownSpan(ps[level]!, m, p.y + r.y - scroll, r.h) }, label: edit.entry.label };
     }
     return null;
   };

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { MenuColorEntry } from '@weasel-js/menu';
 import type { HudDrawCtx, HudKeyEvent } from '../widget';
+import { scrollMark } from './menuScroll';
 import { createMenuWidget } from './menuWidget';
 import { THEME_METRICS as m, measureBy, menuTokens } from './menu.fixture';
 
@@ -61,5 +62,19 @@ describe('a HUD menu taller than its canvas', () => {
     w.onPointer({ type: 'down', x, y, native: null });
     w.onPointer({ type: 'up', x, y, native: null });
     expectHexOnCanvas(w);
+  });
+
+  it('keeps the text input at the edge of the rows shown once its row is scrolled out of them', () => {
+    const { w, type } = openPicker();
+    type(['End', 'Enter']);
+    const label = w.textInput!.read()!.label;
+    const x = w.bounds.x + w.bounds.width - 20;
+    const heard = vi.fn();
+    w.textInput!.subscribe(heard);
+    w.onPointer({ type: 'wheel', x, y: 100, deltaX: 0, deltaY: -1000, native: null });
+    expect(heard).toHaveBeenCalled();
+    const { rect, label: still } = w.textInput!.read()!;
+    expect(still).toBe(label);
+    expect(rect).toMatchObject({ y: CANVAS.height - scrollMark(m) - 1, height: 1 });
   });
 });

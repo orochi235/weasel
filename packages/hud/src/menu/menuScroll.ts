@@ -29,6 +29,13 @@ export function rowWindow(v: PanelView, m: MenuPanelMetrics): MenuRect {
   return { x: v.rect.x, y: v.rect.y + top, width: v.rect.width, height: v.rect.height - top - bottom };
 }
 
+/** The part of a row, `h` tall at canvas `y`, that `v` shows: at least 1 px, at the nearest edge when it is hidden. */
+export function shownSpan(v: PanelView, m: MenuPanelMetrics, y: number, h: number): { y: number; height: number } {
+  const w = rowWindow(v, m);
+  const top = Math.max(w.y, Math.min(y, w.y + w.height - 1));
+  return { y: top, height: Math.max(1, Math.min(y + h, w.y + w.height) - top) };
+}
+
 /** Index of the row of `entries` under canvas `y` in `v`, through its scroll; null over no row or over a mark. */
 export function rowUnder(entries: readonly MenuEntry[], m: MenuPanelMetrics, v: PanelView, y: number): number | null {
   const w = rowWindow(v, m);
