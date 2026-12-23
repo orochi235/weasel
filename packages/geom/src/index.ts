@@ -225,13 +225,14 @@ export { editAnchorSetTracked, remapPointValues, type PointOrigin } from './path
 export { anchorOriginsOf, remapAnchorValues } from './paths/anchorValues';
 export {
   anchorsBefore, conflictingConstraints, constrainPathEdit, constraintAnchors, constraintApplies, constraintFits,
+  constraintFitsPaths, unsatisfiedPathConstraints,
   mapConstraintAnchors,
   constrainPathsEdit, pathAnchorPoints, remapConstraints, segmentBetween, solveConstraints, solvePathConstraints,
   unsatisfiedConstraints, withAnchorPoints, CONSTRAINT_TOLERANCE,
   type AnchorPair, type ConflictingConstraintsOptions, type ConstrainPathEditOptions, type ConstrainedPathEdit,
   type ConstrainedPathsEdit, type ConstraintPoint, type HandleRef, type PathLink, type PathsEditItem,
   type PathConstraint, type PathConstraintKind, type ConstraintProjection, type ConstraintProjections, type SolveConstraintsOptions, type SolveConstraintsResult,
-  type SolvePathConstraintsResult, type UnsatisfiedConstraintsOptions,
+  type SolvePathConstraintsResult, type UnsatisfiedConstraintsOptions, type UnsatisfiedPathConstraintsOptions,
 } from './constraints';
 export {
   directionMarks, flatIndexesAfterReverse, reverseSubpaths, setSubpathStart, subpathsOfAnchors,
