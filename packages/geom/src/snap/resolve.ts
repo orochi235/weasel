@@ -77,6 +77,9 @@ interface Live<M> {
 
 interface Combo<M> {
   members: Live<M>[];
+  /** Whether `delta` lies on every member's span. One that does not is no result, though a constraint more may
+   *  move it back onto them. */
+  held: boolean;
   flat: Flat;
   dim: number;
   targetFlat: Flat;
@@ -209,8 +212,8 @@ function compareCombos<M>(a: Combo<M>, b: Combo<M>): number {
 
 const hasRequired = <M>(members: readonly Live<M>[]): boolean => members.some((l) => l.c.required);
 
-/** `parent` plus `l`, or null when `l` adds no constraint, or takes a member out of reach or off its
- *  span. A required `l` joins a parent with no required member even when it adds no constraint. */
+/** `parent` plus `l`, or null when `l` adds no constraint, takes a member out of reach, or leaves no way back onto a
+ *  member's span. A required `l` joins a parent with no required member even when it adds no constraint. */
 function extend<M>(parent: Combo<M>, l: Live<M>, input: Flat, m: Measure): Combo<M> | null {
   const joins = l.c.required && !hasRequired(parent.members);
   if (parent.dim === 0 && !joins) return null;
@@ -233,12 +236,13 @@ function extend<M>(parent: Combo<M>, l: Live<M>, input: Flat, m: Measure): Combo
     if (p === null) return null;
     px.set(mem, p);
   }
-  if (!members.every((mem) => spanHolds(mem.c, plus(mem.probe, delta), m.eps))) return null;
+  const off = new Set(members.filter((mem) => !spanHolds(mem.c, plus(mem.probe, delta), m.eps)));
+  if (off.size > 0 && dim === 0) return null;
   const targetDim = flatDim(targetFlat);
-  const kept = prune(members, input, dim, targetDim, m.eps);
+  const kept = prune(members, off, input, dim, targetDim, m.eps);
   const hDim = parent.dim + parent.codim;
   return {
-    members: kept, flat, dim, targetFlat, targetDelta, delta,
+    members: kept, held: off.size === 0, flat, dim, targetFlat, targetDelta, delta,
     px: Math.max(...kept.map((mem) => px.get(mem)!)),
     codim: hDim - dim,
     targetCodim: hDim - targetDim,
@@ -259,12 +263,14 @@ function flatsOf<M>(members: readonly Live<M>[], input: Flat, eps: number): { di
 
 /** `members` less every one the rest already imply, oldest first, so a
  *  redundant member neither shows in `members` nor decides a tie on order.
- *  The last required member stays, implied or not. */
-function prune<M>(members: Live<M>[], input: Flat, dim: number, targetDim: number, eps: number): Live<M>[] {
+ *  The last required member stays, implied or not, and so does one of `off`, whose span is still to be met. */
+function prune<M>(
+  members: Live<M>[], off: ReadonlySet<Live<M>>, input: Flat, dim: number, targetDim: number, eps: number,
+): Live<M>[] {
   let kept = members;
   for (let i = 0; i < kept.length && kept.length > 1;) {
     const rest = kept.filter((_, j) => j !== i);
-    if (kept[i]!.c.required && !hasRequired(rest)) {
+    if (off.has(kept[i]!) || (kept[i]!.c.required && !hasRequired(rest))) {
       i++;
       continue;
     }
@@ -277,6 +283,7 @@ function prune<M>(members: Live<M>[], input: Flat, dim: number, targetDim: numbe
 
 /** The best combination; when any can include a required candidate, the best of those. */
 function search<M>(candidates: Live<M>[], root: Combo<M>, m: Measure): Combo<M> {
+  const anyRequired = hasRequired(candidates);
   const best: { any: Combo<M>; required: Combo<M> | null } = { any: root, required: null };
   const consider = (c: Combo<M>) => {
     if (compareCombos(c, best.any) < 0) best.any = c;
@@ -288,8 +295,9 @@ function search<M>(candidates: Live<M>[], root: Combo<M>, m: Measure): Combo<M> 
     for (let i = start; i < candidates.length; i++) {
       const next = extend(parent, candidates[i], root.flat, m);
       if (!next) continue;
-      consider(next);
-      if (next.dim > 0) visit(i + 1, next);
+      if (next.held) consider(next);
+      // One already a point can still take in a required candidate that point meets.
+      if (next.dim > 0 || (anyRequired && !hasRequired(next.members))) visit(i + 1, next);
     }
   };
   visit(0, root);
@@ -321,7 +329,7 @@ export function resolveSnap<M>(problem: SnapProblem<M>): SnapResolution<M> {
   const m = makeMeasure(problem, base, metric, problem.tolerance ?? DEFAULT_EPS);
   const hDim = flatDim(input);
   const root: Combo<M> = {
-    members: [], flat: input, dim: hDim, targetFlat: input, targetDelta: base, delta: base, codim: 0, targetCodim: 0, px: 0,
+    members: [], held: true, flat: input, dim: hDim, targetFlat: input, targetDelta: base, delta: base, codim: 0, targetCodim: 0, px: 0,
   };
   const at = placed(problem, m.eps);
   const live = pool(liveCandidates(problem, at, m), problem.poolSize ?? DEFAULT_POOL);

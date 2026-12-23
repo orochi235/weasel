@@ -32,6 +32,19 @@ describe('a span', () => {
   });
 });
 
+describe('a segment and the guide that brings the move back onto it', () => {
+  it('combine whichever lies nearer', () => {
+    // From (10.1, 4.9) the segment's end is nearer than the guide, and the segment's own line is met past that end.
+    const seg = () => cand(hline(5), { span: [[0, 10]] });
+    const guide = () => cand(vline(9));
+    for (const candidates of [[seg(), guide()], [guide(), seg()]]) {
+      const r = resolveSnap(problem(candidates, { delta0: [10.1, 4.9] }));
+      expectVecClose(r.delta, [9, 5]);
+      expect(new Set(r.members)).toEqual(new Set(candidates));
+    }
+  });
+});
+
 describe('the pool', () => {
   it('keeps poolSize ordinary candidates beside the required ones', () => {
     const required = cand(vline(0), { required: true });
@@ -80,6 +93,20 @@ describe('a required candidate', () => {
     expectVecClose(r.delta, [0, 1]);
     expect(r.codim).toBe(2);
     expect(new Set(r.members)).toEqual(new Set([required, onIt]));
+  });
+
+  it('joins a point that already meets it', () => {
+    const target = cand(point(0, 1));
+    for (const tier of ['fallback', 'target'] as const) {
+      const line = cand(vline(0), { required: true, tier });
+      const r = resolveSnap(problem([target, line]));
+      expectVecClose(r.delta, [0, 1]);
+      expect(new Set(r.members)).toEqual(new Set([target, line]));
+    }
+    const same = cand(point(0, 1), { required: true, tier: 'fallback' });
+    const r = resolveSnap(problem([target, same]));
+    expectVecClose(r.delta, [0, 1]);
+    expect(new Set(r.members)).toEqual(new Set([target, same]));
   });
 
   it('is a member when the input already lies on it', () => {

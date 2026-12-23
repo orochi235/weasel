@@ -1,5 +1,5 @@
-/** `resolveSnap` where a view does not draw every direction alike: what `docs/snapping.md` means by reach on
- *  screen. */
+/** `resolveSnap` where a view does not draw every direction alike, and on bounded faces in 3D: what
+ *  `docs/snapping.md` means by reach on screen. */
 import { describe, expect, it } from 'vitest';
 import { resolveSnap, type Flat, type SnapCandidate, type SnapProblem, type Vec } from '../nd';
 
@@ -69,5 +69,30 @@ describe('a guide in the ground plane of a 3D view', () => {
     const guide = cand({ at: [3, 0, 0], dirs: [[0, 1, 0]] });
     const r = resolveSnap(problem3([guide], { delta0: [1, 7, 0], toScreen: ([x, , z]) => [x!, z!] }));
     expectVecClose(r.delta, [3, 7, 0]);
+  });
+});
+
+describe('a bounded face across the plane a 3D gesture moves in', () => {
+  // The face x = 0 runs from y = 5 to 10 and z = 0 to 10; the gesture stays in z = y.
+  const slant: Flat = { at: [0, 0, 0], dirs: [[1, 0, 0], [0, 1, 1]] };
+  const face = (extra = {}) => cand({ at: [0, 0, 0], dirs: [[0, 1, 0], [0, 0, 1]] }, { span: [[5, 10], [0, 10]], reachPx: 10, ...extra });
+
+  it('is met with a guide that crosses it, though not alone while the move would leave its bounds', () => {
+    const alone = face();
+    const r = resolveSnap(problem3([alone], { input: slant, delta0: [1, 0, 0] }));
+    expectVecClose(r.delta, [1, 0, 0]);
+    expect(r.members).toEqual([]);
+
+    const both = [face(), cand({ at: [0, 5, 0], dirs: [[1, 0, 0], [0, 0, 1]] }, { reachPx: 10 })];
+    for (const candidates of [both, [...both].reverse()]) {
+      const met = resolveSnap(problem3(candidates, { input: slant }));
+      expectVecClose(met.delta, [0, 5, 5]);
+      expect(new Set(met.members)).toEqual(new Set(both));
+    }
+  });
+
+  it('is out when its bounded part misses the plane', () => {
+    const short = face({ span: [[5, 10], [0, 4]], reachPx: Infinity });
+    expect(resolveSnap(problem3([short], { input: slant })).members).toEqual([]);
   });
 });
