@@ -40,6 +40,14 @@ describe('shownPath', () => {
   });
 });
 
+it('shows every row again when its owner takes the filter field away', () => {
+  const { rerender } = render(<PrefsForm schema={SCHEMA} filterable onChange={() => {}} />);
+  fireEvent.change(screen.getByRole('textbox', { name: 'Filter Preferences' }), { target: { value: 'author' } });
+  expect(screen.queryByRole('checkbox', { name: 'Show grid' })).not.toBeInTheDocument();
+  rerender(<PrefsForm schema={SCHEMA} onChange={() => {}} />);
+  expect(screen.getByRole('checkbox', { name: 'Show grid' })).toBeInTheDocument();
+});
+
 describe('a selected path', () => {
   it('clears a filter that hides it, so the row comes into view', () => {
     const { container, rerender } = render(<PrefsForm schema={SCHEMA} filterable onChange={() => {}} selected={[]} />);

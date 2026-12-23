@@ -200,6 +200,8 @@ function PrefsFormBody(props: PrefsFormProps) {
     className,
   } = props;
   const [query, setQuery] = useState('');
+  // With no field to clear it in, a query left behind would hold the form filtered.
+  if (!filterable && query !== '') setQuery('');
   // The whole schema, as for `fields`: an alias may show a leaf the filter or `showHidden` left out.
   const over = props.over ?? schema;
   useEffect(() => warnUnmatchedRenderers(renderers, schema, props.over), [renderers, schema, props.over]);
