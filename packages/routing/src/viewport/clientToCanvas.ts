@@ -1,4 +1,4 @@
-import { clientScaleOf, type ShownElement } from '@weasel-js/gestures';
+import { clientScaleOf, shownLayoutOf, type ShownElement } from '@weasel-js/gestures';
 
 export { clientScaleOf, type ShownElement };
 
@@ -20,12 +20,12 @@ export interface LayoutBox {
  */
 export function layoutBoxOf(el: ShownElement): LayoutBox {
   const r = el.getBoundingClientRect();
-  const scale = clientScaleOf(el, r);
+  const { scale, ...layout } = shownLayoutOf(el, r);
   // A transform that flattens an axis leaves its layout size where layout put it.
-  const along = (client: number, by: number, offset: number | undefined) => (by > 0 ? client / by : offset ?? 0);
+  const along = (client: number, by: number, size: number) => (by > 0 ? client / by : size);
   return {
     left: r.left, top: r.top, scale,
-    width: along(r.width ?? 0, scale.x, el.offsetWidth), height: along(r.height ?? 0, scale.y, el.offsetHeight),
+    width: along(r.width ?? 0, scale.x, layout.width), height: along(r.height ?? 0, scale.y, layout.height),
   };
 }
 

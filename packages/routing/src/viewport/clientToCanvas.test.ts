@@ -51,6 +51,22 @@ describe('clientToCanvas under an ancestor transform', () => {
     expect(box).toMatchObject({ width: 300, height: 100, scale: { x: 0, y: 0 } });
   });
 
+  it.each(['content-box', 'border-box'])('keeps a fractional layout size on a flattened axis, sized by its %s', (sizing) => {
+    const el = shown(1, { width: 100.5, height: 50.5 });
+    const inner = sizing === 'content-box' ? 10 : 0;
+    el.style.cssText = `box-sizing: ${sizing}; padding: 5px; width: ${100.5 - inner}px; height: ${50.5 - inner}px`;
+    document.body.append(el);
+    try {
+      el.getBoundingClientRect = () => DOMRect.fromRect({ x: 10, y: 20, width: 0, height: 50.5 });
+      expect(layoutBoxOf(el)).toMatchObject({ width: 100.5, height: 50.5, scale: { x: 0, y: 1 } });
+      expect(contentBoxOf(el)).toMatchObject({ width: 90.5, height: 40.5 });
+      el.getBoundingClientRect = () => DOMRect.fromRect({ x: 10, y: 20, width: 100.5, height: 0 });
+      expect(contentBoxOf(el)).toMatchObject({ width: 90.5, height: 40.5, scale: { x: 1, y: 0 } });
+    } finally {
+      el.remove();
+    }
+  });
+
   it('reads an element with no layout size (jsdom) as unscaled', () => {
     const el = document.createElement('div');
     el.getBoundingClientRect = () => ({ left: 5, top: 5, width: 50, height: 50 }) as DOMRect;
