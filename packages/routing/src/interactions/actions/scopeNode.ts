@@ -6,24 +6,26 @@
  */
 import { createEmitter, type Emitter } from '@weasel-js/registry';
 
-/** What every node of one tree shares: a version and the listeners to it. */
+/** What every node of one tree shares: a version, the listeners to it, and the order its nodes were activated in. */
 export interface ScopeTree {
   version: number;
   readonly listeners: Emitter;
+  /** The nodes activated and not since unmounted, the latest last. A canvas may be activated a moment before it
+   *  mounts, so a reader checks that one is mounted. */
+  readonly activated: object[];
 }
 
-/** One node of a scope tree: its parent, its children and which child is active. `DepNode` and `ToolNode`
+/** One node of a scope tree: its parent and its children. `ActionsNode`, `DepNode` and `ToolNode`
  *  extend it with what each registry stores. */
 export class ScopeNode<N extends ScopeNode<N>> {
   readonly tree: ScopeTree;
   private readonly children: N[] = [];
-  private activeChild: N | null = null;
 
-  /** `descends`: whether reads made here answer from the active child down —
+  /** `descends`: whether reads made here answer from the active node beneath —
    *  true for a root or a yoke, which chrome reads through; false for a scope,
    *  which answers for itself even with a scope nested inside it. */
   constructor(readonly parent: N | null, readonly descends: boolean) {
-    this.tree = parent ? parent.tree : { version: 0, listeners: createEmitter() };
+    this.tree = parent ? parent.tree : { version: 0, listeners: createEmitter(), activated: [] };
   }
 
   /** Bump the tree's version and tell every listener in it. */
@@ -44,34 +46,51 @@ export class ScopeNode<N extends ScopeNode<N>> {
       left = true;
       const i = parent.children.lastIndexOf(this as unknown as N);
       if (i !== -1) parent.children.splice(i, 1);
-      if (parent.activeChild === (this as unknown as N)) parent.activeChild = null;
+      this.dropActivation();
       this.changed();
     };
   }
 
-  /** Make this node the one its ancestors resolve through. */
+  /** Make this node the one its ancestors resolve through, until another is activated or it unmounts. */
   activate(): void {
-    let moved = false;
-    for (let n = this as unknown as N; n.parent; n = n.parent) {
-      if (n.parent.activeChild !== n) {
-        n.parent.activeChild = n;
-        moved = true;
-      }
-    }
-    if (moved) this.changed();
+    const root = this.root();
+    const was = root.leaf();
+    this.dropActivation();
+    this.tree.activated.push(this);
+    if (root.leaf() !== was) this.changed();
   }
 
-  /** The node a lookup made here starts from: down the active children, or the
-   *  newest where nothing has been activated yet. A yoke with no members, yet
-   *  or any longer, is passed over — there is no canvas behind it to answer. */
+  private dropActivation(): void {
+    const { activated } = this.tree;
+    const i = activated.indexOf(this);
+    if (i !== -1) activated.splice(i, 1);
+  }
+
+  /** The node a lookup made here starts from: the one last activated of those mounted here, or the newest where none
+   *  has been. A scope last activated is the answer even with scopes nested in it; a yoke answers from within. A
+   *  yoke with no members, yet or any longer, is passed over — there is no canvas behind it to answer. */
   leaf(): N {
-    let n = this as unknown as N;
-    for (;;) {
-      const active = n.activeChild;
-      const next: N | null = active && !active.empty() ? active : n.newestMember();
-      if (!next) return n;
-      n = next;
+    const used = this.lastActivated();
+    if (used) return used.descends ? used.leaf() : used;
+    return this.newestMember()?.leaf() ?? (this as unknown as N);
+  }
+
+  /** The node last activated beneath this one, or this one itself when it is a scope. */
+  private lastActivated(): N | null {
+    const { activated } = this.tree;
+    for (let i = activated.length - 1; i >= 0; i--) {
+      const n = activated[i] as N;
+      if (n === (this as unknown as N) ? !this.descends : this.holds(n) && !n.empty()) return n;
     }
+    return null;
+  }
+
+  /** Whether `n` is mounted somewhere beneath this node. */
+  private holds(n: N): boolean {
+    for (let at = n; at !== (this as unknown as N); at = at.parent) {
+      if (!at.parent?.children.includes(at)) return false;
+    }
+    return true;
   }
 
   private newestMember(): N | null {
@@ -94,10 +113,14 @@ export class ScopeNode<N extends ScopeNode<N>> {
 
   /** Whether this node is on the path a read from the root takes. */
   isActive(): boolean {
+    for (const n of this.root().leaf().chain()) if (n === (this as unknown as N)) return true;
+    return false;
+  }
+
+  private root(): N {
     let root = this as unknown as N;
     while (root.parent) root = root.parent;
-    for (const n of root.leaf().chain()) if (n === (this as unknown as N)) return true;
-    return false;
+    return root;
   }
 
   /** This node, then each ancestor up to the root. */

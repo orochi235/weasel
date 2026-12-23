@@ -133,8 +133,9 @@ function sameKeys(a: unknown, b: unknown, comparing = new Map<object, Set<unknow
 }
 
 /** `value` with each function in it replaced by one calling the function at the same place in `at()`, its own
- *  fields (a predicate's `readsAffordance`) kept. A value met again inside itself is its copy, so a cycle stays one. */
-function live<T>(value: T, at: () => unknown, copies = new Map<object, unknown>()): T {
+ *  fields (a predicate's `readsAffordance`) kept. A value met again inside itself is its copy, so a cycle stays one;
+ *  `open` holds only the values being copied, since a copy's functions read the one place it was copied for. */
+function live<T>(value: T, at: () => unknown, open = new Map<object, unknown>()): T {
   if (typeof value === 'function') {
     const own = value as unknown as Fn;
     return Object.assign((...args: unknown[]) => {
@@ -143,20 +144,22 @@ function live<T>(value: T, at: () => unknown, copies = new Map<object, unknown>(
     }, value) as T;
   }
   if (!Array.isArray(value) && !isPlainObject(value)) return value;
-  if (copies.has(value)) return copies.get(value) as T;
+  if (open.has(value)) return open.get(value) as T;
   if (Array.isArray(value)) {
     const out: unknown[] = [];
-    copies.set(value, out);
-    value.forEach((v, i) => { out.push(live(v, () => (at() as unknown[] | undefined)?.[i], copies)); });
+    open.set(value, out);
+    value.forEach((v, i) => { out.push(live(v, () => (at() as unknown[] | undefined)?.[i], open)); });
+    open.delete(value);
     return out as T;
   }
   const out: Record<string, unknown> = {};
-  copies.set(value, out);
+  open.set(value, out);
   for (const [k, v] of Object.entries(value)) {
     setOwn(out, k, live(v, () => {
       const now = at();
       return now !== null && typeof now === 'object' ? getOwn(now as Record<string, unknown>, k) : undefined;
-    }, copies));
+    }, open));
   }
+  open.delete(value);
   return out as T;
 }

@@ -224,6 +224,7 @@ function livePlane(
     carry(c) {
       const m = map();
       const out: InvocationCtx = { ...c, world: toPlane(m, c.world) };
+      if (c.gatePoint) out.gatePoint = toPlane(m, c.gatePoint);
       if (c.drag) {
         const start = start0 ?? toPlane(m, c.drag.start);
         const current = toPlane(m, c.drag.current);

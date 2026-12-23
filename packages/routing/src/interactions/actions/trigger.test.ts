@@ -3,6 +3,7 @@ import { ActionDisabledReason, type Action } from './action';
 import { ActionsNode } from './ActionsProvider';
 import { dynamicActionId } from './actionIds';
 import { createDepRegistry } from './depNode';
+import { createDispatcher } from '../dispatcher/dispatcher';
 
 describe('ActionsRegistry.trigger', () => {
   it('asks enabled at the world point its params carry', () => {
@@ -45,6 +46,32 @@ describe('ActionsRegistry.trigger', () => {
     registry.preview(id, { viewId: 'overview' });
     expect(run).toHaveBeenCalledTimes(1);
     expect(preview).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['point', { world: { x: 5, y: 7 } }, { world: { x: -5, y: 7 } }],
+    ['view', { viewId: 'detail' }, { viewId: 'overview' }],
+  ])('asks enabled at the %s a tuning gives, and preview and begin ask it too, one passed to them winning', (_what, there, elsewhere) => {
+    const node = new ActionsNode(null, true, () => null);
+    const { registry } = node;
+    registry.setDispatcher(createDispatcher({ getAction: () => undefined }));
+    const run = vi.fn();
+    const preview = vi.fn();
+    const enabled: Action['enabled'] = (_deps, at, _carry, _params, viewId) =>
+      ((at !== undefined && at.x > 0) || viewId === 'detail' ? true : ActionDisabledReason.NotApplicable);
+    registry.register({ id: 'test.run', label: 'Run', enabled, preview, invoker: { timing: 'immediate', run } });
+    registry.register({ id: 'test.show', label: 'Show', enabled, preview });
+    registry.register({ id: 'test.scrub', label: 'Scrub', enabled, invoker: { timing: 'ongoing', start: () => ({ onEnd: () => {} }) } });
+    for (const id of ['test.run', 'test.show', 'test.scrub']) registry.tune(dynamicActionId(id), { params: () => there });
+    expect(registry.trigger('test.run')).toBe(true);
+    expect(registry.trigger(dynamicActionId('test.run'), elsewhere)).toBe(false);
+    for (const id of ['test.run', 'test.show']) {
+      registry.preview(id);
+      registry.preview(dynamicActionId(id), elsewhere);
+    }
+    expect(preview).toHaveBeenCalledTimes(2);
+    expect(registry.begin(dynamicActionId('test.scrub'), elsewhere)).toBeNull();
+    expect(registry.begin('test.scrub')).not.toBeNull();
   });
 
   it('answers false when run throws', () => {

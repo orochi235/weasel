@@ -124,6 +124,15 @@ export type ActionTunings =
 // biome-ignore lint/suspicious/noEmptyInterface: a consumer's declaration merging fills it
 export interface OverlaySchema {} // eslint-disable-line @typescript-eslint/no-empty-object-type
 
+// ─── proposed node fields ─────────────────────────────────────────────────
+/**
+ * The optional fields a {@link ProposedNode} may state beyond the ones routing
+ * reads: what else a node of the host's scene can carry. The kernel merges its
+ * scene's in, the same way and for the same reason as {@link DepSchema}.
+ */
+// biome-ignore lint/suspicious/noEmptyInterface: the kernel's declaration merging fills it
+export interface ProposedNodeFields {} // eslint-disable-line @typescript-eslint/no-empty-object-type
+
 /** The overlay type merged into {@link OverlaySchema}; `unknown` when none is. */
 export type KernelOverlay = OverlaySchema extends { overlay: infer O } ? O : unknown;
 

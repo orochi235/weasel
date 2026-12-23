@@ -39,6 +39,17 @@ describe('ActionsRegistry.preview', () => {
     expect(preview).toHaveBeenCalledWith({}, { strokes: 'filled', op: 'union' });
   });
 
+  it.each([1, 2])('calls a preview written as a method on its action, tuned %i time(s)', (times) => {
+    const seen: string[] = [];
+    const registry = setup({
+      id: 'test.self', label: 'Self',
+      preview() { seen.push(this.id); },
+    });
+    for (let i = 0; i < times; i++) registry.tune('test.self', { params: { step: i } });
+    registry.preview('test.self');
+    expect(seen).toEqual(['test.self']);
+  });
+
   it('survives a preview that throws, on the way up and on the way down', () => {
     const err = vi.spyOn(console, 'error').mockImplementation(() => {});
     const registry = setup({ id: 'test.bad', label: 'Bad', preview: () => { throw new Error('up'); } });

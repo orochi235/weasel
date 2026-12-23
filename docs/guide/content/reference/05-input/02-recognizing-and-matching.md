@@ -203,6 +203,7 @@ own-channel atom does not. A spec's `phase` is checked first; a spec with none i
 
 | Part | Signature | Rule |
 |---|---|---|
+| `modRequirements` | `(mods: ModSpec | undefined, apple: boolean) => KeyRequirements` | What `mods` ask of each physical modifier, `'required'`, `'forbidden'`, or `'optional'`, with `mod` folded as `matchModifiers` folds it. |
 | `matchModifiers` | `(e: EventModifiers, mods?: ModSpec, apple?) => boolean` | Strict: a modifier not named must not be held. `mod` folds into `meta` on Apple and `ctrl` elsewhere, the stronger requirement winning ([§5.1](01-gestures.md#modifiers)). |
 | `matchKey` | `(eventKey, specKey: string | readonly string[]) => boolean` | Case-insensitive, any of a list. A spec key may use a route's names (`Space`, `Esc`, `Asterisk`). |
 | `matchKeyEvent` | `(e, specKey) => boolean` | `matchKey` on what was typed, or, for a chord (Alt, Ctrl, or Cmd held) that typed no Latin letter or digit, on the letter or digit its key bears (`chordKey`), so Ctrl+я on a Russian layout is Ctrl+Z. |

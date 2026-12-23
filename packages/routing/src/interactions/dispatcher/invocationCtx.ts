@@ -2,7 +2,7 @@
 import type { ActionDeps, AffordanceHit, InvocationCtx, Point2 } from '../actions/invoker';
 import { resolveRoles } from '../actions/modifierRoles';
 import type { GestureFacts } from './gestureFacts';
-import { worldPointOf } from './inputFacts';
+import { gatePointOf, worldPointOf } from './inputFacts';
 import type { InputEvent } from './matcher';
 
 /** A context for an invocation no pointer event drives, where world and
@@ -158,6 +158,8 @@ export function buildInvocationCtx(
     deps,
     ...(viewId !== undefined ? { viewId } : {}),
   };
+  const gatePoint = gatePointOf(event);
+  if (gatePoint) base.gatePoint = gatePoint;
   const screen = clientPoint(event);
   if (screen) base.screen = screen;
   // `'mod'` was resolved when the gesture began, so the platform is moot here.
