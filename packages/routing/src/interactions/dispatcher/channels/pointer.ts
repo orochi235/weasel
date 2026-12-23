@@ -16,7 +16,7 @@ import { underPointer } from '../underPointer';
 import { holdClock } from './holdClock';
 import type { HoverCursorInput } from './hoverCursor';
 import { nativeDoubleClicks } from './nativeDoubleClicks';
-import { menuHeldPointer, nativeMenus } from './nativeMenus';
+import { nativeMenus } from './nativeMenus';
 import { pressClaims } from './pressClaims';
 import { touchView } from './touchView';
 
@@ -287,7 +287,7 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
   const drop = (id: number): void => { sessions.delete(id); lastSample.delete(id); claims.drop(id); };
   const doubles = nativeDoubleClicks();
   const hold = holdClock(core);
-  const menus = nativeMenus();
+  const menus = nativeMenus(lastSample, () => opts.kitSettings().get('gestures.tapPx') ?? TAP_THRESHOLD_PX);
 
   const touch = touchView(core);
   const recognizer = createRecognizer(core, opts, hold.clock, touch, doubles.observed);
@@ -321,10 +321,8 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
         routeRelease(e.pointerId);
         return;
       }
-      if (button !== 'primary') {
-        if (button === 'middle') e.preventDefault();
-        else menus.pressed(e.pointerId);
-      }
+      if (button === 'middle') e.preventDefault();
+      menus.pressed(e, button === 'secondary');
       // The session owns the rest of this pointer: capture, the moves, the
       // release, and recovery from a release that never arrives. A press on a
       // pointer one is already open for cancels that stale gesture before this
@@ -359,11 +357,7 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
     onHoverCancel: (e) => { claims.releasesTaken(e.pointerId); },
     onNativeDoubleClick: doubles.take,
     takeNativeMenu: (e) => menus.take(e),
-    takeNativeHold: (e) => {
-      const id = menuHeldPointer(e, lastSample, opts.kitSettings().get('gestures.tapPx') ?? TAP_THRESHOLD_PX);
-      if (id === null) return false;
-      return hold.inPressView(() => recognizer.takeHold(id));
-    },
+    takeNativeHold: (e) => menus.heldFor(e).some((id) => hold.inPressView(() => recognizer.takeHold(id))),
     cancelHeld() {
       claims.clearTaken();
       for (const session of [...sessions.values()]) session.cancel();
