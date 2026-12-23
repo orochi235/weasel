@@ -5,6 +5,7 @@ import { hoverCursorInput } from './hoverCursor';
 
 function setup() {
   const canvas = document.createElement('canvas');
+  canvas.getBoundingClientRect = () => DOMRect.fromRect({ x: 0, y: 0, width: 200, height: 100 });
   let held = 0;
   let routed = 'A';
   let showHandle = true;
@@ -29,7 +30,12 @@ function setup() {
   const input = hoverCursorInput(core, {
     paintedCursor: () => undefined, pointersHeld: () => held, dispatchers: () => [],
   });
-  const pointer = (type: string, clientX: number, pointerId = 1) => new PointerEvent(type, { clientX, pointerId });
+  /** The event `type`, as the canvas hears it. */
+  const pointer = (type: string, clientX: number, pointerId = 1) => {
+    const e = new PointerEvent(type, { clientX, pointerId });
+    e.composedPath = () => [canvas];
+    return e;
+  };
   return {
     canvas, input, sent, pointer,
     begin: () => { held++; },

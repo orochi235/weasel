@@ -33,7 +33,7 @@ export interface ControlDragInput {
   check(): void;
 }
 
-const NO_HOVER = { moved: () => {}, released: () => {}, onLeave: () => {} };
+const NO_HOVER = { moved: () => {}, released: () => {}, canceled: () => {}, onLeave: () => {} };
 // The root is no canvas: pressing it takes neither the keys nor the active scope from one around it.
 const NO_SCOPE = { activate: () => {}, isActive: () => false, holdsKeys: () => false };
 

@@ -10,6 +10,7 @@ afterEach(() => { document.body.replaceChildren(); });
 /** A surface with an item in it, its pointer channel pressed by a mouse that the item's own session then takes on a move. */
 function pressInput(onClick?: () => void) {
   const surface = document.body.appendChild(document.createElement('div'));
+  surface.getBoundingClientRect = () => DOMRect.fromRect({ x: 0, y: 0, width: 200, height: 100 });
   const item = surface.appendChild(document.createElement('div'));
   const routeRelease = vi.fn();
   const core = {
@@ -24,7 +25,8 @@ function pressInput(onClick?: () => void) {
   const input = pointerInput(core, {
     longPress: () => undefined, kitSettings: () => ({ get: () => undefined }) as unknown as KitSettingsStore,
     onClick: () => onClick, onDoubleClick: () => undefined, clicks: { last: null },
-    hover: { moved: () => {}, released, onLeave: () => {} }, controls: () => 'leave', presses: () => 'all', secondaryDrags: false,
+    hover: { moved: () => {}, released, canceled: () => {}, onLeave: () => {} },
+    controls: () => 'leave', presses: () => 'all', secondaryDrags: false,
   });
   const down = new PointerEvent('pointerdown', { pointerId: 7, button: 0, buttons: 1, pointerType: 'mouse', bubbles: true });
   return { input, released, surface, item, down, routeRelease };
@@ -63,6 +65,7 @@ it('forgets a yielded pointer released outside the surface', () => {
   document.addEventListener('pointerup', input.onHoverUp, true);
   try {
     document.body.dispatchEvent(ended('pointerup'));
+    released.mockClear();
     surface.dispatchEvent(ended('pointerup'));
     expect(released).not.toHaveBeenCalled();
   } finally {

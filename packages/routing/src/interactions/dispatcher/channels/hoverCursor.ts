@@ -5,7 +5,7 @@
  */
 import { createCursorSink, resolveCursor, type CursorSink, type CursorSpec, type PaintedCursorState } from '@weasel-js/cursor';
 import { actionCursor } from '../../actions/action';
-import { capturedMoveOf, type DispatchCore } from '../dispatchCore';
+import { capturedMoveOf, releasedOver, type DispatchCore } from '../dispatchCore';
 import type { Dispatcher, ResolveOnlyResult } from '../dispatcherApi';
 import { immediateRunParams } from '../inputFacts';
 import type { InputEvent } from '../matcher';
@@ -25,8 +25,10 @@ const hoverOf = (e: Hover): Hover => ({
 export interface HoverCursorInput {
   /** A pointer moved, and its move has been dispatched. */
   moved(e: PointerEvent): void;
-  /** A pointer was released: re-resolve where it let go. */
+  /** A pointer was released: re-resolve where it let go, or off the canvas, leave as it does. */
   released(e: PointerEvent): void;
+  /** The browser canceled a pointer: it leaves, wherever it was. */
+  canceled(pointerId: number): void;
   /** The pointer left, or `e`'s did: a pointer other than the one hovering leaves the hover as it is. */
   onLeave(e?: PointerEvent): void;
   /** A modifier or hotkey changed, which re-routes the predicted drag with no pointer movement. */
@@ -228,12 +230,12 @@ export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): H
     paint.refresh(true);
   };
 
-  const leave = (e?: PointerEvent): void => {
-    if (e) {
-      over.delete(e.pointerId);
-      if (e.pointerId !== lastPointer) return;
+  const leave = (pointerId?: number): void => {
+    if (pointerId !== undefined) {
+      over.delete(pointerId);
+      if (pointerId !== lastPointer) return;
     }
-    const next = e ? [...over.entries()].at(-1) : undefined;
+    const next = pointerId !== undefined ? [...over.entries()].at(-1) : undefined;
     if (!next) {
       reports.leave(last);
       clear();
@@ -244,6 +246,12 @@ export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): H
     reportMove(last);
   };
 
+  /** The pointer is gone, or let go off the canvas: whatever it still showed there leaves with it. */
+  const gone = (pointerId: number): void => {
+    outside.delete(pointerId);
+    leave(pointerId);
+  };
+
   /** Whether `e` is a held pointer's move somewhere off the canvas it left. */
   const stillOutside = (e: PointerEvent): boolean => outside.has(e.pointerId) && core.canvas !== null
     && capturedMoveOf(core.canvas, e) === null && !e.composedPath().includes(core.canvas);
@@ -252,7 +260,7 @@ export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): H
     moved(e) {
       if (stillOutside(e)) return;
       if (capturedMoveOf(core.canvas, e) === 'outside') {
-        leave(e);
+        leave(e.pointerId);
         outside.add(e.pointerId);
         return;
       }
@@ -264,7 +272,8 @@ export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): H
       reportMove(last);
     },
     released(e) {
-      if (outside.delete(e.pointerId)) return;
+      if (!core.canvas || !releasedOver(core.canvas, e)) return gone(e.pointerId);
+      outside.delete(e.pointerId);
       const at = hoverOf(e);
       if (e.pointerId !== lastPointer && lastPointer !== null) {
         if (over.has(e.pointerId)) over.set(e.pointerId, at);
@@ -278,9 +287,10 @@ export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): H
       reports.released(at);
       paint.refreshSoon();
     },
+    canceled: gone,
     onLeave(e) {
       if (e && e.buttons !== 0) outside.add(e.pointerId);
-      leave(e);
+      leave(e?.pointerId);
     },
     onKey: remod,
     blurred: () => { remod(NO_MODS); },

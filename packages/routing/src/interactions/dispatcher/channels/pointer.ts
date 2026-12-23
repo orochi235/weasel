@@ -8,7 +8,7 @@ import {
 } from '@weasel-js/gestures';
 import type { KitSettingsStore } from '@weasel-js/react';
 import { heldWithin, openPointerSession, type PointerSession, type PointerSessionCancelReason } from '../../pointerSession';
-import { landedNestedIn, pressedNestedIn, pressTakenEarly, type PointerDispatchCore } from '../dispatchCore';
+import { landedNestedIn, pressedNestedIn, pressTakenEarly, releasedOver, type PointerDispatchCore } from '../dispatchCore';
 import { pointerGestureId } from '../gestureIds';
 import { LONG_PRESS_HAPTIC_MS, type LongPressOptions } from '../longPressState';
 import { pressOpens } from '../pressOpens';
@@ -31,7 +31,7 @@ export interface PointerInputOptions {
   onDoubleClick(): WorldObserver;
   /** Outlives this listener set: a re-bind between two clicks must not drop the double click. */
   clicks: ClickMemory;
-  hover: Pick<HoverCursorInput, 'moved' | 'released' | 'onLeave'>;
+  hover: Pick<HoverCursorInput, 'moved' | 'released' | 'canceled' | 'onLeave'>;
   /** See `UseGestureDispatcherOptions.controls`. */
   controls(): 'leave' | 'take';
   /** See `UseGestureDispatcherOptions.presses`. */
@@ -56,9 +56,10 @@ export interface PointerInput {
    *  pointer's moves arrive through its session, which keeps seeing them once
    *  the pointer has left the canvas. */
   onHoverMove(e: PointerEvent): void;
-  /** A release of a pointer whose press an item took mid-press. */
+  /** A release anywhere on the page, left with a pointer that has no session here: one whose press an item took
+   *  mid-press, or one that left the canvas held. */
   onHoverUp(e: PointerEvent): void;
-  /** A cancellation of a pointer whose press an item took mid-press. */
+  /** A cancellation of such a pointer. */
   onHoverCancel(e: PointerEvent): void;
   onNativeDoubleClick(e: MouseEvent): void;
   /** Whether the native `contextmenu` `e` stands for a touch or pen hold in progress, firing its long-press if still pending. */
@@ -316,7 +317,11 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
       // capture phase, ahead of this one on the canvas.
       const late = onControl || opts.onlyOpened === true;
       const session = openPointerSession(canvas, e, {
-        onMove, onEnd: (up) => { onUp(up, session); }, onCancel: (why) => { opts.endsBy?.(e.pointerId, why); onCancel(e.pointerId); },
+        onMove, onEnd: (up) => { onUp(up, session); }, onCancel: (why) => {
+          opts.endsBy?.(e.pointerId, why);
+          onCancel(e.pointerId);
+          if (why === 'pointercancel') opts.hover.canceled(e.pointerId);
+        },
       }, {
         capture: !late,
         missedRelease: () => {
@@ -338,9 +343,14 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
       else onMove(e);
     },
     onHoverUp: (e) => {
-      if (claims.releasesTaken(e.pointerId) && canvas && e.composedPath().includes(canvas)) opts.hover.released(e);
+      const taken = claims.releasesTaken(e.pointerId);
+      if (!canvas || sessions.has(e.pointerId)) return;
+      if (taken || !releasedOver(canvas, e)) opts.hover.released(e);
     },
-    onHoverCancel: (e) => { claims.releasesTaken(e.pointerId); },
+    onHoverCancel: (e) => {
+      claims.releasesTaken(e.pointerId);
+      if (!sessions.has(e.pointerId)) opts.hover.canceled(e.pointerId);
+    },
     onNativeDoubleClick: doubles.take,
     takeNativeMenu: (e) => menus.take(e),
     takeNativeHold: (e) => {

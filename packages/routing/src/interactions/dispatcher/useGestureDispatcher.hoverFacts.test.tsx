@@ -69,6 +69,7 @@ function mountWith(root: ReturnType<typeof createDispatcher>) {
     </DepRegistryProvider>,
   );
   const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="c"]')!;
+  canvas.getBoundingClientRect = () => DOMRect.fromRect({ x: 0, y: 0, width: 200, height: 100 });
   const fire = (type: string, x: number, buttons = 0, on: Element = canvas): void => {
     act(() => {
       on.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, button: 0, buttons, clientX: x, clientY: 0 }));
@@ -109,6 +110,31 @@ describe('a hover leaving the surface', () => {
     fire('pointerup', 80);
     fire('pointermove', 90);
     expect(hovers().at(-1)!.ev.from).toEqual({ bodyTarget: 'empty' });
+  });
+});
+
+describe('a pointer let go of or canceled off the surface', () => {
+  const offs = (hovers: () => { ev: Extract<InputEvent, { kind: 'hover' }> }[]) => hovers().filter((h) => h.ev.off === true).length;
+
+  it('leaves once as a captured release lands outside with no move there first', () => {
+    const { fire, hovers } = mount();
+    fire('pointermove', 50);
+    fire('pointerdown', 50, 1);
+    fire('pointerup', -20);
+    expect(offs(hovers)).toBe(1);
+    fire('pointerleave', -20);
+    act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift', shiftKey: true })); });
+    expect(offs(hovers)).toBe(1);
+    expect(hovers().at(-1)!.ev.off).toBe(true);
+  });
+
+  it('leaves once as the browser cancels it', () => {
+    const { fire, hovers } = mount();
+    fire('pointermove', 50);
+    fire('pointerdown', 50, 1);
+    fire('pointercancel', 50);
+    fire('pointerleave', 50);
+    expect(offs(hovers)).toBe(1);
   });
 });
 

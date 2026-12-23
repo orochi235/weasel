@@ -217,8 +217,9 @@ function listenHover(
     core.routeAt(null, e.clientX, e.clientY);
     hover.moved(e);
   });
-  // The pointer channel's release does this when it is on.
-  listeners.on(canvas, 'pointerup', hover.released);
+  // The pointer channel does this when it is on.
+  listeners.on(canvas?.ownerDocument, 'pointerup', hover.released, true);
+  listeners.on(canvas?.ownerDocument, 'pointercancel', (e: PointerEvent) => { hover.canceled(e.pointerId); }, true);
 }
 
 /** The ingest channel's listeners: an OS drag over the canvas, and a paste on the window. */

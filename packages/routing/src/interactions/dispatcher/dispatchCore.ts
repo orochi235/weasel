@@ -177,10 +177,23 @@ export function pressTakenEarly(event: Event): boolean { return TAKEN_EARLY.has(
 /** Where a move of a pointer captured within `canvas` went, inside its box or out, or null for any other event:
  *  capture sends a pointer's moves to its captor wherever it goes, and defers its `pointerleave` to the release. */
 export function capturedMoveOf(canvas: HTMLElement | null, e: PointerEvent): 'inside' | 'outside' | null {
-  const captor = e.target as Partial<Element> | null;
-  if (canvas === null || e.type !== 'pointermove' || captor?.hasPointerCapture?.(e.pointerId) !== true) return null;
-  const r = canvas.getBoundingClientRect();
-  return e.clientX < r.left || e.clientX >= r.right || e.clientY < r.top || e.clientY >= r.bottom ? 'outside' : 'inside';
+  if (canvas === null || e.type !== 'pointermove' || !capturedBy(pressedElementOf(e), e)) return null;
+  return inBox(canvas, e) ? 'inside' : 'outside';
+}
+
+/** Whether the release `e` let go over `canvas`. Captured by the canvas it lands there wherever it was, so its box
+ *  decides, though the capture may already have been let go. */
+export function releasedOver(canvas: HTMLElement, e: PointerEvent): boolean {
+  if (!e.composedPath().includes(canvas)) return false;
+  const on = pressedElementOf(e);
+  return (on !== canvas && !capturedBy(on, e)) || inBox(canvas, e);
+}
+
+const capturedBy = (el: Partial<Element> | null, e: PointerEvent): boolean => el?.hasPointerCapture?.(e.pointerId) === true;
+
+function inBox(el: Element, e: PointerEvent): boolean {
+  const r = el.getBoundingClientRect();
+  return e.clientX >= r.left && e.clientX < r.right && e.clientY >= r.top && e.clientY < r.bottom;
 }
 
 /** The innermost of `surfaces` holding `target`, or null. */
