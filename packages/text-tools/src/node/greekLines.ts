@@ -6,9 +6,9 @@ import type { TextNodeData } from './textPainter';
 /** A character's width, as a fraction of its font size. */
 export const CHAR_WIDTH = 0.5;
 
-/** A line as the greek rung sets it, before any shrink: its width and the largest font size on it, in world
- *  units, and the direction its paragraph reads in. */
-export interface GreekLine { width: number; em: number; direction: TextDirection }
+/** A line as the greek rung sets it, before any shrink: the width of its words, the spaces a paragraph opens with
+ *  before them, and the largest font size on it, in world units, and the direction its paragraph reads in. */
+export interface GreekLine { indent: number; width: number; em: number; direction: TextDirection }
 
 /** `d`'s lines, and the scale, at most 1, `fit: 'shrink'` sets them at. */
 export interface GreekSet { lines: GreekLine[]; scale: number }
@@ -56,29 +56,33 @@ function wordsOf(cells: readonly Cell[]): Word[] {
   return out;
 }
 
-/** `paragraphs` broken at spaces into lines no wider than `maxWidth`; a word wider than that has a line to itself. */
+/** `paragraphs` broken at spaces into lines no wider than `maxWidth`; a word wider than that has a line to itself.
+ *  The spaces a wrap breaks at hang off the line before, so only a paragraph's first line is indented. */
 function wrappedLines(paragraphs: readonly Paragraph[], maxWidth: number): GreekLine[] {
   const out: GreekLine[] = [];
   for (const p of paragraphs) {
+    const blank = (): GreekLine => ({ indent: 0, width: 0, em: p.em, direction: p.direction });
+    const opened = (indent: number): GreekLine => ({ indent, width: 0, em: 0, direction: p.direction });
     let line: GreekLine | null = null;
     for (const w of p.words) {
-      if (line && line.width + w.lead + w.width > maxWidth) { out.push(line); line = null; }
-      if (line) { line.width += w.lead + w.width; line.em = Math.max(line.em, w.em); }
-      else line = { width: w.width, em: w.em, direction: p.direction };
+      const before: number = line ? line.indent + line.width : 0;
+      if (before + w.lead > 0 && before + w.lead + w.width > maxWidth) { out.push(line ?? blank()); line = opened(0); }
+      else if (line) line.width += w.lead;
+      else line = opened(w.lead);
+      line.width += w.width;
+      line.em = Math.max(line.em, w.em);
     }
-    out.push(line ?? { width: 0, em: p.em, direction: p.direction });
+    out.push(line ?? blank());
   }
   return out;
 }
 
 /** `d`'s lines set in `box`, wrapped at its width when the style wraps, and shrunk to fit it when `d.fit` is `'shrink'`. */
 export function greekSetOf(d: TextNodeData, box: Rect): GreekSet {
-  const align = d.style?.align ?? 'left';
-  const logical = align === 'start' || align === 'end' || align === 'justify';
   const paragraphs = paragraphsOf(d).map((p): Paragraph => ({
     words: wordsOf(p.cells),
     em: p.em,
-    direction: logical ? paragraphDirection(p.text, d.style?.direction) : 'ltr',
+    direction: paragraphDirection(p.text, d.style?.direction),
   }));
   const wrap = d.style?.wrap ?? DEFAULT_TEXT_STYLE.wrap;
   const linesAt = (k: number): GreekLine[] => wrappedLines(paragraphs, wrap ? box.width / k : Infinity);
@@ -87,7 +91,7 @@ export function greekSetOf(d: TextNodeData, box: Rect): GreekSet {
   const lineHeight = d.style?.lineHeight ?? DEFAULT_TEXT_STYLE.lineHeight;
   const fits = (lines: readonly GreekLine[], k: number): boolean => {
     let height = 0, widest = 0;
-    for (const l of lines) { height += l.em * lineHeight; widest = Math.max(widest, l.width); }
+    for (const l of lines) { height += l.em * lineHeight; widest = Math.max(widest, l.indent + l.width); }
     return height * k <= box.height && widest * k <= box.width;
   };
   if (fits(full, 1)) return { lines: full, scale: 1 };

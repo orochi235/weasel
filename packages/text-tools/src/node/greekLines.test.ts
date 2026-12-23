@@ -35,4 +35,26 @@ describe('greek lines', () => {
     const [end] = bars({ text: 'ab', style: { fontSize: 10, align: 'end', direction: 'rtl' } });
     expect(end!.x).toBeCloseTo(0);
   });
+
+  describe('indentation', () => {
+    const spans = (text: string, style: TextNodeData['style'] = {}, pose?: Parameters<typeof bars>[1]) =>
+      bars({ text, style: { fontSize: 10, lineHeight: 1, ...style } }, pose).map((b) => [b.x, b.x + b.width]);
+
+    it('starts a bar after the spaces its paragraph opens with', () => {
+      expect(spans('    ab\nab\n  ab')).toEqual([[20, 30], [0, 10], [10, 20]]);
+      expect(spans('    ab', { align: 'center' })).toEqual([[55, 65]]);
+      expect(spans('    ab', { align: 'right' })).toEqual([[90, 100]]);
+    });
+
+    it('indents a right-to-left paragraph from the right', () => {
+      expect(spans('    ab', { align: 'start', direction: 'rtl' })).toEqual([[70, 80]]);
+      expect(spans('    ab', { align: 'left', direction: 'rtl' })).toEqual([[0, 10]]);
+    });
+
+    it('leaves a wrapped line at the edge, and counts the indent toward the wrap', () => {
+      const narrow = { x: 0, y: 0, width: 50, height: 100 };
+      expect(spans('  aaaa    aaaa', { wrap: true }, narrow)).toEqual([[10, 30], [0, 20]]);
+      expect(spans('  aaaa aaaa', { wrap: true }, { ...narrow, width: 55 })).toEqual([[10, 55]]);
+    });
+  });
 });

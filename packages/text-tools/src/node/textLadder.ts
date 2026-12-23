@@ -68,7 +68,9 @@ export function paintGreekText(node: { data?: unknown }, pose: RectPose, inherit
       if (clip && barTop >= pose.y + pose.height) break;
       if (line.width === 0) continue;
       // Past the box where the line is wider than it, on the side the full rung runs over.
-      const left = box.x + (box.width - line.width * k) * ALIGN_SHARE[resolveAlign(align, line.direction)];
+      const set = (line.indent + line.width) * k;
+      const start = box.x + (box.width - set) * ALIGN_SHARE[resolveAlign(align, line.direction)];
+      const left = line.direction === 'rtl' ? start : start + line.indent * k;
       const right = left + line.width * k;
       const x = clip ? Math.max(left, pose.x) : left;
       const width = (clip ? Math.min(right, pose.x + pose.width) : right) - x;
