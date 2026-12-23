@@ -217,8 +217,10 @@ function repeated(judged: Judged | undefined, match: MatchResult, action: Action
 /**
  * Walk the ranked survivors, asking each action's `enabled()` in turn. With
  * `attempt`, the first that passes is run and the walk ends unless it bails;
- * without, it is the predicted winner. A broadcast input's walk goes on past each it fires, the first the winner. Each variant of an action, by its binding's params, is asked at most once,
- * across every walk handed the same `tried`.
+ * without, it is the predicted winner. A broadcast input's walk goes on past
+ * each it fires, the first the winner. Each variant of an action, by its
+ * binding's params, is asked at most once, across every walk handed the same
+ * `tried`.
  */
 export function walk(
   r: Ranking,
