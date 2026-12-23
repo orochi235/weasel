@@ -75,7 +75,8 @@ export interface PrefsFormProps extends MarkHiddenProps, PrefSplitProps, HoldPro
    *  an object leaf, or a leaf whose value is a list spans both, and a group runs the full width. Default 1. */
   rowsAcross?: 1 | 2;
   /** Rail layout: put a handle between the rail and the pane that drags the
-   *  rail wider or narrower. It starts at `railWidth`, else the default, 176px. */
+   *  rail wider or narrower, up to the widest the form has room for. It starts at
+   *  `railWidth`, else at `--wzl-prefs-rail-width`, 176px by default. */
   resizableRail?: boolean;
   /** Rail layout: the rail's width in pixels, as its owner keeps it. A new value replaces what a drag left. */
   railWidth?: number;

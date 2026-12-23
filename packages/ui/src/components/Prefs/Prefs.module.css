@@ -259,6 +259,11 @@
   visibility: hidden;
 }
 
+/* As wide as the stylesheet asks for, which is where the handle starts with no `railWidth`. */
+.railAsked {
+  inline-size: var(--wzl-prefs-rail-width, 176px);
+}
+
 /* The entries nested under one, a step in from it. */
 .railNest {
   display: flex;

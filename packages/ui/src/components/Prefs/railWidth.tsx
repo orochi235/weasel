@@ -4,7 +4,7 @@ import { useInlineDirection } from '../Along/useRowRun';
 import { ResizeHandle } from '../ResizeHandle';
 import s from './Prefs.module.css';
 
-/** The rail's width before a drag; the stylesheet's fallback for `--wzl-prefs-rail-width`. */
+/** The rail's width before a drag where none is laid out; the stylesheet's fallback for `--wzl-prefs-rail-width`. */
 const RAIL_WIDTH = 176;
 const RAIL_MIN = 120;
 const RAIL_MAX = 360;
@@ -46,26 +46,32 @@ export function useRailWidth(kept: number | undefined, onChange: ((width: number
  *  where the divider does. */
 export function RailResizer({ width }: { width: RailWidth }) {
   const [cap, setCap] = useState(Infinity);
+  const [styled, setStyled] = useState(RAIL_WIDTH);
   const probe = useRef<HTMLDivElement | null>(null);
   const rtl = useInlineDirection(probe) === 'rtl';
   useLayoutEffect(() => {
     const el = probe.current;
     if (el === null) return undefined;
+    const asked = el.firstElementChild!;
+    // A used width, which is no number where nothing is laid out.
+    const px = (of: Element, otherwise: number): number => {
+      const width = parseFloat(getComputedStyle(of).width);
+      return Number.isNaN(width) ? otherwise : Math.floor(width);
+    };
     const read = (): void => {
-      // The used width, which is no number where nothing is laid out.
-      const px = parseFloat(getComputedStyle(el).width);
-      setCap(Number.isNaN(px) ? Infinity : Math.floor(px));
+      setCap(px(el, Infinity));
+      setStyled(px(asked, RAIL_WIDTH));
     };
     read();
-    return watchResize(el, read);
+    return watchResize([el, asked], read);
   }, []);
   const max = Math.min(RAIL_MAX, cap);
   const min = Math.min(RAIL_MIN, max);
   return (
     <>
-      <div ref={probe} className={s.railCap} aria-hidden="true" />
+      <div ref={probe} className={s.railCap} aria-hidden="true"><div className={s.railAsked} /></div>
       <ResizeHandle
-        value={Math.max(min, Math.min(max, width.value ?? RAIL_WIDTH))}
+        value={Math.max(min, Math.min(max, width.value ?? styled))}
         min={min}
         max={max}
         invert={rtl}

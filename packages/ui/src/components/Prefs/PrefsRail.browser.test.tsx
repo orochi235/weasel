@@ -1,6 +1,7 @@
 import '@weasel-js/theme/tokens.css';
 import { cleanup, render } from '@testing-library/react';
 import type { PrefGroup } from '@weasel-js/prefs';
+import type { CSSProperties } from 'react';
 import { afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { PrefsForm } from '@weasel-js/ui/components/Prefs';
@@ -126,4 +127,13 @@ it('runs the resize handle to the widest rail a narrow form draws, and keeps the
   await expect.poll(now).toBe(300);
   expect(drawn()).toBeCloseTo(300, 0);
   expect(onRailWidthChange).not.toHaveBeenCalled();
+});
+
+it('starts the resize handle at the width a stylesheet gives the rail', async () => {
+  const { container } = render(
+    <div style={{ '--wzl-prefs-rail-width': '240px', width: 820, height: 300, display: 'flex' } as CSSProperties}>
+      <PrefsForm layout="rail" schema={SCHEMA} values={{}} onChange={() => {}} resizableRail />
+    </div>,
+  );
+  await expect.poll(() => container.querySelector('[role="separator"]')!.getAttribute('aria-valuenow')).toBe('240');
 });
