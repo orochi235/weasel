@@ -221,7 +221,8 @@ export function readPdf(bytes: Uint8Array): ParsedPdf {
     const line = String.fromCharCode(...bytes.subarray(lx.at, lx.at + 20));
     const e = /^(\d{10}) (\d{5}) ([nf]) \n$/.exec(line);
     if (!e) throw new Error(`bad xref entry ${JSON.stringify(line)}`);
-    if (i === 0 ? e[3] !== 'f' : e[3] !== 'n') throw new Error(`xref entry ${i} kind ${e[3]}`);
+    const kind = `${e[2]} ${e[3]}`;
+    if (kind !== (i === 0 ? '65535 f' : '00000 n')) throw new Error(`xref entry ${i} is ${kind}`);
     offsets.push(Number(e[1]));
     lx.at += 20;
   }
