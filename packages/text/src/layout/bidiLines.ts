@@ -8,6 +8,7 @@
  * points at the separators, analyzes each stretch, and answers a line's
  * reorder against whichever stretch the line sits in.
  */
+import { appendAll } from '@weasel-js/registry';
 import type { BidiAnalysis, BidiReordering, BidiEngine } from './bidiSeam';
 
 /**
@@ -119,17 +120,11 @@ export function restoreRemoved(
     const after = following.get(p) ?? [];
     const before = p === firstKept ? leading : [];
     const flip = rtl(p);
-    append(out, flip ? after : before, flip);
+    appendAll(out, flip ? after.toReversed() : before);
     out.push(p);
-    append(out, flip ? before : after, flip);
+    appendAll(out, flip ? before.toReversed() : after);
   }
   return out;
-}
-
-/** Push `items` onto `out`, last first when `reversed`. One at a time: a spread of an unbounded run passes the
- *  engine's limit on arguments. */
-function append(out: number[], items: readonly number[], reversed: boolean): void {
-  for (let i = 0; i < items.length; i++) out.push(items[reversed ? items.length - 1 - i : i]);
 }
 
 /** One line's visual order. */
