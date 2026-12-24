@@ -7474,3 +7474,6 @@ Calls the lanes made without a ruling:
   still stands at its place: the entry is unchanged, or the list has the same length and no other entry changed.
   Anything else drops the write, and removing an entry from the menu itself drops the writes of the rows drawn after
   it. Counting places alone was the alternative, and edited the wrong entry after a deletion (routing.menus D42).
+- 2026-12-24 (the ruling's direction): an enum that is an entry of a list or a map is a submenu named for the entry
+  ("Quality 2", "Desktop") holding its options. Elsewhere in a menu an enum stays inline radio rows. A disabled heading
+  row above each set of radio rows was the alternative (routing.menus D52).

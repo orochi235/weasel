@@ -81,7 +81,8 @@ function below(
   };
 }
 
-function submenu(key: string, leaf: PrefLeaf, rows: MenuEntry[]): MenuEntry[] {
+/** `rows` as a submenu named for `leaf`; none where there are none. */
+export function submenu(key: string, leaf: PrefLeaf, rows: MenuEntry[]): MenuEntry[] {
   const entries = tidy(rows);
   if (entries.length === 0) return [];
   return [{

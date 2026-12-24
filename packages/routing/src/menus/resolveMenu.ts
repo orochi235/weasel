@@ -19,7 +19,7 @@ import { booleanRows, colorRows, enumRows, numberRows, stringRows } from './valu
 import { partSeparators } from './pickMenu';
 import type { MenuDef, MergedMenuDef } from './types';
 import {
-  fieldRows, listRows, mapRows, objectRows, paintRows, unionRows, type MenuDraw,
+  fieldRows, listRows, mapRows, objectRows, paintRows, submenu, unionRows, type MenuDraw,
 } from './compoundRows';
 import { holdsIn, through, type Ctx, type MenuSources } from './menuContext';
 import type { Point } from '@weasel-js/geom';
@@ -163,7 +163,11 @@ function rowsOf(ctx: Ctx, leaf: PrefLeaf, key: string, path: string, owner: Pref
     case 'action': return actionRows(ctx, leaf as PrefAction, key, off);
     case 'actions': return groupItems(ctx, leaf as PrefActions).map((it) => itemOf(ctx, it, `${key}/${it.key}`, it.label, off));
     case 'boolean': return booleanRows(ctx.src, leaf as PrefBoolean, key, path, off);
-    case 'enum': return enumRows(ctx.src, leaf as PrefEnum, key, path, off);
+    case 'enum': {
+      const rows = enumRows(ctx.src, leaf as PrefEnum, key, path, off);
+      // Radio rows carry no name, so an entry's sit in a submenu that says which entry they set.
+      return key === ctx.entry && !(leaf as PrefEnum).readout ? submenu(key, leaf, rows) : rows;
+    }
     case 'number': return numberRows(ctx.src, leaf as PrefNumber, key, path, off);
     case 'color': return colorRows(ctx.src, leaf as PrefColor, key, path, off);
     case 'string': return stringRows(ctx.src, leaf as PrefString, key, path, off);

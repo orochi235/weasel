@@ -112,6 +112,32 @@ describe('resolveSchemaMenu: a list leaf', () => {
   });
 });
 
+describe('resolveSchemaMenu: an enum entry', () => {
+  const quality = pref.enum('Quality', 'low', ['low', 'high']);
+  const named = (e: MenuEntry) => rowsOf(e).slice(0, 2).map((r) => [r.kind, r.label, rowsOf(r).map((o) => o.key)]);
+
+  it('is a submenu of its options named for its place or its key', () => {
+    const { src, onChange } = store({ list: ['low', 'high'], map: { Desktop: 'low', Mobile: 'high' } });
+    const list = leafOf<PrefList>({ kind: 'list', name: 'Qualities', default: [], item: quality });
+    const map = leafOf<PrefMap>({ kind: 'map', name: 'Devices', default: {}, item: quality });
+    const [ofList, ofMap] = resolveSchemaMenu(menu({ list, map }), src);
+    expect(named(ofList!)).toEqual([
+      ['submenu', 'Quality 1', ['list.0/low', 'list.0/high']], ['submenu', 'Quality 2', ['list.1/low', 'list.1/high']],
+    ]);
+    expect(named(ofMap!)).toEqual([
+      ['submenu', 'Desktop', ['map.Desktop/low', 'map.Desktop/high']], ['submenu', 'Mobile', ['map.Mobile/low', 'map.Mobile/high']],
+    ]);
+    (rowsOf(rowsOf(ofList!)[0]!)[1] as MenuItemEntry).run();
+    expect(onChange).toHaveBeenLastCalledWith('list', ['high', 'high']);
+  });
+
+  it('is one too where the item is an alias of an enum', () => {
+    const list = leafOf<PrefList>({ kind: 'list', name: 'Qualities', default: [], item: leafOf<PrefLeaf>({ kind: 'alias', name: 'Q', of: 'quality' } as never) });
+    const e = resolveSchemaMenu(menu({ quality, list }), store({ quality: 'low', list: [0] }).src).at(-1)!;
+    expect(rowsOf(e)[0]).toMatchObject({ kind: 'submenu', label: 'Q 1' });
+  });
+});
+
 describe('resolveSchemaMenu: a map leaf', () => {
   it('opens on its Add row, with no separator before it, while empty', () => {
     const { src } = store({ sizes: {} });
