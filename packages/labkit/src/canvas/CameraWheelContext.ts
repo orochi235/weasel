@@ -1,3 +1,4 @@
+import { createHolds } from '@weasel-js/registry';
 import { createContext, type RefObject, useContext, useEffect } from 'react';
 
 /** A trial's mounted cameras, for wheel events that land outside their elements. */
@@ -86,16 +87,11 @@ function hostUnder(
 
 /** An empty set of cameras, for one trial. */
 export function createCameraWheels(): CameraWheels {
-  const cameras = new Set<RefObject<HTMLElement | null>>();
+  const cameras = createHolds<RefObject<HTMLElement | null>>();
   return {
-    add: (host) => {
-      cameras.add(host);
-      return () => {
-        cameras.delete(host);
-      };
-    },
+    add: (host) => cameras.hold(host),
     forward: (e, target) => {
-      const hosts = [...cameras].flatMap((host) => host.current ?? []);
+      const hosts = [...cameras.keys()].flatMap((host) => host.current ?? []);
       const host = hostUnder(e, target, hosts) ?? innermostAround(target, hosts);
       // The dispatcher cancels the copy it takes; the page acts on the original.
       if (host?.dispatchEvent(copyForCamera(e)) === false) e.preventDefault();

@@ -97,6 +97,21 @@ describe('createCameraWheels', () => {
     expect(heard).toHaveLength(2);
   });
 
+  it('keeps a camera mounted twice until both have left', () => {
+    const { wheels, heard, el } = cameras('<div id="a"><p id="mark"></p></div>', []);
+    el('a').addEventListener('wheel', () => heard.push('a'));
+    const host = { current: el('a') };
+    const first = wheels.add(host);
+    const second = wheels.add(host);
+    first();
+    first();
+    wheels.forward(wheel(), el('mark'));
+    expect(heard).toEqual(['a']);
+    second();
+    wheels.forward(wheel(), el('mark'));
+    expect(heard).toEqual(['a']);
+  });
+
   it('hands a target beside every camera to none', () => {
     const { wheels, heard, el } = cameras('<div id="host"></div><p id="aside"></p>', ['host']);
     wheels.forward(wheel(), el('aside'));
