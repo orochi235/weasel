@@ -66,6 +66,17 @@ describe('the double-click window', () => {
     h.click(stamp);
     expect(h.kinds).not.toContain('doubleclick');
   });
+
+  // The first is dated when it was handled, the second by a stamp from before that: a negative interval.
+  it('shuts on a second click dated before the first, and that one starts the next sequence', () => {
+    const h = harness();
+    h.handleAt(5000);
+    h.click();
+    h.click(5000 - DOUBLE_CLICK_MAX_MS - 400);
+    expect(h.kinds).not.toContain('doubleclick');
+    h.click(5000 - DOUBLE_CLICK_MAX_MS - 300);
+    expect(h.kinds).toContain('doubleclick');
+  });
 });
 
 describe('a multitouch tap', () => {
