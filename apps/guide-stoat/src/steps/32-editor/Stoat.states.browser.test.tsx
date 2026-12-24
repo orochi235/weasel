@@ -167,6 +167,21 @@ it('stops the wheel at the zoom the commands stop at', async () => {
   expect(scale()).toBeCloseTo(4, 1);
 });
 
+it("hides a page's paper with the page on both canvases, and undo brings it back", async () => {
+  const { view, canvas, overview, tab, button } = await atHome();
+  tab('Page 2');
+  // An empty place on the second page, as the fit shows it, and one on the overview.
+  const on: [HTMLCanvasElement, At][] = [[canvas, { x: 288.5, y: 211 }], [overview, { x: 178, y: 74 }]];
+  const colors = () => on.map(([where, at]) => colorAt(where, at));
+  await new Promise((done) => setTimeout(done, 200));
+  const shown = colors();
+  tab('Paint order');
+  fireEvent.click(view.getByRole('checkbox', { name: 'Show page-2 (page)' }));
+  await expect.poll(() => colors().map((color, i) => color === shown[i])).toEqual([false, false]);
+  fireEvent.click(button('Undo'));
+  await expect.poll(colors).toEqual(shown);
+});
+
 it("cuts a long name short in the Boxes list, with its page's name still in view", async () => {
   const { view, button, tab, saved, status } = await atHome();
   await saved();

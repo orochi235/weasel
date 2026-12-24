@@ -220,7 +220,9 @@ now built from the scene's own pages:
 
 `createPagesLayer(pages, { fill })` caches what it draws on the identity of `pages`. `placedPagesOf` answers a new
 array each call, so the step reads them through `usePlacedPages(scene)`, which re-renders and hands back a new
-array only when a page changes. `pages.ts` has the two answers the view takes from them:
+array only when a page changes. Hiding a page hides what is on it, and a layer handed that page would still draw its
+sheet, so `useShownPages`, in `paper.ts`, leaves out the pages whose node is hidden. `pages.ts` has the two answers the
+view takes from the pages:
 
 ```ts
 --8<-- "stoat/src/steps/23-containers/pages.ts:page-views"

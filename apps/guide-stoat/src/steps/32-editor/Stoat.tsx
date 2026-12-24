@@ -35,6 +35,7 @@ import { addBox, canAddBox } from './edits';
 import { DispatchLog, WatchTrace } from './DispatchLog';
 import { MENUS, TITLES } from './menus';
 import { paintAction } from './paint';
+import { useShownPages } from './paper';
 import { Panels } from './Panels';
 import { useStoatPrefs, useShellPrefs } from './prefs';
 import { stoatPreset } from './preset';
@@ -155,8 +156,9 @@ function StoatEditor() {
   // The view fits the first page when Stoat mounts, and again each time the scene is handed another document.
   const [documents, setDocuments] = useState(0);
   usePageFit(CANVAS, documents, pages.placed[0] ?? null, setView);
-  // The paper drawn under the pages, and the box around them all.
-  const paper = usePaperLayer(pages.placed, PAPER);
+  // The paper drawn under the pages that are shown, and the box around them all.
+  const shownPages = useShownPages(scene, pages.placed);
+  const paper = usePaperLayer(shownPages, PAPER);
   const run = useMemo(() => pagesBounds(pages.placed) ?? NO_PAGES, [pages.placed]);
   const panLimit = useMemo(() => ({
     x: run.x - PAN_MARGIN, y: run.y - PAN_MARGIN, width: run.width + 2 * PAN_MARGIN, height: run.height + 2 * PAN_MARGIN,

@@ -37,6 +37,7 @@ import { MENU_BAR } from './menus';
 import { PageCaption } from './PageCaption';
 import { viewForPage } from './pages';
 import { paintAction } from './paint';
+import { useShownPages } from './paper';
 import { useStoatPrefs, useSideWidth } from './prefs';
 import { PREFS_ID, Preferences } from './Preferences';
 import { stoatPreset } from './preset';
@@ -104,9 +105,11 @@ function StoatEditor() {
   const [snap] = usePrefGroup(prefs, 'snap');
   const [showRulers] = usePref(prefs, 'rulers.visible');
   // --8<-- [start:pages]
-  // The pages where the page run's layout put them, the paper drawn under them, and the box around them all.
+  // The pages where the page run's layout put them, the paper drawn under the shown ones, and the box around
+  // them all.
   const pages = usePlacedPages(scene);
-  const paper = useMemo(() => createPagesLayer(pages, { fill: PAPER }), [pages]);
+  const shownPages = useShownPages(scene, pages);
+  const paper = useMemo(() => createPagesLayer(shownPages, { fill: PAPER }), [shownPages]);
   const run = useMemo(() => pagesBounds(pages) ?? NO_PAGES, [pages]);
   const panLimit = useMemo(() => ({
     x: run.x - PAN_MARGIN, y: run.y - PAN_MARGIN, width: run.width + 2 * PAN_MARGIN, height: run.height + 2 * PAN_MARGIN,
