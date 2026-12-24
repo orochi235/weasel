@@ -44,20 +44,23 @@ function stripes(x: number, y: number, width: number, height: number): PolygonPa
   return b.build();
 }
 
-const createLabScene = () =>
-  createScene<unknown, 'default', RectPose>({
+const createLabScene = () => {
+  const scene = createScene<unknown, 'default', RectPose>({
     systemLayers: [{ id: 'default' }],
     initial: [
       pathLeaf('banner', stripes(100, 100, 300, 180), '#5b7fa8'),
       pathLeaf('star', starPath({ x: 520, y: 190 }, 70, 5, 30, -Math.PI / 2), '#d4a574'),
     ],
   });
+  scene.setSelection(SELECTED);
+  return scene;
+};
 
 const SELECTED = [asNodeId('banner')];
 
 function ClothWarpTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
   const scene = useTrialScene(ctx, createLabScene);
-  const selection = useSelection({ scene, mode: 'multiple', initial: SELECTED });
+  const selection = useSelection({ scene, mode: 'multiple' });
   const { rows, cols, mapping, tolerance } = ctx.config;
   const settings = useMemo(() => ({ rows, cols, mapping, tolerance }), [rows, cols, mapping, tolerance]);
   useHeldWarpSettings('cloth');

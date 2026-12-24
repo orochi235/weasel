@@ -1,5 +1,5 @@
 import { solid } from '@weasel-js/paint';
-import { createScene, type RectPose, pathNode } from '@weasel-js/core';
+import { asNodeId, createScene, type RectPose, pathNode } from '@weasel-js/core';
 import * as pathTools from '@weasel-js/path-tools/presets';
 import {
   type ConfigOf,
@@ -34,17 +34,21 @@ type State = SceneTrialState<unknown, 'default', RectPose>;
 /** A leaf: two anchors, joined by a curve either side. */
 const LEAF = 'M100 200 C140 110 260 90 340 120 C300 190 200 240 100 200 Z';
 
-const createLabScene = () => createScene<unknown, 'default', RectPose>({
-  systemLayers: [{ id: 'default' }],
-  initial: [pathNode('leaf', LEAF, { fill: { paint: solid('#a8d5a2') }, stroke: { paint: solid('#3f7a3a'), width: 2 } })],
-});
+const createLabScene = () => {
+  const scene = createScene<unknown, 'default', RectPose>({
+    systemLayers: [{ id: 'default' }],
+    initial: [pathNode('leaf', LEAF, { fill: { paint: solid('#a8d5a2') }, stroke: { paint: solid('#3f7a3a'), width: 2 } })],
+  });
+  scene.setSelection([asNodeId('leaf')]);
+  return scene;
+};
 
 /** Opens in path edit with both anchors selected, so X and Y differ between them and read Mixed. */
 const OPENING = { id: 'leaf', anchors: [0, 1] };
 
 function FieldsTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
   const scene = useTrialScene(ctx, createLabScene);
-  const selection = useSelection({ mode: 'multiple', scene, initial: ['leaf'] });
+  const selection = useSelection({ mode: 'multiple', scene });
   return (
     <>
       <TrialSceneCanvas

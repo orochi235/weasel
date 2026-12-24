@@ -66,17 +66,19 @@ function createLabScene(cfg: Config) {
     ),
     id: BLEND,
   };
-  return createScene<unknown, 'default', RectPose>({
+  const scene = createScene<unknown, 'default', RectPose>({
     systemLayers: [{ id: 'default' }],
     registry: withPathEffectsRegistry(),
     initial: [from, tween, to],
   });
+  scene.setSelection([BLEND]);
+  return scene;
 }
 
 function TweenTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
   const pen = usePenTool();
   const scene = useTrialScene(ctx, () => createLabScene(ctx.config));
-  const selection = useSelection({ scene, initial: [BLEND] });
+  const selection = useSelection({ scene });
   // A tween made from the bar or with Alt+Shift+B takes the panel's settings.
   const tune = usePathEffectSettings(scene, 'tween', ctx.config, settingsOf);
   usePathEffectProbe(scene);

@@ -31,23 +31,25 @@ export function strokeNode(id: string, path: Path | string, { color = '#3b4252',
   });
 }
 
-/** A scene holding {@link LAB_PATH_ID}: the path `d`, or a built one. */
+/** A scene holding {@link LAB_PATH_ID}, selected: the path `d`, or a built one. */
 export function createPathLabScene(d: string | Path, style?: LabPathStyle) {
-  return createScene<unknown, 'default', RectPose>({
+  const scene = createScene<unknown, 'default', RectPose>({
     systemLayers: [{ id: 'default' }],
     initial: [strokeNode(LAB_PATH_ID, d, style)],
   });
+  scene.setSelection([LAB_PATH_ID]);
+  return scene;
 }
 
 /**
  * The scene, selection and path-edit host of a trial that opens with {@link LAB_PATH_ID} selected
  * and its anchors up for editing. `d` and `style` are read once, as the trial's first scene is
- * made; the host is the trial's for its life, and a Reset reopens {@link LAB_PATH_ID} in it with
- * no anchors selected.
+ * made; the host is the trial's for its life, and a Reset selects {@link LAB_PATH_ID} again and
+ * reopens it in the host with no anchors selected.
  */
 export function usePathEditTrial<TC>(ctx: RenderContext<PathLabState, TC>, d: string | Path, style?: LabPathStyle) {
   const scene = useTrialScene(ctx, () => createPathLabScene(d, style));
-  const selection = useSelection({ scene, initial: [LAB_PATH_ID] });
+  const selection = useSelection({ scene });
   const [pathEdit] = useState(() => createPathEditHost({ id: LAB_PATH_ID }));
   useTrialSceneReset(scene, () => {
     pathEdit.setEditingId(LAB_PATH_ID);

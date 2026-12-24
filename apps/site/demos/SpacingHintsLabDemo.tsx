@@ -41,8 +41,8 @@ const shape = (id: string, x: number, y: number, color: string) => ({
 });
 
 // A row 40 apart, and one box below it to drag into line.
-const createLabScene = () =>
-  createScene<unknown, 'default', RectPose>({
+const createLabScene = () => {
+  const scene = createScene<unknown, 'default', RectPose>({
     systemLayers: [{ id: 'default' }],
     initial: [
       shape('a', 60, 80, '#7fb069'),
@@ -51,10 +51,13 @@ const createLabScene = () =>
       shape('stray', 260, 260, '#a48bd4'),
     ],
   });
+  scene.setSelection([STRAY_ID]);
+  return scene;
+};
 
 function SpacingTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
   const scene = useTrialScene(ctx, createLabScene);
-  const selection = useSelection({ scene, mode: 'multiple', initial: [STRAY_ID] });
+  const selection = useSelection({ scene, mode: 'multiple' });
   const { spacing, align, tolerance, readout, modifier } = ctx.config;
   const spacingHints = useMemo(
     () => createSpacingHintsPreset({ spacing, align, reachPx: tolerance, readout: readout && { modifier }, color: HINT_COLOR }),
