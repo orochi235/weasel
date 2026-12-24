@@ -145,3 +145,29 @@ it('holds a box resized on the overview to the 60 by 40 minimum', async () => {
   expect(pose.width).toBeCloseTo(60, 3);
   expect(pose.height).toBeCloseTo(40, 3);
 });
+
+it('keeps the log and the sidebar their height in a short frame, and scrolls to them', async () => {
+  await page.viewport(1000, 300);
+  const view = render(<div style={{ height: 300 }}><Stoat /></div>);
+  const app = view.container.querySelector<HTMLElement>('.stoat')!;
+  const canvas = view.container.querySelector('canvas')!;
+  for (let i = 0; i < 8; i++) {
+    const rect = canvas.getBoundingClientRect();
+    const at = { bubbles: true, pointerId: 1, isPrimary: true, button: 0, clientX: rect.left + 300, clientY: rect.top + 315 };
+    canvas.dispatchEvent(new PointerEvent('pointerdown', { ...at, buttons: 1 }));
+    canvas.dispatchEvent(new PointerEvent('pointerup', { ...at, buttons: 0 }));
+  }
+  const log = view.getByRole('list', { name: 'Dispatches from the active canvas' });
+  await expect.poll(() => log.children.length).toBe(5);
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+  expect(log.getBoundingClientRect().height).toBeCloseTo(6 * rem, 0);
+  expect(log.scrollHeight).toBeGreaterThan(log.clientHeight);
+
+  const main = view.container.querySelector('.stoat-main')!.getBoundingClientRect();
+  const panels = view.getByRole('complementary', { name: 'Panels' });
+  expect(panels.getBoundingClientRect().height).toBeCloseTo(main.height, 0);
+  expect(panels.scrollHeight).toBeGreaterThan(panels.clientHeight);
+
+  app.scrollTop = app.scrollHeight;
+  expect(log.getBoundingClientRect().bottom).toBeLessThanOrEqual(app.getBoundingClientRect().bottom);
+});
