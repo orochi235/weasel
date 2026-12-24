@@ -1992,6 +1992,10 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   target (through aliases of aliases) or a split's selector, so the alias draws and writes it and the split reads it,
   as the panel and prefs already do. A hidden leaf nothing names stays out. Moving the target into `over` was the
   alternative; `values` would not hold it.
+- 2026-12-24 (scour fix 1707, as ruled): a list item a labkit config rule supplied is ruled again with that rule's
+  own `item` ignored at every depth below it, so a rule keyed on the list's path (which the item is told too) supplies
+  one item rather than recursing; its other fields still apply, and the rest of the chain can still fill an inner
+  list. A depth cap or a throw was the alternative; a path-keyed rule naming its list's item is a reasonable rule.
 - Ruled 2026-11-10: `.section('')` is no section, exactly as no `.section()` at all, so it reads back unchanged
   through `prefsFromConfig` and `f.prefs`.
 - Ruled 2026-11-10: a config write of the value a path already holds changes nothing and records no undo step, as an
