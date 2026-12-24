@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { KitSettingsProvider } from '@weasel-js/react';
+import { icon } from '../icons.gen';
 import { Palette } from './Palette';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 
@@ -31,6 +32,21 @@ describe('Palette', () => {
     fireEvent.pointerUp(panel, { clientX: 50, clientY: 70 });
     expect(onDrop).toHaveBeenCalledWith(expect.objectContaining({ x: 50, y: 70, node: expect.objectContaining({ as: 'panel' }) }));
     expect(onDrag).toHaveBeenLastCalledWith(null);
+  });
+
+  it('draws a group with no `as` as a page only where the root holds pages', () => {
+    const items = [{ id: 'bundle', label: 'Bundle', icon: icon('ui:formSection'), key: 'bundle', make: () => ({ name: 'New bundle', description: '', children: {} }) }];
+    const heading = (pages: boolean) => {
+      const { unmount } = renderWithIcons(<Palette items={items} pages={pages} onDrag={vi.fn()} onDrop={vi.fn()} />);
+      const bundle = screen.getByRole('button', { name: 'Bundle' });
+      fireEvent.pointerDown(bundle, { button: 0, clientX: 5, clientY: 5 });
+      fireEvent.pointerMove(bundle, { clientX: 40, clientY: 60 });
+      const found = screen.queryByRole('heading', { name: 'New bundle', hidden: true });
+      unmount();
+      return found !== null;
+    };
+    expect(heading(false)).toBe(true);
+    expect(heading(true)).toBe(false);
   });
 
   it('drops nothing when Escape ends the drag', () => {

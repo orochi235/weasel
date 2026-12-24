@@ -93,6 +93,73 @@
    "at": "2026-11-29T15:01:57.028Z",
    "matcher": "claude-opus-5-5",
    "findings": 4
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.1445772,
+   "minutes": 0.09113333333333333,
+   "at": "2026-12-24T01:24:19.196Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 1
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.4649373,
+   "minutes": 1.7106666666666668,
+   "at": "2026-12-24T01:26:04.757Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.5178409,
+   "minutes": 2.4367666666666663,
+   "at": "2026-12-24T01:28:53.686Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.4100792,
+   "minutes": 1.53255,
+   "at": "2026-12-24T01:30:49.111Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.7357465000000001,
+   "minutes": 3.455516666666667,
+   "at": "2026-12-24T01:34:24.268Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.47568499999999997,
+   "minutes": 2.144633333333333,
+   "at": "2026-12-24T01:36:42.862Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -223,8 +290,546 @@
      5
     ]
    }
+  },
+  {
+   "id": "D6",
+   "claim": "Undo while typing in an asset editor text field steps the asset's history and changes the document instead of reverting the uncommitted draft",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/AssetEditor.tsx:45",
+   "severity": "medium",
+   "scenario": "With an uncommitted draft in a text field of the asset editor, pressing Undo to revert typing steps the asset's history and changes the document instead",
+   "cause": "history shortcuts are intercepted and default-prevented at the editor boundary before checking for text-field focus",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Copy can return a different literal from the one on screen",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/ExportPanel.tsx:42 (ExportPanel)",
+   "severity": "medium",
+   "scenario": "Switch assets while the export panel is visible. During the deferred render the panel can still show the previous asset's text under the new asset's tab, while Copy already uses the new asset's text. The visible literal and the copied literal should agree.",
+   "size": "function",
+   "cause": "Deferred text paired with live export metadata and copy payload",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     11
+    ]
+   },
+   "fix": [
+    "packages/prefs-editor/src/PrefSchemaEditor/ExportPanel.tsx"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "Menu previews discard aliases into node property schemas",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/PreviewPane.tsx:85 (MenuPreview)",
+   "severity": "medium",
+   "scenario": "Make a menu layout over a node property schema and add a pointer to one of its boolean settings. The property schema has members instead of children, so the preview drops it from both resolver calls and omits the pointer's row. BarMenu and its resolver both accept section roots and can resolve that row.",
+   "size": "line",
+   "cause": "Alias source narrowed to groups",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A pane without pages can show a rail-entry drag ghost",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/StructurePane.tsx:187 (StructurePane)",
+   "severity": "low",
+   "scenario": "Drag a top-level group with no explicit as out of the structure tree of a toolbar. The toolbar root files nothing onto pages, but the structure pane sets topLevel solely from the node's parent path. NodeGhost classifies the group as a page and draws only its name in the narrow rail ghost. The ghost should depict a non-page group.",
+   "fix": [
+    "packages/prefs-editor/src/PrefSchemaEditor/NodeGhost.tsx",
+    "packages/prefs-editor/src/PrefSchemaEditor/usePreviewDrag.ts",
+    "packages/prefs-editor/src/PrefSchemaEditor/StructurePane.tsx",
+    "packages/prefs-editor/src/PrefSchemaEditor/Palette.tsx"
+   ],
+   "size": "function",
+   "cause": "Ghost classification omits the root's page policy",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "An accepted suffix can silently ignore the scale entered for it",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/UnitAttr.tsx:51 (UnitEditor)",
+   "severity": "medium",
+   "scenario": "Give a number a display suffix of cm, add cm under Also typed as, and set that row's scale to 0.1. The editor accepts and exports the row, but prefUnitAccepts always overrides cm with the display scale of 1. The editor should signal the conflict or present that conversion as fixed. Existing prefUnit-generated data already includes this identity row.",
+   "size": "function",
+   "cause": "Alternate suffix validation ignores the primary suffix",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     11
+    ]
+   },
+   "fix": [
+    "packages/prefs-editor/src/PrefSchemaEditor/UnitAttr.tsx"
+   ]
+  },
+  {
+   "id": "D11",
+   "claim": "Filtering Actions can hide a row whose displayed key matches",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/ActionList.tsx:21 (toRows)",
+   "severity": "low",
+   "scenario": "Give an editable action catalog a group keyed quickSave and named Utilities, then put file.save under it. With a single action the group can show file as its derived key tail. Filtering for quickSave finds neither the group nor its child because the group indexes its name and derived tail, and the child indexes its name and fired action id. The documented key filter should find the group by its catalog key.",
+   "size": "line",
+   "cause": "Search indexes the fired action in place of the catalog key",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "The asset editor throws when the host removes its final visible asset",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/AssetEditor.tsx:128 (AssetEditor)",
+   "severity": "high",
+   "scenario": "A host mounts with a settings asset and an action catalog, then closes the settings asset by passing an asset set with only the catalog. useAssetView falls back to shownAssets(assetSet)[0], which is undefined. Reading the fallback's root throws. The public asset-set type permits this and the editor should handle the empty view or require a visible asset at its boundary.",
+   "fix": [
+    "packages/prefs-editor/src/PrefSchemaEditor/useAssetView.ts",
+    "packages/prefs-editor/src/PrefSchemaEditor/AssetEditor.tsx"
+   ],
+   "size": "design",
+   "cause": "Required visible asset missing from the input contract",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Copy silently fails when the clipboard is unavailable",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/ExportPanel.tsx:10 (Copy)",
+   "severity": "low",
+   "scenario": "Click Copy while clipboard access is denied. The helper resolves false and the button gives no indication that the clipboard still holds its previous contents.",
+   "size": "function",
+   "cause": "clipboard write result discarded",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "The current asset can remain hidden after it changes headings",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/AssetList.tsx:65 (AssetList)",
+   "severity": "medium",
+   "scenario": "Fold Toolbars and edit the current dialog so its root is drawn as a bar. The same selected id moves under Toolbars, but the folded heading stays closed and the current option disappears. The pane promises to unfold when the current asset moves under a heading.",
+   "size": "function",
+   "cause": "unfolding tracks selected id but ignores changes to its heading",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     11
+    ]
+   },
+   "fix": [
+    "packages/prefs-editor/src/PrefSchemaEditor/AssetList.tsx"
+   ]
+  },
+  {
+   "id": "D15",
+   "claim": "Add group opens a dialog for a bundle branch that cannot be added",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/StructurePane.tsx:173 (StructurePane)",
+   "severity": "medium",
+   "scenario": "Show a Bundles asset with no selected row and use Add group. The depth check allows the command, but the dialog creates a plain group at the root where bundle shape requires a package section. The commit refuses it after the dialog closes, and the add handler still attempts to select the missing row.",
+   "fix": [
+    "packages/prefs-editor/src/PrefSchemaEditor/StructurePane.tsx",
+    "packages/prefs-editor/src/PrefSchemaEditor/useNodeAdder.ts"
+   ],
+   "size": "function",
+   "cause": "dialog add checks depth without the asset's shape rule",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Menu and toolbar schemas offer a Page tool without a page rail",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/StructurePane.tsx:170 (StructurePane)",
+   "severity": "low",
+   "scenario": "Use the palette from a schema whose root is drawn as a menu or toolbar. The palette offers Page because pages is keyed only to pageless. The runtime menu and toolbar have no rail pages, so a Page tool cannot create the form element its label and ghost advertise.",
+   "size": "line",
+   "cause": "page-tool availability ignores the root's presentation",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Unnamed accepted suffixes can carry over to another preference",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/UnitAttr.tsx:41 (UnitEditor)",
+   "severity": "medium",
+   "scenario": "For a number preference, add an accepted suffix row and enter its scale but leave its suffix blank. Select a different number preference with the same saved accepted suffixes. The comparison drops the unnamed row, so a reused mounted unit control keeps that draft row and scale. Naming that row now saves the first preference's draft on the second.",
+   "fix": [
+    "packages/prefs-editor/src/PrefSchemaEditor/AttributesPane.tsx",
+    "packages/prefs-editor/src/PrefSchemaEditor/UnitAttr.tsx"
+   ],
+   "size": "function",
+   "cause": "transient row state tracks saved contents without tracking the edited preference",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A menu preview gives the wrong explanation when it has only value controls",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/PreviewPane.tsx:95 (MenuPreview)",
+   "severity": "medium",
+   "scenario": "Add a boolean pref to a menu. The preview supplies no value writer to the menu resolver. If the boolean is the only row, the preview says no named action is registered even though the boolean never names an action and needs a value writer to be shown.",
+   "size": "function",
+   "cause": "preview omits the value writer and assumes every unresolved row is an action",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Properties preview ignores the editor's drag wiring",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/PreviewPane.tsx:77 (PreviewPane)",
+   "severity": "medium",
+   "scenario": "In the NodeProperties story, drag a property from Structure over the live properties panel. This preview branch never attaches the stage ref, forwards the drop marker, or handles drag starts. The same live preview editing workflow available in the dialog and toolbar views cannot address a properties row.",
+   "size": "design",
+   "cause": "section preview only receives selection and default editing callbacks",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   },
+   "fix": [
+    "packages/prefs-editor/src/PrefSchemaEditor/PreviewPane.tsx"
+   ]
+  },
+  {
+   "id": "D20",
+   "claim": "The link button bypasses the structure tree's shape rule",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/StructurePane.tsx:153 (StructurePane)",
+   "severity": "medium",
+   "scenario": "A tree has a custom shape rule rejecting the link node under the selected row's parent. A link drag rejects that parent, but pressing the link button still invokes the insertion callback for that same parent.",
+   "size": "function",
+   "cause": "toolbar link target uses only the generic placement checks",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Switching assets leaves action attributes active",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/AssetEditor.tsx:231 (AssetEditor)",
+   "severity": "medium",
+   "scenario": "In the AssetEditor story, select Undo in the Actions shelf, then pick Canvas in Assets. The preview and structure switch to Canvas but Attributes continues to edit Undo. A structure or preview pick clears the action selection, while the asset pick resets only the structure selection.",
+   "size": "line",
+   "cause": "asset picker bypasses the action-selection reset",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Editing a scale silently discards an unresolved suffix rename",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/UnitAttr.tsx:58 (UnitEditor)",
+   "severity": "low",
+   "scenario": "With accepted suffixes `mm` and `cm`, rename `mm` to `cm` and see the duplicate error. Adjust the scale while that error is displayed. The editor changes the scale for `mm` and silently replaces the visible `cm` draft with `mm`, even though the scale edit does not resolve the naming conflict.",
+   "size": "function",
+   "cause": "scale edits use a setter that clears the rename draft",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Read-only schema previews offer controls whose edits are rejected",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/AssetEditor.tsx:225 (AssetEditor)",
+   "severity": "low",
+   "scenario": "Open a read-only schema asset with a boolean pref and activate its preview switch. The control sends a default edit that editAsset silently rejects, so the switch cannot retain the value. The read-only preview should convey that its defaults cannot be edited.",
+   "fix": [
+    "packages/prefs-editor/src/PrefSchemaEditor/AssetEditor.tsx",
+    "packages/prefs-editor/src/PrefSchemaEditor/PreviewPane.tsx"
+   ],
+   "size": "function",
+   "cause": "read-only status dropped at preview boundary",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "The icon picker can focus an offscreen option",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/IconPicker.tsx:24 (IconPicker)",
+   "severity": "low",
+   "scenario": "Open Select icon with a glyph selected near the bottom of the installed icon list, then tab from Search icons to the list. The list points aria-activedescendant and its focus outline at the selected icon, but remains scrolled to the top, so the keyboard user sees no focused icon. The selected option should be brought into view when it becomes the active descendant.",
+   "size": "function",
+   "cause": "scroll synchronization runs only on navigation keys",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/prefs-editor/src/PrefSchemaEditor/IconPicker.tsx"
+   ]
+  },
+  {
+   "id": "D25",
+   "claim": "The unit editor stores suffixes the number parser cannot read",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/UnitAttr.tsx:50 (UnitEditor)",
+   "severity": "low",
+   "scenario": "Paste an accepted suffix such as \"cm \" with a trailing space. The editor persists the literal key, but readNumber trims the input before matching suffixes, so even typing the suffix exactly as stored cannot select its conversion. The editor should normalize or reject names with trailing spaces.",
+   "size": "function",
+   "cause": "suffix validation does not match parser whitespace handling",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Locking Attributes does not disable custom controls through the form",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/AttributesPane.tsx:32 (Lockable)",
+   "severity": "low",
+   "scenario": "Supply a custom attribute renderer that respects the LeafContext disabled flag and renders a focusable role=button element with keyboard activation. On a read-only asset the renderer still receives an enabled context. The fieldset only disables native form controls and pointer-events blocks pointer input, so the custom control remains tabbable and can call setValue with Enter. The form should propagate its disabled state to the renderer.",
+   "size": "function",
+   "cause": "read-only wrapper bypasses PrefsForm's disabled state",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Dragging an alias within its own schema loses the target in the ghost",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/NodeGhost.tsx:36 (NodeGhost)",
+   "severity": "medium",
+   "scenario": "Use the link tool to create an alias of a setting in a dialog, then drag that alias out of Structure. The ghost mounts a form whose only entry is the alias and receives no external target schema. It cannot resolve the original setting, so it draws an unresolved alias instead of the setting's row.",
+   "fix": [
+    "packages/prefs-editor/src/PrefSchemaEditor/StructurePane.tsx",
+    "packages/prefs-editor/src/PrefSchemaEditor/PreviewPane.tsx"
+   ],
+   "size": "function",
+   "cause": "synthetic ghost schema lacks the alias lookup context",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Editing a closed menu makes its preview open again",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/PreviewPane.tsx:93 (MenuPreview)",
+   "severity": "low",
+   "scenario": "Close a nonempty preview menu and rename a row in Attributes. The serialized schema changes the BarMenu key, so a new instance runs defaultOpen and opens over the editor even though the reader dismissed it.",
+   "fix": [
+    "packages/prefs-editor/src/PrefSchemaEditor/PreviewPane.tsx",
+    "packages/ui/src/components/Bar/BarMenu.tsx"
+   ],
+   "size": "function",
+   "cause": "schema edits remount the menu and reset dismissal state",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "lines": 2982,
- "firstArea": "prefs-editor.PrefSchemaEditor.part1"
+ "firstArea": "prefs-editor.PrefSchemaEditor.part1",
+ "reviewAt": "20ed64debae01b2dede30e15b53096c9db86b9b2",
+ "fixMoves": [
+  {
+   "run": 763,
+   "after": 5,
+   "from": "ca78c1c42a92855c2a3e72ac749e4854d9c29849",
+   "to": "8471a4897a42dfe65280620fab0e25d064b6a2b8",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "8471a4897a42dfe65280620fab0e25d064b6a2b8",
+   "to": "20ed64debae01b2dede30e15b53096c9db86b9b2",
+   "kept": 0.974
+  }
+ ]
 }

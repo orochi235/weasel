@@ -180,7 +180,7 @@ test('a read-only panel marks no place to drop, in its tree or in its preview, a
   const of = within(attributes).getByRole('button', { name: /Format \(export\.format\)/ });
   expect(of.matches(':disabled')).toBe(true);
   const at = pointIn(of, 0.5);
-  expect(attributes.querySelector('fieldset')!.contains(document.elementFromPoint(at.x, at.y))).toBe(false);
+  expect(of.contains(document.elementFromPoint(at.x, at.y))).toBe(false);
 });
 
 test('the same drags over a panel that takes edits mark where they would land, and land', () => {

@@ -12,6 +12,7 @@ import { formAttrs, useDropFrame } from './dropTarget';
 import { HiddenBadge, marksHidden, type MarkHiddenProps } from './hidden';
 import { NoMatches } from './NoMatches';
 import { filterPrefRoot, prefFieldChoices, type PrefFieldChoice } from './schema';
+import { heldRenderers } from './heldRenderers';
 import type { LeafRenderer, WalkCtx } from './PrefsRow';
 import { useValuesSource } from '../PrefsSource/hooks';
 import { PrefsSource } from '../PrefsSource/PrefsSource';
@@ -24,7 +25,7 @@ import { useSplitRows, type PrefSplitProps } from './splitRows';
 import { useParamsPolicy } from './useParamsPolicy';
 import { warnUnmatchedRenderers } from './unmatchedRenderers';
 import s from './Prefs.module.css';
-import { holdScope, type HoldProps } from '../Disabled';
+import { holdScope, useDisabled, type HoldProps } from '../Disabled';
 
 export type { LeafRenderer, LeafContext } from './PrefsRow';
 
@@ -190,7 +191,6 @@ function PrefsFormBody(props: PrefsFormProps) {
     schema,
     values,
     onChange,
-    renderers,
     showHidden = false,
     layout = 'columns',
     filterable = false,
@@ -201,12 +201,14 @@ function PrefsFormBody(props: PrefsFormProps) {
     markHidden = false,
     className,
   } = props;
+  const { disabled: held } = useDisabled();
+  const renderers = useMemo(() => (held ? heldRenderers(props.renderers) : props.renderers), [held, props.renderers]);
   const [query, setQuery] = useState('');
   // With no field to clear it in, a query left behind would hold the form filtered.
   if (!filterable && query !== '') setQuery('');
   // The whole schema, as for `fields`: an alias may show a leaf the filter or `showHidden` left out.
   const over = props.over ?? schema;
-  useEffect(() => warnUnmatchedRenderers(renderers, schema, props.over), [renderers, schema, props.over]);
+  useEffect(() => warnUnmatchedRenderers(props.renderers, schema, props.over), [props.renderers, schema, props.over]);
   const targets = useMemo(
     () => createAliasTargets(over, (entry) => prefJudge(over, prefReader(over, values), entry), { showHidden, markHidden }),
     [over, values, showHidden, markHidden],

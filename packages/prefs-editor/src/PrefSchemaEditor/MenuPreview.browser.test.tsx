@@ -19,7 +19,7 @@ const menu = (name: string): PrefGroup => ({
   children: { open: { kind: 'action', action: 'file.open', name: '', description: '', default: undefined } },
 });
 
-// Every keystroke edits the schema, and the preview remounts its menu open on each edit.
+// Every keystroke edits the schema, and the preview redraws its open menu on each edit.
 function NameField() {
   const [name, setName] = useState('File');
   return (
