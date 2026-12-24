@@ -4,8 +4,8 @@ Repeated blind reviews of the area `renderer.patterns` (9 files, 889 lines) at t
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.27. `skulkr scour report renderer.patterns` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.32, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.31. `skulkr scour report renderer.patterns` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -25,6 +25,10 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   8 | codex  |        5 |   2 |       21 |   9 |   6 |       26.9 |    5.9 |    16.4% | $0.38 |    $0.11 |     1.8 |
 |   9 | codex  |        3 |   1 |       22 |  10 |   5 |       30.9 |    8.9 |    18.5% | $0.44 |    $0.12 |     1.9 |
 |  10 | codex  |        5 |   1 |       23 |   9 |   6 |       29.1 |    6.1 |    14.8% | $0.41 |    $0.13 |     1.8 |
+|  11 | codex  |        3 |   3 |       26 |  12 |   6 |       36.9 |   10.9 |    19.5% | $0.35 |    $0.13 |     1.2 |
+|  12 | codex  |        3 |   1 |       27 |  11 |   8 |       33.9 |    6.9 |    16.5% | $0.43 |    $0.14 |     2.2 |
+|  13 | codex  |        3 |   1 |       28 |  12 |   6 |       39.1 |   11.1 |    17.9% | $0.42 |    $0.15 |     1.8 |
+|  14 | codex  |        4 |   2 |       30 |  13 |   7 |       41.2 |   11.2 |    18.2% | $0.55 |    $0.16 |     2.6 |
 
 ## Estimates
 
@@ -33,8 +37,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         4 |        9 |       11.0 |    2.0 |    15.7% |       – |
-| all sources | Chao2     |        27 |       30 |       10.0 |    9.9 |    16.9% |       – |
+| codex       | Chao2     |         4 |        7 |        9.3 |    2.3 |    26.4% |       – |
+| all sources | Chao2     |        31 |       37 |       14.0 |   15.5 |    19.1% |       – |
 
 ## Defects
 
@@ -73,3 +77,10 @@ Each source's column counts the occasions that found the defect.
 | D29 | The pick threshold documentation equates alpha with geometric coverage                                                                                              | packages/renderer/src/rendererTypes.ts:35 (RenderIdsOptions)                                                                    |     8 |     2 | low      |
 | D30 | Stroke property tests never generate asymmetric per-anchor widths                                                                                                   | packages/renderer/src/pbt.fixture.ts:117 (stroke)                                                                               |     9 |     1 | low      |
 | D31 | Reviving an unregistered built-in tile discards its still-cached bitmap                                                                                             | packages/renderer/src/patterns/resolveSpec.ts:143 (revive)                                                                      |    10 |     1 | low      |
+| D32 | Drawing a swatch replaces the caller's current canvas path                                                                                                          | packages/renderer/src/patterns/tileGeometry.ts:186 (drawTileShapes)                                                             |    11 |     4 | medium   |
+| D33 | Equivalent clamped tile sizes occupy separate bitmap cache entries                                                                                                  | packages/renderer/src/patterns/resolveSpec.ts:50 (specId)                                                                       |    11 |     1 | medium   |
+| D34 | The offscreen canvas fake leaves drawing styles changed after restore                                                                                               | packages/renderer/src/patterns/test-utils/fakeOffscreenCanvas.ts:37 (makeOffCtx)                                                |    11 |     3 | low      |
+| D35 | Image pattern draws acquire a new readiness subscription every time                                                                                                 | packages/renderer/src/patterns/resolveImage.ts:37 (sync)                                                                        |    12 |     1 | low      |
+| D36 | A texture-registry subscriber can recursively rebuild the tile being published                                                                                      | packages/renderer/src/patterns/resolveSpec.ts:129 (build)                                                                       |    13 |     2 | medium   |
+| D37 | Drawing a pattern swatch can paint outside the tile                                                                                                                 | packages/renderer/src/patterns/tileGeometry.ts:189 (drawTileShapes)                                                             |    14 |     1 | medium   |
+| D38 | A retained group can keep a missing tile after rasterization recovers                                                                                               | packages/renderer/src/patterns/resolveSpec.ts:142 (revive)                                                                      |    14 |     1 | medium   |

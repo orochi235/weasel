@@ -4,8 +4,8 @@ Repeated blind reviews of the area `renderer.retain` (8 files, 982 lines) at the
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.26, or 40 occasions have run.
-Stopped: D26 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.30. `skulkr scour report renderer.retain` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.32, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.29. `skulkr scour report renderer.retain` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -26,6 +26,9 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   9 | codex  |        6 |   4 |       32 |  15 |   6 |       48.7 |   16.7 |    18.9% | $0.44 |    $0.10 |     2.0 |
 |  10 | codex  |        4 |   0 |       32 |  14 |   5 |       49.6 |   17.6 |    17.1% | $0.45 |    $0.12 |     2.1 |
 |  11 | codex  |        5 |   0 |       32 |  12 |   6 |       42.9 |   10.9 |    13.5% | $0.45 |    $0.13 |     2.0 |
+|  12 | codex  |        2 |   2 |       34 |  14 |   6 |       49.0 |   15.0 |    15.6% | $0.41 |    $0.14 |     1.7 |
+|  13 | codex  |        2 |   1 |       35 |  14 |   7 |       47.9 |   12.9 |    15.2% | $0.72 |    $0.15 |     3.7 |
+|  14 | codex  |        3 |   3 |       38 |  17 |   7 |       57.2 |   19.2 |    18.2% | $0.59 |    $0.16 |     3.0 |
 
 ## Estimates
 
@@ -34,8 +37,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |       10 |       11.2 |    1.2 |     8.3% |       – |
-| all sources | Chao2     |        28 |       35 |       11.0 |   18.1 |    17.3% |       – |
+| codex       | Chao2     |         3 |        6 |        9.3 |    3.3 |    59.5% |       – |
+| all sources | Chao2     |        31 |       41 |       14.0 |   27.6 |    21.5% |       – |
 
 ## Defects
 
@@ -78,3 +81,9 @@ Each source's column counts the occasions that found the defect.
 | D33 | Retained effects can skip a changed uniform upload type                                                                                      | packages/renderer/src/retain/retainedKey.ts:125 (sameUniform)                                   |     9 |     1 | low      |
 | D34 | Box-relative marker paints disable whole-pixel pan reuse                                                                                     | packages/renderer/src/retain/movesWithView.ts:66 (markersMove)                                  |     9 |     1 | low      |
 | D35 | Incremental baking can change its world paint frame between chunks                                                                           | packages/renderer/src/retain/bakeTile.ts:110 (BakedTiles.begin)                                 |     9 |     2 | medium   |
+| D36 | A paint-kind loader registered late never starts for an already-retained group, so its retained pixels keep omitting that paint              | packages/renderer/src/retain/retainStamp.ts:15 (retainStampFor)                                 |    12 |     2 | medium   |
+| D37 | A failed pan redraw can keep obsolete surfaces blocking the retention budget indefinitely                                                    | packages/renderer/src/retain/RetainedSurfaces.ts:192 (lookup)                                   |    12 |     1 | medium   |
+| D38 | Changing the default open-fill rule does not invalidate retained groups, so their retained fills and clips stay stale                        | packages/renderer/src/retain/retainStamp.ts:15 (retainStampFor)                                 |    13 |     1 | medium   |
+| D39 | Retained effects and patterns keep the old pixels after a registered image changes source                                                    | packages/renderer/src/retain/retainStamp.ts:12 (retainStampFor)                                 |    14 |     1 | medium   |
+| D40 | A retained bitmap pattern can keep painting after its bitmap is collected                                                                    | packages/renderer/src/retain/retainStamp.ts:15 (retainStampFor)                                 |    14 |     1 | low      |
+| D41 | An on-screen retained image pattern becomes eligible for idle eviction                                                                       | packages/renderer/src/retain/RetainedSurfaces.ts:182 (lookup)                                   |    14 |     1 | medium   |

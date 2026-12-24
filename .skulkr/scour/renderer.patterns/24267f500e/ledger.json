@@ -122,6 +122,50 @@
    "at": "2026-12-22T16:13:25.904Z",
    "matcher": "claude-opus-5-6",
    "findings": 5
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.3501913,
+   "minutes": 1.1967833333333333,
+   "at": "2026-12-23T21:23:52.347Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.4264356,
+   "minutes": 2.2316333333333334,
+   "at": "2026-12-23T21:26:14.085Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.4219199,
+   "minutes": 1.84735,
+   "at": "2026-12-23T21:28:09.620Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.5487865000000001,
+   "minutes": 2.6334166666666663,
+   "at": "2026-12-23T21:30:53.480Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -875,6 +919,168 @@
      10
     ]
    }
+  },
+  {
+   "id": "D32",
+   "claim": "Drawing a swatch replaces the caller's current canvas path",
+   "where": "packages/renderer/src/patterns/tileGeometry.ts:186 (drawTileShapes)",
+   "severity": "medium",
+   "scenario": "A picker using the exported helper starts a rounded swatch border path, draws a dots swatch, then strokes the border. The helper's beginPath calls discard the border, and the final restore leaves the last dot as the current path. The stroke draws the dot instead of the border.",
+   "size": "function",
+   "cause": "canvas save and restore exclude the current path",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/patterns/test-utils/fakeOffscreenCanvas.ts"
+   ]
+  },
+  {
+   "id": "D33",
+   "claim": "Equivalent clamped tile sizes occupy separate bitmap cache entries",
+   "where": "packages/renderer/src/patterns/resolveSpec.ts:50 (specId)",
+   "severity": "medium",
+   "scenario": "Drag a hatch's size control from 2048 to 2100 in one-unit steps. Every step draws the same 2048-square tile, but each raw size creates another cache entry and rasterizes another bitmap. This retains dozens of identical large pixel buffers and evicts unrelated tiles. The cache should reuse the texture when the effective tile size and all other drawing fields agree.",
+   "size": "function",
+   "cause": "cache key uses size before raster normalization",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "The offscreen canvas fake leaves drawing styles changed after restore",
+   "where": "packages/renderer/src/patterns/test-utils/fakeOffscreenCanvas.ts:37 (makeOffCtx)",
+   "severity": "low",
+   "scenario": "A pattern test sets fillStyle to red before drawing a blue dots tile with drawTileShapes, then draws a swatch background using the restored state. The real context restores red. The fake records restore but leaves fillStyle blue, so tests of drawing-state preservation see the wrong state.",
+   "size": "function",
+   "cause": "save and restore record calls without saving drawing state",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/patterns/test-utils/fakeOffscreenCanvas.ts"
+   ]
+  },
+  {
+   "id": "D35",
+   "claim": "Image pattern draws acquire a new readiness subscription every time",
+   "where": "packages/renderer/src/patterns/resolveImage.ts:37 (sync)",
+   "severity": "low",
+   "scenario": "Render one loaded image pattern over successive frames. Each texture lookup calls the owner's touched hook, which calls subscribeImageReady again and discards its unsubscribe. The emitter deduplicates delivery but increments the same listener's subscription count each time, so the subscription count grows with frames and cannot be balanced by releasing the image. One subscription per live cache emitter would deliver the same updates.",
+   "fix": [
+    "packages/renderer/src/patterns/resolveImage.ts",
+    "packages/renderer/src/images/imageCache.ts"
+   ],
+   "size": "function",
+   "cause": "repeated reference-counted subscription",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A texture-registry subscriber can recursively rebuild the tile being published",
+   "where": "packages/renderer/src/patterns/resolveSpec.ts:129 (build)",
+   "severity": "medium",
+   "scenario": "A consumer subscribes to the exported textureRegistry to redraw a texture preview, and the redraw resolves the same hatch spec. The first registration synchronously calls the subscriber before the tile enters the memo. The redraw rasterizes and registers it again, recursively notifying the same subscriber until the stack overflows. Unwinding replaces earlier bitmaps without closing them.",
+   "fix": [
+    "packages/renderer/src/patterns/resolveSpec.ts",
+    "packages/renderer/src/textures/registerTexture.ts"
+   ],
+   "size": "function",
+   "cause": "synchronous publication before memo insertion",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Drawing a pattern swatch can paint outside the tile",
+   "where": "packages/renderer/src/patterns/tileGeometry.ts:189 (drawTileShapes)",
+   "severity": "medium",
+   "scenario": "Draw tileGeometry({ kind: 'dots', color: 'red', size: 6, radius: 4 }) translated into a cell of a larger canvas. The wrapped circles include centers at -3 and 9 on both axes, and drawTileShapes paints them without clipping to the 6-by-6 tile. The swatch bleeds into neighboring cells, whereas the same geometry rasterized onto its own 6-by-6 canvas is clipped to the tile.",
+   "size": "function",
+   "cause": "reliance on the raster canvas boundary",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A retained group can keep a missing tile after rasterization recovers",
+   "where": "packages/renderer/src/patterns/resolveSpec.ts:142 (revive)",
+   "severity": "medium",
+   "scenario": "A retained group holds a resolved hatch handle. The tile is evicted when other tiles are resolved. When the group next draws, the 2D context is temporarily unavailable, so reviving the handle fails and the group retains pixels with the hatch missing. A successful retry requires another texture lookup, but subsequent frames can composite the retained surface without looking up that handle again. Expiring the retry deadline does not change the texture registry version used by retained surfaces, so the fill stays missing until an unrelated invalidation.",
+   "fix": [
+    "packages/renderer/src/retain/retainStamp.ts"
+   ],
+   "size": "design",
+   "cause": "lookup-driven retry behind retained pixels",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -1058,13 +1264,20 @@
  },
  "lines": 889,
  "firstArea": "renderer.part2_2",
- "reviewAt": "451ba13a79dd7162a3afaf4ac5e7070e98b87a09",
+ "reviewAt": "7fb9c6e320441c07dff34a0c2daf81de933b8937",
  "fixMoves": [
   {
    "run": 377,
    "after": 6,
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "3fc59d84c258e1adaf11e6b59333f4810fc3bb0e",
+   "changed": true
+  },
+  {
+   "run": 1021,
+   "after": 10,
+   "from": "451ba13a79dd7162a3afaf4ac5e7070e98b87a09",
+   "to": "8debe3b8a660896d5e6162cd1a8ef7bd5199485c",
    "changed": true
   }
  ],
@@ -1094,6 +1307,12 @@
    "from": "3fc59d84c258e1adaf11e6b59333f4810fc3bb0e",
    "to": "451ba13a79dd7162a3afaf4ac5e7070e98b87a09",
    "kept": 0.994
+  },
+  {
+   "after": 10,
+   "from": "8debe3b8a660896d5e6162cd1a8ef7bd5199485c",
+   "to": "7fb9c6e320441c07dff34a0c2daf81de933b8937",
+   "kept": 0.981
   }
  ]
 }
