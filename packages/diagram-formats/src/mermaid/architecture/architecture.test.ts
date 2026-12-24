@@ -224,3 +224,14 @@ describe('a junction\'s size', () => {
     expect(warned({ lines: ['Go'], padding: 4 })).toContain('Mermaid spaces a shape\'s text its own way; padding, gaps, text placement and row heights were dropped.');
   });
 });
+
+describe('no-break spaces at the ends of a title', () => {
+  it('read back as they were, on a service and a group, without a warning', () => {
+    const first = page('architecture-beta\n  group g[&nbsp;Zone&nbsp;]\n  service a[&nbsp;API&nbsp;] in g');
+    expect(first.data.nodes[0]!.lines).toEqual(['\u00a0API\u00a0']);
+    const { text, warnings } = writeArchitecture({ pages: [first] });
+    expect(page(text).data.nodes[0]!.lines).toEqual(['\u00a0API\u00a0']);
+    expect(page(text).data.containers![0]!.label).toBe('\u00a0Zone\u00a0');
+    expect(warnings).toEqual([]);
+  });
+});

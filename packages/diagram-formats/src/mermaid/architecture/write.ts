@@ -2,6 +2,7 @@
 import type { DataEdge, DataNode } from '@weasel-js/diagram';
 import type { DiagramDocument, ExportResult, WriteOptions } from '../../document';
 import { edgeStyleIn, graphOut, nodeLines, type Cluster, type GraphOut } from '../../graphWrite';
+import { trimmedLine } from '../../graphRead';
 import { arrowHead } from '../common/styles';
 import { ACC_WORDS, titleLines } from '../common/lines';
 import { mermaidEscaped, mermaidIds, oneLine } from '../common/text';
@@ -15,9 +16,9 @@ const ARCH_ID = /^[\p{L}\p{N}_][\p{L}\p{N}_-]*$/u;
 
 const PORT_SIDES = new Map(Object.entries(SIDE_PORTS).map(([side, port]) => [port, side as ArchSide]));
 
-/** `line` less the spaces at its ends, which the reader trims; `warn` hears when that drops any. */
+/** `line` as the reader trims it; `warn` hears when that drops any. */
 function trimmed(line: string, warn: (m: string) => void): string {
-  const out = line.trim();
+  const out = trimmedLine(line);
   if (out !== line) warn('Mermaid architecture titles hold no spaces at the ends of a line; they were dropped.');
   return out;
 }
@@ -25,8 +26,8 @@ function trimmed(line: string, warn: (m: string) => void): string {
 /** A title's text as Mermaid's brackets hold it: one line. */
 const oneTitle = (text: string, warn: (m: string) => void): string => trimmed(oneLine(text, 'architecture', warn), warn);
 
-/** A title as Mermaid's brackets hold it: escaped, its closing brackets spelled as entities, its lines joined by `<br>`. */
-const title = (lines: readonly string[]): string => mermaidEscaped(lines, { also: /\]/g });
+/** A title as Mermaid's brackets hold it: escaped, its closing brackets and no-break spaces spelled as entities, its lines joined by `<br>`. */
+const title = (lines: readonly string[]): string => mermaidEscaped(lines, { also: /[\]\u00a0]/g });
 
 class ArchWriter {
   readonly lines: string[] = [];
