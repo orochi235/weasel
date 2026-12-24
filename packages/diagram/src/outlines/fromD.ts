@@ -1,6 +1,21 @@
 import type { Path } from '@weasel-js/core/math';
-import { PATH_M, PATH_Z, pathFromD, transformPath } from '@weasel-js/geom';
+import { PATH_M, forEachSegment, pathCommandCoordCount, pathFromD, transformPath } from '@weasel-js/geom';
 import type { Bounds, OutlineDef } from './types';
+
+/** Whether some segment of `path` leaves the point it starts at. */
+function draws(path: Path): boolean {
+  if (path.kind !== 'polygon') return true;
+  const { commands, coords } = path;
+  let drawn = false;
+  forEachSegment(commands, coords, (cmd, at, penX, penY) => {
+    if (cmd === PATH_M) return true;
+    for (let i = at; i < at + pathCommandCoordCount(cmd); i += 2) {
+      if (coords[i] !== penX || coords[i + 1] !== penY) drawn = true;
+    }
+    return !drawn;
+  }, { x: 0, y: 0 });
+  return drawn;
+}
 
 /** Parse unit-square path data, reporting each command that does not parse and a path that draws nothing.
  *  Returns whether it reported anything, beside the path. */
@@ -10,7 +25,7 @@ export function parseUnitD(d: string, onProblem?: (message: string) => void): { 
     ok = false;
     onProblem?.(message);
   });
-  if (path.kind === 'polygon' && path.commands.every((c) => c === PATH_M || c === PATH_Z)) {
+  if (!draws(path)) {
     ok = false;
     onProblem?.('it draws nothing');
   }
