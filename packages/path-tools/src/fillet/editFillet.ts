@@ -21,7 +21,7 @@ import {
 import { editingLayer, inPlane, pathOperationTags, type EditAnchorsDep } from '@weasel-js/core';
 import { createPathEditPreview } from '../pathEdit/editAnchors/preview';
 import { icon } from '../icons.gen';
-import { framesByIndex, sameCorners, withCornerRadii } from './cornerRadii';
+import { framesByIndex, withCornerRadii } from './cornerRadii';
 import type {} from '../actionParamSchema';
 
 /** The shape a corner with no spec yet takes. */
@@ -110,9 +110,9 @@ export const editFilletAction = inPlane(defineAction({
         return Math.max(0, pressed.trim + along / Math.cos(pressed.halfAngle));
       };
       const id = dep.editingId;
-      // Committed only when it stores corners other than the origin's.
+      // Committed only when some corner draws other than the origin's.
       const commit = (path: PolygonPath): void => {
-        if (!sameCorners(path, origin)) dep.applyEdit(id, path, LABEL);
+        if (path !== origin) dep.applyEdit(id, path, LABEL);
       };
       let current: PolygonPath = origin;
       let trim = pressed.trim;

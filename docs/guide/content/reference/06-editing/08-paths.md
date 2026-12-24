@@ -420,11 +420,12 @@ radius, kept on the path's `corners` by flat anchor index.
 |---|---|---|---|
 | `editFillet` ("Fillet radius") | Drag a corner widget (`fillet:N`) | `shape` (`'round'`, `DEFAULT_FILLET_SHAPE`) | The drag along the corner's bisector sets the radius, clamped to the room the neighboring corners leave. Pressing a selected anchor's widget sets every selected corner. A corner with no shape yet takes `shape`. |
 | `setFillets` | none (a panel's action) | `shape`, `radius` | Sets the selected corners' shape, radius, or both; each is kept when absent, except that a shape given to a sharp corner also gives it a radius. |
-| `cycleFillet` ("Next fillet shape") | none | `share` (0.25, `DEFAULT_FILLET_TRIM_SHARE`) | Steps every selected corner to the keyword after the first one's shape, keeping radii; a sharp corner gets `share` of its room. |
+| `cycleFillet` ("Next fillet shape") | none | `share` (0.25, `DEFAULT_FILLET_TRIM_SHARE`) | Steps every selected corner to the keyword after the first one's shape, keeping radii; a sharp corner gets `share` of its room, as far as the cuts beside it leave it. |
 
-The keywords (`FILLET_SHAPE_OPTIONS`) are `square`, `squircle`, `round`, `bevel`, `scoop`, and `notch`. Every radius
-stored is the one drawn: two targets on one edge split it by what each can take. The widgets (`FilletWidgetStyle`:
-`fill`, `stroke`, default path edit's anchor colors) stand `FILLET_WIDGET_STANDOFF_PX` (14) screen px inside each
+The keywords (`FILLET_SHAPE_OPTIONS`) are `square`, `squircle`, `round`, `bevel`, `scoop`, and `notch`. A radius
+asked for is stored as it is drawn: two targets on one edge split it by what each can take. Every other corner keeps the
+cut it draws, and a neighbor that stores a larger radius than it draws has it lowered only where it would otherwise
+grow. The widgets (`FilletWidgetStyle`: `fill`, `stroke`, default path edit's anchor colors) stand `FILLET_WIDGET_STANDOFF_PX` (14) screen px inside each
 corner, show while chrome shows `path-edit.fillets`, which is on by default, and are skipped on anchors too flat to
 turn. `useFilletControls(scene, selection)` drives a corner panel from `FILLET_CONTROLS`, writing through
 `setFillets`; a `PathEditStore` serves as its `selection`.
