@@ -13,7 +13,7 @@ import { dependencyIdsOf } from './dependents';
 import { resolveDerivedPath } from './derivedPath';
 import { inheritedPaintIn, type InheritedPaint } from './inheritedPaint';
 import { documentOf, isDocument } from './documentOf';
-import { nodeAsShown, shownLookup } from './nodeAsShown';
+import { nodeAsShown, nodeAsStored, shownLookup } from './nodeAsShown';
 import { dropPoseKeyedMemoSlots, nodeMemo } from './nodeMemo';
 import type { Path } from '@weasel-js/geom';
 import { createPart } from '@weasel-js/registry';
@@ -323,7 +323,7 @@ class SceneDep<TPose> implements DerivedDep<TPose> {
 /** `node` as `reading` reads it: with the data an override shows it with in the effective
  *  reading, as stored in the document one. */
 function shownIn<TPose>(source: PoseSource<TPose>, node: PosedNode<TPose>, reading: Reading): PosedNode<TPose> {
-  return reading === 'effective' ? nodeAsShown(source.overrides, node) : node;
+  return reading === 'effective' ? nodeAsShown(source.overrides, node) : nodeAsStored(node);
 }
 
 function poseIn<TPose>(
