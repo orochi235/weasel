@@ -180,7 +180,15 @@
   justify-content: space-between;
 }
 
+/* A name too long for its row is cut short, so the page stays in view. */
+.stoat-list-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .stoat-list-page {
+  flex-shrink: 0;
   color: var(--wzl-fg-muted);
   font-size: var(--wzl-font-size-xs);
 }
