@@ -28,6 +28,7 @@ import { DRAW_MENU_CONTRIBUTIONS, DRAW_MENU_TITLES } from './menuBar';
 import type { UseModalityReturn } from './modality/useModality';
 import { useModeId } from '@weasel-js/modes/react';
 import { useLoupeSource } from './pageLayers';
+import { useDrawEnteredGroup } from './modality/enteredGroup';
 import { useDrawPrefsDialog } from './drawPrefsDialog';
 import { drawPrefs, usePref } from './prefs';
 import { RegistryEnumSourcesContext } from './registry/RegistrySelect';
@@ -105,7 +106,10 @@ export function Editor({ scene, selection, modality }: EditorProps): ReactElemen
     canvasRef.current = api;
     setCanvasReady(api !== null);
   }, []);
-  const loupeSource = useLoupeSource(scene, pages.placed, doc.backgroundColor);
+  // One entered group, shared: the workspace dims and exits it, and the loupe and eyedropper draw under its dim.
+  const group = useDrawEnteredGroup(scene);
+  const loupeScopes = useMemo(() => ({ scoping: modality.scopingDim, group: group.scope }), [modality.scopingDim, group.scope]);
+  const loupeSource = useLoupeSource(scene, pages.placed, doc.backgroundColor, loupeScopes);
 
   const surfaceHost = useEditorSurfaceHost({ scene, selection, measurements, doc, filletSelection: modality.pathEdit });
 
@@ -166,6 +170,7 @@ export function Editor({ scene, selection, modality }: EditorProps): ReactElemen
                       selection={selection}
                       measurements={measurements}
                       modality={modality}
+                      group={group}
                       hostRef={hostRef}
                       textEdit={textEdit}
                       view={view}

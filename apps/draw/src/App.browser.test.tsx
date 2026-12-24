@@ -8,7 +8,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { ActionsProvider, DepRegistryProvider, SelectionContextProvider } from '@weasel-js/core';
 import '@weasel-js/theme/tokens.css';
 import { App } from './App';
-import { DOC_KEY } from './docPersistence';
+import { FILENAME_KEY } from './docPersistence';
 import { LS_KEY } from './sceneLoading';
 import { withIcons as WithIcons } from './testIcons';
 
@@ -160,7 +160,7 @@ describe('WeaselDraw', () => {
     await mountApp();
     await expect.poll(() => localStorage.getItem(LS_KEY)).toContain('starter-1');
     await expect.poll(() => localStorage.getItem(LS_KEY)).toContain('"pageRun"');
-    await expect.poll(() => localStorage.getItem(DOC_KEY)).toContain('untitled.svg');
+    await expect.poll(() => localStorage.getItem(FILENAME_KEY)).toContain('untitled.svg');
   });
 
   it('selects the starter rect on a click', async () => {
@@ -255,5 +255,38 @@ describe('WeaselDraw pages', () => {
     await expect.poll(lit).toBe(1);
     key('PageUp');
     await expect.poll(lit).toBe(0);
+  });
+});
+
+describe('WeaselDraw layout', () => {
+  it('scrolls the body row sideways in a window too narrow for its floors, so Properties can be reached', async () => {
+    await page.viewport(360, 800);
+    const { canvas } = await mountApp();
+    const body = document.querySelector<HTMLElement>('.wd-body')!;
+    const properties = document.querySelector<HTMLElement>('.wd-sidebar.right')!;
+    expect(body.scrollWidth).toBeGreaterThan(body.clientWidth);
+    body.scrollLeft = body.scrollWidth;
+    const box = properties.getBoundingClientRect();
+    expect(box.right).toBeLessThanOrEqual(window.innerWidth + 0.5);
+    expect(box.left).toBeGreaterThanOrEqual(-0.5);
+    expect(canvas.isConnected).toBe(true);
+    expect(body.scrollHeight).toBeLessThanOrEqual(body.clientHeight);
+  });
+
+  it('rings the canvas when the keyboard reaches it, and not when a click focuses it', async () => {
+    const { canvas } = await mountApp();
+    const ring = (): string => getComputedStyle(canvas).outlineStyle;
+    const drawings = page.getByLabelText('Drawing');
+    await userEvent.click(drawings.nth(drawings.elements().indexOf(canvas)), { position: { x: 4, y: 4 } });
+    expect(document.activeElement, 'focused by the click').toBe(canvas);
+    expect(ring(), 'after the click').toBe('none');
+    await userEvent.keyboard('v');
+    expect(document.activeElement).toBe(canvas);
+    expect(ring(), 'after a shortcut key').toBe('none');
+    canvas.blur();
+    document.querySelector<HTMLElement>('.wd-sidebar.left button')!.focus();
+    for (let i = 0; i < 200 && document.activeElement !== canvas; i++) await userEvent.tab();
+    expect(document.activeElement).toBe(canvas);
+    expect(ring()).toBe('solid');
   });
 });

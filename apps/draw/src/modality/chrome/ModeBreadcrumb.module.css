@@ -16,7 +16,15 @@
   z-index: var(--wzl-z-toolbar);
 }
 
-.name { font-weight: var(--wzl-font-weight-bold); }
-.sep { color: var(--wzl-fg-subtle); }
-.label { color: var(--wzl-fg-muted); }
+.name { font-weight: var(--wzl-font-weight-bold); flex-shrink: 0; }
+.sep { color: var(--wzl-fg-subtle); flex-shrink: 0; }
+/* Labels give up width first, so a long name never pushes the buttons out of the bar. */
+.label {
+  color: var(--wzl-fg-muted);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.action { flex-shrink: 0; }
 .spacer { flex: 1; }

@@ -1,8 +1,7 @@
 import { reloadOnStaleChunks } from '@shared/chunkReload';
 import '@weasel-js/theme/tokens.css';
 import '@weasel-js/theme/fonts.css';
-import { StrictMode, Suspense, lazy, use, useState } from 'react';
-import { useWindowEvent } from '@weasel-js/react';
+import { StrictMode, Suspense, use } from 'react';
 import { createRoot } from 'react-dom/client';
 import { IconRegistryProvider } from '@weasel-js/icons/react';
 import { AmbientContributionsProvider, WeaselProvider } from '@weasel-js/core';
@@ -18,24 +17,13 @@ import { registerDefaultFont } from '@shared/defaultFont';
 import { migrateLegacyPanelFlags } from './surfaces/surfaceState';
 import { drawPrefs, importLegacyPrefs } from './prefs';
 import { openSession } from './openSession';
+import { DevRouteSurface, useDevRoute } from './devRouter';
 
 reloadOnStaleChunks();
 const ICON_VARIANTS = {
   all: () => import('virtual:weasel-icons/all'),
   draw: () => import('virtual:weasel-icons/draw'),
 };
-
-// The dev surfaces are only reachable at `#/dev/*`, and `RegistryInspector`
-// reaches `dev/sourceLookup`, which embeds an index of every export in the kit.
-// Importing them statically put all of that in the entry bundle for every
-// visitor who never opens them.
-const ToolkitBuilder = lazy(() =>
-  import('./dev/ToolkitBuilder').then((m) => ({ default: m.ToolkitBuilder })));
-const RegistryInspector = lazy(() =>
-  import('./dev/RegistryInspector').then((m) => ({ default: m.RegistryInspector })));
-
-const AssetsPage = lazy(() =>
-  import('./dev/AssetsPage').then((m) => ({ default: m.AssetsPage })));
 
 // --8<-- [start:session-opened]
 // The scene is made from the session's records, which read synchronously only once open: the editor waits on them
@@ -70,32 +58,20 @@ import.meta.hot?.dispose(() => {
 importLegacyPrefs(drawPrefs());
 migrateLegacyPanelFlags();
 
-/** Hash-based router: `#/dev/toolkits` mounts ToolkitBuilder, `#/dev/registry`
- *  the bundle inspector, `#/dev/assets` the asset editor, anything else
- *  the main App, whose `<EditorShell>` mounts the kit's providers. The dev
- *  surfaces get theirs from a `<WeaselProvider>`. */
+/** Hash-based router: a hash naming one of `DEV_SURFACES` mounts that dev page, anything else the main App, whose
+ *  `<EditorShell>` mounts the kit's providers. The dev surfaces get theirs from a `<WeaselProvider>`. */
 function Root() {
-  const [hash, setHash] = useState(() => window.location.hash);
-  useWindowEvent('hashchange', () => setHash(window.location.hash));
-  // The inspector is read rather than worked in, so it sets its text a density up.
-  const inspector = hash.startsWith('#/dev/registry');
-  const dev = hash.startsWith('#/dev/toolkits') ? (
-    <ToolkitBuilder />
-  ) : inspector ? (
-    <RegistryInspector />
-  ) : hash.startsWith('#/dev/assets') ? (
-    <AssetsPage />
-  ) : null;
+  const route = useDevRoute();
   // The dev surfaces' canvases have no shell to give them devtools; the app's `<EditorShell>` does.
-  const surface = dev ? (
+  const surface = route ? (
     <WeaselProvider>
-      <AmbientContributionsProvider contributions={DEV_DEVTOOLS}>{dev}</AmbientContributionsProvider>
+      <AmbientContributionsProvider contributions={DEV_DEVTOOLS}><DevRouteSurface route={route} /></AmbientContributionsProvider>
     </WeaselProvider>
   ) : <SessionApp />;
   return (
     <ColorModeProvider>
       {(mode) => (
-        <ThemeProvider theme={drawTheme} selection={{ mode, ...(inspector ? { density: 'roomy' } : {}) }}>
+        <ThemeProvider theme={drawTheme} selection={{ mode, ...(route?.roomy ? { density: 'roomy' } : {}) }}>
           <Suspense fallback={null}>{surface}</Suspense>
         </ThemeProvider>
       )}

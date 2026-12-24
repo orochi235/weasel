@@ -60,7 +60,12 @@ export interface WeaselDrawData extends TextFrameData {
 }
 
 // A drawing lays out its text with no canvas too: an export, or a document reopened and derived before one mounts.
-registerNodeShape(TEXT_PAINTER);
+// Vite runs dispose handlers only for the module that accepts an update, so a hot re-evaluation releases the
+// registration its last evaluation left in `hot.data` before making its own.
+const hot = import.meta.hot;
+(hot?.data as { releaseTextPainter?: () => void } | undefined)?.releaseTextPainter?.();
+const releaseTextPainter = registerNodeShape(TEXT_PAINTER);
+if (hot) hot.data.releaseTextPainter = releaseTextPainter;
 
 /** The functions a draw document's nodes name by key, for the scene and for
  *  reading a saved document back: a group's hug of its members, a symmetry

@@ -1,7 +1,8 @@
 import type { Paint } from '@weasel-js/core';
+import { INHERIT, type Inherit } from '@weasel-js/paint';
 import { useActionEdit } from '@weasel-js/ui/components/ActionEdit';
 import { PaintInput } from '@weasel-js/ui/components/PaintInput';
-import { nestedPaintValue, type LeafContext, type LeafRenderer } from '@weasel-js/ui/components/PanelCells';
+import { nestedPaintState, type LeafContext, type LeafRenderer } from '@weasel-js/ui/components/PanelCells';
 
 /** The actions a paint leaf writes through. */
 type PaintActionId = 'setFill' | 'setStroke';
@@ -15,17 +16,24 @@ export function wdPaintRenderer(actionId: PaintActionId): LeafRenderer {
   return (ctx) => <WdPaintLeaf ctx={ctx} actionId={actionId} />;
 }
 
-/** A fill's or a stroke's paint: the paint, None, or Mixed. */
+/** The action's params for a paint the control wrote. PaintInput writes only a paint or None; Inherit goes through
+ *  the leaf's `inherit.set`, never the action. */
+const paintParams = (paint: Paint | Inherit | null | undefined) => ({ paint: paint === INHERIT ? null : paint ?? null });
+
+/** A fill's or a stroke's paint: the paint, None, Inherit, or Mixed. */
 export function WdPaintLeaf({ ctx, actionId }: { ctx: LeafContext; actionId: PaintActionId }) {
-  const edit = useActionEdit(actionId, (paint: Paint | null | undefined) => ({ paint: paint ?? null }), nestedPaintValue(ctx));
+  const { value, mixed, inherit } = nestedPaintState(ctx);
+  const edit = useActionEdit(actionId, paintParams, value);
   return (
     <PaintInput
       subject={ctx.selectionKey}
       value={edit.shown}
-      mixed={ctx.mixed}
+      mixed={mixed}
+      {...(inherit ? { inherit } : {})}
       aria-label={ctx.pref.name}
       onInput={edit.onInput}
       onChange={edit.onChange}
+      onCancel={edit.onCancel}
     />
   );
 }

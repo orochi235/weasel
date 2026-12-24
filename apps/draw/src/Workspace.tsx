@@ -14,7 +14,7 @@ import { NoticesPublisher } from './NoticesPublisher';
 import { drawToolOptionValues } from './toolOptions';
 import type { DrawScene, WeaselDrawData, WeaselDrawLayer, WeaselDrawPose } from './drawDocument';
 import { ModeBreadcrumb } from './modality/chrome/ModeBreadcrumb';
-import { canvasAlphaFor, useDrawEnteredGroup, useEnteredGroupLabel } from './modality/enteredGroup';
+import { canvasAlphaFor, useEnteredGroupLabel, type DrawEnteredGroup } from './modality/enteredGroup';
 import { useCanvasModes, useModeTargetLabel } from './modality/useCanvasModes';
 import type { UseModalityReturn } from './modality/useModality';
 import { useModeId } from '@weasel-js/modes/react';
@@ -51,6 +51,8 @@ export interface WorkspaceProps {
   /** Which measurement is picked; the measurements are nodes on the annotation layer. */
   measurements: Measurements;
   modality: UseModalityReturn;
+  /** The entered group, which the loupe's source shares. */
+  group: DrawEnteredGroup;
   /** The `.wd-canvas-host` element, which the text-edit overlay and the toasts mount in. */
   hostRef: RefObject<HTMLDivElement | null>;
   textEdit: UseSceneTextEditReturn;
@@ -59,7 +61,8 @@ export interface WorkspaceProps {
   /** The workspace's measured size, which the canvas fills. */
   hostDims: { width: number; height: number };
   pages: DocPages;
-  /** The page the grid, the symmetry center and the mode tint go by: the one in view, or the last that was. */
+  /** The page the grid, the symmetry center and the mode tint's strips go by: the one in view, or the last that was.
+   *  The tint leaves every page in `pages` uncovered. */
   shownPage: Pick<PlacedPage, 'x' | 'y' | 'width' | 'height'> & { id?: string };
   /** Fits the view to the shown page, for `viewport.recenter`. */
   recenter: () => void;
@@ -89,21 +92,23 @@ export function Workspace(props: WorkspaceProps): ReactElement {
   const spacingHints = useSpacingHints();
   const pathOverlays = usePathOverlays();
   const symmetry = useSymmetry(scene, page);
-  const group = useDrawEnteredGroup(scene);
+  const { group } = props;
   const groupLabel = useEnteredGroupLabel(group, scene);
   const leaveAll = group.entered.leaveAll;
   const groupCrumb = useMemo(
     () => (groupLabel === null ? null : { label: groupLabel, onExit: leaveAll }),
     [groupLabel, leaveAll],
   );
-  // The mode tint covers the workspace around the page, not the page itself.
+  // The mode tint covers the workspace around the pages, not the pages themselves.
   // Bolder than the modes' own 0.12 so it reads through the stripes.
+  const placedPages = props.pages.placed;
   const workspaceTint = useMemo(() => createWorkspaceTintLayer({
     registry: machine.registry,
     page: () => ({ x: page.x, y: page.y, width: page.width, height: page.height }),
+    pages: () => placedPages,
     intensity: 0.4,
     fallback: group.tint,
-  }), [machine, page.x, page.y, page.width, page.height, group.tint]);
+  }), [machine, page.x, page.y, page.width, page.height, placedPages, group.tint]);
 
   const modeId = useModeId(machine);
   const targetLabel = useModeTargetLabel(machine, scene);

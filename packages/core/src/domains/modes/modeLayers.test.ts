@@ -119,6 +119,50 @@ describe('createWorkspaceTintLayer', () => {
     expect(draw(off)).toEqual(draw(none));
   });
 
+  describe('over several pages', () => {
+    const SHOWN = { x: 50, y: 20, width: 40, height: 60 };
+    const OTHER = { x: 120, y: 20, width: 40, height: 60 };
+    type Box = { x: number; y: number; width: number; height: number };
+    const area = (rects: readonly Box[]) => rects.reduce((sum, r) => sum + r.width * r.height, 0);
+    const overlaps = (a: Box, b: Box) =>
+      Math.min(a.x + a.width, b.x + b.width) > Math.max(a.x, b.x) && Math.min(a.y + a.height, b.y + b.height) > Math.max(a.y, b.y);
+    const layerFor = (mode: string, pages: readonly Box[], page: Box = SHOWN) =>
+      createWorkspaceTintLayer({ registry: createModeRegistry({ modes: MODES, initial: mode }), page: () => page, pages: () => pages });
+
+    it.each(['wash', 'rise'])('leaves every visible page uncovered, in a %s tint', (mode) => {
+      const rects = draw(layerFor(mode, [SHOWN, OTHER])).map((c) => c.path);
+      for (const r of rects) expect(overlaps(r, SHOWN) || overlaps(r, OTHER)).toBe(false);
+      expect(area(rects)).toBe(200 * 100 - 2 * 40 * 60);
+    });
+
+    it('keeps each cut strip fading toward the shown page', () => {
+      const cmds = draw(layerFor('rise', [SHOWN, OTHER]));
+      const right = cmds.filter((c) => c.path.x >= 90 && c.path.y >= 20 && c.path.y + c.path.height <= 80);
+      expect(right.length).toBeGreaterThan(1);
+      for (const c of right) expect(c.fill).toMatchObject({ paint: { from: { x: 200, y: 0 }, to: { x: 90, y: 0 } } });
+    });
+
+    it('paints one page exactly as it does with no page list', () => {
+      const one = createWorkspaceTintLayer({ registry: createModeRegistry({ modes: MODES, initial: 'rise' }), page: () => SHOWN });
+      expect(draw(layerFor('rise', [SHOWN]))).toEqual(draw(one));
+    });
+
+    it('leaves another page uncovered with the shown one scrolled out of view', () => {
+      const rects = draw(layerFor('wash', [OTHER], { x: 500, y: 500, width: 10, height: 10 })).map((c) => c.path);
+      for (const r of rects) expect(overlaps(r, OTHER)).toBe(false);
+      expect(area(rects)).toBe(200 * 100 - 40 * 60);
+    });
+
+    it('cuts overlapping pages out once, painting no part twice', () => {
+      const overlapping = { x: 70, y: 40, width: 60, height: 50 };
+      const rects = draw(layerFor('wash', [SHOWN, overlapping])).map((c) => c.path);
+      for (const r of rects) expect(overlaps(r, SHOWN) || overlaps(r, overlapping)).toBe(false);
+      for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) expect(overlaps(rects[i]!, rects[j]!)).toBe(false);
+      const union = 40 * 60 + 60 * 50 - 20 * 40;
+      expect(area(rects)).toBe(200 * 100 - union);
+    });
+  });
+
   it('is a screen-space layer that follows the registry', () => {
     const registry = createModeRegistry({ modes: MODES, initial: 'plain' });
     const layer = createWorkspaceTintLayer({ registry });

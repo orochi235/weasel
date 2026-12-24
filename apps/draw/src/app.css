@@ -9,6 +9,9 @@
   display: flex;
   flex: 1;
   min-height: 0;
+  /* Scrolls sideways once the sidebars' and stage's floors no longer fit the window, so no panel is cut off. */
+  overflow-x: auto;
+  overflow-y: hidden;
 }
 
 /* --- Toolbar dock: the strip's toolbars in a row under the action bar, round
@@ -148,12 +151,16 @@
   height: 100%;
 }
 
-/* The kit's <Canvas> sets tabIndex={0} so keyboard events work. Suppress
-   the browser's default focus ring — the canvas is always the focused
-   surface during interaction, so the ring is visual noise. */
-.wd-canvas-host canvas:focus,
-.wd-canvas-host canvas:focus-visible {
+/* The kit's <Canvas> sets tabIndex={0} so keyboard events work. A click
+   focuses it on every interaction, so no ring then; reaching it from the
+   keyboard draws one inside its edge. */
+.wd-canvas-host canvas:focus {
   outline: none;
+}
+
+.wd-canvas-host canvas:focus-visible {
+  outline: 2px solid var(--wzl-focus-ring);
+  outline-offset: -2px;
 }
 
 /* The status bar's chrome — mono type, panel surface, gap, trailing spacer,
