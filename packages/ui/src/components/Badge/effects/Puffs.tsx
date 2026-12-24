@@ -1,8 +1,8 @@
 import type { EffectModule } from '../bases/types';
 import { finiteOr } from '@weasel-js/registry';
 import { clampParam } from '../shapes/params';
-import { bumpWobble, nearestBump } from './bumps';
-import { rangeMask, type BadgeRangeMaskParams } from './rangeMask';
+import { bumpBreaks, bumpWobble, nearestBump } from './bumps';
+import { rangeBreaks, rangeMask, type BadgeRangeMaskParams } from './rangeMask';
 
 /** What an effect of type `puffs` takes as `params`. */
 export interface BadgePuffsEffectParams extends BadgeRangeMaskParams {
@@ -17,12 +17,16 @@ const DEFAULTS: Required<Omit<BadgePuffsEffectParams, 'range'>> = {
   irregularity: 0,
 };
 
+function puffCount(params: BadgePuffsEffectParams, totalCss: number): number {
+  return Math.max(2, Math.round(totalCss / Math.max(6, finiteOr(params.bumpWidth, DEFAULTS.bumpWidth))));
+}
+
 const Puffs: EffectModule<BadgePuffsEffectParams> = {
   offsetAt: (s, { params, phase, totalCss, perimeterAt }) => {
     const cfg = { ...DEFAULTS, ...params };
     const mask = rangeMask(s, totalCss, cfg.range);
     if (mask === 0) return { dx: 0, dy: 0 };
-    const N = Math.max(2, Math.round(totalCss / Math.max(6, finiteOr(cfg.bumpWidth, DEFAULTS.bumpWidth))));
+    const N = puffCount(cfg, totalCss);
     const { index, offset } = nearestBump(s, totalCss, N, phase + 0.5);
     const t = offset / (totalCss / N) + 0.5;
     const irr = clampParam(finiteOr(cfg.irregularity, DEFAULTS.irregularity), 0, 1, DEFAULTS.irregularity);
@@ -30,6 +34,11 @@ const Puffs: EffectModule<BadgePuffsEffectParams> = {
     const disp = localPy * Math.sin(Math.PI * t) * mask;
     const pt = perimeterAt(s);
     return { dx: pt.nx * disp, dy: pt.ny * disp };
+  },
+  // Neighboring puffs meet at a point, half a puff off each one's center.
+  breaksAt: ({ params, phase, totalCss }) => {
+    const count = puffCount({ ...DEFAULTS, ...params }, totalCss);
+    return [...bumpBreaks(totalCss, count, phase, () => 0), ...rangeBreaks(totalCss, params.range)];
   },
   defaults: DEFAULTS,
 };

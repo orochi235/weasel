@@ -1,6 +1,7 @@
 import type { BaseModule, BaseSampler, PerimeterPoint } from './types';
 import { clampParam, withDefaults } from '../shapes/params';
 import { lerp, trimNumber, wrapPositive } from '@weasel-js/geom';
+import { sortedBreaks, tangentSpan } from '../outlineStations';
 
 /** What `baseParams` takes on a badge whose `base` is `rounded-rect`. */
 export interface BadgeRoundedRectBaseParams {
@@ -80,10 +81,8 @@ function roundedRectPath({ rx, ry }: Corners): string {
   ].join(' ');
 }
 
-type Outline = Pick<BaseSampler, 'perimeterAt' | 'totalCss'> & {
-  /** The CSS lengths at which each edge and corner starts, so a polyline through them keeps every corner. */
-  breaks: number[];
-};
+/** The CSS lengths at which each edge and corner starts, as `breaks`, so a polyline through them keeps every corner. */
+type Outline = Pick<BaseSampler, 'perimeterAt' | 'totalCss' | 'breaks'>;
 
 /** The rounded rect's perimeter, walked by CSS length clockwise from the top edge's left end. */
 function roundedRectOutline({ rx, ry, sx, sy }: Corners): Outline {
@@ -107,7 +106,8 @@ function roundedRectOutline({ rx, ry, sx, sy }: Corners): Outline {
   const totalCss = cum[cum.length - 1];
 
   const perimeterAt = (s: number): PerimeterPoint => {
-    const sm = wrapPositive(s, totalCss);
+    // The start is the end of the last corner, so it is read, like every break, from the side arriving.
+    const sm = wrapPositive(s, totalCss) || totalCss;
     let segIdx = 0;
     while (segIdx < segments.length - 1 && sm > cum[segIdx + 1]) segIdx++;
     const local = sm - cum[segIdx];
@@ -148,7 +148,7 @@ function roundedRectOutline({ rx, ry, sx, sy }: Corners): Outline {
     }
     return { x: 0, y: 0, nx: 0, ny: -1 };
   };
-  return { perimeterAt, totalCss, breaks: cum.slice(0, -1) };
+  return { perimeterAt, totalCss, breaks: sortedBreaks(cum.slice(0, -1), totalCss) };
 }
 
 /**
@@ -197,9 +197,9 @@ function pinchedSampler({ perimeterAt, totalCss, breaks }: Outline, pinch: numbe
     const pt = perimeterAt(sm);
     const x = pt.x;
     const y = pinchY(pt.x, pt.y);
-    const eps = totalCss / 480;
-    const a = warped(sm - eps);
-    const b = warped(sm + eps);
+    const [from, to] = tangentSpan(sm, breaks, totalCss, totalCss / 480);
+    const a = warped(from);
+    const b = warped(to);
     const tx = (b.x - a.x) / sx;
     const ty = (b.y - a.y) / sy;
     const tl = Math.hypot(tx, ty);
@@ -207,7 +207,8 @@ function pinchedSampler({ perimeterAt, totalCss, breaks }: Outline, pinch: numbe
     if (tl < 1e-9) return { x, y, nx: pt.nx, ny: pt.ny };
     return { x, y, nx: ty / tl, ny: -tx / tl };
   };
-  return { bodyPath, perimeterAt: pinchedAt, totalCss: pinchedTotal };
+  const pinchedBreaks = sortedBreaks(breaks.map((b) => cum[at.indexOf(b)]), pinchedTotal);
+  return { bodyPath, perimeterAt: pinchedAt, totalCss: pinchedTotal, breaks: pinchedBreaks };
 }
 
 const RoundedRect: BaseModule<BadgeRoundedRectBaseParams> = {

@@ -71,4 +71,20 @@ describe('composeOutline', () => {
     const p = outline.perimeterAt(5);
     expect(Number.isFinite(p.x) && Number.isFinite(p.y)).toBe(true);
   });
+
+  it('draws a crawling spike at its full height wherever it falls against the samples', () => {
+    const box = { width: 150, height: 75 };
+    const square = polygonSampler([[0, 0], [100, 0], [100, 100], [0, 100]], box.width, box.height);
+    const spikes = [{ type: 'spikes' as const, params: { count: 48, baseWidth: 3, length: 10, vertScale: 1 } }];
+    for (let phase = 0; phase < 1; phase += 0.07) {
+      const top = Math.min(...pointsOf(composeOutline(square, spikes, 0, box, phase).bodyPath).map(([, y]) => y));
+      expect(top).toBeCloseTo((-10 * 100) / box.height, 6);
+    }
+  });
 });
+
+type Pt = [number, number];
+
+function pointsOf(d: string): Pt[] {
+  return [...d.matchAll(/[ML] (\S+) (\S+)/g)].map((m) => [Number(m[1]), Number(m[2])]);
+}

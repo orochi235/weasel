@@ -2,8 +2,8 @@ import type { EffectModule } from '../bases/types';
 import { OUTLINE_SAMPLES } from '../composeOutline';
 import { finiteOr } from '@weasel-js/registry';
 import { clampParam, repeatCount } from '../shapes/params';
-import { bumpWobble, nearestBump } from './bumps';
-import { rangeMask, type BadgeRangeMaskParams } from './rangeMask';
+import { bumpBreaks, bumpWobble, nearestBump } from './bumps';
+import { rangeBreaks, rangeMask, type BadgeRangeMaskParams } from './rangeMask';
 
 /** What an effect of type `spikes` takes as `params`. */
 export interface BadgeSpikesEffectParams extends BadgeRangeMaskParams {
@@ -39,6 +39,18 @@ const DEFAULTS: Required<Omit<BadgeSpikesEffectParams, 'range'>> = {
   cornerCompensation: 1,
 };
 
+/** How many spikes run round `totalCss`, how far apart, and how far each reaches either side of its center; null for none. */
+function spikeLayout(params: BadgeSpikesEffectParams, totalCss: number) {
+  const baseWidth = finiteOr(params.baseWidth ?? DEFAULTS.baseWidth, DEFAULTS.baseWidth);
+  if (baseWidth <= 0) return null;
+  const count = repeatCount(params.count ?? DEFAULTS.count, 3);
+  const step = totalCss / count;
+  // A spike spans a few outline samples, so it stays visible wherever a reader samples it, and ends
+  // before its neighbor begins.
+  const narrowest = (2 * totalCss) / OUTLINE_SAMPLES;
+  return { count, step, halfBase: Math.min(step / 2, Math.max(narrowest, baseWidth / 2)) };
+}
+
 const Spikes: EffectModule<BadgeSpikesEffectParams> = {
   offsetAt: (s, { params, phase, totalCss, perimeterAt }) => {
     const given = { ...DEFAULTS, ...params };
@@ -52,13 +64,9 @@ const Spikes: EffectModule<BadgeSpikesEffectParams> = {
       cornerCompensation: clampParam(finiteOr(given.cornerCompensation, DEFAULTS.cornerCompensation), 0, 1, DEFAULTS.cornerCompensation),
     };
     const mask = rangeMask(s, totalCss, given.range);
-    if (mask === 0 || cfg.baseWidth <= 0) return { dx: 0, dy: 0 };
-    const N = repeatCount(given.count, 3);
-    const step = totalCss / N;
-    // A spike spans a few outline samples, so it cannot fall between them as it crawls, and ends
-    // before its neighbor begins.
-    const narrowest = (2 * totalCss) / OUTLINE_SAMPLES;
-    const halfBase = Math.min(step / 2, Math.max(narrowest, cfg.baseWidth / 2));
+    const layout = spikeLayout(given, totalCss);
+    if (mask === 0 || !layout) return { dx: 0, dy: 0 };
+    const { count: N, step, halfBase } = layout;
     const { index, center: sc, offset: ds } = nearestBump(s, totalCss, N, phase);
     if (Math.abs(ds) > halfBase) return { dx: 0, dy: 0 };
     // Triangular: peak at ds=0, zero at the base edges.
@@ -95,6 +103,11 @@ const Spikes: EffectModule<BadgeSpikesEffectParams> = {
     const peak = Math.max(0, cfg.length * scale * irrMult);
     const lenCss = (peak / (1 + cfg.cornerCompensation * kappa * peak)) * t * mask;
     return { dx: dirX * lenCss, dy: dirY * lenCss };
+  },
+  breaksAt: ({ params, phase, totalCss }) => {
+    const layout = spikeLayout(params, totalCss);
+    if (!layout) return [];
+    return [...bumpBreaks(totalCss, layout.count, phase, () => layout.halfBase), ...rangeBreaks(totalCss, params.range)];
   },
   defaults: DEFAULTS,
 };

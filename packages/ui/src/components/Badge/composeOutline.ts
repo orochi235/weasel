@@ -1,51 +1,57 @@
 import { trimNumber, wrapPositive } from '@weasel-js/geom';
-import type { BaseSampler } from './bases/types';
+import type { BaseSampler, PerimeterPoint } from './bases/types';
 import { EFFECTS, effectParams, type BadgeEffectSpec } from './effects';
+import { sortedBreaks, stationsOf, tangentSpan } from './outlineStations';
 import { registryEntry } from './registryEntry';
 
-/** How many points a composed outline is drawn with, evenly spaced along its length. */
+/** How many points a composed outline is drawn with, evenly spaced along its length, beside its breaks. */
 export const OUTLINE_SAMPLES = 600;
 const SAMPLES = OUTLINE_SAMPLES;
 
 interface Box { width: number; height: number }
+type Pt = { x: number; y: number };
 
 /** A rectangle inside a box, in CSS px from the box's top left. */
 export interface Held { left: number; top: number; right: number; bottom: number }
 
-function closedPath(at: (sCss: number) => { x: number; y: number }, totalCss: number): string {
+function closedPath(at: (sCss: number) => Pt, stations: readonly number[]): string {
   let d = '';
-  for (let i = 0; i < SAMPLES; i++) {
-    const p = at((i / SAMPLES) * totalCss);
+  for (let i = 0; i < stations.length; i++) {
+    const p = at(stations[i]);
     d += `${i === 0 ? 'M' : ' L'} ${trimNumber(p.x, 3)} ${trimNumber(p.y, 3)}`;
   }
   return `${d} Z`;
 }
 
+interface Moved { pt: PerimeterPoint; dx: number; dy: number }
 
 /**
- * Where `bloat` and every perimeter-warping effect move the point of `base` at arc length
- * `s`, in CSS px, with the point itself. Each effect's offset is summed, so stacked effects
- * compose additively. Null when nothing moves the outline.
+ * Where `bloat` and every perimeter-warping effect move the point of `base` at arc length `s`, in
+ * CSS px, with the point itself, and where the effects turn the outline sharply. Each effect's
+ * offset is summed, so stacked effects compose additively, and a net inward move stops at
+ * `inwardLimit`, so the outline is never pushed through itself. Null when nothing moves the outline.
  */
 function displacer(base: BaseSampler, effects: readonly BadgeEffectSpec[] | undefined, bloatCss: number, phase: number) {
+  const totalCss = base.totalCss;
   const offsetMods = (effects ?? []).flatMap((eff) => {
     const mod = registryEntry(EFFECTS, eff.type);
     if (!mod?.offsetAt) return [];
-    return [{ offsetAt: mod.offsetAt, params: effectParams(eff) }];
+    return [{ offsetAt: mod.offsetAt, breaksAt: mod.breaksAt, ctx: { params: effectParams(eff), phase, totalCss, perimeterAt: base.perimeterAt } }];
   });
   if (offsetMods.length === 0 && bloatCss === 0) return null;
-  const totalCss = base.totalCss;
-  return (sm: number) => {
+  const at = (sm: number): Moved => {
     const pt = base.perimeterAt(sm);
     let dx = pt.nx * bloatCss;
     let dy = pt.ny * bloatCss;
     for (const m of offsetMods) {
-      const o = m.offsetAt(sm, { params: m.params, phase, totalCss, perimeterAt: base.perimeterAt });
+      const o = m.offsetAt(sm, m.ctx);
       dx += o.dx;
       dy += o.dy;
     }
     return { pt, dx, dy };
   };
+  const breaks = sortedBreaks([...base.breaks, ...offsetMods.flatMap((m) => m.breaksAt?.(m.ctx) ?? [])], totalCss);
+  return { at, breaks };
 }
 
 /**
@@ -60,8 +66,8 @@ export function inwardReach(base: BaseSampler, effects: readonly BadgeEffectSpec
   const moved = displacer(base, effects, bloatCss, 0);
   if (!moved) return 0;
   let reach = 0;
-  for (let i = 0; i < SAMPLES; i++) {
-    const { pt, dx, dy } = moved((i / SAMPLES) * base.totalCss);
+  for (const s of stationsOf({ totalCss: base.totalCss, breaks: moved.breaks }, SAMPLES)) {
+    const { pt, dx, dy } = moved.at(s);
     const far = Math.hypot(dx, dy);
     if (far <= reach) continue;
     const x = (pt.x / 100) * box.width + dx;
@@ -85,18 +91,20 @@ export function composeOutline(
   const sx = 100 / box.width;
   const sy = 100 / box.height;
   const totalCss = base.totalCss;
-  const warpedXY = (sCss: number) => {
-    const { pt, dx, dy } = moved(wrapPositive(sCss, totalCss));
+  const warpedXY = (sCss: number): Pt => {
+    const { pt, dx, dy } = moved.at(wrapPositive(sCss, totalCss));
     return { x: pt.x + dx * sx, y: pt.y + dy * sy };
   };
-  // The normal is recomputed from the warped tangent, so decorations follow the
-  // actual bumpy outline.
-  const perimeterAt = (s: number) => {
+  const breaks = moved.breaks;
+  const stations = stationsOf({ totalCss, breaks }, SAMPLES);
+  // The normal is recomputed from the warped tangent, so decorations follow the actual bumpy
+  // outline; the tangent stops at breaks, so a corner's two sides each keep their own.
+  const perimeterAt = (s: number): PerimeterPoint => {
     const sm = wrapPositive(s, totalCss);
     const pt = warpedXY(sm);
-    const eps = totalCss / (SAMPLES * 2);
-    const wA = warpedXY(sm - eps);
-    const wB = warpedXY(sm + eps);
+    const [from, to] = tangentSpan(sm, breaks, totalCss, totalCss / (SAMPLES * 2));
+    const wA = warpedXY(from);
+    const wB = warpedXY(to);
     // Convert finite-difference tangent back to "CSS px" by un-scaling per-axis.
     const tx = (wB.x - wA.x) / sx;
     const ty = (wB.y - wA.y) / sy;
@@ -105,7 +113,8 @@ export function composeOutline(
     // by sx/sy, the convention base perimeters use.
     return { x: pt.x, y: pt.y, nx: ty / tl, ny: -tx / tl };
   };
-  return { bodyPath: closedPath(warpedXY, totalCss), perimeterAt, totalCss };
+  const bodyPath = closedPath(warpedXY, stations);
+  return { bodyPath, perimeterAt, totalCss, breaks };
 }
 
 /** `outline` pushed `offsetCss` px outward along its normals: the path a focus ring follows. */
@@ -115,14 +124,14 @@ export function offsetOutline(outline: BaseSampler, offsetCss: number, box: Box)
   return closedPath((s) => {
     const pt = outline.perimeterAt(s);
     return { x: pt.x + pt.nx * offsetCss * sx, y: pt.y + pt.ny * offsetCss * sy };
-  }, outline.totalCss);
+  }, stationsOf(outline, SAMPLES));
 }
 
 /** A box around `outline`, in its own viewBox units, grown by `margin` on every side and never smaller than the viewBox's. */
 export function outlineRegion(outline: BaseSampler, margin: number): { x: number; y: number; width: number; height: number } {
   let minX = 0, minY = 0, maxX = 100, maxY = 100;
-  for (let i = 0; i < SAMPLES; i++) {
-    const p = outline.perimeterAt((i / SAMPLES) * outline.totalCss);
+  for (const s of stationsOf(outline, SAMPLES)) {
+    const p = outline.perimeterAt(s);
     if (p.x < minX) minX = p.x;
     if (p.y < minY) minY = p.y;
     if (p.x > maxX) maxX = p.x;
