@@ -1,0 +1,150 @@
+import '@weasel-js/theme/tokens.css';
+import { cleanup, fireEvent, render, within } from '@testing-library/react';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
+import { pixelAt, readCanvas } from '@weasel-js/core/testing/canvasPixels';
+import { Stoat } from './Stoat';
+
+const disk = vi.hoisted(() => ({ file: null as Blob | null }));
+vi.mock('@weasel-js/storage', async (original) => ({
+  ...await original<typeof import('@weasel-js/storage')>(),
+  downloadBlob: (blob: Blob) => { disk.file = blob; },
+  pickFile: async () => (disk.file ? new File([disk.file], 'stoat.json') : null),
+}));
+
+type At = { x: number; y: number };
+type Mods = { shiftKey?: boolean; altKey?: boolean; metaKey?: boolean; ctrlKey?: boolean };
+interface SavedNode {
+  id: string;
+  parent?: string;
+  pose: At & { width: number; height: number };
+  dependsOn?: string[];
+  data?: { role?: string; text?: string };
+}
+
+const START = '#9ecae1';
+/** At 100% the first page's units are the canvas's CSS pixels. These are on it, by what they are on. */
+const ON_START: At = { x: 53, y: 53 };
+const ON_HANDLE: At = { x: 180, y: 80 };
+const ON_WORK: At = { x: 233, y: 53 };
+const EXTEND: Mods = { metaKey: true, ctrlKey: true };
+
+const forget = () => {
+  for (const key of Object.keys(localStorage)) if (key.startsWith('stoat.')) localStorage.removeItem(key);
+};
+beforeEach(async () => {
+  await page.viewport(1200, 900);
+  forget();
+});
+afterEach(async () => {
+  cleanup();
+  vi.restoreAllMocks();
+  disk.file = null;
+  // An unmounting Stoat saves its session at once.
+  await new Promise((done) => setTimeout(done, 50));
+  forget();
+});
+
+function colorAt(canvas: HTMLCanvasElement, at: At): string {
+  const dpr = canvas.width / canvas.getBoundingClientRect().width;
+  const [r, g, b] = pixelAt(canvas, Math.round(at.x * dpr), Math.round(at.y * dpr));
+  return `#${[r, g, b].map((c) => c.toString(16).padStart(2, '0')).join('')}`;
+}
+
+/** Everything a canvas shows, as one string to compare. */
+const look = (canvas: HTMLCanvasElement) => readCanvas(canvas, 0, 0, canvas.width, canvas.height).join();
+
+/** The rect a canvas paints in Start's fill, in CSS pixels, or null while it shows none. */
+function startOn(canvas: HTMLCanvasElement) {
+  const bytes = readCanvas(canvas, 0, 0, canvas.width, canvas.height);
+  const dpr = canvas.width / canvas.getBoundingClientRect().width;
+  let [left, top, right, bottom] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < bytes.length; i += 4) {
+    if (bytes[i] !== 0x9e || bytes[i + 1] !== 0xca || bytes[i + 2] !== 0xe1) continue;
+    const x = (i / 4) % canvas.width;
+    const y = canvas.height - 1 - Math.floor(i / 4 / canvas.width);
+    [left, top, right, bottom] = [Math.min(left, x), Math.min(top, y), Math.max(right, x + 1), Math.max(bottom, y + 1)];
+  }
+  return right < 0 ? null : { left: left / dpr, top: top / dpr, right: right / dpr, bottom: bottom / dpr };
+}
+
+/** Stoat at 100%, with ways to press on either canvas and read what the scene holds. */
+async function atHome() {
+  const view = render(<Stoat />);
+  const canvas = view.container.querySelector('canvas')!;
+  const overview = view.getByRole('group', { name: 'Overview' }).querySelector('canvas')!;
+  const button = (name: string) => view.getByRole('button', { name });
+  const home = async () => {
+    fireEvent.click(button('100%'));
+    await expect.poll(() => colorAt(canvas, ON_START)).toBe(START);
+  };
+  await home();
+  const pointer = (on: HTMLCanvasElement, type: string, at: At, mods: Mods = {}) => {
+    const rect = on.getBoundingClientRect();
+    on.dispatchEvent(new PointerEvent(type, {
+      bubbles: true, cancelable: true, pointerId: 1, pointerType: 'mouse', isPrimary: true, ...mods,
+      button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: rect.left + at.x, clientY: rect.top + at.y,
+    }));
+  };
+  const drag = (on: HTMLCanvasElement, from: At, to: At, mods: Mods = {}) => {
+    pointer(on, 'pointerdown', from, mods);
+    for (let i = 1; i <= 10; i++) {
+      pointer(on, 'pointermove', { x: from.x + ((to.x - from.x) * i) / 10, y: from.y + ((to.y - from.y) * i) / 10 }, mods);
+    }
+    pointer(on, 'pointerup', to, mods);
+  };
+  const click = (on: HTMLCanvasElement, at: At, mods: Mods = {}) => {
+    pointer(on, 'pointerdown', at, mods);
+    pointer(on, 'pointerup', at, mods);
+  };
+  /** Zooms with the wheel, its modifier held, about a canvas point. */
+  const wheel = (on: HTMLCanvasElement, at: At, deltaY: number) => {
+    const rect = on.getBoundingClientRect();
+    on.dispatchEvent(new WheelEvent('wheel', {
+      bubbles: true, cancelable: true, ctrlKey: true, deltaY, clientX: rect.left + at.x, clientY: rect.top + at.y,
+    }));
+  };
+  const tab = (name: string) => fireEvent.click(view.getByRole('tab', { name }));
+  const row = async (name: string) => {
+    tab('Boxes');
+    const list = within(await view.findByRole('listbox', { name: 'Boxes' }));
+    return list.getAllByRole('option').find((option) => option.querySelector('.stoat-list-row')?.firstElementChild?.textContent === name)!;
+  };
+  const select = async (name: string, mods: Mods = {}) => {
+    fireEvent.click(await row(name), mods);
+    await expect.poll(async () => (await row(name)).getAttribute('aria-selected')).toBe('true');
+  };
+  const history = within(view.getByRole('listbox', { name: 'History', hidden: true }));
+  const entries = () => history.queryAllByRole('option', { hidden: true }).map((option) => option.textContent);
+  const status = () => view.getByLabelText('File status').textContent;
+  const saved = async () => {
+    fireEvent.click(button('Save'));
+    return (JSON.parse(await disk.file!.text()) as { scene: { nodes: SavedNode[] } }).scene.nodes;
+  };
+  /** Selects Start, and waits for the canvas to paint its connection handle where the backdrop was. */
+  const showHandle = async () => {
+    const bare = colorAt(canvas, ON_HANDLE);
+    await select('Start');
+    await expect.poll(() => colorAt(canvas, ON_HANDLE)).not.toBe(bare);
+  };
+  return { view, canvas, overview, button, showHandle, drag, click, wheel, tab, select, entries, status, saved };
+}
+
+it('draws a box into the group the canvas has entered, where it was drawn', async () => {
+  const { view, canvas, click, drag, entries, saved } = await atHome();
+  click(canvas, ON_WORK);
+  click(canvas, ON_WORK);
+  await new Promise((done) => setTimeout(done, 100));
+  fireEvent.click(view.getByRole('button', { name: /^Box/ }));
+  const before = entries();
+  // In the gap between Work and Done, clear of every center and edge a box could snap to.
+  drag(canvas, { x: 351, y: 51 }, { x: 389, y: 89 }, { ctrlKey: true });
+  await expect.poll(entries).toEqual([...before, 'Draw box']);
+  const nodes = await saved();
+  const drawn = nodes.find((n) => n.data?.text === 'Drawn')!;
+  const box = nodes.find((n) => n.id === drawn.parent)!;
+  expect(box.parent).toBe('group');
+  // The group's frame starts at (210, 30).
+  expect(box.pose.x).toBeCloseTo(351 - 210, 0);
+  expect(box.pose.y).toBeCloseTo(51 - 30, 0);
+});
