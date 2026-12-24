@@ -142,7 +142,8 @@ function makeActions(get: () => Board, set: (b: Board) => void): Action[] {
           const b = get();
           const hit = boxAt(b, ctx.world.x, ctx.world.y);
           if (!hit) return {};
-          const selected = b.selected.includes(hit.id) ? b.selected : [hit.id];
+          const before = b.selected;
+          const selected = before.includes(hit.id) ? before : [hit.id];
           const origins = new Map(b.boxes.filter((box) => selected.includes(box.id)).map((box) => [box.id, box]));
           set({ ...b, selected });
           const moveBy = (d: { x: number; y: number }) => {
@@ -159,7 +160,12 @@ function makeActions(get: () => Board, set: (b: Board) => void): Action[] {
           return {
             kind: 'move',
             onMove: (c) => moveBy(c.drag?.delta ?? { x: 0, y: 0 }),
-            onEnd: (c, reason) => moveBy(reason === 'cancel' ? { x: 0, y: 0 } : c.drag?.delta ?? { x: 0, y: 0 }),
+            onEnd: (c, reason) => {
+              if (reason !== 'cancel') return moveBy(c.drag?.delta ?? { x: 0, y: 0 });
+              moveBy({ x: 0, y: 0 });
+              const cur = get();
+              set({ ...cur, selected: before.filter((id) => cur.boxes.some((box) => box.id === id)) });
+            },
           };
         },
       },
