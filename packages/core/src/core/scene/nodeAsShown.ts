@@ -6,6 +6,7 @@
  * (`documentOf`), history and `scene.get` never do.
  */
 import { getOwn } from '@weasel-js/registry';
+import { isDocument } from './documentOf';
 import type { NodeId } from './types';
 
 /** What `nodeAsShown` reads of the overrides: a `Scene`'s satisfy it. */
@@ -13,10 +14,16 @@ export interface ShownDataSource {
   read(id: NodeId): { data?(stored: never): unknown } | undefined;
 }
 
-/** Marks a node whose data is already shown. An own enumerable key, so a spread
- *  of the node (`{ ...node, pose }`) carries it, and applying an override to a
- *  copy of a shown node is a no-op however the copy was made. */
+/** Marks a node whose data is already shown, holding the node it was made from.
+ *  An own enumerable key, so a spread of the node (`{ ...node, pose }`) carries
+ *  it: applying an override to a copy of a shown node is a no-op, and
+ *  {@link nodeAsStored} undoes one, however the copy was made. */
 const SHOWN: unique symbol = Symbol('weasel.shownData');
+
+/** The node a shown one was made from, or `undefined` for one not marked. */
+function shownFrom(node: object): { data?: unknown } | undefined {
+  return Object.hasOwn(node, SHOWN) ? (node as { [SHOWN]: { data?: unknown } })[SHOWN] : undefined;
+}
 
 interface Held {
   stored: unknown;
@@ -33,13 +40,14 @@ const shownCopies = new WeakMap<object, Held>();
  * `node` with its `data` replaced by what its override's `data` answers from
  * it, or `node` itself when nothing overrides its data or its data is already
  * shown. The same object while the stored node, its data and the override's
- * function are unchanged.
+ * function are unchanged. Under a `documentOf` view's overrides, which show
+ * nothing, a node already shown is answered as {@link nodeAsStored} has it.
  */
 export function nodeAsShown<TNode extends { id: NodeId; data?: unknown }>(
   overrides: ShownDataSource,
   node: TNode,
 ): TNode {
-  if (Object.hasOwn(node, SHOWN)) return node;
+  if (Object.hasOwn(node, SHOWN)) return isDocument({ overrides }) ? nodeAsStored(node) : node;
   const data = overrides.read(node.id)?.data;
   if (data === undefined) return node;
   const held = shownCopies.get(node);
@@ -49,6 +57,21 @@ export function nodeAsShown<TNode extends { id: NodeId; data?: unknown }>(
   const shown = withShownData(node, data(node.data as never));
   shownCopies.set(node, { stored: node.data, data, shown });
   return shown;
+}
+
+/**
+ * `node` with the data its document stores: the inverse of {@link nodeAsShown},
+ * for a document reading handed a node already shown. A copy keeps the rest of
+ * what it holds, its pose included. `node` itself when its data is not shown,
+ * and the stored node when nothing but the data differs from it.
+ */
+export function nodeAsStored<TNode extends { data?: unknown }>(node: TNode): TNode {
+  const stored = shownFrom(node);
+  if (stored === undefined) return node;
+  if (sameBesideData(stored, node)) return stored as TNode;
+  const copy = { ...node, data: stored.data };
+  delete (copy as { [SHOWN]?: unknown })[SHOWN];
+  return copy;
 }
 
 /** Whether `shown` still copies every field of `node` but `data`: the scene
@@ -64,7 +87,7 @@ function sameBesideData(node: object, shown: object): boolean {
 /** `node` showing `data`, marked so that no override applies to it again: for
  *  a reader that already holds the data to show, such as a gesture's ghost. */
 export function withShownData<TNode extends object>(node: TNode, data: unknown): TNode {
-  return { ...node, data, [SHOWN]: true };
+  return { ...node, data, [SHOWN]: shownFrom(node) ?? node };
 }
 
 /** The last copy `nodeAsShown` made of `node`, if any — what a reader handed

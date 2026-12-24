@@ -7,6 +7,7 @@ import { setOwn } from '@weasel-js/registry';
 import type { Journal } from '@weasel-js/history';
 import { isDocument } from './documentOf';
 import { readOnlyGate } from './readOnlyGate';
+import { standingFor } from './sceneJournals';
 import { sessionHostOf, type SessionHost, type SessionState } from './sessionHost';
 import type { NodeId, Scene, SceneHistory } from './types';
 
@@ -85,19 +86,16 @@ function wrapped<T extends object>(target: T, run: <R>(fn: () => R) => R, own: P
   return Object.create(target, { ...methods, ...own }) as T;
 }
 
-/** `history` acting as the session `run` acts for, and so is every journal it hands out, nested ones included.
- *  A journal handed back to `resumeJournal` is the scene's own again, which is what the scene resumes. */
+/** `history` acting as the session `run` acts for, and so is every journal it hands out, nested ones included. */
 function actingHistory(history: SceneHistory, run: <R>(fn: () => R) => R): SceneHistory {
-  const sceneOf = new WeakMap<Journal, Journal>();
   const actingOf = new WeakMap<Journal, Journal>();
   const acting = (journal: Journal): Journal => {
     let held = actingOf.get(journal);
     if (held === undefined) {
-      held = wrapped(journal, run, {
+      held = standingFor(wrapped(journal, run, {
         beginJournal: { value: (opts: Parameters<Journal['beginJournal']>[0]) => acting(run(() => journal.beginJournal(opts))) },
-      });
+      }), journal);
       actingOf.set(journal, held);
-      sceneOf.set(held, journal);
     }
     return held;
   };
@@ -110,7 +108,6 @@ function actingHistory(history: SceneHistory, run: <R>(fn: () => R) => R): Scene
       },
     },
     openJournals: { value: () => run(() => history.openJournals()).map(acting) },
-    resumeJournal: { value: (journal: Journal) => run(() => history.resumeJournal(sceneOf.get(journal) ?? journal)) },
   });
 }
 

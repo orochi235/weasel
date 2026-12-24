@@ -6,9 +6,9 @@
  * none of it records. The kit ops call it from both of their directions.
  */
 import { dwarn } from 'debug/flag';
-import { createDependentsIndex } from './dependents';
+import { createDependentsIndex, type DependentsIndex } from './dependents';
 import { dropPoseKeyedMemoSlots } from './nodeMemo';
-import { restoreFn, type FnBearingNode, type NodeFn, type NodeFnField } from './nodeFnFields';
+import { restoreFn, type FnBearingNode, type NodeFn, type NodeFnField, type RecordedFn } from './nodeFnFields';
 import { SceneMembershipError } from './staleReplay';
 import { slotIndex } from './treeOrder';
 import type { AddNodeSpec, Node, NodeId } from './types';
@@ -82,6 +82,37 @@ function createTreeLinks<TData, TLayer extends string, TPose>(
   return { requireNode, siblingsOf, detach, attach, descendants };
 }
 
+/** One invalidation: every node whose memo it drops also invalidates the `'children'` containers holding it,
+ *  each climbed once. */
+function createDropWalk(
+  nodes: ReadonlyMap<NodeId, { readonly parent: NodeId | null; readonly data: unknown }>,
+  dependents: Pick<DependentsIndex, 'transitiveDependentsOf'>,
+  childDerived: ReadonlySet<NodeId>,
+) {
+  let climbed: Set<NodeId> | null = null;
+  const drop = (id: NodeId): void => {
+    const node = nodes.get(id);
+    if (node === undefined) return;
+    dropPoseKeyedMemoSlots(node);
+    climb(node.parent);
+  };
+  const climb = (start: NodeId | null): void => {
+    if (childDerived.size === 0) return;
+    climbed ??= new Set();
+    for (let cursor = start; cursor !== null && !climbed.has(cursor);) {
+      climbed.add(cursor);
+      const node = nodes.get(cursor);
+      if (node === undefined) return;
+      if (childDerived.has(cursor)) {
+        dropPoseKeyedMemoSlots(node);
+        for (const dep of dependents.transitiveDependentsOf(cursor)) drop(dep);
+      }
+      cursor = node.parent;
+    }
+  };
+  return { drop, climb };
+}
+
 /** Who derives from whom: the reverse index of explicit `dependsOn` lists, the
  *  containers that hug their children, and the invalidation and removal walks
  *  over both. */
@@ -100,12 +131,17 @@ function createDerivationIndex<TData, TLayer extends string, TPose>(
    *  the hot path. */
   const childDerived = new Set<NodeId>();
 
-  /** Walks `id`'s whole subtree: under a composing pose strategy a container's
+  /** Drop what derives from `id`, which every op that writes a field of the node calls: a derivation is handed whole
+   *  nodes, the deriving one's included, so `id`'s own goes too.
+   *
+   *  Walks `id`'s whole subtree: under a composing pose strategy a container's
    *  move carries every descendant, and whatever derives from one. */
   function invalidateDependents(id: NodeId): void {
     if (childDerived.size === 0 && dependents.isEmpty()) return;
     const walk = dropWalk();
-    walk.climb(state.nodes.get(id)?.parent ?? null);
+    const node = state.nodes.get(id);
+    if (node?.dependsOn !== undefined) walk.drop(id);
+    else walk.climb(node?.parent ?? null);
     if (dependents.isEmpty()) return;
     const subtree: NodeId[] = [id];
     descendants(id, subtree);
@@ -122,32 +158,7 @@ function createDerivationIndex<TData, TLayer extends string, TPose>(
     if (childDerived.size > 0) dropWalk().climb(start);
   }
 
-  /** One invalidation: every node whose memo it drops also invalidates the `'children'` containers holding it,
-   *  each climbed once. */
-  function dropWalk() {
-    let climbed: Set<NodeId> | null = null;
-    const drop = (id: NodeId): void => {
-      const node = state.nodes.get(id);
-      if (node === undefined) return;
-      dropPoseKeyedMemoSlots(node);
-      climb(node.parent);
-    };
-    const climb = (start: NodeId | null): void => {
-      if (childDerived.size === 0) return;
-      climbed ??= new Set();
-      for (let cursor = start; cursor !== null && !climbed.has(cursor);) {
-        climbed.add(cursor);
-        const node = state.nodes.get(cursor);
-        if (node === undefined) return;
-        if (childDerived.has(cursor)) {
-          dropPoseKeyedMemoSlots(node);
-          for (const dep of dependents.transitiveDependentsOf(cursor)) drop(dep);
-        }
-        cursor = node.parent;
-      }
-    };
-    return { drop, climb };
-  }
+  const dropWalk = () => createDropWalk(state.nodes, dependents, childDerived);
 
   /** Track (or forget) a node whose `dependsOn` is `'children'`. Paired with
    *  `dependents.add` / `.remove` at every site a node is created or destroyed. */
@@ -158,10 +169,7 @@ function createDerivationIndex<TData, TLayer extends string, TPose>(
 
   /** Point `id` at a different set of dependencies, keeping both indices and
    *  every memo that reads them in step. Shared by `kit:setDependsOn`'s two
-   *  directions, which differ only in which value they install.
-   *
-   *  `id`'s own memo is dropped as well as its dependents': its derivation now
-   *  reads different sources, and nothing else would clear it. */
+   *  directions, which differ only in which value they install. */
   function retarget(id: NodeId, dependsOn: Node<TData, TLayer, TPose>['dependsOn']): void {
     const node = requireNode(id) as { dependsOn?: readonly NodeId[] | 'children' };
     if (dependsOn === undefined) delete node.dependsOn;
@@ -239,22 +247,23 @@ function createNodeFunctions<TData, TLayer extends string, TPose>(
    *  replayed from a persisted history holds none, and any object field it kept, such as a layout, lost its methods. */
   const liveRemoves = new WeakSet<object>();
 
-  /** Re-attach those fields to a node restored from the `kit:remove` snapshot `payload`, from the registry keys it
-   *  carries. A field with no key keeps its function only when `payload` is live, and is dropped with a warning
+  /** Re-attach those fields to a node restored from the `kit:remove` snapshot `payload`, from what it records of
+   *  them. A field with no registry key keeps its function only when `payload` is live, and is dropped with a warning
    *  otherwise. */
   function restoreNodeFunctions(
     node: Node<TData, TLayer, TPose>,
-    keys: Record<string, string | undefined> | undefined,
+    keys: Record<string, RecordedFn | undefined> | undefined,
     payload: object,
   ): void {
     const live = liveRemoves.has(payload);
     const target = node as unknown as FnBearingNode;
     for (const field of fnFields) {
-      const key = keys?.[field.spec.opKey];
-      if (key === undefined && (live || target[field.spec.field] === undefined)) continue;
+      // A payload saved before a missing key was recorded shows one only by the object left in the field.
+      const named = keys?.[field.spec.opKey];
+      const recorded = named === undefined && target[field.spec.field] !== undefined ? null : named;
+      if (recorded === undefined || (recorded === null && live)) continue;
       delete target[field.spec.field];
-      if (key !== undefined) restoreFn(field, target, key, 'kit:remove', dwarn);
-      else dwarn('scene', `kit:remove: node "${node.id}" restored without its ${field.spec.lost}, which was not in the registry when it was removed.`);
+      restoreFn(field, target, recorded, 'kit:remove', dwarn);
     }
   }
 

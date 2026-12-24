@@ -75,7 +75,7 @@ export function createSceneState<TData, TLayer extends string, TPose>(
     state,
     order,
     locks,
-    stale: createStaleReplay(state.nodes, state.layerIndex, store.dependents, lineage),
+    stale: createStaleReplay(state, store.dependents, lineage),
     memory: { lineage, nodes: state.nodes },
     fnFields,
     store,

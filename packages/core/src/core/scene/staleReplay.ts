@@ -7,6 +7,8 @@
  * the entry on top of its stack, and every entry beneath it out of reach. The
  * inverse of a skipped op is skipped too, so undo then redo changes nothing:
  * each op's `OpMemory` holds that.
+ *
+ * Another scene's op that does not fit throws instead: the two have diverged, and whoever sent it has to hear so.
  */
 import { DECLARED_FIELD_KINDS } from './declaredFieldSetters';
 import type { DependentsIndex } from './dependents';
@@ -14,9 +16,8 @@ import type { RemoveSnapshot } from './kitOps';
 import { NODE_FLAG_KINDS } from './nodeFlags';
 import type { NodeLineage } from './nodeLineage';
 import type { OpMemory } from './opMemory';
-import { createRemovalChecks, createTreeChecks } from './treeChecks';
-import { hasChildren } from './treeShape';
-import type { Node, NodeId } from './types';
+import { anotherNode, createRemovalChecks, createTreeChecks, unknownNode, type Misfit, type TreeState } from './treeChecks';
+import type { NodeId } from './types';
 
 /** Ops that edit one node, named by `id`, and nothing else. */
 const NODE_KINDS: ReadonlySet<string> = new Set([
@@ -29,31 +30,37 @@ export class SceneMembershipError extends Error {
 }
 
 export interface StaleReplay {
-  /** Run a step that replays recorded ops. */
+  /** Run a step that replays this scene's recorded ops: one that does not fit is skipped. */
   during<T>(step: () => T): T;
-  /** Whether replaying the op `memory` is of would address a node that is gone, or another under its id, or restore
-   *  one that is already there. Always false outside `during`. */
+  /** Run a step that replays another scene's ops: one that does not fit throws. */
+  fromPeer<T>(step: () => T): T;
+  /** Whether replaying the op `memory` is of is skipped: it does not fit the scene, as when a node it names is gone, or
+   *  it inverts one that was skipped. Always false outside `during`, and in `fromPeer` throws where it would skip. */
   skips(memory: OpMemory, forward: boolean): boolean;
 }
 
 export function createStaleReplay<TData, TLayer extends string, TPose>(
-  nodes: ReadonlyMap<NodeId, Node<TData, TLayer, TPose>>,
-  layers: ReadonlyMap<TLayer, number>,
+  state: TreeState<TData, TLayer, TPose>,
   dependents: Pick<DependentsIndex, 'dependentsOf'>,
   lineage: Pick<NodeLineage, 'differs'>,
 ): StaleReplay {
-  let replaying = 0;
-  const checks = createTreeChecks(nodes, layers, dependents);
-  const { onLayer, fits, newlyDependedOn, keepsChildrenAbove, childless } = checks;
-  const { cannotReturn, cannotTake } = createRemovalChecks(nodes, layers, lineage, checks);
+  let replaying: 'own' | 'peer' | null = null;
+  const { nodes } = state;
+  const checks = createTreeChecks(state, dependents);
+  const { missingNode, heldNode, missingLayer, heldLayer, notUserLayer, misplaced } = checks;
+  const { cannotReturn, cannotTake } = createRemovalChecks(state, lineage, checks);
 
-  function stale({ kind, payload, made, taken: noted }: OpMemory, forward: boolean): boolean {
+  /** Why the op does not fit the scene as it stands, or null when it does. */
+  function misfit({ kind, payload, made, taken: noted }: OpMemory, forward: boolean): Misfit | null {
     switch (kind) {
       case 'kit:add': {
         const p = payload as { id: NodeId; parent: NodeId | null; layer: TLayer; dependedBy?: readonly NodeId[] };
-        if (forward) return nodes.has(p.id) || !layers.has(p.layer) || !fits(p.id, p.layer, p.parent);
+        if (forward) return heldNode(p.id) ?? missingLayer(p.layer) ?? misplaced(p.id, p.layer, p.parent);
         const live = nodes.get(p.id);
-        return live === undefined || lineage.differs(made, live) || !childless(p.id) || newlyDependedOn(p.id, p.dependedBy);
+        if (live === undefined) return unknownNode(p.id);
+        if (lineage.differs(made, live)) return anotherNode(p.id);
+        // The ones in `dependedBy` named the node before it was there.
+        return checks.strandsChild(p.id) ?? checks.strandsDependent(p.id, (d) => p.dependedBy?.includes(d) === true);
       }
       case 'kit:remove': {
         const p = payload as RemoveSnapshot<TData, TLayer, TPose>;
@@ -62,57 +69,62 @@ export function createStaleReplay<TData, TLayer extends string, TPose>(
       case 'kit:move': {
         const p = payload as { id: NodeId; fromParent: NodeId | null; toParent: NodeId | null };
         const node = nodes.get(p.id);
-        return node === undefined || !fits(p.id, node.layer, forward ? p.toParent : p.fromParent);
+        return node === undefined ? unknownNode(p.id) : misplaced(p.id, node.layer, forward ? p.toParent : p.fromParent);
       }
       case 'kit:setLayer': {
         const p = payload as { id: NodeId; from: TLayer; to: TLayer };
         const node = nodes.get(p.id);
         const layer = forward ? p.to : p.from;
-        if (node === undefined || !layers.has(layer) || !fits(p.id, layer, node.parent)) return true;
-        const at = layers.get(layer)!;
-        return hasChildren(node) && node.children.some((c) => (layers.get(nodes.get(c)!.layer) ?? -1) < at);
+        if (node === undefined) return unknownNode(p.id);
+        return missingLayer(layer) ?? misplaced(p.id, layer, node.parent) ?? checks.sinksChild(p.id, layer);
       }
       case 'kit:setLayerVisible':
       case 'kit:setLayerLocked':
       case 'kit:setLayerParallax':
+        return missingLayer((payload as { layer: TLayer }).layer);
       case 'kit:renameLayer':
-        return !layers.has((payload as { layer: TLayer }).layer);
+        return notUserLayer((payload as { layer: TLayer }).layer, 'rename');
       case 'kit:moveLayer': {
         const p = payload as { layer: TLayer; from: number; to: number };
-        return !layers.has(p.layer) || !keepsChildrenAbove(p.layer, forward ? p.to : p.from);
+        return missingLayer(p.layer) ?? checks.reorderSinks(p.layer, forward ? p.to : p.from);
       }
       case 'kit:addLayer':
       case 'kit:removeLayer': {
         const { id } = (payload as { record: { id: TLayer } }).record;
         const adds = (kind === 'kit:addLayer') === forward;
-        // Taking away a layer nodes still sit on would leave them on none.
-        return adds ? layers.has(id) : !layers.has(id) || onLayer(id);
+        return adds ? heldLayer(id) : notUserLayer(id, 'remove') ?? checks.occupied(id);
       }
       default:
-        return NODE_KINDS.has(kind) && !nodes.has((payload as { id: NodeId }).id);
+        return NODE_KINDS.has(kind) ? missingNode((payload as { id: NodeId }).id) : null;
     }
   }
 
   function skips(memory: OpMemory, forward: boolean): boolean {
-    if (replaying === 0) return false;
+    if (replaying === null) return false;
+    if (replaying === 'peer') {
+      const unfit = misfit(memory, forward);
+      if (unfit === null) return false;
+      const message = `Scene: cannot replay ${forward ? '' : 'the undo of '}"${memory.kind}": ${unfit.why}`;
+      throw unfit.membership ? new SceneMembershipError(message) : new Error(message);
+    }
     if (memory.skipped === !forward) {
       memory.skipped = undefined;
       return true;
     }
-    if (!stale(memory, forward)) return false;
+    if (misfit(memory, forward) === null) return false;
     memory.skipped = forward;
     return true;
   }
 
-  return {
-    during(step) {
-      replaying++;
-      try {
-        return step();
-      } finally {
-        replaying--;
-      }
-    },
-    skips,
+  const as = (mode: 'own' | 'peer') => <T>(step: () => T): T => {
+    const outer = replaying;
+    replaying = mode;
+    try {
+      return step();
+    } finally {
+      replaying = outer;
+    }
   };
+
+  return { during: as('own'), fromPeer: as('peer'), skips };
 }

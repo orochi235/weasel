@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { createScene, loadScene } from './scene';
 import { asNodeId, type NodeId, type RectPose, type Scene } from './types';
+import { effectivePose } from './effectivePose';
 import { nodeMemo } from './nodeMemo';
 import { PATH_L, PATH_M, type PolygonPath } from '@weasel-js/geom';
 
@@ -692,5 +693,38 @@ describe('setDependsOn', () => {
     const { scene } = setup();
     expect(() => scene.setDependsOn(asNodeId('nope'), []))
       .toThrow('Scene: unknown node id "nope"');
+  });
+});
+
+describe('a derivation reading its whole node', () => {
+  type N = { layer?: string; hidden?: boolean; locked?: boolean; parent?: NodeId | null; clip?: unknown };
+  const edits: [string, (s: Scene<object, 'main' | 'top', RectPose>, id: NodeId, group: NodeId) => void][] = [
+    ['setLayer', (s, id) => s.setLayer(id, 'top')],
+    ['setHidden', (s, id) => s.setHidden(id, true)],
+    ['setLocked', (s, id) => s.setLocked(id, true)],
+    ['setClip', (s, id) => s.setClip(id, 'outline')],
+    ['move', (s, id, group) => s.move(id, group)],
+  ];
+  const seen = (n: N) => [n.layer === 'top', n.hidden, n.locked, n.parent != null, n.clip !== undefined].filter(Boolean).length;
+
+  it.each(edits)('derives again after %s on itself or a dependency, and after its undo', (_name, edit) => {
+    const scene = createScene<object, 'main' | 'top', RectPose>({ systemLayers: [{ id: 'main' }, { id: 'top' }] });
+    const at = (x: number): RectPose => ({ x, y: 0, width: 1, height: 1 });
+    const group = scene.add({ kind: 'group', layer: 'main', pose: at(0), data: {} });
+    const source = scene.add({ kind: 'group', layer: 'main', pose: at(0), data: {} });
+    const mark = scene.add({
+      kind: 'group', layer: 'main', pose: at(0), data: {}, dependsOn: [source],
+      derivePose: (node, deps) => at(seen(node as N) + 10 * seen(deps[0]!.node as N)),
+    });
+    const x = () => effectivePose(scene, scene.get(mark)!).x;
+    expect(x()).toBe(0);
+    edit(scene, mark, group);
+    expect(x()).toBe(1);
+    scene.undo();
+    expect(x()).toBe(0);
+    edit(scene, source, group);
+    expect(x()).toBe(10);
+    scene.undo();
+    expect(x()).toBe(0);
   });
 });
