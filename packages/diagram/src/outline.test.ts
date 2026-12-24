@@ -107,11 +107,24 @@ describe('contentBox', () => {
       .toEqual({ x: 20, y: 0, width: 60, height: 40 });
   });
 
-  it('gives a square stadium room for a row across its middle', () => {
+  it('gives a square stadium the square inscribed in its circle', () => {
     const c = contentBox('stadium', { x: 0, y: 0, width: 100, height: 100 });
-    expect(c.width).toBeCloseTo(50 / Math.SQRT2, 9);
+    expect(c.width).toBeCloseTo(100 / Math.SQRT2, 9);
+    expect(c.height).toBeCloseTo(100 / Math.SQRT2, 9);
     expect(c.x + c.width / 2).toBeCloseTo(50, 9);
     expect(c.y + c.height / 2).toBeCloseTo(50, 9);
+  });
+
+  it('never narrows a stadium\'s content as its box widens, across square included', () => {
+    let last = 0;
+    for (let width = 1; width <= 400; width += 0.5) {
+      const c = contentBox('stadium', { x: 0, y: 0, width, height: 100 });
+      const turned = contentBox('stadium', { x: 0, y: 0, width: 100, height: width });
+      expect(c.width).toBeGreaterThanOrEqual(last);
+      expect(c.width - last).toBeLessThan(2);
+      expect(turned.height).toBeCloseTo(c.width, 9);
+      last = c.width;
+    }
   });
 
   it('sizes a stadium whose content is at least the content asked for', () => {

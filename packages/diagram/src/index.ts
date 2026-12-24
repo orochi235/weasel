@@ -212,7 +212,8 @@ export {
 export type { FollowOffPageOptions, OffPageTarget } from './offPage/follow';
 export { subpathOf } from './subpaths';
 export { diagramResizable } from './resizable';
-export { DEFAULT_CLUSTER_INSET, expandClusterEdges, insetOf, packClusters, rankGaps } from './cluster';
+export { DEFAULT_CLUSTER_INSET, insetOf, packClusters, rankGaps } from './cluster';
+export { expandClusterEdges } from './clusterEdges';
 export type { ClusterInset } from './cluster';
 export {
   ANCHOR_DERIVE_POSE,

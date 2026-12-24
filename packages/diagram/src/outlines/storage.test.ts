@@ -12,4 +12,12 @@ describe('folder', () => {
       }
     },
   );
+
+  it.each([[30, 80], [10, 100], [120, 80]])('gives its tab a flat top in a %ix%i box', (width, height) => {
+    const path = outlinePath('folder', { x: 0, y: 0, width, height });
+    if (path.kind !== 'polygon') throw new Error('expected a polygon path');
+    const [x0, y0, x1, y1] = path.coords;
+    expect([y0, y1]).toEqual([0, 0]);
+    expect(x1! - x0!).toBeCloseTo(width * 0.4, 5);
+  });
 });

@@ -4,7 +4,11 @@ import { outlineFromD, parseUnitD } from './fromD';
 const SQUARE = 'M0 0H1V1H0Z';
 
 describe('parseUnitD', () => {
-  it.each(['M0.5 0.5', 'M0 0M1 1', 'M0 0Z', 'M0.5 0.5ZM0.2 0.2Z'])('reports path data that only moves or closes, %s', (d) => {
+  it.each([
+    'M0.5 0.5', 'M0 0M1 1', 'M0 0Z', 'M0.5 0.5ZM0.2 0.2Z',
+    'M0.5 0.5L0.5 0.5Z', 'M0.1 0.2h0v0', 'M0.3 0.3C0.3 0.3 0.3 0.3 0.3 0.3', 'M0.3 0.3Q0.3 0.3 0.3 0.3Z',
+    'M0.5 0.5A0.2 0.2 0 1 1 0.5 0.5', 'M0 0L0 0ZM1 1L1 1Z',
+  ])('reports path data that never leaves where it starts, %s', (d) => {
     const problems: string[] = [];
     expect(parseUnitD(d, (m) => problems.push(m)).ok).toBe(false);
     expect(problems).toEqual(['it draws nothing']);
@@ -12,7 +16,7 @@ describe('parseUnitD', () => {
   });
 
   it('accepts path data that draws', () => {
-    expect(parseUnitD(SQUARE).ok).toBe(true);
+    for (const d of [SQUARE, 'M0 0.5H1', 'M0.5 0.5C1 0 0 0 0.5 0.5', 'M0 0L0 0L1 1']) expect(parseUnitD(d).ok, d).toBe(true);
   });
 });
 

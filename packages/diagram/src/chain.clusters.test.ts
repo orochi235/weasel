@@ -76,6 +76,20 @@ describe('chain with clusters', () => {
     expect(overlaps(box, at.get('sb')!)).toBe(false);
   });
 
+  it('moves what hangs on a non-member out past the box of a cluster it splits', () => {
+    const ids = ['a', 'b', 'c', 'a1', 'a2', 'c1', 'd'];
+    const edges = [['a', 'b'], ['b', 'c'], ['a1', 'a'], ['a2', 'a1'], ['c1', 'c'], ['d', 'b']] as const;
+    const members = ['a', 'c', 'a1', 'a2', 'c1'];
+    const at = placed(graphOf(ids, edges, { g: members }), chain, { direction: 'right', chain: ['a', 'b', 'c'] });
+    expect(overlaps(boxOf(at, members, 12), at.get('d')!)).toBe(false);
+  });
+
+  it('keeps two clusters hung on one node apart inside a cluster that holds the node', () => {
+    const graph = graphOf(['l', 'p', 'q'], [['p', 'l'], ['q', 'l']], { P: ['l', 'A', 'B'], A: ['p'], B: ['q'] });
+    const at = placed(graph, chain, { direction: 'right', chain: ['l'], nodeGap: 8 });
+    expect(overlaps(boxOf(at, ['p'], 12), boxOf(at, ['q'], 12))).toBe(false);
+  });
+
   it('lays out a cluster whose line members a non-member splits', () => {
     const graph = graphOf(IDS, EDGES, { g: ['a', 'c'] });
     const r = chain(graph, OPTS);

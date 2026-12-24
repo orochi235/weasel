@@ -52,6 +52,11 @@ export interface ReorderSlots {
   axis: 'x' | 'y';
   items: readonly ReorderItem[];
   gaps: readonly ReorderGap[];
+  /** The id of the item the press picks up, where whoever built the slots knows it. It wins over every `grip` and
+   *  `bounds`. Default: the first item whose grip holds the press. */
+  picked?: string;
+  /** The id of what the sequence belongs to, handed back in {@link ReorderMove.sequence}. */
+  sequence?: string;
 }
 
 /** The item at index `from` dropped in gap `to`, and every item's id in the order that leaves. */
@@ -60,6 +65,8 @@ export interface ReorderMove {
   from: number;
   to: number;
   order: readonly string[];
+  /** The `sequence` of the slots the drag picked from. */
+  sequence?: string;
 }
 
 /** Options for {@link createReorderAction}. */
@@ -82,7 +89,10 @@ export interface ReorderOptions {
   /** Where a drag of `item` stays a reorder, in world units. A move outside it hands the drag off (`'pass'` from
    *  `OngoingHandle.onMove`) to whatever else would have taken the press, a move for one, and drops this
    *  drag's preview. `null`, or the default, keeps every move a reorder. */
-  region?: (deps: ActionDeps, item: ReorderItem) => Rect | null;
+  region?: (deps: ActionDeps, item: ReorderItem, slots: ReorderSlots) => Rect | null;
+  /** Asked on release: whether the sequence picked from still holds the same items. Where not, the drop changes
+   *  nothing and its preview goes. Default: it does. */
+  stands?: (deps: ActionDeps, item: ReorderItem, slots: ReorderSlots) => boolean;
   /** Whether a drop may land. The bar draws refused, or nothing slides, where not. Default: every drop. */
   canDrop?: (move: ReorderMove) => boolean;
   /** Called once, on release over a gap that is not the item's own and that `canDrop` allows. */
@@ -125,8 +135,12 @@ interface Held {
 }
 
 function pickAt(slots: ReorderSlots | null, at: Vec2): { from: number; item: ReorderItem } | null {
-  const from = slots?.items.findIndex((i) => i.grip !== null && rectContainsPoint(i.grip ?? i.bounds, at.x, at.y)) ?? -1;
-  return from < 0 ? null : { from, item: slots!.items[from]! };
+  if (slots === null) return null;
+  const { items, picked } = slots;
+  const from = items.findIndex((i) => (picked !== undefined
+    ? i.id === picked
+    : i.grip !== null && rectContainsPoint(i.grip ?? i.bounds, at.x, at.y)));
+  return from < 0 ? null : { from, item: items[from]! };
 }
 
 /** The gap nearest the carried item's middle, moved `by` along the axis, or
@@ -141,7 +155,8 @@ function gapAt(held: Held, by: number): ReorderGap | null {
 
 function moveOf(held: Held, gap: ReorderGap): ReorderMove {
   const order = moveItems(held.slots.items.map((i) => i.id), [held.from], gap.index);
-  return { id: held.item.id, from: held.from, to: gap.index, order };
+  const { sequence } = held.slots;
+  return { id: held.item.id, from: held.from, to: gap.index, order, ...(sequence !== undefined ? { sequence } : {}) };
 }
 
 /** The `diagram.reorder` action: an ongoing drag carrying one item of a sequence. */
@@ -166,7 +181,7 @@ export function createReorderAction(opts: ReorderOptions): Action {
         if (slots === null || picked === null) return {};
         const held: Held = { slots, ...picked };
         const { axis } = slots;
-        const region = opts.region?.(ctx.deps, held.item) ?? null;
+        const region = opts.region?.(ctx.deps, held.item, slots) ?? null;
         const leaves = (at: Vec2) => region !== null && !rectContainsPoint(region, at.x, at.y);
         let by = ctx.world[axis] - start[axis];
         let open = true;
@@ -184,7 +199,7 @@ export function createReorderAction(opts: ReorderOptions): Action {
         };
         const finish = (endCtx: InvocationCtx, reason: 'commit' | 'cancel'): ReorderMove | null => {
           open = false;
-          return reason === 'commit' && !leaves(endCtx.world)
+          return reason === 'commit' && !leaves(endCtx.world) && (opts.stands?.(ctx.deps, held.item, slots) ?? true)
             ? landing(gapAt(held, endCtx.world[axis] - start[axis]))
             : null;
         };

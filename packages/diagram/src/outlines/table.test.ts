@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { boundsOfPath, rectPath } from '@weasel-js/core';
 import { boxForContent, contentBox, outlineDetail, outlinePath, type Bounds } from '../outline';
-import { onOutlinesChange, outlineFromD, outlineRegistry, registerOutline } from './table';
+import { onOutlinesChange, outlineFromD, outlineRegistry, registerOutline, turnedOutline } from './table';
 
 const BOX: Bounds = { x: 10, y: 20, width: 100, height: 40 };
 
@@ -114,6 +114,27 @@ describe('an unregistered name', () => {
     warn.mockClear();
     outlinePath('test:forgotten', BOX);
     expect(warn).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('a turned name', () => {
+  const def = { path: (b: Bounds) => rectPath(b.x, b.y, b.width, b.height) };
+
+  it('turns whatever its base resolves to, a registration shadowing it included', () => {
+    const dispose = registerOutline('trapezoid', { path: (b) => rectPath(b.x, b.y, b.width / 2, b.height) });
+    onTestFinished(dispose);
+    expect(boundsOfPath(outlinePath(turnedOutline('trapezoid'), BOX))).toMatchObject({ x: 10, y: 20, width: 100, height: 20 });
+  });
+
+  it('paints as the registered rect, unturned, when its base is unregistered', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    onTestFinished(registerOutline('rect', { path: (b) => rectPath(b.x, b.y, b.width / 2, b.height) }));
+    expect(outlinePath(turnedOutline('test:unturned'), BOX)).toEqual(rectPath(10, 20, 50, 40));
+    expect(warn).toHaveBeenCalledExactlyOnceWith(expect.stringContaining("'test:unturned'"));
+  });
+
+  it('cannot be registered over', () => {
+    expect(() => registerOutline(turnedOutline('trapezoid'), def)).toThrow(/reserved/);
   });
 });
 

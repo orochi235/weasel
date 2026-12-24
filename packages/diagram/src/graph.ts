@@ -8,7 +8,8 @@
  */
 import type { Vec2 } from '@weasel-js/core/math';
 import type { Aabb } from '@weasel-js/geom/3d';
-import { DEFAULT_CLUSTER_INSET, expandClusterEdges, insetOf, type ClusterInset } from './cluster';
+import { DEFAULT_CLUSTER_INSET, insetOf, type ClusterInset } from './cluster';
+import { expandClusterEdges } from './clusterEdges';
 import { diagramContainerOf, isFittedContainer, type DiagramContainer } from './containers/trait';
 import { diagramEdgeOf, layoutOwnsPort, layoutOwnsRoute } from './edgeTrait';
 import { nestClusters } from './clusterTree';

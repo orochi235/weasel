@@ -31,11 +31,16 @@ const component: OutlineDef = {
     for (const t of tabs) b.moveTo(left - tw / 2, t).lineTo(left + tw / 2, t).lineTo(left + tw / 2, t + th).lineTo(left - tw / 2, t + th).close();
     return b.build();
   },
-  // Centered between equal sides while the box is wide enough; narrower, the left side gives way first.
+  // Centered between equal sides while the box is wide enough; narrower, whichever has more room of what is
+  // beside the glyph, the left side giving way first, and the full width under it.
   content: ({ x, y, width: w, height: h }) => {
-    const side = ICON_SIDE * iconScaleFor(w, h);
+    const s = iconScaleFor(w, h);
+    const side = ICON_SIDE * s;
     const left = Math.min(side, Math.max(0, w - side * 2));
-    return { x: x + left, y, width: w - side - left, height: h };
+    const beside = { x: x + left, y, width: w - side - left, height: h };
+    if (w >= ICON_SIDE * 2) return beside;
+    const top = ICON_TALL * s;
+    return w * (h - top) > beside.width * h ? { x, y: y + top, width: w, height: h - top } : beside;
   },
   boxForContent: (c) => ({ width: c.width + ICON_SIDE * 2, height: c.height }),
 };

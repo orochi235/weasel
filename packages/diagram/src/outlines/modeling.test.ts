@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boundsOfPath } from '@weasel-js/geom';
+import { boundsOfPath, rectsOverlap } from '@weasel-js/geom';
 import { contentBox, outlineDetail } from '../outline';
 
 describe('component', () => {
@@ -26,11 +26,12 @@ describe('component', () => {
     expect(c.x + c.width).toBeLessThanOrEqual(glyph.x + 1e-9);
   });
 
-  it('leaves its rows room beside the glyph in a narrow box', () => {
-    const b = { x: 0, y: 0, width: 55, height: 70 };
+  it.each([[55, 70], [28, 100], [29, 60], [40, 60]])('leaves its rows room clear of the glyph in a narrow %ix%i box', (width, height) => {
+    const b = { x: 0, y: 0, width, height };
     const c = contentBox('component', b);
     expect(c.width).toBeGreaterThanOrEqual(20);
-    expect(c.x + c.width).toBeLessThanOrEqual(boundsOfPath(outlineDetail('component', b)!).x);
+    expect(c.y + c.height).toBeLessThanOrEqual(height);
+    expect(rectsOverlap(c, boundsOfPath(outlineDetail('component', b)!))).toBe(false);
   });
 
   it('draws its glyph at full size in a roomy box', () => {

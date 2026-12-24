@@ -6,6 +6,7 @@
 import type { Vec2 } from '@weasel-js/core/math';
 import { maxOf, minOf } from '@weasel-js/geom';
 import type { Graph, GraphEdge, GraphNode } from './graph';
+import { tracksOf } from './chainTracks';
 import { coordOf, extent, pointOn, type LayoutAxes, type LayoutResult, type PlaneAxis } from './layout';
 
 /** Which chain node each node hangs on, and how many steps out. */
@@ -38,11 +39,12 @@ function coord(node: GraphNode, at: Vec2, id: string | undefined, axis: PlaneAxi
 }
 
 /** The side edges of the graph, where both ends name ports on the edges of
- *  their nodes that face each other. */
+ *  their nodes that face each other. An authored route takes no track. */
 function sidesOf(graph: Graph, hanging: Hanging, moves: LayoutResult, axes: LayoutAxes, before: boolean): Map<string, Side[]> {
   const at = (node: GraphNode): Vec2 => moves.get(node.id) ?? node.bounds;
   const byLine = new Map<string, Side[]>();
   for (const edge of graph.edges) {
+    if (edge.authored) continue;
     const lineFirst = hanging.level.get(edge.from) === 0;
     const [lineId, hungId] = lineFirst ? [edge.from, edge.to] : [edge.to, edge.from];
     if (hanging.level.get(lineId) !== 0 || hanging.level.get(hungId) !== 1 || hanging.owner.get(hungId) !== lineId) continue;
@@ -71,22 +73,13 @@ function sidesOf(graph: Graph, hanging: Hanging, moves: LayoutResult, axes: Layo
  *  so this is also the tightest corner radius: six widths of a 2px edge. */
 export const SIDE_TRACK_GAP = 12;
 
-/** A chain node's sideways side edges, split by which way they turn, each set
- *  in the order its tracks take outward from the line. */
-function turning(sides: readonly Side[]): [Side[], Side[]] {
-  const sideways = sides.filter((s) => Math.abs(s.hung - s.port) > 0.5);
-  return [
-    sideways.filter((s) => s.hung < s.port).sort((a, b) => a.port - b.port),
-    sideways.filter((s) => s.hung > s.port).sort((a, b) => b.port - a.port),
-  ];
-}
+const sideways = (sides: readonly Side[]): Side[] => sides.filter((s) => Math.abs(s.hung - s.port) > 0.5);
 
 /** The most tracks any chain node's side edges need. */
 export function tracksNeeded(graph: Graph, hanging: Hanging, moves: LayoutResult, axes: LayoutAxes, before: boolean): number {
   let most = 0;
   for (const sides of sidesOf(graph, hanging, moves, axes, before).values()) {
-    const [low, high] = turning(sides);
-    most = Math.max(most, low.length, high.length);
+    most = Math.max(most, tracksOf(sideways(sides)).count);
   }
   return most;
 }
@@ -94,10 +87,8 @@ export function tracksNeeded(graph: Graph, hanging: Hanging, moves: LayoutResult
 /**
  * The waypoints of every side edge that has to run sideways to reach its port.
  *
- * Edges whose hung end lies toward lower rank than their port turn at tracks
- * nearer the line the lower their port sits, and the others the reverse, so
- * no edge's run crosses another's climb. The two sets never overlap along the
- * line once the hung nodes stand in their ports' order, so they share tracks.
+ * {@link tracksOf} gives each a track, so no two run on top of each other and
+ * two cross only where their ends leave no way round it.
  */
 export function sideRoutes(
   graph: Graph,
@@ -108,23 +99,22 @@ export function sideRoutes(
 ): Map<string, Vec2[]> {
   const out = new Map<string, Vec2[]>();
   for (const sides of sidesOf(graph, hanging, moves, axes, before).values()) {
-    const [low, high] = turning(sides);
+    const runs = sideways(sides);
+    const { tracks, count } = tracksOf(runs);
     const lineEdge = sides[0]!.lineEdge;
     const hungEdge = before ? maxOf(sides, (s) => s.hungEdge) : minOf(sides, (s) => s.hungEdge);
-    const step = (hungEdge - lineEdge) / (Math.max(low.length, high.length) + 1);
-    for (const run of [low, high]) {
-      run.forEach((s, k) => {
-        const track = lineEdge + step * (k + 1);
-        const dir = Math.sign(s.hung - s.port);
-        const half = Math.abs(s.hung - s.port) / 2;
-        const turns = [
-          { rank: s.port + dir * Math.min(Math.abs(track - s.lineEdge), half), cross: track },
-          { rank: s.hung - dir * Math.min(Math.abs(s.hungEdge - track), half), cross: track },
-        ];
-        const points = turns.map((t) => pointOn(axes.rank, t.rank, t.cross));
-        out.set(s.edge.id, s.lineFirst ? points : points.reverse());
-      });
-    }
+    const step = (hungEdge - lineEdge) / (count + 1);
+    runs.forEach((s, i) => {
+      const track = lineEdge + step * tracks[i]!;
+      const dir = Math.sign(s.hung - s.port);
+      const half = Math.abs(s.hung - s.port) / 2;
+      const turns = [
+        { rank: s.port + dir * Math.min(Math.abs(track - s.lineEdge), half), cross: track },
+        { rank: s.hung - dir * Math.min(Math.abs(s.hungEdge - track), half), cross: track },
+      ];
+      const points = turns.map((t) => pointOn(axes.rank, t.rank, t.cross));
+      out.set(s.edge.id, s.lineFirst ? points : points.reverse());
+    });
   }
   return out;
 }

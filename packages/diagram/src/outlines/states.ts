@@ -1,7 +1,8 @@
 /**
  * State-machine figures: the filled dot a machine starts at, the bullseye it
  * ends at, and the bar a fork splits at and a join meets at. A label lays out
- * in a strip under the figure, as an actor's does, never inside it.
+ * in a strip under the figure, as an actor's does, or beside a bar standing up,
+ * never inside it.
  */
 import { rectPath } from '@weasel-js/core/math';
 import { ellipsePath } from '@weasel-js/geom';
@@ -30,7 +31,7 @@ const start = figureOver({ path: ellipsePath, solid: ellipsePath }, 1, DOT_SHARE
 const end = figureOver({ path: ellipsePath, solid: (b) => ellipsePath(scaled(b, BULLSEYE)) }, 1, DOT_SHARE);
 
 /** A bar along the box's longer side, {@link BAR} thick: across the top of a wide box, over its label strip, and
- *  centered in a tall one, which has no strip. */
+ *  centered in a tall one, whose label takes the free space at its right. */
 function barOf({ x, y, width: w, height: h }: Bounds): Bounds {
   if (w >= h) return { x, y, width: w, height: Math.min(BAR, h) };
   const t = Math.min(BAR, w);
@@ -49,7 +50,7 @@ const bar: OutlineDef = {
     const r = barOf(b);
     return b.width >= b.height
       ? { x: b.x, y: r.y + r.height, width: b.width, height: b.y + b.height - (r.y + r.height) }
-      : { x: b.x, y: b.y + b.height, width: b.width, height: 0 };
+      : { x: r.x + r.width, y: b.y, width: b.x + b.width - (r.x + r.width), height: b.height };
   },
   boxForContent: (c) => ({ width: Math.max(c.width, c.height + BAR), height: c.height + BAR }),
 };
