@@ -46,8 +46,8 @@ describe('fillet widgets', () => {
     const widget = filletWidgets(path)[2];
     const part = extension.parts!({ id: 'sq', node: { pose: path, data: {} }, path, anchors })[2];
     expect(part).toMatchObject({ x: 90, y: 90, hitKind: 'fillet:2', standoff: { px: 14, normal: widget.frame.bisector } });
-    // Out to the corners of the 9px glyph, so a press anywhere on it lands.
-    expect(part.hitRadiusPx).toBeGreaterThanOrEqual(4.5 * Math.SQRT2);
+    // Out to the corners of the 9px glyph's 1px outline, so a press anywhere on it lands.
+    expect(part.hitRadiusPx).toBeCloseTo(5 * Math.SQRT2, 9);
 
     const at = filletWidgetAt(widget, VIEW.scale);
     const third = filletWidgetCommands(path, VIEW)[2];
@@ -82,6 +82,31 @@ describe('fillet widgets', () => {
     const anchors = pathToAnchors(small) as AnchorSet;
     const target = { id: 'sq', node: { pose: small, data: {} }, path: small, anchors };
     expect(extension.parts!({ ...target, scale: { x: 1.4, y: 1.4 } })).toHaveLength(0);
+  });
+
+  it('neither paints nor presses a widget wholly under an anchor or handle, until the view zooms in', () => {
+    // At 1x, corner 0's widget stands at (9.9, 9.9).
+    const corner = 'M 0 100 L 0 0 L 100 0';
+    const shown = (d: string, scale: number, anchorHitPx = 8) => {
+      const path = pathFromD(d) as PolygonPath;
+      const view = { x: 0, y: 0, scale: { x: scale, y: scale } };
+      const target = {
+        id: 'p', node: { pose: path, data: {} }, path, anchors: pathToAnchors(path) as AnchorSet, scale: view.scale, anchorHitPx,
+      };
+      const marks = extension.marks!({
+        ...target, view, toScreen: (p) => p, selected: null, isVisible: () => true, color: (role) => role.fallback,
+      });
+      const parts = extension.parts!(target);
+      expect(marks).toHaveLength(parts.length);
+      return parts.map((p) => p.hitKind);
+    };
+    expect(shown(corner, 1)).toEqual(['fillet:1']);
+    expect(shown(`${corner} M 10 10 L 60 60`, 1)).toEqual([]);
+    expect(shown(`${corner} M 10 10 L 60 60`, 3)).toEqual(['fillet:1']);
+    expect(shown(`${corner} M 60 60 C 10 10 90 70 90 60`, 1)).toEqual([]);
+    // Partly covered, it can still be pressed, until the anchor's reach grows.
+    expect(shown(`${corner} M 14 10 L 60 60`, 1)).toEqual(['fillet:1']);
+    expect(shown(`${corner} M 14 10 L 60 60`, 1, 14)).toEqual([]);
   });
 
   it('draws each corner-shape keyword as a glyph of its own', () => {

@@ -1,7 +1,9 @@
 import { asNodeId, createScene, type RectPose } from '@weasel-js/core';
+import { createSelection } from '@weasel-js/editing';
 import { expect, it } from 'vitest';
 import type { StoatData } from './drawBox';
 import { addBox, canAddBox, canDeleteBox, canPose, canRecolor, deleteBox, moveGroup, recolor, turnGroup } from './edits';
+import { groupSelection } from './groups';
 import type { StoatLayer } from './Stoat';
 
 const BORDER = { paint: { color: '#8a94a6' }, width: 1 };
@@ -24,6 +26,28 @@ it('deletes the newest box and refills its slot, though grouping has painted an 
   addBox(scene);
   expect(boxes().sort()).toEqual(['Box 1', 'Box 2']);
   expect(scene.get(asNodeId('row-1'))!.pose.x).toBe(180);
+});
+
+it('deletes the newest box and refills its slot after grouping has moved an older one on top', () => {
+  const { scene, boxes } = rowScene();
+  const [first, second, third] = [0, 1, 2].map((n) => asNodeId(`row-${n}`));
+  addBox(scene);
+  addBox(scene);
+  const secondAt = scene.get(second)!.pose;
+  const selection = createSelection(scene, () => ({ mode: 'multiple' }));
+  // Grouped with a box in front of the second, the first moves in front of it too.
+  addBox(scene);
+  selection.set([first, third]);
+  groupSelection(scene, selection);
+  deleteBox(scene);
+  expect(boxes().sort()).toEqual(['Box 1', 'Box 2']);
+  expect(scene.renderOrderNodes().filter((n) => n.data.role === 'box').at(-1)!.id).toBe(first);
+
+  deleteBox(scene);
+  expect(boxes()).toEqual(['Box 1']);
+  addBox(scene);
+  expect(boxes().sort()).toEqual(['Box 1', 'Box 2']);
+  expect(scene.get(second)!.pose).toEqual(secondAt);
 });
 
 const START = asNodeId('start');

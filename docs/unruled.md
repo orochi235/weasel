@@ -1093,6 +1093,18 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 
 ## SVG and paths
 
+- 2026-12-24 (the ruling's direction, scour fix 1679): setting one fillet's radius holds every other corner at the cut
+  it draws. A neighbor that stores more than it draws, and would grow into the room given up, has its stored radius
+  lowered to that cut; one whose cut would not change keeps the larger radius. Letting the neighbor grow, as a stored
+  path draws it, was the alternative.
+- 2026-12-24 (the ruling's direction, scour fix 1679): a fillet widget wholly under the hit squares of the path's anchors
+  and handles is neither drawn nor pressed, until zooming in uncovers it. Pressing widgets ahead of anchors was the
+  alternative, and would have taken anchors out of reach instead.
+- 2026-12-24 (the fixer's call, scour fix 1679): a poise grip under them is left out the same way, and its line is still
+  drawn, since the line shows how the handles stand and takes no press.
+- 2026-12-24 (the ruling's direction, scour fix 1679): a sharp corner given a shape beside a cut one also selected takes
+  only the room that cut leaves, and the two split their edge only where it leaves none, rather than leave the sharp
+  corner sharp.
 - 2026-12-23 (the fixer's call, scour fix 1316): an animated trim is written to SVG through its stroke's dash alone.
   While it is empty the dash has no length and lies off the path, where a `visibility` track had hidden the whole
   element, its fill included. A stroke with markers, which a dash does not hide, has its trim skipped with a warning.
@@ -7787,3 +7799,21 @@ Calls the lanes made without a ruling:
   committed pose, each in its own color, so a broken panel snaps back to green's pose at the next corner press, and
   the median recovers size and rotation on every resize. A body drag still moves each panel from its own pose.
   Rewording the median's caption to claim the first resize only was the alternative (apps.site.demos_19 D19).
+
+## Audit scour fix 1677 (2026-12-24): the guide's routing lab
+
+- 2026-12-24 (the ruling's direction): an elbow in Chapters 33 and 34 keeps its three legs where they clear both boxes,
+  and otherwise goes around them, 24 units off, with a pinned side and stub kept. The automatic stub is half of any
+  positive gap, rounded down. Shortening a pinned stub that overshoots was the alternative
+  (apps.guide-stoat.src.steps.part1_3 D5, D12, D15).
+- 2026-12-24 (the fixer's call): where a pinned stub ends inside the second box, so no way around is clear, the elbow
+  goes around anyway rather than back over itself. Overlapping boxes keep the three legs (D15).
+- 2026-12-24 (the ruling's direction): a link's sides stay the page's left, right, top, and bottom when its box is
+  turned, and it ends where a line from the box's middle leaves the turned box. Sides that turn with the box, or ends on
+  its bounding box, were the alternatives (D7).
+- 2026-12-24 (the ruling's direction): the routing lab's Stub has a minimum of 0 and no maximum, so it is a typed field
+  rather than a slider, and every stub the route picks can be pinned. Capping the automatic stub was the alternative (D6).
+- 2026-12-24 (the ruling's direction): an arrow key on a box handle does nothing while either box is being dragged.
+  Adding the nudge to the drag was the alternative (D13).
+- 2026-12-24 (the fixer's call): two boxes dragged at once by two pointers make one undo step, settled when the last
+  pointer lets go. A step per pointer was the alternative, and would leave an undo stopping at a half-dragged box (D3).

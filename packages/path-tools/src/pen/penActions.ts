@@ -1,6 +1,5 @@
 /** The actions the pen tool owns: place an anchor, drag out a handle, finish, and discard. */
 import { snapMods, type ModifierState, type PointSnap } from '@weasel-js/core';
-import type { KitSettingsStore } from '@weasel-js/react';
 import { ActionDisabledReason, defineAction } from '@weasel-js/routing';
 import type { Action, ActionDeps, InvocationCtx } from '@weasel-js/routing';
 import type { PathAnchorHit } from '@weasel-js/geom';
@@ -9,17 +8,10 @@ import { pickUpEndpoint } from './penContinuation';
 import { PEN_HANDLE_ROLES, pullHandle } from './penHandle';
 import { commitJoin, joinable } from './penJoin';
 import { penOptionValues } from './penOptions';
-import { penReachOf } from './penPreviewLayer';
-import { anchorCount, resetScratch, startSubpath } from './penScratch';
+import { anchorCount, canFinishByClick, resetScratch, startSubpath } from './penScratch';
 import { NO_KEYS, placeAt, withinCloseRadius, type PenPlacement } from './penTargets';
 import type { PenTrail } from './penTrail';
 import type { PenDraftAnchor, PenScratch, PenSubpath } from './usePenTool';
-
-/** The tool's options as they stand when an action runs. */
-export interface PenSettings extends PenCommitSettings {
-  closeHitRadius?: number;
-  kitSettings?: KitSettingsStore;
-}
 
 /** What the pen's actions share, fixed for the tool's life. */
 export interface PenActionEnv {
@@ -27,7 +19,8 @@ export interface PenActionEnv {
   scratch: PenScratch;
   snaps: PointSnap;
   trail: PenTrail;
-  settings: () => PenSettings;
+  /** The tool's options as they stand when an action runs. */
+  settings: () => PenCommitSettings;
   repaint: () => void;
 }
 
@@ -44,7 +37,7 @@ export function createPenActions(env: PenActionEnv): Action[] {
   ];
 }
 
-const closePxOf = (env: PenActionEnv): number => penReachOf(env.settings()).close;
+const closePxOf = (env: PenActionEnv): number => env.trail.closePx();
 
 function placementFor(env: PenActionEnv, deps: ActionDeps, x: number, y: number, mods: ModifierState): PenPlacement {
   const { scratch, snaps } = env;
@@ -112,11 +105,11 @@ function createFinishOpenAction(env: PenActionEnv): Action {
     requires: ['view', 'editAnchors', 'insert', 'operands', 'toolOptionValues'],
     // Needs a path, or a double click's own lone anchor, to take back. Declining lets a
     // ⌘-click with fewer than two anchors reach the plain-click binding.
-    enabled: () => (anchorCount(scratch) >= 2 || scratch.current?.followsClose ? true : ActionDisabledReason.NotApplicable),
+    enabled: () => (canFinishByClick(scratch) || scratch.current?.followsClose ? true : ActionDisabledReason.NotApplicable),
     invoker: {
       timing: 'immediate',
       run: (deps, p) => {
-        if (!p?.viaDoubleClick && anchorCount(scratch) < 2) return 'pass';
+        if (!p?.viaDoubleClick && !canFinishByClick(scratch)) return 'pass';
 
         // A double click arrives AFTER both of its clicks, so its second click has
         // already acted: take that back first.

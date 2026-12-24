@@ -5,6 +5,7 @@ import { lossReporter, Warnings } from '@weasel-js/registry';
 import { ACC_WORDS } from '../common/lines';
 import { mermaidIds } from '../common/text';
 import { SEQUENCE_COVERAGE } from './coverage';
+import { trimmedLine } from '../../graphRead';
 import { arrowOf, leadingColor, mermaidSeqText, typeOf } from './syntax';
 
 const SECTION_WORDS = { loop: null, alt: 'else', opt: null, par: 'and', critical: 'option', break: null, region: null } as const;
@@ -67,9 +68,9 @@ class SequenceWriter {
     this.report.participant(p);
     const id = this.id(p.id);
     const head = type === 'participant' || type === 'actor' ? `${type} ${id}` : `participant ${id}@{ "type" : "${type}" }`;
-    if (p.label !== undefined && p.label.trim() === '') this.warnings.add('Blank participant labels were dropped; those participants show their ids.');
-    const text = p.label !== undefined && p.label.trim() !== '' ? p.label : p.id;
-    const label = text !== id && text.trim() !== '' ? ` as ${mermaidSeqText(text)}` : '';
+    if (p.label !== undefined && trimmedLine(p.label) === '') this.warnings.add('Blank participant labels were dropped; those participants show their ids.');
+    const text = p.label !== undefined && trimmedLine(p.label) !== '' ? p.label : p.id;
+    const label = text !== id && trimmedLine(text) !== '' ? ` as ${mermaidSeqText(text)}` : '';
     return `${create ? 'create ' : ''}${head}${label}`;
   }
 
@@ -191,7 +192,7 @@ function createdIn(steps: readonly SeqStep[], out = new Set<string>()): Set<stri
 export function writeMermaidSequence(page: SequencePage): ExportResult {
   const w = new SequenceWriter(page.data);
   // A colon after `title` is read as part of the keyword, so one opening the name is spelled out.
-  if (page.name !== undefined) w.out(1, `title ${mermaidSeqText(page.name.trim()).replace(/^:/, '#58;')}`);
+  if (page.name !== undefined) w.out(1, `title ${mermaidSeqText(trimmedLine(page.name)).replace(/^:/, '#58;')}`);
   const n = page.data.autonumber;
   if (n !== undefined && !Number.isFinite(n)) w.warnings.add('Mermaid numbers messages from a number; an autonumber start that is not one was written as 1.');
   if (n !== undefined) w.out(1, n === 1 || !Number.isFinite(n) ? 'autonumber' : `autonumber ${n}`);

@@ -1,6 +1,7 @@
 /** One graph page as a Mermaid mind map: the tree its edges make from the root, indented, each node in its outline's brackets. */
 import type { DataNode } from '@weasel-js/diagram';
 import type { DiagramDocument, ExportResult, WriteOptions } from '../../document';
+import { trimmedLine } from '../../graphRead';
 import { edgeStyleIn, graphOut, nodeLines } from '../../graphWrite';
 import { ACC_WORDS, readsAsStatement, titleLines } from '../common/lines';
 import { mermaidEscaped, mermaidIds } from '../common/text';
@@ -48,7 +49,7 @@ export function writeMindmap(doc: DiagramDocument, opts?: WriteOptions): ExportR
   const lines = [...titleLines(page.name), 'mindmap'];
   order.forEach(({ node, depth }, k) => {
     // Trimmed as the reader trims them, before escaping, so a trim cannot make a markdown string of the text.
-    const text = mermaidEscaped(nodeLines(node, warnings, 'Mermaid').map((l) => l.trim()), { also: /[()[\]{}]/g });
+    const text = mermaidEscaped(nodeLines(node, warnings, 'Mermaid').map(trimmedLine), { also: /[()[\]{}]/g });
     const outline = typeof node.outline === 'string' ? node.outline : undefined;
     const brackets = outline === undefined ? undefined : getOwn(BRACKETS, outline);
     if (node.outline !== undefined && brackets === undefined) warnings.add('Mermaid mind maps have five shapes; others were written plain.');

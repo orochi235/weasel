@@ -4,14 +4,14 @@
  * containers, and `columns`, spans, and `space`s as the page layout's grid.
  */
 import type { MarkerRef } from '@weasel-js/core';
-import { setOwn, Warnings } from '@weasel-js/registry';
+import { Warnings } from '@weasel-js/registry';
 import type { DataContainer, DataEdge, DataNode, EdgeStyle, GridOptions, Outline } from '@weasel-js/diagram';
 import type { ImportResult, PageLayout } from '../../document';
 import { IdMint, graphPage } from '../../graphRead';
 import { lineError } from '../../lineError';
 import { readPageName } from '../common/lines';
 import { StyleSheet } from '../common/styles';
-import { textLines } from '../common/text';
+import { labelLines, textLines } from '../common/text';
 import { SHAPE_OUTLINES, warnMirrored } from '../flowchart/read';
 import { parseBlockDiagram, type BlockItem, type BlockLink, type BlockStmt } from './parse';
 
@@ -21,7 +21,7 @@ export const BLOCK_GAPS = { nodeGap: 24, rankGap: 40 } as const;
 /** The id an anonymous `block … end` reads as, numbered from 1 past the ids the diagram names. */
 const ANONYMOUS_GROUP = 'block';
 
-interface Grid { columns: Record<string, number>; spans: Record<string, number>; skips: Record<string, number> }
+interface Grid { columns: Map<string, number>; spans: Map<string, number>; skips: Map<string, number> }
 
 class BlockReader {
   readonly warnings = new Warnings();
@@ -29,7 +29,7 @@ class BlockReader {
   readonly nodes = new Map<string, { lines: string[]; outline: Outline }>();
   readonly groups = new Map<string, string[]>();
   readonly edges: DataEdge[] = [];
-  readonly grid: Grid = { columns: {}, spans: {}, skips: {} };
+  readonly grid: Grid = { columns: new Map(), spans: new Map(), skips: new Map() };
   top: number | undefined;
 
   constructor(readonly groupIds: ReadonlySet<string>, readonly mint: IdMint) {}
@@ -43,12 +43,16 @@ class BlockReader {
       members.push(item.id);
     }
     if (item.text !== undefined) node.lines = textLines(item.text);
-    if (item.shape === 'arrow') this.warnings.add('Mermaid block arrows read as rectangles; their directions were dropped.');
-    else if (item.shape !== undefined) {
+    if (item.shape === 'arrow') {
+      node.outline = 'rect';
+      this.warnings.add('Mermaid block arrows read as rectangles; their directions were dropped.');
+    } else if (item.shape !== undefined) {
       node.outline = SHAPE_OUTLINES[item.shape] ?? this.unknownShape(item.shape);
       warnMirrored(item.shape, this.warnings);
     }
-    if (this.checkCount(item.span) > 1) setOwn(this.grid.spans, item.id, item.span!);
+    const span = this.checkCount(item.span);
+    if (span > 1) this.grid.spans.set(item.id, span);
+    else if (span === 1) this.grid.spans.delete(item.id);
   }
 
   /** `n`, or 0 for none, with a warning for a 0 given, which no grid count may be. */
@@ -69,8 +73,8 @@ class BlockReader {
       ...(link.start ? { markerStart: 'arrow' as MarkerRef } : {}),
       ...(!link.end ? { markerEnd: null } : {}),
     };
-    const label = link.text === undefined ? [] : textLines(link.text).filter((l) => l !== '');
-    this.edges.push({ from, to, ...(label.length > 0 ? { label: label.join(' ') } : {}), ...(Object.keys(colors).length > 0 ? { colors } : {}) });
+    const label = link.text === undefined ? [] : labelLines(link.text);
+    this.edges.push({ from, to, ...(label.length > 0 ? { label: label.join('\n') } : {}), ...(Object.keys(colors).length > 0 ? { colors } : {}) });
   }
 
   /** Reads `stmts` into `level`, whose items in order are `members`. */
@@ -87,7 +91,7 @@ class BlockReader {
           const fresh = !this.nodes.has(item.id);
           this.block(item, members);
           if (fresh && skip > 0) {
-            setOwn(this.grid.skips, item.id, skip);
+            this.grid.skips.set(item.id, skip);
             skip = 0;
           }
         }
@@ -97,25 +101,26 @@ class BlockReader {
           const fresh = !this.nodes.has(end.id);
           this.block(end, members);
           if (fresh && skip > 0) {
-            setOwn(this.grid.skips, end.id, skip);
+            this.grid.skips.set(end.id, skip);
             skip = 0;
           }
         }
-        s.links.forEach((link, k) => this.link(link, s.ends[k]!.id, s.ends[k + 1]!.id));
+        for (const [k, link] of s.links.entries()) this.link(link, s.ends[k]!.id, s.ends[k + 1]!.id);
       } else if (s.kind === 'group') {
         const id = s.id ?? this.mint.next(ANONYMOUS_GROUP);
         if (this.groups.has(id)) throw lineError('Mermaid', s.line, `"${id}" already names a group`);
         const inner: string[] = [];
         this.groups.set(id, inner);
         members.push(id);
-        if (skip > 0) setOwn(this.grid.skips, id, skip);
+        if (skip > 0) this.grid.skips.set(id, skip);
         skip = 0;
-        if (this.checkCount(s.span) > 1) setOwn(this.grid.spans, id, s.span!);
+        if (this.checkCount(s.span) > 1) this.grid.spans.set(id, s.span!);
         this.walk(s.stmts, id, inner);
       } else if (s.kind === 'columns') {
         const n = this.checkCount(s.n) > 0 ? s.n : undefined;
         if (level === null) this.top = n;
-        else if (n !== undefined) setOwn(this.grid.columns, level, n);
+        else if (n !== undefined) this.grid.columns.set(level, n);
+        else this.grid.columns.delete(level);
       } else if (s.kind === 'style') this.styles.statement(s.text);
       else this.warnings.list('Mermaid statements a diagram does not hold were dropped', s.keyword);
     }
@@ -135,9 +140,9 @@ class BlockReader {
     const { columns, spans, skips } = this.grid;
     const grid: GridOptions = {
       ...(this.top !== undefined ? { columns: this.top } : {}),
-      ...(Object.keys(columns).length > 0 ? { clusterColumns: columns } : {}),
-      ...(Object.keys(spans).length > 0 ? { spans } : {}),
-      ...(Object.keys(skips).length > 0 ? { skips } : {}),
+      ...(columns.size > 0 ? { clusterColumns: Object.fromEntries(columns) } : {}),
+      ...(spans.size > 0 ? { spans: Object.fromEntries(spans) } : {}),
+      ...(skips.size > 0 ? { skips: Object.fromEntries(skips) } : {}),
     };
     return { name: 'grid', options: { ...BLOCK_GAPS, grid } };
   }

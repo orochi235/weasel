@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { diagramThemeFrom } from '@weasel-js/diagram';
+import { diagramThemeFrom, type DataEdge, type DataNode } from '@weasel-js/diagram';
 import { laidOutPage } from '../../pageLayout';
 import { onlyPage, sortedPage } from '../../testing/samePage';
 import { parseArchitecture } from './parse';
@@ -204,5 +204,49 @@ describe('ids the architecture reader takes', () => {
   it('are written as they are: a leading digit and a hyphen', () => {
     const doc = readArchitecture('architecture-beta\n  service node-1(server)\n  service 1(server)\n  node-1:R -- L:1').document;
     expect(page(writeArchitecture(doc).text).data.nodes.map((n) => n.id).sort()).toEqual(['1', 'node-1']);
+  });
+});
+
+describe('a junction\'s size', () => {
+  const warned = (node: Partial<DataNode>) => writeArchitecture({ pages: [{ kind: 'graph', id: 'p', width: 100, height: 100, direction: 'right', data: {
+    nodes: [{ id: 'j', outline: 'start', lines: [], ...node }], edges: [],
+  } }] }).warnings;
+  const SIZE = 'Mermaid sizes a shape to its text; shapes\' own sizes were dropped.';
+
+  it('is warned of where it is not the one every junction reads back at', () => {
+    expect(warned({ width: 24, height: 48, padding: 4 })).toEqual([SIZE]);
+    expect(warned({ width: 24 })).toEqual([SIZE]);
+    expect(warned({ height: 12 })).toEqual([SIZE]);
+    expect(writeArchitecture(readArchitecture('architecture-beta\n  junction j').document).warnings).toEqual([]);
+  });
+
+  it('is a service\'s where the dot has text, whose padding is lost', () => {
+    expect(warned({ lines: ['Go'], padding: 4 })).toContain('Mermaid spaces a shape\'s text its own way; padding, gaps, text placement and row heights were dropped.');
+  });
+});
+
+describe('no-break spaces at the ends of a title', () => {
+  it('read back as they were, on a service and a group, without a warning', () => {
+    const first = page('architecture-beta\n  group g[&nbsp;Zone&nbsp;]\n  service a[&nbsp;API&nbsp;] in g');
+    expect(first.data.nodes[0]!.lines).toEqual(['\u00a0API\u00a0']);
+    const { text, warnings } = writeArchitecture({ pages: [first] });
+    expect(page(text).data.nodes[0]!.lines).toEqual(['\u00a0API\u00a0']);
+    expect(page(text).data.containers![0]!.label).toBe('\u00a0Zone\u00a0');
+    expect(warnings).toEqual([]);
+  });
+});
+
+describe('an edge\'s port on a group', () => {
+  const GROUP = 'Mermaid architecture edges meet a group anywhere on its box; connectors\' ports on groups were dropped.';
+  const warnings = (edge: Partial<DataEdge>) => writeArchitecture({ pages: [{ kind: 'graph', id: 'p', width: 100, height: 100, direction: 'right', data: {
+    nodes: [{ id: 'a' }, { id: 'b' }], edges: [{ from: 'g', to: 'b', ...edge }], containers: [{ id: 'g', role: 'container', members: ['a'] }],
+  } }] }).warnings;
+
+  it('is warned of, whichever port and end it is, and not where a layout picked it', () => {
+    expect(warnings({ fromPort: 'n' })).toEqual([GROUP]);
+    expect(warnings({ fromPort: 'ne' })).toEqual([GROUP]);
+    expect(warnings({ from: 'b', to: 'g', toPort: 's' })).toEqual([GROUP]);
+    expect(warnings({ toPort: 'n' })).toEqual([]);
+    expect(warnings({ routedPorts: { from: 'ne', to: 'w' } })).toEqual([]);
   });
 });

@@ -38,7 +38,14 @@ describe('filletControlsState', () => {
 
   it('marks corners mixed that differ only past the ends of the slider or below its precision', () => {
     const p = withCorner(withCorner(square(), 1, { shape: 5, radius: 10.001 }), 3, { shape: 6, radius: 10.004 });
-    expect(filletControlsState(p, new Set([1, 3])).mixed).toEqual(new Set(['k', 'radius']));
+    expect(filletControlsState(p, new Set([1, 3])).mixed).toEqual(new Set(['shape', 'k', 'radius']));
+  });
+
+  it('leaves the shape unmixed for one parameter, or a keyword and its own', () => {
+    const p = withCorner(withCorner(withCorner(withCorner(square(),
+      0, { shape: 0.5, radius: 5 }), 1, { shape: 0.5, radius: 5 }), 2, { shape: 'round', radius: 5 }), 3, { shape: 1, radius: 5 });
+    expect(filletControlsState(p, new Set([0, 1]))).toEqual({ values: { count: 2, shape: 'none', k: 0.5, radius: 5 }, mixed: new Set() });
+    expect(filletControlsState(p, new Set([2, 3]))).toEqual({ values: { count: 2, shape: 'round', k: 1, radius: 5 }, mixed: new Set() });
   });
 
   it('shows the radius a corner draws, not the one it asks', () => {

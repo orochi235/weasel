@@ -66,6 +66,61 @@
    "at": "2026-12-05T23:01:27.981Z",
    "matcher": "gpt-6.2-sol",
    "findings": 7
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3229883,
+   "minutes": 1.2731666666666666,
+   "at": "2026-12-24T05:27:19.887Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.29166519999999996,
+   "minutes": 1.1735833333333332,
+   "at": "2026-12-24T05:28:33.311Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.27661630000000004,
+   "minutes": 1.0487166666666665,
+   "at": "2026-12-24T05:29:39.200Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.2646813,
+   "minutes": 0.9085166666666666,
+   "at": "2026-12-24T05:30:34.925Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.29331779999999996,
+   "minutes": 1.0620166666666666,
+   "at": "2026-12-24T05:31:40.756Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -484,6 +539,254 @@
      5
     ]
    }
+  },
+  {
+   "id": "D18",
+   "claim": "Re-entering a crowded corner's drawn radius can shrink its cut",
+   "where": "packages/path-tools/src/fillet/cornerRadii.ts:29 (withCornerRadii)",
+   "severity": "medium",
+   "scenario": "On a 100-by-100 square store radius 80 at two adjacent corners, so each draws at 50. Select one and ask for radius 50. Clearing that target lets the other corner grow to 80, so the target is capped at 20 and the other corner grows on screen. The requested 50 fits beside the other corner's original drawn cut of 50.",
+   "fix": [
+    "packages/geom/src/paths/corners.ts",
+    "packages/path-tools/src/fillet/cornerRadii.ts"
+   ],
+   "size": "design",
+   "cause": "room calculation reruns allocation from the untouched corners' stored wants",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Dragging a closing corner selected through its alias leaves the other selected corners alone",
+   "where": "packages/path-tools/src/fillet/editFillet.ts:105 (editFilletAction)",
+   "severity": "medium",
+   "scenario": "On a path with an explicit line back to its first point, select the closing endpoint index and another corner. Drag the first corner's widget. The widget emits the canonical start index, so the selection check fails and only that corner changes. The fillet commands and controls recognize the closing endpoint as selecting that same corner.",
+   "size": "line",
+   "cause": "selection check ignores the frame alias",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/path-tools/src/fillet/editFillet.ts"
+   ]
+  },
+  {
+   "id": "D20",
+   "claim": "Changing shape on a mixed selection shrinks an already rounded corner",
+   "where": "packages/path-tools/src/fillet/filletCommands.ts:76 (changeCorners)",
+   "severity": "medium",
+   "scenario": "Select two adjacent corners on a 100-by-100 square, one with an 80-unit cut and one sharp. Cycle their shape at the default 25% share. The sharp corner requests 25 and joint clamping reduces the existing 80 as well. The action says it keeps existing radii, so the new cut should fit in the 20 units left by its neighbor.",
+   "fix": [
+    "packages/path-tools/src/fillet/cornerRadii.ts",
+    "packages/path-tools/src/fillet/filletCommands.ts"
+   ],
+   "size": "function",
+   "cause": "existing cuts compete with newly added cuts",
+   "confidence": "sure",
+   "recurs": "D3",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A nearby anchor can make a visible fillet widget ungrabbable",
+   "where": "packages/path-tools/src/fillet/filletWidgets.ts:51 (filletWidgets)",
+   "severity": "medium",
+   "scenario": "At 100% zoom a sharp right-angle corner at (0, 0) opening toward positive x and y puts its widget at about (9.9, 9.9). Add an open two-point subpath whose endpoint is at (10, 10). That endpoint contributes no widget, so the widget remains visible. Its entire glyph falls within the endpoint's default 8 px square hit region, and the path affordance gives anchors priority over extension parts. Dragging the widget therefore grabs the endpoint.",
+   "fix": [
+    "packages/core/src/affordances/pathAnchors.ts"
+   ],
+   "size": "design",
+   "cause": "widget placement checks other widgets only",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Setting the existing shape can enable a no-op on an explicitly closed contour",
+   "where": "packages/path-tools/src/fillet/filletCommands.ts:72 (changeCorners)",
+   "severity": "low",
+   "scenario": "On a polygon with a line explicitly returning to its first anchor, set a nonzero round spec on the line's endpoint through withCorner, then select that corner and request shape round. The edit is enabled and submits the same shape and radius because the write migrates the spec to the canonical index and sameCorners compares the raw slots. Both slots already name the same corner and the command's enablement contract disables the existing setting.",
+   "fix": [
+    "packages/path-tools/src/fillet/cornerRadii.ts",
+    "packages/path-tools/src/fillet/filletCommands.ts"
+   ],
+   "size": "function",
+   "cause": "no-op detection treats closing aliases as distinct corners",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Diagonally crowded fillet widgets keep overlapping hit targets",
+   "where": "packages/path-tools/src/fillet/filletWidgets.ts:55 (filletWidgets)",
+   "severity": "low",
+   "scenario": "Zoom until two widget centers differ by 10 screen pixels along each axis. The center distance is about 14.14 px, so both widgets survive the 12.73 px cutoff. The point affordance uses a screen-aligned square of half-extent about 6.36 px, so a roughly 2.73 px square presses both widgets. The crowding check should use the same geometry as the hit test.",
+   "size": "function",
+   "cause": "circular crowding test for square hit regions",
+   "confidence": "sure",
+   "recurs": "D8",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Zooming out on a dense path can stall fillet widget rendering and hit testing",
+   "where": "packages/path-tools/src/fillet/filletWidgets.ts:76 (crowdedIn)",
+   "severity": "medium",
+   "scenario": "Edit a detailed imported outline or a path with repeated zigzags, then zoom out until thousands of eligible widgets land in one grid cell. Every widget scans every other widget even after it has already found a neighbor that hides it. Both overlay construction and hit testing can perform millions of distance calculations for the same fully hidden group.",
+   "size": "function",
+   "cause": "exhaustive pair checks within occupied cells",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/path-tools/src/fillet/filletWidgets.ts"
+   ]
+  },
+  {
+   "id": "D25",
+   "claim": "The visible fillet widget outline extends beyond its hit area, so pressing its outer edge misses the control",
+   "where": "packages/path-tools/src/fillet/filletWidgets.ts:32 (WIDGET_HIT_RADIUS_PX)",
+   "severity": "low",
+   "scenario": "Try to drag from the outer half of the stroke at an uncut corner of the widget's square glyph → its distance from the center exceeds the radius to the square's path vertex, so the visible outline misses the widget hit test. The drawn stroke should be included in the hit extent.",
+   "fix": [
+    "packages/path-tools/src/fillet/filletWidgets.ts"
+   ],
+   "size": "line",
+   "cause": "hit radius uses the outline centerline and omits stroke width",
+   "confidence": "sure",
+   "recurs": "D2",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "The shape control misses disagreement between two custom corner shapes",
+   "where": "packages/path-tools/src/fillet/filletControls.ts:82 (filletControlsState)",
+   "severity": "low",
+   "scenario": "Select two rounded corners set through the Curvature slider to 0.5 and 1.5. The Curvature field reports a mixed selection, but Shape reports an unmixed selection with no option pressed, the same shape state as two corners set to 0.5. The state contract says fields whose selected corners disagree are mixed.",
+   "size": "line",
+   "cause": "custom shapes reduced to the same null before comparison",
+   "confidence": "sure",
+   "recurs": "D7",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Editing one corner's radius can enlarge an unselected neighboring fillet",
+   "where": "packages/path-tools/src/fillet/cornerRadii.ts:28 (withCornerRadii)",
+   "severity": "medium",
+   "scenario": "Load a 100-unit square with stored round radii of 80 on two adjacent corners. Both cuts draw at 50. Select one and set its radius to 40. The selected cut draws at 20 and the unselected one grows to 80. Keeping the unselected cut at its drawn 50 leaves enough room for the requested 40.",
+   "size": "function",
+   "cause": "clearing targets lets unselected corners reclaim room from their stored radius requests",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -502,11 +805,12 @@
     "at": "2026-11-26T05:15:55.863Z",
     "findings": 4
    }
-  ]
+  ],
+  "lines": 4262
  },
  "lines": 845,
  "firstArea": "path-tools.part1_3",
- "reviewAt": "4fa3a6b0ff4509d570b339211d886373a7646ba8",
+ "reviewAt": "6d5d11aa4e8c14fd863679fd2ffa583fc71d0188",
  "fixMoves": [
   {
    "run": 412,
@@ -514,6 +818,21 @@
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "4fa3a6b0ff4509d570b339211d886373a7646ba8",
    "changed": true
+  },
+  {
+   "run": 705,
+   "after": 5,
+   "from": "4fa3a6b0ff4509d570b339211d886373a7646ba8",
+   "to": "85fcabed4a6f0cb16ff07a230cd3c565303ab25f",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "85fcabed4a6f0cb16ff07a230cd3c565303ab25f",
+   "to": "6d5d11aa4e8c14fd863679fd2ffa583fc71d0188",
+   "kept": 0.988
   }
  ]
 }

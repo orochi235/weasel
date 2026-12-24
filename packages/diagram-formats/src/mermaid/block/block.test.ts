@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { diagramThemeFrom } from '@weasel-js/diagram';
+import { DIAGRAM_THEMES, diagramThemeFrom, type DiagramTheme } from '@weasel-js/diagram';
 import { laidOutPage } from '../../pageLayout';
 import { onlyPage, sortedPage } from '../../testing/samePage';
 import { documentSpecs } from '../../toScene';
@@ -124,6 +124,20 @@ describe('reading a Mermaid block diagram', () => {
   });
 });
 
+describe('reading a block declared again', () => {
+  it('takes the span it gives, 1 among them, and keeps the one it had where it gives none', () => {
+    const spans = (again: string) => page(`block-beta\n  columns 3\n  a:2\n  ${again}`).layout?.options?.grid?.spans;
+    expect(spans('a["Updated"]:1')).toBeUndefined();
+    expect(spans('a["Updated"]:3')).toEqual({ a: 3 });
+    expect(spans('a["Updated"]')).toEqual({ a: 2 });
+    expect(spans('a:0')).toEqual({ a: 2 });
+  });
+
+  it('as an arrow, makes it the rectangle a new arrow is', () => {
+    expect(node('block-beta\n  a("Service")\n  a<["Next"]>(right)', 'a')).toEqual({ id: 'a', lines: ['Next'], outline: 'rect' });
+  });
+});
+
 describe('writing a Mermaid block diagram', () => {
   it('round-trips the fixture: text to page to text to page', () => {
     const first = page(SYSTEM);
@@ -203,6 +217,19 @@ describe('writing a Mermaid block diagram', () => {
   });
 });
 
+describe('writing a link as wide as its theme draws it', () => {
+  it('warns where the width is 3 or more and is not what the link reads back as', () => {
+    const paper = DIAGRAM_THEMES.paper!;
+    const warned = (width: number, dash?: number[]) => {
+      const theme: DiagramTheme = { ...paper, edge: { ...paper.edge, width } };
+      return writeBlockDiagram({ theme, pages: [{ kind: 'graph', id: 'p', width: 100, height: 100, data: {
+        nodes: [{ id: 'a' }, { id: 'b' }], edges: [{ from: 'a', to: 'b', ...(dash ? { colors: { dash } } : {}) }],
+      } }] }).warnings.some((w) => w.startsWith('Mermaid block diagram links are thin'));
+    };
+    expect([warned(6), warned(3, [4, 4]), warned(3), warned(1.5), warned(1.5, [4, 4])]).toEqual([true, true, false, false, false]);
+  });
+});
+
 /** `text` read, with node `from` renamed `to` in its nodes and edges. */
 const renamed = (text: string, from: string, to: string) => {
   const p = page(text);
@@ -260,6 +287,14 @@ describe('writing a page laid out as a block diagram\'s grid', () => {
   });
 });
 
+describe('reading `columns auto` after a count', () => {
+  it('leaves the count unset, in a group as at the top', () => {
+    const grid = (text: string) => page(text).layout?.options?.grid;
+    expect(grid('block-beta\n  columns 2\n  columns auto\n  a b c')).toEqual({});
+    expect(grid('block-beta\n  block:g\n    columns 2\n    columns auto\n    a b c\n  end')).toEqual({});
+  });
+});
+
 describe('reading a column count or span of 0', () => {
   it('drops it, with a warning', () => {
     const message = 'Mermaid block column counts and spans are whole numbers from 1; those of 0 were dropped.';
@@ -296,11 +331,11 @@ describe('writing a group whose id reads as one the reader mints', () => {
 });
 
 describe('writing a block id holding a hyphen', () => {
-  it('keeps it, unless the line would read as a statement', () => {
+  it('keeps it, whatever word it starts with', () => {
     const doc = { pages: [{ kind: 'graph' as const, id: 'p', width: 100, height: 100, notation: 'block', data: {
       nodes: ['web-1', 'click-a', 'direction-b'].map((id) => ({ id, lines: ['x'] })), edges: [],
     } }] };
-    expect(page(writeBlockDiagram(doc).text).data.nodes.map((n) => n.id)).toEqual(['web-1', 'click_a', 'direction_b']);
+    expect(page(writeBlockDiagram(doc).text).data.nodes.map((n) => n.id)).toEqual(['web-1', 'click-a', 'direction-b']);
   });
 });
 
@@ -314,6 +349,36 @@ describe('reading a line whose blocks and links do not take turns', () => {
 });
 
 describe('ids the block reader takes', () => {
+  it('may start with a keyword: read and written back as a block, a link end, and a group', () => {
+    for (const id of ['space.api', 'space-1', 'click-a', 'click.b', 'direction-b', 'directionÉtage', 'clické', 'style.x', 'api.v1']) {
+      const p = page(`block-beta\n  ${id}["One"]\n  a --> ${id}\n  ${id} --> a`);
+      expect(p.data.nodes.map((n) => [n.id, n.lines])).toEqual([[id, ['One']], ['a', ['a']]]);
+      expect(p.data.edges.map((e) => [e.from, e.to])).toEqual([['a', id], [id, 'a']]);
+      expect(sortedPage(page(writeBlockDiagram({ pages: [p] }).text))).toEqual(sortedPage(p));
+
+      const g = page(`block-beta\n  block:${id}\n    b\n  end\n  a --> ${id}`);
+      expect(g.data.containers!.map((c) => c.id)).toEqual([id]);
+      expect(g.data.edges.map((e) => [e.from, e.to])).toEqual([['a', id]]);
+      expect(sortedPage(page(writeBlockDiagram({ pages: [g] }).text))).toEqual(sortedPage(g));
+    }
+  });
+
+  it('may be a command\'s word, where a bracket or a link follows it rather than an argument', () => {
+    for (const word of ['click', 'direction', 'style', 'class', 'classDef']) {
+      const { document, warnings } = readBlockDiagram(`block-beta\n  ${word}["One"]\n  ${word} --> a\n  ${word} -- "x" --> a`);
+      expect(onlyPage(document).data.nodes.map((n) => n.id)).toEqual([word, 'a']);
+      expect(onlyPage(document).data.edges).toHaveLength(2);
+      expect(warnings).toEqual([]);
+    }
+    const { document, warnings } = readBlockDiagram('block-beta\n  a\n  direction LR\n  click a "url"\n  style a fill:#ff0000');
+    expect(onlyPage(document).data.nodes).toEqual([{ id: 'a', lines: ['a'], outline: 'rect', colors: { fill: '#ff0000' } }]);
+    expect(warnings).toEqual(['Mermaid statements a diagram does not hold were dropped: direction, click.']);
+  });
+
+  it('are the same for a group, so one a link could not name is refused', () => {
+    expect(() => parseBlockDiagram('block-beta\n  a\n  block:api--west\n    b\n  end')).toThrow(/^Mermaid, line 3: cannot read/);
+  });
+
   it('are written as they are: a leading digit, a hyphen, and a dot', () => {
     const doc = readBlockDiagram('block-beta\n  1 node-1 a.b\n  1 --> a.b').document;
     const back = onlyPage(readBlockDiagram(writeBlockDiagram(doc).text).document);
@@ -326,5 +391,16 @@ describe('ids the block reader takes', () => {
     const linked = { ...doc, pages: [{ ...p, data: { ...p.data, edges: [{ from: 'a', to: p.data.containers![0]!.id }] } }] };
     const back = onlyPage(readBlockDiagram(writeBlockDiagram(linked).text).document);
     expect(back.data.containers?.map((c) => c.id)).toEqual(['block-1']);
+  });
+});
+
+describe('a link label of several lines', () => {
+  it('reads back with its breaks, without a warning', () => {
+    const { text, warnings } = writeBlockDiagram({ pages: [{ kind: 'graph', id: 'p', width: 100, height: 100, data: {
+      nodes: [{ id: 'a' }, { id: 'b' }], edges: [{ from: 'a', to: 'b', label: 'Requests\nper second' }],
+    } }] });
+    expect(page(text).data.edges[0]!.label).toBe('Requests\nper second');
+    expect(warnings).toEqual([]);
+    expect(page('block-beta\n  a -- "one<br>two" --> b').data.edges[0]!.label).toBe('one\ntwo');
   });
 });

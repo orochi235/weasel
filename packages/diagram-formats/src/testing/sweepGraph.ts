@@ -24,26 +24,27 @@ export interface GraphFit {
   regionColors?: Fit<Partial<NodeStyle>>;
   lane?: Fit<DataLane>;
   cluster?: Fit<DataCluster>;
-  /** `data` as the format needs it around the item swept, such as a pool holding every node. */
+  /** A page's data as the format needs it around the item swept, such as a pool holding every node: put on every page written. */
   around?: (data: DiagramData) => DiagramData;
 }
 
 const [, B, C] = samplePage().data.nodes;
 /** `n` with no place or size, which a format that holds neither would warn of. */
 const unplaced = ({ at: _at, width: _width, height: _height, ...n }: DataNode): DataNode => n;
-/** A container's theme style is dashed already, so an empty dash is one of its own. */
+/** An empty dash is neither a change nor the same as none here: a writer of a container's own colors alone drops it as
+ *  unset, and one that writes the theme's dash or keeps the value as given writes it. A format says which in its fit. */
 const REGION_COLOR_SAMPLES: Samples<Partial<NodeStyle>> = { ...NODE_COLOR_SAMPLES, dash: { changes: NODE_COLOR_SAMPLES.dash.changes } };
 
 /** Every fault of `coverage` against `write`, each naming its table and field. */
 export function sweepGraph(coverage: GraphCoverage, write: (doc: DiagramDocument) => ExportResult, fit: GraphFit = {}): string[] {
+  const around = fit.around ?? ((data: DiagramData) => data);
   const writePage = (page: Omit<GraphPage, 'kind'>): Swept => {
-    const { text, warnings } = write({ pages: [{ kind: 'graph', ...page }], theme: 'paper' });
+    const { text, warnings } = write({ pages: [{ kind: 'graph', ...page, data: around(page.data) }], theme: 'paper' });
     return { out: text, warnings };
   };
-  const around = fit.around ?? ((data: DiagramData) => data);
   const { kind: _kind, ...plain } = samplePage();
   const on = { ...plain, ...fit.page?.base };
-  const data = (items: Partial<DiagramData>): Swept => writePage({ ...on, data: around({ ...plain.data, ...items }) });
+  const data = (items: Partial<DiagramData>): Swept => writePage({ ...on, data: { ...on.data, ...items } });
   const edge = fit.edge?.base ?? BASE_EDGE;
   const container = fit.container?.base ?? BASE_CONTAINER;
   const lane = fit.lane?.base ?? BASE_LANE;
@@ -55,7 +56,7 @@ export function sweepGraph(coverage: GraphCoverage, write: (doc: DiagramDocument
   const sweep = <T extends object>(name: string, table: Coverage<T>, base: T, samples: Samples<T>, own: Fit<T> | undefined, run: (item: T) => Swept) => {
     for (const fault of sweepCoverage({ base: own?.base ?? base, table, samples: { ...samples, ...own?.samples }, write: run })) faults.push(`${name}: ${fault}`);
   };
-  sweep('page', coverage.page, { ...on, data: around(plain.data) }, PAGE_SAMPLES, fit.page && { samples: fit.page.samples ?? {} }, writePage);
+  sweep('page', coverage.page, on, PAGE_SAMPLES, fit.page && { samples: fit.page.samples ?? {} }, writePage);
   sweep('node', coverage.node, BASE_NODE, NODE_SAMPLES, fit.node, (n) => data({ nodes: [n, ...beside] }));
   sweep('node colors', coverage.nodeColors, {}, NODE_COLOR_SAMPLES, fit.nodeColors,
     (colors) => data({ nodes: [{ ...colored, rows: [{ kind: 'header', text: 'H' }], colors }, ...beside] }));

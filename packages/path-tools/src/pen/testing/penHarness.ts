@@ -1,16 +1,18 @@
 import { vi } from 'vitest';
-import { createElement, type ReactNode } from 'react';
-import { KitSettingsProvider, type KitSettingsOverrides } from '@weasel-js/react';
+import type { KitSettingsOverrides } from '@weasel-js/react';
 import { renderHook, act } from '@testing-library/react';
-import { usePenTool } from '../usePenTool';
+import { usePenTool, type UsePenToolOptions } from '../usePenTool';
 import { createPenPreviewLayer } from '../penPreviewLayer';
-import { worldCoords, type PolygonPath, type Rect } from '@weasel-js/geom';
+import { kitSettingsHost } from '../../shared/testing/kitSettingsHost';
+import type { PolygonPath, Rect } from '@weasel-js/geom';
 import type { Action, ActionDeps, InvocationCtx, OngoingHandle } from '@weasel-js/routing';
-import type { CommitSelection, InsertExtras, ModifierState, Op, SnapSource } from '@weasel-js/core';
+import { asNodeId, hitTestRect, type CommitSelection, type InsertExtras, type ModifierState, type Op, type SnapSource } from '@weasel-js/core';
 import {
   rootsTreeForTests as rootsTree, sceneOfPathsForTests as sceneOfPaths, snapSessionDepForTests as sessionDep,
 } from '@weasel-js/core/test-seams';
 import * as coreOps from '@weasel-js/core/ops';
+
+type AnyScene = ReturnType<typeof sceneOfPaths>;
 
 // `setup` reads the pen's state off the preview layer's recorded calls, so a
 // test file calling it must mock '../penPreviewLayer' (from its own folder, './penPreviewLayer') with the real
@@ -21,18 +23,24 @@ export interface Pose { kind: 'path'; path: PolygonPath; closed: boolean }
 
 export const NO_MODS: ModifierState = { alt: false, ctrl: false, meta: false, shift: false };
 
-export function makeAdapter() {
+/** Records what the pen commits, naming each node with an id `taken` does not hold. */
+export function makeAdapter(taken: (id: string) => boolean = () => false) {
   const added: Pose[] = [];
   const ids: string[] = [];
   let n = 0;
+  const mint = (): string => {
+    let id: string;
+    do id = `o${++n}`; while (taken(id));
+    return id;
+  };
   const setSelection = vi.fn<(ids: string[]) => void>();
   const addNode = vi.fn((p: Pose) => {
-    const id = `o${++n}`;
+    const id = mint();
     added.push(p);
     ids.push(id);
     return id;
   });
-  const makeNode = vi.fn((p: Pose) => ({ id: `o${++n}`, pose: p }));
+  const makeNode = vi.fn((p: Pose) => ({ id: mint(), pose: p }));
   return { added, ids, addNode, makeNode, setSelection };
 }
 
@@ -61,35 +69,38 @@ export function penDeps(a: ReturnType<typeof makeAdapter>, noBuild = false) {
   };
 }
 
-/** Stand-ins for the deps the pen reads and writes existing paths through,
- *  over a plain record of world-space paths. */
-function standInScene(paths: Record<string, PolygonPath>, setSelection: (ids: string[]) => void) {
-  const scene = { ...paths };
-  const snapScene = sceneOfPaths([]);
-  const snapIds = new Map<string, typeof snapScene.roots[number]>();
-  const put = (id: string, path: PolygonPath): void => {
-    scene[id] = path;
-    const existing = snapIds.get(id);
-    if (existing !== undefined) snapScene.setPose(existing, path);
-    else snapIds.set(id, snapScene.add({ kind: 'mark', layer: 'main', data: {}, pose: path } as never));
-  };
-  for (const [id, path] of Object.entries(paths)) put(id, path);
-  // The area query answers by anchor-in-rect, so a box the pen sizes wrongly
-  // finds nothing.
-  const hitTestArea = vi.fn((b: Rect) =>
-    Object.keys(scene).reverse().filter((id) => {
-      const c = worldCoords(scene[id]);
-      for (let i = 0; i + 1 < c.length; i += 2) {
-        if (c[i] >= b.x && c[i] <= b.x + b.width && c[i + 1] >= b.y && c[i + 1] <= b.y + b.height) return true;
-      }
-      return false;
-    }));
+/** `paths`, front to back, as the nodes of a scene, each under its own id. */
+function seededScene(paths: Record<string, PolygonPath>): AnyScene {
+  const scene = sceneOfPaths([]);
+  for (const [id, path] of Object.entries(paths).reverse()) putPath(scene, id, path);
+  return scene;
+}
+
+/** Store `path` as node `id`: over the node of that id, or as a new one in front of the rest. */
+function putPath(scene: AnyScene, id: string, path: PolygonPath): void {
+  if (scene.get(asNodeId(id))) scene.setPose(asNodeId(id), path);
+  else scene.add({ id: asNodeId(id), kind: 'mark', layer: 'main', data: {}, pose: path } as never);
+}
+
+const pathIn = (scene: AnyScene, id: string): PolygonPath | undefined => scene.get(asNodeId(id))?.pose as PolygonPath | undefined;
+
+/** The paths of `scene` by node id, read and written in place. */
+function pathsOf(scene: AnyScene): Record<string, PolygonPath> {
+  return new Proxy<Record<string, PolygonPath>>({}, {
+    get: (_t, id) => (typeof id === 'string' ? pathIn(scene, id) : undefined),
+    set: (_t, id, path) => { putPath(scene, String(id), path as PolygonPath); return true; },
+    deleteProperty: (_t, id) => { scene.remove(asNodeId(String(id))); return true; },
+  });
+}
+
+/** The deps the pen reads and writes existing paths through, over `scene`. */
+function sceneDeps(scene: AnyScene, setSelection: (ids: string[]) => void) {
   const applyEdit = vi.fn((id: string, path: unknown, _label?: string, _origins?: unknown, select?: CommitSelection) => {
-    put(id, path as PolygonPath);
+    putPath(scene, id, path as PolygonPath);
     if (select) setSelection(select.selectNode ? [id] : []);
   });
   const editOps = vi.fn((id: string, path: unknown): Op[] => [{
-    apply: () => { put(id, path as PolygonPath); },
+    apply: () => { putPath(scene, id, path as PolygonPath); },
     invert: () => { throw new Error('not exercised'); },
   }]);
   // What a committed op batch landed on: `applyOps` applies each op against
@@ -97,17 +108,31 @@ function standInScene(paths: Record<string, PolygonPath>, setSelection: (ids: st
   const inserted: Array<{ id: string; pose: Pose }> = [];
   const opTarget = {
     ...rootsTree(),
-    insertNode: (node: { id: string; pose: Pose }) => { inserted.push(node); put(node.id, node.pose.path); },
-    removeNode: (id: string) => {
-      delete scene[id];
-      const snapId = snapIds.get(id);
-      if (snapId !== undefined) snapScene.remove(snapId);
-      snapIds.delete(id);
-    },
+    insertNode: (node: { id: string; pose: Pose }) => { inserted.push(node); putPath(scene, node.id, node.pose.path); },
+    removeNode: (id: string) => { scene.remove(asNodeId(id)); },
     setSelection,
   };
   const applyOps = vi.fn((ops: Op[], _label: string) => { for (const op of ops) op.apply(opTarget); });
-  return { scene, snapScene, put, hitTestArea, applyEdit, editOps, inserted, applyOps };
+  return {
+    inserted, applyEdit, editOps, applyOps,
+    deps: {
+      areaSelect: { hitTestArea: (b: Rect) => hitTestRect(scene, b) },
+      editAnchors: { getEditablePath: (id: string) => pathIn(scene, id) ?? null, applyEdit, editOps },
+      scene: { get: (id: string) => scene.get(asNodeId(id)) },
+      applyOps,
+    },
+  };
+}
+
+/** Mount the pen, under a provider of `kitSettings` when given, whose settings `setKitSettings` then changes. */
+function renderPen(options: UsePenToolOptions, kitSettings: KitSettingsOverrides | undefined) {
+  const host = kitSettings && kitSettingsHost(kitSettings);
+  const { result } = renderHook(() => usePenTool(options), host ? { wrapper: host.wrapper } : undefined);
+  const setKitSettings = (next: KitSettingsOverrides): void => {
+    if (!host) throw new Error('setup was given no kitSettings');
+    host.set(next);
+  };
+  return { result, setKitSettings };
 }
 
 /**
@@ -136,31 +161,26 @@ export function setup(over: {
   kitSettings?: KitSettingsOverrides;
 } = {}) {
   const { scale = 1, paths = {}, deps: depsOver, noMakeNode, kitSettings, snap, ...toolOpts } = over;
-  const adapter = makeAdapter();
-  const wrapper = kitSettings
-    ? ({ children }: { children: ReactNode }) => createElement(KitSettingsProvider, { value: kitSettings }, children)
-    : undefined;
-  const { result } = renderHook(() => usePenTool(toolOpts), wrapper ? { wrapper } : undefined);
+  const scene = seededScene(paths);
+  const adapter = makeAdapter((id) => pathIn(scene, id) !== undefined);
+  const { result, setKitSettings } = renderPen(toolOpts, kitSettings);
   const tool = result.current;
   // The state this pen's overlay paints from.
   const scratch = previewLayers.mock.lastCall![0].state;
 
-  const { scene, snapScene, put, hitTestArea, applyEdit, editOps, inserted, applyOps } = standInScene(paths, adapter.setSelection);
+  const { inserted, applyEdit, editOps, applyOps, deps: ofScene } = sceneDeps(scene, adapter.setSelection);
   const insertion = penDeps(adapter, noMakeNode);
   const commit = insertion.insert.commit.getMockImplementation()!;
   insertion.insert.commit.mockImplementation((...args) => {
     const id = commit(...args);
-    put(id, adapter.added.at(-1)!.path);
+    putPath(scene, id, adapter.added.at(-1)!.path);
     return id;
   });
   const deps = {
     view: { get: () => ({ x: 0, y: 0, scale: { x: scale, y: scale } }), set: () => {} },
-    areaSelect: { hitTestArea },
-    editAnchors: { getEditablePath: (id: string) => scene[id] ?? null, applyEdit, editOps },
-    scene: { get: (id: string) => (scene[id] ? { id, kind: 'mark', parent: null, data: { path: scene[id] } } : undefined) },
-    applyOps,
+    ...ofScene,
     ...insertion,
-    ...(snap ? { snap: sessionDep(snapScene, snap, scale) } : {}),
+    ...(snap ? { snap: sessionDep(scene, snap, scale) } : {}),
     ...depsOver,
   } as unknown as ActionDeps;
 
@@ -181,16 +201,16 @@ export function setup(over: {
     return true;
   };
 
-  const ctx = (world: { x: number; y: number }, mods: Partial<ModifierState>, start?: { x: number; y: number }): InvocationCtx => ({
+  const ctx = (world: { x: number; y: number }, mods: Partial<ModifierState>, start: { x: number; y: number }): InvocationCtx => ({
     world,
     screen: world,
     modifiers: { ...NO_MODS, ...mods },
     deps,
-    drag: { start: start ?? world, current: world, delta: { x: 0, y: 0 } },
+    drag: { start, current: world, delta: { x: world.x - start.x, y: world.y - start.y } },
   });
 
   return {
-    tool, adapter, scratch, actionOf, deps, scene, applyEdit, editOps, applyOps, inserted,
+    tool, adapter, scratch, actionOf, deps, scene: pathsOf(scene), applyEdit, editOps, applyOps, inserted, setKitSettings,
 
     /** A plain click — the `pen.placeAnchor` binding. */
     click(x: number, y: number) { fire('pen.placeAnchor', { press: { x, y } }); },

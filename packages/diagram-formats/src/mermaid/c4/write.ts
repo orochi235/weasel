@@ -1,7 +1,10 @@
 /** One graph page as a Mermaid C4 diagram: shapes as elements by their `<<kind>>` row, containers as boundaries. */
-import type { DataEdge, DataNode, EdgeStyle, NodeStyle } from '@weasel-js/diagram';
+import type { DataEdge, DataNode, EdgeStyle, NodeStyle, RowTextStyle } from '@weasel-js/diagram';
 import type { DiagramDocument, ExportResult, WriteOptions } from '../../document';
+import { trimmedLine } from '../../graphRead';
 import { edgeStyleIn, graphOut, hexColor, nodeLines, type Cluster, type GraphOut } from '../../graphWrite';
+import { drawnRows, rowText } from '../../rowLines';
+import { MERMAID_ROWS } from '../common/coverage';
 import { arrowHead } from '../common/styles';
 import { mermaidIds, mermaidQuoted, oneLine } from '../common/text';
 import { deepEqual } from '@weasel-js/registry';
@@ -40,17 +43,27 @@ class C4Writer {
   }
 
   element(n: DataNode, indent: string): void {
-    const { kind, name, technology, description } = elementParts(
+    const { kind, name, technology, description, faces } = elementParts(
       nodeLines(n, this.out.warnings, 'Mermaid'), n.outline, n.style, (m) => this.out.warnings.add(m), n.rows && smallLines(n.rows),
     );
+    this.rowFaces(n, faces);
     if (technology !== undefined && !hasTechnology(kind)) this.out.warnings.add('Mermaid C4 people and systems have no technology; it was written into the description.');
     const tech = hasTechnology(kind) ? [technology] : [];
-    const desc = !hasTechnology(kind) && technology !== undefined ? `[${technology}] ${description}`.trim() : description;
+    const desc = !hasTechnology(kind) && technology !== undefined ? trimmedLine(`[${technology}] ${description}`) : description;
     this.lines.push(`${indent}${macroOf(kind)}(${args([this.id(n.id), name, ...tech, desc])})`);
     if (n.outline !== undefined && !PLAIN_OUTLINES.has(n.outline) && !deepEqual(n.outline, outlineOf(kind))) {
       this.out.warnings.add('Mermaid C4 draws an element by its kind; other outlines were dropped.');
     }
     this.colors(n.id, this.out.own.node(n, roleOf(kind)));
+  }
+
+  /** Warns of a label row in a face other than the one of `faces`, one a text row, that its part reads back in. */
+  rowFaces(n: DataNode, faces: readonly (RowTextStyle | undefined)[]): void {
+    const { lost, unless } = MERMAID_ROWS.label.style;
+    drawnRows(n).filter((r) => rowText(r) !== undefined).forEach((r, i) => {
+      if (r.kind !== 'label' || r.style === undefined || unless(r.style)) return;
+      if (!deepEqual(r.style, faces[i], { undefinedAsAbsent: true })) this.out.warnings.add(lost);
+    });
   }
 
   colors(id: string, colors: Partial<NodeStyle> | undefined): void {

@@ -2,6 +2,7 @@
  *  and edges as relationships. */
 import type { DataNode, LayoutDirection, Row } from '@weasel-js/diagram';
 import type { DiagramDocument, ExportResult, WriteOptions } from '../../document';
+import { trimmedLine } from '../../graphRead';
 import { edgeStyleIn, graphOut } from '../../graphWrite';
 import { sameList, type Warnings } from '@weasel-js/registry';
 import { titleLines } from '../common/lines';
@@ -55,7 +56,7 @@ function nameRow(rows: readonly Row[]): Row | undefined {
 function blockName(node: DataNode, warnings: Warnings): string {
   const rows: readonly Row[] = node.rows ?? (node.lines ?? []).map((text) => ({ kind: 'label', text }));
   const named = nameRow(rows);
-  const one = named?.kind === 'label' ? oneLine(named.text, 'requirement', (m) => warnings.add(m)).trim() : '';
+  const one = named?.kind === 'label' ? trimmedLine(oneLine(named.text, 'requirement', (m) => warnings.add(m))) : '';
   const name = one !== '' ? one : oneLine(node.id, 'requirement', (m) => warnings.add(m));
   if (name.includes('"')) warnings.add('Mermaid requirement names hold no double quotes; they were written as single ones.');
   return name.replace(/"/g, "'");

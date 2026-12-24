@@ -2,10 +2,11 @@
 import type { DataEdge, DataNode } from '@weasel-js/diagram';
 import type { DiagramDocument, ExportResult, WriteOptions } from '../../document';
 import { edgeStyleIn, graphOut, nodeLines, type Cluster, type GraphOut } from '../../graphWrite';
+import { trimmedLine } from '../../graphRead';
 import { arrowHead } from '../common/styles';
 import { ACC_WORDS, titleLines } from '../common/lines';
 import { mermaidEscaped, mermaidIds, oneLine } from '../common/text';
-import { ARCHITECTURE_COVERAGE } from './coverage';
+import { ARCHITECTURE_COVERAGE, isJunction } from './coverage';
 import type { ArchSide } from './parse';
 import { ICON_OUTLINES, SIDE_PORTS } from './read';
 
@@ -15,9 +16,9 @@ const ARCH_ID = /^[\p{L}\p{N}_][\p{L}\p{N}_-]*$/u;
 
 const PORT_SIDES = new Map(Object.entries(SIDE_PORTS).map(([side, port]) => [port, side as ArchSide]));
 
-/** `line` less the spaces at its ends, which the reader trims; `warn` hears when that drops any. */
+/** `line` as the reader trims it; `warn` hears when that drops any. */
 function trimmed(line: string, warn: (m: string) => void): string {
-  const out = line.trim();
+  const out = trimmedLine(line);
   if (out !== line) warn('Mermaid architecture titles hold no spaces at the ends of a line; they were dropped.');
   return out;
 }
@@ -25,7 +26,7 @@ function trimmed(line: string, warn: (m: string) => void): string {
 /** A title's text as Mermaid's brackets hold it: one line. */
 const oneTitle = (text: string, warn: (m: string) => void): string => trimmed(oneLine(text, 'architecture', warn), warn);
 
-/** A title as Mermaid's brackets hold it: escaped, its closing brackets spelled as entities, its lines joined by `<br>`. */
+/** A title as Mermaid's brackets hold it: escaped, its closing brackets and no-break spaces spelled as entities, its lines joined by `<br>`. */
 const title = (lines: readonly string[]): string => mermaidEscaped(lines, { also: /\]/g });
 
 class ArchWriter {
@@ -62,7 +63,7 @@ class ArchWriter {
 
   node(n: DataNode): void {
     const text = nodeLines(n, this.out.warnings, 'Mermaid');
-    if (n.outline === 'start' && text.every((t) => t === '')) {
+    if (isJunction(n)) {
       this.lines.push(`  junction ${this.id(n.id)}${this.in(n.id)}`);
       return;
     }
@@ -73,6 +74,17 @@ class ArchWriter {
     const lines = text.map((t) => trimmed(t, (m) => this.out.warnings.add(m)));
     const named = lines.length === 1 && lines[0] === this.id(n.id) ? '' : `[${title(lines)}]`;
     this.lines.push(`  service ${this.id(n.id)}${icon !== undefined ? `(${icon})` : ''}${named}${this.in(n.id)}`);
+  }
+
+  /** The port an edge meets `id` at, its `own` over the one a layout `routed` it to, with a warning where it does not read back. */
+  port(id: string, own: string | undefined, routed: string | undefined): string | undefined {
+    const port = own ?? routed;
+    if (this.clusters.has(id)) {
+      if (own !== undefined) this.out.warnings.add('Mermaid architecture edges meet a group anywhere on its box; connectors\' ports on groups were dropped.');
+    } else if (port !== undefined && !PORT_SIDES.has(port)) {
+      this.out.warnings.add('Mermaid architecture edges meet a service on its n, s, e or w side; other ports were written as its right or left.');
+    }
+    return port;
   }
 
   /** An edge's end: a service and its side, or a service directly in a group and `{group}`. Null for a group with no
@@ -87,12 +99,8 @@ class ArchWriter {
 
   edge(e: DataEdge): void {
     const style = edgeStyleIn(this.out, e);
-    const ports = [e.fromPort ?? e.routedPorts?.from, e.toPort ?? e.routedPorts?.to] as const;
-    if (ports.some((p) => p !== undefined && !PORT_SIDES.has(p))) {
-      this.out.warnings.add('Mermaid architecture edges meet a service on its n, s, e or w side; other ports were written as its right or left.');
-    }
-    const from = this.end(e.from, ports[0], 'R');
-    const to = this.end(e.to, ports[1], 'L');
+    const from = this.end(e.from, this.port(e.from, e.fromPort, e.routedPorts?.from), 'R');
+    const to = this.end(e.to, this.port(e.to, e.toPort, e.routedPorts?.to), 'L');
     if (from === null || to === null) {
       this.out.warnings.add('Mermaid architecture edges meet a group through a service in it; edges to groups holding no service of their own were dropped.');
       return;

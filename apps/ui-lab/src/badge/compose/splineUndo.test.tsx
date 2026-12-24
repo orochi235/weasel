@@ -112,6 +112,7 @@ describe("the spline editor's drag", () => {
     await renderSettled(<Lab instruments={SPLINE} />, { wrapper: withIcons });
     const host = document.querySelector('svg[viewBox="-8 -80 90 90"]')!.parentElement!;
     const label = () => screen.queryByText(/^\(0\.25, /);
+    vi.useFakeTimers({ toFake: ['Date'] });
     const at = polarPoint('octant', 0.25, 30);
     for (let k = 0; k < 3; k++) {
       act(() => {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DataNode, DiagramData } from '@weasel-js/diagram';
 import { sweepVocabulary } from '@weasel-js/registry/testing/sweepCoverage';
-import { BASE_LANE, NODE_SAMPLES, ROW_SAMPLES } from '../testing/graphSamples';
+import { BASE_LANE, NODE_SAMPLES, ROW_SAMPLES, samplePage } from '../testing/graphSamples';
 import { sweepGraph } from '../testing/sweepGraph';
 import { ARCHITECTURE_COVERAGE } from './architecture/coverage';
 import { writeArchitecture } from './architecture/write';
@@ -82,11 +82,11 @@ describe('each Mermaid graph writer does what its tables say', () => {
 
   it('C4 diagram', () => {
     expect(sweepGraph(C4_COVERAGE, writeC4, {
-      page: { base: { id: 'p', width: 400, height: 300, data: { nodes: [], edges: [] }, notation: 'c4-context' }, samples: { notation: { changes: ['c4-component', 'c4-deployment'], same: ['c4-context'] } } },
+      page: { base: { id: 'p', width: 400, height: 300, data: samplePage().data, notation: 'c4-context' }, samples: { notation: { changes: ['c4-component', 'c4-deployment'], same: ['c4-context'] } } },
       node: { base: rounded.base, samples: { ...rounded.samples, outline: { changes: rounded.samples.outline.changes.filter((o) => o !== 'rect'), same: ['rect'] }, style: { changes: ['muted', 'warning'], same: ['accent', 'default'] } } },
       edgeStyle: { samples: { markerEnd: { changes: ['circle', null], same: ['arrow'], given: { markerStart: 'arrow' } } } },
       rows: { label: { samples: {
-        style: { ...ROW_SAMPLES.label.samples.style, changes: [{ fontSize: 20 }, { fontFamily: 'Courier' }, { italic: true }, { bold: true }, { fontSize: 10 }] },
+        style: { ...ROW_SAMPLES.label.samples.style, changes: [{ fontSize: 20 }, { fontFamily: 'Courier' }, { italic: true }, { fontSize: 10 }], same: [{}, { bold: true }] },
       } } },
       edge: { samples: { fromPort: { changes: ['n'], given: { toPort: 's' } }, toPort: { changes: ['w'], given: { fromPort: 'e' } } } },
     })).toEqual([]);

@@ -124,13 +124,14 @@ it('opens on one trial of the route, where a slider drag redraws the route and i
 it('reads the stub the route chose until an edit pins it', async () => {
   const trial = await mount();
   // Read fresh each time: a row that pins may draw its controls anew.
-  const stub = () => within(trial).getByRole<HTMLInputElement>('slider', { name: 'Stub' });
+  const stub = () => within(trial).getByRole<HTMLInputElement>('spinbutton', { name: 'Stub' });
   const pinned = () => within(trial).getByRole('button', { name: 'Pin Stub' }).getAttribute('aria-pressed');
   const chosen = route(ROUTE_BOXES.from, ROUTE_BOXES.to, DEFAULTS).stub;
   await expect.poll(() => stub().value).toBe(String(chosen));
   expect(pinned()).toBe('false');
 
-  slide(stub(), [chosen - 30]);
+  await userEvent.fill(stub(), String(chosen - 30));
+  await userEvent.keyboard('{Enter}');
   await expect.poll(pinned).toBe('true');
   expect(stub().value).toBe(String(chosen - 30));
 });

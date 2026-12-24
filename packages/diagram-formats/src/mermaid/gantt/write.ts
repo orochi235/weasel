@@ -2,6 +2,7 @@
 import { formatGanttEnd, formatGanttStart, setGanttTaskId, type GanttData, type GanttTask } from '@weasel-js/plot';
 import type { ExportResult, PlotPage } from '../../document';
 import { freshId, type Warnings } from '@weasel-js/registry';
+import { trimmedLine } from '../../graphRead';
 import { lineOpening, spelledLine } from '../common/text';
 import { TAGS } from './parse';
 import { plotToWrite } from '../plotCoverage';
@@ -20,10 +21,12 @@ function writableIds(data: GanttData, warnings: Warnings): GanttData {
   for (;;) {
     let before: GanttTask | undefined;
     let drop: [number, number, string] | undefined;
-    data.sections.forEach((section, s) => section.tasks.forEach((task, t) => {
-      if (drop === undefined && task.id !== undefined && task.start.kind === 'previous' && before?.id === undefined) drop = [s, t, task.id];
-      before = task;
-    }));
+    for (const [s, section] of data.sections.entries()) {
+      for (const [t, task] of section.tasks.entries()) {
+        if (drop === undefined && task.id !== undefined && task.start.kind === 'previous' && before?.id === undefined) drop = [s, t, task.id];
+        before = task;
+      }
+    }
     if (drop === undefined) return data;
     const id = drop[2];
     warnings.add(DROPPED_ID);
@@ -67,7 +70,7 @@ function taskIds(data: GanttData, warnings: Warnings): Map<string, string> {
 
 function settingLines(data: GanttData, text: (s: string) => string, warnings: Warnings): string[] {
   const lines: string[] = [];
-  if (data.title !== undefined && data.title.trim() !== '') lines.push(`  title ${text(data.title)}`);
+  if (data.title !== undefined && trimmedLine(data.title) !== '') lines.push(`  title ${text(data.title)}`);
   if (data.dateFormat !== undefined) lines.push(`  dateFormat ${data.dateFormat}`);
   if (data.axisFormat !== undefined) lines.push(`  axisFormat ${data.axisFormat}`);
   const days = (data.excludes ?? []).map((day) => day.trim()).filter((day) => day !== '');
@@ -88,7 +91,7 @@ export function writeMermaidGantt(page: PlotPage): ExportResult {
   let before: GanttTask | undefined;
   let named = false;
   data.sections.forEach((section, i) => {
-    if (section.name !== undefined && section.name.trim() !== '') {
+    if (section.name !== undefined && trimmedLine(section.name) !== '') {
       lines.push(`  section ${text(section.name)}`);
       named = true;
     } else if (i > 0) {

@@ -1,3 +1,4 @@
+import { worldPoseOf, type NodeId } from '@weasel-js/core';
 import { describe, expect, it } from 'vitest';
 import { exportPageSvg } from './pageSvg';
 import { BLUE, GREEN, PAPER, RED, pageScene } from './testing/pageScene';
@@ -11,6 +12,11 @@ async function exported(pageIndex: number, opts?: Parameters<typeof exportPageSv
 /** The drawn paths, in paint order: not those defining a marker. */
 const paths = (doc: Document): Element[] => [...doc.querySelectorAll('path')].filter((p) => p.closest('defs') === null);
 const fills = (doc: Document): string[] => paths(doc).map((p) => p.getAttribute('fill') ?? '');
+
+it('the page scene centers its text row in the diamond', () => {
+  const { scene } = pageScene();
+  expect(worldPoseOf(scene, 'a/row' as NodeId)).toMatchObject({ x: 30, y: 30, width: 40, height: 20 });
+});
 
 describe('exportPageSvg', () => {
   it('views exactly the page, at the page size', async () => {

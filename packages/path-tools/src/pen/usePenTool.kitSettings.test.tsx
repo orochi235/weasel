@@ -1,9 +1,11 @@
 import { describe, it, expect, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { KitSettingsProvider } from '@weasel-js/react';
+import { createPointerStore } from '@weasel-js/routing/react';
 import { createPenPreviewLayer, PEN_CLOSE_HIT_PX } from './penPreviewLayer';
 import { usePenTool } from './usePenTool';
+import { kitSettingsHost } from '../shared/testing/kitSettingsHost';
 import { setup } from './testing/penHarness';
 
 vi.mock('./penPreviewLayer', async (importOriginal) => {
@@ -31,6 +33,34 @@ describe('usePenTool preview dots', () => {
     renderHook(() => usePenTool());
     const kit = vi.mocked(createPenPreviewLayer).mock.calls[0]![0].kitSettings?.();
     expect(kit?.get('targets.penAnchorRadiusPx')).toBeUndefined();
+  });
+});
+
+describe('usePenTool under settings that change', () => {
+  it('renders again, repainting its draft, when a dot radius changes and nothing around it does', () => {
+    let renders = 0;
+    const host = kitSettingsHost({ targets: { penAnchorRadiusPx: 4 } });
+    renderHook(() => { renders++; return usePenTool(); }, { wrapper: host.wrapper });
+    const before = renders;
+    host.set({ targets: { penAnchorRadiusPx: 9 } });
+    expect(renders).toBeGreaterThan(before);
+  });
+
+  it('hints the close a click would make at the new reach, under a still pointer', () => {
+    const pointer = createPointerStore();
+    const p = setup({ deps: { pointer }, kitSettings: { targets: { penCloseHitPx: 8 } } });
+    const cursor = p.tool.cursor as () => string;
+    p.click(0, 0); p.click(100, 0); p.click(100, 100);
+    act(() => { pointer.set({ world: { x: 10, y: 0 }, viewId: null }); });
+    expect(p.scratch.closeHintActive).toBe(false);
+    p.setKitSettings({ targets: { penCloseHitPx: 12 } });
+    expect(p.scratch.closeHintActive).toBe(true);
+    expect(cursor()).toBe('pointer');
+    p.setKitSettings({ targets: { penCloseHitPx: 8 } });
+    expect(p.scratch.closeHintActive).toBe(false);
+    p.setKitSettings({ targets: { penCloseHitPx: 12 } });
+    p.click(10, 0);
+    expect(p.adapter.added.map((a) => a.closed)).toEqual([true]);
   });
 });
 

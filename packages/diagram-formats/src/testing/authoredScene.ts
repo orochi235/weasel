@@ -2,7 +2,7 @@
 import { createPageRun, createScene, defaultCommitAdapter, type Op, type RectPose } from '@weasel-js/core';
 import {
   DIAGRAM_THEME_KEY, DIAGRAM_TYPES, DIAGRAM_TYPE_DOC_KEY, STENCIL_GROUPS, commitEdgeToScene, containerBuild, diagramTypeDocValue,
-  diagramTypeEdgeStroke, diagramTypeOf, isContainerStencil, lanesOf, roleStyle, stencilInsertOps, withDiagramRegistry, type ContainerStencil, type DiagramStencil,
+  diagramTypeEdgeStroke, diagramTypeOf, isContainerStencil, lanesOf, roleStyle, stencilInsertOps, themeFont, withDiagramRegistry, type ContainerStencil, type DiagramStencil,
 } from '@weasel-js/diagram';
 import type { DiagramDocument } from '../document';
 import { documentFromScene } from '../fromScene';
@@ -41,10 +41,12 @@ export function authoredScene(type: string, placements: readonly Placement[] = [
   for (const p of placements) {
     const stencil = stencilById(p.stencil);
     const bounds = { ...p.at, width: 0, height: 0 };
-    const common = { layer: 'main', newId: () => `${p.stencil}-${++n}`, parent: parentOf(p) };
+    const common = { layer: 'main', newId: () => `${p.stencil}-${++n}`, parent: parentOf(p), composition: scene.composition };
     const { id, ops } = isContainerStencil(stencil)
-      ? containerBuild(stencil, bounds, common)
-      : stencilInsertOps(stencil, bounds, { ...common, measure: MEASURE, style: roleStyle(THEME, stencil.themeRole) });
+      ? containerBuild(stencil, bounds, { ...common, style: THEME.container, laneStyles: THEME.lane })
+      : stencilInsertOps(stencil, bounds, {
+        ...common, measure: MEASURE, style: roleStyle(THEME, stencil.themeRole), font: themeFont(THEME), themeFontSize: THEME.font.size,
+      });
     scene.applyBatch(ops as Op[], `Insert ${stencil.label}`, defaultCommitAdapter(scene));
     ids.push(id);
   }

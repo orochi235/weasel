@@ -4,6 +4,56 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
+## Shared source for Stoat's guide steps, and subscribe-blits (2026-12-24, msb account, from ~13:05 EST)
+
+Mike, word for word: "start it now in a worktree and reconcile later. if anything you'll have some bugfixes you can apply if
+needed" (about the P2 "Give Stoat's guide steps one source for the code they share", while guide runs 1677, 1680, 1682, and 1683
+were open); then "also can we merge subscribe-blits to main as soon as practical?".
+
+**Shared source: branch `guide-shared`, worktree `.worktrees/guide-shared`** (`git log --oneline main..guide-shared`). Done:
+- Each step's data model (`StoatData`, node types, `StoatLayer`) moved out of `drawBox.ts`/`Stoat.tsx` into a `model.ts`, one per
+  real model change (10 versions). `CANVAS` and `PAGE` live in `03-view/page.ts`. Chapters 3 and 5 now quote those files; 46 and 47
+  name `model.ts`.
+- Every file that was the same module as an earlier step's (same text *and* every relative import reaching the same module) is
+  deleted and imported from the earliest step: the steps went from 1,086 files to 660. `HistoryPanel`, `TreePanel`, and
+  `useShownPages` are generic over the scene's data and layer types.
+- `npm run check:guide-step-copies` (in ci.yml, so in the gate) fails a new copy. Same text over a different `model.ts` is allowed
+  on purpose: the closing condition's "identical copies" is read as identical *modules*. About 45 files read the same as an earlier
+  step's but check against another model (`file.ts`, `paint.ts`, `StylePanel.tsx`...); they are legitimately separate. CHAPTER-BRIEF
+  tells a new step to import what it leaves alone.
+- Defect fixes, one commit each: step 8's slot ids; lane boxes numbered by lowest free number (23, 26, 27, 36, 40, 46, 47);
+  every inline Start color slider shows a gradient as outside the palette (-1) and is disabled with `canSetBoxColor`'s reason;
+  step 6's tree panel batches an Alt-click (the batched panel moved from 07 to 06, Chapter 6 quotes its `write` section);
+  `canRecolor` and `canAddBox` (locked box, locked layer or lane) everywhere they were missing; step 26's `link.ts` got
+  c115903025's outline fix. Already fixed before this branch, verified: list indent, failed Open's status, group lock.
+
+**Next on `guide-shared`, in order:**
+1. Step 40's `link.ts`: apply c115903025 by hand (`git apply --3way` conflicted; the diff is that commit's `link.ts` hunk, and
+   40's `drawBox.ts` must export `CORNER`).
+2. The rest of the handoff test list below in "1. Next": `DispatchLog.tsx` in step 16 (25-followers_1 D5, D11), `ResizeHandle invert`
+   (30-kit_1 D11), steps 31 and 40's release click after a lost focus, step 31's fixed width (30-kit_1 D8), and the 1581/1583/1606/
+   1614/1628 follow-ups. With the copies gone, each is now one edit per real version.
+3. Merge `main` in: the drain landed 1677 (and 1680 may follow) on guide step files since the branch point. Re-run the copy
+   check after, since a fix there may have recreated copies (`node scripts/check-guide-step-copies.mjs`), and dedupe any.
+4. Verify: `npm run test:fleet` on the branch (detached, log to scratchpad), eslint on the changed files via `onto do --kind lint`
+   (382+ files: too many for this machine), the root typecheck. Locally only the app program was checked:
+   `node node_modules/typescript-7/bin/tsc -p apps/guide-stoat/tsconfig.json --noEmit --rootDir .` (its CSS-import and
+   `import.meta.env` errors are always there). No browser test of any step has run since the dedupe.
+5. Then: rewrite or retire the TODO P2 (line ~603) against its closing condition, rule the 17-presets and 18-picking defects with
+   the commits, `skulkr tier apps.guide-stoat on --tenant weasel`, and batch it as `batch/2026-12-24-msb<N>`.
+
+The one-off scripts that did the moves are in `/private/tmp/claude-501/s/005951217519/scratchpad/` (`extract-model2.mjs`,
+`dedupe-steps.mjs <repo> --write`, `tidy-imports.mjs`, `why-split.mjs <repo>` lists same-text files and the import that splits them).
+
+**subscribe-blits: batch `batch/2026-12-24-msb5`, worktree `.worktrees/batch-msb5`**, merged clean onto main 6e5288e776. Its
+`test:batch` (full run, the lockfile changed) is running as pid 81584, log
+`/private/tmp/claude-501/s/005951217519/scratchpad/batch-msb5.log`; postbuild already passed. Green: fast-forward `main` (merge
+`main` in first if it moved and the delta is only scour records), then retire the "Merge right after `upstream-majors`" paragraph
+below and delete the branch. Red: fix by the failing file.
+
+**Ready to land, this account's:** guided 1682 (`scour1682-group-b1`, core scene, 20 of 20) and 1683 (`scour1683-group-b1`, path
+effects and tree, 20 of 20; its D11 changeset prose states a break). Batch them by hand and record with `scour land --hand`.
+
 ## Second session's guided rounds (2026-12-24, msb account): 1665 and 1666
 
 Mike, word for word: "push. start running guided fix rounds. note that the other account is also running them; make sure you
@@ -13,12 +63,13 @@ and 1670 (site demos_10, _13); the other account holds 1657, 1658, and batch `ha
 `hybrid.mjs --open`, which skips held areas; never touch the other's runs or batch. Land ours by hand in our own `batch/<date>-msb`.
 The windease 3 upgrade is landed and pushed (labkit and ui take `^3.0.0`).
 
-## This account's guided rounds (2026-12-24, pw account, from 12:25 EST): 1678 and 1679
+## This account's guided rounds (2026-12-24, pw account, from 12:25 EST): 1686 and 1687
 
-Mike: "let's start doing guided fix sessions, making sure we're not stepping on the other account's". This session holds 1678
-(diagram-formats.testing, diagram-formats.mermaid.architecture) and 1679 (path-tools.fillet, path-tools.pen.tool); the msb account's
-session holds 1669, 1672, 1673, 1675, and 1676. `skulkr scour drive ls --json` names each run's holder. `hybrid.mjs --open` now
-offers guide chapters first, which wait for the shared source below, so pick areas by hand with `group.sh`.
+Mike: "let's start doing guided fix sessions, making sure we're not stepping on the other account's". 1678 and 1679 landed and are
+recorded (968c8fbd69), not pushed by this session. This session holds 1686 (pdf.objects, pdf.resources) and 1687 (labkit.undo,
+labkit.dragging). `skulkr scour drive ls --json` names each run's holder. `hybrid.mjs --open` offers guide chapters first, which
+the msb account is unifying on `guide-shared`, so pick areas by hand with `group.sh`. To record a hand-landed guided run:
+`record-guided.mjs <session> <run>:<first area>` (path under "Open" below), then `skulkr scour land --hand`.
 
 Delves are paused (`skulkr scour pause delve`, 12:27 EST): Codex is out of quota, by its own log until 2026-12-26 22:11 UTC. Clear with
 `skulkr scour pause delve --clear` once it is back.

@@ -79,7 +79,7 @@ export function filletControlsState(path: PolygonPath | null, selected: Readonly
   if (!path) return { values: { count: 0, shape: 'none' }, mixed: new Set() };
   const frames = cornerFrames(path).filter((f) => isFrameSelected(f, selected));
   const cut = frames.map((f) => (f.spec && f.trim > 0 ? f.spec : SHARP));
-  const shape = agreed(cut.map((c) => (c === SHARP ? SHARP : keywordOf(c.shape))));
+  const shape = agreed(cut.map((c) => (c === SHARP ? SHARP : keywordOr(c.shape))), (s) => (typeof s === 'number' ? 'none' : s));
   const k = agreed(cut.map((c) => (c === SHARP ? SHARP : cornerShapeK(c.shape))), clampK);
   const radius = agreed(frames.map((f) => f.trim), (r) => Math.round(r * 100) / 100);
   const mixed = new Set<string>();
@@ -97,9 +97,9 @@ export function filletControlsState(path: PolygonPath | null, selected: Readonly
   };
 }
 
-/** The keyword `shape` names or equals, or null for a parameter between them. */
-function keywordOf(shape: CornerShape): CornerKeyword | null {
-  return typeof shape === 'number' ? cornerKeywordOf(shape) : shape;
+/** The keyword `shape` names or equals, or its own parameter between them. */
+function keywordOr(shape: CornerShape): CornerShape {
+  return typeof shape === 'number' ? cornerKeywordOf(shape) ?? shape : shape;
 }
 
 const clampK = (k: number): number => clamp(k, -FILLET_K_SLIDER_RANGE, FILLET_K_SLIDER_RANGE);
