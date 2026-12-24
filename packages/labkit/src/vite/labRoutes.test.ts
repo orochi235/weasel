@@ -63,6 +63,10 @@ describe('pageUrlFor', () => {
     expect(pageUrlFor(doc('/report.v2'), site(['/lab/report.v2.html']))).toBe('/report.v2.html');
   });
 
+  it('sends a page whose name begins with two dots to its .html', () => {
+    expect(pageUrlFor(doc('/..report'), site(['/lab/..report.html']))).toBe('/..report.html');
+  });
+
   it('reads paths under the base and nothing outside it', () => {
     const based = site(['/lab/fastmoney.html'], '/gg/');
     expect(pageUrlFor(doc('/gg/fastmoney?x=1'), based)).toBe('/gg/fastmoney.html?x=1');
@@ -72,6 +76,8 @@ describe('pageUrlFor', () => {
   it('never looks outside its directory', () => {
     const outside = site(['/etc.html', '/lab/fastmoney.html']);
     expect(pageUrlFor(doc('/%2E%2E/etc'), outside)).toBeUndefined();
+    expect(pageUrlFor(doc('/sub/%2E%2E/%2E%2E/etc'), outside)).toBeUndefined();
+    expect(pageUrlFor(doc('/%2E%2E'), site(['/lab.html']))).toBeUndefined();
     expect(pageUrlFor(doc('/%E0%A4%A'), outside)).toBeUndefined();
   });
 });
