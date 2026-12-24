@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { METRIC_MM } from '@weasel-js/core';
 import { openPrefsSync, pref, type PrefKind, type PrefLeaf, type PrefsStore } from '@weasel-js/prefs';
 import { createMemoryAdapter } from '@weasel-js/storage';
 import { renderWithIcons as render } from '@weasel-js/ui/testing/withIcons';
@@ -21,6 +22,7 @@ const KINDS = {
   enum: [pref.enum('An enum', 'one', ['one', 'two']), 'two'],
   color: [pref.color('A color', '#000000'), '#ff0000'],
   paint: [{ kind: 'paint', name: 'A paint', description: '', default: { kind: 'solid', color: '#000000ff' } }, { kind: 'solid', color: '#ff0000ff' }],
+  quantity: [pref.quantity('A quantity', { value: 12, unit: 'mm' }, METRIC_MM), { value: 3, unit: 'cm' }],
   object: [{ kind: 'object', name: 'An object', description: '', default: { width: 1 }, children: { width: num } }, { width: 2 }],
   list: [{ kind: 'list', name: 'A list', description: '', default: [1], item: num }, [1, 2]],
   map: [{ kind: 'map', name: 'A map', description: '', default: { a: 1 }, item: num }, { a: 1, b: 2 }],
