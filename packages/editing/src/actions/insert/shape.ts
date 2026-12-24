@@ -77,8 +77,6 @@ export function insertBox(
 export interface InsertShape {
   bounds: Rect;
   extras: InsertExtras;
-  /** Where the drag started, after the endpoints were resolved. */
-  start: InsertPoint;
   /** The drag `bounds` came from. */
   ends: InsertEnds;
 }
@@ -111,8 +109,8 @@ export function insertShape(
   if (min) (extras as { minSize?: MinSize }).minSize = min;
   const style = insertStyleOf(resolved);
   if (style) (extras as { style?: InsertStyle }).style = style;
-  // A from-center drag's start is its center, a line's too, not the end mirrored from the pointer.
-  const from = mode === 'center' ? frame.shaped.start : start;
+  // A from-center line's drag starts at its center, not at the end mirrored from the pointer.
+  const from = frame.shaped.start;
   const landings = landingAt && endLandings(landingAt(from), landingAt(current));
   const drag: InsertEnds = {
     start: { x: from.x, y: from.y },
@@ -121,7 +119,7 @@ export function insertShape(
     ...(landings ? { landings } : {}),
     ...(site ? { site: { x: site.x, y: site.y } } : {}),
   };
-  return { bounds, extras, start, ends: drag };
+  return { bounds, extras, ends: drag };
 }
 
 function endLandings(start: unknown, end: unknown): InsertEnds['landings'] | undefined {

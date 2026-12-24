@@ -94,7 +94,7 @@ export const insertAction: Action = inPlane(defineAction({
           // sides ticking via ArrowUp mid-drag) reflect in the live preview.
           const resolved = resolveParams(session.opts?.params);
           if (shapeKindInfo(insertKind(resolved))?.insertPreview === false) return null;
-          const { bounds, extras, start, ends } = insertShape(
+          const { bounds, extras, ends } = insertShape(
             resolved, frame, frame.points, gesture.userRotation, session.snap.landingAt, session.place.site,
           );
           const copies = copiesNow();
@@ -109,7 +109,7 @@ export const insertAction: Action = inPlane(defineAction({
             ...(lands ? { lands } : {}),
             // Anchor dot at the click point: radial shapes have no vertex
             // there, and in center mode it marks the growth axis.
-            anchorPoint: { x: start.x, y: start.y },
+            anchorPoint: { ...ends.start },
             ...(copies.length > 0 ? { copies } : {}),
           };
         },
