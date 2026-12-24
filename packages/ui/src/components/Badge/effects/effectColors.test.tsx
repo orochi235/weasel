@@ -11,6 +11,7 @@ const sampler: BaseSampler = {
   bodyPath: 'M 0 0 L 100 0 L 100 100 L 0 100 Z',
   perimeterAt: () => ({ x: 0, y: 0, nx: 0, ny: -1 }),
   totalCss: 400,
+  breaks: [],
 };
 
 function markup<P>(effect: EffectModule<P>, params: P): string {

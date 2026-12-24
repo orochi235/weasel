@@ -14,10 +14,20 @@ export interface PerimeterPoint {
 export interface BaseSampler {
   /** SVG path for the body's outline. */
   bodyPath: string;
-  /** Sample a perimeter point at CSS arc length `s`. Wraps around `totalCss`. */
+  /**
+   * Sample a perimeter point at arc length `s`. Wraps around `totalCss`. A composed outline is
+   * parametrized by its base's arc length, so `s` there measures along the base, not the warped
+   * outline. At a break the point and normal are the side arriving.
+   */
   perimeterAt: (s: number) => PerimeterPoint;
-  /** Total perimeter length in CSS pixels. */
+  /** Total perimeter length in CSS pixels: for a composed outline, its base's. */
   totalCss: number;
+  /**
+   * Sorted arc lengths in `[0, totalCss)` where the outline may turn sharply: every corner, a
+   * spike's peak and feet. A walk of the outline passes through each, since an even grid of samples
+   * can step over them (`stationsOf`).
+   */
+  breaks: readonly number[];
 }
 
 export interface BaseModule<P = Record<string, never>> {
@@ -65,6 +75,8 @@ export interface EffectOffsetCtx<P = Record<string, never>> {
  */
 export interface EffectModule<P = Record<string, never>> {
   offsetAt?: (s: number, ctx: EffectOffsetCtx<P>) => { dx: number; dy: number };
+  /** Where `offsetAt` turns the outline sharply for `ctx`, as arc lengths: added to the composed outline's breaks. */
+  breaksAt?: (ctx: EffectOffsetCtx<P>) => readonly number[];
   Component?: (props: EffectRenderProps<P>) => ReactNode;
   /** Where decoration sits relative to the body silhouette.
    *  - `'background'` paints before the body (under the fill/stroke).

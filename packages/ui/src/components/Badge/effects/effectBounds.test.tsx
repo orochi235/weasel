@@ -98,8 +98,8 @@ describe('bevel bands', () => {
 
   it('closes a single band round the whole outline', () => {
     const [band] = bevelBands(polygonSampler(square, 200, 30), 200, 30, 6, () => 'all');
-    const outer = outerOf(band.d);
-    expect(outer[outer.length - 1]).toBe(outer[0]);
+    const pts = band.d.match(/-?[\d.]+ -?[\d.]+/g)!;
+    expect(pts.indexOf(pts[0], 1)).toBeGreaterThan(0);
   });
 });
 

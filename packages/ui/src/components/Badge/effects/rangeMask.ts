@@ -20,6 +20,14 @@ export function rangeMask(s: number, totalCss: number, range?: [number, number])
   return u >= a || u <= b ? 1 : 0;
 }
 
+/** Where `range` starts and ends, as arc lengths: the outline jumps there when an effect is cut off. */
+export function rangeBreaks(totalCss: number, range?: [number, number]): number[] {
+  if (!range) return [];
+  const [a, b] = range;
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return [];
+  return [a * totalCss, b * totalCss];
+}
+
 /** The stretch of a badge's perimeter an effect is kept to. */
 export interface BadgeRangeMaskParams {
   /** Optional `[start, end]` as fractions of totalCss (0..1). Restricts the effect to a

@@ -2,8 +2,8 @@ import type { EffectModule } from '../bases/types';
 import { OUTLINE_SAMPLES } from '../composeOutline';
 import { finiteOr } from '@weasel-js/registry';
 import { clampParam, repeatCount } from '../shapes/params';
-import { bumpWobble, nearestBump } from './bumps';
-import { rangeMask, type BadgeRangeMaskParams } from './rangeMask';
+import { bumpBreaks, bumpWobble, nearestBump } from './bumps';
+import { rangeBreaks, rangeMask, type BadgeRangeMaskParams } from './rangeMask';
 
 /** What an effect of type `spikes` takes as `params`. */
 export interface BadgeSpikesEffectParams extends BadgeRangeMaskParams {
@@ -11,15 +11,19 @@ export interface BadgeSpikesEffectParams extends BadgeRangeMaskParams {
   length?: number;
   /** Each spike's width at the outline, in CSS px; 0 or less draws none. Drawn no narrower than the outline can show. */
   baseWidth?: number;
+  /** How much longer a spike is whose normal points up or down; blends toward `diagonalScale` between. */
   vertScale?: number;
+  /** How much longer a spike is whose normal points left or right; blends toward `diagonalScale` between. */
   horzScale?: number;
+  /** How much longer a spike is whose normal points at 45°; blends toward the axis scales between. */
   diagonalScale?: number;
   /** 0..1 how far each spike's length wobbles, by up to half; held to that range. */
   irregularity?: number;
   /**
    * 0..1 strength of curvature-based shortening on corners. At 1 we fully cancel the tip-arc
    * expansion `(1 + κL)` so neighbouring spike tips stay roughly evenly spaced even on tight
-   * corner arcs; at 0 spikes are constant length and visibly fan outward around corners.
+   * corner arcs; at 0 curvature does not shorten a spike, so spikes fan outward around corners,
+   * while the direction scales and `irregularity` still vary their length.
    */
   cornerCompensation?: number;
 }
@@ -35,6 +39,18 @@ const DEFAULTS: Required<Omit<BadgeSpikesEffectParams, 'range'>> = {
   cornerCompensation: 1,
 };
 
+/** How many spikes run round `totalCss`, how far apart, and how far each reaches either side of its center; null for none. */
+function spikeLayout(params: BadgeSpikesEffectParams, totalCss: number) {
+  const baseWidth = finiteOr(params.baseWidth ?? DEFAULTS.baseWidth, DEFAULTS.baseWidth);
+  if (baseWidth <= 0) return null;
+  const count = repeatCount(params.count ?? DEFAULTS.count, 3);
+  const step = totalCss / count;
+  // A spike spans a few outline samples, so it stays visible wherever a reader samples it, and ends
+  // before its neighbor begins.
+  const narrowest = (2 * totalCss) / OUTLINE_SAMPLES;
+  return { count, step, halfBase: Math.min(step / 2, Math.max(narrowest, baseWidth / 2)) };
+}
+
 const Spikes: EffectModule<BadgeSpikesEffectParams> = {
   offsetAt: (s, { params, phase, totalCss, perimeterAt }) => {
     const given = { ...DEFAULTS, ...params };
@@ -48,13 +64,9 @@ const Spikes: EffectModule<BadgeSpikesEffectParams> = {
       cornerCompensation: clampParam(finiteOr(given.cornerCompensation, DEFAULTS.cornerCompensation), 0, 1, DEFAULTS.cornerCompensation),
     };
     const mask = rangeMask(s, totalCss, given.range);
-    if (mask === 0 || cfg.baseWidth <= 0) return { dx: 0, dy: 0 };
-    const N = repeatCount(given.count, 3);
-    const step = totalCss / N;
-    // A spike spans a few outline samples, so it cannot fall between them as it crawls, and ends
-    // before its neighbor begins.
-    const narrowest = (2 * totalCss) / OUTLINE_SAMPLES;
-    const halfBase = Math.min(step / 2, Math.max(narrowest, cfg.baseWidth / 2));
+    const layout = spikeLayout(given, totalCss);
+    if (mask === 0 || !layout) return { dx: 0, dy: 0 };
+    const { count: N, step, halfBase } = layout;
     const { index, center: sc, offset: ds } = nearestBump(s, totalCss, N, phase);
     if (Math.abs(ds) > halfBase) return { dx: 0, dy: 0 };
     // Triangular: peak at ds=0, zero at the base edges.
@@ -87,10 +99,15 @@ const Spikes: EffectModule<BadgeSpikesEffectParams> = {
       kappa += Math.hypot(pB.nx - pA.nx, pB.ny - pA.ny) / (sB - sA);
     }
     kappa /= SAMPLES;
-    const baseLen = Math.max(0, cfg.length * scale * irrMult * t);
-    const comp = cfg.cornerCompensation;
-    const lenCss = (baseLen / (1 + comp * kappa * baseLen)) * mask;
+    // Compensate the peak, then ramp it, so the flanks stay straight.
+    const peak = Math.max(0, cfg.length * scale * irrMult);
+    const lenCss = (peak / (1 + cfg.cornerCompensation * kappa * peak)) * t * mask;
     return { dx: dirX * lenCss, dy: dirY * lenCss };
+  },
+  breaksAt: ({ params, phase, totalCss }) => {
+    const layout = spikeLayout(params, totalCss);
+    if (!layout) return [];
+    return [...bumpBreaks(totalCss, layout.count, phase, () => layout.halfBase), ...rangeBreaks(totalCss, params.range)];
   },
   defaults: DEFAULTS,
 };

@@ -7649,3 +7649,21 @@ Calls the lanes made without a ruling:
 - 2026-12-24 (the ruling's direction): an in-place edit of a chart's or a sequence's text declines styling, since both
   keep their text as strings. Storing styled text in every sequence and chart spec was the alternative
   (apps.chart.src.workspace D16).
+
+## Badge effects (2026-12-24)
+
+- 2026-12-24 (the ruling's direction, scour fix 1665): a `metal` Badge effect multiplies `bezelAlpha` and `rimAlpha`
+  by `specularity`, as its docs say, so 0 draws neither stroke and the default 0.6 draws both lighter than before.
+  Keeping the old floors of 40% and 60% and rewriting the docs to match was the alternative.
+- 2026-12-24 (the ruling's direction, scour fix 1665): a `scallops` Badge effect, and the `scalloped` shape drawn with
+  it, bows each scallop out as a half-circle of `scallopRadius`, meeting the outline square at its ends, where it had
+  drawn a sine lobe. Keeping the sine lobe and correcting the comment that called it a half-circle was the alternative.
+- 2026-12-24 (the ruling's direction, scour fix 1665): a composed Badge outline stops each inward move (a negative
+  `bloat`, a bite, the two summed) where it would come nearer another part of the base than its own edge, so a bite on
+  a small circle stops at its center; and where a corner's two moved sides cross, the loop past the crossing is drawn
+  as that one point. Capping the depth inside the `bites` effect alone, which leaves a negative `bloat` crossing at
+  every corner, was the alternative.
+- 2026-12-24 (the ruling's direction, scour fix 1665): a `perforations` Badge effect draws fewer holes where a tight
+  corner would bring two neighbors closer than twice `holeRadius` in a straight line, at any point of their crawl, and
+  one hole where two would sit closer than `holeSpacing`. Keeping the count from the spacing alone and letting holes
+  merge at corners was the alternative.
