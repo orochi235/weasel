@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { pathFromD } from '@weasel-js/geom';
+import type { Stroke } from '@weasel-js/paint';
 import { tessellateStroke } from './stroke';
 
 /** Each triangle's signed area: positive where it winds as a segment's quad does. */
@@ -12,6 +13,8 @@ function signedAreas(vertices: ArrayLike<number>, indices: ArrayLike<number>): n
   }
   return out;
 }
+
+const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 
 describe('every piece of a ribbon winds the same way', () => {
   const paths = {
@@ -35,4 +38,19 @@ describe('every piece of a ribbon winds the same way', () => {
       }
     }
   }
+});
+
+describe('a round join whose outer edge reaches the path', () => {
+  it('still sweeps from the joint out to the other side\'s edge', () => {
+    // A horizontal nib of ratio 0 draws the eastward segment 0 wide and the upward one 20 wide.
+    const path = pathFromD('M0 0 L20 0 L20 -20');
+    const stroke: Stroke = { width: 20, cap: 'butt', nib: { angle: 0, ratio: 0 } };
+    const covered = (join: 'round' | 'bevel') => {
+      const mesh = tessellateStroke(path, { ...stroke, join });
+      return sum(signedAreas(mesh.vertices, mesh.indices));
+    };
+    // A spiral from radius 0 to 10 through a quarter turn covers 50·(π/2)/3 ≈ 26.2.
+    expect(covered('round') - covered('bevel')).toBeGreaterThan(24);
+    expect(covered('round') - covered('bevel')).toBeLessThan(26.2);
+  });
 });
