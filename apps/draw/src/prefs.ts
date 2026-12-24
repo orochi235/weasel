@@ -200,7 +200,9 @@ export const PREFS = {
           { value: 'full', label: 'All of it' },
           { value: 'events-only', label: 'None' },
         ], {
-          description: 'Which pointer moves a recording keeps. Presses, releases, wheel, and keys are always kept.',
+          description: 'Which plain pointer moves a recording keeps. Button presses and releases are always kept, '
+            + 'one made mid-drag included, and so is the wheel. Keys are kept when they act on the canvas or the app, not '
+            + 'when typed into a field.',
         }),
         afterPlay: pref.enum<AfterPlay>('When a replay ends', 'restore', [
           { value: 'restore', label: 'Put my drawing back' },
