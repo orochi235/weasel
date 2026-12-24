@@ -10,7 +10,7 @@ type StoatScene = Scene<StoatData, StoatLayer>;
 /** Where added boxes go: a row under the others, one slot per box. */
 const ROW = { x: 40, y: 180, step: 140 };
 /** How many boxes the row holds. */
-export const ROW_SLOTS = 4;
+const ROW_SLOTS = 4;
 /** Each slot's fill and stroke, in order. */
 const SLOT_PAINT = [
   { fill: '#dadaeb', stroke: '#756bb1' },
@@ -20,15 +20,20 @@ const SLOT_PAINT = [
 ];
 
 /** The boxes "Add box" made, oldest first: every box among the roots but Start, the first. */
-export function addedBoxesOf(scene: StoatScene): NodeId[] {
+function addedBoxesOf(scene: StoatScene): NodeId[] {
   return scene.roots.filter((id) => scene.get(id)?.data.role === 'box').slice(1);
 }
+
+/** Whether the row has a free slot and the boxes layer takes a new box. */
+export const canAddBox = (scene: StoatScene): boolean =>
+  addedBoxesOf(scene).length < ROW_SLOTS && !scene.layers.some(({ id, locked }) => id === 'boxes' && locked);
 
 // --8<-- [start:add-box]
 /** Adds a box and its label in the next free slot, as one undo entry built from mutator calls. */
 export function addBox(scene: StoatScene): void {
+  if (!canAddBox(scene)) return;
   const slot = addedBoxesOf(scene).length;
-  const paint = SLOT_PAINT[slot % SLOT_PAINT.length];
+  const paint = SLOT_PAINT[slot];
   scene.batch('Add box', () => {
     const id = scene.add({
       kind: 'mark', layer: 'boxes',
@@ -43,17 +48,27 @@ export function addBox(scene: StoatScene): void {
 }
 // --8<-- [end:add-box]
 
+/** Whether there is an added box to delete, with nothing locked in what deleting it takes: its label goes too. */
+export function canDeleteBox(scene: StoatScene): boolean {
+  const id = addedBoxesOf(scene).at(-1);
+  return id !== undefined && !scene.removalClosure([id]).some((taken) => scene.isLocked(taken));
+}
+
 /** Deletes the newest added box, its label with it, as one op in one undo entry. */
 export function deleteBox(scene: StoatScene): void {
-  const id = addedBoxesOf(scene).at(-1);
-  const node = id === undefined ? undefined : scene.get(id);
-  if (node === undefined) return;
+  if (!canDeleteBox(scene)) return;
+  const node = scene.get(addedBoxesOf(scene).at(-1)!)!;
   scene.applyBatch([ops.delete({ node })], 'Delete box', defaultCommitAdapter(scene));
 }
 
 // --8<-- [start:recolor]
+/** Whether every box can take a new fill: a locked one stops the whole rotation. */
+export const canRecolor = (scene: StoatScene): boolean =>
+  !scene.renderOrderNodes().some((n) => n.data.role === 'box' && scene.isLocked(n.id));
+
 /** Hands each box's fill to the next box in paint order, the last's to the first: one op per box, one entry. */
 export function recolor(scene: StoatScene): void {
+  if (!canRecolor(scene)) return;
   const boxes = scene.renderOrderNodes().flatMap((n) => (n.data.role === 'box' ? [{ id: n.id, data: n.data }] : []));
   const changes = boxes.map((box, i) => {
     const before = boxes[(i + boxes.length - 1) % boxes.length];
@@ -62,3 +77,23 @@ export function recolor(scene: StoatScene): void {
   scene.applyBatch(changes, 'Recolor', defaultCommitAdapter(scene));
 }
 // --8<-- [end:recolor]
+
+/** How far one press of "Turn group" turns it: 15 degrees. */
+const TURN = Math.PI / 12;
+
+/** Whether a group can be moved or turned: it is there, and not locked. */
+export const canPose = (scene: StoatScene, id: NodeId): boolean => scene.get(id) !== undefined && !scene.isLocked(id);
+
+/** Moves a group down. One write to its pose moves everything in it. */
+export function moveGroup(scene: StoatScene, id: NodeId): void {
+  if (!canPose(scene, id)) return;
+  const { pose } = scene.get(id)!;
+  scene.batch('Move group', () => scene.setPose(id, { ...pose, y: pose.y + 40 }));
+}
+
+/** Turns a group, and everything in it with it. */
+export function turnGroup(scene: StoatScene, id: NodeId): void {
+  if (!canPose(scene, id)) return;
+  const { pose } = scene.get(id)!;
+  scene.batch('Turn group', () => scene.setPose(id, { ...pose, rotation: (pose.rotation ?? 0) + TURN }));
+}

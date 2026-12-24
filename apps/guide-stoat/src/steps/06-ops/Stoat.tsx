@@ -1,4 +1,5 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useElementSize } from '@weasel-js/routing/react';
 import {
   HOME_VIEW, SceneCanvas, asNodeId, createPagesLayer, fitViewToPage, nodeShapesOf, useScene, zoomAt,
   type AddNodeSpec, type NodeId, type Paint, type PlacedPage, type SceneCanvasApi,
@@ -13,7 +14,7 @@ import { SidebarPanel } from '@weasel-js/ui/components/SidebarPanel';
 import { kitIcons } from '@weasel-js/ui-canvas/kit-icons';
 import numeric from '@weasel-js/theme/numeric.module.css';
 import { BOX_PAINTER, LABEL_PAINTER, type StoatData } from './drawBox';
-import { ROW_SLOTS, addBox, addedBoxesOf, deleteBox, recolor } from './edits';
+import { addBox, canAddBox, canDeleteBox, canPose, canRecolor, deleteBox, moveGroup, recolor, turnGroup } from './edits';
 import { PageCaption } from './PageCaption';
 import { TreePanel } from './TreePanel';
 import './Stoat.css';
@@ -43,15 +44,20 @@ const pageLayer = createPagesLayer([PAGE], { fill: '#ffffff' });
 /** A line every 20 world units and a darker one every 100, drawn on the page and nowhere else. */
 const gridLayer = createGridLayer({ spacing: 20, accentEvery: 5, bounds: () => PAGE });
 
-/** How narrow and how wide the sidebar may be dragged, in CSS pixels. */
-const SIDE = { min: 200, max: 480 };
+/** How narrow and how wide the sidebar may be dragged, in CSS pixels, and the width of the seam that drags it. */
+const SIDE = { min: 200, max: 480, seam: 5 };
+
+/** The widest the sidebar may be in a body `bodyWidth` wide: what the canvas and the seam leave, within `SIDE`. A body
+ *  not measured yet, at 0, leaves it at its own maximum. */
+function sideMaxIn(bodyWidth: number): number {
+  if (bodyWidth === 0) return SIDE.max;
+  return Math.min(SIDE.max, Math.max(SIDE.min, bodyWidth - CANVAS.width - SIDE.seam));
+}
 
 /** The scene's layers, bottom first. */
 export type StoatLayer = 'backdrop' | 'boxes';
 /** The backdrop's color. */
 export const BACKDROP = '#eef2f7';
-/** How far one press of "Turn group" turns it: 15 degrees. */
-const TURN = Math.PI / 12;
 
 /** A box's label: a child that fills its box, so its pose is the box's own corner and size, in the box's frame. */
 const label = (parent: NodeId, text: string): AddNodeSpec<StoatData, StoatLayer> => ({
@@ -93,19 +99,12 @@ function StoatEditor() {
   const [canvas, setCanvas] = useState<SceneCanvasApi | null>(null);
   const zoomBy = (factor: number) => canvas?.setView((view) => zoomAt(view, CENTER, factor, ZOOM_LIMITS));
   const fit = () => canvas?.setView((view) => fitViewToPage(PAGE, CANVAS, view) ?? view);
-  // The sidebar's width, which the seam beside it sets.
+  // The sidebar's width, which the seam beside it sets. The frame may show less of it than was asked for.
   const [side, setSide] = useState(260);
-  // One write to the group's pose moves or turns everything in it.
-  const moveGroup = () => {
-    const pose = scene.get(ID.group)!.pose;
-    scene.batch('Move group', () => scene.setPose(ID.group, { ...pose, y: pose.y + 40 }));
-  };
-  const turnGroup = () => {
-    const pose = scene.get(ID.group)!.pose;
-    scene.batch('Turn group', () => scene.setPose(ID.group, { ...pose, rotation: (pose.rotation ?? 0) + TURN }));
-  };
+  const body = useRef<HTMLDivElement>(null);
+  const sideMax = sideMaxIn(useElementSize(body).width);
+  const sideWidth = Math.min(side, sideMax);
   // --8<-- [start:edit-bar]
-  const added = addedBoxesOf(scene).length;
   // How many undo entries the scene holds, and the latest one's label. Chapter 7 steps through them.
   const steps = scene.historyIndex();
   const latest = steps > 0 ? scene.historyEntries()[steps - 1].label : 'none';
@@ -116,19 +115,19 @@ function StoatEditor() {
         <Button onClick={() => zoomBy(1 / 1.25)}>Zoom out</Button>
         <Button onClick={fit}>Fit page</Button>
         <Button onClick={() => canvas?.setView(HOME_VIEW)}>100%</Button>
-        <Button onClick={moveGroup}>Move group</Button>
-        <Button onClick={turnGroup}>Turn group</Button>
+        <Button disabled={!canPose(scene, ID.group)} onClick={() => moveGroup(scene, ID.group)}>Move group</Button>
+        <Button disabled={!canPose(scene, ID.group)} onClick={() => turnGroup(scene, ID.group)}>Turn group</Button>
       </Bar>
       <Bar label="Edit" wrap>
-        <Button disabled={added >= ROW_SLOTS} onClick={() => addBox(scene)}>Add box</Button>
-        <Button disabled={added === 0} onClick={() => deleteBox(scene)}>Delete box</Button>
-        <Button onClick={() => recolor(scene)}>Recolor</Button>
+        <Button disabled={!canAddBox(scene)} onClick={() => addBox(scene)}>Add box</Button>
+        <Button disabled={!canDeleteBox(scene)} onClick={() => deleteBox(scene)}>Delete box</Button>
+        <Button disabled={!canRecolor(scene)} onClick={() => recolor(scene)}>Recolor</Button>
         <Bar.Readout>
           <output className={`stoat-history ${numeric.numeric}`} aria-label="Undo entries">Undo entries: {steps}, latest: {latest}</output>
         </Bar.Readout>
       </Bar>
       {/* --8<-- [end:edit-bar] */}
-      <div className="stoat-body">
+      <div className="stoat-body" ref={body}>
         <div className="stoat-stage">
           <SceneCanvas
             ref={setCanvas}
@@ -146,8 +145,8 @@ function StoatEditor() {
           <PageCaption canvas={canvas} page={PAGE} />
         </div>
         {/* The seam between the canvas and the panels: a drag or the arrow keys set the sidebar's width. */}
-        <ResizeHandle invert value={side} {...SIDE} onInput={setSide} aria-label="Resize panels" />
-        <Sidebar side="right" aria-label="Panels" className="stoat-side" style={{ '--stoat-side': `${side}px` } as CSSProperties}>
+        <ResizeHandle invert value={sideWidth} min={SIDE.min} max={sideMax} onInput={setSide} aria-label="Resize panels" />
+        <Sidebar side="right" aria-label="Panels" className="stoat-side" style={{ '--stoat-side': `${sideWidth}px` } as CSSProperties}>
           <SidebarPanel title="Paint order">
             <TreePanel scene={scene} />
           </SidebarPanel>

@@ -99,7 +99,9 @@ sees it. A range that crosses a group and its members keeps only the group, by t
 
 The list is the kit's `ItemList`: a column of rows, each with an `id`, a `label`, and whether it is `selected`.
 The list reports a click on a row, or Enter or Space on it, through `onAction`, with the row's id and the keys
-that were held, and Stoat hands those to `applyClick`. A row is selected while `contains` says so:
+that were held, and Stoat hands those to `applyClick`. The scene would drop a hidden or locked node from the
+selection, so a click on its row would only clear what was selected: Stoat asks `scene.selectable` first, does
+nothing for such a row, and marks it `aria-disabled`. A row is selected while `contains` says so:
 
 ```tsx
 --8<-- "stoat/src/steps/08-selection/SelectionList.tsx"
@@ -170,11 +172,13 @@ list of ids no selection names, and Chapter 10 shows how.
 ## The example
 
 This step is Chapter 7's app with a selection added. `useSelection` keeps it on the scene in `'multiple'` mode,
-ranging along the list's rows, and the canvas draws it through the `outline` preset. `SelectionList`, in the sidebar's
-first panel, lists every box and group in paint order, indented by depth, and names a group by its members.
-"Group" is enabled while the selected nodes share a parent, and "Ungroup" while a group is selected. "Move group"
-and "Turn group" are disabled once the group they move has been ungrouped. `addedBoxesOf` now counts added boxes
-anywhere in the tree rather than among the roots, since grouping can move them under a group.
+ranging along the list's rows, and the canvas draws it through the `outline` preset. `SelectionList`, in the
+sidebar's first panel, lists every box and group in paint order, indented by depth, and names a group by its
+members. "Group" is enabled while the selected nodes share a parent, and "Ungroup" while a group is selected and
+neither it nor a member it would free is locked. "Move group" and "Turn group" are disabled once the group they
+move has been ungrouped, as they are while it is locked. "Add box" now names each box for the slot it fills and
+takes the lowest free one, and "Delete box" removes the box in the highest, since grouping can move an added box
+under a group and change where it paints.
 
 ## Testing the step
 
@@ -182,9 +186,10 @@ anywhere in the tree rather than among the roots, since grouping can move them u
 --8<-- "stoat/src/steps/08-selection/Stoat.browser.test.tsx"
 ```
 
-The tests set the view to 100% and read the canvas back. Clicking Start's row draws the outline beside
-Start's left edge; a Shift-click on Done selects Start and the group, since the group holds Done; an extend-click on
+The tests set the view to 100% and read the canvas back. Clicking Start's row draws the outline beside Start's
+left edge; a Shift-click on Done selects Start and the group, since the group holds Done; an extend-click on
 Start takes it out and the outline goes. Grouping Work and Done adds one group between them and their old one,
-selects it, and leaves Work painted where it was; after a click on another row, Undo removes the group and selects
-Work and Done again. Ungrouping the group frees both boxes in place and disables "Move group". They run in a real
-browser because jsdom has no WebGL, and `expect.poll` waits for the frame that paints after each change.
+selects it, and leaves Work painted where it was; after a click on another row, Undo removes the group and
+selects Work and Done again. Ungrouping the group frees both boxes in place and disables "Move group". The last
+two resize the sidebar and shorten the frame, and check that the panels stay beside the canvas. They run in a
+real browser because jsdom has no WebGL, and `expect.poll` waits for the frame that paints after each change.

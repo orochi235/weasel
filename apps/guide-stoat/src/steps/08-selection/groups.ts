@@ -43,10 +43,18 @@ export function groupSelection(scene: StoatScene, selection: SelectionApi): void
   selection.set([group]);
 }
 
+/** The groups among `ids`, when ungrouping can take them all apart: null when there are none, or when one of them or
+ *  a member it would free is locked. */
+export function ungroupableOf(scene: StoatScene, ids: readonly NodeId[]): readonly NodeId[] | null {
+  const groups = ids.filter((id) => scene.get(id)?.kind === 'group');
+  const locked = groups.some((id) => [id, ...scene.childrenOf(id)].some((written) => scene.isLocked(written)));
+  return groups.length === 0 || locked ? null : groups;
+}
+
 /** Dissolves every selected group into its parent, in its place, as one undo entry, and selects what it held. */
 export function ungroupSelection(scene: StoatScene, selection: SelectionApi): void {
-  const groups = selection.get().filter((id) => scene.get(id)?.kind === 'group');
-  if (groups.length === 0) return;
+  const groups = ungroupableOf(scene, selection.get());
+  if (!groups) return;
   const freed = scene.batch('Ungroup', () => groups.flatMap((id) => {
     const group = scene.get(id)!;
     const parent = group.parent ?? null;

@@ -17,7 +17,8 @@ width: 832
 height: 416
 ```
 
-The three edits live in a module of their own:
+The edits live in a module of their own, with the group's two from Chapter 5. Each has a function beside it that
+says whether it can be made now:
 
 ```ts
 --8<-- "stoat/src/steps/06-ops/edits.ts"
@@ -170,10 +171,12 @@ still hear it, once, but undo never restores it: the next recorded edit starts f
 writes left the scene. `applyBatch` throws inside `untracked`, because recording is all it is for.
 
 A write can also be refused. Chapter 5 locked the backdrop's layer, and every edit to a locked node throws
-before anything is written, naming the node and the edit. Inside a batch, that throw takes back the whole
-batch. Code that has to change a locked node wraps the change in `scene.unlocked(fn)`, which lifts the guard
-for `fn` and records as usual. Undo and redo are never refused: they restore a state that was legal when it was
-recorded.
+before anything is written, naming the node and the edit. Inside a batch, that throw takes back the whole batch.
+So Stoat asks first: `canRecolor` and its neighbors in `edits.ts` read `scene.isLocked`, each button is disabled
+by the function its edit checks, and `canDeleteBox` asks about everything in `scene.removalClosure`, because a
+locked label refuses the delete of its box. Code that has to change a locked node wraps the change in
+`scene.unlocked(fn)`, which lifts the guard for `fn` and records as usual. Undo and redo are never refused: they
+restore a state that was legal when it was recorded.
 
 ## An app's own ops
 
@@ -205,5 +208,6 @@ Work's green. Each button makes one entry, and the readout shows its label.
 The tests set the view to 100%, so world units are CSS pixels, and read the canvas back. Adding a box paints its
 fill over a point of bare page and adds exactly one undo entry, though it made two nodes; deleting it uncovers
 the page again with one more. Recoloring moves Start's blue into the Work box and records one entry for three
-writes. They run in a real browser because jsdom has no WebGL, and `expect.poll` waits for the frame that paints
-after each click.
+writes. The last two resize the sidebar and shorten the frame, and check that the panels stay beside the canvas.
+They run in a real browser because jsdom has no WebGL, and `expect.poll` waits for the frame that paints after
+each click.
