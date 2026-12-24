@@ -2,6 +2,6 @@
 '@weasel-js/ui': patch
 ---
 
-A selection panel's section reset also resets a field held to a bound that the same reset frees, such as a size capped by a capacity the reset raises.
+A selection panel's section reset also resets a field held to a bound the same reset frees.
 
 <!-- entry: fix -->
