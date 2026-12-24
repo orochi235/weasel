@@ -52,7 +52,11 @@ export function withTrimDrawn(node: SvgPathNode, ctm: Matrix = IDENTITY_MATRIX):
     ...(cut ? strokeRuns(phasedForRoot(cut, stroke, node.path, ctm, node.rotation), bare) : []),
   ];
   if (children.length === 0) return null;
-  if (children.length === 1 && !node.rotation) return { ...rest, ...children[0] };
+  if (children.length === 1 && !node.rotation) {
+    const [only] = children;
+    const kept = only.fill === node.fill ? withoutInherited(inherits, 'stroke') : undefined;
+    return { ...rest, ...only, ...(kept ? { inherits: kept } : {}) };
+  }
   return drawsAsGroup(node, children);
 }
 

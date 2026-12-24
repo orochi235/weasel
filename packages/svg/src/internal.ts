@@ -6,10 +6,11 @@
  */
 export { lottieTangentsOf, numText, rounded } from './animate/easing';
 export {
-  createWarnOnce, nodeKindsIn, pathsIn, planClip, strokeLossWarning, strokelessTrimWarning, type ClipFormat, type ClipPlan, type Frame, type GroupReach, type PlannedTrack, type Warn,
+  createWarnOnce, nodeKindsIn, pathsIn, planClip, strokeLossWarning, strokelessTrimWarning, type ClipFormat, type ClipPlan, type Frame, type PlannedTrack, type Warn,
 } from './animate/plan';
 export { keysThrough, SAMPLES } from './animate/keysThrough';
 export { trimEdgesOf, trimsByLength } from './animate/trim';
 export { shapePath } from './lowerLeaf';
 export { isNonUniform, paintThroughMatrix, strokeThroughMatrix, uniformScaleOf } from './paintThroughMatrix';
 export { lerpPathData, pathPartsOf, sameCommands } from './smilPathData';
+export type { GroupReach } from './animate/reach';
