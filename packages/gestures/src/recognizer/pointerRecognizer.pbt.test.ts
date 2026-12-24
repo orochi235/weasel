@@ -188,6 +188,23 @@ const config: fc.Arbitrary<Config> = fc.record({
 });
 
 describe('the pointer recognizer against a model', () => {
+  it('is fed stamps that never run backward, whatever kind of sample each is for', () => {
+    const cfg: Config = { handles: [], inFlight: [], stamped: true };
+    const m = model.freshModel(cfg);
+    const stamps: (number | undefined)[] = [];
+    const sample = (x: number, back: number): SampleIn => {
+      const s = sampleOf(m, 1, x, 0, NO_MODS, back);
+      stamps.push(s.stamp);
+      return s;
+    };
+    model.advance(m, 100);
+    model.press(m, sample(0, 0), 'mouse');
+    model.advance(m, 50);
+    model.move(m, sample(1, 0));
+    model.release(m, sample(1, 40));
+    expect(stamps).toEqual([100, 150, 150]);
+  });
+
   it('dispatches exactly the events the model predicts, step by step', async () => {
     await fc.assert(fc.property(config, commands, (cfg, cmds) => {
       fc.modelRun(() => ({ model: model.freshModel(cfg), real: makeReal(cfg) }), cmds);

@@ -39,7 +39,7 @@ interface Episode { fingers: number; spent: boolean; joinedAt: Map<number, Point
 export interface Model {
   cfg: Config;
   t: number;
-  /** The latest time a sample was read as happening at, so stamps never run backward. */
+  /** When the latest stamped sample is read as happening, so stamps never run backward. */
   happened: number;
   held: Map<number, Pointer>;
   last: { t: number; clientX: number; clientY: number } | null;
@@ -66,17 +66,18 @@ const modsOf = (e: EventModifiers): EventModifiers => (
   { altKey: e.altKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey }
 );
 
-/** A sample's stamp `back` ms behind the clock, never before the last input. Absent when the run is unstamped. */
+/** When the recognizer reads a sample stamped `stamp` as having happened. */
+const happenedAt = (m: Model, stamp: number | undefined): number => (
+  stamp !== undefined && stamp > 0 && stamp <= m.t ? stamp : m.t
+);
+
+/** The next sample's stamp, `back` ms behind the clock but never before the last sample. Absent when the run is
+ *  unstamped. */
 export function stampFor(m: Model, back: number): number | undefined {
   if (!m.cfg.stamped) return undefined;
-  return Math.max(m.happened, m.t - back);
-}
-
-/** When the recognizer reads a sample stamped `stamp` as having happened. */
-function happenedAt(m: Model, stamp: number | undefined): number {
-  const at = stamp !== undefined && stamp > 0 && stamp <= m.t ? stamp : m.t;
-  m.happened = Math.max(m.happened, at);
-  return at;
+  const stamp = Math.max(m.happened, m.t - back);
+  m.happened = happenedAt(m, stamp);
+  return stamp;
 }
 
 const fingers = (m: Model): [number, Pointer][] => [...m.held].filter(([, p]) => p.touch);
