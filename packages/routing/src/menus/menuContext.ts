@@ -29,7 +29,7 @@ export interface MenuSources {
   /** Told after a change in an action's settings submenu, which runs the action rather than `onChange`. What draws the
    *  menu resolves it again after either, since a value written can add or take away rows. */
   valuesChanged?(): void;
-  /** The schema an `alias` leaf's `of` is read in. Default: the menu's own. */
+  /** The schema an `alias` leaf's `of` is read in, and a `field` leaf offers the leaves of. Default: the menu's own. */
   over?: PrefGroup | PrefSection;
   /** The rows of an app-defined leaf, which a menu otherwise leaves out. `values` and `onChange` read and write
    *  where the leaf sits, inside an object or a list entry as at the top. */

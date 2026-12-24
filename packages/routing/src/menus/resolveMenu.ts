@@ -141,6 +141,9 @@ function groupItems(ctx: Ctx, leaf: PrefActions): ActionItem[] {
   return resolveOrder(items, leaf.order, 'end', (it) => it.key);
 }
 
+/** The schemas an alias or a `field` leaf names a leaf of. */
+const schemasOf = ({ src, roots }: Ctx): readonly (PrefGroup | PrefSection)[] => (src.over ? [src.over] : roots);
+
 /** `key` names the row; `path` is where its value lives, which differs from
  *  `key` only for a leaf reached through an alias. `owner` is the leaf, as the owner of what it holds. */
 function leafRows(ctx: Ctx, leaf: PrefLeaf, key: string, path: string, owner: PrefOwner): MenuEntry[] {
@@ -175,7 +178,7 @@ function rowsOf(ctx: Ctx, leaf: PrefLeaf, key: string, path: string, owner: Pref
       return [{ kind: 'item', key, label: leaf.name, ...withAccess(leaf.access), disabled: true, run: noop }];
     case 'alias': {
       const alias = leaf as Parameters<typeof prefAliasTarget>[0];
-      const overs = ctx.src.over ? [ctx.src.over] : ctx.roots;
+      const overs = schemasOf(ctx);
       const holding = (p: string) => overs.find((over) => prefLeafAt(over, p) !== undefined);
       const target = prefAliasTarget(alias, (p) => {
         const over = holding(p);
@@ -202,7 +205,7 @@ function drawIn(ctx: Ctx, values: (path: string) => unknown, leaf: PrefLeaf, pat
   const inLeaf = within((leaf as { readout?: boolean }).readout);
   const off = inLeaf.readout === true || !owner.status.enabled;
   return {
-    roots: ctx.src.over && !isPrefSection(ctx.src.over) ? [ctx.src.over] : ctx.roots,
+    roots: schemasOf(ctx),
     access: { values, ...(onChange ? { onChange } : {}) },
     off,
     ownOff: off || owner.switchOf !== undefined,

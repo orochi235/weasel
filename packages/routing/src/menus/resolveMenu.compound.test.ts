@@ -228,6 +228,13 @@ describe('resolveSchemaMenu: a field leaf', () => {
     rows[0]!.run();
     expect(onChange).toHaveBeenLastCalledWith('target', 'a');
   });
+
+  it('offers the leaves of a section given as the schema to read over', () => {
+    const target = leafOf<PrefField>({ kind: 'field', name: 'Follows', default: '', kinds: ['number'] });
+    const over = pref.section('Fields', { 'a.b': pref.number('A', 0), c: pref.string('C', '') });
+    const [e] = resolveSchemaMenu(menu({ target }), store({}, { over }).src);
+    expect(rowsOf(e!).map((r) => r.key)).toEqual(['target/a.b']);
+  });
 });
 
 describe('resolveSchemaMenu: a paint leaf', () => {

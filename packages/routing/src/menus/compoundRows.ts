@@ -1,9 +1,8 @@
 import type { MenuEntry } from '@weasel-js/menu';
 import {
-  prefChildrenOf,
-  prefHoldsValue, prefLeaves, prefObjectBase, prefVariantDefault, prefVariantOf,
+  isPrefSection, prefChildrenOf, prefHoldsValue, prefLeaves, prefObjectBase, prefSectionLeaves, prefVariantDefault, prefVariantOf,
   type PrefField, type PrefGroup, type PrefLeaf, type PrefList, type PrefMap, type PrefObject, type PrefPaint,
-  type PrefUnion,
+  type PrefSection, type PrefUnion,
 } from '@weasel-js/prefs-schema';
 import { deepEqual, getOwn, isPlainObject } from '@weasel-js/registry';
 import { sep, tidy } from './separators';
@@ -18,7 +17,7 @@ export interface MenuAccess {
 /** What a compound leaf draws its parts with. */
 export interface MenuDraw {
   /** The schemas a `field` leaf offers the fields of. */
-  roots: readonly PrefGroup[];
+  roots: readonly (PrefGroup | PrefSection)[];
   access: MenuAccess;
   /** The leaf drawn takes no input. */
   off: boolean;
@@ -224,7 +223,7 @@ export function fieldRows(draw: MenuDraw, leaf: PrefField, key: string, path: st
   const held = draw.access.values(path);
   const { onChange } = draw.access;
   const rows: MenuEntry[] = [];
-  for (const [p, l] of draw.roots.flatMap((root) => [...prefLeaves(root)])) {
+  for (const [p, l] of draw.roots.flatMap((root) => (isPrefSection(root) ? prefSectionLeaves(root.members) : [...prefLeaves(root)]))) {
     if (p === path || !prefHoldsValue(l) || (leaf.kinds && !leaf.kinds.includes(l.kind))) continue;
     rows.push({
       kind: 'item', key: `${path}/${p}`, label: l.name || p, checked: held === p, radio: true,
