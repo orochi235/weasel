@@ -45,11 +45,11 @@ function ToolReflectionDemoInner() {
   return (
     <div className={styles.demo}>
       <div className={styles.grid}>
-        <div className={styles.panel}>
+        <div className={`${styles.panel} ${styles.routes}`}>
           <h3 className={styles.panelTitle}>Route registry ({registry.length})</h3>
           <RegistryTable rows={registry} />
         </div>
-        <div className={styles.panel}>
+        <div className={`${styles.panel} ${styles.conflictsPanel}`}>
           <h3 className={styles.panelTitle}>Conflicts ({conflicts.length})</h3>
           <ConflictsReport conflicts={conflicts} />
         </div>
