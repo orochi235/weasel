@@ -2455,6 +2455,11 @@ Calls the lanes made without a ruling:
   `tool.activate.<tool>`, rather than one per key, so an override of that id replaces every key at once.
 - A clearable pref set to `undefined` is pinned empty, stored as its own record, and reads `undefined` whatever its
   default or Auto; only `reset` returns it to where its schema starts it (2026-12-06).
+- 2026-12-23 (the fixer's call, scour fix 1292): a pref whose default is `undefined` may be pinned empty as a clearable
+  one may, so setting it to `undefined`, or turning off an Auto that gives no value, stores an empty pin and `isSet` is
+  true. Clearing the last value of a scoped pref pins the whole pref empty where holding nothing would read a default,
+  a `defaultScope`, or Auto, so an option that read the plain default then reads `undefined` too. While another option
+  still holds a value, a cleared one reads the plain default, since a scope member cannot be stored empty.
 - Open: negative stroke widths pass through the draw.io, DOT, and Mermaid readers unchanged.
 - A `Slider` key that cannot move its thumb sends neither `onInput` nor `onChange`, as `docs/conventions.md` ("Edit
   callbacks") has `onChange` skip an edit that changed nothing; it still keeps the key from the page (2026-11-20).

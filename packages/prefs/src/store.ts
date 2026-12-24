@@ -1,12 +1,13 @@
 import { createChangeBatch, createKeyedEmitter, deepEqual, getOwn } from '@weasel-js/registry';
-import { createMemoryAdapter, createRecordCache, type OwnedRecordCache } from '@weasel-js/storage';
+import type { OwnedRecordCache } from '@weasel-js/storage';
 import type { PrefBlend } from './blend';
 import { checkPrefConditions } from './conditionCheck';
-import { autoRecord, isAutoRecord, isClearable, isEmptyRecord, recordValue } from './stamp';
+import { autoRecord, isAutoRecord, isEmptyRecord, recordValue } from './stamp';
 import { prefCanAuto, prefStartsAuto } from './autoReset';
 import { prefHoldsValue, prefLeaves, VERSION_RECORD, isPrefScope, type PrefScope, type PrefSelection, type PrefWeights, type PrefValidator, type PrefGroup, type PrefLeaf } from '@weasel-js/prefs-schema';
 import { assignPrefValueAt, setOwnPrefValue, selectionWeights } from '@weasel-js/prefs-schema/internal';
-import { createSnapshots, readSelectorsOf, resolveHeld, resolveSelection, unsetHeldOf, weightsUnder, type Snapshot, type SnapshotSource } from './snapshot';
+import { createSnapshots, readSelectorsOf, resolveHeld, resolveSelection, unsetHeldOf, valueUnder, weightsUnder, type Snapshot, type SnapshotSource } from './snapshot';
+import { canPinEmpty } from './leafRecord';
 import { lackingLeaves } from './lackingLeaves';
 import { checkPrefScopes, prefReadSelectors, prefSelectors, admittedSelectors } from './splitCheck';
 import type { PrefPath, PrefValueAt } from '@weasel-js/prefs-schema';
@@ -37,8 +38,10 @@ export interface PrefsStore<S extends PrefGroup> {
   /** On a scoped pref, writes the value the selectors' own values name, or
    *  with `at` the one named with each selector there set to the option given,
    *  making what is stored the shape its `scopes` declare on the way. A
-   *  {@link PrefScope} given as the value replaces the whole of what is held. `undefined` on a clearable leaf
-   *  that is not split pins it empty; only `reset` stores nothing for it. */
+   *  {@link PrefScope} given as the value replaces the whole of what is held. `undefined` on a leaf that may
+   *  read nothing, a clearable one or one whose default is `undefined`, pins it empty; only `reset` stores nothing for
+   *  it. On a scoped one it clears the value it names, and clearing the last pins the leaf empty, unless it reads
+   *  nothing with nothing stored. */
   set<P extends PrefPath<S>>(path: P, value: PrefValueAt<S, P> | PrefScope, write?: { at?: PrefSelection }): void;
   /** Runs `write`, telling subscribers once, when it ends, of every leaf it changed, at the value each is left at.
    *  Reads inside it see each write at once. Nests, the outermost telling; a throw keeps and tells of the writes
@@ -49,23 +52,23 @@ export interface PrefsStore<S extends PrefGroup> {
   /** What every split leaf holds, by its path. The same map until something changes. */
   scopes(): ReadonlyMap<string, PrefScope>;
   /** Put every leaf at or under `path` back as its schema says (`prefResetOf`), storing nothing for it: auto
-   *  where it says `auto.on`, else at its default. With no path, all. */
+   *  where it says `auto.on`, else at its default. With no path, or `''`, the root's, all. */
   reset(path?: string): void;
   /** Whether every leaf at or under `path` already is as `reset` leaves it, whatever selection it is read under:
    *  auto or pinned as its schema starts it, and pinned at exactly what holding nothing reads, every scope member
-   *  included. With no path, all. */
+   *  included. With no path, or `''`, the root's, all. */
   isAtReset(path?: string): boolean;
-  /** Whether anything is stored for the leaf: a value it is pinned at, a mark that a clearable leaf is pinned
+  /** Whether anything is stored for the leaf: a value it is pinned at, a mark that it is pinned
    *  empty, or a mark that it is auto where its schema starts it pinned. A mark for a leaf that does not opt into
-   *  auto, or an empty one for a leaf that is not clearable, is read as nothing stored. */
+   *  auto, or an empty one for a leaf that is not clearable and has a default, is read as nothing stored. */
   isSet(path: PrefPath<S>): boolean;
   /** The leaves now auto: unpinned, each reading its `auto.value` (`prefAutoValue`; a store computes nothing
    *  else), never its default. The same set until something changes. */
   auto(): ReadonlySet<string>;
   /** Whether the leaf is auto now. */
   isAuto(path: PrefPath<S>): boolean;
-  /** Unpin the leaf, given true; given false, pin it at the value it reads now, a clearable leaf reading
-   *  nothing pinned empty. A leaf whose schema does not
+  /** Unpin the leaf, given true; given false, pin it at the value it reads now. One reading nothing is
+   *  pinned empty where it is clearable or its default is `undefined`, else at its default. A leaf whose schema does not
    *  declare `auto` is always pinned, and turning it auto warns and does nothing. */
   setAuto(path: PrefPath<S>, next: boolean): void;
   /** Every leaf's value as a nested tree. The same object until something
@@ -76,7 +79,7 @@ export interface PrefsStore<S extends PrefGroup> {
   unset(): ReadonlySet<string>;
   /** Every stored record as a nested tree, unrepaired, including records no
    *  leaf describes. A mark that a leaf is auto holds no value and is left
-   *  out, as is one that a clearable leaf is pinned empty; `auto` names the first. The same object until
+   *  out, as is one that a leaf is pinned empty; `auto` names the first. The same object until
    *  something changes. */
   stored(): Record<string, unknown>;
   /** `changes` is empty when only records no leaf describes changed. A
@@ -92,10 +95,12 @@ export interface PrefsStore<S extends PrefGroup> {
    *  warns. */
   readonly closed: boolean;
   /** Try again now to read storage that could not be read at open, ahead of
-   *  the store's own retries. Resolves whether storage has been read. */
+   *  the store's own retries. Resolves whether storage has been read, false
+   *  for good for a store closed before it was. */
   read(): Promise<boolean>;
   /** Resolves once storage has been read: at once for a store that opened
-   *  with its values, and when a later read lands for one that could not. */
+   *  with its values, and when a later read lands for one that could not.
+   *  Never resolves for a store closed before that. */
   whenRead(): Promise<void>;
   /** Resolves true when every queued write reached storage. */
   flush(): Promise<boolean>;
@@ -187,20 +192,16 @@ export function createPrefsStore<S extends PrefGroup>(
   const leaves = new Map([...prefLeaves(schema)].filter(([, leaf]) => prefHoldsValue(leaf)));
   warnOfSchema(schema, leaves);
   const source: SnapshotSource = { leaves, cache: records, selectors: prefSelectors(leaves), readSelectors: prefReadSelectors(leaves), admitted: admittedSelectors(schema), validators, blends };
-  const { current, peek, drop } = createSnapshots(source);
+  const { current, advance } = createSnapshots(source);
 
-  let storedTree: Record<string, unknown> | null = null;
+  let stored: { tree: Record<string, unknown>; revision: number } | null = null;
 
   const telling = createTeller((path) => current().byPath.get(path));
   const stopCache = cache.subscribe((changes) => {
     const records = changes.filter((c) => c.name !== VERSION_RECORD);
     if (records.length === 0) return;
-    storedTree = null;
-    const mine = records.filter((c) => leaves.has(c.name));
-    const before = peek();
-    if (mine.length > 0) drop();
-    const now = current();
-    telling.changed(reachedOrigins(mine, before, now));
+    const { before, now } = advance();
+    telling.changed(reachedOrigins(records.filter((c) => leaves.has(c.name)), before, now));
   });
 
   let closed = false;
@@ -228,10 +229,9 @@ export function createPrefsStore<S extends PrefGroup>(
       }
       const now = current();
       if (now.auto.has(path) === next) return;
-      // Only a clearable leaf can pin an empty value.
       if (!next) {
         const held = now.held.get(path);
-        writes.pin(path, leaf, held === undefined && !isClearable(leaf) ? leaf.default : held);
+        writes.pin(path, leaf, held === undefined && !canPinEmpty(leaf) ? leaf.default : held);
       }
       else if (prefStartsAuto(leaf)) cache.delete(path);
       else cache.set(path, autoRecord(version));
@@ -259,7 +259,10 @@ export function createPrefsStore<S extends PrefGroup>(
     isSet: (path) => (leaves.has(path) ? !current().unset.has(path) : cache.has(path)),
     values: (read) => (read?.at ? valuesAt(source, current(), read.at) : current().tree),
     unset: () => current().unset,
-    stored: () => (storedTree ??= storedRecords(cache)),
+    stored: () => {
+      if (stored?.revision !== cache.revision) stored = { tree: storedRecords(cache), revision: cache.revision };
+      return stored.tree;
+    },
     subscribe: telling.subscribe,
     get writable() {
       return !closed && cache.writable;
@@ -278,29 +281,12 @@ export function createPrefsStore<S extends PrefGroup>(
       closed = true;
       stopCache();
       telling.close();
-      cache = detachedCache(persistent, () => {
-        storedTree = null;
-        drop();
-      });
+      cache = persistent.detached();
       closing = persistent.close();
       onClose?.();
       return closing;
     },
   };
-}
-
-function detachedCache(persistent: OwnedRecordCache, invalidate: () => void): OwnedRecordCache {
-  const cache = createRecordCache({
-    storage: createMemoryAdapter(),
-    prefix: persistent.prefix,
-    initial: persistent.entries(),
-    writable: false,
-  });
-  void cache.close();
-  // A closed cache still holds local writes. Keep those reads fresh without sharing them.
-  cache.subscribe(invalidate);
-  invalidate();
-  return cache;
 }
 
 function readValue(
@@ -311,26 +297,27 @@ function readValue(
 ): unknown {
   if (!read?.weights && !read?.at) return now.byPath.get(path);
   const leaf = source.leaves.get(path);
+  if (!leaf) return undefined;
   const selectors = readSelectorsOf(source);
   const selection = read.at ? resolveSelection(source, now.held, read.at) : now.selection;
   const option = read.at && getOwn(read.at, path);
   const options = selectors.get(path);
   if (read.at && options && (!read.weights || (option !== undefined && options.includes(option)))) {
-    return getOwn(selection, path);
+    return valueUnder(source, path, leaf, now.held.get(path), selection, {});
   }
   const weights = weightsUnder(selectors, selection, read.weights ?? {}, source.admitted);
-  return leaf ? resolveHeld(source, leaf, now.held.get(path), weights) : undefined;
+  return resolveHeld(source, leaf, now.held.get(path), weights);
 }
 
 function reachedOrigins(
   changes: readonly { name: string; origin: PrefChange['origin'] }[],
-  before: Snapshot | null,
+  before: Snapshot,
   now: Snapshot,
 ): Map<string, PrefChange['origin']> {
   const origins = new Map(changes.map((c) => [c.name, c.origin]));
   // A selector holding a scope by another changes whatever it splits too, so follow each path a change reaches.
   const reach = (name: string, origin: PrefChange['origin']): void => {
-    for (const path of [...(before?.splitUnder.get(name) ?? []), ...(now.splitUnder.get(name) ?? [])]) {
+    for (const path of [...(before.splitUnder.get(name) ?? []), ...(now.splitUnder.get(name) ?? [])]) {
       if (origins.has(path)) continue;
       origins.set(path, origin);
       reach(path, origin);
@@ -342,18 +329,16 @@ function reachedOrigins(
 
 /** The tree as `now` reads with each selector `at` names set to the option it gives. */
 function valuesAt(source: SnapshotSource, now: Snapshot, at: PrefSelection): Record<string, unknown> {
-  const selectors = readSelectorsOf(source);
   const selection = resolveSelection(source, now.held, at);
   const weights = selectionWeights(selection);
   const tree: Record<string, unknown> = {};
   for (const [path, leaf] of source.leaves) {
-    const set = selectors.has(path) ? getOwn(selection, path) : resolveHeld(source, leaf, now.held.get(path), weights);
-    assignPrefValueAt(tree, path, set);
+    assignPrefValueAt(tree, path, valueUnder(source, path, leaf, now.held.get(path), selection, weights));
   }
   return tree;
 }
 
-/** The leaf paths at or under `path`; every one with no path. */
+/** The leaf paths at or under `path`; every one with no path, or the root's, `''`. */
 function leavesUnder(paths: Iterable<string>, path: string | undefined): string[] {
-  return [...paths].filter((p) => path === undefined || p === path || p.startsWith(`${path}.`));
+  return [...paths].filter((p) => path === undefined || path === '' || p === path || p.startsWith(`${path}.`));
 }

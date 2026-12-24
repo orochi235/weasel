@@ -105,9 +105,11 @@ Each returns an `OwnedRecordCache`. `RecordCacheOptions`:
 | `whenRead()` | Resolves once the records have been read. Never resolves for a cache closed or stopped before that. |
 | `close()` | Sends the writes queued when it is called, then stops hearing other writers and stops retrying. |
 
-An `OwnedRecordCache` adds what only the opener uses: `seed(entries)` holds records without writing them
-back, `onOverruled(listener)` hears another writer's changes this cache did not take, and `stopWriting()`
-turns writing off for good.
+An `OwnedRecordCache` adds what only the opener uses: `revision` changes whenever a record held does, before any
+listener hears of it, `seed(entries)` holds records without writing them
+back, `onOverruled(listener)` hears another writer's changes this cache did not take, `stopWriting()`
+turns writing off for good, and `detached()` is a closed copy of what the cache holds now, whose `read()` and
+`whenRead()` answer as the cache's own would had it closed then.
 
 The rules:
 
