@@ -124,7 +124,7 @@ export const PAINT_COVERAGE: CoverageByKind<SvgPaint> = {
   none: {}, solid: { color: 'kept', opacity: 'kept' }, gradient: { paint: 'kept' },
 };
 
-const RAMP = { stops: 'kept', units: 'kept', interpolate: 'kept', opacity: 'kept' } as const;
+const RAMP = { stops: 'kept', units: 'kept', interpolate: 'kept', hue: 'kept', opacity: 'kept' } as const;
 /** The paint servers whose fields are written one by one: a built-in tile is written whole, as its own record. */
 export const PAINT_SERVER_COVERAGE: CoverageByKind<GradientPaint | ImagePatternPaint> = {
   'linear-gradient': { ...RAMP, from: 'kept', to: 'kept' },

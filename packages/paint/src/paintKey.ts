@@ -12,7 +12,7 @@ import { createPart } from '@weasel-js/registry';
 /** `value` as JSON with every object's keys sorted and its `undefined`
  *  fields dropped, so field order and an explicit `undefined` cannot tell
  *  two equal values apart. */
-function canonical(value: unknown): string {
+export function canonical(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
   if (typeof value !== 'object' || value === null) return JSON.stringify(value) ?? 'null';
   const fields = Object.keys(value).sort()

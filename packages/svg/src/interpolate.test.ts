@@ -67,6 +67,15 @@ describe('gradient interpolation space in SVG', () => {
     }
   });
 
+  it('round-trips a hue that goes the longer way around, on all three kinds', () => {
+    const ramp = { stops: STOPS, units: 'bounds', interpolate: 'oklch', hue: 'longer' };
+    const at = { center: { x: 0.5, y: 0.5 } };
+    for (const paint of [
+      { ...LINEAR_OKLCH, ...ramp }, { ...ramp, ...at, kind: 'radial-gradient', radius: 0.5 }, { ...ramp, ...at, kind: 'conic-gradient', angle: 0 },
+    ]) expect(paintOf(serializeSvg(square(paint))).hue).toBe('longer');
+    expect(serializeSvg(square({ ...LINEAR_OKLCH, hue: 'shorter' }))).not.toContain('wzl:hue');
+  });
+
   it('leaves the field off a gradient that never named a space', () => {
     const paint = paintOf(serializeSvg(square({
       kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: 1, y: 0 },

@@ -3,14 +3,14 @@ import * as fc from 'fast-check';
 import {
   hexToOklchDeg, interpolateSrgb, lerpColorArray, lerpOklch, linearSrgbToOklab, linearToSrgb,
   oklabToLinearSrgb, oklabToOklch, oklabToSrgbClipped, oklabToSrgbU8, oklchDegToHex, oklchToOklab, srgbToLinear,
-  srgbU8ToOklab, type ColorInterpolationSpace,
+  srgbU8ToOklab, type ColorSpace,
 } from './colorSpaces';
 import { lerpHueDeg } from './hue';
 import { shortArc } from './shortArc';
 import { byte, hexColor, hueDeg, maxDiff, rgb, rgba, runs, tally, timeoutFor, unit } from './pbt.fixture';
 
 const RUNS = runs(300);
-const SPACES: ColorInterpolationSpace[] = ['srgb', 'srgb-linear', 'oklab', 'oklch', 'hsl'];
+const SPACES: ColorSpace[] = ['rgb', 'srgb-linear', 'oklab', 'oklch', 'hsl'];
 const space = fc.constantFrom(...SPACES);
 
 describe('sRGB transfer, property', () => {
@@ -158,20 +158,25 @@ describe('interpolateSrgb, property', () => {
       for (let i = 0; i < 3; i++) {
         if (b[i]! >= a[i]!) expect(y[i]! - x[i]!).toBeGreaterThanOrEqual(-1e-12);
         else expect(x[i]! - y[i]!).toBeGreaterThanOrEqual(-1e-12);
-        expect(Math.abs(interpolateSrgb(a, b, t, 'srgb')[i]! - (a[i]! + (b[i]! - a[i]!) * t))).toBeLessThan(1e-15);
+        expect(Math.abs(interpolateSrgb(a, b, t, 'rgb')[i]! - (a[i]! + (b[i]! - a[i]!) * t))).toBeLessThan(1e-15);
       }
     }), RUNS);
   });
 });
 
 describe('lerpColorArray, property', () => {
-  it('answers from at 0 and to at 1, to the byte in the byte-precision spaces', async () => {
+  it('answers from at 0 and to at 1, and between them what interpolateSrgb does, alpha linear', async () => {
     const colors = (n: number) => fc.array(rgba, { minLength: n, maxLength: n }).map((cs) => cs.flat());
     const cs = fc.integer({ min: 1, max: 3 }).chain((n) => fc.tuple(colors(n), colors(n)));
-    await fc.assert(fc.property(cs, fc.constantFrom('rgb', 'oklab', 'oklch') as fc.Arbitrary<'rgb' | 'oklab' | 'oklch'>, ([a, b], s) => {
-      const tol = s === 'rgb' ? 0 : 0.5 / 255 + 1e-12;
-      expect(maxDiff(lerpColorArray(a, b, 0, s), a)).toBeLessThanOrEqual(tol);
-      expect(maxDiff(lerpColorArray(a, b, 1, s), b)).toBeLessThanOrEqual(s === 'rgb' ? 1e-15 : tol);
+    await fc.assert(fc.property(cs, unit, space, ([a, b], t, s) => {
+      expect(maxDiff(lerpColorArray(a, b, 0, s), a)).toBeLessThanOrEqual(1e-5);
+      expect(maxDiff(lerpColorArray(a, b, 1, s), b)).toBeLessThanOrEqual(1e-5);
+      const mid = lerpColorArray(a, b, t, s);
+      for (let k = 0; k < a.length; k += 4) {
+        const [from, to] = [a, b].map((c) => c.slice(k, k + 3) as [number, number, number]);
+        expect(maxDiff(mid.slice(k, k + 3), interpolateSrgb(from!, to!, t, s))).toBeLessThan(1e-12);
+        expect(Math.abs(mid[k + 3]! - (a[k + 3]! + (b[k + 3]! - a[k + 3]!) * t))).toBeLessThan(1e-12);
+      }
     }), RUNS);
   });
 });

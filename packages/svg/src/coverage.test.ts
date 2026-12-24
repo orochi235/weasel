@@ -153,7 +153,7 @@ describe('the SVG writer does what its tables say with', () => {
     expect(sweepCoverage<Omit<Extract<SvgPaint, { kind: 'solid' }>, 'kind'>>({ base: RED, samples: { color: { changes: ['#00ff00'] }, opacity: FADE }, table: PAINT_COVERAGE.solid, write: (p) => filled({ ...p, kind: 'solid' }) })).toEqual([]);
     const AT = { changes: [{ x: 3, y: 4 }] };
     const ramp = {
-      stops: { changes: [[{ offset: 0, color: '#00ff00' }]] }, units: { changes: ['bounds'], same: ['world', 'local', 'screen'] }, interpolate: { changes: ['oklab', 'oklch'], same: ['rgb'] }, opacity: FADE,
+      stops: { changes: [[{ offset: 0, color: '#00ff00' }]] }, units: { changes: ['bounds'], same: ['world', 'local', 'screen'] }, interpolate: { changes: ['oklab', 'oklch'], same: ['rgb'] }, hue: { changes: ['longer'], same: ['shorter'] }, opacity: FADE,
     } as const;
     const server = <P extends GradientPaint | ImagePatternPaint>(base: P, samples: Samples<Omit<P, 'kind'>>) =>
       sweepCoverage<Omit<P, 'kind'>>({ base, samples, table: PAINT_SERVER_COVERAGE[base.kind] as never, write: (p) => filled({ kind: 'gradient', paint: p as never }) });

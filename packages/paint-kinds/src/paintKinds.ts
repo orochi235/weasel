@@ -9,7 +9,7 @@
  */
 
 import type {
-  ColorSpace, Paint, GradientPaint, GradientKind, GradStop, ImagePatternPaint, TexturePaint, TileKind, TilePaint,
+  Paint, GradientPaint, GradientKind, GradStop, ImagePatternPaint, TexturePaint, TileKind, TilePaint,
 } from '@weasel-js/paint';
 import {
   gradientForBounds, isGradientPaint, isTilePaint, relativeLuminance, tryParseColor, withGradientKind,
@@ -282,7 +282,7 @@ let gradients: readonly PaintKindEntry[] = [];
  * Between two of the built-in stop gradients this is `withGradientKind`, which
  * carries the geometry. Any other pair, an override of a built-in included,
  * goes through the stop list — `stopsOf` on the way out, `fromStops` on the
- * way in — keeping `interpolate` and `opacity`.
+ * way in — keeping `interpolate`, `hue`, and `opacity`.
  * Lossy wherever the kinds hold different information.
  */
 export function withPaintKind(paint: Paint, kind: PaintKind): Paint | undefined {
@@ -293,10 +293,11 @@ export function withPaintKind(paint: Paint, kind: PaintKind): Paint | undefined 
   if (BUILTIN_ENTRIES.has(from) && BUILTIN_ENTRIES.has(to) && isGradientPaint(paint) && isGradientPaint({ kind } as Paint)) {
     return withGradientKind(paint, kind as GradientKind);
   }
-  const { interpolate, opacity } = paint as { interpolate?: ColorSpace; opacity?: number };
+  const { interpolate, hue, opacity } = paint as Partial<GradientPaint>;
   return {
     ...to.fromStops(from.stopsOf(paint), interpolate),
     ...(interpolate !== undefined ? { interpolate } : {}),
+    ...(hue !== undefined ? { hue } : {}),
     ...(opacity !== undefined ? { opacity } : {}),
   } as Paint;
 }

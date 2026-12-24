@@ -96,7 +96,7 @@ function ramp<const R extends Ramps>(
 ): PinnedEnum<keyof R & string>;
 function ramp(name: string, def: string, ramps: Ramps, rest?: object): PrefEnumBase {
   const options = Object.entries(ramps).map(([value, held]) => ({
-    value, label: labeled(value), ramp: 'colors' in held ? held : { colors: held },
+    value, label: labeled(value), ramp: 'stops' in held ? held : { stops: held, interpolate: 'oklch' as const },
   }));
   return leaf('enum', name, def, { control: 'select', ...rest }, { options });
 }

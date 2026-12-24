@@ -5,11 +5,15 @@
  * muddy brown.
  */
 import { rgbaToHex, tryParseColor } from './color';
-import type { ColorSpace } from './colorSpaces';
+import { isPolar, type ColorSpace } from './colorSpaces';
 import { isSolidPaint } from './commandPaint';
+import type { HueInterpolation } from './hue';
 import { mixOklab } from './mix';
-import { isGradientPaint, lerpPremultiplied, RAMP_SAMPLES } from './gradient';
+import { isGradientPaint } from './gradient';
 import { paintAlpha, paintWithAlpha } from './paintDefaults';
+import { canonical } from './paintKey';
+import { colorSampler } from './ramp';
+import { segmentSamples } from './rampSamples';
 import { lerp } from './scalar';
 import { shortArc } from './shortArc';
 import { scaleVertexWidth, vertexHalfWidths, vertexWidthFallbackOf, vertexWidthFromSides, type VertexWidth } from './vertexWidth';
@@ -57,8 +61,8 @@ function fadedPaint(paint: Paint, share: number): Paint {
  * A missing side is the other's paint fully transparent, so a paint of any
  * kind fades in or out. Two solids mix through OKLab. Two gradients of one
  * kind with as many stops interpolate their geometry and every stop; where they
- * blend in different spaces, a paint between them has more stops, sampled from
- * both, and blends in sRGB. Any other pair — a pattern, two unlike gradients, a
+ * differ in space, hue direction, or a stop's ease, a paint between them has
+ * more stops, sampled from both, and blends in sRGB. Any other pair — a pattern, two unlike gradients, a
  * color `parseColor` cannot read — holds `a` until halfway and `b` after.
  */
 export function lerpPaint(a: Paint | undefined, b: Paint | undefined, t: number): Paint | undefined {
@@ -85,35 +89,40 @@ function lerpStops(a: readonly GradStop[], b: readonly GradStop[], t: number): G
     const other = to[i]!;
     const color = mixStopColor(stop.color, other.color, t);
     if (color === null) return null;
-    out.push({ offset: lerp(stop.offset, other.offset, t), color });
+    const { ease } = t < 0.5 ? stop : other;
+    out.push({ offset: lerp(stop.offset, other.offset, t), color, ...(ease === undefined ? {} : { ease }) });
   }
   return out;
 }
 
 const spaceOf = (paint: GradientPaint): ColorSpace => paint.interpolate ?? 'rgb';
 
-/** `t` of the way between two ramps blended in different spaces, as stops to blend in sRGB: each pair of neighboring
- *  stops is sampled along its span, each side in its own space. `null` where a color cannot be read. */
+const hueOf = (paint: GradientPaint): HueInterpolation => (isPolar(spaceOf(paint)) ? paint.hue ?? 'shorter' : 'shorter');
+
+/** Whether two gradients of as many stops blend alike between them: one space, one hue direction, and the same easing into each stop. */
+function blendAlike(a: GradientPaint, b: GradientPaint): boolean {
+  if (spaceOf(a) !== spaceOf(b) || hueOf(a) !== hueOf(b)) return false;
+  const to = byOffset(b.stops);
+  return byOffset(a.stops).every(({ ease }, i) => ease === to[i]!.ease || canonical(ease) === canonical(to[i]!.ease));
+}
+
+/** `t` of the way between two ramps that blend differently, as stops to blend in sRGB: each pair of neighboring stops
+ *  is sampled along its span, each side in its own way. `null` where a color cannot be read. */
 function lerpRamps(a: GradientPaint, b: GradientPaint, t: number): GradStop[] | null {
-  const read = (paint: GradientPaint) => byOffset(paint.stops).map(({ offset, color }) => ({ offset, rgba: rgbaOf(color, 1) }));
-  const from = read(a), to = read(b);
+  const from = byOffset(a.stops), to = byOffset(b.stops);
+  if ([...from, ...to].some((stop) => tryParseColor(stop.color) === null)) return null;
+  const across = (p: GradStop, q: GradStop, paint: GradientPaint) =>
+    colorSampler({ stops: [{ offset: 0, color: p.color }, { ...q, offset: 1 }], interpolate: paint.interpolate, hue: paint.hue });
   const out: GradStop[] = [];
   for (const [i, p1] of from.entries()) {
-    const q1 = to[i]!;
-    if (p1.rgba === null || q1.rgba === null) return null;
-    const p0 = from[i - 1], q0 = to[i - 1];
-    if (p0?.rgba && q0?.rgba && (p0.offset !== p1.offset || q0.offset !== q1.offset)) {
-      for (let step = 1; step < RAMP_SAMPLES; step++) {
-        const f = step / RAMP_SAMPLES;
-        out.push({
-          offset: lerp(lerp(p0.offset, p1.offset, f), lerp(q0.offset, q1.offset, f), t),
-          color: rgbaToHex(mixColor(
-            lerpPremultiplied(p0.rgba, p1.rgba, f, spaceOf(a)), lerpPremultiplied(q0.rgba, q1.rgba, f, spaceOf(b)), t,
-          )),
-        });
+    const q1 = to[i]!, p0 = from[i - 1], q0 = to[i - 1];
+    if (p0 && q0 && (p0.offset !== p1.offset || q0.offset !== q1.offset)) {
+      const x = across(p0, p1, a), y = across(q0, q1, b);
+      for (const { f, color } of segmentSamples((at) => rgbaToHex(mixColor([...x(at)], [...y(at)], t)), [p1.ease, q1.ease])) {
+        out.push({ offset: lerp(lerp(p0.offset, p1.offset, f), lerp(q0.offset, q1.offset, f), t), color });
       }
     }
-    out.push({ offset: lerp(p1.offset, q1.offset, t), color: rgbaToHex(mixColor(p1.rgba, q1.rgba, t)) });
+    out.push({ offset: lerp(p1.offset, q1.offset, t), color: mixStopColor(p1.color, q1.color, t)! });
   }
   return out;
 }
@@ -134,8 +143,8 @@ function lerpGradient(a: GradientPaint, b: GradientPaint, t: number): Paint | nu
   if (a.kind !== b.kind || a.stops.length !== b.stops.length) return null;
   if ((a.units ?? 'screen') !== (b.units ?? 'screen')) return null;
   const pt = (p: { x: number; y: number }, q: { x: number; y: number }) => ({ x: lerp(p.x, q.x, t), y: lerp(p.y, q.y, t) });
-  // Each end keeps its own stops and space; between them, no one space blends as both do.
-  const ramp = t !== 0 && t !== 1 && spaceOf(a) !== spaceOf(b) ? lerpRamps(a, b, t) : null;
+  // Each end keeps its own stops, space, and hue direction; between them, no one ramp blends as both do.
+  const ramp = t !== 0 && t !== 1 && !blendAlike(a, b) ? lerpRamps(a, b, t) : null;
   const stops = ramp ?? lerpStops(a.stops, b.stops, t);
   if (stops === null) return null;
   const opacity = a.opacity === undefined && b.opacity === undefined
@@ -147,6 +156,7 @@ function lerpGradient(a: GradientPaint, b: GradientPaint, t: number): Paint | nu
     stops,
     ...(near.units === undefined ? {} : { units: near.units }),
     ...(interpolate === undefined ? {} : { interpolate }),
+    ...(ramp || near.hue === undefined ? {} : { hue: near.hue }),
     ...(opacity === undefined ? {} : { opacity }),
   };
   if (a.kind === 'linear-gradient' && b.kind === 'linear-gradient') {

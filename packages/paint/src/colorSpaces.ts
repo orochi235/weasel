@@ -102,21 +102,25 @@ export function lerpOklch(
   ];
 }
 
-/** Which space a color blend is computed in. `'rgb'` is cheapest; `'oklab'`
- *  is perceptually even; `'oklch'` additionally travels around the hue wheel
- *  rather than through it. */
-export type ColorSpace = 'rgb' | 'oklab' | 'oklch';
+/**
+ * The space a color blend runs in. `'rgb'` blends gamma-encoded sRGB channels, which CSS spells `srgb`, and
+ * `'srgb-linear'` linear-light ones; `'oklab'` is perceptually even; `'oklch'` and `'hsl'` are polar, so their hue
+ * travels around the wheel rather than through it.
+ */
+export type ColorSpace = 'rgb' | 'srgb-linear' | 'hsl' | 'oklab' | 'oklch';
 
-const u2f = (v: number): number => v / 255;
+const POLAR: Readonly<Record<ColorSpace, boolean>> = { rgb: false, 'srgb-linear': false, hsl: true, oklab: false, oklch: true };
 
-/** Lerp a flat RGBA color array `from` toward `to`. Inputs are 0..1
- *  floats (the renderer's color space); outputs are 0..1 floats too.
- *  Alpha is always linearly lerped; RGB channels are lerped in the
- *  requested color space. OKLab / OKLCh paths bounce through u8 because
- *  the gamma-correction LUT and gamut-clip routines are byte-keyed —
- *  the round-trip is lossy at <1% per channel, well under the visible
- *  threshold for these animations. An OKLCh hue travels `hueT`, as
- *  {@link lerpOklch}'s does. */
+/** Whether a space has a hue, which {@link HueInterpolation} steers. */
+export const isPolar = (space: ColorSpace): boolean => POLAR[space];
+
+export const isColorSpace = (value: unknown): value is ColorSpace => typeof value === 'string' && Object.hasOwn(POLAR, value);
+
+/** Lerp a flat RGBA color array `from` toward `to`, both 0..1 floats, the
+ *  renderer's color space, and so is the result. Alpha is always linearly
+ *  lerped and does not weight the color; the RGB channels blend in `space` as
+ *  {@link interpolateSrgb} blends them, along the shorter hue. A polar
+ *  space's hue travels `hueT` of its arc. */
 export function lerpColorArray(
   from: readonly number[],
   to: readonly number[],
@@ -130,43 +134,12 @@ export function lerpColorArray(
   if (from.length % 4 !== 0) {
     throw new Error(`lerpColorArray: length ${from.length} not divisible by 4`);
   }
-  const out = new Array<number>(from.length);
-  const n = from.length / 4;
-  if (space === 'rgb') {
-    // Pure float lerp — no rounding (which previously discretized 0..1
-    // inputs to 0/1, giving the cycle its 'choppy 8-corner' look).
-    for (let i = 0; i < from.length; i++) {
-      out[i] = lerp(from[i], to[i], t);
-    }
-    return out;
-  }
-  if (space === 'oklch') {
-    for (let i = 0; i < n; i++) {
-      const k = i * 4;
-      const fLab = srgbU8ToOklab(f2u(from[k]), f2u(from[k + 1]), f2u(from[k + 2]));
-      const tLab = srgbU8ToOklab(f2u(to[k]), f2u(to[k + 1]), f2u(to[k + 2]));
-      const fLch = oklabToOklch(fLab[0], fLab[1], fLab[2]);
-      const tLch = oklabToOklch(tLab[0], tLab[1], tLab[2]);
-      const midLch = lerpOklch(fLch, tLch, t, hueT);
-      const midLab = oklchToOklab(midLch[0], midLch[1], midLch[2]);
-      const [r, g, b] = oklabToSrgbU8(midLab[0], midLab[1], midLab[2]);
-      out[k] = u2f(r);
-      out[k + 1] = u2f(g);
-      out[k + 2] = u2f(b);
-      out[k + 3] = lerp(from[k + 3], to[k + 3], t);
-    }
-    return out;
-  }
-  for (let i = 0; i < n; i++) {
-    const k = i * 4;
-    const fLab = srgbU8ToOklab(f2u(from[k]), f2u(from[k + 1]), f2u(from[k + 2]));
-    const tLab = srgbU8ToOklab(f2u(to[k]), f2u(to[k + 1]), f2u(to[k + 2]));
-    const mid = lerpOklab(fLab, tLab, t);
-    const [r, g, b] = oklabToSrgbU8(mid[0], mid[1], mid[2]);
-    out[k] = u2f(r);
-    out[k + 1] = u2f(g);
-    out[k + 2] = u2f(b);
-    out[k + 3] = lerp(from[k + 3], to[k + 3], t);
+  const out = from.map((v, i) => lerp(v, to[i], t));
+  if (space === 'rgb') return out;
+  for (let k = 0; k < out.length; k += 4) {
+    [out[k], out[k + 1], out[k + 2]] = interpolateSrgbSplit(
+      [from[k], from[k + 1], from[k + 2]], [to[k], to[k + 1], to[k + 2]], t, hueT, space, 'shorter',
+    );
   }
   return out;
 }
@@ -228,17 +201,6 @@ export function linearToSrgb(c: number): number {
   return c < 0 ? -v : v;
 }
 
-/**
- * The space a color interpolation runs in, spelled as CSS `color-mix()` spells
- * them. `'srgb'` and `'srgb-linear'` blend gamma-encoded and linear-light
- * channels; `'oklab'` blends perceptual coordinates; `'oklch'` and `'hsl'` are
- * polar, so their hue travels around the wheel rather than through it.
- *
- * Distinct from {@link ColorSpace}, the gradient and animation vocabulary,
- * which keeps its `'rgb'` spelling and its byte-precision paths.
- */
-export type ColorInterpolationSpace = 'oklch' | 'oklab' | 'hsl' | 'srgb' | 'srgb-linear';
-
 /** An endpoint with less chroma (OKLCH) or saturation (HSL) than this has no
  *  hue of its own. */
 const ACHROMATIC_EPS = 1e-4;
@@ -282,7 +244,7 @@ export function interpolateSrgb(
   from: readonly [number, number, number],
   to: readonly [number, number, number],
   t: number,
-  space: ColorInterpolationSpace = 'oklch',
+  space: ColorSpace = 'oklch',
   hue: HueInterpolation = 'shorter',
 ): [number, number, number] {
   return interpolateSrgbSplit(from, to, t, t, space, hue);
@@ -294,11 +256,11 @@ export function interpolateSrgbSplit(
   to: Rgb,
   t: number,
   hueT: number,
-  space: ColorInterpolationSpace,
+  space: ColorSpace,
   hue: HueInterpolation,
 ): [number, number, number] {
   switch (space) {
-    case 'srgb':
+    case 'rgb':
       return lerp3(from, to, t);
     case 'srgb-linear': {
       const lin = (c: Rgb): Rgb => [srgbToLinear(c[0]), srgbToLinear(c[1]), srgbToLinear(c[2])];

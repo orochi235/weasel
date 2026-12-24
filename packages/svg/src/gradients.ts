@@ -1,12 +1,12 @@
 /**
  * What SVG gradients and weasel's gradient paints share in both directions —
- * the private namespace, the interpolation attribute — and the
+ * the private namespace, the interpolation attributes — and the
  * `<linearGradient>` / `<radialGradient>` / `<wzl:conicGradient>` a gradient
  * paint is written as. Reading them back is `readGradients`.
  */
 
 import { nativeSvgSpace } from '@weasel-js/paint-kinds';
-import type { Paint, PaintUnits } from '@weasel-js/core';
+import type { GradientPaint, Paint, PaintUnits } from '@weasel-js/core';
 import { stopsXml } from './gradientStops';
 import { trimNumber } from './transform';
 
@@ -31,11 +31,16 @@ function interpolateAttr(space: string | undefined): string {
   return ` ${WEASEL_NS_PREFIX}:interpolate="${space}"`;
 }
 
-/** Whether any gradient in the document names a space SVG cannot, so the root
- *  has to declare the namespace the attribute is written in. */
+/** The `wzl:hue` attribute of a gradient whose hue goes the longer way around, or `''`. */
+function hueAttr(hue: GradientPaint['hue']): string {
+  return hue === 'longer' ? ` ${WEASEL_NS_PREFIX}:hue="longer"` : '';
+}
+
+/** Whether any gradient in the document names a space or a hue direction SVG
+ *  cannot, so the root has to declare the namespace the attribute is written in. */
 export function usesInterpolateAttr(paint: Paint): boolean {
-  const space = (paint as { interpolate?: string }).interpolate;
-  return !nativeSvgSpace(space) && INTERPOLATE_SPACES.has(space!);
+  const { interpolate: space, hue } = paint as { interpolate?: string; hue?: string };
+  return hue === 'longer' || !nativeSvgSpace(space) && INTERPOLATE_SPACES.has(space!);
 }
 
 /** `PaintUnits` → SVG `gradientUnits`. `'screen'` (the kit's default, and
@@ -52,7 +57,7 @@ export function gradientXml(id: string, paint: Paint): string {
       `<linearGradient id="${id}" gradientUnits="${gradientUnitsAttr(paint.units)}" ` +
       `x1="${trimNumber(paint.from.x)}" y1="${trimNumber(paint.from.y)}" ` +
       `x2="${trimNumber(paint.to.x)}" y2="${trimNumber(paint.to.y)}"` +
-      `${interpolateAttr(paint.interpolate)}>${stops}</linearGradient>`
+      `${interpolateAttr(paint.interpolate)}${hueAttr(paint.hue)}>${stops}</linearGradient>`
     );
   }
   if (paint.kind === 'conic-gradient') {
@@ -62,7 +67,7 @@ export function gradientXml(id: string, paint: Paint): string {
       `<${P}:conicGradient id="${id}" gradientUnits="${gradientUnitsAttr(paint.units)}" ` +
       `cx="${trimNumber(paint.center.x)}" cy="${trimNumber(paint.center.y)}" ` +
       `angle="${trimNumber(paint.angle)}"` +
-      `${interpolateAttr(paint.interpolate)}>${stops}</${P}:conicGradient>`
+      `${interpolateAttr(paint.interpolate)}${hueAttr(paint.hue)}>${stops}</${P}:conicGradient>`
     );
   }
   if (paint.kind === 'radial-gradient') {
@@ -71,7 +76,7 @@ export function gradientXml(id: string, paint: Paint): string {
       `<radialGradient id="${id}" gradientUnits="${gradientUnitsAttr(paint.units)}" ` +
       `cx="${trimNumber(paint.center.x)}" cy="${trimNumber(paint.center.y)}" ` +
       `r="${trimNumber(paint.radius)}"` +
-      `${interpolateAttr(paint.interpolate)}>${stops}</radialGradient>`
+      `${interpolateAttr(paint.interpolate)}${hueAttr(paint.hue)}>${stops}</radialGradient>`
     );
   }
   return '';

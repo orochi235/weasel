@@ -84,7 +84,6 @@ export {
   linearSrgbToOklab,
   oklabToLinearSrgb,
   interpolateSrgb,
-  type ColorInterpolationSpace,
   type ColorSpace,
   type OklchDeg,
 } from './colorSpaces';
@@ -106,9 +105,11 @@ export {
 export type { HexForm } from './color';
 export { parsesAsColor } from './cssColor';
 export { chromaAt, type ChromaCurve, type ChromaCurvePoint } from './chromaCurve';
-export { colorRamp, colorRampCss, rampColor, type ColorRamp, type ColorRampOptions } from './ramp';
+export { colorRamp, colorSampler, rampColor, sampleColorRamp, type ColorRamp, type ColorRampOptions } from './ramp';
+export { colorRampCss } from './rampCss';
+export { rampSamples, type RampSample } from './rampSamples';
 export { solidColorOf, strokeColorOf, type PaintSlot } from './paintValue';
-export { paintChipColor, paintPreviewCss, rampSamples, sampledCssStops, type RampSample } from './paintPreview';
+export { paintChipColor, paintPreviewCss, sampledCssStops } from './paintPreview';
 export {
   isGradientPaint,
   resolveGradientStops,

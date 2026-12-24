@@ -27,18 +27,20 @@ to `'solid'`, so `{ color: '#abc' }` is a paint. Every kind carries its alpha in
 | `kind` | Fields beyond `opacity` |
 |---|---|
 | `'solid'` (or omitted) | `color` |
-| `'linear-gradient'` | `from`, `to`, `stops`, `units?`, `interpolate?` |
-| `'radial-gradient'` | `center`, `radius`, `stops`, `units?`, `interpolate?` |
-| `'conic-gradient'` | `center`, `angle`, `stops`, `units?`, `interpolate?`. `angle` is where offset 0 starts, in radians from +x toward +y, which is clockwise on a y-down screen; the stops run the same way. |
+| `'linear-gradient'` | `from`, `to`, `stops`, `units?`, `interpolate?`, `hue?` |
+| `'radial-gradient'` | `center`, `radius`, `stops`, `units?`, `interpolate?`, `hue?` |
+| `'conic-gradient'` | `center`, `angle`, `stops`, `units?`, `interpolate?`, `hue?`. `angle` is where offset 0 starts, in radians from +x toward +y, which is clockwise on a y-down screen; the stops run the same way. |
 | `'hatch'`, `'crosshatch'`, `'dots'`, `'chunks'` | A built-in tile. See [Patterns](#patterns). |
 | `'image'` | `src`, a tile that is a picture. |
 | `'texture'` | `texture`, a `TextureHandle` to a tile the consumer rasterized. |
 
-A `GradStop` is `{ offset, color }` with `offset` in 0..1 and `color` any string `parseColor` reads.
-`interpolate` is a `ColorSpace` naming the space the stops blend through: `'rgb'` (the default), `'oklab'`
-for a perceptually even blend, or `'oklch'`, which also travels around the hue wheel. Alpha is linear in
-every space. `GradientPaint` is the three gradient members as one type, and `GradientKind` their
-discriminants.
+A `GradStop` is `{ offset, color, ease? }` with `offset` in 0..1 and `color` any string `parseColor` reads.
+`ease` shapes the way into the stop from the one before it. It is a blits `Ease`: a name such as `'ease-in'`,
+or `{ steps }`, `{ bezier }`, or `{ linear }`, all plain data. `interpolate` is a `ColorSpace` naming the space
+the stops blend through: `'rgb'` (the default), `'srgb-linear'`, `'oklab'` for a perceptually even blend, or
+`'oklch'` or `'hsl'`, which travel around the hue wheel. In those two, `hue` is `'shorter'` (the default) or
+`'longer'`, the other way around. Alpha is linear in every space. `GradientPaint` is the three gradient members
+as one type, and `GradientKind` their discriminants. Every gradient is also a [color ramp](#color).
 
 A mesh gradient is not a member of `Paint`. It is a registered kind: see [Paint kinds](#paint-kinds).
 
@@ -128,12 +130,13 @@ placement and its tile.
 | Function | What it does |
 |---|---|
 | `isGradientPaint(paint)` | Narrows to `GradientPaint`. |
+| `colorSampler(paint)` | A reader of the gradient's color along its stops, `hue` and every `ease` included: see [Color](#color). |
 | `resolveGradientStops(stops)` | Sorts by offset and parses each color once, as `ResolvedGradientStop[]` (`{ offset, rgba }`). |
-| `sampleResolvedStops(stops, t, space = 'rgb')` | RGBA at `t`: flat past either end, blended between neighbors in `space`. The one definition of what a stop list means. Transparent black for an empty list. |
+| `sampleResolvedStops(stops, t, space = 'rgb')` | RGBA at `t`: flat past either end, blended between neighbors in `space`. Reads no `ease`. Transparent black for an empty list. |
 | `sampleGradientStops(stops, t, space = 'rgb')` | The same from raw stops, as a hex string. |
 | `lerpPremultiplied(from, to, t, space = 'rgb')` | Two RGBA colors blended as CSS blends gradient stops: a transparent end lends opacity and no color. |
 | `gradientGeometry(paint)` | `{ center, radius, angle }` for any kind. A linear gradient's center is its midpoint, its radius half its length, and its angle its direction. |
-| `withGradientKind(paint, kind)` | The gradient retargeted, keeping stops, `units`, `interpolate`, and `opacity`. |
+| `withGradientKind(paint, kind)` | The gradient retargeted, keeping stops, `units`, `interpolate`, `hue`, and `opacity`. |
 | `gradientForBounds(kind, bounds, stops, units?)` | A starting gradient for a box: left edge to right edge through the vertical center, or filling it. |
 
 `withGradientKind` is lossy in both directions. A radial gradient stores no angle and a conic one no
@@ -311,7 +314,7 @@ stroke. A `MarkerDrawing` is plain data, in marker units:
 | Spaces | `srgbU8ToOklab`, `srgbFloatToOklab`, `oklabToSrgbU8`, `linearSrgbToOklab`, `oklabToLinearSrgb`, `oklabToOklch`, `oklchToOklab`, `srgbToLinear`, `linearToSrgb`, `hslToSrgb`, `srgbToHsl`, `oklchDegToHex`, `hexToOklchDeg` |
 | Blending | `lerpOklab`, `lerpOklch`, `lerpColorArray(from, to, t, space = 'rgb')`, `interpolateSrgb(from, to, t, space = 'oklch', hue = 'shorter')`, `lerpHueDeg`, `wrapDeg` |
 | Mixing | `mixRgba(a, b, p, space = 'oklch', hue = 'shorter')`, `mixOklab`, `mixRgbaWeighted(members, space?, hue?)` |
-| Ramps | `rampColor(from, to, t, options?)`, `colorRamp(from, to, steps, options?)`, `colorRampCss(ramp, to = 'right')`, `chromaAt(L, curve)`, `rampSamples`, `sampledCssStops` |
+| Ramps | `rampColor(from, to, t, options?)`, `colorRamp(from, to, steps, options?)`, `colorSampler(ramp)`, `sampleColorRamp(ramp, t)`, `colorRampCss(ramp, to = 'right')`, `chromaAt(L, curve)`, `rampSamples`, `sampledCssStops` |
 | Contrast | `relativeLuminance`, `luminanceContrast`, `contrastRatio(foreground, background)`, `wcagLevels(ratio, largeText)`, `contrastLineColor(background, strength)` |
 | Palettes | `resolvePaletteColor`, `resolvePaletteColors`, `paletteColorAt`, `colorLiteralToHex`, `colorLiteralToCss`, `cssColorNotation`, `cssColorLiteral`, `hexToColorLiteral`, `sequenceItemAt` |
 
@@ -320,10 +323,9 @@ stroke. A `MarkerDrawing` is plain data, in marker units:
   `oklch()`, chroma-clipped into sRGB. It does not read `lab()`, `lch()`, other `color()` spaces,
   `currentColor`, or system colors.
 - **Parsed tuples are cached and shared**, which is why they are read-only. Failures are cached too.
-- **Two vocabularies of space.** `ColorSpace` (`'rgb'`, `'oklab'`, `'oklch'`) is the gradient and
-  animation vocabulary, with byte-precision paths. `ColorInterpolationSpace` (`'oklch'`, `'oklab'`,
-  `'hsl'`, `'srgb'`, `'srgb-linear'`) is spelled as CSS `color-mix()` spells them and runs at float
-  precision. `HueInterpolation` is `'shorter'` or `'longer'`, for the polar spaces only.
+- **Blending.** `ColorSpace` is `'rgb'`, `'srgb-linear'`, `'hsl'`, `'oklab'`, or `'oklch'`, spelled as CSS
+  `color-mix()` spells them but for `'rgb'`, which is its `srgb`. Every blend runs at float precision.
+  `HueInterpolation` is `'shorter'` or `'longer'`, for the polar spaces only.
 - **OKLCh hue is in radians** in the conversion functions and in degrees in `OklchDeg`, `oklchDegToHex`,
   and `hexToOklchDeg`.
 - **One gamut mapping.** An out-of-gamut color comes back chroma-clipped at constant OKLab lightness.
@@ -332,7 +334,17 @@ stroke. A `MarkerDrawing` is plain data, in marker units:
 
 A ramp's `ColorRampOptions` are `space` (default `'oklch'`), `hue` (default `'shorter'`), and `chroma`, a
 `ChromaCurve`: an OKLCH chroma envelope over lightness that replaces each sample's chroma after the
-interpolation. A `ColorRamp` is `{ colors, space?, hue? }` over any CSS colors, a `var()` included.
+interpolation.
+
+A `ColorRamp` is `{ stops, interpolate?, hue? }`, a gradient paint less its geometry, so any gradient paint can be
+passed as one. A stop is a `GradStop` or a bare color, which is placed evenly between its neighbors, as is a stop
+whose `offset` is not finite. `interpolate` defaults to `'rgb'` and `hue` to `'shorter'`.
+
+- **`colorSampler(ramp)`** parses the colors once and returns a function from a place to straight RGBA in 0..1.
+  It throws on a color `parseColor` cannot read, naming it. `sampleColorRamp(ramp, t)` is one read, in hex.
+- **`colorRampCss(ramp, to)`** writes a `linear-gradient()` the browser blends, so a `var()` color follows its
+  theme. CSS has no easing between stops, so a ramp with an `ease` is written as many stops along each segment,
+  and a segment with a `var()` in it as `color-mix()`es.
 
 A `Palette` is `{ entries }`, each `PaletteEntry` a `name` with one `color` or a lazy sequence `colors`.
 A `ColorSource` is a `ColorLiteral` (`{ space, coords, alpha? }`), a `ColorRef` (`{ ref, index? }`), or a

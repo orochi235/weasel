@@ -1,5 +1,18 @@
-import { interpolateSrgbSplit, type ColorInterpolationSpace } from './colorSpaces';
+import { interpolateSrgbSplit, type ColorSpace } from './colorSpaces';
 import type { HueInterpolation } from './hue';
+import { lerp } from './scalar';
+
+/** {@link mixRgba} by how far along from `a` to `b` it is, `u`: the one blend every mix, ramp, and gradient runs. */
+export function blendRgba(
+  a: readonly [number, number, number, number], b: readonly [number, number, number, number], u: number, space: ColorSpace, hue: HueInterpolation,
+): [number, number, number, number] {
+  const alpha = lerp(a[3], b[3], u);
+  if (alpha === 0) return [0, 0, 0, 0];
+  // Premultiplying each side and dividing by the mixed alpha is a plain lerp at this parameter.
+  const t = (b[3] * u) / alpha;
+  const [r, g, bl] = interpolateSrgbSplit([a[0], a[1], a[2]], [b[0], b[1], b[2]], t, u, space, hue);
+  return [r, g, bl, alpha];
+}
 
 /**
  * `color-mix(in <space>, a p%, b)` for two 0..1 sRGBA colors, `p` as 0..1. The
@@ -11,15 +24,10 @@ export function mixRgba(
   a: readonly [number, number, number, number],
   b: readonly [number, number, number, number],
   p: number,
-  space: ColorInterpolationSpace = 'oklch',
+  space: ColorSpace = 'oklch',
   hue: HueInterpolation = 'shorter',
 ): [number, number, number, number] {
-  const alpha = a[3] * p + b[3] * (1 - p);
-  if (alpha === 0) return [0, 0, 0, 0];
-  // Premultiplying each side and dividing by the mixed alpha is a plain lerp at this parameter.
-  const t = (b[3] * (1 - p)) / alpha;
-  const [r, g, bl] = interpolateSrgbSplit([a[0], a[1], a[2]], [b[0], b[1], b[2]], t, 1 - p, space, hue);
-  return [r, g, bl, alpha];
+  return blendRgba(a, b, 1 - p, space, hue);
 }
 
 /** {@link mixRgba} in OKLab. */
@@ -35,7 +43,7 @@ export function mixOklab(a: readonly [number, number, number, number], b: readon
  */
 export function mixRgbaWeighted(
   members: readonly { readonly color: readonly [number, number, number, number]; readonly weight: number }[],
-  space: ColorInterpolationSpace = 'oklch',
+  space: ColorSpace = 'oklch',
   hue: HueInterpolation = 'shorter',
 ): [number, number, number, number] {
   if (members.length === 0) throw new Error('mixRgbaWeighted: no colors');

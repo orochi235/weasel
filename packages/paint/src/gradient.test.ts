@@ -294,10 +294,11 @@ describe('interpolation space', () => {
     const linear: GradientPaint = {
       kind: 'linear-gradient',
       from: { x: 0, y: 0 }, to: { x: 1, y: 0 },
-      stops: RB, units: 'bounds', interpolate: 'oklch',
+      stops: RB, units: 'bounds', interpolate: 'oklch', hue: 'longer',
     };
-    expect(withGradientKind(linear, 'radial-gradient').interpolate).toBe('oklch');
-    expect(withGradientKind(linear, 'conic-gradient').interpolate).toBe('oklch');
+    for (const kind of ['radial-gradient', 'conic-gradient'] as const) {
+      expect(withGradientKind(linear, kind)).toMatchObject({ interpolate: 'oklch', hue: 'longer', stops: RB });
+    }
   });
 
   it('returns the endpoint colors unchanged in every space', () => {
@@ -313,7 +314,7 @@ describe('sampleResolvedStops alpha', () => {
     const stops = resolveGradientStops([{ offset: 0, color: '#ff0000' }, { offset: 1, color: 'transparent' }]);
     for (const space of ['rgb', 'oklab', 'oklch'] as const) {
       const [r, g, b, a] = sampleResolvedStops(stops, 0.5, space);
-      expect([r, g, b], space).toEqual([1, 0, 0]);
+      [r, g, b].forEach((v, i) => expect(v, space).toBeCloseTo([1, 0, 0][i]!, 6));
       expect(a).toBeCloseTo(0.5, 12);
     }
   });
@@ -330,6 +331,17 @@ describe('sampleResolvedStops alpha', () => {
   it('turns an oklch hue as CSS does, unweighted by alpha', () => {
     const from = [1, 0, 0, 1] as const, to = [0, 0, 1, 0.25] as const;
     const got = sampleResolvedStops([{ offset: 0, rgba: from }, { offset: 1, rgba: to }], 0.5, 'oklch');
-    mixRgba(from, to, 0.5, 'oklch').forEach((v, i) => expect(Math.abs(got[i]! - v)).toBeLessThanOrEqual(1.01 / 255));
+    expect(got).toEqual(mixRgba(from, to, 0.5, 'oklch'));
+  });
+
+  it('is transparent black between two clear stops', () => {
+    const stops = resolveGradientStops([{ offset: 0, color: '#ff000000' }, { offset: 1, color: '#0000ff00' }]);
+    expect(sampleResolvedStops(stops, 0.5)).toEqual([0, 0, 0, 0]);
+  });
+
+  it('places a stop whose offset is not finite evenly between its neighbors', () => {
+    const stops = resolveGradientStops([{ offset: 0, color: '#f00' }, { offset: Number.NaN, color: '#0f0' }, { offset: 1, color: '#00f' }]);
+    expect(stops.map((s) => s.offset)).toEqual([0, 0.5, 1]);
+    expect(resolveGradientStops([])).toEqual([]);
   });
 });

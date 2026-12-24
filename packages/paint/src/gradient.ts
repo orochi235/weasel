@@ -3,19 +3,20 @@
  * color out of a stop list, and moving a gradient between its three kinds.
  */
 
-import { parseColor, rgbaToHex } from './color';
-import { lerpColorArray, type ColorSpace } from './colorSpaces';
+import { placeStops } from '@msb235/blits';
+import { parseColor } from './color';
+import type { ColorSpace } from './colorSpaces';
+import { blendRgba } from './mix';
 import type { Paint, GradStop, GradientPaint, GradientKind } from './paint';
-import { lerp } from './scalar';
+import { rampStops, sampleColorRamp } from './ramp';
+
+type Rgba = readonly [number, number, number, number];
 
 /** A stop with its color already parsed to 0..1 RGBA. */
 export interface ResolvedGradientStop {
   offset: number;
   rgba: readonly [number, number, number, number];
 }
-
-/** How many steps stand in for a ramp in another space as plain sRGB stops: enough that a hue arc reads as a curve. */
-export const RAMP_SAMPLES = 24;
 
 /** Narrow a paint to the gradient members of `Paint`. */
 export function isGradientPaint(fill: Paint | null | undefined): fill is GradientPaint {
@@ -29,19 +30,18 @@ export function isGradientPaint(fill: Paint | null | undefined): fill is Gradien
  * Sort a stop list by offset and parse each color to 0..1 RGBA, so a caller
  * sampling many positions parses each color once. Colors go through
  * `parseColor`, so any CSS color the kit understands is a legal stop, not
- * just hex.
+ * just hex. A stop whose offset is not finite is spread evenly between its
+ * neighbors, as CSS spreads one given no place.
  */
 export function resolveGradientStops(stops: readonly GradStop[]): ResolvedGradientStop[] {
-  return [...stops]
-    .sort((a, b) => a.offset - b.offset)
-    .map((s) => ({ offset: s.offset, rgba: parseColor(s.color) }));
+  if (stops.length === 0) return [];
+  return placeStops(rampStops(stops, parseColor)).map(({ at, value }) => ({ offset: at, rgba: value }));
 }
 
 /**
  * RGBA (0..1) at position `t` along resolved stops: flat extension past
  * either end, interpolation between neighbors in `space`, alpha included.
- * The single definition of what a stop list means; a second implementation
- * is a gradient that paints differently from its own swatch.
+ * It reads neither `hue` nor a stop's `ease`: `colorSampler` reads both.
  *
  * `space` is a gradient's `interpolate`. Alpha is linear in every space —
  * only the color channels travel through OKLab or OKLCh, premultiplied by
@@ -73,36 +73,32 @@ export function sampleResolvedStops(
  * Straight RGBA (0..1), one color each, `t` of the way from `from` to `to`, blended premultiplied
  * as CSS blends gradient stops: alpha is linear, and the color channels travel
  * through `space` weighted by each end's alpha, so a transparent end lends
- * opacity and no color. An OKLCh hue is not weighted, as in CSS.
+ * opacity and no color. A hue is not weighted, as in CSS. Two clear ends blend
+ * to transparent black.
  */
 export function lerpPremultiplied(
   from: readonly number[], to: readonly number[], t: number, space: ColorSpace = 'rgb',
 ): [number, number, number, number] {
-  const a = lerp(from[3], to[3], t);
-  // Dividing the premultiplied blend by `a` is a plain blend at this weight.
-  const weight = a > 0 ? (to[3] * t) / a : t;
-  const [r, g, b] = lerpColorArray(from, to, weight, space, t);
-  return [r, g, b, a];
+  return blendRgba(from as Rgba, to as Rgba, t, space, 'shorter');
 }
 
-const TRANSPARENT: readonly [number, number, number, number] = [0, 0, 0, 0];
+const TRANSPARENT: Rgba = [0, 0, 0, 0];
 
 /**
- * Color at position `t` (0..1) along a stop list, as a hex string — the same
- * sampling the GL ramp texture bakes, so an editor track and the painted
- * gradient cannot disagree.
+ * Color at position `t` (0..1) along a stop list, as a hex string:
+ * `sampleColorRamp` of the stops in `space`.
  *
  * Returns transparent black (`#00000000`) for an empty list.
  */
 export function sampleGradientStops(
   stops: readonly GradStop[], t: number, space: ColorSpace = 'rgb',
 ): string {
-  return rgbaToHex(sampleResolvedStops(resolveGradientStops(stops), t, space));
+  return sampleColorRamp({ stops, interpolate: space }, t);
 }
 
 /**
- * Retarget a gradient to a different kind, preserving stops, `units` and
- * `opacity`. Linear carries a segment; radial and conic carry a center.
+ * Retarget a gradient to a different kind, preserving stops, `units`,
+ * `interpolate`, `hue`, and `opacity`. Linear carries a segment; radial and conic carry a center.
  * Converting between them keeps the center fixed and reads the radius /
  * angle off the segment.
  *
@@ -116,7 +112,7 @@ export function withGradientKind(paint: GradientPaint, kind: GradientKind): Grad
   if (paint.kind === kind) return paint;
   const common = {
     stops: paint.stops, units: paint.units,
-    interpolate: paint.interpolate, opacity: paint.opacity,
+    interpolate: paint.interpolate, hue: paint.hue, opacity: paint.opacity,
   };
   const { center, radius, angle } = gradientGeometry(paint);
 

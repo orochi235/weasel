@@ -28,6 +28,12 @@ function readInterpolate(el: Element, elements: ElementTable): 'oklab' | 'oklch'
   return undefined;
 }
 
+/** `hue` off a gradient element, where it goes the longer way around. */
+function readHue(el: Element, elements: ElementTable): 'longer' | undefined {
+  const raw = inheritedValue(el, elements, (e) => e.getAttributeNS(WEASEL_NS, 'hue') ?? e.getAttribute(`${WEASEL_NS_PREFIX}:hue`));
+  return raw === 'longer' ? raw : undefined;
+}
+
 /** The local name of a tag, prefix stripped. */
 function localName(tag: string): string {
   const i = tag.indexOf(':');
@@ -193,6 +199,7 @@ function readLinearGradient(
     stops: from.x === to.x && from.y === to.y ? lastStopThroughout(stops) : stops,
     units,
     interpolate: readInterpolate(el, elements),
+    hue: readHue(el, elements),
   };
 }
 
@@ -213,6 +220,7 @@ function readRadialGradient(
     stops: radius === 0 ? lastStopThroughout(stops) : stops,
     units,
     interpolate: readInterpolate(el, elements),
+    hue: readHue(el, elements),
   };
 }
 
@@ -231,6 +239,7 @@ function readConicGradient(
     stops: inheritedStops(el, elements, onWarn),
     units,
     interpolate: readInterpolate(el, elements),
+    hue: readHue(el, elements),
   };
 }
 

@@ -1,7 +1,11 @@
+import { sampler, type RampStop } from '@msb235/blits';
 import { chromaAt, type ChromaCurve } from './chromaCurve';
-import { hexToRgba, rgbaToHex } from './color';
-import { hexToOklchDeg, interpolateSrgb, oklchDegToHex, type ColorInterpolationSpace } from './colorSpaces';
+import { hexToRgba, parseColor, rgbaToHex } from './color';
+import { hexToOklchDeg, interpolateSrgb, oklchDegToHex, type ColorSpace } from './colorSpaces';
 import type { HueInterpolation } from './hue';
+import { blendRgba } from './mix';
+import type { GradStop } from './paint';
+import { clamp01 } from './scalar';
 
 /**
  * How {@link rampColor} and {@link colorRamp} travel between two endpoints.
@@ -13,7 +17,7 @@ import type { HueInterpolation } from './hue';
  * | `'oklch'`       | L, C, H                      | around the wheel     |
  * | `'hsl'`         | H, S, L                      | around the wheel     |
  * | `'oklab'`       | L, a, b                      | through the wheel    |
- * | `'srgb'`        | gamma-encoded R, G, B        | through the wheel    |
+ * | `'rgb'`         | gamma-encoded R, G, B        | through the wheel    |
  * | `'srgb-linear'` | linear-light R, G, B         | through the wheel    |
  *
  * A lightness ramp is two endpoints that differ in lightness, and a hue ramp
@@ -29,30 +33,59 @@ import type { HueInterpolation } from './hue';
  */
 export interface ColorRampOptions {
   /** Default `'oklch'`. */
-  space?: ColorInterpolationSpace;
+  space?: ColorSpace;
   /** Polar spaces only. Default `'shorter'`. */
   hue?: HueInterpolation;
   chroma?: ChromaCurve;
 }
 
-/** A run of colors from low to high, evenly spaced: what a scale or a heat map shades along. */
+/**
+ * Colors along a line, blended between neighbors: what a gradient paint is, less its geometry, and what a scale or a
+ * heat map shades along. Any gradient `Paint` is one.
+ */
 export interface ColorRamp {
-  /** Any CSS colors, a `var()` included. */
-  colors: readonly string[];
-  /** The space neighbors blend in. Default `'oklch'`. */
-  space?: ColorInterpolationSpace;
+  /** Any CSS colors, a `var()` included where only CSS draws them. A bare color, or a stop whose `offset` is not
+   *  finite, is placed evenly, as CSS places one. */
+  readonly stops: readonly (string | GradStop)[];
+  /** The space neighbors blend in. Default `'rgb'`. */
+  readonly interpolate?: ColorSpace;
   /** Polar spaces only. Default `'shorter'`. */
-  hue?: HueInterpolation;
+  readonly hue?: HueInterpolation;
 }
 
-/** `ramp` as a CSS `linear-gradient` running low to high toward `to`, or `undefined` where it has no colors. The browser does the blending, so a `var()` color follows its theme. */
-export function colorRampCss(ramp: ColorRamp, to: 'right' | 'left' | 'top' | 'bottom' = 'right'): string | undefined {
-  const { colors, space = 'oklch', hue = 'shorter' } = ramp;
-  if (colors.length === 0) return undefined;
-  // A lone color fills the strip, so it has no hue to go the long way around.
-  if (colors.length === 1) return `linear-gradient(in ${space} to ${to}, ${colors[0]!}, ${colors[0]!})`;
-  const polar = space === 'oklch' || space === 'hsl';
-  return `linear-gradient(in ${space}${polar && hue === 'longer' ? ' longer hue' : ''} to ${to}, ${colors.join(', ')})`;
+type Rgba = readonly [number, number, number, number];
+
+const CLEAR: Rgba = [0, 0, 0, 0];
+
+/** A ramp's stops as a blits ramp takes them, each color read by `read`. */
+export function rampStops<T>(stops: ColorRamp['stops'], read: (color: string) => T): RampStop<T>[] {
+  return stops.map((stop) => {
+    if (typeof stop === 'string') return { value: read(stop) };
+    return { value: read(stop.color), ease: stop.ease, ...(Number.isFinite(stop.offset) ? { at: stop.offset } : {}) };
+  });
+}
+
+/**
+ * A reader of `ramp`: straight RGBA, 0..1, at a place along it. Neighbors blend premultiplied by alpha, as
+ * {@link mixRgba} does, and the color holds flat past either end. Of stops sharing a place, a hard break, the last
+ * wins there. Transparent black everywhere for a ramp with no stops.
+ *
+ * Each color is parsed and each easing resolved here, once. Throws naming a color `parseColor` cannot read, as it
+ * cannot a `var()`: {@link colorRampCss} still writes one.
+ */
+export function colorSampler(ramp: ColorRamp): (t: number) => readonly [number, number, number, number] {
+  const { stops, interpolate = 'rgb', hue = 'shorter' } = ramp;
+  if (stops.length === 0) return () => CLEAR;
+  return sampler<Rgba>({ stops: rampStops(stops, parseColor) }, (from, to, u) => {
+    // An easing can take `u` past either stop, and a channel with it.
+    const [r, g, b, a] = blendRgba(from, to, u, interpolate, hue);
+    return [clamp01(r), clamp01(g), clamp01(b), clamp01(a)];
+  });
+}
+
+/** The color of `ramp` at `t`, as {@link colorSampler} reads it, in hex. For more than one, build the sampler once. */
+export function sampleColorRamp(ramp: ColorRamp, t: number): string {
+  return rgbaToHex(colorSampler(ramp)(t));
 }
 
 const rgb = (hex: string): [number, number, number] => {

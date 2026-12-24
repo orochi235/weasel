@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { chromaAt, type ChromaCurve } from './chromaCurve';
 import { hexToOklchDeg, oklchDegToHex } from './colorSpaces';
-import { colorRamp, colorRampCss, rampColor } from './ramp';
+import { rgbaToHex } from './color';
+import { FROZEN_RAMPS } from './frozenRamps.fixture';
+import type { GradientPaint } from './paint';
+import { maxDiff } from './pbt.fixture';
+import { colorRamp, colorSampler, rampColor, sampleColorRamp, type ColorRamp } from './ramp';
 
 describe('colorRamp', () => {
   it('defaults to OKLCH, matching oklchDegToHex at the lerped L/C/H', () => {
@@ -15,7 +19,7 @@ describe('colorRamp', () => {
   });
 
   it('keeps both endpoints exact in every space', () => {
-    for (const space of ['oklch', 'oklab', 'hsl', 'srgb', 'srgb-linear'] as const) {
+    for (const space of ['oklch', 'oklab', 'hsl', 'rgb', 'srgb-linear'] as const) {
       const r = colorRamp('#1d3b8a', '#f6e7a1', 5, { space });
       expect(r).toHaveLength(5);
       expect(r[0]).toBe('#1d3b8a');
@@ -24,13 +28,13 @@ describe('colorRamp', () => {
   });
 
   it('ends a ramp of a fractional step count on its last color, taking the whole steps', () => {
-    const r = colorRamp('#000000', '#ffffff', 3.5, { space: 'srgb' });
+    const r = colorRamp('#000000', '#ffffff', 3.5, { space: 'rgb' });
     expect(r).toHaveLength(3);
     expect(r[2]).toBe('#ffffff');
   });
 
   it.each([
-    ['srgb',        '#800080'],
+    ['rgb',         '#800080'],
     ['srgb-linear', '#bc00bc'],
     ['hsl',         '#ff00ff'],
     ['oklab',       '#8c53a2'],
@@ -47,7 +51,7 @@ describe('colorRamp', () => {
     const curve: ChromaCurve = { lRange: [0.2, 0.95], midL: 0.6, cBot: 0.03, cPeak: 0.15, cTop: 0.03 };
 
     it('replaces each sample\'s chroma with the curve at its lightness, in any space', () => {
-      for (const space of ['oklch', 'srgb'] as const) {
+      for (const space of ['oklch', 'rgb'] as const) {
         const hex = rampColor('#20304a', '#e8eef8', 0.5, { space, chroma: curve });
         const s = hexToOklchDeg(hex);
         expect(s.C).toBeCloseTo(chromaAt(s.L, curve), 2);
@@ -61,16 +65,75 @@ describe('colorRamp', () => {
   });
 });
 
-describe('colorRampCss', () => {
-  it('blends in OKLCH unless told otherwise, passing colors through as written', () => {
-    expect(colorRampCss({ colors: ['var(--low)', '#fff'] })).toBe('linear-gradient(in oklch to right, var(--low), #fff)');
-    expect(colorRampCss({ colors: ['#000', '#fff'], space: 'srgb', hue: 'longer' }, 'top')).toBe('linear-gradient(in srgb to top, #000, #fff)');
-    expect(colorRampCss({ colors: ['#f00', '#00f'], space: 'hsl', hue: 'longer' })).toBe('linear-gradient(in hsl longer hue to right, #f00, #00f)');
+describe('colorSampler', () => {
+  it('draws a gradient paint as the ramp it is', () => {
+    const paint: GradientPaint = { kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: 1, y: 0 },
+      stops: [{ offset: 0, color: '#ff0000' }, { offset: 1, color: '#0000ff' }] };
+    expect(rgbaToHex(colorSampler(paint)(0.5))).toBe('#800080');
   });
 
-  it('fills with a lone color, and has no form for none', () => {
-    expect(colorRampCss({ colors: ['red'] })).toBe('linear-gradient(in oklch to right, red, red)');
-    expect(colorRampCss({ colors: ['red'], space: 'hsl', hue: 'longer' })).toBe('linear-gradient(in hsl to right, red, red)');
-    expect(colorRampCss({ colors: [] })).toBeUndefined();
+  it('goes the long way around when asked', () => {
+    const ends = { stops: ['#ff0000', '#0000ff'], interpolate: 'hsl' } as const;
+    expect(sampleColorRamp({ ...ends, hue: 'longer' }, 0.5)).toBe('#00ff00');
+    expect(sampleColorRamp(ends, 0.5)).toBe('#ff00ff');
+  });
+
+  it('lends no color from a clear stop', () =>
+    expect(sampleColorRamp({ stops: ['rgba(0,0,255,0)', '#ff0000'] }, 0.5)).toBe('#ff000080'));
+
+  it('is clear with no stops', () => expect(colorSampler({ stops: [] })(0.5)).toEqual([0, 0, 0, 0]));
+
+  it('is transparent black between two clear stops, and each one\'s own color at its place', () => {
+    const at = colorSampler({ stops: ['rgba(255,0,0,0)', 'rgba(0,0,255,0)'] });
+    expect(at(0.5)).toEqual([0, 0, 0, 0]);
+    expect([at(0), at(1)]).toEqual([[1, 0, 0, 0], [0, 0, 1, 0]]);
+  });
+
+  it('names a color it cannot sample', () =>
+    expect(() => colorSampler({ stops: ['var(--a)', '#fff'], interpolate: 'oklch' })).toThrow(/var\(--a\)/));
+
+  it('spreads bare colors evenly, among stops given places', () => {
+    const at = (t: number) => sampleColorRamp({ stops: ['#000', { offset: 0.6, color: '#f00' }, '#0f0', '#00f'] }, t);
+    expect([0, 0.6, 0.8, 1].map(at)).toEqual(['#000000', '#ff0000', '#00ff00', '#0000ff']);
+  });
+
+  it('spreads a stop whose offset is not finite as one given no place', () => {
+    for (const offset of [Number.NaN, Infinity, -Infinity]) {
+      const ramp: ColorRamp = { stops: [{ offset: 0, color: '#f00' }, { offset, color: '#0f0' }, { offset: 1, color: '#00f' }] };
+      expect(sampleColorRamp(ramp, 0.5)).toBe('#00ff00');
+    }
+  });
+
+  it('eases into a stop, and answers a stop\'s own color at its place whatever eases the way on', () => {
+    const steps = (jump: 'start' | 'end') => (t: number) =>
+      sampleColorRamp({ stops: ['#000', { offset: 1, color: '#fff', ease: { steps: 2, jump } }] }, t);
+    expect([0, 0.25, 0.75, 1].map(steps('end'))).toEqual(['#000000', '#000000', '#808080', '#ffffff']);
+    expect([0, 0.25, 0.75, 1].map(steps('start'))).toEqual(['#000000', '#808080', '#ffffff', '#ffffff']);
+  });
+
+  it('holds every channel to 0..1 where an easing overshoots', () => {
+    const past = { linear: [0, [1.5, 0.4], [-0.5, 0.6], 1] } as const;
+    for (const interpolate of ['rgb', 'srgb-linear', 'hsl', 'oklab', 'oklch'] as const) {
+      const at = colorSampler({ stops: ['#c0408080', { offset: 1, color: '#20e0ff', ease: past }], interpolate });
+      for (let i = 0; i <= 50; i++) for (const v of at(i / 50)) expect(v >= 0 && v <= 1, `${interpolate} ${i}: ${v}`).toBe(true);
+    }
+  });
+
+  it('reads the same whatever order its stops are listed in', () => {
+    const stops = [{ offset: 0.2, color: '#f00' }, { offset: 0.5, color: '#0f0', ease: 'ease-in' as const }, { offset: 0.9, color: '#00f' }];
+    for (const t of [0, 0.3, 0.6, 1]) expect(sampleColorRamp({ stops: [...stops].reverse() }, t)).toBe(sampleColorRamp({ stops }, t));
+  });
+
+  it('matches what gradients drew before they shared its blend', () => {
+    let clear = 0;
+    for (const { stops, samples } of FROZEN_RAMPS) {
+      const at = colorSampler({ stops });
+      for (const [t, ...want] of samples) {
+        const got = at(t);
+        // Between two clear stops the old blend kept a color it drew none of, so there only the alpha is compared.
+        if (want[3] === 0) { clear++; expect(got[3]).toBe(0); } else expect(maxDiff(got, want)).toBeLessThan(1e-9);
+      }
+    }
+    expect(clear).toBeGreaterThan(0);
   });
 });

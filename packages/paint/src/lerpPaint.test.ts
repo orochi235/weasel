@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { lerpFill, lerpPaint, lerpStroke } from './lerpPaint';
 import { parseColor } from './color';
 import { sampleGradientStops } from './gradient';
-import type { GradientPaint, Paint, Stroke } from './paint';
+import { mixOklab } from './mix';
+import type { GradientPaint, GradStop, Paint, Stroke } from './paint';
+import { seenDiff } from './pbt.fixture';
+import { colorSampler } from './ramp';
 
 describe('lerpPaint', () => {
   it('holds a color it cannot read until halfway, rather than throwing', () => {
@@ -102,6 +105,45 @@ describe('lerpPaint', () => {
       expect(at(1)).toEqual(b);
     }
     expect((lerpPaint(ramp(undefined, '#fff'), ramp('rgb', '#000'), 0.5) as GradientPaint).stops).toHaveLength(4);
+  });
+
+  describe('two gradients blended in different ways', () => {
+    const ramp = (extra: Partial<GradientPaint> = {}, ease?: GradStop['ease']) => ({
+      kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: 1, y: 0 }, interpolate: 'oklch',
+      stops: [{ offset: 0, color: '#ff0000' }, { offset: 1, color: '#0000ff', ...(ease === undefined ? {} : { ease }) }], ...extra,
+    }) as GradientPaint;
+
+    it.each([
+      ['hue', ramp(), ramp({ hue: 'longer' })],
+      ['ease', ramp(), ramp({}, 'ease-in')],
+      ['stepped ease', ramp({ interpolate: 'rgb' }), ramp({ interpolate: 'rgb' }, { steps: 5, jump: 'start' })],
+    ] as const)('samples both sides where they differ in %s', (_, a, b) => {
+      const mid = lerpPaint(a, b, 0.5) as GradientPaint;
+      expect(mid.interpolate).toBe('rgb');
+      expect(mid.hue).toBeUndefined();
+      expect(mid.stops.every((s) => s.ease === undefined)).toBe(true);
+      const [from, to, got] = [a, b, mid].map(colorSampler);
+      for (let i = 0; i <= 200; i++) {
+        const t = (i + 0.31) / 201;
+        const want = mixOklab(from!(t), to!(t), 0.5);
+        // The curve can turn at the gamut's edge between two of a segment's 24 steps.
+        expect(seenDiff(got!(t), want), `at ${t}`).toBeLessThan(0.05);
+      }
+      expect(lerpPaint(a, b, 0)).toEqual(a);
+      expect(lerpPaint(a, b, 1)).toEqual(b);
+    });
+
+    it('carries space, hue, and ease through where both sides share them', () => {
+      const steps = () => ({ steps: 3 });
+      const a = ramp({ hue: 'longer' }, steps()), b = ramp({ hue: 'longer', to: { x: 3, y: 0 } }, steps());
+      expect(lerpPaint(a, b, 0.5)).toEqual(ramp({ hue: 'longer', to: { x: 2, y: 0 } }, steps()));
+    });
+
+    it('reads a hue direction only in a space that has one, and an unset one as shorter', () => {
+      expect((lerpPaint(ramp(), ramp({ hue: 'shorter' }), 0.5) as GradientPaint).stops).toHaveLength(2);
+      const rgb = { interpolate: 'rgb' } as const;
+      expect((lerpPaint(ramp(rgb), ramp({ ...rgb, hue: 'longer' }), 0.5) as GradientPaint).stops).toHaveLength(2);
+    });
   });
 
   it('pairs stops by offset, whatever order each list holds them in', () => {

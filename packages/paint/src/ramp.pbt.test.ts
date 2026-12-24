@@ -21,7 +21,7 @@ const curve: fc.Arbitrary<ChromaCurve> = fc.tuple(
 });
 
 const options: fc.Arbitrary<ColorRampOptions> = fc.record({
-  space: fc.constantFrom('oklch', 'hsl', 'oklab', 'srgb', 'srgb-linear'),
+  space: fc.constantFrom('oklch', 'hsl', 'oklab', 'rgb', 'srgb-linear'),
   hue: fc.constantFrom('shorter', 'longer'),
 }, { requiredKeys: [] });
 
@@ -48,7 +48,7 @@ describe('colorRamp', () => {
 
   it('runs backward when its ends swap, in the spaces that cut a straight line, to within a byte', async () => {
     const bytes = (h: string) => [1, 3, 5].map((i) => Number.parseInt(h.slice(i, i + 2), 16));
-    await fc.assert(fc.property(hex6, hex6, fc.integer({ min: 0, max: 8 }), fc.constantFrom('oklab', 'srgb', 'srgb-linear'), (a, b, k, space) => {
+    await fc.assert(fc.property(hex6, hex6, fc.integer({ min: 0, max: 8 }), fc.constantFrom('oklab', 'rgb', 'srgb-linear'), (a, b, k, space) => {
       const t = k / 8;
       // A channel landing on a half rounds whichever way the float sum falls.
       const there = bytes(rampColor(a, b, t, { space }));

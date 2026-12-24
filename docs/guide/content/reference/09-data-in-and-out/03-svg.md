@@ -347,7 +347,7 @@ know, referenced with SVG's own paint fallback after the `url()`:
 
 **A gradient's blend space.** `interpolate: 'oklab'` or `'oklch'` has no SVG spelling: `color-interpolation`
 carries only `sRGB` and `linearRGB`. It is written as `wzl:interpolate` on the gradient's own element, which stays
-native. No fallback rides along, since another renderer still paints the gradient, blended in sRGB. A space this
+native, and `hue: 'longer'` as `wzl:hue` beside it. No fallback rides along, since another renderer still paints the gradient, blended in sRGB. A space this
 package does not know is dropped on import.
 
 ### Strokes

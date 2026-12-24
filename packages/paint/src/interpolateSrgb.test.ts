@@ -5,7 +5,7 @@ import {
   linearToSrgb,
   oklabToLinearSrgb,
   srgbToLinear,
-  type ColorInterpolationSpace,
+  type ColorSpace,
 } from './colorSpaces';
 import { hslToSrgb, srgbToHsl } from './hsl';
 
@@ -57,7 +57,7 @@ describe('round-trips', () => {
 });
 
 describe('interpolateSrgb', () => {
-  const SPACES: ColorInterpolationSpace[] = ['oklch', 'oklab', 'hsl', 'srgb', 'srgb-linear'];
+  const SPACES: ColorSpace[] = ['oklch', 'oklab', 'hsl', 'rgb', 'srgb-linear'];
   const red: Rgb = [1, 0, 0];
   const blue: Rgb = [0, 0, 1];
 
@@ -70,8 +70,8 @@ describe('interpolateSrgb', () => {
 
   // Red → blue at t = 0.5. sRGB and linear agree on hue and differ on
   // lightness; HSL keeps full saturation around the wheel.
-  it.each<[ColorInterpolationSpace, Rgb]>([
-    ['srgb',        [0.500, 0.000, 0.500]],
+  it.each<[ColorSpace, Rgb]>([
+    ['rgb',        [0.500, 0.000, 0.500]],
     ['srgb-linear', [0.735, 0.000, 0.735]],
     ['hsl',         [1.000, 0.000, 1.000]],
   ])('%s midpoint', (space, want) => {

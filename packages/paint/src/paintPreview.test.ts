@@ -87,6 +87,15 @@ describe('paintPreviewCss', () => {
     expect(css).toMatch(/^conic-gradient\(from 90\.0deg at 50\.0% 50\.0%, /);
   });
 
+  it('bakes in the hue direction and the easings, a step kept hard', () => {
+    const preview = (extra: object, stop: object = {}) => paintPreviewCss({
+      kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: 1, y: 0 }, units: 'bounds', interpolate: 'hsl', stops: [STOPS[0], { ...STOPS[1], ...stop }], ...extra,
+    } as Paint)!;
+    expect(preview({})).toContain('#ff00ff 50.0%');
+    expect(preview({ hue: 'longer' })).toContain('#00ff00 50.0%');
+    expect(preview({ interpolate: 'rgb' }, { ease: { steps: 5 } })).toMatch(/#ff0000 20\.0%, #cc0033 20\.0%/);
+  });
+
   it('bakes the blend space into the stops rather than leaving it to CSS', () => {
     const rgb = paintPreviewCss({
       kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: 1, y: 0 },
@@ -144,6 +153,11 @@ describe('paintChipColor', () => {
     });
     expect(paintChipColor(ramp('oklch'))).toBe(sampleGradientStops(stops, 0.5, 'oklch'));
     expect(paintChipColor(ramp('oklch'))).not.toBe(paintChipColor(ramp()));
+  });
+
+  it('samples a chip the way its hue goes', () => {
+    const paint: Paint = { kind: 'radial-gradient', center: { x: 0, y: 0 }, radius: 1, stops: STOPS, interpolate: 'hsl', hue: 'longer' };
+    expect(paintChipColor(paint)).toBe('#00ff00');
   });
 
   it('fades the chip by the paint\'s opacity', () => {

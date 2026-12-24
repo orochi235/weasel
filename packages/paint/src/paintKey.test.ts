@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { fillHasInk, paintKey, strokeHasInk, strokeKey } from './paintKey';
-import type { Paint, Stroke } from './paint';
+import type { GradientPaint, Paint, Stroke } from './paint';
 
 const gradient = (): Paint => ({
   kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: 1, y: 0 },
@@ -22,6 +22,12 @@ describe('paintKey', () => {
     const other = { ...gradient(), opacity: 0.5 } as Paint;
     expect(paintKey(other)).not.toBe(paintKey(gradient()));
     expect(paintKey({ kind: 'hatch', color: '#000' })).not.toBe(paintKey({ kind: 'dots', color: '#000' }));
+  });
+
+  it('tells apart gradients that differ only in hue direction or in one stop\'s ease', () => {
+    const base = { ...gradient(), interpolate: 'oklch' } as GradientPaint;
+    const eased = { ...base, stops: [base.stops[0]!, { ...base.stops[1]!, ease: 'ease-in' as const }] };
+    expect(new Set([base, { ...base, hue: 'longer' as const }, eased].map(paintKey)).size).toBe(3);
   });
 
   it('reads a solid with its kind and opacity left to default as the spelled-out one', () => {

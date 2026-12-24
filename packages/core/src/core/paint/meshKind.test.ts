@@ -274,6 +274,11 @@ describe('the mesh as a gradient kind', () => {
     expect(back.opacity).toBe(0.5);
   });
 
+  it('keeps the direction a hue goes through a mesh and back', () => {
+    const mesh = withPaintKind({ ...LINEAR, hue: 'longer' } as Paint, MESH_GRADIENT_KIND)!;
+    expect(withPaintKind(mesh, 'linear-gradient')).toMatchObject({ interpolate: 'oklch', hue: 'longer' });
+  });
+
   it('reads a seeded mesh as its top edge, left to right', () => {
     const seed = seedMeshPatch('#ff0000ff');
     const back = withPaintKind(seed as unknown as Paint, 'radial-gradient') as { kind: string; stops: unknown };

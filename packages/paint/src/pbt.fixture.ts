@@ -2,6 +2,7 @@
  * fast-check arbitraries shared by paint's property tests. Test-only: nothing in the package imports it.
  */
 import * as fc from 'fast-check';
+import { srgbFloatToOklab } from './colorSpaces';
 import type { GradStop } from './paint';
 
 /** `{ numRuns: n }`, or the count in `WEASEL_PBT_RUNS` when it is a positive whole number: a deep run on the fleet raises every property's at once. */
@@ -51,6 +52,13 @@ export function maxDiff(a: ArrayLike<number>, b: ArrayLike<number>): number {
   let most = 0;
   for (let i = 0; i < a.length; i++) most = Math.max(most, Math.abs(a[i]! - b[i]!));
   return most;
+}
+
+/** How far apart two sRGBA colors look: the largest difference of their OKLab coordinates, premultiplied, and of their
+ *  alphas. A channel leaves 0 steeply, so channels alone overstate it near a pure color. */
+export function seenDiff(a: readonly number[], b: readonly number[]): number {
+  const seen = ([r, g, bl, alpha]: readonly number[]) => [...srgbFloatToOklab(r, g, bl).map((v) => v * alpha), alpha];
+  return maxDiff(seen(a), seen(b));
 }
 
 /** A hex color the kit writes, for gradient stops and solid paints. */

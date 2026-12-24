@@ -4,14 +4,19 @@
 // The gradient kinds are sampled rather than translated stop for stop: CSS
 // blends its own stops in sRGB, so an OKLCh gradient handed over as two stops
 // would preview as the sRGB blend of its ends. Sampling through
-// `sampleGradientStops` in the paint's own space puts the curve into the
-// stops themselves, and the browser only interpolates the short hops between.
+// `colorSampler` puts the paint's own blend, its hue direction and easings
+// included, into the stops themselves, and the browser only interpolates the
+// short hops between.
 
+import { placeStops } from '@msb235/blits';
 import { rgbaToHex, tryParseColor } from './color';
-import { isGradientPaint, RAMP_SAMPLES, sampleGradientStops, sampleResolvedStops, type ResolvedGradientStop } from './gradient';
-import type { Paint } from './paint';
+import { isGradientPaint } from './gradient';
+import type { GradientPaint, Paint } from './paint';
 import { solidColorOf } from './paintValue';
 import { isTilePaint } from './patternPaint';
+import { colorSampler, rampStops, sampleColorRamp } from './ramp';
+import { easeJumps, RAMP_SAMPLES, rampSamples } from './rampSamples';
+import { lerp } from './scalar';
 
 const RAD_TO_DEG = 180 / Math.PI;
 const paintAlpha = (paint: Paint): number => paint.opacity ?? 1;
@@ -48,34 +53,6 @@ function meshPreview(paint: { patches?: { colors: string[] }[] }, alpha: number)
   return layers.join(', ');
 }
 
-/** One point a sampled ramp reads its color at: `before` approaching from below, `after` leaving above. */
-export interface RampSample {
-  t: number;
-  before: string;
-  after: string;
-}
-
-/** How far to either side of a break its two colors are read. */
-const BREAK_SIDE = 1e-9;
-
-/**
- * Where a sampled ramp from 0 to 1 takes its colors: `samples + 1` even steps, and each of `breaks` inside the span,
- * in order. A break is where the ramp may jump or turn, such as a gradient stop, so it is read from both sides and
- * a jump there stays a jump.
- */
-export function rampSamples(colorAt: (t: number) => string, samples: number, breaks: readonly number[] = []): RampSample[] {
-  const even = Array.from({ length: samples + 1 }, (_, i) => i / samples);
-  const inside = breaks.filter((t) => t > 0 && t < 1);
-  const at = [...new Set([...even, ...inside])].sort((a, b) => a - b);
-  return at.map((t) => {
-    if (!breaks.includes(t) || t <= 0 || t >= 1) {
-      const color = colorAt(t);
-      return { t, before: color, after: color };
-    }
-    return { t, before: colorAt(t - BREAK_SIDE), after: colorAt(t + BREAK_SIDE) };
-  });
-}
-
 /** CSS color stops for {@link rampSamples}: each sample's color placed at `positionOf`, a break's two colors both at its place. */
 export function sampledCssStops(colorAt: (t: number) => string, samples: number, positionOf: (t: number) => string, breaks?: readonly number[]): string {
   const out: string[] = [];
@@ -86,19 +63,22 @@ export function sampledCssStops(colorAt: (t: number) => string, samples: number,
   return out.join(', ');
 }
 
-/** CSS color stops across the whole ramp, in the gradient's own blend space, or `undefined` when a stop's color
+/** Where along a gradient its color may jump or turn: at each stop, and where the easing into one jumps. */
+function rampBreaks(stops: GradientPaint['stops']): number[] {
+  if (stops.length === 0) return [];
+  return placeStops(rampStops(stops, () => null)).flatMap(({ at, ease }, i, placed) => {
+    const from = i === 0 ? at : placed[i - 1].at;
+    return [...(at > from ? easeJumps(ease).map((f) => lerp(from, at, f)) : []), at];
+  });
+}
+
+/** CSS color stops across the whole ramp, blended as the gradient blends, or `undefined` when a stop's color
  *  is one `parseColor` cannot read and so cannot be blended here. */
-function sampledStops(paint: Extract<Paint, { stops: unknown }>): string | undefined {
-  const space = paint.interpolate ?? 'rgb';
+function sampledStops(paint: GradientPaint): string | undefined {
+  if (paint.stops.some((stop) => tryParseColor(stop.color) === null)) return undefined;
   const alpha = paintAlpha(paint);
-  const stops: ResolvedGradientStop[] = [];
-  for (const s of [...paint.stops].sort((a, b) => a.offset - b.offset)) {
-    const rgba = tryParseColor(s.color);
-    if (rgba === null) return undefined;
-    stops.push({ offset: s.offset, rgba });
-  }
-  const colorAt = (t: number): string => faded(rgbaToHex(sampleResolvedStops(stops, t, space)), alpha);
-  return sampledCssStops(colorAt, RAMP_SAMPLES, (t) => `${(t * 100).toFixed(1)}%`, stops.map((s) => s.offset));
+  const read = colorSampler(paint);
+  return sampledCssStops((t) => faded(rgbaToHex(read(t)), alpha), RAMP_SAMPLES, (t) => `${(t * 100).toFixed(1)}%`, rampBreaks(paint.stops));
 }
 
 /** Where a radial or conic gradient centers in the chip: a `'bounds'` center is a fraction of the box, and a
@@ -158,7 +138,7 @@ export function paintPreviewCss(paint: Paint | null | undefined): string | undef
  *  A paint with no single color to report (an image, a texture, a registered kind) answers `undefined`. */
 export function paintChipColor(paint: Paint): string | undefined {
   const color = isGradientPaint(paint)
-    ? sampleGradientStops(paint.stops, 0.5, paint.interpolate ?? 'rgb')
+    ? sampleColorRamp(paint, 0.5)
     : paint.kind === undefined || paint.kind === 'solid' || isTilePaint(paint)
       ? paint.color
       : undefined;
