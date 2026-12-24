@@ -99,7 +99,9 @@ sees it. A range that crosses a group and its members keeps only the group, by t
 
 The list is the kit's `ItemList`: a column of rows, each with an `id`, a `label`, and whether it is `selected`.
 The list reports a click on a row, or Enter or Space on it, through `onAction`, with the row's id and the keys
-that were held, and Stoat hands those to `applyClick`. A row is selected while `contains` says so:
+that were held, and Stoat hands those to `applyClick`. The scene would drop a hidden or locked node from the
+selection, so a click on its row would only clear what was selected: Stoat asks `scene.selectable` first, does nothing
+for such a row, and marks it `aria-disabled`. A row is selected while `contains` says so:
 
 ```tsx
 --8<-- "stoat/src/steps/08-selection/SelectionList.tsx"
