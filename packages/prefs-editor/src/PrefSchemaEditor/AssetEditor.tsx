@@ -230,7 +230,7 @@ function ShownAssetEditor(
         {ofActions ? (
           <AttributesPane key="actions" catalog schema={catalog.root} paths={catalog.selected} onRename={ignore} onChange={(next) => catalog.commit(next, `attr:${catalog.selected.join(',')}`)}
             kinds={kindList} custom={kinds} types={types} renderers={renderers} actions={catalog.actions} readOnly={!catalog.editable} onNotice={setNotice} />
-        ) : <AttributesPane schema={schema} paths={selection.paths} onRename={rename}
+        ) : <AttributesPane key={`asset:${assetId}`} schema={schema} paths={selection.paths} onRename={rename}
           onChange={(next) => commit(next, attrKey)}
           added={selection.paths.length === 1 && changes.some((c) => c.op === 'add' && c.path === selection.lead)}
           changed={selection.paths.length > 1 ? undefined : changedAttrs}

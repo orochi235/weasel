@@ -5,6 +5,7 @@ import type { PrefGroup, PrefLinearUnit, PrefNumber } from '@weasel-js/prefs';
 import { ATTR_RENDERERS } from './attrRenderers';
 import { loneLeafContext } from '@weasel-js/ui/components/PrefsSource';
 import { PrefSchemaEditor } from './PrefSchemaEditor';
+import { asset, Live as LiveAssets, pickRow, tool } from './AssetEditor.fixture';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 
 afterEach(cleanup);
@@ -180,6 +181,38 @@ const START: PrefGroup = {
 };
 
 describe('a number pref selected in PrefSchemaEditor', () => {
+  it('starts another pref’s accepted suffixes without the row left unnamed in the last one', () => {
+    const number = (name: string) => ({ kind: 'number' as const, name, description: '', default: 1, unit: { scale: 10, accepts: { mm: 0.1 } } });
+    const schema: PrefGroup = { name: 'Prefs', children: { view: { name: 'View', children: { gap: number('Gap'), pad: number('Pad') } } } };
+    renderWithIcons(<PrefSchemaEditor schema={schema} onChange={() => {}} />);
+    const pick = (key: string) => fireEvent.click(within(screen.getByRole('tree', { name: 'Schema structure' })).getByText(key));
+    pick('gap');
+    fireEvent.click(screen.getByRole('button', { name: 'Add accepted suffix' }));
+    enter('Accepted suffix 2 scale', '5');
+    expect(box('Accepted suffix 2 scale')).toHaveValue('5');
+    pick('pad');
+    expect(box('Accepted suffix 1')).toHaveValue('mm');
+    expect(screen.queryByRole('textbox', { name: 'Accepted suffix 2' })).toBeNull();
+  });
+
+  it('leaves that row behind when an undo shows the pref at the same path in another asset', () => {
+    const root: PrefGroup = { name: 'Prefs', children: { view: { name: 'View', children: {
+      gap: { kind: 'number', name: 'Gap', description: '', default: 1, unit: { scale: 10, accepts: { mm: 0.1 } } },
+    } } } };
+    renderWithIcons(<LiveAssets start={{ assets: [{ id: 'a', label: 'First', kind: 'schema', root }, { id: 'b', label: 'Second', kind: 'schema', root }] }} />);
+    fireEvent.click(asset('Second'));
+    pickRow('gap');
+    enter('Unit scale', '20');
+    fireEvent.click(asset('First'));
+    pickRow('gap');
+    fireEvent.click(screen.getByRole('button', { name: 'Add accepted suffix' }));
+    expect(box('Accepted suffix 2')).toHaveValue('');
+    fireEvent.click(tool('Undo'));
+    expect(asset('Second')).toHaveAttribute('aria-selected', 'true');
+    expect(box('Accepted suffix 1')).toHaveValue('mm');
+    expect(screen.queryByRole('textbox', { name: 'Accepted suffix 2' })).toBeNull();
+  });
+
   it('takes a unit from its attributes as one step, which Undo takes back', () => {
     let latest = START;
     function Live() {

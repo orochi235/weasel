@@ -1,5 +1,5 @@
-import { useMemo } from 'react';
-import { getOwn } from '@weasel-js/registry';
+import { Fragment, useMemo } from 'react';
+import { compositeKey, getOwn } from '@weasel-js/registry';
 import { isPrefLeaf, type PrefLeaf, type PrefList, type PrefMap } from '@weasel-js/prefs';
 import { Code, DetailList, DetailRow, type LeafContext, type LeafRenderer, renderPrefControl } from '@weasel-js/ui';
 import {
@@ -143,6 +143,8 @@ export function AttributesPane({ schema, onChange, paths, onRename, added = fals
 
   const drawn = { ...renderers, ...ATTR_RENDERERS };
   const identity: Record<string, LeafRenderer> = {
+    // It holds a suffix not yet named, which belongs to the nodes it was typed for.
+    unit: Object.assign((ctx: LeafContext) => <Fragment key={compositeKey([...targets, ctx.path])}>{ATTR_RENDERERS.unit(ctx)}</Fragment>, { ...ATTR_RENDERERS.unit }),
     [AUTO_VALUE_KIND]: autoValueRenderer(noAutoValue, (on) => (on ? startAutoValues() : writeAuto('value', undefined)),
       // Only a renderer is told: a built-in control is dimmed by the fieldset around it, and would dim twice.
       (ctx) => renderPrefControl({ ...ctx, pref: auto.value!, ...(noAutoValue && getOwn(drawn, auto.value!.kind) ? OFF : {}) }, drawn)),
