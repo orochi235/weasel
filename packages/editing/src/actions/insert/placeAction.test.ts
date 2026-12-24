@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import type { ActionDeps } from '@weasel-js/routing';
+import type { Rect } from '@weasel-js/geom';
 import type { NodeId } from '@weasel-js/core';
-import { IDENTITY_POSE_COMPOSITION, createScene } from '@weasel-js/core/engine';
+import { IDENTITY_POSE_COMPOSITION, createScene, insertPreviewExtent } from '@weasel-js/core/engine';
 import { gridSnapSourceForTests as gridSource, snapSessionDepForTests as sessionDep } from '@weasel-js/core/test-seams';
 import type { InsertDep, SnapDep } from '@weasel-js/core/engine';
 import { placeAction } from './placeAction';
@@ -199,6 +200,24 @@ describe('placeAction — a built-in kind\'s extras, as a drag out from the clic
     click({ kind: 'polygon', size, sides: '5' }, { insert });
     expect(insert.calls[0].extras).toMatchObject({ kind: 'polygon', sides: 5, center: { x: 100, y: 50 }, radius: 10, rotation: 0 });
   });
+});
+
+describe('placeAction — a radial shape\'s minimum', () => {
+  it.each([{ kind: 'polygon', sides: 3 }, { kind: 'polygon', sides: 6, rotation: 0.3 }, { kind: 'star' }])(
+    'holds %o, as placed, to it about the click', (params) => {
+      for (const minSize of [{ width: 48, height: 48 }, { width: 80, height: 20 }]) {
+        const insert = makeInsertDep();
+        click({ ...params, size: { width: 20, height: 20 }, minSize }, { insert });
+        const { extras } = insert.calls[0]!;
+        const bounds = insert.calls[0]!.bounds as Rect;
+        const made = insertPreviewExtent({ shape: params.kind, bounds, extras }).bounds;
+        expect(Math.min(made.width / minSize.width, made.height / minSize.height)).toBeCloseTo(1, 5);
+        expect(extras).toMatchObject({ center: { x: 100, y: 50 }, rotation: params.rotation ?? 0 });
+        expect(made.width).toBeLessThanOrEqual(bounds.width + 1e-4);
+        expect(made.height).toBeLessThanOrEqual(bounds.height + 1e-4);
+      }
+    },
+  );
 });
 
 describe('placeAction — a click that drifts', () => {

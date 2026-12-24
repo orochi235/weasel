@@ -1,8 +1,8 @@
 import { defineAction, type Action, type ImmediateParams, type ModifierState } from '@weasel-js/routing';
 import { SNAP_ROLES, snapMods } from '@weasel-js/core/engine';
-import { inPlane, insertLayer, insertParent, minSizeOf } from '@weasel-js/core';
+import { inPlane, insertLayer, insertSite, minSizeOf } from '@weasel-js/core';
 import { insertShape, isCommittableExtent } from './shape';
-import { fitRadialExtras } from './extras';
+import { fitRadialExtras, leastRadius, raiseRadius } from './extras';
 import { clearedSelection, restoreSelection } from './session';
 import type {} from '@weasel-js/core';
 import { INSERT_GROUP } from '../../actionGroups';
@@ -32,7 +32,8 @@ function clickRoles(params: Readonly<Record<string, unknown>> | undefined) {
  * (`insertShape`), built from the rest of the binding's params, except that a
  * polygon or star is fitted inside the size, turned to the binding's `rotation` or 0.
  *
- * A `minSize` in the params floors the size, and goes on to the node. Style
+ * A `minSize` in the params floors the size, and goes on to the node; a polygon
+ * or star grows past the size until its own extent is no smaller. Style
  * params (a shape tool's fill, stroke, …) reach the dep as `extras.style`.
  *
  * A binding with no `size` places nothing: the kind's extent is the tool's to
@@ -64,7 +65,9 @@ export const placeAction: Action = inPlane(defineAction({
       deps.operands?.set([]);
       let committed = false;
       try {
-        const parent = insertParent(deps.scene, deps.insertInto?.get(), deps.canDropInto, { x, y });
+        const parent = deps.scene
+          ? insertSite(deps.scene, { at: { x, y }, into: deps.insertInto?.get(), canDropInto: deps.canDropInto }).parent
+          : null;
         const snap = deps.snap?.begin({ gesture: 'point', press: { x, y }, ...(parent === null ? {} : { parent }) });
         let out;
         try {
@@ -75,6 +78,8 @@ export const placeAction: Action = inPlane(defineAction({
         const at = out ? out.point : { x, y };
         const binding: Record<string, unknown> = { ...params, originMode: 'center' };
         for (const k of [...CLICK_FIELDS, 'size']) delete binding[k];
+        // A radial kind reads a turn off the drag's direction, which a click has none of.
+        if (binding['kind'] === 'polygon' || binding['kind'] === 'star') binding['rotation'] ??= 0;
         const landing = out?.landing;
         const { bounds, extras, ends } = insertShape(
           binding,
@@ -83,7 +88,9 @@ export const placeAction: Action = inPlane(defineAction({
           (p) => (p === at ? landing : undefined),
           { x, y },
         );
-        fitRadialExtras(extras, at, size, binding['rotation']);
+        fitRadialExtras(extras, size);
+        const least = min && leastRadius(extras, min);
+        if (least !== null) raiseRadius(extras, least);
         if (!isCommittableExtent(bounds, extras)) return;
         committed = dep.commit(bounds, extras, ends, clearedSelection(prior)) !== null;
       } finally {

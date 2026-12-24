@@ -6,11 +6,15 @@ import type { RectPose } from '@weasel-js/core/engine';
 import type { NodeId } from '@weasel-js/core';
 import { insertAction } from './action';
 
-function start(into: string | null) {
+function draw(into: string | null) {
   const scene = createScene<unknown, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
-  const group = scene.add({
+  const outer = scene.add({
     kind: 'group', layer: 'main', pose: { x: 0, y: 0, width: 0, height: 0 }, data: {},
-    copiesFromPose: () => [translate(100, 0)],
+    copiesFromPose: (pose) => (pose.y === 0 ? [] : [translate(0, pose.y)]),
+  });
+  const group = scene.add({
+    kind: 'group', layer: 'main', parent: outer, pose: { x: 100, y: 0, width: 0, height: 0 }, data: {},
+    copiesFromPose: (pose) => [translate(pose.x, 0)],
   });
   const ctx: InvocationCtx = {
     world: { x: 5, y: 10 },
@@ -27,15 +31,26 @@ function start(into: string | null) {
   if (invoker?.timing !== 'ongoing') throw new Error('expected an ongoing invoker');
   const handle = invoker.start(ctx, { params: { kind: 'rect' } });
   handle.onMove!({ ...ctx, world: { x: 40, y: 30 } });
-  return handle.overlay!() as { copies?: unknown[] } | null;
+  return { scene, outer, group, preview: () => handle.overlay!() as { copies?: unknown[] } | null };
 }
 
 describe('insertAction preview under a container that draws copies', () => {
   it('carries the copies the shape will be drawn in', () => {
-    expect(start('group')?.copies).toEqual([translate(100, 0)]);
+    expect(draw('group').preview()?.copies).toEqual([translate(100, 0)]);
   });
 
   it('carries none at the top of the tree', () => {
-    expect(start(null)?.copies).toBeUndefined();
+    expect(draw(null).preview()?.copies).toBeUndefined();
+  });
+
+  it('follows the container, and one above it, as their painted poses change', () => {
+    const { scene, outer, group, preview } = draw('group');
+    preview();
+    const hold = scene.overrides.hold();
+    hold.set([[group, { x: 60, y: 0, width: 0, height: 0 }]]);
+    expect(preview()?.copies).toEqual([translate(60, 0)]);
+    hold.set([[outer, { x: 0, y: 30, width: 0, height: 0 }]]);
+    expect(preview()?.copies).toEqual([translate(100, 0), translate(0, 30), translate(100, 30)]);
+    hold.drop();
   });
 });

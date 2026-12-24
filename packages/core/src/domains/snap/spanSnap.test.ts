@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SnapDep } from 'interactions/actions/snapDep';
+import { createBareSnapSession } from './session2d';
 import { createSnapOutcomeStore } from './outcomeStore';
 import { createSpanSnap } from './spanSnap';
 import { sceneOfPaths, sessionDep } from './testing/sessionDep';
@@ -29,6 +30,48 @@ describe('createSpanSnap', () => {
     span.start({ x: 11, y: 10 }, FREE);
     span.close();
     expect(store.get()).toEqual([]);
+  });
+});
+
+describe('createSpanSnap: the container it snaps in', () => {
+  it('reopens the end\'s session when the container changes, and only then', () => {
+    const begun: Array<string | undefined> = [];
+    const dep: SnapDep = {
+      begin: (req) => {
+        begun.push(req.parent);
+        return { at: (p) => ({ point: p, held: false, marks: [] }), angle: (theta) => ({ theta, marks: [] }), end: () => {} };
+      },
+    };
+    let parent: string | undefined = 'g';
+    const span = createSpanSnap(dep, undefined, () => (parent === undefined ? {} : { parent }));
+    span.start({ x: 0, y: 0 }, FREE);
+    span.end({ x: 5, y: 5 }, FREE);
+    span.end({ x: 6, y: 6 }, FREE);
+    parent = undefined;
+    span.end({ x: 7, y: 7 }, FREE);
+    expect(begun).toEqual(['g', 'g', undefined]);
+  });
+});
+
+describe('createSpanSnap.end about another point', () => {
+  it('turns that end about it, and keeps the start, its landing, and its session', () => {
+    const begun: unknown[] = [];
+    const dep: SnapDep = {
+      begin: (req) => {
+        begun.push(req.origin);
+        const inner = createBareSnapSession(req);
+        return { ...inner, at: (p, mods) => ({ ...inner.at(p, mods), landing: 'landed' }) };
+      },
+    };
+    const held = { suspend: false, constrain: true };
+    const span = createSpanSnap(dep, () => ({ step: Math.PI / 2 }));
+    span.start({ x: 0, y: 0 }, FREE);
+    for (const x of [50, 60]) {
+      expect(span.end({ x, y: 10 }, held).point).toMatchObject({ x, y: expect.closeTo(0, 9) });
+      expect(span.end({ x, y: 10 }, held, { x: 0, y: 8 }).point).toMatchObject({ x, y: expect.closeTo(8, 9) });
+    }
+    expect(begun).toEqual([undefined, { x: 0, y: 0 }, { x: 0, y: 8 }]);
+    expect(span.landingAt({ x: 0, y: 0 })).toBe('landed');
   });
 });
 

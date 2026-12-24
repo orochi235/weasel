@@ -1,16 +1,16 @@
 import type { Action, DragSample, InvocationCtx, OngoingOverlay } from '@weasel-js/routing';
 import { defineAction, resolveParams } from '@weasel-js/routing';
 import type { ModSpec } from '@weasel-js/gestures';
-import { shapeKindInfo, runBehaviorSettled, inPlane, insertLayer, copiesWithin, scenePaintedPoseOf, finiteFrame } from '@weasel-js/core';
+import { shapeKindInfo, runBehaviorCancel, inPlane, insertLayer, copiesWithin, scenePaintedPoseOf } from '@weasel-js/core';
 import { SNAP_ROLE_MODS, SNAP_ROLES, poseDescriptorOf } from '@weasel-js/core/engine';
-import { cancelInsert, commitInsert } from './commit';
+import { acceptFrame, cancelQuietly, releaseMoved } from '../endRun';
+import { closeInsert, commitInsert } from './commit';
 import { carryStart, nextFrame } from './frame';
 import type { InsertLiveGesture } from './live';
 import { insertParams } from './params';
-import { beginInsert, restoreSelection } from './session';
+import { beginInsert } from './session';
 import { insertKind, insertShape } from './shape';
 import { insertLanding } from './lands';
-import type { NodeId } from '@weasel-js/core';
 import type { InsertPoint } from '@weasel-js/core/engine';
 import { INSERT_GROUP } from '../../actionGroups';
 
@@ -61,24 +61,21 @@ export const insertAction: Action = inPlane(defineAction({
       let trail: readonly DragSample[] | null = null;
       const live = ctx.deps.insertLive;
       if (live) live.gesture = gesture;
-      // Where the shape will land decides the copies it will be drawn in.
       const scene = ctx.deps.scene;
-      let copiesOf: { parent: NodeId | null; copies: ReturnType<typeof copiesWithin> } | null = null;
-      const copiesNow = () => {
-        const { parent } = session.place;
-        if (!scene) return [];
-        if (copiesOf?.parent !== parent) copiesOf = { parent, copies: copiesWithin(scene, parent, scenePaintedPoseOf(scene)) };
-        return copiesOf.copies;
-      };
 
+      // The move the last frame was tried for, accepted or not, and whether one came since the press.
+      let tried: InvocationCtx = ctx;
+      let sampled = false;
       const step = (moveCtx: InvocationCtx): void => {
+        tried = moveCtx;
+        sampled = true;
         const carried = { to: null as InsertPoint | null };
-        const next = finiteFrame(frame, moveCtx, () => {
+        const next = acceptFrame(frame, session.gestureCtx, moveCtx, () => {
           if (gesture.repositioning) {
             carryStart(session, frame.pointer, moveCtx.world, moveCtx);
             carried.to = { x: moveCtx.world.x, y: moveCtx.world.y };
           }
-          return nextFrame(session, readers, frame, moveCtx);
+          return nextFrame(session, readers, frame, moveCtx, gesture);
         }, (f) => f.shaped);
         // The carry has moved the start even when the frame is dropped, so the pointer it carried to stands.
         frame = next === frame && carried.to ? { ...frame, pointer: carried.to } : next;
@@ -94,12 +91,14 @@ export const insertAction: Action = inPlane(defineAction({
           // sides ticking via ArrowUp mid-drag) reflect in the live preview.
           const resolved = resolveParams(session.opts?.params);
           if (shapeKindInfo(insertKind(resolved))?.insertPreview === false) return null;
-          const { bounds, extras, start, ends } = insertShape(
+          const { bounds, extras, ends } = insertShape(
             resolved, frame, frame.points, gesture.userRotation, session.snap.landingAt, session.place.site,
           );
-          const copies = copiesNow();
+          // Where the shape will land decides the copies it will be drawn in, at the poses painted now.
+          const parent = session.place.parent();
+          const copies = scene ? copiesWithin(scene, parent, scenePaintedPoseOf(scene)) : [];
           const lands = scene && insertLanding(
-            scene, session.dep, bounds, extras, ends, session.place.parent, poseDescriptorOf(ctx.deps.poseDescriptor),
+            scene, session.dep, bounds, extras, ends, parent, poseDescriptorOf(ctx.deps.poseDescriptor),
           );
           return {
             kind: 'insertPreview',
@@ -109,7 +108,7 @@ export const insertAction: Action = inPlane(defineAction({
             ...(lands ? { lands } : {}),
             // Anchor dot at the click point: radial shapes have no vertex
             // there, and in center mode it marks the growth axis.
-            anchorPoint: { x: start.x, y: start.y },
+            anchorPoint: { ...ends.start },
             ...(copies.length > 0 ? { copies } : {}),
           };
         },
@@ -117,21 +116,23 @@ export const insertAction: Action = inPlane(defineAction({
           gesture.open = false;
           if (live?.gesture === gesture) live.gesture = null;
           let committed = false;
+          // Whether the behaviors were told the gesture ended, by onEnd or onCancel.
+          let told = false;
           try {
-            if (reason === 'cancel') cancelInsert(session);
-            else {
-              // A release past the last move gets a frame of its own, so the shape lands where it let go.
-              if (endCtx.drag && (endCtx.world.x !== frame.pointer.x || endCtx.world.y !== frame.pointer.y)) step(endCtx);
+            if (reason === 'commit') {
+              if (endCtx.drag && releaseMoved(tried, endCtx, sampled)) step(endCtx);
               trail = endCtx.drag?.points ?? frame.points;
-              try {
-                committed = commitInsert(session, frame, trail, gesture.userRotation);
-              } finally {
-                if (!committed) restoreSelection(session);
-              }
+              committed = commitInsert(session, frame, trail, gesture.userRotation, () => { told = true; });
+            } else {
+              told = true;
+              runBehaviorCancel(session.behaviors, session.gestureCtx);
             }
+          } catch (err) {
+            // A release that threw before the behaviors heard of it cancels them, so their timers end with the gesture.
+            if (!told) cancelQuietly(session.behaviors, session.gestureCtx);
+            throw err;
           } finally {
-            session.snap.close();
-            runBehaviorSettled(session.behaviors, session.gestureCtx, committed);
+            closeInsert(session, committed);
           }
         },
         // A behavior's answer is its own to make once, so only a plain insert replays.

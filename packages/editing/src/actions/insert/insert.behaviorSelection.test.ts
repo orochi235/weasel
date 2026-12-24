@@ -52,7 +52,7 @@ describe('insert: a press whose setup throws', () => {
     let sel: string[] = ['a'];
     const operands = { get: () => sel, clear: () => { sel = []; }, set: (next: readonly string[]) => { sel = [...next]; } };
     const ctx = { world: { x: 0, y: 0 }, screen: { x: 0, y: 0 }, modifiers: { alt: false, ctrl: false, meta: false, shift: false },
-      deps: { insert: { commit: () => 'n' as NodeId }, operands, insertInto: { get: () => { throw new Error('boom'); } } } } as unknown as InvocationCtx;
+      deps: { insert: { commit: () => 'n' as NodeId }, operands, scene: createScene({ systemLayers: [{ id: 'main' }] }), insertInto: { get: () => { throw new Error('boom'); } } } } as unknown as InvocationCtx;
     if (insertAction.invoker?.timing !== 'ongoing') throw new Error('expected an ongoing invoker');
     const invoker = insertAction.invoker;
     expect(() => invoker.start(ctx, { params: { kind: 'rect' } })).toThrow('boom');
