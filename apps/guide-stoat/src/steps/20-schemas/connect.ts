@@ -77,7 +77,9 @@ export const connectAction = defineAction({
           try {
             if (reason === 'cancel') return;
             follow(end);
-            const to = boxAt(at);
+            // A guide can pull the end off the box under the pointer, which is still the one meant. Under Shift the
+            // pointer may be far from the line, so only the line's end counts.
+            const to = boxAt(at) ?? (snapMods(end).constrain ? null : boxAt(end.drag?.current ?? end.world));
             const toCenter = to ? centerOf(scene, to) : null;
             if (to && toCenter) addLink(scene, from, to, start, toCenter);
           } finally {
