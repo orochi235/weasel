@@ -102,12 +102,13 @@ describe('a dashed outline, property', () => {
       for (const p of probes) {
         const near = spots[p.at % spots.length]!;
         const [x, y] = [near.x + p.x * w, near.y + p.y * w];
-        // Clear of any edge by the most a filled gap can differ from a round cap's facets.
+        // Clear of any edge, and of any dash or gap too thin to show at the points around.
         const slack = 0.01 * w;
         const around = [0, 1, 2, 3, 4, 5, 6, 7].map((q) => drawn(x + slack * Math.cos((q * Math.PI) / 4), y + slack * Math.sin((q * Math.PI) / 4)));
-        if (around.some((q) => q !== around[0])) continue;
-        expect(pathContainsPoint(out, x, y), `${x},${y}`).toBe(around[0]);
-        (around[0] ? inked : clear).hit();
+        const want = drawn(x, y);
+        if (around.some((q) => q !== want)) continue;
+        expect(pathContainsPoint(out, x, y), `${x},${y}`).toBe(want);
+        (want ? inked : clear).hit();
       }
     }), RUNS);
     inked.atLeast(1, RUNS.numRuns);
