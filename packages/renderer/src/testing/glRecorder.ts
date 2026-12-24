@@ -177,6 +177,7 @@ const GL_CONSTANTS: Readonly<Record<string, number>> = {
   REPEAT: 0x2901,
   MIRRORED_REPEAT: 0x8370,
   // Mipmap minification filter
+  NEAREST_MIPMAP_LINEAR: 0x2702,
   LINEAR_MIPMAP_LINEAR: 0x2703,
   // Missing GL constants fall back to zero, which can hide mismatched arguments in assertions.
   FRAMEBUFFER: 0x8D40,

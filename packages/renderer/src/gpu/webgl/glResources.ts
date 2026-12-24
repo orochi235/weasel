@@ -120,7 +120,7 @@ export function indexType(gl: WebGL2RenderingContext, format: GpuIndexFormat): n
 }
 
 function filterOf(gl: WebGL2RenderingContext, filter: GpuSampling['min'], mipmap = false): number {
-  if (mipmap) return gl.LINEAR_MIPMAP_LINEAR;
+  if (mipmap) return filter === 'nearest' ? gl.NEAREST_MIPMAP_LINEAR : gl.LINEAR_MIPMAP_LINEAR;
   return filter === 'nearest' ? gl.NEAREST : gl.LINEAR;
 }
 
