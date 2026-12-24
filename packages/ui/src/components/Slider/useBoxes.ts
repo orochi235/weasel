@@ -12,7 +12,7 @@ export interface BoxSize {
 const NONE: BoxSize = { width: 0, height: 0 };
 
 // Duck-typed, not `instanceof HTMLElement`: a slider portaled into an iframe has that window's HTMLElement.
-const hasLayoutBox = (el: Element): el is HTMLElement => typeof (el as Partial<HTMLElement>).offsetWidth === 'number';
+export const hasLayoutBox = (el: Element): el is HTMLElement => typeof (el as Partial<HTMLElement>).offsetWidth === 'number';
 
 /** An element's laid-out size, to the fraction of a px, which a CSS transform on it or an ancestor leaves alone. */
 export const layoutBox = (el: HTMLElement): BoxSize => ({ width: layoutWidth(el), height: layoutHeight(el) });
