@@ -4,7 +4,7 @@
  * between two — and the per-vertex widths a drag leaves behind.
  */
 import {
-  anchorEntriesOf, anchorOriginsOf, countPathAnchors, editAnchorSetTracked, insertAnchorOnSegment, nearestOnSegment, nearestSegmentT, pathToAnchors, samePolygon, scaleDelta,
+  anchorEntriesOf, anchorOriginsOf, countPathAnchors, editAnchorSetTracked, insertAnchorOnSegment, nearestOnSegment, samePolygon, scaleDelta,
   type PointOrigin, type PolygonPath, type Point,
 } from '@weasel-js/geom';
 import {
@@ -13,7 +13,7 @@ import {
 } from '@weasel-js/paint';
 import { nearestStrokeEdge, strokeEdgesAtAnchors, type AnchorNormal, type StrokeEdgeHit, type StrokeSide } from '@weasel-js/stroke';
 import { anchorDataPatch, documentOf, pathNodesOf, withPath, type NodeId, type PathNode, type SceneNode, type AnyScene } from '@weasel-js/core';
-import { anchorNormals, anchorPoints } from './girthPath';
+import { anchorNormals, anchorPoints, lengthsToEnds, placeOn, type PathPlace } from './girthPath';
 
 /** A stroked path node and its centerline in world space. */
 export interface GirthTarget extends PathNode {
@@ -23,13 +23,13 @@ export interface GirthTarget extends PathNode {
 }
 
 /** A stroke edge found under a point, and the width point a press there
- *  moves: anchor `index`, or one inserted at `at` when `index` is null. */
-export interface GirthEdgeHit {
+ *  moves: anchor `index`, or one inserted at `place` when `index` is null. */
+export type GirthEdgeHit = {
   target: GirthTarget;
   edge: StrokeEdgeHit;
-  index: number | null;
+  /** Where the width point sits, or will. */
   at: Point;
-}
+} & ({ index: number; place?: undefined } | { index: null; place: PathPlace });
 
 /**
  * The width point a drag edits, on a node's geometry as the press leaves it:
@@ -133,25 +133,13 @@ export function widthEdgeOn(target: GirthTarget, x: number, y: number, scale: nu
   const { corner } = edge;
   const cut = corner === undefined ? -1 : anchorEntriesOf(target.path).findIndex((entries) => entries.includes(corner));
   if (cut >= 0) return { ...found, index: cut, at: anchors[cut] };
-  let index: number | null = null;
-  let bestD = reach.px;
-  const [from, to] = subpathOf(target.path, edge);
-  for (let i = from; i < to; i++) {
-    const p = anchors[i];
-    const d = screenLength(p.x - edge.x, p.y - edge.y, reach);
-    if (d <= bestD) { bestD = d; index = i; }
-  }
-  return { ...found, index, at: index === null ? { x: edge.x, y: edge.y } : anchors[index] };
-}
-
-/** The flat anchor indices `[from, to)` of the subpath of `path` whose segment `point` lies nearest. */
-function subpathOf(path: PolygonPath, point: Point): [number, number] {
-  const set = pathToAnchors(path);
-  const seg = nearestSegmentT(set.anchors, point.x, point.y, set.closed);
-  if (!seg) return [0, set.anchors.flat().length];
-  let from = 0;
-  for (let s = 0; s < seg.sub; s++) from += set.anchors[s].length;
-  return [from, from + set.anchors[seg.sub].length];
+  const place = placeOn(target.path, edge.segment, edge);
+  if (!place) return null;
+  // Past either end the path only gets farther, so no other anchor is nearer along it.
+  const [back, on] = lengthsToEnds(target.path, place, reach.scale);
+  if (Math.min(back, on) > reach.px) return { ...found, index: null, place, at: { x: edge.x, y: edge.y } };
+  const index = place.ends[back < on ? 0 : 1];
+  return { ...found, index, at: anchors[index] };
 }
 
 /** `target`'s per-vertex widths, one per anchor as `countPathAnchors` counts them; `NaN` where none is set. */
@@ -218,12 +206,9 @@ export function gripAt(hit: GirthEdgeHit): GirthGrip | null {
     const normal = sideNormal(anchorNormals(target.path)[hit.index], edge);
     return { ...base, normal, path: target.path, widths, index: hit.index, entries, at: hit.at, inserted: false, start };
   }
-  const set = pathToAnchors(target.path);
-  const seg = nearestSegmentT(set.anchors, edge.x, edge.y, set.closed);
-  if (!seg) return null;
   let inserted = -1;
   const next = editAnchorSetTracked(target.path, (s) => {
-    inserted = insertAnchorOnSegment(s, seg);
+    inserted = insertAnchorOnSegment(s, hit.place);
     return inserted !== -1;
   });
   if (!next || inserted < 0) return null;

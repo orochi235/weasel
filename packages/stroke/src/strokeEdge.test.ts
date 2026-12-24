@@ -134,6 +134,29 @@ describe('nearestStrokeEdge on a path with cut corners', () => {
     expect(hit.right + hit.left).toBeCloseTo(10, 5);
   });
 
+  it('says which anchors the hit lies between, and how far along the drawn stretch', () => {
+    const square = {
+      ...new PathBuilder().moveTo(0, 0).lineTo(100, 0).lineTo(100, 100).lineTo(0, 100).close().build(),
+      corners: [null, { shape: 'round', radius: 20 }, null, null],
+    } as Path;
+    const at = (path: Path, x: number, y: number, more: Partial<Stroke> = {}) => {
+      const { from, to, t } = nearestStrokeEdge(path, { ...stroke, ...more }, x, y)!.segment;
+      return [from, to, Math.round(t * 1e4) / 1e4];
+    };
+    // The top edge is drawn from 0 to 80, and the right one from 20 to 100.
+    expect(at(square, 40, -3)).toEqual([0, 1, 0.5]);
+    expect(at(square, 103, 40)).toEqual([1, 2, 0.25]);
+    expect(at(square, -3, 75)).toEqual([3, 0, 0.25]);
+    expect(at(square, 97, 3).slice(0, 2)).toEqual([1, 1]);
+    expect(at(square, -3, 75, { trim: { start: 0.1, end: 0.99 } }).slice(0, 2)).toEqual([3, 0]);
+    // A curve that closes its subpath ends at an anchor of its own number.
+    const leaf = new PathBuilder().moveTo(0, 0).curveTo(30, -20, 70, -20, 100, 0).curveTo(70, 20, 30, 20, 0, 0).close().build();
+    expect(at(leaf, 50, -18)).toEqual([0, 1, 0.5]);
+    expect(at(leaf, 50, 18)).toEqual([1, 2, 0.5]);
+    expect(at(leaf, 50, 18, { nib: { angle: 0, ratio: 0.5 }, vertexWidths: [4, 8, 6] })).toEqual([1, 2, 0.5]);
+    expect(at(LINE, 75, 1, { trim: { start: 0.5 } })).toEqual([0, 1, 0.75]);
+  });
+
   it('finds no edge where a trim leaves the line undrawn', () => {
     const trimmed: Stroke = { ...stroke, trim: { start: 0.5 } };
     const hit = nearestStrokeEdge(LINE, trimmed, 20, 1)!;

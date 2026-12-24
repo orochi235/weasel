@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boundsOfPath, PathBuilder, type Path } from '@weasel-js/geom';
+import { boundsOfPath, PathBuilder, polylineFromPoints, type Path } from '@weasel-js/geom';
 import { nearestStrokeEdge } from '@weasel-js/stroke';
 import { centerOf, setup } from './girthTool.fixture';
 import { isWidthSet } from './widthEdit';
@@ -16,6 +16,21 @@ describe('the width point a Girth press takes', () => {
     expect(widths).toHaveLength(5);
     expect(widths[1]).toBe(10);
     expect([widths[0], widths[2], widths[3], widths[4]].every(Number.isNaN)).toBe(true);
+  });
+
+  it('adds a point on the leg of a hairpin it grabs, whatever anchor the other leg has beside it', () => {
+    const path = polylineFromPoints([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 8 }, { x: 50, y: 5 }]);
+    const t = setup(path, { paint: { color: '#000' }, width: 4 }, { x: 0, y: 0, width: 100, height: 8 });
+    t.drag([[50, -2], [50, -10]]);
+    expect(t.widths()).toEqual([NaN, 20, NaN, NaN, NaN]);
+  });
+
+  it('adds a point on the subpath it grabs where two cross', () => {
+    // The second runs down across the first at (50, 0): its right edge there is at x 48, just off the first's centerline.
+    const path = new PathBuilder().moveTo(0, 0).lineTo(100, 0).moveTo(50, -50).lineTo(50, 50).build();
+    const t = setup(path, { paint: { color: '#000' }, width: 4 }, { x: 0, y: -50, width: 100, height: 100 });
+    t.drag([[48, 0], [40, 0]]);
+    expect(t.widths()).toEqual([NaN, NaN, NaN, 20, NaN]);
   });
 
   it('takes a cut corner\'s own anchor on its outline, leaving the cut as it was', () => {

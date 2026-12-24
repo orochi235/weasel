@@ -51,7 +51,7 @@ export type { MarkerHead, MarkerPlacement, PaintedMarkerParts } from './markerHe
 export { strokeEdgesAtAnchors } from './anchorEdges';
 export type { AnchorNormal } from './anchorEdges';
 export { nearestStrokeEdge } from './strokeEdge';
-export type { StrokeEdgeHit, StrokeEdgeOptions, StrokeSide } from './strokeEdge';
+export type { StrokeEdgeHit, StrokeEdgeOptions, StrokeEdgeSegment, StrokeSide } from './strokeEdge';
 export { strokeToPath } from './strokeToPath';
 export type { StrokeToPathOptions } from './strokeToPath';
 export { offsetPath } from './offsetPath';

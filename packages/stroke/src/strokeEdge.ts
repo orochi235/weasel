@@ -4,7 +4,7 @@
  */
 import { pathContainsPoint, segmentT, lerp, type Path } from '@weasel-js/geom';
 import { resolveScreenLength } from '@weasel-js/paint';
-import { extractPolylines, type Polyline } from '@weasel-js/geom/tessellate';
+import { anchorSlot, extractPolylines, type Polyline } from '@weasel-js/geom/tessellate';
 import type { Stroke, VertexWidth } from '@weasel-js/paint';
 import { strokeFlattening } from './tessellate/flattening';
 import { nibWidthScale } from './tessellate/nib';
@@ -14,6 +14,15 @@ import { windowTrim } from './trim/windowPolylines';
 
 /** One side of a stroke's ribbon, as `VertexWidth` names them. */
 export type StrokeSide = 'left' | 'right';
+
+/** Where along a path a {@link StrokeEdgeHit} lies: between two neighboring anchors, numbered as `vertexWidths` numbers
+ *  them, a closing curve's end by its own number. On a cut corner both are that corner's. */
+export interface StrokeEdgeSegment {
+  from: number;
+  to: number;
+  /** The fraction of the drawn length from `from` to `to`, which the widths of the two are blended by. */
+  t: number;
+}
 
 /** A stroke's edge nearest a point, as {@link nearestStrokeEdge} finds it. */
 export interface StrokeEdgeHit {
@@ -39,6 +48,8 @@ export interface StrokeEdgeHit {
   /** What a stored half-width is multiplied by to give the edge's distance
    *  there: the nib's factor, doubled for an inner or outer stroke. */
   factor: number;
+  /** The stretch of the path the hit lies on. */
+  segment: StrokeEdgeSegment;
   /** The anchor of the path whose cut corner the hit lies on, numbered as
    *  `vertexWidths` numbers them; absent off a cut corner. */
   corner?: number;
@@ -118,6 +129,7 @@ export function nearestStrokeEdge(
       best = {
         x: fx, y: fy, nx: rx * sign, ny: ry * sign, side, left, right, outline, gap,
         factor: scale * (nibScale ? nibScale(dx / len, dy / len) : 1),
+        segment: segmentOf(pl, sources, i, j, f),
         ...(corner === undefined ? {} : { corner }),
       };
     }
@@ -144,6 +156,20 @@ export function cornerOf(pl: Polyline, sources: Uint32Array, i: number, j: numbe
   const b = j === 0 && pl.closed ? pl.closeAnchor ?? pl.anchorA?.[0] : pl.anchorB?.[j];
   if (a === undefined || b === undefined || a === b) return undefined;
   return sources[a] === sources[b] ? sources[a] : undefined;
+}
+
+/** Where the point `f` of the way along the chord from point `i` to point `j` of `pl` lies on the authored path. */
+function segmentOf(pl: Polyline, sources: Uint32Array | null, i: number, j: number, f: number): StrokeEdgeSegment {
+  const { anchorA: A, anchorB: B, anchorT: T } = pl;
+  const authored = (anchor: number) => (sources ? sources[anchorSlot(anchor)] : anchorSlot(anchor));
+  const closes = j === 0 && pl.closed;
+  const start = A && B && T && A[i] !== B[i] ? T[i] : 0;
+  const end = !closes && A && B && T && A[j] !== B[j] ? T[j] : 1;
+  return {
+    from: authored(A?.[i] ?? i),
+    to: authored(closes ? pl.closeAnchor ?? A?.[0] ?? 0 : B?.[j] ?? j),
+    t: lerp(start, end, f),
+  };
 }
 
 /** How far a point `(px, py)` from a segment's start, the segment running `(dx, dy)` of length `len`, lies past the
