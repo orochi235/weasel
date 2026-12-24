@@ -7919,3 +7919,10 @@ Calls the lanes made without a ruling:
 - 2026-12-24 (the fixer's call): a stroke whose reach painting cannot know (a `{ px }` width, a marker, or
   `vertexWidths`) counts as overlapping every glyph, so such text groups only consecutive glyphs. Assuming a scale of 1
   was the alternative, and would paint in the wrong order in a view zoomed out (text.layout D25).
+
+## Audit scour fix 1701 (2026-12-24): diagram labels, Reset label
+
+- 2026-12-24 (the ruling's direction): a label saved before `DiagramLabel.draggedFrom` existed has no recorded drag, so
+  its placement counts as the author's, as an unmarked `near` point already does, and Reset label is not offered for it,
+  `dodge: false` or not. Treating `dodge: false` as a drag back to `LABEL_PLACEMENT` was the alternative; an author may
+  set it too (diagram.labels D6, D11).
