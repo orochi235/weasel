@@ -327,6 +327,23 @@ describe('enableLocalFontOutlines', () => {
     expect(outlineCssSource('Inter', 700, 'normal')).toHaveProperty('url');
   });
 
+  it('reports what is registered once a glyph-ready subscriber has dropped or taken over a face', async () => {
+    vi.stubGlobal('queryLocalFonts', vi.fn(async () => [
+      fontData('Dropped', 'Regular'), fontData('Inter', 'Regular'), fontData('Taken', 'Regular'),
+    ]));
+    let taken = false;
+    const stop = subscribeGlyphReady(() => {
+      if (outlineCssSource('Dropped', 400, 'normal')) unregisterFontOutlines('Dropped');
+      if (!taken && outlineCssSource('Taken', 400, 'normal')) {
+        taken = true;
+        registerFontOutlines('Taken', {}, 'https://example.com/taken.ttf');
+      }
+    });
+    const result = await enableLocalFontOutlines();
+    stop();
+    expect(result).toEqual({ families: ['Inter', 'Taken'], faces: 1, kept: 0 });
+  });
+
   it('honors a family filter', async () => {
     vi.stubGlobal('queryLocalFonts', vi.fn(async () => [
       fontData('Georgia', 'Regular'),

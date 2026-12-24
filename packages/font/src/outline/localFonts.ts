@@ -19,7 +19,7 @@
 
 import type { FontStyle } from '../fontStyle';
 import { createOpenTypeParser } from './opentypeParser';
-import { outlineCssSource, registerOutlineFace, type OutlineFaceInfo } from './outlineRegistry';
+import { listFontOutlines, outlineCssSource, registerOutlineFace, type OutlineFaceInfo } from './outlineRegistry';
 import { caselessFamily, cssString } from '../cssFamily';
 
 /**
@@ -151,7 +151,7 @@ export interface LocalFontOutlinesOptions {
 export interface LocalFontOutlinesResult {
   /** Families that now have at least one outline face, in menu order. */
   families: readonly string[];
-  /** Total faces registered across those families. */
+  /** Total faces this call registered across those families, less any a subscriber replaced or dropped as it landed. */
   faces: number;
   /** Installed faces left unregistered because the app had registered that variant itself. */
   kept: number;
@@ -244,14 +244,15 @@ export async function registerLocalFontOutlines(
   }
 
   const data = await query.call(globalThis);
-  const families = new Set<string>();
+  const wanted = new Set<string>();
+  const made: (() => boolean)[] = [];
   const releases: (() => void)[] = [];
   let kept = 0;
-  let faces = 0;
   for (const { family, font } of chooseFaces(data, opts.families)) {
     const variant = parseFontStyle(font.style);
-    const existing = outlineCssSource(family, variant.weight, variant.style)?.registration;
-    families.add(family);
+    const current = () => outlineCssSource(family, variant.weight, variant.style)?.registration;
+    const existing = current();
+    wanted.add(family);
     const held = existing && holds.get(existing);
     if (existing && !held && !opts.replace) {
       kept++;
@@ -269,15 +270,18 @@ export async function registerLocalFontOutlines(
       // the collection file a second time.
       cssSrc: font.postscriptName ? `local(${cssString(font.postscriptName)})` : undefined,
     });
-    faces++;
+    made.push(() => current() === registration);
     // Requests holding the face this replaced still want one here, so their hold passes to the new registration.
     const hold = held ?? { count: 0, release };
     hold.release = release;
     holds.set(registration, hold);
     releases.push(retain(hold));
   }
+  // Read once every face has landed: registering one tells subscribers, who may drop it or register their own over it.
+  const outlined = new Set(listFontOutlines().map((face) => face.family));
+  const families = [...wanted].filter((family) => outlined.has(family)).sort((a, b) => a.localeCompare(b));
   return {
-    result: { families: [...families].sort((a, b) => a.localeCompare(b)), faces, kept },
+    result: { families, faces: made.filter((isCurrent) => isCurrent()).length, kept },
     release: () => { for (const release of releases.splice(0)) release(); },
   };
 }
