@@ -8,7 +8,7 @@ import { icons as drawIcons } from '@draw/icons.table';
 import { icons as pathToolsIcons } from '@weasel-js/path-tools/icons';
 import { icons as rigIcons } from '@weasel-js/rig/icons';
 import { devtoolsDock } from './devtools';
-import { fontRule, loadWebFonts } from './fonts';
+import { fontRule, fontTheme, loadWebFonts } from './fonts';
 import { followScheme, useResolvedMode } from './mode';
 import { applyTrialTheme, trialChoice } from './themes';
 
@@ -19,13 +19,19 @@ if (typeof document !== 'undefined') {
 
 const isLabkit = (title: string): boolean => title.startsWith('labkit/');
 
+/** The trial's theme with the font globals' families in it, under its own name, so code reading the context gets the faces `fontRule` sets. */
+function publishedChoice(globals: StoryContext['globals']) {
+  const { theme, density } = trialChoice(globals);
+  return { theme: fontTheme(theme, globals, theme.name), density };
+}
+
 // Imported only for labkit's own stories: the package is most of what a frame would otherwise load.
 let LabRoot: typeof import('@weasel-js/labkit').LabRoot | null = null;
 
 // A LabRoot with no theme above it applies labkit's own, over the trial's.
 function LabkitTrial({ globals, children }: { globals: StoryContext['globals']; children: ReactNode }) {
   const Root = LabRoot!;
-  const { theme, density } = trialChoice(globals);
+  const { theme, density } = publishedChoice(globals);
   const mode = useResolvedMode(globals.mode);
   return (
     <ThemeProvider theme={theme} selection={{ mode, density }}>
@@ -40,7 +46,7 @@ const labkitRoot: Decorator = (story, ctx) =>
 // The theme applyGlobals puts on the story root, published as a ThemeProvider would publish it, so a story that scopes
 // a mode or reads the resolved theme gets the trial's. No wrapper element: one would change every story's layout.
 function TrialTheme({ globals, children }: { globals: StoryContext['globals']; children: ReactNode }) {
-  const { theme, density } = trialChoice(globals);
+  const { theme, density } = publishedChoice(globals);
   const mode = useResolvedMode(globals.mode);
   const value = useMemo(() => themeContextValue(theme, { mode, density }), [theme, mode, density]);
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

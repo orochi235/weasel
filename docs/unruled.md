@@ -6977,6 +6977,9 @@ Calls the lanes made without a ruling:
   but labkit's through `ThemeContext`, with no wrapper element, so `ModeScope` galleries show the selected theme in both
   modes. Any story component that reads `useThemeOptional`, such as `useHud`, now follows the selected theme too
   rather than its built-in fallback.
+- 2026-12-23 (the fixer's call): the theme forge publishes to a story, labkit's included, carries the Font globals'
+  families and keeps the selected theme's name, so `useThemeUiFont` draws the face the page shows. Weight, width, and
+  italic stay in the page's CSS alone, since no theme token holds them.
 
 ## Audit scour fix 1173 (2026-12-23): weasel copies on a canvas that cannot paste
 
