@@ -21,6 +21,9 @@ export interface TileStreamOptions<K, V, P> {
   maxHeld?: number;
   /** A load that fails is reported here, and asked for again on a later update. */
   onError?(key: K, error: unknown): void;
+  /** The counts changed, and have settled: at the end of each `update`, after a load lands, fails or is released,
+   *  and on `dispose`. Read `count`, `inFlight` and `waiting` here; calling `update` from it recurses. */
+  onChange?(): void;
 }
 
 interface Held<K, P> { key: K; payload: P; wantedAt: number }
@@ -96,6 +99,7 @@ export class TileStream<K, V, P> {
     });
     this.pump();
     this.trim();
+    this.opts.onChange?.();
   }
 
   /** What `view` wants at the stream's level, or at the finest coarser one where it wants no more than
@@ -141,6 +145,8 @@ export class TileStream<K, V, P> {
       try { this.opts.release(h.key, h.payload); }
       catch (error) { failed ??= { error }; }
     }
+    try { this.opts.onChange?.(); }
+    catch (error) { failed ??= { error }; }
     if (failed) throw failed.error;
   }
 
@@ -156,6 +162,8 @@ export class TileStream<K, V, P> {
         // Wanted again while its aborted load was settling: the update that wanted it skipped it.
         if (abort.signal.aborted && !this.disposed && this.wantedIds.has(id) && !this.held.has(id)) this.requeue(key, id);
         this.pump();
+        // A load settling after dispose changes nothing a reader sees: dispose already said so.
+        if (!this.disposed) this.opts.onChange?.();
       };
       let loaded: Promise<P>;
       try {

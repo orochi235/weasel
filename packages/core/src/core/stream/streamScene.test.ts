@@ -266,5 +266,24 @@ describe('a streamed scene', () => {
     expect(scene.get(asNodeId('a'))).toBeDefined();
     stream.dispose();
   });
-});
 
+  it('tells its subscribers once the cell that just landed is counted, an empty cell too', async () => {
+    const scene = createScene<Data, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const stream = streamScene(scene, {
+      cellSize: CELL,
+      load: async (cell) => (cell.x === 0 ? [] : [{ id: asNodeId(`m${cell.x}`), kind: 'mark', layer: 'main', pose: box, data: fill }]),
+    }, { margin: 0, lead: 0 });
+    const heard: { cells: number; nodes: number }[] = [];
+    const off = stream.subscribe(() => heard.push({ cells: stream.stats().cells, nodes: scene.nodes.size }));
+    const small = { width: 50, height: 50 };
+    stream.update({ x: 0, y: 0, scale: { x: 1, y: 1 } }, small);
+    for (let k = 0; k < 5; k++) await flush();
+    expect(heard.at(-1)).toEqual({ cells: 1, nodes: 0 });
+    stream.update({ x: 100, y: 0, scale: { x: 1, y: 1 } }, small);
+    for (let k = 0; k < 5; k++) await flush();
+    expect(heard.at(-1)).toEqual({ cells: 2, nodes: 1 });
+    stream.dispose();
+    expect(heard.at(-1)).toEqual({ cells: 0, nodes: 0 });
+    off();
+  });
+});

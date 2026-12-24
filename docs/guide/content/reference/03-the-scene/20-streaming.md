@@ -63,6 +63,7 @@ function streamScene<TData, TLayer extends string, TPose>(
 |---|---|
 | `update(view, dims)` | Follow the view: load what it shows, then its margin, then where it is heading; abort loads it no longer wants; drop cells it left. |
 | `stats()` | `{ cells, loading, waiting, nodes }`: cells held, loads in flight, loads queued, and nodes the stream has in the scene. |
+| `subscribe(listener)` | Call `listener` each time `stats()` has changed and settled: after an `update`, after a cell lands, fails or is dropped, and on `dispose`. Returns the unsubscribe. |
 | `dispose()` | Remove every streamed node and stop loading. An adopted node stays. |
 
 - **Nothing loads until `update` is called.** Call it with the first view and on every view change.
@@ -70,6 +71,9 @@ function streamScene<TData, TLayer extends string, TPose>(
   names. The lead is the distance the view moved between the last two `update` calls, times `lead`.
 - **A cell is always one cell.** A view that shows more cells than `maxCells` still asks the source for single
   cells; the stream has no coarser level to fall back to.
+- **A readout of `stats()` follows `subscribe`, not the scene.** A cell's nodes reach the scene before the stream
+  counts the cell, and a cell with no nodes changes the scene not at all, so a scene subscription can render the
+  new nodes beside the old cell count and never hear an empty cell land.
 - **The stream's edits are not the user's.** It adds and removes inside `scene.untracked` and
   `scene.unlocked`: nothing reaches history, and a lock neither keeps a cell's nodes out nor keeps dropped ones
   in. If one `add` of a cell throws, every add of that cell is taken back, and the load counts as failed.
@@ -111,9 +115,11 @@ from `<SceneCanvas onViewChange>`, and once with the first view.
   already is.
 - The stream is made in an effect, not during render. Before the effect runs, `update` only remembers the
   view and `stats()` answers zeros.
+- `subscribe` on the returned handle hears whichever stream is live: a listener added once keeps hearing
+  through a StrictMode rerun and a new `source`.
 
 ## Read from
 
 `packages/core/src/core/stream/streamScene.ts`, `packages/core/src/core/stream/useSceneStream.ts`,
 `packages/core/src/barrel/canvas.ts` (the exports), and `packages/tiles/src/stream.ts` and
-`packages/tiles/src/scheme.ts` for the load order and the bound (2026-12-12).
+`packages/tiles/src/scheme.ts` for the load order and the bound (2026-12-24).

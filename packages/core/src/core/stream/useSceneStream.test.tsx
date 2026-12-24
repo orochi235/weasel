@@ -80,4 +80,29 @@ describe('useSceneStream', () => {
     expect(scene.get(asNodeId('n0_0'))).toBeUndefined();
     expect(scene.get(asNodeId('o0_0'))).toBeDefined();
   });
+
+  it('keeps its subscribers through a StrictMode rerun and a new source', async () => {
+    const { scene } = countedScene();
+    const other: SceneSource<Data, 'main', RectPose> = { cellSize: 100, load: async () => [] };
+    let stream: SceneStream | null = null;
+    const Probe = ({ src }: { src: SceneSource<Data, 'main', RectPose> }) => { stream = useSceneStream(scene, src, { margin: 0 }); return null; };
+    const { rerender } = render(<StrictMode><Probe src={source} /></StrictMode>);
+    let heard = 0;
+    const off = stream!.subscribe(() => { heard++; });
+    await act(async () => {
+      stream!.update(VIEW, DIMS);
+      for (let k = 0; k < 5; k++) await flush();
+    });
+    expect(heard).toBeGreaterThan(0);
+    rerender(<StrictMode><Probe src={other} /></StrictMode>);
+    const next = stream!;
+    heard = 0;
+    await act(async () => {
+      next.update({ x: 300, y: 0, scale: { x: 1, y: 1 } }, DIMS);
+      for (let k = 0; k < 5; k++) await flush();
+    });
+    expect(heard).toBeGreaterThan(0);
+    expect(next.stats().cells).toBeGreaterThan(0);
+    off();
+  });
 });
