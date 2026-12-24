@@ -1,8 +1,8 @@
 /** The pen's rubber band and close hint, trailing the `pointer` dep while a path is in progress. */
-import { snapMods, type ModifierState, type PointSnap } from '@weasel-js/core';
-import { matchModifiers } from '@weasel-js/gestures';
+import { snapMods, type PointSnap } from '@weasel-js/core';
 import type { ActionDeps } from '@weasel-js/routing';
 import { createPointerFollower } from '@weasel-js/editing';
+import { keysMatch } from '../shared/keysMatch';
 import { canFinishByClick, FINISH_CLICK_MODS } from './penScratch';
 import { NO_KEYS, placeAt } from './penTargets';
 import type { PenScratch } from './usePenTool';
@@ -14,10 +14,6 @@ export interface PenTrail {
   update(deps: ActionDeps): void;
   stop(): void;
 }
-
-/** Whether a click with `keys` held finishes the path open, wherever it lands. */
-const clickFinishes = (s: PenScratch, keys: ModifierState): boolean => canFinishByClick(s)
-  && matchModifiers({ altKey: keys.alt, ctrlKey: keys.ctrl, metaKey: keys.meta, shiftKey: keys.shift }, FINISH_CLICK_MODS);
 
 /** Keeps `s.cursor` and `s.closeHintActive` on where a press at the pointer
  *  would land (`placeAt`), the hint off while a click would finish the path
@@ -46,7 +42,7 @@ export function createPenTrail(s: PenScratch, snaps: PointSnap, closePx: () => n
       : null;
     if (!snapped) snaps.stop();
     s.cursor = !at ? null : landing ? { x: landing.x, y: landing.y } : { ...at.world };
-    s.closeHintActive = landing !== null && landing.closes && !clickFinishes(s, keys);
+    s.closeHintActive = landing !== null && landing.closes && !(canFinishByClick(s) && keysMatch(keys, FINISH_CLICK_MODS));
     repaint();
   };
   return {

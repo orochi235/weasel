@@ -7,6 +7,7 @@ import { boundsOfPath, isSpiroKind, withinPxRadius, type SpiroKind, type SpiroPo
 import { defineTool, pointSnap, commitSelectionFrom, snapMods, type Tool } from '@weasel-js/core';
 import { PEN_CLOSE_HIT_PX } from '../pen/penPreviewLayer';
 import { icon } from '../icons.gen';
+import { keysMatch } from '../shared/keysMatch';
 import { createSpiroPreviewLayer, type SpiroPreviewState } from './spiroPreviewLayer';
 import { spiroNodeData } from './spiroShape';
 import type {} from '../actionParamSchema';
@@ -39,6 +40,9 @@ interface SpiroActionsHost {
 
 const NO_KEYS: ModifierState = { alt: false, ctrl: false, meta: false, shift: false };
 
+/** What the click that finishes the curve open is held with. */
+const FINISH_CLICK_MODS = { mod: true, shift: 'optional' } as const;
+
 /** The spiro tool's actions, and `discard`, which drops every point placed and
  *  ends the cursor's pointer follow and snap session. Each point placed, and the
  *  cursor, snaps through the `snap` dep's `point` sessions about the point placed before. */
@@ -60,9 +64,10 @@ function spiroActions(host: SpiroActionsHost): { actions: Action[]; discard(): v
     if (scratch.points.length === 0) follower.unfollow();
     const at = scratch.points.length > 0 ? follower.pointer()?.get() ?? null : null;
     if (!at) snaps.stop();
-    const p = at ? snaps.trail(followed?.snap, at.world, at.viewId, scratch.points.at(-1), snapMods({ modifiers: follower.held()?.get() ?? NO_KEYS })) : null;
+    const keys = follower.held()?.get() ?? NO_KEYS;
+    const p = at ? snaps.trail(followed?.snap, at.world, at.viewId, scratch.points.at(-1), snapMods({ modifiers: keys })) : null;
     scratch.cursor = p ? { ...p, kind: 'smooth' } : null;
-    scratch.closeHint = p !== null && nearFirst(p.x, p.y);
+    scratch.closeHint = p !== null && nearFirst(p.x, p.y) && !keysMatch(keys, FINISH_CLICK_MODS);
     host.repaint();
   };
   const commit = (deps: ActionDeps, closed: boolean): void => {
@@ -181,7 +186,7 @@ export function useSpiroTool(options: UseSpiroToolOptions = {}): Tool {
     bindings: [
       { spec: { kind: 'click', mods: { shift: 'optional' } }, actionId: 'spiro.placePoint', opts: { id: 'spiro.placePoint' } },
       { spec: { kind: 'click', mods: { alt: true, shift: 'optional' } }, actionId: 'spiro.placePoint', opts: { id: 'spiro.placeCorner', params: { kind: 'corner' } } },
-      { spec: { kind: 'click', mods: { mod: true, shift: 'optional' } }, actionId: 'spiro.finish', opts: { id: 'spiro.finish.click' } },
+      { spec: { kind: 'click', mods: FINISH_CLICK_MODS }, actionId: 'spiro.finish', opts: { id: 'spiro.finish.click' } },
       { spec: { kind: 'doubleClick', mods: { shift: 'optional', alt: 'optional' } }, actionId: 'spiro.finish', opts: { id: 'spiro.finish.doubleClick', params: { viaDoubleClick: true } } },
       { spec: { kind: 'key', key: 'Enter' }, actionId: 'spiro.finish', opts: { id: 'spiro.finish.key' } },
       { spec: { kind: 'key', key: 'Backspace' }, actionId: 'spiro.removeLast', opts: { id: 'spiro.removeLast' } },
