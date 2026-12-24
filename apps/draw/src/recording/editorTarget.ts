@@ -44,7 +44,7 @@ export function editorRecordingParts(
       machine.enterMode(mode.id, { targetId: mode.target ?? null });
       return true;
     },
-    journalOpen: () => scene.history.activeJournal() !== null,
+    journalOpen: () => scene.history.activeJournal?.() != null,
     pairHistory: () => pairHistory(scene),
     restoreHistory: (paired) => {
       const outcome = restorePairedHistory(scene, paired);

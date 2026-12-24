@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { ActionsProvider } from '@weasel-js/routing/react';
-import type { Action } from '@weasel-js/routing';
+import { ActionDisabledReason, type Action } from '@weasel-js/routing';
 import { pref, type PrefGroup } from '@weasel-js/prefs';
 import { MenuBar } from './MenuBar';
 import { menuBarTitles } from './menuBarTitles';
@@ -600,7 +600,7 @@ describe('an open MenuBar menu nothing in it has written', () => {
   it('redraws when an action is registered again, enabled', () => {
     const tree = (enabled: boolean) => (
       <ActionsProvider>
-        <RegisterActions actions={[{ ...ACTIONS[0]!, enabled: () => enabled }, ACTIONS[1]!]} />
+        <RegisterActions actions={[{ ...ACTIONS[0]!, enabled: () => enabled || ActionDisabledReason.NotApplicable }, ACTIONS[1]!]} />
         <MenuBar schema={schema} values={{ on: false }} />
       </ActionsProvider>
     );

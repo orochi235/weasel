@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
 import { ActionsProvider, useCommand } from '@weasel-js/routing/react';
 import type { PrefGroup } from '@weasel-js/prefs';
-import type { Action } from '@weasel-js/routing';
+import { ActionDisabledReason, type Action } from '@weasel-js/routing';
 import { RegisterAction } from '@weasel-js/routing/testing/registerAction';
 import { BarMenu } from './BarMenu';
 import { RunScope } from '../Run';
@@ -216,7 +216,7 @@ describe('an open BarMenu nothing in it has written', () => {
   });
 
   it('redraws when an action is registered again, enabled', async () => {
-    const open = (enabled: boolean): Action => ({ id: 'file.open', label: 'Open', enabled: () => enabled, invoker: { timing: 'immediate', run: () => {} } });
+    const open = (enabled: boolean): Action => ({ id: 'file.open', label: 'Open', enabled: () => enabled || ActionDisabledReason.NotApplicable, invoker: { timing: 'immediate', run: () => {} } });
     const both: PrefGroup = {
       ...FILE,
       children: {
