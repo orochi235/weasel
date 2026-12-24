@@ -15,6 +15,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { registryFontSource } from './fonts/fontSource';
+import { latin1 } from './latin1';
 import { checkPdf } from './pdfCheck.fixture';
 import { isDict, type Name, readContent, type Ref, Str, textOf, type Value } from './pdfReader.fixture';
 import { runs, tally, timeoutFor } from './pbt.fixture';
@@ -54,7 +55,7 @@ function readBack(pdf: Pdf): { text: string; pieces: { text: string; lang: strin
   const maps = new Map<number, Map<number, string>>();
   for (const [id, o] of pdf.objects) {
     if (!isDict(o.value) || (o.value.Subtype as Name | undefined)?.value !== 'Type0') continue;
-    const cmap = String.fromCharCode(...pdf.objects.get((o.value.ToUnicode as Ref).id)!.stream!.data);
+    const cmap = latin1(pdf.objects.get((o.value.ToUnicode as Ref).id)!.stream!.data);
     const m = new Map<number, string>();
     for (const e of cmap.matchAll(/^<([0-9A-F]{4})> <([0-9A-F]+)>$/gm)) m.set(parseInt(e[1]!, 16), String.fromCharCode(...e[2]!.match(/..../g)!.map((h) => parseInt(h, 16))));
     maps.set(id, m);

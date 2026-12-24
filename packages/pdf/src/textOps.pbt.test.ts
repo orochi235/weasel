@@ -13,6 +13,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { registryFontSource } from './fonts/fontSource';
+import { latin1 } from './latin1';
 import { checkPdf } from './pdfCheck.fixture';
 import { isDict, type Name, readContent, type Ref, Str, type Value } from './pdfReader.fixture';
 import { runs, stroke, tally, timeoutFor } from './pbt.fixture';
@@ -80,7 +81,7 @@ function readings(pdf: ReturnType<typeof checkPdf>['pdf']): Map<string, Map<numb
   for (const [id, o] of pdf.objects) {
     const v = o.value;
     if (!isDict(v) || (v.Subtype as Name | undefined)?.value !== 'Type0') continue;
-    const cmap = String.fromCharCode(...pdf.objects.get((v.ToUnicode as Ref).id)!.stream!.data);
+    const cmap = latin1(pdf.objects.get((v.ToUnicode as Ref).id)!.stream!.data);
     const m = new Map<number, string>();
     for (const e of cmap.matchAll(/^<([0-9A-F]{4})> <([0-9A-F]+)>$/gm)) {
       m.set(parseInt(e[1]!, 16), String.fromCharCode(...e[2]!.match(/..../g)!.map((h) => parseInt(h, 16))));
@@ -100,7 +101,7 @@ describe('writeText', () => {
         const maps = readings(pdf);
         const page = [...pdf.objects.values()].find((o) => isDict(o.value) && (o.value.Type as Name | undefined)?.value === 'Page')!.value as Record<string, Value>;
         const fonts = (page.Resources as Record<string, Value>).Font as Record<string, Ref> | undefined;
-        const content = String.fromCharCode(...pdf.objects.get((page.Contents as Ref).id)!.stream!.data);
+        const content = latin1(pdf.objects.get((page.Contents as Ref).id)!.stream!.data);
         let font: Map<number, string> | undefined;
         let read = '';
         for (const { op, args } of readContent(Uint8Array.from(content, (c) => c.charCodeAt(0)))) {
