@@ -14,7 +14,7 @@ import { scrolledFrames, viewPoseAdapter } from 'core/scene/scrollOffsets';
 import { definesFrame, effectivePose } from 'core/scene/effectivePose';
 import { hiddenAtOrAbove } from 'core/scene/nodeGates';
 import { sceneAncestors } from 'core/scene/inheritedPaint';
-import { nodeAsShown, withShownData } from 'core/scene/nodeAsShown';
+import { nodeAsShown, shownGateSource, withShownData } from 'core/scene/nodeAsShown';
 import type { RemovedNode } from 'core/scene/poseWrites';
 import type { Node, NodeId, Scene } from 'core/scene/types';
 import type { Departures } from '../../animation/departures';
@@ -22,8 +22,9 @@ import { copyLevels, type CopyLevel } from '../copiesAbove';
 import { ghostCommands, sceneGhostCtx, slotDrawnPoseOf, underCopiesAbove, type GhostNode } from '../ghostTree';
 import { isCustomEntry, type LayersMap } from '../layerSlots';
 
-/** A removed node with the data it was shown by, the same object every frame so what is memoized on it holds. */
-const shownAsRemoved = createPart((r: RemovedNode<unknown, object>): object => withShownData(r.node, r.data));
+/** A removed node with the data and the flag it was shown by, the same object every frame so what is memoized on it holds. */
+const shownAsRemoved = createPart((r: RemovedNode<unknown, { data?: unknown }>): object =>
+  withShownData(r.hidden === undefined ? r.node : { ...r.node, hidden: r.hidden }, 'data' in r ? r.data : r.node.data));
 
 /** Where a removal's parent last placed it, and what of the containers above it the ghost reads. */
 interface Held<TNode, TPose> {
@@ -72,7 +73,7 @@ function ghostMaker<TData, TLayer extends string, TPose>(scene: Scene<TData, TLa
       : r.scroll && scrollBy ? scrollBy(pose, r.scroll) : pose;
     const alpha = fade * (r.alpha ?? 1);
     return {
-      node: 'data' in r ? shownAsRemoved(r as RemovedNode<unknown, object>) as N : r.node,
+      node: 'data' in r || r.hidden !== undefined ? shownAsRemoved(r as RemovedNode<unknown, { data?: unknown }>) as N : r.node,
       pose,
       alpha: alpha === 1 ? undefined : alpha,
       children: r.children.length === 0 ? NONE : r.children.map((c) => ghostOf(c, frame !== null ? compose(frame, c.pose) : c.pose, frame, fade)),
@@ -111,7 +112,7 @@ export function useDepartureGhostLayer<TData, TLayer extends string, TPose>(args
         for (const { removal, pose, alpha } of leaving) {
           const parent = removal.parent !== null && sc.get(removal.parent) ? removal.parent : null;
           // As the scene paints it: nothing under a hidden container still in the scene.
-          if (hiddenAtOrAbove(sc, parent)) continue;
+          if (hiddenAtOrAbove(shownGateSource(sc), parent)) continue;
           // A parent that leaves during the glide leaves its child where, and as, it last drew it.
           const held: Held<N, TPose> = parent === null ? placed.get(removal) ?? NOTHING_ABOVE : heldUnder(sc, parent, poseOf);
           if (parent !== null) placed.set(removal, held);

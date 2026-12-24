@@ -50,6 +50,11 @@ describe('the cropped image form', () => {
     expect(nodes.every((n) => n.kind !== 'image')).toBe(true);
   });
 
+  it.each([['x', '.25'], ['y', '.25'], ['width', '.5'], ['height', '.5']])('reads as an ordinary group once the picture is given another %s', (name, value) => {
+    const moved = VIEWPORT.replace(/<image [^>]*>/, (img) => img.replace(new RegExp(` ${name}="[^"]*"`), ` ${name}="${value}"`));
+    expect(parse(`<g data-weasel-image="true">${moved}</g>`).nodes).toMatchObject([{ kind: 'group' }]);
+  });
+
   it('still reads back as one image under the mirror the exporter writes', () => {
     const { nodes } = parse(`<g data-weasel-image="true">${VIEWPORT.replace('<image ', '<image transform="matrix(-1 0 0 1 0.5 0)" ')}</g>`);
     expect(nodes).toMatchObject([{ kind: 'image', flipX: true }]);

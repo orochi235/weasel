@@ -61,7 +61,8 @@ function removalView<TData, TLayer extends string, TPose>(
       return {
         node, pose: effectivePose(source, node),
         ...(scroll ? { scroll } : {}),
-        ...(shown !== node ? { data: shown.data } : {}),
+        ...(shown.data !== node.data ? { data: shown.data } : {}),
+        ...(shown.hidden !== node.hidden ? { hidden: shown.hidden === true } : {}),
         ...(alpha !== undefined && alpha !== 1 ? { alpha } : {}),
       };
     },

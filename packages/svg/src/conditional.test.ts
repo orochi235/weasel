@@ -39,4 +39,40 @@ describe('conditional processing', () => {
   it('leaves out an element outside a <switch> whose conditions fail', () => {
     expect(parse('<rect systemLanguage="zz" width="1" height="1"/><rect width="1" height="1"/>').nodes).toHaveLength(1);
   });
+
+  const FAILS = '<rect systemLanguage="zz" width="9" height="9"/>';
+
+  it('leaves it out of a clip, which then hides all it clips', () => {
+    const { nodes } = parse(`<clipPath id="c">${FAILS}</clipPath><rect width="5" height="5" clip-path="url(#c)"/>`);
+    expect((nodes[0] as SvgGroupNode).clip).toMatchObject({ width: 0, height: 0 });
+  });
+
+  it('leaves it out of a marker and a pattern', () => {
+    const marker = `<marker id="m">${FAILS}<x:a xmlns:x="urn:x"/><path d="M0 0H3V3Z"/></marker><path d="M0 0H9" stroke="red" marker-end="url(#m)"/>`;
+    const drawn = parse(marker);
+    expect(drawn.warnings).toEqual([]);
+    expect(JSON.stringify(drawn.nodes)).not.toMatch(/9 0 9 9|M0 0H9V9/);
+    const picture = '<image href="data:image/png;base64,AA==" width="4" height="4" preserveAspectRatio="none"/>';
+    const pattern = `<pattern id="p" width="4" height="4" patternUnits="userSpaceOnUse"><title>t</title>${FAILS}${picture}</pattern><rect width="5" height="5" fill="url(#p)"/>`;
+    expect(JSON.stringify(parse(pattern).nodes[0])).toContain('"kind":"image"');
+  });
+
+  it.each([
+    ['another namespace\'s element', '<x:note xmlns:x="urn:x">Source</x:note>'],
+    ['a <title>', '<title>Source</title>'],
+    ['a failing tspan', '<tspan systemLanguage="zz">Source</tspan>'],
+    ['an animation', '<animate attributeName="x" to="3" dur="1s"/>'],
+  ])('leaves %s out of a text and its lists', (_, extra) => {
+    const plain = parse('<text y="9" dx="0 1 2 3">He<tspan dx="0 4">ll</tspan>o</text>');
+    for (const body of [
+      `<text y="9" dx="0 1 2 3">${extra}He<tspan dx="0 4">ll</tspan>o</text>`,
+      `<text y="9" dx="0 1 2 3">He${extra}<tspan dx="0 4">l${extra}l</tspan>o${extra}</text>`,
+    ]) {
+      const read = parse(body);
+      expect(read.nodes[0]).toMatchObject({ text: 'Hello' });
+      expect((read.nodes[0] as { width: number }).width).toBe((plain.nodes[0] as { width: number }).width);
+      expect(read.warnings.filter((w) => /not supported|read as that/.test(w))).toEqual([]);
+    }
+    expect(parse(`<text y="9">Hello${extra}</text>`).nodes[0]).toMatchObject({ text: 'Hello' });
+  });
 });

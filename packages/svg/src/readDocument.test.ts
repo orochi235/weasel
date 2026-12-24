@@ -39,3 +39,23 @@ describe('deeply nested metadata', () => {
     expect(out.documentMeta!.app!.elements!.a[0].children!.a[0].children!.a[0].text).toBe('leaf');
   });
 });
+
+describe('the scene vocabulary beside the namespaces a caller names', () => {
+  const doc = '<svg xmlns="http://www.w3.org/2000/svg" xmlns:s="urn:weasel-js:scene" s:pages="2"><rect width="1" height="1" s:locked="true"/></svg>';
+  const own = parseSvg(doc);
+
+  it.each([
+    ['another prefix for its URI', { scene: 'urn:weasel-js:scene' }],
+    ['its prefix for another URI', { wzs: 'urn:app' }],
+  ])('is read under its own prefix, and warned of, given %s', (_, namespaces) => {
+    const out = parseSvg(doc, { namespaces });
+    expect(own.documentMeta).toEqual({ wzs: { attrs: { pages: '2' } } });
+    expect(out.documentMeta).toEqual(own.documentMeta);
+    expect(out.nodes).toEqual(own.nodes);
+    expect(out.warnings).toEqual([expect.stringContaining('namespaces: ')]);
+  });
+
+  it('is named again without a warning', () => {
+    expect(parseSvg(doc, { namespaces: { wzs: 'urn:weasel-js:scene' } }).warnings).toEqual([]);
+  });
+});

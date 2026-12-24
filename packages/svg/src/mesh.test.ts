@@ -2,7 +2,11 @@ import { describe, it, expect } from 'vitest';
 import { parseSvg } from './parse';
 import { serializeSvg } from './serialize';
 import { seedMeshPatch } from '@weasel-js/core/mesh';
-import type { SvgNode } from './types';
+import { poseFrameOf, registerNodeShape } from '@weasel-js/core';
+import { boundsOfPath, rotateAboutPoint, type Path } from '@weasel-js/geom';
+import { svgNodesFromKit, type SvgKitPose } from './fromKit';
+import { applyMatrix, parseTransform } from './transform';
+import type { Matrix, SvgGroupNode, SvgNode, SvgPathNode } from './types';
 
 const MESH = seedMeshPatch('#e2574cff');
 
@@ -20,6 +24,66 @@ function paintOf(svg: string): Record<string, unknown> {
   if (!paint) throw new Error('no paint parsed');
   return paint;
 }
+
+const centerOf = (path: Path): [number, number] => {
+  const b = boundsOfPath(path);
+  return [b.x + b.width / 2, b.y + b.height / 2];
+};
+type Point = { x: number; y: number };
+const pointsOf = (fill: unknown): Point[] => (fill as { paint: typeof MESH }).paint.patches.flatMap((p) => [...p.points]);
+const colorsOf = (fill: unknown) => (fill as { paint: typeof MESH }).paint.patches.map((p) => p.colors);
+const expectPoints = (got: readonly Point[], want: readonly Point[]): void => {
+  expect(got).toHaveLength(want.length);
+  got.forEach((p, i) => { expect(p.x).toBeCloseTo(want[i].x, 3); expect(p.y).toBeCloseTo(want[i].y, 3); });
+};
+
+describe('a mesh gradient under a transform', () => {
+  const leafOf = (nodes: readonly SvgNode[]): SvgPathNode => (nodes[0].kind === 'group' ? leafOf(nodes[0].children) : nodes[0] as SvgPathNode);
+  const TRANSFORMS = ['translate(100 0)', 'rotate(30)', 'rotate(90)', 'skewX(20)', 'scale(-1 1)', 'scale(3 0.5)'];
+  /** Where each point of the seed mesh, on the 10-unit square, lands. */
+  const landed = (transform: string): Point[] => pointsOf({ paint: MESH }).map((p) => applyMatrix(parseTransform(transform), p.x * 10, p.y * 10));
+  const inWorld = { ...MESH, units: 'world' as const, patches: MESH.patches.map((p) => ({ ...p, points: p.points.map((q) => ({ x: q.x * 10, y: q.y * 10 })) })) };
+
+  it.each(TRANSFORMS)('in user space, moves with the shape it fills under %s', (transform) => {
+    const svg = serializeSvg(meshSquare(inWorld)).replace('<path ', `<path transform="${transform}" `);
+    const leaf = leafOf(parseSvg(svg).nodes);
+    const turn = leaf.rotation ? rotateAboutPoint(...centerOf(leaf.path), leaf.rotation) : [1, 0, 0, 1, 0, 0] as const;
+    expectPoints(pointsOf(leaf.fill).map((p) => applyMatrix(turn as Matrix, p.x, p.y)), landed(transform));
+    expect(colorsOf(leaf.fill)).toEqual(MESH.patches.map((p) => p.colors));
+  });
+
+  it.each(TRANSFORMS)('in user space, set on a group under %s, moves with what inherits it', (transform) => {
+    const [def] = /<wzl:meshGradient[\s\S]*<\/wzl:meshGradient>/.exec(serializeSvg(meshSquare(inWorld)))!;
+    const { nodes } = parseSvg(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:wzl="urn:weasel-js:svg"><defs>${def}</defs><g fill="url(#grad0)" transform="${transform}"><path d="M0 0H10V10H0Z"/></g></svg>`);
+    const group = nodes[0] as SvgGroupNode;
+    expectPoints(pointsOf(group.fill), landed(transform));
+    expectPoints(pointsOf(leafOf(nodes).fill), landed(transform));
+  });
+
+  it.each(TRANSFORMS)('sized to its shape, lands where its shape takes it under %s', (transform) => {
+    const svg = serializeSvg(meshSquare()).replace(/(<path [^>]*)\/>/, `<g transform="${transform}">$1/></g>`);
+    const leaf = leafOf(parseSvg(svg).nodes);
+    const b = boundsOfPath(leaf.path);
+    const { units } = (leaf.fill as unknown as { paint: typeof MESH }).paint;
+    const drawn = pointsOf(leaf.fill).map((p) => (units === 'bounds' ? { x: b.x + p.x * b.width, y: b.y + p.y * b.height } : p));
+    expectPoints(drawn, landed(transform));
+  });
+
+  it('in the document\'s space, stays put on a turned node a painter of the app\'s own draws', () => {
+    const release = registerNodeShape<unknown, SvgKitPose>({
+      id: 'test:mesh', matches: (node) => (node.kind as string) === 'mesh-blob',
+      paint: (_node, pose) => [{ kind: 'path', path: { kind: 'rect', x: pose.x, y: pose.y, width: pose.width, height: pose.height }, fill: { paint: inWorld as never } }],
+    });
+    try {
+      const pose = { x: 10, y: 20, width: 40, height: 20, rotation: 0.5 };
+      const [out] = svgNodesFromKit({ roots: ['a'], childrenOf: () => [], get: () => ({ kind: 'mesh-blob', data: {}, pose }) });
+      const frame = poseFrameOf(pose)!;
+      expectPoints(pointsOf(leafOf([out!]).fill).map((p) => applyMatrix(frame as Matrix, p.x, p.y)), pointsOf({ paint: inWorld }));
+    } finally {
+      release();
+    }
+  });
+});
 
 describe('mesh gradients in SVG', () => {
   it('writes the kind own def, with the namespace declared', () => {

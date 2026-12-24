@@ -17,6 +17,15 @@ function drafts(body: string) {
 const RECT = '<rect x="0" y="0" width="10" height="10"/>';
 
 describe('importing a group’s paint', () => {
+  it('keeps a ramp a nested viewport resolves apart from the group’s as the shape’s own', () => {
+    const read = (width: string) => parseSvg(`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><linearGradient id="r" gradientUnits="userSpaceOnUse" x2="${width}">`
+      + '<stop stop-color="red"/><stop offset="1"/></linearGradient><g fill="url(#r)" stroke="url(#r)"><svg width="50" height="50"><rect width="9" height="9"/></svg></g></svg>');
+    const leaf = (width: string) => (read(width).nodes[0] as SvgGroupNode).children[0] as SvgPathNode;
+    expect(leaf('100%').inherits).toBeUndefined();
+    expect(leaf('100%').fill).toMatchObject({ paint: { to: { x: 50 } } });
+    expect(leaf('60').inherits).toEqual({ fill: true, stroke: true });
+  });
+
   it('leaves a shape whose pathLength measures its dashes a stroke of its own, through a round trip', () => {
     const body = '<g stroke="#ff0000" stroke-dasharray="2 2"><path d="M0 0H100" pathLength="10"/><path d="M0 0H100" pathLength="0"/><path d="M0 0H100" pathLength="100"/></g>';
     const read = (xml: string) => (parseSvg(xml).nodes[0] as SvgGroupNode).children as SvgPathNode[];

@@ -41,8 +41,8 @@ export const statesLines = (tspan: Element): boolean => tspan.hasAttribute(LINES
 /** Where a line opens other than at the text's `x`, and the attributes that anchor it there. */
 export interface LineStart { x: number; attrs: readonly string[] }
 
-/** A run's text, and its `<tspan>`'s attributes or `null` for bare text. */
-export interface LinePiece { text: string; attrs: readonly string[] | null }
+/** A run's text, and its `<tspan>`'s attributes or `null` for bare text; `tspan` holds those bare text takes where a line it opens needs one. */
+export interface LinePiece { text: string; attrs: readonly string[] | null; tspan?: readonly string[] }
 
 /**
  * The body of a `<text>`: each piece as a `<tspan>`, split wherever its text
@@ -94,7 +94,7 @@ export function linesXml(
       }
       if (text === '') return;
       const attrs = [...(piece.attrs ?? []), ...lineAttrs()];
-      out += piece.attrs === null && attrs.length === 0 ? escapeText(text) : tspan(attrs, text);
+      out += piece.attrs === null && attrs.length === 0 ? escapeText(text) : tspan([...(piece.tspan ?? []), ...attrs], text);
       wrote = true;
     });
   }
@@ -212,10 +212,6 @@ export class LineTracker {
     return Math.abs(lineHeight - DEFAULT_LINE_HEIGHT) < 1e-6 ? undefined : lineHeight;
   }
 }
-
-/** Whether `el` holds no element, only text. */
-export const holdsOnlyText = (el: Element): boolean =>
-  !Array.from(el.childNodes).some((child) => child.nodeType === 1 /* ELEMENT_NODE */);
 
 /** Whether two runs differ in nothing but their text. */
 function sameStyle(a: StyledRun, b: StyledRun): boolean {

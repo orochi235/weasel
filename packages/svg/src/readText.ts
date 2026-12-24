@@ -7,6 +7,7 @@ import {
 } from '@weasel-js/text';
 import { multiply, isIdentity } from './transform';
 import { transformOf } from './cssGeometry';
+import { leftOutOfText } from './hiddenElement';
 import { ownOf } from './own';
 import { anchorOffset } from './textAnchor';
 import { placeNode } from './placeBox';
@@ -71,6 +72,7 @@ function estimatedWidth(runs: readonly StyledRun[], fontSize: number): number {
 /** The first absolute `font-size` a descendant of `el` sets, above zero. */
 function firstRunSize(el: Element): number | undefined {
   for (const e of Array.from(el.getElementsByTagName('*'))) {
+    if (leftOutOfText(e)) continue;
     const size = ownValue(e, 'font-size')?.fontSize;
     if (size != null && size > 0) return size;
   }

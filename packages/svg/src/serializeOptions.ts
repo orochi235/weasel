@@ -23,7 +23,11 @@ export interface SerializeOptions {
    * loaded is written as live text, with a warning.
    */
   text?: SvgTextMode;
-  /** The root `viewBox`. Default: a tight bounding box around the nodes. */
+  /**
+   * The root `viewBox`. Default: a tight bounding box around the nodes, which leaves out whatever
+   * `decorate` adds or moves; a caller whose decoration moves artwork passes one that holds it. The
+   * animated writers' default also holds what their clip moves.
+   */
   viewBox?: Rect;
   /**
    * Called for what the document cannot carry the way weasel draws it: a
@@ -79,11 +83,13 @@ export interface SerializeOptions {
    */
   idPrefix?: string;
   /**
-   * Extra content for an animated document: a `<style>` body for the root, and
+   * Extra content for an animated document, none of it measured for the default `viewBox`: a `<style>` body for the root, and
    * per node id, attributes to add to its outermost element and children to
    * write inside it. `style` is escaped as text, and `childrenOf` is raw
-   * markup the caller is responsible for; attribute values are escaped. A node without an id is
-   * never asked. An `id` from `attrsOf` is left out, with a warning where it
+   * markup the caller is responsible for; attribute values are escaped. A node's id names all it
+   * draws: a path whose stroke other elements draw (a nib, per-vertex widths, an inner or outer
+   * stroke) is written with them in a `<g>` that has the id and the path's fill, and those elements
+   * state the stroke themselves. A node without an id is never asked. An `id` from `attrsOf` is left out, with a warning where it
    * differs: the node keeps its own, which its animations refer to.
    */
   decorate?: {

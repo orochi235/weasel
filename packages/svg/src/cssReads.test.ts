@@ -63,6 +63,23 @@ describe('shorthands and longhands', () => {
     expect(text('font-weight:bold;font:small-caps 12px Arial')).toMatchObject({ fontWeight: 'normal', fontVariantCaps: 'small-caps' });
   });
 
+  it.each([
+    'italic oblique 24px monospace', 'bold 700 24px monospace', 'condensed expanded 24px monospace',
+    'small-caps small-caps 24px monospace', 'normal normal normal normal normal 24px monospace', '24px/ monospace',
+  ])('drops the font shorthand %s', (font) => {
+    const { nodes, warnings } = read(`<text y="10" style="font:italic 18px serif;font:${font}">Hi</text>`);
+    expect(warnings).toEqual([expect.stringContaining('not a valid font')]);
+    expect((nodes[0] as SvgTextNode).style).toMatchObject({ fontStyle: 'italic', fontSize: 18, fontFamily: 'serif' });
+  });
+
+  it('reads a font shorthand\'s family as written', () => {
+    const font = (value: string) => (read(`<text y="10" style="font:${value}">Hi</text>`).nodes[0] as SvgTextNode).style;
+    expect(font("italic  16px   'Workshop  Sans',  serif")).toMatchObject({ fontStyle: 'italic', fontSize: 16, fontFamily: "'Workshop  Sans',  serif" });
+    expect(font("16px / 1.5 'A / B'")).toMatchObject({ fontSize: 16, fontFamily: "'A / B'" });
+    expect(font('normal normal normal normal 24px monospace')).toMatchObject({ fontSize: 24 });
+    expect(font('oblique 12deg bold 24px monospace')).toMatchObject({ fontSize: 24, fontWeight: 'bold' });
+  });
+
   it('reads the marker shorthand', () => {
     const { nodes } = read('<line x2="10" stroke="red" style="marker:url(#arrow)"/>');
     expect((nodes[0] as SvgPathNode).stroke).toMatchObject({ markerStart: 'arrow', markerMid: 'arrow', markerEnd: 'arrow' });

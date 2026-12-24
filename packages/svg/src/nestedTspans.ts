@@ -6,9 +6,9 @@
  * that gives one, as SVG reads them. Everything else the view reads is the
  * element's own, so the readers that place a tspan's run place a stretch's.
  */
-import { holdsOnlyText, LINES_ATTR } from './tspanLines';
+import { LINES_ATTR } from './tspanLines';
 import { tagOf } from './svgTag';
-import { undisplayed } from './hiddenElement';
+import { leftOutOfText } from './hiddenElement';
 import { KeptChars, preservesSpace } from './textWhitespace';
 import { emsPer } from './fontSize';
 import { nested } from './nestingLimit';
@@ -29,13 +29,21 @@ export interface TspanStretch {
 /** Whether `node` is text: a text node or a CDATA section, which XML reads as the same characters. */
 export const isCharacterData = (node: Node): boolean => node.nodeType === 3 || node.nodeType === 4;
 
-/** The text of `node` SVG lays out: its character data, less what an element under `display: none` holds and
+/** Whether `el` holds no element a text lays out, only text. */
+export const holdsOnlyText = (el: Element): boolean =>
+  !Array.from(el.childNodes).some((child) => child.nodeType === 1 && !leftOutOfText(child as Element));
+
+/** The text of `node` SVG lays out: its character data, less what an element {@link leftOutOfText} holds and
  *  what nests past the limit, which `onWarn` hears of. */
 export function shownText(node: Node, onWarn?: (m: string) => void): string {
   if (isCharacterData(node)) return node.textContent ?? '';
-  if (node.nodeType !== 1 || undisplayed(node as Element)) return '';
-  return nested(onWarn, () => Array.from(node.childNodes, (child) => shownText(child, onWarn)).join('')) ?? '';
+  if (node.nodeType !== 1 || leftOutOfText(node as Element)) return '';
+  return textIn(node as Element, onWarn);
 }
+
+/** The text of `el`'s children SVG lays out, as {@link shownText} reads each, whether or not `el` is displayed itself. */
+export const textIn = (el: Element, onWarn?: (m: string) => void): string =>
+  nested(onWarn, () => Array.from(el.childNodes, (child) => shownText(child, onWarn)).join('')) ?? '';
 
 /** The size an `em` in an element's own lists is of, where its document ancestors' is not. */
 export type SizeOf = (el: Element) => number;
@@ -108,11 +116,11 @@ function viewOf(el: Element, lists: Lists, text: string, first: boolean): Elemen
  * `sp`'s text as stretches, in order: `sp` itself whole when it holds only
  * text, otherwise each text child, and each tspan inside it read the same
  * way. Another element inside it is read as its text, and reported; one
- * under `display: none` is left out.
+ * {@link leftOutOfText} is not read.
  */
 export function tspanStretches(sp: Element, onWarn: (m: string) => void, sizeOf?: SizeOf): TspanStretch[] {
   if (holdsOnlyText(sp)) {
-    const text = sp.textContent ?? '';
+    const text = textIn(sp, onWarn);
     const relative = sizeOf && LISTS.some((name) => name !== 'rotate' && tokensOf(sp, name).some((t) => FONT_RELATIVE.test(t)));
     return [{ at: relative ? viewOf(sp, listsOf(sp, null, 0, sizeOf), text, true) : sp, chain: [sp], text }];
   }
@@ -124,7 +132,7 @@ export function tspanStretches(sp: Element, onWarn: (m: string) => void, sizeOf?
     // Its line count goes on its first stretch, where nothing of its text came before.
     let first = true;
     for (const child of Array.from(el.childNodes)) {
-      if (child.nodeType === 1 && undisplayed(child as Element)) continue;
+      if (child.nodeType === 1 && leftOutOfText(child as Element)) continue;
       const text = shownText(child, onWarn);
       const isTspan = child.nodeType === 1 && tagOf((child as Element)) === 'tspan';
       if (isTspan) {
@@ -151,7 +159,7 @@ export function tspanStretches(sp: Element, onWarn: (m: string) => void, sizeOf?
 
 /** How many of `el`'s shown characters `kept` keeps, each text read in the `xml:space` of the element it sits in. */
 function keptIn(kept: KeptChars, el: Element): number {
-  if (undisplayed(el)) return 0;
+  if (leftOutOfText(el)) return 0;
   return nested(undefined, () => {
     let n = 0;
     for (const child of Array.from(el.childNodes)) {

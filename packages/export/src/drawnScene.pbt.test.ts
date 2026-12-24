@@ -21,7 +21,7 @@ describe('the crop of a selection', () => {
     await fc.assert(fc.property(drawnSpec, fc.array(fc.nat(), { minLength: 1, maxLength: 3 }), (spec, at) => {
       const ids = [...new Set(at.map((k) => k % spec.nodes.length))];
       // The document as an export reads it: no overrides, no annotation layers, every node at full detail, off the grid.
-      const doc = without(spec, 'annotations', 'lod', 'faded', 'poseOverrides', 'dataOverrides', 'grid');
+      const doc = without(spec, 'annotations', 'lod', 'faded', 'poseOverrides', 'dataOverrides', 'hiddenOverrides', 'grid');
       // An export paints as the kit does, with nothing over a group's children.
       const atOrUnder = (of: readonly DrawnItem[]) => of.filter((t) => t.part !== 'over' && selfAndAbove(spec, t.i).some((k) => ids.includes(k)));
       const under = (of: readonly DrawnItem[]) => seenItems(spec, atOrUnder(of));

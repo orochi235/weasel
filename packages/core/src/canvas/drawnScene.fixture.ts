@@ -36,7 +36,12 @@ export interface DrawnNodeSpec extends NodeSpec {
   lod: { none: number; box: number } | null;
   poseOverride: Rect | null;
   dataOverride: boolean;
+  /** What an override shows its `hidden` as. */
+  hiddenOverride: boolean | null;
 }
+
+/** Whether `n`'s own flag hides it on screen. */
+export const hiddenNow = (n: Pick<DrawnNodeSpec, 'hidden' | 'hiddenOverride'>): boolean => n.hiddenOverride ?? n.hidden;
 
 /** A generated scene, and the view it is asked through. */
 export interface DrawnSpec {
@@ -81,6 +86,7 @@ function nodeFrom(int: DrawInt): DrawnNodeSpec {
     lod: oneIn(int, 4) ? { none: int(0, 30), box: int(31, 120) } : null,
     poseOverride: oneIn(int, 6) ? boxFrom(int) : null,
     dataOverride: oneIn(int, 6),
+    hiddenOverride: oneIn(int, 8) ? oneIn(int, 3) : null,
   };
 }
 
@@ -106,13 +112,14 @@ export function drawnSpecFrom(int: DrawInt): DrawnSpec {
 
 /** What a scene can do to a node's drawing, each of which {@link without} takes back out. */
 export const FEATURES = [
-  'hidden', 'hiddenLayers', 'strays', 'consumes', 'copies', 'clips', 'lod', 'faded', 'poseOverrides', 'dataOverrides',
+  'hidden', 'hiddenLayers', 'strays', 'consumes', 'copies', 'clips', 'lod', 'faded', 'poseOverrides', 'dataOverrides', 'hiddenOverrides',
   'parallax', 'composes', 'grid', 'badges', 'boxes', 'bare', 'annotations',
 ] as const;
 export type Feature = (typeof FEATURES)[number];
 
 const nodeEdits: Partial<Record<Feature, (n: DrawnNodeSpec) => DrawnNodeSpec>> = {
-  hidden: (n) => ({ ...n, hidden: false }),
+  hidden: (n) => ({ ...n, hidden: false, hiddenOverride: null }),
+  hiddenOverrides: (n) => ({ ...n, hiddenOverride: null }),
   consumes: (n) => ({ ...n, consumes: false }),
   copies: (n) => ({ ...n, copies: [] }),
   clips: (n) => ({ ...n, clip: false }),
@@ -234,9 +241,10 @@ export function buildDrawnScene(spec: DrawnSpec): DrawnScene {
   // Flags after every add: a lock refuses the edits that follow it.
   spec.nodes.forEach((n, i) => {
     if (n.hidden) scene.setHidden(nodeIdOf(i), true);
-    if (n.faded || n.poseOverride || n.dataOverride) {
+    if (n.faded || n.poseOverride || n.dataOverride || n.hiddenOverride !== null) {
       scene.overrides.set(nodeIdOf(i), {
         ...(n.faded ? { alpha: 0 } : {}),
+        ...(n.hiddenOverride !== null ? { hidden: n.hiddenOverride } : {}),
         ...(n.poseOverride ? { pose: n.poseOverride } : {}),
         ...(n.dataOverride ? { data: () => dataOf(n, i, true) } : {}),
       } as never);

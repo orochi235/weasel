@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { solid } from '@weasel-js/paint';
 import {
-  bitmapSrc, registerNodeShape, releaseImage, textCommand, textCommandFromRuns, type DrawCommand, type TextDrawCommand,
+  bitmapSrc, mat3, registerNodeShape, releaseImage, textCommand, textCommandFromRuns, type DrawCommand, type TextDrawCommand,
 } from '@weasel-js/core';
 import { loadFontOutlines, registerFontOutlines, type OutlineFace } from '@weasel-js/font';
 import { _resetFontOutlinesForTests, _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
@@ -10,6 +10,7 @@ import { resolveRuns, resolveTextStyle, toRuns } from '@weasel-js/text';
 import { _resetLayoutCacheForTests } from '@weasel-js/text/test-seams';
 import { svgNodesFromKit, type SvgKitPose, type SvgKitTree } from './fromKit';
 import { serializeSvg } from './serialize';
+import { applyMatrix } from './transform';
 import type { SvgGroupNode, SvgImageNode, SvgTextNode } from './types';
 
 const BARS: OutlineFace = {
@@ -83,6 +84,19 @@ describe("a painter's text command", () => {
     expect(text.text).toBe('E = MC2 BOLD');
     const faded = cmd.runs.map((r) => ({ ...r, fill: { paint: { ...r.fill!.paint, opacity: 0.5 } } }));
     expect(resolvedOf(text)).toEqual(faded);
+  });
+
+  it('takes a world gradient back through the group around it, on its fill and its stroke, so it lands where the canvas paints it', () => {
+    const world = { kind: 'linear-gradient' as const, units: 'world' as const, from: { x: 0, y: 0 }, to: { x: 100, y: 0 }, stops: [{ offset: 0, color: '#000000' }, { offset: 1, color: '#ffffff' }] };
+    const cmd = textCommandFromRuns(0, 0, [{ text: 'ab', stroke: { paint: world, width: 1 } }], { fontFamily: 'bars', fontSize: 20 }, 100, 40, undefined, { fill: { paint: world } });
+    const { nodes } = lowered([{ kind: 'group', transform: mat3.fromAffine([0, 2, -2, 0, 30, 40]), children: [cmd] }]);
+    const group = nodes[0] as SvgGroupNode;
+    const [run] = (group.children[0] as SvgTextNode).runs!;
+    for (const paint of [run!.fill!.paint, run!.stroke!.paint]) {
+      if (paint?.kind !== 'linear-gradient') throw new Error('expected a linear gradient');
+      const [from, to] = [paint.from, paint.to].map((p) => applyMatrix(group.transform!, p.x, p.y));
+      expect([from!.x, from!.y, to!.x, to!.y].map((v) => Math.round(v * 1e6) / 1e6 + 0)).toEqual([0, 0, 100, 0]);
+    }
   });
 
   it('with no box, spans the lines it lays out into, about its anchor', () => {

@@ -8,6 +8,7 @@ import { declaredOf } from './cascade';
 import {
   CSS_WIDE_KEYWORDS, readProperty, type InheritedPropertyName, type PropertyName, type PropertyValue, type ReadPropertyName, type Warn,
 } from './properties';
+import { readRatio } from './propertyLengths';
 import { instanceParentOf } from './useInstances';
 import type { UnreadOwn } from './unreadProperties';
 
@@ -15,6 +16,9 @@ import type { UnreadOwn } from './unreadProperties';
 export type OwnProperty = Exclude<PropertyName, InheritedPropertyName>;
 type ReadOwn = Exclude<ReadPropertyName, InheritedPropertyName>;
 type Rules<P extends string> = Readonly<Record<P, KeyRule>>;
+
+/** What every kind of element says of alike: the properties none reads, and `overflow`, which a marker alone reads. */
+type Shared = UnreadOwn | 'overflow';
 
 const NOT_HERE = { inert: 'applies to other elements' } as const;
 const IN_DEFS = { inert: 'says how a filter, mask or paint server is made, not how this is drawn' } as const;
@@ -34,7 +38,7 @@ const NOTHING = {
   'text-overflow': FLOWED, 'shape-inside': FLOWED, 'shape-subtract': FLOWED, 'shape-padding': FLOWED, 'shape-margin': FLOWED,
   'shape-image-threshold': FLOWED, 'inline-size': FLOWED,
   'will-change': { inert: 'a hint to a renderer about speed' }, 'user-select': { inert: 'what a pointer selects' }, 'touch-action': { inert: 'what a touch does' },
-} as const satisfies Rules<UnreadOwn>;
+} as const satisfies Rules<Shared>;
 
 const turned = (name: string) => ({ lost: `the CSS property ${name} is not read; what it moves is drawn unmoved` }) as const;
 const TRANSFORMS = {
@@ -50,7 +54,7 @@ const DRAWN = {
   'mix-blend-mode': { lost: 'mix-blend-mode is not read; everything is painted over what is under it' },
   'backdrop-filter': { lost: 'backdrop-filter is not read; what is behind is drawn unfiltered' },
   ...TRANSFORMS,
-} as const satisfies Rules<UnreadOwn>;
+} as const satisfies Rules<Shared>;
 
 const BACKGROUND = { lost: 'the background of the root <svg> is not read; the drawing has none', unless: (v) => /^transparent$/i.test(v.trim()) } as const satisfies KeyRule;
 
@@ -88,6 +92,12 @@ export const OWN = {
     ...DRAWN, ...NO_STOP, ...NO_LETTERS, 'opacity': 'read', 'display': 'read',
     'clip-path': { lost: 'clip-path inside a <marker> is not read; the marker is drawn unclipped' },
     'vector-effect': { lost: 'vector-effect inside a <marker> is not read; the marker\'s outline scales with it' },
+  },
+  marker: {
+    ...NOTHING, ...NO_STOP, ...NO_STROKE, ...NO_LETTERS, 'display': NOT_HERE, 'overflow': 'read',
+    'filter': DRAWN.filter, 'mask': DRAWN.mask, 'mask-image': DRAWN['mask-image'],
+    'opacity': { lost: 'opacity on a <marker> is not read; the marker is drawn at its shapes\' own', unless: (v) => readRatio(v.trim()) === 1 },
+    'clip-path': { lost: 'clip-path on a <marker> is not read; the marker is clipped to its viewport alone' },
   },
   patternImage: {
     ...DRAWN, ...NO_STOP, ...NO_STROKE, ...NO_LETTERS, 'opacity': 'read', 'display': 'read',

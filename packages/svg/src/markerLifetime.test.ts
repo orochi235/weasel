@@ -14,7 +14,7 @@ import { contentOf, docScene, pagedScene, reopened, saved, type DocScene } from 
 import type { SvgNode, SvgPathNode } from './types';
 
 const svgOf = (tip: string) => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">'
-  + `<defs><marker id="tip" refX="3" refY="2" orient="auto"><path d="${tip}" fill="#ff0000"/></marker></defs>`
+  + `<defs><marker id="tip" overflow="visible" refX="3" refY="2" orient="auto"><path d="${tip}" fill="#ff0000"/></marker></defs>`
   + '<path d="M10 10 L90 10" fill="none" stroke="#000" stroke-width="2" marker-end="url(#tip)"/></svg>';
 const SHORT = 'M0 0 L3 2 L0 4 Z';
 const LONG = 'M-5 0 L3 2 L-5 4 Z';

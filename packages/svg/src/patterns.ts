@@ -24,10 +24,13 @@ import { imageHref } from './readImage';
 import { exportedHref } from './bitmapHref';
 import { applyMatrix, formatMatrix, isIdentity, parseTransform, trimNumber } from './transform';
 import { tagOf } from './svgTag';
-import { deriveStyle, visibilityHides } from './cascade';
+import { visibilityHides } from './cascade';
 import { transformOf } from './cssGeometry';
 import { noteDropped } from './dropped';
+import { isPassedOver } from './hiddenElement';
+import { IGNORED_TAGS } from './lowerLeaf';
 import { ownOf } from './own';
+import { styleAt } from './styleAt';
 
 /** Collected pattern definitions, keyed by element id. */
 export type PatternTable = Map<string, Paint>;
@@ -154,7 +157,7 @@ function tileSpecIn(value: unknown): TilePatternSpec | null {
  * `none`, so one that is not, the default included, is warned about.
  */
 function readImagePattern(el: Element, onWarn?: (m: string) => void): ImagePatternPaint | null {
-  const children = Array.from(el.children);
+  const children = Array.from(el.children).filter((c) => !isPassedOver(c) && !IGNORED_TAGS.has(tagOf(c)));
   const img = children[0];
   if (children.length !== 1 || tagOf(img) !== 'image') return null;
   if (el.getAttribute('patternUnits') !== 'userSpaceOnUse') return null;
@@ -175,14 +178,14 @@ function readImagePattern(el: Element, onWarn?: (m: string) => void): ImagePatte
     onWarn?.(`<pattern id="${el.getAttribute('id')}"> <image> preserveAspectRatio is not modeled; the tile is filled stretched`);
   }
   noteDropped(img, 'patternImage');
-  const opacity = pictureOpacity(el, img);
+  const opacity = pictureOpacity(img);
   return { kind: 'image', src, width, height, ...readPlacement(el, onWarn), ...(opacity !== 1 ? { opacity } : {}) };
 }
 
 /** How opaque a pattern's one picture draws: its `opacity`, or 0 where it is not displayed or is hidden. */
-function pictureOpacity(pattern: Element, img: Element): number {
+function pictureOpacity(img: Element): number {
   if (ownOf(img, 'patternImage', 'display') === 'none') return 0;
-  if (visibilityHides(deriveStyle(deriveStyle({}, pattern), img))) return 0;
+  if (visibilityHides(styleAt(img))) return 0;
   return ownOf(img, 'patternImage', 'opacity') ?? 1;
 }
 

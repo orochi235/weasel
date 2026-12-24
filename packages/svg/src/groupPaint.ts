@@ -10,6 +10,7 @@ import { readPaint, readStroke, setsOwnFill, setsOwnStroke } from './readPaint';
 import { withNonFiniteDash } from './strokeOutlineSvg';
 import { isIdentity } from './transform';
 import type { GradientTable } from './readGradients';
+import { deepEqual } from '@weasel-js/registry';
 import type { Paint } from '@weasel-js/core';
 import type { Matrix, SvgGroupNode, SvgInherits, SvgPaint, SvgStroke } from './types';
 
@@ -60,16 +61,22 @@ const quiet = (): void => {};
 /**
  * What the content `el` draws through its `own` transform, a `<use>`'s copy or a nested `<svg>`'s children, still
  * takes from the group around it: no paint `el` sets, and no stroke `own` scales or paint placed in coordinates it moves,
- * which the content resolves differently from the group. `style` is `el`'s own.
+ * which the content resolves differently from the group. `style` is `el`'s own. `within` is the paint servers as the
+ * content sees them, where a viewport resolves its percentages apart from the group's `gradients`: a paint that reads
+ * differently through it is the content's own too.
  */
 export function contentPaintFrom(
-  el: Element, from: GroupPaintFrom, style: StyleContext, own: Matrix, gradients: GradientTable,
+  el: Element, from: GroupPaintFrom, style: StyleContext, own: Matrix, gradients: GradientTable, within = gradients,
 ): GroupPaintFrom {
   if (!from.fill && !from.stroke) return NO_GROUP_PAINT;
   const fill = from.fill ? readPaint(style, 'fill', gradients, quiet) : undefined;
   const stroke = from.stroke ? readStroke(style, gradients, quiet) : undefined;
   const taken = inheritsFrom(el, from, style, leafBakeOf(own, fill, stroke)).inherits;
-  return { fill: taken?.fill === true, stroke: taken?.stroke === true };
+  const same = (group: unknown, content: () => unknown): boolean => within === gradients || deepEqual(group, content());
+  return {
+    fill: taken?.fill === true && same(fill, () => readPaint(style, 'fill', within, quiet)),
+    stroke: taken?.stroke === true && same(stroke, () => readStroke(style, within, quiet)),
+  };
 }
 
 /**

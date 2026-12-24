@@ -49,6 +49,8 @@ export interface RemovedNode<TPose, TNode = unknown> {
   scroll?: ScrollOffset;
   /** The data an override showed it with, where one did; `node` holds the stored data. */
   data?: unknown;
+  /** Whether an override showed it hidden, where one said other than `node` does. */
+  hidden?: boolean;
   /** The opacity an override showed it at, where one did. */
   alpha?: number;
   children: readonly RemovedNode<TPose, TNode>[];

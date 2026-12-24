@@ -3,6 +3,7 @@
  * element's geometry was baked with, so the two stay registered.
  */
 import { isPatternPaint, paintToLocalUnits, type Paint, type StrokeNib, type VertexWidth } from '@weasel-js/core';
+import type { MeshGradientPaint } from '@weasel-js/core/mesh';
 import type { Rect } from '@weasel-js/geom';
 import type { Matrix, SvgPaint, SvgStroke } from './types';
 import { applyMatrix } from './transform';
@@ -45,7 +46,8 @@ export function fillThroughMatrix(
 ): Paint {
   if (isBoxRelative(fill)) return boundsThroughMatrix(fill, m, onWarn, box, scale);
   if (!isPlacedInCoordinates(fill)) return fill;
-  const at = (p: { x: number; y: number }): { x: number; y: number } => applyMatrix(m, p.x, p.y);
+  const at = (p: Point): Point => applyMatrix(m, p.x, p.y);
+  if (isMesh(fill)) return meshThrough(fill, at);
   if (isPatternPaint(fill)) {
     const [a, b, c, d] = fill.transform ?? [1, 0, 0, 1];
     const transform = [m[0] * a + m[2] * b, m[1] * a + m[3] * b, m[0] * c + m[2] * d, m[1] * c + m[3] * d] as const;
@@ -71,6 +73,16 @@ export function fillThroughMatrix(
   return fill;
 }
 
+/** Whether `paint` is a mesh gradient, a kind core registers rather than one of `Paint`'s own. */
+const isMesh = (paint: Paint): boolean => (paint.kind as string | undefined) === 'mesh-gradient';
+
+/** `fill`, a mesh gradient, with every point of its patches moved by `at`: exact for any affine map. One read from a
+ *  document may lack its patches, as the renderer allows. */
+function meshThrough(fill: Paint, at: (p: Point) => Point): Paint {
+  const mesh = fill as unknown as Partial<MeshGradientPaint>;
+  return { ...mesh, patches: (mesh.patches ?? []).map((patch) => ({ ...patch, points: patch.points.map(at) })) } as unknown as Paint;
+}
+
 const isBoxRelative = (paint: Paint): boolean => 'units' in paint && paint.units === 'bounds';
 
 type Point = { x: number; y: number };
@@ -93,7 +105,7 @@ function boxFractionsThrough(m: Matrix): ((p: Point) => Point) | null {
 export function needsBox(paint: Paint, m: Matrix): boolean {
   if (!isBoxRelative(paint)) return false;
   const axial = boxFractionsThrough(m) !== null;
-  return !axial || (paint.kind !== 'linear-gradient' && paint.kind !== 'radial-gradient' && !(m[0] > 0 && m[3] > 0));
+  return !axial || (paint.kind !== 'linear-gradient' && paint.kind !== 'radial-gradient' && !isMesh(paint) && !(m[0] > 0 && m[3] > 0));
 }
 
 /** Whether `m` makes an ellipse of `paint`, a radial gradient placed in coordinates or one it places there:
@@ -107,6 +119,7 @@ function boundsThroughMatrix(fill: Paint, m: Matrix, onWarn: ((message: string) 
     const at = boxFractionsThrough(m)!;
     if (fill.kind === 'linear-gradient') return { ...fill, from: at(fill.from), to: at(fill.to) };
     if (fill.kind === 'radial-gradient') return { ...fill, center: at(fill.center) };
+    if (isMesh(fill)) return meshThrough(fill, at);
     return fill;
   }
   const frame = box?.();
@@ -131,7 +144,7 @@ function linearEnd(from: { x: number; y: number }, to: { x: number; y: number },
   return { x: start.x + wx / w2, y: start.y + wy / w2 };
 }
 
-const GRADIENTS = new Set(['linear-gradient', 'radial-gradient', 'conic-gradient']);
+const GRADIENTS = new Set(['linear-gradient', 'radial-gradient', 'conic-gradient', 'mesh-gradient']);
 
 /** Whether `paint` is a gradient or pattern placed in the document's space: `'world'`, or `'screen'` or
  *  unstated, which a document has no screen for and reads as at an unmoved view. A `'local'` one is in its node's. */

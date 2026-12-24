@@ -37,17 +37,16 @@ describe('<use> expansion, property', () => {
     let cycles = 0, missing = 0, deep = 0;
     await fc.assert(fc.property(graph, fc.boolean(), ({ defs, body }, xlink) => {
       let sawCycle = false, sawMissing = false;
-      // A <use> is one element: where it sits (a def's index, or -1 for the body) and its place there.
-      const draw = (items: readonly Item[], at: number, stack: string[]): number => items.reduce((sum, it, i) => {
+      // `within` holds the defs being drawn, outermost first: none is drawn inside itself.
+      const draw = (items: readonly Item[], within: readonly number[]): number => items.reduce((sum, it) => {
         if (it === 'rect') return sum + 1;
         const target = defs[it.use];
         if (!target) { sawMissing = true; return sum; }
-        const self = `${at}:${i}`;
-        if (stack.includes(self) || at === it.use) { sawCycle = true; return sum; }
-        if (stack.length >= 2) deep++;
-        return sum + draw(target.items, it.use, [...stack, self]);
+        if (within.includes(it.use)) { sawCycle = true; return sum; }
+        if (within.length >= 1) deep++;
+        return sum + draw(target.items, [...within, it.use]);
       }, 0);
-      const want = draw(body, -1, []);
+      const want = draw(body, []);
       if (sawCycle) cycles++;
       if (sawMissing) missing++;
 

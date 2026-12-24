@@ -32,6 +32,7 @@ export interface WireOverride {
   id: string;
   pose?: unknown;
   alpha?: number;
+  hidden?: boolean;
   path?: unknown;
   shows?: boolean;
   data?: unknown;

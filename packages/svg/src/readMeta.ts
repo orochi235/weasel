@@ -3,7 +3,22 @@
 import { getOwn, setOwn } from '@weasel-js/registry';
 
 import type { NamespaceMeta, NamespacedContent, NamespacedElement, NamespacedRef } from './types';
+import { SCENE_META_NAMESPACES } from './sceneMeta';
 import { NESTING_LIMIT } from './nestingLimit';
+
+/** Each namespace URI a parse collects and the prefix it is filed under: those `given`, and the scene's own, always
+ *  under their own prefix, which is where the scene's readers look. */
+export function prefixesByUri(given: Readonly<Record<string, string>> | undefined, onWarn: (m: string) => void): Map<string, string> {
+  const scene = Object.entries(SCENE_META_NAMESPACES);
+  const out = new Map(scene.map(([prefix, uri]) => [uri, prefix]));
+  for (const [prefix, uri] of Object.entries(given ?? {})) {
+    const taken = scene.find(([p, u]) => (p === prefix) !== (u === uri));
+    if (!taken) out.set(uri, prefix);
+    else if (taken[1] === uri) onWarn(`namespaces: "${prefix}" is not used for ${uri}, whose metadata is under "${taken[0]}"`);
+    else onWarn(`namespaces: "${prefix}" is the prefix of ${taken[1]}, so ${uri} is not read under it`);
+  }
+  return out;
+}
 
 /** `record[key]` as an own entry, made with `make` where it holds none: a name read from the file may be
  *  `constructor` or `__proto__`. */
@@ -59,7 +74,9 @@ function collectChildElements(
     if (!prefix) continue;
     const bucket = ownSlot(meta, prefix, () => ({}));
     const at = pushChild((bucket.elements ??= {}), c.localName, collectNamespacedElement(c, uriToPrefix, onWarn));
-    order.set(prefix, [...(order.get(prefix) ?? []), at]);
+    const refs = order.get(prefix);
+    if (refs) refs.push(at);
+    else order.set(prefix, [at]);
     all.push({ prefix, at });
   }
   if (order.size <= 1) {

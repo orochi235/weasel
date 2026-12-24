@@ -182,6 +182,12 @@ export interface SvgGroupNode {
   /** The element's `id`, which an animation or a stylesheet names it by. A copy a `<use>` draws
    *  has none, as it is not the element. */
   id?: string;
+  /** Set on the group a parse makes to clip one element's node: the `id` of that element, which the node in it has.
+   *  An animation of the element's transform moves this group, its clip with it. */
+  standsFor?: string;
+  /** Set on the group a parse makes around what an element whose `display` is animated draws, where `display="none"` hides
+   *  it or a `<use>` draws a copy of it: the element's `id`. The animation shows and hides this group. */
+  shownBy?: string;
   /** The animated elements its paint properties come from, where a clip moves them: its own
    *  element's or a group's it inherits from. */
   animatedFrom?: SvgAnimatedFrom;
@@ -320,7 +326,8 @@ export interface ParseOptions {
    * Attributes and child elements in a declared namespace are collected
    * into `SvgNode.meta` (per element) or `ParseResult.documentMeta` (root).
    * Content in an undeclared namespace is dropped. The scene vocabulary
-   * (`wzs`, `SCENE_META_NAMESPACES`) is always collected.
+   * (`wzs`, `SCENE_META_NAMESPACES`) is always collected, under `wzs` alone:
+   * another prefix for its URI, or another URI for `wzs`, is warned of and not used.
    */
   namespaces?: Record<string, string>;
   /**
