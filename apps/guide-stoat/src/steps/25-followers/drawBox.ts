@@ -50,8 +50,8 @@ export const GROUP_FACTORIES: InsertNodeFactories = {
   group: () => ({ data: { role: 'group', border: GROUP_BORDER } satisfies GroupData }),
 };
 
-/** How far a box's corners round, in world units. */
-const CORNER = 10;
+/** How far a box's corners round, in world units. A link's end meets the same rounded outline. */
+export const CORNER = 10;
 /** The label's paint: a fill, as a node's would be. */
 const LABEL_PAINT = { fill: { paint: { color: '#1f2933' } } };
 
