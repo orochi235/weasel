@@ -7359,3 +7359,6 @@ Calls the lanes made without a ruling:
   under one section root or in one object, in whichever sections they sit. The readers that answer a condition or a
   status do not check again and take the first. `PrefSchemaEditor` still opens such a schema, marks both rows, and says
   why it draws no preview. Letting the last leaf win was the alternative (`prefs-schema.conditions~b1` D22).
+- 2026-12-23 (the fixer's call): `PrefAction` is a union, so a leaf naming no `action` must carry a `run`. A leaf left
+  with neither, as one read back from JSON is, still draws, as a disabled button. Reporting it through `prefLeafLacks`,
+  which would draw a placeholder in its place, was the alternative (`prefs-schema.conditions~b1` D19).

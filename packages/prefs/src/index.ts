@@ -84,6 +84,7 @@ export {
   visiblePrefSubtree,
   type BuiltinPref,
   type PrefAction,
+  type PrefActionBase,
   type PrefActionContext,
   type PrefActionControl,
   type PrefActions,
