@@ -9,7 +9,7 @@ import type { Affine, Path, Rect } from '@weasel-js/geom';
 import { type AnyScene, NodeOutlineError, type NodeId, type NodeOutline, type PaintedPath, type PathPaint } from '@weasel-js/core';
 import type { NodeReplaceCommit } from '@weasel-js/editing';
 import type { ActionDisabledReason } from '@weasel-js/routing';
-import { planOutlines, replaceWithPaths } from './replaceWithPaths';
+import { convertToPaths, planOutlines } from './replaceWithPaths';
 
 /** What a path minted by an outline action must carry — see
  *  {@link CreateOutlinesAdapter.createPathNode}. */
@@ -109,24 +109,7 @@ export type CreateOutlinesResult =
  * in the result.
  */
 export function applyCreateOutlines(adapter: CreateOutlinesAdapter, ids?: readonly NodeId[]): CreateOutlinesResult {
-  const sel = [...adapter.getSelection()] as NodeId[];
-  const converted: { id: NodeId; paths: PaintedPath[] }[] = [];
-  try {
-    for (const id of ids ?? sel) {
-      const paths = inkedPartsOf(adapter, id);
-      if (paths) converted.push({ id, paths: [...paths] });
-    }
-  } catch (err) {
-    if (err instanceof NodeOutlineError) return { kind: 'failed', reason: 'outlines', error: err };
-    throw err;
-  }
-  if (converted.length === 0) return { kind: 'noop', reason: 'no-outlines' };
-
-  const plan = planOutlines(adapter, converted.map(({ id, paths }) => ({ id, count: () => paths.length })));
-  const free = converted.filter((c) => plan.going.has(c.id));
-  if (free.length === 0) return { kind: 'noop', reason: 'held' };
-  const replaced = replaceWithPaths(adapter, sel, free, plan, 'Create Outlines');
-  return { kind: 'applied', resultIds: free.flatMap((c) => replaced.get(c.id)!) };
+  return convertToPaths(adapter, ids, 'Create Outlines', 'no-outlines', (id) => inkedPartsOf(adapter, id));
 }
 
 /** The parts of node `id`'s outline that ink, or `undefined` when it has none: no outline, or one that inks nothing,

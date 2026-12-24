@@ -9,7 +9,7 @@ import { resolveFill, resolveStroke } from '@weasel-js/paint';
 import type { NodeId } from '@weasel-js/core';
 import type { CreateOutlinesAdapter } from './createOutlines';
 import type { ActionDisabledReason } from '@weasel-js/routing';
-import { planOutlines, replaceWithPaths } from './replaceWithPaths';
+import { convertToPaths, planOutlines } from './replaceWithPaths';
 import { hasStroke, NodeOutlineError, strokeRegion, type PaintedPath, type StrokeRegionOptions } from '@weasel-js/core';
 
 /** Outcome of {@link applyOutlineStroke}. */
@@ -83,21 +83,5 @@ export function applyOutlineStroke(
   opts: StrokeRegionOptions = {},
   ids?: readonly NodeId[],
 ): OutlineStrokeResult {
-  const sel = [...adapter.getSelection()] as NodeId[];
-  const converted: { id: NodeId; paths: PaintedPath[] }[] = [];
-  try {
-    for (const id of ids ?? sel) {
-      const paths = outlinedPaths(adapter, id, opts);
-      if (paths) converted.push({ id, paths });
-    }
-  } catch (err) {
-    if (err instanceof NodeOutlineError) return { kind: 'failed', reason: 'outlines', error: err };
-    throw err;
-  }
-  if (converted.length === 0) return { kind: 'noop', reason: 'no-stroke' };
-  const plan = planOutlines(adapter, converted.map(({ id, paths }) => ({ id, count: () => paths.length })));
-  const free = converted.filter((c) => plan.going.has(c.id));
-  if (free.length === 0) return { kind: 'noop', reason: 'held' };
-  const replaced = replaceWithPaths(adapter, sel, free, plan, 'Outline Stroke');
-  return { kind: 'applied', resultIds: free.flatMap((c) => replaced.get(c.id)!) };
+  return convertToPaths(adapter, ids, 'Outline Stroke', 'no-stroke', (id) => outlinedPaths(adapter, id, opts));
 }

@@ -58,13 +58,49 @@ function bareReplaceOps(adapter: CreateOutlinesAdapter, converted: readonly Conv
   });
 }
 
+/** What a conversion through {@link convertToPaths} answers, `R` naming one with nothing to convert. */
+type Conversion<R extends string> =
+  | { kind: 'applied'; resultIds: string[] }
+  | { kind: 'noop'; reason: R | 'held' }
+  | { kind: 'failed'; reason: 'outlines'; error: NodeOutlineError };
+
+/**
+ * Convert each node among `ids`, the selection when not given, that `pathsOf` answers paths for to those paths, back
+ * to front, as one batch under `label`. All or nothing: an outline that cannot be built leaves the scene untouched.
+ */
+export function convertToPaths<R extends string>(
+  adapter: CreateOutlinesAdapter,
+  ids: readonly NodeId[] | undefined,
+  label: string,
+  none: R,
+  pathsOf: (id: NodeId) => readonly PaintedPath[] | null | undefined,
+): Conversion<R> {
+  const sel = [...new Set(adapter.getSelection() as readonly NodeId[])];
+  const converted: Converted[] = [];
+  try {
+    for (const id of new Set(ids ?? sel)) {
+      const paths = pathsOf(id);
+      if (paths) converted.push({ id, paths });
+    }
+  } catch (err) {
+    if (err instanceof NodeOutlineError) return { kind: 'failed', reason: 'outlines', error: err };
+    throw err;
+  }
+  if (converted.length === 0) return { kind: 'noop', reason: none };
+  const plan = planOutlines(adapter, converted.map(({ id, paths }) => ({ id, count: () => paths.length })));
+  const free = converted.filter((c) => plan.going.has(c.id));
+  if (free.length === 0) return { kind: 'noop', reason: 'held' };
+  const replaced = replaceWithPaths(adapter, sel, free, plan, label);
+  return { kind: 'applied', resultIds: free.flatMap((c) => replaced.get(c.id)!) };
+}
+
 /**
  * Replace each node in `converted`, all of which `plan` lets go, with its
  * `paths`, back to front, as one batch under `label`: in the node's own slot,
  * inside a container when it has several paths and the adapter mints one. The
  * rest of `sel` stays selected. Answers what took each node's place at its level.
  */
-export function replaceWithPaths(
+function replaceWithPaths(
   adapter: CreateOutlinesAdapter,
   sel: readonly NodeId[],
   converted: readonly Converted[],

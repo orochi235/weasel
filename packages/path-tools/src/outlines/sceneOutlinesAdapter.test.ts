@@ -74,6 +74,15 @@ describe('createSceneOutlinesAdapter on a stroke', () => {
     for (const id of made) expect(old).not.toContain(id);
   });
 
+  it('converts a node named twice once', () => {
+    const { scene, adapter } = setup({ path: rectPath(0, 0, 10, 10), fill: null, stroke: solidStroke('#00f', 2) });
+    const made = idsOf(applyOutlineStroke(adapter, {}, [asNodeId('src'), asNodeId('src')]));
+    expect(made).toHaveLength(1);
+    expect(scene.roots).toEqual(made);
+    scene.undo();
+    expect(scene.roots).toEqual(['src']);
+  });
+
   it('outlines a paged stroke where the page draws it, stored in the page\'s frame', () => {
     const scene: S = createScene<Data, 'default', Pose>({ systemLayers: [{ id: 'default' }] });
     scene.add({ id: asNodeId('page'), kind: 'group', layer: 'default', pose: { x: 100, y: 50, width: 200, height: 200 }, data: {} });
