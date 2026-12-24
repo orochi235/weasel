@@ -238,6 +238,8 @@ export function fontRule(globals: StoryContext['globals'], scope = ':root'): str
   ].join(' ');
   return [
     `${scope} { font-family: var(--wzl-font-ui); font-weight: ${weight}; font-stretch: ${stretch}; font-style: ${italic ? 'italic' : 'normal'}; }`,
+    // labkit's `.lk-root` sets a weight of its own, which would stop the one above from inheriting past it.
+    ` ${scope} .lk-root { font-weight: ${weight}; }`,
     // applyTheme declares the tokens at [data-wzl-theme][data-wzl-mode] (0,3,0), on the root and on any nested
     // themed box; `:not(#…)` lifts the root's rule above it without `!important`.
     ` ${scope}:not(#fg-font-globals), ${scope} [data-wzl-theme][data-wzl-mode][data-wzl-mode] { ${tokens} }`,

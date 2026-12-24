@@ -51,6 +51,11 @@ describe('fontRule', () => {
     expect(fontRule({ fontFamily: 'ptSans', fontWeight: '900' })).toContain('font-weight: 700;');
   });
 
+  it('sets the snapped weight on a lab root under the scope, whose own stylesheet sets a lighter one', () => {
+    expect(fontRule({ fontFamily: 'inter', fontWeight: '700' }, '[data-fg-host="a"]')).toContain('[data-fg-host="a"] .lk-root { font-weight: 700; }');
+    expect(fontRule({ fontFamily: 'helvetica', fontWeight: '600' })).toContain(':root .lk-root { font-weight: 500; }');
+  });
+
   it('snaps a width to the nearest the font ships', () => {
     expect(fontRule({ fontFamily: 'helvetica', fontStretch: 'condensed' })).toContain('font-stretch: condensed;');
     expect(fontRule({ fontFamily: 'futura', fontStretch: 'ultra-condensed' })).toContain('font-stretch: condensed;');

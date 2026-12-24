@@ -7440,6 +7440,10 @@ Calls the lanes made without a ruling:
   `apps/forge/a11y.known.ts` can excuse either. Only a visible difference counts as a ring, never a style change alone.
 - 2026-12-24 (the fixer's call): forge's accessibility sweep follows the story tests' rule for an isolated story: it does
   not judge one, the test page not being a document of its own, and reports it as a skipped test holding its reason.
+- 2026-12-24 (the fixer's call): the forge workshop's Weight global reaches the text of a labkit story, as Font, Width,
+  and Italic already did. At the global's default of 400 those stories draw at 400, as every other story does, rather
+  than at the light weight labkit gives a real lab. Leaving labkit's weight in place was the alternative.
+
 ## Audit scour fix 1362 (2026-12-23): the schema editor's attributes pane
 
 - 2026-12-23 (the fixer's call): in the unit editor, an accepted suffix refused because another row holds it waits on
