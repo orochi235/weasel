@@ -82,6 +82,12 @@ export function resolveHeld(source: Partial<Pick<SnapshotSource, 'blends' | 'sel
   return blendPref(leaf, weighScope(held, weights, leaf.default, repairedOverridesOf(leaf, source.validators), order), source.blends);
 }
 
+/** What the leaf at `path`, holding `held`, reads under `selection`. A selector reads the option `selection` settled
+ *  on, never folded again, so that what it reads and what it splits agree where selectors split each other. */
+export function valueUnder(source: SnapshotSource, path: string, leaf: PrefLeaf, held: unknown, selection: PrefSelection, weights: PrefWeights): unknown {
+  return readSelectorsOf(source).has(path) ? getOwn(selection, path) : resolveHeld(source, leaf, held, weights);
+}
+
 /** What a pinned leaf holding nothing holds: its split default, repaired, where it has one; else its default. */
 function pinnedUnsetHeld(source: Pick<SnapshotSource, 'selectors' | 'readSelectors' | 'admitted' | 'validators'>, leaf: PrefLeaf): unknown {
   const scope = prefScopedDefault(leaf);
@@ -153,7 +159,7 @@ export function createSnapshots(source: SnapshotSource): { current: () => Snapsh
       const value = held.get(path);
       if (isPrefScope(value)) scopes.set(path, value);
       for (const selector of prefStoredSelectors(value)) splitUnder.set(selector, [...(splitUnder.get(selector) ?? []), path]);
-      const read = resolveHeld(source, leaf, value, weights);
+      const read = valueUnder(source, path, leaf, value, selection, weights);
       byPath.set(path, read);
       assignPrefValueAt(tree, path, read);
     }

@@ -85,6 +85,27 @@ describe('a selector that still holds a value stored split before its scopes wer
   });
 });
 
+describe('two selectors each split by the other', () => {
+  it('reads each at the option what it splits goes by', () => {
+    const schema = {
+      name: 'Test',
+      children: {
+        a: enumOf(['light', 'dark']),
+        b: enumOf(['light', 'dark']),
+        pad: { kind: 'number', name: 'Pad', description: '', default: 0, scopes: [{ selector: 'a' }] },
+      },
+    } satisfies PrefGroup;
+    const { store } = make(schema, [['pad', { $by: 'a', $in: { light: 1, dark: 2 } }]]);
+    store.set('a', { $by: 'b', $in: { light: 'dark', dark: 'dark' } });
+    store.set('b', { $by: 'a', $in: { light: 'dark', dark: 'light' } });
+    const read = store.get('a');
+    expect(store.get('a', { at: {} })).toBe(read);
+    expect(store.values().a).toBe(read);
+    expect(store.values({ at: {} }).a).toBe(read);
+    expect(store.get('pad')).toBe(read === 'light' ? 1 : 2);
+  });
+});
+
 describe('a tie among weighted options', () => {
   it('goes to the option the selector lists first, an integer-like one too', () => {
     const schema = {

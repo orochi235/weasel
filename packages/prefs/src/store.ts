@@ -6,7 +6,7 @@ import { autoRecord, isAutoRecord, isClearable, isEmptyRecord, recordValue } fro
 import { prefCanAuto, prefStartsAuto } from './autoReset';
 import { prefHoldsValue, prefLeaves, VERSION_RECORD, isPrefScope, type PrefScope, type PrefSelection, type PrefWeights, type PrefValidator, type PrefGroup, type PrefLeaf } from '@weasel-js/prefs-schema';
 import { assignPrefValueAt, setOwnPrefValue, selectionWeights } from '@weasel-js/prefs-schema/internal';
-import { createSnapshots, readSelectorsOf, resolveHeld, resolveSelection, unsetHeldOf, weightsUnder, type Snapshot, type SnapshotSource } from './snapshot';
+import { createSnapshots, readSelectorsOf, resolveHeld, resolveSelection, unsetHeldOf, valueUnder, weightsUnder, type Snapshot, type SnapshotSource } from './snapshot';
 import { lackingLeaves } from './lackingLeaves';
 import { checkPrefScopes, prefReadSelectors, prefSelectors, admittedSelectors } from './splitCheck';
 import type { PrefPath, PrefValueAt } from '@weasel-js/prefs-schema';
@@ -311,15 +311,16 @@ function readValue(
 ): unknown {
   if (!read?.weights && !read?.at) return now.byPath.get(path);
   const leaf = source.leaves.get(path);
+  if (!leaf) return undefined;
   const selectors = readSelectorsOf(source);
   const selection = read.at ? resolveSelection(source, now.held, read.at) : now.selection;
   const option = read.at && getOwn(read.at, path);
   const options = selectors.get(path);
   if (read.at && options && (!read.weights || (option !== undefined && options.includes(option)))) {
-    return getOwn(selection, path);
+    return valueUnder(source, path, leaf, now.held.get(path), selection, {});
   }
   const weights = weightsUnder(selectors, selection, read.weights ?? {}, source.admitted);
-  return leaf ? resolveHeld(source, leaf, now.held.get(path), weights) : undefined;
+  return resolveHeld(source, leaf, now.held.get(path), weights);
 }
 
 function reachedOrigins(
@@ -342,13 +343,11 @@ function reachedOrigins(
 
 /** The tree as `now` reads with each selector `at` names set to the option it gives. */
 function valuesAt(source: SnapshotSource, now: Snapshot, at: PrefSelection): Record<string, unknown> {
-  const selectors = readSelectorsOf(source);
   const selection = resolveSelection(source, now.held, at);
   const weights = selectionWeights(selection);
   const tree: Record<string, unknown> = {};
   for (const [path, leaf] of source.leaves) {
-    const set = selectors.has(path) ? getOwn(selection, path) : resolveHeld(source, leaf, now.held.get(path), weights);
-    assignPrefValueAt(tree, path, set);
+    assignPrefValueAt(tree, path, valueUnder(source, path, leaf, now.held.get(path), selection, weights));
   }
   return tree;
 }
