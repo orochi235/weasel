@@ -53,6 +53,13 @@ describe('parsesAsColor', () => {
     }
   });
 
+  it('does not take a value holding a substitution function, in any case', () => {
+    for (const v of ['var(--brand)', 'VAR(--brand)', 'rgb(VAR(--rgb))', 'env(x)', 'rgb(Attr(data-r) 0 0)', '--brand(1)']) {
+      expect(parsesAsColor(v, () => true), v).toBe(false);
+      expect(parsesAsColor(v, null), v).toBe(false);
+    }
+  });
+
   it('turns away brackets, braces, semicolons and deep nesting before asking the browser', () => {
     const asked = () => {
       throw new Error('asked the browser');

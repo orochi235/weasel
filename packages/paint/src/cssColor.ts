@@ -13,11 +13,15 @@ function browserSupports(): ((value: string) => boolean) | null {
   return typeof supports === 'function' ? (value) => supports.call(css, 'color', value) : null;
 }
 
+/** A function CSS substitutes before it reads the value, in any case: `var()`, `env()`, `attr()` and their kin, and a
+ *  dashed custom function. `CSS.supports` accepts a value holding one for any property. */
+const SUBSTITUTION = /(?<![\w-])(?:var|env|attr|if|inherit|--[\w-]+)\(/i;
+
 /** Whether `value` is a CSS color — the browser's answer where it has `CSS.supports`, a small parser's otherwise. */
 export function parsesAsColor(value: string, supports: ((value: string) => boolean) | null = browserSupports()): boolean {
   const v = value.trim();
-  // `CSS.supports` accepts any `var()`, and any CSS-wide keyword, for any property.
-  if (!v || v.includes('var(') || CSS_WIDE.has(v.toLowerCase())) return false;
+  // `CSS.supports` accepts any CSS-wide keyword for any property.
+  if (!v || SUBSTITUTION.test(v) || CSS_WIDE.has(v.toLowerCase())) return false;
   // jsdom's CSS.supports recurses per nesting level and overflows the stack on long runs of brackets.
   if (!couldBeColor(v)) return false;
   if (supports) return supports(v);
