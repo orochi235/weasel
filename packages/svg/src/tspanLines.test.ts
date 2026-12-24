@@ -160,10 +160,19 @@ describe('blank lines a tspan states at a pitch written as 0', () => {
 describe('a run of blank lines past what one tspan may state', () => {
   it('is written as empty tspans each stating at most the cap, and read back whole', () => {
     const body = linesXml([{ text: `A${'\n'.repeat(10_001)}B`, attrs: null }], 0, 1);
-    expect(body).toBe('A<tspan x="0" dy="10000" data-weasel-lines="10000"></tspan><tspan x="0" dy="1">B</tspan>');
+    expect(body).toBe('A<tspan x="0" dy="0" data-weasel-lines="10000"></tspan><tspan x="0" dy="10001">B</tspan>');
     const { node, warnings } = text(`<text x="0" y="0" xml:space="preserve">${body}</text>`);
     expect(warnings).toEqual([]);
     expect(node.text).toBe(`A${'\n'.repeat(10_001)}B`);
+    expect(node.style?.lineHeight).toBeCloseTo(1 / 16, 6);
+  });
+
+  it('is read back from a file that put each share of the distance on its empty tspan', () => {
+    const { node, warnings } = text('<text x="0" y="0" xml:space="preserve">A<tspan x="0" dy="10000" data-weasel-lines="10000"></tspan>'
+      + '<tspan x="0" dy="1">B</tspan></text>');
+    expect(warnings).toEqual([]);
+    expect(node.text).toBe(`A${'\n'.repeat(10_001)}B`);
+    expect(node.style?.lineHeight).toBeCloseTo(1 / 16, 6);
   });
 
   it('opening the text, is read back whole', () => {
@@ -199,6 +208,21 @@ describe('uneven pitches over several lines each', () => {
       + '<tspan x="0" y="20" data-weasel-lines="2">B</tspan><tspan x="0" y="50">C</tspan></text>');
     expect(node.text).toBe('A\n\nB\nC');
     expect(node.style?.lineHeight).toBeCloseTo(5 / 3, 5);
+  });
+});
+
+describe('a stated step that does not move', () => {
+  it('counts toward the mean pitch, keeping the span from first to last baseline', () => {
+    const { node } = text('<text font-size="10"><tspan x="0" y="0">A</tspan><tspan x="0" y="0" data-weasel-lines="1">B</tspan>'
+      + '<tspan x="0" y="20" data-weasel-lines="1">C</tspan></text>');
+    expect(node.text).toBe('A\nB\nC');
+    expect(node.style?.lineHeight).toBeCloseTo(1);
+  });
+
+  it('leaves the line height a text states, or its default, where no line moves', () => {
+    const lines = '<tspan x="0" dy="0">A</tspan><tspan x="0" dy="0" data-weasel-lines="1">B</tspan>';
+    expect(text(`<text data-weasel-line-height="1.5">${lines}</text>`).node.style?.lineHeight).toBe(1.5);
+    expect(text(`<text>${lines}</text>`).node.style?.lineHeight).toBeUndefined();
   });
 });
 
