@@ -21,7 +21,7 @@ export interface RampView {
   /** |ΔL| between neighbors, one fewer than the steps. */
   readonly dL: readonly number[];
   readonly generatedDL: readonly number[];
-  /** Largest step in L over the smallest; null under two measurable steps. */
+  /** Largest step in L over the smallest, Infinity when one gap collapses; null under two measurable gaps or when all collapse. */
   readonly spread: number | null;
   readonly generatedSpread: number | null;
   readonly anyPinned: boolean;
@@ -33,9 +33,13 @@ const lightnessOf = (hex: string) => {
 };
 const deltas = (Ls: readonly number[]) => Ls.slice(1).map((L, i) => Math.abs(L - Ls[i]));
 
+/** Largest gap over smallest. A collapsed gap (0) beside a real one is Infinity; all collapsed says nothing, so null. */
 function spreadOf(ds: readonly number[]): number | null {
-  const usable = ds.filter((d) => Number.isFinite(d) && d > 0);
-  return usable.length < 2 ? null : maxOf(usable) / minOf(usable);
+  const usable = ds.filter((d) => Number.isFinite(d));
+  if (usable.length < 2) return null;
+  const max = maxOf(usable);
+  const min = minOf(usable);
+  return max === 0 ? null : min === 0 ? Number.POSITIVE_INFINITY : max / min;
 }
 
 export function rampView(name: string, entry: RampDef, result: DeriveResult, resolved: ResolvedTheme, merged: ThemeDefinition): RampView {

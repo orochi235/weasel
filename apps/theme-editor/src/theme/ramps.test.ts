@@ -34,6 +34,18 @@ describe('rampView of a step pinned to shorthand hex', () => {
   });
 });
 
+describe('rampView spread', () => {
+  it('reads a collapsed gap beside real ones as unbounded, not hidden', () => {
+    const d0 = deriveDraft(weasel, lookupOf(), {});
+    const same = d0.primary.resolved['--wzl-gray-400' as keyof typeof d0.primary.resolved] as string;
+    const def = setPin(weasel, 'gray-500', { value: same, type: 'color' });
+    const d = deriveDraft(def, lookupOf(), {});
+    const view = rampView('gray', d.merged.ramps!.gray, d.primary.result, d.primary.resolved, d.merged);
+    expect(view.dL).toContain(0);
+    expect(view.spread).toBe(Number.POSITIVE_INFINITY);
+  });
+});
+
 describe('rampView of a step a seed names', () => {
   it('lists it, as derive does', () => {
     const gray = weasel.ramps!.gray as LightnessRampDef;
