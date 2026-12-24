@@ -34,6 +34,12 @@ describe('no-break spaces at the ends of a label', () => {
     expect(missing({ kind: 'graph', ...sheet, notation, data }, texts)).toEqual([]);
   });
 
+  it('do not wrap a kanban card\'s text or a C4 description, and stay in it', () => {
+    expect(missing({ kind: 'graph', ...sheet, notation: 'kanban', data: board }, ['One'])).toEqual([]);
+    const described: DiagramData = { nodes: [{ id: 'a', lines: ['Api', held('10\u00a0km')] }], edges: [] };
+    expect(missing({ kind: 'graph', ...sheet, notation: 'c4-context', data: described }, ['10\u00a0km'])).toEqual([]);
+  });
+
   it('read back from a sequence', () => {
     expect(missing({ kind: 'sequence', ...sheet, name: held('Title'), data: {
       participants: [{ id: 'a', label: held('Ann') }, { id: 'b' }], boxes: [{ id: 'x', label: held('Team'), members: ['a'] }],

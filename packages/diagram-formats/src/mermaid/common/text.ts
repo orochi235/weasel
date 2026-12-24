@@ -19,11 +19,11 @@ export function labelLines(text: string): string[] {
   return lines.slice(first, last);
 }
 
-/** `text` broken at spaces into lines of at most `width` characters, a longer word on a line of its own: how a
+/** `text` broken at spaces, but not at a no-break one, into lines of at most `width` characters, a longer word on a line of its own: how a
  *  kind whose renderer wraps its text reads it into rows. */
 export function wrapped(text: string, width = 32): string[] {
   const out: string[] = [];
-  for (const word of text.split(/\s+/).filter((w) => w !== '')) {
+  for (const word of text.split(/[^\S\u00a0]+/).filter((w) => w !== '')) {
     const last = out.at(-1);
     if (last !== undefined && last.length + 1 + word.length <= width) out[out.length - 1] = `${last} ${word}`;
     else out.push(word);
