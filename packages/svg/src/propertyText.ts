@@ -97,12 +97,33 @@ export function readDecoration(v: string, warn: Warn): Decoration | undefined {
   return out;
 }
 
-/** Whether a text keeps its white space: `pre-line` keeps its line breaks alone, which is read as keeping none. */
+/** The `white-space` keywords that stand alone, as the collapse word each means. */
+const WHITE_SPACE_ALONE: ReadonlyMap<string, string> = new Map([
+  ['normal', 'collapse'], ['pre', 'preserve'], ['pre-wrap', 'preserve'], ['pre-line', 'preserve-breaks'],
+]);
+const COLLAPSE_WORDS: ReadonlySet<string> = new Set(['collapse', 'preserve', 'preserve-breaks', 'preserve-spaces', 'break-spaces']);
+const WRAP_WORDS: ReadonlySet<string> = new Set(['wrap', 'nowrap']);
+
+/** The collapse word of a `white-space`: a keyword that stands alone, or at most one collapse word and one wrap word in
+ *  either order. `undefined` for a value CSS rejects. */
+function collapseWord(v: string): string | undefined {
+  const words = v.trim().toLowerCase().split(/\s+/);
+  const alone = words.length === 1 ? WHITE_SPACE_ALONE.get(words[0]!) : undefined;
+  if (alone) return alone;
+  const collapse = words.filter((w) => COLLAPSE_WORDS.has(w));
+  const wrap = words.filter((w) => WRAP_WORDS.has(w));
+  if (collapse.length > 1 || wrap.length > 1 || collapse.length + wrap.length < words.length) return undefined;
+  return collapse[0] ?? 'collapse';
+}
+
+/** Whether a text keeps its white space, all of it or none: a value that keeps only its line breaks is read as keeping
+ *  none, and one that keeps only its spaces as keeping all. */
 export function readWhiteSpace(v: string, warn: Warn): 'collapse' | 'preserve' | undefined {
-  const word = keyword('normal', 'nowrap', 'wrap', 'collapse', 'pre', 'pre-wrap', 'preserve', 'break-spaces', 'pre-line', 'preserve-breaks')(v);
+  const word = collapseWord(v);
   if (word === undefined) return undefined;
-  if (word === 'pre-line' || word === 'preserve-breaks') warn(`white-space "${v}" is read as normal: its line breaks fold to spaces`);
-  return word === 'pre' || word === 'pre-wrap' || word === 'preserve' || word === 'break-spaces' ? 'preserve' : 'collapse';
+  if (word === 'preserve-breaks') warn(`white-space "${v}" is read as normal: its line breaks fold to spaces`);
+  if (word === 'preserve-spaces') warn(`white-space "${v}" is read as preserve: its line breaks and tabs are kept, where CSS turns them to spaces`);
+  return word === 'collapse' || word === 'preserve-breaks' ? 'collapse' : 'preserve';
 }
 
 /** A `tab-size` in spaces; a length has no font here to be a count of them in. */

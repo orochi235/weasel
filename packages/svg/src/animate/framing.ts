@@ -5,9 +5,7 @@ import { pathFromD, rectPath, rotateAboutPoint, unionRects, type Rect } from '@w
 import { withFramesWrapped } from '../framedWrite';
 import { strokesAsWritten } from '../pathForm';
 import { svgBoundsOf } from '../serializeBounds';
-import type { SerializeOptions } from '../serializeOptions';
 import { textInkBox, type TextLayoutOf } from '../textBounds';
-import { withTextMode } from '../textModes';
 import type { SvgGroupNode, SvgNode, SvgPathNode, SvgStroke, SvgTextNode } from '../types';
 import { easingRange } from './easing';
 import { grownLines } from './grownLines';
@@ -154,11 +152,11 @@ function withStates(nodes: readonly SvgNode[], movesOf: ReadonlyMap<string, Move
 }
 
 /**
- * The box around all `nodes` ink as `plan` plays them: at rest, and with each value its tracks give what changes ink
+ * The box around all `nodes`, their text as it is written (`withTextMode`), ink as `plan` plays them: at rest, and with each value its tracks give what changes ink
  * (path data, a stroke's width and corners, a font size, letter spacing) and whether a node shows. A value an easing overshoots
  * to counts. Undefined where no track changes any, so the box at rest is the box.
  */
-export function framedOverPlan(nodes: readonly SvgNode[], { tracks }: ClipPlan, opts: Pick<SerializeOptions, 'text' | 'textLayout'>): Rect | undefined {
+export function framedOverPlan(nodes: readonly SvgNode[], { tracks }: ClipPlan, layoutOf: TextLayoutOf | undefined): Rect | undefined {
   const movesOf = new Map<string, Map<string, Value[]>>();
   for (const track of tracks) {
     if (!INK_PROPS.has(track.prop)) continue;
@@ -166,6 +164,5 @@ export function framedOverPlan(nodes: readonly SvgNode[], { tracks }: ClipPlan, 
     moves.set(track.prop, [...(moves.get(track.prop) ?? []), ...valuesOf(track)]);
   }
   if (movesOf.size === 0) return undefined;
-  const written = withFramesWrapped(withTextMode(nodes, opts.text ?? 'live', () => {}).nodes);
-  return svgBoundsOf(strokesAsWritten(withStates(written, movesOf, opts.textLayout)), opts.textLayout);
+  return svgBoundsOf(strokesAsWritten(withStates(withFramesWrapped(nodes), movesOf, layoutOf)), layoutOf);
 }

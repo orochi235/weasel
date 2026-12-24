@@ -18,9 +18,9 @@ export const isFrameGroup = (n: SvgNode): n is FrameGroup => n.kind === 'group' 
  *  `n` as it is where it has no frame with an inverse. */
 function inFrameGroup(n: SvgPathNode): SvgNode {
   const content = framedContentOf(n);
-  if (!content) return n;
-  const { frame, inherits: _inherits, rotation: _rotation, ...rest } = n;
-  const group: FrameGroup = { kind: 'group', transform: frame!, framesLeaf: true, children: [{ ...rest, ...content }] };
+  if (!content || !n.frame) return n;
+  const { frame, inherits: _inherits, ...rest } = n;
+  const group: FrameGroup = { kind: 'group', transform: frame, framesLeaf: true, children: [{ ...rest, ...content }] };
   return group;
 }
 

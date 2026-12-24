@@ -66,7 +66,7 @@ function drawnAt(clip: Clip, t: number): [number, number] | null {
   const read = (target: string) => sampleTrack({ kind: 'sampled', keys: keysOf(clip, target)! } as SampledTrack<unknown>, t);
   const [length, gap] = read('a.stroke-dasharray') as number[];
   const start = -(read('a.stroke-dashoffset') as number);
-  expect(start + length + gap).toBeGreaterThan(1);
+  if (!(start + length + gap > 1)) throw new Error(`the dash repeats on the path at ${t}: ${start} + ${length} + ${gap}`);
   const [from, to] = [Math.max(0, start), Math.min(1, start + length)];
   return start + length < 0 || start > 1 ? null : [from, to];
 }
@@ -96,17 +96,21 @@ describe('dashTracksOf through a trim that is empty for part of its time', () =>
     const easings: ClipKey['easing'][] = [undefined, 'easeInBack', 'easeOutBounce', { bezier: [0.4, 0, 0.2, 1] }, { steps: 3 }, { steps: 1 }, { linear: [0, 0.9, 1] }];
     const edge = (): ClipKey[] => [0, 300 + 400 * random(), 1000].map((t) => ({ t, value: random() * 1.4 - 0.2, easing: easings[Math.floor(random() * easings.length)] }));
     const valueOf = (keys: ClipKey[], t: number) => sampleTrack({ kind: 'sampled', keys } as SampledTrack<number>, t) as number;
+    // Gathered and asserted once: an `expect` and its message for each of 2,000 samples cost more than what they check.
+    const wrong: unknown[] = [];
     for (let n = 0; n < 60; n++) {
       const [start, end] = [edge(), edge()];
       const { clip } = dashTracksOf(clipOf({ 'a.trim.start': start, 'a.trim.end': end }));
       for (let t = 3; t < 1000; t += 31) {
         const [s, e] = [start, end].map((keys) => Math.min(1, Math.max(0, valueOf(keys, t))));
         const got = drawnAt(clip, t);
-        const note = JSON.stringify({ t, start, end, got });
-        if (e - s <= 0) expect(got === null || got[1] - got[0] < 0.02, note).toBe(true);
-        else expect(Math.abs((got?.[0] ?? s) - s) + Math.abs((got?.[1] ?? s) - e), note).toBeLessThan(0.05);
+        const right = e - s <= 0
+          ? got === null || got[1] - got[0] < 0.02
+          : Math.abs((got?.[0] ?? s) - s) + Math.abs((got?.[1] ?? s) - e) < 0.05;
+        if (!right) wrong.push({ t, start, end, got });
       }
     }
+    expect(wrong).toEqual([]);
   });
 });
 

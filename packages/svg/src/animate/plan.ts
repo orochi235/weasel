@@ -7,14 +7,15 @@ import type { Clip, ClipKey, ClipSampledTrack, ClipTrack } from '@weasel-js/anim
 import { serializeSvg } from '../serialize';
 import type { SerializeOptions } from '../serializeOptions';
 import { smilKind } from '../smilValues';
-import { pathFormOf } from '../pathForm';
-import { withTrimsDrawn } from '../trimmedStroke';
-import { writesStrokeGroup } from '../alignedTextStroke';
+import { framedContentOf } from '../framedPath';
+import { trimCuts, withTrimsDrawn } from '../trimmedStroke';
+import { withTextMode } from '../textModes';
 import type { SvgNode, SvgPathNode, SvgStroke } from '../types';
 import { transformSplit } from '../transformTarget';
 import { keysWithin } from './cutKeys';
 import { fineText, numText } from './easing';
 import { framedOverPlan } from './framing';
+import { groupReachesIn, type GroupReach } from './reach';
 import { lerpFor } from './lerpFor';
 import { dashTracksOf, drawnSubpathsOf, holdsFractions, trimEdgesOf, trimmedIdOf, trimsByLength, writesOnePath } from './trim';
 
@@ -54,37 +55,6 @@ export function nodeKindsIn(nodes: readonly SvgNode[], out = new Map<string, Svg
   for (const node of nodes) {
     if (node.id !== undefined) out.set(node.id, node.kind);
     if (node.kind === 'group') nodeKindsIn(node.children, out);
-  }
-  return out;
-}
-
-/** What still moves a node written as a group whose elements state their own paint, and the node's description in warnings. */
-export interface GroupReach { through: ReadonlySet<string>; as: string }
-
-const WHOLE = ['opacity', 'visibility', 'display'];
-const ALIGNED_TEXT: GroupReach = { through: new Set(WHOLE), as: 'text with an inner or outer stroke' };
-/** Its fill is on the group (`namedStrokeGroupXml`). */
-const STROKE_APART: GroupReach = {
-  through: new Set([...WHOLE, 'fill', 'fill-opacity', 'fill-rule']), as: 'a path whose stroke is drawn by elements of its own',
-};
-const IN_PARTS: GroupReach = { through: new Set(WHOLE), as: 'a path written as more than one element' };
-/** The part it fills states no fill, so one on the group reaches it. */
-const FILLED_FROM_ABOVE: GroupReach = { ...IN_PARTS, through: new Set([...WHOLE, 'fill', 'fill-opacity']) };
-
-function groupReachOf(node: SvgNode): GroupReach | undefined {
-  if (node.kind === 'text') return writesStrokeGroup(node) ? ALIGNED_TEXT : undefined;
-  if (node.kind !== 'path') return undefined;
-  const form = pathFormOf(node);
-  if (form === 'parts') return node.inherits?.fill ? FILLED_FROM_ABOVE : IN_PARTS;
-  return form === 'stroke-group' ? STROKE_APART : undefined;
-}
-
-/** What reaches each text and path in `nodes` written as a group of elements, by id. */
-function groupReachesIn(nodes: readonly SvgNode[], out = new Map<string, GroupReach>()): Map<string, GroupReach> {
-  for (const node of nodes) {
-    const reach = node.id !== undefined ? groupReachOf(node) : undefined;
-    if (reach) out.set(node.id!, reach);
-    if (node.kind === 'group') groupReachesIn(node.children, out);
   }
   return out;
 }
@@ -302,7 +272,8 @@ function withTrimsAsDashes(nodes: readonly SvgNode[], clip: Clip, warn: Warn): {
 function morphRefusal(id: string, node: SvgPathNode): string | null {
   const head = `#${id}'s d is animated on one <path>, but`;
   if (!writesOnePath(node)) return `${head} the node is written as an outline or as more than one element; its d track is skipped`;
-  if (node.stroke?.trim !== undefined) return `${head} its stroke's trim is drawn into that path's geometry; its d track is skipped`;
+  const { path, stroke } = framedContentOf(node) ?? node;
+  if (stroke && trimCuts(path, stroke)) return `${head} its stroke's trim is drawn into that path's geometry; its d track is skipped`;
   return null;
 }
 
@@ -331,11 +302,14 @@ export function serializeAnimated(
   const warn = createWarnOnce(opts.onWarn);
   const { nodes, clip: dashed, trimmed } = withTrimsAsDashes(given, clip, warn);
   const lowered = withoutUnwritableMorphs(nodes, dashed, warn);
+  // Text is planned as what it is written as; `serializeSvg` says what that loses.
+  const asWritten = withTextMode(nodes, opts.text ?? 'live', () => {}).nodes;
   // A node its own empty trim leaves out is written as nothing, so nothing of the clip can reach it.
-  const drawn = nodeKindsIn(withTrimsDrawn(nodes));
-  const kinds = new Map([...nodeKindsIn(nodes)].filter(([id]) => drawn.has(id)));
+  const drawn = nodeKindsIn(withTrimsDrawn(asWritten));
+  const kinds = new Map([...nodeKindsIn(asWritten)].filter(([id]) => drawn.has(id)));
+  const texts = new Set([...nodeKindsIn(nodes)].filter(([, kind]) => kind === 'text').map(([id]) => id));
   const own = opts.decorate;
-  const plan = planClip(lowered, kinds, format, warn, groupReachesIn(nodes));
+  const plan = planClip(lowered, kinds, format, warn, groupReachesIn(asWritten, texts));
   const written = write(plan, warn);
   const style = [own?.style, written.style].filter(Boolean).join('\n');
   const childrenOf = (id: string): string | undefined => {
@@ -344,7 +318,7 @@ export function serializeAnimated(
   };
   return serializeSvg(nodes, {
     ...opts,
-    viewBox: opts.viewBox ?? framedOverPlan(nodes, plan, opts),
+    viewBox: opts.viewBox ?? framedOverPlan(asWritten, plan, opts.textLayout),
     decorate: {
       ...own,
       ...(style ? { style } : {}),

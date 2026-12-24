@@ -4,7 +4,7 @@ import { boundsOfPath } from '@weasel-js/core';
 import {
   layoutTextPose, resolveTextStyle, TextOutlinesError, textToPathsByPaint, type StyledRun, type TextPoseLayout,
 } from '@weasel-js/text';
-import { HARD_BREAKS } from './hardBreaks';
+import { splitAtBreaks } from './hardBreaks';
 import { usableLayout } from './laidLines';
 import type { SvgTextNode } from './types';
 
@@ -74,12 +74,12 @@ function writtenLines(node: SvgTextNode): (readonly [SvgTextNode, TextPoseLayout
   const step = resolved.fontSize * resolved.lineHeight;
   const runs = node.runs && node.runs.length > 0 ? node.runs : [{ text: node.text }];
   const lines: StyledRun[][] = [[]];
-  for (const run of runs) {
-    run.text.split(HARD_BREAKS).forEach((text, i) => {
+  splitAtBreaks(runs.map((r) => r.text)).forEach((split, k) => {
+    split.lines.forEach((text, i) => {
       if (i > 0) lines.push([]);
-      lines[lines.length - 1]!.push({ ...run, text });
+      lines[lines.length - 1]!.push({ ...runs[k]!, text });
     });
-  }
+  });
   const out: (readonly [SvgTextNode, TextPoseLayout])[] = [];
   lines.forEach((line, i) => {
     const text = line.map((r) => r.text).join('');

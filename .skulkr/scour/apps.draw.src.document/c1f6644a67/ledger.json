@@ -10,15 +10,23 @@
   "apps/draw/src/fileCommands.ts",
   "apps/draw/src/fileNotices.ts",
   "apps/draw/src/firstRunNotice.ts",
-  "apps/draw/src/fonts.ts",
   "apps/draw/src/icons.gen.ts",
   "apps/draw/src/icons.table.ts",
-  "apps/draw/src/loupePrefs.ts",
   "apps/draw/src/main.tsx",
   "apps/draw/src/menuBar.ts",
   "apps/draw/src/menus.ts",
+  "apps/draw/src/modality/chrome/ModeBreadcrumb.module.css",
+  "apps/draw/src/modality/chrome/ModeBreadcrumb.tsx",
+  "apps/draw/src/modality/chrome/ModeStatusIndicator.tsx",
+  "apps/draw/src/modality/enteredGroup.ts",
+  "apps/draw/src/modality/modeScope.ts",
+  "apps/draw/src/modality/shortcuts.ts",
+  "apps/draw/src/modality/useCanvasModes.ts",
+  "apps/draw/src/modality/useModality.ts",
   "apps/draw/src/newShapePaint.ts",
-  "apps/draw/src/nodeKinds.ts"
+  "apps/draw/src/nodeKinds.ts",
+  "apps/draw/src/opacityScrub/OpacityHud.module.css",
+  "apps/draw/src/opacityScrub/OpacityHud.tsx"
  ],
  "occasions": [
   {
@@ -149,6 +157,61 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "ecafe00e0e9eb96be2e8d2c5fc775d49df311454",
    "findings": 1
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.4885119,
+   "minutes": 2.047066666666667,
+   "at": "2026-12-24T04:36:29.117Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.40810160000000006,
+   "minutes": 1.6360833333333333,
+   "at": "2026-12-24T04:38:10.132Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.3533058,
+   "minutes": 1.3918666666666666,
+   "at": "2026-12-24T04:39:48.892Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.3696514,
+   "minutes": 1.397,
+   "at": "2026-12-24T04:41:30.356Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.41268210000000005,
+   "minutes": 1.85175,
+   "at": "2026-12-24T04:43:31.304Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -197,6 +260,10 @@
      1,
      7
     ]
+   },
+   "movedTo": {
+    "area": "font.glyphs",
+    "id": "D2"
    }
   },
   {
@@ -271,6 +338,10 @@
     "claude": [
      8
     ]
+   },
+   "movedTo": {
+    "area": "font.glyphs",
+    "id": "D3"
    }
   },
   {
@@ -337,6 +408,10 @@
     "sightings": [
      6
     ]
+   },
+   "movedTo": {
+    "area": "modes",
+    "id": "D6"
    }
   },
   {
@@ -358,6 +433,10 @@
      1,
      2
     ]
+   },
+   "movedTo": {
+    "area": "modes",
+    "id": "D7"
    }
   },
   {
@@ -385,6 +464,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "modes",
+    "id": "D8"
    }
   },
   {
@@ -408,6 +491,10 @@
     "sightings": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "modes",
+    "id": "D9"
    }
   },
   {
@@ -431,6 +518,217 @@
     "sightings": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "modes",
+    "id": "D10"
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Opacity HUD shows \"Opacity 0%\" while it fades out instead of the last value",
+   "where": "apps/draw/src/opacityScrub/OpacityHud.tsx:13 (OpacityHud)",
+   "severity": "low",
+   "scenario": "scrub a selection to 60% and release O → `percent` becomes null, the chip switches to `hudHidden` and fades over `--wzl-motion-fast`, but `display = percent ?? 0` makes the fading chip read \"Opacity 0%\" instead of the last value, 60%. It should keep showing the last non-null percent through the fade.",
+   "fix": [
+    "apps/draw/src/opacityScrub/OpacityHud.tsx"
+   ],
+   "size": "function",
+   "cause": "null mapped to 0 rather than last value kept",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.draw.src.pages",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D2",
+    "sightings": [
+     1,
+     3,
+     4,
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A long breadcrumb label can push mode controls outside the workspace",
+   "where": "apps/draw/src/modality/chrome/ModeBreadcrumb.module.css:21 (label)",
+   "severity": "medium",
+   "scenario": "Give a group a long unbroken name such as a pasted URL, then enter it in a narrow workspace → the flex label keeps its min-content width and the workspace clips the Exit button. The label should yield space so the mode controls stay available.",
+   "size": "line",
+   "cause": "unconstrained flex label",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Preferences offers a collapse control for surfaces that cannot collapse",
+   "where": "apps/draw/src/drawPrefsDialog.tsx:102 (SurfacesEditor)",
+   "severity": "low",
+   "scenario": "Leave Constraints on its default Menu surface and check Collapsed → the checkbox changes and the menu keeps rendering and operating exactly as before. Only SchemaPanel consumes this flag. The control should identify that it applies to the panel or be unavailable for the current surface.",
+   "size": "function",
+   "cause": "collapse capability inferred from asset presence",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A pending SVG import can insert into a replacement document",
+   "where": "apps/draw/src/fileCommands.ts:79 (useFileCommands)",
+   "severity": "medium",
+   "scenario": "Pick a large SVG with Import, then invoke New while File.text() is still pending → New clears the old document but the pending import adds its nodes to the new blank page because both commands use the same scene. The import should finish on the document it started on or be canceled when that document is replaced.",
+   "fix": [
+    "apps/draw/src/openSvg.ts",
+    "apps/draw/src/svgOpenOrder.ts"
+   ],
+   "size": "design",
+   "cause": "document replacement only invalidates pending opens",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Hashes that only share a route prefix open a dev surface",
+   "where": "apps/draw/src/main.tsx:81 (Root)",
+   "severity": "low",
+   "scenario": "Navigate to #/dev/registry-old or #/dev/assets-backup → the router replaces the drawing with a dev surface even though these hashes name none of the declared dev routes. Unrecognized hashes should render the main app.",
+   "size": "line",
+   "cause": "prefix matching ignores the route boundary",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Hot reload retains old text painter registrations",
+   "where": "apps/draw/src/drawDocument.ts:63 (module registration)",
+   "severity": "low",
+   "scenario": "Edit this module in the running Vite app and let the entry re-evaluate through hot reload. The unchanged text painter object is registered again. The default shape registry appends even when the same object is already registered, so repeated updates accumulate registrations. When an update replaces the painter object under the same id, the stale registration can instead produce an extension conflict.",
+   "size": "line",
+   "cause": "discarded registration disposer",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "The first-run notice claims browser persistence when storage is unavailable",
+   "where": "apps/draw/src/firstRunNotice.ts:17 (showFirstRunNotice)",
+   "severity": "medium",
+   "scenario": "Open the editor in a browser context that denies both IndexedDB and local storage. Session startup falls back after IndexedDB fails, and the first-run notice deliberately runs even when local storage throws. Its unconditional claim that the drawing is kept in the browser is false in that state. The notice should explain that browser persistence depends on storage being available.",
+   "size": "line",
+   "cause": "unconditional persistence claim",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Enter skips editable shapes that store their geometry in the pose",
+   "where": "apps/draw/src/modality/useCanvasModes.ts:31 (pathToEdit)",
+   "severity": "low",
+   "scenario": "Select a plain rectangular mark drawn by the rectangle fallback painter, with a rect pose and no data.path. Core's classifyPathStorage supplies the four anchors and the Edit path anchors action accepts the mark. Enter leaves normal mode active because pathToEdit requires data.path. The keyboard route should accept the same editable mark.",
+   "size": "line",
+   "cause": "keyboard route checks only explicit path data",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A failed dev route import takes down the hash router",
+   "where": "apps/draw/src/main.tsx:99 (Root)",
+   "severity": "low",
+   "scenario": "With Draw already loaded, go offline and navigate to a dev route whose chunk has never loaded. The lazy import rejects. If the stale-chunk recovery cannot recover the import, Suspense handles only the pending state and there is no error boundary around the dev surface. The root unmounts, including the hashchange listener, so navigating back to the drawing hash cannot recover the editor without a reload.",
+   "size": "function",
+   "cause": "lazy route rejection escapes the router",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
    }
   }
  ],
@@ -450,11 +748,12 @@
     "at": "2026-11-25T21:12:22.906Z",
     "findings": 1
    }
-  ]
+  ],
+  "lines": 2868
  },
  "lines": 945,
  "firstArea": "apps.draw.src.part1_3",
- "reviewAt": "6c726fa7f3ab0daa88ac16e7b97d2b0c4ec8043f",
+ "reviewAt": "cb8e1682e0d07554469d1454c3433db70f0e482d",
  "fixMoves": [
   {
    "run": 451,
@@ -476,6 +775,23 @@
    "from": "e453bdb14cd984fecb7eb14a7f0e6fa9aede6e31",
    "to": "6c726fa7f3ab0daa88ac16e7b97d2b0c4ec8043f",
    "changed": false
+  },
+  {
+   "run": 767,
+   "after": 12,
+   "from": "6c726fa7f3ab0daa88ac16e7b97d2b0c4ec8043f",
+   "to": "b35a8c6c384a2e0ff7c9bf5b1ee0dbecfb0ead8d",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 12,
+   "from": "b35a8c6c384a2e0ff7c9bf5b1ee0dbecfb0ead8d",
+   "to": "cb8e1682e0d07554469d1454c3433db70f0e482d",
+   "kept": 0.992,
+   "gained": 10,
+   "lost": 2
   }
  ]
 }

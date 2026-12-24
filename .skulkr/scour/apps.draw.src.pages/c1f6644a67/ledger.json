@@ -2,22 +2,12 @@
  "area": "apps.draw.src.pages",
  "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
  "files": [
-  "apps/draw/src/opacityScrub/OpacityHud.module.css",
-  "apps/draw/src/opacityScrub/OpacityHud.tsx",
-  "apps/draw/src/opacityScrub/computeScrubbedPaints.ts",
-  "apps/draw/src/opacityScrub/useOpacityScrub.ts",
   "apps/draw/src/openSession.ts",
   "apps/draw/src/openSvg.ts",
-  "apps/draw/src/outlinesAdapter.ts",
   "apps/draw/src/page.css",
   "apps/draw/src/pageLayers.ts",
-  "apps/draw/src/pages/DrawPageStrip.tsx",
-  "apps/draw/src/pages/drawPages.ts",
-  "apps/draw/src/pages/pageCommands.ts",
-  "apps/draw/src/pages/pageStrip.css",
   "apps/draw/src/paintRenderers.tsx",
-  "apps/draw/src/paperSizes.ts",
-  "apps/draw/src/pasteOmissions.ts"
+  "apps/draw/src/paperSizes.ts"
  ],
  "occasions": [
   {
@@ -110,6 +100,50 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "41b79be53fe0747c2bb511a86edd4a503f632ad3",
    "findings": 1
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.34956180000000003,
+   "minutes": 1.3726833333333335,
+   "at": "2026-12-24T06:05:56.783Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.2975994,
+   "minutes": 1.0698666666666667,
+   "at": "2026-12-24T06:07:02.956Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.3133567,
+   "minutes": 1.2028999999999999,
+   "at": "2026-12-24T06:08:20.054Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.3120525,
+   "minutes": 1.0367333333333333,
+   "at": "2026-12-24T06:09:23.567Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -172,6 +206,10 @@
     "codex": [
      7
     ]
+   },
+   "movedTo": {
+    "area": "apps.draw.src.document",
+    "id": "D13"
    }
   },
   {
@@ -196,6 +234,10 @@
      1,
      5
     ]
+   },
+   "movedTo": {
+    "area": "editing.tools",
+    "id": "D24"
    }
   },
   {
@@ -291,6 +333,10 @@
      2,
      5
     ]
+   },
+   "movedTo": {
+    "area": "editing.tools",
+    "id": "D25"
    }
   },
   {
@@ -335,6 +381,10 @@
     "claude": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "editing.tools",
+    "id": "D26"
    }
   },
   {
@@ -377,6 +427,123 @@
      8
     ]
    }
+  },
+  {
+   "id": "D12",
+   "claim": "Canceling a paint scrub leaves its action running",
+   "where": "apps/draw/src/paintRenderers.tsx:27 (WdPaintLeaf)",
+   "severity": "medium",
+   "scenario": "Start scrubbing a selected shape's fill opacity, then cancel the drag while the paint row stays mounted → PaintInput reports cancellation through its optional onCancel prop, which this row leaves unset. The action's preview and the row's in-progress value can survive the canceled drag instead of reverting immediately.",
+   "size": "line",
+   "cause": "omitted action cancellation callback",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A pending SVG import that resolves after the document is replaced inserts its content into the replacement document",
+   "where": "apps/draw/src/openSvg.ts:139 (importSvgFile)",
+   "severity": "medium",
+   "scenario": "Pick a large SVG with Import, then run New while the chosen file's text is still loading → New replaces the pages on the same scene and invalidates outstanding Open requests, but the import has no document-lifetime check. Its shapes then appear in the new blank document instead of the document the user imported into.",
+   "fix": [
+    "apps/draw/src/fileCommands.ts",
+    "apps/draw/src/svgOpenOrder.ts"
+   ],
+   "size": "design",
+   "cause": "pending imports ignore document replacement",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "The loupe and eyedropper ignore scene dimming, so they don't match what is drawn on the canvas",
+   "where": "apps/draw/src/pageLayers.ts:16 (useLoupeSource)",
+   "severity": "medium",
+   "scenario": "Enter a group with an opaque red shape outside the group in view → the workspace reduces that shape's alpha through its group-scoping alpha callback. The shared loupe and eyedropper source paints it at full opacity, so magnification shows an undimmed shape and color sampling returns red instead of the visible composite.",
+   "fix": [
+    "apps/draw/src/Editor.tsx",
+    "apps/draw/src/Workspace.tsx"
+   ],
+   "size": "function",
+   "cause": "sampled scene projection omits workspace alpha callback",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Canceling a second Open discards a first file that is still reading, so the first file never opens",
+   "where": "apps/draw/src/openSvg.ts:123 (openSvgFile)",
+   "severity": "low",
+   "scenario": "Choose a large SVG, invoke Open again while the first file's text is still loading, and cancel the second picker. The second call invalidates the first as soon as it takes a token, so the first file never opens. Canceling the second picker should leave the first accepted file pending.",
+   "size": "function",
+   "cause": "request supersession before picker acceptance",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Paint rows show inherited paint as None",
+   "where": "apps/draw/src/paintRenderers.tsx:20 (WdPaintLeaf)",
+   "severity": "medium",
+   "scenario": "Open a saved WeaselDraw scene with a leaf whose fill is set to inherit and whose group supplies a color. Select the leaf. The canvas renders the inherited color, but the custom paint row drops the inheritance context and shows None instead of Inherit. A selection combining inherited and absent paints can likewise lose the distinction.",
+   "size": "function",
+   "cause": "custom renderer ignores leaf inheritance context",
+   "confidence": "likely",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -395,7 +562,8 @@
     "at": "2026-11-25T21:12:25.530Z",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 3530
  },
  "lines": 837,
  "spotFixes": [
@@ -409,6 +577,24 @@
    "changed": true
   }
  ],
- "reviewAt": "af682529623f297042eb61cc5615ced83b3e480e",
- "firstArea": "apps.draw.src.part2_1"
+ "reviewAt": "86809f20d7b42d84399fd1d9e26722e071ad4dbc",
+ "firstArea": "apps.draw.src.part2_1",
+ "fixMoves": [
+  {
+   "run": 560,
+   "after": 8,
+   "from": "af682529623f297042eb61cc5615ced83b3e480e",
+   "to": "e453bdb14cd984fecb7eb14a7f0e6fa9aede6e31",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 8,
+   "from": "e453bdb14cd984fecb7eb14a7f0e6fa9aede6e31",
+   "to": "86809f20d7b42d84399fd1d9e26722e071ad4dbc",
+   "kept": 0.974,
+   "lost": 10
+  }
+ ]
 }

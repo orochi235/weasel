@@ -8,14 +8,14 @@ import {
   type Stroke,
 } from '@weasel-js/core';
 import {
-  transformPoint, lengthAtCurve, multiply, pathLengthTable, pathToD, pointAtLength, polygonFromPoints, polylineFromPoints, poseFrameOf,
+  transformPoint, curveSpan, lengthAtCurve, multiply, pathLengthTable, pathToD, pointAtLength, polygonFromPoints, polylineFromPoints, poseFrameOf,
   resolveCorners, transformPath, type Affine,
 } from '@weasel-js/geom';
 import { parseTransform } from './transform';
 import { trimSpan } from '@weasel-js/stroke';
 import { svgLeafFromKit } from './fromKit';
 import { serializeSvg } from './serialize';
-import type { SvgPaint, SvgPathNode } from './types';
+import type { SvgGroupNode, SvgNode, SvgPaint, SvgPathNode } from './types';
 
 const INK = solid('#000000');
 const RED = solid('#ff0000');
@@ -222,5 +222,24 @@ describe('a trimmed, dashed pixel-width stroke under a scaled group', () => {
   it('keeps the local phase for a stroke in user units', () => {
     const leaf = svgLeafFromKit({ path: pathFromD('M0 0 L100 0'), stroke: { paint: INK, width: 1, dash: [10, 10], trim: { start: 0.15 } }, fill: null }, poseOf(pathFromD('M0 0 L100 0')))!;
     expect(serializeSvg([{ kind: 'group', transform: [2, 0, 0, 2, 0, 0], children: [leaf] }])).toContain('stroke-dashoffset="15"');
+  });
+
+  const phaseUnder = (path: Path, transform: SvgGroupNode['transform'], start: number): number => {
+    const node: SvgNode = {
+      kind: 'path', path, fill: { kind: 'none' },
+      stroke: { paint: { kind: 'solid', color: '#000' }, width: { px: 1 }, dash: [7, 7], trim: { start: { length: start } } },
+    };
+    const out = serializeSvg([{ kind: 'group', transform, children: [node] }]);
+    return Number(/stroke-dashoffset="([\d.]+)"/.exec(out)?.[1]);
+  };
+
+  it('measures the phase along a rounded corner as the group stretches it', () => {
+    const corner = resolveCorners({ ...polygonFromPoints([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }, { x: 0, y: 100 }]), corners: [null, { shape: 'round' as const, radius: 40 }, null, null] });
+    const at = 80;
+    const table = pathLengthTable(corner);
+    const stretched = pathLengthTable(transformPath(corner, [2, 0, 0, 1, 0, 0]));
+    const expected = lengthAtCurve(stretched, curveSpan(table, { from: at, to: table.total })!.from);
+    const rounded = { ...polygonFromPoints([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }, { x: 0, y: 100 }]), corners: [null, { shape: 'round' as const, radius: 40 }, null, null] };
+    expect(phaseUnder(rounded, [2, 0, 0, 1, 0, 0], at)).toBeCloseTo(expected, 3);
   });
 });

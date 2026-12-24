@@ -1,11 +1,11 @@
 /** A text node as the glyph outlines it draws: one path per paint, placed as the canvas places them. */
-import { poseFrameOf } from '@weasel-js/core';
+import { isSolidPaint, poseFrameOf, type Paint } from '@weasel-js/core';
 import { textToPathsByPaint } from '@weasel-js/text';
 import { svgPaintFromKit, svgStrokeFromKit } from './kitPaint';
 import { paintThroughMatrix, strokeThroughMatrix } from './paintThroughMatrix';
 import { needsFrame } from './framedPath';
 import { INITIAL_TEXT_FILL } from './readPaint';
-import type { SvgGroupNode, SvgPathNode, SvgTextNode } from './types';
+import type { SvgGroupNode, SvgPaint, SvgPathNode, SvgTextNode } from './types';
 
 /**
  * `node`'s glyphs and decoration rules as a `<g>` of filled paths, one per
@@ -13,6 +13,10 @@ import type { SvgGroupNode, SvgPathNode, SvgTextNode } from './types';
  * `transform` baked in, as `textToPathsByPaint` lays them out. A box-relative
  * paint is resolved into the node's box and carried through its frame; a stroke
  * or a radial gradient under a skew or uneven scale keeps that frame as the path's `frame`.
+ *
+ * Where every path takes the node's own fill and that is solid, the group holds
+ * it and the paths inherit it, so a fill given to the group's `id` paints them.
+ * A framed path holds its own, as a fill does not pass a frame.
  *
  * The group keeps the node's `id`, which animations and `decorate` name it
  * by, and its `opacity`, `hidden` and `meta`. Every face the
@@ -25,19 +29,38 @@ export function svgTextOutlines(node: SvgTextNode): SvgGroupNode {
   const frame = poseFrameOf(pose);
   // Absent is black here and no fill to the text package; `null` is no fill to both.
   const source = node.fill === undefined ? { ...node, fill: INITIAL_TEXT_FILL } : node;
-  const children: SvgPathNode[] = textToPathsByPaint(source, pose).map((part) => {
+  const parts = textToPathsByPaint(source, pose);
+  const children: SvgPathNode[] = parts.map((part) => {
     const fill = svgPaintFromKit(part.fill?.paint ?? null, box);
     const stroke = svgStrokeFromKit(part.stroke, box);
-    const path: SvgPathNode = { kind: 'path', path: part.path, fill: frame ? paintThroughMatrix(fill, frame) : fill };
-    if (stroke) path.stroke = frame ? strokeThroughMatrix(stroke, frame) : stroke;
-    // A skewed or unevenly scaled text strokes and paints its glyphs in its frame, as live text is written.
-    if (frame && needsFrame({ fill, stroke }, frame)) path.frame = frame;
-    return path;
+    return {
+      kind: 'path', path: part.path, fill: frame ? paintThroughMatrix(fill, frame) : fill,
+      ...(stroke ? { stroke: frame ? strokeThroughMatrix(stroke, frame) : stroke } : {}),
+      // A skewed or unevenly scaled text strokes and paints its glyphs in its frame, as live text is written.
+      ...(frame && needsFrame({ fill, stroke }, frame) ? { frame } : {}),
+    };
   });
-  const out: SvgGroupNode = { kind: 'group', children };
+  const shared = sharedFill(source, parts, children);
+  const out: SvgGroupNode = {
+    kind: 'group', children: shared ? children.map((c) => ({ ...c, inherits: { fill: true } })) : children,
+    ...(shared ? { fill: shared } : {}),
+    ...(shared && node.inherits?.fill ? { inherits: { fill: true } } : {}),
+  };
   if (node.id !== undefined) out.id = node.id;
   if (node.opacity != null && node.opacity !== 1) out.opacity = node.opacity;
   if (node.hidden) out.hidden = true;
   if (node.meta) out.meta = node.meta;
   return out;
+}
+
+const sameSolid = (a: Paint | undefined, b: Paint | undefined): boolean =>
+  isSolidPaint(a) && isSolidPaint(b) && a.color === b.color && (a.opacity ?? 1) === (b.opacity ?? 1);
+
+/** The solid fill `node` gives all of `children`, the paths of its `parts`; `null` where one has another or is framed. */
+function sharedFill(
+  node: SvgTextNode, parts: ReturnType<typeof textToPathsByPaint>, children: readonly SvgPathNode[],
+): SvgPaint | null {
+  const own = node.fill?.paint;
+  if (children.length === 0 || node.runs?.some((r) => r.fill !== undefined) || children.some((c) => c.frame)) return null;
+  return parts.every((p) => sameSolid(p.fill?.paint, own)) ? children[0]!.fill : null;
 }

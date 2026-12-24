@@ -9,7 +9,7 @@ import type { Matrix } from './types';
 import { IDENTITY_MATRIX } from './types';
 import { getOwn } from '@weasel-js/registry';
 
-/** Compose two 2x3 affines, `a` then `b` applied to a column vector. The
+/** Compose two 2x3 affines: `multiply(a, b)` applies `b` first, then `a`. The
  *  kernel's own composition — `Matrix` is `Affine`, so nothing converts. */
 export { multiply };
 

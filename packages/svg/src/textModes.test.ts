@@ -136,7 +136,7 @@ describe("text: 'outline'", () => {
     const stroked = text('svg-inter', { fill: null, stroke: { paint: { kind: 'solid', color: '#00f' }, width: 1 } });
     const runs = text('svg-inter', { fill: undefined, runs: [{ text: 'He' }, { text: 'llo', fill: INK }] });
     const { svg } = await warmed([unfilled, stroked, runs], 'outline');
-    expect(svg.replace(/ d="[^"]+"/g, '')).toContain('<g><path fill="#000000" stroke="none"/></g>'
+    expect(svg.replace(/ d="[^"]+"/g, '')).toContain('<g fill="#000000"><path stroke="none"/></g>'
       + '<g><path fill="none" stroke="#00f" stroke-width="1"/></g>'
       + '<g><path fill="#000000" stroke="none"/><path fill="#c00" stroke="none"/></g>');
   });

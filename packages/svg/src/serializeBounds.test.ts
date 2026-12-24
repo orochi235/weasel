@@ -47,7 +47,7 @@ describe('svgBoundsOf boxes the ink', () => {
   });
 
   it('rotates the ink about the geometry center', () => {
-    const node = { ...pathNode(RECT, { paint: INK, width: 4, join: 'round' }), rotation: Math.PI / 2 };
+    const node = { ...pathNode(RECT, { paint: INK, width: 4, join: 'round' }), frame: undefined, rotation: Math.PI / 2 };
     const b = svgBoundsOf([node]);
     expect(b.x).toBeCloseTo(-2);
     expect(b.y).toBeCloseTo(-2);

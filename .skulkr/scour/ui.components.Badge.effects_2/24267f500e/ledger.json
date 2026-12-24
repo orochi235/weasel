@@ -70,6 +70,72 @@
    "at": "2026-12-06T02:56:19.092Z",
    "matcher": "gpt-6.2-sol",
    "findings": 6
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.258065,
+   "minutes": 0.8098166666666666,
+   "at": "2026-12-24T07:09:32.249Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.2710064,
+   "minutes": 1.114,
+   "at": "2026-12-24T07:10:40.355Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.27456780000000003,
+   "minutes": 1.015,
+   "at": "2026-12-24T07:11:42.472Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.28500570000000003,
+   "minutes": 1.4824833333333334,
+   "at": "2026-12-24T07:13:14.702Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.2645709,
+   "minutes": 1.02965,
+   "at": "2026-12-24T07:14:18.027Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.256588,
+   "minutes": 2.015233333333333,
+   "at": "2026-12-24T07:16:22.220Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -382,6 +448,219 @@
      5
     ]
    }
+  },
+  {
+   "id": "D15",
+   "claim": "Zero corner compensation still shortens diagonal spikes under the default scales",
+   "where": "packages/ui/src/components/Badge/effects/Spikes.tsx:22 (BadgeSpikesEffectParams)",
+   "severity": "low",
+   "scenario": "Set cornerCompensation to 0 on a rounded badge and compare spikes centered on horizontal, vertical, and 45° normals. The public description promises constant length at zero, but the default directional scales multiply the peak lengths by 1, 1.4, and 0.5 respectively. Zero disables only curvature-based shortening.",
+   "size": "line",
+   "cause": "parameter documentation conflates curvature compensation with directional scaling",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Sunbeam angle jitter closes the configured gap away from the centerline",
+   "where": "packages/ui/src/components/Badge/effects/Sunbeams.tsx:89 (Sunbeams.Component)",
+   "severity": "low",
+   "scenario": "On a 200 × 40 px badge, set count to 2, angle to 0, gap to 1, and irregularity to 1. The two beams lean by about +3.1° and −2.6°. Their 1 px centerline gap shrinks by roughly 2 px at the top, so the polygons overlap there and stack their opacity. The documented gap between adjacent beams is only maintained at y=50.",
+   "size": "design",
+   "cause": "independent shear applied after spacing the beam centers",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Bevel bands cut across sharp corners between perimeter samples",
+   "where": "packages/ui/src/components/Badge/effects/bevelBands.ts:121 (bevelBands)",
+   "severity": "medium",
+   "scenario": "Apply bevel to a sharp 101 × 20 px box. The 240 samples are 242/240 px apart, so the first corner at arc length 101 px falls between samples 100 and 101. The bevel's outer edge joins the samples on the top and right with a diagonal chord, leaving a triangle of the badge face uncovered at the corner. The clip path cannot fill in the missing bevel.",
+   "size": "design",
+   "cause": "fixed arc-length sampling omits outline vertices",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Badge/effects/bevelBands.ts"
+   ]
+  },
+  {
+   "id": "D18",
+   "claim": "Positive sunbeam angles lean left as the beams descend",
+   "where": "packages/ui/src/components/Badge/effects/Sunbeams.tsx:93 (Sunbeams.Component)",
+   "severity": "medium",
+   "scenario": "Set angle to 28 and irregularity to 0. Each beam's top edge moves right and its bottom edge moves left, so its x coordinate decreases as screen y increases. The parameter documents a rightward lean for positive angles.",
+   "fix": [
+    "packages/ui/src/components/Badge/effects/Sunbeams.tsx"
+   ],
+   "size": "line",
+   "cause": "reversed shear sign",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Corner compensation bows the sides of a triangular spike",
+   "where": "packages/ui/src/components/Badge/effects/Spikes.tsx:92 (Spikes.offsetAt)",
+   "severity": "low",
+   "scenario": "Put the default spikes on a rounded badge with a spike centered on a corner arc. At half the distance from its center to its base edge, the displacement is greater than half the compensated peak. The denominator shrinks along with the ramp, so the stated triangular profile becomes bowed wherever compensation applies.",
+   "fix": [
+    "packages/ui/src/components/Badge/effects/Spikes.tsx"
+   ],
+   "size": "line",
+   "cause": "curvature compensation applied to the ramped height",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "The glass bezel can miss the upward faces of repeated spikes",
+   "where": "packages/ui/src/components/Badge/effects/glassStrokes.tsx:36 (upwardRunPaths)",
+   "severity": "low",
+   "scenario": "Stack aqua over 240 evenly spaced spikes at phase zero on a rectangular badge. On straight vertical edges the bezel samples are spaced exactly one spike apart and land at the spike centers, where the symmetric peak has a horizontal normal. The upward-facing flank between peaks can go undetected along the whole edge. The bisection only runs after a sampled normal points up.",
+   "fix": [
+    "packages/ui/src/components/Badge/effects/glassStrokes.tsx"
+   ],
+   "size": "function",
+   "cause": "fixed sampling grid aliases the spike pitch",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "The glass highlight cuts across an upward-facing polygon tip instead of following the outline to the vertex",
+   "where": "packages/ui/src/components/Badge/effects/glassStrokes.tsx:63 (upwardRunPaths)",
+   "severity": "medium",
+   "scenario": "Put Aqua on a triangle with a top tip and rotate it slightly so that both sides at the tip still face upward and the tip falls between sample positions. Both samples belong to one run, but the bezel connects them directly across the face instead of following the two edges through the tip. The dark rim still follows the tip.",
+   "size": "design",
+   "cause": "run sampling refines normal sign changes only",
+   "confidence": "sure",
+   "recurs": "D6",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Bevel bands overlap at sharp corners",
+   "where": "packages/ui/src/components/Badge/effects/bevelBands.ts:115 (bevelBands)",
+   "severity": "medium",
+   "scenario": "Draw a 6 px bevel on a 100 × 20 CSS px square-corner rounded-rect. At the top-right transition the inset lines intersect at (94, 6). The first right-side inner point is replaced by that intersection, but the next right-side point is still near (94, 1). The right band's inner boundary doubles back toward the top, and the corner triangle crosses into the top band's area instead of partitioning the bevel along a shared seam.",
+   "size": "function",
+   "cause": "seam miter replaces one point without trimming adjacent inset segments",
+   "confidence": "sure",
+   "recurs": "D5",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A crawling spike changes height as its center passes between outline samples",
+   "where": "packages/ui/src/components/Badge/effects/Spikes.tsx:61 (Spikes.offsetAt)",
+   "severity": "medium",
+   "scenario": "On a badge with a 450 CSS px perimeter, use the story's 48 spikes, 3 px base width and 10 px length, and crawl across a flat horizontal edge. The half-base is 1.5 px and the rendered path samples every 0.75 px. The tallest point alternates between full height and 75% height as the center moves from a sample to halfway between two samples. The teeth visibly pulse during a constant-length crawl with zero irregularity.",
+   "fix": [
+    "packages/ui/src/components/Badge/composeOutline.ts"
+   ],
+   "size": "design",
+   "cause": "fixed perimeter sampling omits moving spike peaks",
+   "confidence": "sure",
+   "recurs": "D4",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -401,10 +680,11 @@
     "matcher": "claude-opus-5-5",
     "findings": 1
    }
-  ]
+  ],
+  "lines": 1419
  },
  "lines": 721,
- "reviewAt": "69114051e02dd3b9e6be3d619c96ef472b070499",
+ "reviewAt": "a8f4af1ece0b01a252866951c21912f3fba58519",
  "fixMoves": [
   {
    "run": 431,
@@ -412,6 +692,21 @@
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "69114051e02dd3b9e6be3d619c96ef472b070499",
    "changed": true
+  },
+  {
+   "run": 518,
+   "after": 5,
+   "from": "69114051e02dd3b9e6be3d619c96ef472b070499",
+   "to": "cd1ba7f77201a0d4bd3df9647c9dff0e6c758a47",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "cd1ba7f77201a0d4bd3df9647c9dff0e6c758a47",
+   "to": "a8f4af1ece0b01a252866951c21912f3fba58519",
+   "kept": 0.995
   }
  ]
 }

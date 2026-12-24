@@ -95,4 +95,14 @@ describe('every hard break on export', () => {
     expect(read.warnings).toEqual([]);
     expect(read.node.text).toBe(text);
   });
+
+  it.each([
+    ['side by side', [{ text: 'A\r', bold: true }, { text: '\nB', italic: true }]],
+    ['around an empty run', [{ text: 'A\r', bold: true }, { text: '', underline: true }, { text: '\nB', italic: true }]],
+  ] satisfies [string, StyledRun[]][])('steps one line for a CR LF split across runs %s', (_, runs) => {
+    const n = node('A\r\nB', { runs });
+    expect(body(n)).toBe('<tspan font-weight="700">A</tspan>'
+      + '<tspan font-style="italic" x="10" dy="12" data-weasel-breaks="crlf">B</tspan>');
+    expect(back(n).node.text).toBe('A\r\nB');
+  });
 });

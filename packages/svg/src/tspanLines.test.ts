@@ -160,10 +160,19 @@ describe('blank lines a tspan states at a pitch written as 0', () => {
 describe('a run of blank lines past what one tspan may state', () => {
   it('is written as empty tspans each stating at most the cap, and read back whole', () => {
     const body = linesXml([{ text: `A${'\n'.repeat(10_001)}B`, attrs: null }], 0, 1);
-    expect(body).toBe('A<tspan x="0" dy="10000" data-weasel-lines="10000"></tspan><tspan x="0" dy="1">B</tspan>');
+    expect(body).toBe('A<tspan x="0" dy="0" data-weasel-lines="10000"></tspan><tspan x="0" dy="10001">B</tspan>');
     const { node, warnings } = text(`<text x="0" y="0" xml:space="preserve">${body}</text>`);
     expect(warnings).toEqual([]);
     expect(node.text).toBe(`A${'\n'.repeat(10_001)}B`);
+    expect(node.style?.lineHeight).toBeCloseTo(1 / 16, 6);
+  });
+
+  it('is read back from a file that put each share of the distance on its empty tspan', () => {
+    const { node, warnings } = text('<text x="0" y="0" xml:space="preserve">A<tspan x="0" dy="10000" data-weasel-lines="10000"></tspan>'
+      + '<tspan x="0" dy="1">B</tspan></text>');
+    expect(warnings).toEqual([]);
+    expect(node.text).toBe(`A${'\n'.repeat(10_001)}B`);
+    expect(node.style?.lineHeight).toBeCloseTo(1 / 16, 6);
   });
 
   it('opening the text, is read back whole', () => {
@@ -202,6 +211,21 @@ describe('uneven pitches over several lines each', () => {
   });
 });
 
+describe('a stated step that does not move', () => {
+  it('counts toward the mean pitch, keeping the span from first to last baseline', () => {
+    const { node } = text('<text font-size="10"><tspan x="0" y="0">A</tspan><tspan x="0" y="0" data-weasel-lines="1">B</tspan>'
+      + '<tspan x="0" y="20" data-weasel-lines="1">C</tspan></text>');
+    expect(node.text).toBe('A\nB\nC');
+    expect(node.style?.lineHeight).toBeCloseTo(1);
+  });
+
+  it('leaves the line height a text states, or its default, where no line moves', () => {
+    const lines = '<tspan x="0" dy="0">A</tspan><tspan x="0" dy="0" data-weasel-lines="1">B</tspan>';
+    expect(text(`<text data-weasel-line-height="1.5">${lines}</text>`).node.style?.lineHeight).toBe(1.5);
+    expect(text(`<text>${lines}</text>`).node.style?.lineHeight).toBeUndefined();
+  });
+});
+
 describe('a nested tspan whose xml:space differs from the text\'s', () => {
   const shifts = (node: SvgTextNode) => node.runs?.map((r) => [r.text, r.baselineShift]);
 
@@ -216,5 +240,36 @@ describe('a nested tspan whose xml:space differs from the text\'s', () => {
     const { node, warnings } = text('<text y="20" font-size="10" dy="0 0 0 3">a<tspan xml:space="preserve">  b</tspan></text>');
     expect(warnings).toEqual([]);
     expect(shifts(node)?.at(-1)).toEqual(['b', -0.3]);
+  });
+});
+
+describe('white space around the glyphs that place a line', () => {
+  const shifts = (node: SvgTextNode) => node.runs?.map((r) => [r.text, r.baselineShift]);
+
+  it('takes a no-break space as the glyph that settles the first baseline', () => {
+    const { node, warnings } = text('<text x="0" y="20" dy="10 15" font-size="10">&#160;A</text>');
+    expect(warnings).toEqual([]);
+    expect(node.y).toBeCloseTo(20);
+    expect(shifts(node)).toEqual([['\u00a0', undefined], ['A', -1.5]]);
+  });
+
+  it('opens a line after a no-break space alone in a tspan', () => {
+    const { node } = text('<text font-size="10"><tspan x="0" y="10">&#160;</tspan><tspan x="0" y="30">A</tspan></text>');
+    expect(node.text).toBe('\u00a0\nA');
+    expect(node.style?.lineHeight).toBeCloseTo(2);
+  });
+
+  it('moves nothing by a tspan whose white space is all collapsed away', () => {
+    const opening = text('<text y="10" font-size="10"><tspan x="50" dy="30" dx="5"> </tspan>A</text>').node;
+    expect([opening.text, opening.x, opening.y]).toEqual(['A', 0, 0]);
+    const inside = text('<text y="10" font-size="10">A <tspan x="0" dy="30"> </tspan>B</text>').node;
+    expect([inside.text, inside.runs]).toEqual(['A B', undefined]);
+    const ending = text('<text y="10" font-size="10">A<tspan x="0" dy="30"> </tspan></text>').node;
+    expect([ending.text, ending.style?.lineHeight]).toEqual(['A', undefined]);
+  });
+
+  it('gives the text\'s own dx and dy to the first glyph kept, not to white space dropped before it', () => {
+    const { node } = text('<text y="10" dx="5" dy="4" font-size="10"> <tspan dx="7" dy="2">A</tspan></text>');
+    expect([node.x, node.y]).toEqual([7, 2]);
   });
 });
