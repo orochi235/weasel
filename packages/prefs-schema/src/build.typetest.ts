@@ -1,0 +1,35 @@
+import { pref } from './build';
+import type { PrefValueOf } from './paths';
+
+type Same<A, B> = (<X>() => X extends A ? 1 : 2) extends <X>() => X extends B ? 1 : 2 ? true : false;
+const is = <T extends true>(): T | undefined => undefined;
+
+// @ts-expect-error a type argument promises an `auto` that no options carry
+pref.number<{ auto: { on: true } }>('Width', 10);
+const _auto = pref.number('Width', 10, { auto: { on: true } });
+is<Same<PrefValueOf<typeof _auto>, number | undefined>>();
+is<Same<PrefValueOf<ReturnType<typeof pref.number>>, number>>();
+
+const clearable = { description: 'Line width', clearable: true } as const;
+// @ts-expect-error a builder's leaf has a default, so it is never clearable
+pref.number('Width', 2, clearable);
+// @ts-expect-error nor is an enum
+pref.enum('Mode', 'a', ['a', 'b'], clearable);
+// @ts-expect-error nor a ramp
+pref.ramp('Colors', 'warm', { warm: ['#f00', '#ff0'] }, clearable);
+
+type Style = 'normal' | 'italic';
+const write = (v: Style): 0 | 1 => (v === 'italic' ? 1 : 0);
+const encoding = { read: (): Style => 'normal', write };
+// @ts-expect-error with the option type given, what `write` stores cannot be read from the call
+pref.enum<Style>('Style', 'normal', ['normal', 'italic'], { encoding });
+const _style = pref.enum('Style', 'normal', ['normal', 'italic'], { encoding });
+is<Same<PrefValueOf<typeof _style>, 0 | 1>>();
+const _inline = pref.enum('Style', 'normal', ['normal', 'italic'], { encoding: { read: () => 'normal', write: (v) => (v === 'italic' ? 1 : 0) } });
+is<Same<PrefValueOf<typeof _inline>, 0 | 1>>();
+const _named = pref.enum<Style>('Style', 'normal', ['normal', 'italic'], { description: 'Slant' });
+is<Same<PrefValueOf<typeof _named>, Style>>();
+const _ramp = pref.ramp('Colors', 'warm', { warm: ['#f00', '#ff0'] }, { encoding: { read: () => 'warm', write: () => 7 } });
+is<Same<PrefValueOf<typeof _ramp>, number>>();
+const _plain = pref.enum('Style', 'normal', ['normal', 'italic'], { encoding: { read: () => 'normal', write: () => 7 } });
+is<Same<PrefValueOf<typeof _plain>, number>>();

@@ -1,6 +1,6 @@
 import { isPrefLeaf, isPrefSection, type PrefGroup } from '@weasel-js/prefs';
 import { Badge, type LeafRenderer, PrefsForm } from '@weasel-js/ui';
-import type { SchemaNode, SchemaRoot } from '@weasel-js/prefs/edit';
+import { sharedLeafKeys, type SchemaNode, type SchemaRoot } from '@weasel-js/prefs/edit';
 import s from './PrefSchemaEditor.module.css';
 
 /** How wide each kind of ghost is drawn. */
@@ -26,7 +26,7 @@ export function NodeGhost({ node, topLevel = false, renderers, over, value }: {
   over?: SchemaRoot;
   value?: unknown;
 }) {
-  if (nodeIsPage(node, topLevel)) return <div className={s.ghostPage}>{node.name}</div>;
+  if (nodeIsPage(node, topLevel) || (isPrefLeaf(node) && sharedLeafKeys(node).size > 0)) return <div className={s.ghostPage}>{node.name}</div>;
   const drawn = isPrefLeaf(node)
     ? node
     // A section is drawn as the group it would be; the form's list has no pages, so a bare group is a heading.

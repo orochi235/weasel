@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { pref } from './build';
 import { prefConditionInGroup } from './condition';
 import { resolvePrefGroupConditions } from './groupConditions';
-import type { PrefGroup } from './groups';
+import type { PrefGroup, PrefSection } from './groups';
 import { prefValueAt } from './helpers';
+import type { PrefObject } from './schema';
 import { applyPrefConditions, prefJudge, prefReader, prefStatusAt } from './status';
 
 /** A feature's settings, its axis gated on its own switch, written with no knowledge of where it is mounted. */
@@ -102,8 +103,27 @@ describe('applyPrefConditions over a schema with group tests', () => {
 describe('resolvePrefGroupConditions and an app-defined leaf', () => {
   it('leaves fields the leaf’s kind gives no schema meaning as the app wrote them', () => {
     const variants = { compact: { showIf: { from: 'group', path: 'enabled' } } };
-    const custom = { kind: 'gauge', name: 'Gauge', description: '', default: 0, variants, children: { a: { enableIf: { from: 'group', path: 'enabled' } } } };
+    const custom = { kind: 'gauge', name: 'Gauge', description: '', default: 0, variants, activeIf: { from: 'group', path: 'enabled' }, children: { a: { enableIf: { from: 'group', path: 'enabled' } } } };
     const schema = { name: '', children: { view: { name: '', children: { enabled: pref.boolean('On', true), custom } } } } as unknown as PrefGroup;
     expect(resolvePrefGroupConditions(schema)).toBe(schema);
+  });
+});
+
+describe('resolvePrefGroupConditions and a section that keeps a group\'s children', () => {
+  const inGroup = { from: 'group' as const, path: 'enabled' };
+  const members = { enabled: pref.boolean('On', true), detail: pref.number('Detail', 1, { enableIf: inGroup }) };
+  const section = { name: 'S', showIf: inGroup, members, children: { stale: pref.boolean('Stale', true, { enableIf: inGroup }) } };
+
+  it('walks its members, and reads its own tests from the group holding it', () => {
+    const root = resolvePrefGroupConditions(section as PrefSection);
+    expect(prefValueAt(root, 'members.detail.enableIf')).toEqual({ path: 'enabled' });
+    expect(prefValueAt(root, 'children')).toBe(section.children);
+
+    const shape = { kind: 'object', name: 'Shape', description: '', default: {}, children: { look: section } } as PrefObject;
+    const nested = resolvePrefGroupConditions(pref.group('App', { view: pref.group('View', { shape }) }) as PrefGroup);
+    const look = 'children.view.children.shape.children.look';
+    expect(prefValueAt(nested, `${look}.showIf`)).toEqual({ path: 'view.enabled' });
+    expect(prefValueAt(nested, `${look}.members.detail.enableIf`)).toEqual({ path: 'view.enabled' });
+    expect(prefValueAt(nested, `${look}.children`)).toBe(section.children);
   });
 });

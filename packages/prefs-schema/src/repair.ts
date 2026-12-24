@@ -2,7 +2,7 @@ import { isPaint, tryParseColor } from '@weasel-js/paint';
 import { endlessAllows } from '@weasel-js/quantity';
 import { codePointFloor, getOwn, isPlainObject, setOwn } from '@weasel-js/registry';
 import { prefClampNumber } from './bounds';
-import { prefSectionLeaves } from './helpers';
+import { sectionLeavesUnchecked } from './helpers';
 import { prefIsClearable, prefValueAbsent } from './leafValue';
 import { prefLiftScalar, prefObjectField, prefObjectWithField } from './object';
 import { prefChildrenOf, prefLeafLacks } from './lacks';
@@ -82,7 +82,7 @@ type Validators = Readonly<Record<string, PrefValidator>> | undefined;
  */
 function repairFields(leaf: PrefObject, stored: Record<string, unknown>, validators: Validators): unknown {
   let out = stored;
-  for (const [key, field] of prefSectionLeaves(prefChildrenOf(leaf))) {
+  for (const [key, field] of sectionLeavesUnchecked(prefChildrenOf(leaf))) {
     const held = prefObjectField(stored, key);
     if (held === undefined) continue;
     const read = repairPrefValue(field, held, validators);

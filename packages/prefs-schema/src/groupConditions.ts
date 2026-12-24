@@ -4,7 +4,9 @@
 import { createPart, setOwn } from '@weasel-js/registry';
 import { isPrefCondition, prefConditionInGroup } from './condition';
 import type { PrefGroup, PrefSection } from './groups';
-import { PREF_CONDITION_FIELDS } from './judge';
+import { isPrefLeaf, isPrefSection } from './helpers';
+import { prefConditionFieldsOf } from './judge';
+import type { PrefLeaf } from './schema';
 
 type Node = Record<string, unknown>;
 
@@ -29,17 +31,22 @@ function mapNodes(held: Node, each: (key: string, node: Node) => Node): Node {
  * `path` is the node's own path, which a group's children are declared in. A group's own tests read from the group
  * itself, so its switch can sit in it. Groups sit only in groups; a section's members, a leaf's fields and its item
  * sit in the group their holder does. Only what a node's kind gives schema meaning is walked: an app-defined leaf's
- * `children` or `variants` are its renderer's data. A union's variant is walked as the object it is, `kind` or not.
+ * `children` or `variants` are its renderer's data. A union's variant is walked as the object `as` says it is, `kind`
+ * or not.
  */
-function resolveNode(node: Node, group: string, path: string, kind: unknown = node.kind): Node {
+function resolveNode(node: Node, group: string, path: string, as?: 'object'): Node {
   let out: Node | undefined;
   const set = (key: string, value: unknown) => {
     out ??= { ...node };
     setOwn(out, key, value);
   };
-  const isGroupNode = kind === undefined && isNode(node.children);
+  const shape = node as unknown as PrefLeaf | PrefGroup | PrefSection;
+  const isLeaf = as !== undefined || isPrefLeaf(shape);
+  const isSection = !isLeaf && isPrefSection(shape);
+  const isGroupNode = !isLeaf && !isSection;
+  const kind = as ?? node.kind;
   const readIn = isGroupNode ? path : group;
-  for (const key of PREF_CONDITION_FIELDS) {
+  for (const key of prefConditionFieldsOf(node)) {
     const condition = node[key];
     // A malformed condition is left as it is, for checkPrefConditions to report.
     if (!isPrefCondition(condition)) continue;
@@ -54,7 +61,7 @@ function resolveNode(node: Node, group: string, path: string, kind: unknown = no
     if (next !== held) set(field, next);
   };
   if (isGroupNode) within('children', (key, child) => resolveNode(child, path, under(path, key)));
-  else if (kind === undefined) within('members', inGroup);
+  else if (isSection) within('members', inGroup);
   else if (kind === 'object') within('children', inGroup);
   else if (kind === 'union') within('variants', (_key, variant) => resolveNode(variant, group, path, 'object'));
   else if ((kind === 'list' || kind === 'map') && isNode(node.item)) {

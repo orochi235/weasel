@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@weasel-js/forge';
 import { useState, type ReactNode } from 'react';
 import { ActionsProvider } from '@weasel-js/routing/react';
 import type { Action } from '@weasel-js/routing';
-import { pref, type PrefAction, type PrefGroup } from '@weasel-js/prefs';
+import { pref, type PrefAction, type PrefActionBase, type PrefGroup } from '@weasel-js/prefs';
 import { ActionLeaf, PrefsForm } from '@weasel-js/ui/components/Prefs';
 import s from '../Bar/Bar.stories.module.css';
 import { icon } from '../../icons.gen';
@@ -15,12 +15,12 @@ const meta: Meta<typeof ActionLeaf> = {
 export default meta;
 type Story = StoryObj<typeof ActionLeaf>;
 
-const leaf = (rest: Partial<PrefAction> & Pick<PrefAction, 'name'>): PrefAction => ({
+const leaf = (rest: Partial<PrefActionBase> & Pick<PrefAction, 'name' | 'action' | 'run'>): PrefAction => ({
   kind: 'action',
   description: '',
   default: undefined,
   ...rest,
-});
+} as PrefAction);
 
 function Host({ actions, children }: { actions: Action[]; children: ReactNode }) {
   return (

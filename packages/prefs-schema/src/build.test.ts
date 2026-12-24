@@ -10,6 +10,14 @@ describe('the builders’ own arguments', () => {
     expect(choice).toMatchObject({ kind: 'enum', name: 'Mode', default: 'a' });
   });
 
+  it('make no leaf clearable, since its default would go unread', () => {
+    const rest = { description: 'Line width', clearable: true } as object;
+    for (const built of [pref.number('Width', 2, rest), pref.enum('Mode', 'a', ['a'], rest), pref.ramp('Colors', 'warm', { warm: ['#f00'] }, rest)]) {
+      expect(built).toHaveProperty('description', 'Line width');
+      expect(built).not.toHaveProperty('clearable');
+    }
+  });
+
   it('keep the action and the group they fire over the options’, and take a name from the options', () => {
     expect(pref.action('edit.undo', { action: 'edit.redo', name: 'Undo' } as object)).toMatchObject({ action: 'edit.undo', name: 'Undo' });
     expect(pref.actions('edit', { group: 'view' } as object)).toMatchObject({ group: 'edit', name: '' });

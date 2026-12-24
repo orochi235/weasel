@@ -4,7 +4,6 @@ import {
   prefHoldsValue,
   prefLeafLacks,
   prefSchemaHolding,
-  prefSectionLeaves,
   prefTagLeafOf,
   type PrefConditionFrom,
   type PrefEnum,
@@ -17,6 +16,7 @@ import {
   type PrefTest,
   type PrefUnion,
 } from '../index';
+import { sectionLeavesUnchecked } from '@weasel-js/prefs-schema/internal';
 
 /** A leaf a condition may read, with the path its value is read at: from the schema root, or with `from`, from the
  *  entry the condition's node is drawn in or the group it is declared in. */
@@ -40,7 +40,7 @@ export function conditionLeafOf(leaves: readonly ConditionLeaf[], test: PrefTest
 function fieldsOf(leaf: PrefLeaf): Map<string, PrefLeaf> {
   if (prefLeafLacks(leaf) !== undefined) return new Map();
   if (leaf.kind === 'object') {
-    const fields = prefSectionLeaves((leaf as PrefObject).children);
+    const fields = sectionLeavesUnchecked((leaf as PrefObject).children);
     const out = new Map(fields);
     for (const [key, field] of fields) {
       for (const [part, nested] of fieldsOf(field)) {
@@ -81,8 +81,15 @@ function fieldsOf(leaf: PrefLeaf): Map<string, PrefLeaf> {
  */
 export function conditionLeaves(schema: PrefGroup | PrefSection, entryOf?: PrefList | PrefMap, over?: PrefGroup | PrefSection, group?: string): ConditionLeaf[] {
   const out: ConditionLeaf[] = [];
+  // The first of leaves sharing a key, which `keyClashes` marks: a list of choices holds each once.
+  const offered = new Set<string>();
   const offer = (path: string, leaf: PrefLeaf, mark: Pick<ConditionLeaf, 'from' | 'over'>): void => {
-    if (path !== '' && prefHoldsValue(leaf) && !(mark.over && prefSchemaHolding(schema, path, over) === schema)) out.push({ path, leaf, ...mark });
+    const key = leafKey({ path, from: mark.from });
+    if (offered.has(key)) return;
+    if (path !== '' && prefHoldsValue(leaf) && !(mark.over && prefSchemaHolding(schema, path, over) === schema)) {
+      offered.add(key);
+      out.push({ path, leaf, ...mark });
+    }
   };
   const add = (path: string, leaf: PrefLeaf, mark: Pick<ConditionLeaf, 'from' | 'over'>): void => {
     if (!prefHoldsValue(leaf)) return;
@@ -100,7 +107,7 @@ export function conditionLeaves(schema: PrefGroup | PrefSection, entryOf?: PrefL
       }
     };
     if (isPrefSection(of)) {
-      const fields = prefSectionLeaves(of.members);
+      const fields = sectionLeavesUnchecked(of.members);
       for (const [key, leaf] of fields) {
         offer(key, leaf, mark);
         for (const [part, nested] of fieldsOf(leaf)) {

@@ -1,10 +1,11 @@
 import { deepEqual, isPlainObject } from '@weasel-js/registry';
 import {
   prefChildrenOf, prefLeafLacks,
-  prefObjectField, prefObjectWithField, prefSectionLeaves, prefVariantDefault, prefVariantOf,
+  prefObjectField, prefObjectWithField, prefVariantDefault, prefVariantOf,
   type PrefEnum, type PrefGroup, type PrefLeaf, type PrefList, type PrefMap, type PrefNumber, type PrefObject,
   type PrefSection, type PrefUnion,
 } from '../index';
+import { sectionLeavesUnchecked } from '@weasel-js/prefs-schema/internal';
 import { BUILTIN_KINDS, leafOf, type CustomKinds } from './kindSchemas';
 import { NO_TYPES, typeChoice, type KindChoice, type PrefTypes } from './types';
 
@@ -97,7 +98,7 @@ export function differingValue(leaf: PrefLeaf, value: unknown): unknown {
     }
     case 'object': {
       const object = leaf as PrefObject;
-      for (const [key, field] of prefSectionLeaves(prefChildrenOf(object))) {
+      for (const [key, field] of sectionLeavesUnchecked(prefChildrenOf(object))) {
         const current = isPlainObject(value) ? prefObjectField(value, key) : undefined;
         const other = differingValue(field, current === undefined ? field.default : current);
         if (other !== undefined) return prefObjectWithField(object, value, key, other);
