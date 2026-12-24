@@ -2,7 +2,7 @@
 "@weasel-js/labkit": minor
 ---
 
-`useKeptValues` reads and updates what `usePersistedState` keeps from a callback that outlives its component, without bringing back a closed trial's values.
+`useKeptValues` reaches what `usePersistedState` keeps from a callback that outlives its component, and never revives a closed trial's.
 
 `update` does nothing and returns false where no value is kept, as once the trial is closed:
 
