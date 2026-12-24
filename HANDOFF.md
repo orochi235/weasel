@@ -4,7 +4,7 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## Hand-landing again (2026-12-24): batch landed; two runs and one check left
+## Hand-landing again (2026-12-24): batch landed; two records and cleanup left
 
 Mike, word for word (2026-12-24 ~04:45 EST): "are merges all back up again? if so, let's just do them manually again". Earlier
 (12-23 ~21:20): "yes to restart, then do the two filed items", then (~22:55) "let's do a dep upgrade sweep".
@@ -23,10 +23,8 @@ Mike, word for word (2026-12-24 ~04:45 EST): "are merges all back up again? if s
   each is redundant: 1471's 77cae8b3d7 duplicates 386e005acd, and 1475's ec7b4e2fbc duplicates 18924be8ac. Record them as landed some
   other way (skulkr's `land --hand` matches tips only; fix it there, or reset each branch to the batch commit `main` merged:
   a114fb9a7e^ and 8bcef3e808^), then delete the branches.
-- **In flight:** branch `scale-font-once` (worktree `.worktrees/scale-font-once`, 2b3c3b3c00) puts KeyBank.perf's cap back at two
-  measurements a key now that 18924be8ac fixed the sub-pixel font re-measure. Fleet run log
-  `/private/tmp/claude-501/s/213985268066/scratchpad/scale-font-once.log`; green → fast-forward `main` to it (only that test changed).
-  Red on KeyBank → the cap of 2 is wrong; drop the branch.
+- **KeyBank.perf's cap is back at two measurements a key** (8d4d3c40d3, green alone on teitou), now that 18924be8ac fixed the
+  sub-pixel font re-measure.
 - **Cleanup owed:** worktrees `batch-upstream`, `deps-sweep`, `.claude/worktrees/upstream-majors`, the five `batch-2026-12-24-scour*`;
   branches `upstream-majors`, `deps-2026-12-23`, `batch/2026-12-23-upstream`, `batch/2026-12-24-scour*`, and the landed `scour*` branches.
   Then retire the "Ready and waiting on those two" paragraph below, and merge `subscribe-blits` (alpo 0.5), which waited on windease 3.
