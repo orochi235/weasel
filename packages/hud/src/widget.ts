@@ -152,8 +152,9 @@ export interface Widget {
   readonly hidden: boolean;
   draw(ctx: HudDrawCtx): DrawCommand[];
   /**
-   * What `draw` reads besides `ctx`, `bounds` and focus, which the HUD
-   * already watches. Declared, the HUD reuses the widget's previous commands
+   * What `draw` reads besides `ctx`, `bounds`, focus and text measurement
+   * (the loaded faces and the installed shaper and bidi engine), which the
+   * HUD already watches. Declared, the HUD reuses the widget's previous commands
    * for as long as every entry is `Object.is`-equal to the last call's — the
    * same contract as `RenderLayer.deps`. Absent, `draw` runs on every repaint,
    * which is right for a readout that changes every frame anyway.

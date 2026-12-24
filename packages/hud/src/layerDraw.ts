@@ -1,6 +1,8 @@
 import { depsUnchanged, type RenderLayer } from '@weasel-js/core';
 import type { DrawCommand } from '@weasel-js/core/renderer';
 import { ellipsePath } from '@weasel-js/geom';
+import { faceGeneration } from '@weasel-js/font';
+import { textEngineGeneration } from '@weasel-js/text';
 import type { ResolvedTheme } from '@weasel-js/theme';
 import type { Hud } from './hud';
 import type { HudDrawCtx, Widget, WidgetBounds } from './widget';
@@ -59,9 +61,11 @@ function cachedCommands(
   }
   const deps = w.deps(ctx);
   const b = w.bounds;
+  // Text is measured by estimate until its face loads, and by whichever shaper and bidi engine are installed.
+  const faces = faceGeneration(), engines = textEngineGeneration();
   const hit = cache.get(w);
   if (hit && hit.focus === focus && hit.tokens === ctx.tokens && hit.color === ctx.color && hit.font === ctx.defaultFont
-    && hit.direction === ctx.direction
+    && hit.direction === ctx.direction && hit.faces === faces && hit.engines === engines
     && hit.canvasWidth === ctx.dims.width && hit.canvasHeight === ctx.dims.height
     && hit.x === b.x && hit.y === b.y && hit.width === b.width && hit.height === b.height
     && depsUnchanged(hit.deps, deps)) {
@@ -70,13 +74,14 @@ function cachedCommands(
   const cmds = w.draw(ctx);
   if (!hit) {
     cache.set(w, {
-      deps, cmds, focus, tokens: ctx.tokens, color: ctx.color, font: ctx.defaultFont, direction: ctx.direction,
+      deps, cmds, focus, tokens: ctx.tokens, color: ctx.color, font: ctx.defaultFont, direction: ctx.direction, faces, engines,
       canvasWidth: ctx.dims.width, canvasHeight: ctx.dims.height, x: b.x, y: b.y, width: b.width, height: b.height,
     });
     return cmds;
   }
   // Refilled in place, so a widget redrawn every frame leaves no entry behind.
   hit.deps = deps; hit.cmds = cmds; hit.focus = focus; hit.tokens = ctx.tokens; hit.color = ctx.color; hit.font = ctx.defaultFont; hit.direction = ctx.direction;
+  hit.faces = faces; hit.engines = engines;
   hit.canvasWidth = ctx.dims.width; hit.canvasHeight = ctx.dims.height; hit.x = b.x; hit.y = b.y; hit.width = b.width; hit.height = b.height;
   return cmds;
 }
@@ -91,6 +96,8 @@ interface CachedFrame {
   color: HudDrawCtx['color'];
   font: string;
   direction: HudDrawCtx['direction'];
+  /** The font and text-engine generations text was measured under. */
+  faces: number; engines: number;
   canvasWidth: number; canvasHeight: number;
   x: number; y: number; width: number; height: number;
 }
