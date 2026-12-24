@@ -9,26 +9,26 @@ export function langOf(id: string): Lang {
   return `${m[1]}s${m[2]}` as Lang;
 }
 
-/** `code` parsed as an ES module, or the first error when it does not parse cleanly. */
-export function parseModule(code: string, id: string): ParseResult | { error: string } {
-  const result = parseSync(id, code, { lang: langOf(id), sourceType: 'module' });
-  return result.errors.length > 0 ? { error: result.errors[0]!.message } : result;
-}
+type Parsed = ParseResult | { error: string };
 
-/**
- * A bundled chunk parsed as whatever grammar it holds: an ES module, else a script, as a CommonJS
- * or UMD chunk can be, with JSX allowed in a `.js` chunk a JSX-preserving build writes.
- */
-export function parseChunk(code: string, id: string): ParseResult | { error: string } {
-  const lang = langOf(id);
-  const langs: Lang[] = lang === 'js' ? ['js', 'jsx'] : [lang];
+/** `code` as the first of `sourceTypes` and `langs` to parse it cleanly, or the error the first of them gave. */
+function parseAs(code: string, id: string, langs: readonly Lang[], sourceTypes: readonly ('module' | 'script')[]): Parsed {
   let first: string | undefined;
-  for (const sourceType of ['module', 'script'] as const) {
-    for (const l of langs) {
-      const result = parseSync(id, code, { lang: l, sourceType });
+  for (const sourceType of sourceTypes) {
+    for (const lang of langs) {
+      const result = parseSync(id, code, { lang, sourceType });
       if (result.errors.length === 0) return result;
       first ??= result.errors[0]!.message;
     }
   }
   return { error: first! };
 }
+
+/** The grammars to try for an id whose build names none. JS may hold JSX its build leaves for a later step. */
+const guesses = (id: string): readonly Lang[] => (langOf(id) === 'js' ? ['js', 'jsx'] : [langOf(id)]);
+
+/** `code` parsed as an ES module, in `lang` where the build names one, or the first error when it does not parse cleanly. */
+export const parseModule = (code: string, id: string, lang?: Lang): Parsed => parseAs(code, id, lang ? [lang] : guesses(id), ['module']);
+
+/** A bundled chunk parsed as whatever it holds: an ES module, else a script, as a CommonJS or UMD chunk can be. */
+export const parseChunk = (code: string, id: string): Parsed => parseAs(code, id, guesses(id), ['module', 'script']);

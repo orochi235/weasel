@@ -194,6 +194,11 @@ describe('rewriteIconCalls on syntax a hand lexer misreads', () => {
     expect(refs(src, 'l.tsx')).toEqual(['core:a', 'core:b']);
   });
 
+  it('reads JSX left in a .js source or a compiled component', () => {
+    const src = `${head}export const P = () => <p>{icon('x')}</p>;\n`;
+    for (const id of ['p.js', 'p.vue']) expect(refs(src, id)).toEqual(['core:x']);
+  });
+
   it('rewrites a call after an apostrophe in JSX text', () => {
     const src = `${head}export const P = () => <p>Don't {icon('x')}</p>;\n`;
     expect(refs(src, 'p.tsx')).toEqual(['core:x']);
