@@ -10,7 +10,6 @@ import { delete as del, duplicate, group, nudge, outline } from '@weasel-js/edit
 import { createGridLayer } from '@weasel-js/guides';
 import { Bar } from '@weasel-js/ui/components/Bar';
 import { ColorField } from '@weasel-js/ui/components/ColorField';
-import { Field } from '@weasel-js/ui/components/Field';
 import { MenuBar } from '@weasel-js/ui/components/MenuBar';
 import { ResizeHandle } from '@weasel-js/ui/components/ResizeHandle';
 import { Sidebar } from '@weasel-js/ui/components/Sidebar';
