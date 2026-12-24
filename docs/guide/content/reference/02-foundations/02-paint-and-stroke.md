@@ -261,6 +261,7 @@ path on a y-down screen: a path running in +x has its right edge below it.
 | `vertexHalfWidths(entry, fallback)` | `{ left, right }` for one entry: the one function every reader resolves an entry through. |
 | `vertexWidthFallbackOf(stroke)` | What a missing entry reads as: the width, 1 when unset, or `NaN` on a `{ px }` stroke. |
 | `vertexWidthFromSides(left, right)` | A number when the sides are equal, a pair otherwise. |
+| `blendVertexWidths(a, b, t, fallback)` | The entry part of the way between two, each side on its own; a side neither sets stays unset. |
 | `scaleVertexWidth(entry, k)` | The entry with every length multiplied. |
 | `widestHalfWidth(width, vertexWidths)` | The farthest any edge sits from the path. A nib only narrows a stroke, so this bounds one with a nib too. |
 

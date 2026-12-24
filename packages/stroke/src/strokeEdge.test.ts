@@ -49,6 +49,33 @@ describe('nearestStrokeEdge', () => {
     expect(nearestStrokeEdge(LINE, wide, 123, 24)!.gap).toBeCloseTo(5, 6);
   });
 
+  it('takes the side a point is on beside a corner and in the wedge outside it', () => {
+    const corner = new PathBuilder().moveTo(0, 0).lineTo(100, 0).lineTo(100, 100).build();
+    const wide: Stroke = { ...stroke, width: 20 };
+    // Just inside the outer edge, nearer it than the inner edge the corner's other side carries.
+    for (const [x, y] of [[98, -9.6], [109.6, 2], [106, -6]]) expect(nearestStrokeEdge(corner, wide, x, y)!.side).toBe('left');
+    expect(nearestStrokeEdge(corner, wide, 88, 9.6)!.side).toBe('right');
+    // Ahead of a near-reversal's tip, on the first side's right but still outside the turn.
+    const hairpin = new PathBuilder().moveTo(0, 0).lineTo(100, 0).lineTo(0, 10).build();
+    expect(nearestStrokeEdge(hairpin, wide, 108, 0.2)!.side).toBe('left');
+  });
+
+  it('names the point of the outline it measured to, on a cap past an open end', () => {
+    const at = (cap: Stroke['cap'], x: number, y: number, more: Partial<Stroke> = {}) => {
+      const hit = nearestStrokeEdge(LINE, { ...stroke, width: 40, cap, ...more }, x, y)!;
+      expect(Math.hypot(x - hit.outline.x, y - hit.outline.y)).toBeCloseTo(Math.abs(hit.gap), 6);
+      return [hit.outline.x, hit.outline.y].map((v) => Math.round(v * 1e4) / 1e4);
+    };
+    expect(at('butt', 30, 23)).toEqual([30, 20]);
+    expect(at('round', 125, 0)).toEqual([120, 0]);
+    expect(at('round', -15, 20)).toEqual([-12, 16]);
+    expect(at('butt', 120, 1)).toEqual([100, 20]);
+    expect(at('square', 110, 24)).toEqual([110, 20]);
+    expect(at('square', -30, -24)).toEqual([-20, -20]);
+    // A cap between unlike edges is centered between them: here about (100, 4), 6 around.
+    expect(at('round', 110, 4, { vertexWidths: [NaN, { left: 2, right: 10 }] })).toEqual([106, 4]);
+  });
+
   describe('an aligned stroke', () => {
     // Clockwise on screen (y down): the right of each edge is inside.
     const SQUARE = new PathBuilder().moveTo(0, 0).lineTo(100, 0).lineTo(100, 100).lineTo(0, 100).close().build();
@@ -70,6 +97,8 @@ describe('nearestStrokeEdge', () => {
       const hit = nearestStrokeEdge(SQUARE, { ...stroke, align: 'inner' }, 50, -1)!;
       expect(hit.side).toBe('right');
       expect(hit.gap).toBeCloseTo(5, 6);
+      expect(hit.outline.x).toBeCloseTo(50, 6);
+      expect(hit.outline.y).toBeCloseTo(4, 6);
     });
 
     it('measures an outer stroke to the edge it draws outside the fill', () => {
@@ -103,6 +132,29 @@ describe('nearestStrokeEdge on a path with cut corners', () => {
     const hit = nearestStrokeEdge(square, widths, 50, 110)!;
     expect(hit.y).toBeCloseTo(100, 6);
     expect(hit.right + hit.left).toBeCloseTo(10, 5);
+  });
+
+  it('says which anchors the hit lies between, and how far along the drawn stretch', () => {
+    const square = {
+      ...new PathBuilder().moveTo(0, 0).lineTo(100, 0).lineTo(100, 100).lineTo(0, 100).close().build(),
+      corners: [null, { shape: 'round', radius: 20 }, null, null],
+    } as Path;
+    const at = (path: Path, x: number, y: number, more: Partial<Stroke> = {}) => {
+      const { from, to, t } = nearestStrokeEdge(path, { ...stroke, ...more }, x, y)!.segment;
+      return [from, to, Math.round(t * 1e4) / 1e4];
+    };
+    // The top edge is drawn from 0 to 80, and the right one from 20 to 100.
+    expect(at(square, 40, -3)).toEqual([0, 1, 0.5]);
+    expect(at(square, 103, 40)).toEqual([1, 2, 0.25]);
+    expect(at(square, -3, 75)).toEqual([3, 0, 0.25]);
+    expect(at(square, 97, 3).slice(0, 2)).toEqual([1, 1]);
+    expect(at(square, -3, 75, { trim: { start: 0.1, end: 0.99 } }).slice(0, 2)).toEqual([3, 0]);
+    // A curve that closes its subpath ends at an anchor of its own number.
+    const leaf = new PathBuilder().moveTo(0, 0).curveTo(30, -20, 70, -20, 100, 0).curveTo(70, 20, 30, 20, 0, 0).close().build();
+    expect(at(leaf, 50, -18)).toEqual([0, 1, 0.5]);
+    expect(at(leaf, 50, 18)).toEqual([1, 2, 0.5]);
+    expect(at(leaf, 50, 18, { nib: { angle: 0, ratio: 0.5 }, vertexWidths: [4, 8, 6] })).toEqual([1, 2, 0.5]);
+    expect(at(LINE, 75, 1, { trim: { start: 0.5 } })).toEqual([0, 1, 0.75]);
   });
 
   it('finds no edge where a trim leaves the line undrawn', () => {

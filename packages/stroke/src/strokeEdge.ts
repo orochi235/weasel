@@ -4,7 +4,7 @@
  */
 import { pathContainsPoint, segmentT, lerp, type Path } from '@weasel-js/geom';
 import { resolveScreenLength } from '@weasel-js/paint';
-import { extractPolylines, type Polyline } from '@weasel-js/geom/tessellate';
+import { anchorSlot, extractPolylines, type Polyline } from '@weasel-js/geom/tessellate';
 import type { Stroke, VertexWidth } from '@weasel-js/paint';
 import { strokeFlattening } from './tessellate/flattening';
 import { nibWidthScale } from './tessellate/nib';
@@ -14,6 +14,15 @@ import { windowTrim } from './trim/windowPolylines';
 
 /** One side of a stroke's ribbon, as `VertexWidth` names them. */
 export type StrokeSide = 'left' | 'right';
+
+/** Where along a path a {@link StrokeEdgeHit} lies: between two neighboring anchors, numbered as `vertexWidths` numbers
+ *  them, a closing curve's end by its own number. On a cut corner both are that corner's. */
+export interface StrokeEdgeSegment {
+  from: number;
+  to: number;
+  /** The fraction of the drawn length from `from` to `to`, which the widths of the two are blended by. */
+  t: number;
+}
 
 /** A stroke's edge nearest a point, as {@link nearestStrokeEdge} finds it. */
 export interface StrokeEdgeHit {
@@ -30,11 +39,17 @@ export interface StrokeEdgeHit {
    *  only, the other being the path itself, at 0. */
   left: number;
   right: number;
-  /** How far the query point lies outside the edge; negative inside the ink. */
+  /** The point of the drawn edge nearest the query point: along the normal
+   *  beside the path, and on the cap past an open end. */
+  outline: { x: number; y: number };
+  /** How far the query point lies outside the edge, which is its distance from
+   *  `outline`; negative inside the ink. */
   gap: number;
   /** What a stored half-width is multiplied by to give the edge's distance
    *  there: the nib's factor, doubled for an inner or outer stroke. */
   factor: number;
+  /** The stretch of the path the hit lies on. */
+  segment: StrokeEdgeSegment;
   /** The anchor of the path whose cut corner the hit lies on, numbered as
    *  `vertexWidths` numbers them; absent off a cut corner. */
   corner?: number;
@@ -68,7 +83,7 @@ export function nearestStrokeEdge(
   if (path.kind === 'polygon' && path.origin) {
     const { origin: { x: ox, y: oy }, ...offsets } = path;
     const hit = nearestStrokeEdge(offsets, stroke, x - ox, y - oy, opts);
-    return hit && { ...hit, x: hit.x + ox, y: hit.y + oy };
+    return hit && { ...hit, x: hit.x + ox, y: hit.y + oy, outline: { x: hit.outline.x + ox, y: hit.outline.y + oy } };
   }
   const { path: outline, vertexWidths: vw, sources } = cornerResolved(path, stroke.vertexWidths);
   const nibScale = stroke.nib ? nibWidthScale(stroke.nib) : null;
@@ -93,21 +108,28 @@ export function nearestStrokeEdge(
       const d = (x - fx) * rx + (y - fy) * ry;
       const w = W ? lerp(W[i], W[j], f) : width;
       const o = O ? lerp(O[i], O[j], f) : 0;
-      const side: StrokeSide = inked ?? (d >= 0 ? 'right' : 'left');
+      const turn = f > 0 && f < 1 ? 0 : turnAt(P, pl.closed, i, f > 0 ? 1 : -1, x, y);
+      // Short of a neighboring segment's end, that segment measures the point.
+      if (turn === null) continue;
+      const on: StrokeSide = (turn || -d) <= 0 ? 'right' : 'left';
+      const side = inked ?? on;
       const scale = inked ? 2 : 1;
       const left = inked === 'right' ? 0 : scale * (w / 2 - o);
       const right = inked === 'left' ? 0 : scale * (w / 2 + o);
       const edge = side === 'right' ? right : left;
       const past = pl.closed ? 0 : pastEnd(x - ax, y - ay, dx, dy, len, i === 0, i === segCount - 1);
-      const gap = past > 0 && cap !== 'round'
-        ? capGap(past, d * (side === 'right' ? 1 : -1) - edge, cap === 'square' ? scale * w / 2 : 0)
-        : radialGap(Math.hypot(x - fx, y - fy), edge, inked !== null && (d >= 0) !== (inked === 'right'));
-      if (best !== null && Math.abs(gap) >= Math.abs(best.gap)) continue;
       const sign = side === 'right' ? 1 : -1;
+      const { gap, ...outline } = edgePointNear(x, y, {
+        fx, fy, nx: rx * sign, ny: ry * sign, edge, acrossInk: on !== side,
+        past: past > 0 ? { by: past, ux: f > 0 ? dx / len : -dx / len, uy: f > 0 ? dy / len : -dy / len } : null,
+        cap, half: scale * w / 2,
+      });
+      if (best !== null && Math.abs(gap) >= Math.abs(best.gap)) continue;
       const corner = sources ? cornerOf(pl, sources, i, j) : undefined;
       best = {
-        x: fx, y: fy, nx: rx * sign, ny: ry * sign, side, left, right, gap,
+        x: fx, y: fy, nx: rx * sign, ny: ry * sign, side, left, right, outline, gap,
         factor: scale * (nibScale ? nibScale(dx / len, dy / len) : 1),
+        segment: segmentOf(pl, sources, i, j, f),
         ...(corner === undefined ? {} : { corner }),
       };
     }
@@ -117,7 +139,7 @@ export function nearestStrokeEdge(
 
 /** The runs of `outline`, `path` with its corners cut, that `stroke` draws: flattened, widths populated, and
  *  windowed by its trim, so a trimmed-away stretch has no edge and a cut end takes the cap. */
-function drawnRuns(
+export function drawnRuns(
   path: Path, outline: Path, stroke: Stroke, vw: readonly VertexWidth[] | null, width: number,
   flattenTolerance: number | undefined,
 ): Polyline[] {
@@ -129,11 +151,25 @@ function drawnRuns(
 
 /** The source anchor whose cut corner the flattened segment from point `i` to point `j` of `pl` lies on: the one
  *  both ends of the cut path's segment it belongs to came from. Undefined off a corner. */
-function cornerOf(pl: Polyline, sources: Uint32Array, i: number, j: number): number | undefined {
+export function cornerOf(pl: Polyline, sources: Uint32Array, i: number, j: number): number | undefined {
   const a = pl.anchorA?.[i];
   const b = j === 0 && pl.closed ? pl.closeAnchor ?? pl.anchorA?.[0] : pl.anchorB?.[j];
   if (a === undefined || b === undefined || a === b) return undefined;
   return sources[a] === sources[b] ? sources[a] : undefined;
+}
+
+/** Where the point `f` of the way along the chord from point `i` to point `j` of `pl` lies on the authored path. */
+function segmentOf(pl: Polyline, sources: Uint32Array | null, i: number, j: number, f: number): StrokeEdgeSegment {
+  const { anchorA: A, anchorB: B, anchorT: T } = pl;
+  const authored = (anchor: number) => (sources ? sources[anchorSlot(anchor)] : anchorSlot(anchor));
+  const closes = j === 0 && pl.closed;
+  const start = A && B && T && A[i] !== B[i] ? T[i] : 0;
+  const end = !closes && A && B && T && A[j] !== B[j] ? T[j] : 1;
+  return {
+    from: authored(A?.[i] ?? i),
+    to: authored(closes ? pl.closeAnchor ?? A?.[0] ?? 0 : B?.[j] ?? j),
+    t: lerp(start, end, f),
+  };
 }
 
 /** How far a point `(px, py)` from a segment's start, the segment running `(dx, dy)` of length `len`, lies past the
@@ -147,24 +183,69 @@ function pastEnd(px: number, py: number, dx: number, dy: number, len: number, fi
   return 0;
 }
 
-/** A point's gap to a side's edge, `off` from the path's nearest point: the straight distance, since past a segment's
- *  end the point is off its normal, measured across the ink when the point is on the side an aligned stroke leaves. */
-function radialGap(off: number, edge: number, acrossInk: boolean): number {
-  return acrossInk ? off + edge : off - edge;
+/** Which way the path turns where the segment from point `i` meets the next (`step` 1) or the one before (−1), for a
+ *  point nearest that segment at the end they share: positive toward its right edge, so the point is off the left; 0
+ *  going straight on or at an open end. Null when the point lies beside the neighbor rather than past its end too. */
+function turnAt(P: ArrayLike<number>, closed: boolean, i: number, step: 1 | -1, x: number, y: number): number | null {
+  const n = P.length / 2;
+  const at = (p: number) => ((p % n) + n) % n * 2;
+  const dx = P[at(i + 1)] - P[at(i)], dy = P[at(i + 1) + 1] - P[at(i) + 1];
+  for (let k = 1; k < n; k++) {
+    const p = i + step * k;
+    if (!closed && (p < 0 || p >= n - 1)) return 0;
+    const ex = P[at(p + 1)] - P[at(p)], ey = P[at(p + 1) + 1] - P[at(p) + 1];
+    const len2 = ex * ex + ey * ey;
+    if (len2 === 0) continue;
+    const shared = at(step > 0 ? p : p + 1);
+    const past = step * ((x - P[shared]) * ex + (y - P[shared + 1]) * ey);
+    return past > len2 * 1e-9 ? null : step * (dx * ey - dy * ex);
+  }
+  return 0;
 }
 
-/** A point's gap to a side's edge where a butt or square cap ends it, `past` beyond the path's open end and `across`
- *  outside that edge's line: the edge runs `extendsBy` past the end, so a point beside that stretch is measured across
- *  it, and one beyond to its end. */
-function capGap(past: number, across: number, extendsBy: number): number {
-  return past <= extendsBy ? across : Math.hypot(past - extendsBy, across);
+/** One side's edge where a point's nearest place on the path is `(fx, fy)`. */
+interface EdgePlace {
+  fx: number;
+  fy: number;
+  /** The unit normal toward the edge, and how far along it the edge sits. */
+  nx: number;
+  ny: number;
+  edge: number;
+  /** Whether the point is on the side an aligned stroke leaves bare. */
+  acrossInk: boolean;
+  /** How far past an open end the point lies, and the unit direction the path leaves by there. */
+  past: { by: number; ux: number; uy: number } | null;
+  cap: NonNullable<Stroke['cap']>;
+  /** Half the ribbon's width there, both sides counted. */
+  half: number;
+}
+
+/** The point of the edge at `at` nearest `(x, y)`, and `(x, y)`'s gap to it. */
+function edgePointNear(x: number, y: number, at: EdgePlace): { x: number; y: number; gap: number } {
+  const { fx, fy, nx, ny, edge, past, half } = at;
+  const alongNormal = { x: fx + nx * edge, y: fy + ny * edge };
+  if (past && at.cap !== 'round') {
+    // The edge runs `carried` past the end: a point beside that stretch is measured across it, one beyond to its end.
+    const carried = at.cap === 'square' ? half : 0;
+    const reach = Math.min(past.by, carried);
+    const across = (x - fx) * nx + (y - fy) * ny - edge;
+    const gap = past.by > carried ? Math.hypot(past.by - carried, across) : at.acrossInk ? -across : across;
+    return { x: alongNormal.x + past.ux * reach, y: alongNormal.y + past.uy * reach, gap };
+  }
+  if (at.acrossInk) return { ...alongNormal, gap: Math.hypot(x - alongNormal.x, y - alongNormal.y) };
+  // A round cap is drawn about the middle of its two edges, off the path where they differ.
+  const shift = past ? edge - half : 0;
+  const cx = fx + nx * shift, cy = fy + ny * shift, radius = past ? half : edge;
+  const off = Math.hypot(x - cx, y - cy);
+  if (off === 0) return { x: cx + nx * radius, y: cy + ny * radius, gap: -radius };
+  return { x: cx + ((x - cx) / off) * radius, y: cy + ((y - cy) / off) * radius, gap: off - radius };
 }
 
 /** The side of a flattened subpath an aligned stroke inks: the one inside
  *  `path`'s fill for an inner stroke, outside for an outer. Read once, beside
  *  the longest segment, since a subpath that does not cross itself keeps its
  *  fill on one side. */
-function inkedSide(path: Path, P: ArrayLike<number>, segCount: number, inner: boolean): StrokeSide {
+export function inkedSide(path: Path, P: ArrayLike<number>, segCount: number, inner: boolean): StrokeSide {
   const n = P.length / 2;
   let at = -1, longest = 0;
   for (let i = 0; i < segCount; i++) {

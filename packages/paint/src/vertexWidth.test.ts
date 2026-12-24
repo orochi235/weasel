@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { scaleVertexWidth, vertexHalfWidths, vertexWidthFromSides, widestHalfWidth } from './vertexWidth';
+import { blendVertexWidths, scaleVertexWidth, vertexHalfWidths, vertexWidthFromSides, widestHalfWidth } from './vertexWidth';
 
 describe('vertexHalfWidths', () => {
   it('splits a number evenly either side of the path', () => {
@@ -47,5 +47,17 @@ describe('widestHalfWidth', () => {
     expect(widestHalfWidth(4, undefined)).toBe(2);
     expect(widestHalfWidth(4, [6, { left: 1, right: 9 }])).toBe(9);
     expect(widestHalfWidth(30, [6, { left: 1, right: 9 }])).toBe(15);
+  });
+});
+
+describe('blendVertexWidths', () => {
+  it('blends each side on its own, an unset one reading the stroke\'s width beside a set one', () => {
+    expect(blendVertexWidths(10, { left: 5, right: 9 }, 0.5, 4)).toEqual({ left: 5, right: 7 });
+    expect(blendVertexWidths(NaN, 12, 0.25, 4)).toBe(6);
+  });
+
+  it('leaves a side unset where neither sets it', () => {
+    expect(blendVertexWidths({ left: 2, right: NaN }, { left: 4, right: NaN }, 0.5, 4)).toEqual({ left: 3, right: NaN });
+    expect(blendVertexWidths(undefined, NaN, 0.5, 4)).toBeNaN();
   });
 });

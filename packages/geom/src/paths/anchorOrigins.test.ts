@@ -5,7 +5,7 @@ import { countPathAnchors } from './anchors';
 import { PathBuilder } from './builder';
 import { type AnchorSet, deleteAnchorsAt, insertAnchorOnSegment, moveHandleTo, openSubpathAt, translateAnchorBy } from './anchorEdits';
 import { anchorPointIndices, editAnchorSetTracked, remapPointValues } from './anchorOrigins';
-import { anchorOriginsOf, remapAnchorValues } from './anchorValues';
+import { anchorEntriesOf, anchorOriginsOf, remapAnchorValues } from './anchorValues';
 import { pathFromD } from './pathFromD';
 import { reverseAnchors } from './nearestAnchor';
 import { reverseSubpaths, setSubpathStart } from './pathStructure';
@@ -128,6 +128,22 @@ describe('editAnchorSetTracked on a path with no leading M', () => {
 describe('remapPointValues', () => {
   it('reads a point with no origin, or one past the array\'s end, as 0', () => {
     expect(remapPointValues([4], [null, { a: 0, b: 0, t: 0 }, { a: 0, b: 3, t: 0.5 }])).toEqual([0, 4, 2]);
+  });
+});
+
+describe('anchorEntriesOf', () => {
+  it('gives an anchor a closing curve ends on that end\'s entry too, and counts it before a later subpath', () => {
+    const leaf = new PathBuilder().moveTo(0, 0).curveTo(5, -5, 10, -5, 15, 0).curveTo(10, 5, 5, 5, 0, 0).close()
+      .moveTo(20, 0).lineTo(30, 0).build();
+    expect(anchorEntriesOf(leaf)).toEqual([[0, 2], [1], [3], [4]]);
+  });
+
+  it('reads an anchor no command stores from the one the pen sat on', () => {
+    const path: PolygonPath = {
+      kind: 'polygon', fillRule: 'nonzero', commands: Uint8Array.from([PATH_L, PATH_M, PATH_L, PATH_L, PATH_Z, PATH_L]),
+      coords: Float32Array.from([5, 0, 10, 0, 20, 0, 20, 10, 0, 10]),
+    };
+    expect(anchorEntriesOf(path)).toEqual([[0], [0], [1], [2], [3], [1], [4]]);
   });
 });
 

@@ -56,7 +56,7 @@ export {
   type PatternTransform,
   type PatternTransformParts,
 } from './patternTransform';
-export { scaleVertexWidth, vertexHalfWidths, vertexWidthFallbackOf, vertexWidthFromSides, widestHalfWidth } from './vertexWidth';
+export { blendVertexWidths, scaleVertexWidth, vertexHalfWidths, vertexWidthFallbackOf, vertexWidthFromSides, widestHalfWidth } from './vertexWidth';
 export type { HalfWidths, VertexWidth, VertexWidthSides } from './vertexWidth';
 export {
   resolveScreenLength,

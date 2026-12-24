@@ -222,7 +222,7 @@ export {
 } from './paths/poiseHandles';
 export { fairAnchors } from './paths/fairing';
 export { editAnchorSetTracked, remapPointValues, type PointOrigin } from './paths/anchorOrigins';
-export { anchorOriginsOf, remapAnchorValues } from './paths/anchorValues';
+export { anchorEntriesOf, anchorOriginsOf, remapAnchorValues } from './paths/anchorValues';
 export {
   anchorsBefore, conflictingConstraints, constrainPathEdit, constraintAnchors, constraintApplies, constraintFits,
   constraintFitsPaths, unsatisfiedPathConstraints,

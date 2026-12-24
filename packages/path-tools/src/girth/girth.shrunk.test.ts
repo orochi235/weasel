@@ -4,7 +4,7 @@ import { polylineFromPoints, type PolygonPath } from '@weasel-js/geom';
 import { ActionDisabledReason, type ImmediateInvoker } from '@weasel-js/routing';
 import { createScene, defaultCommitAdapter, IDENTITY_POSE_COMPOSITION, type Op, type AnyScene } from '@weasel-js/core';
 import { createGirthActions, GIRTH_CLEAR_ID } from './girthActions';
-import { anchorNormals } from './widthEdit';
+import { anchorNormals } from './girthPath';
 
 describe('girth counterexamples', () => {
   it("gives an open end with a retracted handle the normal of the curve's tangent there", () => {

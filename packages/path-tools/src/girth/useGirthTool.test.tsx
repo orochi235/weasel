@@ -121,6 +121,12 @@ describe('useGirthTool', () => {
     expect(t.widths()).toEqual([NaN, 24]);
   });
 
+  it('commits both edges when Alt is let go before a release at the last point', () => {
+    const t = setup();
+    t.drag([[100, 2], [100, 10]], { alt: true, releaseAlt: false });
+    expect(t.widths()).toEqual([NaN, 20]);
+  });
+
   it('shows the dragged width live and writes nothing until the drag ends', () => {
     const t = setup();
     t.drag([[100, 2], [100, 10]], {
@@ -198,6 +204,14 @@ describe('useGirthTool', () => {
     t.hover(100, -3);
     t.run('girth.unhover', {});
     expect(t.marks().some((m) => Math.hypot(centerOf(m).x - 100, centerOf(m).y + 2) < 0.5)).toBe(false);
+  });
+
+  it('marks the grab point on the tip of a round cap under a hover there', () => {
+    const t = setup(LINE, { paint: { color: '#000' }, width: 20, cap: 'round' });
+    t.hover(110, 0);
+    const marks = t.marks();
+    expect(centerOf(marks[marks.length - 1]).x).toBeCloseTo(110);
+    expect(centerOf(marks[marks.length - 1]).y).toBeCloseTo(0);
   });
 
   it('keeps the default reach for a press given a reach that is not a finite number', () => {

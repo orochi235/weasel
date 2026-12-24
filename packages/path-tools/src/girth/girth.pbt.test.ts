@@ -7,12 +7,12 @@
  */
 import { describe, it, expect } from 'vitest';
 import * as fc from 'fast-check';
-import { anchorsToPath, pathToAnchors, type PolygonPath } from '@weasel-js/geom';
+import { anchorsToPath, countPathAnchors, pathToAnchors, type PolygonPath } from '@weasel-js/geom';
 import { vertexHalfWidths, type Stroke } from '@weasel-js/paint';
 import type { ImmediateInvoker, InvocationCtx, OngoingHandle, OngoingInvoker } from '@weasel-js/routing';
 import { asNodeId, createScene, defaultCommitAdapter, IDENTITY_POSE_COMPOSITION, type Op, type AnyScene } from '@weasel-js/core';
 import { createGirthActions, GIRTH_CLEAR_ID, GIRTH_DRAG_ID, type GirthFocus } from './girthActions';
-import { anchorNormals } from './widthEdit';
+import { anchorNormals } from './girthPath';
 import { checkPath, densePath, penPath, runs, snap, tally, timeoutFor } from '../pbt.fixture';
 
 const VIEW = { get: () => ({ x: 0, y: 0, scale: { x: 1, y: 1 } }) };
@@ -42,7 +42,7 @@ function checkScene(h: H): void {
     checkPath(path);
     const widths = (n.data as Data).stroke.vertexWidths;
     if (!widths) continue;
-    expect(widths.length, 'one width entry per anchor').toBe(pathToAnchors(path).anchors.flat().length);
+    expect(widths.length, 'one width entry per anchor').toBe(countPathAnchors(path));
     for (const w of widths) {
       const { left, right } = vertexHalfWidths(w, NaN);
       for (const side of [left, right]) {
@@ -102,6 +102,7 @@ class Drag implements fc.Command<Model, H> {
     const press = edgePoint(h, this.k, this.i, this.side, this.off);
     const action = h.actions.find((a) => a.id === GIRTH_DRAG_ID)!;
     let handle: OngoingHandle = {};
+    const shown = h.scene.overrides.hold();
     const id = this.commit ? 'drag' : 'drag:cancel';
     const changed = step(m, h, id, () => {
       handle = (action.invoker as OngoingInvoker).start(ctx(h, press, press, false), { params: this.params });
@@ -116,9 +117,12 @@ class Drag implements fc.Command<Model, H> {
         at = { x: press.x + this.side * n.x * mv.d, y: press.y + this.side * n.y * mv.d };
         alt = mv.alt;
         handle.onMove?.(ctx(h, at, press, alt));
+        // A canvas shows the drag's preview through the scene while it runs.
+        shown.show(Array.from(handle.previewIds?.() ?? [], (n) => [asNodeId(n), { pose: handle.previewPose!(n) as PolygonPath }]));
       }
       // The release lands where the last move did.
       handle.onEnd?.({ ...ctx(h, at, press, alt), deps: {} as never }, this.commit ? 'commit' : 'cancel');
+      shown.drop();
     });
     if (!this.commit) expect(changed, 'a canceled drag changes nothing').toBe(false);
     if (changed && this.replay && handle.replay) {

@@ -7668,3 +7668,20 @@ Calls the lanes made without a ruling:
 - 2026-12-24 (the fixer's call): in a dev server, a table regenerated beside an `icons.gen` that neither the startup scan
   nor a transform met adds the glyphs its namespace lacks and overrides none; a table a package declares, once built,
   gives way glyph by glyph to that package's source table. Ignoring either file until a restart was the alternative.
+
+## Audit scour fix 1483 (2026-12-24): the Girth tool
+
+- 2026-12-24 (the ruling's direction, major changeset): the published `GirthFocus` holds the scene, the stroke's id, the
+  hovered point, and a drag's edit, rather than marks already measured, and `GirthEnv.noteScene` is gone. Keeping the
+  measured fields and refreshing them on a zoom was the alternative (path-tools.girth D21, D26, D34).
+- 2026-12-24 (the fixer's call): a width point at a cut corner is marked, and cleared by an Alt-click, across the ink of
+  the cut, where its line used to cross the corner the cut removed (path-tools.girth D38).
+- 2026-12-24 (the ruling's direction): a Girth drag commits its width point onto the stroke as it stands at the
+  release, so another change made meanwhile is kept, and commits nothing when the stroke is gone, locked, hidden, or has
+  another path by then. A stroke unlocked again before the release is edited. Ending the drag at the first such change
+  was the alternative (path-tools.girth D27, D35, D39).
+- 2026-12-24 (the fixer's call): the Girth tool treats a closed curve's first anchor, which `vertexWidths` holds twice, as
+  one width point: a drag or an Alt-click writes both entries, evening out two that differed. A stroke saved with widths
+  the tool wrote after a closed curve before this keeps them where they were drawn.
+- 2026-12-24 (the fixer's call): `GirthEdgeHit` is a union, an anchor's `index` or the `place` a new one goes, so an
+  interface can no longer extend it (path-tools.girth D31).
