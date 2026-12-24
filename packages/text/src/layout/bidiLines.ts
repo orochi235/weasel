@@ -33,6 +33,8 @@ export interface AnalyzedParagraphs {
   /** The level the paragraph holding position `at` reads at; 0 for a position
    *  in none, which is a paragraph separator or a blank line. */
   baseLevel(at: number): number;
+  /** Each paragraph's positions in the text, `[start, end)`. */
+  readonly spans: readonly { readonly start: number; readonly end: number }[];
 }
 
 /**
@@ -79,6 +81,7 @@ export function analyzeParagraphs(
       const p = holding(at);
       return p === undefined ? 0 : engine.paragraphLevel(p.analysis);
     },
+    spans: paragraphs,
   };
 }
 

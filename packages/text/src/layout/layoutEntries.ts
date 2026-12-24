@@ -254,7 +254,7 @@ export function _joinedEndsSizeForTests(): number {
 }
 
 /** No nonspacing mark sits below U+0300, so Latin text builds no string to ask. */
-function isNonspacingMark(cp: number): boolean {
+export function isNonspacingMark(cp: number): boolean {
   return cp >= 0x300 && NONSPACING_MARK.test(String.fromCodePoint(cp));
 }
 

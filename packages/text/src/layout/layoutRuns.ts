@@ -34,6 +34,7 @@ import type { BmFont, BmFontChar, GlyphMetrics, ResolveResult } from '@weasel-js
 import type { ResolvedRun } from '../runs/resolveRuns';
 import { resolveAlign } from '../textStyle';
 import { analyzeParagraphs, isParagraphSeparator, orderLine, type AnalyzedParagraphs } from './bidiLines';
+import { dropPartedKerning, settleLineKerning } from './bidiKerning';
 import { directionOfLevel, warnRtlWithoutEngine } from './bidiRegistry';
 import { warnShapingWithoutEngine } from './shaperRegistry';
 import { LayoutColumns } from './layoutColumns';
@@ -251,6 +252,7 @@ export function layoutRuns(
   const paragraphs = bidi
     ? analyzeParagraphs(bidi, cps, paragraphBreakAt, direction)
     : null;
+  if (paragraphs !== null) dropPartedKerning(entries, paragraphs, direction);
   if (!bidi) warnRtlWithoutEngine(cps);
   if (!shaper) warnShapingWithoutEngine(cps);
 
@@ -274,6 +276,7 @@ export function layoutRuns(
   for (let i = 0; i < broken.length; i++) {
     const line = broken[i];
     const order = orderLine(paragraphs, line.start, line.entries.length);
+    if (paragraphs !== null) settleLineKerning(line, order);
     // L4, done per line rather than during analysis: the same code point
     // mirrors in one run and not in another, and the level is known only now.
     if (bidi) line.entries = mirrorLine(bidi, line.entries, order.levels, runs);

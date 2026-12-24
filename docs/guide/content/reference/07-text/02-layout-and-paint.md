@@ -71,8 +71,9 @@ decides that one level up, in `textPoseLayoutInput` below. Kerning is always the
   `fontSize`, it counts toward wrapping, spaces are tracked, and a newline is not.
 - **Kerning** comes from the face's pair table, in the left glyph's face and at its size. It pairs across run
   boundaries and reads through a nonspacing mark to its base. None is taken after a hard break, a tab, a color
-  glyph, or a run with no metrics, and the first glyph of a line drops the kerning before it. A shaped run's
-  kerning is already in its advances.
+  glyph, or a run with no metrics, and the first glyph of a line drops the kerning before it. With a
+  bidi engine, none is taken between two characters at different levels, and the wrap measures the line without
+  it. A shaped run's kerning is already in its advances.
 - **Tabs** run from where they start on their line to the next multiple of `tabSize × (space advance + tracking)`
   of the tab's own run; a stop nearer than half a space is skipped. A face with no space glyph counts a space as
   0.25 em.

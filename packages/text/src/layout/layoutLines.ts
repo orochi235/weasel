@@ -304,10 +304,9 @@ export function placeLine(
   for (let v = 0; v < visual.length; v++) {
     const pos = visual[v];
     const e = entries[pos];
-    // Kerning is a gap between two adjacent characters, and the wrap measured
-    // it logically. Reordering can put a different pair side by side: take
-    // the gap that belongs to whichever of the two is logically second, and
-    // none across a direction boundary, where the pair never touched.
+    // Kerning is a gap between two adjacent characters: take the one that
+    // belongs to whichever of the two is logically second. A pair reordering
+    // parted has none left (`bidiKerning.ts`).
     const kern = prevPos < 0 ? 0
       : pos === prevPos + 1 ? e.kerningBefore
       : prevPos === pos + 1 ? entries[prevPos].kerningBefore
