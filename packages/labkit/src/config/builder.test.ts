@@ -100,6 +100,15 @@ describe('builder', () => {
     f.enum('slow', ['fast', 'accurate']);
   });
 
+  it('relabels only the declared choices', () => {
+    f.enum('fast', ['fast', 'accurate']).labels([{ value: 'accurate', label: 'Accurate' }]);
+    f.enum('fast', ['fast', 'accurate']).labels([
+      { value: 'fast', label: 'Fast' },
+      // @ts-expect-error 'precise' is not one of the choices
+      { value: 'precise', label: 'Precise' },
+    ]);
+  });
+
   it('f.value carries no kind', () => {
     expect(f.value(3).kind).toBeNull();
   });

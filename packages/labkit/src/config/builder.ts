@@ -131,8 +131,9 @@ export class EnumNode<T extends string> extends BaseNode<T> {
   }
 
   /** Relabel the choices. Named `labels` rather than `options` because
-   *  `options` is the node's own extras bag. */
-  labels(options: readonly ConfigOption[]): this {
+   *  `options` is the node's own extras bag. Only the declared choices can be relabeled: a schema wanting another
+   *  one declares it in `f.enum`. */
+  labels(options: readonly ConfigOption<T>[]): this {
     return this.ann({ options });
   }
 }
