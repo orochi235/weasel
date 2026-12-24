@@ -55,6 +55,19 @@ const mod = (held: boolean) => (isApplePlatform() ? { metaKey: held } : { ctrlKe
 const move = (y: number, x = 100, altKey = false, modKey = false) => fireEvent.pointerMove(document, { pointerId: 1, clientX: x, clientY: y, altKey, ...mod(modKey) });
 const release = (y: number, x = 100, altKey = false, modKey = false) => fireEvent.pointerUp(document, { pointerId: 1, clientX: x, clientY: y, altKey, ...mod(modKey) });
 
+describe('Tree — a selection whose mode is none', () => {
+  it('moves the row alone, by drag and by key', () => {
+    const { onMove, row } = setup({ selectionMode: 'none', selectedIds: ['x', 'z'] });
+    press(row('Zed'), 80);
+    move(3);
+    release(3);
+    expect(onMove).toHaveBeenLastCalledWith(['z'], { parentId: null, index: 0 });
+    fireEvent.keyDown(screen.getByRole('treeitem', { name: 'Zed' }), { key: 'ArrowUp', altKey: true });
+    expect(onMove).toHaveBeenLastCalledWith(['z'], { parentId: null, index: 0 });
+    expect(onMove).toHaveBeenCalledTimes(2);
+  });
+});
+
 describe('Tree — drag threshold', () => {
   it('picks a row up only past the gestures.dragPx kit setting', () => {
     const onMove = vi.fn();

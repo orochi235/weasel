@@ -15,12 +15,17 @@ export interface TreeSelectionArgs extends Pick<TreeProps, 'selectionMode' | 'se
   held: boolean;
 }
 
+const NONE: ReadonlySet<string> = new Set();
+
 /**
  * A tree's selection: held unless `selectedIds` is, and changed by a row's press or by keys. A range starts at
- * `anchor`, which the row navigation also moves, so each change is handed it.
+ * `anchor`, which the row navigation also moves, so each change is handed it. While `selectionMode` is `'none'`,
+ * nothing is selected; what was comes back with the mode.
  */
 export function useTreeSelection({ nodes, visible, nodeAt, selectionMode = 'none', selectedIds, defaultSelectedIds, onSelectionChange, held }: TreeSelectionArgs) {
-  const [selected, setSelected] = useControlledSet(selectedIds, defaultSelectedIds, onSelectionChange);
+  const [kept, setSelected] = useControlledSet(selectedIds, defaultSelectedIds, onSelectionChange);
+  const selectable = selectionMode !== 'none';
+  const selected = selectable ? kept : NONE;
   const alone = useMemo(() => idsWhere(nodes, (n) => !!n.selectsAlone), [nodes]);
 
   const order = () => visible.map((v) => v.node.id);
@@ -47,5 +52,5 @@ export function useTreeSelection({ nodes, visible, nodeAt, selectionMode = 'none
     commit(rangeOf(ids, ids[0]!, ids[ids.length - 1]!, single));
   };
 
-  return { selected, selectable: selectionMode !== 'none', disabled, single, select, selectAll };
+  return { selected, selectable, disabled, single, select, selectAll };
 }
