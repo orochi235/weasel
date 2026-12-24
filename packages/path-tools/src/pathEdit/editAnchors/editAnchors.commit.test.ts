@@ -96,6 +96,31 @@ describe('editAnchors commit', () => {
     expect(grab('controlOut:0', curve, { x: 10, y: -2 }, { x: 15, y: -2 }).outHandle).toEqual({ x: 15, y: 0 });
   });
 
+  it('declines a press made on another path, or on this one before it changed', () => {
+    const pressed = triangle();
+    const startOn = (editingId: string, now: PolygonPath, payload: Record<string, unknown>) => {
+      const dep = makeDep({ editingId, getStorageKind: () => 'pose', getNodeShape: () => null, getEditablePath: () => now, applyEdit: () => {} });
+      const invoker = editAnchorsAction.invoker;
+      if (invoker?.timing !== 'ongoing') throw new Error('ongoing');
+      const at = { x: 10, y: 0 };
+      return invoker.start({
+        world: at, screen: at,
+        modifiers: { alt: false, ctrl: false, meta: false, shift: false },
+        deps: stubDeps({ operands: ['node-a'], editAnchors: dep }),
+        drag: { start: at, current: at, delta: { x: 0, y: 0 }, affordance: { kind: 'anchor:1', targetIds: [String(payload.targetId)], payload } },
+      }, undefined);
+    };
+    const press = { targetId: 'a', anchorIndex: 1, part: 'anchor', pressedPath: pressed };
+    expect(startOn('a', pressed, press)).not.toEqual({});
+    // The open path switched to another between the press and the threshold.
+    expect(startOn('b', pressed, press)).toEqual({});
+    // An anchor inserted ahead of the pressed one, or an undo, renumbers the path.
+    const inserted: PolygonPath = { ...pressed, commands: new Uint8Array([PATH_M, PATH_L, PATH_L, PATH_L, PATH_Z]), coords: new Float32Array([0, 0, 5, 0, 10, 0, 5, 10]) };
+    expect(startOn('a', inserted, press)).toEqual({});
+    // A hit with no pressed path keeps the index check alone.
+    expect(startOn('a', inserted, { targetId: 'a', anchorIndex: 1, part: 'anchor' })).not.toEqual({});
+  });
+
   it('begins no snap session for a Shift-press that drags nothing', () => {
     const path = triangle();
     let begun = 0;

@@ -2,7 +2,8 @@
  * What a press on an anchor or control handle grabbed, and what it did to the
  * anchor selection before the drag moved anything.
  */
-import type { EditAnchorsDep } from '@weasel-js/core';
+import type { AnchorScratch, EditAnchorsDep } from '@weasel-js/core';
+import { samePolygon, type PolygonPath } from '@weasel-js/geom';
 
 /** Which of an anchor's three grabbable points a press took. */
 export type AnchorPart = 'anchor' | 'controlIn' | 'controlOut';
@@ -73,4 +74,17 @@ export function putBackSelection(dep: EditAnchorsDep, part: AnchorPart, held: He
   if (part !== 'anchor') return;
   dep.setSelectedAnchors(held.anchors);
   if (held.mark) dep.setSelectedMark?.(held.mark);
+}
+
+/**
+ * Whether a press still names the path `editingId` is now: the drag starts at the threshold, some time after the
+ * press, and the open path or its numbering can change between. A press on another path, or on this one before it
+ * changed, is declined rather than read against the path as it is now. A hit with no anchor scratch (a host's own
+ * chrome) is checked only by its index, later.
+ */
+export function pressStillHolds(payload: unknown, editingId: string, path: PolygonPath): boolean {
+  if (!payload || typeof payload !== 'object' || !('targetId' in payload)) return true;
+  const press = payload as Partial<AnchorScratch>;
+  if (press.targetId !== editingId) return false;
+  return !press.pressedPath || samePolygon(press.pressedPath, path);
 }

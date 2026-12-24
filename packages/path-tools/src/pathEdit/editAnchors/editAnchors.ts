@@ -66,7 +66,7 @@ import {
 import { editedPathSymmetries } from './symmetry';
 import { anchorDragSnap } from './dragSnap';
 import {
-  draggedByPress, heldSelection, parseAnchorAffordance, putBackSelection, type AnchorPart,
+  draggedByPress, heldSelection, parseAnchorAffordance, pressStillHolds, putBackSelection, type AnchorPart,
 } from './anchorPress';
 
 export { selectionAfterAnchorPress } from './anchorPress';
@@ -242,11 +242,12 @@ export const editAnchorsAction: Action & { requires: string[] } = inPlane({
       // rotation) so the anchor world coords match what the user clicked.
       const worldPath = dep.getEditablePath(editingId) as PolygonPath | undefined;
       if (!worldPath || worldPath.kind !== 'polygon') return {};
+      // A press on another path, or on this one before it changed, is stale: decline rather than guess which anchor
+      // it meant.
+      if (!pressStillHolds(affordance.payload, editingId, worldPath)) return {};
 
-      // Decode once to validate the affordance index against the actual
-      // geometry and to read the press origin. A stale affordance (the
-      // path changed between pointerdown and now) fails here rather than
-      // silently editing whichever anchor now holds that index.
+      // Decode once to check the index against the geometry, for a hit that carried no pressed path, and to read
+      // the press origin.
       const decoded = pathToAnchors(worldPath) as AnchorSet;
       const origin = anchorAt(decoded, anchorInfo.anchorIndex);
       if (!origin) return {};
