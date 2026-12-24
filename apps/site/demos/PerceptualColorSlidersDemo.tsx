@@ -213,7 +213,6 @@ function ChromaCurveDiagram({ params, bounds }: { params: RampParams; bounds: Ch
 
 export function PerceptualColorSlidersDemo() {
   const [hue, setHue] = useState(200);
-  const peakC = 0.16;
 
   const [lRange, setLRange] = useState<[number, number]>([0.16, 0.97]);
   const [chroma, setChroma] = useState({ cTop: 0.04, cPeak: 0.16, cBot: 0.08 });
@@ -260,7 +259,7 @@ export function PerceptualColorSlidersDemo() {
             onInput={ts => setHue(ts[0].value)}
             readoutPlacement="inline-after"
             renderReadout={t => `${t.value}°`}
-            renderTrack={paintGradientTrack({ gradient: t => oklchDegToHex(midL, peakC, t * 360) })}
+            renderTrack={paintGradientTrack({ gradient: t => oklchDegToHex(midL, chromaAt(midL, curve), t * 360) })}
           />
         </Field>
 
