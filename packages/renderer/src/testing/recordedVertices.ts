@@ -1,13 +1,23 @@
 import type { GLCall } from './glRecorder';
+import {
+  enabledReaders, newLayout, readersOf, strideOf, type RecordedLayout, type RecordedStride,
+} from './recordedLayout';
 
 const ARRAY_BUFFER = 0x8892;
-
-type RecordedStride = number | null;
 
 interface RecordedUpload {
   readonly buffer: object | null;
   readonly data: Float32Array;
   stride: RecordedStride | undefined;
+}
+
+/** An upload no draw has read yet. */
+interface PendingUpload {
+  readonly upload: RecordedUpload;
+  /** The layout its stride came from. */
+  layout: RecordedLayout | undefined;
+  /** The one stride that layout has given it, kept while the layout is ambiguous. */
+  known: number | undefined;
 }
 
 const uploads = new WeakMap<object, RecordedUpload>();
@@ -20,36 +30,49 @@ export function recordVertexState() {
   let buffer: object | null = null;
   let program: unknown = null;
   let vao: object | null = null;
-  type Layout = { pointers: Map<number, { buffer: object; stride: number }>; enabled: Set<number> };
-  const newLayout = (): Layout => ({ pointers: new Map(), enabled: new Set() });
   let defaultLayout = newLayout();
-  const layouts = new Map<object, Layout>();
-  let pending = new WeakMap<object, RecordedUpload[]>();
+  const layouts = new Map<object, RecordedLayout>();
+  let pending = new WeakMap<object, PendingUpload[]>();
   const layout = () => (vao && layouts.get(vao)) || defaultLayout;
 
-  const boundBuffers = (enabledOnly = false) => {
-    const buffers = new Map<object, RecordedStride>();
-    const { pointers, enabled } = layout();
-    for (const [index, { buffer: handle, stride }] of pointers) {
-      if (enabledOnly && !enabled.has(index)) continue;
-      const prior = buffers.get(handle);
-      buffers.set(handle, prior === undefined || prior === stride ? stride : null);
-    }
-    return buffers;
-  };
-
-  function uploadStride(handle: object): RecordedStride | undefined {
-    const active = boundBuffers().get(handle);
-    if (active !== undefined) return active;
-    let stride: RecordedStride | undefined;
+  /** The stride a new upload to `handle` has, and the layout that says so: the bound one, else every other that agrees. */
+  function uploadStride(handle: object): Pick<PendingUpload, 'layout'> & { stride: RecordedStride | undefined } {
+    const active = strideOf(readersOf(layout(), handle));
+    if (active !== undefined) return { stride: active, layout: layout() };
+    let found: { stride: RecordedStride; layout: RecordedLayout } | undefined;
     for (const candidate of [defaultLayout, ...layouts.values()]) {
-      for (const pointer of candidate.pointers.values()) {
-        if (pointer.buffer !== handle) continue;
-        if (stride !== undefined && stride !== pointer.stride) return null;
-        stride = pointer.stride;
-      }
+      const stride = strideOf(readersOf(candidate, handle));
+      if (stride === undefined) continue;
+      if (found && found.stride !== stride) return { stride: null, layout: undefined };
+      found ??= { stride, layout: candidate };
     }
-    return stride;
+    return found ?? { stride: undefined, layout: undefined };
+  }
+
+  /** The bound layout now reads `handle` at `stride`. A stride already known gives way only to an ambiguous one:
+   *  the setup may be the next upload's, and the draw settles it. */
+  function restride(handle: object, stride: RecordedStride | undefined) {
+    if (stride === undefined) return;
+    for (const entry of pending.get(handle) ?? []) {
+      if (entry.upload.stride === undefined) entry.layout = layout();
+      else if (entry.layout !== layout()) continue;
+      if (stride === null) entry.upload.stride = null;
+      else if (entry.known === undefined || entry.known === stride) entry.upload.stride = entry.known = stride;
+    }
+  }
+
+  function setPointer(index: number, components: number, type: number, byteStride: number, offset: number) {
+    if (!buffer) return;
+    const prior = layout().pointers.get(index)?.buffer;
+    layout().pointers.set(index, { buffer, components, type, byteStride, offset });
+    for (const handle of new Set([prior ?? buffer, buffer])) restride(handle, strideOf(readersOf(layout(), handle)));
+  }
+
+  function setEnabled(index: number, on: boolean) {
+    if (on) layout().enabled.add(index);
+    else layout().enabled.delete(index);
+    const handle = layout().pointers.get(index)?.buffer;
+    if (handle) restride(handle, strideOf(enabledReaders(layout(), handle)));
   }
 
   return {
@@ -87,21 +110,17 @@ export function recordVertexState() {
           layouts.delete(args[0] as object);
           break;
         case 'enableVertexAttribArray':
-          layout().enabled.add(args[0] as number);
+          setEnabled(args[0] as number, true);
           break;
         case 'disableVertexAttribArray':
-          layout().enabled.delete(args[0] as number);
+          setEnabled(args[0] as number, false);
           break;
-        case 'vertexAttribPointer': {
-          if (!buffer) break;
-          const stride = (args[4] as number) / Float32Array.BYTES_PER_ELEMENT || (args[1] as number);
-          layout().pointers.set(args[0] as number, { buffer, stride });
-          const current = boundBuffers().get(buffer);
-          for (const upload of pending.get(buffer) ?? []) {
-            if (upload.stride === undefined || current === null) upload.stride = current;
-          }
+        case 'vertexAttribPointer':
+          setPointer(args[0] as number, args[1] as number, args[2] as number, args[4] as number, args[5] as number);
           break;
-        }
+        case 'vertexAttribIPointer':
+          setPointer(args[0] as number, args[1] as number, args[2] as number, args[3] as number, args[4] as number);
+          break;
         case 'bufferData':
         case 'bufferSubData': {
           if (args[0] !== ARRAY_BUFFER) break;
@@ -109,12 +128,12 @@ export function recordVertexState() {
           if (!(data instanceof Float32Array)) break;
           const offset = Number(args[3] ?? 0);
           const length = Number(args[4] ?? 0) || data.length - offset;
-          const upload = { buffer, data: data.subarray(offset, offset + length), stride: buffer ? uploadStride(buffer) : undefined };
+          const source = buffer ? uploadStride(buffer) : undefined;
+          const upload = { buffer, data: data.subarray(offset, offset + length), stride: source?.stride };
           uploads.set(call, upload);
           if (buffer) {
-            const prior = pending.get(buffer);
-            if (prior) prior.push(upload);
-            else pending.set(buffer, [upload]);
+            const entry = { upload, layout: source?.layout, known: upload.stride ?? undefined };
+            pending.set(buffer, [...pending.get(buffer) ?? [], entry]);
           }
           break;
         }
@@ -122,9 +141,12 @@ export function recordVertexState() {
         case 'drawArrays':
         case 'drawElementsInstanced':
         case 'drawArraysInstanced': {
-          const buffers = boundBuffers(true);
-          for (const [handle, stride] of buffers) {
-            for (const upload of pending.get(handle) ?? []) upload.stride = stride;
+          const buffers = new Map<object, RecordedStride>();
+          for (const { buffer: handle } of layout().pointers.values()) {
+            const stride = strideOf(enabledReaders(layout(), handle));
+            if (stride === undefined) continue;
+            buffers.set(handle, stride);
+            for (const { upload } of pending.get(handle) ?? []) upload.stride = stride;
             pending.delete(handle);
           }
           draws.set(call, { program, buffers });

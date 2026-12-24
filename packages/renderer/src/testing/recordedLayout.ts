@@ -1,0 +1,62 @@
+/** One attribute's pointer, as `vertexAttribPointer` set it. */
+interface RecordedPointer {
+  readonly buffer: object;
+  readonly components: number;
+  readonly type: number;
+  readonly byteStride: number;
+  readonly offset: number;
+}
+
+/** What a vertex array holds: its attribute pointers, and which are enabled. */
+export interface RecordedLayout {
+  readonly pointers: Map<number, RecordedPointer>;
+  readonly enabled: Set<number>;
+}
+
+/** Floats per vertex, or `null` where the attributes reading a buffer do not settle on one. */
+export type RecordedStride = number | null;
+
+export const newLayout = (): RecordedLayout => ({ pointers: new Map(), enabled: new Set() });
+
+const COMPONENT_BYTES: ReadonlyMap<number, number> = new Map([
+  [0x1400, 1], [0x1401, 1], // BYTE, UNSIGNED_BYTE
+  [0x1402, 2], [0x1403, 2], [0x140B, 2], // SHORT, UNSIGNED_SHORT, HALF_FLOAT
+  [0x1404, 4], [0x1405, 4], [0x1406, 4], // INT, UNSIGNED_INT, FLOAT
+]);
+// INT_2_10_10_10_REV and UNSIGNED_INT_2_10_10_10_REV hold every component in four bytes.
+const PACKED_TYPES: ReadonlySet<number> = new Set([0x8D9F, 0x8368]);
+
+function attributeBytes({ type, components }: RecordedPointer): number | undefined {
+  if (PACKED_TYPES.has(type)) return 4;
+  const bytes = COMPONENT_BYTES.get(type);
+  return bytes === undefined ? undefined : bytes * components;
+}
+
+/** The attributes of `layout` that read `buffer` and are enabled. */
+export function enabledReaders({ pointers, enabled }: RecordedLayout, buffer: object): RecordedPointer[] {
+  return [...pointers].flatMap(([index, p]) => (p.buffer === buffer && enabled.has(index) ? [p] : []));
+}
+
+/** The attributes of `layout` that read `buffer`: the enabled ones, or all of them where none is enabled yet. */
+export function readersOf(layout: RecordedLayout, buffer: object): RecordedPointer[] {
+  const enabled = enabledReaders(layout, buffer);
+  return enabled.length > 0 ? enabled : [...layout.pointers.values()].filter((p) => p.buffer === buffer);
+}
+
+/** The one stride `readers` all step by, each vertex holding all of them; `undefined` for no readers. */
+export function strideOf(readers: readonly RecordedPointer[]): RecordedStride | undefined {
+  let stride: number | undefined;
+  let from = Infinity, to = -Infinity;
+  for (const reader of readers) {
+    const bytes = attributeBytes(reader);
+    if (bytes === undefined) return null;
+    const step = reader.byteStride || bytes;
+    if (stride !== undefined && stride !== step) return null;
+    stride = step;
+    from = Math.min(from, reader.offset);
+    to = Math.max(to, reader.offset + bytes);
+  }
+  if (stride === undefined) return undefined;
+  const floats = stride / Float32Array.BYTES_PER_ELEMENT;
+  return to - from <= stride && Number.isInteger(floats) ? floats : null;
+}
