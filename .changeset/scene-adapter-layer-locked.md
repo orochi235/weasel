@@ -1,7 +1,7 @@
 ---
-"@weasel-js/core": patch
+"@weasel-js/core": minor
 ---
 
-`sceneToAdapter`'s `getLayers` reports each layer's `locked`, so a pick over the adapter passes over nodes on a locked layer.
+`sceneToAdapter`'s `getLayers` reports each layer's `locked`
 
 <!-- entry: fix api -->

@@ -2,6 +2,8 @@
 "@weasel-js/core": patch
 ---
 
-A child a container's layout leaves out of its result keeps its place on the canvas when that result resizes or moves the container, turned or upright.
+A child a layout leaves out of its result keeps its place when the container is resized
+
+Turned or upright, the child's stored pose is rebased into the container's new frame.
 
 <!-- entry: fix behavior -->

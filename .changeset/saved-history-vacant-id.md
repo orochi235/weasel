@@ -2,6 +2,8 @@
 "@weasel-js/core": patch
 ---
 
-A history saved while an id two nodes held in turn is vacant reopens with the two told apart, so undoing one node's step never takes the other.
+A history saved while a reused id is vacant reopens with its nodes told apart
+
+Undoing one node's step never takes another that held the same id.
 
 <!-- entry: fix data -->

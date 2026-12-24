@@ -2,6 +2,8 @@
 "@weasel-js/core": patch
 ---
 
-A path made with `pathFromParts` from open parts that disagree on `openFill` fills each part's open contours by that part's own policy when picked, measured, or bounded.
+`pathFromParts` keeps each open part's own `openFill` in the combined path
+
+Picking, measuring, and bounds read each part's open contours by that part's policy.
 
 <!-- entry: fix -->

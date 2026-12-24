@@ -2,6 +2,6 @@
 "@weasel-js/core": patch
 ---
 
-A scene edit pass that catches a failed nested op batch and then writes again passes that write, and not the rolled-back one, to the passes after it.
+A scene edit pass hears the writes made after a caught nested batch, not the rolled-back ones
 
 <!-- entry: fix -->
