@@ -57,6 +57,16 @@ describe('recordingIO', () => {
     await expect(read({ ...sample, scene: { ...kept.scene, tool: 3 } })).rejects.toThrow('not an input recording');
   });
 
+  it('deserializeRecording reads a baseline of no tool, a selection, and tool options, and refuses malformed ones', async () => {
+    const read = (rec: unknown) => deserializeRecording(new Blob([JSON.stringify(rec)], { type: 'application/json' }));
+    const base = { version: 2, scene: { nodes: [] }, view: { x: 0, y: 0, zoom: 1 } };
+    const full = { ...sample, scene: { ...base, tool: null, selection: ['a', 'b'], toolOptions: { polygon: { sides: 5 }, shared: {} } } };
+    expect(await read(full)).toEqual(full);
+    for (const bad of [{ selection: 'a' }, { selection: [1] }, { toolOptions: [] }, { toolOptions: { polygon: 5 } }]) {
+      await expect(read({ ...sample, scene: { ...base, ...bad } })).rejects.toThrow('not an input recording');
+    }
+  });
+
   it('deserializeRecording reads a baseline whose scene and view are not objects, which the host owns', async () => {
     const read = (rec: unknown) => deserializeRecording(new Blob([JSON.stringify(rec)], { type: 'application/json' }));
     const zoomOnly = { ...sample, scene: { version: 2, scene: 'rect(0,0,10,10)', view: 2 } };

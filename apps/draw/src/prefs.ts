@@ -77,6 +77,11 @@ export const DRAW_OPTIONED_TOOLS: readonly OptionedTool[] = [
 
 const TOOL_OPTION_PREFS = toolOptionsPrefs(DRAW_OPTIONED_TOOLS, { base: 'tools', shared: { fill: INITIAL_FILL, stroke: INITIAL_STROKE } });
 
+/** Each owner of a tool option draw keeps, every optioned tool and the shared group, with the keys it holds. */
+export const DRAW_TOOL_OPTION_KEYS: ReadonlyMap<string, ReadonlySet<string>> = new Map(
+  Object.entries(TOOL_OPTION_PREFS.children).map(([owner, node]) => [owner, new Set('children' in node ? Object.keys(node.children) : [])]),
+);
+
 // Declared apart: inline, the schema's open `kind: string` leaf widens the literal
 // `kind` (dropping the path from `DrawPrefPath`) and rejects `source`.
 const SURFACES_PREF = {

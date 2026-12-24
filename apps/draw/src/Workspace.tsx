@@ -119,6 +119,7 @@ export function Workspace(props: WorkspaceProps): ReactElement {
     view,
     setView: onViewChange,
     tools: props.tools,
+    leaveMode: machine.leaveMode,
     openPalette: props.openPalette,
   });
   const pathToolsTools = usePathToolsTools();

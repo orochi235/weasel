@@ -1,4 +1,4 @@
-import { type Contribution, type SurfaceContribution, type ToolsApi, useLatest, type View } from '@weasel-js/core';
+import { asNodeId, type Contribution, type SurfaceContribution, type ToolsApi, useLatest, type View } from '@weasel-js/core';
 import { useHudContribution } from '@weasel-js/hud/react';
 import { createEmitter } from '@weasel-js/registry';
 import { useLayoutEffect, useMemo } from 'react';
@@ -6,6 +6,7 @@ import { type AppCommands, appCommandsContribution } from './appCommands';
 import type { GridCommand } from './useGrid';
 import type { DrawScene } from './drawDocument';
 import { useRecording } from './recording/useRecording';
+import { drawToolOptionsNow, holdDrawToolOptions } from './toolOptions';
 import { CHROME_ITEMS } from './surfaces/chrome';
 import { useChromeCommands } from './surfaces/surfaceState';
 import { createActivePaintsContribution, PATHFINDER_KEYMAP, useActivePaints, usePaintSelection } from '@weasel-js/editing';
@@ -28,6 +29,8 @@ export interface EditorAmbientArgs {
   setView: (view: View) => void;
   /** The canvas's tools, once it has built them; a recording begins under the active one. */
   tools: ToolsApi | null;
+  /** Leave the open mode, as a recording's baseline does before it loads a drawing. */
+  leaveMode: () => void;
   openPalette: () => void;
 }
 
@@ -71,10 +74,15 @@ export function useEditorAmbient(args: EditorAmbientArgs): readonly SurfaceContr
     setView,
     tool: () => tools?.active ?? null,
     setTool: (id) => {
-      if (!tools?.has(id)) return false;
+      if (!tools || (id !== null && !tools.has(id))) return false;
       tools.setActive(id);
       return true;
     },
+    selection: () => scene.getSelection(),
+    select: (ids) => scene.setSelection(ids.map(asNodeId)),
+    leaveMode: args.leaveMode,
+    toolOptions: () => drawToolOptionsNow(),
+    holdToolOptions: (values) => holdDrawToolOptions(values),
   });
   const symmetry = args.symmetry.contribution;
   const { pathOverlays } = args;

@@ -10,8 +10,15 @@ export interface RecordingBaseline<TView = unknown> {
   scene: unknown;
   view: TView;
   /** The host's active tool at `start()`, for a host whose input means something different under each tool;
-   *  its restore makes it active again. Absent, a replay runs under whatever tool is active. */
-  tool?: string;
+   *  its restore makes it active again. `null` is no active tool. Absent, a replay runs under whatever tool is
+   *  active. */
+  tool?: string | null;
+  /** The ids selected at `start()`, which a scene's own snapshot leaves out; an empty list is an empty selection.
+   *  Absent, a replay keeps whatever of the current selection its scene still holds. */
+  selection?: readonly string[];
+  /** Tool option values at `start()`, by owner: each a tool's id, or a group of options tools share. Each is sparse,
+   *  as a store keeps it: an option missing from it read its default. Absent, a replay runs under the current ones. */
+  toolOptions?: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
 }
 
 /** How aggressively the recorder samples pointermove. Other event types are always captured, and so is a
