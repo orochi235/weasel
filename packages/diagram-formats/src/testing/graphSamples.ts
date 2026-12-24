@@ -109,7 +109,11 @@ export const EDGE_SAMPLES: Samples<DataEdge> = {
   label: { changes: ['stop', 'two\nlines'] },
   endLabels: { changes: [{ from: '1' }, { to: '*' }], same: [{}, { from: '' }] },
   labelPlacement: {
-    changes: [{ at: 'start' }, { at: 0.2, offset: 9 }, { at: { near: { x: 1, y: 1 } } }, { at: { near: { x: 1, y: 1 }, laidOut: true }, offset: 30 }],
+    changes: [
+      { at: 'start' }, { at: 0.2, offset: 9 }, { at: { near: { x: 1, y: 1 } } }, { at: { near: { x: 1, y: 1 }, laidOut: true }, offset: 30 },
+      { at: 0.7, offset: -12, dodge: false, draggedFrom: { at: 'end', offset: 4, inset: 4 } },
+      { at: 0.3, offset: 6, dodge: false, draggedFrom: { at: { near: { x: 60, y: 5 } }, offset: 9, dodge: false } },
+    ],
     same: [LABEL_PLACEMENT, { ...LABEL_PLACEMENT, at: { near: { x: 1, y: 1 }, laidOut: true } }, { ...LABEL_PLACEMENT, placed: { at: 0.2, offset: 5 } }],
   },
   router: { changes: ROUTERS.filter((r) => r !== 'bezier'), same: ['bezier'] },

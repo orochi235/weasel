@@ -90,6 +90,15 @@ const labelAt: Check = (v, path) => {
   fields({ near: vec2, laidOut: optional((m, at) => { if (m !== true) fail(at, 'is not true'); }) })(v, path);
 };
 
+/** A `DiagramLabel`'s fields but `draggedFrom`, which holds these. */
+const LABEL_FIELDS: Readonly<Record<string, Check>> = {
+  at: labelAt,
+  offset: optional(number),
+  inset: optional(number),
+  placed: optional(fields({ at: number, offset: number })),
+  dodge: optional((v, path) => { if (v !== false) fail(path, 'is not false'); }),
+};
+
 const lookRoute = fields({
   waypoints: listOf(vec2),
   ends: (v, path) => {
@@ -105,13 +114,7 @@ const doc = fields({
   laneOrder: optional(listOf(string)),
   routes: optional(recordOf(listOf(vec2))),
   lookRoutes: optional(fields({ rack: optional(recordOf(lookRoute)), lanes: optional(recordOf(lookRoute)) })),
-  labels: optional(recordOf(fields({
-    at: labelAt,
-    offset: optional(number),
-    inset: optional(number),
-    placed: optional(fields({ at: number, offset: number })),
-    dodge: optional((v, path) => { if (v !== false) fail(path, 'is not false'); }),
-  }))),
+  labels: optional(recordOf(fields({ ...LABEL_FIELDS, draggedFrom: optional(fields(LABEL_FIELDS)) }))),
   clusterBoxes: optional(recordOf(box)),
 });
 

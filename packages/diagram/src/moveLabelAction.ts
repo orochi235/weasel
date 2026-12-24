@@ -14,7 +14,7 @@ import {
   type OngoingHandle,
 } from '@weasel-js/core';
 import type { Path, Vec2 } from '@weasel-js/core/math';
-import { LABEL_PLACEMENT, diagramLabelOf, type DiagramLabel, type LabelSpot } from './labelTrait';
+import { LABEL_PLACEMENT, diagramLabelOf, draggedLabel, type DiagramLabel, type LabelSpot } from './labelTrait';
 import { labelCenter, labelSpotAt } from './labels/station';
 import { labelEditable, labelScratchOf } from './labelDragLayer';
 import { AUTO_LAYOUT_FRAME } from './layoutFrame';
@@ -22,7 +22,9 @@ import { AUTO_LAYOUT_FRAME } from './layoutFrame';
 /** The action that drags an edge label. */
 export const MOVE_LABEL_ACTION_ID = 'diagram.moveLabel';
 
-/** A label placed: where it now sits on its edge, or `null` to reset it to {@link LABEL_PLACEMENT}. */
+/** A label placed: where a drag left it on its edge, which records where it stood before (`draggedFrom`); or, for
+ *  Reset label, where it stood before its first drag, without that record, and `null` when that was
+ *  {@link LABEL_PLACEMENT}. */
 export interface LabelEdit {
   labelId: string;
   edgeId: string;
@@ -36,7 +38,10 @@ export interface MoveLabelOptions {
   id?: string;
 }
 
-const placementAt = (spot: LabelSpot): DiagramLabel => ({ at: spot.at, offset: spot.offset, dodge: false });
+/** The placement a drag leaves: `data`'s label pinned at `spot`. The preview and the commit both come through here,
+ *  so they agree on where the label stood before (`draggedFrom`). */
+const placementAt = (data: unknown, spot: LabelSpot): DiagramLabel =>
+  draggedLabel(diagramLabelOf({ data }) ?? LABEL_PLACEMENT, spot);
 
 /** `data` with its label trait set where `placement` says. */
 function placedData(data: unknown, placement: DiagramLabel): Record<string, unknown> {
@@ -45,19 +50,23 @@ function placedData(data: unknown, placement: DiagramLabel): Record<string, unkn
 }
 
 /** `data` with its label trait at `spot`, owned by the author from now on:
- *  placement's `placed` is dropped, and placement won't move it again. */
+ *  placement's `placed` is dropped, and placement won't move it again. The
+ *  label remembers where it stood before its first drag, for Reset label. */
 export function movedLabelData(data: unknown, spot: LabelSpot): Record<string, unknown> {
-  return placedData(data, placementAt(spot));
+  return placedData(data, placementAt(data, spot));
 }
 
 /** The default commit: the label's placement in `data.diagram.label`, as one
- *  history entry labeled "Move label", or "Reset label" for a `null` placement. */
+ *  history entry labeled "Reset label" where it drops the record of a drag
+ *  (`draggedFrom`) or is `null`, and "Move label" otherwise. */
 export function commitLabelToScene(edit: LabelEdit, ctx: InvocationCtx): void {
   const scene = ctx.deps.scene;
   const node = scene?.get(edit.labelId as never);
-  if (scene === undefined || node === undefined || diagramLabelOf(node) === null) return;
+  const was = node === undefined ? null : diagramLabelOf(node);
+  if (scene === undefined || node === undefined || was === null) return;
   const placement = edit.placement ?? LABEL_PLACEMENT;
-  scene.batch(edit.placement === null ? 'Reset label' : 'Move label', () => {
+  const reset = edit.placement === null || (was.draggedFrom !== undefined && placement.draggedFrom === undefined);
+  scene.batch(reset ? 'Reset label' : 'Move label', () => {
     scene.update(node.id, { data: placedData(node.data, placement) as never });
   });
 }
@@ -115,7 +124,7 @@ const spotAt = (p: LabelPress, now: LabelNow, pointer: Vec2): LabelSpot | null =
 
 /** The label's pose now, moved to where `spot` derives its center. */
 function poseAt(now: LabelNow, spot: LabelSpot): unknown {
-  const c = labelCenter(now.path, placementAt(spot), now.size);
+  const c = labelCenter(now.path, placementAt(now.data, spot), now.size);
   return c === null ? now.pose : AUTO_LAYOUT_FRAME.translate(now.pose, c.x - now.center.x, c.y - now.center.y);
 }
 
@@ -162,7 +171,7 @@ export function createMoveLabelAction(opts: MoveLabelOptions = {}): Action {
             const final = moved ? proposed() : null;
             open = false;
             if (final !== null) {
-              commit({ labelId: p.labelId, edgeId: p.edgeId, placement: placementAt(final.spot) }, { ...endCtx, deps: p.deps });
+              commit({ labelId: p.labelId, edgeId: p.edgeId, placement: placementAt(final.now.data, final.spot) }, { ...endCtx, deps: p.deps });
             }
           },
         };

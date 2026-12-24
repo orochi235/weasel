@@ -285,7 +285,8 @@ The station placement chose is stored on the trait as `placed` (`at`, a
 fraction of the route's length, and `offset`), read before `at` and
 `offset`, which stay the author's preference; a label goes back to its
 preference once that spot is clear. `dodge: false` keeps a label where its
-author put it. Under `layered`, the room layout left a label is its preference,
+author put it. Dragging a label sets it, and records where the label stood
+before its first drag as `draggedFrom`, which Reset label puts back. Under `layered`, the room layout left a label is its preference,
 so a laid-out diagram's labels stay put unless something covers them.
 
 `useLabelPlacement(scene)` places what each edit may have covered or uncovered

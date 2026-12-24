@@ -6,7 +6,7 @@ import {
 import type { Path, Vec2 } from '@weasel-js/core/math';
 import { EDGE_DERIVE_PATH } from './edge';
 import { edgeLabelSpec, createEditEdgeLabelAction } from './edgeLabel';
-import { diagramLabelOf, type DiagramLabel } from './labelTrait';
+import { LABEL_PLACEMENT, diagramLabelOf, type DiagramLabel } from './labelTrait';
 import { labelCenter, labelSpotAt } from './labels/station';
 import { createMoveLabelAction, type MoveLabelOptions } from './moveLabelAction';
 import { LABEL_DRAG_AFFORDANCE_KIND, labelUnder, type LabelScratch } from './labelDragLayer';
@@ -53,7 +53,7 @@ function drag(scene: Sc, press: Vec2, opts?: MoveLabelOptions) {
 }
 
 describe('createMoveLabelAction', () => {
-  it('previews the label under the pointer and commits at, offset and dodge: false', () => {
+  it('previews the label under the pointer and commits at, offset, dodge: false, and where it came from', () => {
     const scene = load();
     const size = boxOf(scene, LABEL);
     const press = centerOf(size);
@@ -65,7 +65,7 @@ describe('createMoveLabelAction', () => {
     const pose = handle.previewPose!(LABEL) as Rect;
     expect(centerOf(pose)).toEqual(labelCenter(pathOf(scene), previewed, size));
     handle.onEnd!(ctxAt(to), 'commit');
-    expect(labelOf(scene)).toEqual({ ...labelSpotAt(pathOf(scene), to, size)!, dodge: false });
+    expect(labelOf(scene)).toEqual({ ...labelSpotAt(pathOf(scene), to, size)!, dodge: false, draggedFrom: LABEL_PLACEMENT });
     expect(labelOf(scene)).not.toHaveProperty('placed');
   });
 
@@ -107,7 +107,7 @@ describe('createMoveLabelAction', () => {
     handle.onMove!(ctxAt(to));
     scene.setPose('b' as never, { x: 300, y: 200, width: 100, height: 40 });
     const previewed = (handle.previewData!(LABEL) as { diagram: { label: DiagramLabel } }).diagram.label;
-    expect(previewed).toEqual({ ...labelSpotAt(pathOf(scene), to, size)!, dodge: false });
+    expect(previewed).toEqual({ ...labelSpotAt(pathOf(scene), to, size)!, dodge: false, draggedFrom: LABEL_PLACEMENT });
     expect(centerOf(handle.previewPose!(LABEL) as Rect)).toEqual(labelCenter(pathOf(scene), previewed, size));
     handle.onEnd!(ctxAt(to), 'commit');
     expect(labelOf(scene)).toEqual(previewed);
