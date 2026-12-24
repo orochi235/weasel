@@ -89,7 +89,7 @@ export function Scale({
 }: {
   group: string;
   tokens: readonly TokenEntry[];
-  /** The group's tokens across the panel, some of which another section may draw: what the group's rule and reset cover. */
+  /** The group's tokens across the panel, some of which another section may draw, or none: what the group's rule and reset cover. */
   panelTokens: readonly TokenEntry[];
   generator?: TokenScale;
   prefix: string;

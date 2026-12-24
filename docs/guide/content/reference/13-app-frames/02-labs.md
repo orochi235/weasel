@@ -18,7 +18,7 @@ persistence, a camera, and drawing tools, each switched on by a field the instru
 | `/canvas` | `CanvasStack`, `Stage`, `Orbit`, `CameraInput`, and the coordinate helpers. | `STAGE_VIEW_ID`, `useCameraView`, `LinkedCursor`, and others |
 | `/layers` | `LayerList` and the layers capability's types. | |
 | `/undo` | The `UndoCapability` type. | |
-| `/state` | The lab store, the storage adapters, `useTrialState`, `usePersistedState`, `<Persistence>`, and serialization. | `createLabStore`, `serializeTrials`, `SingletonExperimentProvider`, and others |
+| `/state` | The lab store, the storage adapters, `useTrialState`, `usePersistedState`, `useKeptValues`, `<Persistence>`, and serialization. | `createLabStore`, `serializeTrials`, `SingletonExperimentProvider`, and others |
 | `/job` | `useJob` and the job capability's types. | |
 | `/surface` | Tiled-surface hooks for a renderer of the instrument's own. | |
 | `/primitives` | `PersistedFloatingPanel`, `Split`, and `JobProgress`. | |
@@ -236,6 +236,7 @@ version `CURRENT_DOCUMENT_VERSION` (`5`); one that fails to migrate is set aside
 | Name | Meaning |
 |---|---|
 | `usePersistedState(name, initial, { scope? })` | `useState` whose value survives a reload. `scope` `'trial'` (the default inside a trial; closing the trial deletes it) or `'lab'`. Plain `useState` with no `<Lab>`, `SingletonExperimentProvider`, or `<Persistence>` above, or a null `name`. Values must be structured-clone values; snapshots do not include them. |
+| `useKeptValues({ scope? })` | What `usePersistedState` keeps in the same scope, as it stands when asked: `read(name)`, and `update(name, next)`, which does nothing where no value is kept. For a callback that can run after its component unmounts or its trial closes. Null where nothing keeps values. |
 | `useTrialId()` | The id of the surrounding trial; throws outside one. |
 | `<Persistence storageKey storage? fallback?>` | Records for a page with no lab. Sharing a lab's key shares its lab-scoped values. |
 | `SingletonExperimentProvider` (`/state`) | One synthetic trial (`id`, `initialConfig`, `initialState`, `storageKey`), so `useTrialState()` works without `<Lab>`. |
@@ -442,7 +443,7 @@ Node, under Vite.
 `canvas/CanvasStack.tsx`, `trial/index.ts`, `trial/trialHistory.ts`, `trial/trialHistoryOf.ts`,
 `trial/trialConfigChange.ts`, `trial/useConfigWrites.ts`, `trial/useWriteGestures.ts`, `trial/writeGesture.ts`,
 `trial/useTrialSnapshot.ts`, `trial/trialOps.ts`, `trial/homeView.ts`, `trial/useTrialContributions.ts`,
-`undo/index.ts`, `undo/useUndoKeys.ts`, `state/index.ts`, `state/usePersistedState.ts`, `state/Persistence.tsx`,
+`undo/index.ts`, `undo/useUndoKeys.ts`, `state/index.ts`, `state/usePersistedState.ts`, `state/useKeptValues.ts`, `state/Persistence.tsx`,
 `state/SingletonExperiment.tsx`, `state/useTrialState.ts`, `state/labStorage.ts`, `state/document.ts`,
 `state/types.ts`, `scene/index.ts`, `scene/TrialSceneCanvas.tsx`, `scene/useTrialScene.ts`,
 `scene/useTrialSceneReset.ts`, `scene/useSceneToolSlot.ts`, `chrome/index.ts`, `chrome/types.ts`,

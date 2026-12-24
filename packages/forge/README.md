@@ -79,6 +79,8 @@ The vite plugin takes two optional config modules:
   `title` names the workshop in its header and as the document title
   (default `weaselforge`). The CSS Vars panel stays hidden until its header toggle
   is pressed, and the lab remembers the choice; `cssVars: false` leaves out both.
+  `trialTheme` names the theme a trial shows at its globals, so the panel saves into that theme's
+  definition alone.
   `libraries` names the project's libraries, each a stretch of file path, a
   label and an optional badge tint: `{ path: '/packages/ui/', label: 'ui' }`.
   The tree's package filter, index pages, and Get Info show the label; a

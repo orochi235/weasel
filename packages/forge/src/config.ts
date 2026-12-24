@@ -24,6 +24,9 @@ export interface ShellConfig {
   /** The theme the workshop's own chrome takes at the lab's current globals, so a global can restyle the workshop
    *  as well as the stories. Default: labkit's. */
   labTheme?: (globals: StoryGlobals) => Theme;
+  /** The name of the theme a trial shows at its globals, for the CSS Vars panel: it saves only into the definition of
+   *  the theme shown, and offers no save for one with no definition file. Default: always `weasel`. */
+  trialTheme?: (globals: StoryGlobals) => string;
   /** The project's libraries, each a stretch of file path and the label its stories carry in the tree's package
    *  filter, on index pages, and in Get Info. A story under none of them takes its title's first segment. */
   libraries?: readonly Library[];

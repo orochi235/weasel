@@ -1,7 +1,7 @@
 import { act, fireEvent, screen } from '@testing-library/react';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 import { Profiler } from 'react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SectionJump } from './SectionJump';
 
 interface MountOptions {
@@ -12,6 +12,21 @@ interface MountOptions {
   readonly onRender?: () => void;
 }
 
+const resized = new Set<() => void>();
+beforeEach(() => {
+  vi.stubGlobal('ResizeObserver', class {
+    readonly #fire: () => void;
+    constructor(fire: () => void) { this.#fire = fire; }
+    observe() { resized.add(this.#fire); }
+    unobserve() {}
+    disconnect() { resized.delete(this.#fire); }
+  });
+});
+afterEach(() => {
+  resized.clear();
+  vi.unstubAllGlobals();
+});
+
 /** A bar and a panel of colors then motion, with the list scrolled as `scrollTop` says. */
 function mount({ hostClass, at, onRender = () => {} }: MountOptions = {}) {
   const tree = (key: number) => (
@@ -21,8 +36,8 @@ function mount({ hostClass, at, onRender = () => {} }: MountOptions = {}) {
       </Profiler>
       <div className="fg-css-vars" key={key}>
         <div className="fg-css-vars__list">
-          <section data-token-category="color" />
-          <section data-token-category="motion" />
+          <section data-token-category="color" data-spy-section="color" />
+          <section data-token-category="motion" data-spy-section="motion" />
         </div>
       </div>
     </div>
@@ -46,12 +61,16 @@ function mount({ hostClass, at, onRender = () => {} }: MountOptions = {}) {
     layout: layout!,
     scrollBy: (dy: number) => act(() => { top += dy; fireEvent.scroll(list); }),
     /** Replaces the panel, as a new trial's does. */
-    remount: () => {
-      rerender(tree(1));
+    remount: async () => {
+      await act(async () => rerender(tree(1)));
       list = arm();
     },
-    /** Changes the list's markup, as folding a section does. */
-    mutate: () => act(async () => { list.querySelector('section')!.append(document.createElement('div')); }),
+    /** Changes the list's markup and its size with it, as folding a section does. */
+    mutate: () => act(async () => {
+      list.querySelector('section')!.append(document.createElement('div'));
+      for (const fire of resized) fire();
+    }),
+    resize: () => act(() => { for (const fire of resized) fire(); }),
   };
 }
 
@@ -87,10 +106,10 @@ describe('SectionJump', () => {
     expect(renders).toBe(settled);
   });
 
-  it('lets go of a picked section once its list is replaced', () => {
+  it('lets go of a picked section once its list is replaced', async () => {
     const { remount, scrollBy } = mount();
     fireEvent.click(screen.getByRole('radio', { name: 'Color' }));
-    remount();
+    await remount();
     scrollBy(0);
     expect(lit()).toBe('Motion');
   });
@@ -112,6 +131,24 @@ describe('SectionJump', () => {
     expect(lit()).toBe('Motion');
     fireEvent.click(screen.getByRole('radio', { name: 'Motion' }));
     expect(list().scrollTop).toBe(100);
+    expect(lit()).toBe('Motion');
+  });
+
+  it('keeps a picked section lit through a wheel or a scroll outside the list, which leave the list where it is', () => {
+    const { list } = mount();
+    fireEvent.click(screen.getByRole('radio', { name: 'Color' }));
+    fireEvent.wheel(document.body);
+    fireEvent.scroll(document.body);
+    fireEvent.wheel(list());
+    expect(lit()).toBe('Color');
+  });
+
+  it('lights the section at the top once a resize moves one there with no scroll', () => {
+    const { layout, resize } = mount({ at: { color: 0, motion: 100 } });
+    resize();
+    expect(lit()).toBe('Color');
+    layout.motion = 0;
+    resize();
     expect(lit()).toBe('Motion');
   });
 });

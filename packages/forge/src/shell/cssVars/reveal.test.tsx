@@ -131,4 +131,25 @@ describe('revealVar', () => {
     subscribeReveal(late)();
     expect(late).not.toHaveBeenCalled();
   });
+
+  it('scrolls the variable list to the token, and nothing around the list', async () => {
+    await openTrial();
+    fireEvent.click(await screen.findByRole('button', { name: 'CSS Vars panel' }));
+    await waitFor(() => expect(vars().getByRole('group', { name: '--wzl-motion-fast' })).toBeInTheDocument());
+    const list = document.querySelector<HTMLElement>('.fg-css-vars__list')!;
+    const token = vars().getByRole('group', { name: '--wzl-motion-fast' });
+    for (const [el, height] of [[list, 50], [token, 20]] as const) {
+      for (const side of ['offsetHeight', 'clientHeight'] as const) Object.defineProperty(el, side, { value: height });
+      for (const side of ['offsetWidth', 'clientWidth'] as const) Object.defineProperty(el, side, { value: 100 });
+    }
+    list.getBoundingClientRect = () => DOMRect.fromRect({ width: 100, height: 50 });
+    token.getBoundingClientRect = () => DOMRect.fromRect({ y: 100 - list.scrollTop, width: 100, height: 20 });
+    const scrollIntoView = vi.fn();
+    token.scrollIntoView = scrollIntoView;
+
+    act(() => revealVar('--wzl-motion-fast'));
+    await waitFor(() => expect(token).toHaveAttribute('data-revealed'));
+    expect(list.scrollTop).toBe(70);
+    expect(scrollIntoView).not.toHaveBeenCalled();
+  });
 });

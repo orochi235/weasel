@@ -7279,3 +7279,16 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): a sidebar section torn out into the workspace and then hidden, suppressed, or gone from
   its instrument keeps its stored undock record and its tile's extent, so showing it again brings its panel back where
   it was. Docking it as it hides was the alternative, and would have lost that place (`labkit.trial.chrome` D3).
+
+## Audit scour fix 1273 (2026-12-23): forge's CSS Vars panel
+
+- 2026-12-23 (the ruling's direction, built by the fixer): saving refuses to change a scale's rule between factors,
+  ratio, and step when its base differs by an axis, as the font scale's does by density. A definition holds one rule
+  for every density, so the switch would regenerate the others from bases set for the old rule
+  (`forge.shell.cssVars~b1` D32).
+- 2026-12-23 (the ruling's direction, built by the fixer): saving an edited scale removes a pin on any step the scale
+  generated, for the density or other axis values the trial shows, so the theme gives what the trial showed. Writing
+  the generated value as another pin was the alternative, and would detach the step from its scale for good (D21).
+- 2026-12-23 (the ruling's direction, built by the fixer): the CSS Vars panel saves only into the theme its trial shows,
+  which the new `ShellConfig.trialTheme` names from the trial's globals. Only weasel has a definition file, so a trial
+  on another theme offers no save and says why. Its overrides and scale edits still work (D22).

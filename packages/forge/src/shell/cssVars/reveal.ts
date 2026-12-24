@@ -1,4 +1,5 @@
 import { tokenCategory, type TokenCategory, type TokenEntry } from '@weasel-js/ui/components/TokenPanel';
+import { revealInBox } from '@weasel-js/ui/reveal-in-box';
 import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createEmitter } from '@weasel-js/registry';
 
@@ -32,9 +33,10 @@ const MARK = 'data-revealed';
 
 /**
  * Answers reveals for a CSS vars panel: brings the token into view through `show`, then marks its row — or its
- * swatch, slider thumb or scale step, which carry its name the same way — in `list` and scrolls to it. A token
- * neither tab lists is first offered to `unhide`, which returns true when it will list it; otherwise it is dropped
- * once the story's frame has reported its variables, and shown when they arrive if it is among them.
+ * swatch, slider thumb or scale step, which carry its name the same way — in `list` and scrolls `list`, and
+ * nothing around it, to show it. A token neither tab lists is first offered to `unhide`, which returns true when it
+ * will list it; otherwise it is dropped once the story's frame has reported its variables, and shown when they arrive
+ * if it is among them.
  */
 export function useRevealToken(
   list: RefObject<HTMLElement | null>,
@@ -66,11 +68,11 @@ export function useRevealToken(
     const root = list.current;
     const revealed = asked.current;
     if (!root || revealed === null) return;
-    const target = root.querySelector(`[aria-label="${revealed.replace(/["\\]/g, '\\$&')}"]`);
+    const target = root.querySelector<HTMLElement>(`[aria-label="${revealed.replace(/["\\]/g, '\\$&')}"]`);
     for (const el of Array.from(root.querySelectorAll(`[${MARK}]`))) if (el !== target) el.removeAttribute(MARK);
     if (!target) return;
     target.setAttribute(MARK, '');
-    target.scrollIntoView?.({ block: 'nearest' });
+    revealInBox(target, root);
     if (pending === revealed) pending = null;
     asked.current = null;
   });

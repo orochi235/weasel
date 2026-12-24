@@ -45,6 +45,15 @@ describe('a scale split across sections', () => {
     }
   });
 
+  it('resets the steps a filter leaves out, and offers to while only one of those is overridden', () => {
+    const onChange = vi.fn();
+    const tokens = [token('--space-sm', '4px'), token('--space-lg', '20px', true)];
+    renderWithIcons(<TokenPanel tokens={tokens} shown={new Set(['--space-sm'])} scales={{ space: scale }} onChange={onChange} />);
+    expect(screen.queryByRole('group', { name: '--space-lg' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Reset space' }));
+    expect(onChange.mock.calls).toEqual([[[{ name: '--space-lg', value: null }]]]);
+  });
+
   it('puts back both sections’ steps when a factor drag is canceled', () => {
     function Host() {
       const [over, setOver] = useState<Record<string, string>>({});

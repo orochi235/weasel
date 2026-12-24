@@ -77,6 +77,14 @@ function requireSlot(root: ThemeDefinition, holder: Holder, key: string | number
   throw new EditError(`${w} is not a number`);
 }
 
+/** The axis the param at `holder[key]` first branches on, itself or through the seeds it names; undefined where one value serves every axis. */
+function branchingAxis(root: ThemeDefinition, holder: Holder, key: string | number, depth = 0): string | undefined {
+  const value = ownAt(holder, key);
+  if (isByAxis(value)) return value.by;
+  const seed = typeof value === 'string' ? SEED_REF.exec(value)?.[1] : undefined;
+  return seed === undefined || depth > 16 ? undefined : branchingAxis(root, (root.seeds ?? {}) as Holder, seed, depth + 1);
+}
+
 /** The factor list the selection reads, through any per-axis branches. */
 function requireFactors(holder: Holder, where: string, selection: AxisChoice): { list: Holder; where: string } {
   const slot = requireBranch(holder, 'factors', `${where}.factors`, selection);
@@ -91,6 +99,31 @@ const kindOf = (scale: Holder): TokenScaleRule['kind'] | null =>
 const plainLiteral = (value: unknown): boolean =>
   typeof value === 'number' || (Array.isArray(value) && value.every((v) => typeof v === 'number'));
 
+/**
+ * The base and rule `definition` gives the scale `name` at `selection`, through its branches and seeds; undefined where
+ * it does not say, as with an axis value that is not known.
+ */
+export function scaleAt(definition: ThemeDefinition, name: string, selection: AxisChoice): ScaleEdit | undefined {
+  const scale = getOwn(definition.scales, name) as Holder | undefined;
+  const kind = scale && kindOf(scale);
+  if (!scale || !kind) return undefined;
+  const where = `scales.${name}`;
+  const numberAt = (holder: Holder, key: string | number, at: string): number => {
+    const slot = requireSlot(definition, holder, key, at, selection);
+    return ownAt(slot.holder, slot.key) as number;
+  };
+  try {
+    const base = numberAt(scale, 'base', `${where}.base`);
+    if (kind === 'ratio') return { base, rule: { kind, ratio: numberAt(scale, 'ratio', `${where}.ratio`) } };
+    if (kind === 'step') return { base, rule: { kind, step: numberAt(scale, 'step', `${where}.step`) } };
+    const { list, where: at } = requireFactors(scale, where, selection);
+    return { base, rule: { kind, factors: Array.from(list as unknown as unknown[], (_, i) => numberAt(list, i, `${at}.${i}`)) } };
+  } catch (e) {
+    if (e instanceof EditError) return undefined;
+    throw e;
+  }
+}
+
 /** Swaps `scale`'s rule key for another in place, in the same position, since record order is emission order. */
 function swapRule(scale: Holder, from: string | null, to: string, value: unknown): void {
   const entries = Object.entries(scale);
@@ -102,8 +135,9 @@ function swapRule(scale: Holder, from: string | null, to: string, value: unknown
 /**
  * `definition` with each edited scale written back. A number the scale reads through a reference or a per-axis branch
  * is written where it lives — `{seeds.ui-base}` changes the seed, and only the branch for `selection` — so every other
- * axis value keeps its own. Changing a scale's rule kind replaces the rule, which is refused when the old one was
- * anything but a plain literal, since that would flatten it.
+ * axis value keeps its own. Changing a scale's rule kind replaces the rule for every axis value. It is refused when the
+ * old rule was anything but a plain literal, since that would flatten it, and when the base differs by axis, since the
+ * other values' bases were set for the old kind.
  */
 export function applyScaleEdits(
   definition: ThemeDefinition,
@@ -132,6 +166,10 @@ export function applyScaleEdits(
       const had = kindOf(scale);
       if (had !== rule.kind) {
         const from = had ? RULE_KEYS[had] : null;
+        const axis = branchingAxis(root, scale, 'base');
+        if (axis !== undefined) {
+          throw new EditError(`${where} has a base for each ${axis}, and becoming a ${rule.kind} scale would change it for every ${axis}`);
+        }
         if (from && !plainLiteral(scale[from])) {
           throw new EditError(`${where} would lose its ${from} to become a ${rule.kind} scale, and its ${from} is not a plain number`);
         }

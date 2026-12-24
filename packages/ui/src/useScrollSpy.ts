@@ -67,6 +67,16 @@ function sectionsIn(root: HTMLElement): Map<string, HTMLElement> {
   return found;
 }
 
+/** Where each of `root`'s sections in `ids` stands, in that order. */
+function offsetsIn(root: HTMLElement, ids: readonly string[]): SectionOffset[] {
+  const rootTop = root.getBoundingClientRect().top;
+  const sections = sectionsIn(root);
+  return ids.flatMap((id) => {
+    const el = sections.get(id);
+    return el ? [{ id, top: el.getBoundingClientRect().top - rootTop }] : [];
+  });
+}
+
 /** Calls `measure` when `root` or one of its sections in `ids` resizes. Returns the stop. */
 function watchSizes(root: HTMLElement, ids: readonly string[], measure: () => void): () => void {
   if (typeof ResizeObserver === 'undefined') return () => {};
@@ -109,6 +119,8 @@ export interface UseScrollSpyOptions {
   ids: readonly string[];
   /** Pixels of tolerance at the container's top edge. */
   slack?: number;
+  /** Whether `scrollTo` scrolls smoothly, the default, where the reader's motion setting allows it, or goes there at once. */
+  behavior?: 'smooth' | 'instant';
 }
 
 /** What {@link useScrollSpy} returns. */
@@ -137,7 +149,7 @@ const SETTLE_MS = 700;
  * offsets ({@link pickActiveSection}) and is testable apart from the DOM.
  */
 export function useScrollSpy(options: UseScrollSpyOptions): ScrollSpy {
-  const { rootRef, ids, slack } = options;
+  const { rootRef, ids, slack, behavior = 'smooth' } = options;
   const [active, setActive] = useState<string | null>(null);
   // Set while a programmatic scroll runs: what to report, instead of what the
   // moving container would say.
@@ -147,6 +159,8 @@ export function useScrollSpy(options: UseScrollSpyOptions): ScrollSpy {
   // The section a settled programmatic scroll was sent to, kept while it shows at the container's end until the
   // reader scrolls: it could not reach the top, and the end rule would otherwise mark a later section.
   const pickedRef = useRef<string | null>(null);
+  // Where an instant jump left the container: its own scroll event arrives later, and moves nothing from there.
+  const jumpedToRef = useRef<number | null>(null);
   const key = compositeKey(ids);
 
   // The container the listeners are on, so one mounted after the hook, or replaced, gets them too.
@@ -159,13 +173,7 @@ export function useScrollSpy(options: UseScrollSpyOptions): ScrollSpy {
       setActive(heldRef.current);
       return;
     }
-    const rootTop = root.getBoundingClientRect().top;
-    const offsets: SectionOffset[] = [];
-    const sections = sectionsIn(root);
-    for (const id of ids) {
-      const el = sections.get(id);
-      if (el) offsets.push({ id, top: el.getBoundingClientRect().top - rootTop });
-    }
+    const offsets = offsetsIn(root, ids);
     const end = heightAtEnd(root);
     const picked = pickedRef.current;
     const keep = picked !== null && end !== undefined && offsets.some((o) => o.id === picked && o.top < end);
@@ -181,13 +189,23 @@ export function useScrollSpy(options: UseScrollSpyOptions): ScrollSpy {
     if (rootRef.current !== root) setRoot(rootRef.current);
   });
 
-  useLayoutEffect(() => (root ? watchedRoots.hold(root) : undefined), [root]);
+  useLayoutEffect(() => {
+    if (!root) return;
+    const release = watchedRoots.hold(root);
+    return () => {
+      release();
+      pickedRef.current = null;
+      jumpedToRef.current = null;
+    };
+  }, [root]);
 
   // A resize of the container or of a section moves the tops with no `scroll` event.
   useEffect(() => {
     if (!root) return;
     measure();
     const scrolled = (): void => {
+      if (jumpedToRef.current === root.scrollTop) return;
+      jumpedToRef.current = null;
       pickedRef.current = null;
       measure();
     };
@@ -209,6 +227,14 @@ export function useScrollSpy(options: UseScrollSpyOptions): ScrollSpy {
     // A scroll interrupted by the next one would otherwise leave its
     // listeners behind to fire against a later scroll.
     releaseRef.current?.();
+    const place = scrolledPlaceOf(el, root);
+    if (behavior === 'instant') {
+      if (place) root.scrollTop = place.y;
+      jumpedToRef.current = root.scrollTop;
+      pickedRef.current = id;
+      setActive(id);
+      return;
+    }
     heldRef.current = id;
     setActive(id);
     const settle = (): void => {
@@ -229,9 +255,8 @@ export function useScrollSpy(options: UseScrollSpyOptions): ScrollSpy {
     settle();
     root.addEventListener('scrollend', release);
     root.addEventListener('scroll', settle, { passive: true });
-    const place = scrolledPlaceOf(el, root);
     if (place) root.scrollTo?.({ top: place.y, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
-  }, [rootRef, measure]);
+  }, [rootRef, measure, behavior]);
 
   useEffect(() => () => {
     if (timerRef.current !== null) clearTimeout(timerRef.current);

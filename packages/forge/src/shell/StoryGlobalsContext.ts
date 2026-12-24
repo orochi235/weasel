@@ -8,6 +8,9 @@ export const StoryGlobalsContext = createContext<StoryGlobals>({});
 /** The workshop's global declarations, which a trial's pins are checked against; none outside a workshop. */
 export const GlobalDeclarationsContext = createContext<GlobalDeclarations | undefined>(undefined);
 
+/** The shell config's `trialTheme`: the name of the theme a trial shows at its globals; undefined where none is given. */
+export const TrialThemeContext = createContext<((globals: StoryGlobals) => string) | undefined>(undefined);
+
 /** The globals a trial whose config holds `pins` renders under: the lab's, overridden by the pins still offered. */
 export function useTrialGlobals(pins: unknown): StoryGlobals {
   const lab = useContext(StoryGlobalsContext);

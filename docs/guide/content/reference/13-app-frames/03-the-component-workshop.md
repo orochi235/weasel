@@ -199,6 +199,7 @@ global.
 | `renderers` | none | Control rows by config path or leaf kind: `<Lab renderers>`. |
 | `globals` | none | `GlobalDeclarations`: the globals the header sets for every story. |
 | `labTheme(globals)` | labkit's | The theme the workshop's own chrome takes, so a global can restyle the workshop too. |
+| `trialTheme(globals)` | `weasel` | The name of the theme a trial shows. The CSS Vars panel saves only into that theme's definition, and offers no save for a theme with no definition file. |
 | `libraries` | none | `Library[]`: `{ path, label, tint? }`. A story file whose path holds `path` (`'/packages/ui/'`) carries `label` in the tree's package filter, on index pages, and in Get Info; one under none takes its title's first segment. |
 | `pages`, `path` | none | The project's other labs, in the title menu, and which of them this is: `<Lab pages path>`. |
 | `capture.allowOrigins` | none | Origins a Pixels capture may load besides the dev server's, such as a web-font service's. Read from source: write each as a string. |

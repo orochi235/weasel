@@ -5,9 +5,9 @@ import { type Overrides, resolveCssVars, scanCssVars } from './cssVars';
 export interface CssVarsWatch {
   /** Scans now, and reports the result if it changed. */
   scan(): void;
-  /** Reports the last report's vars again once an override on `name` has changed it, every value re-resolved: a var
-   *  defined through `name` changes with it. */
-  revise(name: string): void;
+  /** Reports the last report's vars again once overrides on `names` have changed any of them, every value re-resolved:
+   *  a var defined through one changes with it. */
+  revise(names: readonly string[]): void;
   dispose(): void;
 }
 
@@ -61,8 +61,8 @@ export function watchCssVars(
   view?.addEventListener('resize', rescanSoon);
   return {
     scan,
-    revise(name) {
-      if (!last?.some((v) => v.name === name)) return;
+    revise(names) {
+      if (!last?.some((v) => names.includes(v.name))) return;
       const values = resolveCssVars(
         doc,
         last.map((v) => v.name),
