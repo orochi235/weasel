@@ -3,6 +3,7 @@
  * content-stream tokens. Strict where the writer should be: anything it cannot read throws. Test-only.
  */
 import { inflateSync } from 'node:zlib';
+import { latin1 } from './latin1';
 
 export class Name {
   constructor(readonly value: string) {}
@@ -45,7 +46,7 @@ export class Lexer {
   private regular(): string {
     const start = this.at;
     while (this.at < this.b.length && !WS.has(this.b[this.at]!) && !DELIM.has(this.b[this.at]!)) this.at++;
-    return String.fromCharCode(...this.b.subarray(start, this.at));
+    return latin1(this.b.subarray(start, this.at));
   }
 
   private name(): Name {
@@ -269,7 +270,7 @@ export function textOf(s: Str): string {
     for (let i = 2; i + 1 < b.length; i += 2) out += String.fromCharCode((b[i]! << 8) | b[i + 1]!);
     return out;
   }
-  return String.fromCharCode(...b);
+  return latin1(b);
 }
 
 export interface Operation {

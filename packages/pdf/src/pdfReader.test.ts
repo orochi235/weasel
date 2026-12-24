@@ -19,4 +19,16 @@ describe('readPdf', () => {
     expect(() => readPdf(latin1Bytes(s.replace(' 00000 n', ' 00001 n')))).toThrow(/xref entry 1 /);
     expect(() => readPdf(latin1Bytes(s.replace(' 65535 f', ' 00000 f')))).toThrow(/xref entry 0 /);
   });
+
+  it('reads a name of any length', () => {
+    const long = 'x'.repeat(300_000);
+    expect(readPdf(file({ [long]: text('v') })).objects.get(1)!.value).toHaveProperty(long);
+  });
+});
+
+describe('textOf', () => {
+  it('reads a long ASCII string', () => {
+    const long = 'a'.repeat(300_000);
+    expect(textOf(new Str(latin1Bytes(long), false))).toBe(long);
+  });
 });
