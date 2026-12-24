@@ -111,7 +111,7 @@ export function buildBody<TData, TLayer extends string, TPose extends Bounds>(
     if (data !== null) leaf(box, data, rowId);
     if (box.row.kind === 'header' && box.row.aside !== undefined && box.aside !== undefined && opts.aside !== undefined) {
       const asideData = opts.aside(box.row.aside, box);
-      if (asideData !== null) leaf(box.aside, asideData, rowId === undefined ? undefined : `${rowId}:aside`);
+      if (asideData !== null) leaf(box.aside, asideData, rowId === undefined ? undefined : asideIdOf(rowId, spec.rows));
     }
     if (portLabel === undefined || box.row.kind !== 'ports') continue;
     for (const pb of layoutRowPorts(box.row, box, opts.measure)) {
@@ -126,4 +126,12 @@ export function buildBody<TData, TLayer extends string, TPose extends Bounds>(
     if (labelData !== null) leaf(box, labelData);
   }
   return { pose, specs };
+}
+
+/** The id of the `aside` under header row `rowId`: `<rowId>:aside`, suffixed again past any row that has that id. */
+function asideIdOf(rowId: string, rows: BodySpec['rows']): string {
+  const taken = new Set(rows.map((r) => ('id' in r ? r.id : undefined)));
+  let id = `${rowId}:aside`;
+  while (taken.has(id)) id += ':aside';
+  return id;
 }

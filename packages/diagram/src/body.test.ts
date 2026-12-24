@@ -321,6 +321,13 @@ describe('buildBody', () => {
     expect(spec!.clipFromPose).toBeUndefined();
   });
 
+  it('names a header\'s aside apart from a row that has the name it would take', () => {
+    const { specs } = buildBody(spec([{ kind: 'header', id: 'title', text: 'T', aside: 'v2' }, { kind: 'label', id: 'title:aside', text: 'x' }]), { x: 0, y: 0, width: 200, height: 100 }, {
+      id: 'card', layer: 'main', measure, body: () => 'body', row: (text) => text, aside: (text) => text,
+    });
+    expect(specs.map((s) => s.id)).toEqual(['card', 'card/title', 'card/title:aside:aside', 'card/title:aside']);
+  });
+
   it('formats a field row as one string', () => {
     const { specs } = body([{ kind: 'field', label: 'by', value: '2.0' }]);
     expect(specs[1]!.data).toEqual({ text: 'by: 2.0' });
