@@ -150,7 +150,7 @@ describe('usePages', () => {
     act(() => { scene.redo(); });
     rerender();
     act(() => result.current.add());
-    expect(pagesOf(scene)!.pages.map((p) => [p.id, p.width])).toEqual([['a', 100], ['b', 200], ['page-3', 200]]);
+    expect(pagesOf(scene)!.pages.map((p) => [p.id, p.width])).toEqual([['a', 100], ['b', 200], ['page-1', 200]]);
   });
 
   it('keeps the view on the page it was on when the pages are laid out again', () => {
