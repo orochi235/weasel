@@ -21,17 +21,29 @@ const curve = (): PolygonPath => ({
   fillRule: 'nonzero',
 });
 
-function start(params?: EditAnchorsParams, handleLocks?: HandleLocks) {
+/** Anchor 1 at (0,0), smooth, its in handle at (-20,0) and its out handle at (10,0); ends at (-40,0) and (40,0). */
+const smoothUnequal = (): PolygonPath => ({
+  kind: 'polygon',
+  commands: new Uint8Array([PATH_M, PATH_C, PATH_C]),
+  coords: new Float32Array([-40, 0, -30, 5, -20, 0, 0, 0, 10, 0, 30, 5, 40, 0]),
+  fillRule: 'nonzero',
+});
+
+function start(
+  params?: EditAnchorsParams,
+  handleLocks?: HandleLocks,
+  press: { path: () => PolygonPath; at: { x: number; y: number }; kind: string } = { path: curve, at: { x: 10, y: 0 }, kind: 'controlOut:0' },
+) {
   const committed: { path: PolygonPath | null } = { path: null };
   const dep: EditAnchorsDep = makeEditAnchorsDep({
     getStorageKind: () => 'pose',
     getNodeShape: () => null,
-    getEditablePath: () => curve(),
+    getEditablePath: press.path,
     applyEdit: (_id, p) => { committed.path = p as PolygonPath; },
     ...(handleLocks ? { handleLocks } : {}),
   });
-  const at = { x: 10, y: 0 };
-  const affordance: AffordanceHit = { kind: 'controlOut:0', targetIds: ['node-a'] };
+  const at = press.at;
+  const affordance: AffordanceHit = { kind: press.kind, targetIds: ['node-a'] };
   const ctx: InvocationCtx = {
     world: at,
     screen: at,
@@ -50,7 +62,11 @@ function start(params?: EditAnchorsParams, handleLocks?: HandleLocks) {
     handle.onEnd!(last, 'commit');
     return committed.path ? pathToAnchors(committed.path).anchors[0]![0]!.outHandle! : { x: 10, y: 0 };
   };
-  return { handle, move, out };
+  const end = () => {
+    handle.onEnd!(last, 'commit');
+    return committed.path;
+  };
+  return { handle, move, out, end };
 }
 
 describe('editAnchors handle locks', () => {
@@ -90,6 +106,22 @@ describe('editAnchors handle locks', () => {
     drag.move({ x: -25, y: 40 }, { ...NO_MODS, shift: true, meta: true });
     expect(overlaysOf(drag.handle)[0]).toMatchObject({ role: 'lock' });
     expect(drag.out()).toEqual({ x: 10, y: 0 });
+  });
+
+  it('leaves the opposite handle of a smooth anchor alone while both locks freeze the handle', () => {
+    const both = { ...NO_MODS, shift: true, meta: true };
+    const pressed = { path: smoothUnequal, at: { x: 10, y: 0 }, kind: 'controlOut:1' };
+    const frozen = start(undefined, undefined, pressed);
+    frozen.move({ x: 25, y: 30 }, both);
+    expect(frozen.end()).toBeNull();
+    // Frozen after moving freely: back to the press, its opposite as it was, so nothing commits.
+    const later = start(undefined, undefined, pressed);
+    later.move({ x: 10, y: 10 });
+    later.move({ x: 25, y: 30 }, both);
+    const shown = pathToAnchors(later.handle.previewPose!('node-a') as PolygonPath).anchors[0]![1]!;
+    expect(shown.inHandle).toEqual({ x: -20, y: 0 });
+    expect(shown.outHandle).toEqual({ x: 10, y: 0 });
+    expect(later.end()).toBeNull();
   });
 
   it('draws nothing with no lock held', () => {

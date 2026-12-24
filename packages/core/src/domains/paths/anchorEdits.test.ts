@@ -150,6 +150,13 @@ describe('moveHandleTo', () => {
     expect(after.inHandle!.y).toBeCloseTo(a.y - 4);
   });
 
+  it('leaves a smooth anchor alone when the handle is sent where it already is', () => {
+    const set = decode(curve());
+    const before = structuredClone(anchorAt(set, 1)!);
+    expect(moveHandleTo(set, 1, 'out', before.outHandle!.x, before.outHandle!.y, false)).toBe(true);
+    expect(anchorAt(set, 1)).toEqual(before);
+  });
+
   it('leaves the opposite handle alone when breaking smoothness', () => {
     const set = decode(curve());
     const a = anchorAt(set, 1)!;

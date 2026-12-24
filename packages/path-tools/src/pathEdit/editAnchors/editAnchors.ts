@@ -228,10 +228,11 @@ function moveHandle(scratch: EditAnchorsScratch, ctx: InvocationCtx, params: Edi
   scratch.guide = locked.guide;
   const to = placeHandle(scratch.drags, locked.to, { locks });
   const alt = roleHeld(ctx, 'mirror.break');
+  // Each answers nothing, so a handle dragged back to where it started, or frozen there by both locks, still shows
+  // there rather than at the last frame.
   const move = scratch.symmetries.length > 0
-    // Answers nothing, so a handle dragged back to where it started still shows there.
     ? (set: AnchorSet) => { moveHandleSymmetric(set, scratch.anchorIndex, side, to.x, to.y, alt, scratch.symmetries); }
-    : (set: AnchorSet) => moveHandleTo(set, scratch.anchorIndex, side, to.x, to.y, alt);
+    : (set: AnchorSet) => { moveHandleTo(set, scratch.anchorIndex, side, to.x, to.y, alt); };
   track(scratch, editAnchorSetTracked(scratch.originPose, move));
 }
 

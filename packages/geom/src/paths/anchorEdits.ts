@@ -118,7 +118,9 @@ export function translateAnchorBy(
 /**
  * Move one control handle to an absolute world position. When the anchor was
  * smooth (handles collinear through the anchor) and `breakSmoothness` is
- * false, the opposite handle is mirrored so the curve stays smooth.
+ * false, the opposite handle is mirrored so the curve stays smooth. A handle
+ * sent exactly where it already is stays put and leaves its opposite alone,
+ * as {@link moveHandlesSymmetric} does.
  */
 export function moveHandleTo(
   set: AnchorSet,
@@ -130,6 +132,8 @@ export function moveHandleTo(
 ): boolean {
   const a = anchorAt(set, flatIndex);
   if (!a) return false;
+  const current = side === 'out' ? a.outHandle : a.inHandle;
+  if (current && current.x === toX && current.y === toY) return true;
   const wasSmooth = isAnchorSmooth(a);
   const target = { x: toX, y: toY };
   if (side === 'out') a.outHandle = target;
