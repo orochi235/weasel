@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { createScene, type RectPose } from '@weasel-js/core';
 import { applyDiagramEdit, applyNodeResizes } from './applyEdit';
+import type { DiagramEdit } from './batchedEdits';
 import type { DiagramData } from './dataTypes';
+import { releaseMembers } from './containers/containerStencils';
+import { withDiagramRegistry } from './edge';
 import { edgeIdOf } from './edgeId';
+import { diagramScene } from './fromData';
 
 const DATA: DiagramData = {
   nodes: [{ id: 'a' }, { id: 'b' }, { id: 'c' }],
@@ -25,6 +30,16 @@ describe('applyDiagramEdit', () => {
   it('leaves what moved unpinned under pin: false', () => {
     const out = applyDiagramEdit(DATA, { ...none, moves: [{ id: 'a', x: 5, y: 6 }] }, { pin: false });
     expect(out.nodes[0]).toEqual({ id: 'a', at: { x: 5, y: 6 } });
+  });
+
+  it('unpins what moved under pin: false when an earlier edit had pinned it', () => {
+    const box = { x: 0, y: 0, width: 10, height: 10 };
+    const edit: DiagramEdit = { ...none, moves: [{ id: 'a', x: 5, y: 6 }], containers: [{ kind: 'box', id: 'box', box }] };
+    const pinned = applyDiagramEdit(DATA, edit);
+    const out = applyDiagramEdit(pinned, edit, { pin: false });
+    expect(out.nodes[0]).toEqual({ id: 'a', at: { x: 5, y: 6 } });
+    expect(out.containers![0]).toEqual({ ...DATA.containers![0], box });
+    expect(applyNodeResizes(pinned, [{ id: 'a', ...box }], { pin: false }).nodes[0]).toEqual({ id: 'a', at: { x: 0, y: 0 }, width: 10, height: 10 });
   });
 
   it('stores a route as layout\'s, by the edge\'s id', () => {
@@ -53,11 +68,11 @@ describe('applyDiagramEdit', () => {
     expect(out.containers![0]!.members).toEqual(['a', 'b']);
   });
 
-  it('releases a lane: gone from its pool, its members before the pool in the region holding the pool', () => {
+  it('releases a lane: gone from its pool, its members past the pool in the region holding the pool', () => {
     const held: DiagramData = { ...DATA, containers: [...DATA.containers!, { id: 'outer', role: 'container', members: ['pool'] }] };
     const out = applyDiagramEdit(held, { ...none, containers: [{ kind: 'release', id: 'l1' }] });
     expect(out.containers!.find((c) => c.id === 'pool')!.lanes).toEqual([{ id: 'l2' }]);
-    expect(out.containers!.find((c) => c.id === 'outer')!.members).toEqual(['c', 'pool']);
+    expect(out.containers!.find((c) => c.id === 'outer')!.members).toEqual(['pool', 'c']);
   });
 
   it('releases a pool: its lanes\' members take its place', () => {
@@ -65,6 +80,24 @@ describe('applyDiagramEdit', () => {
     const out = applyDiagramEdit(held, { ...none, containers: [{ kind: 'release', id: 'pool' }] });
     expect(out.containers!.map((c) => c.id)).toEqual(['box', 'inner', 'outer']);
     expect(out.containers!.find((c) => c.id === 'outer')!.members).toEqual(['c']);
+  });
+
+  it.each(['l1', 'pool'])('orders the members freed by a release of %s as the scene\'s own release does', (id) => {
+    const held: DiagramData = {
+      ...DATA,
+      nodes: [...DATA.nodes, { id: 'z' }],
+      containers: [...DATA.containers!, { id: 'outer', role: 'container', members: ['box', 'pool', 'z'] }],
+    };
+    // A pool is never a member in the data, so it is moved under `outer` in the scene.
+    const scene = createScene<unknown, 'main', RectPose>({
+      systemLayers: [{ id: 'main' }], initial: diagramScene(held, { layout: 'none' }) as never, registry: withDiagramRegistry(),
+    });
+    const kept = () => scene.childrenOf('outer' as never).map(String).filter((c) => c !== 'outer/title');
+    scene.move('pool' as never, 'outer' as never, scene.childrenOf('outer' as never).indexOf('z' as never));
+    expect(kept()).toEqual(['box', 'pool', 'z']);
+    releaseMembers(scene as never, id);
+    const out = applyDiagramEdit(held, { ...none, containers: [{ kind: 'release', id }] });
+    expect(out.containers!.find((c) => c.id === 'outer')!.members).toEqual(kept());
   });
 
   it('leaves the data alone for a title edit', () => {

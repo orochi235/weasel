@@ -18,6 +18,7 @@ import {
   axesFor,
   extent,
   placeSlots,
+  withPinSet,
   type LayoutAxes,
   type LayoutFn,
   type LayoutOptions,
@@ -90,7 +91,8 @@ export const chain: LayoutFn = Object.assign(
   { plan: chainPlan },
 );
 
-function chainPlan(graph: Graph, opts: LayoutOptions = {}): LayoutPlan {
+function chainPlan(graph: Graph, options: LayoutOptions = {}): LayoutPlan {
+  const opts = withPinSet(options);
   const axes = axesFor(opts.direction);
   const nodeGap = opts.nodeGap ?? DEFAULT_NODE_GAP;
   const rankGap = opts.rankGap ?? DEFAULT_RANK_GAP;
@@ -124,8 +126,9 @@ function chainPlan(graph: Graph, opts: LayoutOptions = {}): LayoutPlan {
   // Where a side edge turns depends only on positions along the line, which
   // the gap across it does not move, so one trial run counts the tracks.
   let moves = place(nodeGap);
-  const side = (tracksNeeded(graph, hanging, moves, axes, before) + 1) * SIDE_TRACK_GAP;
-  if (side > nodeGap) moves = place(side);
+  const tracks = tracksNeeded(graph, hanging, moves, axes, before);
+  const side = (tracks + 1) * SIDE_TRACK_GAP;
+  if (tracks > 0 && side > nodeGap) moves = place(side);
   return { moves, waypoints: sideRoutes(graph, hanging, moves, axes, before) };
 }
 

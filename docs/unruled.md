@@ -7405,3 +7405,13 @@ Calls the lanes made without a ruling:
 
 - 2026-12-23 (the fixer's call): double-clicking a connector whose middle label is hidden edits nothing, as for a
   locked one. It opened a text edit on the hidden label (diagram.edges D19).
+## Audit scour fix 1350 (2026-12-23): diagram bodies
+
+- 2026-12-23 (the fixer's call): `DiagramView` reports Release members as an `onMove` for every shape the region
+  held, and a `box` for every container in it that has one, before the `release`. Storing them pins what was released
+  where it stood. Reporting only the region's id was the alternative, and let the next build place its members afresh.
+- 2026-12-23 (the fixer's call): a port on a body's `ports` row meets the outline straight across from its label, at
+  its row's height. Where the outline has nothing at that height, as in a figure's label strip, it sits on the edge of
+  the body's box, not of the padded row.
+- 2026-12-23 (the fixer's call): `applyDiagramEdit` and `applyNodeResizes` with `pin: false` unpin what the edit
+  moved, including an item the author had pinned. Leaving an existing pin alone was the alternative.

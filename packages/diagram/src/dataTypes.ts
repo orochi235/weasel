@@ -275,7 +275,7 @@ export interface DiagramSceneData {
   verticalAlign?: 'top' | 'center' | 'bottom';
   /** What a slot is filled with: an image the kit's image painter draws. */
   image?: { src: string; opacity?: number; previous?: string };
-  /** A body's text row: its place among the body's rows (see `DiagramNode.body`). */
+  /** A body's text row or drawn slot: its place among the body's rows (see `DiagramNode.body`). */
   bodyRow?: number;
   /** On a header's `aside` text, which shares its title's `bodyRow`. */
   bodyAside?: true;

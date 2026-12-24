@@ -96,4 +96,4 @@ export { COMPASS, DEFAULT_PORTS, portOf, portSitesOf, portsOf, siteToward } from
 export { forestOf, subtreeBlocks, tree } from './tree';
 export { radial } from './radial';
 export { grid, type GridOptions } from './grid';
-export type { DiagramNode, Port, PortAnchor, PortSite, PortSpec } from './types';
+export type { DiagramNode, Port, PortAnchor, PortRow, PortSite, PortSpec } from './types';

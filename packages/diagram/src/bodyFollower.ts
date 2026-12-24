@@ -10,11 +10,12 @@ import {
   type TransformPreviewNode,
   type AnyScene,
 } from '@weasel-js/core';
-import type { Vec2 } from '@weasel-js/core/math';
-import { recordedLayout } from './bodyRelayout';
+import type { RowBox } from './body';
+import { rowSlot } from './bodyStack';
 import { AUTO_LAYOUT_FRAME, type LayoutFrame } from './layoutFrame';
 import type { Bounds } from './outline';
 import { portsOf } from './ports';
+import { recordedLayout } from './recordedLayout';
 import { diagramNodeOf } from './trait';
 import type { DiagramNode } from './types';
 import { movedBy } from './waypointFollower';
@@ -31,15 +32,15 @@ function restacked(sc: AnyScene, plane: LayoutFrame<unknown>, frame: ReadonlyMap
     const before = plane.box(node.pose);
     const after = plane.box(pose);
     if (before.width === after.width && before.height === after.height) continue;
-    const boxes = trait.body === undefined ? null : recordedLayout(trait, { x: 0, y: 0, width: after.width, height: after.height });
-    const ports = portShifts(trait, before, after);
+    const boxes = recordedLayout(trait, { x: 0, y: 0, width: after.width, height: after.height });
+    const labelAt = portLabelMoves(trait, before, after, boxes);
     for (const child of sc.childrenOf(id as never)) {
       const c = sc.get(child)!;
       const data = c.data as { bodyRow?: unknown; bodyAside?: unknown; bodyPort?: unknown } | null;
       const at = c.pose as Bounds;
-      const shift = typeof data?.bodyPort === 'string' ? ports.get(data.bodyPort) : undefined;
-      if (shift !== undefined) {
-        out.push({ id: child as string, pose: { ...at, x: at.x + shift.x, y: at.y + shift.y } });
+      if (typeof data?.bodyPort === 'string') {
+        const pose = labelAt(data.bodyPort, at);
+        if (pose !== null) out.push({ id: child as string, pose });
         continue;
       }
       const row = boxes !== null && typeof data?.bodyRow === 'number' ? boxes[data.bodyRow] : undefined;
@@ -50,17 +51,24 @@ function restacked(sc: AnyScene, plane: LayoutFrame<unknown>, frame: ReadonlyMap
   return out;
 }
 
-/** How far each of `trait`'s ports moves, in the body's own frame, when the body goes from `before`'s size to `after`'s. */
-function portShifts(trait: DiagramNode, before: Bounds, after: Bounds): Map<string, Vec2> {
+/** Where port `port`'s label, now at `at`, goes in the body's own frame when the body goes from `before`'s size to
+ *  `after`'s, its rows then at `rows`: against its edge of its slot for a row port, else as far as its port moves. */
+function portLabelMoves(trait: DiagramNode, before: Bounds, after: Bounds, rows: readonly RowBox[] | null): (port: string, at: Bounds) => Bounds | null {
   const read = { read: () => trait };
   const local = (b: Bounds) => portsOf({ id: '', kind: 'group', data: null }, { x: 0, y: 0, width: b.width, height: b.height }, read);
-  const was = new Map(local(before).map((p) => [p.id, p.point]));
-  const out = new Map<string, Vec2>();
-  for (const p of local(after)) {
-    const from = was.get(p.id);
-    if (from !== undefined) out.set(p.id, { x: p.point.x - from.x, y: p.point.y - from.y });
-  }
-  return out;
+  const points = (b: Bounds) => new Map(local(b).map((p) => [p.id, p.point]));
+  const was = points(before);
+  const now = points(after);
+  return (port, at) => {
+    const spec = trait.ports?.find((p) => p.id === port);
+    const row = spec?.row === undefined ? undefined : rows?.[spec.row.index];
+    if (spec?.row !== undefined && row !== undefined) {
+      return { ...at, x: spec.at.u === 0 ? row.x : row.x + row.width - at.width, ...rowSlot(row, spec.row.slot, spec.row.slots) };
+    }
+    const from = was.get(port);
+    const to = now.get(port);
+    return from === undefined || to === undefined ? null : { ...at, x: at.x + to.x - from.x, y: at.y + to.y - from.y };
+  };
 }
 
 /**

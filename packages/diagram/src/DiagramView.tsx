@@ -1,7 +1,8 @@
-import { canvasToClient, contentBoxOf, SceneCanvas, useDepSource, useLatest, useScene, viewRectToScreen, WeaselProvider, type FeaturePreset, type RectPose, type CanvasSize, type Scene, type SceneCanvasApi, type SceneCanvasHit } from '@weasel-js/core';
+import { canvasToClient, contentBoxOf, SceneCanvas, useDepSource, useLatest, useScene, useTransformFollower, viewRectToScreen, WeaselProvider, type FeaturePreset, type RectPose, type CanvasSize, type Scene, type SceneCanvasApi, type SceneCanvasHit } from '@weasel-js/core';
 import { adoptCssOnce } from '@weasel-js/react';
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactElement, type Ref, type RefObject } from 'react';
 import { createSpecRouter } from './avoid/specRoutes';
+import { bodyFollower } from './bodyFollower';
 import { diagramCanDropInto, type CanReparent } from './containers/canDropInto';
 import { createSpecHops } from './hops/specHops';
 import { createSpecLabelPlacer } from './labels/specLabels';
@@ -179,6 +180,7 @@ function Inner({
         })}
       >
         <DropRules scene={scene} canReparent={canReparent} />
+        <RowsFollow scene={scene} />
       </SceneCanvas>
       <Overlays canvasRef={canvasRef} scene={scene} overlays={overlays} />
     </div>
@@ -225,6 +227,13 @@ function DropRules({ scene, canReparent }: { scene: Scene<DiagramSceneData, 'mai
     [scene, asks, latest],
   );
   useDepSource('canDropInto', () => canDropInto);
+  return null;
+}
+
+/** Lays a body's rows out in its new box as a resize drags it. A child of `<SceneCanvas>`, whose dep it adds to. */
+function RowsFollow({ scene }: { scene: Scene<DiagramSceneData, 'main', RectPose> }): null {
+  const follower = useMemo(() => bodyFollower<RectPose>(scene), [scene]);
+  useTransformFollower(() => follower);
   return null;
 }
 

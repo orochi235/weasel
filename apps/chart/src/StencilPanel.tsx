@@ -1,7 +1,7 @@
 import type { Tool, ToolsApi } from '@weasel-js/core';
 import {
   DIAGRAM_ITEM_CARRY, STENCIL_GROUPS, StencilGhost, addStencilGroup, diagramTypeDocOf, groupStencilIds, removeStencilGroup,
-  roleStyle, stencilIdOf, type DiagramTheme, type StencilGroup,
+  rendererMeasure, roleStyle, stencilIdOf, themeFont, type DiagramTheme, type StencilGroup,
 } from '@weasel-js/diagram';
 import { MenuButton } from '@weasel-js/ui/components/MenuButton';
 import { SidebarPanel } from '@weasel-js/ui/components/SidebarPanel';
@@ -35,7 +35,7 @@ function GroupPanel({ group, tools, look }: { group: StencilGroup; tools: ToolsA
     const stencil = group.stencils.find((s) => s.id === stencilIdOf(tool.id));
     if (stencil === undefined) return null;
     const style = 'outline' in stencil ? roleStyle(look.theme, stencil.themeRole) : look.theme.container;
-    return <StencilGhost stencil={stencil} style={style} scale={look.scale} />;
+    return <StencilGhost stencil={stencil} style={style} scale={look.scale} font={themeFont(look.theme)} measure={rendererMeasure} />;
   };
   return (
     <SidebarPanel title={group.label} collapsed={collapsed} onCollapsedChange={setCollapsed}>

@@ -179,6 +179,12 @@ export function pinnedSet(graph: Graph, opts: LayoutOptions = {}): Set<string> {
   return pinned;
 }
 
+/** `opts` with its `pin` held as a `Set`, for a layout that reads the pins more than once: `pin` may be an iterator,
+ *  which is empty from the second read on. */
+export function withPinSet(opts: LayoutOptions): LayoutOptions {
+  return opts.pin === undefined ? opts : { ...opts, pin: new Set(opts.pin) };
+}
+
 /**
  * A placement in the canonical `(cross, rank)` frame, before it is turned into
  * world coordinates. `cross` and `rank` are the node's low corner along each.
@@ -234,9 +240,10 @@ export function worldOf(slot: Slot, depth: number, axes: LayoutAxes): Vec2 {
 export function untilSettled(
   once: LayoutFn,
   graph: Graph,
-  opts: LayoutOptions = {},
+  options: LayoutOptions = {},
   passes = 8,
 ): LayoutResult {
+  const opts = withPinSet(options);
   const first = once(graph, opts);
   if (first.size === 0) return first;
   const at = new Map<string, Vec2>(first);
