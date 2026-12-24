@@ -1,5 +1,5 @@
 /**
- * jsdom has no `OffscreenCanvas`, so `createTilePattern` returns null there
+ * jsdom has no `OffscreenCanvas` or `Path2D`, so `createTilePattern` returns null there
  * and every pattern test would assert against nothing. This installs a fake
  * that records 2D calls and hands back a stub `ImageBitmap`.
  */
@@ -8,39 +8,62 @@ import { vi } from 'vitest';
 
 export interface OffCall { fn: string; args: unknown[] }
 
+/** A fill or stroke, and the style it was made in. */
+export interface OffPaint { fn: string; color: string; lineWidth: number }
+
 export interface FakeOffscreenState {
   /** The most recently constructed canvas, for size assertions. */
   last: { width: number; height: number; ctx: CanvasRenderingContext2D } | null;
-  /** Every 2D call made on the most recent canvas, in order. */
+  /** Every 2D call made on the most recent canvas, in order. A path's own calls come just before the call that
+   *  draws or clips to it. */
   calls: OffCall[];
+  /** Every fill and stroke made on the most recent canvas, in order. */
+  paints: OffPaint[];
 }
 
-export function makeOffCtx(calls: OffCall[]): CanvasRenderingContext2D {
-  const state = { strokeStyle: '', fillStyle: '', lineWidth: 0 };
-  const rec = (fn: string) =>
-    vi.fn((...args: unknown[]) => { calls.push({ fn, args }); });
-  return {
-    get strokeStyle() { return state.strokeStyle; },
-    set strokeStyle(v: string) { state.strokeStyle = v; },
-    get fillStyle() { return state.fillStyle; },
-    set fillStyle(v: string) { state.fillStyle = v; },
-    get lineWidth() { return state.lineWidth; },
-    set lineWidth(v: number) { state.lineWidth = v; },
-    lineCap: 'butt',
+class FakePath2D {
+  readonly calls: OffCall[] = [];
+  moveTo(...args: unknown[]) { this.calls.push({ fn: 'moveTo', args }); }
+  lineTo(...args: unknown[]) { this.calls.push({ fn: 'lineTo', args }); }
+  arc(...args: unknown[]) { this.calls.push({ fn: 'arc', args }); }
+  ellipse(...args: unknown[]) { this.calls.push({ fn: 'ellipse', args }); }
+  rect(...args: unknown[]) { this.calls.push({ fn: 'rect', args }); }
+}
+
+function makeOffCtx(calls: OffCall[], paints: OffPaint[]): CanvasRenderingContext2D {
+  const style = { strokeStyle: '#000000', fillStyle: '#000000', lineWidth: 1, lineCap: 'butt' };
+  const saved: (typeof style)[] = [];
+  const rec = (fn: string, then?: () => void) =>
+    vi.fn((...args: unknown[]) => {
+      if (args[0] instanceof FakePath2D) calls.push(...args[0].calls);
+      calls.push({ fn, args });
+      then?.();
+    });
+  const paint = (fn: string, color: 'fillStyle' | 'strokeStyle') =>
+    rec(fn, () => { paints.push({ fn, color: style[color], lineWidth: style.lineWidth }); });
+  const ctx = {
     setLineDash: rec('setLineDash'),
     beginPath: rec('beginPath'),
     moveTo: rec('moveTo'),
     lineTo: rec('lineTo'),
-    stroke: rec('stroke'),
+    stroke: paint('stroke', 'strokeStyle'),
     arc: rec('arc'),
     ellipse: rec('ellipse'),
-    fill: rec('fill'),
-    fillRect: rec('fillRect'),
-    save: rec('save'),
-    restore: rec('restore'),
+    clip: rec('clip'),
+    fill: paint('fill', 'fillStyle'),
+    fillRect: paint('fillRect', 'fillStyle'),
+    save: rec('save', () => { saved.push({ ...style }); }),
+    restore: rec('restore', () => { Object.assign(style, saved.pop()); }),
     translate: rec('translate'),
     rotate: rec('rotate'),
-  } as unknown as CanvasRenderingContext2D;
+  };
+  for (const key of ['strokeStyle', 'fillStyle', 'lineWidth', 'lineCap'] as const) {
+    Object.defineProperty(ctx, key, {
+      get: () => style[key],
+      set: (v: never) => { style[key] = v; },
+    });
+  }
+  return ctx as unknown as CanvasRenderingContext2D;
 }
 
 /**
@@ -48,9 +71,7 @@ export function makeOffCtx(calls: OffCall[]): CanvasRenderingContext2D {
  * Call from `beforeEach`; pair with {@link uninstallFakeOffscreenCanvas}.
  */
 export function installFakeOffscreenCanvas(): FakeOffscreenState {
-  const g = globalThis as unknown as { OffscreenCanvas?: unknown };
-  displaced.push({ had: 'OffscreenCanvas' in g, value: g.OffscreenCanvas });
-  const state: FakeOffscreenState = { last: null, calls: [] };
+  const state: FakeOffscreenState = { last: null, calls: [], paints: [] };
 
   class FakeOffscreenCanvas {
     width: number;
@@ -61,7 +82,8 @@ export function installFakeOffscreenCanvas(): FakeOffscreenState {
       this.width = width;
       this.height = height;
       state.calls = [];
-      this._ctx = makeOffCtx(state.calls);
+      state.paints = [];
+      this._ctx = makeOffCtx(state.calls, state.paints);
       (this._ctx as unknown as { canvas: FakeOffscreenCanvas }).canvas = this;
       state.last = { width, height, ctx: this._ctx };
     }
@@ -73,18 +95,21 @@ export function installFakeOffscreenCanvas(): FakeOffscreenState {
     }
   }
 
-  (globalThis as unknown as { OffscreenCanvas: unknown }).OffscreenCanvas = FakeOffscreenCanvas;
+  const g = globalThis as Record<string, unknown>;
+  const fakes: Record<string, unknown> = { OffscreenCanvas: FakeOffscreenCanvas, Path2D: FakePath2D };
+  displaced.push(Object.keys(fakes).map((name) => ({ name, had: name in g, value: g[name] })));
+  Object.assign(g, fakes);
   return state;
 }
 
 /** What each install displaced, latest last. */
-const displaced: { had: boolean; value: unknown }[] = [];
+const displaced: { name: string; had: boolean; value: unknown }[][] = [];
 
-/** Put back the `OffscreenCanvas` the latest install displaced, a real one included. Nothing with no install left. */
+/** Put back the globals the latest install displaced, real ones included. Nothing with no install left. */
 export function uninstallFakeOffscreenCanvas(): void {
-  const g = globalThis as unknown as { OffscreenCanvas?: unknown };
-  const before = displaced.pop();
-  if (!before) return;
-  if (before.had) g.OffscreenCanvas = before.value;
-  else delete g.OffscreenCanvas;
+  const g = globalThis as Record<string, unknown>;
+  for (const { name, had, value } of displaced.pop() ?? []) {
+    if (had) g[name] = value;
+    else delete g[name];
+  }
 }
