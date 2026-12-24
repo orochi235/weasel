@@ -1,5 +1,6 @@
 import type { MoveBehavior } from '@weasel-js/core/engine';
-import { pageDropOps, pageDrops } from '../commit/pageDrop';
+import { planLandings } from '../commit/landingPlan';
+import { landingPlanOps } from '../commit/landingPlanOps';
 import { refusalOverlays } from '../refusal';
 import type { MoveGesture } from '../session';
 import { swapArmed } from '../sessionOf';
@@ -9,43 +10,35 @@ import { swapArmed } from '../sessionOf';
  * child released on another page moves into it, and one released off every
  * page goes to the top of the tree with the pasteboard on, or stays in its
  * page with part of it still on it with the pasteboard off. With the
- * pasteboard on, a root released on a page moves into it. A move within one
- * page, and one of a node deeper than a page's child, is left to the
- * behaviors after it. While the pointer is over a page, or a group on one,
- * that refuses the drop with a reason, it draws the refusal, and a release
- * there moves nothing.
+ * pasteboard on, a root released on a page moves into it. Every other dragged
+ * root lands as it would alone (`planLandings`), by reparent-on-drop where the
+ * binding asks for it; a drag the page rule moves nothing of is left to the
+ * behaviors after it. While the drag would land in a page, or a container on
+ * one, that refuses it with a reason, it draws the refusal, and a release there
+ * moves nothing.
  *
  * Built by the move action for one drag in a paged scene, before
- * reparent-on-drop, whose `reparentOnDrop` param it does not read. `claimed`
+ * reparent-on-drop, whose refusals it draws too. `claimed`
  * says whether an earlier behavior answers this frame's drop, so the refusal is
  * drawn once.
  */
-export function pageDrop(move: MoveGesture, claimed: () => boolean = () => false): MoveBehavior<unknown> & {
-  /** Whether this frame's drop is refused here. */
-  claimsDrop(): boolean;
-} {
-  let refused = false;
+export function pageDrop(move: MoveGesture, claimed: () => boolean = () => false): MoveBehavior<unknown> {
   return {
-    claimsDrop: () => refused,
     onMove(ctx, proposed) {
-      refused = false;
       // Only a `canDropInto` dep refuses with a reason; without one, the pages wait for the release.
       if (!move.session().mayRefuse || swapArmed(ctx) || claimed()) return undefined;
       const at = { x: ctx.pointer.worldX, y: ctx.pointer.worldY };
-      const drops = pageDrops(move.session(), at, { dx: proposed.dx, dy: proposed.dy });
-      if (drops === null || !('refused' in drops)) return undefined;
-      refused = true;
-      return { overlays: refusalOverlays(drops.refused, at) };
+      const plan = planLandings(move.session(), at, { dx: proposed.dx, dy: proposed.dy });
+      return 'refused' in plan ? { overlays: refusalOverlays(plan.refused, at) } : undefined;
     },
     onEnd(_ctx, end) {
       if (end.answered) return;
       const session = move.session();
       const { delta, dragged } = move.frame();
       if (!dragged) return;
-      const drops = pageDrops(session, end.pointer, delta);
-      if (drops === null) return;
-      if ('refused' in drops) return null;
-      return pageDropOps(session, drops, delta);
+      const plan = planLandings(session, end.pointer, delta);
+      if ('refused' in plan) return null;
+      return plan.byPage ? landingPlanOps(session, plan, delta) : undefined;
     },
   };
 }

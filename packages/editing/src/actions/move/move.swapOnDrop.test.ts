@@ -1,7 +1,7 @@
 /** A swap drop: held still over a node of its shape for the dwell, a dragged node trades places with it on release. */
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import type { BindingOptions, InvocationCtx, OngoingHandle, OngoingInvoker } from '@weasel-js/routing';
-import { createScene, asNodeId, type RectPose } from '@weasel-js/core/engine';
+import { createScene, asNodeId, RIGID_POSE_COMPOSITION, type RectPose } from '@weasel-js/core/engine';
 import type { NodeId } from '@weasel-js/core';
 import type { MoveBehavior } from '@weasel-js/core/engine';
 import { moveAction } from './action';
@@ -213,5 +213,55 @@ describe('moveAction with swapOnDrop: dwell, a target that goes or sits on anoth
     const [outline] = h.overlay?.() as unknown as { points: { x: number }[] }[];
     const xs = outline!.points.map((p) => p.x);
     expect([Math.min(...xs), Math.max(...xs)]).toEqual([100, 110]);
+  });
+
+  it.each<[string, (scene: ReturnType<typeof setup>['scene']) => void]>([
+    ['the target is deleted', (scene) => scene.remove(B)],
+    ['the target is locked', (scene) => scene.setLocked(B, true)],
+    ['the dragged node is deleted', (scene) => scene.remove(A)],
+  ])('never arms when %s during the wait', (_name, change) => {
+    const { scene, at, start } = setup();
+    const h = start(DWELL);
+    h.onMove!(at(55, 5));
+    vi.advanceTimersByTime(500);
+    change(scene);
+    expect(() => vi.advanceTimersByTime(1000)).not.toThrow();
+    expect(h.cursor?.()).toBeUndefined();
+    expect(h.overlay?.() ?? []).toEqual([]);
+  });
+});
+
+describe('moveAction with swapOnDrop: dwell, inside scrolled content', () => {
+  const G = asNodeId('scrolled');
+  /** `inner` stored at x 105 in a group scrolled by 50, so shown at x 55; `outer` a root at x 200. */
+  function scrolled(dragged: 'inner' | 'outer', to: { x: number; y: number }) {
+    const scene = createScene<unknown, 'main', RectPose>({ systemLayers: [{ id: 'main' }], composition: RIGID_POSE_COMPOSITION });
+    scene.add({ id: G, kind: 'group', layer: 'main', data: {}, pose: box(0, 0, 100, 100) });
+    const inner = scene.add({ kind: 'mark', layer: 'main', parent: G, data: {}, pose: box(105, 0) });
+    const outer = scene.add({ kind: 'mark', layer: 'main', data: {}, pose: box(200, 0) });
+    scene.scroll.set(G, { x: 50, y: 0 });
+    const [id, target] = dragged === 'inner' ? [inner, outer] : [outer, inner];
+    const from = { x: dragged === 'inner' ? 60 : 205, y: 5 };
+    const deps = { operands: { get: () => [id] }, scene, nodeAtPoint: () => target };
+    const base = { world: from, screen: from, modifiers: MODS, deps };
+    const h = (moveAction.invoker as OngoingInvoker).start(base as unknown as InvocationCtx, DWELL) as OngoingHandle;
+    const move = (at: { x: number; y: number }) => h.onMove!(
+      { ...base, world: at, drag: { start: from, current: at, delta: { x: at.x - from.x, y: at.y - from.y } } } as unknown as InvocationCtx);
+    move(to);
+    vi.advanceTimersByTime(1000);
+    const [outline] = h.overlay?.() as unknown as { points: { x: number }[] }[];
+    return { scene, target, h, move, left: Math.min(...outline!.points.map((p) => p.x)) };
+  }
+
+  it('outlines the target where it is shown, and stays armed while the pointer is on it', () => {
+    const { h, move, left } = scrolled('outer', { x: 60, y: 5 });
+    expect(left).toBe(55);
+    move({ x: 62, y: 5 });
+    expect(h.cursor?.()).toEqual({ glyph: 'swap', fallback: 'move' });
+  });
+
+  it('slides the target to where the dragged node was shown', () => {
+    const { scene, target } = scrolled('inner', { x: 205, y: 5 });
+    expect(scene.overrides.read(target)?.pose).toMatchObject(box(55, 0));
   });
 });

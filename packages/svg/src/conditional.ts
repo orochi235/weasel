@@ -1,7 +1,6 @@
 /** SVG conditional processing: `<switch>`, `systemLanguage` and `requiredExtensions`. */
 
-import { SUPPORTED_LEAF_TAGS } from './lowerLeaf';
-import { SVG_NS, tagOf } from './svgTag';
+import { SUPPORTED_LEAF_TAGS, SVG_NS, tagOf } from './svgTag';
 
 
 /** What this parser draws; `<switch>` passes over any other child for the next one. */

@@ -1,0 +1,234 @@
+{
+ "run": 1318,
+ "areas": [
+  {
+   "area": "prefs-schema.conditions",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "fbfef87410a2cc2512b824653def7f590e9c6845",
+     "defects": [
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-schema/src/helpers.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-schema/src/helpers.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-schema/src/helpers.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-schema/src/helpers.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-schema/src/helpers.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-schema/src/helpers.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-schema/src/build.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": true,
+       "files": [
+        "packages/prefs-schema/src/build.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-schema/src/build.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-schema/src/condition.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-schema/src/condition.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-schema/src/condition.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-schema/src/groupConditions.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-schema/src/groupConditions.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-schema/src/action.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "- [D31] A decreasing logarithmic unit puts a lone maximum on the wrong end (scour): fixed 736e109980. The same rule also fixes a lone `min` sitting on a pole.",
+       "sha": "736e109980"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "- [D30] Rounded display bounds drop a valid endpoint under a unit offset (scour): fixed 55cbe02a1e",
+       "sha": "55cbe02a1e"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "- [D22] Section members with the same key share one value path (scour): fixed 10579cb0b8. `prefSectionLeaves`, `prefLeafAt`, and `prefLeaves` throw. The schema editor still opens such a schema, marks both rows, and says why it draws no preview. Recorded in `docs/unruled.md`.",
+       "sha": "10579cb0b8"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "- [D33] Pruned subtrees promise all their original keys (scour): fixed a61d3e5aac. Breaking type change, recorded in `docs/unruled.md`.",
+       "sha": "a61d3e5aac"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "- [D28] A nested update turns a list into a plain object (scour): fixed 1ad17672c8",
+       "sha": "1ad17672c8"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "- [D23] Flattening emits entries for leaves that hold no value (scour): fixed 9db71466fd",
+       "sha": "9db71466fd"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "- [D20] Builder return types promise options never supplied (scour): fixed 71059cc283. Breaking type change, recorded in `docs/unruled.md`.",
+       "sha": "71059cc283"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "- [D21] Builder options can introduce a clearable leaf typed as pinned (scour): fixed 71059cc283",
+       "sha": "71059cc283"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "- [D27] Enum builders lose the stored-value type under an explicit type argument (scour): fixed 71059cc283. An explicit type argument beside an `encoding` no longer compiles.",
+       "sha": "71059cc283"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "- [D24] Validation rejects a combinator with an undefined optional field (scour): fixed 3a36a0f528",
+       "sha": "3a36a0f528"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "- [D25] Validating reused condition parts takes exponential time (scour): fixed 62a92d6bc7. Every condition walk in `prefs-schema` and `prefs` now visits a shared part once, and a problem in a shared part is reported once.",
+       "sha": "62a92d6bc7"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "- [D26] An extra metadata field makes an operator-free condition true (scour): fixed 3a36a0f528",
+       "sha": "3a36a0f528"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "- [D32] Group resolution and schema lookup disagree on a section that retains children (scour): fixed 6236ccdfff",
+       "sha": "6236ccdfff"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "- [D29] Group resolution rewrites custom renderer data named `activeIf` (scour): fixed 802f8126b1. It covers the resolver, both checkers, and both rebasing walks.",
+       "sha": "802f8126b1"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "- [D19] An action leaf can declare neither an action nor a callback (scour): fixed e6b956c974. Breaking type change, recorded in `docs/unruled.md`. A leaf that lost its `run` to JSON draws disabled.",
+       "sha": "e6b956c974"
+      }
+     ],
+     "commits": 15,
+     "branch": "scour1318-prefs-schema.conditions-b1",
+     "verify": {
+      "ok": true,
+      "files": 57,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4504,
+       "total": 4504
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 4.481146400000002,
+     "minutes": 35.479366666666664
+    }
+   ]
+  }
+ ],
+ "commit": "fbfef87410a2cc2512b824653def7f590e9c6845",
+ "on": "main",
+ "started": "2026-12-24T02:15:30.358Z"
+}

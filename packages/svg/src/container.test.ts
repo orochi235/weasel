@@ -34,6 +34,15 @@ describe('@container against the root <svg>', () => {
     expect(fillOf('@container card (min-width: 1px) { rect { fill: red } }', 'container: card; container-type: size')).toEqual(RED);
   });
 
+  it('drops a container declaration CSS rejects', () => {
+    const css = '@container outer (min-width: 1px) { rect { fill: red } }';
+    for (const bad of ['outer / size / garbage', 'outer /', '/ size', 'outer / huge', 'inherit / size', 'and / size']) {
+      expect([bad, fillOf(css, `container: ${bad}`)]).toEqual([bad, BLACK]);
+      expect([bad, fillOf(css, `container: outer / size; container: ${bad}`)]).toEqual([bad, RED]);
+    }
+    expect(fillOf(css, 'container: inner outer / size')).toEqual(RED);
+  });
+
   it('answers only the inline axis for an inline-size container', () => {
     const root = 'container-type: inline-size';
     expect(fillOf('@container (inline-size >= 400px) { rect { fill: red } }', root)).toEqual(RED);

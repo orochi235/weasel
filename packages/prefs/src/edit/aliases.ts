@@ -1,4 +1,5 @@
-import { isPrefLeaf, prefAliasedLeaf, prefAliasTarget, prefLeafAt, type PrefAlias, type PrefLeaf } from '../index';
+import { isPrefLeaf, prefAliasedLeaf, prefAliasTarget, type PrefAlias, type PrefLeaf } from '../index';
+import { leafAtUnchecked } from '@weasel-js/prefs-schema/internal';
 import type { AttributeSchema, KindAttrs } from './kindSchemas';
 import { childrenOf, joinPath, type SchemaNode, type SchemaRoot } from './schemaEdit';
 
@@ -15,9 +16,14 @@ export function aliasAttributes(attributes: AttributeSchema): AttributeSchema {
   return { shared: offered(attributes.shared), own: offered(attributes.own), auto: {}, entry: {}, readOnly: [] };
 }
 
+/** The leaf of `schema` at the value path `path`, the first where two share it, as `keyClashes` marks. */
+export function leafAt(schema: SchemaRoot, path: string): PrefLeaf | undefined {
+  return leafAtUnchecked(schema, path);
+}
+
 /** The setting an alias names in `over`, and the path its value lives at; `undefined` when it names none. */
 export function aliasTargetIn(over: SchemaRoot, alias: PrefAlias): { path: string; leaf: PrefLeaf } | undefined {
-  return prefAliasTarget(alias, (path) => prefLeafAt(over, path));
+  return prefAliasTarget(alias, (path) => leafAt(over, path));
 }
 
 /** What an alias draws as: its setting, under whatever the alias says for itself. */

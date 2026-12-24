@@ -9,7 +9,6 @@ import {
   type PrefObject,
   type PrefSection,
   prefChildrenOf,
-  prefSectionLeaves,
 } from '@weasel-js/prefs';
 import { setOwn } from '@weasel-js/registry';
 
@@ -29,11 +28,20 @@ export interface PrefFieldChoice {
  */
 export function prefFieldChoices(schema: PrefGroup | PrefSection): PrefFieldChoice[] {
   const out: PrefFieldChoice[] = [];
+  const listed = new Set<string>();
   const add = (path: string, leaf: PrefLeaf): void => {
-    if (prefDrawsNoControl(leaf)) return;
+    if (prefDrawsNoControl(leaf) || listed.has(path)) return;
+    listed.add(path);
     out.push({ path, name: leaf.name, kind: leaf.kind });
     if (leaf.kind !== 'object') return;
-    for (const [key, field] of prefSectionLeaves(prefChildrenOf(leaf as PrefObject))) add(`${path}.${key}`, field);
+    members(prefChildrenOf(leaf as PrefObject), `${path}.`);
+  };
+  // Of leaves sharing a key, a mistake a schema editor is open to repair, the first is listed.
+  const members = (held: PrefSection['members'], prefix: string): void => {
+    for (const [key, child] of Object.entries(held)) {
+      if (isPrefLeaf(child)) add(`${prefix}${key}`, child);
+      else members(child.members, prefix);
+    }
   };
   const walk = (group: PrefGroup, prefix: string): void => {
     for (const [key, child] of Object.entries(group.children)) {
@@ -42,7 +50,7 @@ export function prefFieldChoices(schema: PrefGroup | PrefSection): PrefFieldChoi
       else walk(child, path);
     }
   };
-  if (isPrefSection(schema)) for (const [key, leaf] of prefSectionLeaves(schema.members)) add(key, leaf);
+  if (isPrefSection(schema)) members(schema.members, '');
   else walk(schema, '');
   return out;
 }

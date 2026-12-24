@@ -4,7 +4,7 @@
 import { prefAliasTarget, type PrefAlias } from './alias';
 import { prefConditionPaths, type PrefCondition } from './condition';
 import type { PrefGroup, PrefSection } from './groups';
-import { isPrefLeaf, isPrefSection, prefLeafAt, prefSectionLeaves } from './helpers';
+import { isPrefLeaf, isPrefSection, prefLeafAt, sectionLeavesUnchecked } from './helpers';
 import { prefChildrenOf, prefVariantsOf } from './lacks';
 import { fieldHolding, prefEntrySplit } from './holding';
 import { resolvePrefGroupConditions } from './groupConditions';
@@ -143,7 +143,7 @@ export function prefSectionOwner(owner: PrefOwner, node: PrefOwner['node'], path
 
 /** The paths of the leaves a section's `members` or an object's `children` hold, under `prefix`. */
 export const prefLeafPathsIn = (members: PrefSection['members'], prefix: string): string[] =>
-  prefSectionLeaves(members).map(([key]) => under(prefix, key));
+  sectionLeavesUnchecked(members).map(([key]) => under(prefix, key));
 
 /**
  * The keys of the variants `holds` says the union at `path` holds, every key where it names none (a judge over
@@ -165,7 +165,7 @@ export function prefHeldVariants(union: PrefUnion, path: string, holds: PrefCond
 function ownerAmong(
   held: PrefSection['members'], prefix: string, rest: string, owner: PrefOwner, holds: PrefConditionJudge, narrow: Narrow,
 ): PrefOwner | undefined {
-  const found = fieldHolding(prefSectionLeaves(held), rest);
+  const found = fieldHolding(sectionLeavesUnchecked(held), rest);
   return found && ownerMatching(held, prefix, rest, owner, holds, narrow, found[0]);
 }
 

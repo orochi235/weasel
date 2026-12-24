@@ -157,7 +157,8 @@ export function beginMove(
   const layoutBehavior = layout ? layoutDrop(gesture) : null;
   const layoutClaims = () => layoutBehavior?.claimsDrop() ?? false;
   const pageBehavior = isPaged(scene) ? pageDrop(gesture, layoutClaims) : null;
-  const reparent = reparentOnDrop(gesture, () => layoutClaims() || (pageBehavior?.claimsDrop() ?? false));
+  // In a paged scene the page drop draws the refusal of every root's landing, reparents included.
+  const reparent = reparentOnDrop(gesture, () => layoutClaims() || pageBehavior !== null);
   const behaviors: MoveBehavior<unknown>[] = [
     ...((opts?.behaviors ?? []) as MoveBehavior<unknown>[]),
     swapBehavior({}, (s) => s.swapOnDrop() === 'dwell'),

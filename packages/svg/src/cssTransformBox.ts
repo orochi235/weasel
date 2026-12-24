@@ -4,13 +4,15 @@
  * origin defaults to `0 0` and its box to `view-box`, as a browser's stylesheet sets them.
  */
 import { boundsOfPath, transformPoint, type Affine } from '@weasel-js/geom';
+import { attributeReader } from './attributeValue';
 import { declaredOf } from './cascade';
+import { drawnChildren } from './conditional';
+import { isPassedOver, undisplayed } from './hiddenElement';
+import { readLength, viewportOf } from './lengths';
 import { lowerLeaf, SUPPORTED_LEAF_TAGS } from './lowerLeaf';
 import { transformOf } from './cssGeometry';
-import { parseViewBoxAttr } from './viewBox';
 import { underlyingValueOf } from './underlyingValue';
 import { tagOf } from './svgTag';
-import { instanceParentOf } from './useInstances';
 
 /** A box in an element's user space. */
 export interface UserBox { x: number; y: number; width: number; height: number }
@@ -38,9 +40,12 @@ function boxThrough(m: Affine, box: UserBox): UserBox {
 function strokeOutset(el: Element): number {
   const stroke = underlyingValueOf(el, 'stroke');
   if (stroke === null || stroke.trim().toLowerCase() === 'none') return 0;
-  const width = Number((underlyingValueOf(el, 'stroke-width') ?? '1').replace(/px$/i, ''));
-  return Number.isFinite(width) ? width / 2 : 0;
+  const width = attributeReader(el, 'stroke-width')(underlyingValueOf(el, 'stroke-width') ?? '1');
+  return (typeof width === 'number' ? width : 1) / 2;
 }
+
+/** Where `el`'s own `x` and `y` put it. */
+const placeOf = (el: Element): { x: number; y: number } => ({ x: readLength(el, 'x', 'x', 0, quiet), y: readLength(el, 'y', 'y', 0, quiet) });
 
 /**
  * `el`'s bounding box in its own user space, before its own transform: its geometry's, or a
@@ -56,30 +61,27 @@ export function userBoxOf(el: Element, stroke: boolean): UserBox | null {
     const o = stroke ? strokeOutset(el) : 0;
     return { x: b.x - o, y: b.y - o, width: b.width + 2 * o, height: b.height + 2 * o };
   }
-  if (tag === 'image' || tag === 'use') {
-    const n = (name: string) => Number(el.getAttribute(name) ?? 0);
-    return tag === 'use' ? null : { x: n('x'), y: n('y'), width: n('width'), height: n('height') };
+  if (tag === 'image') {
+    const box = { ...placeOf(el), width: readLength(el, 'width', 'x', 0, quiet), height: readLength(el, 'height', 'y', 0, quiet) };
+    return box.width < 0 || box.height < 0 ? null : box;
   }
   if (!CONTAINERS.has(tag)) return null;
   const boxes: UserBox[] = [];
-  for (const child of Array.from(el.children)) {
+  for (const child of Array.from(drawnChildren(el, quiet))) {
+    if (isPassedOver(child) || undisplayed(child)) continue;
     const box = userBoxOf(child, stroke);
     if (box) boxes.push(boxThrough(transformOf(child), box));
   }
-  return union(boxes);
+  const box = union(boxes);
+  // A nested `<svg>` draws its content from its own x and y.
+  const at = box && tag === 'svg' ? placeOf(el) : null;
+  return box && at ? { ...box, x: box.x + at.x, y: box.y + at.y } : box;
 }
 
 /** The nearest viewport's box: its `viewBox`'s size, or its own, placed at 0 0. */
 function viewBoxOf(el: Element): UserBox | null {
-  for (let at = instanceParentOf(el); at; at = instanceParentOf(at)) {
-    if (tagOf(at) !== 'svg') continue;
-    const vb = parseViewBoxAttr(at.getAttribute('viewBox'));
-    if (vb) return { x: 0, y: 0, width: vb.width, height: vb.height };
-    const w = Number(at.getAttribute('width'));
-    const h = Number(at.getAttribute('height'));
-    return w > 0 && h > 0 ? { x: 0, y: 0, width: w, height: h } : null;
-  }
-  return null;
+  const view = viewportOf(el);
+  return view && Number.isFinite(view.width) && Number.isFinite(view.height) ? { x: 0, y: 0, width: view.width, height: view.height } : null;
 }
 
 /** `el`'s reference box, as its `transform-box` names it; null where it cannot be measured. */

@@ -19,12 +19,18 @@ export const CSS_GEOMETRY: Readonly<Record<string, readonly string[]>> = {
 /** A number with no unit, which CSS takes as a length only where it is 0. */
 const UNITLESS = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i;
 
+/** The path data a CSS `d` value holds: what is inside its `path()`, empty for `none`; null for any other shape. */
+export function pathDataOfCss(css: string): string | null {
+  const text = css.trim();
+  return /^none$/i.test(text) ? '' : /^path\(\s*(?:(?:nonzero|evenodd)\s*,\s*)?(["'])(.*)\1\s*\)$/is.exec(text)?.[2] ?? null;
+}
+
 /** `el`'s geometry attribute `name`, or what CSS sets it to where it can. The root's own size is its page's, so CSS leaves it. */
 export function geometryAttribute(el: Element, name: string): string | null {
   const css = declaredOf(el, name)?.trim();
   if (css === undefined || css === null || el.parentElement === null || !getOwn(CSS_GEOMETRY, tagOf(el))?.includes(name)) return el.getAttribute(name);
   if (CSS_WIDE_KEYWORDS.has(css.toLowerCase())) return null;
-  if (name === 'd') return /^none$/i.test(css) ? '' : /^path\(\s*(?:(?:nonzero|evenodd)\s*,\s*)?(["'])(.*)\1\s*\)$/is.exec(css)?.[2] ?? el.getAttribute(name);
+  if (name === 'd') return pathDataOfCss(css) ?? el.getAttribute(name);
   return UNITLESS.test(css) && Number(css) !== 0 ? el.getAttribute(name) : css;
 }
 

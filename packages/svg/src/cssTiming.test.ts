@@ -75,6 +75,26 @@ describe('animationsOf', () => {
     expect(animationsFor('animation: spin 1s; animation-iteration-count: -2')[0].iterations).toBe(1);
   });
 
+  it('keeps the easing before one CSS rejects', () => {
+    for (const bad of ['cubic-bezier(1.2, 0, 0.5, 1)', 'cubic-bezier(0, 0, -0.1, 1)', 'cubic-bezier(0,, 1, 1)', 'steps(2, end, end)']) {
+      expect([bad, animationsFor(`animation: a 1s; animation-timing-function: linear; animation-timing-function: ${bad}`)[0].easing]).toEqual([bad, undefined]);
+    }
+    expect(animationsFor('animation: a 1s cubic-bezier(0, -2, 1, 3)')[0].easing).toEqual({ bezier: [0, -2, 1, 3] });
+  });
+
+  it('drops a shorthand CSS rejects whole, keeping the one before it', () => {
+    for (const bad of ['slide -1s ease', '2s red blue', 'slide 1s 2s 3s', 'slide 1s 2 3', 'slide 1s steps(0)', 'slide 1s,', 'slide 1s, inherit 2s']) {
+      const [a] = animationsFor(`animation: fade 1s linear; animation: ${bad}`);
+      expect([bad, a.name, a.duration, a.easing]).toEqual([bad, 'fade', 1000, undefined]);
+    }
+  });
+
+  it('names an animation by a keyword whose longhand an earlier one took', () => {
+    expect(animationsFor('animation: 1s linear ease')[0]).toMatchObject({ name: 'ease', easing: undefined });
+    expect(animationsFor('animation: paused 1s paused')[0].name).toBe('paused');
+    expect(animationsFor('animation: 1s infinite infinite')[0]).toMatchObject({ name: 'infinite', iterations: Infinity });
+  });
+
   it('lets the later of the shorthand and a longhand win, by the cascade\'s order', () => {
     expect(animationsFor('animation-duration: 3s; animation: spin 1s')[0].duration).toBe(1000);
     expect(animationsFor('animation: spin 1s; animation-duration: 3s')[0].duration).toBe(3000);

@@ -3,7 +3,7 @@ import { getOwn } from '@weasel-js/registry';
 
 import { prefConditionHolds, prefConditionReadsItem, type PrefCondition, type PrefConditionReader } from './condition';
 import type { PrefGroup, PrefSection } from './groups';
-import { isPrefLeaf, isPrefSection, prefHoldsValue, prefSectionLeaves, prefValueAt } from './helpers';
+import { isPrefLeaf, isPrefSection, prefHoldsValue, sectionLeavesUnchecked, prefValueAt } from './helpers';
 import { fieldHolding, prefEntrySplits, prefSchemaHolding } from './holding';
 import { prefObjectField, prefObjectOf } from './object';
 import { prefIsClearable, prefValueAbsent } from './leafValue';
@@ -21,6 +21,14 @@ export const PREF_CONDITION_FIELDS = ['showIf', 'enableIf', 'activeIf'] as const
 
 /** Which of a node's conditions a {@link PrefConditionJudge} is asked about. */
 export type PrefConditionField = (typeof PREF_CONDITION_FIELDS)[number];
+
+const NODE_FIELDS: readonly PrefConditionField[] = PREF_CONDITION_FIELDS.filter((field) => field !== 'activeIf');
+
+/** The {@link PREF_CONDITION_FIELDS} a node may hold a condition in: an `activeIf` on anything but an action leaf is its
+ *  renderer's own data. */
+export function prefConditionFieldsOf(node: object): readonly PrefConditionField[] {
+  return (node as { kind?: unknown }).kind === 'action' ? PREF_CONDITION_FIELDS : NODE_FIELDS;
+}
 
 /**
  * Says whether one condition holds. {@link prefJudge} makes one from a value
@@ -131,7 +139,7 @@ const STORED_FORM = new WeakSet<Read>();
 /** The leaf of `schema` at `path`, or the one whose value `path` names a part of, with that leaf's own path. */
 function leafHolding(schema: PrefGroup | PrefSection, path: string): [key: string, leaf: PrefLeaf] | undefined {
   if (isPrefSection(schema)) {
-    return fieldHolding(prefSectionLeaves(schema.members), path);
+    return fieldHolding(sectionLeavesUnchecked(schema.members), path);
   }
   const steps = path.split('.');
   let node: PrefGroup = schema;
@@ -159,7 +167,7 @@ function fieldValue(leaf: PrefLeaf, value: unknown, rest: string, read: Read): u
   if (leaf.kind !== 'object') return prefValueAt(value, rest);
   const held = prefObjectOf(leaf as PrefObject, value);
   if (held === undefined && !prefValueAbsent(leaf, value)) return undefined;
-  const found = fieldHolding(prefSectionLeaves(prefChildrenOf(leaf as PrefObject)), rest);
+  const found = fieldHolding(sectionLeavesUnchecked(prefChildrenOf(leaf as PrefObject)), rest);
   if (found === undefined) return prefValueAt(held, rest);
   const [key, field] = found;
   const own = prefObjectField(held, key);

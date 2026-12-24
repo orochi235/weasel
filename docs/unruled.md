@@ -1059,6 +1059,16 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 
 ## SVG and paths
 
+- 2026-12-23 (the fixer's call, scour fix 1316): an animated trim is written to SVG through its stroke's dash alone.
+  While it is empty the dash has no length and lies off the path, where a `visibility` track had hidden the whole
+  element, its fill included. A stroke with markers, which a dash does not hide, has its trim skipped with a warning.
+- 2026-12-23 (the fixer's call, scour fix 1316): the animated SVG writers skip a trim on a path with more than one
+  subpath of any length, with a warning, rather than write a dash SVG would start again on each. Drawing each subpath
+  as an element of its own would carry it and is a separate capability.
+- 2026-12-23 (the fixer's call, scour fix 1316): `parseSvg` imports a CSS animation whose `animation-play-state` is
+  `paused` as the one value it stands at, its time 0 (partway in under a negative delay), held for good, and as nothing
+  where it shows nothing there, rather than as a clip that plays. A clip has no play state to carry it, and the
+  document as written never moves.
 - 2026-12-23 (the fixer's call, scour fix 1132): `bendAlongPath` keeps a subpath that draws only at its start point, a
   dot under a round cap, as a dot at its bent point, and counts it in the box it stretches, where it had left both out.
   A shape of dots alone bends to dots rather than `null`; a lone move is still left out.
@@ -7361,3 +7371,32 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call, scour fix 1339): every term of typed duration text, not only its seconds, reads a number
   with one mark and digits after it as a decimal in `.` or the locale's mark: `1.500ms` in `de-DE` is 1.5 ms, where it
   was 1,500. Reading the seconds term alone that way was the alternative, which would give one text two grammars.
+## Audit scour fix 1318 (2026-12-23): prefs schema conditions and builders
+
+- 2026-12-23 (the fixer's call): `visiblePrefSubtree` and `filterPrefSubtree` return a `PrefGroup` for a group and
+  `visiblePrefSubtree` a `PrefLeaf` for a leaf, not the type they were given, since pruning removes keys that type
+  names. A result type with every key optional was the alternative, and cannot describe nested object fields
+  (`prefs-schema.conditions~b1` D33).
+- 2026-12-23 (the fixer's call): `prefSectionLeaves`, `prefLeafAt`, and `prefLeaves` throw for two leaves sharing a key
+  under one section root or in one object, in whichever sections they sit. The readers that answer a condition or a
+  status do not check again and take the first. `PrefSchemaEditor` still opens such a schema, marks both rows, and says
+  why it draws no preview. Letting the last leaf win was the alternative (`prefs-schema.conditions~b1` D22).
+- 2026-12-23 (the fixer's call): `PrefAction` is a union, so a leaf naming no `action` must carry a `run`. A leaf left
+  with neither, as one read back from JSON is, still draws, as a disabled button. Reporting it through `prefLeafLacks`,
+  which would draw a placeholder in its place, was the alternative (`prefs-schema.conditions~b1` D19).
+- 2026-12-23 (the fixer's call): a `pref` builder's options that change what its leaf holds (`auto`, `encoding`) are
+  read only from the options passed, so `pref.enum<T>(…, { encoding })` does not compile: drop the type argument.
+  A builder refuses `clearable`, and drops it from a wider object handed in untyped; write the literal for a clearable
+  leaf. Typing the leaf by a defaulted type argument was the alternative (`prefs-schema.conditions~b1` D20, D21, D27).
+## Audit scour fix 1319 (2026-12-23): editing's move action
+
+- 2026-12-23 (the fixer's call, scour fix 1319): a move behavior that writes a node's data without changing the
+  geometry in it leaves that geometry to follow the pose; one that changes the geometry has the last word on it. The
+  geometry is each top-level field the `geometryProjection` changes. Taking any `setData` as the geometry's was the
+  alternative, and left the path behind when only a label changed.
+- 2026-12-23 (the fixer's call, scour fix 1319): in one release each dragged root lands as it would dragged alone: by
+  its layout, the page rule, or reparent-on-drop. Letting the first of those to move any root claim the whole
+  selection was the alternative, and left a mark nested in a group behind when a page child beside it changed page.
+- 2026-12-23 (the fixer's call, scour fix 1319): a page child or pasteboard root whose dragged box lands on another page
+  than the pointer's is not reparented at the pointer, and a page or group is asked only about the roots that would land
+  in it, with what the release already sends it. A refusal counts only when some root would land there.

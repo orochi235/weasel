@@ -22,7 +22,7 @@ export function layoutDropOps(session: MoveSession, pass: LayoutPass, delta: { d
   // commitDrop answers in the strategy's space (`opInWorld` takes it to world).
   // Rebase each transform op to local: a dragged id lands under the
   // destination container; any other id keeps its current parent.
-  // A node removed since the last move is skipped (`undefined`), as `reparentOps` skips one.
+  // A node removed since the last move is skipped (`undefined`), as `planLandings` skips one.
   const rebaseOpToLocal = (op: Op): Op | null | undefined => {
     const id = (op.args as { id?: string } | undefined)?.id;
     if (id === undefined) return op;
@@ -43,7 +43,8 @@ export function layoutDropOps(session: MoveSession, pass: LayoutPass, delta: { d
   const destLayer = dest.layer;
   const landed = new Map<string, string | null>();
   for (const m of lp.drop.members) {
-    if (!session.scene.get(asNodeId(m.id)) || m.sourceContainerId === destId) continue;
+    const node = session.scene.get(asNodeId(m.id));
+    if (node === undefined || node.parent === destId) continue;
     landed.set(m.id, page);
     reparentOps.push(...landOps(session, asNodeId(m.id), asNodeId(destId), undefined, destLayer));
   }

@@ -292,6 +292,15 @@ describe('checkPrefCondition', () => {
     expect(codes({ all: [{ path: 'mode' }, { path: 'mode', equals: 'row' }] })).toEqual(['malformed']);
     expect(codes(() => true)).toEqual(['malformed']);
   });
+
+  it('reports a part held in several places once, however many routes reach it', () => {
+    let held: PrefCondition = { path: 'gone' };
+    for (let i = 0; i < 25; i++) held = { any: [{ all: [held] }, { all: [held] }] };
+    expect(codes(held)).toEqual(['no-leaf']);
+    const looped: { any: unknown[] } = { any: [] };
+    looped.any.push(looped);
+    expect(codes(looped)).toEqual(['malformed']);
+  });
 });
 
 describe('checkPrefCondition on a union field', () => {

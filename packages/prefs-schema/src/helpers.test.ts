@@ -5,13 +5,14 @@ import {
   filterPrefSubtree,
   flattenPrefValues,
   nestPrefValues,
-  prefDisplayBounds,
+  prefLeafAt,
   prefLeaves,
   prefSectionLeaves,
   prefValueAt,
   VERSION_RECORD,
   visiblePrefSubtree,
 } from './helpers';
+import { prefDisplayBounds } from './displayBounds';
 import type { PrefGroup } from './groups';
 import type { PrefLeaf, PrefNumber } from './schema';
 import { prefUnit, type PrefNumberUnit } from './unit';
@@ -203,6 +204,32 @@ describe('prefDisplayBounds', () => {
     expect(prefDisplayBounds(leaf).min).toBeUndefined();
   });
 
+  describe('the end a lone bound lands on under a decreasing unit', () => {
+    const attenuation: PrefNumberUnit = { toDisplay: (s) => -20 * Math.log10(s), fromDisplay: (d) => 10 ** (-d / 20) };
+    const reciprocal: PrefNumberUnit = { toDisplay: (s) => 1 / s, fromDisplay: (d) => 1 / d };
+    const lone = (unit: PrefNumberUnit, ends: { min?: number; max?: number }, step?: number) =>
+      prefDisplayBounds({ kind: 'number', name: 'R', description: '', default: undefined, clearable: true, ...ends, step, unit } as unknown as PrefNumber);
+
+    it.each([undefined, 0.1, 1, 2])('is the other one, at a step of %s', (step) => {
+      expect(lone(attenuation, { max: 1 }, step).min).toBeCloseTo(0);
+      expect(lone(attenuation, { max: 1 }, step).max).toBeUndefined();
+      expect(lone(attenuation, { min: 0.1 }, step).max).toBeCloseTo(20);
+      expect(lone(attenuation, { min: 0 }, step)).toMatchObject({ min: undefined, max: Infinity });
+      expect(lone(reciprocal, { max: 1 }, step)).toMatchObject({ min: 1, max: undefined });
+      expect(lone(reciprocal, { min: 2 }, step)).toMatchObject({ min: undefined, max: 0.5 });
+    });
+  });
+
+  it('shows a bound a whole number of places stores back to, whatever the offset costs in precision', () => {
+    const leaf = (ends: { min?: number; max?: number }, scale: number): PrefNumber =>
+      ({ kind: 'number', name: 'N', description: '', default: 0.3, ...ends, unit: { scale, offset: 0.3, places: 2 } });
+    expect(prefDisplayBounds(leaf({ max: 0.3001 }, 0.01)).max).toBe(0.01);
+    expect(prefDisplayBounds(leaf({ min: 0.2999 }, 0.01)).min).toBe(-0.01);
+    expect(prefDisplayBounds(leaf({ max: 0.3001 }, -0.01)).min).toBe(-0.01);
+    expect(prefDisplayBounds(leaf({ min: 0.2999 }, -0.01)).max).toBe(0.01);
+    expect(prefDisplayBounds(leaf({ max: 0.30009 }, 0.01)).max).toBe(0);
+  });
+
   it('rounds a bound inward however little it passes a shown place', () => {
     const leaf: PrefNumber = { kind: 'number', name: 'N', description: '', default: 2, min: 1.0000000001, max: 5, unit: { scale: 1, places: 0 } };
     expect(prefDisplayBounds(leaf)).toMatchObject({ min: 2, max: 5 });
@@ -372,12 +399,30 @@ describe('prefLeaves', () => {
   });
 });
 
+describe('two leaves of one section that share a key', () => {
+  const leaf = (on: boolean): PrefLeaf => ({ kind: 'boolean', name: 'Visible', description: '', default: on });
+  const members = { fill: { name: 'Fill', members: { visible: leaf(true) } }, stroke: { name: 'Stroke', members: { visible: leaf(false) } } };
+  const message = 'share the key "visible"';
+
+  it('throw where the section is flattened or read, and where a store would open on them', () => {
+    expect(() => prefSectionLeaves(members)).toThrow(message);
+    expect(() => prefLeafAt({ name: 'Rect', members }, 'visible')).toThrow(message);
+    const shape = { kind: 'object', name: 'Shape', description: '', default: {}, children: members } as PrefLeaf;
+    expect(() => prefLeaves({ name: 'T', children: { shape } })).toThrow(message);
+  });
+});
+
 describe('flattenPrefValues', () => {
   it('lists each leaf present in the tree as a path and value, skipping absent ones', () => {
     expect(flattenPrefValues(TREE_SCHEMA, { a: 2, g: { o: { x: 3 } }, stray: 9 })).toEqual([
       ['a', 2],
       ['g.o', { x: 3 }],
     ]);
+  });
+
+  it('skips a value left at the path of a leaf that holds none', () => {
+    const schema: PrefGroup = { name: 'T', children: { grid: { kind: 'alias', name: '', description: '', default: undefined, of: 'view.grid' } } };
+    expect(flattenPrefValues(schema, { grid: true })).toEqual([]);
   });
 });
 
@@ -410,6 +455,12 @@ describe('paths through names every object inherits', () => {
     const saved = Object.freeze({ zoom: 1 });
     expect(nestPrefValues({ panel: saved, 'panel.zoom': 2 })).toEqual({ panel: { zoom: 2 } });
     expect(saved).toEqual({ zoom: 1 });
+  });
+
+  it('copies a list it writes into as a list', () => {
+    const stops = Object.freeze([10, 20]);
+    expect(nestPrefValues({ stops, 'stops.1': 30 })).toEqual({ stops: [10, 30] });
+    expect(stops).toEqual([10, 20]);
   });
 
   it('nests dotted values into a tree of their own, through any key', () => {

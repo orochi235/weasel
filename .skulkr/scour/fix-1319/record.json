@@ -1,0 +1,241 @@
+{
+ "run": 1319,
+ "areas": [
+  {
+   "area": "editing.actions.move.commit",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "fbfef87410a2cc2512b824653def7f590e9c6845",
+     "defects": [
+      {
+       "id": "D14",
+       "recurrent": true,
+       "files": [
+        "packages/editing/src/actions/move/commit/layoutRelease.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/move/commit/layoutRelease.ts",
+        "packages/editing/src/actions/move/commit/pageDrop.ts",
+        "packages/editing/src/actions/move/commit/reparent.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/move/commit/layoutRelease.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/move/commit/pageDrop.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": true,
+       "files": [
+        "packages/editing/src/actions/move/commit/pageDrop.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/move/commit/pageDrop.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/move/commit/pageDrop.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/move/commit/pageDrop.ts",
+        "packages/editing/src/actions/move/commit/layoutRelease.ts",
+        "packages/editing/src/actions/move/commit/reparent.ts",
+        "packages/editing/src/actions/move/behaviors/pageDrop.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/move/commit/geometryData.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/move/commit/geometryData.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/swap/swapOps.ts",
+        "packages/editing/src/actions/move/commit/geometryData.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/move/behaviors/swapOnDrop.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": true,
+       "files": [
+        "packages/editing/src/actions/move/behaviors/swapOnDrop.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/move/behaviors/layoutDrop.ts",
+        "packages/editing/src/actions/move/commit/layoutDrop.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/move/commit/layoutDrop.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "- [D14] a second release hook sees stale sibling poses (scour): fixed de0a8d890a",
+       "sha": "de0a8d890a"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "- [D16] a connector goes to the page run when both ends reach one page (scour): fixed 7d6c772753",
+       "sha": "7d6c772753"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "- [D13] an exit-claimed connector gets a second pose and data write (scour): fixed 7d6c772753",
+       "sha": "7d6c772753"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "- [D24] a group refuses a page drop that would never land in it (scour): fixed 7d6c772753",
+       "sha": "7d6c772753"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "- [D15] a page drop discards the \"above\" placement for a mark already on the page (scour): fixed 7d6c772753",
+       "sha": "7d6c772753"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "- [D18] selecting a follower changes how a page drop rebases it (scour): fixed 7d6c772753",
+       "sha": "7d6c772753"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "- [D22] follower departures invalidate the sibling index of a page drop (scour): fixed 7d6c772753. It recurred after D8, so one simulated set of child lists now covers followers and roots alike.",
+       "sha": "7d6c772753"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "- [D12] a page crossing suppresses reparent-on-drop for a nested node (scour): fixed 7d6c772753",
+       "sha": "7d6c772753"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "- [D19] landing geometry omits a pose's shear and reflection (scour): fixed 363dba0d2e",
+       "sha": "363dba0d2e"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "- [D23] a behavior's data edit suppresses projection of geometry it left alone (scour): fixed c04666d93e",
+       "sha": "c04666d93e"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "- [D11] a swap leaves data-held paths in the old parent's frame (scour): fixed 9d36003e89. The test calls `swapOps`, which both the command and the dwell swap commit; there is no end-to-end test of either with a projection.",
+       "sha": "9d36003e89"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "- [D20] the swap preview outlines the unscrolled location of a target (scour): fixed 19beaaca2b",
+       "sha": "19beaaca2b"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "- [D10] deleting the hovered node during the swap dwell crashes the timer (scour): fixed a007314231. It recurred after D2; the timer now checks the pair again before arming.",
+       "sha": "a007314231"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "- [D17] locking a layout destination before the release makes the drop throw (scour): fixed c0c754ac91",
+       "sha": "c0c754ac91"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "- [D21] a layout drop stores a destination-local pose under another parent (scour): fixed c0c754ac91",
+       "sha": "c0c754ac91"
+      }
+     ],
+     "commits": 8,
+     "branch": "scour1319-editing.actions.move.commit-b1",
+     "verify": {
+      "ok": true,
+      "files": 37,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1715,
+       "total": 1715
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 4.051014800000001,
+     "minutes": 39.93906666666667
+    }
+   ]
+  }
+ ],
+ "commit": "fbfef87410a2cc2512b824653def7f590e9c6845",
+ "on": "main",
+ "started": "2026-12-24T02:16:05.116Z"
+}

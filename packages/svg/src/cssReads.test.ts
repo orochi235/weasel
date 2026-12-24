@@ -32,6 +32,22 @@ describe('a shape sized and placed in CSS', () => {
     expect(boundsOfPath((g.children[0] as SvgPathNode).path)).toMatchObject({ x: 7 });
   });
 
+  it('measures a transform-box as the element is drawn', () => {
+    const placed = (body: string, root = '') => {
+      const n = parseSvg(`<svg ${NS}${root || ' viewBox="0 0 100 100"'}>${body}</svg>`).nodes[0];
+      return n.kind === 'group' ? n.children.map((c) => boundsOfPath((c as SvgPathNode).path).x) : n.kind === 'path' ? [boundsOfPath(n.path).x] : n.kind === 'image' ? [n.x] : [];
+    };
+    const turned = 'style="transform-box:fill-box;transform-origin:center;transform:rotate(180deg)"';
+    expect(placed('<image href="a.png" width="50%" height="50px" style="transform-box:fill-box;transform:translateX(50%)"/>')).toEqual([25]);
+    expect(placed(`<switch ${turned}><rect width="20" height="20"/><rect width="200" height="200"/></switch>`)).toEqual([expect.closeTo(0)]);
+    // The box is 0..40, the nested viewport's rect in it at 10.
+    expect(placed(`<g ${turned}><rect width="20" height="20"/><rect width="200" height="20" display="none"/><svg x="10"><rect width="30" height="20"/></svg></g>`))
+      .toEqual([expect.closeTo(20), expect.closeTo(0)]);
+    const stroked = (width: string) => placed(`<rect width="20" height="20" font-size="20px" stroke="red" stroke-width="${width}" style="transform-box:stroke-box;transform-origin:left;transform:scale(2)"/>`);
+    expect([stroked('4px'), stroked('1em'), stroked('1in')]).toEqual([[2], [10], [48]]);
+    expect(placed('<rect width="20" height="20" style="transform-origin:right;transform:scale(2)"/>', ' width="1in" height="50px"')).toEqual([-96]);
+  });
+
   it('says so where the transform is not one it reads', () => {
     expect(read('<rect width="5" height="5" style="transform:perspective(3px)"/>').warnings).toEqual([
       'the CSS transform "perspective(3px)" is not one this reader reads; what it moves is drawn unmoved',

@@ -1,6 +1,6 @@
 import type { BehaviorResult, GestureContext, MoveBehavior } from '@weasel-js/core/engine';
-import { documentOf, moveEachOps, nodeDescriptors, planeOf, scenePoseFrame, type NodeId } from '@weasel-js/core';
-import { planeToPlane, rectFromPlane, rectToPlane } from '@weasel-js/core/engine';
+import { documentOf, moveEachOps, nodeDescriptors, planeOf, type NodeId } from '@weasel-js/core';
+import { composeWorldPose, planeToPlane, rectFromPlane, rectToPlane, sceneViewPoseAdapter } from '@weasel-js/core/engine';
 import type { OngoingOverlay } from '@weasel-js/routing';
 import { scratchKey, getScratch, setScratch, type ScratchKey } from '@weasel-js/routing';
 import type { CursorSpec } from '@weasel-js/cursor';
@@ -77,15 +77,17 @@ function hitTarget(session: MoveSession, point: { x: number; y: number }, dragge
 /** `target` armed against the dragged `id`: its bounds, and where the preview slides it. */
 function arm(session: MoveSession, id: string, target: string): Armed {
   const doc = documentOf(session.scene);
-  const frame = scenePoseFrame(doc);
+  // Where each is shown at rest: scrolled as the pointer's hit test sees it, without the drag's own overrides.
+  const shown = sceneViewPoseAdapter(session.scene);
+  const world = (at: string): unknown => composeWorldPose(shown, at, session.pc.compose);
   const descriptorOf = nodeDescriptors(doc, session.projection);
   const own = planeOf(session.view, session.scene.get(id as NodeId)!.layer);
   const theirs = planeOf(session.view, session.scene.get(target as NodeId)!.layer);
   const across = planeToPlane(own, theirs);
-  const homeOwn = descriptorOf(id as NodeId).getBounds(frame.world(id as NodeId));
+  const homeOwn = descriptorOf(id as NodeId).getBounds(world(id));
   // The slide is written in the target's plane.
   const home = across ? rectToPlane(across, homeOwn) : homeOwn;
-  const bounds = descriptorOf(target as NodeId).getBounds(frame.world(target as NodeId));
+  const bounds = descriptorOf(target as NodeId).getBounds(world(target));
   const ops = moveEachOps(doc, [{ ids: [target], dx: home.x - bounds.x, dy: home.y - bounds.y }], { poseDescriptor: session.projection });
   const poses = new Map(ops.filter((op) => op.name === 'transform')
     .map((op) => [(op.args as { id: string }).id, (op.args as { to: unknown }).to]));
@@ -138,6 +140,11 @@ export function swapBehavior(options: SwapOnDropOptions, on: (session: MoveSessi
         if (target !== null) {
           s.cancel = after(dwellMs, () => {
             s.cancel = null;
+            // The scene may have changed under a still pointer.
+            if (draggedOf(session) !== id || !session.swaps(id, target)) {
+              disarm(s);
+              return;
+            }
             s.armed = arm(session, id, target);
             ctx.refresh?.();
           });

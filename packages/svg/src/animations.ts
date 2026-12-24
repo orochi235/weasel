@@ -1,7 +1,8 @@
 /** A document's SMIL and CSS animation read into one clip. */
 import type { Clip, ClipTimelineTrack, ClipTrack } from '@weasel-js/animator';
 import { readSmil } from './smil';
-import { readCssAnimations, type CssLoop } from './cssAnimation';
+import { readCssAnimations } from './cssAnimation';
+import type { CssLoop } from './cssStack';
 import type { TransformStack } from './smilShapes';
 
 /**
@@ -32,7 +33,7 @@ export function readAnimations(
     const loop = css.loops.get(t);
     return loop ? looped(t, loop) : t;
   });
-  const endless = smilPeriod !== undefined || smil?.duration === null || cssLoops.length > 0;
+  const endless = smilPeriod !== undefined || smil?.duration === null || css.endless || cssLoops.length > 0;
   return { version: 1, tracks: [...kept, ...cssTracks], ...(endless ? { duration: null } : {}) };
 }
 

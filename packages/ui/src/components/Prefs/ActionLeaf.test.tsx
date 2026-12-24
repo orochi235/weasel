@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { ActionsProvider, DepRegistryProvider, useDepRegistry, useDepSource } from '@weasel-js/routing/react';
 import type { Action, DepName, DepRegistry } from '@weasel-js/routing';
-import type { PrefAction } from '@weasel-js/prefs';
+import type { PrefAction, PrefActionBase } from '@weasel-js/prefs';
 import { ActionButton } from '../ActionButton/ActionButton';
 import { FormScope } from '../ActionButton/controlForm';
 import { ActionLeaf } from './ActionLeaf';
@@ -26,13 +26,13 @@ const action = (id: string, rest: Partial<Action> = {}, run: () => void = () => 
   ...rest,
 });
 
-const leaf = (rest: Partial<PrefAction> = {}): PrefAction => ({
+const leaf = (rest: Partial<PrefActionBase> & Pick<PrefAction, 'action' | 'run'> = {}): PrefAction => ({
   kind: 'action',
   name: 'Bold',
   description: '',
   default: undefined,
   ...rest,
-});
+} as PrefAction);
 
 describe('ActionLeaf', () => {
   it("draws as a menu row in a bar's overflow: icon, label, and shortcut", () => {
@@ -191,6 +191,11 @@ describe('ActionLeaf', () => {
     expect(button).toBeDisabled();
     await act(async () => { settle(); });
     expect(button).not.toBeDisabled();
+  });
+
+  it('is disabled where its leaf has neither an action nor a `run`, as one read back from JSON has', () => {
+    render(<ActionLeaf leaf={JSON.parse(JSON.stringify(leaf({ run: () => {} }))) as PrefAction} path="go" />);
+    expect(screen.getByRole('button', { name: 'Bold' })).toBeDisabled();
   });
 
   it('clears its pending state when the promise `run` returned rejects, raising nothing of its own', async () => {

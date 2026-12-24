@@ -1,0 +1,406 @@
+{
+ "run": 1316,
+ "areas": [
+  {
+   "area": "svg.animate",
+   "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "fbfef87410a2cc2512b824653def7f590e9c6845",
+     "defects": [
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cssTiming.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/container.ts",
+        "packages/svg/src/shorthands.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cssAnimation.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": true,
+       "files": [
+        "packages/svg/src/cssAnimation.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": true,
+       "files": [
+        "packages/svg/src/cssAnimation.ts",
+        "packages/svg/src/cssKeys.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cssAnimation.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cssTiming.ts",
+        "packages/svg/src/cssAnimation.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cssTiming.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/shorthands.ts",
+        "packages/svg/src/cssTiming.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cssTiming.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/animate/plan.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/animate/plan.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/animate/plan.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": true,
+       "files": [
+        "packages/svg/src/animate/trim.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/animate/plan.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/animate/plan.ts",
+        "packages/svg/src/animate/trim.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] an invalid CSS shorthand still applies in part (scour): fixed 24480178c9",
+       "sha": "24480178c9"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] the `container` shorthand accepts extra slash-separated fields (scour): fixed 24480178c9",
+       "sha": "24480178c9"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] a keyframe takes its first `animation-timing-function`, not its last (scour): fixed 9dbed8a08f",
+       "sha": "9dbed8a08f"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] `!important` declarations inside keyframes override valid stops (scour): fixed 9dbed8a08f",
+       "sha": "9dbed8a08f"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] zero-duration animations lose their fill values (scour): fixed 5db36167d7",
+       "sha": "5db36167d7"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] a later delayed animation erases an earlier one (scour): fixed 5db36167d7. The stack is written as one nested timeline per stretch of time, not with `composite: 'replace'`: animator layers holds in the order they join, so a lower animation that starts later would have covered the upper one.",
+       "sha": "5db36167d7"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] paused animations play after import (scour): fixed 5db36167d7 (recorded in `docs/unruled.md`)",
+       "sha": "5db36167d7"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] an invalid `cubic-bezier()` displaces a valid fallback (scour): fixed 10288b32bb",
+       "sha": "10288b32bb"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] an invalid `animation` shorthand partly replaces a valid one (scour): fixed 24480178c9",
+       "sha": "24480178c9"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] a second timing keyword overwrites the easing instead of naming the animation (scour): fixed 24480178c9",
+       "sha": "24480178c9"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] an id ending in `.transform` blocks its other properties (scour): fixed 159cb9056d",
+       "sha": "159cb9056d"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] export drops the part of a span that leads to a key past the clip's end (scour): fixed d0affc674b",
+       "sha": "d0affc674b"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] an animated trim restarts on every subpath (scour): fixed 5dd42aae63 (the trim is skipped with a warning; recorded in `docs/unruled.md`)",
+       "sha": "5dd42aae63"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] a moving trim draws before its edges cross (scour): fixed 6c53c60a24",
+       "sha": "6c53c60a24"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] an empty animated trim hides the path's fill (scour): fixed 6c53c60a24 (recorded in `docs/unruled.md`)",
+       "sha": "6c53c60a24"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] an animated trim overrides the clip's own visibility track (scour): fixed 6c53c60a24",
+       "sha": "6c53c60a24"
+      }
+     ],
+     "commits": 9,
+     "branch": "scour1316-svg.animate-b1",
+     "verify": {
+      "ok": true,
+      "files": 69,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3,
+       "total": 3
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 4.9458678,
+     "minutes": 23.091583333333332
+    },
+    {
+     "n": 2,
+     "on": "aeae8baee09bbafd3ce35054b1536b1e8c159962",
+     "defects": [
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/animate/css.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/animate/css.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/animate/css.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cssTransformBox.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cssTransformBox.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cssTransformBox.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/animate/smil.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/animate/smil.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cssTokens.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/dashSwitch.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "- [D46] CSS export wraps a `d` of `none` in `path()` (scour): fixed 33e91cb44a. The same commit writes path data that spans lines on one line, since a CSS string cannot hold a line break.",
+       "sha": "33e91cb44a"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "- [D19] CSS export's selector for the id `-` is invalid (scour): fixed c567357ea3. I checked it with a throwaway round trip and kept no permanent test, since the id is degenerate.",
+       "sha": "c567357ea3"
+      },
+      {
+       "id": "D41",
+       "verdict": "not a defect",
+       "line": "- [D41] CSS export exposes round caps just before a trim opens (scour): not a defect (no longer applies). 7cafd4edd2 removed the generated visibility track. A trim held empty until a keyed jump now exports a zero-length dash parked off the path until the jump.",
+       "sha": null
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "- [D48] `stroke-box` ignores some stroke width units (scour): fixed 0b97db56f4. The reported `em` case was already right, but other units such as `1mm` gave no outset. The width now goes through the reader that draws the stroke, so a percentage is read as its bare number, as the drawn stroke reads it.",
+       "sha": "0b97db56f4"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "- [D30] Image reference boxes use raw attributes (scour): fixed 0b97db56f4. The same commit covers the `view-box` case, where a root sized `100px` with no `viewBox` could not be measured.",
+       "sha": "0b97db56f4"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "- [D31] Reference boxes include unselected switch children (scour): fixed 0b97db56f4. It also leaves out `display: none` children and counts a nested `<svg>`'s `x` and `y`.",
+       "sha": "0b97db56f4"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "- [D38] Rounded SMIL key times merge frames milliseconds apart (scour): fixed 4f25718618. The CSS writer already keeps such keys apart.",
+       "sha": "4f25718618"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "- [D47] SMIL export rejects a semicolon in a single set value (scour): fixed 51b40ba964",
+       "sha": "51b40ba964"
+      },
+      {
+       "id": "D44",
+       "verdict": "not a defect",
+       "line": "- [D44] CSS keyframes with quoted braces are split at the brace (scour): not a defect (no longer applies). c8535a4d3c reads keyframe blocks by CSS tokens. A probe with a quoted `a}b{` font family beside an opacity declaration kept every opacity stop.",
+       "sha": null
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "- [D34] A dash animation ignores a switch just before its next key (scour): fixed b562587af6. It also catches a `linear()` easing that passes halfway only briefly between two samples.",
+       "sha": "b562587af6"
+      }
+     ],
+     "commits": 7,
+     "branch": "scour1316-svg.animate-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 69,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3,
+       "total": 3
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 2,
+     "costUsd": 2.2500608,
+     "minutes": 5.6276166666666665
+    }
+   ]
+  }
+ ],
+ "commit": "fbfef87410a2cc2512b824653def7f590e9c6845",
+ "on": "main",
+ "started": "2026-12-24T02:15:02.344Z"
+}
