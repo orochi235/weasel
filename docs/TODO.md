@@ -935,6 +935,10 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   program, so it ships with before/after numbers for ordinary and id frames. Closes when a property test over random
   nests of isolated groups with alpha matrices, biases, and opacities claims an id exactly where the drawn alpha reaches
   minAlpha, on both backends.
+  Each level also carries its operator's source factor (scour renderer.draw.effects D28): where that reads the
+  destination's alpha, the parent's color is copied before the children draw and every id-writing program samples it, so
+  a child claims by the alpha it lands at. The property test then also draws random operators and custom blend factors
+  over partly transparent parents, with overlapping children of different ids.
 
 - **(P2) [agent] Scope a paint kind's shader programs to its registration (scour renderer.paints D34, D35).** Program
   ids are one global table, so a kind and the override covering it cannot each keep their own source for an id. Reachable
@@ -1243,3 +1247,98 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   positions only and correct the `scopesOf` doc, and let a prefs length leaf say whether it is a position or a size so
   only positions take the offset. Closes when a scoped width and a scoped x resolve differently by exactly the offset,
   in quantity and in a prefs form.
+
+- **(P2) [agent] A container's drop rule cannot be asked about nodes that do not exist yet (scour
+  apps.guide-stoat.src.steps.31-themes_3 D12, apps.guide-stoat.src.steps.32-editor_3 D11).** `canDropInto` takes the ids
+  of existing nodes, so Duplicate, an unplaced clone, paste, and insert put a fifth box in Stoat's four-box lane. Tell
+  the dep how many nodes arrive, or their data, and have every path that adds a child through `copyOps` ask it, refusing
+  with the container's reason ("The lane is full"). Covers core's dep, editing's callers, diagram's own `canDropInto`,
+  and the guide's lanes. Closes when duplicate, clone, paste, and insert into a full container are each refused with its
+  reason, tested on a container with a capacity.
+
+- **(P2) [agent] Panel edits get an explicit handle (scour ui-canvas.inspector D22, D25, D26, D29, D30).** `LeafWrites`
+  has only `draft`, `commit`, and `cancel` keyed by path, so ui-canvas guesses when an edit begins and ends, and what it
+  targets. `LeafWrites.begin` returns an edit that captures its targets (each node, until that node is removed) at the
+  press or focus and carries `draft`, `commit`, and `cancel`; each PanelCells control, `useTextDraft` included, ends its
+  own on commit, cancel, an unchanged blur, unmount, or a change of target. Breaking for a panel source, and the
+  changeset says so. Closes when each of the five has a test and leafWrites infers no edit from a draft call.
+
+- **(P2) [agent] A lab config source writes several paths as one step (scour labkit.controls.fields D18).**
+  `PrefsSource.reset` promises one step, but a lab's only writer is `setConfig(path, value)`, an undo entry each. Add an
+  optional writer of `{ path, value }` lists to `LabConfigInput` and `ControlPanel`, done by the trial as one gesture
+  that restores its settings and any `over` values and runs the change handlers once. Check there whether today's root
+  reset copies `over` values into the trial. Closes when one undo restores a reset of two paths, one of them in `over`,
+  on the trial's own history and on a mounted one that batches.
+
+- **(P2) [agent] An op that writes both the scene and application state loses its external half on undo and on a failed
+  batch (scour core.core.scene.recording D26).** Once an op causes a kit write, only its kit writes are recorded. Let
+  `Op` name the op for its external part, recorded and unwound beside the captured kit ops in recorder.ts and
+  outerOps.ts, and say in the docs that an op naming none writes one or the other. Closes when a test undoes, redoes, and
+  rolls back such an op, bare and inside `scene.batch`.
+
+- **(P3) [agent] One op instance applied twice undoes wrongly (scour guides.guides D28).** Guides' three ops and core's
+  delete, setChildOrder, and reorder ops keep one undo snapshot per instance, so the second application overwrites the
+  first. The `Op` contract says an instance stands for one recorded edit, and history refuses one already in the batch or
+  on its stacks. Closes when a test that applies one instance twice is refused, in one batch and across two steps.
+
+- **(P3) [agent] A frame has no part for column headers (scour ui.components.MotifFrame_2 D24, D26).** ControlMatrix
+  sends them through `actions` and a width hook that means nothing on stereo's side bars or a tab. Add a heading part
+  that row motifs draw in the title row, and side bars and tabs draw across the top of the body, and drop the hook.
+  Closes when a titled ControlMatrix's headers line up over their columns in every motif, in one browser test.
+
+- **(P3) [design] Layout strategies lose their children's order when places coincide (scour guides.layout.tiles D23).**
+  `slots` on a collapsed ring and `tileGrid` at zero size read order from poses alone. Keep the order beside the
+  container, written in the same undo step, and leave z-order alone. Closes when a drop on a collapsed ring, and a
+  collapse and re-expansion of both, keep the order through a relayout, undo, and redo.
+
+- **(P3) [agent] A layout strategy's `depart` is told who left but not where they sat (scour guides.layout.strategies
+  D25, D29).** So pack re-derives its shelves from the survivors, and reverses or merges zero-height shelves sharing a
+  baseline. Keep each departed child's earlier pose in the arrival window, hand `depart` those records from core's layout
+  pass and editing's sourceReflow alike, and have pack shelve the full earlier arrangement, then filter it. Do it with
+  the entry on the drop preview simulating the source layout's departure. Closes when removing any one child of a
+  zero-gap pack with zero-height shelves keeps the survivors' order and shelves, in the preview and on commit.
+
+- **(P3) [agent] A `{ px }` stroke, dash, or marker ignores `renderSceneToPixels`' `pixelRatio` (scour p-touch D3).**
+  `resolveStrokeLengths` measures it through the ratio group `planPixelRender` adds. Carry the ratio to where `{ px }` is
+  resolved, and have p-touch's `plainStroke` and `drawsOnlyHeads` read the same value. Closes when a `{ px: 1 }` stroke at
+  `pixelRatio` 2 is 2 output pixels wide in a browser test, and 2pt wide both as a native .lbx pen and as rasterized
+  paint.
+
+- **(P3) [design] A tiled source of `createTiledLayer` draws live, once per copy (scour parallax D7).** The lattice calls
+  the source's `draw`, and `TileHost.layerFrame` takes one view per layer a frame. Teach the tile host to draw one
+  layer's pyramid at several offsets in a frame, planned over the union of their views. Ships with before/after numbers.
+  Closes when a source with `tiles` in a lattice bakes each tile once however many copies show, in a parallax plane too.
+
+- **(P3) [agent] Two record caches over one store can leave a session's dependent beside a scene it was not saved with
+  (scour editor.shell D23).** `savesOf` (packages/editor/src/sessionStore.ts) queues per cache object. Pair every
+  dependent with the scene it was saved beside, as undo stacks are, drop a mismatched one on read, and have caches on one
+  adapter hear each other's writes. Closes when a random interleaving over two caches on one adapter, and over two
+  adapters on one database, never reads a mismatched pair.
+
+- **(P3) [design] An unwrapped text edit overlay anchors every paragraph by the first one's direction (scour
+  text-dom.overlay D8).** `overlayAlignEdge` sets one edge, so in a mixed-direction `auto` node an overflowing paragraph
+  of the other direction runs off the wrong side. Give each paragraph its own alignment box, and a clipping node scroll
+  room on both sides. Closes when a browser test finds overflowing LTR and RTL paragraphs at the canvas's line positions
+  for `start` and `end`, clipped and not.
+
+- **(P3) [agent] Containers take an outline (scour diagram.stencils D6).** `ContainerStencil` and the container trait draw
+  only a titled box, so the UML package is a plain shape that holds no classes. Give both an `outline`, drawn by the
+  renderer and kept by the Mermaid and draw XML writers. Closes when uml-package is a folder-tabbed container that
+  exports as a namespace.
+
+- **(P3) [design] A per-anchor stroke width cannot blend a world width with a `{ px }` one (scour
+  core.domains.paths.anchors D8).** An anchor inserted between them (`carryWidths`) and a stroke tween
+  (`lerpVertexWidths`) drop the blend. Let a side carry a world part and a px part, resolved where `vertexHalfWidths` is
+  read. Closes when an anchor inserted halfway between a width-5 anchor and an inheriting one on a `{ px: 2 }` stroke
+  draws the halfway width at zoom 0.5, 1, and 4.
+
+- **(P2) [design] Path edit on a rounded path under a stretched or skewed pose shows the expanded corners as anchors
+  (scour core.domains.paths.anchors D13).** The first edit then loses the corners, and per-anchor widths, colors, and
+  constraints no longer match by index. Show the authored anchors carried through the pose, and read the drawn outline
+  separately. Closes when a rounded rect stretched 2:1 opens with its four anchors, moving one keeps the other three
+  corners and every per-anchor width, and undo restores it.
+
+- **(P3) [agent] A canvas mark target cannot export more than the rect its marks are placed in (scour
+  apps.guide-stoat.src.steps.34-lab-pages D13).** So the guide's route picture crops a box dragged past it. Let a target
+  name an export extent apart from its mark frame, which may depend on state. Closes when PNG and SVG exports of the
+  route with a box moved off each edge show both boxes and the whole route, and earlier marks keep their world positions.
