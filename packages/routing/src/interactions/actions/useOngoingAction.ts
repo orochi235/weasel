@@ -31,6 +31,13 @@ export interface OngoingAction<P = Record<string, unknown>> {
   cancel(): void;
 }
 
+/** Options for {@link useOngoingAction}. */
+export interface OngoingActionOptions {
+  /** The open edit ended by something other than this handle: the dispatcher (Escape, a tool switch), or another
+   *  control beginning the same action. */
+  onEnded?(): void;
+}
+
 /** What a control's edit is opened on: an action, in the registry in scope. */
 interface Source { id: string; reg: ActionsRegistry | null }
 
@@ -46,10 +53,13 @@ const sameSource = (a: Source, b: Source): boolean => a.id === b.id && a.reg ===
  * The returned object is stable for the life of the component. Its params are
  * typed by `actionId` as `ActionsRegistry.begin`'s are.
  */
-export function useOngoingAction<Id extends string>(actionId: Id): OngoingAction<InvokeParams<Id>> {
+export function useOngoingAction<Id extends string>(
+  actionId: Id, opts: OngoingActionOptions = {},
+): OngoingAction<InvokeParams<Id>> {
   const reg = useActionsRegistry();
   const regRef = useLatest<ActionsRegistry | null>(reg);
   const idRef = useLatest(actionId);
+  const onEnded = useLatest(opts.onEnded);
   const ctrlRef = useRef<(Source & { ctrl: UiOngoingControl<InvokeParams<Id>> }) | null>(null);
 
   const { edit, endFor } = useMemo(() => {
@@ -73,6 +83,12 @@ export function useOngoingAction<Id extends string>(actionId: Id): OngoingAction
       if (open?.ctrl.active) endFor('commit');
       const ctrl = now.reg?.begin(now.id as Id, params) ?? null;
       ctrlRef.current = ctrl ? { ...now, ctrl } : null;
+      ctrl?.onEnded(() => {
+        // This handle's own endings let go of the control first.
+        if (ctrlRef.current?.ctrl !== ctrl) return;
+        ctrlRef.current = null;
+        onEnded.current?.();
+      });
       return ctrl?.active ?? false;
     };
     const edit: OngoingAction<InvokeParams<Id>> = {
@@ -86,7 +102,7 @@ export function useOngoingAction<Id extends string>(actionId: Id): OngoingAction
       },
     };
     return { edit, endFor };
-  }, [regRef, idRef]);
+  }, [regRef, idRef, onEnded]);
 
   // The commit waits a microtask so that StrictMode's rehearsal unmount, which
   // remounts on the same source before then, does not end an edit opened in an effect.

@@ -31,13 +31,13 @@
   padding: 0 var(--wzl-space-3);
 }
 
-/* A pressed action keeps its accent fill under the pointer. */
+/* A pressed action keeps its accent fill under the pointer, held down or not. */
 .action:hover:not([disabled], [aria-disabled='true'], [aria-pressed='true']),
 .action[aria-expanded='true']:not([aria-pressed='true']) {
   background: var(--wzl-border);
 }
 
-.action:active:not([disabled], [aria-disabled='true']) {
+.action:active:not([disabled], [aria-disabled='true'], [aria-pressed='true']) {
   background: color-mix(in srgb, var(--wzl-border) 70%, transparent);
 }
 
@@ -64,13 +64,20 @@
 
 .action > svg {
   display: block;
+  flex: none;
 }
 
-/* A form's or a popover's row: its icon and label once, across the row, its label hidden or not. */
+/* A form's or a popover's row: its icon and label once, across the row, its label hidden or not. A label wider than
+   the row wraps, and the row grows to hold it. */
 .row {
   inline-size: 100%;
+  height: auto;
+  min-height: var(--wzl-field-h, var(--wzl-tb-height));
   padding: 0 var(--wzl-space-3);
   justify-content: flex-start;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
   border: 1px solid var(--wzl-border);
   background: var(--wzl-surface);
 }
@@ -109,7 +116,7 @@
   position: relative;
 }
 
-.tool:hover:not([disabled], [aria-disabled='true']) {
+.tool:hover:not([disabled], [aria-disabled='true'], [aria-current='true']) {
   background: var(--wzl-surface-hover);
   color: var(--wzl-fg);
 }

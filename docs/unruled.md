@@ -7574,3 +7574,27 @@ Calls the lanes made without a ruling:
   it has no grid, since `regionAt` answers that region. Drawing both grids over each other was the alternative.
   `GridCell` gained `outline` and `holes`, in world units, so a highlighted cell is cut as its lattice is, on the root
   too (`guides.grid~b1` D8, D11, D12).
+
+## Audit scour fix 1475 (2026-12-24): action buttons, bars, and settings
+
+- 2026-12-24 (the ruling's direction, minor changeset): outside dispatch, an `eligible` rule is asked in the view the
+  run would take, an action's tunings included, as `enabled` already was. `trigger`, `begin`, `preview`, the last
+  operation's rerun, buttons, palette rows, and menu rows all read it so. A tuning's thunk that throws names no view
+  (ui.components.actions~b1 D24).
+- 2026-12-24 (the ruling's direction): one edit of a `useActionEdit` control drives at most one run of its action. A
+  change of actions registry cancels the run, as a change of `actionId` does. A run ended by anything else (Escape, a
+  tool switch, another control beginning the action) ends the control's edit, and `shown` returns to `value` at once. A
+  refused first preview refuses the edit to its end, even if the action could run by then. `useOngoingAction` still
+  reopens on the next input for its other callers (ui.components.actions~b1 D28, D29, D35).
+- 2026-12-24 (the fixer's call, minor changeset): `useOngoingAction` takes `onEnded`, and `UiOngoingControl` has an
+  `onEnded(listener)`, the first told only of an ending its caller did not make, the second of any. `MenuSources.begin` asks only for `end` of
+  what it is handed (ui.components.actions~b1 D29).
+- 2026-12-24 (the ruling's direction, minor changeset): an `ActionButton`'s preview follows from whether the button is
+  near, offers one, and has not been pressed since the last arrival, checked after every commit. `previewOf` is a new
+  prop naming what is previewed, compared by value; a new `preview` function alone never restarts one. A press on a
+  button that could not run counts as a press (ui.components.actions~b1 D22, D27).
+- 2026-12-24 (the fixer's call, minor changeset): `ActionScope.target()` answers which scope an action runs in now, as
+  part of `previewOf`: a shared toolbar's registry stays the same object as another canvas turns active
+  (ui.components.actions~b1 D27).
+- 2026-12-24 (the fixer's call): a touch shows no `ActionButton` preview, nor does the focus its tap brings. Focus from
+  anything else does (ui.components.actions~b1 D32).

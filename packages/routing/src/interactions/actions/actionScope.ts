@@ -8,8 +8,10 @@ export interface ActionScope {
   /** The deps `a` is asked and run with there. */
   depsOf(a: Action): ActionDeps;
   /** Whether `a`'s `eligible` rule lets it run there now, read through that scope's `ruleCtx` dep and asked about the
-   *  view `viewId`, where given: the one the run's params name. */
+   *  view `viewId`, where given: the one a run would take, from `eligibleViewFor`. */
   eligibleNow(a: Action, viewId?: string | null): boolean;
+  /** Which scope that is now, to compare by identity: another object once another scope turns active. */
+  target(): object;
 }
 
 /** The scope `registry` runs an action from, so chrome listing its actions asks each one as `trigger` would: `null`

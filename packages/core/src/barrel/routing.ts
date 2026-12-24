@@ -18,7 +18,7 @@ export type { ActionUnavailable, ActionVariant, Carried } from '@weasel-js/routi
 // --- Actions registry -----------------------------------------------------
 export { ActionsProvider, InputScope, useYoke, Yoke, useActionsRegistry, useAction, useOngoingAction, useOpenKeymap } from '@weasel-js/routing/react';
 export { useLatest } from '@weasel-js/react';
-export type { OngoingAction } from '@weasel-js/routing/react';
+export type { OngoingAction, OngoingActionOptions } from '@weasel-js/routing/react';
 export { useMenuHost, useMenus } from '@weasel-js/routing/react';
 export type { MenuDef, MenuHit, MenuHost, MenuOpenRequest, MenuSources, MenuCustomAt, MenuAccess, OpenMenu } from '@weasel-js/routing';
 export { resolveSchemaMenu } from '@weasel-js/routing';

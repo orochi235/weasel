@@ -1,6 +1,6 @@
 import {
-  checkEnabled, createActionDeps, eligibleNow, type ActionDeps, type ActionEnabledResult, type ActionItem, type DepRegistry,
-  type ImmediateParams,
+  createActionDeps, eligibleNow, eligibleViewFor, enabledFor, type ActionDeps, type ActionEnabledResult, type ActionItem,
+  type DepRegistry,
 } from '@weasel-js/routing';
 import type { ActionScope } from '@weasel-js/routing/react';
 
@@ -11,16 +11,15 @@ export function itemDepsFor(item: ActionItem, scope: ActionScope | null, depReg:
   return depReg ? createActionDeps(item.action, depReg) : {};
 }
 
-/** Whether `item`'s `eligible` rule lets it run now, in the view its params name, if any, read where
- *  {@link itemDepsFor} reads its deps. */
+/** Whether `item`'s `eligible` rule lets it run now, asked as the registry's `trigger` asks it: in the view its params
+ *  or its action's tunings name, if any, read where {@link itemDepsFor} reads its deps. */
 export function itemEligibleFor(item: ActionItem, scope: ActionScope | null, depReg: DepRegistry | null): boolean {
-  const { viewId } = (item.params ?? {}) as ImmediateParams;
+  const viewId = eligibleViewFor(item.action, item.params);
   return scope ? scope.eligibleNow(item.action, viewId) : eligibleNow(item.action, depReg?.get('ruleCtx'), viewId);
 }
 
-/** Whether `item` can run, asked as the registry's `trigger` asks it: at the world point and in the view its params
- *  carry, if any. */
+/** Whether `item` can run, asked as the registry's `trigger` asks it: at the world point and in the view its params or
+ *  its action's tunings carry, if any. */
 export function itemEnabledFor(item: ActionItem, deps: ActionDeps): ActionEnabledResult {
-  const given = item.params as ImmediateParams | undefined;
-  return checkEnabled(item.action, deps, given?.world, item.params, given?.viewId);
+  return enabledFor(item.action, deps, item.params);
 }

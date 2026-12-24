@@ -190,6 +190,7 @@ export {
 export type { ToolOffhandBindingSpec } from './interactions/actions/toolOffhand';
 export { BETWEEN_GESTURES } from './interactions/actions/betweenGestures';
 export { eligibleNow } from './interactions/dispatcher/ranking';
+export { eligibleViewFor, enabledFor } from './interactions/actions/runGates';
 
 // ─── dispatcher ───────────────────────────────────────────────────────────
 export {

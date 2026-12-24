@@ -104,12 +104,16 @@ export interface KeyReach {
  *  - `active` is false once the handle has ended, whether through `end` or
  *    by the dispatcher (`cancelAll`, or a later `beginUiOngoing` for the same
  *    action). `update` and `end` do nothing from then on.
+ *  - `onEnded(listener)` tells `listener` once the handle has ended, whichever
+ *    way it did, before the action's own `onEnd` runs. A handle already ended
+ *    tells nothing.
  */
 export interface UiOngoingControl<P = Record<string, unknown>> {
   readonly gestureId: string;
   readonly active: boolean;
   update(params?: P): void;
   end(reason: 'commit' | 'cancel'): void;
+  onEnded(listener: () => void): void;
 }
 
 /** What `Dispatcher.beginUiOngoing` starts: an ongoing action and the deps it runs with. */
