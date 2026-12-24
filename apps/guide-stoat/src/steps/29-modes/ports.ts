@@ -2,7 +2,7 @@ import {
   ellipsePath, rotatedRectCorners, worldPoseOf,
   type DrawCommand, type NodeId, type RectPose, type Scene, type SceneNode,
 } from '@weasel-js/core';
-import type { PathData } from './document';
+import { isConnector, type PathData } from './document';
 
 type At = { x: number; y: number };
 
@@ -22,11 +22,12 @@ const RADIUS = 5;
 export const PORT_FILL = '#f59e0b';
 const PORT_EDGE = '#78350f';
 
-/** The shapes that offer ports: every node with a fill. A connector has none. */
+/** The shapes that offer ports: every node with a fill that is not a connector. A drawing with no fill, or a
+ *  group, offers none. */
 export function shapesOf<TLayer extends string>(
   scene: PortsScene<TLayer>,
 ): readonly SceneNode<PathData, TLayer, RectPose>[] {
-  return scene.renderOrderNodes().filter((node) => node.data.fill != null);
+  return scene.renderOrderNodes().filter((node) => node.data.fill != null && !isConnector(node));
 }
 
 // --8<-- [start:ports-of]

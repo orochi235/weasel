@@ -217,3 +217,27 @@ it('keeps the history list in reach in a short frame', async () => {
   frame.scrollTop = frame.scrollHeight;
   expect(list.getBoundingClientRect().bottom).toBeLessThanOrEqual(frame.getBoundingClientRect().bottom);
 });
+
+it('counts neither an open path nor a group as a connector', async () => {
+  const { click, press, current, status, entries, canvas, view } = await mount();
+  fireEvent.click(view.getByRole('button', { name: 'Pen' }));
+  await expect.poll(() => current('Pen')).toBe(true);
+  click({ x: 230, y: 30 });
+  // Far enough from the first press, in place and in time, not to read as a double click.
+  click({ x: 330, y: 60 });
+  canvas.focus();
+  fireEvent.keyDown(canvas, { key: 'Enter' });
+  await expect.poll(() => entries().length).toBe(2);
+  expect(status('Connectors')).toBe('1');
+
+  fireEvent.click(view.getByRole('button', { name: 'Select' }));
+  await expect.poll(() => current('Select')).toBe(true);
+  canvas.focus();
+  const mod = /Mac/.test(navigator.platform) ? { metaKey: true } : { ctrlKey: true };
+  fireEvent.keyDown(canvas, { key: 'a', code: 'KeyA', ...mod });
+  fireEvent.keyDown(canvas, { key: 'g', code: 'KeyG', ...mod });
+  await expect.poll(() => entries().at(-1)).toMatch(/^Group/);
+  expect(status('Connectors')).toBe('1');
+  await press('Undo');
+  expect(status('Connectors')).toBe('1');
+});

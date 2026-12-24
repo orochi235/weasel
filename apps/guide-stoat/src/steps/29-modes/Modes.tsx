@@ -15,7 +15,7 @@ import { ToolPalette } from '@weasel-js/ui/components/ToolPalette';
 import { kitIcons } from '@weasel-js/ui-canvas/kit-icons';
 import { ActionButton } from './ActionButton';
 import { connectPreset } from './connect';
-import { INITIAL, type PathData } from './document';
+import { INITIAL, isConnector, type PathData } from './document';
 import { HistoryPanel } from './HistoryPanel';
 import { icon } from '../../icons.gen';
 import { ModeReadout } from './ModeReadout';
@@ -89,7 +89,7 @@ function ModesEditor() {
   const tintLayer = useMemo(() => createWorkspaceTintLayer({ registry }), [registry]);
   // --8<-- [end:scoping]
 
-  const connectors = scene.renderOrderNodes().filter((node) => node.data.fill == null).length;
+  const connectors = scene.renderOrderNodes().filter(isConnector).length;
   // --8<-- [start:mode-bar]
   return (
     <div className="modes">

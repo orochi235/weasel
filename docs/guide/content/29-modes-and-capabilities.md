@@ -222,7 +222,11 @@ The example is a side example: a step of its own, off the line of Stoat, that th
 their preset, `ports.ts` where the ports are, and `scope.ts` what each mode leaves in scope. `Modes.tsx` mounts
 them, with the status strip of `ModeReadout.tsx` and the history list of `HistoryPanel.tsx`.
 
-A port is not a node. Every shape with a fill offers one at the middle of each side of its box, computed from
+`document.ts` marks a connector with `connector: true` in its data, the opening one and each one connect mode adds, and
+the count in the status strip reads that mark. A missing fill would not tell a connector from an open path drawn with
+the pen.
+
+A port is not a node. Every shape with a fill, connectors aside, offers one at the middle of each side of its box, computed from
 where the shape is drawn now, so the document holds nothing that normal mode would have to hide:
 
 ```ts
