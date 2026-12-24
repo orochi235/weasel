@@ -28,8 +28,7 @@ const Scallops: EffectModule<BadgeScallopsEffectParams> = {
     const localR = bumpRadius(sr, cfg.irregularity, index, totalCss / N);
     if (Math.abs(ds) > localR) return { dx: 0, dy: 0 };
     // Half-circle outward: peak at ds=0 = localR; zero at ±localR.
-    const t = (ds + localR) / (2 * localR);
-    const disp = localR * Math.sin(Math.PI * t) * mask;
+    const disp = Math.sqrt(Math.max(0, localR * localR - ds * ds)) * mask;
     const pt = perimeterAt(s);
     return { dx: pt.nx * disp, dy: pt.ny * disp };
   },

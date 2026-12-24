@@ -6,6 +6,7 @@ import Aqua from './Aqua';
 import Bevel from './Bevel';
 import Bevel2 from './Bevel2';
 import Bites from './Bites';
+import { bumpRadius } from './bumps';
 import Metal from './Metal';
 import Outline from './Outline';
 import Perforations from './Perforations';
@@ -110,18 +111,35 @@ describe('a bevel', () => {
 const line = (s: number): PerimeterPoint => ({ x: s, y: 0, nx: 0, ny: -1 });
 
 describe('an irregular bump', () => {
-  for (const [name, effect, params] of [
-    ['bites', Bites, { biteRadius: 4, biteSpacing: 8.5, irregularity: 1 }],
-    ['scallops', Scallops, { scallopRadius: 4, scallopSpacing: 8.5, irregularity: 1 }],
-  ] as const) {
-    it(`${name} meets its neighbor at the outline between them`, () => {
-      const totalCss = 200;
-      const at = (s: number) => (effect as EffectModule<object>).offsetAt!(s, { params, phase: 0, totalCss, perimeterAt: line }).dy;
-      let worst = 0;
-      for (let s = 0; s < totalCss; s += 0.01) worst = Math.max(worst, Math.abs(at(s + 0.01) - at(s)));
-      expect(worst).toBeLessThan(0.1);
-    });
-  }
+  it('bites meets its neighbor at the outline between them', () => {
+    const totalCss = 200;
+    const params = { biteRadius: 4, biteSpacing: 8.5, irregularity: 1 };
+    const at = (s: number) => Bites.offsetAt!(s, { params, phase: 0, totalCss, perimeterAt: line }).dy;
+    let worst = 0;
+    for (let s = 0; s < totalCss; s += 0.01) worst = Math.max(worst, Math.abs(at(s + 0.01) - at(s)));
+    expect(worst).toBeLessThan(0.1);
+  });
+
+  it('scallops returns to the outline at each end of every scallop', () => {
+    const totalCss = 200;
+    const params = { scallopRadius: 4, scallopSpacing: 8.5, irregularity: 1 };
+    const at = (s: number) => Scallops.offsetAt!(s, { params, phase: 0, totalCss, perimeterAt: line }).dy;
+    const N = Math.floor(totalCss / 8.5);
+    const step = totalCss / N;
+    for (let k = 0; k < N; k++) {
+      const r = bumpRadius(4, 1, k, step);
+      for (const side of [-1, 1]) expect(Math.abs(at(k * step + side * r * 0.99999))).toBeLessThan(0.05);
+    }
+  });
+});
+
+describe('scallops', () => {
+  it('draws each scallop as a half-circle of its radius', () => {
+    const params = { scallopRadius: 5, scallopSpacing: 12 };
+    const at = (s: number) => Scallops.offsetAt!(s, { params, phase: 0, totalCss: 120, perimeterAt: line }).dy;
+    expect(-at(2.5)).toBeCloseTo(Math.sqrt(25 - 2.5 * 2.5));
+    expect(-at(0)).toBeCloseTo(5);
+  });
 });
 
 const circle = (r: number) => (s: number): PerimeterPoint => {

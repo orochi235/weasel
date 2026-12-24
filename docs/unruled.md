@@ -7655,3 +7655,6 @@ Calls the lanes made without a ruling:
 - 2026-12-24 (the ruling's direction, scour fix 1665): a `metal` Badge effect multiplies `bezelAlpha` and `rimAlpha`
   by `specularity`, as its docs say, so 0 draws neither stroke and the default 0.6 draws both lighter than before.
   Keeping the old floors of 40% and 60% and rewriting the docs to match was the alternative.
+- 2026-12-24 (the ruling's direction, scour fix 1665): a `scallops` Badge effect, and the `scalloped` shape drawn with
+  it, bows each scallop out as a half-circle of `scallopRadius`, meeting the outline square at its ends, where it had
+  drawn a sine lobe. Keeping the sine lobe and correcting the comment that called it a half-circle was the alternative.
