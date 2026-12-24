@@ -9,7 +9,11 @@ import { StoryGlobalsContext } from './StoryGlobalsContext';
 import { createTrialFrames, TrialFramesContext } from './trialFrames';
 import { TrialHost } from './TrialHost';
 
+const persisted = vi.hoisted(() => ({ value: {} as Record<string, string> }));
+vi.mock('./cssVars/overrides', () => ({ useCssOverrides: () => [persisted.value] }));
+
 afterEach(() => {
+  persisted.value = {};
   for (const el of Array.from(document.head.querySelectorAll('[data-fg-globals], [data-fg-overrides]'))) el.remove();
 });
 
@@ -73,7 +77,7 @@ describe('TrialHost', () => {
     expect(document.head.querySelector('style[data-fg-globals]')).toBeNull();
   });
 
-  it('connects itself to the trial registry: audits answer directly, vars.set overrides on the host', async () => {
+  it('connects itself to the trial registry: audits answer directly', async () => {
     const frames = createTrialFrames();
     render(
       <TrialFramesContext.Provider value={frames}>
@@ -87,14 +91,37 @@ describe('TrialHost', () => {
     const frame = frames.get('t1');
     expect(frame.send).not.toBeNull();
     expect(frame.audit).not.toBeNull();
-
-    act(() => frame.send!({ type: 'vars.set', name: '--fg-t-host', value: 'blue' }));
-    const rule = document.head.querySelector('style[data-fg-overrides]')?.textContent ?? '';
-    expect(rule).toContain(`[data-fg-host="t1"]`);
-    expect(rule).toContain('--fg-t-host: blue;');
   }, 20_000);
 
-  it('sends vars.set to the override rule in place after the setup replaces its cssVarsScope', async () => {
+  it('follows the trial’s overrides as they change, reporting its vars again for each', async () => {
+    const frames = createTrialFrames();
+    const tree = () => (
+      <TrialFramesContext.Provider value={frames}>
+        <TrialIdContext.Provider value="t1">
+          <TrialHost layout="padded" setup={{}} config={{}}>
+            {() => <p style={{ color: 'var(--fg-t-host)' }}>Hi</p>}
+          </TrialHost>
+        </TrialIdContext.Provider>
+      </TrialFramesContext.Provider>
+    );
+    const { rerender } = render(tree());
+    const reported = () => frames.get('t1').vars.find((v) => v.name === '--fg-t-host');
+    await waitFor(() => expect(reported()?.overridden).toBe(false));
+    const rule = () => document.head.querySelector('style[data-fg-overrides]')?.textContent ?? '';
+
+    persisted.value = { '--fg-t-host': 'blue' };
+    act(() => rerender(tree()));
+    expect(rule()).toContain('[data-fg-host="t1"]');
+    expect(rule()).toContain('--fg-t-host: blue;');
+    expect(reported()?.overridden).toBe(true);
+
+    persisted.value = {};
+    act(() => rerender(tree()));
+    expect(rule()).toBe('');
+    expect(reported()?.overridden).toBe(false);
+  }, 20_000);
+
+  it('keeps the overrides in force after the setup replaces its cssVarsScope, and follows them there', () => {
     const frames = createTrialFrames();
     const at = (cssVarsScope: string) => (
       <TrialFramesContext.Provider value={frames}>
@@ -105,14 +132,17 @@ describe('TrialHost', () => {
         </TrialIdContext.Provider>
       </TrialFramesContext.Provider>
     );
+    persisted.value = { '--fg-t-kept': 'red' };
     const { rerender } = render(at(':root'));
     rerender(at('.story'));
-    act(() => frames.get('t1').send!({ type: 'vars.set', name: '--fg-t-host', value: 'blue' }));
+    persisted.value = { ...persisted.value, '--fg-t-host': 'blue' };
+    rerender(at('.story'));
     const rules = Array.from(document.head.querySelectorAll('style[data-fg-overrides]'), (el) => el.textContent ?? '');
     expect(rules).toHaveLength(1);
     expect(rules[0]).toContain(':is(.story)');
+    expect(rules[0]).toContain('--fg-t-kept: red;');
     expect(rules[0]).toContain('--fg-t-host: blue;');
-  }, 20_000);
+  });
 
   it('audits with the page-level rules off, since the story is one box on a page of many', async () => {
     const frames = createTrialFrames();

@@ -13,6 +13,8 @@ import {
 } from '../protocol/messages';
 import type { IndexEntry } from '../story/types';
 import type { AnswerBook } from './answers';
+import { changedOverrides } from './cssVars/changedOverrides';
+import type { CssOverrides } from './cssVars/overrides';
 import { isForgePath, storyConfig } from './globals';
 import { forgetFrameScroll, reportFrameScroll } from './loupe/frameScroll';
 import { type FrameReady, readyKey } from './readyKey';
@@ -50,6 +52,8 @@ export interface Link {
   awaiting: string | null;
   /** What the frame holds, from `init` on — the story's config without the trial's pins; null until then. */
   sent: { config: unknown; state: unknown; globals: StoryGlobals } | null;
+  /** The CSS variable overrides the frame holds, from its `ready` on; null until then. */
+  overrides: CssOverrides | null;
   /** `init`, `config`, `state` and `globals` messages sent; a render fault's `seq` counts the same messages. */
   inputs: number;
   /** Takes this link's channel out of the trial's frame registry. */
@@ -121,6 +125,13 @@ export function sendInputs(current: Link, sent: NonNullable<Link['sent']>, next:
   return current.inputs !== before;
 }
 
+/** Sends the frame each override in `next` that differs from what it holds. A frame not `ready` yet takes them all then. */
+function sendOverrides(current: Link, next: CssOverrides): void {
+  if (current.overrides === null) return;
+  for (const [name, value] of changedOverrides(current.overrides, next)) current.channel.send({ type: 'vars.set', name, value });
+  current.overrides = next;
+}
+
 /** What a link reads of its view as each message arrives: always the view's last commit. */
 export interface FrameLinkLatest {
   entry: IndexEntry;
@@ -129,7 +140,7 @@ export interface FrameLinkLatest {
   onReady: (entry: IndexEntry, ready: FrameReady) => void;
   descriptionKey: string | null;
   globals: StoryGlobals;
-  overrides: Readonly<Record<string, string>>;
+  overrides: CssOverrides;
   lab: LabContextValue;
 }
 
@@ -150,6 +161,7 @@ export interface FrameLinkOptions {
   config: unknown;
   state: unknown;
   globals: StoryGlobals;
+  overrides: CssOverrides;
   descriptionKey: string | null;
 }
 
@@ -167,9 +179,8 @@ function receive(deps: LinkDeps, current: Link, msg: FromFrame): void {
     case 'ready': {
       clearTimeout(current.timer);
       setStatus(deps, current, { kind: 'ready' });
-      for (const [name, value] of Object.entries(latestRef.current.overrides)) {
-        current.channel.send({ type: 'vars.set', name, value });
-      }
+      current.overrides ??= {};
+      sendOverrides(current, latestRef.current.overrides);
       // A copy renders a story its trial's instrument already describes.
       if (copy) {
         init(current);
@@ -282,6 +293,7 @@ function openLink(deps: LinkDeps, link: RefObject<Link | null>, frame: HTMLIFram
     timer,
     awaiting: null,
     sent: null,
+    overrides: null,
     inputs: 0,
     disconnect,
     pending: waiting,
@@ -305,7 +317,7 @@ export function useFrameLink(opts: FrameLinkOptions): {
   adopt(adopted: Link): void;
   link: RefObject<Link | null>;
 } {
-  const { latest: latestRef, src, trialId, frames, host, setFault, setPending, copy, config, state, globals, descriptionKey } = opts;
+  const { latest: latestRef, src, trialId, frames, host, setFault, setPending, copy, config, state, globals, overrides, descriptionKey } = opts;
   const link = useRef<Link | null>(null);
 
   const init = useCallback((current: Link): void => {
@@ -326,6 +338,10 @@ export function useFrameLink(opts: FrameLinkOptions): {
     const paintedWhileFaulted = adopted.status.kind === 'faulted' && adopted.status.paintedWhileFaulted;
     setPending(!hasRendered(adopted.status) && !paintedWhileFaulted);
   };
+
+  useEffect(() => {
+    if (link.current) sendOverrides(link.current, overrides);
+  }, [overrides]);
 
   useEffect(() => {
     const current = link.current;

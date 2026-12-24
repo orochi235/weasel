@@ -59,9 +59,9 @@ export interface VarsHistory {
 
 /**
  * The undo history of the CSS variable edits of the trial this is rendered inside, kept with the trial so it
- * outlives a reload. `apply` puts a state in force, given the one it replaces.
+ * outlives a reload. `apply` puts a state in force.
  */
-export function useVarsHistory(state: VarsState, apply: (from: VarsState, to: VarsState) => void): VarsHistory {
+export function useVarsHistory(state: VarsState, apply: (to: VarsState) => void): VarsHistory {
   const trialId = useTrialId();
   const [stored, setStored] = usePersistedState<SerializedHistory | null>('fg-css-vars-history', null, { scope: 'trial' });
   const rendered = useLatest(state);
@@ -78,9 +78,8 @@ export function useVarsHistory(state: VarsState, apply: (from: VarsState, to: Va
   const muted = useRef(false);
   const emit = (to: VarsState) => {
     if (muted.current || records.closed()) return;
-    const from = current();
     ahead.current = to;
-    latestApply.current(from, to);
+    latestApply.current(to);
     records.wrote();
   };
   const previews = usePreviews(current, emit);
@@ -169,7 +168,6 @@ export function useVarsHistory(state: VarsState, apply: (from: VarsState, to: Va
         }
       }
       if (previewed) previews.rebase(next);
-      // Straight to `shown`: going by `back` would clear an edit made since from the frame, then put it back.
       emit(shown);
       keep();
     },

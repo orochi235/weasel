@@ -16,7 +16,7 @@ const fontSteps = (scaleValuesFor('font', fontScale) ?? []).map(([name]) => name
 async function mount(count: number, settings: { history?: { coalesceMs: number } } = {}) {
   const edits: VarsEdits[] = [];
   function Probe({ at }: { at: number }) {
-    edits[at] = useVarsEdits(null);
+    edits[at] = useVarsEdits();
     return null;
   }
   const wrap = (children: ReactNode) => (
@@ -40,11 +40,8 @@ const without = (...names: string[]) => (state: VarsState): VarsState => ({
 /** One view of trial `t1`, which `show` mounts and unmounts. */
 async function mountHidable() {
   const edits: VarsEdits[] = [];
-  const sent: string[] = [];
   function Probe({ at }: { at: number }) {
-    edits[at] = useVarsEdits((msg) => {
-      if (msg.type === 'vars.set') sent.push(`${msg.name}=${msg.value}`);
-    });
+    edits[at] = useVarsEdits();
     return null;
   }
   const storage = createMemoryAdapter();
@@ -55,7 +52,7 @@ async function mountHidable() {
   );
   const { rerender } = render(tree(0));
   await waitFor(() => expect(edits[0]).toBeDefined());
-  return { edits, sent, show: (at: number | null) => rerender(tree(at)) };
+  return { edits, show: (at: number | null) => rerender(tree(at)) };
 }
 
 describe('useVarsEdits', () => {
@@ -109,7 +106,7 @@ describe('useVarsEdits', () => {
   it('reaches the trial’s live view from one that unmounted, as a save that lands after a remount does', async () => {
     const edits: VarsEdits[] = [];
     function Probe({ at }: { at: number }) {
-      edits[at] = useVarsEdits(null);
+      edits[at] = useVarsEdits();
       return null;
     }
     const storage = createMemoryAdapter();
@@ -138,7 +135,7 @@ describe('useVarsEdits', () => {
 
 describe('a save landing once its view is gone', () => {
   it('takes what it wrote out of the trial as it stands, keeping an edit made in a view since hidden too', async () => {
-    const { edits, sent, show } = await mountHidable();
+    const { edits, show } = await mountHidable();
     act(() => edits[0]!.write([{ name: '--wzl-a', value: 'red' }]));
     await act(async () => {});
     const gone = edits[0]!.history;
@@ -150,7 +147,6 @@ describe('a save landing once its view is gone', () => {
     show(null);
 
     act(() => gone.settle(before, without('--wzl-a')));
-    expect(sent.at(-1)).toBe('--wzl-a=null');
     show(2);
     expect(edits[2]!.overrides).toEqual({ '--wzl-b': 'blue' });
     act(() => edits[2]!.history.step('undo'));

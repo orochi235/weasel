@@ -30,7 +30,7 @@ describe('watchCssVars', () => {
     watch.scan();
     overrides.set('--fg-t-accent', 'red');
     accent = 'red';
-    watch.revise('--fg-t-accent');
+    watch.revise(['--fg-t-accent']);
     expect(reports.at(-1)).toEqual([
       { name: '--fg-t-accent', value: 'red', overridden: true, used: false },
       { name: '--fg-t-focus', value: 'red', overridden: false, used: false },
