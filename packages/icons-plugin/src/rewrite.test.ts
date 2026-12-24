@@ -155,6 +155,13 @@ describe('rewriteIconCalls on imports it cannot follow', () => {
     expect(collectIconRefs(rewriteIconCalls(src, 'n.ts', ns)!.code, 'n.ts').sort()).toEqual(['core:bang', 'core:paren']);
   });
 
+  it('rewrites a call through any type-only wrapper around its callee or its argument', () => {
+    const wrap = (e: string) => [`(${e})`, `${e}!`, `(${e} as any)`, `(${e} satisfies any)`, `(<any>${e})`, `(${e}<'x'>)`];
+    for (const call of [...wrap('icon').map((c) => `${c}('x')`), ...wrap(`'x'`).slice(0, 5).map((a) => `icon(${a})`), `icon('x' as const)`]) {
+      expect(collectIconRefs(rewriteIconCalls(`import { icon } from './icons.gen';\nconst a = ${call};\n`, 'n.ts', ns)!.code, 'n.ts'), call).toEqual(['core:x']);
+    }
+  });
+
   it('says nothing about a type-only re-export', () => {
     expect(warned(`export type { CoreIconName } from './icons.gen';\n`)).toBe('');
   });

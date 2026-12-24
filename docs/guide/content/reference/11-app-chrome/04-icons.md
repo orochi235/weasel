@@ -264,7 +264,7 @@ kind of file, may hold JSX, and esbuild's `loader` option decides how a module i
 
 | Written as | Result |
 |---|---|
-| `icon('x')`, `` icon(`x`) `` with no substitution | Rewritten. |
+| `icon('x')`, `` icon(`x`) `` with no substitution | Rewritten, through parentheses or a type assertion on either side of the call (`icon('x' as const)`). |
 | `icon(name)` with a computed name | Left as a call; the build warns with a count. The glyph resolves only from a loaded variant. |
 | `icon` used other than as a direct call (`names.map(icon)`) | Not rewritten; the build warns. |
 | A namespace import, a default import, a dynamic `import()`, `require`, or a re-export of `icon` from an `icons.gen` module | Not followed; the build warns. |

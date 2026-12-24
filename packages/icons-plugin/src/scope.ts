@@ -121,10 +121,25 @@ function jsxReference(name: Node): Node | undefined {
 const LABELED = new Set(['LabeledStatement', 'BreakStatement', 'ContinueStatement']);
 const one = (key: string): ReadonlySet<string> => new Set([key]);
 
-/** The identifier a callee names through any parentheses and non-null assertions around it. */
+const ERASED = new Set([
+  'ParenthesizedExpression',
+  'TSNonNullExpression',
+  'TSAsExpression',
+  'TSSatisfiesExpression',
+  'TSTypeAssertion',
+  'TSInstantiationExpression',
+]);
+
+/** The expression under every wrapper around `node` that compiling leaves no trace of: parentheses, assertions and type arguments. */
+export function unwrapped<N extends { readonly type: string }>(node: N): N {
+  let n = node;
+  while (ERASED.has(n.type)) n = (n as N & { readonly expression: N }).expression;
+  return n;
+}
+
+/** The identifier a callee names, through what {@link unwrapped} takes off. */
 function calleeName(callee: Node): string | undefined {
-  let n = callee;
-  while (n.type === 'ParenthesizedExpression' || n.type === 'TSNonNullExpression') n = n.expression as Node;
+  const n = unwrapped(callee);
   return n.type === 'Identifier' ? (n.name as string) : undefined;
 }
 

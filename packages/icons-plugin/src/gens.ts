@@ -3,7 +3,7 @@ import { isAbsolute } from 'node:path';
 import type { ImportDeclaration, ParseResult } from 'oxc-parser';
 import { unescape } from './literal.ts';
 import { parseModule, type Lang } from './parse.ts';
-import { unshadowedUses } from './scope.ts';
+import { unshadowedUses, unwrapped } from './scope.ts';
 import { genFile } from './tables.ts';
 import { walk } from './walk.ts';
 
@@ -17,10 +17,10 @@ export interface Node {
   readonly [key: string]: unknown;
 }
 
-/** The string a call's lone argument spells, when it is a literal. */
+/** The string a call's lone argument spells, when it is a literal, asserted to a type or not. */
 export function literalArg(args: readonly Node[]): string | undefined {
-  const [arg] = args;
-  if (args.length !== 1 || !arg) return undefined;
+  if (args.length !== 1) return undefined;
+  const arg = unwrapped(args[0]!);
   if (arg.type === 'Literal' && typeof arg.value === 'string') return arg.value;
   const quasis = arg.quasis as { value: { cooked: string | null } }[] | undefined;
   if (arg.type === 'TemplateLiteral' && quasis?.length === 1) return quasis[0]!.value.cooked ?? undefined;

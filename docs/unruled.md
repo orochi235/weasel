@@ -2131,7 +2131,8 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   transformed in, so `virtual:weasel-icons/all` lists them in that order; the build path sorts by module id.
 - 2026-11-20 (my call, audit round 50): icons-plugin warns on an imported `icon` used other than as a direct call
   (`list.map(icon)`, `const f = icon`, a tagged template) rather than failing the build; `icon!('x')` and `(icon)('x')`
-  are rewritten as calls. In dev, a regenerated table's new glyphs reload every loaded variant, and a glyph it drops
+  are rewritten as calls, as are (2026-12-24, scour fix 1558) `(icon as T)('x')`, `icon('x' as const)`, and every other
+  wrapper compiling erases. In dev, a regenerated table's new glyphs reload every loaded variant, and a glyph it drops
   stays until a restart. `weaselIcons.vite()`, `.rollup()` and `.rolldown()` return two plugins, the second ordered
   `post` to read modules another plugin compiles to JS.
 - 2026-11-23 (my call, audit round 78): icons-plugin fails the build, and a dev server's start, on a table whose
