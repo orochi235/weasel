@@ -4,6 +4,70 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
+## The prefs schema on its own, and a quantity kind (2026-12-24, msb account, from 15:56 EST): in flight
+
+Worktree `.claude/worktrees/prefs-kernel`, branch `worktree-prefs-kernel`. `git log --oneline main..worktree-prefs-kernel`
+lists its commits. Nothing is pushed. Delete this section when the branch merges.
+
+Mike, word for word, in order:
+
+- 15:56 "how hard would it be to chisel the prefs schema stuff into its own standalone repo and just import that? it seems widely applicable enough outside of weasel's scope to make sense"
+- 16:07 "that's messy if quantity, history and storage have to go with it", then "registry too"
+- 16:08 "ok let's do that" (to: first make the schema core dependency-free inside weasel, and split the repo later)
+- 16:10 "we should still be able to pass things like quantity through as a pref type, right?"
+- 17:02 "go" (to the design below)
+
+**The design Mike approved.** `@weasel-js/prefs-kernel` (a placeholder name) takes nearly all of `prefs-schema`'s source and
+has no runtime dependencies; it is what would become the separate repo. `@weasel-js/prefs-schema` keeps its name and
+exports, and binds weasel's units, colors, and icons. The kernel builds in only the plain kinds. A layer above adds a kind
+with its value type, stored-value check, condition tests, and form layout; `prefs-schema` adds `color`, `paint`, and a new
+`quantity` that way, with a form control, and an app could add `date`. Code that asked "is this built in?" asks "is this
+known?". Existing schemas work as written. The store in `prefs` stays out of it. Mike does the new package's first npm
+publish, before the next weasel release.
+
+**Done when:** the kernel builds and passes its tests with no weasel dependency; a check enforces that; `prefs-schema`'s
+existing tests pass unchanged; `repairPrefValue`, which runs on every read, is benchmarked before and after. The work goes
+as far as ready for the next batch. If the type slots do not survive the `.d.ts` build, stop and tell Mike.
+
+**Calls made since, to put in the report:**
+
+- Kinds live in a global registry (`registerPrefKind`, in `prefs-kernel/src/kinds.ts`), after I had told Mike there would
+  not be one. Low-level kernel functions need a kind's check, its nullness, and whether it is opaque.
+- `prefs-schema` therefore declares `sideEffects`, so a bundler keeps the registrations.
+- The slots are interfaces in the kernel's `index.ts` (`PrefHostTypes`, `PrefHostKinds`), filled by module augmentation in
+  `prefs-schema/src/kinds.ts`. An app adding a kind's type must be able to resolve `@weasel-js/prefs-kernel`.
+- The kernel inlines `@weasel-js/registry` at build (`inlineRegistry`), and keeps its own copy of quantity's number
+  formatting in `numbers.ts`, held equal by `prefs-schema/src/unit.drift.pbt.test.ts`.
+- One existing assertion changed: the kind list in `prefs-schema`'s `schema.test.ts` gained `'quantity'`. The other tests
+  that stayed there had only their imports rewritten.
+- A quantity's `min` and `max` are in its base unit, conditions compare the base unit, and picking another unit keeps the
+  amount. A bare number stays bare while it is in the base unit. CSS leaves out a quantity whose unit CSS lacks.
+
+**State.** The split, the quantity kind, its control, menu rows, editor arms, story, and tests are written and committed.
+None of it has been seen to pass yet. The first fleet job failed: `@weasel-js/ui` did not build because its tables had no
+`quantity`, which the second commit adds. A second job (`5a830b81`, on teitou, task `prefs-kernel-prove`) was building when
+this was written. It tests `d553d87fc4`, so it lacks the condition editor's commit after it. Its log is
+`/private/tmp/claude-501/s/205430823875/scratchpad/job2.log`; read the `part … exit` lines and `VERDICT`. Beside it,
+`run.sh job2 prefs-kernel-prove 8m test` sends the same job again, and `commit.sh <message-file> <path>...` commits by path,
+retrying past the short-lived index locks something polling this worktree takes.
+
+**Next, in order:**
+
+1. Read that job, fix what it reports, and rerun until it is green. Its `dts` part answers the slots question: the slots
+   filled in `prefs-schema/dist`, and no `@weasel-js/` import in `prefs-kernel/dist`.
+2. Run the `*.browser.test.*` files the diff touches on the fleet (`paramsTextSize`), and look at the new story,
+   `ui/Properties/QuantityField`.
+3. Add the check that the kernel has no weasel dependency. Add a type-level test that fills the slots from outside, as an
+   app would.
+4. Benchmark `repairPrefValue` at the merge-base and at the tip, on one node, with `--kind bench`.
+5. Write the changesets (the new package, the quantity kind and its control, `registerPrefKind`) after reading "Writing a
+   changeset" in `docs/releasing.md`. Update `prefs-schema`'s README.
+6. Run `typecheck:packages` for the touched packages, `check:unnameable -- --build <dirs>`, `check:treeshake`, `check:size`,
+   `check:changesets`, and eslint on the named files. Then report the branch ready for the batch.
+
+**Overlaps:** the ramp arc below changes `prefs-schema/src/build.ts`, and
+`docs/superpowers/specs/2026-12-24-prefs-lineage-design.md` (unbuilt, waiting on Mike's review) covers the same packages.
+
 ## One ramp under gradients, color ramps, and data scales (2026-12-24, msb account, from ~14:55 EST)
 
 Mike, word for word, in order:
