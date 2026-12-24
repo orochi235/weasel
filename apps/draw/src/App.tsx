@@ -29,14 +29,14 @@ export function App(): ReactElement {
   });
   const selection = useSelection({ mode: 'multiple', scene });
   const modality = useModality(scene);
-  useSessionPersistence(scene);
+  const autosave = useSessionPersistence(scene);
 
   const [recentColors] = useState(() => createRecentColorsStore({ key: RECENT_COLORS_KEY }));
 
   return (
     <RecentColorsProvider store={recentColors}>
       <ActivePaintsProvider values={drawToolOptionValues()} initialFill={INITIAL_FILL} initialStroke={INITIAL_STROKE}>
-        <Editor scene={scene} selection={selection} modality={modality} />
+        <Editor scene={scene} selection={selection} modality={modality} holdSave={autosave.hold} />
       </ActivePaintsProvider>
     </RecentColorsProvider>
   );

@@ -71,6 +71,8 @@ export interface WorkspaceProps {
   sampleLayers: readonly RenderLayer<unknown>[];
   onCanvas: (api: SceneCanvasApi | null) => void;
   openPalette: () => void;
+  /** Holds the drawing's autosave while a replay shows; returns the release. */
+  holdSave: () => () => void;
 }
 
 /**
@@ -119,6 +121,8 @@ export function Workspace(props: WorkspaceProps): ReactElement {
     view,
     setView: onViewChange,
     tools: props.tools,
+    machine,
+    holdSave: props.holdSave,
     openPalette: props.openPalette,
   });
   const pathToolsTools = usePathToolsTools();

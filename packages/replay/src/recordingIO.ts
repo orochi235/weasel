@@ -62,13 +62,23 @@ function eventFault(e: unknown): string | null {
 
 const isObject = (v: unknown): boolean => typeof v === 'object' && v !== null && !Array.isArray(v);
 
+const optionalText = (v: unknown): boolean => v === undefined || typeof v === 'string';
+
+/** Whether `m` is a mode a baseline may name: absent, or an id and, if it names one, a target's id. */
+const isRecordedMode = (m: unknown): boolean => {
+  if (m === undefined) return true;
+  if (!isObject(m)) return false;
+  const { id, target } = m as { id?: unknown; target?: unknown };
+  return typeof id === 'string' && optionalText(target);
+};
+
 /** Whether `s` is a baseline replay can restore: none, or a version 2 snapshot holding a scene and a view, and
- *  a tool's id if it names one. The scene and view are the host's, of any JSON shape, and its restore checks them. */
+ *  a tool's id and a mode if it names them. The scene and view are the host's, of any JSON shape, and its restore checks them. */
 const isSceneSnapshot = (s: unknown): boolean => {
   if (s === null) return true;
   if (!isObject(s)) return false;
-  const b = s as { version?: unknown; scene?: unknown; view?: unknown; tool?: unknown };
-  return b.version === 2 && 'scene' in b && 'view' in b && (b.tool === undefined || typeof b.tool === 'string');
+  const b = s as { version?: unknown; scene?: unknown; view?: unknown; tool?: unknown; mode?: unknown };
+  return b.version === 2 && 'scene' in b && 'view' in b && optionalText(b.tool) && isRecordedMode(b.mode);
 };
 
 /** RFC 1952 gzip identification: every gzip stream starts with these bytes. */

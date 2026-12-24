@@ -5,7 +5,7 @@ import {
 import type { RecordCache } from '@weasel-js/storage';
 import { useCallback, useEffect, useRef } from 'react';
 import { readSlot, sessionSlots } from './sessionStore';
-import { useAutosaveSource } from './useAutosave';
+import { type AutosaveHandle, useAutosaveSource } from './useAutosave';
 import { isFiniteNumber } from '@weasel-js/registry';
 
 /** Where `useSessionPersistence` keeps a scene and its undo stack, and what it reports after a save. */
@@ -49,11 +49,12 @@ export function savedAtOf(value: unknown): number | undefined {
  * (`restorePairedHistory`); one saved beside a scene that loaded otherwise, rebuilt, migrated, unreadable or replaced, is dropped.
  * The scene is read by the app, from the `sceneKey` entry through `decodeSnapshot`, before the scene is made.
  * `scene` may be an `EditingSession`: restored entries' recorded selection changes replay into the one passed.
+ * The handle it returns holds saves off (`AutosaveHandle.hold`), for a while the scene shows something not to be kept.
  */
 export function useSessionPersistence<D, L extends string, P>(
   scene: Scene<D, L, P>,
   opts: SessionPersistenceOptions,
-): void {
+): AutosaveHandle {
   if (opts.sceneKey === opts.historyKey) {
     throw new Error('weasel useSessionPersistence: sceneKey and historyKey must differ.');
   }
@@ -117,7 +118,7 @@ export function useSessionPersistence<D, L extends string, P>(
   }, [scene]);
 
   // Scene and history go under separate keys so a shape migration of one never disturbs the other.
-  useAutosaveSource(() => {
+  return useAutosaveSource(() => {
     if (!restoredRef.current) return null;
     const saved = encodeSceneDocument(scene);
     return {

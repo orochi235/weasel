@@ -5,9 +5,13 @@ import { asNodeId, createScene, isPageStructure, pagesOf, pathFromD } from '@wea
 import type { WeaselDrawData, WeaselDrawLayer, WeaselDrawPose } from '../drawDocument';
 import { baselineOf, type RecordingTarget } from './baseline';
 
-/** A target with no tools unless `over` gives some. */
-const target = (over: Pick<RecordingTarget, 'scene' | 'view' | 'setView'> & Partial<RecordingTarget>): RecordingTarget =>
-  ({ tool: () => null, setTool: () => false, ...over });
+/** A target with no tools, in normal mode with no history, unless `over` gives them. */
+const target = (over: Pick<RecordingTarget, 'scene' | 'view' | 'setView'> & Partial<RecordingTarget>): RecordingTarget => ({
+  tool: () => null, setTool: () => false,
+  mode: () => ({ id: 'normal' }), leaveMode: () => {}, enterMode: () => false, journalOpen: () => false,
+  pairHistory: () => null, restoreHistory: () => {}, holdSave: () => () => {},
+  ...over,
+});
 
 const newScene = () =>
   createScene<WeaselDrawData, WeaselDrawLayer, WeaselDrawPose>({ systemLayers: [{ id: 'default' }] });
@@ -111,7 +115,7 @@ describe('a recording baseline', () => {
     warn.mockRestore();
   });
 
-  it("hands back what puts the drawing, the camera, and the tool back once the replay ends, or nothing when told to keep the replay's", () => {
+  it("hands back what puts the drawing, the camera, and the tool back once the replay ends, and leaves the replay's when told to keep it", () => {
     const live = newScene();
     live.add({ kind: 'mark', layer: 'default', id: asNodeId('mine'), pose: { x: 0, y: 0, width: 1, height: 1 }, data: {} });
     let view = { x: 5, y: 6, scale: { x: 1, y: 1 } };
@@ -128,6 +132,8 @@ describe('a recording baseline', () => {
     expect(live.get(asNodeId('mine'))).toBeDefined();
     expect([view, tool]).toEqual([{ x: 5, y: 6, scale: { x: 1, y: 1 } }, 'pen']);
 
-    expect(baselineOf(editor, () => 'keep').restore({ version: 2, scene, view: recorded } as never)).toBeUndefined();
+    const kept = baselineOf(editor, () => 'keep').restore({ version: 2, scene, view: recorded } as never);
+    (kept as () => void)();
+    expect([live.get(asNodeId('mine')), view]).toEqual([undefined, recorded]);
   });
 });

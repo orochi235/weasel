@@ -1,6 +1,6 @@
 import { after } from '@weasel-js/registry';
 import { onLeave, type RecordCache } from '@weasel-js/storage';
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { type SessionEntry, writeSession } from './sessionStore';
 
 /** What one save writes: the document's entry, and any entries that depend on it, as `writeSession` takes them. */
@@ -28,6 +28,14 @@ export interface AutosaveOptions {
   records?: RecordCache;
 }
 
+/** What `useAutosave` hands back. */
+export interface AutosaveHandle {
+  /** Hold saves until the release this returns: a save pending now is written first, and nothing is written while
+   *  any hold stands, after a change, on unmount, or when the page goes away. The last release schedules a save. A
+   *  second call of a release does nothing. */
+  hold(): () => void;
+}
+
 function sameTarget(a: readonly unknown[] = [], b: readonly unknown[] = []): boolean {
   return a.length === b.length && a.every((value, index) => Object.is(value, b[index]));
 }
@@ -35,28 +43,34 @@ function sameTarget(a: readonly unknown[] = [], b: readonly unknown[] = []): boo
 /**
  * Keeps a document in storage: runs `write` a short delay after each change, and at once on unmount or when the page
  * goes away or turns hidden. `write` returning null skips that save. `onSaved` hears each save once its entries have
- * landed or failed.
+ * landed or failed. The handle it returns holds saves off, for a while the document shows something not to be kept.
  */
-export function useAutosave(write: () => SessionWrite | null, opts: AutosaveOptions = {}): void {
-  useAutosaveSource(write, opts);
+export function useAutosave(write: () => SessionWrite | null, opts: AutosaveOptions = {}): AutosaveHandle {
+  return useAutosaveSource(write, opts);
 }
 
 export function useAutosaveSource(
   write: () => SessionWrite | null,
   opts: AutosaveOptions & { retryFailedOnLeave?: boolean },
   subscribe?: (schedule: () => void) => () => void,
-): void {
+): AutosaveHandle {
   const previous = useRef<{ write: typeof write; opts: typeof opts } | null>(null);
   const targetState = useRef({ failed: false });
   const pendingRef = useRef<(() => void) | null>(null);
   const cancelRef = useRef<(() => void) | null>(null);
   // The save on its way, null when none is.
   const busyRef = useRef<Promise<void> | null>(null);
+  const holdsRef = useRef(0);
 
   const schedule = useCallback(() => {
     const current = previous.current;
     if (!current) return;
     cancelRef.current?.();
+    if (holdsRef.current > 0) {
+      cancelRef.current = null;
+      pendingRef.current = null;
+      return;
+    }
     const save = (): void => {
       // A save the page going away has already written must not be written again when its timer runs.
       if (pendingRef.current !== save) return;
@@ -133,4 +147,17 @@ export function useAutosaveSource(
       targetState.current = { failed: false };
     };
   }, [schedule]);
+
+  const hold = useCallback((): (() => void) => {
+    pendingRef.current?.();
+    holdsRef.current += 1;
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      holdsRef.current -= 1;
+      if (holdsRef.current === 0) schedule();
+    };
+  }, [schedule]);
+  return useMemo(() => ({ hold }), [hold]);
 }

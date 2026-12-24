@@ -1,12 +1,13 @@
 import { type Contribution, type SurfaceContribution, type ToolsApi, useLatest, type View } from '@weasel-js/core';
 import { useHudContribution } from '@weasel-js/hud/react';
 import { createEmitter } from '@weasel-js/registry';
+import type { ModeMachine } from '@weasel-js/modes';
 import { useLayoutEffect, useMemo } from 'react';
 import { type AppCommands, appCommandsContribution } from './appCommands';
 import type { GridCommand } from './useGrid';
 import type { DrawScene } from './drawDocument';
 import { useRecording } from './recording/useRecording';
-import { canActivate } from './useLastTool';
+import { editorRecordingParts } from './recording/editorTarget';
 import { CHROME_ITEMS } from './surfaces/chrome';
 import { useChromeCommands } from './surfaces/surfaceState';
 import { createActivePaintsContribution, PATHFINDER_KEYMAP, useActivePaints, usePaintSelection } from '@weasel-js/editing';
@@ -29,6 +30,10 @@ export interface EditorAmbientArgs {
   setView: (view: View) => void;
   /** The canvas's tools, once it has built them; a recording begins under the active one. */
   tools: ToolsApi | null;
+  /** The editor's modes; a recording begins in the open one. */
+  machine: ModeMachine;
+  /** Holds the drawing's autosave while a replay shows; returns the release. */
+  holdSave: () => () => void;
   openPalette: () => void;
 }
 
@@ -65,17 +70,11 @@ export function useEditorAmbient(args: EditorAmbientArgs): readonly SurfaceContr
   ].join();
   useLayoutEffect(() => commandsChanged.emit(), [commandsChanged, shown]);
 
-  const { tools } = args;
   const recordingKeys = useRecording({
     scene,
     view: () => view,
     setView,
-    tool: () => tools?.active ?? null,
-    setTool: (id) => {
-      if (!tools || !canActivate(tools, id)) return false;
-      tools.setActive(id);
-      return true;
-    },
+    ...editorRecordingParts(scene, args.machine, args.tools, args.holdSave),
   });
   const symmetry = args.symmetry.contribution;
   const { pathOverlays } = args;
