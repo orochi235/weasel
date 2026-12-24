@@ -3,41 +3,10 @@
 // schema declared as data skips them; what walks a leaf's fields asks here.
 
 import { getOwn } from '@weasel-js/registry';
-import { prefKindNeeds, type PrefKindNeed } from './kinds';
-import type { PrefBase, PrefCoreKind, PrefCoreLeaf, PrefLeaf, PrefObject } from './schema';
+import { prefKnownKind, type PrefKnownKind } from './kinds';
+import { isRecord } from './needs';
+import type { PrefLeaf, PrefObject } from './schema';
 import type { PrefUnion } from './union';
-
-const isRecord = (held: unknown): boolean => typeof held === 'object' && held !== null && !Array.isArray(held);
-const isString = (held: unknown): boolean => typeof held === 'string';
-type Holds = (held: unknown) => boolean;
-
-type LeafOf<K extends PrefCoreKind> = Extract<PrefCoreLeaf, { kind: K }>;
-type OptionalIn<L> = L extends unknown ? { [F in keyof L]-?: object extends Pick<L, F> ? F : never }[keyof L] : never;
-/** The fields the interface of a kind requires beyond what every leaf does. */
-type Needed<L> = Exclude<keyof L, keyof PrefBase<string, unknown> | OptionalIn<L>>;
-
-/** Every field each kind's interface requires, and what tells it is there. An app's own renderer may draw a list or a
- *  map that declares no `item`, so theirs is never lacking. */
-const NEEDS: { [K in PrefCoreKind]: { [F in Needed<LeafOf<K>>]: Holds } } = {
-  number: {},
-  boolean: {},
-  string: {},
-  enum: { options: Array.isArray },
-  object: { children: isRecord },
-  list: { item: () => true },
-  map: { item: () => true },
-  union: { tag: isString, variants: isRecord },
-  field: {},
-  action: {},
-  actions: { group: isString },
-  alias: { of: isString },
-  label: {},
-  separator: {},
-};
-
-const CHECKS = new Map<string, readonly PrefKindNeed[]>(
-  Object.entries(NEEDS).map(([kind, needs]) => [kind, Object.entries(needs as Record<string, Holds>)]),
-);
 
 /**
  * The field a leaf of a built-in kind cannot do without and lacks, as one declared as data can: an enum's `options`,
@@ -46,7 +15,13 @@ const CHECKS = new Map<string, readonly PrefKindNeed[]>(
  * draws as a placeholder naming the field.
  */
 export function prefLeafLacks(leaf: PrefLeaf): string | undefined {
-  return (CHECKS.get(leaf.kind) ?? prefKindNeeds(leaf.kind))?.find(([field, holds]) => !holds(getOwn(leaf as unknown as Record<string, unknown>, field)))?.[0];
+  const kind = prefKnownKind(leaf.kind);
+  return kind && prefLackedField(leaf, kind);
+}
+
+/** {@link prefLeafLacks} for a leaf whose kind is already looked up. */
+export function prefLackedField(leaf: PrefLeaf, { needs }: PrefKnownKind): string | undefined {
+  return needs.find(([field, holds]) => !holds(getOwn(leaf as unknown as Record<string, unknown>, field)))?.[0];
 }
 
 const NONE = Object.freeze({});

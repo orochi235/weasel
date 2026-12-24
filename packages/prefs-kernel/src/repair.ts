@@ -1,10 +1,10 @@
 import { codePointFloor, getOwn, isPlainObject, setOwn } from '@weasel-js/registry';
 import { prefClampNumber } from './bounds';
 import { sectionLeavesUnchecked } from './helpers';
-import { prefKindOf } from './kinds';
+import { prefKnownKind } from './kinds';
 import { prefIsClearable, prefValueAbsent } from './leafValue';
 import { prefLiftScalar, prefObjectField, prefObjectWithField } from './object';
-import { prefChildrenOf, prefLeafLacks } from './lacks';
+import { prefChildrenOf, prefLackedField } from './lacks';
 import { prefListHeld, type PrefList } from './list';
 import type { PrefMap } from './map';
 import { endlessAllows } from './numbers';
@@ -39,7 +39,8 @@ export function repairPrefValue(
       return leaf.default;
     }
   }
-  if (prefLeafLacks(leaf) !== undefined) return stored;
+  const kind = prefKnownKind(leaf.kind);
+  if (kind && prefLackedField(leaf, kind) !== undefined) return stored;
   switch (leaf.kind) {
     case 'number':
       return repairNumber(leaf as PrefNumber, stored);
@@ -65,7 +66,7 @@ export function repairPrefValue(
     case 'list':
       return (leaf as Partial<PrefList>).item === undefined ? stored : repairList(leaf as PrefList, stored, validators);
     default: {
-      const check = prefKindOf(leaf.kind)?.check;
+      const check = kind?.def?.check;
       if (check === undefined) return stored;
       const read = check(stored, leaf);
       return read === undefined ? leaf.default : read;
