@@ -73,14 +73,12 @@ The list is about 11% slower and the bundle 2.8 KB larger, the quantity kind inc
 a story at four widths and `QuantityControl.browser.test.tsx`; `check:reexported-deps` told `labkit` and `text-tools` to
 import the kernel instead of `prefs-schema`, which would lose the kinds and types it adds, so it is an exception there.
 
-**Open question to Mike, asked in chat:** `smoke-consumer-install.mjs` stops at `gem-extension`, because `@weasel-js/font`'s
-published types import `opentype.js`, which ships none (`parsed` in `outlineRegistry.ts`). This branch changes nothing in
-`font`, and the check was not run on `main`. Offered: `@types/opentype.js` as a dependency of `font`, or a type of our own
-for that option. Not to be fixed here without his word. `--only prefs-kernel-app` runs this branch's consumer alone.
+**Two additions Mike approved on 2026-12-24 ("ok to both"):** `@weasel-js/font` depends on `@types/opentype.js`, because its
+published types name `opentype.js`, which ships none; and the root `tsconfig.json` includes `packages/*/src`, which had
+left out `editor` and `select`. The second touches a `triggers` path, so the batch holding this branch gets a full run.
 
 **Next:** fold the branch into a batch. Mike does `@weasel-js/prefs-kernel`'s first npm publish before the next weasel release.
-The root `tsconfig.json` does not include `packages/editor` or `packages/select`, so only `typecheck:packages` checks them;
-a typecheck sent to a node by hand needs the note in `docs/fleet.md` about a node's own `~/src/weasel`.
+A typecheck sent to a node by hand needs the note in `docs/fleet.md` about a node's own `~/src/weasel`.
 
 **Overlaps:** the ramp arc below changes `prefs-schema/src/build.ts`, and
 `docs/superpowers/specs/2026-12-24-prefs-lineage-design.md` (unbuilt, waiting on Mike's review) covers the same packages.
