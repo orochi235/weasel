@@ -148,4 +148,21 @@ describe('text in a face with no font file and no outlines', () => {
     const { skipped } = await render(textCmd([run('Hi', CANVAS)]), null);
     expect(skipped.map((k) => k.kind)).toEqual(['glyph', 'glyph']);
   });
+
+  it('goes to the renderer under its group\'s alpha and color matrix, which the image is not put through again', async () => {
+    const colorMatrix = [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0.5];
+    raster.mockClear();
+    const cmd = textCmd([run('Lane', CANVAS)]);
+    const { bytes } = await writePdf(
+      [{ width: 300, height: 200, commands: [{ kind: 'group', alpha: 0.5, colorMatrix, children: [cmd] }] }],
+      {
+        fonts: registryFontSource, compress: false,
+        rasterize: async (cmds, rect, scale) => ({ ...(await raster(cmds, rect, scale)), width: 1, height: 1, data: new Uint8ClampedArray(4) }),
+      },
+    );
+    expect(raster.mock.calls[0]![0]).toMatchObject([{ alpha: 0.5, colorMatrix, children: [{ kind: 'text' }] }]);
+    const s = latin1(bytes);
+    expect(s).not.toContain('/ca');
+    expect(/\/DeviceGray [^\n]*\nstream\n([^])\nendstream/.exec(s)?.[1]).toBe('\0');
+  });
 });

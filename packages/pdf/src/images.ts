@@ -104,7 +104,7 @@ function imageXObject(
     return null;
   }
   const px = wrap ? wrapped(raw) : raw;
-  const made = { ref: pixelsXObject(ctx, { ...px, data: foldPixels(px.data, state) }, interpolate), width: px.width, height: px.height };
+  const made = { ref: pixelsXObject(ctx, { ...px, data: foldPixels(px.data, state.colorMatrix) }, interpolate), width: px.width, height: px.height };
   cache.set(key, made);
   return made;
 }
@@ -135,13 +135,13 @@ function pixelsXObject(ctx: PageCtx, raw: RasterPixels, interpolate: boolean): P
 }
 
 /** Draws rasterized pixels over `rect`, given in the page's y-down frame. */
-export function writeRaster(ctx: PageCtx, raw: RasterPixels, rect: Rect, opacity: number): void {
+export function writeRaster(ctx: PageCtx, raw: RasterPixels, rect: Rect): void {
   place(ctx, pixelsXObject(ctx, raw, true), raw.width, raw.height, {
     x: rect.x,
     y: rect.y,
     width: rect.width,
     height: rect.height,
-    opacity,
+    opacity: 1,
   });
 }
 

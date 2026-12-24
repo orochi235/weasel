@@ -1,6 +1,7 @@
-import { PATH_L, PATH_M, PATH_Z, type Path } from '@weasel-js/geom';
-import { blur, type DrawCommand } from '@weasel-js/renderer';
-import { describe, expect, it, vi } from 'vitest';
+import { mat3, PATH_L, PATH_M, PATH_Z, type Path, type Rect } from '@weasel-js/geom';
+import { blur, type DrawCommand, registerProgram } from '@weasel-js/renderer';
+import { _resetProgramRegistryForTests } from '@weasel-js/renderer/test-seams';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { composeMatrix, foldColor, foldPixels } from './color';
 import { latin1 } from './latin1';
 import { NO_FONTS } from './testing/noFonts';
@@ -20,6 +21,21 @@ async function render(commands: DrawCommand[], opts: Partial<WritePdfOptions> = 
   const content = s.slice(s.indexOf('stream\n') + 7, s.indexOf('\nendstream'));
   return { s, content, skipped };
 }
+
+const FRAG = `#version 300 es
+precision highp float;
+out vec4 o;
+void main() { o = vec4(1.0, 0.0, 0.0, 1.0); }`;
+const VERT = `#version 300 es
+in vec2 a_position;
+void main() { gl_Position = vec4(a_position, 0.0, 1.0); }`;
+
+/** A shader over `bounds`, its program registered so what it can paint is known: with `vert`, anywhere. */
+const shaderOver = (bounds: Rect, vert?: string): DrawCommand => ({
+  kind: 'shader', program: registerProgram(vert ? 'pdf-moved' : 'pdf-plain', { glsl: { frag: FRAG, ...(vert ? { vert } : {}) } }), uniforms: {}, bounds,
+});
+
+afterEach(() => _resetProgramRegistryForTests());
 
 const pixels = (): RasterPixels => ({ width: 2, height: 2, data: new Uint8ClampedArray(16).fill(255) });
 
@@ -47,8 +63,8 @@ describe('foldPixels', () => {
   it('applies the state matrix to straight pixels and leaves identity untouched', () => {
     const data = Uint8ClampedArray.from([255, 0, 0, 255]);
     const state = { transform: new Float64Array(9), alpha: 1, colorMatrix: GRAY };
-    expect([...foldPixels(data, state)]).toEqual([76, 76, 76, 255]);
-    expect(foldPixels(data, { ...state, colorMatrix: null })).toBe(data);
+    expect([...foldPixels(data, GRAY)]).toEqual([76, 76, 76, 255]);
+    expect(foldPixels(data, null)).toBe(data);
   });
 });
 
@@ -110,7 +126,7 @@ describe('writeGroup', () => {
     expect((rasterize.mock.calls[0] as unknown[])[3]).toBeUndefined();
     expect(box).toEqual({ x: 0, y: 0, width: 100, height: 100 });
     expect(cmds).toHaveLength(1);
-    expect(cmds[0]).toMatchObject({ kind: 'group', children });
+    expect(cmds[0]).toMatchObject({ kind: 'group', children: [{ kind: 'group', children }] });
     expect(s).toContain('/Subtype /Image');
     expect(content).toMatch(/100 0 0 -100 0 100 cm\n\/Im1 Do\n/);
   });
@@ -142,18 +158,20 @@ describe('writeGroup', () => {
       { rasterize },
     );
     const [cmds] = rasterize.mock.calls[0] as unknown as [{ transform: Float64Array }[]];
-    expect([...cmds[0].transform]).toEqual([2, 0, 0, 0, 2, 0, 10, 0, 1]);
+    expect([...cmds[0].transform]).toEqual([2, 0, 0, 0, 2, 0, 0, 0, 1]);
+    expect(cmds[0]).toMatchObject({ children: [fx] });
     expect(content).toMatch(/q\n0\.5 0 0 0\.5 0 0 cm\n.*\n?q\n100 0 0 -100 0 100 cm\n\/Im1 Do\nQ\nQ/s);
   });
 
   it('rasterizes shader commands', async () => {
     const rasterize = vi.fn(async () => pixels());
-    const shader = { kind: 'shader', program: {}, uniforms: {}, bounds: { x: 10, y: 20, width: 30, height: 40 } } as never;
+    const shader = shaderOver({ x: 10, y: 20, width: 30, height: 40 });
     const { skipped } = await render([shader], { rasterize });
     expect(skipped).toEqual([]);
     const [cmds, box] = rasterize.mock.calls[0] as unknown as [DrawCommand[], unknown];
-    expect(cmds).toEqual([shader]);
-    expect(box).toEqual({ x: 10, y: 20, width: 30, height: 40 });
+    expect(cmds).toMatchObject([{ kind: 'group', children: [shader] }]);
+    // A point of slack around it.
+    expect(box).toEqual({ x: 9, y: 19, width: 32, height: 42 });
   });
 
   it('draws a composite group as vector source-over and says so when there is no hook', async () => {
@@ -211,9 +229,9 @@ describe('writeGroup', () => {
     expect(rasterize).toHaveBeenCalledTimes(1);
     const [cmds] = rasterize.mock.calls[0] as unknown as [DrawCommand[]];
     expect(cmds).toHaveLength(1);
-    expect(cmds[0]).toMatchObject({ kind: 'group', children: iso.children });
+    expect(cmds[0]).toMatchObject({ kind: 'group', alpha: 1, children: [iso] });
     expect(s).not.toContain('/S /Transparency');
-    expect(s).toContain('/ca 0.5');
+    expect(s).not.toContain('/ca');
   });
 
   it('rasterizes a composite group with effects against its backdrop', async () => {
@@ -265,5 +283,52 @@ describe('writeGroup', () => {
     const clip = content.slice(0, content.indexOf('W\nn\n'));
     expect(clip).toContain('0 0 m');
     expect(clip).not.toContain('20 20 m');
+  });
+
+  describe('hands the renderer the command as it stands under its groups', () => {
+    const BIAS = [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0.5];
+    const clear = async (): Promise<RasterPixels> => ({ width: 2, height: 2, data: new Uint8ClampedArray(16) });
+    const moved = mat3.fromAffine([2, 0, 0, 2, 5, 0]);
+
+    /** What the hook was handed for `cmd` under a moved, faded, tinted group, and the file. */
+    async function under(cmd: DrawCommand) {
+      const rasterize = vi.fn(clear);
+      const { s, skipped } = await render([{ kind: 'group', transform: moved, alpha: 0.5, colorMatrix: BIAS, children: [cmd] }], { rasterize });
+      expect(skipped).toEqual([]);
+      const [cmds, box] = rasterize.mock.calls[0] as unknown as [DrawCommand[], Rect];
+      return { cmds, box, s };
+    }
+
+    it('gives a shader the transform, alpha, and matrix it reads for itself', async () => {
+      const shader = shaderOver({ x: 10, y: 20, width: 30, height: 40 });
+      const { cmds, s } = await under(shader);
+      expect(cmds).toEqual([{ kind: 'group', transform: moved, alpha: 0.5, colorMatrix: BIAS, children: [shader] }]);
+      expect(s).not.toContain('/ca');
+    });
+
+    it('takes the whole page for a shader whose vertex program can draw anywhere', async () => {
+      expect((await under(shaderOver({ x: 10, y: 20, width: 3, height: 4 }, VERT))).box).toEqual({ x: 0, y: 0, width: 100, height: 100 });
+    });
+
+    it('leaves the clear pixels around a fill or an effects group clear under an alpha offset', async () => {
+      const fill = { kind: 'path', path: rect, fill: { paint: { kind: 'pdf-test-kind' } } } as unknown as DrawCommand;
+      for (const cmd of [fill, { kind: 'group', effects: blur({ radius: 1 }), children: [red] } as DrawCommand]) {
+        const { cmds, s } = await under(cmd);
+        expect(cmds).toMatchObject([{ alpha: 0.5, colorMatrix: BIAS }]);
+        // The image's own alpha, as the hook drew it: 0.
+        const mask = /\/Width 2 \/Height 2 \/ColorSpace \/DeviceGray [^\n]*\nstream\n([^]{4})\nendstream/.exec(s);
+        expect(mask?.[1]).toBe('\0\0\0\0');
+      }
+    });
+
+    it('keeps an isolated group isolated, its clip on it', async () => {
+      const iso: DrawCommand = { kind: 'group', isolate: true, clip: rect, children: [{ kind: 'group', composite: 'destination-out', children: [red] }] };
+      expect((await under(iso)).cmds).toMatchObject([{ children: [iso] }]);
+    });
+
+    it('drops and reports an effects group with a number that is not finite', async () => {
+      const { skipped } = await render([{ kind: 'group', alpha: NaN, effects: blur({ radius: 1 }), children: [red] }], { rasterize: clear });
+      expect(skipped.map((k) => k.detail)).toEqual(['group has a non-finite coordinate']);
+    });
   });
 });

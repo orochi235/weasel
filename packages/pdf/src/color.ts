@@ -41,14 +41,11 @@ export function solidColor(paint: SolidPaint, state: DrawState): { rgb: [number,
 }
 
 /** Every image pixel comes through here, so a color matrix has one place to apply. Straight RGBA in, straight RGBA out. */
-export function foldPixels(data: Uint8ClampedArray, state: DrawState): Uint8ClampedArray {
-  if (!state.colorMatrix) return data;
+export function foldPixels(data: Uint8ClampedArray, m: readonly number[] | null): Uint8ClampedArray {
+  if (!m) return data;
   const out = new Uint8ClampedArray(data.length);
   for (let i = 0; i + 3 < data.length; i += 4) {
-    const [r, g, b, a] = foldColor(
-      [data[i] / 255, data[i + 1] / 255, data[i + 2] / 255, data[i + 3] / 255],
-      state.colorMatrix,
-    );
+    const [r, g, b, a] = foldColor([data[i] / 255, data[i + 1] / 255, data[i + 2] / 255, data[i + 3] / 255], m);
     out[i] = r * 255;
     out[i + 1] = g * 255;
     out[i + 2] = b * 255;
