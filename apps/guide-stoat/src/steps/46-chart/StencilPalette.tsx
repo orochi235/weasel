@@ -26,19 +26,29 @@ function StencilFace({ stencil }: { stencil: Stencil }) {
   );
 }
 
-/** The carry in flight, as the ghost draws it: the stencil, the row it left, and the pointer in client space. */
+/** A carry in flight, as its ghost draws it: the stencil, the row it left, and the pointer in client space. */
 interface Ghost {
   stencil: Stencil;
   from: Element;
   at: { left: number; top: number };
 }
 
+const NO_GHOSTS: ReadonlyMap<number, Ghost> = new Map();
+
 /** Stoat's stencils, as a strip of rows built by hand on the kit's headless functions: one row is in the tab order,
  *  and `rowKey` says what each key on it does. A press on a row starts a carry: the press stays captured to the row,
  *  and each canvas the pointer comes over hears the carry as a gesture. A click, Enter, or Space hands the main canvas
  *  the stencil as content instead. */
 export function StencilPalette({ canvas }: { canvas: SceneCanvasApi | null }) {
-  const [ghost, setGhost] = useState<Ghost | null>(null);
+  // By pointer, so two fingers carrying at once each move their own ghost.
+  const [ghosts, setGhosts] = useState(NO_GHOSTS);
+  const showGhost = (pointerId: number, ghost: Ghost) => setGhosts((all) => new Map(all).set(pointerId, ghost));
+  const dropGhost = (pointerId: number) => setGhosts((all) => {
+    if (!all.has(pointerId)) return all;
+    const rest = new Map(all);
+    rest.delete(pointerId);
+    return rest;
+  });
   // A carry that outlived the palette would still drop its stencil, so unmounting cancels any still open.
   const live = useRef(new Set<Carry>());
   useEffect(() => {
@@ -80,17 +90,18 @@ export function StencilPalette({ canvas }: { canvas: SceneCanvasApi | null }) {
   const press = (stencil: Stencil, e: ReactPointerEvent<HTMLElement>) => {
     if (!isPrimaryPress(e)) return;
     const from = e.currentTarget;
+    const id = e.pointerId;
     const origin = { clientX: e.clientX, clientY: e.clientY };
     // Until the pointer has moved this far the press is still a click, and no canvas hears of it.
     let carried = false;
     const done = () => {
       live.current.delete(carry);
-      setGhost(null);
+      dropGhost(id);
     };
     const carry: Carry = startCarry(from, e, { type: STENCIL_TYPE, value: stencil.id }, {
       onMove: (move) => {
         carried ||= pastDragThreshold(origin, move, DRAG_THRESHOLD_PX);
-        if (carried) setGhost({ stencil, from, at: { left: move.clientX, top: move.clientY } });
+        if (carried) showGhost(id, { stencil, from, at: { left: move.clientX, top: move.clientY } });
       },
       onEnd: ({ event }) => {
         carried ||= pastDragThreshold(origin, event, DRAG_THRESHOLD_PX);
@@ -123,13 +134,13 @@ export function StencilPalette({ canvas }: { canvas: SceneCanvasApi | null }) {
           </div>
         </div>
       ))}
-      {/* The kit's ghost: a portal that follows the client point it is given and never takes the pointer, so the
+      {/* The kit's ghost, one for each carry: a portal that follows the client point it is given and never takes the pointer, so the
           canvas under it is still what the carry is over. */}
-      {ghost && (
-        <DragGhost at={ghost.at} from={ghost.from} centered bare>
+      {[...ghosts].map(([id, ghost]) => (
+        <DragGhost key={id} at={ghost.at} from={ghost.from} centered bare>
           <span className="stoat-stencil-ghost"><StencilFace stencil={ghost.stencil} /></span>
         </DragGhost>
-      )}
+      ))}
     </div>
   );
 }
