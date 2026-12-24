@@ -57,7 +57,7 @@ its boxes when they are. Cut is a copy and then Chapter 22's delete, as one "Cut
 **What a paste leaves out.** A link copied without both its boxes has no copies to follow, and one that still
 named the originals would follow them instead. The kit leaves such a node out, with the reason
 `'dependency-not-copied'`, as Chapter 25's table said, and reports each `PasteOmission` to `onPasteOmitted`. Stoat
-writes the first to its status line. The other reasons are a derive function this scene has not registered, and a
+writes how many were left out to its status line, with each reason once. The other reasons are a derive function this scene has not registered, and a
 container that was itself left out.
 
 **A copy goes to memory and to the system clipboard.** The hook keeps the copy, and that is what `clipboard.paste`

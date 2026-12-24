@@ -16,8 +16,12 @@ const WHY: Record<PasteOmission['reason'], string> = {
 /** What a paste that left nodes out tells the status line. A connector copied without both its boxes is the usual one:
  *  pasted, it would follow the originals rather than any copy, so the kit leaves it out and says so. */
 export function omissionNote(omitted: readonly PasteOmission[]): string {
-  const [first] = omitted;
-  return first ? `Paste left out ${omitted.length}: ${WHY[first.reason]}` : '';
+  const counts = new Map<PasteOmission['reason'], number>();
+  for (const { reason } of omitted) counts.set(reason, (counts.get(reason) ?? 0) + 1);
+  if (counts.size === 0) return '';
+  // Each reason once, and with more than one, how many nodes it left out.
+  const why = [...counts].map(([reason, n]) => (counts.size === 1 ? WHY[reason] : `${n} because ${WHY[reason]}`));
+  return `Paste left out ${omitted.length}: ${why.join(', ')}`;
 }
 
 /** Publishes Stoat's clipboard as the `clipboard` dep, which the kit's Cut, Copy, and Paste actions read and nothing
