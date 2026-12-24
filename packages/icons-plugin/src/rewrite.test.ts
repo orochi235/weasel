@@ -83,6 +83,30 @@ describe('rewriteIconCalls on imports it cannot follow', () => {
   it('says nothing of a require that is shadowed or a call to another function', () => {
     expect(warned(`function f(require) { return require('./icons.gen'); }\n`)).toBe('');
     expect(warned(`load('./icons.gen');\n`)).toBe('');
+    for (const own of [
+      `const require = (s: string) => s;`,
+      `function require(s: string) { return s; }`,
+      `export default function require(s: string) { return s; }`,
+      `if (x) { var require = load; }`,
+      `import { load as require } from './load';`,
+    ]) {
+      expect(warned(`${own}\nrequire('./icons.gen');\n`), own).toBe('');
+    }
+  });
+
+  it('warns on a require that is the CommonJS loader under a binding of its own, or an ambient declaration', () => {
+    for (const loader of [
+      `import { createRequire } from 'node:module';\nconst require = createRequire(import.meta.url);`,
+      `import { createRequire as make } from 'module';\nvar require = make(import.meta.url);`,
+      `import module from 'node:module';\nconst require = module.createRequire(import.meta.url) as NodeRequire;`,
+      `declare const require: (id: string) => unknown;`,
+      `declare function require(id: string): unknown;`,
+      `import type { require } from './types';`,
+    ]) {
+      expect(warned(`${loader}\nrequire('./icons.gen');\n`), loader).toMatch(/w\.ts.*require/);
+    }
+    const nested = `import { createRequire } from 'node:module';\nfunction f() { const require = createRequire(import.meta.url); return require('./icons.gen'); }\n`;
+    expect(warned(nested)).toMatch(/w\.ts.*require/);
   });
 
   it('warns on a re-export of icon, from the module or through a local', () => {

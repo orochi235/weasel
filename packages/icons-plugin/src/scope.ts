@@ -51,29 +51,65 @@ function bindingNames(pattern: unknown, out: string[] = []): string[] {
   return out;
 }
 
-const declaratorNames = (decl: Node) => (decl.declarations as Node[]).flatMap((d) => bindingNames(d.id));
+/** Whether a declarator binds a name to the CommonJS loader, as `require = createRequire(import.meta.url)` does. */
+type IsLoader = (declarator: Node) => boolean;
+
+/** The names a variable declaration binds, less those it binds to the CommonJS loader. */
+const declaratorNames = (decl: Node, isLoader: IsLoader) =>
+  (decl.declarations as Node[]).flatMap((d) => (isLoader(d) ? [] : bindingNames(d.id)));
 
 /** The names `let`, `const`, `class` and `function` declarations directly in `statements` bind, exported ones included. */
-function lexicalNames(statements: readonly Node[]): string[] {
+function lexicalNames(statements: readonly Node[], isLoader: IsLoader): string[] {
   const out: string[] = [];
   for (const statement of statements) {
-    const s = statement.type === 'ExportNamedDeclaration' && isNode(statement.declaration) ? statement.declaration : statement;
-    if (s.type === 'VariableDeclaration' && s.kind !== 'var') out.push(...declaratorNames(s));
+    const exported = statement.type === 'ExportNamedDeclaration' || statement.type === 'ExportDefaultDeclaration';
+    const s = exported && isNode(statement.declaration) ? statement.declaration : statement;
+    if (s.type === 'VariableDeclaration' && s.kind !== 'var') out.push(...declaratorNames(s, isLoader));
     else if (LEXICAL_DECLARATIONS.has(s.type) && isNode(s.id) && s.id.type === 'Identifier') out.push(s.id.name as string);
   }
   return out;
 }
 
 /** The names `var` declarations anywhere in a function body bind, nested functions aside. */
-function varNames(node: unknown, out: string[] = []): string[] {
+function varNames(node: unknown, isLoader: IsLoader, out: string[] = []): string[] {
   if (Array.isArray(node)) {
-    for (const n of node) varNames(n, out);
+    for (const n of node) varNames(n, isLoader, out);
     return out;
   }
   if (!isNode(node) || VAR_BARRIERS.has(node.type)) return out;
-  if (node.type === 'VariableDeclaration' && node.kind === 'var') out.push(...declaratorNames(node));
-  for (const key of childKeys(node.type)) varNames(child(node, key), out);
+  if (node.type === 'VariableDeclaration' && node.kind === 'var') out.push(...declaratorNames(node, isLoader));
+  for (const key of childKeys(node.type)) varNames(child(node, key), isLoader, out);
   return out;
+}
+
+const isAmbient = (statement: Node) => (isNode(statement.declaration) ? statement.declaration : statement).declare === true;
+const isTypeOnly = (n: Node) => n.importKind === 'type';
+
+/** The names a module binds at its top level. An ambient declaration binds none: it describes a global. */
+function moduleNames(program: Program, isLoader: IsLoader): string[] {
+  const body = (program.body as unknown as Node[]).filter((s) => !isAmbient(s));
+  const imported = body
+    .filter((s) => s.type === 'ImportDeclaration' && !isTypeOnly(s))
+    .flatMap((s) => (s.specifiers as Node[]).filter((e) => !isTypeOnly(e)).map((e) => (e.local as Node).name as string));
+  return [...imported, ...lexicalNames(body, isLoader), ...varNames(body, isLoader)];
+}
+
+/** Knows `createRequire(…)`, however the module names it, as what gives `program` the CommonJS loader. */
+function loaderIn(program: Program): IsLoader {
+  const makers = new Set(['createRequire']);
+  for (const node of program.body) {
+    if (node.type !== 'ImportDeclaration' || !/^(?:node:)?module$/.test(node.source.value)) continue;
+    for (const e of node.specifiers) {
+      if (e.type === 'ImportSpecifier' && (e.imported.type === 'Identifier' ? e.imported.name : e.imported.value) === 'createRequire') makers.add(e.local.name);
+    }
+  }
+  return ({ init }) => {
+    const call = isNode(init) ? unwrapped(init) : undefined;
+    if (call?.type !== 'CallExpression') return false;
+    const callee = unwrapped(call.callee as Node);
+    const name = callee.type === 'MemberExpression' && !callee.computed ? (callee.property as Node) : callee;
+    return name.type === 'Identifier' && makers.has(name.name as string);
+  };
 }
 
 /** Nodes whose non-computed `key` names a property, not a binding. */
@@ -147,13 +183,16 @@ function calleeName(callee: Node): string | undefined {
  * Calls `onCall` on each call whose callee is one of `names` and resolves to the module-level
  * binding, and `onOther` on each other value reference to that binding: a parameter or local
  * declaration of the same name in an enclosing scope hides it. Export specifiers are left to the caller.
+ * With `global`, a name is the global of that name, which a module-level binding hides too.
  */
 export function unshadowedUses(
   program: Program,
   names: ReadonlySet<string>,
   onCall: (node: Node, name: string) => void,
   onOther: (node: Node) => void,
+  global = false,
 ): void {
+  const isLoader = loaderIn(program);
   const scope = (outer: Scope, declared: readonly string[]): Scope => {
     const hidden = declared.filter((n) => names.has(n) && !outer.has(n));
     return hidden.length === 0 ? outer : new Set([...outer, ...hidden]);
@@ -180,7 +219,7 @@ export function unshadowedUses(
       visit(node.params, params);
       const body = node.body as Node | null;
       if (body?.type === 'BlockStatement') {
-        visit(body.body, scope(params, [...varNames(body.body), ...lexicalNames(body.body as Node[])]));
+        visit(body.body, scope(params, [...varNames(body.body, isLoader), ...lexicalNames(body.body as Node[], isLoader)]));
       } else visit(body, params);
       return;
     }
@@ -209,19 +248,19 @@ export function unshadowedUses(
       case 'StaticBlock':
       case 'TSModuleBlock': {
         const body = node.body as Node[];
-        const vars = VAR_SCOPES.has(node.type) ? varNames(body) : [];
-        return visit(body, scope(hidden, [...vars, ...lexicalNames(body)]));
+        const vars = VAR_SCOPES.has(node.type) ? varNames(body, isLoader) : [];
+        return visit(body, scope(hidden, [...vars, ...lexicalNames(body, isLoader)]));
       }
       case 'SwitchStatement': {
         visit(node.discriminant, hidden);
         const cases = node.cases as Node[];
-        return visit(cases, scope(hidden, lexicalNames(cases.flatMap((c) => c.consequent as Node[]))));
+        return visit(cases, scope(hidden, lexicalNames(cases.flatMap((c) => c.consequent as Node[]), isLoader)));
       }
       case 'ForStatement':
       case 'ForInStatement':
       case 'ForOfStatement': {
         const head = (node.type === 'ForStatement' ? node.init : node.left) as Node | null;
-        if (head?.type === 'VariableDeclaration' && head.kind !== 'var') return children(node, scope(hidden, declaratorNames(head)));
+        if (head?.type === 'VariableDeclaration' && head.kind !== 'var') return children(node, scope(hidden, declaratorNames(head, isLoader)));
         break;
       }
       case 'CatchClause':
@@ -235,5 +274,5 @@ export function unshadowedUses(
     if (LABELED.has(node.type)) return children(node, hidden, one('label'));
     children(node, hidden);
   };
-  visit(program.body, new Set());
+  visit(program.body, scope(new Set(), global ? moduleNames(program, isLoader) : []));
 }

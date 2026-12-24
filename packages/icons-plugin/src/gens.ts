@@ -55,7 +55,7 @@ function genUses(parsed: ParseResult): GenUse[] {
   walk(parsed.program, {
     ImportExpression: (node) => add(literalArg([node.source as unknown as Node]), 'dynamic import'),
   });
-  unshadowedUses(parsed.program, new Set(['require']), (node) => add(literalArg(node.arguments as Node[]), 'require'), () => {});
+  unshadowedUses(parsed.program, new Set(['require']), (node) => add(literalArg(node.arguments as Node[]), 'require'), () => {}, true);
   return uses;
 }
 
