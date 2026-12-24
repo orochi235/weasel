@@ -147,19 +147,22 @@ export function checkPrefCondition(
     const problem = `a ${kind}'s item is drawn with each entry and is never hidden: put the condition on the entry's fields, or on the ${kind}`;
     return [{ code: 'item-show', problem }, ...checkPrefCondition(condition, schema, { ...site, itemShowIf: false }, over)];
   }
-  return conditionProblems(condition, schema, site, over, []);
+  return conditionProblems(condition, schema, site, over, [], new Set());
 }
 
-/** {@link checkPrefCondition} for `condition` inside each condition of `above`. */
-function conditionProblems(condition: unknown, schema: Schema, site: PrefConditionSite, over: Schema | undefined, above: unknown[]): PrefConditionProblem[] {
+/** {@link checkPrefCondition} for `condition` inside each condition of `above`. A part held in several places is
+ *  reported at the first: `checked` holds those already walked. */
+function conditionProblems(condition: unknown, schema: Schema, site: PrefConditionSite, over: Schema | undefined, above: unknown[], checked: Set<unknown>): PrefConditionProblem[] {
+  if (above.includes(condition)) return [{ code: 'malformed', problem: 'a condition that holds itself, which never comes to an answer' }];
+  if (checked.has(condition)) return [];
+  if (typeof condition === 'object' && condition !== null) checked.add(condition);
   const form = formOf(condition);
   if (form === undefined) {
     return [{ code: 'malformed', problem: `not a condition: ${shownAs(condition)}` }];
   }
-  if (above.includes(condition)) return [{ code: 'malformed', problem: 'a condition that holds itself, which never comes to an answer' }];
   if (form === 'test') return testProblems(condition as PrefTest, schema, site, over);
   above.push(condition);
-  const found = partsOf(condition, form).flatMap((part) => conditionProblems(part, schema, site, over, above));
+  const found = partsOf(condition, form).flatMap((part) => conditionProblems(part, schema, site, over, above, checked));
   above.pop();
   return found;
 }

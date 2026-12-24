@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { isPrefCondition, prefConditionHolds } from './condition';
+import { isPrefCondition, mapPrefConditionPaths, prefConditionHolds, prefConditionPaths, prefConditionReadsItem, type PrefCondition } from './condition';
+import { resolvePrefGroupConditions } from './groupConditions';
 
 describe('the warning for a condition read from its group', () => {
   afterEach(() => vi.restoreAllMocks());
@@ -49,5 +50,26 @@ describe('the keys of a condition that count', () => {
     expect(prefConditionHolds(noted, () => false)).toBe(false);
     expect(prefConditionHolds(noted, () => true)).toBe(true);
     expect(isPrefCondition(noted)).toBe(false);
+  });
+});
+
+describe('a condition whose parts are shared at every level', () => {
+  const LEVELS = 25;
+  const chain = (): PrefCondition => {
+    let held: PrefCondition = { from: 'group', path: 'z' };
+    for (let i = 0; i < LEVELS; i++) held = { any: [{ all: [{ from: 'group', path: `a${i}` }, held] }, { all: [{ from: 'group', path: `b${i}` }, held] }] };
+    return held;
+  };
+
+  it('is resolved, read, and followed one part at a time', () => {
+    const schema = { name: 'App', children: { view: { name: 'View', showIf: chain(), children: {} } } };
+    const resolved = resolvePrefGroupConditions(schema).children.view!.showIf!;
+    expect(prefConditionPaths(resolved)).toHaveLength(LEVELS * 2 + 1);
+    expect(prefConditionReadsItem(resolved)).toBe(false);
+    let reads = 0;
+    expect(prefConditionHolds(resolved, (path) => { reads++; return path !== 'view.z'; })).toBe(false);
+    expect(reads).toBe(LEVELS * 2 + 1);
+    const moved = mapPrefConditionPaths(resolved, (path) => `app.${path}`) as { any: { all: PrefCondition[] }[] };
+    expect(moved.any[0]!.all[1]).toBe(moved.any[1]!.all[1]);
   });
 });

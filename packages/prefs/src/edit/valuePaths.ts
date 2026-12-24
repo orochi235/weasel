@@ -1,5 +1,6 @@
 import { getOwn } from '@weasel-js/registry';
-import { isPrefCondition, isPrefLeaf, isPrefScope, isPrefSection, PREF_ELSE, prefHoldsValue, PREF_CONDITION_FIELDS, PREF_ENTRY, prefConditionInGroup, prefSchemaHolding, type PrefCondition, type PrefConditionField, type PrefLeaf, type PrefScopeSpec } from '../index';
+import { isPrefCondition, isPrefLeaf, isPrefScope, isPrefSection, PREF_ELSE, prefHoldsValue, PREF_CONDITION_FIELDS, PREF_ENTRY, prefConditionInGroup, prefSchemaHolding, type PrefConditionField, type PrefLeaf, type PrefScopeSpec, type PrefTest } from '../index';
+import { mapPrefTests } from '@weasel-js/prefs-schema/internal';
 import { childrenOf, innerOf, isUnder, joinPath, keysOf, nodeAt, ownChildrenOf, pathOf, slotOf, withChildren, type ChildMap, type SchemaNode, type SchemaRoot } from './schemaTree';
 
 /**
@@ -255,33 +256,11 @@ function priorScopeAt(at: string, tree: string | null | undefined, moves: readon
 /** `to`, an absolute value path, written from `base`; `path` where it lies outside `base`. */
 const within = <T>(to: string, base: string, path: T): string | T => (to.startsWith(`${base}.`) ? to.slice(base.length + 1) : path);
 
-type ConditionTest = Extract<PrefCondition, { path: string }>;
-
-function mapTests(condition: PrefCondition, change: (test: ConditionTest) => ConditionTest): PrefCondition {
-  const each = (parts: readonly PrefCondition[]) => {
-    const next = parts.map((part) => mapTests(part, change));
-    return next.every((part, i) => part === parts[i]) ? parts : next;
-  };
-  if (condition.all !== undefined) {
-    const all = each(condition.all);
-    return all === condition.all ? condition : { all };
-  }
-  if (condition.any !== undefined) {
-    const any = each(condition.any);
-    return any === condition.any ? condition : { any };
-  }
-  if (condition.not !== undefined) {
-    const not = mapTests(condition.not, change);
-    return not === condition.not ? condition : { not };
-  }
-  return change(condition);
-}
-
-function withTestPath(test: ConditionTest, path: string): ConditionTest {
+function withTestPath(test: PrefTest, path: string): PrefTest {
   return path === test.path ? test : { ...test, path };
 }
 
-function groupTest(test: ConditionTest, absolute: string, group: string): ConditionTest {
+function groupTest(test: PrefTest, absolute: string, group: string): PrefTest {
   if (absolute === group) return withTestPath(test, '');
   const relative = group === '' ? absolute : within(absolute, group, undefined);
   if (relative !== undefined) return withTestPath(test, relative);
@@ -316,7 +295,7 @@ export function rebaseValuePaths<R extends SchemaRoot>(root: R, moves: ReadonlyA
       const held = (node as { [F in PrefConditionField]?: unknown })[field];
       // Anything else that sits where a condition goes is left for the check that reports it.
       if (!isPrefCondition(held)) continue;
-      const followed = mapTests(held, (test) => {
+      const followed = mapPrefTests(held, (test) => {
         if (test.from === 'item') return withTestPath(test, inEntry(test.path));
         if (test.from !== 'group') return withTestPath(test, rebased(test.path, live));
         const target = rebased(under(prior?.group ?? group, test.path), live);
@@ -342,7 +321,7 @@ export function rebaseLayoutConditions<R extends SchemaRoot>(root: R, before: R,
       const condition = (node as { [F in PrefConditionField]?: unknown })[field];
       if (!isPrefCondition(condition)) continue;
       const absolute = oldGroup === group ? condition : prefConditionInGroup(condition, oldGroup);
-      const followed = mapTests(absolute, (test) => {
+      const followed = mapPrefTests(absolute, (test) => {
         if (test.from === 'item') {
           if (entry === undefined || test.path === '') return test;
           const target = rebased(under(prior?.entry ?? entry, test.path), moves);
