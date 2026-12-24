@@ -1,4 +1,5 @@
 import { getOwn } from '@weasel-js/registry';
+import type { Paint } from './paint';
 
 type Fields = Record<string, unknown>;
 
@@ -10,13 +11,14 @@ const colored = (p: Fields): boolean => typeof p.color === 'string';
 
 /** What each built-in kind needs beyond its `kind` to be drawn. A kind not listed is a registered one, whose
  *  fields its own drawer reads. */
-const BUILTIN_SHAPES: Readonly<Record<string, (paint: Fields) => boolean>> = {
+const BUILTIN_SHAPES: Readonly<Record<NonNullable<Paint['kind']>, (paint: Fields) => boolean>> = {
   solid: colored,
   hatch: colored,
   crosshatch: colored,
   dots: colored,
   chunks: colored,
   image: (p) => typeof p.src === 'string',
+  texture: (p) => typeof p.texture === 'object' && p.texture !== null && typeof (p.texture as Fields).id === 'string',
   'linear-gradient': (p) => isPoint(p.from) && isPoint(p.to) && isStops(p.stops),
   'radial-gradient': (p) => isPoint(p.center) && typeof p.radius === 'number' && isStops(p.stops),
   'conic-gradient': (p) => isPoint(p.center) && typeof p.angle === 'number' && isStops(p.stops),
