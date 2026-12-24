@@ -78,8 +78,9 @@ decides that one level up, in `textPoseLayoutInput` below. Kerning is always the
   0.25 em.
 - **Alignment** places a line by its ink, so hung white space does not offset it.
 - **Justification** widens a wrapped line's word gaps (CSS Text's word-separator characters, not the white space
-  that opens or ends the line) by equal shares of the slack. A line closing its paragraph, or one with no gap or no
-  slack, keeps `align`, which acts as CSS `text-align-last` here.
+  that opens or ends the line) by equal shares of the slack. On a line with a tab that text follows, only the gaps
+  after its last such tab widen, so the text keeps its tab stops. A line closing its paragraph, or one with no gap or
+  no slack, keeps `align`, which acts as CSS `text-align-last` here.
 
 ### What a layout returns
 

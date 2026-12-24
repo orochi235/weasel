@@ -221,16 +221,17 @@ function hungWidth(entries: readonly Entry[]): number {
   return hung;
 }
 
-/** Positions of the spaces between a line's words. The white space a line
- *  opens with is not between words, and what it ends in hangs, so neither
- *  holds a gap. */
+/** Positions of the spaces between a line's words that `justify` widens. The
+ *  white space a line opens with is not between words, and what it ends in
+ *  hangs, so neither holds a gap. Nor does anything before a tab with ink
+ *  after it, whose stop the text past it has to keep. */
 function wordGaps(entries: readonly Entry[]): Set<number> {
   const gaps = new Set<number>();
   let first = 0;
   while (first < entries.length && hangs(entries[first].cp)) first++;
   let last = entries.length - 1;
   while (last > first && hangs(entries[last].cp)) last--;
-  for (let k = first + 1; k < last; k++) if (separatesWords(entries[k].cp)) gaps.add(k);
+  for (let k = last - 1; k > first && entries[k].tab === undefined; k--) if (separatesWords(entries[k].cp)) gaps.add(k);
   return gaps;
 }
 

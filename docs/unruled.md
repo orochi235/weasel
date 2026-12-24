@@ -7848,3 +7848,10 @@ Calls the lanes made without a ruling:
   they deform as one shape. A tween over a source in several parts tweens its joined outline in the node's own paint,
   since two such sources have no defined pairing of parts. Roughening the joined outline in one paint was the
   alternative (core.core.scene.pathEffects D10).
+
+## Audit scour fix 1690 (2026-12-24): text layout and paint
+
+- 2026-12-24 (the ruling's direction): a justified line with a tab that text follows widens only the gaps after its last
+  such tab, which take all the slack, so the text past the tab stays on its stop. A line with no gap after that tab is
+  not spread and keeps `align`. Recomputing the tab's advance after widening the gaps before it was the alternative; the
+  tab could then jump a stop (text.layout D23).
