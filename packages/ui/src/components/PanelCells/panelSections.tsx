@@ -2,7 +2,7 @@
  * A panel's sections, drawn: a `bar` as one line, a run of `tab` sections as
  * one strip, a `panel` in a box, and the rest as rows under their headings.
  */
-import { Fragment, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { prefDrawsAsBox, prefTabRuns } from '@weasel-js/prefs';
 import { Bar } from '../Bar/Bar';
 import { BarItem } from '../Bar/barParts';
@@ -16,7 +16,7 @@ import { prefDrawsNoControl } from '../Prefs/PrefWords';
 import { prefDrawsActionRow } from '../Prefs/registeredActions';
 import { RAIL_ATTR, selectionAttrs } from '../Prefs/selection';
 import type { RenderedCell } from './cells';
-import { LabeledRow } from './LabeledRow';
+import { heldControls, LabeledRow } from './LabeledRow';
 import { RowScope } from '../Properties/rowScope';
 import { isPanelSection, panelLeafKey, panelLeafPlace, panelOwnRows, panelRowsOf, type PanelRow, type PanelSection } from './model';
 import { panelResets, rowCells, type PanelCellScope } from './panelCells';
@@ -106,20 +106,19 @@ function labeledRow(row: PanelRow, controls: readonly RenderedCell[], marks: Pan
   const due = panelResets(row.leaves.filter((leaf) => drawn.has(panelLeafKey(leaf))), scope);
   // A row several leaves share is drawn for its first, and is hidden only when they all are.
   const shared = row.leaves.length > 1;
+  const disabled = controls.every((cell) => cell.disabled);
   return (
     <RowScope key={panelLeafKey(first)} onReset={due.length > 0 ? () => scope.source.resetAs(due, row.label) : undefined}>
       <LabeledRow
         label={row.label}
         title={first.leaf.description}
         marked={marked}
-        disabled={controls.every((cell) => cell.disabled)}
+        disabled={disabled}
         disabledReason={first.leaf.disabledReason}
-        holds={!controls.every((cell) => cell.selfHeld === true)}
+        holds={false}
         attrs={{ ...selectionAttrs(panelLeafKey(first), shared ? selectedOnly(marks) : marks, true), ...(shared ? hiddenAttrs(marked) : {}) }}
       >
-        {controls.map(({ key, content }) => (
-          <Fragment key={key}>{content}</Fragment>
-        ))}
+        {heldControls(controls, { disabled, disabledReason: first.leaf.disabledReason })}
       </LabeledRow>
     </RowScope>
   );
