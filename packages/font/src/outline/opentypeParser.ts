@@ -70,6 +70,13 @@ function assertOpenType2(PathClass: unknown): void {
   }
 }
 
+/** The `Path` of the opentype.js that parsed `font`, reached through a blank glyph: a glyph of the font's own may be
+ *  damaged, and throw when drawn. */
+function pathClassOf(font: OpenTypeFont): unknown {
+  const Glyph = font.glyphs.get(0).constructor as new (options: object) => OpenTypeGlyph;
+  return new Glyph({}).getPath(0, 0, 1).constructor;
+}
+
 /** Throws unless `parsed` states the units per em and glyph count the `head` and `maxp` tables of `sfnt` do. */
 function assertSameFont(parsed: OpenTypeFont, sfnt: ArrayBuffer): void {
   const head = tableOf(sfnt, 'head');
@@ -244,7 +251,7 @@ export function createOpenTypeParser(postScriptName?: string, parsed?: OpenTypeF
     let parse: (single: ArrayBuffer) => OpenTypeFont;
     let Path: unknown;
     if (parsed) {
-      Path = parsed.glyphs.get(0).getPath(0, 0, 1).constructor;
+      Path = pathClassOf(parsed);
       parse = (single) => { assertSameFont(parsed, single); return parsed; };
     } else {
       const ns = openTypeModuleOf(await loadOpenType());
