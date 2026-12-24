@@ -38,11 +38,12 @@ function coord(node: GraphNode, at: Vec2, id: string | undefined, axis: PlaneAxi
 }
 
 /** The side edges of the graph, where both ends name ports on the edges of
- *  their nodes that face each other. */
+ *  their nodes that face each other. An authored route takes no track. */
 function sidesOf(graph: Graph, hanging: Hanging, moves: LayoutResult, axes: LayoutAxes, before: boolean): Map<string, Side[]> {
   const at = (node: GraphNode): Vec2 => moves.get(node.id) ?? node.bounds;
   const byLine = new Map<string, Side[]>();
   for (const edge of graph.edges) {
+    if (edge.authored) continue;
     const lineFirst = hanging.level.get(edge.from) === 0;
     const [lineId, hungId] = lineFirst ? [edge.from, edge.to] : [edge.to, edge.from];
     if (hanging.level.get(lineId) !== 0 || hanging.level.get(hungId) !== 1 || hanging.owner.get(hungId) !== lineId) continue;

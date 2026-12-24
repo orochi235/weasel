@@ -90,6 +90,15 @@ describe('chain side routes', () => {
     expect(['y', 'z', 'x'].map(x)).toEqual(['y', 'z', 'x'].map(x).sort((a, b) => a - b));
   });
 
+  it('keeps no track for an edge whose route is authored', () => {
+    const [wire] = graph.edges;
+    const one = { ...graph, edges: [{ ...wire!, authored: true, waypoints: [{ x: 5, y: 60 }] }] };
+    const opts = { direction: 'right', chain: ['hub'], nodeGap: 12 } as const;
+    const authored = chain.plan!(one, opts);
+    expect(authored.waypoints!.size).toBe(0);
+    expect(authored.moves).toEqual(chain.plan!({ ...graph, edges: [] }, opts).moves);
+  });
+
   it('routes a side edge through a track between the line and the hung row, from its own end', () => {
     const lineBottom = 40;
     const hungTop = (plan.moves.get('x') ?? graph.node('x')!.bounds).y;
