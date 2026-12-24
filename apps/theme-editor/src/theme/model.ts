@@ -96,7 +96,14 @@ export function countTokens(def: ThemeDefinition, result: DeriveResult, merged: 
 export function runtimeTheme(def: ThemeDefinition, lookup: Lookup, name: string = def.name): Theme {
   const chain = bakeChain(def, lookup);
   return chain.reduce<Theme | null>(
-    (parent, baked, i) => ({ name: i === chain.length - 1 ? name : baked.name, extends: parent, axes: baked.axes, tokens: baked.tokens }),
+    (parent, baked, i) => ({
+      name: i === chain.length - 1 ? name : baked.name,
+      extends: parent,
+      axes: baked.axes,
+      tokens: baked.tokens,
+      ...(baked.ramps !== undefined ? { ramps: baked.ramps } : {}),
+      ...(baked.tints !== undefined ? { tints: baked.tints } : {}),
+    }),
     null,
   )!;
 }
