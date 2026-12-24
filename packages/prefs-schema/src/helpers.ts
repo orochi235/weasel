@@ -28,15 +28,15 @@ export function prefDisplayBounds(
 ): { min?: number; max?: number; step: number; endless?: Endless; stops?: readonly number[] } {
   const ends = p.endless === undefined ? {} : { endless: p.endless };
   if (!p.unit) return { min: p.min, max: p.max, step: p.step ?? 1, ...ends, ...(p.stops ? { stops: shownStops(p.stops, (v) => v, p.min, p.max) } : {}) };
-  const { toDisplay, toDisplayExact, places } = resolvePrefUnit(p.unit);
+  const { toDisplay, toDisplayExact, fromDisplay, places } = resolvePrefUnit(p.unit);
   const backward = decreasing(p, toDisplayExact);
-  const lo = p.min === undefined ? undefined : toDisplayExact(p.min);
-  const hi = p.max === undefined ? undefined : toDisplayExact(p.max);
-  const [low, high] = backward ? [hi, lo] : [lo, hi];
-  let min = low === undefined ? undefined : shownBound(low, places, Math.ceil);
-  let max = high === undefined ? undefined : shownBound(high, places, Math.floor);
+  const [low, high] = backward ? [p.max, p.min] : [p.min, p.max];
+  const keepsMin = (shown: number): boolean => p.min === undefined || fromDisplay(shown) >= p.min;
+  const keepsMax = (shown: number): boolean => p.max === undefined || fromDisplay(shown) <= p.max;
+  let min = low === undefined ? undefined : shownBound(toDisplayExact(low), places, Math.ceil, backward ? keepsMax : keepsMin);
+  let max = high === undefined ? undefined : shownBound(toDisplayExact(high), places, Math.floor, backward ? keepsMin : keepsMax);
   // A range narrower than one shown place has no shown bounds inside it.
-  if (min !== undefined && max !== undefined && min > max) [min, max] = [low, high];
+  if (min !== undefined && max !== undefined && min > max) [min, max] = [toDisplayExact(low!), toDisplayExact(high!)];
   const step = p.step === undefined ? 1 : displayStep(isPrefLinearUnit(p.unit) ? Math.abs(p.step / p.unit.scale) : nonlinearStep(p, p.step, toDisplayExact), places);
   const flip = { min: 'max', max: 'min', both: 'both' } as const;
   const endless = backward && p.endless !== undefined ? flip[p.endless] : p.endless;
@@ -99,11 +99,14 @@ function nonlinearStep(p: PrefNumber, step: number, exact: (stored: number) => n
   return step;
 }
 
-/** `exact` rounded by `round` to a whole number of the last place `places` shows. */
-function shownBound(exact: number, places: number | undefined, round: (n: number) => number): number {
+/** `exact` rounded by `round` to a whole number of the last place `places` shows, or to the nearest one where `keeps`
+ *  says it stores within the leaf's bound: converting a bound under an offset can miss it by more than binary dust. */
+function shownBound(exact: number, places: number | undefined, round: (n: number) => number, keeps: (shown: number) => boolean): number {
   if (places === undefined || !Number.isFinite(exact)) return exact;
   const quantum = 10 ** -places;
-  return Number((wholeBy(exact / quantum, round) * quantum).toFixed(places));
+  const shownAt = (quanta: number): number => Number((quanta * quantum).toFixed(places));
+  const nearest = shownAt(Math.round(exact / quantum));
+  return keeps(nearest) ? nearest : shownAt(wholeBy(exact / quantum, round));
 }
 
 /** `exact` rounded up to a whole number of the last place `places` shows, so a step always changes what is shown. */

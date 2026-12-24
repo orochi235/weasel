@@ -219,6 +219,16 @@ describe('prefDisplayBounds', () => {
     });
   });
 
+  it('shows a bound a whole number of places stores back to, whatever the offset costs in precision', () => {
+    const leaf = (ends: { min?: number; max?: number }, scale: number): PrefNumber =>
+      ({ kind: 'number', name: 'N', description: '', default: 0.3, ...ends, unit: { scale, offset: 0.3, places: 2 } });
+    expect(prefDisplayBounds(leaf({ max: 0.3001 }, 0.01)).max).toBe(0.01);
+    expect(prefDisplayBounds(leaf({ min: 0.2999 }, 0.01)).min).toBe(-0.01);
+    expect(prefDisplayBounds(leaf({ max: 0.3001 }, -0.01)).min).toBe(-0.01);
+    expect(prefDisplayBounds(leaf({ min: 0.2999 }, -0.01)).max).toBe(0.01);
+    expect(prefDisplayBounds(leaf({ max: 0.30009 }, 0.01)).max).toBe(0);
+  });
+
   it('rounds a bound inward however little it passes a shown place', () => {
     const leaf: PrefNumber = { kind: 'number', name: 'N', description: '', default: 2, min: 1.0000000001, max: 5, unit: { scale: 1, places: 0 } };
     expect(prefDisplayBounds(leaf)).toMatchObject({ min: 2, max: 5 });
