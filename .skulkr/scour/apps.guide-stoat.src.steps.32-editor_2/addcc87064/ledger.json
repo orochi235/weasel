@@ -1,0 +1,456 @@
+{
+ "area": "apps.guide-stoat.src.steps.32-editor_2",
+ "commit": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+ "files": [
+  "apps/guide-stoat/src/steps/32-editor/Stoat.tsx",
+  "apps/guide-stoat/src/steps/32-editor/StylePanel.tsx",
+  "apps/guide-stoat/src/steps/32-editor/TreePanel.tsx",
+  "apps/guide-stoat/src/steps/32-editor/arrange.ts",
+  "apps/guide-stoat/src/steps/32-editor/centers.ts",
+  "apps/guide-stoat/src/steps/32-editor/clipboard.ts",
+  "apps/guide-stoat/src/steps/32-editor/commands.ts",
+  "apps/guide-stoat/src/steps/32-editor/connect.ts",
+  "apps/guide-stoat/src/steps/32-editor/cursors.ts",
+  "apps/guide-stoat/src/steps/32-editor/document.ts",
+  "apps/guide-stoat/src/steps/32-editor/drawBox.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2946721,
+   "minutes": 1.8247166666666668,
+   "at": "2026-12-24T09:52:23.032Z",
+   "findings": 9
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.4314227,
+   "minutes": 1.9295499999999999,
+   "at": "2026-12-24T09:54:20.369Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.34853049999999997,
+   "minutes": 1.3646666666666667,
+   "at": "2026-12-24T09:55:43.866Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.4294146,
+   "minutes": 1.8289666666666666,
+   "at": "2026-12-24T09:57:37.517Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.4186609,
+   "minutes": 1.6512666666666667,
+   "at": "2026-12-24T09:59:21.171Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Modified clicks on a connection handle have no matching action",
+   "where": "apps/guide-stoat/src/steps/32-editor/connect.ts:120 (connectContribution)",
+   "severity": "low",
+   "scenario": "Hold Shift or Ctrl before pressing a connection handle and release without dragging. The layer claims the press, but the unmodified-only click binding misses it, so the dispatcher drops the claimed click and emits the development warning the grab action is meant to prevent.",
+   "size": "line",
+   "cause": "missing click modifier coverage",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/32-editor/connect.ts"
+   ]
+  },
+  {
+   "id": "D2",
+   "claim": "Connection drags snap to hidden boxes",
+   "where": "apps/guide-stoat/src/steps/32-editor/centers.ts:16 (BOX_CENTERS.collect)",
+   "severity": "medium",
+   "scenario": "Hide Work using Paint order and drag a connection near where Work's center was. The render-order walk still includes Work and the bounds reader still returns its geometry, so the overlay can snap toward the hidden box and show a center mark. The drop picker ignores the hidden node, so releasing on that indicated target creates no link.",
+   "size": "line",
+   "cause": "snap candidates skip effective visibility",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/32-editor/centers.ts"
+   ]
+  },
+  {
+   "id": "D3",
+   "claim": "Shift has no constraint to activate during a connection drag",
+   "where": "apps/guide-stoat/src/steps/32-editor/connect.ts:69 (connectAction.invoker.start)",
+   "severity": "low",
+   "scenario": "Drag from Start's handle into empty space while holding Shift. The action advertises Shift to constrain and passes the modifier to the session, but its request supplies no constraint. The snap session therefore leaves the endpoint free in both dimensions.",
+   "size": "line",
+   "cause": "missing snap constraint in request",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "An image above a box prevents Connect from finding the box",
+   "where": "apps/guide-stoat/src/steps/32-editor/connect.ts:62 (connectAction.invoker.start, boxAt)",
+   "severity": "medium",
+   "scenario": "Paste an image over part of Work, including its center, and drag Start's connector onto the visible edge of Work close enough to snap to its center. The center source accepts Work but the drop looks up the topmost pick and gets the image. The role check rejects it without checking the box underneath, so the indicated connection is lost.",
+   "size": "function",
+   "cause": "target filtering after single-best pick",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Zoom commands can change magnification in the opposite direction",
+   "where": "apps/guide-stoat/src/steps/32-editor/commands.ts:49 (useCommands, zoomBy)",
+   "severity": "medium",
+   "scenario": "Use the canvas wheel or pinch to reach 500%, then click Zoom in. The canvas zoom actions allow up to 800%, but the command clamps the increased factor to 400%, visibly zooming out. Below 25%, Zoom out similarly jumps inward.",
+   "fix": [
+    "apps/guide-stoat/src/steps/32-editor/Stoat.tsx"
+   ],
+   "size": "function",
+   "cause": "command and gesture zoom bounds disagree",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The overview bypasses the editor's minimum resize size",
+   "where": "apps/guide-stoat/src/steps/32-editor/Stoat.tsx:299 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Select a box and shrink it using the overview's resize handles. Both canvases edit the same scene, but only the main canvas receives DRAG_OPTIONS. A box can be made smaller than the editor's 60 by 40 minimum by doing the same drag in the overview.",
+   "size": "line",
+   "cause": "omitted overview resize configuration",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/32-editor/Stoat.tsx"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "Style fields remain interactive for locked boxes",
+   "where": "apps/guide-stoat/src/steps/32-editor/StylePanel.tsx:32 (PaintRow)",
+   "severity": "low",
+   "scenario": "Select a box, lock it or its layer through Paint order, and return to the inspector. Fill and Stroke still present enabled controls. Choosing another paint is refused by the action because the ids include a locked box, so the user's edit does nothing. This also affects a mixed locked and unlocked box selection.",
+   "size": "function",
+   "cause": "action availability absent from field state",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A paste with different omission reasons attributes every omission to the first reason",
+   "where": "apps/guide-stoat/src/steps/32-editor/clipboard.ts:18 (omissionNote)",
+   "severity": "low",
+   "scenario": "Paste a batch that omits both a link missing an endpoint and a child whose container was omitted. The status gives the total count but attaches only the first reason, so it can report both nodes as missing a dependency even though the child was skipped because of its container.",
+   "size": "function",
+   "cause": "heterogeneous omissions summarized by first entry",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     5
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/32-editor/clipboard.ts"
+   ]
+  },
+  {
+   "id": "D9",
+   "claim": "Box labels keep their original layout box when the box is resized",
+   "where": "apps/guide-stoat/src/steps/32-editor/document.ts:47 (label)",
+   "severity": "medium",
+   "scenario": "Resize Start to half its original width using its right handle. The label is a child with a fixed 120 by 80 pose, and the kit's resize holds child geometry in place. The label stays centered in the old rectangle and can extend beyond the box, instead of centering and wrapping in its new bounds.",
+   "fix": [
+    "apps/guide-stoat/src/steps/32-editor/BoxInsert.tsx"
+   ],
+   "size": "design",
+   "cause": "label dimensions stored independently of its parent",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Recolor attempts to write locked boxes",
+   "where": "apps/guide-stoat/src/steps/32-editor/commands.ts:59 (useCommands)",
+   "severity": "medium",
+   "scenario": "Lock Done or its group in the tree, then choose Recolor from the menu. The command stays enabled and recolor creates a setData op for every box, including Done. The scene's update guard refuses the locked write, so the command fails instead of refusing before execution or recoloring eligible boxes.",
+   "fix": [
+    "apps/guide-stoat/src/steps/32-editor/edits.ts"
+   ],
+   "size": "function",
+   "cause": "recolor targets ignore effective locks",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "An earlier Open can overwrite a newer document",
+   "where": "apps/guide-stoat/src/steps/32-editor/commands.ts:42 (useCommands)",
+   "severity": "medium",
+   "scenario": "Choose a saved document with a large embedded picture, then invoke New while the file's asynchronous text read is pending. New loads immediately, but the earlier Open later replaces it and its history. The later document command should win.",
+   "fix": [
+    "apps/guide-stoat/src/steps/32-editor/file.ts",
+    "apps/guide-stoat/src/steps/32-editor/commands.ts"
+   ],
+   "size": "design",
+   "cause": "asynchronous load commits without a request validity check",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A successful paste leaves a previous omission on the status line",
+   "where": "apps/guide-stoat/src/steps/32-editor/Stoat.tsx:200 (StoatEditor)",
+   "severity": "low",
+   "scenario": "Copy and paste a link without its endpoints, then copy and successfully paste Start. The omission callback only runs when nodes were omitted, so the previous warning stays visible after the successful paste. The status should reflect the current paste.",
+   "fix": [
+    "apps/guide-stoat/src/steps/32-editor/clipboard.ts"
+   ],
+   "size": "function",
+   "cause": "status only updates on omission",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Add box remains available when its lane is locked",
+   "where": "apps/guide-stoat/src/steps/32-editor/Stoat.tsx:174 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Lock the opening lane in the tree while it has a free slot, then press B. The enabled predicate checks capacity but still allows the action, which attempts to add a child under the locked lane. The action should refuse up front with the lock reason.",
+   "fix": [
+    "apps/guide-stoat/src/steps/32-editor/edits.ts"
+   ],
+   "size": "function",
+   "cause": "eligibility checks capacity without checking the destination lock",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "The 100% command jumps away from the current page",
+   "where": "apps/guide-stoat/src/steps/32-editor/commands.ts:58 (useCommands)",
+   "severity": "medium",
+   "scenario": "Switch to the second page and choose 100%. Assigning HOME_VIEW resets the pan to the world origin as well as resetting zoom, so the editor jumps back to the first page. A zoom-level command should keep the current canvas center in view, as Zoom In and Zoom Out do.",
+   "size": "line",
+   "cause": "replacing the entire view to set its scale",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/32-editor/commands.ts"
+   ]
+  },
+  {
+   "id": "D15",
+   "claim": "Hiding a page in the tree leaves its paper visible",
+   "where": "apps/guide-stoat/src/steps/32-editor/Stoat.tsx:159 (StoatEditor)",
+   "severity": "low",
+   "scenario": "Uncheck page-2 in the tree. Its contents disappear, but both canvases still show the white page because their shared paper layer receives every placed page, including hidden pages. The visibility toggle should hide the page's paper along with its contents.",
+   "size": "function",
+   "cause": "paper layer is built from unfiltered page placements",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Renaming a page resets the overview's pan and zoom",
+   "where": "apps/guide-stoat/src/steps/32-editor/Stoat.tsx:217 (StoatEditor)",
+   "severity": "low",
+   "scenario": "Zoom in on a box in the overview and rename a page. The placed-page array gets a new identity because it tracks names, so the overview refits all pages even though their bounds did not change.",
+   "size": "line",
+   "cause": "refit depends on bounds object identity",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "apps.guide-stoat.src.steps.32-editor",
+ "lines": 1023
+}

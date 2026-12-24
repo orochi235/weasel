@@ -1,0 +1,222 @@
+{
+ "area": "apps.guide-stoat.src.steps.32-editor_1",
+ "commit": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+ "files": [
+  "apps/guide-stoat/src/steps/32-editor/ActionButton.tsx",
+  "apps/guide-stoat/src/steps/32-editor/BoxInsert.tsx",
+  "apps/guide-stoat/src/steps/32-editor/CommandDialogs.tsx",
+  "apps/guide-stoat/src/steps/32-editor/DispatchLog.tsx",
+  "apps/guide-stoat/src/steps/32-editor/GridField.tsx",
+  "apps/guide-stoat/src/steps/32-editor/HistoryPanel.tsx",
+  "apps/guide-stoat/src/steps/32-editor/Panels.tsx",
+  "apps/guide-stoat/src/steps/32-editor/SelectionList.tsx",
+  "apps/guide-stoat/src/steps/32-editor/StencilPalette.tsx",
+  "apps/guide-stoat/src/steps/32-editor/Stoat.css"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.1774586,
+   "minutes": 1.36615,
+   "at": "2026-12-24T09:50:14.318Z",
+   "findings": 4
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.37539310000000004,
+   "minutes": 1.6103333333333334,
+   "at": "2026-12-24T09:51:54.027Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.33414469999999996,
+   "minutes": 1.3094333333333334,
+   "at": "2026-12-24T09:53:14.596Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.35338290000000006,
+   "minutes": 1.5749833333333334,
+   "at": "2026-12-24T09:54:51.243Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Drawing a box ignores the group the canvas has entered",
+   "where": "apps/guide-stoat/src/steps/32-editor/BoxInsert.tsx:31 (BoxInsert)",
+   "severity": "medium",
+   "scenario": "Enter a group and draw a box inside it. The insert action resolves the active group through insertInto for its preview, but the custom commit supplies only the press point to insertSite, so the new box is a child of the page or root. The new box should be a child of the entered group when it admits insertion.",
+   "size": "function",
+   "cause": "custom commit omits container placement deps",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Long box and group names push the page name out of the Boxes list",
+   "where": "apps/guide-stoat/src/steps/32-editor/Stoat.css:180 (stoat-list-row)",
+   "severity": "medium",
+   "scenario": "Edit a box label to a sentence or group several named boxes, then open Boxes at the normal sidebar width. The row inherits nowrap from ItemList and the name span keeps its intrinsic minimum width, so the clipped ItemList label hides the page name off the right edge. The name should truncate within the space left by the page column.",
+   "size": "function",
+   "cause": "flex name has no shrinkable minimum or own text clipping",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Canceling a stencil drag can still insert a stencil",
+   "where": "apps/guide-stoat/src/steps/32-editor/StencilPalette.tsx:100 (StencilPalette)",
+   "severity": "medium",
+   "scenario": "Start dragging a stencil, bring the pointer back over its source cell, press Escape while holding the button, then release over the cell. The carry cancels and clears the ghost, but the down and up can still produce a click on the cell. Only onEnd arms click suppression, so onClick inserts a stencil at the center after cancellation.",
+   "size": "function",
+   "cause": "canceled drag has no click suppression on release",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "The dispatch log shows records from the previously active canvas",
+   "where": "apps/guide-stoat/src/steps/32-editor/DispatchLog.tsx:73 (DispatchLog)",
+   "severity": "low",
+   "scenario": "Run several actions on the main canvas and activate the overview. The root registry follows the active canvas and the effect switches to the overview's trace, but the old rows remain. When the overview records an action, its rows are prepended to the main canvas's rows with no source labels. The log should show the current trace's records.",
+   "size": "function",
+   "cause": "displayed records have no trace identity",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Releasing a second touch removes the first touch's stencil preview",
+   "where": "apps/guide-stoat/src/steps/32-editor/StencilPalette.tsx:86 (StencilPalette)",
+   "severity": "low",
+   "scenario": "Drag Note with one finger and hold it still over the canvas. With a second finger, tap Risk on the palette. Both presses can open a session because the primary-button check accepts both touch pointers and sessions track pointer IDs independently. The second finger's release clears the shared ghost. Note's drag is still active and can still drop, but its preview is gone until the first finger moves again.",
+   "size": "function",
+   "cause": "independent carries share an unowned ghost",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The dispatch log misses inputs made while switching canvases",
+   "where": "apps/guide-stoat/src/steps/32-editor/DispatchLog.tsx:79 (DispatchLog)",
+   "severity": "medium",
+   "scenario": "With the main canvas active, wheel over the overview to zoom it. Wheel dispatch activates the overview and resolves the binding in the same input handler. The log's subscription moves to the overview in a React effect, after that dispatch. In a development build the new subscription skips the buffered wheel record by starting at the trace tail. In a production build the overview has no watcher yet, so the record can be absent altogether. The log still shows earlier main-canvas records, but omits the zoom that just ran.",
+   "fix": [
+    "apps/guide-stoat/src/steps/32-editor/Stoat.tsx"
+   ],
+   "size": "design",
+   "cause": "trace subscription follows active scope after dispatch",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Grid spacing rejects relative CSS units advertised by the source example",
+   "where": "apps/guide-stoat/src/steps/32-editor/GridField.tsx:7 (SPACING_DISPLAY)",
+   "severity": "low",
+   "scenario": "Type 2rem or 2em and press Enter. The field drops the text even though its documentation says it accepts any CSS length unit. The accepted syntax documented for the field should match the absolute lengths it can convert to world units.",
+   "size": "line",
+   "cause": "documentation describes a broader unit set than CSS_LENGTH_UNITS",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "apps.guide-stoat.src.steps.32-editor",
+ "lines": 825
+}
