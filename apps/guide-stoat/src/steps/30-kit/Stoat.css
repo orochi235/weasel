@@ -39,12 +39,18 @@
   outline-offset: calc(-2 * var(--wzl-border-w));
 }
 
-/* The caption lies on the paper, which is white under every theme, so its gray is the paper's and not the theme's. */
+/* The caption lies on the paper, which is white under every theme, so its gray is the paper's and not the theme's.
+   It is cut short where the paper ends, and gone when the paper has no room for it inside the margins. */
 .stoat-page-caption {
   position: absolute;
   top: 0;
   left: 0;
+  max-width: calc(var(--paper-w, 0px) - 2 * var(--wzl-space-2));
+  max-height: calc(var(--paper-h, 0px) - 2 * var(--wzl-space-1));
   margin: var(--wzl-space-1) var(--wzl-space-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   transform: translate(var(--at-x, 0), var(--at-y, 0));
   font-size: var(--wzl-font-size-xs);
   color: #666666;
