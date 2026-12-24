@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resolveTheme, weaselTheme } from '@weasel-js/theme';
+import { defineTheme, resolveTheme, weaselTheme } from '@weasel-js/theme';
 import { FONT_GLOBALS, fontRule, fontTheme } from './fonts';
 
 describe('fontRule', () => {
@@ -120,6 +120,12 @@ describe('fontTheme', () => {
     const globals = { fontFamily: 'inter', fontBody: 'lato' };
     expect(fontTheme(weaselTheme, globals)).toBe(fontTheme(weaselTheme, { ...globals }));
     expect(fontTheme(weaselTheme, globals).name).toBe('weasel-ui-inter-body-lato');
+  });
+
+  it('extends the base it is handed, not another theme of the same name', () => {
+    const [red, blue] = ['#f00', '#00f'].map((value) => defineTheme({ name: 'mine', pins: { surface: { value, type: 'color' } } }));
+    expect(fontTheme(red!, { fontFamily: 'inter' }).extends).toBe(red);
+    expect(fontTheme(blue!, { fontFamily: 'inter' }).extends).toBe(blue);
   });
 });
 

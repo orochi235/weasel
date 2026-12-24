@@ -151,13 +151,17 @@ function chosenSlots(globals: StoryContext['globals']): ChosenSlot[] {
 const numericLeavesOswald = (chosen: ChosenSlot[]): boolean =>
   chosen.some(({ token, key }) => token === 'font-ui' && key !== 'oswald');
 
-const themes = new Map<string, Theme>();
+const themes = new WeakMap<Theme, Map<string, Theme>>();
 
-/** `base` with each slot's chosen family; one theme per combination, named for it. */
-export function fontTheme(base: Theme, globals: StoryContext['globals']): Theme {
+/** `base` with each slot's chosen family; one theme per base, combination, and `name`, which defaults to one naming the combination. */
+export function fontTheme(base: Theme, globals: StoryContext['globals'], name?: string): Theme {
   const chosen = chosenSlots(globals);
-  const name = [base.name, ...chosen.map(({ token, key }) => `${token.slice('font-'.length)}-${key}`)].join('-');
-  let theme = themes.get(name);
+  const combination = [base.name, ...chosen.map(({ token, key }) => `${token.slice('font-'.length)}-${key}`)].join('-');
+  const named = name ?? combination;
+  const key = JSON.stringify([combination, named]);
+  let made = themes.get(base);
+  if (!made) themes.set(base, (made = new Map()));
+  let theme = made.get(key);
   if (!theme) {
     const pins = Object.fromEntries([
       ...chosen.map(({ token, font }) => [
@@ -166,8 +170,8 @@ export function fontTheme(base: Theme, globals: StoryContext['globals']): Theme 
       ]),
       ...(numericLeavesOswald(chosen) ? [['font-numeric', '{font-ui}']] : []),
     ]);
-    theme = defineTheme({ name, extends: base, pins });
-    themes.set(name, theme);
+    theme = defineTheme({ name: named, extends: base, pins });
+    made.set(key, theme);
   }
   return theme;
 }
