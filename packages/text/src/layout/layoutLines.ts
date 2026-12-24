@@ -313,7 +313,13 @@ export function placeLine(
       : 0;
     // The gap belongs to the cell on its left, so the cells tile the line;
     // a mark that takes no room leaves it to the glyph it sits on.
-    if (kern !== 0) cols.widen(start + (wide >= 0 ? wide : prevPos), kern);
+    if (kern !== 0) {
+      cols.widen(start + (wide >= 0 ? wide : prevPos), kern);
+      // What takes no room and draws nothing, a soft hyphen, stands at the boundary, past the gap.
+      for (let u = v - 1; wide >= 0 && visual[u] !== wide; u--) {
+        if (!entries[visual[u]].drawsInk) cols.shift(start + visual[u], kern);
+      }
+    }
     penX += kern;
     prevPos = pos;
     const step = e.advance + e.tracking + (gaps.has(pos) ? gapExtra : 0);
