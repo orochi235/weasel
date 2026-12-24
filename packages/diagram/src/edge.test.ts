@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import {
   createScene, asNodeId, overlaysOf, PATH_L, PATH_M, type DerivedDep, type InvocationCtx, type OngoingHandle, type RectPose,
 } from '@weasel-js/core';
@@ -310,6 +310,17 @@ describe('edgeDerivePath', () => {
       [{ x: 200 - OFF_PAGE_STUB, y: 20 }, { x: 200, y: 20 }],
     ]);
     expect(edgeRouter<RectPose>()(edgeNode({ from: {}, to: {} }), [dep(box(0, 0)), dep(box(200, 0))])!.stubs).toBeUndefined();
+  });
+
+  it('draws a split edge without running its router', () => {
+    const mine = vi.fn<Router>(() => { throw new Error('crosses a page'); });
+    const split = edgeNode({ from: {}, to: {}, router: 'mine', waypoints: [{ x: 90, y: 50 }], offPage: { ref: 'A', from: 'p1', to: 'p2' } });
+    const deps = [dep(box(0, 0)), dep(box(200, 0))];
+    const route = edgeRouter<RectPose>({ routers: { mine } })(split, deps)!;
+    expect(route).toMatchObject({ routerKey: 'mine', router: mine });
+    expect(route.points).toEqual([route.from.point, { x: 90, y: 50 }, route.to.point]);
+    expect(edgeDerivePath<RectPose>({ routers: { mine } })(split, deps)).not.toBeNull();
+    expect(mine).not.toHaveBeenCalled();
   });
 });
 
