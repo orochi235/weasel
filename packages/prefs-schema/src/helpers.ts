@@ -55,18 +55,36 @@ function shownStops(stops: readonly number[], toDisplay: (stored: number) => num
   return stops.map((stop) => Math.min(max ?? Infinity, Math.max(min ?? -Infinity, toDisplay(stop)))).sort((a, b) => a - b);
 }
 
-/** Whether `exact` runs backward where the leaf sits: measured across its bounds, else a step from its `default`, else a
- *  step inward from a lone bound, else at stored 0 and 1, the first of those it converts to a finite, nonzero distance. */
+/** Whether `exact` runs backward where the leaf sits: measured across its bounds, else outward from its `default`, else
+ *  inward from a lone bound, else at stored 0 and 1, the first of those it converts to a finite, nonzero distance. */
 function decreasing(p: PrefNumber, exact: (stored: number) => number): boolean {
-  const step = p.step ?? 1;
-  const stepFrom = (at: number | undefined, by: number): [number | undefined, number | undefined] => [at, at === undefined ? undefined : at + by];
-  const spans: [number | undefined, number | undefined][] = [[p.min, p.max], stepFrom(p.default, step), stepFrom(p.min, step), stepFrom(p.max, -step), [0, 1]];
-  for (const [from, to] of spans) {
-    if (from === undefined || to === undefined) continue;
-    const d = exact(to) - exact(from);
-    if (Number.isFinite(d) && d !== 0) return (d < 0) !== (to < from);
+  if (p.unit && isPrefLinearUnit(p.unit)) return p.unit.scale < 0;
+  const step = Math.abs(p.step ?? 1) || 1;
+  const across = p.min === undefined || p.max === undefined ? 0 : direction(exact, p.min, p.max);
+  const found = across || directionNear(exact, p.default, step) || directionNear(exact, p.min, step)
+    || directionNear(exact, p.max, -step) || direction(exact, 0, 1);
+  return found < 0;
+}
+
+/** 1 where `exact` rises from the lesser of `from` and `to` to the greater, -1 where it falls, and 0 where its values
+ *  there are equal or not finite. */
+function direction(exact: (stored: number) => number, from: number, to: number): number {
+  const d = exact(to) - exact(from);
+  return Number.isFinite(d) ? Math.sign(d) * Math.sign(to - from) : 0;
+}
+
+/** {@link direction} within `step` of `at`, over the shortest of a few distances that shows one: a long one can cross a
+ *  pole and read backward, and a short one can fall inside a rounding unit's plateau. Where `at` converts to nothing
+ *  finite, both ends are taken inside the span. */
+function directionNear(exact: (stored: number) => number, at: number | undefined, step: number): number {
+  if (at === undefined) return 0;
+  const ended = Number.isFinite(exact(at));
+  const near = Math.sign(step) * Math.min(Math.abs(step), Math.abs(at) || Infinity);
+  for (const by of [near / 1024, near / 64, near / 8, near / 2, near, step]) {
+    const found = direction(exact, ended ? at : at + by / 2, at + by);
+    if (found !== 0) return found;
   }
-  return false;
+  return 0;
 }
 
 /** A nonlinear unit's `step` has no one display size: it is measured at the leaf's `default`, else at an end, and

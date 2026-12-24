@@ -203,6 +203,22 @@ describe('prefDisplayBounds', () => {
     expect(prefDisplayBounds(leaf).min).toBeUndefined();
   });
 
+  describe('the end a lone bound lands on under a decreasing unit', () => {
+    const attenuation: PrefNumberUnit = { toDisplay: (s) => -20 * Math.log10(s), fromDisplay: (d) => 10 ** (-d / 20) };
+    const reciprocal: PrefNumberUnit = { toDisplay: (s) => 1 / s, fromDisplay: (d) => 1 / d };
+    const lone = (unit: PrefNumberUnit, ends: { min?: number; max?: number }, step?: number) =>
+      prefDisplayBounds({ kind: 'number', name: 'R', description: '', default: undefined, clearable: true, ...ends, step, unit } as unknown as PrefNumber);
+
+    it.each([undefined, 0.1, 1, 2])('is the other one, at a step of %s', (step) => {
+      expect(lone(attenuation, { max: 1 }, step).min).toBeCloseTo(0);
+      expect(lone(attenuation, { max: 1 }, step).max).toBeUndefined();
+      expect(lone(attenuation, { min: 0.1 }, step).max).toBeCloseTo(20);
+      expect(lone(attenuation, { min: 0 }, step)).toMatchObject({ min: undefined, max: Infinity });
+      expect(lone(reciprocal, { max: 1 }, step)).toMatchObject({ min: 1, max: undefined });
+      expect(lone(reciprocal, { min: 2 }, step)).toMatchObject({ min: undefined, max: 0.5 });
+    });
+  });
+
   it('rounds a bound inward however little it passes a shown place', () => {
     const leaf: PrefNumber = { kind: 'number', name: 'N', description: '', default: 2, min: 1.0000000001, max: 5, unit: { scale: 1, places: 0 } };
     expect(prefDisplayBounds(leaf)).toMatchObject({ min: 2, max: 5 });
