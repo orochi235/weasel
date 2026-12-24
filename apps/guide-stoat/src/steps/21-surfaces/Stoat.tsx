@@ -297,6 +297,7 @@ function StoatEditor() {
                 selection={selection}
                 features={features}
                 snap={snap.on ? SNAP_ON : SNAP_OFF}
+                selectTool={DRAG_OPTIONS}
                 defaultView={OVERVIEW_FIT}
                 layers={{ page: { layer: pageLayer, before: 'grid' } }}
                 yoke={yoke}

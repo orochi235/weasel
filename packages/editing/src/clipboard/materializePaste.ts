@@ -16,7 +16,7 @@ import * as coreOps from '@weasel-js/core/ops';
 import { nextPaste, type PasteRun } from './pasteRun';
 
 /** Shared paste materialization: the next step of `run` → commitPaste → the op batch
- *  both the in-memory paste and the OS-paste handler dispatch, and the run after it.
+ *  both the in-memory paste and the OS-paste handler dispatch, what it left out, and the run after it.
  *  `snapshot` is the copy as it was taken, in world, and `key` names it. Returns null
  *  when the adapter can't paste or nothing was created. */
 export function materializePaste<TNode extends { id: string }>(
@@ -31,8 +31,10 @@ export function materializePaste<TNode extends { id: string }>(
     /** Told what the paste left out and why, when it left anything out —
      *  including a paste that made nothing. */
     onOmitted?: (omitted: PasteOmission[]) => void;
+    /** Ask the adapter what it leaves out without an `onOmitted` to tell. With neither, `omitted` comes back empty. */
+    collectOmitted?: boolean;
   },
-): { ops: Op[]; newIds: string[]; created: TNode[]; run: PasteRun } | null {
+): { ops: Op[]; newIds: string[]; created: TNode[]; omitted: PasteOmission[]; run: PasteRun } | null {
   const commitPaste = adapter.commitPaste;
   if (!commitPaste) return null;
   const step = adapter.getPasteOffset?.(snapshot) ?? { dx: 0, dy: 0 };
@@ -40,7 +42,7 @@ export function materializePaste<TNode extends { id: string }>(
   const omitted: PasteOmission[] = [];
   const ctx: PasteCtx = {
     ...(dropPoint ? { dropPoint } : {}),
-    ...(opts.onOmitted ? { onOmit: (omission: PasteOmission) => omitted.push(omission) } : {}),
+    ...(opts.onOmitted || opts.collectOmitted ? { onOmit: (omission: PasteOmission) => omitted.push(omission) } : {}),
   };
   const created = commitPaste.call(
     adapter, snapshot, offset, Object.keys(ctx).length > 0 ? ctx : undefined,
@@ -52,5 +54,5 @@ export function materializePaste<TNode extends { id: string }>(
     ...created.map((o) => coreOps.insert({ node: o })),
     coreOps.setSelection({ from: opts.currentSelection as NodeId[], to: newIds as NodeId[] }),
   ];
-  return { ops, newIds, created, run };
+  return { ops, newIds, created, omitted, run };
 }

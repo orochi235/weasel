@@ -1,6 +1,7 @@
 /** The deps external-content ingestion reads: the `ingest` action's dep and
  *  the SVG and clipboard seams it carries. */
 import type { InsertAdapter, PasteOmission } from 'core/adapters/types';
+import type { NodeId } from 'core/scene/types';
 import type { Rect } from '@weasel-js/geom';
 
 /**
@@ -51,6 +52,9 @@ export interface ClipboardIngestCtx {
   /** Told what a paste left out and why — from
    *  `SceneCanvasProps.ingestion.clipboard.onOmitted`. */
   onOmitted?: (omitted: PasteOmission[]) => void;
+  /** Told what a paste made, once it is applied, and what it left out — from
+   *  `SceneCanvasProps.ingestion.clipboard.onPaste`. */
+  onPaste?: (newIds: NodeId[], omitted: PasteOmission[]) => void;
 }
 
 /** Dep for the `ingest` action (external-content ingestion). */

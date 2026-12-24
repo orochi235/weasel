@@ -38,6 +38,7 @@ import { MENU_BAR } from './menus';
 import { PageCaption } from './PageCaption';
 import { viewForPage } from './pages';
 import { paintAction } from './paint';
+import { useShownPages } from './paper';
 import { useStoatPrefs, useSideWidth } from './prefs';
 import { PREFS_ID, Preferences } from './Preferences';
 import { stoatPreset } from './preset';
@@ -105,10 +106,14 @@ function StoatEditor() {
   const [accentEvery] = usePref(prefs, 'grid.accentEvery');
   const [snap] = usePrefGroup(prefs, 'snap');
   const [showRulers] = usePref(prefs, 'rulers.visible');
-  // The pages where the page run's layout put them, the paper drawn under them, and the box around them all.
+  // The pages where the page run's layout put them, the paper drawn under the shown ones, and the box around
+  // them all.
   const pages = usePlacedPages(scene);
-  const paper = useMemo(() => createPagesLayer(pages, { fill: PAPER }), [pages]);
-  const run = useMemo(() => pagesBounds(pages) ?? NO_PAGES, [pages]);
+  const shownPages = useShownPages(scene, pages);
+  const paper = useMemo(() => createPagesLayer(shownPages, { fill: PAPER }), [shownPages]);
+  // The box is a new object only when its numbers change, so renaming a page does not fit the overview again.
+  const { x, y, width, height } = pagesBounds(pages) ?? NO_PAGES;
+  const run = useMemo(() => ({ x, y, width, height }), [x, y, width, height]);
   const panLimit = useMemo(() => ({
     x: run.x - PAN_MARGIN, y: run.y - PAN_MARGIN, width: run.width + 2 * PAN_MARGIN, height: run.height + 2 * PAN_MARGIN,
   }), [run]);
@@ -131,12 +136,15 @@ function StoatEditor() {
   // Where the tools' options are kept: one store both canvases tune their actions from and the options bar writes.
   const [toolOptions] = useState(createToolOptionValues);
   const [fileStatus, setFileStatus] = useState('');
-  // What a paste left out goes to the status line, whichever way the paste came in.
-  const reportOmitted = useCallback((omitted: PasteOmission[]) => setFileStatus(omissionNote(omitted)), []);
+  // What a paste left out goes to the status line, whichever way the paste came in. One that left out nothing
+  // clears the line.
+  const reportPaste = useCallback((omitted: PasteOmission[]) => setFileStatus(omissionNote(omitted)), []);
   // Stoat's clipboard, published above both canvases for Cut, Copy, and Paste to read by name.
-  useStoatClipboard(scene, reportOmitted);
+  useStoatClipboard(scene, reportPaste);
   // Each canvas's share of what arrives. A paste from the system clipboard reports what it left out here.
-  const ingestion = useMemo<SceneCanvasIngestion>(() => ({ clipboard: { onOmitted: reportOmitted } }), [reportOmitted]);
+  const ingestion = useMemo<SceneCanvasIngestion>(() => ({
+    clipboard: { onPaste: (_ids, omitted) => reportPaste(omitted), onOmitted: reportPaste },
+  }), [reportPaste]);
   // The scene's own selection, which undo restores. A range walks the list's rows.
   const selection = useSelection({ scene, mode: 'multiple', order: () => listedOf(scene).map((n) => n.id) });
   // Stoat's own action: declared once, registered for this component's lifetime, refusing with a reason.
@@ -293,6 +301,7 @@ function StoatEditor() {
                 features={features}
                 ingestion={ingestion}
                 snap={snap.on ? SNAP_ON : SNAP_OFF}
+                selectTool={DRAG_OPTIONS}
                 layers={{ page: { layer: paper, before: 'grid' } }}
                 yoke={yoke}
                 toolOptionValues={toolOptions}

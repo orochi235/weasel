@@ -86,16 +86,17 @@ describe('useCanvasIngestion: clipboard', () => {
     expect(mount({ adapter: notPasting }).result.current.clipboard).toBeUndefined();
   });
 
-  it('calls the latest onOmitted without being rebuilt for it', () => {
+  it.each(['onOmitted', 'onPaste'] as const)('calls the latest %s without being rebuilt for it', (name) => {
     const first = vi.fn();
     const second = vi.fn();
-    const { result, rerender } = mount({ options: { clipboard: { onOmitted: first } } });
-    const ctx = result.current.clipboard;
-    rerender({ options: { clipboard: { onOmitted: second } } });
+    const { result, rerender } = mount({ options: { clipboard: { [name]: first } } });
+    const ctx = result.current.clipboard!;
+    rerender({ options: { clipboard: { [name]: second } } });
     expect(result.current.clipboard).toBe(ctx);
-    ctx!.onOmitted!([]);
+    if (name === 'onPaste') ctx.onPaste!([], []);
+    else ctx.onOmitted!([]);
     expect(first).not.toHaveBeenCalled();
-    expect(second).toHaveBeenCalledWith([]);
+    expect(second).toHaveBeenCalledTimes(1);
   });
 });
 

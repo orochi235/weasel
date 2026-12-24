@@ -90,6 +90,22 @@ describe('kitWeaselJsonHandler.match', () => {
 });
 
 describe('kitWeaselJsonHandler.handle — paste', () => {
+  it('tells ctx.clipboard.onPaste what each paste made and left out, after it is applied', async () => {
+    const adapter = stubAdapter();
+    const omission = { id: 'b', reason: 'dependency-not-copied', missing: ['z'] };
+    adapter.commitPaste.mockImplementationOnce((clipboard, _offset, pasteCtx) => {
+      (pasteCtx as { onOmit?: (o: unknown) => void } | undefined)?.onOmit?.(omission);
+      return [{ ...(clipboard.items[0] as object), id: 'paste-0' }];
+    });
+    const onPaste = vi.fn();
+    const c = ctx({ clipboard: { adapter, onPaste } });
+    const text = buildWeaselClipboardText(NODES);
+    await kitWeaselJsonHandler.handle([stringItem(text)], c);
+    await kitWeaselJsonHandler.handle([stringItem(text)], c);
+    expect(onPaste.mock.calls).toEqual([[['paste-0'], [omission]], [['paste-0', 'paste-1'], []]]);
+    expect(c.applyOps.mock.invocationCallOrder[0]).toBeLessThan(onPaste.mock.invocationCallOrder[0]);
+  });
+
   it('tells ctx.clipboard.onOmitted what the paste left out', async () => {
     const adapter = stubAdapter();
     adapter.commitPaste.mockImplementation((clipboard, _offset, pasteCtx) => {

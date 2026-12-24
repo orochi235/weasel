@@ -29,12 +29,13 @@ import { icons as stoatIcons } from '../../icons.table';
 import { ARRANGE } from './arrange';
 import { omissionNote, useStoatClipboard } from './clipboard';
 import { CommandDialogs } from './CommandDialogs';
-import { useCommands } from './commands';
+import { VIEWPORT, useCommands } from './commands';
 import { FIRST_GRID, GRID_KEY, ID, PAGE_SIZE, SESSION, createStoatScene } from './document';
 import { addBox, canAddBox } from './edits';
-import { DispatchLog } from './DispatchLog';
+import { DispatchLog, WatchTrace } from './DispatchLog';
 import { MENUS, TITLES } from './menus';
 import { paintAction } from './paint';
+import { useShownPages } from './paper';
 import { Panels } from './Panels';
 import { useStoatPrefs, useShellPrefs } from './prefs';
 import { stoatPreset } from './preset';
@@ -155,9 +156,12 @@ function StoatEditor() {
   // The view fits the first page when Stoat mounts, and again each time the scene is handed another document.
   const [documents, setDocuments] = useState(0);
   usePageFit(CANVAS, documents, pages.placed[0] ?? null, setView);
-  // The paper drawn under the pages, and the box around them all.
-  const paper = usePaperLayer(pages.placed, PAPER);
-  const run = useMemo(() => pagesBounds(pages.placed) ?? NO_PAGES, [pages.placed]);
+  // The paper drawn under the pages that are shown, and the box around them all.
+  const shownPages = useShownPages(scene, pages.placed);
+  const paper = usePaperLayer(shownPages, PAPER);
+  // The box is a new object only when its numbers change, so renaming a page does not fit the overview again.
+  const { x, y, width, height } = pagesBounds(pages.placed) ?? NO_PAGES;
+  const run = useMemo(() => ({ x, y, width, height }), [x, y, width, height]);
   const panLimit = useMemo(() => ({
     x: run.x - PAN_MARGIN, y: run.y - PAN_MARGIN, width: run.width + 2 * PAN_MARGIN, height: run.height + 2 * PAN_MARGIN,
   }), [run]);
@@ -196,12 +200,15 @@ function StoatEditor() {
   // Where the tools' options are kept: one store both canvases tune their actions from and the options bar writes.
   const [toolOptions] = useState(createToolOptionValues);
   const [fileStatus, setFileStatus] = useState('');
-  // What a paste left out goes to the status line, whichever way the paste came in.
-  const reportOmitted = useCallback((omitted: PasteOmission[]) => setFileStatus(omissionNote(omitted)), []);
+  // What a paste left out goes to the status line, whichever way the paste came in. One that left out nothing
+  // clears the line.
+  const reportPaste = useCallback((omitted: PasteOmission[]) => setFileStatus(omissionNote(omitted)), []);
   // Stoat's clipboard, published above both canvases for Cut, Copy, and Paste to read by name.
-  useStoatClipboard(scene, reportOmitted);
+  useStoatClipboard(scene, reportPaste);
   // Each canvas's share of what arrives. A paste from the system clipboard reports what it left out here.
-  const ingestion = useMemo<SceneCanvasIngestion>(() => ({ clipboard: { onOmitted: reportOmitted } }), [reportOmitted]);
+  const ingestion = useMemo<SceneCanvasIngestion>(() => ({
+    clipboard: { onPaste: (_ids, omitted) => reportPaste(omitted), onOmitted: reportPaste },
+  }), [reportPaste]);
   // The scene's own selection, which undo restores. A range walks the list's rows.
   const selection = useSelection({ scene, mode: 'multiple', order: () => listedOf(scene).map((n) => n.id) });
   // The app owns the current color. Publishing it as a dep lets an action read it by name, fresh on each run.
@@ -266,6 +273,7 @@ function StoatEditor() {
                 view={view}
                 onViewChange={setView}
                 viewBounds={panLimit}
+                viewport={VIEWPORT}
                 layers={{ page: { layer: paper, before: 'grid' } }}
                 claimKeys
                 ambient={ARRANGE}
@@ -274,6 +282,8 @@ function StoatEditor() {
               >
                 {/* The kit's list of the open keymap's keys, docked in a corner of this canvas. */}
                 <KeymapHint className="stoat-keymap" />
+                {/* Each canvas's dispatches are recorded from mount, for the log under the canvas. */}
+                <WatchTrace />
               </SceneCanvas>
               {/* The rulers' chrome, over the canvas's top and left edges; the canvas's entry takes the drags. */}
               {showRulers && <Rulers rulers={rulers} />}
@@ -306,10 +316,13 @@ function StoatEditor() {
                   features={features}
                   ingestion={ingestion}
                   snap={snap.on ? SNAP_ON : SNAP_OFF}
+                  selectTool={DRAG_OPTIONS}
                   layers={{ page: { layer: paper, before: 'grid' } }}
                   yoke={yoke}
                   toolOptionValues={toolOptions}
-                />
+                >
+                  <WatchTrace />
+                </SceneCanvas>
               </div>
             )}
           />

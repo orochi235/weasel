@@ -1,4 +1,5 @@
 import type { PasteOmission } from 'core/adapters/types';
+import type { NodeId } from 'core/scene/types';
 import type { ContentHandlerEntry, KitHandlersOption } from 'domains/ingestion';
 import type { SvgIngestOptions } from 'interactions/actions/depSchema';
 
@@ -30,5 +31,9 @@ export interface SceneCanvasIngestion {
      *  reason. `useClipboardOps` takes the same callback as
      *  `onPasteOmitted` for a paste from its own in-memory copy. */
     onOmitted?: (omitted: PasteOmission[]) => void;
+    /** Called after a paste with the new nodes' ids and the copied nodes it
+     *  left out, an empty list when it left out none. `useClipboardOps` takes
+     *  the same callback. */
+    onPaste?: (newIds: NodeId[], omitted: PasteOmission[]) => void;
   };
 }

@@ -257,6 +257,7 @@ function StoatEditor() {
                 scene={scene}
                 selection={selection}
                 features={FEATURES}
+                selectTool={DRAG_OPTIONS}
                 defaultView={OVERVIEW_FIT}
                 layers={{ page: { layer: pageLayer, before: 'scene' } }}
                 yoke={yoke}
