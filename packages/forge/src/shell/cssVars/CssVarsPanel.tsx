@@ -17,11 +17,12 @@ import { Button } from '@weasel-js/ui/components/Button';
 import { Checkbox } from '@weasel-js/ui/components/Checkbox';
 import { Icon } from '@weasel-js/ui/components/Icon';
 import { icon } from '../../icons.gen';
-import { type Dispatch, type SetStateAction, useCallback, useContext, useMemo, useRef, useState } from 'react';
+import { type Dispatch, type SetStateAction, useCallback, useContext, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { getOwn } from '@weasel-js/registry';
 import type { StoryGlobals } from '../../protocol/messages';
-import { effectiveGlobals, GLOBALS_KEY } from '../globals';
-import { GlobalDeclarationsContext, StoryGlobalsContext } from '../StoryGlobalsContext';
+import { GLOBALS_KEY, withStoryGlobals } from '../globals';
+import { LoupeTrialsContext } from '../loupe/captureContext';
+import { useTrialGlobals } from '../StoryGlobalsContext';
 import { useTrialFrame, varsReported } from '../trialFrames';
 import { overrideValue } from './overrides';
 import { type ShowToken, useRevealToken } from './reveal';
@@ -235,20 +236,32 @@ function SaveRow({ pending, saving, notice, onSave }: SaveRowProps) {
   );
 }
 
+const NO_STORY_GLOBALS: ReadonlyMap<string, StoryGlobals> = new Map();
+const noStoryGlobals = () => NO_STORY_GLOBALS;
+const unsubscribed = () => () => {};
+
+/** The globals the story in the trial `trialId` names declares for itself, once the trial has reported them. */
+function useDeclaredGlobals(trialId: string | null): StoryGlobals | undefined {
+  const trials = useContext(LoupeTrialsContext);
+  const read = trials?.storyGlobals ?? noStoryGlobals;
+  const all = useSyncExternalStore(trials?.subscribe ?? unsubscribed, read, read);
+  return trialId === null ? undefined : all.get(trialId);
+}
+
 /** The panel for the lab's focused trial, rendered as though inside that trial. */
 function FocusedCssVars() {
   const { focusedTrialId, trials, instruments } = useLabContext();
-  const labGlobals = useContext(StoryGlobalsContext);
-  const declarations = useContext(GlobalDeclarationsContext);
   const record = trials.find((trial) => trial.id === focusedTrialId);
+  const computed = useTrialGlobals((record?.config as Record<string, unknown> | null | undefined)?.[GLOBALS_KEY]);
+  const declared = useDeclaredGlobals(record?.id ?? null);
+  const globals = useMemo(() => withStoryGlobals(computed, declared), [computed, declared]);
   if (!record) return null;
-  const pins = (record.config as Record<string, unknown> | null | undefined)?.[GLOBALS_KEY];
   const instrument = instruments.find((i) => i.name === record.instrumentName);
   return (
     <section className="fg-css-vars-focus" aria-label="CSS Vars">
       <p className="fg-css-vars__trial">{record.title ?? instrument?.title ?? record.instrumentName}</p>
       <TrialIdContext.Provider value={record.id}>
-        <CssVarsPanel globals={effectiveGlobals(labGlobals, pins, declarations)} />
+        <CssVarsPanel globals={globals} />
       </TrialIdContext.Provider>
     </section>
   );

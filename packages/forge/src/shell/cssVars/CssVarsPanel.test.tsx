@@ -71,11 +71,11 @@ function vars() {
   return within(screen.getByRole('region', { name: 'CSS Vars' }));
 }
 
-async function openTrial(name: string) {
+async function openTrial(name: string, hello: FromFrame = ready) {
   await waitFor(() => expect(screen.getByRole('region', { name: `Trial X > ${name}` })).toBeInTheDocument());
   const iframe = screen.getByRole('region', { name: `Trial X > ${name}` }).querySelector('iframe.fg-frame-view');
   const link = connectFrame(iframe as HTMLIFrameElement);
-  link.frame.send(ready);
+  link.frame.send(hello);
   await flush();
   await showVars();
   return { ...link, iframe: iframe as HTMLIFrameElement };
@@ -520,6 +520,20 @@ describe('CssVarsPanel', () => {
     const body = JSON.parse(String(calls.find((c) => c.init?.method === 'PUT')?.init?.body));
     const pin = weasel.pins?.['accent-strong'] as unknown as { dark: object; light: object };
     expect(body.definition.pins['accent-strong']).toEqual({ ...pin, light: { ...pin.light, value: '#123456' } });
+  });
+
+  it('saves into the branch the story’s own globals pick, over the lab’s', async () => {
+    location.hash = '#/x--a';
+    const calls = stubStore({ status: 200, body: { status: 'saved', hash: 'h2', issues: [], regenerated: true, problems: [] } });
+    const density = { label: 'Density', default: 'comfortable', options: ['compact', 'comfortable'].map((value) => ({ value, label: value })) };
+    renderWithIcons(<Workshop index={[a]} frameUrl="/frame.html" config={{ globals: { density } }} storage={createMemoryAdapter()} />);
+    await openTrial('A', { ...ready, globals: { density: 'compact' } });
+    await editFontBase('16');
+
+    fireEvent.click(vars().getByRole('button', { name: 'Save to theme' }));
+    await waitFor(() => expect(vars().getByRole('status')).toHaveTextContent('Saved to themes/weasel.json.'));
+    const body = JSON.parse(String(calls.find((c) => c.init?.method === 'PUT')?.init?.body));
+    expect(body.definition.seeds['ui-base']).toEqual({ ...uiBase, compact: 16 });
   });
 
   it('reports a file changed on disk and keeps the edit', async () => {
