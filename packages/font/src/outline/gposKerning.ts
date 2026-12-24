@@ -24,6 +24,14 @@ const PAIR_MEMO_LIMIT = 4096;
 /** Kerning between two glyph ids, in font units; negative pulls them together. */
 export type PairKerning = (left: number, right: number) => number;
 
+/**
+ * Kerning from the legacy `kern` table alone, for a font {@link gposPairKerning} answers `null` for. opentype.js's own
+ * `getKerningValue` reads the default instance's GPOS first, and so brings back pairs that reader ruled out.
+ */
+export function legacyPairKerning(font: { readonly kerningPairs: Readonly<Record<string, number>> }): PairKerning {
+  return (left, right) => font.kerningPairs[`${left},${right}`] ?? 0;
+}
+
 /** The change a variable font's instance makes to a value, by its delta set's two indexes in GDEF's item variation store. */
 export type ValueDelta = (outer: number, inner: number) => number;
 
@@ -31,7 +39,7 @@ export type ValueDelta = (outer: number, inner: number) => number;
  * Read the `kern` feature's pair lookups from a single-font sfnt (not a
  * collection), at the instance `deltaOf` reads GDEF's variation store for, or
  * the default one without it. `null` when the font has no GPOS table, no `kern` feature, no
- * pair lookup under one, or lists naming more lookups than its size allows — the caller then falls back to the legacy `kern` table.
+ * pair lookup under one, or lists naming more lookups than its size allows — the caller then falls back to {@link legacyPairKerning}.
  */
 export function gposPairKerning(
   bytes: ArrayBuffer, deltaOf: ValueDelta | null = null, coords?: readonly number[],

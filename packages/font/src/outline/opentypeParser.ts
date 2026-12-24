@@ -20,7 +20,7 @@ import { faceNamed } from './namedFace';
 import { checkCff } from './cffCheck';
 import { checkCmap } from './cmapCheck';
 import { isWoff, sfntFromWoff } from './woff';
-import { gposPairKerning, type PairKerning } from './gposKerning';
+import { gposPairKerning, legacyPairKerning, type PairKerning } from './gposKerning';
 import { faceMetricsFromTables, type FaceMetricTables } from '../faceMetrics';
 import { hasReadableAvar } from './variation/coordinates';
 import { type FontInstance, openInstance } from './variation/fontInstance';
@@ -100,7 +100,7 @@ type OpenTypeGlyph = ReturnType<OpenTypeFont['glyphs']['get']>;
  * the miss instead and let the caller's fallback ladder run.
  */
 function createOutlineFace(
-  font: OpenTypeFont, gpos: PairKerning | null, sfnt: ArrayBuffer, instance: FontInstance | null, Path: PathClass,
+  font: OpenTypeFont, kern: PairKerning, sfnt: ArrayBuffer, instance: FontInstance | null, Path: PathClass,
 ): OutlineFace {
   const upem = font.unitsPerEm;
   if (!(Number.isFinite(upem) && upem > 0)) {
@@ -138,9 +138,7 @@ function createOutlineFace(
     kernOf(left: number, right: number): number {
       const l = font.charToGlyphIndex(String.fromCodePoint(left));
       const r = font.charToGlyphIndex(String.fromCodePoint(right));
-      if (!l || !r) return 0;
-      if (gpos) return gpos(l, r) / upem;
-      return font.getKerningValue(font.glyphs.get(l), font.glyphs.get(r)) / upem;
+      return l && r ? kern(l, r) / upem : 0;
     },
     glyphD(cp: number): string | null {
       const index = glyphIndexOf(cp);
@@ -264,7 +262,8 @@ export function createOpenTypeParser(postScriptName?: string, parsed?: OpenTypeF
     if (cmap) checkCmap(cmap);
     const font = parse(single);
     const instance = coordinates && openInstance(single, coordinates, postScriptName!);
-    return createOutlineFace(font, gposPairKerning(single, instance?.valueDelta, instance?.normalized), single, instance, Path as PathClass);
+    const kern = gposPairKerning(single, instance?.valueDelta, instance?.normalized) ?? legacyPairKerning(font);
+    return createOutlineFace(font, kern, single, instance, Path as PathClass);
   };
 }
 
