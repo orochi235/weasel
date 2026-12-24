@@ -3,7 +3,7 @@
  * adds or edits an edge's label on a double-click.
  */
 import {
-  ActionDisabledReason, defineAction, bodyPredicate, followerHome, type Action, type ActionDeps, type AddNodeSpec, type GestureBinding, type InvocationCtx, type RectPose,
+  ActionDisabledReason, defineAction, followerHome, type Action, type ActionDeps, type AddNodeSpec, type GestureBinding, type InvocationCtx, type RectPose,
 } from '@weasel-js/core';
 import { textEditJoin } from '@weasel-js/text-tools';
 import type { MeasureRowText, RowTextStyle } from './body';
@@ -12,6 +12,7 @@ import { LABEL_DERIVE_POSE } from './label';
 import { labelScratchOf, labelUnder } from './labelDragLayer';
 import { LABEL_PLACEMENT, type DiagramLabel } from './labelTrait';
 import { estimatedWidth } from './rowMeasure';
+import { ANYWHERE } from './reorder';
 import { MIN_FONT_SIZE } from './rowStyle';
 import { diagramThemeOf, roleEdgeStyle, themeLabelStyle } from './theme/resolve';
 import type {} from './actionParamSchema';
@@ -170,9 +171,8 @@ export function createEditEdgeLabelAction(opts: EditEdgeLabelOptions = {}): Acti
   });
 }
 
-const onBody = bodyPredicate((target) => target === 'selected-body' || target === 'unselected-body');
-
-/** A double-click on a node's body; the action itself declines unless that node is an edge. */
+/** A double-click anywhere, empty canvas included, since a label can sit clear of its edge's stroke; the action
+ *  declines one that is on neither an edge nor a label. */
 export function editEdgeLabelBinding(actionId: string = EDIT_EDGE_LABEL_ACTION_ID): GestureBinding {
-  return { spec: { kind: 'doubleClick', target: { kindOf: onBody } }, actionId, opts: { id: `${actionId}.doubleClick` } };
+  return { spec: { kind: 'doubleClick', target: { kindOf: ANYWHERE } }, actionId, opts: { id: `${actionId}.doubleClick` } };
 }

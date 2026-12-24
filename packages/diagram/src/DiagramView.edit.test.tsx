@@ -136,6 +136,25 @@ describe('DiagramView editing', () => {
     expect(onEditLabel).toHaveBeenCalledWith(AB, 'to');
   });
 
+  it.each([['alone', {}], ['with label dragging', { onMoveLabel: () => {} }]])('reports a double-click on a label clear of its edge once, %s', (_, extra) => {
+    const data: DiagramData = { ...DATA, edges: [{ id: 'ab', from: 'a', to: 'b', label: 'far', labelPlacement: { at: 'mid', offset: -60 } }] };
+    const specs = diagramScene(data, { layout: 'none' });
+    const scene = createScene<unknown, 'main', RectPose>({ systemLayers: [{ id: 'main' }], initial: specs as never, registry: withDiagramRegistry() });
+    const box = AUTO_POSE_DESCRIPTOR.getBounds(effectivePose(scene as never, scene.get('ab/label' as never)! as never));
+    const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    expect(at.y).toBeGreaterThan(60);
+    const onEditLabel = vi.fn();
+    const { canvas } = mount({ specs, onEditLabel, ...extra });
+    click(canvas, at.x, at.y);
+    click(canvas, at.x, at.y);
+    expect(onEditLabel.mock.calls).toEqual([['ab']]);
+    for (const [x, y] of [[150, 200], [50, 20]] as const) {
+      click(canvas, x, y);
+      click(canvas, x, y);
+    }
+    expect(onEditLabel).toHaveBeenCalledTimes(1);
+  });
+
   it('maps client points to world points through the view', () => {
     const { api } = mount({ view: { x: 50, y: 20, scale: { x: 2, y: 2 } } });
     expect(api.current!.worldAt(0, 0)).toEqual({ x: 50, y: 20 });
