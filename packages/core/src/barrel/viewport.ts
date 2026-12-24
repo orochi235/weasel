@@ -25,7 +25,7 @@ export type {
 // ─── Viewport: ViewTransform + helpers ──────────────────────────────────────
 export * from '../core/viewport/viewTransform';
 export type { View, ZoomFactor, ZoomBound } from '../core/viewport/view';
-export { viewToTransform, normalizeView, viewZoom } from '../core/viewport/view';
+export { viewToTransform, normalizeView, sameView, viewZoom } from '../core/viewport/view';
 export { meanScale, viewRectToScreen, viewScreenToWorld, viewWorldToScreen } from '@weasel-js/geom';
 export { isPlainObject } from '../core/isPlainObject';
 export { stableStringify } from '../core/stableStringify';
@@ -75,7 +75,7 @@ export { zoomAt, axisZoomFactor } from '../core/viewport/zoomAt';
 export { DEFAULT_MIN_ZOOM, DEFAULT_MAX_ZOOM, ZOOM_FLOOR, normalizeZoom } from '../core/viewport/zoomBounds';
 export type { ZoomClampOptions, ZoomAxis } from '../core/viewport/zoomAt';
 export { clampView } from '../core/viewport/clampView';
-export { viewportWorldRect } from '../core/viewport/viewportWorldRect';
+export { viewportWorldRect, worldPerPxOf } from '../core/viewport/viewportWorldRect';
 export type { ClampBounds, CanvasSize } from '../core/viewport/clampView';
 export { sceneNodeClientRect } from '../core/viewport/sceneNodeClientRect';
 export type { SceneNodeClientRectOptions, NodeClientRect } from '../core/viewport/sceneNodeClientRect';
