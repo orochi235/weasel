@@ -12,7 +12,7 @@
  * A cluster may be a member of another: its column then sits inside its parent's.
  */
 import { maxOf, minOf, type Rect } from '@weasel-js/geom';
-import type { Graph, GraphEdge, GraphCluster, GraphNode } from './graph';
+import type { Graph, GraphCluster, GraphNode } from './graph';
 import { extent, type LayoutAxes } from './layout';
 
 /** Room a cluster's box keeps around its members, in world units. */
@@ -325,75 +325,4 @@ function widen(block: Block, cluster: GraphCluster, inset: CanonicalInset, axes:
   block.width += 2 * slack;
   for (const [child, local] of block.childAt) block.childAt.set(child, local + slack);
   return slack;
-}
-
-/**
- * Edges as a layout should rank by: one into a cluster arrives at its entry
- * members — those no other member points at — and one out of it leaves from its
- * exit members. A cluster with no such member, a pure cycle, is all entries and
- * all exits. An edge between a cluster and something inside it, a member or a
- * nested cluster, is that cluster's internal business and ranks nothing beyond
- * what its member-to-member edges already do.
- */
-export function expandClusterEdges(
-  edges: readonly GraphEdge[],
-  clusters: readonly GraphCluster[],
-): GraphEdge[] {
-  const byId = new Map(clusters.map((g) => [g.id, g]));
-  if (byId.size === 0) return [...edges];
-  /** Whether `id`, a node or a cluster, is `cluster` or somewhere inside it. */
-  const within = (id: string, cluster: GraphCluster): boolean => {
-    if (!byId.has(id)) return cluster.members.includes(id);
-    for (let at = byId.get(id); at !== undefined; at = at.parent === undefined ? undefined : byId.get(at.parent)) {
-      if (at === cluster) return true;
-    }
-    return false;
-  };
-
-  const entries = new Map<string, readonly string[]>();
-  const exits = new Map<string, readonly string[]>();
-  for (const g of clusters) {
-    const inside = new Set(g.members);
-    const pointedAt = new Set<string>();
-    const pointing = new Set<string>();
-    for (const e of edges) {
-      if (inside.has(e.from) && inside.has(e.to) && e.from !== e.to) {
-        pointedAt.add(e.to);
-        pointing.add(e.from);
-      }
-    }
-    const entry = g.members.filter((m) => !pointedAt.has(m));
-    const exit = g.members.filter((m) => !pointing.has(m));
-    entries.set(g.id, entry.length > 0 ? entry : g.members);
-    exits.set(g.id, exit.length > 0 ? exit : g.members);
-  }
-
-  const out: GraphEdge[] = [];
-  for (const e of edges) {
-    const fromCluster = byId.has(e.from) ? e.from : undefined;
-    const toCluster = byId.has(e.to) ? e.to : undefined;
-    if (fromCluster === undefined && toCluster === undefined) {
-      out.push(e);
-      continue;
-    }
-    if (fromCluster !== undefined && within(e.to, byId.get(fromCluster)!)) continue;
-    if (toCluster !== undefined && within(e.from, byId.get(toCluster)!)) continue;
-    const froms = fromCluster !== undefined ? exits.get(fromCluster)! : [e.from];
-    const tos = toCluster !== undefined ? entries.get(toCluster)! : [e.to];
-    let k = 0;
-    // A port names a place on a node, so only a node end keeps its own.
-    const ports = {
-      ...(fromCluster === undefined && e.fromPort !== undefined ? { fromPort: e.fromPort } : {}),
-      ...(toCluster === undefined && e.toPort !== undefined ? { toPort: e.toPort } : {}),
-      ...(e.label !== undefined ? { label: e.label } : {}),
-      ...(e.labelId !== undefined ? { labelId: e.labelId } : {}),
-      ...(e.regionEndpoint ? { regionEndpoint: true as const } : {}),
-      ...(e.waypoints !== undefined ? { waypoints: e.waypoints } : {}),
-      ...(e.authored ? { authored: true } : {}),
-    };
-    for (const from of froms) {
-      for (const to of tos) out.push({ id: `${e.id}#${k++}`, from, to, ...ports, origin: { id: e.id, from: e.from, to: e.to } });
-    }
-  }
-  return out;
 }

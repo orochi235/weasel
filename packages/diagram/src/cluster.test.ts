@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { expandClusterEdges, insetOf } from './cluster';
+import { insetOf } from './cluster';
+import { expandClusterEdges } from './clusterEdges';
 import { layered } from './layered';
 import { tree } from './tree';
 import { boxOf, graphOf, overlaps, placed } from './clusterFixture';
@@ -101,5 +102,36 @@ describe('expandClusterEdges', () => {
 
   it('drops an edge between a cluster and its own member', () => {
     expect(expandClusterEdges([{ id: 'e', from: 'G', to: 'g1' }], clusters)).toEqual([]);
+  });
+
+  describe('with an edge inside a cluster that ends at a nested one', () => {
+    const nest = (parents: Record<string, string>, members: Record<string, string[]>) =>
+      Object.entries(members).map(([id, m]) => ({ id, members: m, inset: insetOf(0), ...(id in parents ? { parent: parents[id]! } : {}) }));
+    const reach = (edges: { from: string; to: string }[], gs: ReturnType<typeof nest>) => {
+      const out = expandClusterEdges(edges.map((e, i) => ({ id: `e${i}`, ...e })), gs);
+      return {
+        in: out.filter((e) => e.from === 'x').map((e) => e.to),
+        out: out.filter((e) => e.to === 'y').map((e) => e.from),
+      };
+    };
+    const outside = [{ from: 'x', to: 'S' }, { from: 'S', to: 'y' }];
+
+    it('counts a link between two nested clusters', () => {
+      const gs = nest({ P: 'S', Q: 'S' }, { S: ['p0', 'p1', 'q0', 'q1'], P: ['p0', 'p1'], Q: ['q0', 'q1'] });
+      const inside = [{ from: 'p0', to: 'p1' }, { from: 'q0', to: 'q1' }, { from: 'P', to: 'Q' }];
+      expect(reach([...outside, ...inside], gs)).toEqual({ in: ['p0'], out: ['q1'] });
+    });
+
+    it('counts a link between a node and a nested cluster', () => {
+      const gs = nest({ C: 'S' }, { S: ['a', 'b'], C: ['b'] });
+      expect(reach([...outside, { from: 'a', to: 'C' }], gs)).toEqual({ in: ['a'], out: ['b'] });
+      expect(reach([...outside, { from: 'S', to: 'C' }], gs)).toEqual({ in: ['a', 'b'], out: ['a', 'b'] });
+    });
+
+    it('counts one three levels down', () => {
+      const gs = nest({ C: 'S', D: 'C' }, { S: ['a', 'b', 'd0', 'd1'], C: ['b', 'd0', 'd1'], D: ['d0', 'd1'] });
+      const inside = [{ from: 'a', to: 'C' }, { from: 'b', to: 'D' }, { from: 'd0', to: 'd1' }];
+      expect(reach([...outside, ...inside], gs)).toEqual({ in: ['a'], out: ['d1'] });
+    });
   });
 });

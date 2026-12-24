@@ -7,7 +7,8 @@
  * the same answer in node and in a browser.
  */
 import { RIGID_POSE_COMPOSITION, localizeWorldPoses, type RectPose } from '@weasel-js/core';
-import { DEFAULT_CLUSTER_INSET, expandClusterEdges } from './cluster';
+import { DEFAULT_CLUSTER_INSET } from './cluster';
+import { expandClusterEdges } from './clusterEdges';
 import { placeContainers, containerSpecs } from './dataContainerPlace';
 import { titleIdOf } from './containers/trait';
 import { containerLayoutNodes, resolveContainers, type ContainerLayout } from './dataContainers';

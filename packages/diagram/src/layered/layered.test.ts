@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { nodeGraph } from '../effect/nodeGraph';
 import { SAMPLES } from '../effect/lab/samples';
-import { expandClusterEdges, insetOf } from '../cluster';
+import { insetOf } from '../cluster';
+import { expandClusterEdges } from '../clusterEdges';
 import { diagramScene } from '../fromData';
 import type { Graph, GraphCluster, GraphNode } from '../graph';
 import { layered, layeredPlan, type LayeredPlan } from '../layered';

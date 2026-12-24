@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { expandClusterEdges, insetOf } from '../cluster';
+import { insetOf } from '../cluster';
+import { expandClusterEdges } from '../clusterEdges';
 import type { Graph, GraphEdge, GraphCluster, GraphNode } from '../graph';
 import { axesFor } from '../layout';
 import type { Outline } from '../outline';
