@@ -194,8 +194,10 @@ describe('paint-kind registry', () => {
   });
 
   it('refuses a kind that converts one frame direction but not the other', () => {
+    // @ts-expect-error half a pair
     expect(() => registerPaintKind({ ...washEntry(), toBoundsUnits: undefined }))
       .toThrow(/missing toBoundsUnits/);
+    // @ts-expect-error half a pair
     expect(() => registerPaintKind({ ...washEntry(), toLocalUnits: undefined }))
       .toThrow(/missing toLocalUnits/);
   });

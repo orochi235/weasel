@@ -1,16 +1,16 @@
-import { describe, it, expect, afterEach, vi } from 'vitest';
+import { describe, it, expect, expectTypeOf, afterEach, vi } from 'vitest';
 import type { GradientPaint, Paint } from '@weasel-js/paint';
 import { getPaintDrawKind, registerPaintDrawKind, registerPaintDrawKindLoader, warmPaintKinds } from '@weasel-js/renderer';
 import {
   getPaintKind, listPaintKinds, paintKindOf, paintKindRegistry, registerPaintKind, registerPaintKindLoader, seedTile,
   withPaintKind,
 } from './paintKinds';
-import type { PaintKindEntry } from './paintKindEntry';
+import type { PaintEditorSlots, PaintKindEntry, PaintStopConversions } from './paintKindEntry';
 import { _resetPaintKindsForTests } from './test-seams';
 
 afterEach(() => _resetPaintKindsForTests());
 
-const washEntry = (extra: Partial<PaintKindEntry> = {}): PaintKindEntry => ({
+const washEntry = (extra: Partial<PaintEditorSlots> & PaintStopConversions = {}): PaintKindEntry => ({
   id: 'test-wash',
   label: 'Wash',
   seed: (color) => ({ kind: 'test-wash', color } as unknown as Paint),
@@ -79,11 +79,27 @@ describe('a gradient kind\'s color', () => {
   });
 });
 
+describe('PaintKindEntry', () => {
+  it('takes each conversion pair whole or not at all', () => {
+    type Bare = Pick<PaintKindEntry, 'id' | 'label' | 'seed' | 'colorOf'>;
+    type Unit = (fill: Paint, box: { x: number; y: number; width: number; height: number }) => Paint;
+    type Stops = (paint: Paint) => GradientPaint['stops'];
+    type Build = (stops: GradientPaint['stops']) => Paint;
+    expectTypeOf<Bare>().toExtend<PaintKindEntry>();
+    expectTypeOf<Bare & { toLocalUnits: Unit; toBoundsUnits: Unit }>().toExtend<PaintKindEntry>();
+    expectTypeOf<Bare & { toLocalUnits: Unit }>().not.toExtend<PaintKindEntry>();
+    expectTypeOf<Bare & { toBoundsUnits: Unit }>().not.toExtend<PaintKindEntry>();
+    expectTypeOf<Bare & { stopsOf: Stops; fromStops: Build }>().toExtend<PaintKindEntry>();
+    expectTypeOf<Bare & { stopsOf: Stops }>().not.toExtend<PaintKindEntry>();
+    expectTypeOf<Bare & { fromStops: Build }>().not.toExtend<PaintKindEntry>();
+  });
+});
+
 describe('withPaintKind', () => {
   it('builds through an override of a built-in gradient kind', () => {
     const radial = getPaintKind('radial-gradient')!;
     const fromStops = vi.fn(radial.fromStops!);
-    registerPaintKind({ ...radial, fromStops });
+    registerPaintKind({ ...radial, stopsOf: radial.stopsOf!, fromStops });
     const linear = getPaintKind('linear-gradient')!.seed('#ff0000ff');
     withPaintKind(linear, 'radial-gradient');
     expect(fromStops).toHaveBeenCalled();
@@ -93,6 +109,7 @@ describe('withPaintKind', () => {
 describe('a paint kind loaded on demand', () => {
   it('logs an entry that fails registration', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    // @ts-expect-error half a pair
     registerPaintKindLoader('test-wash', async () => washEntry({ stopsOf: () => [] }));
     await expect(warmPaintKinds(['test-wash'])).rejects.toThrow(/missing fromStops/);
     expect(error).toHaveBeenCalledWith(expect.stringContaining('test-wash'), expect.any(Error));

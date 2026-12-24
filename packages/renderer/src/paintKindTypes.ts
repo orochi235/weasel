@@ -93,12 +93,27 @@ export interface PaintBindContext {
 }
 
 /**
- * What the renderer needs of one paint kind. Every slot is optional, but
- * `toLocalUnits` and `toBoundsUnits` come as a pair or not at all: a kind that
- * converts one direction and not the other paints correctly once and then
- * drifts on the next resize.
+ * What the renderer needs of one paint kind: {@link PaintDrawSlots}, every one
+ * but `id` optional, and {@link PaintUnitConversions}, both or neither.
  */
-export interface PaintDrawKind {
+export type PaintDrawKind = PaintDrawSlots & PaintUnitConversions;
+
+/**
+ * A paint kind's conversions between the bounds frame and the frame its node
+ * is painted in, as a pair or not at all: a kind that converts one direction
+ * and not the other paints correctly once and then drifts on the next resize.
+ */
+export type PaintUnitConversions =
+  | {
+    /** Bounds frame → the frame the node is painted in. */
+    toLocalUnits(fill: Paint, box: Rect): Paint;
+    /** The inverse. */
+    toBoundsUnits(fill: Paint, box: Rect): Paint;
+  }
+  | { toLocalUnits?: undefined; toBoundsUnits?: undefined };
+
+/** The slots of a {@link PaintDrawKind} that stand alone. */
+export interface PaintDrawSlots {
   id: string;
   /**
    * Render slot: the program and uniforms that paint `fill`; `null` declines
@@ -119,10 +134,6 @@ export interface PaintDrawKind {
    * from WGSL's `PaintVaryings.position.xy`.
    */
   bind?(ctx: PaintBindContext, fill: Paint): PaintBinding | null;
-  /** Bounds frame → the frame the node is painted in. */
-  toLocalUnits?(fill: Paint, box: Rect): Paint;
-  /** The inverse. Required whenever `toLocalUnits` is supplied. */
-  toBoundsUnits?(fill: Paint, box: Rect): Paint;
   /**
    * Shader programs `bind` names, keyed by program id; registering the kind
    * registers them. One already holding other source, from a kind of another

@@ -109,9 +109,11 @@ export {
   type PaintDrawKind,
   type PaintDrawKindLoader,
   type PaintDrawKindLoaderOptions,
+  type PaintDrawSlots,
   type PaintResources,
   type PaintTexture,
   type PaintUniform,
+  type PaintUnitConversions,
 } from './paintKinds';
 export { paintToLocalUnits, paintToBoundsUnits } from './paintToLocalUnits';
 export { commandFill, commandPaint, commandStroke } from './patterns/commandPaint';

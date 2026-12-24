@@ -38,12 +38,33 @@ export interface PaintKindEditorProps {
 
 /**
  * One paint kind: the renderer's draw slots, plus what an editor and a
- * serializer read.
- *
- * `seed`, `label` and `colorOf` are the editor's slots and every kind has
- * them. The rest are optional because a kind may not need them.
+ * serializer read ({@link PaintEditorSlots}) and, for a gradient, its stop
+ * list ({@link PaintStopConversions}).
  */
-export interface PaintKindEntry extends PaintDrawKind {
+export type PaintKindEntry = PaintDrawKind & PaintEditorSlots & PaintStopConversions;
+
+/**
+ * How a kind reads as a stop list and is built from one, both or neither.
+ * Carrying them is what makes a kind a gradient: `listGradientKinds` returns
+ * the kinds that do, and `withPaintKind` converts between any two of them
+ * through the list.
+ */
+export type PaintStopConversions =
+  | {
+    /** The stop list this paint reads as. */
+    stopsOf(paint: Paint): GradStop[];
+    /** A paint of this kind built from a stop list, in `bounds` units, for a
+     *  ramp blending in `space` (the paint's `interpolate`, `'rgb'` when unset). */
+    fromStops(stops: GradStop[], space?: ColorSpace): Paint;
+  }
+  | { stopsOf?: undefined; fromStops?: undefined };
+
+/**
+ * What an editor and a serializer read of a paint kind. `seed`, `label`, and
+ * `colorOf` are the editor's slots and every kind has them. The rest are
+ * optional because a kind may not need them.
+ */
+export interface PaintEditorSlots {
   label: string;
   /** Glyph naming this kind in an editor's kind bar. A kind without one is
    *  named by its `label`. */
@@ -58,16 +79,6 @@ export interface PaintKindEntry extends PaintDrawKind {
   colorOf(paint: Paint): string | undefined;
   /** Editor slot. */
   Editor?: ComponentType<PaintKindEditorProps>;
-  /**
-   * The stop list this paint reads as. With `fromStops`, it is what makes a
-   * kind a gradient: `listGradientKinds` returns the kinds carrying both, and
-   * `withPaintKind` converts between any two of them through the list.
-   */
-  stopsOf?(paint: Paint): GradStop[];
-  /** A paint of this kind built from a stop list, in `bounds` units, for a
-   *  ramp blending in `space` (the paint's `interpolate`, `'rgb'` when unset).
-   *  The converse of `stopsOf`; supply both or neither. */
-  fromStops?(stops: GradStop[], space?: ColorSpace): Paint;
   /**
    * The `<defs>` entry backing a `url(#id)` reference.
    *
