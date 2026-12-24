@@ -1,8 +1,10 @@
 /** A drag over a tree that changes under it: what is carried, marked, opened, and dropped goes by the tree as it is now. */
+import { createRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { renderWithIcons } from '../../testing/withIcons';
 import { Tree, type TreeNode, type TreeProps } from './Tree';
+import type { TreeDropHandle } from './useOutsideDrop';
 
 const ROW = 24;
 const NODES: TreeNode[] = [
@@ -103,6 +105,23 @@ describe('where a drag is let go', () => {
     release(OFF);
     expect(onDropOutside).toHaveBeenCalledWith(['c'], { x: 100, y: OFF }, 'move');
     expect(onMove).not.toHaveBeenCalled();
+  });
+});
+
+describe('a drag from outside held still', () => {
+  it('marks the row now under it, which is where its drop lands', () => {
+    const drop = createRef<TreeDropHandle>();
+    const { rerender } = setup();
+    const held = { externalDrag: { x: 100, y: 26 }, dropRef: drop };
+    rerender(held);
+    expect(marked()).toEqual(['a before']);
+    rerender({ ...held, expandedIds: ['g'] });
+    expect(marked()).toEqual(['x before']);
+    expect(drop.current!.targetAt(held.externalDrag)).toEqual({ parentId: 'g', index: 0 });
+    rerender({ ...held, expandedIds: ['g'], canDrop: () => false });
+    expect(marked()).toEqual([]);
+    rerender({});
+    expect(marked()).toEqual([]);
   });
 });
 

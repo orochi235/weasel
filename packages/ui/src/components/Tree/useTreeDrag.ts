@@ -241,5 +241,5 @@ export function useTreeDrag(opts: UseTreeDragOptions) {
   useLayoutEffect(() => { refresh.current?.(); });
   const onPointerDown = (id: string, e: ReactPointerEvent<HTMLElement>) => { start(e, [rowDrag(id, e.currentTarget)]); };
 
-  return { state: state.mark || !external ? state : { ...state, mark: external.mark ?? null }, onPointerDown };
+  return { state: state.mark || !external ? state : { ...state, mark: external }, onPointerDown };
 }
