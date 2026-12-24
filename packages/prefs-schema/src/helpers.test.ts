@@ -438,6 +438,12 @@ describe('paths through names every object inherits', () => {
     expect(saved).toEqual({ zoom: 1 });
   });
 
+  it('copies a list it writes into as a list', () => {
+    const stops = Object.freeze([10, 20]);
+    expect(nestPrefValues({ stops, 'stops.1': 30 })).toEqual({ stops: [10, 30] });
+    expect(stops).toEqual([10, 20]);
+  });
+
   it('nests dotted values into a tree of their own, through any key', () => {
     const tree = nestPrefValues({ 'a.b': 1, 'a.c': 2, '__proto__.probe': 3, 'constructor.prototype.probe': 4 });
     expect((Object as unknown as Record<string, unknown>).probe).toBeUndefined();

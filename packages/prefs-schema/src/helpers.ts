@@ -313,7 +313,7 @@ function writeAt(root: Record<string, unknown>, path: string, value: unknown, ma
     const branch = getOwn(cursor, part);
     const held = typeof branch === 'object' && branch !== null;
     if (!held || (made && !made.has(branch))) {
-      const fresh = held ? { ...branch } : {};
+      const fresh = Array.isArray(branch) ? [...branch] : held ? { ...branch } : {};
       made?.add(fresh);
       setOwnPrefValue(cursor, part, fresh);
     }
