@@ -226,7 +226,11 @@
      ],
      "commits": 12,
      "branch": "scour1508-ui.components.Tree-b1",
-     "verify": null,
+     "verify": {
+      "ok": true,
+      "gui": true,
+      "by": "batch/2026-12-24-hand2 at 14ba0082395771e6b1715525d1baafcb0583867d"
+     },
      "repairs": 0,
      "costUsd": 3.0672118,
      "minutes": 14.438966666666667
@@ -293,7 +297,11 @@
      ],
      "commits": 3,
      "branch": "scour1508-ui.components.Tree-b2",
-     "verify": null,
+     "verify": {
+      "ok": true,
+      "gui": true,
+      "by": "batch/2026-12-24-hand2 at 14ba0082395771e6b1715525d1baafcb0583867d"
+     },
      "repairs": 0,
      "costUsd": 1.113707,
      "minutes": 6.5678833333333335
@@ -304,6 +312,6 @@
  "commit": "addcc87064ebb10d857a19a42bc0e61933352c4c",
  "on": "main",
  "started": "2026-12-24T08:31:29.107Z",
- "landing": "main merged cfe3384112 by hand",
- "landedAt": "2026-12-24T15:14:04.000Z"
+ "landedAt": "2026-12-24T15:14:04.000Z",
+ "landing": "main merged cfe3384112 by hand"
 }

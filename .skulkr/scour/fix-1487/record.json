@@ -226,7 +226,11 @@
      ],
      "commits": 10,
      "branch": "scour1487-path-tools.outlines-b1",
-     "verify": null,
+     "verify": {
+      "ok": true,
+      "gui": true,
+      "by": "batch/2026-12-24-hand2 at 14ba0082395771e6b1715525d1baafcb0583867d"
+     },
      "repairs": 0,
      "costUsd": 7.4934395999999985,
      "minutes": 28.0332
@@ -400,7 +404,11 @@
      ],
      "commits": 11,
      "branch": "scour1487-path-tools.outlines-b2",
-     "verify": null,
+     "verify": {
+      "ok": true,
+      "gui": true,
+      "by": "batch/2026-12-24-hand2 at 14ba0082395771e6b1715525d1baafcb0583867d"
+     },
      "repairs": 0,
      "costUsd": 4.961192800000002,
      "minutes": 18.186066666666665
@@ -411,6 +419,6 @@
  "commit": "addcc87064ebb10d857a19a42bc0e61933352c4c",
  "on": "main",
  "started": "2026-12-24T08:01:57.785Z",
- "landing": "main merged b3e5f461ac by hand",
- "landedAt": "2026-12-24T08:48:18.000Z"
+ "landedAt": "2026-12-24T08:48:18.000Z",
+ "landing": "main merged b3e5f461ac by hand"
 }
