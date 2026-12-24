@@ -1,0 +1,347 @@
+{
+ "run": 1230,
+ "areas": [
+  {
+   "area": "editing.chrome",
+   "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "0b9dadf5b449c87c30cd4663795e6cd8bfbca3e7",
+     "defects": [
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/chrome/shapeOutlinePass.ts",
+        "packages/core/src/canvas/drawEnvelope.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/chrome/overlay.ts",
+        "packages/editing/src/chrome/shapeOutlinePass.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": true,
+       "files": [
+        "packages/editing/src/chrome/shapeOutlinePass.ts",
+        "packages/editing/src/chrome/outlineMask.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/chrome/shapeOutlinePass.ts",
+        "packages/editing/src/chrome/shapeHighlight.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/chrome/overlay.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/chrome/overlay.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/chrome/overlay.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/chrome/selectionChrome.ts",
+        "packages/editing/src/chrome/overlay.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/chrome/shapeOutlinePass.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/chrome/shapeOutlinePass.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/chrome/shapeOutlinePass.ts",
+        "packages/editing/src/chrome/shapeHighlight.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/chrome/shapeHighlight.ts",
+        "packages/editing/src/chrome/outlineMask.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/chrome/affordances/cornerResize.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/chrome/selectionPose.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "- [D9] outline masks use scene order when the view reverses its layers (scour): fixed eb624c28b6. Adds an optional `ChromeState.layerRank`; tested on the surface view and on a declared `CanvasView`.",
+       "sha": "eb624c28b6"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "- [D10] a node in front moved by the pose resolver leaves its mask behind (scour): fixed 96ce7fad42",
+       "sha": "96ce7fad42"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "- [D11] mask search falls short under anisotropic zoom (scour): fixed e06807208d",
+       "sha": "e06807208d"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "- [D14] split mask draws put outlines inside overlapping selected ink (scour): fixed ea03a1f8bb. The call that a selected node's ink also removes the faint copy beneath it is in `docs/unruled.md`. The new pixel test has not run (see Checks).",
+       "sha": "ea03a1f8bb"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "- [D19] a collapsed skewed box gives nonfinite outline vertices (scour): fixed d40168abd2",
+       "sha": "d40168abd2"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "- [D15] explicit outline ids vanish when the handle selection is empty (scour): fixed 0ffc9ccdeb",
+       "sha": "0ffc9ccdeb"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "- [D8] shape-following overlay ignores a caller's null pose (scour): fixed da3c69b7e4",
+       "sha": "da3c69b7e4"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "- [D17] the rotation badge paints beyond its grab square (scour): fixed d418e5e8e1. The furthest paint is an arrowhead's base corner at 1.2 times the size, not its tip, so the square covers that.",
+       "sha": "d418e5e8e1"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "- [D12] dilation ignores the stroke's trim (scour): fixed d9e7564ae2",
+       "sha": "d9e7564ae2"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "- [D23] dilation drops an explicit join (scour): fixed d9e7564ae2",
+       "sha": "d9e7564ae2"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "- [D7] dilation caps the configured width (scour): fixed d9e7564ae2. An outline traced only because it is too wide keeps round corners, so it looks the same on every display.",
+       "sha": "d9e7564ae2"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "- [D18] filled open silhouettes fall back to a box outline (scour): fixed e843de0345. Covers all four parts of the ruling: hollow shapes, inner strokes, filled open paths, and dashed or trimmed nodes in front. Some painters report `filled: true` only to stay grabbable, so `NodeInk` gains an optional `hollow`. The hollow-shape call is in `docs/unruled.md`.",
+       "sha": "e843de0345"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "- [D16] the resize cursor fallback keeps the unrotated axis (scour): fixed 752f1a8425. An existing test pinned the old keyword and was replaced.",
+       "sha": "752f1a8425"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "- [D21] container resize leaf poses apply only at the resize root (scour): fixed 18555b5a09",
+       "sha": "18555b5a09"
+      }
+     ],
+     "commits": 13,
+     "branch": "scour1230-editing.chrome-b1",
+     "verify": {
+      "ok": true,
+      "files": 64,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1982,
+       "total": 1982
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 4.9259036,
+     "minutes": 22.3598
+    },
+    {
+     "n": 2,
+     "on": "25d931804bd9f628ee226fa05c2eebd62ee5e648",
+     "defects": [
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/chrome/shapeOutline.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": true,
+       "files": [
+        "packages/editing/src/chrome/shapeOutline.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/chrome/shapeOutline.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/chrome/shapeOutline.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": true,
+       "files": [
+        "packages/editing/src/chrome/shapeOutline.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/chrome/shapeOutline.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/chrome/shapeOutline.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "- [D22] A resized star's or polygon's preview edge is stretched with its pose box (scour): fixed 6f73d3e497",
+       "sha": "6f73d3e497"
+      },
+      {
+       "id": "D4",
+       "verdict": "not a defect",
+       "line": "- [D4] An inner-only stroke in front doesn't mask the outline (scour): not a defect (no longer applies). 3b73fadf25, already in this tree, makes any stroke band an occluder; `outlineMask.test.ts` covers it.",
+       "sha": null
+      },
+      {
+       "id": "D13",
+       "verdict": "not a defect",
+       "line": "- [D13] The mask fills the gaps of an occluder's dashes (scour): not a defect (no longer applies). 3b73fadf25 builds an occluder's region with its stroke's own dash and trim. A `{ px }` dash only occurs with a `{ px }` width, so the edge cache already checks its scale.",
+       "sha": null
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "- [D24] A pose-dependent derived path is read without the previewed pose (scour): fixed 19a121d8d2",
+       "sha": "19a121d8d2"
+      },
+      {
+       "id": "D3",
+       "verdict": "not a defect",
+       "line": "- [D3] The dilation fills hollow shapes (scour): not a defect (no longer applies). 3b73fadf25 fills only a painted interior, in both the grown and the traced outline. The behavior call is already in `docs/unruled.md`.",
+       "sha": null
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "- [D20] Strokes named by a derived path's parts are dropped (scour): fixed 19a121d8d2",
+       "sha": "19a121d8d2"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "- [D5] A rotated derived shape reuses its old edge (scour): fixed b4487f9022",
+       "sha": "b4487f9022"
+      }
+     ],
+     "commits": 5,
+     "branch": "scour1230-editing.chrome-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 64,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1982,
+       "total": 1982
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 2.6876766,
+     "minutes": 14.077416666666666
+    }
+   ]
+  }
+ ],
+ "commit": "0b9dadf5b449c87c30cd4663795e6cd8bfbca3e7",
+ "on": "main",
+ "started": "2026-12-23T22:18:41.140Z",
+ "ready": "scour1230-editing.chrome-b2-v",
+ "finished": "2026-12-23T23:53:56.377Z",
+ "landing": "main merged 329e894fea by hand",
+ "landedAt": "2026-12-23T23:53:55.000Z"
+}

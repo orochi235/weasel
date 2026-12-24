@@ -4,13 +4,12 @@
  "files": [
   "packages/ui/src/components/Slider/useBoxes.ts",
   "packages/ui/src/components/Slider/useDetents.ts",
-  "packages/ui/src/components/Slider/useLatestHandlers.ts",
-  "packages/ui/src/components/Slider/useRegionDrag.ts",
+  "packages/ui/src/components/Slider/useResizeWatch.ts",
+  "packages/ui/src/components/Slider/useSliderEdits.ts",
   "packages/ui/src/components/Slider/useSliderGeometry.ts",
   "packages/ui/src/components/Slider/useSliderHold.ts",
-  "packages/ui/src/components/Slider/useSliderPointer.ts",
-  "packages/ui/src/components/Slider/useSpan.ts",
-  "packages/ui/src/components/Slider/useThumbDrags.ts"
+  "packages/ui/src/components/Slider/useSliderInput.ts",
+  "packages/ui/src/components/Slider/useSpan.ts"
  ],
  "occasions": [
   {
@@ -122,6 +121,72 @@
    "at": "2026-12-05T18:20:43.098Z",
    "matcher": "gpt-6.2-sol",
    "findings": 14
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.3757406,
+   "minutes": 1.3625166666666668,
+   "at": "2026-12-23T21:32:48.861Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.38049999999999995,
+   "minutes": 1.48515,
+   "at": "2026-12-23T21:34:21.591Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.41840639999999996,
+   "minutes": 1.5966333333333333,
+   "at": "2026-12-23T21:35:58.560Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.3815647,
+   "minutes": 1.4638166666666668,
+   "at": "2026-12-23T21:37:27.455Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.3364585,
+   "minutes": 1.1999166666666667,
+   "at": "2026-12-23T21:38:40.930Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.39568499999999995,
+   "minutes": 1.2583833333333334,
+   "at": "2026-12-23T21:39:57.622Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -153,6 +218,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.Slider.geometry",
+    "id": "D5"
    }
   },
   {
@@ -188,6 +257,10 @@
     "codex": [
      7
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.Slider.geometry",
+    "id": "D6"
    }
   },
   {
@@ -276,7 +349,11 @@
     "packages/ui/src/components/Slider/useRegionDrag.ts"
    ],
    "size": "design",
-   "confidence": "sure"
+   "confidence": "sure",
+   "movedTo": {
+    "area": "ui.components.Slider.geometry",
+    "id": "D7"
+   }
   },
   {
    "id": "D6",
@@ -348,6 +425,10 @@
      8,
      9
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.Slider.geometry",
+    "id": "D8"
    }
   },
   {
@@ -376,6 +457,10 @@
      9,
      10
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.Slider.geometry",
+    "id": "D9"
    }
   },
   {
@@ -426,6 +511,10 @@
      8,
      9
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.Slider.geometry",
+    "id": "D10"
    }
   },
   {
@@ -474,6 +563,10 @@
     "codex": [
      7
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.Slider.geometry",
+    "id": "D11"
    }
   },
   {
@@ -496,6 +589,10 @@
     "codex": [
      7
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.Slider.geometry",
+    "id": "D12"
    }
   },
   {
@@ -520,7 +617,11 @@
    },
    "fix": [
     "packages/ui/src/components/Slider/SliderBody.tsx"
-   ]
+   ],
+   "movedTo": {
+    "area": "ui.components.Slider.geometry",
+    "id": "D13"
+   }
   },
   {
    "id": "D16",
@@ -571,6 +672,10 @@
      9,
      10
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.Slider.geometry",
+    "id": "D14"
    }
   },
   {
@@ -593,6 +698,10 @@
     "codex": [
      8
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.Slider.geometry",
+    "id": "D15"
    }
   },
   {
@@ -616,6 +725,10 @@
      9,
      10
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.Slider.geometry",
+    "id": "D16"
    }
   },
   {
@@ -680,6 +793,10 @@
      9,
      10
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.Slider.geometry",
+    "id": "D17"
    }
   },
   {
@@ -701,6 +818,10 @@
      9,
      10
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.Slider.geometry",
+    "id": "D18"
    }
   },
   {
@@ -761,6 +882,10 @@
     "codex": [
      9
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.Slider.geometry",
+    "id": "D19"
    }
   },
   {
@@ -780,6 +905,10 @@
     "codex": [
      10
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.Slider.geometry",
+    "id": "D20"
    }
   },
   {
@@ -803,6 +932,10 @@
     "codex": [
      10
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.Slider.geometry",
+    "id": "D21"
    }
   },
   {
@@ -848,6 +981,10 @@
     "codex": [
      10
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.Slider.geometry",
+    "id": "D22"
    }
   },
   {
@@ -869,6 +1006,412 @@
    "sources": {
     "codex": [
      10
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.Slider.geometry",
+    "id": "D23"
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A drag can commit a detent that replaced the one it previewed",
+   "where": "packages/ui/src/components/Slider/useDetents.ts:144 (useDetents)",
+   "severity": "medium",
+   "scenario": "Start with items ['low', 'medium', 'high'] and drag from 'low' to 'high'. Replace the options with ['low', 'medium', 'auto'] before releasing without further movement. The pending slider value is still index 2. The release commits 'auto' even though the edit previewed 'high'. Replacing the selected item should invalidate the pending choice.",
+   "size": "design",
+   "cause": "pending detent decoded by current index alone",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    14,
+    16
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     14,
+     16
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Slider/useDetents.ts"
+   ]
+  },
+  {
+   "id": "D33",
+   "claim": "Selecting a repeated detent value moves the thumb back to its first occurrence",
+   "where": "packages/ui/src/components/Slider/useDetents.ts:58 (detentIndex)",
+   "severity": "medium",
+   "scenario": "Give the slider numeric presets [1, 2, 1] with distinct labels for the two occurrences of 1. Starting at 2, press End. The callback reports value 1 at index 2. A caller using the documented value-only controlled pattern stores 1, and the thumb jumps to index 0 and announces that occurrence's label. The API needs to preserve the selected detent identity or require unique values.",
+   "size": "design",
+   "cause": "repeated values share one controlled selection identity",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Slider/useDetents.ts"
+   ]
+  },
+  {
+   "id": "D34",
+   "claim": "A nested thumb's context menu can remove its enclosing thumb too",
+   "where": "packages/ui/src/components/Slider/useSliderInput.ts:47 (useSliderInput)",
+   "severity": "medium",
+   "scenario": "Render a small Slider in a custom thumb's shape.render and let both sliders accept removal. Right-click the inner thumb. The inner handler prevents the native menu and removes its thumb, then the bubbled event reaches the outer handler and removes the enclosing thumb too. The context-menu removal should belong to the thumb whose menu was invoked.",
+   "size": "function",
+   "cause": "handled context menu continues bubbling into another removal handler",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    16
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     16
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Slider/useSliderInput.ts"
+   ]
+  },
+  {
+   "id": "D35",
+   "claim": "A synthetic infinity stop can turn one finite stop into an even-spaced range",
+   "where": "packages/ui/src/components/Slider/useSpan.ts:15 (useSpan)",
+   "severity": "medium",
+   "scenario": "Set min=0, max=100, stops=[50], spacing=\"even\", endless=\"max\", and thumbs=[{value: 0}]. The outer Slider correctly falls back to linear with one finite stop. SliderBody sees the added infinity stop and activates even spacing, moving the effective minimum to 50. The thumb at 0 draws at the same place as 50, and normal pointer and keyboard edits cannot reach the lower part of the requested range. The synthetic stop should extend the linear track without changing its spacing mode.",
+   "fix": [
+    "packages/ui/src/components/Slider/Slider.tsx"
+   ],
+   "size": "line",
+   "cause": "spacing recalculated from stops after adding the synthetic endpoint",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A pointer on the finite maximum can select the previous step",
+   "where": "packages/ui/src/components/Slider/useSpan.ts:53 (useScale)",
+   "severity": "medium",
+   "scenario": "Use min=0, max=100, step=30, endless=\"max\", with no stops. On a 260px rail the finite maximum is at x=200. Pressing there inverts to 100 but skips the endless-end branch because that branch requires a fraction strictly past the maximum. The grid rounds to 90. Pressing at x=201 yields 100. The point that represents 100 should select 100.",
+   "size": "function",
+   "cause": "exact finite endpoint excluded from endpoint selection",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    16
+   ],
+   "sources": {
+    "codex": [
+     11,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A display-only slider takes presses and opens edits",
+   "where": "packages/ui/src/components/Slider/useSliderEdits.ts:17 (useSliderEdits)",
+   "severity": "medium",
+   "scenario": "Render a controlled slider with a thumb at 50 and no onInput or onChange, then press the track at 75 or drag the thumb. The slider captures the press and shows a draft until release because the edit only checks the hold state. The edit callback conventions say a press without edit callbacks should do nothing.",
+   "fix": [
+    "packages/ui/src/components/Slider/useSliderInput.ts",
+    "packages/ui/src/components/Slider/sliderDrags.ts"
+   ],
+   "size": "function",
+   "cause": "absence of edit callbacks does not reach the edit and press gates",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Home and End can commit values outside a strict slider's detents",
+   "where": "packages/ui/src/components/Slider/useSliderInput.ts:57 (useSliderInput)",
+   "severity": "medium",
+   "scenario": "Give a strict slider min 0, max 100, and stops at 25, 50, and 75. From 50, Home commits 0 and End commits 100, while a pointer at either end lands on 25 or 75. The same mismatch affects bounds between stops, since the keyboard path clamps to the bound and receives no strict policy.",
+   "fix": [
+    "packages/ui/src/components/Slider/thumbKeys.ts",
+    "packages/ui-input/src/slider.ts"
+   ],
+   "size": "function",
+   "cause": "keyboard routing drops strict snap",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Alt still lands on a magnetic stop when its value is exact",
+   "where": "packages/ui/src/components/Slider/useSpan.ts:55 (useScale)",
+   "severity": "low",
+   "scenario": "With a 0–100 slider, step 10, and a magnetic stop at 25, hold Alt while dragging a thumb through the point for exactly 25. The slider reports 25 at that point because sliderAt's exact-stop shortcut runs even for free drags. With magnetic snapping bypassed, the step grid should give 30.",
+   "fix": [
+    "packages/ui-input/src/slider.ts"
+   ],
+   "size": "line",
+   "cause": "exact-stop shortcut ignores the magnetic bypass",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A border-only resize leaves slider layout measurements stale",
+   "where": "packages/ui/src/components/Slider/useResizeWatch.ts:15 (useResizeWatch)",
+   "severity": "low",
+   "scenario": "Apply a CSS border-width transition to a stop label while keeping its content box fixed. SliderStopLabels measures offsetHeight to reserve room for the labels, but the watcher sees only content-box changes. After the initial observation, the thicker border can extend beyond the reserved space until another render or resize reruns the measurement.",
+   "fix": [
+    "packages/ui/src/components/Slider/useResizeWatch.ts"
+   ],
+   "size": "line",
+   "cause": "content-box observation for border-box measurements",
+   "confidence": "sure",
+   "recurs": "D7",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Strict ordered sliders can strand a thumb because the step gap is applied between neighbors instead of the detent spacing",
+   "where": "packages/ui/src/components/Slider/useSliderInput.ts:57 (useSliderInput)",
+   "severity": "medium",
+   "scenario": "Set min=0, max=10, snap=\"strict\", constraint=\"ordered\", step=5, stops=[0, 2, 4, 6, 10], and thumbs at 0 and 6. Press ArrowRight on the first thumb. The five-unit gap limits it to 1, so the keyboard path snaps it back to 0. A pointer drag is similarly blocked. Strict mode says step no longer applies, so both should be able to reach 2.",
+   "fix": [
+    "packages/ui/src/components/Slider/SliderBody.tsx",
+    "packages/ui/src/components/Slider/thumbDrags.ts",
+    "packages/ui/src/components/Slider/regionDrag.ts"
+   ],
+   "size": "function",
+   "cause": "strict mode leaves the step active in ordered reach calculations",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Clamping the snap-distance map pulls values back from beyond the rail",
+   "where": "packages/ui/src/components/Slider/useSpan.ts:40 (useScale)",
+   "severity": "low",
+   "scenario": "On a 100px rail spanning 0–10 with step=6, a magnetic stop at 9.9 and stopSnapPx=2, press at fraction 0.91. The raw value 9.1 is eight pixels from the stop, so it rounds to 12. The distance calculation projects 12 onto fraction 1, making the stop appear only one pixel away and selecting 9.9. The step result should clamp to 10 after the snap-distance test, as sliderAt specifies.",
+   "size": "function",
+   "cause": "display clamping reused for out-of-range distance calculations",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A context menu event from a portal rendered by a custom thumb can trigger removal of that thumb",
+   "where": "packages/ui/src/components/Slider/useSliderInput.ts:47 (useSliderInput)",
+   "severity": "medium",
+   "scenario": "A custom thumb shape renders a button in a portal and the slider enables onRemoveThumb. A context-menu event on that button bubbles through the React tree to the thumb. The handler prevents the menu and asks to remove a thumb even though the native event occurred outside the slider.",
+   "size": "line",
+   "cause": "context-menu handler assumes React bubbling establishes DOM ownership",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "A group drag can turn a finite endpoint into infinity before it reaches the infinity stop",
+   "where": "packages/ui/src/components/Slider/useSpan.ts:64 (useScale)",
+   "severity": "medium",
+   "scenario": "Use a linear slider from 0 to 95 with step 10, an endless upper end, and allowShiftAll. Shift-drag a thumb from 90 into the finite endpoint at 95. The group drag inverts the fraction and rounds it up to 100, which Slider decodes as Infinity because it exceeds 95. An ordinary thumb drag at or just below that same position stays finite.",
+   "fix": [
+    "packages/ui/src/components/Slider/thumbDrags.ts",
+    "packages/ui/src/components/Slider/thumbDragValues.ts"
+   ],
+   "size": "function",
+   "cause": "group drag map omits finite bounds and special endpoint selection",
+   "confidence": "sure",
+   "recurs": "D20",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Canceling a detent drag replays the intervening detent values as new previews.",
+   "where": "packages/ui/src/components/Slider/useDetents.ts:138 (useDetents)",
+   "severity": "medium",
+   "scenario": "With items [10, 20, 30, 40], a controlled slider starts at 10, drags to 40, and is canceled with Escape. The underlying slider's putback of index 0 enters the same traversal loop as a pointer move. The caller hears 30, 20, and 10 before onCancel, although cancellation should put back 10 directly. This can trigger preview work for detents the pointer never revisited.",
+   "fix": [
+    "packages/ui/src/components/Slider/useSliderEdits.ts",
+    "packages/ui-input/src/controlEdits.ts"
+   ],
+   "size": "design",
+   "cause": "rollback and movement share the detent traversal path",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A key press calls the step callback while a drag is still open.",
+   "where": "packages/ui/src/components/Slider/useSliderInput.ts:57 (useSliderInput)",
+   "severity": "low",
+   "scenario": "Focus and drag a thumb on a Slider with a custom keyStep callback, then press ArrowRight before releasing the pointer. The handler calls keyStep and prevents the key's default before edits.step refuses the concurrent edit. The slider's context menu already checks edits.active before it invokes the removal callback. Keyboard input should likewise check before asking the caller to compute a step it cannot apply.",
+   "fix": [
+    "packages/ui/src/components/Slider/thumbKeys.ts"
+   ],
+   "size": "line",
+   "cause": "edit exclusivity checked after resolving keyboard input",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A slider painter's CSS position runs backward in RTL",
+   "where": "packages/ui/src/components/Slider/useSliderGeometry.ts:52 (trackCtxOf)",
+   "severity": "medium",
+   "scenario": "In a straight RTL slider, a renderTrack painter puts a marker at left: ctx.fractionToPosition(ctx.valueToFraction(min)). The marker lands at the left inset while the minimum thumb and ctx.shape.at(0) are at the right inset. Both position helpers should locate the same point in the painted layer.",
+   "fix": [
+    "packages/ui/src/components/Slider/paintGradientTrack.tsx"
+   ],
+   "size": "function",
+   "cause": "direction is applied to the run only",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Fractional rail widths move the measured endpoint away from the drawn endpoint",
+   "where": "packages/ui/src/components/Slider/useBoxes.ts:16 (layoutBox)",
+   "severity": "low",
+   "scenario": "A responsive layout gives a straight slider a rail 99.6 CSS px wide. The browser places the high thumb at 99.6 CSS px, but lineGeometry maps the SVG-local pointer coordinates using offsetWidth, which rounds to 100. A press at the drawn high endpoint reads fraction 0.996 on a continuous slider, and trackCtxOf also builds the painter's run from rounded box widths. The pointer, paint run and thumb should use the same untransformed fractional geometry.",
+   "fix": [
+    "packages/ui/src/components/Slider/sliderGeometry.ts",
+    "packages/ui/src/components/Slider/useSliderGeometry.ts"
+   ],
+   "size": "function",
+   "cause": "integer layout metrics mixed with fractional CSS positions",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
     ]
    }
   }
@@ -914,7 +1457,7 @@
    "changed": true
   }
  ],
- "reviewAt": "ea058950c0922b9096c2f8e47dbf5468f2ac3344",
+ "reviewAt": "8b50e729434c228d8d33378e7ed443fb6fc67805",
  "firstArea": "ui.components.Slider_4",
  "fixMoves": [
   {
@@ -923,6 +1466,23 @@
    "from": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
    "to": "ea058950c0922b9096c2f8e47dbf5468f2ac3344",
    "changed": true
+  },
+  {
+   "run": 762,
+   "after": 10,
+   "from": "ea058950c0922b9096c2f8e47dbf5468f2ac3344",
+   "to": "a746021177754f604e980e5eb0ef5475f557fd8b",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 10,
+   "from": "a746021177754f604e980e5eb0ef5475f557fd8b",
+   "to": "8b50e729434c228d8d33378e7ed443fb6fc67805",
+   "kept": 0.736,
+   "gained": 3,
+   "lost": 4
   }
  ]
 }
