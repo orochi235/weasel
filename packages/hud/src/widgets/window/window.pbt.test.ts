@@ -48,6 +48,7 @@ const config = fc.record({
   interior: fc.constantFrom('claim' as const, 'pass' as const),
   minW: fc.option(fc.integer({ min: 0, max: 200 }), { nil: undefined }),
   minH: fc.option(fc.integer({ min: 0, max: 200 }), { nil: undefined }),
+  metrics: fc.option(fc.record({ edge: fc.integer({ min: 1, max: 20 }), grip: fc.integer({ min: 1, max: 24 }) }), { nil: undefined }),
   start: rectArb,
 });
 type Config = typeof config extends fc.Arbitrary<infer T> ? T : never;
@@ -66,15 +67,19 @@ interface Model {
 
 /** The metrics a window built from `c` lays itself out in. */
 function metricsOf(c: Config): WindowMetrics {
-  const m = DEFAULT_WINDOW_METRICS;
-  if (c.titlebar) return m;
-  return { ...m, titleH: c.interior === 'pass' ? m.grip : m.edge };
+  const m = { ...DEFAULT_WINDOW_METRICS, ...c.metrics };
+  // A titlebar keeps a strip below the north band; a grip strip holds its dots (6.2 px tall) below it.
+  if (c.titlebar) return { ...m, titleH: Math.max(m.titleH, m.edge + 1) };
+  if (c.interior !== 'pass') return { ...m, titleH: m.edge };
+  const grip = Math.max(m.grip, m.edge + 6.2);
+  return { ...m, titleH: grip, grip };
 }
 
 function modelOf(c: Config) {
   const m = metricsOf(c);
-  const minW = c.minW ?? 80;
-  const minH = c.minH ?? m.titleH + m.edge + 40;
+  // Never less than the bands around a 1 px interior, nor, with a titlebar, than its close box across.
+  const minW = Math.max(c.minW ?? 80, c.titlebar ? m.edge * 2 + m.closeSize : m.edge * 2 + 1);
+  const minH = Math.max(c.minH ?? m.titleH + m.edge + 40, m.titleH + m.edge + 1);
   const sized = (b: WidgetBounds) => ({ ...b, width: Math.max(minW, b.width), height: Math.max(minH, b.height) });
   const clamp = (s: Model, b: WidgetBounds) => (s.dims
     ? { ...b, x: Math.max(0, Math.min(b.x, s.dims.width - b.width)), y: Math.max(0, Math.min(b.y, s.dims.height - b.height)) }
@@ -177,6 +182,7 @@ function run(c: Config, raws: readonly Raw[], seen?: ReturnType<typeof tally>) {
   const win = createWindow({
     id: 'w', ...c.start, title: 'W', titlebar: c.titlebar, interior: c.interior,
     ...(c.minW !== undefined ? { minWidth: c.minW } : {}), ...(c.minH !== undefined ? { minHeight: c.minH } : {}),
+    ...(c.metrics !== undefined ? { metrics: c.metrics } : {}),
     onMove: (b) => heard.push(`move ${b.x},${b.y},${b.width},${b.height}`),
     onResize: (b) => heard.push(`resize ${b.x},${b.y},${b.width},${b.height}`),
     onClose: () => heard.push('close'),

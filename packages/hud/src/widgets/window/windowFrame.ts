@@ -42,12 +42,17 @@ function casedTitle(title: string, textCase: string): string {
   return title;
 }
 
+const GRIP_DOT_R = 1.1;
+const GRIP_ROW = 2;
+/** How tall the grip's dots draw: two rows `GRIP_ROW` above and below the center, each dot `GRIP_DOT_R` round. */
+export const GRIP_DOTS_HEIGHT = 2 * (GRIP_ROW + GRIP_DOT_R);
+
 /** `<DragGrip>`'s six dots turned on their side, centered on `(cx, cy)`. */
 function gripDots(cx: number, cy: number, color: string): PathDrawCommand {
-  const r = 1.1;
+  const r = GRIP_DOT_R;
   let d = '';
   for (const dx of [-5, 0, 5]) {
-    for (const dy of [-2, 2]) {
+    for (const dy of [-GRIP_ROW, GRIP_ROW]) {
       const px = cx + dx - r, py = cy + dy;
       d += `M ${px} ${py} A ${r} ${r} 0 1 0 ${px + 2 * r} ${py} A ${r} ${r} 0 1 0 ${px} ${py} Z `;
     }

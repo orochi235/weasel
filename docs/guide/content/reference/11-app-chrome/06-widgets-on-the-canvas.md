@@ -301,8 +301,8 @@ no keys. `ListWidget` adds `setRows`, `setBounds` (a height given fixes it; one 
 |---|---|---|
 | `shape` | `'rect'` | `'round'`: a bare circle inscribed in square bounds, resized from its rim, its interior clipped to the circle. |
 | `titlebar` | `true` | `false`: bare, and dragging the interior moves it. |
-| `minWidth`, `minHeight` | `80`; titlebar height plus edge plus 40 (a round window: `minWidth`) | |
-| `metrics` | `DEFAULT_WINDOW_METRICS` | A `Partial<WindowMetrics>` merged over it. |
+| `minWidth`, `minHeight` | `80`; titlebar height plus edge plus 40 (a round window: `minWidth`) | Never less than the frame's bands around a 1 px interior, and a titlebar's close box across. A round window's side is the larger of the two when `minHeight` is given. |
+| `metrics` | `DEFAULT_WINDOW_METRICS` | A `Partial<WindowMetrics>` merged over it. A titlebar keeps at least 1 px below the `edge` band, and a bare passing window's `grip` reaches `edge` plus the 6.2 px its dots draw, so it always has a move strip. |
 | `stance`, `grade`, `emphasis`, `tint` | none | The theme's appearance vocabulary, restyling fill, border, and title as on a DOM panel. |
 | `content` | none | The interior painter. |
 | `interior` | `'claim'` | `'pass'` gives the interior's input to a view it shows; it is then never a move handle, and a bare window grows a grip strip across its top. |
