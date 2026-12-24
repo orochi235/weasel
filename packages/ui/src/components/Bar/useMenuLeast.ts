@@ -1,3 +1,4 @@
+import { layoutLength } from '../Along/layoutWidth';
 import { useLayoutEffect, useState, type RefCallback, type RefObject } from 'react';
 import { useReportDockLeast } from '../ToolbarDock/dockContext';
 import { watchResize } from '@weasel-js/react';
@@ -21,7 +22,10 @@ export function useMenuLeast(button: RefObject<HTMLButtonElement | null>, vertic
       const span = vertical
         ? Math.max(own.bottom, ahead.bottom) - Math.min(own.top, ahead.top)
         : Math.max(own.right, ahead.right) - Math.min(own.left, ahead.left);
-      setLeast(Math.ceil(span + Math.max(0, squeezed)));
+      const shown = vertical ? own.height : own.width;
+      const length = layoutLength(el, vertical ? 'height' : 'width');
+      const scale = shown > 0 && length > 0 ? shown / length : 1;
+      setLeast(Math.ceil(span / scale + Math.max(0, squeezed)));
     };
     measure();
     return watchResize([el, lead], measure);

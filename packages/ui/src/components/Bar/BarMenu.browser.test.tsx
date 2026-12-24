@@ -6,6 +6,7 @@ import { ActionsProvider, useAction } from '@weasel-js/routing/react';
 import type { Action } from '@weasel-js/routing';
 import type { PrefGroup } from '@weasel-js/prefs';
 import { BarMenu } from '@weasel-js/ui/components/Bar';
+import { DockBarContext } from '../ToolbarDock/dockContext';
 import s from './BarMenu.browser.test.module.css';
 
 afterEach(cleanup);
@@ -34,4 +35,23 @@ it('opens above a button at the bottom of the viewport', async () => {
   const menu = screen.getByRole('menu').getBoundingClientRect();
   expect(menu.bottom).toBeLessThanOrEqual(button.top);
   expect(menu.left).toBe(button.left);
+});
+
+it('reports the same dock minimum inside a scaled ancestor', () => {
+  const measure = (scale: number) => {
+    let least: number | undefined;
+    const view = render(
+      <div style={{ transform: `scale(${scale})` }}>
+        <DockBarContext.Provider value={{ barId: 'file', label: 'File', movable: true, onLeast: (length) => { least = length; } }}>
+          <BarMenu label="File" schema={FILE} values={() => undefined} />
+        </DockBarContext.Provider>
+      </div>,
+    );
+    const length = least;
+    view.unmount();
+    return length;
+  };
+  const natural = measure(1);
+  expect(natural).toBeGreaterThan(0);
+  expect(measure(0.5)).toBe(natural);
 });

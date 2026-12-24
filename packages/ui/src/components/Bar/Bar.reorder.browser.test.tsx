@@ -89,6 +89,14 @@ test('a Cmd-drag along a curved bar reorders it', async () => {
   expect(presses).toEqual([]);
 });
 
+test.each([['the top', 290, 70], ['the bottom, each button turned upright,', 110, 250]])('a Cmd-drag inside an actions run on %s of a curve moves a button past the next', async (_, start, end) => {
+  const shape = arcShape({ center: { x: 120, y: 120 }, radius: 100, start, end });
+  render(host(<div className={s.box}><Along shape={shape}><PrefsBar schema={ARRANGE} label="Tools" onReorder={(order) => orders.push(order)} /></Along></div>));
+  const [a, b] = [mid(button('front')), mid(button('back'))];
+  await modDrag(line(a, { x: b.x + (b.x - a.x) * 0.15, y: b.y + (b.y - a.y) * 0.15 }));
+  expect(orders).toEqual([{ arrange: ['back', 'front'] }]);
+});
+
 test('a marked actions button lays out where an unmarked one does', async () => {
   const boxOf = () => button('front').getBoundingClientRect().toJSON() as DOMRect;
   render(host(<div className={s.line}><PrefsBar schema={ARRANGE} label="Tools" /></div>));
@@ -112,4 +120,15 @@ test('a drop marker on an item turned upright along a curve is drawn on the side
   expect(getComputedStyle(cell).boxShadow).toMatch(/ -2px 0px 0px/);
   cell.style.setProperty('--at-upright', '180deg');
   expect(getComputedStyle(cell).boxShadow).toMatch(/ 2px 0px 0px/);
+});
+
+test('a drop marker on a curve that reads right to left is drawn on the side the unit lands on', async () => {
+  const shape = arcShape({ center: { x: 120, y: 120 }, radius: 100, start: 110, end: 250 });
+  render(host(<div className={s.box}><Along shape={shape}><PrefsBar schema={ARRANGE} label="Tools" onReorder={() => {}} /></Along></div>));
+  const marked = (el: Element) => { el.setAttribute('data-bar-drop', 'after'); return getComputedStyle(el).boxShadow; };
+  // The run goes on to the left of `a`; inside the run of actions, `back` is to the right of `front`.
+  expect(mid(button('front')).x).toBeLessThan(mid(button('A')).x);
+  expect(marked(button('A').closest('[data-bar-item]')!)).toMatch(/ -2px 0px 0px/);
+  expect(mid(button('back')).x).toBeGreaterThan(mid(button('front')).x);
+  expect(marked(document.querySelector('[data-bar-unit="front"]')!)).toMatch(/ 2px 0px 0px/);
 });

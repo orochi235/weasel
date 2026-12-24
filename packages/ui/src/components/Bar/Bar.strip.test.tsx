@@ -179,3 +179,10 @@ describe('a status strip', () => {
     expect(titled.className).not.toBe(screen.getByText('plain').className);
   });
 });
+
+it('a status strip given `wrap` keeps to one line', () => {
+  const { container } = render(<Bar framed="status" wrap><Bar.Readout>A</Bar.Readout></Bar>);
+  const { container: band } = render(<Bar framed="band" wrap><Bar.Readout>A</Bar.Readout></Bar>);
+  expect(container.querySelector('footer')!.className).not.toContain('wrap');
+  expect((band.firstElementChild as HTMLElement).className).toContain('wrap');
+});
