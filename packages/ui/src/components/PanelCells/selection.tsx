@@ -187,6 +187,7 @@ function everySection(sections: readonly PanelSection[], inBar = false): Array<{
  */
 export function panelMarkedPaths(
   sections: readonly PanelSection[], selected: readonly string[], renderers?: Record<string, LeafRenderer>, variantAt?: PanelVariantAt,
+  draws?: (path: string) => boolean,
 ): string[] {
   const all = everySection(sections);
   const rowsIn = (bar: boolean): PanelRow[] => all.filter((at) => at.inBar === bar).flatMap((at) => panelOwnRows(at.section));
@@ -195,13 +196,53 @@ export function panelMarkedPaths(
   const shared = sharedRows(rowsIn(false), renderers, variantAt);
   const fused = fusedFlags(rowsIn(true), renderers, variantAt);
   const keys = new Set(all.filter((at) => !at.inBar && sectionNamed(at.section)).map((at) => at.section.key));
+  const rowOf = (at: string): string => shared.get(at) ?? fused.get(at) ?? at;
+  const drawnAt = drawnRow(drawn, rowOf, membersOf(shared, fused), draws, variantAt);
   const out = selected.flatMap((path) => {
     const at = panelShownPath(drawn, path, variantAt);
-    if (at !== null) return [shared.get(at) ?? fused.get(at) ?? at];
+    if (at !== null) {
+      const row = drawnAt(at);
+      return row === null ? [] : [rowOf(row)];
+    }
     return keys.has(path) ? [path] : [];
   });
   // A row marked twice keeps its last place, so the last mark's row stays the lead.
   return out.filter((path, i) => out.lastIndexOf(path) === i);
+}
+
+/** The leaves of each row or cell several share, by the leaf it is drawn for, that one first. */
+function membersOf(...maps: ReadonlyArray<ReadonlyMap<string, string>>): Map<string, string[]> {
+  const out = new Map<string, string[]>();
+  for (const map of maps) {
+    for (const [key, first] of map) {
+      const members = out.get(first) ?? [first];
+      if (!members.includes(key)) members.push(key);
+      out.set(first, members);
+    }
+  }
+  return out;
+}
+
+/**
+ * The path a resolved mark lands on once what draws nothing is passed over: `at` where its row draws (a row several
+ * leaves share draws while any of them does), else the row of the object field or leaf it lies inside, and null
+ * where none draws. Everything draws without `draws`.
+ */
+function drawnRow(
+  rows: ReadonlyArray<readonly [string, PrefLeaf, string]>, rowOf: (at: string) => string, members: ReadonlyMap<string, readonly string[]>,
+  draws: ((path: string) => boolean) | undefined, variantAt: PanelVariantAt | undefined,
+): (at: string) => string | null {
+  if (draws === undefined) return (at) => at;
+  return (start) => {
+    let at: string | null = start;
+    while (at !== null) {
+      if (draws(at) || (members.get(rowOf(at)) ?? []).some(draws)) return at;
+      const dot = at.lastIndexOf('.');
+      const up: string | null = dot === -1 ? null : panelShownPath(rows, at.slice(0, dot), variantAt);
+      at = up !== null && up.length < at.length ? up : null;
+    }
+    return null;
+  };
 }
 
 /** Whether `section` holds `lead`: as its own key, a nested section's, a leaf inside it, or a field of one. */

@@ -118,14 +118,16 @@ function leafCell(panelLeaf: PanelLeaf, ariaLabel: string, scope: PanelCellScope
  * bar draws no row label, and names each by itself.
  */
 export function rowCells(row: PanelRow, scope: PanelCellScope, surface: ControlForm = 'row'): RenderedCell[] {
+  return renderCells(rowLeafCells(row, scope, surface), scope.renderers);
+}
+
+/** One row's leaves as cells, none rendered yet. */
+export function rowLeafCells(row: PanelRow, scope: PanelCellScope, surface: ControlForm = 'row'): LeafCell[] {
   const qualified = !drawsBarForm(surface) && row.leaves.length > 1;
-  return renderCells(
-    row.leaves.map((panelLeaf) => ({
-      ...leafCell(panelLeaf, qualified ? `${row.label} ${panelLeaf.leaf.name}` : panelLeaf.leaf.name, scope, surface),
-      ...(row.pair !== undefined ? { pair: { key: row.pair, label: row.label } } : {}),
-    })),
-    scope.renderers,
-  );
+  return row.leaves.map((panelLeaf) => ({
+    ...leafCell(panelLeaf, qualified ? `${row.label} ${panelLeaf.leaf.name}` : panelLeaf.leaf.name, scope, surface),
+    ...(row.pair !== undefined ? { pair: { key: row.pair, label: row.label } } : {}),
+  }));
 }
 
 /** The paths of `leaves` a reset would change in some selected node, by the one reset policy (`resetPlan`): every

@@ -27,5 +27,6 @@ export { panelSource, type LeafNext, type LeafWrites, type PanelSourceInput } fr
 export { panelSections } from './panelSections';
 export type { PanelCellScope } from './panelCells';
 export { PanelMarksContext, panelMarkedPaths, type PanelMarks, type PanelVariantAt } from './selection';
+export { panelDraws } from './panelDraws';
 export { boundWrites, leafAcross, type HeldWrite } from './nodeBounds';
 export { nestedPaintValue } from '../Prefs/leafField';
