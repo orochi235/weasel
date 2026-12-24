@@ -91,18 +91,26 @@ export interface SceneHistoryParts {
   clear(): void;
 }
 
+/** The ids the last restored history named, live or gone: the only ones a restarted generator can offer again. */
+function createRestoredIds(engine: History) {
+  let named = new Set<string>();
+  return {
+    read(): void { named = new Set(idsNamedBy(_heldOpsInternal(engine))); },
+    forget(): void { named = new Set(); },
+    /** Asked of the entries held now, so an id is free to mint again once none can bring it back, however they went. */
+    held(id: string): boolean {
+      if (named.has(id)) for (const held of idsNamedBy(_heldOpsInternal(engine))) if (held === id) return true;
+      return false;
+    },
+  };
+}
+
 export function createSceneHistory(env: SceneHistoryEnv): SceneHistoryParts {
   const { engine, replay, notify, refuseUntracked } = env;
 
   const journals = createSceneJournals(env);
-  /** The ids the last restored history named, live or gone: the only ones a restarted generator can offer again. */
-  let named = new Set<string>();
-  const clear = (): void => { engine.clear(); named = new Set(); };
-  /** Asked of the entries held now, so an id is free to mint again once none can bring it back, however they went. */
-  const namesNode = (id: string): boolean => {
-    if (named.has(id)) for (const held of idsNamedBy(_heldOpsInternal(engine))) if (held === id) return true;
-    return false;
-  };
+  const restored = createRestoredIds(engine);
+  const clear = (): void => { engine.clear(); restored.forget(); };
   /** A stack change that notifies only when it changed something. */
   const dropping = <A extends unknown[]>(change: (...args: A) => void) => (...args: A): void => {
     const before = engine.getVersion();
@@ -165,7 +173,7 @@ export function createSceneHistory(env: SceneHistoryEnv): SceneHistoryParts {
       const report = env.restoring(() => engine.restore(snapshot, options));
       if (!report.restored) return report;
       // Read what the engine kept: a best-effort restore drops entries too malformed to walk.
-      named = new Set(idsNamedBy(_heldOpsInternal(engine)));
+      restored.read();
       notify();
       return report;
     },
@@ -217,5 +225,5 @@ export function createSceneHistory(env: SceneHistoryEnv): SceneHistoryParts {
     openJournals: journals.unclosed,
   };
   return { history, methods, openJournal: journals.innermost, targetJournal: journals.target,
-    namesNode, clear };
+    namesNode: restored.held, clear };
 }

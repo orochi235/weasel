@@ -6,7 +6,7 @@
  * none of it records. The kit ops call it from both of their directions.
  */
 import { dwarn } from 'debug/flag';
-import { createDependentsIndex } from './dependents';
+import { createDependentsIndex, type DependentsIndex } from './dependents';
 import { dropPoseKeyedMemoSlots } from './nodeMemo';
 import { restoreFn, type FnBearingNode, type NodeFn, type NodeFnField, type RecordedFn } from './nodeFnFields';
 import { SceneMembershipError } from './staleReplay';
@@ -82,6 +82,37 @@ function createTreeLinks<TData, TLayer extends string, TPose>(
   return { requireNode, siblingsOf, detach, attach, descendants };
 }
 
+/** One invalidation: every node whose memo it drops also invalidates the `'children'` containers holding it,
+ *  each climbed once. */
+function createDropWalk(
+  nodes: ReadonlyMap<NodeId, { readonly parent: NodeId | null; readonly data: unknown }>,
+  dependents: Pick<DependentsIndex, 'transitiveDependentsOf'>,
+  childDerived: ReadonlySet<NodeId>,
+) {
+  let climbed: Set<NodeId> | null = null;
+  const drop = (id: NodeId): void => {
+    const node = nodes.get(id);
+    if (node === undefined) return;
+    dropPoseKeyedMemoSlots(node);
+    climb(node.parent);
+  };
+  const climb = (start: NodeId | null): void => {
+    if (childDerived.size === 0) return;
+    climbed ??= new Set();
+    for (let cursor = start; cursor !== null && !climbed.has(cursor);) {
+      climbed.add(cursor);
+      const node = nodes.get(cursor);
+      if (node === undefined) return;
+      if (childDerived.has(cursor)) {
+        dropPoseKeyedMemoSlots(node);
+        for (const dep of dependents.transitiveDependentsOf(cursor)) drop(dep);
+      }
+      cursor = node.parent;
+    }
+  };
+  return { drop, climb };
+}
+
 /** Who derives from whom: the reverse index of explicit `dependsOn` lists, the
  *  containers that hug their children, and the invalidation and removal walks
  *  over both. */
@@ -127,32 +158,7 @@ function createDerivationIndex<TData, TLayer extends string, TPose>(
     if (childDerived.size > 0) dropWalk().climb(start);
   }
 
-  /** One invalidation: every node whose memo it drops also invalidates the `'children'` containers holding it,
-   *  each climbed once. */
-  function dropWalk() {
-    let climbed: Set<NodeId> | null = null;
-    const drop = (id: NodeId): void => {
-      const node = state.nodes.get(id);
-      if (node === undefined) return;
-      dropPoseKeyedMemoSlots(node);
-      climb(node.parent);
-    };
-    const climb = (start: NodeId | null): void => {
-      if (childDerived.size === 0) return;
-      climbed ??= new Set();
-      for (let cursor = start; cursor !== null && !climbed.has(cursor);) {
-        climbed.add(cursor);
-        const node = state.nodes.get(cursor);
-        if (node === undefined) return;
-        if (childDerived.has(cursor)) {
-          dropPoseKeyedMemoSlots(node);
-          for (const dep of dependents.transitiveDependentsOf(cursor)) drop(dep);
-        }
-        cursor = node.parent;
-      }
-    };
-    return { drop, climb };
-  }
+  const dropWalk = () => createDropWalk(state.nodes, dependents, childDerived);
 
   /** Track (or forget) a node whose `dependsOn` is `'children'`. Paired with
    *  `dependents.add` / `.remove` at every site a node is created or destroyed. */

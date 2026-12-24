@@ -3,6 +3,6 @@
 '@weasel-js/history': patch
 ---
 
-After `restoreHistory`, a scene avoids minting an id the restored history named for exactly as long as an undo, a redo, or a kept branch can bring that node back.
+After `restoreHistory`, a scene does not mint a restored node's id while the history can still bring that node back. That covers an undo, a redo, and a kept branch.
 
 <!-- entry: fix -->
