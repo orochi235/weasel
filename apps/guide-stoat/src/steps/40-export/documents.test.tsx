@@ -71,7 +71,7 @@ it.each(REPLACED)('keeps the document %s made when a file chosen before it is re
   expect(entries()).toEqual(['Start of history']);
 });
 
-const GUIDE = { id: 'g', axis: 'x', position: 100 } as const;
+const GUIDE = { id: 'g', axis: 'x', offset: 100 } as const;
 
 it.each([...REPLACED, ['Open', /^Open(?! large)/, 'Opened next.json, history restored']] as const)(
   'starts the document %s puts in place with no guides, and no entry for clearing them', async (name, row, report) => {
