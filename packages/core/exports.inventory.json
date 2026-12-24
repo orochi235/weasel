@@ -196,7 +196,6 @@
     "ClosingRun": "type",
     "CoalescedCtx": "type",
     "ColorAtDep": "type",
-    "ColorInterpolationSpace": "type",
     "ColorSpace": "type",
     "CommandBaseOptions": "type",
     "CommandFill": "type",
