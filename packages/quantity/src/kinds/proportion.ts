@@ -357,14 +357,14 @@ export function zoom(): ZoomDisplay {
   return { kind: 'zoom' };
 }
 
-function zoomParts(z: number, locale: string): Part[] {
-  if (!Number.isFinite(z)) return [{ type: 'number', value: String(z) }];
-  const n = (v: number, grouping = false) =>
-    ({
-      type: 'number',
-      value: signed(unsignedZero(v, (x) => x.toLocaleString(locale, { useGrouping: grouping, maximumFractionDigits: 1 }))),
-    });
-  if (z <= 2) return [n(Math.round(shiftedDecimal(z, 2))), { type: 'percentSign', value: '%' }];
+const ZOOM_PERCENT: PercentDisplay = { kind: 'percent' };
+
+/** A zoom factor past 2x as a multiplier; a percentage is the percent kind's. */
+function zoomMultiplier(z: number, locale: string): Part[] {
+  const n = (v: number, grouping = false): Part => ({
+    type: 'number',
+    value: signed(unsignedZero(v, (x) => x.toLocaleString(locale, { useGrouping: grouping, maximumFractionDigits: 1 }))),
+  });
   if (z >= 100) return [n(Math.round(z), true), { type: 'symbol', value: 'x' }];
   return [n(Math.round(z * 10) / 10), { type: 'symbol', value: 'x' }];
 }
@@ -372,17 +372,18 @@ function zoomParts(z: number, locale: string): Part[] {
 /** The built-in `zoom` kind, to spread into a `registerDisplayKind` replacement. */
 export const zoomKind: DisplayKind<ZoomDisplay> = {
   kind: 'zoom',
-  format: (value, _d, ctx) => zoomParts(value, ctx.locale),
-  speak: (value, _d, ctx) =>
-    spokenSign(
-      zoomParts(value, ctx.locale)
-        .map((p) => (p.type === 'percentSign' ? ' percent' : p.type === 'symbol' ? ' times' : p.value))
-        .join(''),
-      ctx.locale,
-    ),
+  format: (value, _d, ctx) => {
+    if (!Number.isFinite(value)) return [{ type: 'number', value: String(value) }];
+    return value <= 2 ? percentKind.format(value, ZOOM_PERCENT, ctx) : zoomMultiplier(value, ctx.locale);
+  },
+  speak: (value, _d, ctx) => {
+    if (!Number.isFinite(value)) return String(value);
+    if (value <= 2) return percentKind.speak!(value, ZOOM_PERCENT, ctx);
+    return spokenSign(`${textOf(zoomMultiplier(value, ctx.locale).slice(0, 1))} times`, ctx.locale);
+  },
   parse: (text, _d, ctx) => {
     const t = text.trim();
     if (/[x×X]$/.test(t)) return parseNumberIn(t.slice(0, -1), undefined, ctx.locale);
-    return percentKind.parse!(t, { kind: 'percent' }, ctx);
+    return percentKind.parse!(t, ZOOM_PERCENT, ctx);
   },
 };

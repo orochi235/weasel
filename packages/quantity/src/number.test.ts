@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import { formatCompact, formatNumber, parseNumber } from './localized';
 import { MINUS_SIGN, parseSignedNumber } from './number';
-import { parseAs } from './present';
+import { parseAs, present } from './present';
 import { qty } from './view';
 import { bytes, duration, unit } from './kinds/measure';
-import { zoom } from './kinds/proportion';
+import { percent, zoom } from './kinds/proportion';
 
 const formatZoom = (z: number) => qty(z, zoom()).text;
 
@@ -83,6 +83,15 @@ describe('zoom display', () => {
     expect(formatZoom(100)).toBe('100x');
     expect(formatZoom(1009.74)).toBe('1,010x');
     expect(formatZoom(99.9)).toBe('99.9x');
+  });
+
+  it.each(['tr-TR', 'fr-FR', 'en-US'])('writes a percentage as the percent kind does in %s, and reads it back', (locale) => {
+    for (const z of [1.5, 0.25, 2]) {
+      const shown = present(z, zoom(), { locale });
+      expect(shown.text).toBe(present(z, percent(), { locale }).text);
+      expect(shown.spoken).toBe(present(z, percent(), { locale }).spoken);
+      expect(parseAs(shown.text, zoom(), { locale })).toBe(z);
+    }
   });
 
   it('prints NaN and ∞ zoom bare rather than as NaN% or Infinity%', () => {
