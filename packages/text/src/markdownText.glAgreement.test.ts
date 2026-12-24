@@ -13,7 +13,7 @@ import type { ResolvedRun } from './runs/resolveRuns';
 
 /** Every glyph of the atlas advances 10 at its size, 32. */
 const ATLAS_SIZE = 32;
-const GLYPHS = [32, ...Array.from({ length: 26 }, (_, i) => 0x61 + i), ...Array.from({ length: 27 }, (_, i) => 0x5d0 + i)];
+const GLYPHS = [32, ...Array.from({ length: 26 }, (_, i) => 0x41 + i), ...Array.from({ length: 26 }, (_, i) => 0x61 + i), ...Array.from({ length: 27 }, (_, i) => 0x5d0 + i)];
 const FONT = {
   ...FIXTURE_FONT,
   chars: GLYPHS.map((id) => ({ id, x: 0, y: 0, width: 10, height: 28, xoffset: 0, yoffset: 4, xadvance: 10, page: 0 })),
