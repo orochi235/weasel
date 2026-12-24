@@ -39,13 +39,19 @@ export function onOutlinesChange(fn: () => void): () => void {
   return table.subscribe(fn);
 }
 
+/** What a generated turned name starts with; {@link registerOutline} keeps it out of the table. */
+const TURNED = '~turned:';
+
 /** Register `def` under `name`, shadowing any definition already there.
- *  Returns the disposer. */
+ *  Returns the disposer. Throws on a name starting with `~turned:`, which is
+ *  reserved for the turned form of another outline. */
 export function registerOutline(name: string, def: OutlineDef): () => void {
+  if (name.startsWith(TURNED)) {
+    throw new Error(`registerOutline: '${name}' starts with '${TURNED}', which is reserved for turned outlines`);
+  }
   return table.push(name, def);
 }
 
-const TURNED = '~turned:';
 const turnedOf = createPart((def: OutlineDef) => transposeOutline(def));
 
 /** The name of `name`'s outline mirrored across its diagonal, as a branch symbol turned to run down a
@@ -53,13 +59,19 @@ const turnedOf = createPart((def: OutlineDef) => transposeOutline(def));
 export const turnedOutline = (name: string): string => TURNED + name;
 
 /** The definition `name` resolves to. An unregistered name resolves to
- *  whatever `rect` does, a registration shadowing it included, with a development warning once per name. */
+ *  whatever `rect` does, a registration shadowing it included, with a development warning once per name; a turned
+ *  name whose base is unregistered resolves to that same `rect`, unturned. */
 export function resolveOutline(name: string): OutlineDef {
-  const def = table.get(name);
-  if (def) return def;
-  if (name.startsWith(TURNED)) return turnedOf(resolveOutline(name.slice(TURNED.length)));
-  if (isDev() && unwarned(name)) {
-    console.warn(`@weasel-js/diagram: no outline named '${name}' is registered; painting it as 'rect'`);
+  let base = name;
+  let turns = 0;
+  for (; base.startsWith(TURNED); turns++) base = base.slice(TURNED.length);
+  let def = table.get(base);
+  if (def) {
+    for (; turns > 0; turns--) def = turnedOf(def);
+    return def;
+  }
+  if (isDev() && unwarned(base)) {
+    console.warn(`@weasel-js/diagram: no outline named '${base}' is registered; painting it as 'rect'`);
   }
   return table.get('rect') ?? FLOWCHART_OUTLINES.rect;
 }
