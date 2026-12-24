@@ -1,0 +1,380 @@
+{
+ "area": "diagram-formats.testing",
+ "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+ "files": [
+  "packages/diagram-formats/src/testing/asGraph.ts",
+  "packages/diagram-formats/src/testing/authoredScene.ts",
+  "packages/diagram-formats/src/testing/docScene.ts",
+  "packages/diagram-formats/src/testing/graphSamples.ts",
+  "packages/diagram-formats/src/testing/pageScene.ts",
+  "packages/diagram-formats/src/testing/plotSamples.ts",
+  "packages/diagram-formats/src/testing/samePage.ts",
+  "packages/diagram-formats/src/testing/sequenceSamples.ts",
+  "packages/diagram-formats/src/testing/sweepData.ts",
+  "packages/diagram-formats/src/testing/sweepGraph.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.3262283,
+   "minutes": 1.00505,
+   "at": "2026-12-24T07:00:50.090Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3798653,
+   "minutes": 1.3001,
+   "at": "2026-12-24T07:02:11.107Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.27139220000000003,
+   "minutes": 0.9431666666666667,
+   "at": "2026-12-24T07:03:08.763Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3548262,
+   "minutes": 1.2084166666666667,
+   "at": "2026-12-24T07:04:23.655Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.2994734,
+   "minutes": 1.0017166666666666,
+   "at": "2026-12-24T07:05:24.779Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "sortedPage sorts with localeCompare, which ties distinct ids, so the comparison can fail spuriously",
+   "where": "packages/diagram-formats/src/testing/samePage.ts:5 (byId)",
+   "severity": "low",
+   "scenario": "The property tests draw ids from `oddText`, whose `ODD` set includes U+200B (zero-width space). Under ICU collation, `'a\\u200b'.localeCompare('a') === 0`. Two such nodes or edges keep their input order, so a writer and a reader that list them in different orders compare as unequal even though the same items are on the page. Member lists are sorted by code unit (`.sort()`), so only the top-level lists are affected.",
+   "size": "line",
+   "cause": "collation order used where a total code-unit order is needed",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram-formats.pages",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D14",
+    "sightings": [],
+    "from": {
+     "area": "diagram-formats",
+     "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+     "id": "D45",
+     "sightings": [
+      14,
+      16
+     ]
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Graph sweeps discard the data supplied by the fitted page",
+   "where": "packages/diagram-formats/src/testing/sweepGraph.ts:46 (sweepGraph)",
+   "severity": "medium",
+   "scenario": "Supply a page base with a format-specific graph, such as a graph with the enclosing container required by the writer. Both the page baseline and item probes use the stock three-node graph instead, so the sweep can report losses caused by missing context.",
+   "size": "function",
+   "cause": "rebuilding data from the unfitted page",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/diagram-formats/src/testing/sweepGraph.ts"
+   ]
+  },
+  {
+   "id": "D3",
+   "claim": "The round-trip sample iterator skips chart and sequence page fields",
+   "where": "packages/diagram-formats/src/testing/sweepData.ts:79 (sampledPages)",
+   "severity": "medium",
+   "scenario": "The JSON round-trip test iterates sampledPages. It never receives the page-level name \"Another\" or the sequence page's multiline name, because the iterator only visits data and embedded record tables. A codec can drop such a page field without that round-trip assertion seeing it.",
+   "size": "function",
+   "cause": "page sample tables omitted from enumeration",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/diagram-formats/src/testing/sweepData.ts"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "The graph page data probe skips the format's surrounding graph setup",
+   "where": "packages/diagram-formats/src/testing/sweepGraph.ts:58 (sweepGraph)",
+   "severity": "medium",
+   "scenario": "The Kanban sweep supplies an around callback that puts cards in a column. Its page baseline has that column, but the PAGE_SAMPLES.data trial replaces the entire graph with a bare node and no columns. The result compares a board to a graph outside the writer's fitted context, so it cannot isolate the data change it claims to test.",
+   "size": "function",
+   "cause": "applying around before the sampled data is substituted",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/diagram-formats/src/testing/sweepGraph.ts"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "Authored fixtures omit the theme settings applied by the stencil tool",
+   "where": "packages/diagram-formats/src/testing/authoredScene.ts:46 (authoredScene)",
+   "severity": "medium",
+   "scenario": "Place a pool and a labeled shape in the night-theme fixture. The chart app passes the theme's container and lane styles when building the pool and its font and theme font size when building the shape. The fixture leaves those arguments unset, so an export test advertised as exercising user-authored content can miss the styles and typography the tool actually writes.",
+   "size": "function",
+   "cause": "incomplete stencil build options",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Unidentified parallel edges sort differently with different property insertion order",
+   "where": "packages/diagram-formats/src/testing/samePage.ts:9 (byId)",
+   "severity": "low",
+   "scenario": "Compare two graph pages with the same anonymous edges from a to b, labeled \"go\" and \"stop\". Give the \"stop\" edge on the second page its label property first and construct the other records with from first. The JSON-string comparison makes \"stop\" sort first on the second page and \"go\" on the first, so the order-insensitive comparison rejects equivalent edge lists.",
+   "size": "function",
+   "cause": "comparing property-order-sensitive JSON strings",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     5
+    ]
+   },
+   "fix": [
+    "packages/diagram-formats/src/testing/samePage.ts"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "Warning-only changes on defaults produce duplicate faults",
+   "where": "packages/diagram-formats/src/testing/sweepData.ts:41 (sweep)",
+   "severity": "low",
+   "scenario": "If a plot writer warns for orientation vertical while leaving the text identical to the implicit default, sweepCoverage emits a changed-warnings fault and the local default check emits a second fault for the same value. Set deduplication keeps both because their messages differ.",
+   "size": "line",
+   "cause": "both the registry and the local default check report warning-only differences",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Region color sweep never tries clearing a container's inherited dash",
+   "where": "packages/diagram-formats/src/testing/sweepGraph.ts:35 (REGION_COLOR_SAMPLES)",
+   "severity": "medium",
+   "scenario": "A paper-theme container inherits a dashed stroke. A writer can correctly handle all three nonempty dash arrays but silently drop an explicit empty dash that makes the stroke solid. The sweep removes the empty dash from the default-equivalence cases and never puts it among the changes, so the regression passes.",
+   "size": "function",
+   "cause": "the nondefault empty dash is discarded when adapting the node samples",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/diagram-formats/src/testing/sweepGraph.ts",
+    "packages/diagram-formats/src/dot/coverage.test.ts"
+   ]
+  },
+  {
+   "id": "D9",
+   "claim": "Kanban page comparison erases card order within columns",
+   "where": "packages/diagram-formats/src/testing/samePage.ts:19 (sortedPage)",
+   "severity": "medium",
+   "scenario": "A Kanban column with cards ordered b then a compares equal to the same column ordered a then b. The Kanban writer iterates lane.members in order to emit cards, so the existing round-trip comparison can miss a change to the board's displayed card order.",
+   "size": "function",
+   "cause": "lane members are treated as an unordered set for every notation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "The sequence sweep only exercises async on a head that cannot represent it",
+   "where": "packages/diagram-formats/src/testing/sequenceSamples.ts:57 (STEP_SAMPLES)",
+   "severity": "low",
+   "scenario": "The async sample sets true on the base message's arrow head, so the Mermaid sweep only tests the loss warning. A regression that silently drops async on an open-head message can pass the field sweep because no async probe writes that supported combination.",
+   "fix": [
+    "packages/diagram-formats/src/testing/sequenceSamples.ts"
+   ],
+   "size": "function",
+   "cause": "single baseline for a head-dependent field",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "The page export fixture stores its text row in the wrong frame",
+   "where": "packages/diagram-formats/src/testing/pageScene.ts:42 (pageScene)",
+   "severity": "low",
+   "scenario": "The red diamond starts at (20, 20) and its 40 × 20 row is stored at (30, 30) under that diamond. The scene composes the row to (50, 50), so the text row extends past the diamond's bounding box instead of occupying the centered box at world (30, 30). Reparenting the body onto its page preserves the already shifted row.",
+   "fix": [
+    "packages/diagram-formats/src/testing/pageScene.ts"
+   ],
+   "size": "line",
+   "cause": "world coordinates stored as a child-local pose",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "carried": {
+  "area": "diagram-formats.pages",
+  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+  "reviewAt": "782bdcc73273934370e309decae47f5b85029b82",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.15086460000000002,
+    "minutes": 0.1628,
+    "at": "2026-12-05T01:42:46.914Z",
+    "matcher": "claude-opus-5-5",
+    "reviewed": "f93b57052d15f2a0fa558948cf98622d4121b6c0",
+    "findings": 2
+   }
+  ],
+  "after": 1,
+  "lines": 1950
+ },
+ "reviewAt": "e6a16ba4193d1f11e2752b20b456f418d7a1084f",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+   "to": "e6a16ba4193d1f11e2752b20b456f418d7a1084f",
+   "kept": 0.988
+  }
+ ],
+ "lines": 856
+}

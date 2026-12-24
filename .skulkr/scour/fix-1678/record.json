@@ -1,0 +1,351 @@
+{
+ "run": 1678,
+ "areas": [
+  {
+   "area": "diagram-formats.testing",
+   "ledgerCommit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+   "size": 9,
+   "batches": [
+    {
+     "n": 1,
+     "on": "0598d1ce898bb38dbef18926d9c8fd0ba1379e36",
+     "defects": [
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/diagram-formats/src/testing/sweepGraph.ts",
+        "packages/diagram-formats/src/dot/coverage.test.ts"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": true,
+       "files": [
+        "packages/diagram-formats/src/testing/sweepGraph.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": true,
+       "files": [
+        "packages/diagram-formats/src/testing/sweepGraph.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/diagram-formats/src/testing/samePage.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/diagram-formats/src/testing/samePage.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/diagram-formats/src/testing/sweepData.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": true,
+       "files": [
+        "packages/diagram-formats/src/testing/sweepData.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/diagram-formats/src/testing/authoredScene.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/diagram-formats/src/testing/pageScene.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] (scour): fixed 51d270c1d8 (guided)",
+       "sha": "51d270c1d8"
+      },
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] (scour): fixed bb6c84b8bd (guided)",
+       "sha": "bb6c84b8bd"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed bb6c84b8bd (guided)",
+       "sha": "bb6c84b8bd"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] (scour): fixed 299c4ce60d (guided)",
+       "sha": "299c4ce60d"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] (scour): fixed 9f20fcc504 (guided)",
+       "sha": "9f20fcc504"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed 195ee2958b (guided)",
+       "sha": "195ee2958b"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] (scour): fixed 489252d283 (guided)",
+       "sha": "489252d283"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] (scour): fixed 792430ac4e (guided)",
+       "sha": "792430ac4e"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] (scour): fixed bef355b437 (guided)",
+       "sha": "bef355b437"
+      }
+     ],
+     "commits": 25,
+     "branch": "scour1678-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 80.6141,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "diagram-formats.mermaid.architecture",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 13,
+   "batches": [
+    {
+     "n": 1,
+     "on": "0598d1ce898bb38dbef18926d9c8fd0ba1379e36",
+     "defects": [
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/diagram-formats/src/mermaid/block/write.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/diagram-formats/src/mermaid/block/write.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/diagram-formats/src/mermaid/block/read.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/diagram-formats/src/mermaid/block/read.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": true,
+       "files": [
+        "packages/diagram-formats/src/mermaid/block/read.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/diagram-formats/src/mermaid/block/write.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/diagram-formats/src/mermaid/block/read.ts",
+        "packages/diagram-formats/src/mermaid/block/write.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/diagram-formats/src/mermaid/architecture/coverage.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/diagram-formats/src/mermaid/architecture/parse.ts",
+        "packages/diagram-formats/src/mermaid/architecture/write.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": true,
+       "files": [
+        "packages/diagram-formats/src/mermaid/architecture/write.ts",
+        "packages/diagram-formats/src/mermaid/architecture/coverage.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/diagram-formats/src/mermaid/block/parse.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/diagram-formats/src/mermaid/block/parse.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": true,
+       "files": [
+        "packages/diagram-formats/src/mermaid/c4/write.ts",
+        "packages/diagram-formats/src/mermaid/c4/kinds.ts",
+        "packages/diagram-formats/src/mermaid/c4/coverage.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] (scour): fixed 21666cdc90 (guided)",
+       "sha": "21666cdc90"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] (scour): fixed 21666cdc90 (guided)",
+       "sha": "21666cdc90"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] (scour): fixed f68fca958d (guided)",
+       "sha": "f68fca958d"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] (scour): fixed f93dd0e0b9 (guided)",
+       "sha": "f93dd0e0b9"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] (scour): fixed 73a17e2f2f (guided)",
+       "sha": "73a17e2f2f"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] (scour): fixed ca8cd1f63d (guided)",
+       "sha": "ca8cd1f63d"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] (scour): fixed 7594feef1d (guided)",
+       "sha": "7594feef1d"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] (scour): fixed 503ad53574 (guided)",
+       "sha": "503ad53574"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] (scour): fixed 7db8230705 (guided)",
+       "sha": "7db8230705"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] (scour): fixed a5602a7346 (guided)",
+       "sha": "a5602a7346"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] (scour): fixed 21666cdc90 (guided)",
+       "sha": "21666cdc90"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] (scour): fixed 21666cdc90 (guided)",
+       "sha": "21666cdc90"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] (scour): fixed ee81be32a3 (guided)",
+       "sha": "ee81be32a3"
+      }
+     ],
+     "commits": 25,
+     "branch": "scour1678-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 80.61558333333333,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "0598d1ce898bb38dbef18926d9c8fd0ba1379e36",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-24T17:26:58.589Z",
+ "finished": "2026-12-24T18:47:35.525Z",
+ "landing": "main merged 67396052c2 by hand",
+ "landedAt": "2026-12-24T18:00:53.000Z"
+}

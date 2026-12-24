@@ -2,12 +2,15 @@
  "area": "diagram-formats.mermaid.architecture",
  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
  "files": [
+  "packages/diagram-formats/src/mermaid/architecture/coverage.ts",
   "packages/diagram-formats/src/mermaid/architecture/parse.ts",
   "packages/diagram-formats/src/mermaid/architecture/read.ts",
   "packages/diagram-formats/src/mermaid/architecture/write.ts",
+  "packages/diagram-formats/src/mermaid/block/coverage.ts",
   "packages/diagram-formats/src/mermaid/block/parse.ts",
   "packages/diagram-formats/src/mermaid/block/read.ts",
-  "packages/diagram-formats/src/mermaid/block/write.ts"
+  "packages/diagram-formats/src/mermaid/block/write.ts",
+  "packages/diagram-formats/src/mermaid/c4/coverage.ts"
  ],
  "occasions": [
   {
@@ -21,6 +24,61 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "f93b57052d15f2a0fa558948cf98622d4121b6c0",
    "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3482594,
+   "minutes": 1.6338833333333334,
+   "at": "2026-12-24T07:17:34.074Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.388243,
+   "minutes": 8.157666666666666,
+   "at": "2026-12-24T07:25:46.352Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.36914310000000006,
+   "minutes": 1.6160999999999999,
+   "at": "2026-12-24T07:27:25.187Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.2904314,
+   "minutes": 1.0256166666666666,
+   "at": "2026-12-24T07:28:27.724Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.31025440000000004,
+   "minutes": 1.1342833333333333,
+   "at": "2026-12-24T07:29:36.751Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
   }
  ],
  "defects": [
@@ -237,6 +295,383 @@
      12
     ]
    }
+  },
+  {
+   "id": "D11",
+   "claim": "Architecture export silently loses compass ports on group endpoints",
+   "where": "packages/diagram-formats/src/mermaid/architecture/write.ts:91 (ArchWriter.edge)",
+   "severity": "medium",
+   "scenario": "Export an edge from a populated container with fromPort 'n'. The writer emits its service with {group}:T and gives no warning because 'n' is a recognized compass port. ArchReader.end drops that port on import and lets layout pick a side. The export should warn that the container's port is lost.",
+   "size": "function",
+   "cause": "port validation ignores the endpoint kind",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/diagram-formats/src/mermaid/architecture/write.ts",
+    "packages/diagram-formats/src/mermaid/architecture/coverage.ts"
+   ]
+  },
+  {
+   "id": "D12",
+   "claim": "Custom junction sizes disappear on architecture export without a warning",
+   "where": "packages/diagram-formats/src/mermaid/architecture/coverage.ts:9 (ARCHITECTURE_COVERAGE)",
+   "severity": "medium",
+   "scenario": "Export an unlabeled start node sized 24 by 48 with padding 4. The coverage exempts its size and padding and the junction reads back at 12 by 24 with zero padding. Only values that match the imported junction geometry should be exempt from the loss warning.",
+   "size": "function",
+   "cause": "junction geometry exemption checks only the outline",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   },
+   "fix": [
+    "packages/diagram-formats/src/mermaid/architecture/coverage.ts"
+   ]
+  },
+  {
+   "id": "D13",
+   "claim": "Architecture export strips nonbreaking spaces that import can preserve",
+   "where": "packages/diagram-formats/src/mermaid/architecture/write.ts:20 (trimmed)",
+   "severity": "low",
+   "scenario": "Import a service titled `[&nbsp;API&nbsp;]`, then export it. Import preserves the two nonbreaking spaces, but export trims them and the next import returns plain API. The writer should preserve these spaces in the entity form the reader supports.",
+   "size": "function",
+   "cause": "title trimming treats nonbreaking spaces as disposable whitespace",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/diagram-formats/src/mermaid/architecture/parse.ts",
+    "packages/diagram-formats/src/mermaid/architecture/write.ts"
+   ]
+  },
+  {
+   "id": "D14",
+   "claim": "Dotted block identifiers beginning with `space` fail to parse",
+   "where": "packages/diagram-formats/src/mermaid/block/parse.ts:119 (LineReader.read)",
+   "severity": "medium",
+   "scenario": "Read `space.api[\"API\"]` or link to `space.api`. The block identifier grammar accepts dots, but the space matcher consumes the prefix and leaves a leading dot that block() rejects. The complete identifier should be read as a block.",
+   "fix": [
+    "packages/diagram-formats/src/mermaid/block/write.ts"
+   ],
+   "size": "line",
+   "cause": "space token boundary omits the dot permitted in identifiers",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Blocks named `click` or `direction` can disappear during import",
+   "where": "packages/diagram-formats/src/mermaid/block/parse.ts:159 (block)",
+   "severity": "medium",
+   "scenario": "Read `direction[\"Direction\"]` or `click[\"Click\"]`. The parser classifies each as an unsupported command and drops the block, although the identifier and shape are valid for LineReader. Command detection should distinguish declarations and links from commands.",
+   "fix": [
+    "packages/diagram-formats/src/mermaid/block/write.ts"
+   ],
+   "size": "function",
+   "cause": "statement dispatch tests only a word boundary",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Nested `columns auto` leaves the previous column count active",
+   "where": "packages/diagram-formats/src/mermaid/block/read.ts:118 (BlockReader.walk)",
+   "severity": "medium",
+   "scenario": "Declare `columns 2` and then `columns auto` in the same group containing three blocks. The group retains two columns and wraps, although the same directives at the top level clear the count and the documented auto setting leaves it unset.",
+   "size": "line",
+   "cause": "nested column updates skip the reset case",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/diagram-formats/src/mermaid/block/read.ts"
+   ]
+  },
+  {
+   "id": "D17",
+   "claim": "An explicit one-column span cannot replace an earlier span",
+   "where": "packages/diagram-formats/src/mermaid/block/read.ts:51 (BlockReader.block)",
+   "severity": "medium",
+   "scenario": "Declare `a:2` and later `a[\"Updated\"]:1` in a grid with three columns. The second declaration updates the label but leaves the earlier two-column span. Explicit span 1 should reset the span, while an omitted span on a reference should preserve it.",
+   "size": "function",
+   "cause": "span updates ignore explicit defaults",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Arrow declarations keep a previously declared non-rectangular outline",
+   "where": "packages/diagram-formats/src/mermaid/block/read.ts:46 (BlockReader.block)",
+   "severity": "low",
+   "scenario": "Declare `a(\"Service\")` and later `a<[\"Next\"]>(right)`. The importer reports the arrow was read as a rectangle, but leaves the earlier rounded outline. A replacement arrow declaration should use the same rectangle fallback as a fresh arrow.",
+   "size": "line",
+   "cause": "arrow fallback relies on new-node initialization",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Multiline block link labels are flattened on export without a warning",
+   "where": "packages/diagram-formats/src/mermaid/block/write.ts:145 (BlockWriter.link)",
+   "severity": "medium",
+   "scenario": "Export an edge labeled with two lines such as Requests followed by per second. The writer escapes the newline, then the reader converts the resulting lines to a single space-separated label. Export should report the loss of the line break.",
+   "size": "function",
+   "cause": "label export assumes quoted text preserves line breaks",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/diagram-formats/src/mermaid/block/read.ts",
+    "packages/diagram-formats/src/mermaid/block/write.ts"
+   ]
+  },
+  {
+   "id": "D20",
+   "claim": "C4 export suppresses style loss warnings for arbitrary bold or small rows",
+   "where": "packages/diagram-formats/src/mermaid/c4/coverage.ts:21 (C4_COVERAGE)",
+   "severity": "medium",
+   "scenario": "Export a C4 node with a bold name and a bold description row. Coverage recognizes both as the built-in bold face and issues no style loss warning, but import only gives the name that face. The exemption should apply only to rows whose C4 role restores the face.",
+   "size": "design",
+   "cause": "implicit C4 face matching ignores row position and role",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/diagram-formats/src/mermaid/c4/write.ts",
+    "packages/diagram-formats/src/mermaid/c4/kinds.ts",
+    "packages/diagram-formats/src/mermaid/c4/coverage.ts"
+   ]
+  },
+  {
+   "id": "D21",
+   "claim": "An architecture service whose ID looks like an accessibility statement has its outgoing edges silently dropped on import",
+   "where": "packages/diagram-formats/src/mermaid/architecture/parse.ts:35 (parseArchitecture)",
+   "severity": "medium",
+   "scenario": "Declare `service accTitle[Title]` and `service api[API]`, then connect them with `accTitle:R --> L:api`. The declaration survives, but the connector is consumed as an accessible title. The imported page even takes `R --> L:api` as its name if it has no other title.",
+   "fix": [
+    "packages/diagram-formats/src/mermaid/common/lines.ts"
+   ],
+   "size": "function",
+   "cause": "accessibility statements consumed before architecture syntax is considered",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Block export can drop a node whose ID starts with `direction` or `click` followed by a Unicode letter",
+   "where": "packages/diagram-formats/src/mermaid/block/write.ts:15 (BLOCK_ID)",
+   "severity": "medium",
+   "scenario": "Export a node with ID `directionÉtage` and label `Étage`. The writer preserves the ID, but the parser's ASCII word boundary after `direction` succeeds before `É`. Import drops the entire node declaration as an unsupported direction statement.",
+   "fix": [
+    "packages/diagram-formats/src/mermaid/block/parse.ts"
+   ],
+   "size": "line",
+   "cause": "statement detection uses ASCII identifier boundaries",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Block export approximates a nonstandard edge width inherited from the document theme without a warning",
+   "where": "packages/diagram-formats/src/mermaid/block/write.ts:136 (BlockWriter.link)",
+   "severity": "low",
+   "scenario": "Export a document with a theme whose default edge width is 6 and a connector with no width override. The writer sees the resolved 6 and emits a thick connector. Reimport gives that connector width 3, but the warning checks only the connector's own colors and never fires.",
+   "size": "function",
+   "cause": "width loss check ignores the resolved edge style",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Block groups accept IDs that their own connectors cannot reference",
+   "where": "packages/diagram-formats/src/mermaid/block/parse.ts:139 (block)",
+   "severity": "low",
+   "scenario": "A group declared as `block:api--west` imports successfully. Add `client --> api--west` and the link lexer treats the internal double hyphen as a second connector, producing an unintended node and two edges in place of the reference to the group. Group declarations and references should agree on the accepted ID grammar.",
+   "fix": [
+    "packages/diagram-formats/src/mermaid/block/parse.ts"
+   ],
+   "size": "line",
+   "cause": "group ID grammar is wider than endpoint ID grammar",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Architecture export silently turns routed fallback ports into fixed ports",
+   "where": "packages/diagram-formats/src/mermaid/architecture/coverage.ts:28 (ARCHITECTURE_COVERAGE)",
+   "severity": "medium",
+   "scenario": "Export a routed edge between services with routedPorts { from: 'n', to: 's' } and neither explicit endpoint port set. The writer emits those sides and reimport sets fromPort/toPort, losing the distinction between cached routing choices and explicit ports. Export should warn about the conversion.",
+   "size": "line",
+   "cause": "routed ports classified as preserved",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -375,8 +810,28 @@
     "at": "2026-11-26T11:03:13.692Z",
     "findings": 4
    }
-  ]
+  ],
+  "lines": 4066
  },
  "lines": 835,
- "firstArea": "diagram-formats.mermaid.part1_1"
+ "firstArea": "diagram-formats.mermaid.part1_1",
+ "reviewAt": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+ "fixMoves": [
+  {
+   "run": 626,
+   "after": 1,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "446c83fc16c928210ae42521d9b7e25db2e05d25",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 1,
+   "from": "446c83fc16c928210ae42521d9b7e25db2e05d25",
+   "to": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "kept": 0.857,
+   "gained": 3
+  }
+ ]
 }

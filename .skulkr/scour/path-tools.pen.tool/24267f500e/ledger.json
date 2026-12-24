@@ -64,6 +64,61 @@
    "at": "2026-12-05T23:01:43.074Z",
    "matcher": "gpt-6.2-sol",
    "findings": 10
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3565612,
+   "minutes": 1.4410333333333332,
+   "at": "2026-12-24T05:05:01.443Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.2764641,
+   "minutes": 0.9460500000000001,
+   "at": "2026-12-24T05:06:05.084Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3214741,
+   "minutes": 1.2681,
+   "at": "2026-12-24T05:07:37.578Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.27481279999999997,
+   "minutes": 1.0303666666666667,
+   "at": "2026-12-24T05:08:59.351Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3492807,
+   "minutes": 1.4841,
+   "at": "2026-12-24T05:10:39.489Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -411,6 +466,214 @@
      5
     ]
    }
+  },
+  {
+   "id": "D15",
+   "claim": "A nearby final anchor prevents closing a valid subpath",
+   "where": "packages/path-tools/src/pen/penTargets.ts:47 (closableFirst)",
+   "severity": "medium",
+   "scenario": "At 1× with an 8 px close radius, draw anchors at (0,0), (40,20), and (0,6). Click (0,0). The pen appends another anchor instead of closing the three-anchor subpath. The last-to-first segment is 6 px long, and zooming in before clicking makes the identical geometry closable.",
+   "size": "function",
+   "cause": "close hit radius used to detect coincident anchors",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A snap-assisted close previews a different endpoint from the committed path",
+   "where": "packages/path-tools/src/pen/penTargets.ts:37 (placeAt)",
+   "severity": "low",
+   "scenario": "With a closable draft, move just outside the first anchor's hit circle and let a grid or guide snap the point inside the circle, a few pixels away from the anchor. The close ring lights up, but the rubber band ends at the snapped point. Clicking closes to the first anchor. The preview should end at the first anchor as it does when the raw pointer is inside the circle.",
+   "size": "function",
+   "cause": "snap-assisted close returns the snap point instead of the closure point",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     10
+    ]
+   },
+   "fix": [
+    "packages/path-tools/src/pen/penPreviewLayer.ts"
+   ]
+  },
+  {
+   "id": "D17",
+   "claim": "The pen test harness treats Bézier handles as anchors and misses curve interiors",
+   "where": "packages/path-tools/src/pen/testing/penHarness.ts:79 (standInScene)",
+   "severity": "low",
+   "scenario": "Supply a cubic path through the harness's typed `paths` option and probe its area dep with a small rectangle around an off-curve control point or a point on the middle of the curve. The stand-in returns a hit at the control point and misses the curve interior if the rectangle contains no stored coordinate pair. The real dep intersects the drawn silhouette, so endpoint-targeting tests can pass with candidate sets the canvas would never return.",
+   "size": "function",
+   "cause": "raw coordinate pairs used as the area intersection test",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Pen close hints stay stale after the kit radius changes",
+   "where": "packages/path-tools/src/pen/usePenTool.ts:150 (usePenTool)",
+   "severity": "medium",
+   "scenario": "Hold the pointer 10 px from the first anchor of a closable draft and change the enclosing KitSettingsProvider's pen close radius from 8 to 12. The pen keeps the old cursor and ring until a pointer or modifier update, while a click already reads 12 and closes. useKitSettings reads the stable store context and does not subscribe to the setting. Even a render caused by the same provider update can read the old store value before the provider's insertion effect stages the new one.",
+   "size": "function",
+   "cause": "render-time radius read from an imperative store without a setting subscription",
+   "confidence": "sure",
+   "recurs": "D12",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Harness insertion can overwrite a seeded path",
+   "where": "packages/path-tools/src/pen/testing/penHarness.ts:149 (setup)",
+   "severity": "low",
+   "scenario": "Seed setup with a path named o1, draw a separate path, and finish it. The fake adapter mints o1 for its first insertion and the commit wrapper calls put with that id, replacing the seeded path in both the scene record and the snap scene. A subsequent click can no longer continue the original, even though the drawing was committed as a separate node.",
+   "size": "function",
+   "cause": "generated IDs do not reserve existing scene IDs",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Pen point snapping uses the root camera in a secondary view",
+   "where": "packages/path-tools/src/pen/penTrail.ts:36 (createPenTrail track)",
+   "severity": "medium",
+   "scenario": "Draw in a registered secondary view zoomed to 4× while the root is 1×. With an 8 px snap reach, an eligible snap target 5 world units away can pull the rubber band 20 screen pixels. The trail resolves the secondary camera for endpoint picking, but its point snap request carries no view ID. The built-in snap dep then uses the root camera and root LOD. Click placement also omits the ID and can commit the same out-of-reach snap.",
+   "fix": [
+    "packages/path-tools/src/pen/penActions.ts",
+    "packages/core/src/domains/snap/pointSnap.ts"
+   ],
+   "size": "design",
+   "cause": "view ID omitted from pen point snap sessions",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "The pen harness reports zero displacement for moving drags",
+   "where": "packages/path-tools/src/pen/testing/penHarness.ts:189 (setup)",
+   "severity": "low",
+   "scenario": "Drive a harness drag from (10,20) to (40,50). Its release reports drag.current at (40,50) and a zero drag.delta, whereas the dispatcher calculates (30,30). A pen action that uses the declared drag displacement would see different input in harness tests and on canvas.",
+   "size": "line",
+   "cause": "constant drag delta in the synthetic invocation",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "The close cursor stays active while the finish-open shortcut is held",
+   "where": "packages/path-tools/src/pen/penTrail.ts:33 (createPenTrail)",
+   "severity": "low",
+   "scenario": "Draw three anchors, hover the first until the close cursor appears, then hold Command on macOS or Ctrl on Windows or Linux. The trail still predicts a close and shows the close cursor. Clicking runs the more specific finish-open binding and commits an open contour. The trail should stop advertising closure while that binding would handle the click.",
+   "fix": [
+    "packages/path-tools/src/pen/usePenTool.ts"
+   ],
+   "size": "function",
+   "cause": "hover predicts anchor placement without checking the finish binding",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Newly inserted paths rank behind the seeded paths in the harness",
+   "where": "packages/path-tools/src/pen/testing/penHarness.ts:80 (standInScene)",
+   "severity": "low",
+   "scenario": "Seed an open path starting at (0,0). Draw and finish a new path ending at (0,0) through a test dep that suppresses endpoint lookup while drawing, then restore lookup and pick up an endpoint at (0,0). The new ID was appended to the record, whose keys the stand-in reverses before penTargets reverses the hit list again. The seeded path wins the tie even though the new path belongs in front. The same ordering can be exercised directly by calling the harness insert dep to seed the new path.",
+   "size": "function",
+   "cause": "one record order serves both seeded and inserted paths",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -429,17 +692,25 @@
     "at": "2026-11-26T05:17:15.793Z",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 1262
  },
  "lines": 562,
  "firstArea": "path-tools.pen_2",
- "reviewAt": "70c38900e747489e67c8ac658942c699c658a0c4",
+ "reviewAt": "2547a18c807bd203b3e346503ca36a5a25aa313d",
  "fixMoves": [
   {
    "run": 391,
    "after": 5,
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "b41d0593672dee42afbe2e065c350266ce2167ab",
+   "changed": true
+  },
+  {
+   "run": 511,
+   "after": 5,
+   "from": "70c38900e747489e67c8ac658942c699c658a0c4",
+   "to": "9f381576f42929abe9b67a3c96bfe34d5ca883f8",
    "changed": true
   }
  ],
@@ -452,6 +723,14 @@
    "from": "b41d0593672dee42afbe2e065c350266ce2167ab",
    "to": "70c38900e747489e67c8ac658942c699c658a0c4",
    "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "9f381576f42929abe9b67a3c96bfe34d5ca883f8",
+   "to": "2547a18c807bd203b3e346503ca36a5a25aa313d",
+   "kept": 0.983
   }
  ]
 }
