@@ -199,6 +199,7 @@ The example is Stoat's first document in a small app of its own, with no session
 |---|---|
 | `Views.tsx` | The theme and the kit's providers, the scene, its selection, the yoke, the palette, the seam, and the two views. |
 | `Pane.tsx` | One view: a header naming it, and a canvas that fills its pane. |
+| `split.ts` | How far the seam may go in the row the views share. |
 | `minimap.ts` | The minimap's camera and place, the aim source for a view on another canvas, and the entry the left view carries. |
 | `Views.css` | The layout, in the theme's tokens. The left pane's width is the seam's, carried in a custom property. |
 
@@ -210,6 +211,13 @@ from `theme.ts`. Each view opens at a fixed camera, so the test knows where ever
 --8<-- "stoat/src/steps/37-views/Views.tsx:view-starts"
 ```
 
+The seam's range assumes a row wide enough for both views, so `useSplit` measures the row and narrows it. The width
+last dragged is kept as it was, and a wider frame gives it back:
+
+```tsx
+--8<-- "stoat/src/steps/37-views/split.ts:pane-bounds"
+```
+
 ## Testing the step
 
 ```tsx
@@ -218,7 +226,8 @@ from `theme.ts`. Each view opens at a fixed camera, so the test knows where ever
 
 Each test waits for both views to paint, then reads pixels with `pixelAt` at points worked out from each view's
 opening camera. The first drags Work in the left view and waits for the right view to paint it where it landed. The
-second pans the left view with the wheel and finds four points of the right view unchanged. The third grabs the right
-view's outline in the minimap and drags it 13 pixels left, which moves the right view by that distance over the
-minimap's scale, and waits for Start to appear where Work was. They run in a real browser because the canvases need
-WebGL and the dispatcher measures real pointer events against each canvas's rect.
+second pans the left view with the wheel and finds four points of the right view unchanged. The third grabs the
+right view's outline in the minimap and drags it 13 pixels left, which moves the right view by that distance over
+the minimap's scale, and waits for Start to appear where Work was. The fourth mounts the example in a frame 375
+pixels wide and sends the seam to each end: both views keep a width inside the frame. They run in a real browser
+because the canvases need WebGL and the dispatcher measures real pointer events against each canvas's rect.

@@ -7,6 +7,7 @@ import { Bar } from '@weasel-js/ui/components/Bar';
 import { Checkbox } from '@weasel-js/ui/components/Checkbox';
 import { ResizeHandle } from '@weasel-js/ui/components/ResizeHandle';
 import { ToolPalette } from '@weasel-js/ui/components/ToolPalette';
+import { useSplit } from '../37-views/split';
 import { ActionButton } from '../47-diagram/ActionButton';
 import { AvoidRouting } from '../47-diagram/diagram';
 import { createFirstScene } from '../47-diagram/document';
@@ -21,7 +22,7 @@ import './Registry.css';
 
 /** The canvas's height in CSS pixels. Its width is what the inspector leaves it. */
 const CANVAS_HEIGHT = 300;
-/** The inspector's width before its seam is dragged, and how far the seam may go, in CSS pixels. */
+/** The inspector's width before its seam is dragged, and how far the seam may go where there is room, in CSS pixels. */
 const PANEL = { value: 300, min: 220, max: 420 };
 /** What the canvas runs: every behavior the kit ships, and Stoat's own preset, as step 47's canvas does. */
 const FEATURES: readonly FeaturePreset[] = [presets.draw, stoatPreset];
@@ -58,7 +59,8 @@ export function RegistryApp() {
   const [hand, setHand] = useState(true);
   const tools = useMemo(() => ({ hand }), [hand]);
   const [locked, setLocked] = useState(false);
-  const [width, setWidth] = useState(PANEL.value);
+  const [dragged, setDragged] = useState(PANEL.value);
+  const { row, width, seam } = useSplit(PANEL, dragged);
   return (
     <>
       <div className="registry-head">
@@ -72,7 +74,7 @@ export function RegistryApp() {
         </Bar>
       </div>
       {locked && <PaintLock />}
-      <div className="registry-body" style={{ '--registry-side-width': `${width}px` } as CSSProperties}>
+      <div ref={row} className="registry-body" style={{ '--registry-side-width': `${width}px` } as CSSProperties}>
         <div className="registry-stage">
           {/* The example's only canvas, so it takes the keys on mount. Its stage is positioned, for the text editor's
               overlay. */}
@@ -90,7 +92,7 @@ export function RegistryApp() {
             <AvoidRouting scene={scene} />
           </SceneCanvas>
         </div>
-        <ResizeHandle {...PANEL} value={width} invert onInput={setWidth} onChange={setWidth} aria-label="Resize registry" />
+        <ResizeHandle {...seam} invert onInput={setDragged} onChange={setDragged} aria-label="Resize registry" />
         <div className="registry-side">
           <RegistryPanel />
         </div>

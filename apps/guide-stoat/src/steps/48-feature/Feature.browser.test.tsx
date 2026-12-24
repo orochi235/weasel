@@ -5,9 +5,11 @@ import { page } from 'vitest/browser';
 import { HOME_VIEW, isSolidPaint, viewWorldToScreen, type NodeId, type RectPose } from '@weasel-js/core';
 import { pixelAt } from '@weasel-js/core/testing/canvasPixels';
 import { lerpPoint } from '@weasel-js/geom';
+import { isApplePlatform } from '@weasel-js/gestures';
 import { CENTER_REACH_PX } from './centers';
 import { ID, createFeatureScene } from './document';
 import { Feature } from './Feature';
+import { expectPanesFit } from '../37-views/testing/narrowFrame';
 
 type At = { x: number; y: number };
 
@@ -67,7 +69,14 @@ function mount() {
   const editing = () => within(app.getByRole('toolbar', { name: 'Feature' })).getByRole('checkbox', { name: 'Editing' });
   const entries = () => within(app.getByRole('listbox', { name: 'History' })).getAllByRole('option')
     .map((option) => option.textContent);
-  return { color: (at: At) => colorAt(canvas, at), screen, drag, wheel, tools, editing, entries };
+  const entry = (name: string) => within(app.getByRole('listbox', { name: 'History' })).getByRole('option', { name });
+  /** Whether the history stands at the entry named `name`. */
+  const standsAt = (name: string) => entry(name).getAttribute('aria-selected') === 'true';
+  /** Cmd+Z, or Ctrl+Z off a Mac, on the canvas. */
+  const undoKey = () => fireEvent.keyDown(canvas, {
+    key: 'z', code: 'KeyZ', [isApplePlatform() ? 'metaKey' : 'ctrlKey']: true,
+  });
+  return { color: (at: At) => colorAt(canvas, at), screen, drag, wheel, tools, editing, entries, entry, standsAt, undoKey };
 }
 
 it('draws a box with the feature\'s painter, rounding off the corner the kit\'s plain rect would stroke', async () => {
@@ -141,4 +150,30 @@ it('draws the boxes with the runtime half alone, and offers no Box tool', async 
   const center = app.screen(centerOf(start.pose));
   app.wheel(center, -start.pose.width);
   await expect.poll(() => app.color({ x: center.x + start.pose.width, y: center.y })).toBe(start.fill);
+});
+
+it('refuses undo, from the history and from the keys, while Editing is off', async () => {
+  const app = mount();
+  const work = boxOf(ID.work);
+  await expect.poll(() => app.color(app.screen(centerOf(work.pose)))).toBe(work.fill);
+  const from = app.screen(centerOf(work.pose));
+  app.drag(from, { x: from.x, y: from.y + work.pose.height });
+  await expect.poll(app.entries).toHaveLength(2);
+  const moved = app.entries()[1]!;
+
+  fireEvent.click(app.editing());
+  await expect.poll(() => app.tools('Box')).toHaveLength(0);
+  fireEvent.click(app.entry('Start of history'));
+  fireEvent.keyDown(app.entry('Start of history'), { key: 'Enter' });
+  app.undoKey();
+  expect(app.standsAt(moved)).toBe(true);
+
+  fireEvent.click(app.editing());
+  await expect.poll(() => app.tools('Box')).toHaveLength(1);
+  fireEvent.click(app.entry('Start of history'));
+  await expect.poll(() => app.standsAt('Start of history')).toBe(true);
+});
+
+it('keeps the canvas and the history inside a narrow frame, wherever the seam goes', async () => {
+  await expectPanesFit(<Feature />, 'Resize history');
 });

@@ -1,16 +1,19 @@
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import {
-  HOME_VIEW, SceneCanvas, WeaselProvider, useAction,
+  HOME_VIEW, SceneCanvas, WeaselProvider, useAction, useLatest,
   type DebugFlags, type FeaturePreset, type SceneCanvasApi,
 } from '@weasel-js/core';
 import { useSelection } from '@weasel-js/editing';
 import * as presets from '@weasel-js/editing/presets';
+import { useScopedTools } from '@weasel-js/routing/react';
 import { ThemeProvider } from '@weasel-js/theme/react';
 import { Bar } from '@weasel-js/ui/components/Bar';
 import { Checkbox } from '@weasel-js/ui/components/Checkbox';
+import { Disabled } from '@weasel-js/ui/components/Disabled';
 import { ResizeHandle } from '@weasel-js/ui/components/ResizeHandle';
 import { SidebarPanel } from '@weasel-js/ui/components/SidebarPanel';
 import { StatRow } from '@weasel-js/ui/components/StatRow';
+import { useSplit } from '../37-views/split';
 import { ActionButton } from '../47-diagram/ActionButton';
 import { AvoidRouting } from '../47-diagram/diagram';
 import { createFirstScene } from '../47-diagram/document';
@@ -18,13 +21,13 @@ import { HistoryPanel } from '../47-diagram/HistoryPanel';
 import { ICONS } from '../47-diagram/icons';
 import { stoatPreset } from '../47-diagram/preset';
 import { stoatTheme } from '../47-diagram/theme';
-import type { StoatScene } from './baseline';
-import { createRecorder, recordingActions } from './recording';
+import type { ReplayTarget, StoatScene } from './baseline';
+import { createRecorder, recordingActions, type Phase } from './recording';
 import './Replay.css';
 
 /** The canvas's height in CSS pixels. Its width is what the history leaves it. */
 const CANVAS_HEIGHT = 300;
-/** The history's width before its seam is dragged, and how far the seam may go, in CSS pixels. */
+/** The history's width before its seam is dragged, and how far the seam may go where there is room, in CSS pixels. */
 const HISTORY = { value: 220, min: 180, max: 320 };
 /** What the canvas runs: every behavior the kit ships, and Stoat's own preset, as step 47's canvases do. */
 const FEATURES: readonly FeaturePreset[] = [presets.draw, stoatPreset];
@@ -46,23 +49,36 @@ export function Replay() {
 
 interface ReplayAppProps {
   scene: StoatScene;
-  /** Hears the canvas's handle as it mounts and unmounts. For the test, which replays recordings of its own. */
-  onCanvas?: (canvas: SceneCanvasApi | null) => void;
+  /** Handed the reader of what the recorder records. For the test, which replays recordings of its own. */
+  onTarget?: (target: () => ReplayTarget | null) => void;
 }
+
+/** Why the history is held: a jump made in it is no input of the canvas's, so a recording would lose it, and a replay
+ *  would play on over another document. */
+const HELD: Record<Phase, string | undefined> = {
+  idle: undefined, recording: 'A recording is running', playing: 'A replay is playing',
+};
 
 /** The canvas, the bar that records and replays its input, the history, and the readout. Exported for the test. */
 // --8<-- [start:replay-app]
-export function ReplayApp({ scene, onCanvas }: ReplayAppProps) {
+export function ReplayApp({ scene, onTarget }: ReplayAppProps) {
   useSyncExternalStore(scene.subscribe, scene.getVersion, scene.getVersion);
   const selection = useSelection({ scene, mode: 'multiple' });
   // The canvas's handle, read when Record or Replay is pressed, after it has mounted.
   const canvas = useRef<SceneCanvasApi | null>(null);
-  const attach = useCallback((api: SceneCanvasApi | null) => {
-    canvas.current = api;
-    onCanvas?.(api);
-  }, [onCanvas]);
-  const [recorder] = useState(() => createRecorder(scene, () => canvas.current));
-  useEffect(() => () => recorder.dispose(), [recorder]);
+  // The tools the canvas publishes, for the one that is active.
+  const tools = useLatest(useScopedTools());
+  const target = useCallback((): ReplayTarget | null => canvas.current && {
+    scene,
+    canvas: canvas.current,
+    tool: () => tools.current?.activeNow() ?? null,
+    setTool: (id) => tools.current?.setActive(id),
+  }, [scene, tools]);
+  useLayoutEffect(() => onTarget?.(target), [onTarget, target]);
+  // One recorder a document. Handed another scene, the app starts a new one, and what the old one was doing ends with
+  // the commit that swaps them, before another event can reach the new document.
+  const recorder = useMemo(() => createRecorder(target), [target]);
+  useLayoutEffect(() => () => recorder.dispose(), [recorder]);
   const { phase, events, replayed } = useSyncExternalStore(recorder.subscribe, recorder.state, recorder.state);
   // Off, a replay keeps the recorded pace; on, it dispatches one event a frame.
   const [frames, setFrames] = useState(false);
@@ -70,7 +86,8 @@ export function ReplayApp({ scene, onCanvas }: ReplayAppProps) {
   useAction(actions.record);
   useAction(actions.replay);
   const [overlay, setOverlay] = useState(false);
-  const [width, setWidth] = useState(HISTORY.value);
+  const [dragged, setDragged] = useState(HISTORY.value);
+  const { row, width, seam } = useSplit(HISTORY, dragged);
   return (
     <>
       <Bar label="Replay">
@@ -79,11 +96,11 @@ export function ReplayApp({ scene, onCanvas }: ReplayAppProps) {
         <Checkbox isSelected={frames} onChange={setFrames}>A frame per event</Checkbox>
         <Checkbox isSelected={overlay} onChange={setOverlay}>Debug overlay</Checkbox>
       </Bar>
-      <div className="replay-body" style={{ '--replay-history-width': `${width}px` } as CSSProperties}>
+      <div ref={row} className="replay-body" style={{ '--replay-history-width': `${width}px` } as CSSProperties}>
         {/* Positioned: the text editor mounts its overlay here, over the label being edited. */}
         <div className="replay-stage">
           <SceneCanvas
-            ref={attach}
+            ref={canvas}
             className="replay-workspace"
             height={CANVAS_HEIGHT}
             scene={scene}
@@ -97,9 +114,11 @@ export function ReplayApp({ scene, onCanvas }: ReplayAppProps) {
             <AvoidRouting scene={scene} />
           </SceneCanvas>
         </div>
-        <ResizeHandle {...HISTORY} value={width} invert onInput={setWidth} onChange={setWidth} aria-label="Resize history" />
+        <ResizeHandle {...seam} invert onInput={setDragged} onChange={setDragged} aria-label="Resize history" />
         <SidebarPanel className="replay-history" title="History">
-          <HistoryPanel scene={scene} />
+          <Disabled when={phase !== 'idle'} reason={HELD[phase]}>
+            <HistoryPanel scene={scene} />
+          </Disabled>
         </SidebarPanel>
       </div>
       {/* Last: Replayed changes on every event of a replay. */}

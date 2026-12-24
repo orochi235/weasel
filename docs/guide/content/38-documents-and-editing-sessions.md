@@ -199,8 +199,9 @@ covers the document's half.
 | `Sessions.css` | The layout, in the theme's tokens. The left pane's width is the seam's, carried in a custom property. |
 
 From step 36 it imports, unchanged, `createFirstScene` from `document.ts`, Stoat's preset with its painters, box
-tool, and labels from `preset.ts`, `HistoryPanel` from `HistoryPanel.tsx`, the glyphs from `icons.ts`, and the theme
-from `theme.ts`. Each pane has its own active tool: press R in one and the box tool is on in that pane only.
+tool, and labels from `preset.ts`, `HistoryPanel` from `HistoryPanel.tsx`, the glyphs from `icons.ts`, and the
+theme from `theme.ts`. From step 37 it imports `useSplit`, which keeps both panes in the row however narrow the
+frame is. Each pane has its own active tool: press R in one and the box tool is on in that pane only.
 
 ## Testing the step
 
@@ -212,5 +213,6 @@ The first test clicks Start in the right pane and finds it selected there and no
 drags Work in the left pane and waits for the right pane to paint it where it landed, with the right pane's
 selection unchanged. The second moves Work in the second document, makes and undoes a move in the first, and finds
 the second document's move still drawn. The third selects and pans in the right pane, unmounts the example, and
-mounts it again, which must open the right pane at the same pixels with Start selected. They run in a real browser
-because the canvases need WebGL and the dispatcher measures real pointer events against each canvas's rect.
+mounts it again, which must open the right pane at the same pixels with Start selected. The fourth sends the seam
+to each end in a narrow frame and finds both panes inside it. They run in a real browser because the canvases need
+WebGL and the dispatcher measures real pointer events against each canvas's rect.

@@ -1,14 +1,16 @@
 import '@weasel-js/theme/tokens.css';
-import { cleanup, fireEvent, render, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, within } from '@testing-library/react';
 import { afterEach, beforeAll, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
-import { WeaselProvider, viewWorldToScreen, worldPoseOf, type SceneCanvasApi, type View } from '@weasel-js/core';
+import { WeaselProvider, viewWorldToScreen, worldPoseOf, type View } from '@weasel-js/core';
 import { lerpPoint } from '@weasel-js/geom';
+import { isApplePlatform } from '@weasel-js/gestures';
 import type { RecordedEvent, Recording } from '@weasel-js/replay';
 import { ID, createFirstScene } from '../47-diagram/document';
 import { ICONS } from '../47-diagram/icons';
-import { baselineOf, playBack } from './baseline';
-import { ReplayApp } from './Replay';
+import { baselineOf, playBack, type ReplayTarget } from './baseline';
+import { Replay, ReplayApp } from './Replay';
+import { expectPanesFit } from '../37-views/testing/narrowFrame';
 
 type At = { x: number; y: number };
 
@@ -21,19 +23,24 @@ beforeAll(async () => {
 });
 afterEach(cleanup);
 
-/** The example on Stoat's first document, with the canvas's handle, ways to place a world point in the window, to
+/** The example on Stoat's first document, with what its recorder records, ways to place a world point in the window, to
  *  drag on the canvas, and to read and press the bar. Every control is found afresh on each use. */
 function mount() {
   const scene = createFirstScene();
-  const handle: { canvas: SceneCanvasApi | null } = { canvas: null };
-  const onCanvas = (canvas: SceneCanvasApi | null) => {
-    handle.canvas = canvas;
+  let read: () => ReplayTarget | null = () => null;
+  const onTarget = (next: typeof read) => {
+    read = next;
   };
-  const app = render(<WeaselProvider icons={ICONS}><ReplayApp scene={scene} onCanvas={onCanvas} /></WeaselProvider>);
-  const canvas = (): SceneCanvasApi => {
-    if (!handle.canvas?.element) throw new Error('The canvas has not mounted');
-    return handle.canvas;
+  const example = (on: typeof scene) => (
+    <WeaselProvider icons={ICONS}><ReplayApp scene={on} onTarget={onTarget} /></WeaselProvider>
+  );
+  const app = render(example(scene));
+  const target = (): ReplayTarget => {
+    const now = read();
+    if (!now?.canvas.element) throw new Error('The canvas has not mounted');
+    return now;
   };
+  const canvas = () => target().canvas;
   /** A world point in client pixels, through the canvas's rect and its view. */
   const client = (at: At): At => {
     const rect = canvas().element!.getBoundingClientRect();
@@ -57,19 +64,50 @@ function mount() {
   };
   const bar = () => app.getByRole('toolbar', { name: 'Replay' });
   const readout = () => app.getByRole('group', { name: 'Readout' });
+  const entry = (name: string) => within(app.getByRole('listbox', { name: 'History' })).getByRole('option', { name });
+  /** A key on the canvas, held with Cmd, or Ctrl off a Mac, when `mod` is set. */
+  const key = (name: string, code: string, mod = false) => {
+    const held = mod ? { [isApplePlatform() ? 'metaKey' : 'ctrlKey']: true } : {};
+    fireEvent.keyDown(canvas().element!, { key: name, code, ...held });
+    fireEvent.keyUp(canvas().element!, { key: name, code, ...held });
+  };
+  const press = (name: string) => fireEvent.click(within(bar()).getByRole('button', { name }));
+  const enabled = (name: string) => {
+    const b = within(bar()).queryByRole('button', { name }) as HTMLButtonElement | null;
+    return b !== null && !b.disabled && b.getAttribute('aria-disabled') !== 'true';
+  };
   return {
     scene,
+    target,
     canvas,
+    entry,
+    key,
+    /** Hands the example another document. */
+    show: (next: typeof scene) => app.rerender(example(next)),
+    /** Records what `input` sends, then stops. */
+    record: async (input: () => void) => {
+      await expect.poll(() => enabled('Record')).toBe(true);
+      press('Record');
+      await expect.poll(() => enabled('Stop')).toBe(true);
+      input();
+      press('Stop');
+      await expect.poll(() => enabled('Replay')).toBe(true);
+    },
+    /** Replays the recording a frame an event, to its end. */
+    replay: async () => {
+      const frames = within(bar()).getByRole('checkbox', { name: 'A frame per event' }) as HTMLInputElement;
+      if (!frames.checked) fireEvent.click(frames);
+      press('Replay');
+      await expect.poll(() => enabled('Stop replay')).toBe(true);
+      await expect.poll(() => enabled('Record'), { timeout: 5000 }).toBe(true);
+    },
     client,
     drag,
     /** Resolves once the canvas has painted the document. */
-    painted: () => expect.poll(() => handle.canvas?.getPaintedVersion() ?? 0).toBeGreaterThan(0),
+    painted: () => expect.poll(() => read()?.canvas.getPaintedVersion() ?? 0).toBeGreaterThan(0),
     /** Whether a bar button runs: the kit marks one that refuses `disabled`, or `aria-disabled` with a reason. */
-    enabled: (name: string) => {
-      const b = within(bar()).queryByRole('button', { name }) as HTMLButtonElement | null;
-      return b !== null && !b.disabled && b.getAttribute('aria-disabled') !== 'true';
-    },
-    press: (name: string) => fireEvent.click(within(bar()).getByRole('button', { name })),
+    enabled,
+    press,
     figure: (label: string) => within(readout()).getByText(label).nextElementSibling!.textContent,
   };
 }
@@ -101,7 +139,7 @@ function recordingOf(app: ReturnType<typeof mount>): Recording<View> {
     version: 1,
     startedAt: new Date(0).toISOString(),
     viewport: { width: window.innerWidth, height: window.innerHeight },
-    scene: baselineOf(app.scene, app.canvas()),
+    scene: baselineOf(app.target()),
     events: dragEvents(app.client(from), app.client(to)),
   };
 }
@@ -111,7 +149,7 @@ it('replays a recorded drag, moving the box by the drag and leaving one history 
   await app.painted();
   const before = worldPoseOf(app.scene, ID.start)!;
   const recording = recordingOf(app);
-  await playBack(recording, app.scene, app.canvas(), { mode: 'flush' });
+  await playBack(recording, app.target(), { mode: 'flush' });
 
   // The drag's amount, read off the recording and taken into the world through the view.
   const first = recording.events[0]!;
@@ -129,11 +167,11 @@ it('replays a recording to the same poses each time, starting each from its base
   const recording = recordingOf(app);
   const poses = () => app.scene.toJSON().nodes.map((node) => [node.id, node.pose]);
 
-  await playBack(recording, app.scene, app.canvas(), { mode: 'flush' });
+  await playBack(recording, app.target(), { mode: 'flush' });
   const once = poses();
-  await playBack(recording, app.scene, app.canvas(), { mode: 'flush' });
+  await playBack(recording, app.target(), { mode: 'flush' });
   expect(poses()).toEqual(once);
-  // The second replay began from the baseline, which holds no history, not from where the first one ended.
+  // The second replay began from the baseline, whose history is empty, not from where the first one ended.
   expect(app.scene.historyEntries()).toHaveLength(1);
 });
 
@@ -152,4 +190,87 @@ it('counts in the readout the events a drag dispatched while recording', async (
   app.press('Stop');
   await expect.poll(() => app.enabled('Record')).toBe(true);
   await expect.poll(() => app.figure('Events')).toBe(String(sent));
+});
+
+it('replays an undo of an edit made before the recording', async () => {
+  const app = mount();
+  await app.painted();
+  const opened = worldPoseOf(app.scene, ID.start)!;
+  const { from, to } = startDrag(app.scene);
+  app.drag(app.client(from), app.client(to));
+  const moved = worldPoseOf(app.scene, ID.start)!;
+  expect(moved.y).toBeGreaterThan(opened.y);
+  await app.record(() => app.key('z', 'KeyZ', true));
+  expect(worldPoseOf(app.scene, ID.start)).toEqual(opened);
+
+  app.scene.redo();
+  await app.replay();
+  expect(worldPoseOf(app.scene, ID.start)).toEqual(opened);
+});
+
+it('replays a deletion of what was selected as the recording began', async () => {
+  const app = mount();
+  await app.painted();
+  act(() => app.scene.setSelection([ID.start]));
+  await app.record(() => app.key('Delete', 'Delete'));
+  expect(app.scene.get(ID.start)).toBeUndefined();
+  await app.replay();
+  expect(app.scene.get(ID.start)).toBeUndefined();
+});
+
+it('replays a drag under the tool it was recorded with', async () => {
+  const app = mount();
+  await app.painted();
+  const opened = worldPoseOf(app.scene, ID.start)!;
+  const { from, to } = startDrag(app.scene);
+  await expect.poll(() => app.target().tool()).toBe('select');
+  await app.record(() => app.drag(app.client(from), app.client(to)));
+  const moved = worldPoseOf(app.scene, ID.start)!;
+  expect(moved).not.toEqual(opened);
+
+  act(() => app.target().setTool('hand'));
+  await app.replay();
+  expect(app.target().tool()).toBe('select');
+  expect(worldPoseOf(app.scene, ID.start)).toEqual(moved);
+});
+
+it('holds the history while a recording runs, and lets it go after', async () => {
+  const app = mount();
+  await app.painted();
+  const { from, to } = startDrag(app.scene);
+  await app.record(() => {
+    app.drag(app.client(from), app.client(to));
+    fireEvent.click(app.entry('Start of history'));
+    fireEvent.keyDown(app.entry('Start of history'), { key: 'Enter' });
+    expect(app.scene.canUndo()).toBe(true);
+  });
+  fireEvent.click(app.entry('Start of history'));
+  await expect.poll(() => app.scene.canUndo()).toBe(false);
+});
+
+it('starts a new recorder for another document, and leaves the first alone', async () => {
+  const app = mount();
+  await app.painted();
+  const drag = (scene: typeof app.scene) => {
+    const { from, to } = startDrag(scene);
+    app.drag(app.client(from), app.client(to));
+  };
+  await app.record(() => drag(app.scene));
+  const first = worldPoseOf(app.scene, ID.start)!;
+
+  const second = createFirstScene();
+  app.show(second);
+  await expect.poll(() => app.enabled('Replay')).toBe(false);
+  await expect.poll(() => app.target().scene).toBe(second);
+  await app.record(() => drag(second));
+  const moved = worldPoseOf(second, ID.start)!;
+  second.undo();
+  await app.replay();
+  expect(worldPoseOf(second, ID.start)).toEqual(moved);
+  expect(worldPoseOf(app.scene, ID.start)).toEqual(first);
+  expect(app.scene.historyEntries()).toHaveLength(1);
+});
+
+it('keeps the canvas and the history inside a narrow frame, wherever the seam goes', async () => {
+  await expectPanesFit(<Replay />, 'Resize history');
 });

@@ -7,6 +7,7 @@ import { pixelAt } from '@weasel-js/core/testing/canvasPixels';
 import { START_VIEWS } from './documents';
 import { PANES_KEY } from './saved';
 import { Sessions } from './Sessions';
+import { expectPanesFit } from '../37-views/testing/narrowFrame';
 
 type At = { x: number; y: number };
 
@@ -157,4 +158,8 @@ it("keeps each pane's view and selection apart from the document, and puts them 
   expect(next.pane('Right').selected()).toBe('Selected: start');
   expect(next.pane('Left').selected()).toBe('Selected: nothing');
   await expect.poll(() => colors(next.pane('Right').canvas)).toEqual(panned);
+});
+
+it('keeps both panes inside a narrow frame, wherever the seam goes', async () => {
+  await expectPanesFit(<Sessions />, 'Resize panes');
 });

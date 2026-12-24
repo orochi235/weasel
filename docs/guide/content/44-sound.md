@@ -183,10 +183,10 @@ true time on the engine's clock, a lookahead ahead of the playhead
 
 ## The example
 
-`Sound.tsx` lays out a toolbar, the canvas beside the log, and the lab under them, with a seam between each. The
-toolbar holds the Sound button, the volume slider, the Snap checkbox, and the status, last because its words change.
-The canvas is Stoat's first document from Chapter 40's step, its painters, preset, theme, and glyphs imported by path,
-with snapping on:
+`Sound.tsx` lays out a toolbar, the canvas beside the log, and the lab under them, with a seam between each. Step
+37's `useSplit` fits the log beside the canvas. The toolbar holds the Sound button, the volume slider, the Snap
+checkbox, and the status, last because its words change. The canvas is Stoat's first document from Chapter 40's
+step, its painters, preset, theme, and glyphs imported by path, with snapping on:
 
 ```tsx
 --8<-- "stoat/src/steps/44-sound/Sound.tsx:alignment"
@@ -211,12 +211,13 @@ ahead; a pattern step is booked as it comes within the lookahead, so its figure 
 --8<-- "stoat/src/steps/44-sound/Sound.browser.test.tsx"
 ```
 
-The tests read the Booked log, which shows every booking's time on the engine's clock, so they need neither speakers
-nor a wait on the wall clock. The browser project runs Chromium with a fake audio output, so a real `AudioContext`
-runs its clock. Each test presses Sound with `userEvent`, a real press the browser counts as user activation, and
-waits for the status to read On. The first drags a box that snaps before pressing Sound and finds nothing booked, and
-the Play button refusing. The second drags Start into line with the group and finds one click booked
-`CLICK_LEAD_MS` ahead. The third unticks Snap first and finds the box moved and nothing booked. The fourth plays the
-pattern and checks that consecutive notes are booked a whole number of steps apart at the lab's default tempo, the
-step's length worked out from that tempo and `STEPS_PER_BEAT`, with the note names in the pattern's order. They run
-in a real browser because the canvas needs WebGL and the engine needs Web Audio.
+The tests read the Booked log, which shows every booking's time on the engine's clock, so they need neither
+speakers nor a wait on the wall clock. The browser project runs Chromium with a fake audio output, so a real
+`AudioContext` runs its clock. Each of the first four presses Sound with `userEvent`, a real press the browser
+counts as user activation, and waits for the status to read On. The first drags a box that snaps before pressing
+Sound and finds nothing booked, and the Play button refusing. The second drags Start into line with the group and
+finds one click booked `CLICK_LEAD_MS` ahead. The third unticks Snap first and finds the box moved and nothing
+booked. The fourth plays the pattern and checks that consecutive notes are booked a whole number of steps apart at
+the lab's default tempo, the step's length worked out from that tempo and `STEPS_PER_BEAT`, with the note names in
+the pattern's order. The last sends the log's seam to each end in a narrow frame and finds the canvas and the log
+inside it. They run in a real browser because the canvas needs WebGL and the engine needs Web Audio.

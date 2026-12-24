@@ -4,7 +4,7 @@ Chapter 4 ran every frame loop behind `useVisibleRaf`, and Chapter 33's trials p
 about values that change by themselves as time passes: a **clock**, which holds a run of time, and the
 **animator**, which moves values toward where they are going on one frame loop. The animator's motion adds up: an
 animation writes where it is going the moment it starts and shows only the distance it has left, so a second one
-bends the first, a hold stands in for a value without writing it, and stopping an animation never moves the value.
+bends the first, a hold stands in for a value without writing it, and stopping an animation leaves the value where it stood.
 The example leaves Stoat for a small app with no scene in it: a panel that eases open and folded, and a zoom readout
 driven by a spring. Chapter 42 is a side example too, and moves nodes of a scene; Chapter 46 picks Stoat up again
 where Chapter 40 left it.
@@ -19,7 +19,7 @@ from where it stands rather than starting over. Drag the Zoom slider and watch t
 the slider's value at once, and Shown follows on a spring. Open the panel, turn on Slow motion, drag the thumb to the
 right end, and while Shown is still climbing, drag it back to the left: Shown keeps rising for a moment before it
 turns, carried by the speed it had. Press Stop while it moves, and both figures settle on the same number, wherever
-Shown had got to.
+Shown had got to, or on the slider's end if it had sprung past it.
 
 ## A clock
 
@@ -157,8 +157,10 @@ so it shows on top of every hold. The example has no hold;
 Cancel, `cancelKey`, `cancelAll`, an interrupt, and `target.stop()` all write where the animation stood as the
 committed value. What the animation had left to travel goes into that value, and the value on screen stays put. A
 hold's `release()` does the same with what it showed. Stop in the example is `cancelKey('readout')`, which is why
-both figures land on one number. Only `stop({ commit: false })` and `release({ commit: false })` let a target fall
-back to the committed value it had, for code that has written that value itself mid-flight.
+both figures land on one number. A spring stopped past an end of the slider is the exception to staying put: `stop`
+then commits that end, since the slider cannot hold the value it had overshot to. Only `stop({ commit: false })`
+and `release({ commit: false })` let a target fall back to the committed value it had, for code that has written
+that value itself mid-flight.
 
 ## Many values
 
@@ -209,11 +211,12 @@ the animator moving values the app owns. Chapter 42 hands the same animator a sc
 ```
 
 The kit's `SidebarPanel` folds at once unless given `easeFold`, which starts the animation of each fold. The panel
-does the rest: it keeps its body mounted until the fold ends, makes it `inert` from the moment it starts to fold, so
-nothing in it takes focus on the way, and folds at once for a reader who has asked for less motion. The readout is the
-kit's `StatRow`, with the figure that changes every frame last, so it never pushes the other along. The seam between
-the readout and the panel is a `ResizeHandle`, and its width reaches the stylesheet as a custom property, as Chapter
-37's seam did. A change of spring preset applies to the next spring.
+does the rest: it keeps its body mounted until the fold ends, makes it `inert` from the moment it starts to fold,
+so nothing in it takes focus on the way, and folds at once for a reader who has asked for less motion. The readout
+is the kit's `StatRow`, with the figure that changes every frame last, so it never pushes the other along. The seam
+between the readout and the panel is a `ResizeHandle`, and its width reaches the stylesheet as a custom property,
+as Chapter 37's seam did, and it goes no further than that chapter's `useSplit` lets it. A change of spring preset
+applies to the next spring.
 
 | File | Holds |
 |---|---|
@@ -232,13 +235,15 @@ of its own, and the compositor, each taught above from the reference.
 --8<-- "stoat/src/steps/41-motion/Motion.browser.test.tsx"
 ```
 
-The first test presses the panel's title and reads its height until the fold is over, finding one between folded and
-open on the way, then presses it again and waits for the body to go. The second moves the slider to its end, finds Committed there at once, and waits
-for Shown to read 400 three times running, so an overshoot passing through 400 does not count. The third and fourth
-turn on slow motion so that a spring is still on its way when they act. The third moves the slider back while Shown
-is climbing and finds the next value drawn higher still, not reset to 100 or jumped toward 25, then waits for 25.
-The fourth presses Stop mid-flight, lets the panel's tween run frames on the same animator, and finds Shown where it
-was stopped, with Committed equal to it. The animator's own tests step time through `useAnimator`'s `now` and
-`requestFrame` options, which the example does not take, so these run in real time and assert direction and end
-states rather than durations. They run in a real browser because the panel's height is layout, which jsdom does not
-do, and the animator needs real frames.
+The first test presses the panel's title and reads its height until the fold is over, finding one between folded
+and open on the way, then presses it again and waits for the body to go. The second moves the slider to its end,
+finds Committed there at once, and waits for Shown to read 400 three times running, so an overshoot passing through
+400 does not count. The third and fourth turn on slow motion so that a spring is still on its way when they act.
+The third moves the slider back while Shown is climbing and finds the next value drawn higher still, not reset to
+100 or jumped toward 25, then waits for 25. The fourth presses Stop mid-flight, lets the panel's tween run frames
+on the same animator, and finds Shown where it was stopped, with Committed equal to it. The fifth stops a Wobbly
+spring past each end of the slider and finds both figures at that end. The animator's own tests step time through
+`useAnimator`'s `now` and `requestFrame` options, which the example does not take, so these run in real time and
+assert direction and end states rather than durations. The last sends the seam to each end in a narrow frame and
+finds the readout and the panel inside it. They run in a real browser because the panel's height is layout, which
+jsdom does not do, and the animator needs real frames.

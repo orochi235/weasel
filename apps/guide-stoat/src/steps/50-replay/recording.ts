@@ -1,7 +1,7 @@
-import { defineAction, type SceneCanvasApi, type View } from '@weasel-js/core';
+import { defineAction, type View } from '@weasel-js/core';
 import { createEmitter } from '@weasel-js/registry';
 import { createInputRecorder, type Recording } from '@weasel-js/replay';
-import { baselineOf, playBack, type ReplayMode, type StoatScene } from './baseline';
+import { baselineOf, playBack, type ReplayMode, type ReplayTarget } from './baseline';
 
 /** What the example is doing with input: nothing, recording it, or replaying it. */
 export type Phase = 'idle' | 'recording' | 'playing';
@@ -28,9 +28,9 @@ export interface Recorder {
   dispose(): void;
 }
 
-/** A recorder for `scene` as `canvas` shows it. The canvas is read when it is needed, since it mounts later. */
-export function createRecorder(scene: StoatScene, canvas: () => SceneCanvasApi | null): Recorder {
-  const element = () => canvas()?.element ?? null;
+/** A recorder for one document. `target` is asked when it is needed, since the canvas mounts later: `null` until then. */
+export function createRecorder(target: () => ReplayTarget | null): Recorder {
+  const element = () => target()?.canvas.element ?? null;
   // Heard on the canvas alone, so a press on the toolbar, Stop among them, is never part of a recording.
   const input = createInputRecorder<View>({ canvas: element, surface: element });
   let tape: Recording<View> | null = null;
@@ -60,10 +60,10 @@ export function createRecorder(scene: StoatScene, canvas: () => SceneCanvasApi |
         set({ phase: 'idle', events: tape.events.length, replayed: 0 });
         return;
       }
-      const api = canvas();
-      if (!api) return;
+      const on = target();
+      if (!on) return;
       // Every move a drag makes, where the default keeps one each 16 ms: a short session replays as it was made.
-      input.start({ snapshotScene: () => baselineOf(scene, api), throttleMs: 0 });
+      input.start({ snapshotScene: () => baselineOf(on), throttleMs: 0 });
       set({ phase: 'recording', replayed: 0 });
     },
     // --8<-- [end:record]
@@ -72,19 +72,22 @@ export function createRecorder(scene: StoatScene, canvas: () => SceneCanvasApi |
         replay.abort();
         return;
       }
-      const api = canvas();
-      if (!tape || !api || input.isRecording()) return;
+      const on = target();
+      if (!tape || !on || input.isRecording()) return;
       const controller = new AbortController();
       replay = controller;
       set({ phase: 'playing', replayed: 0 });
       const onEvent = (_event: unknown, index: number) => set({ replayed: index + 1 });
-      void playBack(tape, scene, api, { mode, signal: controller.signal, onEvent }).finally(() => {
+      void playBack(tape, on, { mode, signal: controller.signal, onEvent }).finally(() => {
         replay = null;
         set({ phase: 'idle' });
       });
     },
     dispose() {
-      if (input.isRecording()) input.stop();
+      if (input.isRecording()) {
+        input.stop();
+        set({ phase: 'idle', events: tape?.events.length ?? 0 });
+      }
       replay?.abort();
     },
   };
