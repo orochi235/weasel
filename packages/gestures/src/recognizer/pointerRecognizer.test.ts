@@ -154,6 +154,21 @@ describe('a double click', () => {
     expect(near.kinds()).toContain('doubleclick');
   });
 
+  // Each touch contact gets a new pointerId, so the type is what two clicks share, not the id.
+  it('needs both clicks from one pointer type, and a click of another starts the sequence over', () => {
+    for (const [first, second] of [['pen', 'mouse'], ['mouse', 'touch'], ['touch', 'pen']] as const) {
+      const h = harness();
+      h.down(1, 0, { pointerType: first });
+      h.recognizer.release(h.at(1, 0));
+      h.down(2, 0, { pointerType: second });
+      h.recognizer.release(h.at(2, 0));
+      expect(h.kinds(), `${first} then ${second}`).not.toContain('doubleclick');
+      h.down(3, 0, { pointerType: second });
+      h.recognizer.release(h.at(3, 0));
+      expect(h.kinds(), `${second} twice`).toContain('doubleclick');
+    }
+  });
+
   it('is broken off by a drag between the clicks', () => {
     const h = harness();
     h.click(0);

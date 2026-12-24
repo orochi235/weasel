@@ -99,6 +99,8 @@ interface Held {
   buffered: InputEvent | null;
   down: PressFacts;
   pressedAt: number;
+  /** `PointerEvent.pointerType`, which a double click needs both of its clicks to share. */
+  pointerType: string;
   /** A finger, the only pointer a multitouch gesture counts. */
   touch: boolean;
   /** Set on a pointer that armed a long-press, for as long as it is held. */
@@ -245,7 +247,7 @@ export function createPointerRecognizer(opts: PointerRecognizerOptions): Pointer
       const button = s.pointerButton ?? 'primary';
       const rec: Held = {
         pos: { x: s.clientX, y: s.clientY }, last: { clientX: s.clientX, clientY: s.clientY, world: { x: s.x, y: s.y } }, buffered: ev, down: pressFactsOf(s), pressedAt: happenedAt(s),
-        touch: s.pointerType === 'touch', button,
+        pointerType: s.pointerType, touch: s.pointerType === 'touch', button,
       };
       held.set(s.pointerId, rec);
       if (button !== 'primary') return;
@@ -318,7 +320,7 @@ export function createPointerRecognizer(opts: PointerRecognizerOptions): Pointer
       const up = {
         target: s.target, clientX: at.s.clientX, clientY: at.s.clientY, world: { x: at.world.x, y: at.world.y }, ...modifiersOf(s),
       };
-      return composeClick(rec.down, up, clicks, () => happenedAt(s), (ev) => sink.dispatch(ev), observer, doubleClick());
+      return composeClick(rec.down, up, rec.pointerType, clicks, () => happenedAt(s), (ev) => sink.dispatch(ev), observer, doubleClick());
     },
 
     cancel(pointerId) {

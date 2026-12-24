@@ -117,7 +117,7 @@ press only when something handled it. The dispatcher's pointer channel builds on
 | `doubleClickMs`, `doubleClickPx` | `DOUBLE_CLICK_MAX_MS`, `DOUBLE_CLICK_MAX_PX` | Thunks, read at each click. |
 | `tapPx` | `TAP_THRESHOLD_PX` | Thunk: how far a multitouch tap's fingers may travel. |
 | `dragPx` | `DRAG_THRESHOLD_PX` | Thunk, read at each move. |
-| `clicks` | a fresh `{ last: null }` | `ClickMemory`, the click a double click would follow. Pass one the host keeps when the recognizer may be rebuilt between two clicks. |
+| `clicks` | a fresh `{ last: null }` | `ClickMemory`, the click a double click would follow (its time, client point, and `pointerType`). Pass one the host keeps when the recognizer may be rebuilt between two clicks. |
 | `observer` | `{}` | `RecognizerObserver`: `click(world)` after a click is dispatched, `doubleClick(world)` before a double click is, `holdChanged(pending: HeldPress | null)`, and `longPress(pointerType)` when a long-press was handled. |
 
 A thunk answering `undefined` falls back to the constant. The dispatcher reads them from the kit settings
@@ -155,7 +155,8 @@ How a sample sequence becomes events:
    makes nothing.
 4. **Double click.** A click that follows the last one by less than the double-click time and lands less than the
    double-click distance from it, in client pixels, dispatches a `doubleclick` after its `click`, then clears the
-   memory so a third click composes nothing.
+   memory so a third click composes nothing. Both clicks must come from one pointer type: a pen tap then a mouse
+   click are two first clicks, the second starting the sequence over.
 5. **Long-press.** A hold that lasts dispatches `longpress`; if that is `'unhandled'`, the same press as a
    `contextmenu`, so `contextMenu` bindings work under a finger. If either was handled the press is spent: no click on
    release, no drag on a later move, and no double click with the next click.

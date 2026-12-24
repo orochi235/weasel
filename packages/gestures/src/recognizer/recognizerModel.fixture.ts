@@ -44,7 +44,7 @@ export interface Model {
   /** When the latest stamped sample is read as happening, so stamps never run backward. */
   happened: number;
   held: Map<number, Pointer>;
-  last: { t: number; clientX: number; clientY: number } | null;
+  last: { t: number; clientX: number; clientY: number; pointerType: PointerType } | null;
   hold: { id: number; at: number } | null;
   episode: Episode | null;
 }
@@ -205,8 +205,8 @@ export function release(m: Model, s: SampleIn): { events: Expected[]; doubleClic
   const t = happenedAt(m, s.stamp);
   const { maxMs, maxPx } = limits(m);
   const prev = m.last;
-  if (!(prev && t - prev.t >= 0 && t - prev.t < maxMs && Math.hypot(s.x - prev.clientX, s.y - prev.clientY) < maxPx)) {
-    m.last = { t, clientX: s.x, clientY: s.y };
+  if (!(prev && prev.pointerType === p.type && t - prev.t >= 0 && t - prev.t < maxMs && Math.hypot(s.x - prev.clientX, s.y - prev.clientY) < maxPx)) {
+    m.last = { t, clientX: s.x, clientY: s.y, pointerType: p.type };
     return { events: out };
   }
   m.last = null;
