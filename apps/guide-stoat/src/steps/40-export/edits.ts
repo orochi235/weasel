@@ -25,15 +25,17 @@ function freeNumber(scene: StoatScene): number {
   return n;
 }
 
-/** The lane "Add box" adds to: the first in paint order. */
+const lanesOf = (scene: StoatScene) => scene.renderOrderNodes().filter((n) => n.data?.role === 'lane');
+
+/** The lane "Add box" adds to: the first in paint order that is shown. A lane on a hidden page or layer is not. */
 function laneOf(scene: StoatScene) {
-  return scene.renderOrderNodes().find((n) => n.data?.role === 'lane');
+  return lanesOf(scene).find((n) => !scene.isHidden(n.id));
 }
 
-/** Whether "Add box" can run, or why not: it needs a lane with a free slot. */
+/** Whether "Add box" can run, or why not: it needs a lane in view with a free slot. */
 export function canAddBox(scene: StoatScene): true | string {
   const lane = laneOf(scene);
-  if (!lane) return 'There is no lane to add to';
+  if (!lane) return lanesOf(scene).length > 0 ? 'The lane is hidden' : 'There is no lane to add to';
   return scene.childrenOf(lane.id).length < LANE_SLOTS || LANE_FULL;
 }
 
