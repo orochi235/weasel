@@ -12,7 +12,7 @@
  * context, which a geometry module has no business owning.
  */
 import type { Path } from '@weasel-js/core/math';
-import { DEFAULT_BODY_GAP, HEADER_ASIDE_GAP, HEADER_PAD, headerBand, labelSize, measureRow } from './bodyMeasure';
+import { DEFAULT_BODY_GAP, HEADER_ASIDE_GAP, HEADER_PAD, headerBand, labelSize, measureRow, portSlots } from './bodyMeasure';
 import { boxForContent, contentBox, outlinePath, type Bounds, type Outline } from './outline';
 import { marginOf, portLabelsOf, withLabels } from './portLabels';
 import { DEFAULT_PORTS } from './ports';
@@ -33,7 +33,8 @@ export type Row =
   /** `room` is a value the row is measured as at least as wide as, so a
    *  value written in later fits the box it already has. */
   | { kind: 'field'; label: string; value: string; style?: RowTextStyle; id?: string; room?: string }
-  /** A row that carries ports on its own left and right edges. */
+  /** A row that carries ports on its own left and right edges. Without a `height`, each port gets
+   *  the room its row's tallest label needs. */
   | { kind: 'ports'; left?: readonly RowPort[]; right?: readonly RowPort[]; height?: number }
   /** Reserved space a consumer paints into. With a `width`, the body is at
    *  least that wide and the slot's box is that wide, centered in its row.
@@ -258,8 +259,7 @@ export function layoutRowPorts(
 ): RowPortBox[] {
   const width = (label: string | undefined): number =>
     label === undefined ? 0 : measureRow({ kind: 'label', text: label }, measure).width;
-  const slots = Math.max(row.left?.length ?? 0, row.right?.length ?? 0, 1);
-  const slotHeight = box.height / slots;
+  const slotHeight = box.height / portSlots(row);
   const out: RowPortBox[] = [];
   const side = (ports: readonly RowPort[] | undefined, which: 'left' | 'right'): void => {
     for (const [index, port] of (ports ?? []).entries()) {

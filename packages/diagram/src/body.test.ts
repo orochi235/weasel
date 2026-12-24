@@ -75,6 +75,12 @@ describe('measureBody', () => {
       .toEqual({ minWidth: 'Status: Ready'.length * 10, minHeight: 60 });
   });
 
+  it('gives every port of a row the lines its tallest label has, unless the row names a height', () => {
+    const ports = { kind: 'ports', left: [{ id: 'a', label: 'Audio\ninput' }, { id: 'b' }], right: [{ id: 'c', label: 'out' }] } as const;
+    expect(measureBody(spec([ports]), measure).minHeight).toBe(80);
+    expect(measureBody(spec([{ ...ports, height: 30 }]), measure).minHeight).toBe(30);
+  });
+
   it('measures a slot at the height it declares', () => {
     expect(measureBody(spec([{ kind: 'slot', height: 33 }]), measure).minHeight).toBe(33);
   });

@@ -44,6 +44,10 @@ export function headerBand(row: Extract<Row, { kind: 'header' }>, measure: Measu
   return { width: t.width + HEADER_ASIDE_GAP + aside, height, text, aside: { width: aside } };
 }
 
+/** How many equal slots a `ports` row is cut into, top to bottom: the longer side's count. */
+export const portSlots = (row: Extract<Row, { kind: 'ports' }>): number =>
+  Math.max(row.left?.length ?? 0, row.right?.length ?? 0, 1);
+
 /** What each row is worth on its own, before padding and gaps. */
 export function measureRow(row: Row, measure: MeasureRowText | undefined): { width: number; height: number } {
   const text = (s: string, style?: RowTextStyle) => measureText(s, style, measure);
@@ -61,12 +65,16 @@ export function measureRow(row: Row, measure: MeasureRowText | undefined): { wid
       return { width: Math.max(width, room), height };
     }
     case 'ports': {
-      const side = (ports: readonly RowPort[] | undefined): number =>
-        (ports ?? []).reduce((w, p) => Math.max(w, p.label === undefined ? 0 : text(p.label).width), 0);
-      const rows = Math.max(row.left?.length ?? 0, row.right?.length ?? 0, 1);
+      const side = (ports: readonly RowPort[] = []) => {
+        const labels = ports.flatMap((p) => (p.label === undefined ? [] : [text(p.label)]));
+        return { width: Math.max(0, ...labels.map((l) => l.width)), height: Math.max(FALLBACK_LINE, ...labels.map((l) => l.height)) };
+      };
+      const left = side(row.left);
+      const right = side(row.right);
       return {
-        width: side(row.left) + DEFAULT_BODY_GAP * 2 + side(row.right),
-        height: row.height ?? rows * FALLBACK_LINE,
+        width: left.width + DEFAULT_BODY_GAP * 2 + right.width,
+        // Every slot is as tall as the tallest label, since the row is cut into equal ones.
+        height: row.height ?? portSlots(row) * Math.max(left.height, right.height),
       };
     }
     case 'slot':
