@@ -67,6 +67,13 @@ const WEIGHT_WORDS: readonly (readonly [string, number])[] = [
   ['book', 400], ['regular', 400], ['normal', 400],
 ];
 
+/**
+ * A qualifier naming a width other than normal, which the registry's (family, weight, style) slots have no place for.
+ * The short forms count only as a whole word, since other words hold them ("Text", "Expert"). "Extra", "semi", and
+ * the other prefixes {@link PLAIN_WORDS} lists are gone from a qualifier by the time it is read.
+ */
+const WIDTH_WORDS = /cond|wide|narrow|compress|expanded|extended|^x{0,2}(?:cn|ext|exp|compr)$/;
+
 /** Lowercased, with a split weight name closed up: "Demi Bold" and
  *  "Semi-Bold" read as the single words the table above lists. */
 function joinWeightWords(style: string): string {
@@ -90,9 +97,6 @@ function weightOf(s: string): number | undefined {
 }
 
 const isSlanted = (s: string): boolean => s.includes('italic') || s.includes('oblique');
-
-/** A qualifier naming a width other than normal, which the registry's (family, weight, style) slots have no place for. */
-const STRETCHED = /condensed|narrow|compressed|expanded|extended|^(?:wide|cond)$/;
 
 /** A Japanese face's numbered weight, `W0` to `W9` (Hiragino Sans), as hundreds. */
 const NUMBERED_WEIGHT = /(?:^|[\s_-])w(\d)(?=$|[\s_-])/;
@@ -182,7 +186,7 @@ function chooseFaces(
   const chosen = new Map<string, { family: string; font: LocalFontData; qualifiers: number }>();
   for (const font of data) {
     const words = styleQualifiers(font.style);
-    if (words.some((word) => STRETCHED.test(word))) continue;
+    if (words.some((word) => WIDTH_WORDS.test(word))) continue;
     const { weight, style } = parseFontStyle(font.style);
     for (const family of spellings(font.family)) {
       const key = `${family}|${weight}|${style}`;
