@@ -50,8 +50,8 @@ Shaping reaches only text whose face has TrueType or OpenType bytes behind it:
 - **A face registered with `registerFontOutlines` alone** is shaped from that file.
 - **A baked atlas or canvas face** is shaped when the same family and exact variant is also registered with
   `registerFontOutlines`. The atlas must be cut from that file, or its advances disagree with the shaper's. A
-  cluster the shaping left as its code point's own glyph at the pen still draws from the atlas; the rest (a
-  conjunct, a joining form, a placed mark) draws from the shaper's glyphs.
+  cluster the shaping left as its code point's own glyph at the pen still draws from the atlas, at the advance the
+  shaper gave it; the rest (a conjunct, a joining form, a placed mark) draws from the shaper's glyphs.
 - **Not shaped**: a face with no outline registration, a named instance of a variable font with `CFF2` outlines, a face whose
   `OutlineParser` supplies no `embedding()`, and a face whose load failed (a WOFF2 file fails to load at all).
   These lay out unshaped, and no warning says so: the missing-shaper warning fires only when no shaper is
@@ -141,7 +141,10 @@ bidi index, and lays the shaper's clusters over them:
 - **A cluster holding `.notdef`** is left unshaped, so its code points go down the font fallback ladder
   ([§7.3](03-fonts.md#glyph-tiers)) rather than drawing the face's box.
 - **On an atlas or canvas face**, a cluster of one code point drawn as that code point's own glyph at the pen
-  (the same glyph index, no offset) is left unshaped, and the atlas draws it.
+  (the same glyph index, no offset) is drawn by the atlas, its `PlacedGlyph.shaped` null, and moves the pen by the
+  shaper's advance.
+- **Kerning between two glyphs of one shaping** is in their advances, a space's included, so the pair table is not
+  added. It still applies across a run boundary and beside a code point the shaping left out.
 
 What a shaped code point carries is a `ShapedCluster`, on `PlacedGlyph.shaped`:
 

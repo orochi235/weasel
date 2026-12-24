@@ -8,7 +8,8 @@
  * before it are slots with nothing in them.
  *
  * A run a shaper shapes takes its glyphs from the shaping instead, a cluster
- * at a time (`shapedRuns.ts`), and its kerning is already in their advances.
+ * at a time (`shapedRuns.ts`), and its kerning is already in their advances:
+ * the pair table applies only at a run's edges and beside what shaping left out.
  */
 import {
   glyphIn, glyphMetricsOf, resolveColorCluster, cachedFontVariant, resolveGlyph, warnNoMetrics,
@@ -19,7 +20,7 @@ import type { ResolvedRun } from '../runs/resolveRuns';
 import { isHardLineBreak } from './lineBreak/lineBreaks';
 import { SOFT_HYPHEN } from './lineBreak/wrapLines';
 import type { ShapedCluster, TextShaper } from './shaperSeam';
-import { shapeRun, type ShapedSlot } from './shapedRuns';
+import { shapeRun } from './shapedRuns';
 import type { TabStop } from './tabStops';
 
 /** A mark that takes no width of its own, which kerning reads through. */
@@ -126,6 +127,9 @@ function measureInto(
   /** The entry the next one kerns against; none across a break, a tab, or a
    *  run with no metrics. */
   let prev: Entry | undefined;
+  /** The run whose shaping gave `prev` its advance, which holds the kerning
+   *  before the next glyph of that shaping; -1 when none did. */
+  let prevShapedIn = -1;
   let srcIndex = 0;
   /** Where each run's drawn text opens in the runs' texts joined, and which
    *  offsets there close a cluster: a run boundary can fall inside one. */
@@ -182,11 +186,11 @@ function measureInto(
       at += len;
       srcIndex = map ? runBase + map.length : srcEnd;
 
-      if (slot !== undefined && slot.cluster.text.length > len && (color || isHardLineBreak(cp) || cp === SOFT_HYPHEN || cp === 9 || cp === 32)) {
+      if (slot !== undefined && slot.cluster !== null && slot.cluster.text.length > len && (color || isHardLineBreak(cp) || cp === SOFT_HYPHEN || cp === 9 || cp === 32)) {
         unshapedEnd = at - len + slot.cluster.text.length;
       }
       const mark = isNonspacingMark(cp);
-      const kerningBefore = prev && !mark
+      const kerningBefore = prev && !mark && !(slot !== undefined && prevShapedIn === runIndex)
         ? prev.metrics.kernOf(prev.cp, cp) * (prev.fontSize / prev.metrics.size)
         : 0;
       // A slot with nothing in it: no glyph, no width, and none of the
@@ -212,19 +216,31 @@ function measureInto(
         if (cp === 32) { blank.tracking = tracking; blank.kerningBefore = kerningBefore; }
         entries[n++] = whiteSpace(blank, run, resolved, metrics, tabSize);
         prev = cp === 32 ? blank : undefined;
-      } else if (slot !== undefined) {
+        prevShapedIn = -1;
+        // A space the shaping gave a cluster of its own takes its width, kerning included, from there.
+        if (cp === 32 && slot !== undefined && (slot.cluster === null || slot.cluster.text.length === len)) {
+          blank.advance = slot.advance * fontSize;
+          prevShapedIn = runIndex;
+        }
+      } else if (slot !== undefined && slot.cluster !== null) {
         blank.tracking = tracking;
-        entries[n++] = shape(blank, slot);
+        entries[n++] = shape(blank, slot.cluster, slot.advance);
         prev = undefined;
       } else {
         const hit = resolveGlyph(resolved, run.fontFamily, run.fontWeight, run.fontStyle, cp, true, HIT);
+        // The shaper measured the run's own face, so its advance is not another tier's glyph's.
+        const shapedAdvance = hit !== null && hit.resolved === resolved && slot !== undefined;
         if (hit) {
           blank.kerningBefore = kerningBefore;
           blank.tracking = tracking;
           ink(blank, hit);
+          if (shapedAdvance) blank.advance = slot.advance * fontSize;
         }
         entries[n++] = blank;
-        if (!mark) prev = blank;
+        if (!mark) {
+          prev = blank;
+          prevShapedIn = shapedAdvance ? runIndex : -1;
+        }
       }
     }
     drawnBase += text.length;
@@ -375,10 +391,10 @@ export function hyphenate(e: Entry, opensLine: boolean): void {
   e.shaped = null; e.drawsInk = true;
 }
 
-/** Fill the empty slot `e` with what shaping gave its code point, in place. */
-function shape(e: Entry, slot: ShapedSlot): Entry {
-  e.shaped = slot.cluster;
-  e.advance = slot.advance * e.fontSize;
-  e.drawsInk = slot.cluster.d !== null;
+/** Fill the empty slot `e` with what shaping gave its code point, `advance` in ems, in place. */
+function shape(e: Entry, cluster: ShapedCluster, advance: number): Entry {
+  e.shaped = cluster;
+  e.advance = advance * e.fontSize;
+  e.drawsInk = cluster.d !== null;
   return e;
 }
