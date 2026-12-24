@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { useDepRegistry, type DispatchRecord, type PlacedBy, type TraceLogEntry, type WalkStep } from '@weasel-js/core';
+import { useDepRegistry, type DispatchRecord, type DispatchTrace, type PlacedBy, type TraceLogEntry, type WalkStep } from '@weasel-js/core';
 import { DataGrid, type DataGridColumn } from '@weasel-js/ui/components/DataGrid';
 
 /** How many records the log keeps. An older one drops off the bottom. */
@@ -64,31 +64,43 @@ function candidatesOf(r: DispatchRecord): Candidate[] {
 
 const droppedClass = (c: Candidate) => (c.dropped ? 'stoat-dropped' : undefined);
 
-/** Every input the canvas's dispatcher resolved, newest first: each binding that matched it, in rank order, with
+/** The dispatch trace a lookup from here reaches: a canvas's own from inside it, and the active canvas's from the root.
+ *  A canvas publishes its trace as a dep once its dispatcher mounts. */
+function useDispatchTrace(): DispatchTrace | null {
+  const deps = useDepRegistry();
+  return useSyncExternalStore(deps.subscribe ?? noSubscribe, () => deps.get('dispatchTrace') ?? null);
+}
+
+/** Rendered inside a canvas, keeps that canvas's trace recording in any build, not only in development. Each canvas has
+ *  one from mount, so the log holds even the input that makes a canvas active. */
+export function WatchTrace() {
+  const trace = useDispatchTrace();
+  useEffect(() => trace?.watch(), [trace]);
+  return null;
+}
+
+/** Every input the active canvas's dispatcher resolved, newest first: each binding that matched it, in rank order, with
  *  why it ranked there and what the walk did with it. */
 export function DispatchLog() {
-  const deps = useDepRegistry();
-  // The canvas publishes its trace as a dep once its dispatcher mounts; the root registry answers from the canvas.
-  const trace = useSyncExternalStore(deps.subscribe ?? noSubscribe, () => deps.get('dispatchTrace') ?? null);
+  const trace = useDispatchTrace();
   const [records, setRecords] = useState<readonly { key: number; record: DispatchRecord }[]>([]);
   const nextKey = useRef(0);
+  // How far each canvas's trace has been read, so coming back to one picks up where the log left it.
+  const cursors = useRef(new WeakMap<DispatchTrace, number>());
   useEffect(() => {
     if (!trace) return;
-    // A dev build records anyway; watching makes the trace record in any build.
-    const release = trace.watch();
-    let cursor = trace.since(0).cursor;
-    const stop = trace.subscribe(() => {
-      const read = trace.since(cursor);
-      cursor = read.cursor;
+    const drain = () => {
+      const read = trace.since(cursors.current.get(trace) ?? 0);
+      cursors.current.set(trace, read.cursor);
       // An input no binding matched, such as the press under a click, has nothing to show.
       const fresh = read.entries.filter(isDispatch).filter((r) => r.matched.length > 0).reverse()
         .map((record) => ({ key: nextKey.current++, record }));
       if (fresh.length > 0) setRecords((rows) => [...fresh, ...rows].slice(0, LOG_LIMIT));
-    });
-    return () => {
-      stop();
-      release();
     };
+    const stop = trace.subscribe(drain);
+    // The input that made this canvas active is in its trace already.
+    drain();
+    return stop;
   }, [trace]);
   return (
     <ol className="stoat-dispatches" aria-label="Dispatches">

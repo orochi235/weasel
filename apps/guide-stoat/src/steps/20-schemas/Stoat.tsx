@@ -25,7 +25,7 @@ import { BoxColorSlider } from './BoxColorSlider';
 import { useCommands } from './commands';
 import { GROUP_BORDER, type StoatData } from './drawBox';
 import { ROW_SLOTS, addBox, addedBoxesOf } from './edits';
-import { DispatchLog } from './DispatchLog';
+import { DispatchLog, WatchTrace } from './DispatchLog';
 import { GridField } from './GridField';
 import { HistoryPanel } from './HistoryPanel';
 import { icon } from '../../icons.gen';
@@ -249,6 +249,7 @@ function StoatEditor() {
             >
               {/* The kit's list of the open keymap's keys, docked in a corner of this canvas. */}
               <KeymapHint className="stoat-keymap" />
+              <WatchTrace />
             </SceneCanvas>
             {/* The rulers' chrome, over the canvas's top and left edges; the canvas's entry takes the drags. */}
             <Rulers rulers={rulers} />
@@ -273,7 +274,9 @@ function StoatEditor() {
                 defaultView={OVERVIEW_FIT}
                 layers={{ page: { layer: pageLayer, before: 'grid' } }}
                 yoke={yoke}
-              />
+              >
+                <WatchTrace />
+              </SceneCanvas>
             </div>
           </SidebarPanel>
           <SidebarPanel title="Boxes">
