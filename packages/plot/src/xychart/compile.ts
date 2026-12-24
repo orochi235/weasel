@@ -81,7 +81,9 @@ export function xyScales(
 function categoryAxis(data: XyChartData, range: [number, number]): Omit<XyScales, 'value'> {
   const n = xyLength(data);
   if (data.x?.kind === 'range') {
-    const category = linearScale({ domain: [data.x.min, data.x.max], range });
+    // Equal ends from a file or a host span nothing, so widen them as the value axis does.
+    const { min, max } = data.x;
+    const category = linearScale({ domain: [min, max === min ? min + 1 : max], range });
     const step = (range[1] - range[0]) / Math.max(1, n);
     const slots = Array.from({ length: n }, (_, i) => range[0] + step * (i + 0.5));
     return { category, slots, slotWidth: Math.abs(step) * (1 - BAND_PADDING) };

@@ -3,7 +3,7 @@ import { rectsOverlap } from '@weasel-js/geom';
 import { CHART_PAD as PAD, chartTitle } from '../chartTitle';
 import { barMark } from '../marks/boxes';
 import { ribbonMark } from '../marks/paths';
-import { textMark } from '../marks/text';
+import { fittedFont, textMark } from '../marks/text';
 import type { PlotMark } from '../marks/types';
 import type { PlotMeasure } from '../measure';
 import { seriesColor, type PlotTheme } from '../theme';
@@ -15,16 +15,22 @@ const LABEL_GAP = 6;
 /** A flow as a label reads it, free of float noise. */
 export const formatFlow = (v: number): string => String(Number(v.toPrecision(12)));
 
-/** A node's label and its value beside it: right of a node in the left half, left of one in the right. */
-function nodeLabels(node: SankeyNodeBox, k: number, columns: number, theme: PlotTheme, measure: PlotMeasure): [PlotMark, PlotMark] {
+/** A node's label and its value beside it: right of a node in the left half, left of one in the right. Each is set
+ *  smaller until it fits between its anchor and the padding of a chart `width` wide on the side it grows toward. */
+function nodeLabels(node: SankeyNodeBox, k: number, columns: number, width: number, theme: PlotTheme, measure: PlotMeasure): [PlotMark, PlotMark] {
   const right = node.column * 2 < columns - 1 || columns === 1;
   const x = right ? node.x + node.width + LABEL_GAP : node.x - LABEL_GAP;
+  const room = Math.max(0, right ? width - PAD - x : x - PAD);
   const y = node.y + node.height / 2;
   const anchor = right ? 'start' : 'end';
-  const base = { x, anchor, font: theme.font, color: theme.text, measure } as const;
+  const base = { x, anchor, color: theme.text, measure } as const;
+  const value = formatFlow(node.value);
   return [
-    textMark({ ...base, key: `node:${k}:label`, text: node.label, y, baseline: 'bottom', datum: { edit: 'node', node: node.label } }),
-    textMark({ ...base, key: `node:${k}:value`, text: formatFlow(node.value), y, baseline: 'top' }),
+    textMark({
+      ...base, key: `node:${k}:label`, text: node.label, font: fittedFont(node.label, room, theme.font, measure), y, baseline: 'bottom',
+      datum: { edit: 'node', node: node.label },
+    }),
+    textMark({ ...base, key: `node:${k}:value`, text: value, font: fittedFont(value, room, theme.font, measure), y, baseline: 'top' }),
   ];
 }
 
@@ -41,7 +47,7 @@ export function compileSankey(
   layout.nodes.forEach((node, k) => {
     marks.push(barMark({ key: `node:${k}`, x: node.x, width: node.width, from: node.y, to: node.y + node.height, color: seriesColor(theme, k), datum: { node: node.label } }));
   });
-  const nodes = layout.nodes.map((node, k) => nodeLabels(node, k, layout.columns, theme, measure));
+  const nodes = layout.nodes.map((node, k) => nodeLabels(node, k, layout.columns, size.width, theme, measure));
   const labels = [...nodes.map(([name]) => name), ...nodes.map(([, value]) => value)];
   layout.links.forEach((r, i) => {
     labels.push(textMark({

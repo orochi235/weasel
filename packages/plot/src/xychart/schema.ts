@@ -36,10 +36,20 @@ const categoryColumn: PlotColumn<XyChartData> = {
   set: (d, _, r, v) => { const t = textOf(v)?.trim(); return t && !isRange(d) ? setXyCategory(d, r, t) : d; },
 };
 
+/** A series' values by row. Clearing a cell leaves the value missing (`NaN`), as a blank one reads, so a line breaks
+ *  there again; a row past a short series' end is already missing. */
 const valueColumn = (d: XyChartData, series: number): PlotColumn<XyChartData> => ({
-  key: `series.${series}`, label: d.series[series]?.name ?? `Series ${series + 1}`, type: { kind: 'number' },
+  key: `series.${series}`, label: d.series[series]?.name ?? `Series ${series + 1}`, type: { kind: 'number' }, optional: true,
   get: (data, _, r) => numberOf(data.series[series]?.values[r]),
-  set: (data, _, r, v) => { const n = numberOf(v); return n !== undefined ? setXyValue(data, series, r, n) : data; },
+  set: (data, _, r, v) => {
+    if (v === undefined) {
+      const held = data.series[series]?.values[r];
+      // `NaN === NaN` is false, so setXyValue's own no-change check misses an already missing value.
+      return held === undefined || Number.isNaN(held) ? data : setXyValue(data, series, r, Number.NaN);
+    }
+    const n = numberOf(v);
+    return n !== undefined ? setXyValue(data, series, r, n) : data;
+  },
 });
 
 export const xySchema: PlotSchema<XyChartData> = {

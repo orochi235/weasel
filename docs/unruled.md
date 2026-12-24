@@ -7880,3 +7880,25 @@ Calls the lanes made without a ruling:
   before any inset, trim window, or dash cuts it, and carried as `Polyline.bevels`, so a cut that shortens a segment
   never turns a forced bevel back into a miter. Reading the taper of each piece, as cut, was the alternative
   (`stroke.ribbon` D12).
+## Audit scour fix 1692 (2026-12-24): plot's xychart, radar, timeline, and sankey
+
+- 2026-12-24 (the ruling's direction): a setter for one explicit end of a chart's axis throws a RangeError when the
+  value equals the other explicit end, through one shared check: `setXyValueBound`, `setXyRangeBound`, and
+  `setRadarOption`'s `min` and `max`. `setXyXKind` turns a chart with no rows into a range from 0 to 1. Equal ends
+  arriving in a file or from a host still compile: an xychart's range axis widens to [min, min + 1], as its value axis
+  does, and a radar keeps the rim asked for and widens inward to [max − 1, max] (plot.xychart D29, D27; plot.pie D14).
+- 2026-12-24 (the ruling's direction): `insertXyRow` given a label on a chart along a range axis throws, as
+  `setXyCategory` does, rather than dropping the label or turning the axis to categories, which would lose its ends.
+  With no label it inserts the row as before (plot.xychart D26).
+- 2026-12-24 (the ruling's direction): a timeline's period labels and events are set smaller until each fits its own
+  box, and a section name its header, inside a small inset, on top of the shrink a short timeline takes. A sankey's
+  node name and value are set smaller until each fits between its anchor and the chart's padding on the side it grows
+  toward, before the overlap pass. Both are written whole, as a chart title is (2026-12-23 above), through one shared
+  `fittedFont` (plot.xychart D22, D23).
+- 2026-12-24 (the ruling's direction): a summarized line bins each piece the plot leaves of it on its own, holds the
+  first and last bin of a piece to the piece's own reach along the category axis, and draws all of a series' pieces as
+  one reach path and one mean path. Only the line's own samples inside the plot count toward a bin's mean and count;
+  where it crosses a bin's edge and where the plot's edge cuts it only widen the bin's least and greatest. A bin the line
+  only crosses takes as its mean the mean of those crossings, so the line stays connected. A piece that is a single
+  sample keeps its whole bin. `binXySeries` takes those crossings as an optional `reach`, whose bins count 0
+  (plot.xychart D24, D31).
