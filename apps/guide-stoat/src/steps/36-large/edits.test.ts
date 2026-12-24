@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { ID, createFirstScene } from './document';
-import { addBox } from './edits';
+import { LANE_LAYOUT } from './lane';
+import { addBox, canAddBox } from './edits';
 
 type StoatScene = ReturnType<typeof createFirstScene>;
 
@@ -41,4 +42,35 @@ it('numbers added boxes from 1 whatever was drawn, and keeps the number of one m
   scene.move(scene.childrenOf(ID.lane)[0]!, ID.page2);
   addBox(scene);
   expect(inLane(scene)).toEqual([['Box 2', '#fdd0a2']]);
+});
+
+it.each<[string, (scene: StoatScene, hidden: boolean) => void]>([
+  ['the lane', (scene, hidden) => scene.setHidden(ID.lane, hidden)],
+  ["the lane's page", (scene, hidden) => scene.setHidden(ID.page1, hidden)],
+  ["the lane's layer", (scene, hidden) => scene.setLayerVisible('boxes', !hidden)],
+])('adds nothing while %s is hidden, and adds again once it is shown', (_what, hide) => {
+  const scene = createFirstScene();
+  hide(scene, true);
+  const before = scene.historyEntries().length;
+  expect(canAddBox(scene)).toBe('The lane is hidden');
+  addBox(scene);
+  expect(scene.childrenOf(ID.lane)).toEqual([]);
+  expect(scene.historyEntries()).toHaveLength(before);
+  hide(scene, false);
+  expect(canAddBox(scene)).toBe(true);
+  addBox(scene);
+  expect(scene.childrenOf(ID.lane)).toHaveLength(1);
+});
+
+it('adds to the next lane in view when the first is hidden', () => {
+  const scene = createFirstScene();
+  const second = scene.add({
+    parent: ID.page2, kind: 'mark', layer: 'boxes', pose: { x: 20, y: 170, width: 560, height: 120 },
+    layout: LANE_LAYOUT, data: scene.get(ID.lane)!.data,
+  });
+  scene.setHidden(ID.lane, true);
+  expect(canAddBox(scene)).toBe(true);
+  addBox(scene);
+  expect(scene.childrenOf(second)).toHaveLength(1);
+  expect(scene.childrenOf(ID.lane)).toEqual([]);
 });
