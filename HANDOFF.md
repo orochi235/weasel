@@ -4,6 +4,14 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
+## Second session's guided rounds (2026-12-24, msb account): 1665 and 1666
+
+Mike, word for word: "push. start running guided fix rounds. note that the other account is also running them; make sure you
+don't overlap". Pushed `main` at c8b3a17fdb. This session (the msb account) holds guided 1665 (ui.components.Badge.effects_1, _2) and
+1666 (apps.draw.src_2, .document, .pages); the other account holds 1657 and 1658 and the batch in section 3 below. Pick with
+`hybrid.mjs --open`, which skips held areas; never touch the other's runs or batch. Land ours by hand in our own `batch/<date>-msb`.
+The windease 3 upgrade is landed and pushed (labkit and ui take `^3.0.0`).
+
 ## Failing tests and guided rounds (2026-12-24, from about 09:45 EST): start here
 
 Mike, word for word, in order: "fix the failing tests"; "it also looks like we have some orphaned guided fixes. keep driving
@@ -21,11 +29,14 @@ Every fix run whose code reached `main` by hand must read as landed, with each d
 - **Done:** 1614, 1628, 1634, and 1649 landed in `batch/2026-12-24-guided` (its fleet run passed at dc9b47f41c), recorded at fb47bf576a.
   1649 was never stuck in code: the session holding it had ended before its verdicts were written. 31-themes_2 D3 and D4 read
   "not fixed" in 1614's record but are closed by rulings (D3 fixed by 1581, D4 dismissed).
-- **Not done: 1471 (core.core.scene.history) and 1475 (ui.components.actions).** `main` has their content but not their tips, so
-  `land --hand` does not see them. The one extra commit on each is redundant (section below says why). Record them, then delete the branches.
-- **Then audit:** `skulkr scour land --hand --dry` and `skulkr scour drive ls` should list nothing that is on `main`. Also check
-  every hand merge since 2026-12-23 against its run's `record.json` (`~/.local/state/weasel-skulkr/scour/fix-<N>/`), and that defects
-  fixed outside a run (386e005acd, afb20b7ad6, the test fixes below) are ruled `fixed --in <sha>` where the ledger holds one.
+- **1471 and 1475 are recorded** (7515f58d65), their branches pointed back at the tips `main` merged (0836147443, 99bbbf8b73). The
+  displaced repair tips were 77cae8b3d7 and ec7b4e2fbc, both redundant. Both branches can go.
+- **Audited 2026-12-24 10:15 EST** (`/private/tmp/claude-501/s/474435521674/scratchpad/audit.mjs`): every run since 12-22 marked landed is on
+  `main`, and `land --hand --dry` lists nothing. A verdict's `sha` is never on `main`, since landing rebases; that is not a fault.
+- **Found by the audit: five runs whose fixes were finished and never landed**, which nothing would have picked up: 1331
+  (editing.actions, left out over a conflict in `swapOps.ts`), 1483 (path-tools.girth) and 1487 (path-tools.outlines), whose verify died with the old
+  drain, 1508 (ui.components.Tree, 2 failures in `Tree.link.browser.test.tsx`), and 1558 (icons-plugin, verified and ready). They go in the hand
+  batch below. girth, outlines, and Tree are also queued to be fixed again from scratch: land these before the drain reaches them.
 - **How 1614 and 1649 were recorded:** `land --hand` commits a run's record but writes no verdicts; `drive N --land` writes them, then verifies
   and pushes. `/private/tmp/claude-501/s/584031093576/scratchpad/record-guided.mjs <session> <run>:<first area>` calls skulkr's own
   recorder alone. Run it once the branch is on `main`, then `land --hand`. Worth moving into skulkr's `land --hand`.
@@ -35,17 +46,16 @@ Every fix run whose code reached `main` by hand must read as landed, with each d
 - **Property tests, fixed:** the 7 failures (gantt, xychart structure, forge csf, pdf languages, shaper, tileCull). The files holding them, and the rest
   of plot's, pass on the fleet with `WEASEL_PBT=1`. Gantt was a product bug (negative plot width); tileCull was the oracle dropping the clips
   around an outer effect; the other four expected behavior since changed on purpose. The whole `test:pbt` suite has not been rerun.
-- **Visual Regression, fixed but unconfirmed:** both effect-chart baselines replaced with CI's own captures from run 51603954494, after
-  10b51fb09b and bdc4fe907d changed row sizes. Not rerun, and the captures predate the guided batch, which touches diagram and chart code.
-- **CI browser, open: trimClip** (3 files, 27 tests). Red since bab86bae23 stopped excusing pixels beside inner triangle edges. Reproduces
-  exactly on a fleet Mac: `onto do --gui --kind test … -- env WEASEL_SOFTWARE_GL=1 npx vitest run --project=browser packages/renderer/src/trimClip`.
-  On SwiftShader single samples go missing well inside the stroke at joins (96 where 128 is expected). Undecided: a real pinhole in the
-  clipped ribbon, or SwiftShader's 1/16 px snapping opening cracks between triangles that share no vertex. Find out which before
-  loosening the comparison, since the tightening was deliberate (D49).
-- **CI browser, open: `KeyBank.browser.test.tsx` (2) and `TileShelf.browser.test.tsx` (1).** They pass on a Mac under software GL, so they are
-  Linux-only. KeyBank's explicit-size test sits at the 0.6 floor at both widths, probably a wider fallback font (it imports no
-  `fonts.css`); the other is a ResizeObserver loop on the type probe; TileShelf is half a pixel out. Docker runs on this Mac with
-  `mcr.microsoft.com/playwright` images (v1.62.1 to v1.64.1), which is a way to reproduce them without pushing.
+- **Visual Regression, fixed and confirmed:** the branch's two effect-chart baselines are byte-identical to what CI captured in run
+  51611879811, which is after the guided batch.
+- **trimClip, fixed (0af482d7ab), comparison left strict:** a real defect. A join's wedge and a round cap's fan ended partway along
+  their quads' edges, where the quad had no vertex, so vertex snapping dropped samples along the line. Quads now take a vertex at such a
+  joint and round caps fan from a corner. 96 of 96 trimClip tests pass on SwiftShader, and 4,598 stroke, svg, and renderer unit tests.
+- **`KeyBank.browser.test.tsx` (2) and `TileShelf.browser.test.tsx` (1), in hand:** edits sit uncommitted in the worktree: TileShelf reads
+  glyph positions in place of `getBBox`, and KeyBank's explicit-size test uses `minScale={0.1}`. The ResizeObserver loop on the
+  type probe has a suspected cause only (its size is `size * scale / scale`, so float noise moves a hinted width when the scale changes).
+  To run them on Linux: `/private/tmp/claude-501/s/474435521674/scratchpad/linux/run.sh` in the `playwright:v1.65.1-noble` image, with the `weasel-linux` volume
+  at `/work` (the repo cloned and installed there), log `linux/run1.log`.
 - **Seen once, not looked at:** `growOffset.test.ts` and `NodeShape.dash.test.ts` in CI runs 51530013731 and 51591868357, `Motion`, `LabFit`, and
   `presentation` browser tests in earlier ones. The CI runs for 14:12 and 14:23 UTC were still going.
 - `diagram.releaseMembers` reads `deps.canDropInto` without declaring it in `requires` (logged by the dispatcher in chart tests). Not fixed.
@@ -54,9 +64,11 @@ Every fix run whose code reached `main` by hand must read as landed, with each d
 
 - **Fixed, ready to land:** 1657 (`scour1657-group-b1`, 14 of 14) and 1658 (`scour1658-group-b1`, 14 of 18; the other four, 30-kit_2 D1, D3, D5, and D10,
   were already fixed on `main` and are ruled so). Both fixers ended clean; nothing is running from this session.
-- **Next batch:** merge both with `fix-failing-tests` into one `batch/<date>`, run `npm run test:batch` off keiei, fast-forward `main`, and
-  record as in 1. That makes nine drives of the ten. Procedure: `scripts/audit/guided/README.md`, but **not** its `--land` step for
-  these: Mike wants guided landings by hand, and `--land` pushes.
+- **Next batch:** `batch/2026-12-24-hand2`, worktree `.worktrees/batch-hand2`, already holds 1657, 1658, 1558, 1483, 1508, and the first four commits of
+  `fix-failing-tests`. Still to merge: the rest of `fix-failing-tests`, and `rescue-2026-12-24` (worktree `.worktrees/rescue`), where an agent of
+  session "Weasel failing tests, guided fixes" is resolving 1487's and 1331's conflicts and Tree's failures. Then `npm run test:fleet -- HEAD`
+  for what is unseen, `npm run test:batch` off keiei, fast-forward `main`, and record: guided runs with `record-guided.mjs`, then
+  `land --hand` for all. Not `--land`: Mike wants guided landings by hand, and it pushes.
 - **Copies 1657 and 1658 left broken in other steps** (a test list for the shared source): `link.ts` in steps 26, 27, 28, 30, 31, 32, 35,
   36, and 46 (25-followers_2 D1, D2), and step 40 (D2 only); `edits.ts` numbering added boxes by count in step 40, unread in those nine (D3);
   step 16's effect-based `DispatchLog.tsx` (25-followers_1 D5, D11); `ResizeHandle invert` hardcoded in most steps with a panel seam (30-kit_1 D11);
