@@ -222,6 +222,21 @@ describe('a pass after a caught inner op batch', () => {
     expect([...heard[0]!.posed]).toEqual([]);
     expect([...heard[0]!.dataChanged]).toEqual([B]);
   });
+
+  it('hands a later pass the writes an earlier one made after catching it', () => {
+    const { scene, adapter } = setup();
+    const boom = { name: 'boom', args: {}, apply: () => { throw new Error('boom'); }, invert: () => boom };
+    scene.addEditPass(() => {
+      expect(() => scene.applyBatch([createSetPoseOp({ id: A, from: POSE, to: moved(5) }), boom], 'Inner', adapter)).toThrow('boom');
+      return [createSetDataOp({ id: B, from: { count: 0 }, to: { count: 1 } })];
+    });
+    const heard: SceneEditSummary[] = [];
+    scene.addEditPass((summary) => (heard.push(summary), null));
+    scene.batch('Outer', () => scene.update(A, { data: { count: 1 } }));
+    expect(scene.get(A)!.pose).toEqual(POSE);
+    expect([...heard[0]!.posed]).toEqual([]);
+    expect([...heard[0]!.dataChanged].sort()).toEqual([A, B]);
+  });
 });
 
 describe('a pass op that writes outside the scene', () => {

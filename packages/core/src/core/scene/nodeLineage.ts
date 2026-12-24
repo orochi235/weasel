@@ -48,13 +48,14 @@ function follow(noted: object, node: object): void {
   Successor.set(noted, node);
 }
 
-/** The nodes of a saved op whose ids named other nodes by then, each with a number every op of that node shares. */
+/** The nodes of a saved op whose ids named other nodes, or none, by then, each with a number every op of that node
+ *  shares. */
 export type OtherNodes = readonly (readonly [id: string, node: number])[];
 
 /** Finds the nodes one saved snapshot's ops note. */
 export interface Adoption {
   /** The node an op has under `id`: the one `others` lists, else the one live there, or while none is, the one
-   *  every op that names `id` shares. */
+   *  every op that names `id` and lists no other shares. */
   node(id: NodeId, others: OtherNodes | undefined): object;
 }
 
@@ -63,8 +64,8 @@ type Taken = readonly { id: NodeId }[];
 export interface NodeLineage {
   /** An op that `noted` a node before put it under `id`: what it notes now. */
   made(id: NodeId, noted: Noted): Noted;
-  /** An edit nobody recorded added a node. */
-  unrecorded(): void;
+  /** An edit nobody recorded added a node, or removed the nodes `removed` names. */
+  unrecorded(removed?: Taken): void;
   /** What a removal about to take `taken` notes, when it has `noted` nothing yet. */
   taking(taken: Taken): readonly Noted[];
   /** The undo of a removal that `noted` `taken` brought them back: what it notes now. */
@@ -93,16 +94,27 @@ function standIn<K>(map: Map<K, object>, key: K): object {
 
 /** The nodes other scenes' ops removed, each for the op that restores it. Held weakly: one that some op here noted is
  *  held by that op, and no other needs finding. */
-function createPeerTakes() {
+export function createPeerTakes() {
   const taken = new Map<NodeId, WeakRef<object>>();
+  // Entries whose node is gone are swept once the map doubles since the last sweep, holding it near twice the live.
+  let sweepAt = 64;
+  const sweep = (): void => {
+    for (const [id, ref] of taken) if (ref.deref() === undefined) taken.delete(id);
+    sweepAt = Math.max(64, taken.size * 2);
+  };
   return {
-    note: (id: NodeId, node: object): void => { taken.set(id, new WeakRef(node)); },
+    note(id: NodeId, node: object): void {
+      taken.set(id, new WeakRef(node));
+      if (taken.size >= sweepAt) sweep();
+    },
     back(id: NodeId): object | undefined {
       const node = taken.get(id)?.deref();
       taken.delete(id);
       return node;
     },
     clear: () => taken.clear(),
+    /** How many entries it holds, collected ones included. */
+    size: () => taken.size,
   };
 }
 
@@ -112,6 +124,8 @@ export function createNodeLineage(nodes: ReadonlyMap<NodeId, object>): NodeLinea
   let removing = false;
   let mixed = false;
   let peer = false;
+  /** Ids whose node an unrecorded edit removed while ops had noted nodes, until a recorded add reuses one. */
+  const vacated = new Set<NodeId>();
   const peerTakes = createPeerTakes();
   const numbers = new WeakMap<object, number>();
   let lastNumber = 0;
@@ -133,7 +147,10 @@ export function createNodeLineage(nodes: ReadonlyMap<NodeId, object>): NodeLinea
 
   return {
     made(id, noted) {
-      if (peer && noting) mixed = true;
+      if ((peer && noting) || vacated.has(id)) {
+        mixed = true;
+        vacated.clear();
+      }
       const node = nodes.get(id);
       if (node === undefined) return noted;
       noting = true;
@@ -142,7 +159,11 @@ export function createNodeLineage(nodes: ReadonlyMap<NodeId, object>): NodeLinea
       follow(noted, node);
       return noted;
     },
-    unrecorded() { if (noting) mixed = true; },
+    unrecorded(removed) {
+      if (!noting || mixed) return;
+      if (removed === undefined) mixed = true;
+      else for (const { id } of removed) vacated.add(id);
+    },
     taking(taken) {
       noting = removing = true;
       if (taken.length === 1 && !peer) return [nodes.get(taken[0]!.id)];
@@ -198,6 +219,7 @@ export function createNodeLineage(nodes: ReadonlyMap<NodeId, object>): NodeLinea
     },
     forget() {
       noting = removing = mixed = false;
+      vacated.clear();
       peerTakes.clear();
     },
   };

@@ -685,6 +685,7 @@
     "NEVER": "const",
     "NO_INK_EXTENTS": "const",
     "NUDGE_LABEL": "const",
+    "NestedHitAdapter": "type",
     "NestedHitOptions": "type",
     "NestedHitTester": "type",
     "NoParams": "type",

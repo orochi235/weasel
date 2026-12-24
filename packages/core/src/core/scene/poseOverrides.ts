@@ -1,7 +1,6 @@
 import { createEmitter } from '@weasel-js/registry';
 import { markPoseEdited } from './composeFrame';
-import { dropPoseKeyedMemoSlots } from './nodeMemo';
-import { shownCopyOf } from './nodeAsShown';
+import { dropDerivedOf } from './nodeStore';
 import { createPoseHold, NONE_PROPOSED } from './poseHold';
 import { foldPlies } from './posePlies';
 import { createPlyStacks, plyPath, type CarriedPath } from './plyStacks';
@@ -73,12 +72,7 @@ export function createSceneOverrides<TPose, TData = unknown>(
     // An entry's pose may have been changed in place, and world poses fold it by reference.
     for (const entry of plies.get(id) ?? []) markPoseEdited(entry.pose);
     const node = getNode(id);
-    if (node) {
-      dropPoseKeyedMemoSlots(node);
-      // A painter handed the node as it shows memoized against that copy.
-      const shown = shownCopyOf(node);
-      if (shown) dropPoseKeyedMemoSlots(shown);
-    }
+    if (node) dropDerivedOf(node);
     onInvalidate?.(id);
   }
 

@@ -42,6 +42,8 @@ export interface ArrivalWindow<TPose> {
   /** Whether a bare scene call has to run as a batch of its own, so the
    *  layout pass it triggers lands in its undo step. */
   bareLayoutEdit(): boolean;
+  /** Whether a handler installed with `setHandler` takes the layout pass's place. */
+  handlerInstalled(): boolean;
   /** Open the window when a handler wants one — or `always`, for an edit that
    *  may give the scene its first layout partway through — and no enclosing
    *  edit holds it already; true when this caller now owns it. */
@@ -72,6 +74,8 @@ export interface ArrivalMark {
   readonly arrivals: Map<NodeId, NodeId[]>;
   readonly departures: Map<NodeId, NodeId[]>;
   readonly changed: Set<NodeId>;
+  /** Each changed container's pose when the edit first changed it; `null` before any changed. */
+  readonly before: ReadonlyMap<NodeId, unknown> | null;
 }
 
 const copyLists = (map: ReadonlyMap<NodeId, NodeId[]>): Map<NodeId, NodeId[]> =>
@@ -254,17 +258,22 @@ export function createArrivalWindow<TData, TLayer extends string, TPose>(
     noteChange(id) {
       if (arrivals !== null && id !== null) change(id);
     },
+    handlerInstalled: () => installed !== null,
     bareLayoutEdit: () => activeHandler() !== null && arrivals === null && env.recordsBareEdits(),
     open,
     settle,
     emitReflow,
     abandon,
-    mark: () => (arrivals === null ? null : { arrivals: copyLists(arrivals), departures: copyLists(departures), changed: new Set(changed) }),
+    mark: () => (arrivals === null ? null : {
+      arrivals: copyLists(arrivals), departures: copyLists(departures), changed: new Set(changed),
+      before: before === null ? null : new Map(before),
+    }),
     restore(mark) {
       if (mark === null || arrivals === null) return;
       arrivals = copyLists(mark.arrivals);
       departures = copyLists(mark.departures);
       changed = new Set(mark.changed);
+      before = mark.before === null ? null : new Map(mark.before as ReadonlyMap<NodeId, TPose>);
     },
     runEdit: (ops, run) => runArrivalEdit(self, ownWrites, ops, run),
   };

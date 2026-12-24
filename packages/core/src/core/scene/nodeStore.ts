@@ -7,6 +7,7 @@
  */
 import { dwarn } from 'debug/flag';
 import { createDependentsIndex, type DependentsIndex } from './dependents';
+import { shownCopyOf } from './nodeAsShown';
 import { dropPoseKeyedMemoSlots } from './nodeMemo';
 import { restoreFn, type FnBearingNode, type NodeFn, type NodeFnField, type RecordedFn } from './nodeFnFields';
 import { SceneMembershipError } from './staleReplay';
@@ -82,6 +83,13 @@ function createTreeLinks<TData, TLayer extends string, TPose>(
   return { requireNode, siblingsOf, detach, attach, descendants };
 }
 
+/** Drop `node`'s pose-keyed derivations, and those on the copy a reader was handed of it as it shows. */
+export function dropDerivedOf(node: object): void {
+  dropPoseKeyedMemoSlots(node);
+  const shown = shownCopyOf(node);
+  if (shown !== undefined) dropPoseKeyedMemoSlots(shown);
+}
+
 /** One invalidation: every node whose memo it drops also invalidates the `'children'` containers holding it,
  *  each climbed once. */
 function createDropWalk(
@@ -93,7 +101,7 @@ function createDropWalk(
   const drop = (id: NodeId): void => {
     const node = nodes.get(id);
     if (node === undefined) return;
-    dropPoseKeyedMemoSlots(node);
+    dropDerivedOf(node);
     climb(node.parent);
   };
   const climb = (start: NodeId | null): void => {
@@ -104,7 +112,7 @@ function createDropWalk(
       const node = nodes.get(cursor);
       if (node === undefined) return;
       if (childDerived.has(cursor)) {
-        dropPoseKeyedMemoSlots(node);
+        dropDerivedOf(node);
         for (const dep of dependents.transitiveDependentsOf(cursor)) drop(dep);
       }
       cursor = node.parent;
@@ -131,17 +139,14 @@ function createDerivationIndex<TData, TLayer extends string, TPose>(
    *  the hot path. */
   const childDerived = new Set<NodeId>();
 
-  /** Drop what derives from `id`, which every op that writes a field of the node calls: a derivation is handed whole
-   *  nodes, the deriving one's included, so `id`'s own goes too.
+  /** Drop what derives from `id`, which every op that writes a field of the node calls.
    *
    *  Walks `id`'s whole subtree: under a composing pose strategy a container's
    *  move carries every descendant, and whatever derives from one. */
   function invalidateDependents(id: NodeId): void {
     if (childDerived.size === 0 && dependents.isEmpty()) return;
     const walk = dropWalk();
-    const node = state.nodes.get(id);
-    if (node?.dependsOn !== undefined) walk.drop(id);
-    else walk.climb(node?.parent ?? null);
+    walk.climb(state.nodes.get(id)?.parent ?? null);
     if (dependents.isEmpty()) return;
     const subtree: NodeId[] = [id];
     descendants(id, subtree);
@@ -176,7 +181,15 @@ function createDerivationIndex<TData, TLayer extends string, TPose>(
     else node.dependsOn = dependsOn;
     dependents.add(id, dependsOn === undefined || dependsOn === 'children' ? [] : dependsOn);
     trackChildDerived(id, dependsOn);
-    dropPoseKeyedMemoSlots(requireNode(id));
+    fieldWritten(id);
+  }
+
+  /** `invalidateDependents`, after an op wrote a field of `id` in place: a derivation is handed whole nodes, the
+   *  deriving one's included, and its memo keys on pose and data alone, so `id`'s own goes too. A write that
+   *  replaces the pose or data needs only `invalidateDependents`. */
+  function fieldWritten(id: NodeId): void {
+    const node = state.nodes.get(id);
+    if (node !== undefined) dropDerivedOf(node);
     invalidateDependents(id);
   }
 
@@ -215,7 +228,7 @@ function createDerivationIndex<TData, TLayer extends string, TPose>(
   }
 
   return {
-    dependents, childDerived, invalidateDependents, invalidateChildDerivedFrom, trackChildDerived, retarget,
+    dependents, childDerived, invalidateDependents, fieldWritten, invalidateChildDerivedFrom, trackChildDerived, retarget,
     removalClosure,
   };
 }

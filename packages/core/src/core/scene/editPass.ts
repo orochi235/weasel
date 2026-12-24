@@ -136,6 +136,19 @@ const copyOf = (c: Collecting): Collecting => ({
   docChanged: new Set(c.docChanged),
 });
 
+/** Refill `into` with `from`'s ids, so every holder of `into` sees the restored summary. */
+function refill(into: Collecting, from: Readonly<Collecting>): void {
+  const pairs: [Set<unknown>, ReadonlySet<unknown>][] = [
+    [into.born, from.born], [into.added, from.added], [into.removed, from.removed], [into.posed, from.posed],
+    [into.reparented, from.reparented], [into.reordered, from.reordered], [into.dataChanged, from.dataChanged],
+    [into.fieldsChanged, from.fieldsChanged], [into.docChanged, from.docChanged],
+  ];
+  for (const [set, src] of pairs) {
+    set.clear();
+    for (const v of src) set.add(v);
+  }
+}
+
 const NOOP: Op = { name: 'editPass', args: {}, elideNoop: true, apply: () => 'noop', invert: () => NOOP };
 
 /** Ops that set one field of the node named by `id`, other than its pose and data. */
@@ -226,7 +239,7 @@ export function createEditPasses(env: EditPassEnv): EditPasses {
     },
     mark: () => (collecting === null ? null : copyOf(collecting)),
     restore(mark) {
-      if (mark !== null && collecting !== null) collecting = copyOf(mark);
+      if (mark !== null && collecting !== null) refill(collecting, mark);
     },
     op() {
       return {

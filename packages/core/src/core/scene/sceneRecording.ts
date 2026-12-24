@@ -32,7 +32,7 @@ export interface SceneRecordingEnv {
   selection: Pick<SceneSelection, 'get' | 'set' | 'replace'>;
   /** Call `fn` with every open session's selection, the acting one's included. */
   eachSelection(fn: (selection: Pick<SceneSelection, 'get' | 'replace'>) => void): void;
-  arrivals: RecorderEnv['arrivals'] & Pick<ArrivalWindow<unknown>, 'runEdit'>;
+  arrivals: RecorderEnv['arrivals'] & Pick<ArrivalWindow<unknown>, 'runEdit' | 'mark' | 'restore'>;
   /** The adapter an edit pass's ops apply through. */
   passAdapter(): unknown;
   writePose(id: string, pose: unknown): void;
@@ -115,6 +115,14 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
     lifted,
     eachSelection: env.eachSelection,
     notify, touched: env.touched, touching: env.touching,
+    savepoint() {
+      const arrivalMark = arrivals.mark();
+      const passMark = passes.mark();
+      return () => {
+        arrivals.restore(arrivalMark);
+        passes.restore(passMark);
+      };
+    },
   });
   const { atomically, logApplied } = log;
 
@@ -126,7 +134,10 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
     runOp: ops.runRemembered,
     makeOp: ops.op,
     ranOp: ops.ran,
-    unrecorded: (kind) => { if (kind === 'kit:add') lineage.unrecorded(); },
+    unrecorded: (kind, payload) => {
+      if (kind === 'kit:add') lineage.unrecorded();
+      else if (kind === 'kit:remove') lineage.unrecorded((payload as { nodes: readonly { id: NodeId }[] }).nodes);
+    },
     log,
     arrivals,
     passes,
