@@ -7,7 +7,9 @@
   "packages/prefs-schema/src/bounds.ts",
   "packages/prefs-schema/src/build.ts",
   "packages/prefs-schema/src/condition.ts",
+  "packages/prefs-schema/src/condition.typetest.ts",
   "packages/prefs-schema/src/groupConditions.ts",
+  "packages/prefs-schema/src/groupConditions.typetest.ts",
   "packages/prefs-schema/src/groups.ts",
   "packages/prefs-schema/src/helpers.ts"
  ],
@@ -67,6 +69,72 @@
    "at": "2026-12-05T19:06:40.135Z",
    "matcher": "gpt-6.2-sol",
    "findings": 11
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.351471,
+   "minutes": 1.5564833333333334,
+   "at": "2026-12-24T02:02:30.366Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.31276649999999995,
+   "minutes": 1.1255833333333334,
+   "at": "2026-12-24T02:03:40.632Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3083416,
+   "minutes": 0.9451666666666667,
+   "at": "2026-12-24T02:04:39.718Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3358521,
+   "minutes": 1.2378166666666666,
+   "at": "2026-12-24T02:05:55.214Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3101655,
+   "minutes": 1.0770666666666666,
+   "at": "2026-12-24T02:07:02.804Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.302525,
+   "minutes": 1.0557,
+   "at": "2026-12-24T02:08:07.726Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -398,13 +466,19 @@
    "confidence": "sure",
    "firstOccasion": 4,
    "sightings": [
-    4
+    4,
+    6
    ],
    "sources": {
     "codex": [
-     4
+     4,
+     6
     ]
-   }
+   },
+   "fix": [
+    "packages/prefs-schema/src/groups.ts",
+    "packages/prefs-schema/src/schema.ts"
+   ]
   },
   {
    "id": "D15",
@@ -484,6 +558,342 @@
      5
     ]
    }
+  },
+  {
+   "id": "D19",
+   "claim": "An action leaf can declare neither a registered action nor a callback",
+   "where": "packages/prefs-schema/src/action.ts:24 (PrefAction)",
+   "severity": "low",
+   "scenario": "A form author writes a Reset button with `kind: 'action', name: 'Reset', description: '', default: undefined` and forgets to wire the callback. The declaration typechecks and cannot fire anything. The type should require at least one dispatch mechanism while retaining the stated precedence when both are present.",
+   "size": "design",
+   "cause": "independently optional dispatch fields",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Builder return types can promise options that the call never supplied",
+   "where": "packages/prefs-schema/src/build.ts:55 (pref.number)",
+   "severity": "low",
+   "scenario": "A typed wrapper calls `pref.number<{ auto: { on: true } }>('Width', 10)` while omitting its optional options argument. The result type promises an auto configuration, while the runtime leaf has no `auto` field. The same mismatch applies to the other builders with optional generic options.",
+   "size": "design",
+   "cause": "optional argument supplies required result properties",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Builder options can introduce a clearable leaf whose return type says it is pinned",
+   "where": "packages/prefs-schema/src/build.ts:55 (pref.number)",
+   "severity": "medium",
+   "scenario": "Pass `const options = { description: 'Line width', clearable: true } as const` to `pref.number('Width', 2, options)`. The generic options constraint accepts the extra key alongside the description, and the builder copies it. The leaf has `clearable: true` at runtime despite a return type that promises `clearable?: false`. The enum and ramp builders have the same mismatch.",
+   "size": "design",
+   "cause": "reserved options remain assignable through generic inference",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/prefs-schema/src/build.ts"
+   ]
+  },
+  {
+   "id": "D22",
+   "claim": "Section members with the same key silently share one value path",
+   "where": "packages/prefs-schema/src/helpers.ts:128 (prefSectionLeaves)",
+   "severity": "medium",
+   "scenario": "Combine two independently authored property sections that each contain a `visible` leaf, one with an on default and one with an off default. Both declarations flatten to `visible` and can be drawn, but `prefLeafAt` and condition lookup can use only one definition and edits have only one address. The flattening walk should reject the duplicate so the caller can give the controls distinct addresses or explicitly alias a shared setting.",
+   "size": "function",
+   "cause": "uniqueness checked at neither level of the section flattening walk",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/prefs-schema/src/helpers.ts"
+   ]
+  },
+  {
+   "id": "D23",
+   "claim": "Flattening values emits entries for leaves that cannot hold a value",
+   "where": "packages/prefs-schema/src/helpers.ts:316 (flattenPrefValues)",
+   "severity": "low",
+   "scenario": "A layout replaces a stored `view.grid` toggle with an alias at the same key and flattens an existing value tree that still has `view.grid: true`. Flattening emits the stale boolean under the alias path, even though the alias has no value path. An old value under a path reused for a label or action is likewise emitted.",
+   "size": "line",
+   "cause": "leaf walk omits the value-bearing check",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Condition validation rejects a typed combinator with an explicit undefined optional field",
+   "where": "packages/prefs-schema/src/condition.ts:79 (formOf)",
+   "severity": "medium",
+   "scenario": "A schema helper assembles `const condition: PrefCondition = { all: [{ from: 'group', path: 'on' }], any: undefined }`. The evaluator treats this as an `all`, and JSON drops the undefined property, but validation rejects the in-memory form because it counts two keys. The group resolver therefore leaves the group-relative test unresolved until the same schema goes through JSON.",
+   "size": "function",
+   "cause": "combinator classification counts undefined optional fields as present",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Validating reused condition parts can take exponential time",
+   "where": "packages/prefs-schema/src/condition.ts:103 (wellFormed)",
+   "severity": "low",
+   "scenario": "A schema generator wraps a reusable condition at each level as `{ any: [{ all: [testA, previous] }, { all: [testB, previous] }] }`, adding one level for each choice. The graph with 25 levels is small, but validation revisits the same successful subtree along every route and can stall schema resolution. The condition tests explicitly support sharing a child object.",
+   "size": "function",
+   "cause": "cycle detection tracks only current ancestors and forgets validated parts",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "An extra metadata field makes an operator-free condition true even when the value is false",
+   "where": "packages/prefs-schema/src/condition.ts:120 (testHolds)",
+   "severity": "medium",
+   "scenario": "Pass a variable inferred from `{ path: 'enabled', description: 'Master switch' }` to `prefConditionHolds`. The variable is structurally assignable to `PrefCondition`. A reader returning false should make the operator-free test fail, but the metadata counts as an operator and the function falls through to true. The same object also fails `isPrefCondition`.",
+   "size": "function",
+   "cause": "operator detection counts unrelated enumerable keys",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/prefs-schema/src/condition.ts"
+   ]
+  },
+  {
+   "id": "D27",
+   "claim": "Enum builders lose the stored-value type when the caller supplies the option type explicitly",
+   "where": "packages/prefs-schema/src/build.ts:81 (pref.enum)",
+   "severity": "medium",
+   "scenario": "Call `pref.enum<'normal' | 'italic'>('Style', 'normal', ['normal', 'italic'], { encoding: { read: () => 'normal', write: v => v === 'italic' ? 1 : 0 } })`. The leaf carries the encoder at runtime, but the omitted second type argument uses its default, where `encoding` is optional. `PrefValueOf` consequently describes the stored value as the display strings and rejects the numeric values produced by the encoder. The same loss occurs with `pref.ramp` when its first type argument is supplied explicitly.",
+   "size": "design",
+   "cause": "defaulted type argument widens the storage options",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A nested update turns an existing list value into a plain object",
+   "where": "packages/prefs-schema/src/helpers.ts:288 (writeAt)",
+   "severity": "medium",
+   "scenario": "Call `nestPrefValues({ stops: [10, 20], 'stops.1': 30 })` with a list value and a dotted update to its second entry. The copy meant to protect the input uses object spread, yielding `{ stops: { 0: 10, 1: 30 } }`. The list should still be an array, with the original input unchanged. A list control or operator-free condition now receives a map-shaped value.",
+   "size": "line",
+   "cause": "object spread erases the array shape",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     11
+    ]
+   },
+   "fix": [
+    "packages/prefs-schema/src/helpers.ts"
+   ]
+  },
+  {
+   "id": "D29",
+   "claim": "Group resolution rewrites custom renderer data named activeIf",
+   "where": "packages/prefs-schema/src/groupConditions.ts:41 (resolveNode)",
+   "severity": "low",
+   "scenario": "A plugin defines a custom leaf with an activeIf payload of { from: 'group', path: 'on' } and interprets it relative to its own group. Mount the leaf under view and resolve the schema. The resolver changes the payload to { path: 'view.on' }, even though the schema defines activeIf only for actions. The custom renderer should receive its own payload unchanged.",
+   "size": "line",
+   "cause": "action-only field rewritten for every node",
+   "confidence": "sure",
+   "recurs": "D6",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Rounded display bounds can drop a valid endpoint after subtracting a unit offset",
+   "where": "packages/prefs-schema/src/helpers.ts:85 (shownBound)",
+   "severity": "medium",
+   "scenario": "A maximum of 0.3001 in a linear unit with offset 0.3, scale 0.01 and two display places should allow 0.01, which converts back to 0.3001. Subtracting the offset produces enough cancellation error that the scaled quotient falls below 1 by more than wholeBy's tolerance. With no minimum, flooring then gives a shown maximum of 0, excluding the valid endpoint.",
+   "size": "function",
+   "cause": "rounding tolerance does not account for cancellation in unit conversion",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A decreasing logarithmic unit can put a single maximum on the wrong end",
+   "where": "packages/prefs-schema/src/helpers.ts:60 (decreasing)",
+   "severity": "medium",
+   "scenario": "A clearable positive ratio defaults to undefined, has a stored maximum of 1, and displays attenuation through `toDisplay: (ratio) => -20 * Math.log10(ratio)` and its inverse. With no declared step, the only samples are 1 to 0 and 0 to 1. Both include a nonfinite endpoint, so the code assumes an increasing conversion and returns a display maximum of 0. Valid ratios below 1 display above 0 and require a display minimum of 0 instead.",
+   "size": "function",
+   "cause": "all direction probes can land on the same domain boundary",
+   "confidence": "sure",
+   "recurs": "D7",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/prefs-schema/src/helpers.ts"
+   ]
+  },
+  {
+   "id": "D32",
+   "claim": "Group resolution and schema lookup disagree on a section that retains children",
+   "where": "packages/prefs-schema/src/groupConditions.ts:40 (resolveNode)",
+   "severity": "low",
+   "scenario": "A caller adapts an existing group to a property section with `const section: PrefSection = { ...group, members: { enabled, detail } }`, where detail tests `{ from: 'group', path: 'enabled' }`. The extra children field survives the typed spread. Helpers such as prefLeafAt identify the node as a section from members, but the resolver walks children and leaves detail's group test unresolved. The resolver should agree with the schema walkers about which branch is live.",
+   "fix": [
+    "packages/prefs-schema/src/groupConditions.ts"
+   ],
+   "size": "line",
+   "cause": "opposite precedence for overlapping structural branch shapes",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Pruned subtrees still promise all of their original keys in their return type",
+   "where": "packages/prefs-schema/src/helpers.ts:220 (visiblePrefSubtree), packages/prefs-schema/src/helpers.ts:339 (filterPrefSubtree)",
+   "severity": "medium",
+   "scenario": "Build a schema with `pref.group` containing a visible Grid and hidden Debug leaf. After `visiblePrefSubtree(schema, false)` returns a non-null group, `result.children.debug.name` typechecks and throws. Filtering the same schema for Grid has the same issue. The result types should reflect that keys can disappear, including nested object fields removed by visibility pruning.",
+   "fix": [
+    "packages/prefs-schema/src/helpers.ts"
+   ],
+   "size": "design",
+   "cause": "generic return type preserves keys removed by pruning",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -552,8 +962,34 @@
     "at": "2026-11-26T16:16:43.987Z",
     "findings": 4
    }
-  ]
+  ],
+  "lines": 3544
  },
  "lines": 991,
- "firstArea": "prefs-schema_1"
+ "firstArea": "prefs-schema_1",
+ "reviewAt": "5815ea40ac9d0c8fcf63f032b5940434f356efc2",
+ "fixMoves": [
+  {
+   "run": 413,
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "f928e917884e8646f28ca25f7a5cac2e10635b86",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "f928e917884e8646f28ca25f7a5cac2e10635b86",
+   "to": "a0e7fb6e20a01f9f1f8c74e456274f1cc8b550d1",
+   "kept": 0.962,
+   "gained": 2
+  },
+  {
+   "after": 5,
+   "from": "a0e7fb6e20a01f9f1f8c74e456274f1cc8b550d1",
+   "to": "5815ea40ac9d0c8fcf63f032b5940434f356efc2",
+   "kept": 0.99
+  }
+ ]
 }
