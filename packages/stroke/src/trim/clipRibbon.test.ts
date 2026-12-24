@@ -5,7 +5,7 @@
  * interpolated length passes the window too.
  */
 import { describe, expect, it } from 'vitest';
-import { PATH_L, PATH_M, pathFromD, pathLengthTable, pointAlongPath, type Path } from '@weasel-js/geom';
+import { PATH_L, PATH_M, lengthAtCurve, pathFromD, pathLengthTable, pointAlongPath, type Path } from '@weasel-js/geom';
 import type { Mesh } from '@weasel-js/geom/tessellate';
 import type { Stroke, StrokeTrim } from '@weasel-js/paint';
 import { tessellateStroke } from '../tessellate/stroke';
@@ -169,6 +169,21 @@ describe('a clipped ribbon draws what the trimmed one does', () => {
       const stroke: Stroke = { ...BASE, cap };
       expect(tessellateStroke(collapsed, { ...stroke, trim: { end: 0.25 } }, { flattenTolerance: 100 }).indices.length).toBeGreaterThan(0);
       expect(disagreements(collapsed, stroke, { end: 0.25 }, none, 100), cap).toEqual([]);
+    }
+  });
+
+  it('dashes a piece it rebuilds inside a bend the flattening keeps none of', () => {
+    // Both cuts project onto the start of the one chord, but the stretch between them is longer than a dash; the
+    // second window runs on from the subpath before into the bend.
+    const path = pathFromD('M-50 60 L50 60 M0 0 Q-20 20 100 0');
+    const table = pathLengthTable(path);
+    const at = (t: number) => ({ length: lengthAtCurve(table, { run: 1, segment: 0, t }) });
+    const none = { start: 0, end: 0 };
+    for (const cap of ['butt', 'round'] as const) {
+      const stroke: Stroke = { ...BASE, width: 2, cap, dash: [1, 20] };
+      for (const trim of [{ start: at(0.02), end: at(0.12) }, { start: 0.2, end: at(0.12) }]) {
+        expect(disagreements(path, stroke, trim, none, 30), `${cap} ${JSON.stringify(trim)}`).toEqual([]);
+      }
     }
   });
 

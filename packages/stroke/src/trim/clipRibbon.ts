@@ -66,6 +66,9 @@ export interface ClipRibbon {
   /** The metric the ribbon was built in, whose space each subpath's `pieces`, `style`, the
    *  insets and every length are in; the mesh is mapped back out to world. */
   metric?: StrokeMetric;
+  /** What the ribbon was dashed with, for a piece a cut end builds anew: the stroke's pattern and
+   *  `dashOffset`, and the length the solid-dash decision read. Absent for an undashed stroke. */
+  dash?: { pattern: readonly number[]; offset: number | undefined; length: number };
 }
 
 /** How {@link clipRibbon} builds a ribbon. */
@@ -106,6 +109,7 @@ export function clipRibbon(
   if (!strokeIn) return ribbon;
   const metric = opts.metric;
   const dashLength = stroke.dash === undefined ? undefined : untrimmedWorldLength(polylines, si, ei);
+  if (stroke.dash !== undefined) ribbon.dash = { pattern: stroke.dash, offset: stroke.dashOffset, length: dashLength! };
   const dash = (pls: MeasuredPolyline[]) => dashPolylines(pls, stroke.dash, undefined, dashLength, stroke.dashOffset);
   const out: RibbonOut = { verts: [], idx: [], anchorA: [], anchorB: [], anchorT: [], lengths: [] };
   const trim: number[] = [];

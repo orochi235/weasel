@@ -3,7 +3,7 @@ import {
   anchorParamsBetween, type Mesh, polylineAnchors, polylineAtCurve, type Polyline, type PolylinePlace, trimPolyline,
 } from '@weasel-js/geom/tessellate';
 import type { StrokeTrim } from '@weasel-js/paint';
-import type { MeasuredPolyline } from '../tessellate/dash';
+import { dashPolylines, type MeasuredPolyline } from '../tessellate/dash';
 import { expandPolyline, type RibbonOut, type RibbonStyle } from '../tessellate/expandPolyline';
 import { emitCap, makeSeg, stepAt } from '../tessellate/ribbon';
 import { ribbonMesh } from '../tessellate/stroke';
@@ -104,7 +104,7 @@ export function clipWindow(ribbon: ClipRibbon, path: Path, trim: StrokeTrim | un
     from = float32Past(from + seam, true);
   }
   if (cutsTail) {
-    if (hi <= EPS) drawShort(tail, null, end, hi);
+    if (hi <= EPS) drawShort(tail, null, end, 0);
     drawSpan(tail, ribbon.style, tailFrom, to, false, true, out);
     to = float32Past(to - seam, false);
   }
@@ -208,18 +208,18 @@ function inSpan(p0: number, p1: number, a: number, b: number, capA: boolean, cap
   return (capA && Math.abs(p0 - a) <= EPS) || (capB && Math.abs(p1 - b) <= EPS);
 }
 
-/** Draw `stretch`, a world piece `sub`'s window starts at length `s` for, where the ribbon is not in a dash's gap. */
+/** Draw `stretch`, a world piece starting at length `s` along `sub`, inset and dashed as `tessellateStroke` draws
+ *  the same run: its pattern `s` in, as a run cut there starts. */
 function drawStretch(
   sub: ClipSubpath, stretch: Polyline | null, s: number, ribbon: ClipRibbon, out: RibbonOut,
 ): void {
   if (!stretch) return;
   if (ribbon.metric) polylineIntoMetric(stretch, ribbon.metric);
-  const { closed } = sub.polyline;
-  const run = closed ? stretch : trimPolyline(stretch, ribbon.startInset, ribbon.endInset);
-  // The insets hold the pieces off an open subpath's ends, which the stretch may be at.
-  const at = closed ? s : Math.min(Math.max(s, ribbon.startInset), sub.length - ribbon.endInset);
-  const inked = sub.pieces.some(({ lengths: L }) => L![0] - EPS <= at && at <= L![L!.length - 1] + EPS);
-  if (run && inked) expandPolyline(run, ribbon.style, out);
+  const run = sub.polyline.closed ? stretch : trimPolyline(stretch, ribbon.startInset, ribbon.endInset);
+  if (!run) return;
+  const { dash } = ribbon;
+  const pieces = dash ? dashPolylines([run], dash.pattern, [s], dash.length, dash.offset) : [run];
+  for (const piece of pieces) expandPolyline(piece, ribbon.style, out);
 }
 
 /** The index of the first piece whose lengths reach `s`, within rounding: the first {@link inSpan} can take. */
