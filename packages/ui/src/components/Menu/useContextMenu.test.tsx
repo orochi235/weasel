@@ -107,3 +107,23 @@ it('recognizes a keyboard context menu from an iframe trigger with the host in t
     frame.remove();
   }
 });
+
+function PortalRow() {
+  useAction(del);
+  useMenus(MENUS);
+  const { ref, onContextMenu } = useContextMenu('row');
+  return (
+    <div ref={ref} onContextMenu={onContextMenu}>
+      <button type="button">bar button</button>
+      {createPortal(<input aria-label="Radius" />, document.body)}
+    </div>
+  );
+}
+
+it('opens nothing, and leaves the native menu, for a contextmenu React bubbles up from a portal', () => {
+  render(<ActionsProvider><PortalRow /><ContextMenuHost /></ActionsProvider>);
+  expect(fireEvent.contextMenu(screen.getByRole('textbox', { name: 'Radius' }))).toBe(true);
+  expect(screen.queryByRole('menu')).toBeNull();
+  expect(fireEvent.contextMenu(screen.getByRole('button', { name: 'bar button' }))).toBe(false);
+  expect(screen.getByRole('menuitem', { name: 'Delete' })).toBeTruthy();
+});
