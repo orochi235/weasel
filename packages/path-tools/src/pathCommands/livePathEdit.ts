@@ -1,10 +1,24 @@
 import type { Action, InvocationCtx } from '@weasel-js/routing';
 import { ActionDisabledReason, defineAction, resolveParams } from '@weasel-js/routing';
-import type { PolygonPath } from '@weasel-js/geom';
+import type { PointOrigin, PolygonPath } from '@weasel-js/geom';
 import type { PrefGroup, PrefNumber } from '@weasel-js/prefs-schema';
 import type { Op } from '@weasel-js/core';
 import { commitOps, type PathNode, pathOperationTags, operandPathNodes, withPath } from '@weasel-js/core';
 import { getOwn, isFiniteNumber } from '@weasel-js/registry';
+
+/** New geometry for a node, with where each of its points came from on the node's own path
+ *  (`editAnchorSetTracked`), which `anchorData` carries per-anchor data by. */
+export interface TrackedPathEdit {
+  path: PolygonPath;
+  origins: readonly (PointOrigin | null)[];
+}
+
+/** One node a live path command is editing: its new path, and that path's origins where `edit` gave them. */
+export interface LivePathEdit {
+  node: PathNode;
+  path: PolygonPath;
+  origins?: readonly (PointOrigin | null)[];
+}
 
 /** What one live path command does with its parameter, reading params `P`. */
 export interface LivePathEditSpec<P = Record<string, unknown>> {
@@ -18,22 +32,23 @@ export interface LivePathEditSpec<P = Record<string, unknown>> {
   /** The geometry `node` takes at `value`, or null for none. `params` is
    *  every param the edit was last given, for a command that reads more than
    *  `param`. */
-  edit(node: PathNode, value: number, params: Readonly<Partial<P>>): PolygonPath | null;
+  edit(node: PathNode, value: number, params: Readonly<Partial<P>>): PolygonPath | TrackedPathEdit | null;
   /** The ops committing `next`, made at `value`, for the edited nodes. */
-  commit(deps: InvocationCtx['deps'], next: ReadonlyMap<string, { node: PathNode; path: PolygonPath }>, value: number): Op[];
+  commit(deps: InvocationCtx['deps'], next: ReadonlyMap<string, LivePathEdit>, value: number): Op[];
   /** Ids to select after the commit; the selection stands when absent. */
   selectAfter?(ops: Op[]): string[];
   /** Whether the preview draws over the source, which stays in view. */
   overlaysSource?: boolean;
   /** The per-anchor fields (widths, colors) `node` carries onto `path`, laid over the preview's data; a
-   *  command's `commit` lays the same over its own. Absent, the preview drops any that no longer fit. */
-  anchorData?(node: PathNode, path: PolygonPath): Record<string, unknown>;
+   *  command's `commit` lays the same over its own. `origins` is what `edit` answered beside the path. Absent, the
+   *  preview drops any that no longer fit. */
+  anchorData?(node: PathNode, path: PolygonPath, origins?: readonly (PointOrigin | null)[]): Record<string, unknown>;
 }
 
 /** `node` storing `path` as `spec` previews it: its `anchorData` laid over what `withPath` makes. */
-function previewShape(spec: Pick<LivePathEditSpec, 'anchorData'>, node: PathNode, path: PolygonPath) {
+function previewShape(spec: Pick<LivePathEditSpec, 'anchorData'>, { node, path, origins }: LivePathEdit) {
   const shape = withPath(node, path);
-  const carried = shape && spec.anchorData?.(node, path);
+  const carried = shape && spec.anchorData?.(node, path, origins);
   return shape && carried && Object.keys(carried).length > 0 ? { pose: shape.pose, data: { ...(shape.data as object), ...carried } } : shape;
 }
 
@@ -77,20 +92,20 @@ export function createLivePathEditAction<P = Record<string, unknown>>(spec: Live
         const none: Partial<P> = {};
         let params: Readonly<Partial<P>> = { ...none, ...given, ...ctx.params };
         let value = read(ctx.params) ?? read(given) ?? initial;
-        type Entry = { node: PathNode; path: PolygonPath; shape?: ReturnType<typeof withPath> };
+        type Entry = LivePathEdit & { shape?: ReturnType<typeof withPath> };
         let current = new Map<string, Entry>();
         const recompute = () => {
           current = new Map();
           for (const node of nodes) {
-            const path = spec.edit(node, value, params);
-            if (path) current.set(node.id, { node, path });
+            const next = spec.edit(node, value, params);
+            if (next) current.set(node.id, { node, ...('origins' in next ? { path: next.path, origins: next.origins } : { path: next }) });
           }
         };
         recompute();
         const shapeOf = (id: string) => {
           const entry = current.get(id);
           if (!entry) return null;
-          if (entry.shape === undefined) entry.shape = previewShape(spec, entry.node, entry.path);
+          if (entry.shape === undefined) entry.shape = previewShape(spec, entry);
           return entry.shape;
         };
         const commit = (): void => {

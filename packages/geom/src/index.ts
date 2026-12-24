@@ -125,7 +125,7 @@ export { easeLength, extensionPieces, type ExtensionPiece } from './paths/pathEn
 export { cubicPointAt, splitCubicPoints, type Point } from './paths/cubicMath';
 export { fitCubicThroughDeletion } from './paths/spanFit';
 export { schneiderFit, fitCubicWithTangents } from './paths/schneiderFit';
-export { simplifyPath, simplifySpan, simplifySubpath, type SimplifyPathOptions } from './paths/simplifyPath';
+export { simplifyPath, simplifyPathTracked, simplifySpan, simplifySubpath, type SimplifyPathOptions } from './paths/simplifyPath';
 export { growRegion, type GrowRegionOptions } from './paths/growRegion';
 export { mergeRegion, type MergeRegionOptions } from './paths/mergeRegion';
 export { simplifyAnchorsAt } from './paths/simplifyAnchors';
