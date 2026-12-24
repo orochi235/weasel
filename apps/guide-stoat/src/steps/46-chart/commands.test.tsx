@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 import {
-  HOME_VIEW, WeaselProvider, dynamicActionId, encodeSceneDocument, useActionsRegistry, type View,
+  HOME_VIEW, WeaselProvider, dynamicActionId, encodeSceneDocument, pageRunOf, useActionsRegistry, type View,
 } from '@weasel-js/core';
 import { usePages, type DocPages } from '@weasel-js/editor';
 import { useCommands } from './commands';
@@ -135,4 +135,18 @@ it('refuses Fit page in a document with no pages', () => {
   const { enabled, run } = paged(createBlankScene());
   expect(enabled('stoat.fitPage')).toBe('There are no pages');
   expect(run('stoat.fitPage')).toBe(false);
+});
+
+it.each<[string, string, (scene: ReturnType<typeof createFirstScene>) => void]>([
+  ['the page', 'The page is locked', (scene) => scene.setLocked(ID.page1, true)],
+  ['the page run', 'The page is locked', (scene) => scene.setLocked(pageRunOf(scene)!, true)],
+  ['the boxes layer', 'The boxes layer is locked', (scene) => scene.setLayerLocked('boxes', true)],
+])('refuses to add a chart while %s is locked, and still exports', (_, reason, lock) => {
+  const { scene, enabled, run } = paged();
+  act(() => lock(scene));
+  const before = scene.getVersion();
+  expect(enabled('stoat.addChart')).toBe(reason);
+  expect(run('stoat.addChart')).toBe(false);
+  expect(scene.getVersion()).toBe(before);
+  expect(enabled('stoat.export.svg')).toBe(true);
 });

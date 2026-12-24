@@ -214,8 +214,8 @@ on, has none, and Stoat's boxes are placed by hand or by a lane's layout.
 
 ## The example
 
-Add chart is a command (Chapter 28), enabled while a page is in view, and a row in the Edit menu and in the menu on
-the empty canvas:
+Add chart is a command (Chapter 28), enabled while a page is in view and neither that page nor the boxes layer is
+locked, and a row in the Edit menu and in the menu on the empty canvas:
 
 ```ts
 --8<-- "stoat/src/steps/46-chart/commands.ts:add-chart-command"

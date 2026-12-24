@@ -3,7 +3,7 @@ import { HOME_VIEW, useCommand, zoomAt, type NodeId, type PlacedPage, type Scene
 import { downloadExport, useNewCommand, useOpenCommand, useSaveCommand, type DocPages } from '@weasel-js/editor';
 import { icon } from '../../icons.gen';
 import { CANVAS, type StoatLayer } from './Stoat';
-import { addChart } from './chart';
+import { addChart, canAddChart } from './chart';
 import { loadFirstDocument } from './document';
 import type { StoatData } from './drawBox';
 import { recolor } from './edits';
@@ -77,7 +77,7 @@ export function useCommands({ scene, onView, pages, group, report, onDocument }:
   // A chart in the middle of the page in view: its root, holding the spec, and the marks under it, in one entry.
   useCommand('stoat.addChart', 'Add chart', () => {
     if (inView) addChart(scene, inView);
-  }, { enabled: hasPageInView });
+  }, { enabled: () => (inView ? canAddChart(scene, inView) : hasPageInView()) });
   // --8<-- [end:add-chart-command]
   // The zoom commands zoom about the canvas's center.
   const zoomBy = (factor: number) => onView((view) => (

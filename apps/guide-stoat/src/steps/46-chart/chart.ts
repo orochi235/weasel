@@ -56,6 +56,15 @@ function stoatSpecOf(spec: PlotSpec<StoatLayer>): AddNodeSpec<StoatData, StoatLa
   return { id, kind, layer, parent, pose, data };
 }
 
+/** Whether a chart can go on `page`, or why not. A page ignores a lock on the layer it sits on, so the boxes layer, which
+ *  the chart goes on, is asked about apart. */
+export function canAddChart(scene: StoatScene, page: PlacedPage): true | string {
+  const node = pageNodeOf(scene, page.id);
+  if (node === null) return 'The page is gone';
+  if (scene.isLocked(node)) return 'The page is locked';
+  return !scene.layers.some((layer) => layer.id === 'boxes' && layer.locked) || 'The boxes layer is locked';
+}
+
 // --8<-- [start:add-chart]
 /**
  * Adds a chart to the middle of `page`, as one undo entry, and answers its root's id, or `null` when the scene has no
