@@ -67,7 +67,9 @@ function RigTools() {
 
   const rig = useRigNode({ scene, node: RIG, painting: state });
   useEffect(() => {
-    rig.pose(Object.fromEntries(rig.skeleton.joints.slice(1).map((j) => [j.name, { rotation: -bend }])));
+    // Every root keeps its bind rotation, the first or one drawn later; the bend turns the joints under them.
+    const bent = rig.skeleton.joints.filter((j) => j.parent !== null);
+    rig.pose(Object.fromEntries(bent.map((j) => [j.name, { rotation: -bend }])));
   }, [rig, bend]);
 
   const reweigh = () => {
