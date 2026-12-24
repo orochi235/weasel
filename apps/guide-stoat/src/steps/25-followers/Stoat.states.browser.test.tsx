@@ -171,3 +171,19 @@ it('keeps the log and the sidebar their height in a short frame, and scrolls to 
   app.scrollTop = app.scrollHeight;
   expect(log.getBoundingClientRect().bottom).toBeLessThanOrEqual(app.getBoundingClientRect().bottom);
 });
+
+it.each<[string, Mods]>([
+  ['Shift', { shiftKey: true }], ['Alt', { altKey: true }], ['Ctrl', { ctrlKey: true }], ['Meta', { metaKey: true }],
+])('takes a press on a connection handle with %s held: a click links nothing, and a drag links', async (_key, mods) => {
+  const warn = vi.spyOn(console, 'warn');
+  const { view, canvas, click, drag, selectStart, entries } = await atHome();
+  await selectStart();
+  const before = entries();
+  click(canvas, ON_HANDLE, mods);
+  const log = view.getByRole('list', { name: 'Dispatches from the active canvas' });
+  await expect.poll(() => log.textContent).toContain('stoat.connect.grab');
+  expect(entries()).toEqual(before);
+  drag(canvas, ON_HANDLE, WORK_CENTER, mods);
+  await expect.poll(entries).toEqual([...before, 'Connect']);
+  expect(warn.mock.calls.flat().filter((text) => String(text).includes('exclusive claim'))).toEqual([]);
+});
