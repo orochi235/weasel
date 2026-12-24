@@ -19,16 +19,15 @@
   color: var(--wzl-fg);
 }
 
-/* The caption is positioned against this box, and clipped with the canvas when the page's corner leaves it. */
+/* The canvas fills this box, 560 by 320 where there is room for it and narrower where there is not. The caption is
+   positioned against it, and clipped with the canvas when the page's corner leaves it: `clip`, so nothing scrolls it. */
 .stoat-stage {
   position: relative;
   flex-shrink: 0;
-  align-self: flex-start;
-  width: max-content;
-  max-width: 100%;
-  /* The room the canvas leaves goes after it, so the sidebar sits at the right edge and its seam moves as it widens. */
-  margin-inline-end: auto;
-  overflow: auto;
+  width: 100%;
+  max-width: 560px;
+  height: 320px;
+  overflow: clip;
 }
 
 /* Stoat has no host around its canvas, so the canvas is the workspace: the theme's stripes where the page is not. */
@@ -82,7 +81,8 @@
   padding-inline-start: calc(var(--wzl-space-4) + var(--stoat-depth) * var(--wzl-space-7));
 }
 
-/* The canvas, with the gesture log under it, no wider than the canvas. The log takes the height the canvas leaves. */
+/* The canvas, with the gesture log under it. The log takes the height the canvas leaves. The room the column leaves
+   goes after the canvas, so the sidebar sits at the right edge and its seam moves as it widens. */
 .stoat-main {
   display: flex;
   flex-direction: column;

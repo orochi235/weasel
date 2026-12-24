@@ -1,7 +1,7 @@
 import { useElementSize } from '@weasel-js/routing/react';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
-  HOME_VIEW, SceneCanvas, WeaselProvider, asNodeId, createPagesLayer, defaultCommitAdapter, defineAction, fitViewToPage, nodeShapesOf,
+  SceneCanvas, WeaselProvider, asNodeId, createPagesLayer, defaultCommitAdapter, defineAction, nodeShapesOf,
   useAction, useDepSource, useScene, type AddNodeSpec, type NodeId, type Paint, type PlacedPage, type SceneCanvasApi,
 } from '@weasel-js/core';
 import { useSelection } from '@weasel-js/editing';
@@ -18,7 +18,7 @@ import { SidebarPanel } from '@weasel-js/ui/components/SidebarPanel';
 import { Slider } from '@weasel-js/ui/components/Slider';
 import { kitIcons } from '@weasel-js/ui-canvas/kit-icons';
 import { ActionButton } from './ActionButton';
-import { useCommands } from './commands';
+import { useCommands, useOpeningFit } from './commands';
 import { BOX_PAINTER, GROUP_BORDER, GROUP_FACTORIES, LABEL_PAINTER, type StoatData } from './drawBox';
 import { BOX_COLORS, addBox, canAddBox, canSetBoxColor, colorIndexOf, setBoxColor } from './edits';
 import { GestureLog } from './GestureLog';
@@ -31,8 +31,6 @@ import { SelectionList, listedOf } from './SelectionList';
 import { TreePanel } from './TreePanel';
 import './Stoat.css';
 
-/** The canvas's size in CSS pixels. */
-export const CANVAS = { width: 560, height: 320 };
 /** The page: a sheet 600 by 300 world units, its top-left corner at the world origin. */
 export const PAGE: PlacedPage = { id: 'page-1', index: 0, x: 0, y: 0, width: 600, height: 300 };
 /** How far the view may pan: the page with 200 world units around it. */
@@ -45,8 +43,6 @@ const DONE_FILL: Paint = {
   stops: [{ offset: 0, color: '#fdd0a2' }, { offset: 1, color: '#fd8d3c' }],
   units: 'bounds',
 };
-/** The view that shows the whole page. */
-const FIT = fitViewToPage(PAGE, CANVAS, HOME_VIEW) ?? HOME_VIEW;
 
 const pageLayer = createPagesLayer([PAGE], { fill: '#ffffff' });
 /** The document value holding the grid's spacing in world units. It saves with the file and undoes with the rest. */
@@ -142,6 +138,7 @@ function StoatEditor() {
   useDepSource('stoat.color', () => paintColor);
   useAction(paintAction);
   const [canvas, setCanvas] = useState<SceneCanvasApi | null>(null);
+  useOpeningFit(canvas);
   // The rest of Stoat's commands: saving and opening, zooming, fitting, recoloring, and moving the group, each an
   // action. Open reports what it did to the status line.
   useCommands({ scene, canvas, group: ID.group, report: setFileStatus, onLoaded });
@@ -244,13 +241,10 @@ function StoatEditor() {
             <SceneCanvas
               ref={setCanvas}
               className="stoat-workspace"
-              width={CANVAS.width}
-              height={CANVAS.height}
               scene={scene}
               selection={selection}
               features={FEATURES}
               insertNodeFactories={GROUP_FACTORIES}
-              defaultView={FIT}
               viewBounds={PAN_LIMIT}
               layers={{
                 grid: { layer: gridLayer },
