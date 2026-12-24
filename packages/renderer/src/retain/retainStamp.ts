@@ -6,7 +6,6 @@ import { compositeProgramId } from '../effects/composite';
 import { bitmapNameGeneration } from '../images/bitmapNames';
 import { paintDrawKindRegistry, paintLoaderGeneration } from '../paintKinds';
 import { programSourceRegistry } from '../shaders/registerProgram';
-import { imageLoadGeneration } from '../textures/imageLoadGeneration';
 import { retryFailedTextures, textureRegistry } from '../textures/registerTexture';
 
 /** What every retained surface depends on beyond its key, as `RetainedSurfaces.beginFrame` takes it: the registries
@@ -16,7 +15,7 @@ export function retainStampFor(own: readonly unknown[]): unknown[] {
   compositeProgramId();
   // Before the registry's version is read, so a tile that lands now redraws what lacks it this frame.
   retryFailedTextures();
-  return [glyphGeneration(), textEngineGeneration(), textureRegistry.getVersion(), imageLoadGeneration(),
+  return [glyphGeneration(), textEngineGeneration(), textureRegistry.getVersion(),
     paintDrawKindRegistry.getVersion(), paintLoaderGeneration(), defaultOpenFill(),
     markerGeneration(), programSourceRegistry.getVersion(), bitmapNameGeneration(), ...own];
 }

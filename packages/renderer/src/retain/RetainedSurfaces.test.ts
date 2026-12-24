@@ -9,6 +9,7 @@ import { mat3, pathFromD } from '@weasel-js/geom';
 import { createGLRecorder } from '../testing/glRecorder';
 import { webglDevice } from '../gpu/webgl/WebGLDevice';
 import { RetainedSurfaces } from './RetainedSurfaces';
+import { RetainedSources } from './RetainedSources';
 import type { RetainedKey } from './retainedKey';
 import { contentBounds } from './contentBounds';
 import type { DrawCommand } from '../DrawCommand';
@@ -226,7 +227,9 @@ describe('RetainedSurfaces, bitmaps a surface was drawn from', () => {
     const k = key();
     const bitmap = { width: 8, height: 8 };
     store.beginFrame([]);
-    store.reserve('a', W, H, { x: 0, y: 0, width: 8, height: 8 })!.commit(k, { bitmaps: new Set([bitmap as ImageBitmap]), registered: new Set() });
+    const sources = new RetainedSources();
+    sources.addBitmap(bitmap as ImageBitmap);
+    store.reserve('a', W, H, { x: 0, y: 0, width: 8, height: 8 })!.commit(k, sources);
     store.endFrame();
     store.beginFrame([]);
     expect(store.lookup('a', W, H, k)).toMatchObject({ kind: 'kept' });
