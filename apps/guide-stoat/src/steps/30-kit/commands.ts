@@ -4,12 +4,12 @@ import {
   type NodeId, type PlacedPage, type Scene, type SceneCanvasApi,
 } from '@weasel-js/core';
 import { icon } from '../../icons.gen';
-import { CANVAS, type StoatLayer } from './Stoat';
+import type { StoatLayer } from './Stoat';
 import { PAGE_SIZE } from './document';
 import type { StoatData } from './drawBox';
 import { recolor } from './edits';
 import { openFromFile, saveToFile } from './file';
-import { shownPage, viewForPage } from './pages';
+import { shownPage, sizeOf, viewForPage } from './pages';
 
 /** How far the zoom commands may zoom: 25% to 400%. */
 const ZOOM_LIMITS = { min: 0.25, max: 4 };
@@ -32,13 +32,17 @@ interface CommandsOf {
  *  holds a click handler. One with a glyph is drawn by it on the toolbar. */
 function commandsOf({ scene, canvas, pages, group, report }: CommandsOf): Action[] {
   // The zoom commands zoom about the canvas's center.
-  const zoomBy = (factor: number) => canvas?.setView((view) => (
-    zoomAt(view, { x: CANVAS.width / 2, y: CANVAS.height / 2 }, factor, ZOOM_LIMITS)
-  ));
+  const zoomBy = (factor: number) => {
+    if (!canvas) return;
+    const { width, height } = sizeOf(canvas);
+    canvas.setView((view) => zoomAt(view, { x: width / 2, y: height / 2 }, factor, ZOOM_LIMITS));
+  };
   // Fits a page chosen from the one the canvas shows most of: that page itself, or the next in page order.
-  const show = (pick: (shown: PlacedPage | null) => PlacedPage | null) => canvas?.setView(
-    (view) => viewForPage(pick(shownPage(pages, view, CANVAS)), CANVAS, view),
-  );
+  const show = (pick: (shown: PlacedPage | null) => PlacedPage | null) => {
+    if (!canvas) return;
+    const size = sizeOf(canvas);
+    canvas.setView((view) => viewForPage(pick(shownPage(pages, view, size)), size, view));
+  };
   // One write to the group's pose moves or turns everything in it. Ungrouping it removes the group and locking it
   // freezes it, and these refuse.
   const canPoseGroup = () => {
