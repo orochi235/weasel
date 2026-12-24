@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { boundsOfPath } from '@weasel-js/core';
 import { parseSvg } from './parse';
-import type { SvgNode, SvgPathNode, SvgTextNode } from './types';
+import type { SvgGroupNode, SvgNode, SvgPathNode, SvgTextNode } from './types';
 
 const NS = 'xmlns="http://www.w3.org/2000/svg"';
 const read = (body: string, root = '') => parseSvg(`<svg ${NS} viewBox="0 0 100 100"${root}>${body}</svg>`);
@@ -102,6 +102,34 @@ describe('shorthands and longhands', () => {
     expect(under('style="white-space:inherit" xml:space="default"')).toBe('a  b');
     expect(under('style="white-space:unset" xml:space="default"')).toBe('a  b');
     expect(text('tab-size:4')).toMatchObject({ tabSize: 4 });
+  });
+});
+
+describe('the white-space shorthand', () => {
+  const textOf = (own: string, around = '') => parseSvg(
+    `<svg xmlns="http://www.w3.org/2000/svg"><g style="${around}"><text y="9" style="${own}">a  b</text></g></svg>`,
+  );
+  const read = (own: string, around?: string): string => {
+    const g = textOf(own, around).nodes[0] as SvgGroupNode;
+    return (g.children[0] as SvgTextNode).text;
+  };
+
+  it('is read as a collapse word and a wrap word, in either order', () => {
+    for (const v of ['preserve nowrap', 'NOWRAP  preserve', 'break-spaces wrap', 'preserve-spaces']) expect(read(`white-space:${v}`), v).toBe('a  b');
+    for (const v of ['collapse wrap', 'nowrap', 'preserve-breaks nowrap']) expect(read(`white-space:${v}`), v).toBe('a b');
+    expect(read('', 'white-space:preserve nowrap')).toBe('a  b');
+  });
+
+  it('is ignored where CSS rejects it', () => {
+    for (const v of ['pre nowrap', 'preserve preserve', 'wrap nowrap']) {
+      expect(read(`white-space:${v}`), v).toBe('a b');
+      expect(read(`white-space:${v}`, 'white-space:pre'), v).toBe('a  b');
+    }
+  });
+
+  it('says what it does not keep apart', () => {
+    expect(textOf('white-space:preserve-breaks nowrap').warnings).toEqual([expect.stringMatching(/line breaks fold to spaces/)]);
+    expect(textOf('white-space:preserve-spaces').warnings).toEqual([expect.stringMatching(/line breaks and tabs are kept/)]);
   });
 });
 

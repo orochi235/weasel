@@ -77,6 +77,21 @@ describe('serializeCssAnimatedSvg', () => {
     expect(keyframes(out, 'a-visibility')).toContain('100% { visibility: hidden }');
   });
 
+  it.each([
+    ['fractions', { start: 0, end: 1 }], ['no edges', {}], ['lengths', { end: { length: 500 } }], ['anchor pace', { start: 0, end: 1, pace: 'anchor' }],
+  ])('morphs a filled path whose trim, given by %s, covers all of it', (_, trim) => {
+    const warnings: string[] = [];
+    const node = {
+      ...path('a', 'M0 0 L50 0 L50 50 Z'), fill: { kind: 'solid', color: '#f00' },
+      stroke: { paint: { kind: 'solid', color: '#000' }, width: 2, dash: [4, 2], trim },
+    } as SvgNode;
+    const clip = clipOf({ 'a.d': [{ t: 0, value: 'M0 0L50 0L50 50Z' }, { t: 1000, value: 'M0 0L90 0L50 50Z' }] });
+    const out = serializeCssAnimatedSvg([node], clip, { onWarn: (m) => warnings.push(m) });
+    expect(warnings).toEqual([]);
+    expect(out.match(/<path /g)).toHaveLength(1);
+    expect(keyframes(out, 'a-d')).toContain('L90 0');
+  });
+
   it('skips with a warning a trim on a stroke with markers, which a dash does not reach', () => {
     const warnings: string[] = [];
     const node = { ...path('a'), stroke: { paint: { kind: 'solid', color: '#000' }, width: 2, markerMid: 'dot' } } as SvgNode;

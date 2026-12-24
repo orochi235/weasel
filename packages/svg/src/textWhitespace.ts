@@ -28,6 +28,15 @@ export function preservesSpace(el: Element): boolean {
   return false;
 }
 
+/** Whether `ch` is white space SVG's default handling folds: a no-break or other Unicode space is a glyph like any other. */
+const isCollapsible = (ch: string): boolean => ch === ' ' || ch === '\n' || ch === '\t' || ch === '\r';
+
+/** Whether `text` holds a character other than the white space SVG folds. */
+export const holdsGlyphs = (text: string): boolean => /[^ \n\t\r]/.test(text);
+
+/** Whether `text` has white space SVG's default handling would drop or fold. */
+export const hasFoldedSpace = (text: string): boolean => /^[ \n\t\r]|[ \n\t\r]$|[ \n\t\r]{2}|[\n\t\r]/.test(text);
+
 /**
  * The characters of a text's content SVG's default whitespace handling keeps,
  * counted in document order as `collapseRunWhitespace` keeps them: white space
@@ -47,7 +56,7 @@ export class KeptChars {
     }
     let kept = 0;
     for (const ch of text) {
-      const space = ch === ' ' || ch === '\n' || ch === '\t' || ch === '\r';
+      const space = isCollapsible(ch);
       if (space && this.afterSpace) continue;
       kept++;
       this.afterSpace = space;
@@ -66,6 +75,20 @@ type Marked = StyledRun & { [PRESERVED]?: true };
 
 /** `run` marked as read under `xml:space="preserve"`, which {@link collapseRunWhitespace} leaves as it is. */
 export const preservedRun = (run: StyledRun): StyledRun => ({ ...run, [PRESERVED]: true }) as Marked;
+
+/**
+ * `runs`, a text's in order, with one whose characters SVG's white space handling drops all of left with no text, so
+ * its tspan positions nothing: white space after white space, or opening or ending the text.
+ */
+export function droppedEmptied(runs: readonly StyledRun[]): StyledRun[] {
+  const kept = new KeptChars(false);
+  const preserved = (run: StyledRun): boolean => (run as Marked)[PRESERVED] === true;
+  const out = runs.map((run) => (kept.take(run.text, preserved(run)) === 0 ? { ...run, text: '' } : run));
+  let last = out.length - 1;
+  while (last >= 0 && out[last]!.text === '') last--;
+  if (last >= 0 && !preserved(out[last]!) && !holdsGlyphs(out[last]!.text)) out[last] = { ...out[last]!, text: '' };
+  return out;
+}
 
 /**
  * Apply SVG's default whitespace handling to a `<text>` element's runs, in

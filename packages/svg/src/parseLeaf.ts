@@ -125,9 +125,8 @@ function parseShape(
   const opacity = ownOf(el, 'shape', 'opacity');
   if (evenodd && path.kind === 'polygon') path = { ...path, fillRule: 'evenodd' };
   noteShape(el, tag, () => shapeGeometry(el, tag, quiet, fontSizeOf(leafStyle)), baked, evenodd, frame !== undefined);
-  const node: SvgPathNode = { kind: 'path', path, fill, ...(stroke ? { stroke } : {}), ...(unbaked ? { unbaked } : {}), ...(frame ? { frame } : {}) };
+  const node: SvgPathNode = { kind: 'path', path, fill, ...(stroke ? { stroke } : {}), ...(unbaked ? { unbaked } : {}), ...(frame ? { frame } : rotation != null ? { rotation } : {}) };
   if (opacity != null) node.opacity = opacity;
-  if (rotation != null) node.rotation = rotation;
   Object.assign(node, inheritsFrom(el, from, leafStyle, { ...leafBakeOf(baked === ctm ? IDENTITY_MATRIX : localTransform, fill, stroke), nonScaling, ownDashes: ownStroke !== readOne }));
   // Lines are stroke-only by SVG convention; force fill=none if neither the
   // line nor an ancestor group specifies a fill.

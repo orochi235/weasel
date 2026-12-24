@@ -19,9 +19,30 @@ export function breaksIn(text: string): string[] {
   return text.match(HARD_BREAKS) ?? [];
 }
 
-/** `text` cut at its hard breaks: its lines, and the break between each pair. */
-export function splitAtBreaks(text: string): { lines: string[]; breaks: string[] } {
-  return { lines: text.split(HARD_BREAKS), breaks: breaksIn(text) };
+/** `pieces` of one text, each cut at the text's hard breaks: its lines, and the break between each pair. A break
+ *  spanning pieces, as a CR LF can, goes with the one it starts in. */
+export function splitAtBreaks(pieces: readonly string[]): { lines: string[]; breaks: string[] }[] {
+  const text = pieces.join('');
+  const found = [...text.matchAll(HARD_BREAKS)];
+  let next = 0;
+  let start = 0;
+  /** Where the text after the last break taken starts. */
+  let from = 0;
+  return pieces.map((piece) => {
+    const end = start + piece.length;
+    const lines: string[] = [];
+    const breaks: string[] = [];
+    from = Math.max(from, start);
+    for (; next < found.length && found[next]!.index < end; next++) {
+      const { index, 0: sep } = found[next]!;
+      lines.push(text.slice(from, index));
+      breaks.push(sep);
+      from = index + sep.length;
+    }
+    lines.push(text.slice(from, end));
+    start = end;
+    return { lines, breaks };
+  });
 }
 
 /** The attribute naming `breaks`, or none where each is `\n`, which a reader takes by default. */

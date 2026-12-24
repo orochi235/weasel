@@ -7,15 +7,15 @@
  * `css:<schema>|<schema>…`, says how to read them, so the numbers lerp as a clip's keys do.
  */
 import { multiply, type Affine } from '@weasel-js/geom';
-import { decoded, encoded, matrixOfList, neutralOf, schemaOf, widthOf, type TransformFn } from './cssTransformList';
+import { decoded, encoded, isSchema, matrixOfList, neutralOf, schemaOf, widthOf, type TransformFn } from './cssTransformList';
 
 const PREFIX = 'css:';
 const IDENTITY: Affine = [1, 0, 0, 1, 0, 0];
 
-/** Whether a transform target's type is one of these. */
-export const isCssTransformType = (type: string): boolean => type.startsWith(PREFIX);
-
 const schemasOf = (type: string): string[] => type.slice(PREFIX.length).split('|');
+
+/** Whether a transform target's type is one of these. */
+export const isCssTransformType = (type: string): boolean => type.startsWith(PREFIX) && schemasOf(type).every(isSchema);
 
 /** The matrix a value of `type` stands for. */
 export function cssTransformMatrix(type: string, v: readonly number[]): Affine {

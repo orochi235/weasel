@@ -27,7 +27,7 @@ function write(nodes: SvgNode[], clip: Clip = still): Swept {
 }
 
 const line: Plain<SvgPathNode> = { id: 'a', path: pathFromD('M0 0 L50 0 L50 20'), fill: { kind: 'none' }, stroke: { paint: red, width: 2 } };
-const asPath = (node: Plain<SvgPathNode>): SvgNode => ({ kind: 'path', ...node });
+const asPath = (node: Plain<SvgPathNode>): SvgNode => ({ kind: 'path', ...node }) as SvgPathNode;
 const sweep = <T extends object>(table: Coverage<T>, base: T, samples: Samples<T>, run: (item: T) => Swept) =>
   expect(sweepCoverage({ base, table, samples, write: run })).toEqual([]);
 

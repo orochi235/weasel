@@ -9,6 +9,7 @@ import { readFirstLength } from './lengths';
 import { trimNumber } from './transform';
 import { escapeText } from '@weasel-js/registry';
 import { breaksAttrs, splitAtBreaks } from './hardBreaks';
+import { holdsGlyphs } from './textWhitespace';
 
 /**
  * How many lines a line-opening `<tspan>` steps down. A browser skips the
@@ -66,14 +67,15 @@ export function linesXml(
     `<tspan${attrs.map((a) => ` ${a}`).join('')}>${escapeText(text)}</tspan>`;
   const lineAttrs = (): string[] => {
     if (pending === 0) return [];
-    // A count past what the reader holds steps down in empty tspans first, each stating its share.
+    const dy = trimNumber(pending * pitch + (wrote ? 0 : lead));
+    // A count past what the reader holds goes on empty tspans first, each stating its share. A browser skips
+    // their `dy`, so the whole distance goes on the tspan after them.
     const [last, ...before] = stepsOf(pending).reverse();
     for (const n of before.reverse()) {
-      out += tspan([`x="${trimNumber(x)}"`, `dy="${trimNumber(n * pitch)}"`, `${LINES_ATTR}="${n}"`, ...breaksAttrs(seps.slice(0, n))], '');
+      out += tspan([`x="${trimNumber(x)}"`, 'dy="0"', `${LINES_ATTR}="${n}"`, ...breaksAttrs(seps.slice(0, n))], '');
       seps = seps.slice(n);
     }
     pending = last;
-    const dy = trimNumber(pending * pitch + (wrote ? 0 : lead));
     const start = starts[line];
     const attrs = [`x="${trimNumber(start?.x ?? x)}"`, `dy="${dy}"`, ...(start?.attrs ?? [])];
     // Before any text, or with a pitch too small to write, a line-opening
@@ -84,8 +86,9 @@ export function linesXml(
     seps = [];
     return attrs;
   };
-  for (const piece of pieces) {
-    const { lines, breaks } = splitAtBreaks(piece.text);
+  const split = splitAtBreaks(pieces.map((p) => p.text));
+  for (const [k, piece] of pieces.entries()) {
+    const { lines, breaks } = split[k]!;
     lines.forEach((text, i) => {
       if (i > 0) {
         pending++;
@@ -127,6 +130,8 @@ export class LineTracker {
   private at: number;
   /** Each step down between lines: how far, and over how many lines. */
   private readonly pitches: { span: number; lines: number }[] = [];
+  /** The lines stated by glyphless tspans that moved nothing, which the next step's distance covers. */
+  private held = 0;
   /** The first line's baseline, once a glyph has landed on it. */
   private first: number | undefined;
   /** Whether the text opens with blank lines it states, below the text's `y`. */
@@ -147,10 +152,10 @@ export class LineTracker {
   move(y: number | undefined, dy: number): void { this.at = (y ?? this.at) + dy; }
 
   /** Say that `glyph` sits at the pen. The first glyph that is not white
-   *  space settles the first line where it sits, wherever the text's `y` was:
+   *  space SVG folds settles the first line where it sits, wherever the text's `y` was:
    *  a line is placed by its glyphs. */
   land(glyph: string): void {
-    if (this.first !== undefined || /^\s$/u.test(glyph)) return;
+    if (this.first !== undefined || !holdsGlyphs(glyph)) return;
     if (!this.keepsTop) this.lineY = this.at;
     this.first = this.lineY;
   }
@@ -189,8 +194,18 @@ export class LineTracker {
     const fits = !(stated > MAX_STATED_LINES);
     if (!fits) this.onWarn(`<tspan ${LINES_ATTR}="${tspan.getAttribute(LINES_ATTR)}"> states more than ${MAX_STATED_LINES} lines; read as one`);
     const lines = Number.isInteger(stated) && stated >= 0 && fits ? stated : 1;
-    if (afterText && lines > 0 && this.at > from) this.pitches.push({ span: this.at - from, lines });
+    if (afterText && lines > 0) this.sample(moved ? this.at - from : 0, lines, glyphs);
     return lines;
+  }
+
+  /** Count a step of `span` over `lines` toward the pitch, unless it goes up. */
+  private sample(span: number, lines: number, glyphs: boolean): void {
+    if (!glyphs && span === 0) {
+      this.held += lines;
+      return;
+    }
+    if (span >= 0) this.pitches.push({ span, lines: lines + this.held });
+    this.held = 0;
   }
 
   /**
@@ -202,8 +217,10 @@ export class LineTracker {
    */
   lineHeight(fontSize: number, stated?: number): number | undefined {
     const { pitches } = this;
-    if (pitches.length === 0 || !(fontSize > 0)) return stated;
-    const mean = pitches.reduce((sum, p) => sum + p.span, 0) / pitches.reduce((sum, p) => sum + p.lines, 0);
+    const span = pitches.reduce((sum, p) => sum + p.span, 0);
+    // Lines all on one baseline are pitched too finely to write, which says nothing of the pitch.
+    if (span === 0 || !(fontSize > 0)) return stated;
+    const mean = span / pitches.reduce((sum, p) => sum + p.lines, 0);
     if (pitches.some((p) => Math.abs(p.span / p.lines - mean) > 1e-3 * fontSize)) {
       this.onWarn('<text> lines are pitched unevenly; they take the mean pitch as one line height');
     }
