@@ -1,13 +1,30 @@
-import { copyText } from '@weasel-js/react';
-import { useDeferredValue, useMemo, useState } from 'react';
+import { copyText, useLatest } from '@weasel-js/react';
+import { useDeferredValue, useMemo, useRef, useState } from 'react';
 import { Button, CodeBlock, Tab, TabList, TabPanel, Tabs } from '@weasel-js/ui';
 import {
   type AssetExport, formatChanges, type PrefTypes, printSchema, type SchemaChange, type SchemaRoot,
 } from '@weasel-js/prefs/edit';
 import s from './PrefSchemaEditor.module.css';
 
+const COPY_LABEL = { idle: 'Copy', copied: 'Copied', failed: 'Failed' } as const;
+
+/** Copies `text` and says whether the clipboard took it, until the text is another. */
 function Copy({ text }: { text: string }) {
-  return <Button size="sm" variant="ghost" onClick={() => { void copyText(text); }}>Copy</Button>;
+  const [state, setState] = useState<keyof typeof COPY_LABEL>('idle');
+  const [of, setOf] = useState(text);
+  if (of !== text) {
+    setOf(text);
+    setState('idle');
+  }
+  const shown = useLatest(text);
+  const presses = useRef(0);
+  const copy = () => {
+    const press = ++presses.current;
+    void copyText(text).then((took) => {
+      if (press === presses.current && shown.current === text) setState(took ? 'copied' : 'failed');
+    });
+  };
+  return <Button size="sm" variant="ghost" onClick={copy}>{COPY_LABEL[state]}</Button>;
 }
 
 /** Where the changes go when the reader submits them; a promise it returns says whether they arrived. */

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import type { PrefGroup } from '@weasel-js/prefs';
@@ -102,5 +102,35 @@ describe('ExportPanel', () => {
     const more = setAttribute(EDITED, 'snap', 'description', 'Sticks to the grid.');
     view.rerender(<ExportPanel schema={more} changes={diffSchemas(BASE, more)} onSubmit={() => {}} />);
     expect(screen.getByRole('button', { name: 'Submit' })).toBeEnabled();
+  });
+
+  describe('Copy', () => {
+    const withClipboard = (writeText: (text: string) => Promise<void>) =>
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+    afterEach(() => { delete (navigator as { clipboard?: unknown }).clipboard; });
+    const copy = () => screen.getByRole('button', { name: /Copy|Copied|Failed/ });
+    const more = setAttribute(EDITED, 'snap', 'description', 'Sticks to the grid.');
+
+    it('says whether the clipboard took the text, until the text is another', async () => {
+      withClipboard(() => Promise.resolve());
+      const view = render(<ExportPanel schema={EDITED} changes={CHANGES} />);
+      fireEvent.click(copy());
+      expect(await screen.findByRole('button', { name: 'Copied' })).toBeEnabled();
+      withClipboard(() => Promise.reject(new Error('denied')));
+      fireEvent.click(copy());
+      expect(await screen.findByRole('button', { name: 'Failed' })).toBeEnabled();
+      view.rerender(<ExportPanel schema={more} changes={CHANGES} />);
+      expect(await screen.findByRole('button', { name: 'Copy' })).toBeEnabled();
+    });
+
+    it('says nothing of a copy that ends once other text is shown', async () => {
+      let done!: () => void;
+      withClipboard(() => new Promise<void>((resolve) => { done = resolve; }));
+      const view = render(<ExportPanel schema={EDITED} changes={CHANGES} />);
+      fireEvent.click(copy());
+      view.rerender(<ExportPanel schema={more} changes={CHANGES} />);
+      await act(async () => { done(); });
+      expect(copy()).toHaveTextContent('Copy');
+    });
   });
 });
