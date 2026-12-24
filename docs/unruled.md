@@ -5865,10 +5865,8 @@ Calls the lanes made without a ruling:
   `growToFit` (diagram.outlines D12, 530129134e).
 - 2026-12-10 (the fixer's call, following the ruling): start and end dots sit over a label strip as tall as the dot
   (`figureOver`, share 0.5), so their stencils, Mermaid's start/end states, and architecture junctions place a box
-  twice as tall (20×40, junctions 12×24); a dot in an existing 20×20 box, such as a drawio import, now draws at 10 px;
-  a tall bar has no strip (diagram.outlines D11, 5f5972961f).
-- 2026-12-10 (the fixer's call): a near-square stadium's content keeps widening as its box widens, a 100×100 one
-  offering a row about 35 px wide across its middle (diagram.outlines D8, 530129134e).
+  twice as tall (20×40, junctions 12×24); a dot in an existing 20×20 box, such as a drawio import, now draws at 10 px
+  (diagram.outlines D11, 5f5972961f).
 
 ## Audit scour fix 733 (2026-12-10): geom snap
 
@@ -7480,3 +7478,18 @@ Calls the lanes made without a ruling:
   row above each set of radio rows was the alternative (routing.menus D52).
 - 2026-12-24 (the fixer's call): Backspace or Delete on a highlighted clearable number row clears it, in the DOM menu
   as in the HUD's, which has no field to empty. A clear chip in the HUD's row was the alternative (routing.menus D43).
+
+## Audit scour fix 1454 (2026-12-24): diagram outlines and clusters
+
+- 2026-12-24 (the ruling's direction): a square stadium offers its rows the square inscribed in its circle, and its
+  content never narrows as the box widens (diagram.outlines D15).
+- 2026-12-24 (the ruling's direction): a vertical state bar lays its label out at its right. A strip at its foot was the
+  alternative, and would shorten every unlabeled vertical fork (diagram.outlines D16).
+- 2026-12-24 (the ruling's direction): `registerOutline` throws on a name starting with `~turned:`. Letting such a
+  registration replace a turned outline was the alternative (diagram.outlines D19).
+- 2026-12-24 (the ruling's direction): a component narrower than 58 px lays its rows out under its glyph when that
+  region has more area than the one beside it (diagram.outlines D22).
+- 2026-12-24 (the ruling's direction): the chain layout gives overlapping side runs tracks of their own even where the
+  side gap grows by one. Two halves of a fan that only meet at a shared port still share (diagram.clusters D4, D10).
+- 2026-12-24 (the ruling's direction): a reorder drop reports nothing when the held member's parent, or that parent's
+  member set, changed mid-drag. Reporting the order captured at press was the alternative (diagram.clusters D7).
