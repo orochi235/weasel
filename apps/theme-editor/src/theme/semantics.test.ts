@@ -64,6 +64,16 @@ describe('semanticRows worst', () => {
   });
 });
 
+describe('semanticRows contrast colors', () => {
+  it('measures opaque shorthand hex as the engine does, and not a translucent one', () => {
+    const base = setSemantic(setSemantic(weasel, 'probe-bg', { value: '#000', type: 'color' }), 'probe-clear', { value: '#0008', type: 'color' });
+    const row = rowsOf(setSemantic(base, 'probe-fg', { value: '#fff', type: 'color', check: { contrast: 4.5, against: ['probe-bg', 'probe-clear'] } })).find((r) => r.name === 'probe-fg')!;
+    const [bg, clear] = row.cells[0]!.checks;
+    expect(bg!.ratio).toBeCloseTo(21, 5);
+    expect(clear!.ratio).toBeNull();
+  });
+});
+
 describe('defaultRule', () => {
   it('starts a rule of the chosen kind and keeps type, description and check', () => {
     const current = { ref: 'gray-100', type: 'color', description: 'd', check: { contrast: 3, against: ['surface'] } };

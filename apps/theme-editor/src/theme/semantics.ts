@@ -1,6 +1,6 @@
 import { getOwn } from '@weasel-js/registry';
 import type { ThemeDefinition } from '@weasel-js/theme';
-import { alwaysDeclaredSteps, contrast, type SemanticRule } from '@weasel-js/theme/engine';
+import { alwaysDeclaredSteps, contrast, solidHex, type SemanticRule } from '@weasel-js/theme/engine';
 import type { ModeView } from './draft';
 import { leafAt, ruleSummary, stepOf } from './model';
 
@@ -120,7 +120,6 @@ export interface SemanticRowView {
   readonly worst: { readonly ratio: number | null; readonly min: number | null; readonly pass: boolean; readonly unmeasured: number } | null;
 }
 
-const HEX = /^#[0-9a-f]{6}$/i;
 const text = (v: unknown) => (typeof v === 'string' ? v : JSON.stringify(v));
 
 export function semanticRows(draft: ThemeDefinition, merged: ThemeDefinition, views: readonly ModeView[]): SemanticRowView[] {
@@ -137,9 +136,11 @@ export function semanticRows(draft: ThemeDefinition, merged: ThemeDefinition, vi
           ...(picked && 'contrast' in picked ? picked.contrast.against.map((against) => ({ against, min: picked.contrast.min })) : []),
           ...(picked?.check ? picked.check.against.map((against) => ({ against, min: picked.check!.contrast })) : []),
         ];
+        const solid = solidHex(hex);
         const checks = wanted.map((w) => {
           const other = final[`--wzl-${w.against}`];
-          return { ...w, ratio: HEX.test(hex) && other !== undefined && HEX.test(other) ? contrast(hex, other) : null };
+          const otherSolid = other === undefined ? undefined : solidHex(other);
+          return { ...w, ratio: solid !== undefined && otherSolid !== undefined ? contrast(solid, otherSolid) : null };
         });
         return [{
           mode: v.mode,

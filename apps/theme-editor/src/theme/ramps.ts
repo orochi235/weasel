@@ -1,6 +1,6 @@
 import { getOwn } from '@weasel-js/registry';
 import { isByAxis, type ResolvedTheme, type ThemeDefinition } from '@weasel-js/theme';
-import { declaredSteps, toLch, type DeriveResult, type LightnessRampDef, type RampDef } from '@weasel-js/theme/engine';
+import { declaredSteps, solidHex, toLch, type DeriveResult, type LightnessRampDef, type RampDef } from '@weasel-js/theme/engine';
 import { maxOf, minOf } from '@weasel-js/geom';
 
 export interface StepView {
@@ -27,8 +27,10 @@ export interface RampView {
   readonly anyPinned: boolean;
 }
 
-const HEX = /^#[0-9a-f]{6}$/i;
-const lightnessOf = (hex: string) => (HEX.test(hex) ? toLch(hex).L : Number.NaN);
+const lightnessOf = (hex: string) => {
+  const solid = solidHex(hex);
+  return solid === undefined ? Number.NaN : toLch(solid).L;
+};
 const deltas = (Ls: readonly number[]) => Ls.slice(1).map((L, i) => Math.abs(L - Ls[i]));
 
 function spreadOf(ds: readonly number[]): number | null {
