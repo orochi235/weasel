@@ -28,9 +28,9 @@ interface Surface {
   panned: boolean;
   /** The translation its group was last asked for under, CSS pixels. */
   seen: readonly [number, number] | null;
-  /** Its group last moved, and its pixels cannot move with it: drawn straight
-   *  through until the move holds, which draws it again, so they are the first
-   *  to go to make room. */
+  /** Its pixels do not show its group as last asked for, and it is drawn
+   *  straight through: moved, until the move holds, or refused a new surface.
+   *  They are the first to go to make room. */
   adrift: boolean;
   /** Its texture was freed to make room while it was adrift. */
   evicted: boolean;
@@ -242,6 +242,8 @@ export class RetainedSurfaces {
     const empty = rect.width === 0 || rect.height === 0;
     const samples = multisample ? this.samples : 0;
     if (!this.fits(rect) || !this.room(id, rect, true)) {
+      // Its old pixels stand in for nothing now: they go before a surface another group could use.
+      if (existing) existing.adrift = true;
       this.declined++;
       return null;
     }
