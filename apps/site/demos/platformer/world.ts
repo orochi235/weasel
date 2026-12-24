@@ -49,8 +49,8 @@ export interface GameRefs {
   shake: number;
   /** Non-null once the pole is caught: the descent, in world units. */
   slide: { y: number; done: boolean } | null;
-  /** Seconds since the run was decided. Its own clock: `elapsed` stops with the
-   *  simulation, and the ending needs to keep fading after that. */
+  /** Seconds since the run was lost, or since the slide reached the ground. Its own clock: `elapsed`
+   *  stops with the simulation, and the ending needs to keep fading after that. */
   ended: number;
   /** Seconds of presentation time: it advances in `stepWorld` and `stepEnding`
    *  alike, so what moves on it (callouts, the shake's jitter) keeps moving
@@ -239,8 +239,10 @@ export function stepEnding(g: GameRefs, dt: number, hooks: WorldHooks): void {
   }
 
   const floor = POLE.baseY - BODY_H / 2;
+  const sliding = Math.min(Math.max((floor - g.slide.y) / SLIDE_SPEED, 0), dt);
   const y = Math.min(g.slide.y + SLIDE_SPEED * dt, floor);
   g.slide = { y, done: y >= floor };
+  if (g.slide.done) g.ended += dt - sliding;
   g.player = { ...g.player, body: { ...g.player.body, y, x: POLE.x } };
   g.anim = nextAnimState(
     g.anim,

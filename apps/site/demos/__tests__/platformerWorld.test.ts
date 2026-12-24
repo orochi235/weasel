@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import { SOLID, TILE, tileAt, toCol, toRow } from '../platformer/level';
 import { WORLD } from '../platformer/worldLevel';
-import { advanceWorld, frameWorld, freshGame, NO_HOOKS, stepEnding, stepWorld, type GameRefs } from '../platformer/world';
+import { advanceWorld, frameWorld, freshGame, NO_HOOKS, POLE, stepEnding, stepWorld, type GameRefs } from '../platformer/world';
 import { BODY_H, STEP } from '../platformer/physics';
 
 describe('WORLD', () => {
@@ -174,6 +174,35 @@ describe('stepEnding', () => {
     const clock = g.clock;
     stepEnding(g, 0.1, NO_HOOKS);
     expect(g.clock).toBeCloseTo(clock + 0.1, 9);
+  });
+});
+
+describe('stepEnding on the slide', () => {
+  /** A won run with the player `above` world units over the foot of the pole. */
+  const sliding = (above: number) => {
+    const g = freshGame();
+    g.outcome = 'won';
+    g.slide = { y: POLE.baseY - BODY_H / 2 - above, done: false };
+    return g;
+  };
+
+  it('starts the ending clock at the landing, however the time is cut into frames', () => {
+    // 1.8 units take 0.02 s at 90 a second.
+    for (const frames of [[0.1], [0.015, 0.045, 0.04]]) {
+      const g = sliding(1.8);
+      let goals = 0;
+      const hooks = { ...NO_HOOKS, sound: (name: string) => { if (name === 'goal') goals++; } };
+      for (const dt of frames) stepEnding(g, dt, hooks);
+      expect(g.ended).toBeCloseTo(0.08, 9);
+      expect(goals).toBe(1);
+    }
+  });
+
+  it('holds the ending clock at 0 until the slide lands', () => {
+    const g = sliding(60);
+    stepEnding(g, 0.1, NO_HOOKS);
+    expect(g.slide!.done).toBe(false);
+    expect(g.ended).toBe(0);
   });
 });
 
