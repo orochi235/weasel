@@ -1,13 +1,16 @@
 /**
  * The poise lines path edit can draw over the open path: one per curved
  * segment, from its first handle's tip to its second's, with the grip
- * `poiseHandles` drags at the middle, pressed as `poise:N`.
+ * `poiseHandles` drags at the middle, pressed as `poise:N`. A grip lying wholly
+ * under the path's anchors and handles, which a press reaches first, is
+ * neither drawn nor pressed.
  */
 
 import { PATH_TOOL_COLORS } from '../chromeColors';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { circlePath, poiseLines, linePath, type AnchorSet, type Point } from '@weasel-js/geom';
-import { CHROME_COLORS, type PathEditExtension } from '@weasel-js/core';
+import { CHROME_COLORS, type PathEditExtension, type PathEditTarget } from '@weasel-js/core';
+import { anchorSquares, coveredBy } from '../shared/hitSquares';
 
 /** Chrome-caps id the poise lines and their grips are drawn and hit-tested
  *  under. Off by default. */
@@ -31,16 +34,23 @@ const POISE_DEFAULTS: Required<PathEditPoiseStyle> = {
 
 /** Draw commands for `set`'s poise lines and their grips, in screen space. */
 export function poiseCommands(set: AnchorSet, toScreen: (p: Point) => Point, style: PathEditPoiseStyle = {}): DrawCommand[] {
+  return linesAndGrips(set, toScreen, style, () => true);
+}
+
+function linesAndGrips(
+  set: AnchorSet, toScreen: (p: Point) => Point, style: PathEditPoiseStyle, gripShows: (grip: Point) => boolean,
+): DrawCommand[] {
   const { color, gripFill, gripRadiusPx } = { ...POISE_DEFAULTS, ...style };
   const paint = { kind: 'solid' as const, color };
   const out: DrawCommand[] = [];
   for (const line of poiseLines(set)) {
-    const grip = toScreen(line.grip);
     out.push({
       kind: 'path',
       path: linePath(toScreen(line.from), toScreen(line.to)),
       stroke: { paint, width: 1 },
     });
+    if (!gripShows(line.grip)) continue;
+    const grip = toScreen(line.grip);
     out.push({
       kind: 'path',
       path: circlePath(grip.x, grip.y, gripRadiusPx),
@@ -51,22 +61,35 @@ export function poiseCommands(set: AnchorSet, toScreen: (p: Point) => Point, sty
   return out;
 }
 
+/** Whether a grip pressed out to `gripPx`, the anchors' own reach when left out, takes a press anywhere past the
+ *  anchors and handles of `target`. */
+function gripReached(target: PathEditTarget, gripPx: number | undefined): (grip: Point) => boolean {
+  const { scale } = target;
+  const above = anchorSquares(target);
+  if (!scale || !above) return () => true;
+  const covered = coveredBy(above, gripPx ?? above.half);
+  return (grip) => !covered({ x: grip.x * scale.x, y: grip.y * scale.y });
+}
+
 /** The poise lines as a path-edit extension: drawn, and their grips
  *  pressed, while chrome-caps shows {@link PATH_POISE_CHROME_ID}. */
 export function createPoiseExtension(style: PathEditPoiseStyle = {}): PathEditExtension {
   return {
     id: 'poise',
     marks: (ctx) => (ctx.isVisible(PATH_POISE_CHROME_ID)
-      ? poiseCommands(ctx.anchors, ctx.toScreen, {
+      ? linesAndGrips(ctx.anchors, ctx.toScreen, {
         color: ctx.color(PATH_TOOL_COLORS.poise), gripFill: ctx.color(CHROME_COLORS.anchorFill), ...style,
-      })
+      }, gripReached(ctx, style.gripRadiusPx))
       : []),
-    parts: (target) => poiseLines(target.anchors).map((line) => ({
-      x: line.grip.x,
-      y: line.grip.y,
-      hitRadiusPx: style.gripRadiusPx,
-      hitKind: `poise:${line.flat}`,
-      chromeId: PATH_POISE_CHROME_ID,
-    })),
+    parts: (target) => {
+      const reached = gripReached(target, style.gripRadiusPx);
+      return poiseLines(target.anchors).filter((line) => reached(line.grip)).map((line) => ({
+        x: line.grip.x,
+        y: line.grip.y,
+        hitRadiusPx: style.gripRadiusPx,
+        hitKind: `poise:${line.flat}`,
+        chromeId: PATH_POISE_CHROME_ID,
+      }));
+    },
   };
 }

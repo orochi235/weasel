@@ -357,7 +357,8 @@ samples with new params. Sand's and Knead's brush size and strength are their to
 `KNEAD_TOOL_OPTIONS`), stepped by `[` and `]` and Shift with them; a `share` option links the size to other brushes
 ([§6.15](15-brushes-and-tool-options.md)). Radii are screen pixels, so a brush covers the same
 part of the canvas at every zoom. Poise grips are the `poise:N` affordances, N the flat index of the anchor the
-segment starts at; they show and take presses only while chrome shows `path-edit.poise`.
+segment starts at; they show and take presses only while chrome shows `path-edit.poise`, and not where they lie wholly
+under the path's anchors and handles, which leaves the line alone drawn.
 
 `UseKneadToolOptions` takes `keybinding` (default `{ key: 'U' }`) and `share`. `useSnipTool` and `useReachTool` take
 `StrokeClickToolOptions`: `keybinding`, and `radiusPx`, a number or a thunk read on every click (default 6).

@@ -3,7 +3,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, createEvent } from '@testing-library/react';
 import { renderWithKeys as render } from '@weasel-js/react/testing/giveKeys';
 import { createPointerStore } from '@weasel-js/routing/react';
-import { createScene, SceneCanvas, type HeldModifiers, type ModifierState } from '@weasel-js/core';
+import { createScene, SceneCanvas, type HeldModifiers, type ModifierState, type RectPose, type Scene } from '@weasel-js/core';
 import { gridSnapSourceForTests as gridSource } from '@weasel-js/core/test-seams';
 import { KIT_TOOL_IDS } from '@weasel-js/editing';
 import * as presets from '@weasel-js/editing/presets';
@@ -85,6 +85,15 @@ describe('the pen trail under held modifiers', () => {
   });
 });
 
+function PenCanvas({ scene }: { scene: Scene<unknown, 'main', RectPose> }) {
+  return (
+    <SceneCanvas
+      features={[presets.draw, pathToolsPreset]} tools={usePathToolsTools()} scene={scene} width={200} height={200} layers={{}}
+      defaultTools={KIT_TOOL_IDS} defaultActiveTool="pen" snap={{ sources: [gridSource(10)] }}
+    />
+  );
+}
+
 describe('the pen trail on a canvas', () => {
   beforeAll(() => {
     const proto = HTMLCanvasElement.prototype as unknown as Record<string, unknown>;
@@ -95,16 +104,8 @@ describe('the pen trail on a canvas', () => {
   afterEach(cleanup);
 
   it('hears a modifier from the keyboard', () => {
-    const scene = createScene({ systemLayers: [{ id: 'main' }] });
-    function Harness() {
-      return (
-        <SceneCanvas
-          features={[presets.draw, pathToolsPreset]} tools={usePathToolsTools()} scene={scene} width={200} height={200} layers={{}}
-          defaultTools={KIT_TOOL_IDS} defaultActiveTool="pen" snap={{ sources: [gridSource(10)] }}
-        />
-      );
-    }
-    const canvas = render(<Harness />).container.querySelector('canvas')!;
+    const scene = createScene<unknown, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const canvas = render(<PenCanvas scene={scene} />).container.querySelector('canvas')!;
     const scratch = vi.mocked(createPenPreviewLayer).mock.lastCall![0].state;
     const send = (type: 'pointerDown' | 'pointerUp' | 'pointerMove', x: number, y: number) => {
       const ev = createEvent[type](canvas, { pointerId: 1, button: 0, isPrimary: true });
