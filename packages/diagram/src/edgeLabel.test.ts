@@ -194,6 +194,54 @@ describe('createEditEdgeLabelAction', () => {
   });
 });
 
+describe('createEditEdgeLabelAction on something locked', () => {
+  const END = endLabelIdOf('e1', 'to');
+  /** What double-clicking the middle of `at` (a label), else the bare route, does for each kind of commit. */
+  function attempt(scene: Sc, at?: string) {
+    const box = at === undefined ? { x: 110, y: 20, width: 0, height: 0 } : AUTO_POSE_DESCRIPTOR.getBounds(effectivePose(scene as never, scene.get(at as never)! as never));
+    const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    const before = scene.renderOrderNodes().length;
+    const startEdit = vi.fn();
+    const commit = vi.fn();
+    const deps = depsOf(scene, { textEdit: { startEdit } });
+    runOn(createEditEdgeLabelAction(), deps, point);
+    runOn(createEditEdgeLabelAction({ commit }), deps, point);
+    const enabled = createEditEdgeLabelAction().enabled!(deps, point) === true;
+    return { enabled, edits: startEdit.mock.calls.length, commits: commit.mock.calls.length, added: scene.renderOrderNodes().length - before };
+  }
+  const DECLINED = { enabled: false, edits: 0, commits: 0, added: 0 };
+
+  it('adds no label to a locked connector', () => {
+    const scene = sceneWithEdge();
+    scene.setLocked('e1' as never, true);
+    expect(attempt(scene)).toEqual(DECLINED);
+    scene.setLocked('e1' as never, false);
+    expect(attempt(scene)).toEqual({ enabled: true, edits: 1, commits: 1, added: 1 });
+  });
+
+  it('leaves the middle label alone for a click on a locked end label over the route', () => {
+    const scene = sceneWithEdge(true);
+    scene.add(edgeLabelSpec('e1', '0..*', { layer: 'main', id: END, label: { at: 'end', inset: 4 } }) as never);
+    scene.setLocked(END as never, true);
+    expect(attempt(scene, END)).toEqual(DECLINED);
+    scene.setHidden(END as never, true);
+    expect(attempt(scene, END)).toMatchObject({ enabled: true, edits: 1 });
+  });
+
+  it('declines a locked middle label, clicked on it or on its connector', () => {
+    const scene = sceneWithEdge(true);
+    scene.setLocked('e1/label' as never, true);
+    expect(attempt(scene, 'e1/label')).toEqual(DECLINED);
+    expect(attempt(scene)).toEqual(DECLINED);
+  });
+
+  it('declines a label on a locked connector', () => {
+    const scene = sceneWithEdge(true);
+    scene.setLocked('e1' as never, true);
+    expect(attempt(scene, 'e1/label')).toEqual(DECLINED);
+  });
+});
+
 describe('estimated text widths', () => {
   it('count a style\'s tracking for a label and a sequence diagram\'s text, as for a shape\'s rows', () => {
     const plain = { fontFamily: 'sans-serif', fontSize: 10 };
