@@ -195,6 +195,21 @@ describe('scaleEdges', () => {
   }, timeoutFor(RUNS, 1));
 });
 
+describe('edgeReach', () => {
+  it('goes no further out than the limit, or than where an edge past it stands', async () => {
+    const t = tally();
+    const limits = fc.tuple(uniform(-0.5, 1), uniform(0, 1.5));
+    await fc.assert(fc.property(track, limits, uniform(0, 2), ({ tr: { edges, locked }, edge }, [min, max], minSpan) => {
+      const [lo, hi] = edgeReach(edges, locked, edge, [min, max], minSpan);
+      expect(lo).toBeLessThanOrEqual(hi);
+      if (edge === 'min') expect(lo).toBeGreaterThanOrEqual(Math.min(min, edges[0]!));
+      else expect(hi).toBeLessThanOrEqual(Math.max(max, edges.at(-1)!));
+      if (minSpan > edges.at(-1)! - edges[0]!) t.count('span longer than the range');
+    }), runs(RUNS));
+    t.atLeast('span longer than the range', 50);
+  }, timeoutFor(RUNS, 1));
+});
+
 describe('scaleEdges, shrunk', () => {
   it('leaves a range of locked bands where it is when its edge does not move', () => {
     const edges = [0, 0.2239799499511717, 0.8581094741821288, 1];

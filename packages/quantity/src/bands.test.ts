@@ -163,6 +163,11 @@ describe('edgeReach', () => {
     expect(edgeReach(edges, [true, true, true], 'max')).toEqual([1, 1]);
   });
 
+  it('keeps to the limit where the shortest span would need more room', () => {
+    expect(edgeReach([0, 0.5], [false], 'min', [0, 1], 1)).toEqual([0, 0]);
+    expect(edgeReach([0.5, 1], [false], 'max', [0, 1], 1)).toEqual([1, 1]);
+  });
+
   it('takes a band past the end of a short lock list as unlocked', () => {
     expect(edgeReach([0, 5, 10], [true], 'max')).toEqual([5, Infinity]);
     expect(scaleEdges([0, 5, 10], [true], 'max', 15)).toEqual([0, 5, 15]);

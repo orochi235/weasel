@@ -121,7 +121,9 @@ export function toggleLock<T>(bands: readonly Band<T>[], index: number): Band<T>
 /**
  * How far `edge` can travel, in track units, with the other end held: inward
  * until the unlocked bands have shrunk to nothing, or the range to `minSpan`
- * if that is longer, and outward to `limits`.
+ * if that is longer, and outward to `limits`. A limit wins over `minSpan`.
+ * An edge already past its limit, with locked bands too long to come back
+ * inside it, can come only as near the limit as they allow.
  */
 export function edgeReach(
   edges: readonly number[],
@@ -133,16 +135,19 @@ export function edgeReach(
   const n = edges.length - 1;
   let lockedSpan = 0;
   for (let i = 0; i < n; i++) if (locked[i]) lockedSpan += edges[i + 1] - edges[i];
-  lockedSpan = Math.max(lockedSpan, minSpan);
   let allLocked = true;
   for (let i = 0; i < n; i++) if (!locked[i]) allLocked = false;
   // With every band locked the edge stays put: the locked lengths' sum can round off where it stands.
   if (edge === 'min') {
-    const inner = edges[n] - lockedSpan;
-    return allLocked ? [edges[0], edges[0]] : [Math.min(limits[0], inner), inner];
+    if (allLocked) return [edges[0], edges[0]];
+    const lockedStop = Math.max(edges[0], edges[n] - lockedSpan);
+    const inner = Math.min(lockedStop, Math.max(limits[0], edges[n] - minSpan));
+    return [Math.min(limits[0], inner), inner];
   }
-  const inner = edges[0] + lockedSpan;
-  return allLocked ? [edges[n], edges[n]] : [inner, Math.max(limits[1], inner)];
+  if (allLocked) return [edges[n], edges[n]];
+  const lockedStop = Math.min(edges[n], edges[0] + lockedSpan);
+  const inner = Math.max(lockedStop, Math.min(limits[1], edges[0] + minSpan));
+  return [inner, Math.max(limits[1], inner)];
 }
 
 /**
