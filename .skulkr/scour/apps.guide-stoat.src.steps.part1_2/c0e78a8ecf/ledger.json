@@ -1,0 +1,455 @@
+{
+ "area": "apps.guide-stoat.src.steps.part1_2",
+ "commit": "c0e78a8ecf82bff2722074829ffea4c212a4f0d9",
+ "files": [
+  "apps/guide-stoat/src/steps/06-ops/edits.ts",
+  "apps/guide-stoat/src/steps/07-history/HistoryPanel.tsx",
+  "apps/guide-stoat/src/steps/07-history/PageCaption.tsx",
+  "apps/guide-stoat/src/steps/07-history/Stoat.css",
+  "apps/guide-stoat/src/steps/07-history/Stoat.tsx",
+  "apps/guide-stoat/src/steps/07-history/TreePanel.tsx",
+  "apps/guide-stoat/src/steps/07-history/drawBox.ts",
+  "apps/guide-stoat/src/steps/07-history/edits.ts",
+  "apps/guide-stoat/src/steps/08-selection/HistoryPanel.tsx",
+  "apps/guide-stoat/src/steps/08-selection/PageCaption.tsx",
+  "apps/guide-stoat/src/steps/08-selection/SelectionList.tsx",
+  "apps/guide-stoat/src/steps/08-selection/Stoat.css",
+  "apps/guide-stoat/src/steps/08-selection/Stoat.tsx",
+  "apps/guide-stoat/src/steps/08-selection/TreePanel.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2986415,
+   "minutes": 1.9445833333333333,
+   "at": "2026-12-24T10:30:13.554Z",
+   "findings": 8
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3480613,
+   "minutes": 1.3738666666666666,
+   "at": "2026-12-24T10:31:38.701Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3937642,
+   "minutes": 1.7551166666666667,
+   "at": "2026-12-24T10:33:25.185Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.43001310000000004,
+   "minutes": 1.8013833333333333,
+   "at": "2026-12-24T10:35:15.867Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.2942118,
+   "minutes": 0.9529333333333334,
+   "at": "2026-12-24T10:36:14.299Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Canceling a color drag can replace Start's gradient with blue",
+   "where": "apps/guide-stoat/src/steps/07-history/Stoat.tsx:141 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Click Recolor to give Start the gradient, drag the slider to another swatch, then press Escape → Slider rolls back through onInput with its initial index of 0, which writes solid blue. Cancel should restore the actual gradient and discard the drag's history writes. Cancellation also skips the onChange callback that seals the entry.",
+   "fix": [
+    "apps/guide-stoat/src/steps/08-selection/Stoat.tsx",
+    "apps/guide-stoat/src/steps/07-history/edits.ts"
+   ],
+   "size": "design",
+   "cause": "rollback tracks a swatch index instead of the original scene edit",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A short viewport collapses the sidebar's scrollable area",
+   "where": "apps/guide-stoat/src/steps/07-history/Stoat.css:43 (.stoat-body)",
+   "severity": "medium",
+   "scenario": "Open the step in a short window or zoom the browser until the wrapped toolbars take the available height → the body can shrink to zero and the scrollable sidebar has no visible area, even though the nonshrinking stage still overflows into the outer step scroller.",
+   "fix": [
+    "apps/guide-stoat/src/steps/08-selection/Stoat.css"
+   ],
+   "size": "line",
+   "cause": "sidebar height constrained by a body with zero minimum height",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Add box throws when the boxes layer is locked",
+   "where": "apps/guide-stoat/src/steps/06-ops/edits.ts:32 (addBox)",
+   "severity": "medium",
+   "scenario": "Lock the boxes layer in Paint order before filling all four slots, then click Add box → the enabled button calls scene.add, whose layer lock guard throws. The command should be unavailable while its destination layer is locked.",
+   "fix": [
+    "apps/guide-stoat/src/steps/06-ops/Stoat.tsx",
+    "apps/guide-stoat/src/steps/07-history/Stoat.tsx",
+    "apps/guide-stoat/src/steps/08-selection/Stoat.tsx",
+    "apps/guide-stoat/src/steps/07-history/edits.ts",
+    "apps/guide-stoat/src/steps/08-selection/edits.ts"
+   ],
+   "size": "function",
+   "cause": "add availability checks only the slot count",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Move group and Turn group throw on a locked group",
+   "where": "apps/guide-stoat/src/steps/07-history/Stoat.tsx:108 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Lock the opening group in Paint order and press Move group or Turn group → scene.setPose throws. Both commands should be unavailable for an effectively locked group.",
+   "fix": [
+    "apps/guide-stoat/src/steps/08-selection/Stoat.tsx",
+    "apps/guide-stoat/src/steps/07-history/edits.ts",
+    "apps/guide-stoat/src/steps/08-selection/edits.ts"
+   ],
+   "size": "function",
+   "cause": "pose controls omit the scene lock check",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "The color slider accepts edits on locked Start",
+   "where": "apps/guide-stoat/src/steps/07-history/edits.ts:75 (setBoxColor)",
+   "severity": "medium",
+   "scenario": "Lock Start in Paint order and press an arrow key on its color slider → the enabled slider calls scene.update, which throws. The control should refuse edits while Start is effectively locked.",
+   "fix": [
+    "apps/guide-stoat/src/steps/07-history/Stoat.tsx",
+    "apps/guide-stoat/src/steps/08-selection/Stoat.tsx",
+    "apps/guide-stoat/src/steps/07-history/edits.ts",
+    "apps/guide-stoat/src/steps/08-selection/edits.ts"
+   ],
+   "size": "function",
+   "cause": "slider editability ignores the scene lock",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Ungroup throws when a selected group has a locked member",
+   "where": "apps/guide-stoat/src/steps/08-selection/Stoat.tsx:141 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Lock Work in Paint order, select its unlocked group in Boxes, and click Ungroup → the toolbar enables the command because the selection includes a group, then ungroupSelection tries to move Work and the scene throws. Ungroup should be disabled when a member it must move is locked.",
+   "fix": [
+    "apps/guide-stoat/src/steps/08-selection/groups.ts"
+   ],
+   "size": "function",
+   "cause": "ungroup availability checks group kind alone",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Delete box stays enabled when a locked label prevents removing its box",
+   "where": "apps/guide-stoat/src/steps/07-history/Stoat.tsx:128 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Add a box, expand its Paint order row, and lock only its label. Click Delete box → the command is enabled by the added-box count, but removal checks the entire cascade and refuses the locked label. The button should reflect whether the complete box can be removed.",
+   "fix": [
+    "apps/guide-stoat/src/steps/06-ops/Stoat.tsx",
+    "apps/guide-stoat/src/steps/08-selection/Stoat.tsx",
+    "apps/guide-stoat/src/steps/07-history/edits.ts",
+    "apps/guide-stoat/src/steps/08-selection/edits.ts"
+   ],
+   "size": "function",
+   "cause": "delete availability ignores the removal closure",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Recolor stays enabled when a locked box prevents the rotation",
+   "where": "apps/guide-stoat/src/steps/07-history/edits.ts:57 (recolor)",
+   "severity": "medium",
+   "scenario": "Lock Done and press Recolor → the batch includes an update to Done, which the scene refuses. The rotation cannot complete while any participating box is locked, but the command is still offered as available.",
+   "fix": [
+    "apps/guide-stoat/src/steps/06-ops/Stoat.tsx",
+    "apps/guide-stoat/src/steps/07-history/Stoat.tsx",
+    "apps/guide-stoat/src/steps/08-selection/Stoat.tsx",
+    "apps/guide-stoat/src/steps/07-history/edits.ts",
+    "apps/guide-stoat/src/steps/08-selection/edits.ts"
+   ],
+   "size": "function",
+   "cause": "affected boxes are chosen without testing editability",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The selection chapter's color slider reports blue when the box's fill is a gradient",
+   "where": "apps/guide-stoat/src/steps/08-selection/Stoat.tsx:151 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Click Recolor in the opening scene. Start receives Done's gradient while the slider reports palette stop zero as Start's current color.",
+   "fix": [
+    "apps/guide-stoat/src/steps/08-selection/edits.ts"
+   ],
+   "size": "function",
+   "cause": "unknown fill mapped to first palette stop",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Grouping can make Delete box remove an older box and leave an occupied slot for Add box",
+   "where": "apps/guide-stoat/src/steps/08-selection/Stoat.tsx:137 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Add Boxes 1, 2, and 3, then group Boxes 1 and 3. The new group sits after Box 2, so the added boxes now read 2, 1, 3 in paint order. Press Delete box twice. It deletes 3 and then 1, although 2 was added later than 1. Press Add box and the count-based allocator makes another Box 2 at the surviving Box 2's coordinates. Deletion should follow creation order and adding should use an unoccupied slot.",
+   "fix": [
+    "apps/guide-stoat/src/steps/08-selection/edits.ts"
+   ],
+   "size": "design",
+   "cause": "paint order and box count serve as creation order and slot occupancy",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Resizing the sidebar stops moving its divider once the two panes fill the frame",
+   "where": "apps/guide-stoat/src/steps/07-history/Stoat.css:13 (.stoat-stage)",
+   "severity": "medium",
+   "scenario": "In a 900px-wide guide frame, drag the sidebar divider left to widen the sidebar. Once the 560px canvas, padding, divider, and sidebar fill the frame, the canvas's auto margin reaches zero. The divider stays put as the sidebar continues growing to 480px off the right edge, so the drag loses its visible seam and pushes panel content outside the frame. Resizing should keep the divider and sidebar within the available layout.",
+   "fix": [
+    "apps/guide-stoat/src/steps/08-selection/Stoat.css"
+   ],
+   "size": "design",
+   "cause": "fixed canvas and sidebar widths outgrow the frame",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "The history chapter's color slider announces blue after Recolor gives Start a gradient",
+   "where": "apps/guide-stoat/src/steps/07-history/Stoat.tsx:140 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Click Recolor from the opening scene. Done's gradient moves to Start, but the slider reports the first palette color. Pressing Home cannot apply blue because the thumb already has value zero.",
+   "fix": [
+    "apps/guide-stoat/src/steps/08-selection/Stoat.tsx"
+   ],
+   "size": "function",
+   "cause": "Unlisted paint represented as palette index zero",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Step 6's deleteBox attempts to delete a locked box subtree",
+   "where": "apps/guide-stoat/src/steps/06-ops/edits.ts:51 (deleteBox)",
+   "severity": "medium",
+   "scenario": "Add Box 1, lock its label in Paint order, and click Delete box. The delete cascades to the label and the scene throws. The control should refuse the deletion before sending the op.",
+   "fix": [
+    "apps/guide-stoat/src/steps/06-ops/Stoat.tsx"
+   ],
+   "size": "function",
+   "cause": "Delete ignores locks in the removal closure",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Activating a hidden or locked Boxes row clears an unrelated selection",
+   "where": "apps/guide-stoat/src/steps/08-selection/SelectionList.tsx:41 (SelectionList)",
+   "severity": "medium",
+   "scenario": "Lock Work in Paint order, select Start in Boxes, then plain-click Work. The row invokes selection replacement with Work and the scene filters Work out, clearing Start. An unavailable row should be marked unavailable and leave the existing selection intact.",
+   "size": "function",
+   "cause": "Rows ignore effective selection eligibility",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "apps.guide-stoat.src.steps.part1",
+ "lines": 974
+}

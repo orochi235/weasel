@@ -1,0 +1,278 @@
+{
+ "run": 1669,
+ "areas": [
+  {
+   "area": "apps.draw.src.replay",
+   "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+   "size": 12,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ae86feb9d33d6f80e759341ae4ace9e430cb5d4c",
+     "defects": [
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "apps/draw/src/recording/baseline.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "apps/draw/src/useEditorAmbient.ts",
+        "apps/draw/src/recording/useRecording.ts",
+        "apps/draw/src/recording/baseline.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "apps/draw/src/useEditorAmbient.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "apps/draw/src/recording/useRecording.ts",
+        "apps/draw/src/recording/baseline.ts",
+        "apps/draw/src/App.tsx"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "apps/draw/src/sceneLoading.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "apps/draw/src/docPersistence.ts",
+        "apps/draw/src/useSessionPersistence.ts",
+        "packages/editor/src/useAutosave.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "apps/draw/src/sceneLoading.ts",
+        "apps/draw/src/docBackground.ts",
+        "apps/draw/src/useSessionPersistence.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "apps/draw/src/saveSvg.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "apps/draw/src/sidebarPanels.tsx"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "apps/draw/src/ui/PathCommands/PathCommands.tsx"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "apps/draw/src/useDocumentState.ts",
+        "apps/draw/src/fileNotices.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "apps/draw/src/useLastTool.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] (scour): fixed e54f62eb4a (guided)",
+       "sha": "e54f62eb4a"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] (scour): fixed e54f62eb4a (guided)",
+       "sha": "e54f62eb4a"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] (scour): fixed aa014ed6d0 (guided)",
+       "sha": "aa014ed6d0"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] (scour): fixed e54f62eb4a (guided)",
+       "sha": "e54f62eb4a"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] (scour): fixed c35d23b590 (guided)",
+       "sha": "c35d23b590"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] (scour): fixed c35d23b590 (guided)",
+       "sha": "c35d23b590"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] (scour): fixed c35d23b590 (guided)",
+       "sha": "c35d23b590"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] (scour): fixed bff2b72395 (guided)",
+       "sha": "bff2b72395"
+      },
+      {
+       "id": "D45",
+       "verdict": "not fixed",
+       "line": "[D45] (scour): not fixed (the guided session committed no fix for it)",
+       "sha": null
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] (scour): fixed 54414229ec (guided)",
+       "sha": "54414229ec"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] (scour): fixed 1daefd13a6 (guided)",
+       "sha": "1daefd13a6"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] (scour): fixed aa014ed6d0 (guided)",
+       "sha": "aa014ed6d0"
+      }
+     ],
+     "commits": 13,
+     "branch": "scour1669-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": 13.444840200000009,
+     "minutes": 84.70793333333333,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "apps.draw.src.surfaces",
+   "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "size": 4,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ae86feb9d33d6f80e759341ae4ace9e430cb5d4c",
+     "defects": [
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "apps/draw/src/surfaces/CommandSurfaces.tsx"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/BarMenu.tsx",
+        "packages/ui/src/components/Bar/useRedrawOnWrite.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ToolbarDock/ToolbarDock.tsx"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "apps/draw/src/surfaces/SchemaSurfaces.tsx",
+        "apps/draw/src/surfaces/StripSurfaces.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] (scour): fixed bfb1f6938f (guided)",
+       "sha": "bfb1f6938f"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] (scour): fixed c7d8f3197a (guided)",
+       "sha": "c7d8f3197a"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] (scour): fixed b2738ad2d7 (guided)",
+       "sha": "b2738ad2d7"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed 6c74a7ca35 (guided)",
+       "sha": "6c74a7ca35"
+      }
+     ],
+     "commits": 13,
+     "branch": "scour1669-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": 13.444840200000009,
+     "minutes": 84.72023333333334,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "ae86feb9d33d6f80e759341ae4ace9e430cb5d4c",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-24T16:00:40.285Z",
+ "finished": "2026-12-24T17:25:23.501Z",
+ "landing": "main merged 9d4d832b6a by hand",
+ "landedAt": "2026-12-24T17:10:13.000Z"
+}

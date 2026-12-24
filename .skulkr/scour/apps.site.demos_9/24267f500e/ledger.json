@@ -50,6 +50,61 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
    "findings": 1
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3224524,
+   "minutes": 1.14585,
+   "at": "2026-12-24T08:31:51.469Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3523942,
+   "minutes": 1.4231666666666665,
+   "at": "2026-12-24T08:33:18.172Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3383594,
+   "minutes": 1.2778833333333333,
+   "at": "2026-12-24T08:34:36.276Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.328103,
+   "minutes": 1.1753500000000001,
+   "at": "2026-12-24T08:35:48.299Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.32632249999999996,
+   "minutes": 1.13975,
+   "at": "2026-12-24T08:36:58.365Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -78,6 +133,290 @@
     ]
    },
    "confidence": "likely"
+  },
+  {
+   "id": "D2",
+   "claim": "Canceling a band drag leaves the canceled preview visible",
+   "where": "apps/site/demos/QuantityDemo.tsx:145 (QuantityDemo)",
+   "severity": "medium",
+   "scenario": "Move a seam and press Escape. BandEditor cancels the drag, but the demo keeps the last onInput value in live and feeds it back to the editor and JSON readout. Both should return to the committed bands.",
+   "fix": [
+    "apps/site/demos/QuantityDemo.tsx"
+   ],
+   "size": "line",
+   "cause": "missing onCancel preview cleanup",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Reset leaves the rectangle's anchors closed after a selection-only interaction",
+   "where": "apps/site/demos/RectPathEditLabDemo.tsx:94 (RectPathEditTrial)",
+   "severity": "medium",
+   "scenario": "In a fresh trial press Done, then Reset without making a geometry edit. Scene state is null before and after Reset, so the effect never reopens the host even though Reset reloads the scene and selects the first rectangle. The first rectangle should reopen as it does in a fresh trial.",
+   "fix": [
+    "apps/site/demos/RectPathEditLabDemo.tsx"
+   ],
+   "size": "function",
+   "cause": "reset detected by nullable serialization instead of the scene reset event",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A failed render warmup can yield an incomplete snapshot labeled identical",
+   "where": "apps/site/demos/RenderToPixelsDemo.tsx:73 (RenderToPixelsDemo)",
+   "severity": "medium",
+   "scenario": "Open the demo where a required font asset fails to load. warmRender rejects, but the empty catch proceeds to two synchronous renders that can both omit the same text. The readout reports identical and hides the load failure instead of reporting that it could not render the full scene.",
+   "fix": [
+    "apps/site/demos/RenderToPixelsDemo.tsx"
+   ],
+   "size": "line",
+   "cause": "warmup rejection swallowed before rendering",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Reset can restore the track without restoring its editable selection",
+   "where": "apps/site/demos/RepeatAlongLabDemo.tsx:63 (RepeatTrial)",
+   "severity": "medium",
+   "scenario": "Close path edit, select the tile, and Reset. The fresh scene supplies no selection, so the reset retains the tile selection because that ID survives. The canvas reopens the track ID without selecting it, leaving the track masked by path edit's selection gate. A reset should put the track's anchors back up as on first entry.",
+   "fix": [
+    "apps/site/demos/RepeatAlongLabDemo.tsx"
+   ],
+   "size": "function",
+   "cause": "opening selection seeded once by the hook instead of supplied by the fresh scene",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Reset retains selected anchor indices on the opening rectangle",
+   "where": "apps/site/demos/RectPathEditLabDemo.tsx:94 (RectPathEditTrial)",
+   "severity": "low",
+   "scenario": "Select an anchor on the first rectangle, move it, and press Reset. The scene restores the original geometry, but reopening FIRST on the same host preserves its anchor selection because createPathEditHost clears the selection only when its owner changes. The reset trial should have no anchors selected.",
+   "size": "function",
+   "cause": "reset restores the host target but leaves its anchor selection",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Opening the raster demo permanently enrolls Arial for other canvases",
+   "where": "apps/site/demos/RenderToPixelsDemo.tsx:20 (module initialization)",
+   "severity": "low",
+   "scenario": "Visit the demo, then navigate to a canvas using a fallback policy other than canvas. Arial remains explicitly registered because the returned release callback was discarded. A later Arial request can still resolve through the dynamic atlas regardless of that canvas's fallback policy. The demo's hold should be released on unmount.",
+   "size": "function",
+   "cause": "an unreleased global font registration at import time",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Resample stays enabled after the user clears the path selection",
+   "where": "apps/site/demos/ResampleLabDemo.tsx:35 (ResampleTrial)",
+   "severity": "low",
+   "scenario": "Leave anchor editing and click empty canvas to clear the path selection. The Resample button stays enabled, but the action requires at least one path operand and clicking the button has no effect. The button should reflect the action's availability.",
+   "size": "function",
+   "cause": "button triggers the action without reading its enabled state",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Registry table forces page-wide horizontal scrolling on phones",
+   "where": "apps/site/demos/RegistryDemo.module.css:5 (.demo)",
+   "severity": "low",
+   "scenario": "Open the demo in a 390px-wide viewport. The controls and table are laid out in a fixed 640px column, so the shadowed entries and their release controls can sit past the viewport and require scrolling the whole site horizontally. The controls should wrap to the available width, with any necessary table scrolling contained in the demo.",
+   "size": "line",
+   "cause": "fixed demo width without a viewport constraint",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Visibility demo pushes counters offscreen on narrow phones",
+   "where": "apps/site/demos/ReactDemo.module.css:5 (.demo)",
+   "severity": "low",
+   "scenario": "Open the demo at a 320px viewport width. The site adds horizontal content padding, leaving less than 320px for the fixed-width demo. Its right-aligned counters extend beyond the visible content, requiring a horizontal scroll to watch the numbers while operating the pane. The demo should fit the available content width.",
+   "size": "line",
+   "cause": "fixed demo width ignores page padding",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "The exactness probe accepts a rounded integer",
+   "where": "apps/site/demos/QuantityDemo.tsx:63 (PROPERTIES)",
+   "severity": "low",
+   "scenario": "Enter 1200000.001. The integer formatter round-trips to 1200000, but the 0.0012 tolerance labels the lossy result “exact here.”",
+   "size": "line",
+   "cause": "relative tolerance masks formatting loss",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Double-clicking a different rectangle can leave it outside path edit",
+   "where": "apps/site/demos/RectPathEditLabDemo.tsx:98 (RectPathEditTrial)",
+   "severity": "medium",
+   "scenario": "With the first rectangle selected, double-click the second as the demo hint suggests. The enter action can set the host to the second rectangle without selecting it. The canvas gates its active editing ID on selection, and the panel disables Done for that same mismatch. The double-click should open the second rectangle's anchors.",
+   "fix": [
+    "apps/site/demos/RectPathEditLabDemo.tsx",
+    "packages/path-tools/src/pathEdit/enterPathEdit.ts"
+   ],
+   "size": "function",
+   "cause": "path edit target and scene selection can diverge",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Done is disabled when path editing opens on an unselected rectangle",
+   "where": "apps/site/demos/RectPathEditLabDemo.tsx:59 (Panel)",
+   "severity": "medium",
+   "scenario": "Exit the initial edit and double-click an unselected rectangle. The enter action can open the path under the pointer independently of selection, and anchor affordances include the open path even if it is unselected. The panel filters out that open id and disables Done despite there being an edit to close.",
+   "size": "line",
+   "cause": "edit state filtered by selection membership",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -96,8 +435,27 @@
     "at": "2026-11-25T21:12:57.550Z",
     "findings": 1
    }
-  ]
+  ],
+  "lines": 4245
  },
  "lines": 917,
- "firstArea": "apps.site.demos.part4_3"
+ "firstArea": "apps.site.demos.part4_3",
+ "reviewAt": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+ "fixMoves": [
+  {
+   "run": 658,
+   "after": 3,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "0e4ebf2d544c111aa969a1f42a7cbc33ba5c3621",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 3,
+   "from": "0e4ebf2d544c111aa969a1f42a7cbc33ba5c3621",
+   "to": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "kept": 1
+  }
+ ]
 }

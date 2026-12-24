@@ -1,0 +1,308 @@
+{
+ "run": 1676,
+ "areas": [
+  {
+   "area": "apps.site.demos.text",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 11,
+   "batches": [
+    {
+     "n": 1,
+     "on": "30cd912db1fa644f9a3e79562772822197d1808d",
+     "defects": [
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/SvgDemo.tsx"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/SvgDemo.tsx"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/SvgDemo.tsx"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": true,
+       "files": [
+        "apps/site/demos/SvgDemo.tsx"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/SymmetryLabDemo.tsx",
+        "packages/symmetry/src/controller.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/SymmetryLabDemo.tsx"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/SymmetryLabDemo.tsx"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/TextDomDemo.tsx"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/TextDomDemo.tsx"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/TextOutlinesDemo.tsx"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": true,
+       "files": [
+        "apps/site/demos/TextOutlinesDemo.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] (scour): fixed 337a80c2ac (guided)",
+       "sha": "337a80c2ac"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] (scour): fixed 337a80c2ac (guided)",
+       "sha": "337a80c2ac"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] (scour): fixed 337a80c2ac (guided)",
+       "sha": "337a80c2ac"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] (scour): fixed 337a80c2ac (guided)",
+       "sha": "337a80c2ac"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] (scour): fixed 2d4bafa94e (guided)",
+       "sha": "2d4bafa94e"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] (scour): fixed 31f64f4530 (guided)",
+       "sha": "31f64f4530"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed 644c1c1b41 (guided)",
+       "sha": "644c1c1b41"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] (scour): fixed 6d12a90406 (guided)",
+       "sha": "6d12a90406"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed 6d12a90406 (guided)",
+       "sha": "6d12a90406"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] (scour): fixed c4aed4319c (guided)",
+       "sha": "c4aed4319c"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] (scour): fixed 68e317d0fd (guided)",
+       "sha": "68e317d0fd"
+      }
+     ],
+     "commits": 16,
+     "branch": "scour1676-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": 7.917111799999999,
+     "minutes": 40.07481666666666,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "apps.site.demos.warp",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 8,
+   "batches": [
+    {
+     "n": 1,
+     "on": "30cd912db1fa644f9a3e79562772822197d1808d",
+     "defects": [
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/PdfDemo.module.css"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/PdfDemo.tsx"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/PdfDemo.tsx",
+        "apps/site/demos/PdfDemo.module.css"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/PerceptualColorSlidersDemo.tsx"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/PerceptualColorSlidersDemo.tsx"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/PerceptualColorSlidersDemo.tsx"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": true,
+       "files": [
+        "apps/site/demos/PerAxisZoomDemo.tsx"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": true,
+       "files": [
+        "apps/site/demos/pinWarpSolverLab/meshLayer.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] (scour): fixed f727e4969c (guided)",
+       "sha": "f727e4969c"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] (scour): fixed f727e4969c (guided)",
+       "sha": "f727e4969c"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed f727e4969c (guided)",
+       "sha": "f727e4969c"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed e956324843 (guided)",
+       "sha": "e956324843"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] (scour): fixed e956324843 (guided)",
+       "sha": "e956324843"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] (scour): fixed 5a24ef5069 (guided)",
+       "sha": "5a24ef5069"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] (scour): fixed bae6b61705 (guided)",
+       "sha": "bae6b61705"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] (scour): fixed dcc3d4d7c7 (guided)",
+       "sha": "dcc3d4d7c7"
+      }
+     ],
+     "commits": 16,
+     "branch": "scour1676-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": 7.917111799999999,
+     "minutes": 40.0985,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "30cd912db1fa644f9a3e79562772822197d1808d",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-24T17:07:23.043Z",
+ "finished": "2026-12-24T17:47:28.953Z",
+ "landing": "main merged c4c3fa3233 by hand",
+ "landedAt": "2026-12-24T17:40:19.000Z"
+}

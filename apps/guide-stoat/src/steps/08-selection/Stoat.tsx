@@ -1,4 +1,5 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useElementSize } from '@weasel-js/routing/react';
 import {
   HOME_VIEW, SceneCanvas, asNodeId, createPagesLayer, fitViewToPage, nodeShapesOf, useScene, zoomAt,
   type AddNodeSpec, type NodeId, type Paint, type PlacedPage, type SceneCanvasApi,
@@ -9,18 +10,17 @@ import { createGridLayer } from '@weasel-js/guides';
 import { IconRegistryProvider } from '@weasel-js/icons/react';
 import { Bar } from '@weasel-js/ui/components/Bar';
 import { Button } from '@weasel-js/ui/components/Button';
-import { Field } from '@weasel-js/ui/components/Field';
 import { ResizeHandle } from '@weasel-js/ui/components/ResizeHandle';
 import { Sidebar } from '@weasel-js/ui/components/Sidebar';
 import { SidebarPanel } from '@weasel-js/ui/components/SidebarPanel';
-import { Slider } from '@weasel-js/ui/components/Slider';
 import { kitIcons } from '@weasel-js/ui-canvas/kit-icons';
 import { BOX_PAINTER, LABEL_PAINTER, type StoatData } from './drawBox';
-import { BOX_COLORS, ROW_SLOTS, addBox, addedBoxesOf, colorIndexOf, deleteBox, recolor, setBoxColor } from './edits';
-import { GROUP_BORDER, groupMembersOf, groupSelection, ungroupSelection } from './groups';
+import { addBox, canAddBox, canDeleteBox, canPose, canRecolor, deleteBox, moveGroup, recolor, turnGroup } from './edits';
+import { GROUP_BORDER, groupMembersOf, groupSelection, ungroupSelection, ungroupableOf } from './groups';
 import { HistoryPanel } from './HistoryPanel';
 import { PageCaption } from './PageCaption';
 import { SelectionList, listedOf } from './SelectionList';
+import { StartColor } from './StartColor';
 import { TreePanel } from './TreePanel';
 import './Stoat.css';
 
@@ -51,15 +51,20 @@ const gridLayer = createGridLayer({ spacing: 20, accentEvery: 5, bounds: () => P
 /** What the canvas does beyond drawing: outline the selection. */
 const FEATURES = [outline];
 
-/** How narrow and how wide the sidebar may be dragged, in CSS pixels. */
-const SIDE = { min: 200, max: 480 };
+/** How narrow and how wide the sidebar may be dragged, in CSS pixels, and the width of the seam that drags it. */
+const SIDE = { min: 200, max: 480, seam: 5 };
+
+/** The widest the sidebar may be in a body `bodyWidth` wide: what the canvas and the seam leave, within `SIDE`. A body
+ *  not measured yet, at 0, leaves it at its own maximum. */
+function sideMaxIn(bodyWidth: number): number {
+  if (bodyWidth === 0) return SIDE.max;
+  return Math.min(SIDE.max, Math.max(SIDE.min, bodyWidth - CANVAS.width - SIDE.seam));
+}
 
 /** The scene's layers, bottom first. */
 export type StoatLayer = 'backdrop' | 'boxes';
 /** The backdrop's color. */
 export const BACKDROP = '#eef2f7';
-/** How far one press of "Turn group" turns it: 15 degrees. */
-const TURN = Math.PI / 12;
 /** The most undo entries Stoat keeps. A push past it drops the oldest. */
 const HISTORY_LIMIT = 20;
 
@@ -108,21 +113,11 @@ function StoatEditor() {
   const [canvas, setCanvas] = useState<SceneCanvasApi | null>(null);
   const zoomBy = (factor: number) => canvas?.setView((view) => zoomAt(view, CENTER, factor, ZOOM_LIMITS));
   const fit = () => canvas?.setView((view) => fitViewToPage(PAGE, CANVAS, view) ?? view);
-  // The sidebar's width, which the seam beside it sets.
+  // The sidebar's width, which the seam beside it sets. The frame may show less of it than was asked for.
   const [side, setSide] = useState(260);
-  // One write to the group's pose moves or turns everything in it.
-  const moveGroup = () => {
-    const pose = scene.get(ID.group)!.pose;
-    scene.batch('Move group', () => scene.setPose(ID.group, { ...pose, y: pose.y + 40 }));
-  };
-  const turnGroup = () => {
-    const pose = scene.get(ID.group)!.pose;
-    scene.batch('Turn group', () => scene.setPose(ID.group, { ...pose, rotation: (pose.rotation ?? 0) + TURN }));
-  };
-  const added = addedBoxesOf(scene).length;
-  // Ungrouping it removes the group these two buttons move.
-  const hasGroup = scene.get(ID.group) !== undefined;
-  const color = colorIndexOf(scene, ID.start);
+  const body = useRef<HTMLDivElement>(null);
+  const sideMax = sideMaxIn(useElementSize(body).width);
+  const sideWidth = Math.min(side, sideMax);
   return (
     <div className="stoat">
       <Bar label="View" wrap>
@@ -130,31 +125,22 @@ function StoatEditor() {
         <Button onClick={() => zoomBy(1 / 1.25)}>Zoom out</Button>
         <Button onClick={fit}>Fit page</Button>
         <Button onClick={() => canvas?.setView(HOME_VIEW)}>100%</Button>
-        <Button disabled={!hasGroup} onClick={moveGroup}>Move group</Button>
-        <Button disabled={!hasGroup} onClick={turnGroup}>Turn group</Button>
+        <Button disabled={!canPose(scene, ID.group)} onClick={() => moveGroup(scene, ID.group)}>Move group</Button>
+        <Button disabled={!canPose(scene, ID.group)} onClick={() => turnGroup(scene, ID.group)}>Turn group</Button>
       </Bar>
       <Bar label="Edit" wrap>
-        <Button disabled={added >= ROW_SLOTS} onClick={() => addBox(scene)}>Add box</Button>
-        <Button disabled={added === 0} onClick={() => deleteBox(scene)}>Delete box</Button>
-        <Button onClick={() => recolor(scene)}>Recolor</Button>
+        <Button disabled={!canAddBox(scene)} onClick={() => addBox(scene)}>Add box</Button>
+        <Button disabled={!canDeleteBox(scene)} onClick={() => deleteBox(scene)}>Delete box</Button>
+        <Button disabled={!canRecolor(scene)} onClick={() => recolor(scene)}>Recolor</Button>
         <Button disabled={groupMembersOf(scene, selection.current) === null} onClick={() => groupSelection(scene, selection)}>Group</Button>
-        <Button disabled={!selection.current.some((id) => scene.get(id)?.kind === 'group')} onClick={() => ungroupSelection(scene, selection)}>Ungroup</Button>
+        <Button disabled={ungroupableOf(scene, selection.current) === null} onClick={() => ungroupSelection(scene, selection)}>Ungroup</Button>
       </Bar>
       <Bar label="History" wrap>
         <Button disabled={!scene.canUndo()} onClick={() => scene.undo()}>Undo</Button>
         <Button disabled={!scene.canRedo()} onClick={() => scene.redo()}>Redo</Button>
-        <Field orientation="row" label="Start's color">
-          {/* Each move of a drag folds into one entry; the drag's end seals it, so the next drag starts its own. */}
-          <Slider
-            className="stoat-color"
-            min={0} max={BOX_COLORS.length - 1} step={1}
-            thumbs={[{ value: Math.max(color, 0), valueText: BOX_COLORS[Math.max(color, 0)] }]}
-            onInput={([thumb]) => setBoxColor(scene, ID.start, BOX_COLORS[thumb.value])}
-            onChange={() => scene.history.seal()}
-          />
-        </Field>
+        <StartColor scene={scene} id={ID.start} />
       </Bar>
-      <div className="stoat-body">
+      <div className="stoat-body" ref={body}>
         <div className="stoat-stage">
           {/* --8<-- [start:scene-canvas] */}
           <SceneCanvas
@@ -176,8 +162,8 @@ function StoatEditor() {
           <PageCaption canvas={canvas} page={PAGE} />
         </div>
         {/* The seam between the canvas and the panels: a drag or the arrow keys set the sidebar's width. */}
-        <ResizeHandle invert value={side} {...SIDE} onInput={setSide} aria-label="Resize panels" />
-        <Sidebar side="right" aria-label="Panels" className="stoat-side" style={{ '--stoat-side': `${side}px` } as CSSProperties}>
+        <ResizeHandle invert value={sideWidth} min={SIDE.min} max={sideMax} onInput={setSide} aria-label="Resize panels" />
+        <Sidebar side="right" aria-label="Panels" className="stoat-side" style={{ '--stoat-side': `${sideWidth}px` } as CSSProperties}>
           <SidebarPanel title="Boxes">
             <SelectionList scene={scene} selection={selection} />
           </SidebarPanel>

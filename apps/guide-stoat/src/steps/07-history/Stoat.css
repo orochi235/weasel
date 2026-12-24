@@ -38,19 +38,23 @@
   pointer-events: none;
 }
 
-/* The canvas, the seam, and the sidebar, side by side, in the height the toolbars leave. */
+/* The canvas, the seam, and the sidebar, side by side, in the height the toolbars leave. In a short frame it keeps
+   the canvas's height, and the page scrolls to reach it. */
 .stoat-body {
   display: flex;
   flex: 1;
   align-items: stretch;
-  min-height: 0;
+  min-height: min-content;
 }
 
-/* The sidebar is as wide as its seam was last dragged, and its panels scroll when they outgrow it. */
+/* The sidebar is as wide as its seam was last dragged, its border included, and its panels scroll when they outgrow
+   it. Sized apart from its panels, it takes the body's height rather than setting it. */
 .stoat-side {
+  box-sizing: border-box;
   width: var(--stoat-side);
   flex-shrink: 0;
   overflow-y: auto;
+  contain: size;
 }
 
 /* The color slider's track, a fixed length on its toolbar row. */

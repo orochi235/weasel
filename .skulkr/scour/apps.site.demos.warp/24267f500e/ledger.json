@@ -2,6 +2,9 @@
  "area": "apps.site.demos.warp",
  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
  "files": [
+  "apps/site/demos/PathPoseDemo.tsx",
+  "apps/site/demos/PathSnapLabDemo.tsx",
+  "apps/site/demos/PdfDemo.module.css",
   "apps/site/demos/PdfDemo.tsx",
   "apps/site/demos/PerAxisZoomDemo.module.css",
   "apps/site/demos/PerAxisZoomDemo.tsx",
@@ -58,6 +61,61 @@
    "at": "2026-12-05T00:32:32.235Z",
    "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
    "findings": 0
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.2955938,
+   "minutes": 1.11185,
+   "at": "2026-12-24T07:59:11.661Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.2962036,
+   "minutes": 1.0551833333333334,
+   "at": "2026-12-24T08:00:17.098Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3167343,
+   "minutes": 1.1853333333333333,
+   "at": "2026-12-24T08:01:29.749Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3232652,
+   "minutes": 1.1929999999999998,
+   "at": "2026-12-24T08:02:43.061Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3431356,
+   "minutes": 1.1671333333333334,
+   "at": "2026-12-24T08:03:54.331Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -103,6 +161,217 @@
      3
     ]
    }
+  },
+  {
+   "id": "D3",
+   "claim": "The PDF page divider moves to the wrong world coordinate in RTL",
+   "where": "apps/site/demos/PdfDemo.module.css:9 (.stage::after)",
+   "severity": "low",
+   "scenario": "Open the demo in an RTL document and widen its resizable stage. The fold is drawn 280 CSS pixels from the right while the export still splits at world x = 280 measured from the left. The preview divider should stay at the exported seam.",
+   "fix": [
+    "apps/site/demos/PdfDemo.module.css"
+   ],
+   "size": "line",
+   "cause": "logical inline offset for a physical world coordinate",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "The diagram plots a vertical chroma segment when the peak reaches a lightness endpoint",
+   "where": "apps/site/demos/PerceptualColorSlidersDemo.tsx:202 (PerceptualColorSlidersDemo)",
+   "severity": "medium",
+   "scenario": "Drag the upper lightness thumb to 0.60 with the lower thumb still at 0.16. The peak and top markers now both sit at L = 0.60 with different C values. The plotted outline joins them vertically, but chromaAt returns only the top chroma at L = 0.60 and approaches the peak chroma just below it. The displayed curve and sampled ramp should agree at the endpoint.",
+   "fix": [
+    "apps/site/demos/PerceptualColorSlidersDemo.tsx"
+   ],
+   "size": "function",
+   "cause": "clamped peak coincides with an endpoint",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "The axis sliders cannot represent zoom values produced by the canvas",
+   "where": "apps/site/demos/PerAxisZoomDemo.tsx:28 (AxisScale)",
+   "severity": "medium",
+   "scenario": "Zoom in over the canvas until its default clamp of 8. Both axis controls receive 8 as their controlled value but advertise a maximum of 4. A slider adjustment can jump back into its narrower range. The controls and the canvas should use the same bounds, including when Fit sets the view.",
+   "fix": [
+    "apps/site/demos/PerAxisZoomDemo.tsx"
+   ],
+   "size": "function",
+   "cause": "separate slider, viewport, and fit zoom bounds",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Mesh Off leaves foldover annotations on the solver canvas",
+   "where": "apps/site/demos/PinWarpSolverLabDemo.tsx:66 (SolverTrial)",
+   "severity": "medium",
+   "scenario": "Drag a pin until the solver reports turned-over triangles, or scrub to a step with foldovers, then choose Mesh Off. The mesh layer stops painting, but the independently mounted backward layer still draws rings at triangle centroids and highlights backward outline stretches. Off should hide the mesh annotations while leaving the solver readout available.",
+   "fix": [
+    "apps/site/demos/pinWarpSolverLab/meshLayer.ts"
+   ],
+   "size": "line",
+   "cause": "visibility mode applied to only one of two visualization layers",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "The PDF preview and exported page extents diverge after resizing",
+   "where": "apps/site/demos/PdfDemo.tsx:59 (PdfDemo)",
+   "severity": "medium",
+   "scenario": "Widen the stage, then move a shape wholly to the right of world x = 560. The shape is visible in the displayed right half, but will be absent from both exported pages since PAGES still stops at x = 560 and the preview only marks the interior seam. Keep the page extents visible during resizing or derive the export regions from the preview.",
+   "fix": [
+    "apps/site/demos/PdfDemo.tsx",
+    "apps/site/demos/PdfDemo.module.css"
+   ],
+   "size": "function",
+   "cause": "resizable preview with unmarked fixed export extents",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "The hue slider's gradient keeps previewing the initial peak chroma after the peak chroma changes",
+   "where": "apps/site/demos/PerceptualColorSlidersDemo.tsx:246 (PerceptualColorSlidersDemo)",
+   "severity": "medium",
+   "scenario": "Switch to conservative mode, which clamps peak chroma to 0.11, or drag P to zero. The hue track still previews chroma 0.16 at the same lightness, while the corresponding output colors use the edited chroma. The hue track should sample the current ramp.",
+   "size": "line",
+   "cause": "hard-coded peak chroma",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "apps/site/demos/PerceptualColorSlidersDemo.tsx"
+   ]
+  },
+  {
+   "id": "D9",
+   "claim": "The PDF page divider stays fixed on screen when the canvas view moves, so it no longer marks the page boundary",
+   "where": "apps/site/demos/PdfDemo.module.css:13 (stage::after)",
+   "severity": "low",
+   "scenario": "Resize the DemoStage below 280 CSS pixels and the divider falls outside the canvas. The overlay uses a fixed CSS offset while the page split is at world x = 280. The divider should track the projected page boundary as the stage and view change.",
+   "fix": [
+    "apps/site/demos/PdfDemo.tsx"
+   ],
+   "size": "function",
+   "cause": "world coordinate used as an overlay offset",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Moving the lightness range past the peak makes the plotted chroma peak disagree with the swatches",
+   "where": "apps/site/demos/PerceptualColorSlidersDemo.tsx:202 (PerceptualColorSlidersDemo)",
+   "severity": "medium",
+   "scenario": "Add an index at 0 and move the light endpoint below 0.65. The diagram plots a peak and a top with different chromas at the same lightness. The swatch at index 0 uses the top chroma, while samples immediately below that lightness tend to the peak chroma. The plotted curve and ramp should agree on a single endpoint value.",
+   "size": "function",
+   "cause": "peak clamped onto an endpoint with a different chroma",
+   "confidence": "sure",
+   "recurs": "D2",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -121,8 +390,28 @@
     "at": "2026-11-25T21:12:57.550Z",
     "findings": 1
    }
-  ]
+  ],
+  "lines": 4245
  },
  "lines": 849,
- "firstArea": "apps.site.demos.part4_1"
+ "firstArea": "apps.site.demos.part4_1",
+ "reviewAt": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+ "fixMoves": [
+  {
+   "run": 667,
+   "after": 4,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "b97818590d803be1bd408f25002fb493c3b3e2b0",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 4,
+   "from": "b97818590d803be1bd408f25002fb493c3b3e2b0",
+   "to": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "kept": 1,
+   "gained": 3
+  }
+ ]
 }
