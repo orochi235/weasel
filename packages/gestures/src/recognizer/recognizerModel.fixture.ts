@@ -205,7 +205,7 @@ export function release(m: Model, s: SampleIn): { events: Expected[]; doubleClic
   const t = happenedAt(m, s.stamp);
   const { maxMs, maxPx } = limits(m);
   const prev = m.last;
-  if (!(prev && t - prev.t < maxMs && Math.hypot(s.x - prev.clientX, s.y - prev.clientY) < maxPx)) {
+  if (!(prev && t - prev.t >= 0 && t - prev.t < maxMs && Math.hypot(s.x - prev.clientX, s.y - prev.clientY) < maxPx)) {
     m.last = { t, clientX: s.x, clientY: s.y };
     return { events: out };
   }

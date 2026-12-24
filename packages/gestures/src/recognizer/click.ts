@@ -26,7 +26,7 @@ export interface ReleaseOutcome {
   doubleClick?: 'handled' | 'unhandled';
 }
 
-/** Two clicks make a double click when less than both of these apart. */
+/** Two clicks make a double click when less than both of these apart, the second no earlier than the first. */
 export interface DoubleClickLimits {
   maxMs: number;
   maxPx: number;
@@ -48,8 +48,10 @@ export function composeClick(
 
   const t = now();
   const prev = clicks.last;
+  // A click dated before the one it would follow, as an unstamped release handled late makes the next one look,
+  // follows nothing: only an interval from zero up to the window does.
   const follows = prev !== null
-    && t - prev.t < limits.maxMs
+    && t - prev.t >= 0 && t - prev.t < limits.maxMs
     && Math.hypot(up.clientX - prev.clientX, up.clientY - prev.clientY) < limits.maxPx;
   if (!follows) {
     clicks.last = { t, clientX: up.clientX, clientY: up.clientY };
