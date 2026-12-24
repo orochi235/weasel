@@ -10,7 +10,7 @@ Mike, word for word (~21:20 EST): "yes to restart, then do the two filed items",
 
 - **Batch `batch/2026-12-23-upstream`** (worktree `.worktrees/batch-upstream`) holds `upstream-majors` (windease 3, blits 3, lockfile)
   plus `deps-2026-12-23` (the sweep, its own worktree `.worktrees/deps-sweep`) plus `main` as of ~23:00. Its run:
-  `npm run test:batch -- HEAD --node teitou`, log `/private/tmp/claude-501/s/213985268066/scratchpad/batch-upstream-3.log`; read the
+  `npm run test:batch -- HEAD --node teitou`, log `/private/tmp/claude-501/s/213985268066/scratchpad/batch-upstream-4.log`; read the
   closing `test-batch:` line. Green: merge `main` into the batch once more (the drain keeps moving it; triage commits and drain-batched
   fix runs), run `npm run test:fleet -- HEAD --since <the batch tip that went green> --node teitou`, then fast-forward `main`. Then
   remove both worktrees and the `upstream-majors`, `deps-2026-12-23` and batch branches, and retire the "Ready and waiting on those two"
@@ -20,9 +20,10 @@ Mike, word for word (~21:20 EST): "yes to restart, then do the two filed items",
   keiei is weight 0.20. If CssVarsPanel times out on a strong node, the file is too slow and needs work, not more timeout.
 - **upstream-majors merge:** the one conflict was `ui/src/components/FloatingPanel/dragPlacement.ts`: `main` used windease 2's
   `meta`, windease 3 reads `placement`; `main`'s `NEVER_SNAPS` guard kept (windease 3 still reads an empty `snapCorners` as every corner).
-- **The sweep** (commit message has the list): rolldown held at `~1.5.1` to match vite's own pin (`^` resolved a second copy at 1.6).
-  typedoc added to the minimatch-11 overrides, which clears Dependabot alerts 1 and 5 (no 10.x fix exists; typedoc 0.28.20 wants
-  `^10.2.5`). Held: typescript 7, `@types/node` 26, jsdom 31.3 (vitest still 5.1.2). The batch's postbuild runs typedoc via the site build.
+- **The sweep** (commit messages have the list): rolldown held at `~1.5.1` to match vite's own pin (`^` resolved a second copy at 1.6).
+  Held: typescript 7, `@types/node` 26, jsdom 31.3 (vitest still 5.1.2). Dependabot alerts 1 and 5 (minimatch, via typedoc) stay open:
+  an override to minimatch 11 broke typedoc (`Minimatch#matchOne` is gone; run 3's postbuild died in the demo build) and neither has a
+  10.x fix, so they wait for typedoc to move. Run 4 log: `/private/tmp/claude-501/s/213985268066/scratchpad/batch-upstream-4.log`.
 - **t-1429 done:** skulkr `3d5354c0`. The scour queue's ghost rule `[inert]:has(.scope)` matched the whole page a modal leaves inert.
 - **Draw's snap buttons:** "Snapping" (all snapping) and "Snap to grid" (the grid as a target) share the `ui:snap` glyph. Offered Mike
   a distinct glyph for Snap to grid (his sketch, or a first draft); no answer yet.
