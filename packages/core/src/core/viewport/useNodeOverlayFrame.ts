@@ -33,9 +33,9 @@ export interface NodeOverlayFrame {
    *  from, and the box to hand `paintToLocalUnits` / `paintToBoundsUnits`. */
   box: Rect;
   /** Node box frame → overlay pixels: the pose's rotation and `transform`,
-   *  then the view. While the node is gone or a live view flattens an axis or
-   *  scales one to infinity, it and `toLocal` keep the last mapping that had an
-   *  inverse. */
+   *  then the view. While the node is gone, or its frame or a live view flattens
+   *  an axis or scales one to infinity, it and `toLocal` use the last node frame
+   *  or view this hook read that had an inverse, and the other as it is now. */
   toScreen: (p: OverlayPoint) => OverlayPoint;
   /** Overlay pixels → node box frame. Inverts `toScreen`. */
   toLocal: (p: OverlayPoint) => OverlayPoint;
@@ -74,42 +74,46 @@ export function useNodeOverlayFrame<TData, TLayer extends string, TPose extends 
 ): NodeOverlayFrame | null {
   const { width, height } = useCanvasSize(containerRef);
   const { view, compose } = options;
+  const snapshot = () => `${scene.getVersion()}:${scene.overrides.getGeneration()}`;
   useSyncExternalStore(
     useCallback((fn: () => void) => {
       const offScene = scene.subscribe(fn);
       const offOverrides = scene.overrides.subscribe(fn);
       return () => { offScene(); offOverrides(); };
     }, [scene]),
-    () => `${scene.getVersion()}:${scene.overrides.getGeneration()}`,
+    snapshot,
+    snapshot,
   );
 
-  const project = useCallback((): Projection | null => {
+  const read = useCallback((): Reading => {
     const box = worldBoxOf(scene, nodeId, compose);
-    return box ? projectionOf(poseFrameOf(box), resolveView(view)) : null;
+    return { frame: box && nodeFrameOf(box), view: invertibleView(resolveView(view)) };
   }, [scene, nodeId, compose, view]);
 
-  // Keyed by `project`, so a mapping handed out for one node never falls back to another's.
-  const lastInvertible = useRef(new WeakMap<() => Projection | null, Projection>());
+  // Keyed by `read`, so a mapping handed out for one node never falls back to another's.
+  const lastInvertible = useRef(new WeakMap<() => Reading, Reading>());
 
-  /** The live mapping, or while there is none that inverts, the last one that did. */
-  const mapping = useCallback((): Projection => {
-    const m = project();
-    if (m?.invertible) lastInvertible.current.set(project, m);
-    // Published by the commit that handed out toScreen and toLocal, so there is one.
-    return m?.invertible ? m : lastInvertible.current.get(project)!;
-  }, [project]);
+  /** Keeps each half of `live` that inverts, and answers the last of each that did. */
+  const remember = useCallback((live: Reading): Reading => {
+    const last = lastInvertible.current.get(read);
+    const kept = { frame: live.frame ?? last?.frame ?? null, view: live.view ?? last?.view ?? null };
+    lastInvertible.current.set(read, kept);
+    return kept;
+  }, [read]);
+
+  // The commit that handed out toScreen and toLocal published both halves, so neither is null.
+  const mapping = useCallback(() => remember(read()) as Projection, [remember, read]);
 
   const toScreen = useCallback((p: OverlayPoint): OverlayPoint => forward(mapping(), p), [mapping]);
   const toLocal = useCallback((p: OverlayPoint): OverlayPoint => backward(mapping(), p), [mapping]);
 
   const box = worldBoxOf(scene, nodeId, compose);
-  const m = box && width !== 0 && height !== 0 ? project() : null;
-  const invertible = m?.invertible ? m : null;
+  const live = width !== 0 && height !== 0 ? read() : null;
   useInsertionEffect(() => {
-    if (invertible) lastInvertible.current.set(project, invertible);
+    if (live) remember(live);
   });
 
-  if (!box || !invertible) return null;
+  if (!box || !live?.frame || !live.view) return null;
   return { box: { x: box.x, y: box.y, width: box.width, height: box.height }, toScreen, toLocal, width, height };
 }
 
@@ -138,32 +142,49 @@ function worldBoxOf<TData, TLayer extends string, TPose extends RectPose>(
   return composeWorldPose(adapter, nodeId, compose ?? composeRectPose);
 }
 
-/** Node box frame → world (`frame`, `null` for none), then world → overlay pixels as
+/** Node box frame → world, and back; `null` for a box with no frame of its own. */
+interface NodeFrame {
+  toWorld: Affine | null;
+  fromWorld: Affine | null;
+}
+
+/** What `toScreen` maps through: the node's frame, then world → overlay pixels as
  *  `(world − view) × view.scale`. Kept as two steps: one matrix would add two values the
  *  size of `world × scale` and lose whole pixels far from the origin. */
 interface Projection {
-  frame: Affine | null;
-  view: View | undefined;
-  frameInverse: Affine | null;
-  /** Whether `toLocal` can undo it: neither the frame nor the view flattens an axis or holds an infinity. */
-  invertible: boolean;
+  frame: NodeFrame;
+  view: View;
 }
 
-function projectionOf(frame: Affine | null, view: View | undefined): Projection {
-  const frameInverse = frame && invert(frame);
-  const viewInvertible = !view || [view.x, view.y, view.scale.x, view.scale.y, 1 / view.scale.x, 1 / view.scale.y]
-    .every(Number.isFinite);
-  return { frame, view, frameInverse, invertible: viewInvertible && (!frame || frameInverse !== null) };
+/** A projection as read now, each half `null` where it has no inverse, or the node is gone. */
+interface Reading {
+  frame: NodeFrame | null;
+  view: View | null;
 }
 
-function forward(m: Projection, p: OverlayPoint): OverlayPoint {
-  const [x, y] = m.frame ? transformPoint(m.frame, p.x, p.y) : [p.x, p.y];
-  return m.view ? viewWorldToScreen(m.view, { x, y }) : { x, y };
+const NO_FRAME: NodeFrame = { toWorld: null, fromWorld: null };
+const IDENTITY_VIEW: View = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+
+function nodeFrameOf(box: RectPose): NodeFrame | null {
+  const toWorld = poseFrameOf(box);
+  if (!toWorld) return NO_FRAME;
+  const fromWorld = invert(toWorld);
+  return fromWorld && { toWorld, fromWorld };
 }
 
-function backward(m: Projection, p: OverlayPoint): OverlayPoint {
-  const w = m.view ? viewScreenToWorld(m.view, p) : p;
-  if (!m.frameInverse) return { x: w.x, y: w.y };
-  const [x, y] = transformPoint(m.frameInverse, w.x, w.y);
+function invertibleView(view: View = IDENTITY_VIEW): View | null {
+  const { x, y, scale } = view;
+  return [x, y, scale.x, scale.y, 1 / scale.x, 1 / scale.y].every(Number.isFinite) ? view : null;
+}
+
+function forward({ frame, view }: Projection, p: OverlayPoint): OverlayPoint {
+  const [x, y] = frame.toWorld ? transformPoint(frame.toWorld, p.x, p.y) : [p.x, p.y];
+  return viewWorldToScreen(view, { x, y });
+}
+
+function backward({ frame, view }: Projection, p: OverlayPoint): OverlayPoint {
+  const w = viewScreenToWorld(view, p);
+  if (!frame.fromWorld) return { x: w.x, y: w.y };
+  const [x, y] = transformPoint(frame.fromWorld, w.x, w.y);
   return { x, y };
 }
