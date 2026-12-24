@@ -173,8 +173,10 @@ This step is Chapter 7's app with a selection added. `useSelection` keeps it on 
 ranging along the list's rows, and the canvas draws it through the `outline` preset. `SelectionList`, in the sidebar's
 first panel, lists every box and group in paint order, indented by depth, and names a group by its members.
 "Group" is enabled while the selected nodes share a parent, and "Ungroup" while a group is selected. "Move group"
-and "Turn group" are disabled once the group they move has been ungrouped. `addedBoxesOf` now counts added boxes
-anywhere in the tree rather than among the roots, since grouping can move them under a group.
+and "Turn group" are disabled once the group they move has been ungrouped. `addedBoxesOf` now finds
+added boxes anywhere in the tree rather than among the roots, since grouping can move them under a group. It finds
+them by an id for each slot in the row rather than by paint order, which grouping also changes, so "Delete box" still
+drops the newest box and "Add box" still fills a free slot.
 
 ## Testing the step
 
