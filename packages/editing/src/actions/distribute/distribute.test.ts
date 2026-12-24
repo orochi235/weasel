@@ -15,6 +15,7 @@ function makeRectAdapter(initial: string[] = [], poses: Record<string, RectPose>
   const batches: { ops: Op[]; label: string }[] = [];
   const adapter: DistributeAdapter<RectPose> = {
     getSelection: () => selection,
+    getNode: (id) => ({ id }),
     getPose: (id) => poses[id] ?? { x: 0, y: 0, width: 0, height: 0 },
     getParent: () => null,
     applyOps: (ops, label) => { batches.push({ ops, label: label ?? '' }); },
@@ -195,6 +196,7 @@ describe('useDistribute', () => {
     const batches: { ops: Op[]; label: string }[] = [];
     const adapter: DistributeAdapter<Path> = {
       getSelection: () => selection,
+      getNode: (id) => ({ id }),
       getPose: (id) => (id === 'a' ? a : id === 'b' ? b : c),
       getParent: () => null,
       applyOps: (ops, label) => batches.push({ ops, label: label ?? '' }),

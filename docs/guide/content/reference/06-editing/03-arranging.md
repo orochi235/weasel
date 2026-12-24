@@ -241,6 +241,7 @@ node in a singular frame, where no stored pose reaches the edge or the spacing, 
 | Member | Meaning |
 |---|---|
 | `getSelection()` | The ids to arrange. |
+| `getNode(id)` | The node, or `undefined` when it is not in the scene. A selected id that is gone is skipped, and a `{ node }` reference to one aligns nothing. |
 | `getPose(id)` | The pose as stored, local to the node's parent. |
 | `getParent(id)` | The node's container, `null` for a root. |
 | `applyOps?(ops, label?)` | The commit. Absent, `applyOpsTo` applies the ops to the adapter. |

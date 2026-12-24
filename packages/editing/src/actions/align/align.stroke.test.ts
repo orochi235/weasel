@@ -19,6 +19,7 @@ function setup() {
   const moved: Record<string, RectPose> = {};
   const adapter: AlignAdapter<RectPose> = {
     getSelection: () => ['a', 'b'] as NodeId[],
+    getNode: (id) => scene.get(id),
     getPose: (id) => scene.get(id)!.pose,
     getParent: () => null,
     applyOps: (ops: Op[]) => {
