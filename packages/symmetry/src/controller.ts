@@ -18,14 +18,20 @@ export interface SymmetryChange {
   center?: Point;
 }
 
-/** Live symmetry on one scene: which group is being drawn into, the edits a
- *  group takes, and the canvas entry that wires it all up. */
+/** Live symmetry on one scene: which group is active, whether new shapes go
+ *  into it, the edits a group takes, and the canvas entry that wires it all up. */
 export interface SymmetryController {
   readonly scene: Scene<unknown, string, unknown>;
-  /** The group new shapes are drawn into, or null for none. Answers null
-   *  once that group is gone, an undone create say. */
+  /** The group whose guide and handles show, and that new shapes are drawn
+   *  into while {@link drawsInto} holds, or null for none. Answers null once
+   *  that group is gone, an undone create say. */
   active(): NodeId | null;
   setActive(id: NodeId | null): void;
+  /** Whether new shapes go into the active group. On by default. Off, a shape
+   *  goes where the canvas would put it with no symmetry, and the active
+   *  group's guide and handles still show. */
+  drawsInto(): boolean;
+  setDrawsInto(on: boolean): void;
   /** Hear that the active group, or anything about it, changed, an Undo, a Redo or another edit included. */
   subscribe(listener: () => void): () => void;
   /** Add an empty group, one undo step, and make it the active one. Its layer
@@ -45,7 +51,7 @@ export interface SymmetryController {
   /**
    * The canvas entry, for `<SceneCanvas ambient>`: it draws the active
    * group's guide with handles that drag, puts drawn shapes into the active
-   * group (the `insertInto` dep), and keeps a path that is its own image
+   * group while {@link drawsInto} holds (the `insertInto` dep), and keeps a path that is its own image
    * under its group symmetric while its anchors are edited (the
    * `pathSymmetry` dep). Built once per controller.
    */
@@ -70,6 +76,7 @@ const onHandle = hitPredicate((hit) => (hit as { kind?: string } | null | undefi
 /** Live symmetry for `scene`. Pass `symmetryRegistry` to the scene too, so its groups save. */
 export function createSymmetry(scene: Scene<unknown, string, unknown>, opts: CreateSymmetryOptions = {}): SymmetryController {
   let activeId: NodeId | null = null;
+  let drawing = true;
   const listeners = createEmitter();
   const notify = () => listeners.emit();
   // While anyone listens, every scene change may be an Undo, a Redo or another edit of the active group, and a scroll
@@ -134,6 +141,10 @@ export function createSymmetry(scene: Scene<unknown, string, unknown>, opts: Cre
       heard = ctrl.active();
       notify();
     },
+    drawsInto: () => drawing,
+    setDrawsInto(on) {
+      drawing = on;
+    },
     subscribe,
     create({ center, symmetry, layer, parent }) {
       const id = scene.add(symmetryGroupSpec({
@@ -180,7 +191,7 @@ function symmetryContribution(ctrl: SymmetryController, opts: CreateSymmetryOpti
     id: 'weasel-symmetry',
     eligibility: { claimed: [SYMMETRY_GUIDE_ID] },
     deps: {
-      insertInto: (below) => ({ get: () => ctrl.active() ?? below()?.get() ?? null }),
+      insertInto: (below) => ({ get: () => (ctrl.drawsInto() ? ctrl.active() : null) ?? below()?.get() ?? null }),
       // A path in no symmetry group is left to whatever answered for it before.
       pathSymmetry: (below) => ({
         transforms: (pathId: string) => {

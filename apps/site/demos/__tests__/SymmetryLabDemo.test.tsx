@@ -4,6 +4,14 @@ import { renderSettled } from '@weasel-js/react/testing/renderSettled';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { GROUP_ID, PETAL_ID, SymmetryLabDemo } from '../SymmetryLabDemo';
 import { withIcons } from '../../testIcons';
+import type { SymmetryController } from '@weasel-js/symmetry';
+
+// The lab's controller, to edit its group as a canvas handle does.
+const made = vi.hoisted(() => ({ ctrl: null as SymmetryController | null }));
+vi.mock('@weasel-js/symmetry', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@weasel-js/symmetry')>();
+  return { ...real, createSymmetry: (...args: Parameters<typeof real.createSymmetry>) => (made.ctrl = real.createSymmetry(...args)) };
+});
 
 // windease lays a lab's tiles out only once something measures them, and
 // jsdom ships no ResizeObserver.
@@ -98,6 +106,15 @@ describe('SymmetryLabDemo', () => {
     expect(nodes().slice(before).map((n) => n.parent ?? null)).toEqual([null]);
   });
 
+  it("drags the group's center with Draw into the group off", async () => {
+    const canvas = await mount();
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Draw into the group' }));
+    const start = { ...node(GROUP_ID).pose };
+    drag(canvas, [320, 240], [360, 270]);
+    expect(node(GROUP_ID).pose.x - start.x).toBeCloseTo(40, 3);
+    expect(node(GROUP_ID).pose.y - start.y).toBeCloseTo(30, 3);
+  });
+
   it('turns the glide onto rows and back from its checkbox', async () => {
     await mount();
     expect(screen.queryByRole('checkbox', { name: 'Glide rows' })).toBeNull();
@@ -153,6 +170,19 @@ describe('SymmetryLabDemo', () => {
     expect(node(GROUP_ID).pose.y).toBeCloseTo(dragged.y, 3);
   });
 
+  it("keeps a group's fractional spacings and row angle when Count changes in the panel", async () => {
+    await mount();
+    act(() => { fireEvent.click(screen.getByRole('button', { name: /Kind$/ })); });
+    act(() => { fireEvent.click(screen.getByRole('option', { name: 'Wallpaper' })); });
+    const fine = { spacing: 120.3, rowSpacing: 119.7, rowAngle: (90.3 * Math.PI) / 180 };
+    act(() => { made.ctrl!.update(GROUP_ID as never, { spec: fine }); });
+    const count = screen.getByRole('spinbutton', { name: /Count/ });
+    const next = Number((count as HTMLInputElement).value) + 1;
+    fireEvent.change(count, { target: { value: String(next) } });
+    fireEvent.blur(count);
+    expect(node(GROUP_ID).data.symmetry).toMatchObject({ ...fine, count: next });
+  });
+
   it('picks a wallpaper group, its preset fields with it, in one Undo', async () => {
     await mount();
     act(() => { fireEvent.click(screen.getByRole('button', { name: /Kind$/ })); });
@@ -162,6 +192,31 @@ describe('SymmetryLabDemo', () => {
     expect(node(GROUP_ID).data.symmetry).toMatchObject({ kind: 'kaleidoscope' });
     expect(screen.getByRole('button', { name: /Kind$/ })).toHaveTextContent('Kaleidoscope');
     expect(screen.getByRole('button', { name: 'Undo' })).toBeDisabled();
+  });
+
+  it('names the wallpaper group the scene holds, after an undo and after an edit of its fields', async () => {
+    await mount();
+    // Not the field's reset button, which shows once it is off its default.
+    const pattern = () => screen.getByRole('button', { name: /^(?!Reset ).*Wallpaper group$/ });
+    const pick = (name: string) => {
+      act(() => { fireEvent.click(pattern()); });
+      act(() => { fireEvent.click(screen.getByRole('option', { name })); });
+    };
+    act(() => { fireEvent.click(screen.getByRole('button', { name: /Kind$/ })); });
+    act(() => { fireEvent.click(screen.getByRole('option', { name: 'Wallpaper' })); });
+    expect(pattern()).toHaveTextContent('p4m');
+    pick('p6m');
+    expect(node(GROUP_ID).data.symmetry).toMatchObject({ rowAngle: Math.PI / 3 });
+    await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(node(GROUP_ID).data.symmetry).toMatchObject({ rowAngle: Math.PI / 2 });
+    expect(pattern()).toHaveTextContent('p4m');
+    const rowSpacing = screen.getByRole('spinbutton', { name: /Row spacing/ });
+    fireEvent.change(rowSpacing, { target: { value: '200' } });
+    fireEvent.blur(rowSpacing);
+    expect(pattern()).toHaveTextContent('Custom');
+    pick('p4m');
+    expect(node(GROUP_ID).data.symmetry).toMatchObject({ rowSpacing: 120 });
+    expect(pattern()).toHaveTextContent('p4m');
   });
 
   it('takes back a canvas edit in one Undo', async () => {

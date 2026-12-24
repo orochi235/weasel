@@ -112,6 +112,17 @@ describe('the contribution\'s deps', () => {
     expect(into.get()).toBe('entered');
   });
 
+  it('with drawing into the group off, draws where the source it displaced says while the group stays active', () => {
+    const { sym, group } = setup();
+    expect(sym.drawsInto()).toBe(true);
+    sym.setDrawsInto(false);
+    expect(sym.active()).toBe(group);
+    expect(sym.contribution.deps!.insertInto!(() => ({ get: () => 'entered' }))!.get()).toBe('entered');
+    expect(sym.contribution.deps!.insertInto!(() => undefined)!.get()).toBeNull();
+    sym.setDrawsInto(true);
+    expect(sym.contribution.deps!.insertInto!(() => undefined)!.get()).toBe(group);
+  });
+
   it('answers a path\'s group transforms for anchor edits, whichever group is active', () => {
     const { sym, leaf } = setup();
     sym.setActive(null);

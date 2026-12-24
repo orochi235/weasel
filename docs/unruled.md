@@ -275,6 +275,14 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   work under every tool. What is drawn or pasted lands in the entered group, unless a symmetry
   group is active, which takes it first. The frame's color is the `--wzl-entered-group`
   token.
+- 2026-12-24 (the ruling's direction, scour fix 1676): `wallpaperGroupOf` names a wallpaper by its fields, so a
+  picked group whose cell, glide, or lattice is edited afterwards reads as no group (the symmetry lab shows Custom)
+  rather than keeping the name it was picked under.
+- 2026-12-24 (the ruling's direction, scour fix 1676): a symmetry controller's active group and whether new
+  shapes go into it are two settings. `setDrawsInto(false)` sends shapes where the canvas would put them with no
+  symmetry, an entered group included, while the active group's guide and handles still show. The other reading,
+  one `setActive(null)` that both stops drawing in and hides the guide, is what `useSymmetrySession` still does
+  when the session turns off.
 - 2026-10-18: Whether a single click on a grouped member selects the group is still open. A single
   click is unchanged and picks the member.
 - 2026-10-18: Create Outlines moved from Mod+Shift+O to Mod+Enter

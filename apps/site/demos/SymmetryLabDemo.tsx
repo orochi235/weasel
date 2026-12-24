@@ -7,8 +7,8 @@ import {
   useTrialConfigChange, useTrialScene,
 } from '@weasel-js/labkit';
 import {
-  createSymmetry, symmetryGroupSpec, symmetryRegistry, WALLPAPER_GROUPS, wallpaperSpec, type SymmetryKind,
-  type SymmetrySpec, type WallpaperCell, type WallpaperGroup,
+  createSymmetry, symmetryGroupSpec, symmetryRegistry, WALLPAPER_GROUPS, wallpaperGroupOf, wallpaperSpec, type SymmetryChange, type SymmetryKind,
+  type SymmetryReading, type SymmetrySpec, type WallpaperCell, type WallpaperGroup,
 } from '@weasel-js/symmetry';
 import { DEG_TO_RAD } from '@weasel-js/geom';
 import { useLayoutEffect, useMemo, useRef } from 'react';
@@ -39,7 +39,13 @@ const CELLS: { value: WallpaperCell; label: string }[] = [
   { value: 'radial', label: 'Radial' },
   { value: 'kaleidoscope', label: 'Kaleidoscope' },
 ];
-const GROUPS = (Object.keys(WALLPAPER_GROUPS) as WallpaperGroup[]).map((g) => ({ value: g, label: g }));
+/** A wallpaper whose fields match none of the groups, one edited after it was picked. */
+const CUSTOM = 'custom';
+type Pattern = WallpaperGroup | typeof CUSTOM;
+const GROUPS: { value: Pattern; label: string }[] = [
+  ...(Object.keys(WALLPAPER_GROUPS) as WallpaperGroup[]).map((g) => ({ value: g, label: g })),
+  { value: CUSTOM, label: 'Custom' },
+];
 
 const WALLPAPER = { path: 'kind', is: 'wallpaper' } as const;
 const RADIAL_CELL = { all: [WALLPAPER, { path: 'cell', in: ['radial', 'kaleidoscope'] }] } as const;
@@ -55,7 +61,7 @@ const config = f.schema({
   spacing: f.number(120).range(10, 400).step(1).suffix('px').label('Repeat spacing').showIf({ path: 'kind', in: ['repeat', 'wallpaper'] }),
   glide: f.boolean(false).label('Glide').showIf({ path: 'kind', in: ['repeat', 'wallpaper'] }),
   glideRows: f.boolean(false).label('Glide rows').showIf({ all: [WALLPAPER, { path: 'glide' }] }),
-  pattern: f.enum<WallpaperGroup>('p4m', GROUPS).label('Wallpaper group').showIf(WALLPAPER),
+  pattern: f.enum<Pattern>('p4m', GROUPS).label('Wallpaper group').showIf(WALLPAPER),
   cell: f.enum<WallpaperCell>('kaleidoscope', CELLS).label('Cell').showIf(WALLPAPER),
   cellAngle: f.number(0).range(-180, 180).step(1).suffix('°').label('Cell angle')
     .showIf({ all: [WALLPAPER, { path: 'cell', in: ['mirror', 'both', 'radial', 'kaleidoscope'] }] }),
@@ -112,13 +118,30 @@ function fieldsOf(spec: SymmetrySpec, center: { x: number; y: number }) {
   };
 }
 
-/** The spec the panel's fields say, its extent centered on the group. */
-function specOf(c: Config): Partial<SymmetrySpec> {
-  return {
-    kind: c.kind, angle: c.angle * DEG_TO_RAD, count: c.count, spacing: c.spacing, glide: c.glide, glideRows: c.glideRows, cell: c.cell,
-    cellAngle: c.cellAngle * DEG_TO_RAD, rowAngle: c.rowAngle * DEG_TO_RAD, rowSpacing: c.rowSpacing,
-    extent: { x: -c.extentWidth / 2, y: -c.extentHeight / 2, width: c.extentWidth, height: c.extentHeight },
-  };
+/** Panel fields that are spec fields of the same name, the angles in degrees. */
+const PLAIN = ['kind', 'count', 'spacing', 'glide', 'glideRows', 'cell', 'rowSpacing'] as const;
+const ANGLES = ['angle', 'cellAngle', 'rowAngle'] as const;
+
+/**
+ * What an edit of the panel from `prev` to `c` changes on group `g`: only the fields that edit changed, so a
+ * value the panel shows approximately is never written back over the group's own. A changed extent side is
+ * centered on the group; the other side stays as the group has it.
+ */
+function editOf(c: Config, prev: Config, g: SymmetryReading): SymmetryChange & { spec: Partial<SymmetrySpec> } {
+  const spec: Partial<Record<keyof SymmetrySpec, unknown>> = {};
+  for (const k of PLAIN) if (c[k] !== prev[k]) spec[k] = c[k];
+  for (const k of ANGLES) if (c[k] !== prev[k]) spec[k] = c[k] * DEG_TO_RAD;
+  const width = c.extentWidth !== prev.extentWidth, height = c.extentHeight !== prev.extentHeight;
+  if (width || height) {
+    const e = g.spec.extent;
+    spec.extent = {
+      ...(width ? { x: -c.extentWidth / 2, width: c.extentWidth } : { x: e.x, width: e.width }),
+      ...(height ? { y: -c.extentHeight / 2, height: c.extentHeight } : { y: e.y, height: e.height }),
+    };
+  }
+  const moved = c.centerX !== prev.centerX || c.centerY !== prev.centerY;
+  const center = { x: c.centerX !== prev.centerX ? c.centerX : g.center.x, y: c.centerY !== prev.centerY ? c.centerY : g.center.y };
+  return { spec: spec as Partial<SymmetrySpec>, ...(moved ? { center } : {}) };
 }
 
 const ROUNDED = new Set(['angle', 'centerX', 'centerY']);
@@ -137,7 +160,9 @@ function SymmetryTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
   const { config, showConfig } = ctx;
   const { drawInto } = config;
 
-  useLayoutEffect(() => sym.setActive(drawInto ? group : null), [sym, group, drawInto]);
+  // The group stays active, so its guide and handles show while new shapes go to the top of the tree.
+  useLayoutEffect(() => sym.setActive(group), [sym, group]);
+  useLayoutEffect(() => sym.setDrawsInto(drawInto), [sym, drawInto]);
 
   // The panel and the canvas both edit the group, and each shows the other's changes. A panel write lands on
   // the group inside its own undo step; picking a wallpaper group, or switching to Wallpaper, writes that
@@ -145,15 +170,12 @@ function SymmetryTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
   useTrialConfigChange<Config>((c, prev) => {
     const g = sym.read(group);
     if (!g) return;
+    const edit = editOf(c, prev, g);
     const picked = c.kind === 'wallpaper' && (prev.kind !== 'wallpaper' || prev.pattern !== c.pattern);
-    const preset = picked ? wallpaperSpec(c.pattern, c.spacing) : {};
-    const have = fieldsOf(g.spec, g.center);
-    const same = (Object.keys(have) as (keyof Fields)[]).every((k) => near(c[k], have[k]));
-    if (same && !picked) return;
-    // The panel shows the center and angle rounded: write them only when edited there, or the group snaps to them.
-    const angle = c.angle === prev.angle ? { angle: g.spec.angle } : {};
-    const center = { x: c.centerX === prev.centerX ? g.center.x : c.centerX, y: c.centerY === prev.centerY ? g.center.y : c.centerY };
-    sym.update(group, { spec: { ...specOf(c), ...angle, ...preset }, center });
+    const spacing = c.spacing !== prev.spacing ? c.spacing : g.spec.spacing;
+    const preset = picked && c.pattern !== CUSTOM ? wallpaperSpec(c.pattern, spacing) : {};
+    if (Object.keys(edit.spec).length === 0 && !edit.center && !picked) return;
+    sym.update(group, { ...edit, spec: { ...edit.spec, ...preset } });
   });
 
   // A canvas edit, and its undo, reach the panel through `showConfig`, which records nothing: the scene's entry
@@ -171,6 +193,12 @@ function SymmetryTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
         if (near(v, shown.current[k])) continue;
         shown.current = { ...shown.current, [k]: v };
         showConfig(k, v);
+      }
+      // The group a wallpaper is, read off its spec. Under another kind the field is hidden and keeps the last pick.
+      const pattern: Pattern | null = g.spec.kind === 'wallpaper' ? wallpaperGroupOf(g.spec) ?? CUSTOM : null;
+      if (pattern !== null && pattern !== shown.current.pattern) {
+        shown.current = { ...shown.current, pattern };
+        showConfig('pattern', pattern);
       }
     };
     const offScene = scene.subscribe(show);

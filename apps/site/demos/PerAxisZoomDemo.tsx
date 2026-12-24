@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { solid } from '@weasel-js/paint';
-import { asNodeId, SceneCanvas, useScene, HOME_VIEW, fitViewToBounds } from '@weasel-js/core';
+import { asNodeId, DEFAULT_MAX_ZOOM, DEFAULT_MIN_ZOOM, SceneCanvas, useScene, HOME_VIEW, fitViewToBounds } from '@weasel-js/core';
 import * as corePresets from '@weasel-js/core/presets';
 import type { Fill, Stroke, View } from '@weasel-js/core';
 import { Button } from '@weasel-js/ui/components/Button';
@@ -26,7 +26,7 @@ function AxisScale({ axis, view, onChange }: { axis: 'x' | 'y'; view: View; onCh
   return (
     <Field orientation="row" label={`scale.${axis}`} output={value.toFixed(2)} className={s.axis}>
       <Slider
-        min={0.25} max={4} step={0.05}
+        min={DEFAULT_MIN_ZOOM} max={DEFAULT_MAX_ZOOM} step={0.05}
         thumbs={[{ value }]}
         onInput={(ts) => onChange({ ...view, scale: { ...view.scale, [axis]: ts[0].value } })}
       />
