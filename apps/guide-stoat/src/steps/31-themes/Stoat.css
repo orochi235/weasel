@@ -203,7 +203,16 @@
   justify-content: space-between;
 }
 
+/* A name too long for the row ends in an ellipsis, and leaves the page's name its place. */
+.stoat-list-row > * {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .stoat-list-page {
+  flex: none;
+  max-width: 50%;
   color: var(--wzl-fg-muted);
   font-size: var(--wzl-font-size-xs);
 }

@@ -1,7 +1,7 @@
 import { fireEvent, render } from '@testing-library/react';
 import { expect, it } from 'vitest';
 import { page } from 'vitest/browser';
-import { eachOnCleanPage } from './Stoat.fixture';
+import { atHome, eachOnCleanPage } from './Stoat.fixture';
 import { Stoat } from './Stoat';
 
 eachOnCleanPage(page);
@@ -27,4 +27,23 @@ it.each(['dragged there', 'stored by an earlier visit'])('fits the overview in t
   } finally {
     bars.remove();
   }
+});
+
+it("cuts a long group's name short in the Boxes list, with its page's name still in view", async () => {
+  const { view, button, click, tab, entries } = await atHome();
+  fireEvent.keyDown(view.getByRole('separator', { name: 'Resize panels' }), { key: 'Home' });
+  // Start, then Work's group with it, grouped: a name made of every member's.
+  click({ x: 53, y: 53 });
+  click({ x: 233, y: 53 }, { shiftKey: true });
+  fireEvent.click(button('Group'));
+  await expect.poll(() => entries().at(-1)).toMatch(/^Group/);
+  tab('Boxes');
+  await view.findByRole('listbox', { name: 'Boxes' });
+  const row = [...view.container.querySelectorAll('.stoat-list-row')].find((el) => el.textContent?.startsWith('Group (Start'))!;
+  const [name, pageName] = [...row.children] as HTMLElement[];
+  const bounds = row.closest('[role="option"]')!.getBoundingClientRect();
+  expect(name.scrollWidth).toBeGreaterThan(name.clientWidth);
+  expect(name.getBoundingClientRect().right).toBeLessThanOrEqual(pageName.getBoundingClientRect().left);
+  expect(pageName.getBoundingClientRect().right).toBeLessThanOrEqual(bounds.right);
+  expect(pageName.scrollWidth).toBeLessThanOrEqual(pageName.clientWidth);
 });
