@@ -9,6 +9,7 @@
  * drawn on the plane, so it adds none).
  */
 import type { SimulationForce } from '@weasel-js/simulation';
+import { boxAround } from './cluster';
 import type { GraphCluster } from './graph';
 import type { ForceBody } from './force';
 
@@ -73,8 +74,8 @@ export function clusterCohesion(
   };
 }
 
-/** The box of `g`: around its bodies and its nested clusters' boxes, grown by
- *  its inset. A body inside a nested cluster is covered by that cluster's box. */
+/** The box of `g` as it is drawn ({@link boxAround}): around its bodies and its nested
+ *  clusters' boxes, with its inset and `minWidth`. A body inside a nested cluster is covered by that cluster's box. */
 function boxOf(g: ClusterBodies): Box {
   let x0 = Infinity;
   let y0 = Infinity;
@@ -93,8 +94,8 @@ function boxOf(g: ClusterBodies): Box {
     x1 = Math.max(x1, b.x1);
     y1 = Math.max(y1, b.y1);
   }
-  const { inset } = g.cluster;
-  return { x0: x0 - inset.left, y0: y0 - inset.top, x1: x1 + inset.right, y1: y1 + inset.bottom };
+  const box = boxAround({ x: x0, y: y0, width: x1 - x0, height: y1 - y0 }, g.cluster);
+  return { x0: box.x, y0: box.y, x1: box.x + box.width, y1: box.y + box.height };
 }
 
 /** The depth of `g`'s box: every body inside spans it, through nested clusters too. */
