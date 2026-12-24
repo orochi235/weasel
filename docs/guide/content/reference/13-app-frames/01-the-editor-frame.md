@@ -231,7 +231,7 @@ document, not a scene, owns its nodes.
 | `DOC_CLIPBOARD_ACTIONS` | `{ copy: 'clipboard.copy', paste: 'clipboard.paste' }`: the kit's own ids, so a menu naming them finds these. |
 | `DOC_CLIPBOARD_KEYS` | Mod+C and Mod+V, binding ids `clipboard.copy.key` and `clipboard.paste.key`. |
 | `describePasteOmissions(omitted)` | `{ title, description }` for the shapes a paste left out (`PasteOmission[]`): `N shapes were not pasted` and each reason once. |
-| `reportPasteOmissions(omitted)` | That as a warning toast under id `paste-omitted`, which the next one replaces. |
+| `reportPasteOmissions(omitted)` | That as a warning toast under id `paste-omitted`, which the next one replaces; nothing for an empty list. |
 
 Copy is enabled while the selection is not empty and `copy` returns at least one item; Paste while the clipboard
 holds something, landing at its `world` param when given. A canvas under `useDocClipboard` leaves out the
