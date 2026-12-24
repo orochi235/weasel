@@ -45,19 +45,39 @@ function drawnFields(leaf: PrefLeaf, path: string, variantAt: PanelVariantAt | u
 export function panelShownPath(
   rows: Iterable<readonly [path: string, leaf: PrefLeaf, fields?: string]>, path: string, variantAt?: PanelVariantAt,
 ): string | null {
-  let best: { at: string; leaf: PrefLeaf; fields: string; by: string; rank: number } | undefined;
+  let best: { shown: string; rank: number } | undefined;
   for (const [at, leaf, fields = at] of rows) {
-    const by = pathWithin(at, path) ? at : pathWithin(fields, path) ? fields : undefined;
-    // A longer match wins, and of two as long, the row drawn at that path over an alias of it.
-    const rank = by === undefined ? -1 : by.length * 2 + (by === at ? 1 : 0);
-    if (by !== undefined && (best === undefined || rank > best.rank)) best = { at, leaf, fields, by, rank };
+    const shown = rowShown(at, leaf, fields, path, variantAt);
+    if (shown !== undefined && (best === undefined || shown.rank > best.rank)) best = shown;
   }
-  if (best === undefined) return null;
-  const { at, leaf, fields, by } = best;
-  const inner = by === path ? undefined : drawnFields(leaf, fields, variantAt);
-  if (inner === undefined) return at;
+  return best?.shown ?? null;
+}
+
+/**
+ * What the row at `at` shows for `path`, ranked by the prefix it was reached through: a longer one wins, and of two
+ * as long, the row drawn at that path over an alias of it. Its own path is tried first and kept where it reaches a
+ * field; its target's is tried next; and the row itself answers where neither reaches one.
+ */
+function rowShown(at: string, leaf: PrefLeaf, fields: string, path: string, variantAt: PanelVariantAt | undefined): { shown: string; rank: number } | undefined {
+  const tries = fields === at ? [at] : [at, fields];
+  const within = tries.filter((by) => pathWithin(by, path));
+  if (within.length === 0) return undefined;
+  const rankOf = (by: string): number => by.length * 2 + (by === at ? 1 : 0);
+  for (const by of within) {
+    const shown = fieldShown(at, leaf, fields, by, path, variantAt);
+    if (shown !== null) return { shown, rank: rankOf(by) };
+  }
+  return { shown: at, rank: rankOf(within[0]!) };
+}
+
+/** The field row of the row at `at` that `path` names through `by`, its own path or its target's: the row itself
+ *  where `by` is `path`, and null where `path` reaches none of its fields. */
+function fieldShown(at: string, leaf: PrefLeaf, fields: string, by: string, path: string, variantAt: PanelVariantAt | undefined): string | null {
+  if (by === path) return at;
+  const inner = drawnFields(leaf, fields, variantAt);
+  if (inner === undefined) return null;
   const rowsIn = prefSectionLeaves(prefChildrenOf(inner)).map(([key, field]) => [`${at}.${key}`, field, `${fields}.${key}`] as const);
-  return panelShownPath(rowsIn, at + path.slice(by.length), variantAt) ?? at;
+  return panelShownPath(rowsIn, at + path.slice(by.length), variantAt);
 }
 
 /** A run of `items` sharing one pair, as a bar draws it: each flag after the first of a run of them is drawn in the

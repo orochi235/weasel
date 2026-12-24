@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createAliasTargets, type PrefLeaf, type PrefSection } from '@weasel-js/prefs';
 import { effectiveSections } from './model';
-import { panelMarkedPaths, sectionHolds } from './selection';
+import { panelMarkedPaths, panelShownPath, sectionHolds } from './selection';
 
 const num = (name: string, extra: Record<string, unknown> = {}): PrefLeaf =>
   ({ kind: 'number', name, description: '', default: 0, ...extra }) as PrefLeaf;
@@ -103,5 +103,17 @@ describe('panelMarkedPaths over a row marked twice', () => {
       look: { name: 'Look', as: 'tab', members: { 'data.fill': num('Fill') } },
     } };
     expect(marked(schema, ['pose.x', 'look', 'pose.y'])).toEqual(['look', 'pose.x']);
+  });
+});
+
+describe('panelShownPath through an alias whose target lies under its own path', () => {
+  it("resolves a field through the target's longer path where its own path reaches no field", () => {
+    const stroke = object('Stroke', { width: num('Width') });
+    expect(panelShownPath([['data.style', stroke, 'data.style.stroke']], 'data.style.stroke.width')).toBe('data.style.width');
+  });
+
+  it('keeps its own path where that reaches a field of its own', () => {
+    const style = object('Style', { stroke: object('Stroke', { width: num('Width') }) });
+    expect(panelShownPath([['data.style', style, 'data.style.stroke']], 'data.style.stroke.width')).toBe('data.style.stroke.width');
   });
 });
