@@ -67,7 +67,7 @@ export function renderLabel(
     ctx.fill(pill);
 
     ctx.textAlign = align === 'center' ? 'center' : 'left';
-    const draw = sized ? sized.renderer : renderText ?? defaultLabelTextRenderer;
+    const draw = sized ? sized.renderer : (typeof renderText === 'function' ? renderText : defaultLabelTextRenderer);
     draw(ctx, text, x, y);
   } finally {
     ctx.restore();
