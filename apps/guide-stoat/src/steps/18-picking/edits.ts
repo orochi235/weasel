@@ -44,9 +44,22 @@ export function addBox(scene: StoatScene): void {
   });
 }
 
+const boxesOf = (scene: StoatScene) => (
+  scene.renderOrderNodes().flatMap((n) => (n.data.role === 'box' ? [{ id: n.id, data: n.data }] : []))
+);
+
+/** Whether Recolor can run, or why not. A lock on a box, its group, or its layer refuses the whole command, since
+ *  leaving that box out would hand its neighbors the wrong fills. */
+export function canRecolor(scene: StoatScene): true | string {
+  const boxes = boxesOf(scene);
+  if (boxes.length < 2) return 'At least two boxes are needed';
+  return !boxes.some(({ id }) => scene.isLocked(id)) || 'A box is locked';
+}
+
 /** Hands each box's fill to the next box in paint order, the last's to the first: one op per box, one entry. */
 export function recolor(scene: StoatScene): void {
-  const boxes = scene.renderOrderNodes().flatMap((n) => (n.data.role === 'box' ? [{ id: n.id, data: n.data }] : []));
+  if (canRecolor(scene) !== true) return;
+  const boxes = boxesOf(scene);
   const changes = boxes.map((box, i) => {
     const before = boxes[(i + boxes.length - 1) % boxes.length];
     return ops.setData({ id: box.id, from: box.data, to: { ...box.data, fill: before.data.fill } });
