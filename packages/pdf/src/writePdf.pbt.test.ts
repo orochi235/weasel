@@ -31,6 +31,22 @@ const options: fc.Arbitrary<Partial<WritePdfOptions>> = fc.record({
   lang: fc.option(fc.constantFrom('en', 'de-CH', 'ar', '(x)'), { nil: undefined }),
 });
 
+/** Every number `v` holds, at any depth. */
+function numbersIn(v: unknown): number[] {
+  if (typeof v === 'number') return [v];
+  return typeof v === 'object' && v !== null ? Object.values(v).flatMap(numbersIn) : [];
+}
+
+/** How many gradients `cmds` fill or stroke with that hold a number that is not finite. */
+function wildGradients(cmds: readonly DrawCommand[]): number {
+  return cmds.reduce((n, c) => {
+    if (c.kind === 'group') return n + wildGradients(c.children);
+    if (c.kind !== 'path') return n;
+    const wild = [c.fill?.paint, c.stroke?.paint].filter((p) => p?.kind?.endsWith('-gradient') && !numbersIn(p).every(Number.isFinite));
+    return n + wild.length;
+  }, 0);
+}
+
 async function write(pages: PdfPage[], opts: Partial<WritePdfOptions>) {
   return writePdfWith(pages, { fonts: NO_FONTS, readPixels: readFakePixels, ...opts }, zlib);
 }
@@ -60,6 +76,7 @@ describe('writePdf', () => {
       fc.property(fc.array(page(commands(wildCoord, 2, texturePaint(texture.id, wildCoord))), { minLength: 1, maxLength: 2 }), options, async (pages, opts) => {
         const { bytes, skipped } = await write(pages, opts);
         checkPdf(bytes);
+        if (pages.some((p) => wildGradients(p.commands) > 0)) seen.count('non-finite gradient');
         if (skipped.some((k) => k.detail.includes('non-finite'))) seen.count('dropped');
         else seen.count('kept');
       }),
@@ -67,5 +84,6 @@ describe('writePdf', () => {
     );
     seen.atLeast('dropped', 5);
     seen.atLeast('kept', 5);
+    seen.atLeast('non-finite gradient', 1);
   }, timeoutFor(RUNS, 400));
 });

@@ -109,7 +109,7 @@ export function paint(c: fc.Arbitrary<number> = coord): fc.Arbitrary<CommandPain
     { weight: 1, arbitrary: fc.record({ kind: fc.constant('linear-gradient' as const), from: pt(c), to: pt(c), stops, units, interpolate, opacity }) },
     { weight: 1, arbitrary: fc.record({ kind: fc.constant('radial-gradient' as const), center: pt(c), radius: c, stops, units, interpolate, opacity }) },
     { weight: 1, arbitrary: fc.record({ kind: fc.constant('conic-gradient' as const), center: pt(c), angle: fc.double({ min: -7, max: 7, noNaN: true }), stops, units, opacity }) },
-  ).map((p) => JSON.parse(JSON.stringify(p)) as CommandPaint);
+  ).map((p) => Object.fromEntries(Object.entries(p).filter(([, v]) => v !== undefined)) as unknown as CommandPaint);
 }
 
 /**
