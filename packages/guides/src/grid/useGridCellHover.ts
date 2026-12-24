@@ -79,16 +79,17 @@ function outlinesEqual(a: readonly (readonly Point[])[], b: readonly (readonly P
  *  each render (new `spacing`, `regions`…) and each `getCell()` call (a
  *  paint after a pan or zoom), and holds while a transform flattens the element.
  *  It is `null` while that point is off the element: dragged out under capture,
- *  or left behind by a scroll. Listeners follow `ref.current` as it stands
- *  after each render, so a remounted element is bound once this component
- *  renders. */
+ *  or left behind by a scroll. With several pointers over the element, it is
+ *  the latest to move's, and the one before's once that leaves. Listeners
+ *  follow `ref.current` as it stands after each render, so a remounted element
+ *  is bound once this component renders. */
 export function useGridCellHover(opts: UseGridCellHoverOptions): UseGridCellHoverReturn {
   const [cell, setCell] = useState<GridCell | null>(null);
   const cellRef = useRef<GridCell | null>(null);
   const optsRef = useLatest(opts);
-  // The bound element and the pointer's last client point over it.
+  // The bound element, and each pointer's last client point heard on it, the latest to move last.
   const bound = useRef<{ el: HTMLElement; dispose: () => void } | null>(null);
-  const pointer = useRef<{ x: number; y: number } | null>(null);
+  const pointers = useRef(new Map<number, Point>());
 
   const update = useCallback((next: GridCell | null) => {
     if (cellsEqual(cellRef.current, next)) return;
@@ -97,16 +98,18 @@ export function useGridCellHover(opts: UseGridCellHoverOptions): UseGridCellHove
     optsRef.current.onChange?.(next);
   }, [optsRef]);
 
-  // The cell under the pointer's last point, read with the current options.
+  // The cell under the latest pointer still over the element, read with the current options.
   const refresh = useCallback(() => {
     const el = bound.current?.el;
-    const at = pointer.current;
-    if (!el || !at) return;
+    const latest = [...pointers.current.values()].reverse();
+    if (!el || !latest[0]) return;
+    const box = el.getBoundingClientRect();
+    const at = latest.find((p) => holds(box, p)) ?? latest[0];
     const o = optsRef.current;
     const local = clientToCanvas(el, at.x, at.y);
     if (!local) return;
     // Capture delivers moves from outside, and the element can scroll out from under a still pointer.
-    if (!holds(el.getBoundingClientRect(), at)) {
+    if (!holds(box, at)) {
       update(null);
       return;
     }
@@ -129,16 +132,23 @@ export function useGridCellHover(opts: UseGridCellHoverOptions): UseGridCellHove
       return;
     }
     bound.current?.dispose();
-    const leave = () => {
-      pointer.current = null;
-      update(null);
+    const move = (e: PointerEvent) => {
+      // Set again rather than in place, so the latest to move is last.
+      pointers.current.delete(e.pointerId);
+      pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      refresh();
+    };
+    const leave = (e: PointerEvent) => {
+      pointers.current.delete(e.pointerId);
+      if (pointers.current.size === 0) update(null);
+      else refresh();
     };
     bound.current = el && {
       el,
-      dispose: listen(el, (e) => {
-        pointer.current = { x: e.clientX, y: e.clientY };
-        refresh();
-      }, leave),
+      dispose: listen(el, move, leave, () => {
+        pointers.current.clear();
+        update(null);
+      }),
     };
   });
   useEffect(() => () => {
@@ -153,9 +163,11 @@ function holds(r: DOMRect, p: Point): boolean {
   return p.x >= r.left && p.x < r.right && p.y >= r.top && p.y < r.bottom;
 }
 
-/** Hear `el`'s pointer moving over it and leaving it; the returned call
- *  stops, as a leave. */
-function listen(el: HTMLElement, onMove: (e: PointerEvent) => void, onLeave: () => void): () => void {
+/** Hear `el`'s pointers moving over it and leaving it; the returned call
+ *  stops, and runs `onStop`. */
+function listen(
+  el: HTMLElement, onMove: (e: PointerEvent) => void, onLeave: (e: PointerEvent) => void, onStop: () => void,
+): () => void {
   el.addEventListener('pointermove', onMove);
   el.addEventListener('pointerleave', onLeave);
   // eslint-disable-next-line no-restricted-syntax -- a hover, not a press: a canceled pointer over the grid has left it
@@ -165,6 +177,6 @@ function listen(el: HTMLElement, onMove: (e: PointerEvent) => void, onLeave: () 
     el.removeEventListener('pointerleave', onLeave);
     el.removeEventListener('pointercancel', onLeave);
     // No pointerleave reaches a detached listener, so a cell hovered now would stay lit.
-    onLeave();
+    onStop();
   };
 }

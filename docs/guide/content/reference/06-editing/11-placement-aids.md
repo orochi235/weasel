@@ -133,7 +133,9 @@ A **cell** is the gap between two adjacent lines on each axis, numbered from the
 
 `useGridCellHover(opts)` tracks the cell under the pointer and answers `{ cell, getCell }`. `getCell` is stable and
 goes straight into `createCellHighlightLayer({ getCell })`; each call reads the cell again from the pointer's last
-point, so a pan or zoom under a still pointer moves it. State changes only when the cell does.
+point, so a pan or zoom under a still pointer moves it, and
+`cell` is `null` while that point is off the element. With several pointers over it, the latest to move counts. State
+changes only when the cell does.
 
 | Option | Default | Meaning |
 |---|---|---|

@@ -194,6 +194,22 @@ describe('useGridCellHover — a still pointer', () => {
     act(() => { expect(result.current.getCell()).toMatchObject({ col: 2, row: 2 }); });
   });
 
+  it.each([['without', false], ['with', true]])('returns to a parked mouse after a tap %s a move', (_, moves) => {
+    const el = makeEl();
+    const ref = createRef<HTMLElement>();
+    (ref as { current: HTMLElement }).current = el;
+    const { result } = renderHook(() => useGridCellHover({ ref, view: () => identityView, spacing: 10 }));
+    act(() => { fire(el, 'pointermove', { pointerId: 1, clientX: 25, clientY: 7 }); });
+    if (moves) {
+      act(() => { fire(el, 'pointermove', { pointerId: 2, clientX: 95, clientY: 95 }); });
+      expect(result.current.cell).toMatchObject({ col: 9, row: 9 });
+    }
+    act(() => { fire(el, 'pointerleave', { pointerId: 2, clientX: 95, clientY: 95 }); });
+    expect(result.current.cell).toMatchObject({ col: 2, row: 0 });
+    act(() => { fire(el, 'pointerleave', { pointerId: 1 }); });
+    expect(result.current.cell).toBeNull();
+  });
+
   it('reports a region moving over part of an unchanged cell', () => {
     const el = makeEl();
     const ref = createRef<HTMLElement>();
