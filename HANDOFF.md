@@ -4,7 +4,7 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## Hand-landing the scour backlog (2026-12-23): backlog landed in 123 min; new fixes land by hand
+## Hand-landing the scour backlog (2026-12-23): done; automated landing has it
 
 Mike, word for word (2026-12-23, about 08:50 EST): "this is so fucking stupid. stop all the merge work. pick it up in this
 session and just fucking do it that way", then "time how long it takes". The clock started 08:55:11 EST
@@ -21,19 +21,12 @@ session and just fucking do it that way", then "time how long it takes". The clo
   1160-b1, and the rest) or were dropped.
 - **Pushed** 2026-12-23 ~11:20 EST at 5cd25e20e7 (Mike: "tidy. push. keep landing fixes. pass the baton as necessary"). Tidied:
   every batch worktree and `batch/2026-12-23-*` branch removed; skulkr's `audit-scour-fix*` and `.spare-*` are its own, left alone.
-- **In flight at the pass (2026-12-23 ~21:30 EST):** batch 21 in `.worktrees/batch-hand-21` (branch `batch/2026-12-23-hand-21`, tip
-  766512eb71): 1273 forge.shell.cssVars, 1285 cursor, 1292 prefs.store (the three runs the old `--ready` drain started) and `held/1184`.
-  Its pre-run then batch run are chained; logs `/private/tmp/claude-501/s/932583107991/scratchpad/fleet-hand-21-since.log` and
-  `fleet-hand-21-batch.log` (the batch log appears only if the pre-run passed). Read the verdict lines (`^fleet-fail`, `test-batch:`, the
-  `match 766512` tree lines) when the chain ends: `pgrep -f 'fleet-test.mjs HEAD'` empty and the batch log ending in `test-batch:`. Green:
-  merge on `main`, confirm with `merge-base --is-ancestor`, remove worktree and branch, `skulkr scour land --hand`. Red: the failing file
-  says whose it is (keiei timeouts have been load, not code: rerun each failing file alone here first).
-- **Batch 22, next:** `held/1175` (1ba2454aed, `.worktrees/held-1175`) and `held/1107` (a4e274821d, `.worktrees/held-1107`). Both are
-  resolved onto `main` and their own fleet test jobs passed (logs `held-1175-*.log`, `held-1107-*.log` in the same scratchpad). Build it
-  with mkbatch.sh off `main` once batch 21 lands (`mkbatch.sh 22 held/1175 held/1107`), run the chain, land, then remove the `held-*`
-  worktrees and branches (including `held/1184` after batch 21). `skulkr scour land --hand` won't know `held/*`: after it lands, check
-  `skulkr scour ls` for 1175/1184/1107 and record them as landed (each run's state `record.json`, the way the hand recorder writes it) if
-  the recorder misses them.
+- **Hand loop ended (2026-12-23 ~21:10 EST):** every held and ready fix is on `main`; automated landing (the drain, no `--ready`)
+  has the rest. Batch 21 (1273, 1285, 1292, held 1184) merged at de5b6e5025, recorded at 5815ea40ac; batch 22 (held 1175 and 1107)
+  merged at 69df338817, recorded at 52067a5df7. All `held/*` and `batch/*-hand-*` worktrees and branches are removed. Fixed at batch 21:
+  1184's `useBarReorderKeys` shortcut `WeakMap` allowlisted in `check:part-caches` (4624d5374e). Unexplained: batch 21's two pre-runs failed
+  `Keycaps/KeyBank.perf.browser.test.tsx` at exactly 2.0808 reads per key (limit 2, 126 reads over), yet it passed alone on the fleet at
+  `main`+1184, `main`+the other three, and the batch tip, and passed in the batch run. If it fails again, it is real and suite-only. Not pushed.
 - **The held-fix calls (mine, per Mike's ~20:45 "you decide whether those versions are better and/or worth partially adopting"):**
   1175 adopt the branch's `PasteRun` (main's re-snapshot design fails on a partial paste, a React-state adapter's late flush, and edits to
   or deletion of the pasted nodes), keeping main's rule that an OS drop neither reads nor writes the run. 1184 adopt, keeping both sides'
@@ -70,7 +63,7 @@ session and just fucking do it that way", then "time how long it takes". The clo
 - **Left out of batch 5: 1175 editing.booleans-b2.** It reworks paste cascades with its own `PasteRun` (`clipboard/pasteRun.ts`),
   against the `pasteAgainSource`/`rememberPaste` design already on `main` in `clipboardOps.ts` and `weaselJsonHandler.ts`.
   That's a redesign, not a merge fix: one of the two designs has to be picked, or the fix redone on `main`.
-- **Next, the standing loop:** `bash /private/tmp/claude-501/s/932583107991/scratchpad/ready.sh` lists ready branches not on `main`
+- **The hand loop, retired 2026-12-23 (kept for when landing stops):** `bash /private/tmp/claude-501/s/932583107991/scratchpad/ready.sh` lists ready branches not on `main`
   (from the `ready:` lines in `~/.local/state/weasel-skulkr/scour/fix-*.log`); leave out 1175 and 1184. At 3 ready, or 30 min:
   `bash /private/tmp/claude-501/s/932583107991/scratchpad/mkbatch.sh <N> <branch>…` makes `.worktrees/batch-hand-<N>` off `main` (next N is
   21), run `scripts/core-inventory.test.ts` there, then `npm run test:fleet -- HEAD --since main` and `npm run test:batch`, each to its own log
