@@ -1,6 +1,6 @@
 // apps/site/demos/platformer/flagpole.ts
 import { TILE, type Vec2 } from './level';
-import { BODY_H, BODY_W, type Body } from './physics';
+import type { Body } from './physics';
 
 /** Pole height above its base, in tiles. */
 const POLE_TILES = 6;
@@ -34,9 +34,9 @@ export const flagpoleAt = (goal: Vec2): Flagpole => ({
  * at reads as a bug, not as difficulty.
  */
 export function grabsPole(body: Body, pole: Flagpole): boolean {
-  if (Math.abs(body.x - pole.x) > GRAB_SLOP + BODY_W / 2) return false;
-  const feet = body.y + BODY_H / 2;
-  const head = body.y - BODY_H / 2;
+  if (Math.abs(body.x - pole.x) > GRAB_SLOP + body.width / 2) return false;
+  const feet = body.y + body.height / 2;
+  const head = body.y - body.height / 2;
   return feet >= pole.topY && head <= pole.baseY;
 }
 

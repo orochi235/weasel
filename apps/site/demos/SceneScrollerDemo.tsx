@@ -12,7 +12,6 @@ import { CAM_SCALE, cameraView, followCamera } from './platformer/camera';
 import { WORLD } from './platformer/worldLevel';
 import { backdropBand, COLORS, drawCallouts, drawEnding, drawSky } from './platformer/skin';
 import { createEnemies, ENEMY_H, ENEMY_W } from './platformer/entities';
-import { BODY_H, BODY_W } from './platformer/physics';
 import { createPlayerPose } from './platformer/playerPose';
 import { usePlatformerAudio } from './platformer/usePlatformerAudio';
 import { usePlatformerInput } from './platformer/useInput';
@@ -218,7 +217,7 @@ function SceneScrollerDemoInner({ onRestart }: { onRestart: () => void }) {
           stroke: { width: 1 / CAM_SCALE, paint: { kind: 'solid', color } },
         });
         return [
-          box(g.player.body.x, g.player.body.y, BODY_W, BODY_H, COLORS.debugPlayer),
+          box(g.player.body.x, g.player.body.y, g.player.body.width, g.player.body.height, COLORS.debugPlayer),
           ...g.enemies.filter((e) => e.alive).map((e) => box(e.x, e.y, ENEMY_W, ENEMY_H, COLORS.debugEnemy)),
         ];
       },

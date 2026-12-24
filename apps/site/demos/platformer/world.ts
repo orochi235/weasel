@@ -13,7 +13,7 @@ import {
 import { flagpoleAt, grabsPole, SLIDE_SPEED, type Flagpole } from './flagpole';
 import { TILE, type Vec2 } from './level';
 import {
-  applyImpulse, createBodyState, spikeOverlap, stepBody, BODY_H, STEP, type BodyState, type Input,
+  applyImpulse, createBodyState, spikeOverlap, stepBody, STEP, type BodyState, type Input,
 } from './physics';
 import { createAnimState, nextAnimState, type AnimState } from './animState';
 import { CLIPS } from './clips';
@@ -109,10 +109,10 @@ export const freshGame = (): GameRefs => ({
 
 /** Every hit the player takes says so, from just above the player's head. */
 function sayOw(g: GameRefs): void {
-  const { x, y } = g.player.body;
+  const { x, y, height } = g.player.body;
   g.callouts = pushCallout(g.callouts, {
     text: 'ow',
-    anchor: { kind: 'world', at: { x, y: y - BODY_H / 2 } },
+    anchor: { kind: 'world', at: { x, y: y - height / 2 } },
     bornAt: g.clock,
     ttl: OW_CALLOUT_TTL,
   });
@@ -246,7 +246,7 @@ export function stepEnding(g: GameRefs, dt: number, hooks: WorldHooks): void {
     return;
   }
 
-  const floor = POLE.baseY - BODY_H / 2;
+  const floor = POLE.baseY - g.player.body.height / 2;
   const sliding = Math.min(Math.max((floor - g.slide.y) / SLIDE_SPEED, 0), dt);
   const y = Math.min(g.slide.y + SLIDE_SPEED * dt, floor);
   g.slide = { y, done: y >= floor };
