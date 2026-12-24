@@ -27,8 +27,12 @@ const MIN_WIDGET_TURN = 0.05;
 /** Half the side of a widget's glyph, in screen pixels. */
 const GLYPH_HALF_PX = 4.5;
 
-/** Hit radius of a widget, in screen px: out to the glyph's corners, so every part of it drawn presses it. */
-const WIDGET_HIT_RADIUS_PX = GLYPH_HALF_PX * Math.SQRT2;
+/** Width of a widget's outline, in screen pixels. */
+const GLYPH_STROKE_PX = 1;
+
+/** Hit radius of a widget, in screen px: out to the mitered tips of its outline, so every part of it drawn presses
+ *  it. */
+const WIDGET_HIT_RADIUS_PX = (GLYPH_HALF_PX + GLYPH_STROKE_PX / 2) * Math.SQRT2;
 
 /** The corner anchors of `path` that show a widget. */
 export function filletWidgetFrames(path: PolygonPath): CornerFrame[] {
@@ -127,7 +131,7 @@ function cornerGlyph(c: Point, toward: Point, k: number): PolygonPath {
 export function filletWidgetCommands(path: PolygonPath, view: View, style: FilletWidgetStyle = {}): DrawCommand[] {
   const out: DrawCommand[] = [];
   const fill = { paint: { kind: 'solid' as const, color: style.fill ?? CHROME_COLORS.anchorFill.fallback } };
-  const stroke = { paint: { kind: 'solid' as const, color: style.stroke ?? CHROME_COLORS.anchor.fallback }, width: 1 };
+  const stroke = { paint: { kind: 'solid' as const, color: style.stroke ?? CHROME_COLORS.anchor.fallback }, width: GLYPH_STROKE_PX };
   for (const widget of filletWidgets(path, view.scale)) {
     const { frame } = widget;
     const at = viewWorldToScreen(view, filletWidgetAt(widget, view.scale));

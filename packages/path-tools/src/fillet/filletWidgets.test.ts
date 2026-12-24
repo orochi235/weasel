@@ -46,8 +46,8 @@ describe('fillet widgets', () => {
     const widget = filletWidgets(path)[2];
     const part = extension.parts!({ id: 'sq', node: { pose: path, data: {} }, path, anchors })[2];
     expect(part).toMatchObject({ x: 90, y: 90, hitKind: 'fillet:2', standoff: { px: 14, normal: widget.frame.bisector } });
-    // Out to the corners of the 9px glyph, so a press anywhere on it lands.
-    expect(part.hitRadiusPx).toBeGreaterThanOrEqual(4.5 * Math.SQRT2);
+    // Out to the corners of the 9px glyph's 1px outline, so a press anywhere on it lands.
+    expect(part.hitRadiusPx).toBeCloseTo(5 * Math.SQRT2, 9);
 
     const at = filletWidgetAt(widget, VIEW.scale);
     const third = filletWidgetCommands(path, VIEW)[2];
