@@ -44,17 +44,32 @@ as far as ready for the next batch. If the type slots do not survive the `.d.ts`
   amount. A bare number stays bare while it is in the base unit. CSS leaves out a quantity whose unit CSS lacks.
 
 **State.** The split, the quantity kind, its control, menu rows, editor arms, story, and tests are written and committed.
-None of it has been seen to pass yet. The first fleet job failed: `@weasel-js/ui` did not build because its tables had no
-`quantity`, which the second commit adds. A second job (`5a830b81`, on teitou, task `prefs-kernel-prove`) was building when
-this was written. It tests `d553d87fc4`, so it lacks the condition editor's commit after it. Its log is
-`/private/tmp/claude-501/s/205430823875/scratchpad/job2.log`; read the `part … exit` lines and `VERDICT`. Beside it,
-`run.sh job2 prefs-kernel-prove 8m test` sends the same job again, and `commit.sh <message-file> <path>...` commits by path,
-retrying past the short-lived index locks something polling this worktree takes.
+The second fleet job (`5a830b81`, on `d553d87fc4`) built all 69 packages, and 3852 of 3854 tests passed in the touched
+packages. It failed overall, on three things:
+
+- **Tests:** two failed. One is `prefField.quantity.test.tsx`, which asked for a `textbox` where the field is a
+  `spinbutton`; that is fixed and not rerun. The log cut the other's name off, so it is unknown.
+- **`check:idle-deps`:** 13 packages (core, ui, routing, labkit, and others) ship an import of `@weasel-js/prefs-kernel`
+  without declaring it, and `editor` and `ui` no longer name `prefs-schema`. The check reads built files; its header says
+  TypeScript writes an inferred type as an import from the package that defines it.
+- **`typecheck`:** many errors in `packages/ui`, such as `"@weasel-js/registry" has no exported member 'getOwn'`, for exports
+  that do exist in this checkout. Cause not known. A guess, not tested: stale `.tsbuildinfo` on the node's reused tree. The
+  log kept only the last part, so errors of our own may be hidden among them.
+
+**The slots question is only half answered.** The augmentation is in `prefs-schema/dist/index.d.ts`. But the packages above
+now take their types straight from the kernel, so a program that loads `ui`'s types without ever loading `prefs-schema`'s
+may see the slots unfilled. Nothing has tested that. If it is so and has no clean fix, that is the approved stop: tell Mike.
+
+The job scripts are in `/private/tmp/claude-501/s/205430823875/scratchpad/`. `run.sh job2 prefs-kernel-prove 8m test` sends the
+same job again, logging to `job2.log`, and now prints every failure rather than a tail. `commit.sh <message-file> <path>...`
+commits by path, retrying past the short-lived index locks something polling this worktree takes.
 
 **Next, in order:**
 
-1. Read that job, fix what it reports, and rerun until it is green. Its `dts` part answers the slots question: the slots
-   filled in `prefs-schema/dist`, and no `@weasel-js/` import in `prefs-kernel/dist`.
+1. Settle the slots first, since the answer decides the shape: from the built packages, typecheck a small consumer that
+   imports only `@weasel-js/ui` and reads a leaf's `icon`. Then either declare the kernel in the 13 packages or keep the
+   published types pointing at `prefs-schema`. Rerun `typecheck` with `.tsbuildinfo` cleared, find the second failing test,
+   and rerun the job until it is green.
 2. Run the `*.browser.test.*` files the diff touches on the fleet (`paramsTextSize`), and look at the new story,
    `ui/Properties/QuantityField`.
 3. Add the check that the kernel has no weasel dependency. Add a type-level test that fills the slots from outside, as an

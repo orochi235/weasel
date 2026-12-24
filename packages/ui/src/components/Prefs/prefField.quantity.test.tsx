@@ -18,7 +18,7 @@ describe('a quantity leaf', () => {
   it('stores a typed number in the unit it is held in', () => {
     const { props, setValue } = field({ value: { value: 3, unit: 'cm' } });
     render(<PropertyField {...props} label="Margin" />);
-    const input = screen.getByRole('textbox');
+    const input = screen.getByRole('spinbutton');
     fireEvent.change(input, { target: { value: '4' } });
     fireEvent.blur(input);
     expect(setValue).toHaveBeenLastCalledWith({ value: 4, unit: 'cm' });
