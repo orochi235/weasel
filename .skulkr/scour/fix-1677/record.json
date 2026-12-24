@@ -1,0 +1,227 @@
+{
+ "run": 1677,
+ "areas": [
+  {
+   "area": "apps.guide-stoat.src.steps.part1_3",
+   "ledgerCommit": "2a9e52eb172c08cc90b536911084b959c1b23a01",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "0598d1ce898bb38dbef18926d9c8fd0ba1379e36",
+     "defects": [
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/33-routing-lab/BoxHandles.tsx"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": true,
+       "files": [
+        "apps/guide-stoat/src/steps/33-routing-lab/BoxHandles.tsx"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/33-routing-lab/BoxHandles.tsx"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/33-routing-lab/BoxHandles.tsx"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/33-routing-lab/BoxHandles.tsx"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/33-routing-lab/config.ts",
+        "apps/guide-stoat/src/steps/33-routing-lab/route.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": true,
+       "files": [
+        "apps/guide-stoat/src/steps/33-routing-lab/route.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/33-routing-lab/route.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/33-routing-lab/route.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/33-routing-lab/routingScene.ts",
+        "apps/guide-stoat/src/steps/33-routing-lab/route.ts",
+        "apps/guide-stoat/src/steps/33-routing-lab/sceneInstrument.tsx"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/08-selection/edits.ts",
+        "apps/guide-stoat/src/steps/08-selection/drawBox.ts"
+       ]
+      },
+      {
+       "id": "D1",
+       "recurrent": true,
+       "files": [
+        "apps/guide-stoat/src/steps/08-selection/edits.ts",
+        "apps/guide-stoat/src/steps/08-selection/drawBox.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/24-paths/PathReadout.tsx"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": true,
+       "files": [
+        "apps/guide-stoat/src/steps/37-views/Views.css",
+        "apps/guide-stoat/src/steps/37-views/Views.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "- [D11] clicking a box handle does not focus it (scour): fixed b96287758b",
+       "sha": "b96287758b"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "- [D3] a second touch erases the first box's drag (scour): fixed b96287758b. Two pointers dragging both boxes now make one undo step, settled when the last one lets go. That is my call, recorded in `docs/unruled.md`.",
+       "sha": "b96287758b"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "- [D13] arrow keys settle a drag in progress and the nudge is lost (scour): fixed b96287758b",
+       "sha": "b96287758b"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "- [D10] returning a setting to Auto leaves its quote blank (scour): fixed b96287758b",
+       "sha": "b96287758b"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "- [D4] hidden boxes still take canvas drags (scour): fixed b96287758b",
+       "sha": "b96287758b"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "- [D6] the automatic stub can exceed the range a reader can pin (scour): fixed 463b836330",
+       "sha": "463b836330"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "- [D5] a small positive gap picks a stub longer than the gap (scour): fixed 931e15e6d1",
+       "sha": "931e15e6d1"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "- [D12] an elbow pinned away from an aligned box doubles back through its source (scour): fixed 931e15e6d1",
+       "sha": "931e15e6d1"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "- [D15] an oversized pinned stub enters the destination through its body (scour): fixed 931e15e6d1. Where a pinned stub ends inside the second box, no route can clear it, so the elbow goes around without doubling back but still crosses that box. That is my call, recorded in `docs/unruled.md`.",
+       "sha": "931e15e6d1"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "- [D7] scene links ignore box rotation (scour): fixed 931e15e6d1",
+       "sha": "931e15e6d1"
+      },
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "- [D2] Add box can use an occupied slot (scour): fixed 33f5f7221c",
+       "sha": "33f5f7221c"
+      },
+      {
+       "id": "D1",
+       "verdict": "fixed",
+       "line": "- [D1] grouping can make Delete box remove an older box (scour): fixed 33f5f7221c",
+       "sha": "33f5f7221c"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "- [D14] the path readout gives group-local coordinates as world ones (scour): fixed 3f0d474544",
+       "sha": "3f0d474544"
+      },
+      {
+       "id": "D9",
+       "verdict": "not a defect",
+       "line": "- [D9] the left pane can take the right pane's whole width (scour): not a defect (no longer applies). dd2571f218 already bounds the seam by the measured row, so the right pane keeps at least 200px, and a row too narrow for both panes is halved. I confirmed this by reading `37-views/split.ts` and its unit tests, and did not run them. The ruling asked for sideways scrolling in a too-narrow frame. The landed fix halves the row instead, and neither pane reaches zero.",
+       "sha": null
+      }
+     ],
+     "commits": 5,
+     "branch": "scour1677-apps.guide-stoat.src.steps.part1_3-b1",
+     "verify": {
+      "ok": true,
+      "files": 16,
+      "testFiles": {
+       "failed": 0,
+       "passed": 10,
+       "total": 10
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 2.960054,
+     "minutes": 35.3299
+    }
+   ]
+  }
+ ],
+ "commit": "0598d1ce898bb38dbef18926d9c8fd0ba1379e36",
+ "on": "main",
+ "started": "2026-12-24T17:26:40.084Z"
+}
