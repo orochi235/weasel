@@ -149,7 +149,9 @@ How a sample sequence becomes events:
 2. **Move.** When a held press with its buffer still full has traveled `>=` the drag threshold from the press,
    in client pixels (`pastDragThreshold(from, to, threshold?)`), the buffered copy is dispatched before the move,
    the long-press is canceled, and a primary press ends the click sequence. Every move then dispatches a
-   `pointermove`.
+   `pointermove`. A move where the point maps to no world point dispatches nothing, but its travel still counts: the
+   held position, a multitouch tap's travel, and the drag threshold are all client-space. A press that crosses the
+   threshold there neither clicks nor long-presses, and its buffered copy goes out at the next move that maps.
 3. **Release.** A `pointerup` goes out. If the buffer is still full, the press never became a drag: a primary press
    makes a click (and maybe a double click), a secondary one dispatches a `contextmenu` at the press, and a middle one
    makes nothing.

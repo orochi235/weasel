@@ -97,6 +97,9 @@ interface Held {
   /** The press, withheld until movement crosses the drag threshold. Null once
    *  forwarded, spent by a long-press or a gesture opened at the press, or claimed by multitouch. */
   buffered: InputEvent | null;
+  /** The pointer has traveled the drag threshold: it neither clicks nor long-presses, and the buffered press opens
+   *  its drag at the first move that maps to the world. */
+  crossed: boolean;
   down: PressFacts;
   pressedAt: number;
   /** `PointerEvent.pointerType`, which a double click needs both of its clicks to share. */
@@ -261,7 +264,7 @@ export function createPointerRecognizer(opts: PointerRecognizerOptions): Pointer
       const ev = pointerDownEvent(s);
       const button = s.pointerButton ?? 'primary';
       const rec: Held = {
-        pos: { x: s.clientX, y: s.clientY }, last: { clientX: s.clientX, clientY: s.clientY, world: { x: s.x, y: s.y } }, buffered: ev, down: pressFactsOf(s), pressedAt: happenedAt(s),
+        pos: { x: s.clientX, y: s.clientY }, last: { clientX: s.clientX, clientY: s.clientY, world: { x: s.x, y: s.y } }, buffered: ev, crossed: false, down: pressFactsOf(s), pressedAt: happenedAt(s),
         pointerType: s.pointerType, touch: s.pointerType === 'touch', button,
       };
       held.set(s.pointerId, rec);
@@ -288,18 +291,23 @@ export function createPointerRecognizer(opts: PointerRecognizerOptions): Pointer
     },
 
     move(s) {
-      let at = world(s);
-      if (!at) return;
+      // Travel is measured in client space, so it counts where the point maps to nothing as well.
       let rec = held.get(s.pointerId);
       const to = { x: s.clientX, y: s.clientY };
       if (rec) rec.pos = to;
       if (rec?.touch) touches.moved(s.pointerId, to);
-      // The buffered press goes out before the move: it opens the drag the moves pump.
-      if (rec?.buffered && pastDragThreshold(rec.down, s, dragPx())) {
-        const press = rec.buffered;
-        rec.buffered = null;
+      if (rec?.buffered && !rec.crossed && pastDragThreshold(rec.down, s, dragPx())) {
+        rec.crossed = true;
         if (rec.button === 'primary') clicks.last = null;
         hold.cancel(s.pointerId);
+        if (!owns(held, s.pointerId, rec)) rec = undefined;
+      }
+      let at = world(s);
+      if (!at) return;
+      // The buffered press goes out before the move: it opens the drag the moves pump, at the first move that maps.
+      if (rec?.buffered && rec.crossed) {
+        const press = rec.buffered;
+        rec.buffered = null;
         sink.dispatch(press);
         // A drag that reset the recognizer, or pressed this pointer anew, took it: the move goes on as an unheld one's.
         if (!owns(held, s.pointerId, rec)) rec = undefined;
@@ -328,10 +336,10 @@ export function createPointerRecognizer(opts: PointerRecognizerOptions): Pointer
       }
       const lifted = endingAt(s, rec);
       if (lifted) sink.dispatch(pointerUpEvent(lifted.s, lifted.world));
-      // A press still buffered never crossed the drag threshold, and nothing
+      // A press still buffered and not crossed never traveled the drag threshold, and nothing
       // else spent it. Without this, a tool binding `click` but not `drag`
       // would click on the release of a drag clear across the canvas.
-      if (!rec?.buffered) return {};
+      if (!rec?.buffered || rec.crossed) return {};
       if (rec.button === 'secondary') sink.dispatch(longPressEvents(rec.down).contextmenu);
       if (rec.button !== 'primary') return {};
       const at = endingAt(s, rec)!;
