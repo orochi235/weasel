@@ -6,7 +6,8 @@ import { linesIn, type AxisLines, type GridLines } from './axes';
 export type LatticeStyles = { line: CommandStroke; accent: CommandStroke; sub: CommandStroke };
 
 /** How a lattice divides: accents every N cells, sub-lines per cell. Both
- *  apply only to an axis with a pitch. */
+ *  are counts, read as `wholeCount` does, and apply only to an axis with a
+ *  pitch. */
 export interface LatticeShape {
   accentEvery?: number | undefined;
   subdivisions?: number | undefined;
@@ -18,6 +19,12 @@ const MIN_SCREEN_SPACING = 4;
 // Written so a non-finite extent, which a zero view scale gives, fails it too.
 export function hasArea(r: Rect): boolean {
   return r.width > 0 && r.height > 0 && Number.isFinite(r.width) && Number.isFinite(r.height);
+}
+
+/** `n` rounded down, or 0 where that is under `least` or not finite. */
+function wholeCount(n: number | undefined, least: number): number {
+  const whole = Math.floor(n ?? 0);
+  return Number.isFinite(whole) && whole >= least ? whole : 0;
 }
 
 type Axis = 'x' | 'y';
@@ -69,13 +76,13 @@ export function lattice(
     draw(axis, skipEvery > 0 ? at.filter((p) => Math.round((p - a.offset) / step) % skipEvery !== 0) : at, s);
   };
 
-  const { accentEvery, subdivisions } = shape;
-  const accentOn = accentEvery !== undefined && accentEvery > 0;
+  const accentEvery = wholeCount(shape.accentEvery, 1);
+  const subdivisions = wholeCount(shape.subdivisions, 2);
   const passes: ((axis: Axis, a: Extract<AxisLines, { pitch: number }>) => void)[] = [
     // Sub-lines first so cell lines paint on top, accents last of all.
-    (axis, a) => { if (subdivisions && subdivisions > 1) periodic(axis, a, a.pitch / subdivisions, subdivisions, styles.sub); },
-    (axis, a) => periodic(axis, a, a.pitch, accentOn ? accentEvery : 0, styles.line),
-    (axis, a) => { if (accentOn) periodic(axis, a, a.pitch * accentEvery, 0, styles.accent); },
+    (axis, a) => { if (subdivisions) periodic(axis, a, a.pitch / subdivisions, subdivisions, styles.sub); },
+    (axis, a) => periodic(axis, a, a.pitch, accentEvery, styles.line),
+    (axis, a) => { if (accentEvery) periodic(axis, a, a.pitch * accentEvery, 0, styles.accent); },
   ];
   for (const pass of passes) {
     for (const axis of ['x', 'y'] as const) {

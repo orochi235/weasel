@@ -56,9 +56,11 @@ export interface GridLayerOptions {
    *  passes through: give it the `origin` its snap source snaps from.
    *  Default the bounds' corner, else world `(0, 0)`. */
   origin?: Point;
-  /** Lines every N cells get the accent style. 0/undef = no accent. */
+  /** Lines every N cells get the accent style. A count, so a fraction rounds
+   *  down; under 1, not finite, or left out, no accents. */
   accentEvery?: number;
-  /** Optional finer subdivisions per cell. e.g. 4 -> 4 sub-lines per cell. */
+  /** How many parts finer lines divide each cell into. A count, so a
+   *  fraction rounds down; under 2, not finite, or left out, no finer lines. */
   subdivisions?: number;
   /** Per-band stroke styles, each in the theme's grid color where left out. Each is a Paint+width (etc.) — see `Stroke`. */
   style?: {

@@ -7473,3 +7473,6 @@ Calls the lanes made without a ruling:
 - 2026-12-24 (the fixer's call): a grid axis with `from` equal to `to` draws the other axis's lines whole, as `{ at: [p] }`
   does, where they had no length and did not draw. Snapping to those lines is unchanged; dropping them from it was the
   alternative, but their crossings with the one line are real positions (`guides.grid~b1` D16).
+- 2026-12-24 (the fixer's call): a grid's `accentEvery` and `subdivisions` are counts: a fraction rounds down, and an accent
+  count under 1, a subdivision count under 2, or one not finite draws none. They were used raw as pitch ratios, which drew
+  accents between cell lines. Rounding down matches `gridSlots` and `tileGrid` (`guides.grid~b1` D18).

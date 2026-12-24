@@ -122,6 +122,13 @@ describe('createGridLayer', () => {
     expect(tree.filter((c) => c.kind === 'path')).toHaveLength(22);
   });
 
+  it('rounds a fractional accent or subdivision count down, so its lines land on the lattice', () => {
+    const draw = (accentEvery: number, subdivisions: number) => createGridLayer({ spacing: 20, accentEvery, subdivisions })
+      .draw(undefined, { x: 0, y: 0, scale: { x: 1, y: 1 } }, { width: 100, height: 100, dpr: 1 });
+    expect(draw(2.5, 2.5)).toEqual(draw(2, 2));
+    expect(draw(0.5, 1.5)).toEqual(draw(0, 0));
+  });
+
   it('resolves a tagged cell value via the unit system (1ft -> 12in spacing)', () => {
     const layer = createGridLayer({
       spacing: { value: 1, unit: 'ft' },
