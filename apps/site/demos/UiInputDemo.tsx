@@ -23,6 +23,8 @@ export function UiInputDemo() {
   const [last, setLast] = useState('—');
 
   const onKeyDown = (e: KeyboardEvent) => {
+    // A chord (Ctrl+Home, Cmd+Arrow) is the browser's or the page's, never the list's.
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
     const roved = rovingKey(ROWS, at, e.key, SHAPE);
     if (roved.handled) {
       e.preventDefault();
@@ -30,7 +32,7 @@ export function UiInputDemo() {
       setLast(`rovingKey('${e.key}') → ${roved.at}`);
       return;
     }
-    if (!isOneChar(e.key) || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (!isOneChar(e.key)) return;
     e.preventDefault();
     const t = typeaheadStep(ROWS, at, typed, e.key, e.timeStamp, SHAPE);
     setTyped(t.buffer);
