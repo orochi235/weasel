@@ -7,6 +7,7 @@ import { createElement } from 'react';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { storyId, storyNameFromExport } from '../story/ids';
+import { isConfigSegment } from '../configSegment';
 import { json, key, runs, tally, text, timeoutFor } from '../pbt.fixture';
 import { argsToSchema, type ArgType } from './argsToSchema';
 import { loadCsfModule } from './loadCsfModule';
@@ -190,7 +191,9 @@ describe('argsToSchema', () => {
           const part = portSafePart(v);
           const leafy = part !== null && (['string', 'number', 'boolean'].includes(typeof part.value) || Array.isArray(part.value) || (part.value !== null && typeof part.value === 'object' && Object.getPrototypeOf(part.value) === Object.prototype));
           if (!leafy) continue;
-          expect(Object.hasOwn(schema.nodes, k), k).toBe(true);
+          // A dotted key reads as a path in the config, so no control edits it.
+          expect(Object.hasOwn(schema.nodes, k), k).toBe(isConfigSegment(k));
+          if (!isConfigSegment(k)) continue;
           expect(same(defaults[k], part.value), k).toBe(true);
           if (/__proto__|constructor|toString|valueOf|hasOwnProperty/.test(k)) seen.count('prototype-named');
         }
@@ -215,12 +218,13 @@ describe('argsToSchema', () => {
         const argTypes = own<Record<string, ArgType>>(types);
         const schema = argsToSchema(args, argTypes);
         for (const [k] of types) {
-          expect(Object.hasOwn(schema.nodes, k), k).toBe(true);
+          expect(Object.hasOwn(schema.nodes, k), k).toBe(isConfigSegment(k));
+          if (!isConfigSegment(k)) continue;
           const node = (schema.nodes as Record<string, { annotations: { name?: string } }>)[k]!;
           expect(node.annotations.name).toBeUndefined();
         }
         for (const k of Object.keys(args)) {
-          if (Object.hasOwn(argTypes, k)) continue;
+          if (Object.hasOwn(argTypes, k) || !isConfigSegment(k)) continue;
           expect((schema.nodes as Record<string, { annotations: { name?: string } }>)[k]!.annotations.name, k).toBeUndefined();
         }
       }),

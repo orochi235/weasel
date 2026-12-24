@@ -23,7 +23,7 @@ export interface AlongBounds {
 /** The range inside `bounds`, inset so the labels nearest either end stay within `min` and `max`: the widest it can be,
  *  and at least 1 long. */
 export function insetRange(labels: readonly AlongLabel[], { from, to, min, max }: AlongBounds): { left: number; right: number } {
-  if (labels.length === 0) return { left: from, right: to };
+  if (labels.length === 0) return { left: from, right: Math.max(from + 1, to) };
   let first = labels[0]!;
   let last = first;
   for (const l of labels) {

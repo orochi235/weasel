@@ -1,5 +1,7 @@
 /** Counterexamples the gantt property tests shrank to, kept as plain examples. */
 import { describe, expect, it } from 'vitest';
+import { PLOT_THEME } from '../theme';
+import { compileGantt } from './compile';
 import { parseGanttDate } from './dates';
 import { scheduleGantt } from './schedule';
 import { removeGanttTask, setGanttTaskId } from './structure';
@@ -26,6 +28,15 @@ describe('gantt, shrunk', () => {
       sections: [{ tasks: [{ name: 'a', start: { kind: 'date', date: `1${'0'.repeat(25)}` }, end: { kind: 'date', date: '0' } }] }],
     });
     expect(domain[1]).toBeGreaterThan(domain[0]);
+  });
+
+  it('keeps the plot at least 1 wide on a canvas narrower than its padding, with no tick to label', () => {
+    const measure = (text: string) => ({ width: text.length * 7, height: 14 });
+    const { layout } = compileGantt({
+      kind: 'gantt', dateFormat: 'x',
+      sections: [{ tasks: [{ name: 'a', start: { kind: 'date', date: `1${'0'.repeat(25)}` }, end: { kind: 'until', ids: [] } }] }],
+    }, { width: 0, height: 0 }, PLOT_THEME, measure);
+    expect(layout.plot.width).toBe(1);
   });
 
   it('keeps a dependency on an id two tasks hold while one of them still holds it, and with the first', () => {

@@ -69,7 +69,9 @@ const commands = [
     (m) => at <= rowsOf(m),
     (m) => {
       const n = rowsOf(m);
-      if (m.labels.length > 0) {
+      // A name given to a numbered chart's new row labels every row, the rest by their numbers.
+      if (name !== undefined && m.labels.length === 0) m.labels = Array.from({ length: n }, (_, i) => String(i + 1));
+      if (m.labels.length > 0 || name !== undefined) {
         const fresh = (() => { let k = n + 1; while (m.labels.includes(`Category ${k}`)) k++; return `Category ${k}`; })();
         m.labels = insert(m.labels, at, name ?? fresh);
       }
