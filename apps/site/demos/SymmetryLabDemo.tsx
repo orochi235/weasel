@@ -7,7 +7,7 @@ import {
   useTrialConfigChange, useTrialScene,
 } from '@weasel-js/labkit';
 import {
-  createSymmetry, symmetryGroupSpec, symmetryRegistry, WALLPAPER_GROUPS, wallpaperSpec, type SymmetryChange, type SymmetryKind,
+  createSymmetry, symmetryGroupSpec, symmetryRegistry, WALLPAPER_GROUPS, wallpaperGroupOf, wallpaperSpec, type SymmetryChange, type SymmetryKind,
   type SymmetryReading, type SymmetrySpec, type WallpaperCell, type WallpaperGroup,
 } from '@weasel-js/symmetry';
 import { DEG_TO_RAD } from '@weasel-js/geom';
@@ -39,7 +39,13 @@ const CELLS: { value: WallpaperCell; label: string }[] = [
   { value: 'radial', label: 'Radial' },
   { value: 'kaleidoscope', label: 'Kaleidoscope' },
 ];
-const GROUPS = (Object.keys(WALLPAPER_GROUPS) as WallpaperGroup[]).map((g) => ({ value: g, label: g }));
+/** A wallpaper whose fields match none of the groups, one edited after it was picked. */
+const CUSTOM = 'custom';
+type Pattern = WallpaperGroup | typeof CUSTOM;
+const GROUPS: { value: Pattern; label: string }[] = [
+  ...(Object.keys(WALLPAPER_GROUPS) as WallpaperGroup[]).map((g) => ({ value: g, label: g })),
+  { value: CUSTOM, label: 'Custom' },
+];
 
 const WALLPAPER = { path: 'kind', is: 'wallpaper' } as const;
 const RADIAL_CELL = { all: [WALLPAPER, { path: 'cell', in: ['radial', 'kaleidoscope'] }] } as const;
@@ -55,7 +61,7 @@ const config = f.schema({
   spacing: f.number(120).range(10, 400).step(1).suffix('px').label('Repeat spacing').showIf({ path: 'kind', in: ['repeat', 'wallpaper'] }),
   glide: f.boolean(false).label('Glide').showIf({ path: 'kind', in: ['repeat', 'wallpaper'] }),
   glideRows: f.boolean(false).label('Glide rows').showIf({ all: [WALLPAPER, { path: 'glide' }] }),
-  pattern: f.enum<WallpaperGroup>('p4m', GROUPS).label('Wallpaper group').showIf(WALLPAPER),
+  pattern: f.enum<Pattern>('p4m', GROUPS).label('Wallpaper group').showIf(WALLPAPER),
   cell: f.enum<WallpaperCell>('kaleidoscope', CELLS).label('Cell').showIf(WALLPAPER),
   cellAngle: f.number(0).range(-180, 180).step(1).suffix('°').label('Cell angle')
     .showIf({ all: [WALLPAPER, { path: 'cell', in: ['mirror', 'both', 'radial', 'kaleidoscope'] }] }),
@@ -167,7 +173,7 @@ function SymmetryTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
     const edit = editOf(c, prev, g);
     const picked = c.kind === 'wallpaper' && (prev.kind !== 'wallpaper' || prev.pattern !== c.pattern);
     const spacing = c.spacing !== prev.spacing ? c.spacing : g.spec.spacing;
-    const preset = picked ? wallpaperSpec(c.pattern, spacing) : {};
+    const preset = picked && c.pattern !== CUSTOM ? wallpaperSpec(c.pattern, spacing) : {};
     if (Object.keys(edit.spec!).length === 0 && !edit.center && !picked) return;
     sym.update(group, { ...edit, spec: { ...edit.spec, ...preset } });
   });
@@ -187,6 +193,12 @@ function SymmetryTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
         if (near(v, shown.current[k])) continue;
         shown.current = { ...shown.current, [k]: v };
         showConfig(k, v);
+      }
+      // The group a wallpaper is, read off its spec. Under another kind the field is hidden and keeps the last pick.
+      const pattern: Pattern | null = g.spec.kind === 'wallpaper' ? wallpaperGroupOf(g.spec) ?? CUSTOM : null;
+      if (pattern !== null && pattern !== shown.current.pattern) {
+        shown.current = { ...shown.current, pattern };
+        showConfig('pattern', pattern);
       }
     };
     const offScene = scene.subscribe(show);

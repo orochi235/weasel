@@ -189,6 +189,30 @@ describe('SymmetryLabDemo', () => {
     expect(screen.getByRole('button', { name: 'Undo' })).toBeDisabled();
   });
 
+  it('names the wallpaper group the scene holds, after an undo and after an edit of its fields', async () => {
+    await mount();
+    const pattern = () => screen.getByRole('button', { name: /Wallpaper group$/ });
+    const pick = (name: string) => {
+      act(() => { fireEvent.click(pattern()); });
+      act(() => { fireEvent.click(screen.getByRole('option', { name })); });
+    };
+    act(() => { fireEvent.click(screen.getByRole('button', { name: /Kind$/ })); });
+    act(() => { fireEvent.click(screen.getByRole('option', { name: 'Wallpaper' })); });
+    expect(pattern()).toHaveTextContent('p4m');
+    pick('p6m');
+    expect(node(GROUP_ID).data.symmetry).toMatchObject({ rowAngle: Math.PI / 3 });
+    await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(node(GROUP_ID).data.symmetry).toMatchObject({ rowAngle: Math.PI / 2 });
+    expect(pattern()).toHaveTextContent('p4m');
+    const rowSpacing = screen.getByRole('spinbutton', { name: /Row spacing/ });
+    fireEvent.change(rowSpacing, { target: { value: '200' } });
+    fireEvent.blur(rowSpacing);
+    expect(pattern()).toHaveTextContent('Custom');
+    pick('p4m');
+    expect(node(GROUP_ID).data.symmetry).toMatchObject({ rowSpacing: 120 });
+    expect(pattern()).toHaveTextContent('p4m');
+  });
+
   it('takes back a canvas edit in one Undo', async () => {
     const canvas = await mount();
     const before = JSON.stringify(node(PETAL_ID).data.path!.coords);
