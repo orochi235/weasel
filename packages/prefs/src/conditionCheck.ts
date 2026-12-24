@@ -1,8 +1,8 @@
 // What is wrong with a condition as one of a schema's: what a store warns of
 // and a schema editor marks.
 
-import { prefChildrenOf, prefLeafLacks, prefVariantsOf, type PrefConditionValue, type PrefTest, type PrefGroup, type PrefSection, isPrefLeaf, isPrefSection, prefHoldsValue, prefSchemaHolding, prefConditionInGroup, resolvePrefGroupConditions, PREF_CONDITION_FIELDS, type PrefConditionField, type PrefList, type PrefMap, isBuiltinPref, type PrefEnum, type PrefLeaf, type PrefObject, type PrefUnion } from '@weasel-js/prefs-schema';
-import { formOf, ORDERINGS, partsOf, prefLeavesHolding, prefLeavesHoldingIn, UNSEEN } from '@weasel-js/prefs-schema/internal';
+import { prefChildrenOf, prefLeafLacks, prefVariantsOf, type PrefConditionValue, type PrefTest, type PrefGroup, type PrefSection, isPrefLeaf, isPrefSection, prefHoldsValue, prefSchemaHolding, prefConditionInGroup, resolvePrefGroupConditions, type PrefConditionField, type PrefList, type PrefMap, isBuiltinPref, type PrefEnum, type PrefLeaf, type PrefObject, type PrefUnion } from '@weasel-js/prefs-schema';
+import { formOf, ORDERINGS, partsOf, prefConditionFieldsOf, prefLeavesHolding, prefLeavesHoldingIn, UNSEEN } from '@weasel-js/prefs-schema/internal';
 
 /** One thing wrong with a condition: it is not one, it reads a path no leaf
  *  holds a value at, it compares a leaf against a value it never holds (an
@@ -147,26 +147,29 @@ export function checkPrefCondition(
     const problem = `a ${kind}'s item is drawn with each entry and is never hidden: put the condition on the entry's fields, or on the ${kind}`;
     return [{ code: 'item-show', problem }, ...checkPrefCondition(condition, schema, { ...site, itemShowIf: false }, over)];
   }
-  return conditionProblems(condition, schema, site, over, []);
+  return conditionProblems(condition, schema, site, over, [], new Set());
 }
 
-/** {@link checkPrefCondition} for `condition` inside each condition of `above`. */
-function conditionProblems(condition: unknown, schema: Schema, site: PrefConditionSite, over: Schema | undefined, above: unknown[]): PrefConditionProblem[] {
+/** {@link checkPrefCondition} for `condition` inside each condition of `above`. A part held in several places is
+ *  reported at the first: `checked` holds those already walked. */
+function conditionProblems(condition: unknown, schema: Schema, site: PrefConditionSite, over: Schema | undefined, above: unknown[], checked: Set<unknown>): PrefConditionProblem[] {
+  if (above.includes(condition)) return [{ code: 'malformed', problem: 'a condition that holds itself, which never comes to an answer' }];
+  if (checked.has(condition)) return [];
+  if (typeof condition === 'object' && condition !== null) checked.add(condition);
   const form = formOf(condition);
   if (form === undefined) {
     return [{ code: 'malformed', problem: `not a condition: ${shownAs(condition)}` }];
   }
-  if (above.includes(condition)) return [{ code: 'malformed', problem: 'a condition that holds itself, which never comes to an answer' }];
   if (form === 'test') return testProblems(condition as PrefTest, schema, site, over);
   above.push(condition);
-  const found = partsOf(condition, form).flatMap((part) => conditionProblems(part, schema, site, over, above));
+  const found = partsOf(condition, form).flatMap((part) => conditionProblems(part, schema, site, over, above, checked));
   above.pop();
   return found;
 }
 
 type Conditioned = { [F in PrefConditionField]?: unknown };
 
-/** {@link checkPrefCondition} over every condition in `schema` (`PREF_CONDITION_FIELDS`), in schema order, each held to `over` as well. */
+/** {@link checkPrefCondition} over every condition in `schema` (an `activeIf` is an action leaf's alone), in schema order, each held to `over` as well. */
 export function checkPrefConditions(
   given: PrefGroup | PrefSection,
   overGiven?: PrefGroup | PrefSection,
@@ -176,7 +179,7 @@ export function checkPrefConditions(
   const over = overGiven && resolvePrefGroupConditions(overGiven);
   const out: PrefSchemaConditionProblem[] = [];
   const own = (node: Conditioned, at: string, within: PrefList | PrefMap | undefined, isItem = false): void => {
-    for (const field of PREF_CONDITION_FIELDS) {
+    for (const field of prefConditionFieldsOf(node)) {
       if (node[field] === undefined) continue;
       const site = { ...(within ? { within } : {}), ...(isItem && field === 'showIf' ? { itemShowIf: true } : {}) };
       for (const problem of checkPrefCondition(node[field], schema, site, over)) out.push({ ...problem, at, field });

@@ -7348,3 +7348,21 @@ Calls the lanes made without a ruling:
   that never commits writes nothing. `createActivePaints` called directly still writes them when made, unless told
   `seed: false`.
 
+
+## Audit scour fix 1318 (2026-12-23): prefs schema conditions and builders
+
+- 2026-12-23 (the fixer's call): `visiblePrefSubtree` and `filterPrefSubtree` return a `PrefGroup` for a group and
+  `visiblePrefSubtree` a `PrefLeaf` for a leaf, not the type they were given, since pruning removes keys that type
+  names. A result type with every key optional was the alternative, and cannot describe nested object fields
+  (`prefs-schema.conditions~b1` D33).
+- 2026-12-23 (the fixer's call): `prefSectionLeaves`, `prefLeafAt`, and `prefLeaves` throw for two leaves sharing a key
+  under one section root or in one object, in whichever sections they sit. The readers that answer a condition or a
+  status do not check again and take the first. `PrefSchemaEditor` still opens such a schema, marks both rows, and says
+  why it draws no preview. Letting the last leaf win was the alternative (`prefs-schema.conditions~b1` D22).
+- 2026-12-23 (the fixer's call): `PrefAction` is a union, so a leaf naming no `action` must carry a `run`. A leaf left
+  with neither, as one read back from JSON is, still draws, as a disabled button. Reporting it through `prefLeafLacks`,
+  which would draw a placeholder in its place, was the alternative (`prefs-schema.conditions~b1` D19).
+- 2026-12-23 (the fixer's call): a `pref` builder's options that change what its leaf holds (`auto`, `encoding`) are
+  read only from the options passed, so `pref.enum<T>(…, { encoding })` does not compile: drop the type argument.
+  A builder refuses `clearable`, and drops it from a wider object handed in untyped; write the literal for a clearable
+  leaf. Typing the leaf by a defaulted type argument was the alternative (`prefs-schema.conditions~b1` D20, D21, D27).

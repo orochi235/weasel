@@ -11,7 +11,6 @@ export {
   isPrefLeaf,
   isPrefSection,
   nestPrefValues,
-  prefDisplayBounds,
   prefHoldsValue,
   prefLeafAt,
   prefLeaves,
@@ -21,7 +20,7 @@ export {
   visiblePrefSubtree,
 } from './helpers';
 export { prefClampNumber, prefBoundedNumber, type PrefBoundAt, type PrefBoundReader } from './bounds';
-export type { PrefAction, PrefActionContext, PrefActionControl, PrefActions } from './action';
+export type { PrefAction, PrefActionBase, PrefActionContext, PrefActionControl, PrefActions } from './action';
 export {
   isPrefCondition,
   mapPrefConditionPaths,
@@ -79,7 +78,8 @@ export {
   type PrefWeights,
 } from './scope';
 export { prefOverridesOf, prefScopedDefault, prefScopesOf, type PrefScopeSpec } from './scopeSpec';
-export { pref, type PrefBuiltLeaf, type PrefLeafRest } from './build';
+export { prefDisplayBounds } from './displayBounds';
+export { pref, type PrefBuiltLeaf, type PrefLeafRest, type PrefPinnedRest, type PrefPlainRest } from './build';
 export { prefSchemaHolding } from './holding';
 export { prefChildrenOf, prefLeafLacks, prefVariantsOf } from './lacks';
 export { prefAliasedLeaf, prefAliasName, prefAliasTarget, type PrefAlias } from './alias';

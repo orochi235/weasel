@@ -1,5 +1,6 @@
 import { getOwn } from '@weasel-js/registry';
-import { checkPrefCondition, isPrefLeaf, isPrefSection, PREF_CONDITION_FIELDS, type PrefConditionField, type PrefConditionProblem, type PrefConditionSite, type PrefList, type PrefMap, type PrefObject } from '../index';
+import { checkPrefCondition, isPrefLeaf, isPrefSection, type PrefConditionField, type PrefConditionProblem, type PrefConditionSite, type PrefList, type PrefMap, type PrefObject } from '../index';
+import { prefConditionFieldsOf } from '@weasel-js/prefs-schema/internal';
 import { childrenOf, innerOf, joinPath, keysOf, slotOf, type SchemaNode, type SchemaRoot } from './schemaTree';
 
 /** One thing wrong with one of a node's conditions. */
@@ -21,7 +22,7 @@ export function conditionProblems(root: SchemaRoot, over?: SchemaRoot): Map<stri
   // names its value path.
   const own = (node: SchemaNode, path: string | null, within: Holder, group: string, isItem = false): void => {
     const held = node as { [F in PrefConditionField]?: unknown };
-    for (const field of PREF_CONDITION_FIELDS) {
+    for (const field of prefConditionFieldsOf(node)) {
       if (held[field] === undefined) continue;
       const site: PrefConditionSite = { group, ...(within ? { within } : {}), ...(isItem && field === 'showIf' ? { itemShowIf: true } : {}) };
       const found = checkPrefCondition(held[field], root, site, over).map((problem) => ({ ...problem, field }));

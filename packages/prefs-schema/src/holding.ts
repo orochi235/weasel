@@ -3,7 +3,7 @@
 // asks here.
 
 import type { PrefGroup, PrefSection } from './groups';
-import { isPrefLeaf, isPrefSection, prefHoldsValue, prefSectionLeaves } from './helpers';
+import { isPrefLeaf, isPrefSection, prefHoldsValue, sectionLeavesUnchecked } from './helpers';
 import { prefChildrenOf, prefLeafLacks } from './lacks';
 import { isBuiltinPref, type PrefLeaf, type PrefObject } from './schema';
 import type { PrefList } from './list';
@@ -70,14 +70,14 @@ function amongFields(fields: [key: string, leaf: PrefLeaf][], path: string, at: 
 
 function insideLeaf(leaf: PrefLeaf, rest: string, at: string): PrefLeavesFound {
   if (prefLeafLacks(leaf) !== undefined) return undefined;
-  if (leaf.kind === 'object') return amongFields(prefSectionLeaves(prefChildrenOf(leaf as PrefObject)), rest, at);
+  if (leaf.kind === 'object') return amongFields(sectionLeavesUnchecked(prefChildrenOf(leaf as PrefObject)), rest, at);
   if (leaf.kind === 'union') {
     const { tag, variants } = leaf as PrefUnion;
     if (rest === tag) return [{ leaf: prefTagLeafOf(leaf as PrefUnion), within: at }];
     // Variants may each describe the same field differently, so each one's is kept.
     const out: PrefHeld[] = [];
     for (const [key, variant] of Object.entries(variants)) {
-      const found = amongFields(prefSectionLeaves(prefChildrenOf(variant)), rest, at);
+      const found = amongFields(sectionLeavesUnchecked(prefChildrenOf(variant)), rest, at);
       const held = found === UNSEEN ? [{ leaf: UNSEEN_LEAF }] : (found ?? []);
       for (const each of held) out.push({ ...each, variants: [{ at, tag, key }, ...(each.variants ?? [])] });
     }
@@ -148,7 +148,7 @@ export function prefEntrySplit(leaf: PrefLeaf, rest: string): [key: string, inne
  * describes the value.
  */
 export function prefLeavesHolding(schema: PrefGroup | PrefSection, path: string): PrefLeavesFound {
-  if (isPrefSection(schema)) return amongFields(prefSectionLeaves(schema.members), path, undefined);
+  if (isPrefSection(schema)) return amongFields(sectionLeavesUnchecked(schema.members), path, undefined);
   const steps = path.split('.');
   let node: PrefLeaf | PrefGroup = schema;
   for (let i = 0; i < steps.length; i++) {

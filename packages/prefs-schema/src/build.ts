@@ -10,14 +10,22 @@ import type { PrefBoolean, PrefColor, PrefEnumBase, PrefLeaf, PrefNumberBase, Pr
 /** What a builder takes after the leaf's name and default: any of the leaf's other fields. */
 export type PrefLeafRest<L> = Partial<Omit<L, 'kind' | 'name' | 'default'>>;
 
+/** {@link PrefLeafRest} without the fields that change the type of what the leaf holds. */
+export type PrefPlainRest<L> = Omit<PrefLeafRest<L>, 'auto' | 'encoding' | 'clearable'> & { auto?: never; encoding?: never; clearable?: never };
+
+/** {@link PrefLeafRest} for a leaf that is never `clearable`, since a builder is given its default. */
+export type PrefPinnedRest<L> = PrefLeafRest<L> & { clearable?: never };
+
 /** A builder's leaf with the declared storage options preserved. */
 export type PrefBuiltLeaf<L, R> =
   Omit<L, keyof R & ('auto' | 'encoding')> & Pick<R, keyof R & ('auto' | 'encoding')>;
 
 /** A leaf of `rest`'s fields, but for its kind, name, default, and the fields of `own`: those are the builder's arguments,
- *  whatever a wider `rest` holds. */
-const leaf = <L>(kind: PrefLeaf['kind'], name: string, def: unknown, rest: object | undefined, own: object = {}): L =>
-  Object.assign({ kind, name, description: '', default: def }, rest, { kind, name, default: def }, own) as L;
+ *  whatever a wider `rest` holds. Nor is it `clearable`, which would leave that default unread. */
+const leaf = <L>(kind: PrefLeaf['kind'], name: string, def: unknown, rest: object | undefined, own: object = {}): L => {
+  const { clearable: _clearable, ...kept } = (rest ?? {}) as { clearable?: unknown };
+  return Object.assign({ kind, name, description: '', default: def }, kept, { kind, name, default: def }, own) as L;
+};
 
 /** The label of an enum option given as its value alone: the value with its first letter raised. */
 const labeled = (value: string): string => {
@@ -26,6 +34,72 @@ const labeled = (value: string): string => {
   const letter = String.fromCodePoint(first);
   return letter.toUpperCase() + value.slice(letter.length);
 };
+
+// Each builder of a stored value is overloaded, so the options that change what its leaf holds (`auto`, `encoding`) are
+// read from what is passed, never from a type argument alone. The overload reading them comes first: a callback in them
+// takes its literal types from the first overload tried.
+
+function number<const R extends PrefPinnedRest<PrefNumberBase>>(
+  name: string, def: number, rest: R & PrefPinnedRest<PrefNumberBase>,
+): PrefBuiltLeaf<PrefNumberBase & { default: number; clearable?: false }, R>;
+function number(name: string, def: number, rest?: PrefPlainRest<PrefNumberBase>): PrefNumberBase & { default: number; clearable?: false };
+function number(name: string, def: number, rest?: object): PrefNumberBase {
+  return leaf('number', name, def, rest);
+}
+
+function boolean<const R extends PrefPinnedRest<PrefBoolean>>(
+  name: string, def: boolean, rest: R & PrefPinnedRest<PrefBoolean>,
+): PrefBuiltLeaf<PrefBoolean, R>;
+function boolean(name: string, def: boolean, rest?: PrefPlainRest<PrefBoolean>): PrefBoolean;
+function boolean(name: string, def: boolean, rest?: object): PrefBoolean {
+  return leaf('boolean', name, def, rest);
+}
+
+function string<const R extends PrefPinnedRest<PrefString>>(
+  name: string, def: string, rest: R & PrefPinnedRest<PrefString>,
+): PrefBuiltLeaf<PrefString, R>;
+function string(name: string, def: string, rest?: PrefPlainRest<PrefString>): PrefString;
+function string(name: string, def: string, rest?: object): PrefString {
+  return leaf('string', name, def, rest);
+}
+
+function color<const R extends PrefPinnedRest<PrefColor>>(
+  name: string, def: string, rest: R & PrefPinnedRest<PrefColor>,
+): PrefBuiltLeaf<PrefColor, R>;
+function color(name: string, def: string, rest?: PrefPlainRest<PrefColor>): PrefColor;
+function color(name: string, def: string, rest?: object): PrefColor {
+  return leaf('color', name, def, rest);
+}
+
+type EnumFields<T extends string> = Omit<PrefEnumBase<T>, 'options'>;
+type PinnedEnum<T extends string> = PrefEnumBase<T> & { default: T; clearable?: false };
+type EnumChoices<T extends string> = readonly (T | PrefEnumBase<T>['options'][number])[];
+
+function enumLeaf<const T extends string, const Options extends PrefPinnedRest<EnumFields<T>>>(
+  name: string, def: NoInfer<T>, options: EnumChoices<T>, rest: Options & PrefPinnedRest<EnumFields<T>>,
+): PrefBuiltLeaf<PinnedEnum<T>, Options>;
+function enumLeaf<const T extends string>(
+  name: string, def: NoInfer<T>, options: EnumChoices<T>, rest?: PrefPlainRest<EnumFields<T>>,
+): PinnedEnum<T>;
+function enumLeaf(name: string, def: string, options: EnumChoices<string>, rest?: object): PrefEnumBase {
+  const full = options.map((option) => (typeof option === 'string' ? { value: option, label: labeled(option) } : option));
+  return leaf('enum', name, def, rest, { options: full });
+}
+
+type Ramps = Record<string, readonly string[] | ColorRamp>;
+
+function ramp<const R extends Ramps, const Options extends PrefPinnedRest<EnumFields<keyof R & string>>>(
+  name: string, def: NoInfer<keyof R & string>, ramps: R, rest: Options & PrefPinnedRest<EnumFields<keyof R & string>>,
+): PrefBuiltLeaf<PinnedEnum<keyof R & string>, Options>;
+function ramp<const R extends Ramps>(
+  name: string, def: NoInfer<keyof R & string>, ramps: R, rest?: PrefPlainRest<EnumFields<keyof R & string>>,
+): PinnedEnum<keyof R & string>;
+function ramp(name: string, def: string, ramps: Ramps, rest?: object): PrefEnumBase {
+  const options = Object.entries(ramps).map(([value, held]) => ({
+    value, label: labeled(value), ramp: 'colors' in held ? held : { colors: held },
+  }));
+  return leaf('enum', name, def, { control: 'select', ...rest }, { options });
+}
 
 /**
  * Builders for a preferences schema, each returning what the literal would
@@ -52,64 +126,17 @@ export const pref = {
     return Object.assign({ name }, options, { name, members });
   },
 
-  number<const R extends PrefLeafRest<PrefNumberBase> = Record<never, never>>(
-    name: string, def: number, rest?: R & PrefLeafRest<PrefNumberBase>,
-  ): PrefBuiltLeaf<PrefNumberBase & { default: number; clearable?: false }, R> {
-    return leaf('number', name, def, rest);
-  },
-
-  boolean<const R extends PrefLeafRest<PrefBoolean> = Record<never, never>>(
-    name: string, def: boolean, rest?: R & PrefLeafRest<PrefBoolean>,
-  ): PrefBuiltLeaf<PrefBoolean, R> {
-    return leaf('boolean', name, def, rest);
-  },
-
-  string<const R extends PrefLeafRest<PrefString> = Record<never, never>>(
-    name: string, def: string, rest?: R & PrefLeafRest<PrefString>,
-  ): PrefBuiltLeaf<PrefString, R> {
-    return leaf('string', name, def, rest);
-  },
-
-  color<const R extends PrefLeafRest<PrefColor> = Record<never, never>>(
-    name: string, def: string, rest?: R & PrefLeafRest<PrefColor>,
-  ): PrefBuiltLeaf<PrefColor, R> {
-    return leaf('color', name, def, rest);
-  },
-
+  number,
+  boolean,
+  string,
+  color,
   /** A fixed set of choices. An option given as its value alone is labeled with that value, its first letter raised. */
-  enum<
-    const T extends string,
-    const Options extends Omit<PrefLeafRest<PrefEnumBase<T>>, 'options'> = Omit<PrefLeafRest<PrefEnumBase<T>>, 'options'>,
-  >(
-    name: string,
-    def: NoInfer<T>,
-    options: readonly (T | PrefEnumBase<T>['options'][number])[],
-    rest?: Options & Omit<PrefLeafRest<PrefEnumBase<T>>, 'options'>,
-  ): PrefBuiltLeaf<PrefEnumBase<T> & { default: T; clearable?: false }, Options> {
-    const full = options.map((option) => (typeof option === 'string' ? { value: option, label: labeled(option) } : option));
-    return leaf('enum', name, def, rest, { options: full });
-  },
-
+  enum: enumLeaf,
   /**
    * A choice among color ramps, each drawn as a swatch beside its name: an enum whose value is a key of `ramps`. A ramp
    * given as its colors alone blends in OKLCH. For labels of your own, give `pref.enum` options that carry a `ramp`.
    */
-  ramp<
-    const R extends Record<string, readonly string[] | ColorRamp>,
-    const Options extends Omit<PrefLeafRest<PrefEnumBase<keyof R & string>>, 'options'> = Omit<PrefLeafRest<PrefEnumBase<keyof R & string>>, 'options'>,
-  >(
-    name: string,
-    def: NoInfer<keyof R & string>,
-    ramps: R,
-    rest?: Options & Omit<PrefLeafRest<PrefEnumBase<keyof R & string>>, 'options'>,
-  ): PrefBuiltLeaf<PrefEnumBase<keyof R & string> & { default: keyof R & string; clearable?: false }, Options> {
-    const options = Object.entries(ramps).map(([value, ramp]) => ({
-      value: value as keyof R & string,
-      label: labeled(value),
-      ramp: 'colors' in ramp ? ramp : { colors: ramp },
-    }));
-    return leaf('enum', name, def, { control: 'select', ...rest }, { options });
-  },
+  ramp,
 
   /** A button firing the registered action `action` (`id` or `id:variant`). Its name defaults to empty, which shows the action's own label. */
   action: (action: string, rest?: Partial<Omit<PrefAction, 'kind' | 'default' | 'action'>>): PrefAction =>

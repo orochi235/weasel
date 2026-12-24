@@ -20,7 +20,7 @@ export interface LeafAction {
   icon: ReactNode;
   /** The keys that fire it, for a tooltip. */
   shortcut: string | undefined;
-  /** It cannot be pressed now: the action says so, a `run` is still going, or the leaf is disabled. */
+  /** It cannot be pressed now: the action says so, a `run` is still going, the leaf fires nothing, or it is disabled. */
   disabled: boolean;
   /** Why the action says it cannot run, in words, when it says. */
   disabledReason: string | undefined;
@@ -45,7 +45,9 @@ const NO_ITEMS: readonly ActionItem[] = Object.freeze([]);
  * and takes the registered action's icon and shortcut where it has none of
  * its own. With no registry above, or a key the registry does not hold, the
  * button is dead and `missing` says which key. A leaf with only `run` calls
- * it, and is disabled while a promise it returned is pending. `disabled` is
+ * it, and is disabled while a promise it returned is pending; so is one with
+ * neither, as a schema that has been through JSON, a schema editor's saved
+ * draft say, holds where it dropped a `run`. `disabled` is
  * the leaf's own state on its surface: a failed `enableIf`, which the leaf's
  * `disabledReason` explains. `latched` is whether its `activeIf` holds there,
  * which a leaf with one is drawn pressed by, over the registered action's own
@@ -97,7 +99,6 @@ export function useLeafAction(leaf: PrefAction, path: string, disabled = false, 
   }
   return {
     press: () => {
-      // A schema that has been through JSON, as a schema editor's saved draft has, comes back without `run`.
       const out = leaf.run?.({ path });
       if (typeof out?.then !== 'function') return;
       setPending(true);
@@ -111,7 +112,7 @@ export function useLeafAction(leaf: PrefAction, path: string, disabled = false, 
     description,
     icon,
     shortcut: leaf.shortcut,
-    disabled: disabled || pending,
+    disabled: disabled || pending || leaf.run === undefined,
     disabledReason: why,
     active: own,
     grade: leaf.grade,

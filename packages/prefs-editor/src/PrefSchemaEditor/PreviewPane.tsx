@@ -28,7 +28,7 @@ import type { DefaultEdit } from './defaults';
 import { useEditorSize } from './editorPrefs';
 import { useHeldPlace } from './useHeldPlace';
 import { DraggedNodes } from './NodeGhost';
-import { keysOf, pathOf, placedOnly, type SchemaRoot } from '@weasel-js/prefs/edit';
+import { keysOf, pathOf, placedOnly, sharedLeafKeys, type SchemaRoot } from '@weasel-js/prefs/edit';
 import { qty, zoom as zoomDisplay } from '@weasel-js/quantity';
 import { drawsNode } from './previewDrop';
 import { PaneHeader } from './PaneHeader';
@@ -66,11 +66,22 @@ export interface PreviewPaneProps {
  * and a toolbar for a group drawn as a bar.
  */
 export function PreviewPane({ schema, renderers, selected, onSelect, onDefaults, stageRef, drop, onStagePointerDown, ghost, pageless, over, hosted }: PreviewPaneProps) {
+  const shared = useMemo(() => [...sharedLeafKeys(schema), ...(over ? sharedLeafKeys(over) : [])], [schema, over]);
   if (hosted !== undefined && hosted !== null && hosted !== false) {
     return (
       <section className={`${s.pane} ${s.previewPane}`} aria-label="Live preview">
         <PaneHeader title="Live preview" />
         <div className={s.previewHosted}>{hosted}</div>
+      </section>
+    );
+  }
+  if (shared.length > 0) {
+    return (
+      <section className={`${s.pane} ${s.previewPane}`} aria-label="Live preview">
+        <PaneHeader title="Live preview" />
+        <div className={s.previewStage}>
+          <p className={s.storedEmpty}>{`Two prefs share the key "${shared[0]}". Rename one in Structure to see the preview.`}</p>
+        </div>
       </section>
     );
   }

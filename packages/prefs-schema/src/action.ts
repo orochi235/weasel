@@ -11,23 +11,8 @@ export interface PrefActionContext {
 /** How a schema-driven UI should present an action leaf. */
 export type PrefActionControl = 'button' | 'icon';
 
-/**
- * A leaf that holds no value: a button among the rows or in a bar. A store
- * neither reads nor writes one, and its path is not a {@link PrefPath}.
- *
- * It fires one of two things. `action` names an action the host registered,
- * by key, which keeps the leaf plain data: it survives JSON, so a layout
- * holding it can be saved and exported. `run` is code the schema carries.
- * A leaf with both fires `action`. While a promise `run` returned is
- * pending, the button is disabled.
- */
-export interface PrefAction extends PrefBase<'action', undefined> {
-  /** The key of a registered action to fire: its id, or `id:variant` for one
-   *  variant of a parametric action. The leaf's `name` and `icon` are what
-   *  the button shows, over the registered action's own. */
-  action?: string;
-  /** What to call when no `action` is named. */
-  run?: (ctx: PrefActionContext) => void | Promise<void>;
+/** What every {@link PrefAction} carries, whichever of the two it fires. */
+export interface PrefActionBase extends PrefBase<'action', undefined> {
   /** The button's text. Default: the leaf's `name`, and where that is empty, the registered action's label. */
   label?: string;
   /** `button` reads its label; `icon` is the icon alone, with the label in
@@ -43,6 +28,33 @@ export interface PrefAction extends PrefBase<'action', undefined> {
    *  `action`; none for one with only `run`. */
   activeIf?: PrefCondition;
 }
+
+/**
+ * A leaf that holds no value: a button among the rows or in a bar. A store
+ * neither reads nor writes one, and its path is not a {@link PrefPath}.
+ *
+ * It fires one of two things. `action` names an action the host registered,
+ * by key, which keeps the leaf plain data: it survives JSON, so a layout
+ * holding it can be saved and exported. `run` is code the schema carries.
+ * A leaf with both fires `action`. While a promise `run` returned is
+ * pending, the button is disabled, as it is on a leaf left with neither, whose
+ * `run` JSON dropped.
+ */
+export type PrefAction = PrefActionBase & (
+  | {
+    /** The key of a registered action to fire: its id, or `id:variant` for one
+     *  variant of a parametric action. The leaf's `name` and `icon` are what
+     *  the button shows, over the registered action's own. */
+    action: string;
+    /** Never called while `action` is named. */
+    run?: (ctx: PrefActionContext) => void | Promise<void>;
+  }
+  | {
+    action?: never;
+    /** What to call when no `action` is named. */
+    run: (ctx: PrefActionContext) => void | Promise<void>;
+  }
+);
 
 /**
  * Every action the host registered in the action group `group`, in registry
