@@ -1,7 +1,8 @@
 import { fallbackKeyword } from './fallback';
+import { readCursorPath } from './path';
 import { chromeLineWidthScale, cursorPaintOps } from './paint';
 import type { CursorPaintOp } from './paint';
-import { CURSOR_ANGLE_STEPS, CURSOR_MAX_CSS_PX, cursorOverflow, rotationFitsInBox } from './types';
+import { CURSOR_ANGLE_STEPS, CURSOR_MAX_CSS_PX, cursorOverflow, glyphPaths, rotationFitsInBox } from './types';
 import type { CursorGlyph } from './types';
 import { wrapPositive } from '@weasel-js/geom';
 import { createPart } from '@weasel-js/registry';
@@ -104,10 +105,13 @@ function renderOp(op: CursorPaintOp): string {
  *
  * Ships SVG rather than a bitmap because Chrome rasterizes an SVG data-URI
  * cursor at device scale — it is already crisp on a retina display, so there
- * is no PNG pipeline and no `image-set()` here. See the spec.
+ * is no PNG pipeline and no `image-set()` here. See the spec. Throws for a path outside the authored dialect, absolute
+ * `M`, `L`, `A` and `Z`.
  */
 export function bakeCursor(glyph: CursorGlyph, opts: BakeOptions = {}): string {
   const size = bakeSize(opts.size);
+  // An upright bake measures nothing, and SVG would cut a malformed path short without a word.
+  for (const p of glyphPaths(glyph)) readCursorPath(p.d);
   const step = rotationStep(glyph, opts.angle);
   // Halos first, then ink; within each pass, source order is z-order. The
   // pass structure is `paint.ts`'s, so the painted tier draws the same glyph

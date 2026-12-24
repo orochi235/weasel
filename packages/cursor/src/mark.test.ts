@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { bakeCursor } from './bake';
 import { markedGlyph, placeCursorPath } from './mark';
 import { cursorPaintOps } from './paint';
-import { CURSOR_HALO, CURSOR_INK } from './types';
+import { CURSOR_HALO, CURSOR_INK, haloFitsInBox } from './types';
 import type { CursorGlyph, CursorMark } from './types';
 
 const BASE: CursorGlyph = {
@@ -30,6 +31,15 @@ describe('placeCursorPath', () => {
     expect(() => placeCursorPath('M 1 2 3', 1, 0, 0)).toThrow(/3 numbers/);
     expect(() => placeCursorPath('M 0 0 A 5 5 0 0 1 5', 1, 0, 0)).toThrow(/'A'/);
   });
+
+  it.each(['M 2 2 L 4 4 ! L 8 8', '! M 2 2 L 4 4', '5 M 2 2 L 4 4', 'L 2 2 L 4 4', 'M 2 2 L 4 4 Z 5', 'M 2 2 L 4 4,'])(
+    'refuses %s, which SVG draws only in part or not at all, in every reader', (d) => {
+      const glyph: CursorGlyph = { box: 24, hotspot: [0, 0], paths: [{ role: 'ink', d }] };
+      expect(() => placeCursorPath(d, 1, 0, 0)).toThrow(/cursor path/);
+      expect(() => haloFitsInBox(glyph)).toThrow(/cursor path/);
+      expect(() => bakeCursor(glyph)).toThrow(/cursor path/);
+    },
+  );
 
   it("reads an arc's flags as SVG does, each one digit needing no separator", () => {
     expect(placeCursorPath('M 0 0 A 5 5 0 015 5', 1, 0, 0)).toBe('M 0 0 A 5 5 0 0 1 5 5');

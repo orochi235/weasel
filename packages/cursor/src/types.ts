@@ -1,4 +1,4 @@
-import { tokenizePathData } from '@weasel-js/geom';
+import { readCursorPath } from './path';
 
 /**
  * A cursor glyph: SVG path `d` strings tagged with a paint role, plus the
@@ -26,7 +26,8 @@ export interface CursorGlyph {
   readonly over?: readonly (readonly CursorPath[])[];
 }
 
-function glyphPaths(glyph: CursorGlyph): readonly CursorPath[] {
+/** Every path of a glyph, its `over` layers included. */
+export function glyphPaths(glyph: CursorGlyph): readonly CursorPath[] {
   return [...glyph.paths, ...(glyph.over ?? []).flat()];
 }
 
@@ -92,15 +93,7 @@ function walk(
   let cy = 0;
   let sx = 0;
   let sy = 0;
-  for (const { cmd, args: nums } of tokenizePathData(d)) {
-    if (cmd !== cmd.toUpperCase()) {
-      throw new Error(`cursor glyph path uses a relative command '${cmd}': ${d}`);
-    }
-    const arity = cmd === 'M' || cmd === 'L' ? 2 : cmd === 'A' ? 7 : cmd === 'Z' ? 0 : -1;
-    if (arity < 0) throw new Error(`cursor glyph path uses '${cmd}', outside the M, L, A and Z the fit guards read: ${d}`);
-    if (arity > 0 && (nums.length === 0 || nums.length % arity !== 0)) {
-      throw new Error(`cursor glyph path '${cmd}' has ${nums.length} numbers, which are not whole points: ${d}`);
-    }
+  for (const { cmd, args: nums } of readCursorPath(d)) {
     if (cmd === 'Z') {
       cx = sx;
       cy = sy;
