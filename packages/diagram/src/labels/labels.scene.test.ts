@@ -4,6 +4,9 @@ import { EDGE_DERIVE_PATH, withDiagramRegistry } from '../edge';
 import type { RowTextStyle } from '../body';
 import { edgeLabelSpec, labelSize } from '../edgeLabel';
 import { diagramLabelOf, type DiagramLabel } from '../labelTrait';
+import { installHops } from '../hops/install';
+import { HOPS_DOC_KEY } from '../hops/types';
+import { CHILD_EDITS, placedByFirstChild } from '../placedChildren.fixture';
 import { installLabelPlacement } from './install';
 import * as ops from '@weasel-js/core/ops';
 
@@ -104,5 +107,54 @@ describe('label placement in a scene', () => {
     expect({ width: pose.width, height: pose.height }).toEqual(labelSize('a much longer note', style));
     scene.undo();
     expect(scene.get('ab/label' as never)!.pose.width).toBe(node.pose.width);
+  });
+
+  describe('beside a container placed by its children', () => {
+    const contained = (first: RectPose, second: RectPose, to = 'b') => {
+      const scene: LabelScene = createScene<unknown, 'main', RectPose>({
+        systemLayers: [{ id: 'main' }], registry: withDiagramRegistry(),
+        initial: [
+          box('a', 0, 0), box('b', 400, 0), box('c', 180, 190, 140, 40), ...placedByFirstChild(first, second),
+          connector('ab', 'a', to), edgeLabelSpec('ab', 'note', { layer: 'main', label: { at: 'mid', offset: 9 } }),
+        ] as never,
+      });
+      installLabelPlacement(scene);
+      return scene;
+    };
+    const away = { x: 1000, y: 1000, width: 40, height: 24 };
+    const cover = { x: 230, y: -10, width: 40, height: 24 };
+
+    it.each(CHILD_EDITS)('re-places a label the container covers once its first child is %s', (_name, edit) => {
+      const scene = contained(away, cover);
+      const depth = scene.historyEntries().length;
+      edit(scene);
+      expect(labelOf(scene).placed).toBeDefined();
+      expect(scene.historyEntries().length).toBe(depth + 1);
+    });
+
+    it.each(CHILD_EDITS)('re-places the label of a connector ending on the container once its first child is %s', (_name, edit) => {
+      const scene = contained({ x: 400, y: 0, width: 100, height: 60 }, { x: 400, y: 360, width: 100, height: 60 }, 'k');
+      edit(scene);
+      expect(labelOf(scene).placed).toBeDefined();
+    });
+  });
+
+  it('leaves a label alone on an edit after an undo, or after line jumps are drawn, that moves nothing by it', () => {
+    const { scene, move } = load();
+    scene.add(box('t', 100, -300) as never);
+    scene.add(box('u', 100, 300) as never);
+    scene.add({ ...connector('tu', 't', 'u'), data: { diagram: { from: { port: 's' }, to: { port: 'n' }, router: 'straight' } } } as never);
+    installHops(scene);
+    move('c', { x: 230, y: -10, width: 40, height: 24 });
+    scene.undo();
+    scene.doc.set(HOPS_DOC_KEY, { size: 5 });
+    expect((['ab', 'tu'] as const).some((id) => (scene.get(id as never)!.data as { diagram: { hops?: unknown[] } }).diagram.hops?.length)).toBe(true);
+    // Stands the label off its preference with no pass to hear it, so only a re-placement would change it back.
+    const node = scene.get('ab/label' as never)!;
+    const placed = { at: 0.4, offset: 9 };
+    const diagram = (node.data as { diagram: object }).diagram;
+    scene.untracked(() => scene.update('ab/label' as never, { data: { ...(node.data as object), diagram: { ...diagram, label: { at: 'mid', offset: 9, placed } } } }));
+    move('c', { x: 1200, y: 1000, width: 40, height: 24 });
+    expect(labelOf(scene).placed).toEqual(placed);
   });
 });
