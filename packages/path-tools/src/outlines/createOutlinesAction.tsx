@@ -11,20 +11,21 @@ import { handBackOperands } from '../shared/handBackOperands';
 type OutlinesFailure = { kind: 'failed'; error: NodeOutlineError };
 
 /**
- * Run `apply` over `ids`, waiting first for any outline whose geometry has not
+ * Run `apply` over the `given` ids, waiting first for any outline whose geometry has not
  * landed (`NodeOutlineError.pending`): a text face is parsed on first use, so
  * the first conversion in a session would otherwise fail. The retry converts
- * `ids`, whatever is selected by then, less any node deleted meanwhile. Warns
+ * them as they were at the call, whatever is selected by then, less any node deleted meanwhile. Warns
  * the user through `notices` (under `tag` on the console without it) when they
  * still cannot be converted, a face that failed to load included.
  */
 export async function withOutlines<R extends { kind: string } | OutlinesFailure>(
   adapter: CreateOutlinesAdapter,
-  ids: readonly NodeId[],
+  given: readonly NodeId[],
   apply: (ids: readonly NodeId[]) => R,
   tag: string,
   notices?: NoticesDep,
 ): Promise<R> {
+  const ids = [...given];
   const failure = (r: R): NodeOutlineError | null => (r.kind === 'failed' ? (r as OutlinesFailure).error : null);
   let result = apply(ids);
   if (failure(result)?.pending) {
@@ -43,7 +44,7 @@ export async function withOutlines<R extends { kind: string } | OutlinesFailure>
 export function runCreateOutlines(
   adapter: CreateOutlinesAdapter, notices?: NoticesDep, ids: readonly NodeId[] = adapter.getSelection() as readonly NodeId[],
 ): Promise<CreateOutlinesResult> {
-  return withOutlines(adapter, [...ids], (at) => applyCreateOutlines(adapter, at), 'createOutlines', notices);
+  return withOutlines(adapter, ids, (at) => applyCreateOutlines(adapter, at), 'createOutlines', notices);
 }
 
 /**

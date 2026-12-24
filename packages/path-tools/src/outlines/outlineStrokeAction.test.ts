@@ -3,8 +3,7 @@ import { rootsTreeForTests as rootsTree, stubDepsForTests as stubDeps } from '@w
 import { createActionDeps, ActionDisabledReason, type ImmediateInvoker } from '@weasel-js/routing';
 import type { DepRegistry } from '@weasel-js/routing/react';
 import { pathFromD } from '@weasel-js/geom';
-import { asNodeId } from '@weasel-js/core';
-import type { PathPaint } from '@weasel-js/core';
+import { asNodeId, NodeOutlineError, type NodeOutline, type PathPaint } from '@weasel-js/core';
 import type { CreateOutlinesAdapter } from './createOutlines';
 import { outlineStrokeAction } from './outlineStrokeAction';
 
@@ -75,5 +74,55 @@ describe('outlineStrokeAction', () => {
     );
     expect(created).toHaveLength(1);
     expect(created[0]!.height).toBeCloseTo(2);
+  });
+
+  describe('over an outline still loading', () => {
+    /** A stroked line of `ids` each, unbuilt until `land` is called. */
+    function loading(ids: string[]) {
+      const { adapter, created } = makeAdapter({}, ids);
+      let land = () => {};
+      const landed = new Promise<void>((resolve) => { land = resolve; });
+      let ready = false;
+      void landed.then(() => { ready = true; });
+      const outline: NodeOutline = {
+        stroked: true,
+        path: () => pathFromD('M0 0 L50 0'),
+        parts: () => {
+          if (!ready) throw new NodeOutlineError('not yet', { summary: 'not yet', pending: true });
+          return [{ path: pathFromD('M0 0 L50 0'), ...STROKED }];
+        },
+        load: () => landed,
+      };
+      adapter.getWorldPath = () => undefined;
+      adapter.getOutline = () => outline;
+      const sources: string[] = [];
+      const mint = adapter.createPathNode;
+      adapter.createPathNode = (path, sourceId, spec) => { sources.push(sourceId); return mint(path, sourceId, spec); };
+      adapter.getNode = (id) => ({ id });
+      const settle = async () => { land(); await new Promise((resolve) => setTimeout(resolve, 0)); };
+      return { adapter, created, sources, settle };
+    }
+
+    it('outlines a { px } width at the zoom it lands on', async () => {
+      const { adapter, created, settle } = loading(['t']);
+      let scale = 1;
+      const view = { get: () => ({ x: 0, y: 0, scale: { x: scale, y: scale } }) };
+      (outlineStrokeAction.invoker as ImmediateInvoker).run(
+        stubDeps({ operands: selectionOf(['t']), createOutlinesAdapter: adapter, view }), {},
+      );
+      scale = 2;
+      await settle();
+      expect(created[0]!.height).toBeCloseTo(4);
+    });
+
+    it('converts the operands it began with, though the host reuses their array', async () => {
+      const { adapter, sources, settle } = loading(['t']);
+      const live = [asNodeId('t')];
+      const operands = { get: () => live, set: () => {} };
+      (outlineStrokeAction.invoker as ImmediateInvoker).run(stubDeps({ operands, createOutlinesAdapter: adapter }), {});
+      live[0] = asNodeId('other');
+      await settle();
+      expect(sources).toEqual(['t']);
+    });
   });
 });
