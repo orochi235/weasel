@@ -7,7 +7,7 @@ import {
   type Action, type ActionDeps, ActionDisabledReason, type ActionParamsOf, BETWEEN_GESTURES, defineAction, type ImmediateInvoker,
 } from '@weasel-js/routing';
 import { maxOf, worldEditToStorage } from '@weasel-js/geom';
-import { commitOps, derivedDepOf, documentOf, type NodeId, type Op, type PathEffect, pathEffectNode, pathEffectOf, pathEffectParts, resolvePartPaint, registeredPathEffects, type AnyNode, slotOf, pathOperationTags, type AnyScene } from '@weasel-js/core';
+import { commitOps, derivedDepOf, documentOf, type NodeId, type Op, type PathEffect, pathEffectNode, pathEffectOf, pathEffectParts, resolvePartPaint, registeredPathEffects, sceneInheritedPaintOf, type AnyNode, slotOf, pathOperationTags, type AnyScene } from '@weasel-js/core';
 import { isTextData } from '@weasel-js/text';
 import { newEffect, withEffectSettings } from './params';
 import { hiddenOnItsOwn, hiddenOps } from './hiding';
@@ -274,9 +274,10 @@ const EXPAND_LABEL = 'Expand to Paths';
 /** The paths `node`, a path effect, shows, as new nodes in its paint under its parent. */
 function expandedCopies(scene: AnyScene, node: AnyNode): AnyNode[] {
   const sources = (Array.isArray(node.dependsOn) ? node.dependsOn : []).map((id) => derivedDepOf(documentOf(scene), id, node));
+  const inherited = sceneInheritedPaintOf(scene)(node);
   return (pathEffectParts(node, sources) ?? []).map((part) => {
     const { pose, path } = worldEditToStorage({ x: 0, y: 0, width: 0, height: 0 }, part.path);
-    const { fill, stroke } = resolvePartPaint(part, node.data as Parameters<typeof resolvePartPaint>[1]);
+    const { fill, stroke } = resolvePartPaint(part, node.data as Parameters<typeof resolvePartPaint>[1], inherited);
     const data = { path, ...(fill ? { fill } : {}), ...(stroke ? { stroke } : {}) };
     return { id: scene.mintId(), kind: 'mark', layer: node.layer, parent: node.parent, pose, data } as AnyNode;
   });
