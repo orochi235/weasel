@@ -1,9 +1,10 @@
 import { glyphGeneration } from '@weasel-js/font';
+import { defaultOpenFill } from '@weasel-js/geom';
 import { markerGeneration } from '@weasel-js/stroke';
 import { textEngineGeneration } from '@weasel-js/text';
 import { compositeProgramId } from '../effects/composite';
 import { bitmapNameGeneration } from '../images/bitmapNames';
-import { paintDrawKindRegistry } from '../paintKinds';
+import { paintDrawKindRegistry, paintLoaderGeneration } from '../paintKinds';
 import { programSourceRegistry } from '../shaders/registerProgram';
 import { imageLoadGeneration } from '../textures/imageLoadGeneration';
 import { textureRegistry } from '../textures/registerTexture';
@@ -14,6 +15,6 @@ export function retainStampFor(own: readonly unknown[]): unknown[] {
   // Registered on first ask, which would otherwise come mid-frame and leave the surfaces that frame drew stale.
   compositeProgramId();
   return [glyphGeneration(), textEngineGeneration(), textureRegistry.getVersion(), imageLoadGeneration(),
-    paintDrawKindRegistry.getVersion(),
+    paintDrawKindRegistry.getVersion(), paintLoaderGeneration(), defaultOpenFill(),
     markerGeneration(), programSourceRegistry.getVersion(), bitmapNameGeneration(), ...own];
 }
