@@ -133,7 +133,7 @@ placement and its tile.
 | `colorSampler(paint)` | A reader of the gradient's color along its stops, `hue` and every `ease` included: see [Color](#color). |
 | `resolveGradientStops(stops)` | Sorts by offset and parses each color once, as `ResolvedGradientStop[]` (`{ offset, rgba }`). |
 | `sampleResolvedStops(stops, t, space = 'rgb')` | RGBA at `t`: flat past either end, blended between neighbors in `space`. Reads no `ease`. Transparent black for an empty list. |
-| `sampleGradientStops(stops, t, space = 'rgb')` | The same from raw stops, as a hex string. |
+| `sampleGradientStops(stops, t, space = 'rgb')` | The same from raw stops, each `ease` included, as a hex string. |
 | `lerpPremultiplied(from, to, t, space = 'rgb')` | Two RGBA colors blended as CSS blends gradient stops: a transparent end lends opacity and no color. |
 | `gradientGeometry(paint)` | `{ center, radius, angle }` for any kind. A linear gradient's center is its midpoint, its radius half its length, and its angle its direction. |
 | `withGradientKind(paint, kind)` | The gradient retargeted, keeping stops, `units`, `interpolate`, `hue`, and `opacity`. |
