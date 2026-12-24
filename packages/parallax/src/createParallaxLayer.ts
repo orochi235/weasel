@@ -59,7 +59,7 @@ export function createParallaxLayer<TData>(
     label,
     space: 'screen',
     // Read live: a gated source stops being tiled while it is hidden.
-    get tilesWithin() { return shown().some((layer) => layer.tiles !== undefined); },
+    get tilesWithin() { return shown().some((layer) => layer.tiles !== undefined || layer.tilesWithin); },
     subscribe: subscribeToSources(() => (isParallaxSource(parallax) ? [...source, parallax] : source)),
     draw: (data, outer, dims) => {
       const inner = deriveParallaxView(getOuterView?.() ?? outer, read());
