@@ -2,6 +2,7 @@
  * One anchor's entry in `Stroke.vertexWidths`, and the one function every
  * reader resolves it through.
  */
+import { lerp } from './scalar';
 
 /**
  * The stroke's width at one anchor: a number is the full width, centered on
@@ -49,6 +50,20 @@ export function vertexWidthFallbackOf(stroke: { width?: number | { px: number } 
  *  are equal, a pair otherwise. */
 export function vertexWidthFromSides(left: number, right: number): VertexWidth {
   return Math.abs(left - right) <= 1e-9 * Math.max(1, Math.abs(left), Math.abs(right)) ? left + right : { left, right };
+}
+
+/** The entry `t` of the way from `a` to `b`, as a stroke of width `fallback` draws it between two anchors holding them,
+ *  each side on its own. A side neither sets stays unset, so it goes on following the stroke's width. */
+export function blendVertexWidths(
+  a: VertexWidth | null | undefined, b: VertexWidth | null | undefined, t: number, fallback: number,
+): VertexWidth {
+  const ownA = vertexHalfWidths(a, NaN), ownB = vertexHalfWidths(b, NaN);
+  const ha = vertexHalfWidths(a, fallback), hb = vertexHalfWidths(b, fallback);
+  const side = (s: 'left' | 'right') => (Number.isNaN(ownA[s]) && Number.isNaN(ownB[s]) ? NaN : lerp(ha[s], hb[s], t));
+  const left = side('left'), right = side('right');
+  if (Number.isNaN(left) && Number.isNaN(right)) return NaN;
+  if (Number.isNaN(left) || Number.isNaN(right)) return { left, right };
+  return vertexWidthFromSides(left, right);
 }
 
 /** `entry` with every length in it multiplied by `k`; an unset one stays unset. */

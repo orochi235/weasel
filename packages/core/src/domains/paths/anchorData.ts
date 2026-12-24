@@ -4,11 +4,8 @@
  * stroke's vertex colors, and the stroke's widths. The edit says where each
  * new point came from (`editAnchorSetTracked`); everything here follows it.
  */
-import {
-  anchorOriginsOf, remapAnchorValues, type PointOrigin, type PolygonPath,
-  lerp,
-} from '@weasel-js/geom';
-import { vertexHalfWidths, vertexWidthFromSides, type VertexWidth } from '@weasel-js/paint';
+import { anchorOriginsOf, remapAnchorValues, type PointOrigin, type PolygonPath } from '@weasel-js/geom';
+import { blendVertexWidths, type VertexWidth } from '@weasel-js/paint';
 import type { Skin } from '@weasel-js/animator';
 import { remapSkin } from '../../animation/rig/skinBinding';
 
@@ -25,29 +22,10 @@ type Edit = { before: PolygonPath; after: PolygonPath; origins: readonly (PointO
 
 const swapped = (w: VertexWidth): VertexWidth => (typeof w === 'number' ? w : { left: w.right, right: w.left });
 
-const sideSet = (entry: VertexWidth | undefined, side: 'left' | 'right'): boolean => {
-  const v = typeof entry === 'number' ? entry : entry?.[side];
-  return typeof v === 'number' && Number.isFinite(v) && v >= 0;
-};
-
-/** The entry `t` of the way from `a` to `b`, an unset side reading `fallback`;
- *  a side neither sets stays unset, so it goes on following the stroke's width. */
-function blendWidths(a: VertexWidth | undefined, b: VertexWidth | undefined, t: number, fallback: number): VertexWidth {
-  const ha = vertexHalfWidths(a, fallback);
-  const hb = vertexHalfWidths(b, fallback);
-  const side = (s: 'left' | 'right') =>
-    sideSet(a, s) || sideSet(b, s) ? lerp(ha[s], hb[s], t) : Number.NaN;
-  const left = side('left');
-  const right = side('right');
-  if (Number.isNaN(left) && Number.isNaN(right)) return Number.NaN;
-  if (Number.isNaN(left) || Number.isNaN(right)) return { left, right };
-  return vertexWidthFromSides(left, right);
-}
-
 /**
  * A stroke's `vertexWidths` through an edit. A kept anchor keeps its entry,
  * its sides traded where its subpath now runs the other way; a made one
- * blends the two it came between ({@link blendWidths}); a deleted one's
+ * blends the two it came between (`blendVertexWidths`); a deleted one's
  * entry goes. Unset stays `NaN`.
  */
 function carryWidths(widths: readonly VertexWidth[], width: unknown, { before, after, origins }: Edit): VertexWidth[] {
@@ -55,7 +33,7 @@ function carryWidths(widths: readonly VertexWidth[], width: unknown, { before, a
   return anchorOriginsOf(before, after, origins).map((o) => {
     if (!o) return Number.NaN;
     let entry: VertexWidth = widths[o.a] ?? Number.NaN;
-    if (o.t !== 0 && o.b !== o.a) entry = blendWidths(widths[o.a], widths[o.b], o.t, fallback);
+    if (o.t !== 0 && o.b !== o.a) entry = blendVertexWidths(widths[o.a], widths[o.b], o.t, fallback);
     return o.reversed ? swapped(entry) : entry;
   });
 }

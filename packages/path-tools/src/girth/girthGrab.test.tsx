@@ -118,6 +118,32 @@ describe('a width beside a closed curve, which stores its first anchor twice', (
   });
 });
 
+describe('a width point added between two', () => {
+  const ink = { color: '#000' };
+
+  it('keeps the width of the side an inner stroke hides', () => {
+    const box = new PathBuilder().moveTo(0, 0).lineTo(100, 0).lineTo(100, 100).lineTo(0, 100).close().build();
+    const t = setup(box, { paint: ink, width: 4, align: 'inner', vertexWidths: [10, 20, 10, 10] }, { x: 0, y: 0, width: 100, height: 100 });
+    // Halfway along the top it draws twice its right side's 7.5; pulled 2 in, that side is stored 1 wider.
+    t.drag([[50, 15], [50, 17]], { alt: true });
+    const made = t.widths()![1] as { left: number; right: number };
+    expect(made.left).toBeCloseTo(7.5, 5);
+    expect(made.right).toBeCloseTo(8.5, 5);
+  });
+
+  it('keeps a side neither neighbor sets following the stroke\'s width', () => {
+    const t = setup(undefined, { paint: ink, width: 4, vertexWidths: [{ left: 6, right: NaN }, { left: 10, right: NaN }] });
+    t.drag([[50, -8], [50, -9]], { alt: true });
+    expect(t.widths()![1]).toEqual({ left: 9, right: NaN });
+  });
+
+  it('keeps the stored width under a nib edge-on to the path, which draws none of it', () => {
+    const t = setup(undefined, { paint: ink, width: 4, nib: { angle: 0, ratio: 0 }, vertexWidths: [10, 20] });
+    t.drag([[50, 0], [55, 0]]);
+    expect(t.widths()).toEqual([10, 15, 20]);
+  });
+});
+
 describe('a Girth drag', () => {
   it('moves a thin nib\'s drawn edge with the pointer', () => {
     // Moving along a flat nib of ratio 0.04, a 100-wide stroke draws 4 wide: its edge sits 2 below the path.

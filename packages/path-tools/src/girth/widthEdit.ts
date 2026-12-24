@@ -8,10 +8,10 @@ import {
   type PointOrigin, type PolygonPath, type Point,
 } from '@weasel-js/geom';
 import {
-  type HalfWidths, type Stroke, type VertexWidth, vertexHalfWidths, vertexWidthFromSides,
+  blendVertexWidths, type HalfWidths, type Stroke, type VertexWidth, vertexHalfWidths, vertexWidthFromSides,
   resolveScreenLength,
 } from '@weasel-js/paint';
-import { nearestStrokeEdge, strokeEdgesAtAnchors, type AnchorNormal, type StrokeEdgeHit, type StrokeSide } from '@weasel-js/stroke';
+import { nearestStrokeEdge, strokeEdgesAtAnchors, type AnchorNormal, type StrokeEdgeHit, type StrokeEdgeSegment, type StrokeSide } from '@weasel-js/stroke';
 import { anchorDataPatch, documentOf, pathNodesOf, withPath, type NodeId, type PathNode, type SceneNode, type AnyScene } from '@weasel-js/core';
 import { anchorNormals, anchorPoints, lengthsToEnds, placeOn, type PathPlace } from './girthPath';
 
@@ -49,10 +49,12 @@ export interface GirthGrip {
   /** Where each point of `path` came from on the target's path, when an anchor was inserted: what the node's other
    *  per-anchor data, its vertex colors, is carried through. */
   origins?: readonly (PointOrigin | null)[];
+  /** Where between two of the target path's anchors an inserted one went, which blends their widths. */
+  segment?: StrokeEdgeSegment;
   /** The edge taken hold of, and the unit normal it moves along. */
   side: StrokeSide;
   normal: Point;
-  /** Each edge's distance from the path at the width point, before the drag. */
+  /** Each edge's distance from the path at the width point before the drag, as stored: neither alignment nor the nib applied. */
   start: HalfWidths;
   /** What the nib multiplies a stored width by there, so a drag moves the
    *  edge as drawn. */
@@ -212,15 +214,19 @@ export function gripAt(hit: GirthEdgeHit): GirthGrip | null {
     return inserted !== -1;
   });
   if (!next || inserted < 0) return null;
-  const start = { left: edge.left / factor, right: edge.right / factor };
+  const made = widthBetween(widths, edge.segment, target.fallback);
+  const start = vertexHalfWidths(made, target.fallback);
   const entries = anchorEntriesOf(next.path)[inserted];
-  const made = widths.some(isWidthSet) ? vertexWidthFromSides(start.left, start.right) : NaN;
   const normal = sideNormal(anchorNormals(next.path)[inserted], edge);
   return {
     ...base, normal, start, path: next.path, widths: widthsThrough(widths, target.path, next, entries, made), index: inserted, entries,
-    at: anchorPoints(next.path)[inserted], inserted: true, origins: next.origins,
+    at: anchorPoints(next.path)[inserted], inserted: true, origins: next.origins, segment: edge.segment,
   };
 }
+
+/** The entry an anchor inserted at `segment` takes from `widths`. */
+const widthBetween = (widths: readonly VertexWidth[], { from, to, t }: StrokeEdgeSegment, fallback: number): VertexWidth =>
+  blendVertexWidths(widths[from], widths[to], t, fallback);
 
 /** `widths` of `before` carried onto the path `next` with an anchor inserted, `made` at the `entries` it holds. */
 function widthsThrough(
@@ -301,18 +307,7 @@ function regripped(grip: GirthGrip, now: GirthTarget): GirthGrip {
   const was = grip.target;
   const target: GirthTarget = { ...now, path: was.path, shown: { ...now.shown, pose: was.shown.pose }, local: was.local };
   const widths = widthsOf(target);
-  if (!grip.origins) return { ...grip, target, widths };
-  const made = insertedWidth(grip, target, widths.some(isWidthSet));
+  if (!grip.origins || !grip.segment) return { ...grip, target, widths };
+  const made = widthBetween(widths, grip.segment, target.fallback);
   return { ...grip, target, widths: widthsThrough(widths, was.path, { path: grip.path, origins: grip.origins }, grip.entries, made) };
-}
-
-/** The width `target`'s stroke has where `grip` inserted its anchor, unset while no entry of it is (`anySet`). */
-function insertedWidth(grip: GirthGrip, target: GirthTarget, anySet: boolean): VertexWidth {
-  if (!anySet || !grip.origins) return NaN;
-  const { vertexWidths } = target.stroke;
-  const was = grip.target;
-  if (vertexWidths === was.stroke.vertexWidths && target.fallback === was.fallback) return grip.widths[grip.entries[0]];
-  const carried = anchorDataPatch({ stroke: { vertexWidths, width: target.fallback } }, was.path, grip.path, grip.origins);
-  const { left, right } = vertexHalfWidths((carried.stroke as Stroke).vertexWidths?.[grip.entries[0]], target.fallback);
-  return vertexWidthFromSides(left, right);
 }
