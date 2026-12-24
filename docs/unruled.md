@@ -7348,3 +7348,9 @@ Calls the lanes made without a ruling:
   that never commits writes nothing. `createActivePaints` called directly still writes them when made, unless told
   `seed: false`.
 
+## Audit scour fix 1319 (2026-12-23): editing's move action
+
+- 2026-12-23 (the fixer's call, scour fix 1319): a move behavior that writes a node's data without changing the
+  geometry in it leaves that geometry to follow the pose; one that changes the geometry has the last word on it. The
+  geometry is each top-level field the `geometryProjection` changes. Taking any `setData` as the geometry's was the
+  alternative, and left the path behind when only a label changed.

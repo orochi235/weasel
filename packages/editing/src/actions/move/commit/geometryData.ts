@@ -1,7 +1,8 @@
 import type { NodeId, Op } from '@weasel-js/core';
 import type { GeometryProjection, PoseDescriptor } from '@weasel-js/core/engine';
 import { invert, multiply, rotate, scale, type Affine, type PoseLinear } from '@weasel-js/geom';
-import { framedBounds, sameValue } from '@weasel-js/core';
+import { framedBounds, isPlainObject, sameValue } from '@weasel-js/core';
+import { getOwn } from '@weasel-js/registry';
 import * as coreOps from '@weasel-js/core/ops';
 import type { MoveSession } from '../session';
 
@@ -44,26 +45,41 @@ export function landedData(
   return projection.transform({ id: node.id, data: node.data, pose: node.pose }, m, { from: node.pose, to }) ?? undefined;
 }
 
-/** The data-held geometry ops for each node `ops` moves and writes no data for: its geometry taken from its
- *  stored pose to the last pose `ops` give it, so every landing path updates data as the translate commit does. */
+/** Whether `written`, the data a batch leaves a node with, still holds the geometry of its `original` data: every
+ *  top-level field the projection changed, in `projected`, is as it was. */
+function geometryKept(original: unknown, projected: unknown, written: unknown): boolean {
+  if (!isPlainObject(original) || !isPlainObject(projected) || !isPlainObject(written)) return sameValue(original, written);
+  return [...new Set([...Object.keys(original), ...Object.keys(projected)])]
+    .every((k) => sameValue(getOwn(original, k), getOwn(projected, k)) || sameValue(getOwn(original, k), getOwn(written, k)));
+}
+
+/** The data-held geometry ops for each node `ops` moves and writes no geometry for: its geometry taken from its
+ *  stored pose to the last pose `ops` give it, so every landing path updates data as the translate commit does. What
+ *  else `ops` write in its data is kept. */
 export function landingDataOps(session: Pick<MoveSession, 'scene' | 'descriptorOf' | 'geometryProjection'>, ops: readonly Op[], label: string): Op[] {
   const projection = session.geometryProjection;
   if (!projection) return [];
-  const written = new Set<string>();
+  const written = new Map<string, unknown>();
   const landed = new Map<string, unknown>();
   for (const op of ops) {
     const a = op.args as { id?: string; to?: unknown } | undefined;
     if (a?.id === undefined) continue;
-    if (op.name === 'setData') written.add(a.id);
+    if (op.name === 'setData') written.set(a.id, a.to);
     else if (op.name === 'transform') landed.set(a.id, a.to);
   }
   const out: Op[] = [];
   for (const [id, to] of landed) {
     const node = session.scene.get(id as NodeId);
-    if (!node || written.has(id)) continue;
+    if (!node) continue;
     const m = landingAffine(session.descriptorOf(id as NodeId), node.pose, to);
     if (m === null || isIdentity(m)) continue;
-    const op = coreOps.geometryData(projection, { id, data: node.data, pose: node.pose }, m, to, label);
+    const { pose } = node;
+    const data = written.has(id) ? written.get(id) : node.data;
+    if (written.has(id)) {
+      const projected = projection.transform({ id, data: node.data, pose }, m, { from: pose, to });
+      if (projected == null || !geometryKept(node.data, projected, data)) continue;
+    }
+    const op = coreOps.geometryData(projection, { id, data, pose }, m, to, label);
     if (op) out.push(op);
   }
   return out;

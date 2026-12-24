@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { Op, RectPose } from '@weasel-js/core';
-import { createScene, type GeometryProjection, type PoseDescriptor } from '@weasel-js/core/engine';
-import { invert, multiply, poseFrameOf, transformPoint, type Affine, type PoseLinear } from '@weasel-js/geom';
+import { defaultCommitAdapter, type Op, type RectPose } from '@weasel-js/core';
+import * as coreOps from '@weasel-js/core/ops';
+import { createScene, PATH_GEOMETRY_PROJECTION, type GeometryProjection, type PoseDescriptor } from '@weasel-js/core/engine';
+import { boundsOfPath, invert, multiply, poseFrameOf, rectPath, transformPoint, type Affine, type Path, type PoseLinear } from '@weasel-js/geom';
 import { landingAffine, landingDataOps } from './geometryData';
 
 const rect: PoseDescriptor<RectPose> = {
@@ -19,6 +20,34 @@ describe('landingDataOps', () => {
     const ops: Op[] = [{ name: 'transform', args: { id: a, to: { x: -5, y: -5, width: 20, height: 20 } } } as unknown as Op];
     const [op] = landingDataOps(session, ops, 'Move');
     expect((op?.args as { to: { m: number[] } }).to.m).toEqual([2, 0, 0, 2, -5, -5]);
+  });
+});
+
+describe('landingDataOps for a batch that writes data itself', () => {
+  const moved = { x: 5, y: 0, width: 10, height: 10 };
+  const path = rectPath(0, 0, 10, 10);
+  /** The data a node ends with once a batch writing `datas` in turn moves it 5 to the right. */
+  function landedWith(datas: (from: { path: Path; label: string }) => object[]) {
+    const scene = createScene<{ path: Path; label: string }, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const id = scene.add({ kind: 'mark', layer: 'main', data: { path, label: 'a' }, pose: { x: 0, y: 0, width: 10, height: 10 } });
+    const from = scene.get(id)!.data;
+    const ops: Op[] = [coreOps.setPose({ id, from: scene.get(id)!.pose, to: moved }), ...datas(from).map((to) => coreOps.setData({ id, from, to }))];
+    const session = { scene, descriptorOf: () => rect, geometryProjection: PATH_GEOMETRY_PROJECTION } as unknown as Parameters<typeof landingDataOps>[0];
+    scene.applyBatch([...ops, ...landingDataOps(session, ops, 'Move')], 'Move', defaultCommitAdapter(scene as never));
+    const data = scene.get(id)!.data;
+    return { x: boundsOfPath(data.path).x, label: data.label };
+  }
+
+  it('moves the path of a node whose label alone it wrote, keeping the label', () => {
+    expect(landedWith((from) => [{ ...from, label: 'b' }])).toEqual({ x: 5, label: 'b' });
+  });
+
+  it('leaves a path it wrote itself', () => {
+    expect(landedWith((from) => [{ ...from, path: rectPath(70, 0, 10, 10) }])).toEqual({ x: 70, label: 'a' });
+  });
+
+  it('moves the path once when a label edit built from the old data follows the translated one', () => {
+    expect(landedWith((from) => [{ ...from, path: rectPath(5, 0, 10, 10) }, { ...from, label: 'b' }])).toEqual({ x: 5, label: 'b' });
   });
 });
 

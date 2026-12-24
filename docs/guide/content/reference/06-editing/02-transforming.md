@@ -184,7 +184,8 @@ transform op each; a zero delta commits nothing. Whatever commits is followed by
 
 - **Landed descendants.** A drop that places a root somewhere the delta does not describe (a slot, a page) brings
   the descendants stored in that root's frame along by the same offset (`landedDescendantOps`).
-- **Geometry data** for every node the batch moves and writes no data for.
+- **Geometry data** for every node the batch moves and writes no geometry for. A batch that writes a node's data and
+  leaves its geometry as it was keeps that edit, and the geometry follows the pose.
 - **Followers.** A reparent that moves nodes onto another page moves the nodes that follow them
   (`followerMoves`, [§3.7](../03-the-scene/07-derived-nodes.md#followers)), or refuses whole when one cannot
   keep its place. Then the `transformFollowers` dep finishes the batch.
