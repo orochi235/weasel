@@ -35,10 +35,12 @@ function eachRow(data: XyChartData, rows: (list: number[]) => number[], names: (
 }
 
 /** `data` with a row before row `at`: a zero in every series that reaches it and, on category axes, the supplied
- *  `label` or a fresh one when the rows already have labels. */
+ *  `label` or a fresh one when the rows already have labels. A range axis has nowhere to hold a label, so it takes a
+ *  row only with none, and throws on one. */
 export function insertXyRow(data: XyChartData, at: number, label?: string): XyChartData {
   const n = xyRows(data);
   if (!Number.isInteger(at) || at < 0 || at > n) throw new Error(`insertXyRow: cannot insert at ${at} in ${n} rows`);
+  if (label !== undefined && data.x?.kind === 'range') throw new Error('insertXyRow: the chart runs along a range, not categories');
   const name = label ?? freshName('Category', data.x?.kind === 'band' ? data.x.categories : [], n + 1);
   return eachRow(data, (list) => insertAt(list, at, NEW_ROW, 'insertXyRow'), (list) => insertAt(list, at, name, 'insertXyRow'), label !== undefined);
 }

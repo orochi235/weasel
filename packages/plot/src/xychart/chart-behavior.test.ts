@@ -75,6 +75,14 @@ it('keeps the label of a row inserted into numbered categories', () => {
   expect(insertXyRow(data, 1, 'April').x).toEqual({ kind: 'band', categories: ['1', 'April', '2'] });
 });
 
+it('refuses a row label on a range axis, and inserts a row with none', () => {
+  const data = { kind: 'xychart' as const, x: { kind: 'range' as const, min: 0, max: 10 }, series: [{ kind: 'line' as const, values: [1, 2] }] };
+  expect(() => insertXyRow(data, 1, 'April')).toThrow(/range, not categories/);
+  const grown = insertXyRow(data, 1);
+  expect(grown.x).toEqual(data.x);
+  expect(grown.series[0]!.values).toEqual([1, 0, 2]);
+});
+
 it('refuses an edit that makes both explicit XY bounds equal', () => {
   const data = { kind: 'xychart' as const, y: { min: 10 }, series: [] };
   expect(() => setXyValueBound(data, 'max', 10)).toThrow(RangeError);

@@ -7855,3 +7855,6 @@ Calls the lanes made without a ruling:
   `setRadarOption`'s `min` and `max`. `setXyXKind` turns a chart with no rows into a range from 0 to 1. Equal ends
   arriving in a file or from a host still compile: an xychart's range axis widens to [min, min + 1], as its value axis
   does, and a radar keeps the rim asked for and widens inward to [max − 1, max] (plot.xychart D29, D27; plot.pie D14).
+- 2026-12-24 (the ruling's direction): `insertXyRow` given a label on a chart along a range axis throws, as
+  `setXyCategory` does, rather than dropping the label or turning the axis to categories, which would lose its ends.
+  With no label it inserts the row as before (plot.xychart D26).
