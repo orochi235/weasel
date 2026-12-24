@@ -7513,3 +7513,19 @@ Calls the lanes made without a ruling:
 - 2026-12-24 (the ruling's direction): a coast started from the `onEnd` of one a new `start` canceled replaces that new
   one, and one started from an unmount's `onEnd` never begins. Two coasts that each restart on `'cancel'` therefore
   replace each other without end. Letting the outer `start` win was the alternative.
+
+## Audit scour fix 1466 (2026-12-24): labkit's stored records
+
+- 2026-12-24 (the ruling's direction): a write made through a lab's or a `<Persistence>`'s records after it closed is
+  refused, and a later `flush` or `close` answers false. It does not change the memory another holder of the same key
+  still reads, as a closed cache's own late write does, since that holder would show a value that is never stored.
+- 2026-12-24 (the fixer's call): two labs on one key in a page hear each other's writes in a microtask, as copies, the
+  way two tabs do. Edits both make to one trial in the same task do not merge: the last one written stands in both.
+- 2026-12-24 (the ruling's direction): where an instrument's `migrateConfig` throws on the config a trial was opened on
+  but not on its current one, the trial loads and keeps that opening config as stored, with a warning. Leaving the
+  trial out, as for its own config, was the alternative. Nothing is filled into it from the defaults, which would pin
+  fields that open on auto.
+- 2026-12-24 (the ruling's direction): opening a lab with no records of its own first folds any lab from before records
+  whose unencoded keys sit among them (`a%3Ab` for `a:b`, `a:trial` or `a:save` for `a`) into that lab's own records. If
+  that cannot be confirmed, the lab opens empty and does not persist. A layout with no `workspaces` beside it stays the
+  opening lab's.

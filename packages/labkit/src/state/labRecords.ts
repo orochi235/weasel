@@ -144,10 +144,10 @@ export function documentOfRecords(
         break;
       case 'trial':
         if (isObject(value)) {
-          const { order, ...rest } = value;
+          const { order: _order, ...rest } = value;
           trials.push({
             trial: { ...rest, id: parsed.id } as SerializedTrial,
-            order: isFiniteNumber(order) ? order : Infinity,
+            order: storedOrder(value) ?? Infinity,
           });
         }
         break;
@@ -158,14 +158,7 @@ export function documentOfRecords(
   }
   if (!isObject(meta)) return null;
 
-  trials.sort(compareTrialOrder);
-  const orders = new Map<string, number>();
-  let next = 0;
-  for (const { trial, order } of trials) {
-    const at = Number.isFinite(order) ? order : next;
-    orders.set(trial.id, at);
-    next = Math.max(next, at + 1);
-  }
+  const orders = placed(trials);
   saves.sort(compareSnapshotOrder);
 
   return {
@@ -179,6 +172,36 @@ export function documentOfRecords(
     },
     orders,
   };
+}
+
+/** The order a trial's record carries; undefined for a record with none, and for a value that is no record. */
+export function storedOrder(record: unknown): number | undefined {
+  return isObject(record) && isFiniteNumber(record.order) ? record.order : undefined;
+}
+
+/** Sorts `trials` as a lab lists them, and answers each one's place: those stored with no order (`Infinity`) follow
+ *  every one that has it, by id. */
+function placed(trials: { trial: { id: string }; order: number }[]): Map<string, number> {
+  trials.sort(compareTrialOrder);
+  const orders = new Map<string, number>();
+  let next = 0;
+  for (const { trial, order } of trials) {
+    const at = Number.isFinite(order) ? order : next;
+    orders.set(trial.id, at);
+    next = Math.max(next, at + 1);
+  }
+  return orders;
+}
+
+/** Each trial's place among the records in `entries`, as `documentOfRecords` gives it. */
+export function trialOrdersIn(entries: Iterable<[string, unknown]>): Map<string, number> {
+  const trials: { trial: { id: string }; order: number }[] = [];
+  for (const [name, value] of entries) {
+    const parsed = parseRecordName(name);
+    if (parsed?.kind !== 'trial' || !isObject(value)) continue;
+    trials.push({ trial: { id: parsed.id }, order: storedOrder(value) ?? Infinity });
+  }
+  return placed(trials);
 }
 
 /** Stored order first; two trials added at once in two tabs can share an

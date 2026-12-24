@@ -16,23 +16,6 @@ function lab(...ids: string[]) {
 }
 
 describe('remoteState', () => {
-  it('keeps the place of a known trial another tab rewrote without an order', () => {
-    const { state, hooks, records } = lab('a', 'b');
-    const orderOf = new Map([
-      ['a', 0],
-      ['b', 1],
-    ]);
-    const next = remoteState(
-      state,
-      hooks,
-      records,
-      [{ name: trialRecord('a'), value: { ...trial('a'), title: 'A' }, origin: 'remote' }],
-      orderOf,
-    );
-    expect(next.trials?.map((t) => t.id)).toEqual(['a', 'b']);
-    expect(orderOf.get('a')).toBe(0);
-  });
-
   it('drops undocked panel entries another tab wrote that are not panels', () => {
     const { state, hooks, records } = lab('a');
     const tile = { trialId: 'a', sectionId: 's', as: 'floating' };

@@ -252,6 +252,28 @@ describe('ScaleStage', () => {
     expect(measure).toHaveBeenCalledTimes(2);
   });
 
+  it('does the same where the document cannot list its font faces', async () => {
+    const fonts = new EventTarget();
+    const page = document.implementation.createHTMLDocument();
+    Object.defineProperty(page, 'fonts', { value: fonts });
+    const { stage, member, resize, observe } = staged(0.1, page.createElement('div'));
+    const measure = vi.fn(() => ({ scale: 0.8, shared: true }));
+    const el = member('m', measure);
+    stage.flush();
+    resize(el, 7.2);
+    const before = measure.mock.calls.length;
+    observe.mockClear();
+    fonts.dispatchEvent(new Event('loadingdone'));
+    await Promise.resolve();
+    expect(measure).toHaveBeenCalledTimes(before + 1);
+    // Observed afresh, so the observation that follows comes whether or not the font moved the size.
+    expect(observe).toHaveBeenCalledWith(el);
+    resize(el, 6.5);
+    expect(measure).toHaveBeenCalledTimes(before + 1);
+    resize(el, 6.8);
+    expect(measure).toHaveBeenCalledTimes(before + 2);
+  });
+
   it('lets go of the scale a member needed once it can no longer be measured', () => {
     const { stage, member, resize, published } = staged();
     let hidden: ScaleFit | null = { scale: 0.5, shared: true };

@@ -2,6 +2,7 @@ import { createEmitter, type Emitter } from '@weasel-js/registry';
 import type { TrialHistorySource } from '../trial/trialHistory';
 import type { LabStore } from './store';
 import { onTrialRestart } from './trialRestarts';
+import type { TrialRecord } from './types';
 
 interface Held {
   /** The history each trial's instrument has mounted now. */
@@ -104,14 +105,18 @@ export function dropParkedOwnUndo(store: object, trialId: string): void {
   if (h) unpark(h, trialId);
 }
 
-/** Empty trial `trialId`'s instrument history, as another tab wrote the trial with none: the history mounted
- *  here cleared without telling the listeners, and the one parked dropped. */
-export function clearOwnUndo(store: object, trialId: string): void {
+/** Retire the instrument history of each trial in `replaced`, trials read from records that take the place of ones
+ *  `store` holds, before the store is set to them. The parked history goes, since the record says what is saved. The
+ *  mounted one is cleared, without telling the listeners, where the record saves none; one it saves is restored into
+ *  the mounted history once the store holds it. */
+export function retireOwnUndo(store: object, replaced: readonly TrialRecord[]): void {
   const h = byStore.get(store);
   if (!h) return;
-  unpark(h, trialId);
-  const source = h.sources.get(trialId);
-  if (source?.clear) restoringOwnUndo(() => source.clear?.());
+  for (const { id, undo } of replaced) {
+    unpark(h, id);
+    const source = h.sources.get(id);
+    if (undo?.own === undefined && source?.clear) restoringOwnUndo(() => source.clear?.());
+  }
 }
 
 /** What trial `trialId` saves of its instrument's history: `{ data }` from a

@@ -1,11 +1,12 @@
 import { act, render, renderHook, screen, waitFor } from '@testing-library/react';
-import { createMemoryAdapter } from '@weasel-js/storage';
+import { createMemoryAdapter, type StorageAdapter } from '@weasel-js/storage';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { useLabStore } from './context';
-import { labPrefix } from './labRecords';
+import { labPrefix, valueRecord } from './labRecords';
 import { CatchRecords, createCatch, flushCaught } from './records.fixture';
 import { SingletonExperimentProvider } from './SingletonExperiment';
+import { usePersistedState } from './usePersistedState';
 import { useTrialState } from './useTrialState';
 
 interface Config {
@@ -157,6 +158,55 @@ describe('SingletonExperimentProvider', () => {
     act(() => remove());
     await screen.findByText('100');
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('was removed'));
+    warn.mockRestore();
+  });
+
+  it('shows its fallback until storage that could not be read is, so an edit starts from the stored value', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const backing = new Map<string, unknown>();
+    const counter = labPrefix('test') + valueRecord('test', 'count');
+    backing.set(counter, 10);
+    const memory = createMemoryAdapter(backing);
+    let away = true;
+    const storage: StorageAdapter = {
+      ...memory,
+      list: async (prefix) => {
+        if (away) throw new Error('storage is away');
+        return memory.list(prefix);
+      },
+    };
+    const records = createCatch();
+    const shown: number[] = [];
+    const Counter = () => {
+      const [count, setCount] = usePersistedState('count', 0);
+      shown.push(count);
+      return (
+        <button type="button" onClick={() => setCount((n) => n + 1)}>
+          {count}
+        </button>
+      );
+    };
+    render(
+      <SingletonExperimentProvider
+        id="test"
+        initialConfig={{}}
+        initialState={{}}
+        storage={storage}
+        storageKey="test"
+        fallback={<p>loading</p>}
+      >
+        <Counter />
+        <CatchRecords into={records} />
+      </SingletonExperimentProvider>,
+    );
+    await waitFor(() => expect(warn).toHaveBeenCalled());
+    expect(screen.getByText('loading')).toBeInTheDocument();
+    away = false;
+    const button = await screen.findByText('10', {}, { timeout: 5000 });
+    expect(shown[0]).toBe(10);
+    act(() => button.click());
+    await flushCaught(records);
+    expect(backing.get(counter)).toBe(11);
     warn.mockRestore();
   });
 });

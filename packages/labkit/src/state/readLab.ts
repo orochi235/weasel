@@ -1,3 +1,4 @@
+import { isPlainObject } from '@weasel-js/registry';
 import type { OwnedRecordCache, StorageAdapter } from '@weasel-js/storage';
 import {
   CURRENT_DOCUMENT_VERSION,
@@ -16,12 +17,16 @@ import {
 } from './document';
 import {
   documentOfRecords,
+  LAYOUT_RECORD,
   type LabMeta,
+  labPrefix,
   META_RECORD,
   parseRecordName,
   recordsOfDocument,
 } from './labRecords';
+import { holdRecords } from './labStorage';
 import type { OpenLabStoreOptions } from './openLabStore';
+import { ownCopy } from './sharedRecords';
 import type { LabDocument, LabMode } from './types';
 
 /** A stored lab as opening reads it: its document, and each trial's stored order. */
@@ -48,9 +53,17 @@ export async function readLab(
   const mode = options.initialMode ?? 'auto';
   if (!records.writable) return emptyLab(mode);
 
-  const joined = documentOfRecords(records.entries());
-  if (!joined) return foldOldStorage(options, records);
+  const joined = documentOfRecords(ownEntries(records));
+  if (!joined) {
+    if (!(await foldAliased(options, records))) return emptyLab(mode);
+    return foldOldStorage(options, records);
+  }
   return labOfJoined(joined, mode, records);
+}
+
+/** The records as this lab's own copies: another lab open on them holds the cache's. */
+function ownEntries(records: OwnedRecordCache): [string, unknown][] {
+  return records.entries().map(([name, value]) => [name, ownCopy(value)]);
 }
 
 /** The lab records joined into `joined` hold, migrated; empty, with writing stopped, when they will not migrate. */
@@ -84,9 +97,73 @@ function labWithoutMeta(records: OwnedRecordCache, mode: LabMode): ReadLab {
     META_RECORD,
     { version: CURRENT_DOCUMENT_VERSION, mode } satisfies LabMeta,
   ];
-  const joined = held ? documentOfRecords([...records.entries(), meta]) : null;
+  const joined = held ? documentOfRecords([...ownEntries(records), meta]) : null;
   if (!joined) return emptyLab(mode);
   return { ...labOfJoined(joined, mode, records), rewrite: [meta] };
+}
+
+/** Fold every old lab whose keys, never encoded, sit among this one's records into records of its own, and forget
+ *  them here: `lk:a%3Ab:layout` is both the layout of lab `a:b` and the old one of lab `a%3Ab`. Answers false, with
+ *  writing stopped, where one could not be moved. */
+async function foldAliased(
+  { storage, storageKey }: OpenLabStoreOptions,
+  records: OwnedRecordCache,
+): Promise<boolean> {
+  for (const at of aliasedAt(records, storageKey)) {
+    const alias = records.prefix.slice('lk:'.length) + at;
+    const theirKey = alias.slice(0, -1);
+    if (!(await foldOther(storage, theirKey))) {
+      console.warn(
+        `[labkit] could not move the old storage of lab "${theirKey}" out of the records of "${storageKey}"; not persisting`,
+      );
+      records.stopWriting();
+      return false;
+    }
+    records.seed([...OLD_BUCKETS, 'doc'].map((bucket) => [at + bucket, undefined]));
+  }
+  return true;
+}
+
+const OLD_BUCKETS = ['workspaces', 'saves', 'layout', 'theme'];
+
+/** Where among `records`' names an old lab's keys sit: what goes before the bucket in each. Its tiles, or its one
+ *  document, tell it from a trial or snapshot whose id is a bucket's name. A layout alone is this lab's own. */
+function aliasedAt(records: OwnedRecordCache, storageKey: string): string[] {
+  const found: string[] = [];
+  // Straight under the prefix are this lab's own old keys, unless its key was encoded. Only a layout is then at risk.
+  const encoded = records.prefix !== `lk:${storageKey}:`;
+  if (encoded && records.has('workspaces') && records.has(LAYOUT_RECORD)) found.push('');
+  for (const at of ['trial:', 'save:']) {
+    const tiles = records.has(`${at}workspaces`);
+    if (
+      (tiles && !isPlainObject(parseStored(records.get(`${at}workspaces`)))) ||
+      isOldDocument(parseStored(records.get(`${at}doc`)))
+    ) {
+      found.push(at);
+    }
+  }
+  return found;
+}
+
+/** Whether `value` is a version-3 document or older, rather than a trial or snapshot, which has no version. */
+function isOldDocument(value: unknown): boolean {
+  return isPlainObject(value) && typeof value.version === 'number' && !('id' in value);
+}
+
+/** Fold the old lab under `storageKey` into its records and delete its old keys; whether both are confirmed. */
+async function foldOther(storage: StorageAdapter, storageKey: string): Promise<boolean> {
+  const prefix = labPrefix(storageKey);
+  try {
+    const theirs = await holdRecords(storage, prefix);
+    await readLab({ storage, storageKey }, theirs);
+    const usable = theirs.writable;
+    const sent = await theirs.close();
+    // Storage is asked, not the cache: a fold writes meta there only once every other record has read back.
+    if (!usable || !sent || (await storage.get(prefix + META_RECORD)) === undefined) return false;
+  } catch {
+    return false;
+  }
+  return deleteConfirmed(storage, [labDocumentKey(storageKey), ...legacyKeys(storageKey)]);
 }
 
 /** Fold a version-3 document, or the four keys before it, into records. The
@@ -197,12 +274,21 @@ async function foldedElsewhere(
   mode: LabMode,
 ): Promise<ReadLab | null> {
   const { prefix } = records;
+  // A lab sharing these records holds edits storage may not have yet.
+  const shared = (): ReadLab | null => {
+    const held = documentOfRecords(ownEntries(records));
+    return held && labOfJoined(held, mode, records);
+  };
   try {
-    if ((await storage.get(prefix + META_RECORD)) === undefined) return null;
+    const meta = await storage.get(prefix + META_RECORD);
+    const folded = shared();
+    if (folded || meta === undefined) return folded;
     const entries = (await storage.list(prefix)).map(([key, value]): [string, unknown] => [
       key.slice(prefix.length),
       value,
     ]);
+    const since = shared();
+    if (since) return since;
     const joined = documentOfRecords(entries);
     if (!joined) return null;
     records.seed(entries);
