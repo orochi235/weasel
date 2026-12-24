@@ -4,7 +4,8 @@
  */
 import { bodyTrait, labelSize, layoutBody, layoutRowPorts } from './body';
 import { growToFit } from './bodyFit';
-import type { BodySpec, MeasureRowText, Row, RowBox, RowPortBox } from './body';
+import { rowText } from './bodyMeasure';
+import type { BodySpec, MeasureRowText, RowBox, RowPortBox } from './body';
 import type { Bounds } from './outline';
 import { portLabelsOf, type PerimeterPortLabelBox } from './portLabels';
 import type { DiagramNode } from './types';
@@ -116,11 +117,4 @@ export function buildBody<TData, TLayer extends string, TPose extends Bounds>(
     if (labelData !== null) leaf(box, labelData);
   }
   return { pose, specs };
-}
-
-/** A row's content as one string: empty for a row that carries no text. */
-export function rowText(row: Row): string {
-  if (row.kind === 'label' || row.kind === 'header') return row.text;
-  if (row.kind === 'field') return `${row.label}: ${row.value}`;
-  return '';
 }

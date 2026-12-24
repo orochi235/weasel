@@ -6,7 +6,7 @@ import { measureRowText } from './rowMeasure';
 import { maxOf, minOf, type Rect } from '@weasel-js/geom';
 import type { ClusterInset } from './cluster';
 import type { RowTextStyle } from './body';
-import { rowText } from './buildBody';
+import { rowText } from './bodyMeasure';
 import { outlineOf, type DataCluster, type DiagramSceneData, type DiagramSpec, type NodeStyle } from './dataTypes';
 import { ANCHOR_DERIVE_POSE, CLUSTER_DERIVE_POSE, boxAround, type DiagramAnchor } from './clusterBox';
 import { nestClusters } from './clusterTree';

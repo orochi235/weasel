@@ -12,10 +12,10 @@
  * context, which a geometry module has no business owning.
  */
 import type { Path } from '@weasel-js/core/math';
+import { DEFAULT_BODY_GAP, HEADER_ASIDE_GAP, HEADER_PAD, headerBand, labelSize, measureRow } from './bodyMeasure';
 import { boxForContent, contentBox, outlinePath, type Bounds, type Outline } from './outline';
 import { marginOf, portLabelsOf, withLabels } from './portLabels';
 import { DEFAULT_PORTS } from './ports';
-import { FALLBACK_LINE, estimatedWidth, measureRowText } from './rowMeasure';
 import type { DiagramNode, HeaderBand, PortSpec } from './types';
 
 /** One line of body content. */
@@ -113,73 +113,10 @@ export interface RowPortBox extends Bounds {
 
 /** The space between a body's outline and its rows when it names none. */
 export const DEFAULT_BODY_PADDING = 8;
-/** The space between a body's rows when it names none. */
-export const DEFAULT_BODY_GAP = 4;
 /** Where a body's rows sit when it is taller than they need and names no place. */
 export const DEFAULT_BODY_ALIGN: NonNullable<BodySpec['verticalAlign']> = 'center';
-/** The space above and below a header row's text, inside its band. */
-export const HEADER_PAD = 4;
-/** The least room between a header's title and its `aside`. */
-export const HEADER_ASIDE_GAP = 8;
-/** The height a divider row takes; its rule runs through the middle. */
-export const DIVIDER_HEIGHT = 4;
-
+export { DEFAULT_BODY_GAP, DIVIDER_HEIGHT, HEADER_ASIDE_GAP, HEADER_PAD, labelSize } from './bodyMeasure';
 export { canvasMeasure } from './rowMeasure';
-
-const estimateLine: MeasureRowText = (text, style) => ({
-  width: estimatedWidth(text, style),
-  height: style.fontSize === undefined ? FALLBACK_LINE : Math.ceil(style.fontSize * 1.2),
-});
-
-function measureText(s: string, style: RowTextStyle | undefined, measure: MeasureRowText = estimateLine): ReturnType<MeasureRowText> {
-  return measureRowText(s, style ?? {}, measure);
-}
-
-/** A header's band, and where its text's line box sits in it: centered on the caps when the face's
- *  metrics are known, else on the line box. */
-function headerBand(row: Extract<Row, { kind: 'header' }>, measure: MeasureRowText | undefined): { width: number } & HeaderBand {
-  const t = measureText(row.text, row.style, measure);
-  const pad = row.pad ?? HEADER_PAD;
-  const height = t.height + pad * 2;
-  const text = { y: t.capCenter === undefined ? pad : height / 2 - t.capCenter, height: t.height };
-  if (row.aside === undefined) return { width: t.width, height, text };
-  const aside = measureText(row.aside, row.style, measure).width;
-  return { width: t.width + HEADER_ASIDE_GAP + aside, height, text, aside: { width: aside } };
-}
-
-/** What each row is worth on its own, before padding and gaps. */
-function measureRow(row: Row, measure: MeasureRowText | undefined): { width: number; height: number } {
-  const text = (s: string, style?: RowTextStyle) => measureText(s, style, measure);
-
-  switch (row.kind) {
-    case 'header': {
-      const { width, height } = headerBand(row, measure);
-      return { width, height };
-    }
-    case 'label':
-      return text(row.text, row.style);
-    case 'field': {
-      // Label and value sit on one line with a gap between them.
-      const l = text(row.label, row.style);
-      const v = text(row.value, row.style);
-      const room = row.room === undefined ? 0 : text(row.room, row.style).width;
-      return { width: l.width + DEFAULT_BODY_GAP * 2 + Math.max(v.width, room), height: Math.max(l.height, v.height) };
-    }
-    case 'ports': {
-      const side = (ports: readonly RowPort[] | undefined): number =>
-        (ports ?? []).reduce((w, p) => Math.max(w, p.label === undefined ? 0 : text(p.label).width), 0);
-      const rows = Math.max(row.left?.length ?? 0, row.right?.length ?? 0, 1);
-      return {
-        width: side(row.left) + DEFAULT_BODY_GAP * 2 + side(row.right),
-        height: row.height ?? rows * FALLBACK_LINE,
-      };
-    }
-    case 'slot':
-      return { width: row.width ?? 0, height: row.height };
-    case 'divider':
-      return { width: 0, height: DIVIDER_HEIGHT };
-  }
-}
 
 /** Each row's height as {@link layoutBody} stacks it, top to bottom. */
 export function rowHeights(spec: BodySpec, measure?: MeasureRowText): number[] {
@@ -384,10 +321,6 @@ export function bodyTrait(spec: BodySpec, bounds: Bounds, measure?: MeasureRowTe
   const margin = marginOf(bounds, portLabelsOf(trait, bounds, labelSize(measure)).map((l) => l.box));
   return margin === undefined ? trait : { ...trait, margin };
 }
-
-/** How big one port label is: measured as a `label` row with no style. */
-export const labelSize = (measure: MeasureRowText | undefined) => (text: string) =>
-  measureRow({ kind: 'label', text }, measure);
 
 function withType(spec: PortSpec, type: string | undefined): PortSpec {
   return type === undefined ? spec : { ...spec, type };

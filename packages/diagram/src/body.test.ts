@@ -67,8 +67,12 @@ describe('measureBody', () => {
 
   it('lays a field out on one line', () => {
     const floor = measureBody(spec([{ kind: 'field', label: 'ab', value: 'cd' }]), measure);
-    expect(floor.minHeight).toBe(20);
-    expect(floor.minWidth).toBeGreaterThan(40);
+    expect(floor).toEqual({ minWidth: 'ab: cd'.length * 10, minHeight: 20 });
+  });
+
+  it('reserves every line of a field whose label and value both break', () => {
+    expect(measureBody(spec([{ kind: 'field', label: 'Job\nStatus', value: 'Ready\nWaiting' }]), measure))
+      .toEqual({ minWidth: 'Status: Ready'.length * 10, minHeight: 60 });
   });
 
   it('measures a slot at the height it declares', () => {
