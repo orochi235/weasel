@@ -11,7 +11,7 @@ export function resolveBounds(thumb: Thumb, ctx: BoundsCtx, min: number, max: nu
   return [Math.max(min, tuple[0]), Math.min(max, tuple[1])];
 }
 
-/** Where fraction `f` of the value span falls in a box as wide as the track.
+/** Where the point `f` of the way across the value span from its left end falls in a box as wide as the track.
  *  The rail element is laid out from the same `--rp-thumb-inset`. */
 export function fractionToPosition(f: number): string {
   return `calc(var(--rp-thumb-inset) + ${f} * (100% - 2 * var(--rp-thumb-inset)))`;

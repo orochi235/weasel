@@ -1,5 +1,5 @@
 import { useInsertionEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
-import { createControlEdits, type ControlEdits, type EditCallbacks } from '@weasel-js/ui-input';
+import { createControlEdits, type ControlEdits, type EditCallbacks, type HostCallbacks } from '@weasel-js/ui-input';
 
 /** Options for {@link useControlEdits}. */
 export interface ControlEditsOptions {
@@ -14,7 +14,7 @@ export interface ControlEditsOptions {
  * value to draw, and `callbacks`, for a control nested in this one that edits the whole value. An unmount cancels the
  * open edit.
  */
-export function useControlEdits<V>(value: V, cb: EditCallbacks<V>, opts: ControlEditsOptions = {}): {
+export function useControlEdits<V>(value: V, cb: HostCallbacks<V>, opts: ControlEditsOptions = {}): {
   shown: V;
   edits: ControlEdits<V>;
   callbacks: Required<EditCallbacks<V>>;

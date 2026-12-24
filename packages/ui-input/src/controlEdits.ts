@@ -80,10 +80,17 @@ export interface ControlEdits<V> {
   end(): void;
 }
 
+/** What a control's edits call: its owner's callbacks, and what takes a rollback in place of two of them. */
+export interface HostCallbacks<V> extends EditCallbacks<V> {
+  /** An edit that had input ended unkept. Called alone, in place of the `onInput` of the start and the `onCancel` it would
+   *  send, for an owner that puts the start back itself and must not take it for a movement. */
+  onRollback?: () => void;
+}
+
 /** The value, callbacks and hold, read live. */
 export interface EditHost<V> {
   value(): V;
-  callbacks(): EditCallbacks<V>;
+  callbacks(): HostCallbacks<V>;
   /** Whether the control refuses edits: disabled or read-only. */
   refuses(): boolean;
   /** A draft changed, or an edit that had sent or drafted something ended: draw again. */
@@ -142,12 +149,13 @@ function openEdit<V, P>(
     from = at;
   };
   const putBack = (to: P): void => {
-    const { onInput, onCancel } = host.callbacks();
+    const { onInput, onCancel, onRollback } = host.callbacks();
     // A nested control's putback has already sent it, and the owner has written nothing since.
     const back = sent !== null && deepEqual(sent.at, to) && deepEqual(now(), to);
     close();
     if (!touched) return;
     last = to;
+    if (onRollback) { onRollback(); return; }
     inTurn(() => {
       if (sent && !back && !mixed && holds(part, host.value())) onInput?.(part.write(host.value(), to));
     }, () => onCancel?.());

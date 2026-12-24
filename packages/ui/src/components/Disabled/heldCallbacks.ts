@@ -20,6 +20,8 @@ const CALLBACK = /^on[A-Z]/;
 const PREVIEW = /^(on\w*)Input$/;
 const COMMIT = /^(on\w*)Change$/;
 const CANCEL = /^on\w*Cancel$/;
+/** A cancel whose owner puts the start back itself, so no putback is sent ahead of it. */
+const ROLLBACK = /^on\w*Rollback$/;
 
 /**
  * Refuses a control's callbacks while it is held. An edit that had previewed when the hold began still ends: what its
@@ -95,8 +97,8 @@ export function createCallbackGate(): { hold(state: ControlAccess['state']): voi
       if (typeof raw !== 'function' || !CALLBACK.test(name) || (free as readonly string[]).includes(name)) continue;
       gone.delete(name);
       const call = raw as Callback;
-      const role = CANCEL.test(name) ? 'cancel' : (looks as readonly string[]).includes(name) ? 'look' : 'edit';
-      if (role === 'cancel') onCancel = call;
+      const role = CANCEL.test(name) || ROLLBACK.test(name) ? 'cancel' : (looks as readonly string[]).includes(name) ? 'look' : 'edit';
+      if (CANCEL.test(name)) onCancel = call;
       let entry = made.get(name);
       // Kept while the caller's own function is, so what depends on its identity does not see a new one each render.
       if (entry?.raw !== call || entry.role !== role) {

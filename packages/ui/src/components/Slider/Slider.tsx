@@ -76,7 +76,7 @@ export function Slider<T extends Thumb<Quantity> = Thumb>(props: SliderProps<T>)
   return (
     <SliderBody<PlainThumb>
       {...plain}
-      {...(endless === undefined ? {} : { min: track.min, max: track.max, stops, range: [span.min, span.max] as const })}
+      {...(endless === undefined ? {} : { min: track.min, max: track.max, stops, spacing: span.even ? 'even' as const : 'linear' as const, range: [span.min, span.max] as const })}
       thumbs={thumbs}
       onInput={onInput && (next => onInput(outward(next)))}
       onChange={onChange && (next => onChange(outward(next)))}

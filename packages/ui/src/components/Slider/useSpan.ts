@@ -16,6 +16,9 @@ export function useSpan(props: Pick<SliderProps, 'stops' | 'min' | 'max' | 'spac
   return { stopList, stops, even, min: even ? stops[0] : props.min, max: even ? stops[stops.length - 1] : props.max };
 }
 
+/** How far short of an end, as a track fraction, still counts as at it: what adding up a drag's distance can lose. */
+const AT_END = 1e-9;
+
 /** What else steers the map: a non-linear `scale`, and a stop snap distance that wins over the kit setting. */
 export interface ScaleOptions {
   scale?: ContinuousScaleFactory;
@@ -37,31 +40,40 @@ export function useScale(span: ReturnType<typeof useSpan>, strict: boolean, step
   const map = useMemo((): TrackMap => {
     if (even) return evenMap(stops);
     const unit = scale({ domain: [min, max], range: [0, 1] });
-    return { toFraction: (v) => clamp(unit.position(v), 0, 1), toValue: (f) => unit.invert(clamp(f, 0, 1)) };
+    return { toFraction: (v) => unit.position(v), toValue: (f) => unit.invert(clamp(f, 0, 1)) };
   }, [scale, even, stops, min, max]);
 
-  const valueToFraction = useCallback((v: number): number => (max === min ? 0 : map.toFraction(v)), [map, min, max]);
+  // Past the ends as well: how near a stop is to a value the step grid rounded off the track.
+  const placeOf = useCallback((v: number): number => (max === min ? 0 : map.toFraction(v)), [map, min, max]);
+  const valueToFraction = useCallback((v: number): number => clamp(placeOf(v), 0, 1), [placeOf]);
   const fractionToValue = map.toValue;
-  // An endless end's stop pulls only a pointer past the finite range, which the branches below decide.
+  // An endless end's stop pulls only a pointer past the finite range, which `endAt` decides.
   const finiteStops = useMemo(() => stops.filter((stop) => stop >= lo && stop <= hi), [stops, lo, hi]);
+
+  /** The endless end a track fraction at or past the finite range picks, or its stop, whichever is nearer along the track.
+   *  Null inside the range. */
+  const endAt = useCallback((f: number): number | null => {
+    const [low, high] = [valueToFraction(lo), valueToFraction(hi)];
+    if (hi < max && f >= high - AT_END) return f - high >= (1 - high) / 2 ? max : hi;
+    if (lo > min && f <= low + AT_END) return low - f >= low / 2 ? min : lo;
+    return null;
+  }, [valueToFraction, lo, hi, min, max]);
 
   /** The value a pointer at track fraction `f` chooses, before bounds. `free` passes magnetic stops by. */
   const valueAt = useCallback(
-    (f: number, length: number, free = false): number => {
-      // Past an endless end, the pointer picks that end or its stop, whichever it is nearer along the track.
-      const at = clamp(f, 0, 1);
-      if (!strict && hi < max && at > valueToFraction(hi)) return at - valueToFraction(hi) >= (1 - valueToFraction(hi)) / 2 ? max : hi;
-      if (!strict && lo > min && at < valueToFraction(lo)) return valueToFraction(lo) - at >= valueToFraction(lo) / 2 ? min : lo;
-      return sliderAt(f, {
+    (f: number, length: number, free = false): number =>
+      (strict ? null : endAt(clamp(f, 0, 1))) ?? sliderAt(f, {
         min: strict ? min : lo, max: strict ? max : hi, step, origin: lo, stops: strict ? stops : finiteStops, strict, free, pull: stopSnapPx / length,
-        toFraction: valueToFraction, toValue: fractionToValue,
-      });
-    },
-    [fractionToValue, valueToFraction, strict, stops, finiteStops, step, lo, hi, min, max, stopSnapPx],
+        toFraction: placeOf, toValue: fractionToValue,
+      }),
+    [fractionToValue, placeOf, endAt, strict, stops, finiteStops, step, lo, hi, min, max, stopSnapPx],
   );
 
   // `pullPx`: how near, in px along the track, a magnetic stop pulls a pointer.
-  const snap = useMemo(() => ({ strict, stops, step, origin: lo, pullPx: stopSnapPx }), [strict, stops, step, lo, stopSnapPx]);
+  const snap = useMemo(
+    () => ({ strict, stops: strict ? stops : finiteStops, step, range: [lo, hi] as const, endAt, pullPx: stopSnapPx }),
+    [strict, stops, finiteStops, step, lo, hi, endAt, stopSnapPx],
+  );
 
   return { valueToFraction, fractionToValue, valueAt, snap };
 }

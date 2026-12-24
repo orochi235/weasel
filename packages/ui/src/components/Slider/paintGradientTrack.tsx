@@ -52,8 +52,12 @@ export function paintGradientTrack(opts: GradientTrackOptions): (ctx: TrackCtx) 
       return <GradientCurve ctx={ctx} gradient={gradient} samples={samples} breaks={breaks} active={[low, high]} hatch={h} />;
     }
     // Laid from the span's start: its right end under 'rtl'.
-    const [start, end] = ctx.shape.direction === 'rtl' ? ['right', 'left'] : ['left', 'right'];
-    const baseGradient = `linear-gradient(to ${end}, ${sampledCssStops(gradient, samples, ctx.fractionToPosition, breaks)})`;
+    const rtl = ctx.shape.direction === 'rtl';
+    const [start, end] = rtl ? ['right', 'left'] : ['left', 'right'];
+    const fromLeft = ctx.fractionToPosition;
+    const fromRight = (f: number) => `calc(100% - ${fromLeft(f)})`;
+    const [fromStart, fromEnd] = rtl ? [fromRight, fromLeft] : [fromLeft, fromRight];
+    const baseGradient = `linear-gradient(to ${end}, ${sampledCssStops(gradient, samples, fromStart, breaks)})`;
 
     const layers: string[] = [];
     if (activeRange) {
@@ -62,12 +66,12 @@ export function paintGradientTrack(opts: GradientTrackOptions): (ctx: TrackCtx) 
       const dimOverlay = `linear-gradient(${dimColor}, ${dimColor})`;
 
       if (low > 0) {
-        const wL = ctx.fractionToPosition(low);
+        const wL = fromStart(low);
         layers.push(`${dimOverlay} ${start} 0 / ${wL} 100% no-repeat`);
         layers.push(`${stripe} ${start} 0 / ${wL} 100% no-repeat`);
       }
       if (high < 1) {
-        const wR = `calc(100% - ${ctx.fractionToPosition(high)})`;
+        const wR = fromEnd(high);
         layers.push(`${dimOverlay} ${end} 0 / ${wR} 100% no-repeat`);
         layers.push(`${stripe} ${end} 0 / ${wR} 100% no-repeat`);
       }

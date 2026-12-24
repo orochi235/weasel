@@ -7211,6 +7211,21 @@ Calls the lanes made without a ruling:
   every change of the trace, one made in another chart included; the pair is no longer documented as the way to share.
 - 2026-12-23 (the fixer's call): `IsoTile`'s props refuse `onClick` without a `name` or a `title`, a breaking type change
   (D23). A generic fallback name was the alternative, and would have hidden the omission.
+## Audit scour fix 1247 (2026-12-23): sliders
+
+- 2026-12-23 (the fixer's call): a slider painter's `ctx.fractionToPosition` is an offset from the painted box's left
+  edge in both directions, matching `ctx.shape`. An offset from the reading start was the alternative, and would have
+  left a painter's `left:` wrong right to left (`ui.components.Slider.hooks~b1` D47).
+- 2026-12-23 (the fixer's call): under `snap: 'strict'` an ordered slider thumb reaches any stop strictly between its
+  neighbors, with no gap kept, and Home, End, and its aria limits name the outermost of those inside its bounds. A
+  `keyStep` result takes the one nearest along the track. A drag of several ordered thumbs that would bring two onto
+  one stop is cut back (D38, D41).
+- 2026-12-23 (the fixer's call): `useDetents` items may repeat a value. The thumb stays on the item it last reported while
+  `value` equals that item's, so an owner that turns down a move between two equal values cannot be told from one that
+  took it. Requiring unique values was the alternative (D33).
+- 2026-12-23 (the fixer's call): a `useDetents` drag released on the detent it last previewed commits that detent's value
+  though the list changed under it, at its index now, and cancels where the value has left the list. A move to another
+  detent reads the list as it is (D32).
 ## Audit scour fix 1227 (2026-12-23): canvas picking and raster sessions
 
 - 2026-12-23 (the fixer's call): a raster session owns the canvas its `createCanvas` returns and loses that canvas's

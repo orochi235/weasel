@@ -205,6 +205,14 @@ describe('Slider regions', () => {
     expect(values(onChange)).toEqual([40, 80]);
   });
 
+  it('moves an ordered strict region onto the stop beside its neighbor, closer than the step', () => {
+    const { region, onChange } = setup({ snap: 'strict', constraint: 'ordered', step: 50, stops: [0, 20, 40, 60, 80, 100], thumbs: [{ value: 0 }, { value: 40 }, { value: 80 }] });
+    fireEvent.pointerDown(region(2), { clientX: 240, clientY: 12, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 0, clientY: 12 });
+    fireEvent.pointerUp(document, { clientX: 0, clientY: 12 });
+    expect(values(onChange)).toEqual([0, 20, 60]);
+  });
+
   it('keeps the span of a region whose one end sits on a stop off the step grid', () => {
     const { region, onInput } = setup({ step: 10, stops: [47], thumbs: [{ value: 20, bounds: between }, { value: 47, bounds: between }] });
     fireEvent.pointerDown(region(1), { clientX: 120, clientY: 12, button: 0 });

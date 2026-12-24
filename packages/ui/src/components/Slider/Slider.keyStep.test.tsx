@@ -36,6 +36,18 @@ describe('Slider keyStep', () => {
   });
 });
 
+describe('Slider keyStep during a drag', () => {
+  it('is not asked, and the slider keeps only the keys it answers to from the page', () => {
+    const keyStep = vi.fn(() => 9);
+    const { container } = render(<Slider min={0} max={10} thumbs={[{ value: 4 }]} keyStep={keyStep} onInput={() => {}} />);
+    const thumb = container.querySelector('[role="slider"]') as HTMLElement;
+    fireEvent.pointerDown(thumb, { clientX: 80, clientY: 12, button: 0 });
+    expect(fireEvent.keyDown(thumb, { key: 'ArrowRight' })).toBe(false);
+    expect(fireEvent.keyDown(thumb, { key: 'a' })).toBe(true);
+    expect(keyStep).not.toHaveBeenCalled();
+  });
+});
+
 describe('Slider keyStep under endless', () => {
   it('is handed the thumb as given, its infinity included', () => {
     const keyStep = vi.fn((t: { value: number }, s: number) => (Number.isFinite(t.value) ? t.value + s * 10 : 100));
