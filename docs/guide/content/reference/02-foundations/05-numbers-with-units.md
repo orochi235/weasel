@@ -283,10 +283,10 @@ skip a callback with `===`.
 
 | Function | What it does |
 |---|---|
-| `normalizeBands(value, min)` | Pins the first band's start to `min`. |
+| `normalizeBands(value, min, max)` | Fits the bands to a range: the first starts at `min`, and a seam outside the range goes to its nearest end. |
 | `bandBounds(bands, index, min, max)` | `[from, to]` of one band. |
 | `bandIndexAt(bands, value, min, max)` | The band holding a value. A value on a seam belongs to the band after it; `NaN` gets −1. |
-| `withSeams(bands, seams)` | The bands with every seam moved. |
+| `withSeams(bands, seams, min, max)` | The bands with every seam moved, each held between the seam before it and `max`. A list that is not one number per seam moves nothing. |
 | `splitBands(bands, at, min, max, makeData)` | Splits the band containing `at`. A position already on a seam or an end splits nothing. |
 | `mergeBand(bands, index)` | Merges a band into its left neighbor, which keeps its payload. The first band cannot be merged away. |
 | `toggleLock(bands, index)` | Flips a band's lock, which holds its drawn length when the whole range is rescaled. |

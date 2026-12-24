@@ -19,12 +19,23 @@ export interface Band<T, F extends Quantity = number> {
  * when the edit would be a no-op, so callers can skip a callback with `===`.
  */
 
-/** Pins the first band's start to `min`; leaves the rest alone. */
-export function normalizeBands<T>(value: readonly Band<T>[], min: number): Band<T>[] {
-  if (value.length === 0 || value[0].from === min) return value as Band<T>[];
-  const bands = value.map((b) => ({ ...b }));
-  bands[0].from = min;
-  return bands;
+/** `bands` starting at `min`, with seam *k* at `seams[k]`, held from the seam before it to `max`. */
+function seated<T>(bands: readonly Band<T>[], seams: readonly number[], min: number, max: number): Band<T>[] {
+  let at = min;
+  const starts = bands.map((_, i) => {
+    if (i > 0 && seams[i - 1]! > at) at = Math.max(at, Math.min(max, seams[i - 1]!));
+    return at;
+  });
+  if (bands.every((b, i) => b.from === starts[i])) return bands as Band<T>[];
+  return bands.map((b, i) => ({ ...b, from: starts[i]! }));
+}
+
+/**
+ * Fits a band list to `[min, max]`: the first band starts at `min`, and a seam the range has passed goes to the
+ * nearest place inside it, which can leave a band empty. Every band keeps its payload.
+ */
+export function normalizeBands<T>(value: readonly Band<T>[], min: number, max: number): Band<T>[] {
+  return seated(value, value.slice(1).map((b) => b.from), min, max);
 }
 
 /** `[from, to]` of band `index` in domain space. */
@@ -49,10 +60,13 @@ export function bandIndexAt<T>(bands: readonly Band<T>[], value: number, min: nu
   return bands.length > 0 ? 0 : -1;
 }
 
-/** `bands` with seam *k* moved to `seams[k]`, each band keeping its payload and lock. */
-export function withSeams<T>(bands: readonly Band<T>[], seams: readonly number[]): Band<T>[] {
-  if (bands.every((b, i) => i === 0 || b.from === seams[i - 1])) return bands as Band<T>[];
-  return bands.map((b, i) => (i === 0 ? { ...b } : { ...b, from: seams[i - 1]! }));
+/**
+ * `bands` over `[min, max]` with seam *k* moved to `seams[k]`, each band keeping its payload and lock. A seam goes no
+ * further left than the one before it and no further than `max`. A list that is not one number per seam moves nothing.
+ */
+export function withSeams<T>(bands: readonly Band<T>[], seams: readonly number[], min: number, max: number): Band<T>[] {
+  if (seams.length !== bands.length - 1 || seams.some(Number.isNaN)) return bands as Band<T>[];
+  return seated(bands, seams, min, max);
 }
 
 /**
