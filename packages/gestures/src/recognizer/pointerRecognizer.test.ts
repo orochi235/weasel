@@ -726,6 +726,24 @@ describe('thresholds read through options', () => {
   });
 });
 
+describe('the long-press time a multitouch tap is held under', () => {
+  // Read at the first finger's press: a setting changed while the fingers are down moves neither way.
+  it.each([
+    ['longer', 500, 200, true],
+    ['shorter', 200, 500, false],
+  ])('stays the first finger\'s when the setting turns %s before the second lands', (_name, atPress, after, taps) => {
+    let ms = atPress;
+    const touch = { pointerType: 'touch' } as const;
+    const h = harness({ more: { longPressMs: () => ms } });
+    h.down(1, 0, touch);
+    ms = after;
+    h.down(2, 40, touch);
+    h.clock.advance(300);
+    h.recognizer.release(h.at(1, 0));
+    expect(h.kinds().includes('multitouchtap')).toBe(taps);
+  });
+});
+
 describe('a middle press', () => {
   it('makes no press stage, and goes out as a middle drag once past the threshold', () => {
     const h = harness();

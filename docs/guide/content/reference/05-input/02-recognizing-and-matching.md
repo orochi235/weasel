@@ -172,7 +172,7 @@ drag; a finger that already opened a drag keeps it. Lifting a finger from two or
 `end: 'commit'`, and the fingers still down start a gesture of their own; a canceled finger ends it with
 `'cancel'`. A hand whose centroid maps to nothing when it forms (`toSurface` answers null) opens its gesture at the
 first finger move where it maps, once. When the hand drops below two fingers, a `multitouchtap` with the peak finger count goes out if the
-episode was brief (under the long-press time, from the first finger's press), no finger moved more than the tap
+episode was brief (under the long-press time read at the first finger's press, timed from that press), no finger moved more than the tap
 distance from where it joined, and no finger had been spent on a drag or a long-press.
 
 ### Thresholds and their parts
