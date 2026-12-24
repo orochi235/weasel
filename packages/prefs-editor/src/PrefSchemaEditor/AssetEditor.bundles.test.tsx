@@ -29,10 +29,20 @@ describe('AssetEditor over a Bundles asset', () => {
     expect(exported().changes).toEqual([{ op: 'exclude', kind: 'action', id: 'x', bundle: 'inner' }]);
   });
 
+  it('offers Add group where a drag of one would land, and not inside a bundle', () => {
+    renderWithIcons(<Live start={START} maxDepth={3} />);
+    const add = () => screen.getByRole('button', { name: 'Add group' });
+    expect(add()).toBeEnabled();
+    pickRow('pkg');
+    expect(add()).toBeEnabled();
+    pickRow('inner');
+    expect(add()).toBeDisabled();
+  });
+
   it('shows an atom as one row whose attributes take no edit, and lists what it holds', () => {
     renderWithIcons(<Live start={START} />);
     pickRow('lock');
-    expect(attributes().querySelector('fieldset')).toBeDisabled();
+    expect(within(attributes()).getByRole('textbox', { name: 'Name' })).toBeDisabled();
     expect(attributes().textContent).toContain('z');
     expect(row('lock').getAttribute('aria-expanded')).toBeNull();
   });

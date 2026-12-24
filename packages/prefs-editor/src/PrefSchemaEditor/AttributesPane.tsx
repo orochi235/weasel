@@ -1,7 +1,7 @@
-import { useMemo, type ReactElement } from 'react';
-import { getOwn } from '@weasel-js/registry';
+import { Fragment, useMemo } from 'react';
+import { compositeKey, getOwn } from '@weasel-js/registry';
 import { isPrefLeaf, type PrefLeaf, type PrefList, type PrefMap } from '@weasel-js/prefs';
-import { Code, DetailList, DetailRow, type LeafRenderer, renderPrefControl } from '@weasel-js/ui';
+import { Code, DetailList, DetailRow, type LeafContext, type LeafRenderer, renderPrefControl } from '@weasel-js/ui';
 import {
   aggregateAttributes, type AutoRow, catalogAttributes, changeKind, choiceOf, CONDITION_KIND, containsCode, convertLeaf,
   type CustomKinds, entryChoices, entryOf, isObjectField, KEEP, keyOf, keysOf, kindChoices, leafOf, normalizeAttr, parentPath,
@@ -22,15 +22,13 @@ import { IdentityForm } from './IdentityForm';
 import { nodeIcon } from './nodeIcon';
 import s from './PrefSchemaEditor.module.css';
 
+/** What an auto value that is not set tells the control drawn for it. */
+const OFF: Pick<LeafContext, 'disabled' | 'disabledAt'> = { disabled: true, disabledAt: () => true };
+
 const NONE: ReadonlySet<string> = new Set();
 
 /** Every attribute whose values disagree is drawn with none, and an edit to it is written over them all. An object is split, so the fields that agree keep their values. */
 const drawsMixed = (kind: string): boolean => kind !== 'object';
-
-/** `children` with every control in it disabled while `locked`: the form has no read-only mode of its own. */
-function Lockable({ locked, children }: { locked: boolean; children: ReactElement }) {
-  return locked ? <fieldset className={s.lockedForm} disabled>{children}</fieldset> : children;
-}
 
 export interface AttributesPaneProps {
   schema: SchemaRoot;
@@ -145,8 +143,11 @@ export function AttributesPane({ schema, onChange, paths, onRename, added = fals
 
   const drawn = { ...renderers, ...ATTR_RENDERERS };
   const identity: Record<string, LeafRenderer> = {
+    // It holds a suffix not yet named, which belongs to the nodes it was typed for.
+    unit: Object.assign((ctx: LeafContext) => <Fragment key={compositeKey([...targets, ctx.path])}>{ATTR_RENDERERS.unit(ctx)}</Fragment>, { ...ATTR_RENDERERS.unit }),
     [AUTO_VALUE_KIND]: autoValueRenderer(noAutoValue, (on) => (on ? startAutoValues() : writeAuto('value', undefined)),
-      (ctx) => renderPrefControl({ ...ctx, pref: auto.value! }, drawn)),
+      // Only a renderer is told: a built-in control is dimmed by the fieldset around it, and would dim twice.
+      (ctx) => renderPrefControl({ ...ctx, pref: auto.value!, ...(noAutoValue && getOwn(drawn, auto.value!.kind) ? OFF : {}) }, drawn)),
     [CONDITION_KIND]: conditionRenderer(schema, ownPaths, item ? (node as PrefList | PrefMap) : undefined, targets, over),
     [NAME_KIND]: nameRenderer(several ? undefined : followName),
     [KEY_KIND]: keyRenderer(keyDraft, commitKey),
@@ -158,10 +159,9 @@ export function AttributesPane({ schema, onChange, paths, onRename, added = fals
   return (
     <section className={s.pane} aria-label="Attributes">
       <PaneHeader title={several ? `${targets.length} selected` : 'Attributes'} />
-      <Lockable locked={locked}>
       <IdentityForm icon={several ? null : nodeIcon(node, path !== null && parentPath(path) === null, actions)}
         schema={{ name: 'Attributes', children: formRowsFor(agg.schema, { keyed, renameable: onRename !== undefined, leaf, entry: item !== undefined, kind: agg.kind }) }}
-        layout="list" fields={fields}
+        layout="list" fields={fields} disabled={locked} className={locked ? s.lockedForm : undefined}
         changed={markedRowsFor(changed, agg.schema)}
         values={{ ...held, [OWN]: held, [ENTRY]: item, [AUTO]: noAutoValue ? { ...autoHeld, value: held.default } : autoHeld }}
         mixed={mixedPaths}
@@ -179,7 +179,6 @@ export function AttributesPane({ schema, onChange, paths, onRename, added = fals
           if (isObjectField(agg.schema, attr)) onChange(setObjectField(schema, targets, attr, value, agg.schema)); else writeAll(attr, normalizeAttr(attr, value, getOwn(own, attr)));
         }}
       />
-      </Lockable>
       <ReadOnlyAttributes entries={readOnly} />
     </section>
   );

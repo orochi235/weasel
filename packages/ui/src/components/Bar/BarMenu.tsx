@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { createActionDeps, dynamicActionId, resolveSchemaMenu } from '@weasel-js/routing';
 import { useLatest } from '@weasel-js/react';
 import { useActionsRegistry, useOptionalDepRegistry } from '@weasel-js/routing/react';
@@ -36,9 +36,10 @@ export interface BarMenuProps extends Omit<BarMenuSources, 'valuesChanged'> {
   icon?: ReactNode;
   /** The button's tooltip. */
   description?: string;
-  /** The menu, as a schema `resolveSchemaMenu` walks: resolved each time it opens, so it shows what holds then. */
+  /** The menu, as a schema `resolveSchemaMenu` walks: resolved each time it opens, so it shows what holds then, and
+   *  again when another schema is given while it is open. */
   schema: PrefGroup;
-  /** Open, as from a pointer, once on mount, leaving focus where it is. */
+  /** Open, as from a pointer, once on mount, leaving focus where it is; a menu with no rows waits for its first. */
   defaultOpen?: boolean;
 }
 
@@ -70,6 +71,14 @@ export function BarMenu({ label, icon, description, schema, values, onChange, ov
     ...(write ? { onChange: (path: string, value: unknown) => { write(path, value); wrote(); } } : {}),
     ...(over ? { over } : {}),
   });
+  // A menu whose rows an edit took away was not closed by the reader, so its next row opens it again.
+  const redrawn = useLatest(() => {
+    if (!trigger.open) return;
+    const rows = resolve();
+    if (rows.length === 0) pending.current = defaultOpen === true;
+    trigger.redraw(rows);
+  });
+  useLayoutEffect(() => redrawn.current(), [schema, over, redrawn]);
   useRedrawOnWrite(writes, values, () => { if (trigger.open) trigger.redraw(resolve()); });
   const showQuiet = useLatest(() => trigger.show(resolve(), 'pointer', true, side));
 

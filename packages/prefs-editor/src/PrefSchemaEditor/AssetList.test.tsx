@@ -83,6 +83,20 @@ it('folds a heading\'s assets away, and unfolds it when the one shown moves unde
   expect(names()).toEqual(['App', 'Board', 'Panel']);
 });
 
+it('unfolds the heading the one shown moves under without another being picked, and keeps one folded otherwise', () => {
+  const as = (kind: PrefGroup['as']) => (
+    <AssetList assets={[...ASSETS, { id: 't', label: 'Tools', kind: 'layout', over: 'a', root: { ...root, as: 'bar' } }].map((a) => (a.id === 'p' ? { ...a, root: { ...root, as: kind } } as ShownAsset : a as ShownAsset))}
+      selected="p" changed={new Set()} onSelect={() => {}} />
+  );
+  const { rerender } = render(as(undefined));
+  fireEvent.click(screen.getByRole('button', { name: 'Toolbars' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Panels' }));
+  rerender(as(undefined));
+  expect(names()).toEqual(['App', 'Board']);
+  rerender(as('bar'));
+  expect(names()).toEqual(['App', 'Board', 'Panel', 'Tools']);
+});
+
 it('badges each asset with its heading\'s kind, outside the name a row is found by', () => {
   render(list('a', []));
   expect(screen.getByRole('option', { name: 'Board' }).textContent).toContain('dialog');

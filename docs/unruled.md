@@ -1352,6 +1352,10 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 
 ## ui, prefs, and theme
 
+- 2026-12-23 (the fixer's call, scour fix 1362): an open `BarMenu` with `defaultOpen` whose last row an edit takes away
+  opens again at its next row, since the reader did not close it. Leaving it closed until clicked was the alternative.
+- 2026-12-23 (the fixer's call, scour fix 1362): with no `original`, `AssetEditor` measures changes from the first set
+  that holds an asset to show, not from an empty one it mounted on, so a host still loading its assets keeps its draft.
 - 2026-12-09 (the fixer's call, scour fix 469): a `Slider` thumb, shift-all, or region drag is lost, per the ruling
   that a thumb list changed from outside ends it, only when the list changes length (a thumb deleted or added). A
   value changed from outside cannot be told from a caller echoing or normalizing the drag's own preview, so such a
@@ -7424,3 +7428,9 @@ Calls the lanes made without a ruling:
   the body's box, not of the padded row.
 - 2026-12-23 (the fixer's call): `applyDiagramEdit` and `applyNodeResizes` with `pin: false` unpin what the edit
   moved, including an item the author had pinned. Leaving an existing pin alone was the alternative.
+
+## Audit scour fix 1362 (2026-12-23): the schema editor's attributes pane
+
+- 2026-12-23 (the fixer's call): in the unit editor, an accepted suffix refused because another row holds it waits on
+  screen and is stored as soon as that row is renamed or removed. Leaving it refused until it is typed again was the
+  alternative, and would show a valid name that is not stored (`prefs-editor.PrefSchemaEditor.panes~b2` D22).
