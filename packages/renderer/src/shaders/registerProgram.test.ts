@@ -58,6 +58,22 @@ describe('registerProgram', () => {
     expect(getProgramSource('hot-prog')?.glsl?.frag).toContain('0.8');
   });
 
+  it.each([registerProgram, programSourceRegistry.register])('captures stages at registration', (register) => {
+    const source = { glsl: { frag: MINIMAL_FRAG }, wgsl: { frag: 'wgsl' } };
+    register('live', source);
+    const original = getProgramSource('live');
+    register('live', source);
+    expect(getProgramSource('live')).toBe(original);
+
+    source.glsl.frag += '\n// edited';
+    source.wgsl.frag += ' edited';
+    expect(getProgramSource('live')).toEqual({ glsl: { frag: MINIMAL_FRAG }, wgsl: { frag: 'wgsl' } });
+    expect(() => register('live', source)).toThrow(ExtensionConflictError);
+    register('live', source, { replace: true });
+    expect(getProgramSource('live')).toEqual(source);
+    expect(getProgramSource('live')).not.toBe(original);
+  });
+
   it('reflects each id once, the latest source replacing the earlier with no conflict', () => {
     const listener = vi.fn();
     const off = programSourceRegistry.subscribe(listener);

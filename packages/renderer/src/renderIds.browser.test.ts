@@ -57,6 +57,20 @@ void main() {
 }
 ` } });
 
+/** Writes its own id: two outputs, so the kit cannot wrap it, and `u_weaselId` declared by hand. Left half only. */
+const OWN_IDS = registerProgram('ids-browser-own-ids', { glsl: { frag: `#version 300 es
+precision highp float;
+in vec2 v_uv;
+uniform highp vec4 u_weaselId;
+layout(location = 0) out vec4 outColor;
+layout(location = 1) out vec4 idOut;
+void main() {
+  if (v_uv.x >= 0.5) discard;
+  outColor = vec4(1.0, 0.0, 1.0, 1.0);
+  idOut = vec4(u_weaselId.rgb, 1.0);
+}
+` } });
+
 describe('renderIds, in a real context', () => {
   it('holds the topmost id at each pixel, and 0 where nothing drew', () => {
     const ids = open().renderIds([
@@ -82,6 +96,13 @@ describe('renderIds, in a real context', () => {
     expect(at(ids, 1, 1)).toBe(0);
     expect(at(ids, 22, 10)).toBe(0);
     expect(at(ids, 35, 10)).toBe(6);
+  });
+
+  it('lets a hand-written shader with two outputs that declares u_weaselId write its own ids', () => {
+    const own: DrawCommand = { kind: 'shader', program: OWN_IDS, uniforms: {}, bounds: { x: 0, y: 0, width: 40, height: 20 } };
+    const ids = open().renderIds([tagged(0x030201, own)]);
+    expect(at(ids, 10, 10)).toBe(0x030201);
+    expect(at(ids, 30, 10)).toBe(0);
   });
 
   it('lets a child carry an id of its own, and 0 claim a pixel for nothing', () => {

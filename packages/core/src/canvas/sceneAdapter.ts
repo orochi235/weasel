@@ -290,8 +290,8 @@ export function sceneToAdapter<TData, TLayer extends string, TPose>(
     ): Node<TData, TLayer, TPose>[] {
       return pasteSceneSnapshot(clipboardEnv, clipboard, offset, ctx);
     },
-    // Constant cascade: the hook re-snapshots the just-created items, so
-    // repeated pastes stack one offset further each time.
+    // Constant cascade: the paste recipe sums one step per paste of a copy,
+    // so repeated pastes land one offset further each time.
     getPasteOffset(): { dx: number; dy: number } {
       return { dx: DUPLICATE_OFFSET, dy: DUPLICATE_OFFSET };
     },

@@ -65,8 +65,8 @@ and wraps each in an insert op.
 | `insertNode(node, index?)` | What an insert op writes through. `index` is the node's place among its siblings. A delete op captures it and its inverse passes it back, so an implementation that drops it restores an undone delete at the top. Omit it only for an unordered store. |
 | `commitInsert(bounds)` | Makes a node from a drag's bounds, or answers `null` to abort. |
 | `snapshotSelection(ids)` | The selection as a `ClipboardSnapshot`. Needed for copy, cut, and clone. |
-| `commitPaste(clipboard, offset, ctx?)` | Makes the pasted nodes, in order. What it returns becomes the clipboard the next paste reads, so each node has to be shaped like an item `snapshotSelection` produces. |
-| `getPasteOffset(clipboard)` | The `{ dx, dy }` a paste is shifted by. |
+| `commitPaste(clipboard, offset, ctx?)` | Makes the pasted nodes, in order. `clipboard` is the copy as it was taken; `offset` is the steps the run of pastes of it has taken, and `ctx.dropPoint`, when present, where it lands instead. |
+| `getPasteOffset(clipboard)` | One step of a run of pastes: the nth paste of a copy is shifted by n of them. |
 
 A `ClipboardSnapshot` is `{ items: unknown[] }`; the kit never looks inside. `PasteCtx` carries an optional
 `dropPoint` and `onOmit`, called once per copied node the paste leaves out with a `PasteOmission`:
@@ -145,8 +145,8 @@ What it answers, where that is not what the document holds:
 - **`hitTestArea` and `hitTestLasso` answer groups as well as marks.**
 - **`commitInsert` makes a node and does not add it.** It returns a mark on `insertLayer` with a minted id
   when the factory names none; the insert op's `insertNode` is the one path into the scene.
-- **`getPasteOffset` is constant:** 12 world units on each axis. Each paste re-snapshots what it made, so
-  repeated pastes step one offset further.
+- **`getPasteOffset` is constant:** 12 world units on each axis. The paste recipe sums one step per paste of a
+  copy, so repeated pastes step one offset further.
 - **`poseTarget`** is the scene's own target for the node, under the adapter's descriptor when the caller
   passes none.
 

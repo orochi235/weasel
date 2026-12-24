@@ -294,6 +294,12 @@ describe('kitWeaselJsonHandler — SVG with embedded weasel metadata', () => {
     expect(matches(stringItem(PLAIN_SVG, 'text/plain'))).toBe(false);
   });
 
+  it('matches a payload whose marker key is written with a JSON escape, as text and embedded in SVG', () => {
+    const escaped = '{"\\u0077easelClipboard":1,"nodes":[]}';
+    expect(matches(stringItem(escaped, 'text/plain'))).toBe(true);
+    expect(matches(stringItem(embedWeaselMetadataInSvg(PLAIN_SVG, escaped), 'text/plain'))).toBe(true);
+  });
+
   it('does NOT match SVG with non-weasel metadata', () => {
     const svg = '<svg xmlns="x"><metadata><rdf:RDF>dc</rdf:RDF></metadata><rect/></svg>';
     expect(matches(stringItem(svg, 'text/plain'))).toBe(false);

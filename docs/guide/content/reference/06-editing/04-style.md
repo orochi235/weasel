@@ -174,15 +174,19 @@ spelling by `toolOptionPaint`: a solid becomes six hex digits with any alpha mov
 | `setFocusedAlpha(alpha01)` | Sets the focused paint's alpha. None stays None. |
 | `swap()` | Exchanges fill and stroke; returns the new pair. |
 | `swapFocus()` | Focuses the other slot. |
-| `toggleNone(slot, restore?)` | A painted slot becomes None and its paint is remembered. A None slot becomes `restore`, else the remembered paint, else its default. Returns the paint set. |
+| `toggleNone(slot, restore?)` | A painted slot becomes None and its paint is remembered, until anything else writes the slot. A None slot becomes `restore`, else the remembered paint, else its default. Returns the paint set. |
 | `toggleFocusedNone(restore?)` | `toggleNone` on the focused slot; returns `{ slot, paint }`. |
 | `reset(to?)` | Sets each slot `to` names, and each it omits to its default. Returns the pair. |
+| `seed()` | Writes the starting paints into each slot `values` holds none of. `createActivePaints` does it when made unless `seed: false`. |
 
 ### In React { .react }
 
 `<ActivePaintsProvider>` shares one `ActivePaints` with everything below it. Its props are `paints` (use this
 one; default, one built from the rest), `values`, `initialFill`, `initialStroke`, `initialFocus`, `defaults`, and
-`children`; the rest map to `createActivePaints`' options. A new value for any of them builds a new store.
+`children`; the rest map to `createActivePaints`' options. Only a new `paints` or `values` builds a new store.
+The three `initial…` props are read once, on mount; `defaults` is read each time a reset or the none toggle uses
+it. The provider writes its starting paints into `values` once it commits (`seed: false`, then `seed()` in a layout
+effect), so a render React throws away writes nothing.
 
 `useActivePaints()` answers `ActivePaintsValue`, the store's methods spread with its current state, and
 re-renders on every change. It throws outside a provider.

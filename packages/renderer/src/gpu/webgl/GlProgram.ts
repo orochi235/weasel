@@ -7,6 +7,7 @@ import { uniformWriteLength } from '../uniformTypes';
  */
 import { ShaderCompileError, POSITION_ATTRIBUTE_LOCATION } from '../../shaders/ShaderProgram';
 import { ID_MAP_UNIFORM, ID_UNIFORM, withIdOutput } from '../../shaders/idOutput';
+import { glKitUniforms } from '../../shaders/kitUniforms';
 import { withKitColor } from '../../shaders/kitColor';
 import type {
   GpuProgram, GpuProgramOptions, GpuTexture, GpuUniformArray, GpuUniformData, GpuUniformType,
@@ -63,7 +64,8 @@ export class GlProgram implements GpuProgram {
   ) {
     const gl = host.gl;
     this.reflectUniforms = options.reflectUniforms ?? false;
-    if (options.kitColor) fragSrc = withKitColor(fragSrc);
+    const color = options.kitColor ? withKitColor(vertSrc, fragSrc) : null;
+    if (color) fragSrc = color.frag;
     const rewritten = options.ids === false ? null : withIdOutput(vertSrc, fragSrc);
     if (rewritten) ({ vert: vertSrc, frag: fragSrc } = rewritten);
     const vs = this.compile(gl.VERTEX_SHADER, vertSrc);
@@ -87,7 +89,10 @@ export class GlProgram implements GpuProgram {
     gl.linkProgram(program);
     this.handle = program;
     this.stages = [vs, fs];
-    this.lookupUniforms([ID_UNIFORM, ID_MAP_UNIFORM]);
+    const injected = new Map([...(color?.uniforms ?? []), ...(rewritten?.uniforms ?? [])]);
+    glKitUniforms.set(this, injected);
+    // The plain id names too: a shader declaring them itself writes its own ids, and `kitUniform` falls back to them.
+    this.lookupUniforms([...new Set([ID_UNIFORM, ID_MAP_UNIFORM, ...injected.values()])]);
     // Unflushed, the compile waits in the client until the next call that syncs, usually the first draw.
     if (host.completionStatus === null) this.settle();
     else gl.flush();

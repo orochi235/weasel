@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { idChannels, idOfTexel, withIdOutput, checkPickId, MAX_PICK_ID } from './idOutput';
 import { FRAG_SRC, VERT_SRC } from './pathFill';
+import { withKitColor } from './kitColor';
 import { CUSTOM_VERT_SRC } from './customPrelude';
 
 const FRAG = `#version 300 es
@@ -71,6 +72,44 @@ void main() {`);
     expect(out.frag).toContain('void weasel_main1() {');
     expect(out.frag).toContain('layout(location = 1) out highp vec4 weasel_idOut1;');
     expect(out.frag).toMatch(/void main\(\) \{\n {2}weasel_main1\(\);\n {2}weasel_idOut1 = /);
+  });
+
+  it('preserves CRLF and spliced comments while wrapping only active definitions', () => {
+    const source = [
+      '#version 300 es', 'precision highp float;', '#define SLOT (2 - 2)',
+      '// The next line is still a comment \\', 'out vec4 hidden;',
+      '#if __VERSION__ < 300', 'void main();', 'out vec4 inactive;',
+      '#elif defined(GL_ES)', 'layout(location = SLOT)', 'out vec4 fragColor;',
+      'void main(void);', 'void', 'main()', '{ fragColor = vec4(1.0); }',
+      '#else', 'void main() {}', '#endif', '',
+    ].join('\r\n');
+    const expected = source.replace('void main(void);', 'void weasel_main(void);')
+      .replace('main()\r\n{', 'weasel_main()\r\n{');
+    expect(withIdOutput(CUSTOM_VERT_SRC, source)?.frag.startsWith(expected)).toBe(true);
+  });
+
+  it('recognizes declarations after a lone CR and preserves multiline output qualifiers', () => {
+    const source = FRAG.replace('out vec4', '// comment\rout\rvec4').replaceAll('\n', '\r');
+    const expected = source.replace('out\rvec4', 'layout(location = 0) out\rvec4')
+      .replace('void main()', 'void weasel_main()');
+    expect(withIdOutput(CUSTOM_VERT_SRC, source)?.frag.startsWith(expected)).toBe(true);
+  });
+
+  it('leaves entry points gated by an unknown extension alone', () => {
+    const source = FRAG.replace('void main()', '#ifdef GL_UNKNOWN_extension\nvoid main()') + '\n#endif';
+    expect(withIdOutput(CUSTOM_VERT_SRC, source)).toBeNull();
+  });
+
+  it('allocates kit uniforms across both stages and ignores similar names', () => {
+    const vert = CUSTOM_VERT_SRC.replace('void main', 'uniform float u_weaselId; uniform vec2 weasel_fade; void main');
+    const frag = FRAG.replace('void main() {', 'uniform float weasel_colorBias; void main() { float u_weaselIdPreview = 1.0;');
+    const color = withKitColor(vert, frag)!;
+    expect(color.uniforms.get('weasel_fade')).toBe('weasel_fade1');
+    expect(color.uniforms.get('weasel_colorBias')).toBe('weasel_colorBias1');
+    expect(withIdOutput(vert, color.frag)?.uniforms.get('u_weaselId')).toBe('u_weaselId1');
+    expect(withIdOutput(CUSTOM_VERT_SRC, frag)?.uniforms.get('u_weaselId')).toBe('u_weaselId');
+    expect(withKitColor(CUSTOM_VERT_SRC, frag.replace('u_weaselIdPreview', 'weasel_fadePreview'))?.uniforms.get('weasel_fade'))
+      .toBe('weasel_fade');
   });
 
   it('leaves a shader alone that declares outputs of its own beyond one color', () => {

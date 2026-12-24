@@ -53,6 +53,32 @@ function solidBitmap(r: number, g: number, b: number): Promise<ImageBitmap> {
   return createImageBitmap(new ImageData(new Uint8ClampedArray([r, g, b, 255]), 1, 1));
 }
 
+it('links a conditional GLSL entry point with explicit precision and keeps user uniforms separate', () => {
+  const { gl, renderer } = setup();
+  const source = `#version 300 es
+#define COLOR_SLOT 0
+layout(location = COLOR_SLOT) out highp vec4 outColor;
+uniform highp float weasel_fade, weasel_colorDelta, weasel_colorBias, u_weaselId, u_weaselIdMap;
+#if __VERSION__ < 300
+void main() {}
+#else
+void main(void);
+void main() {
+  outColor = vec4(weasel_fade + weasel_colorDelta, weasel_colorBias + u_weaselId, u_weaselIdMap, 1.0);
+}
+#endif
+`;
+  try {
+    renderer.registerProgram(registerProgram('browser-kit-names', { glsl: { frag: source } }));
+    const pixels = draw(renderer, gl, 'browser-kit-names', {
+      weasel_fade: 0.5, weasel_colorDelta: 0.5, weasel_colorBias: 0.25, u_weaselId: 0.75, u_weaselIdMap: 1,
+    });
+    expect(pixels).toEqual(Array.from({ length: W }, () => [255, 255, 255, 255]));
+  } finally {
+    renderer.dispose();
+  }
+});
+
 describe('array uniforms in a real context', () => {
   it('fills every slot of a vec4 array from one flat Float32Array', () => {
     const { gl, renderer } = setup();
