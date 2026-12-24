@@ -69,6 +69,9 @@ const isChord = (e: KeyboardEvent): boolean =>
   || (e.altKey && !MODIFIER_CODES.alt.includes(e.code))
   || (e.metaKey && !MODIFIER_CODES.meta.includes(e.code));
 
+const sameModifiers = (a: ModifierState, b: ModifierState): boolean =>
+  a.shift === b.shift && a.ctrl === b.ctrl && a.alt === b.alt && a.meta === b.meta;
+
 /** Which presses of the `owned` codes an attachment keeps from the browser. */
 function createClaims(owned: ReadonlySet<string>) {
   /** Codes whose press was prevented, until their keyup. */
@@ -150,9 +153,7 @@ export function createKeyState(): KeyState {
     },
     codes: () => codeSet,
     modifiers: () => {
-      if (held.shift !== mods.shift || held.ctrl !== mods.ctrl || held.alt !== mods.alt || held.meta !== mods.meta) {
-        held = { ...mods };
-      }
+      if (!sameModifiers(held, mods)) held = { ...mods };
       return held;
     },
     subscribe: listeners.subscribe,
