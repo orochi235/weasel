@@ -306,6 +306,29 @@ describe('usePrefsStore', () => {
     expect(seen.live).toBe(0);
   });
 
+  it('reads another store\'s write at once, even inside that store\'s own subscriber', async () => {
+    const MODE = { kind: 'enum', name: 'Mode', description: '', default: 'a', options: [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }] } as const;
+    const ONE = { name: 'One', children: { mode: MODE } } as const satisfies PrefGroup;
+    const TWO = { name: 'Two', children: { mode: MODE, gap: { kind: 'number', name: 'Gap', description: '', default: 1, scopes: [{ selector: 'mode' }] } } } as const satisfies PrefGroup;
+    const { storage } = counted();
+    const a = renderHook(() => usePrefsStore(ONE, { storage, prefix: 'p.' }));
+    const b = renderHook(() => usePrefsStore(TWO, { storage, prefix: 'p.' }));
+    const two = b.result.current;
+    act(() => two.set('gap', 7, { at: { mode: 'b' } }));
+    expect(two.get('gap')).toBe(1);
+    expect(two.stored()).not.toHaveProperty('mode');
+    const seen: unknown[] = [];
+    const heard: unknown[] = [];
+    a.result.current.subscribe(() => seen.push(two.get('mode'), two.get('gap'), two.values(), two.stored().mode));
+    two.subscribe((changes) => heard.push(...changes.map((c) => [c.path, c.value])));
+    act(() => a.result.current.set('mode', 'b'));
+    expect(seen).toEqual(['b', 7, { mode: 'b', gap: 7 }, 'b']);
+    expect(heard).toEqual([['mode', 'b'], ['gap', 7]]);
+    a.unmount();
+    b.unmount();
+    await settle();
+  });
+
   it('answers for storage, not for its own copy, once a component closes the store', async () => {
     const settled = async (promise: Promise<void>) => {
       let done = false;

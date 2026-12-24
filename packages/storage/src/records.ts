@@ -69,6 +69,9 @@ export interface RecordCache {
 
 /** The parts of a cache only its opener uses. */
 export interface OwnedRecordCache extends RecordCache {
+  /** Changes whenever a record held here does, by any writer or `seed`, and before any listener hears of it. No two
+   *  caches holding records share one, so what was read from a cache is current while this is the same. */
+  readonly revision: number;
   /** Hold these records without writing them back. */
   seed(entries: Iterable<[string, unknown]>): void;
   /** Hear another writer's changes this cache did not take, because its own
@@ -121,7 +124,7 @@ function buildCache(
   const { storage, prefix } = options;
   const retryMs = options.retryMs ?? 1000;
   const retryMaxMs = options.retryMaxMs ?? 30_000;
-  const values = new Map<string, unknown>();
+  const values = new HeldRecords();
   const held = heldValues(values);
   if (options.initial) held.seed(options.initial);
   const changed = createEmitter<[RecordChange[]]>();
@@ -212,6 +215,9 @@ function buildCache(
 
   const cache: OwnedRecordCache = {
     prefix,
+    get revision() {
+      return values.revision;
+    },
     get writable() {
       return !closing.began() && writable();
     },
@@ -261,6 +267,23 @@ function createClosing(shut: () => Promise<boolean>): { began(): boolean; close(
       return closed;
     },
   };
+}
+
+let revisions = 0;
+
+/** A cache's records, whose `revision` moves with every write to them, whoever makes it. */
+class HeldRecords extends Map<string, unknown> {
+  revision = 0;
+
+  override set(name: string, value: unknown): this {
+    this.revision = ++revisions;
+    return super.set(name, value);
+  }
+
+  override delete(name: string): boolean {
+    this.revision = ++revisions;
+    return super.delete(name);
+  }
 }
 
 /** The members of a cache that read and seed the values it holds in memory. */

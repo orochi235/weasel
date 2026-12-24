@@ -192,20 +192,16 @@ export function createPrefsStore<S extends PrefGroup>(
   const leaves = new Map([...prefLeaves(schema)].filter(([, leaf]) => prefHoldsValue(leaf)));
   warnOfSchema(schema, leaves);
   const source: SnapshotSource = { leaves, cache: records, selectors: prefSelectors(leaves), readSelectors: prefReadSelectors(leaves), admitted: admittedSelectors(schema), validators, blends };
-  const { current, peek, drop } = createSnapshots(source);
+  const { current, advance } = createSnapshots(source);
 
-  let storedTree: Record<string, unknown> | null = null;
+  let stored: { tree: Record<string, unknown>; revision: number } | null = null;
 
   const telling = createTeller((path) => current().byPath.get(path));
   const stopCache = cache.subscribe((changes) => {
     const records = changes.filter((c) => c.name !== VERSION_RECORD);
     if (records.length === 0) return;
-    storedTree = null;
-    const mine = records.filter((c) => leaves.has(c.name));
-    const before = peek();
-    if (mine.length > 0) drop();
-    const now = current();
-    telling.changed(reachedOrigins(mine, before, now));
+    const { before, now } = advance();
+    telling.changed(reachedOrigins(records.filter((c) => leaves.has(c.name)), before, now));
   });
 
   let closed = false;
@@ -263,7 +259,10 @@ export function createPrefsStore<S extends PrefGroup>(
     isSet: (path) => (leaves.has(path) ? !current().unset.has(path) : cache.has(path)),
     values: (read) => (read?.at ? valuesAt(source, current(), read.at) : current().tree),
     unset: () => current().unset,
-    stored: () => (storedTree ??= storedRecords(cache)),
+    stored: () => {
+      if (stored?.revision !== cache.revision) stored = { tree: storedRecords(cache), revision: cache.revision };
+      return stored.tree;
+    },
     subscribe: telling.subscribe,
     get writable() {
       return !closed && cache.writable;
@@ -282,23 +281,12 @@ export function createPrefsStore<S extends PrefGroup>(
       closed = true;
       stopCache();
       telling.close();
-      cache = detachedCache(persistent, () => {
-        storedTree = null;
-        drop();
-      });
+      cache = persistent.detached();
       closing = persistent.close();
       onClose?.();
       return closing;
     },
   };
-}
-
-function detachedCache(persistent: OwnedRecordCache, invalidate: () => void): OwnedRecordCache {
-  const cache = persistent.detached();
-  // A closed cache still holds local writes. Keep those reads fresh without sharing them.
-  cache.subscribe(invalidate);
-  invalidate();
-  return cache;
 }
 
 function readValue(
@@ -323,13 +311,13 @@ function readValue(
 
 function reachedOrigins(
   changes: readonly { name: string; origin: PrefChange['origin'] }[],
-  before: Snapshot | null,
+  before: Snapshot,
   now: Snapshot,
 ): Map<string, PrefChange['origin']> {
   const origins = new Map(changes.map((c) => [c.name, c.origin]));
   // A selector holding a scope by another changes whatever it splits too, so follow each path a change reaches.
   const reach = (name: string, origin: PrefChange['origin']): void => {
-    for (const path of [...(before?.splitUnder.get(name) ?? []), ...(now.splitUnder.get(name) ?? [])]) {
+    for (const path of [...(before.splitUnder.get(name) ?? []), ...(now.splitUnder.get(name) ?? [])]) {
       if (origins.has(path)) continue;
       origins.set(path, origin);
       reach(path, origin);
