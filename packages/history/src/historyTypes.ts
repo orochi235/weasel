@@ -145,6 +145,11 @@ export interface History {
    *  superseded version as an alternate future. The id a branch goes by is its first entry's, so that evicts it whole.
    *  Neither stack changes, and the redo stack is not a kept branch; no-op when no kept branch holds `id`. Optional, so a history that never branches need not answer. */
   dropBranch?(id: number): void;
+  /** The id of every entry the history holds: on the undo stack, on the redo stack, and in each kept branch, one
+   *  forking from another included. An entry `serialize` leaves out is among them. For a caller keeping something
+   *  beside each entry, which may let go of an id once it is not here. Optional, so a history that never branches
+   *  need not answer: `entries()` is then all it holds. */
+  heldEntryIds?(): ReadonlySet<number>;
   /** Make the branch `id` the redo future, keeping the one it replaces. Applies
    *  nothing — both start from where the history stands. Throws when no branch
    *  of that id forks from the current entry. */

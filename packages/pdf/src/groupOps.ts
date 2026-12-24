@@ -10,17 +10,16 @@ import {
   type ShaderDrawCommand,
   type TextDrawCommand,
 } from '@weasel-js/renderer';
-import { composeMatrix, foldPixels } from './color';
+import { composeMatrix, splitFade } from './color';
 import { ContentStream } from './content';
-import { type DrawState, type PageCtx, pageFlip, pageThrough, skip, writeCommands } from './drawCommands';
-import { fitsPixels, writeRaster } from './images';
+import { type DrawState, fromFrame, type PageCtx, pageFlip, skip, writeCommands } from './drawCommands';
+import { fitsPixels, RASTER_SCALE, writeRaster } from './images';
+import { num } from './num';
 import { name } from './objects';
 import { fillPathOps } from './pathOps';
+import { drop, pageThrough } from './replay';
 import { PageResources } from './resources';
 import type { RasterPixels } from './writePdf';
-
-/** Rasters are made at twice the page's point scale. */
-const RASTER_SCALE = 2;
 
 /** The renderer clips through the fill mesh, so a clip covers what a fill of its path would. */
 function setClip(ctx: PageCtx, clip: NonNullable<GroupDrawCommand['clip']>): void {
@@ -34,9 +33,9 @@ function compositeName(op: NonNullable<GroupDrawCommand['composite']>): string {
 
 /**
  * Hands `commands` (already in the page's frame) to the raster hook and draws what comes back over `box`.
- * The pixels are folded through `state`'s color matrix and drawn at its alpha. `unhooked` is the skip
- * reported when there is no hook. `paper` paints the box white first, for a raster that replaces
- * what was drawn there rather than joining it.
+ * `unhooked` is the skip reported when there is no hook. `paper` paints the box white first, for a raster
+ * that replaces what was drawn there rather than joining it. Answers whether the stream holds all there is to
+ * draw: one that does not has said so.
  */
 async function drawRaster(
   ctx: PageCtx,
@@ -46,19 +45,23 @@ async function drawRaster(
   reason: string,
   unhooked = reason,
   paper = false,
-): Promise<void> {
+): Promise<boolean> {
+  const lost = (detail: string) => {
+    skip(ctx, detail);
+    return false;
+  };
   const hook = ctx.opts.rasterize;
-  if (!hook) return skip(ctx, unhooked);
-  if (box.width <= 0 || box.height <= 0) return;
+  if (!hook) return lost(unhooked);
+  // Only a leaf's own frame has no inverse, and nothing in one covers any area.
+  const inverse = mat3.invert(state.frame);
+  if (!inverse || box.width <= 0 || box.height <= 0) return true;
   let px: RasterPixels;
   try {
     px = await hook(commands, box, RASTER_SCALE, ctx.view);
   } catch (err) {
-    return skip(ctx, `${reason} raster failed: ${err instanceof Error ? err.message : String(err)}`);
+    return lost(`${reason} raster failed: ${err instanceof Error ? err.message : String(err)}`);
   }
-  if (!fitsPixels(px)) return skip(ctx, `${reason} raster has the wrong number of pixels`);
-  const inverse = mat3.invert(state.transform);
-  if (!inverse) return;
+  if (!fitsPixels(px)) return lost(`${reason} raster has the wrong number of pixels`);
   const { out } = ctx;
   out.op('q');
   out.op('cm', ...mat3.toAffine(inverse));
@@ -67,55 +70,46 @@ async function drawRaster(
     out.op('re', box.x, box.y, box.width, box.height);
     out.op('f');
   }
-  writeRaster(ctx, { ...px, data: foldPixels(px.data, state) }, box, state.alpha);
+  writeRaster(ctx, px, box);
   out.op('Q');
+  return true;
 }
 
-/** A shader command's bounds are screen space, which is the page's frame here. */
-export function writeShader(ctx: PageCtx, cmd: ShaderDrawCommand, state: DrawState): Promise<void> {
-  const { x, y, width: w, height: h } = cmd.bounds;
-  const x0 = Math.max(0, Math.floor(x));
-  const y0 = Math.max(0, Math.floor(y));
-  const x1 = Math.min(ctx.width, Math.ceil(x + w));
-  const y1 = Math.min(ctx.height, Math.ceil(y + h));
-  return drawRaster(ctx, [cmd], { x: x0, y: y0, width: x1 - x0, height: y1 - y0 }, state, 'shader');
+/**
+ * `cmd` as it stands under every group around it, for the renderer to draw: it alone knows where in the
+ * drawing their transform, alpha, and color matrix apply. The stream has already set their clips.
+ */
+function underGroups(cmd: DrawCommand, state: DrawState): GroupDrawCommand {
+  const { transform, alpha, colorMatrix } = state;
+  // Checked here, as nothing of a raster's commands is written as a number.
+  for (const n of [...transform, alpha, ...(colorMatrix ?? [])]) num(n);
+  return { kind: 'group', transform, alpha, ...(colorMatrix ? { colorMatrix } : {}), children: [cmd] };
 }
 
-/** A fill in a paint kind only the renderer can draw, rasterized on its own in the page's frame. */
-export function rasterFill(ctx: PageCtx, cmd: PathDrawCommand, state: DrawState, kind: string): Promise<void> {
-  const wrapper: GroupDrawCommand = {
-    kind: 'group',
-    transform: state.transform,
-    children: [{ ...cmd, stroke: undefined }],
-  };
-  const box = commandsBounds([wrapper], mat3.identity(), ctx);
-  return drawRaster(ctx, [wrapper], box, state, `paint kind ${kind}`, `paint kind ${kind} needs a raster`);
+/** Draws `cmd` through the raster hook, over all it can paint. Answers whether it did. */
+export function rasterCommand(ctx: PageCtx, cmd: DrawCommand, state: DrawState, reason: string, unhooked = reason): Promise<boolean> {
+  const whole = underGroups(cmd, state);
+  return drawRaster(ctx, [whole], commandsBounds([whole], mat3.identity(), ctx, RASTER_SCALE), state, reason, unhooked);
 }
 
-/** A text command, drawn by the renderer in the page's frame and placed as an image: cut to `clip`, in the
- *  command's own frame, when one is given. */
-export function rasterText(ctx: PageCtx, cmd: TextDrawCommand, clip: Path | undefined, state: DrawState): Promise<void> {
-  const wrapper: GroupDrawCommand = { kind: 'group', transform: state.transform, ...(clip ? { clip } : {}), children: [cmd] };
-  const box = commandsBounds([wrapper], mat3.identity(), ctx, RASTER_SCALE);
-  return drawRaster(ctx, [wrapper], box, state, 'text');
+export async function writeShader(ctx: PageCtx, cmd: ShaderDrawCommand, state: DrawState): Promise<void> {
+  if (!await rasterCommand(ctx, cmd, state, 'shader')) drop(ctx);
 }
 
-/** `cmd`'s drawing, without its alpha, color matrix or composite, moved into the page's frame. */
-function inPageFrame(cmd: GroupDrawCommand, state: DrawState): GroupDrawCommand {
-  const full = cmd.transform ? mat3.multiply(Float64Array.from(state.transform), cmd.transform) : state.transform;
-  return { kind: 'group', transform: full, clip: cmd.clip, effects: cmd.effects, children: cmd.children };
+/** A fill only the renderer can draw, rasterized on its own. */
+export function rasterFill(ctx: PageCtx, cmd: PathDrawCommand, state: DrawState, reason: string): Promise<boolean> {
+  return rasterCommand(ctx, { ...cmd, stroke: undefined }, state, reason, `${reason} needs a raster`);
 }
 
-/** The group's own frame is dropped from the state: its alpha and color matrix apply to the finished raster. */
+/** A text command, drawn by the renderer and placed as an image: cut to `clip`, in the command's own frame,
+ *  when one is given. */
+export function rasterText(ctx: PageCtx, cmd: TextDrawCommand, clip: Path | undefined, state: DrawState): Promise<boolean> {
+  return rasterCommand(ctx, clip ? { kind: 'group', clip, children: [cmd] } : cmd, state, 'text');
+}
+
+/** A group, drawn whole by the renderer. */
 async function rasterGroup(ctx: PageCtx, cmd: GroupDrawCommand, state: DrawState, reason: string): Promise<void> {
-  const wrapper = inPageFrame(cmd, state);
-  const box = commandsBounds([wrapper], mat3.identity(), ctx, RASTER_SCALE);
-  const grouped: DrawState = {
-    transform: state.transform,
-    alpha: state.alpha * (cmd.alpha ?? 1),
-    colorMatrix: composeMatrix(state.colorMatrix, cmd.colorMatrix),
-  };
-  await drawRaster(ctx, [wrapper], box, grouped, reason);
+  if (!await rasterCommand(ctx, cmd, state, reason)) drop(ctx);
 }
 
 /**
@@ -123,14 +117,13 @@ async function rasterGroup(ctx: PageCtx, cmd: GroupDrawCommand, state: DrawState
  * what it changes: the group's bounds, or the whole page for an operator that clears what the group
  * leaves empty. The page so far is under every enclosing group, so the raster is placed as it comes.
  */
-function compositeGroup(ctx: PageCtx, cmd: GroupDrawCommand, state: DrawState): Promise<void> {
+async function compositeGroup(ctx: PageCtx, cmd: GroupDrawCommand, state: DrawState): Promise<void> {
   const composite = cmd.composite!;
   const box = leavesUncovered(composite)
-    ? commandsBounds([inPageFrame(cmd, state)], mat3.identity(), ctx, RASTER_SCALE)
+    ? commandsBounds([underGroups(cmd, state)], mat3.identity(), ctx, RASTER_SCALE)
     : { x: 0, y: 0, width: ctx.width, height: ctx.height };
   const reason = `composite ${compositeName(composite)}`;
-  const placed: DrawState = { transform: state.transform, alpha: 1, colorMatrix: null };
-  return drawRaster(ctx, pageThrough(ctx.trail, ctx.dropped), box, placed, reason, reason, true);
+  if (!await drawRaster(ctx, pageThrough(ctx.trail, ctx.dropped), box, state, reason, reason, true)) drop(ctx);
 }
 
 /**
@@ -138,13 +131,12 @@ function compositeGroup(ctx: PageCtx, cmd: GroupDrawCommand, state: DrawState): 
  * drawn from the page's default space, which is what a tiling pattern's matrix inside it is relative to.
  */
 async function isolatedGroup(ctx: PageCtx, cmd: GroupDrawCommand, state: DrawState, inner: DrawState): Promise<void> {
-  if (cmd.colorMatrix?.[19]) skip(ctx, 'group color matrix alpha offset is not drawn');
   const flip = pageFlip(ctx);
-  const toPage = mat3.multiply(flip, Float64Array.from(state.transform));
+  const toPage = mat3.multiply(flip, state.frame);
   const fromPage = mat3.invert(toPage);
   if (!fromPage) return;
   const sub: PageCtx = { ...ctx, out: new ContentStream(), resources: new PageResources() };
-  sub.out.op('cm', ...mat3.toAffine(mat3.multiply(flip, Float64Array.from(inner.transform))));
+  sub.out.op('cm', ...mat3.toAffine(mat3.multiply(flip, inner.frame)));
   if (cmd.clip) setClip(sub, cmd.clip);
   await writeCommands(sub, cmd.children, { ...inner, alpha: 1 }, cmd);
 
@@ -168,7 +160,20 @@ async function isolatedGroup(ctx: PageCtx, cmd: GroupDrawCommand, state: DrawSta
   out.op('Q');
 }
 
+/** `cmd`'s children's state. */
+function stateInside(cmd: GroupDrawCommand, state: DrawState): DrawState {
+  const transform = cmd.transform ? mat3.multiply(state.transform, cmd.transform) : state.transform;
+  return {
+    transform,
+    frame: cmd.transform && mat3.invert(transform) ? transform : state.frame,
+    alpha: state.alpha * (cmd.alpha ?? 1),
+    colorMatrix: composeMatrix(state.colorMatrix, cmd.colorMatrix),
+  };
+}
+
 export async function writeGroup(ctx: PageCtx, cmd: GroupDrawCommand, state: DrawState): Promise<void> {
+  // Not every way a group is drawn writes these as numbers.
+  for (const n of [...(cmd.transform ?? []), cmd.alpha ?? 1, ...(cmd.colorMatrix ?? [])]) num(n);
   const hooked = ctx.opts.rasterize !== undefined;
   if (cmd.composite && isOwnComposite(cmd.composite)) {
     if (hooked) return compositeGroup(ctx, cmd, state);
@@ -177,16 +182,24 @@ export async function writeGroup(ctx: PageCtx, cmd: GroupDrawCommand, state: Dra
   if (cmd.effects?.length) return rasterGroup(ctx, cmd, state, 'effects');
   // A form has no paper to put a raster on, so the whole isolated surface is drawn by the renderer.
   if (cmd.isolate && hooked && readsBackdrop(cmd.children)) return rasterGroup(ctx, cmd, state, 'composite');
-  const m = cmd.transform;
-  const inner: DrawState = {
-    transform: m ? mat3.multiply(Float64Array.from(state.transform), m) : state.transform,
-    alpha: state.alpha * (cmd.alpha ?? 1),
-    colorMatrix: composeMatrix(state.colorMatrix, cmd.colorMatrix),
-  };
+  const inner = stateInside(cmd, state);
+  if (cmd.isolate) {
+    // The renderer puts the finished surface through the matrix, and a form can only fade its own.
+    const fade = splitFade(inner.colorMatrix);
+    if (fade) {
+      inner.colorMatrix = fade.colorMatrix;
+      inner.alpha *= fade.alpha;
+    } else if (hooked) return rasterGroup(ctx, cmd, state, 'color matrix');
+    else skip(ctx, 'isolated group color matrix applied to its children, not to what they draw together');
+  }
+  // A clip flattened to no area leaves nothing to draw.
+  if (cmd.clip && !mat3.invert(inner.transform)) return;
   if (cmd.isolate) return isolatedGroup(ctx, cmd, state, inner);
   const { out } = ctx;
   out.op('q');
-  if (m) out.op('cm', ...mat3.toAffine(m));
+  if (inner.frame !== state.frame) {
+    out.op('cm', ...mat3.toAffine(state.frame === state.transform ? cmd.transform! : fromFrame(state, inner.frame)));
+  }
   if (cmd.clip) setClip(ctx, cmd.clip);
   await writeCommands(ctx, cmd.children, inner, cmd);
   out.op('Q');

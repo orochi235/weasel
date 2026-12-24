@@ -341,6 +341,19 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 
 ## Selection, actions & UI panels
 
+- **(P1) [maintainer] prefs: grouped scopes that inherit, as skulkr has them** (2026-12-24). A scoped pref has one
+  shared value and one per option, and nothing between: options can't be grouped, so a value can't be set for a group
+  and followed by what is under it. skulkr has both halves by hand: its tiers resolve by the longest covering id prefix
+  (`src/tiers.mjs`: a shorter prefix's rule is inherited, a member overrides it, and `cascade` clears the overrides
+  below), and its Agents and Gates prefs tabs (`dashboard/src/audits/GatesTab.tsx`) switch the whole form between all
+  repositories and one. Wanted in `prefs-schema` and `prefs`: a selector whose options have parents, read from the
+  nearest ancestor that has a value; which ancestor a value came from; and clearing one option's value so it follows
+  its parent again (`store.reset` takes only a path). Wanted in ui's `PrefsForm`: a scope switch over the whole form,
+  inherited rows marked apart from overridden ones with what the parent says and a "follow again" button, and at a
+  parent, which children differ. `SplitRow` and the `auto` rows' `inheritHint` are the pieces to build on. Closes when
+  a pref resolves through at least three levels in the store, and a form with skulkr's Gates tab's behavior is built
+  from `PrefsForm` with no inheritance code of its own.
+
 - **(P2) [maintainer] Design the UI and schema for a job queue** (2026-12-10). Long-running work (exports,
   renders, imports, batch ops) has no shared way to queue, report progress, cancel or retry. The logic
   presumably becomes a new package with no React in it (job record, states, progress, cancel, persistence

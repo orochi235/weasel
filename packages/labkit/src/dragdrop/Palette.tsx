@@ -4,6 +4,7 @@ import type { PaletteItem } from '../instrument/types';
 /** Props for `Palette`. `onDragStart` and `onPlace` are usually `useDragDrop`'s `startDrag` and `place`. */
 export interface PaletteProps {
   items: PaletteItem[];
+  /** Called on a primary-button press of an item, and on no other. */
   onDragStart: (item: PaletteItem, e: ReactPointerEvent) => void;
   /** Places an item without a drag, when its button is pressed from the keyboard. */
   onPlace?: (item: PaletteItem) => void;
@@ -20,9 +21,10 @@ export function Palette({ items, onDragStart, onPlace, className }: PaletteProps
           key={item.id}
           className="lk-palette__item"
           onPointerDown={(e) => {
-            // Canceling the press keeps the browser's own drag and text selection out, and its focus too, so focus
-            // is moved here by hand: Enter then places the item clicked, not the control focused before.
+            // Canceling the press keeps the browser's own drag and text selection out, and its focus too, so a
+            // primary press moves focus by hand: Enter then places the item clicked, not the control focused before.
             e.preventDefault();
+            if (e.button !== 0) return;
             e.currentTarget.focus({ preventScroll: true });
             onDragStart(item, e);
           }}

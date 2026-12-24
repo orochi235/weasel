@@ -1,6 +1,6 @@
 import { statSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { posix, resolve } from 'node:path';
+import { isAbsolute, posix, relative, resolve, sep } from 'node:path';
 import type { Connect, Plugin, ResolvedConfig } from 'vite';
 
 /** What {@link pageUrlFor} reads off a request. */
@@ -19,11 +19,18 @@ export interface PageSite {
   isFile: (path: string) => boolean;
 }
 
+/** Whether an `Accept` header names HTML at a quality above zero, which refuses it. A wildcard does not count: a
+ *  module request sends one. */
+const takesHtml = (accept: string): boolean =>
+  accept.split(',').some((range) => {
+    const [type, ...params] = range.split(';').map((part) => part.trim().toLowerCase());
+    return type === 'text/html' && !params.some((param) => /^q\s*=\s*0(\.0*)?$/.test(param));
+  });
+
 const isDocumentRequest = (req: PageRequest): boolean => {
   if (req.method !== 'GET') return false;
   if (req.headers['sec-fetch-dest'] === 'document') return true;
-  const accept = req.headers.accept;
-  return (Array.isArray(accept) ? accept.join(',') : (accept ?? '')).includes('text/html');
+  return takesHtml(req.headers.accept ?? '');
 };
 
 /** The URL a document request for a page's clean path is served from: its
@@ -44,11 +51,16 @@ export function pageUrlFor(req: PageRequest, site: PageSite): string | undefined
     return undefined;
   }
   if (rel === '' || rel.includes('\0') || posix.extname(rel) === '.html') return undefined;
-  const clean = posix.normalize(rel);
-  if (clean.startsWith('..') || posix.isAbsolute(clean)) return undefined;
-  if (site.isFile(resolve(site.dir, clean))) return undefined;
-  return site.isFile(resolve(site.dir, `${clean}.html`)) ? `${path}.html${query}` : undefined;
+  const file = resolve(site.dir, rel);
+  if (posix.isAbsolute(rel) || !isInside(site.dir, file) || site.isFile(file)) return undefined;
+  return site.isFile(`${file}.html`) ? `${path}.html${query}` : undefined;
 }
+
+/** Whether `file` is under `dir`. A name that only begins with two dots, as `..report` does, is. */
+const isInside = (dir: string, file: string): boolean => {
+  const rel = relative(dir, file);
+  return rel !== '' && rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
+};
 
 const isFile = (path: string): boolean => {
   try {

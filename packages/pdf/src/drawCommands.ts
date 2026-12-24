@@ -1,14 +1,17 @@
 import { type GlMat3, mat3, type Path } from '@weasel-js/geom';
 import { type CommandPaint, isGradientPaint, isSolidPaint } from '@weasel-js/paint';
-import type { DrawCommand, GroupDrawCommand, PathDrawCommand } from '@weasel-js/renderer';
+import type { DrawCommand, GroupDrawCommand, ImageDrawCommand, PathDrawCommand, SpritesDrawCommand } from '@weasel-js/renderer';
 import { solidColor } from './color';
 import type { ContentStream } from './content';
 import type { DocumentFonts } from './fonts/embedFont';
-import { rasterFill, writeGroup, writeShader } from './groupOps';
-import { forgetImagesPast, type TextureFill, texturePattern, writeImage } from './images';
+import { rasterCommand, rasterFill, writeGroup, writeShader } from './groupOps';
+import {
+  forgetImagesPast, imageBlendsWrong, MATRIX_BEFORE_SAMPLING, textureBlendsWrong, type TextureFill, texturePattern, writeImage,
+} from './images';
 import type { PdfObjects } from './objects';
 import { NonFiniteNumber } from './num';
 import { fillPathOps, fillsAnything } from './pathOps';
+import { asOne, drop, type Dropped, leftOfParts, type TrailStep } from './replay';
 import type { PageResources } from './resources';
 import { paintShading } from './shading';
 import { writeStroke } from './strokeOps';
@@ -19,7 +22,13 @@ import type { PdfSkip, WritePdfOptions } from './writePdf';
 export const NESTING_LIMIT = 512;
 
 export interface DrawState {
+  /** The command's frame, in the page's. */
   transform: GlMat3;
+  /**
+   * The frame the content stream is in: `transform` itself, or where that has no inverse, the last one
+   * around it that has. Nothing could get back to the page from a singular one, so only a leaf enters it.
+   */
+  frame: GlMat3;
   alpha: number;
   colorMatrix: number[] | null;
 }
@@ -41,42 +50,8 @@ export interface PageCtx {
   /** The language of each run the document writes as text, across every page, as first spelled, keyed by its
    *  lowercase: BCP 47 tags ignore case. Undefined for a run with none. */
   langs: Map<string | undefined, string | undefined>;
-  /** The commands left out of the stream, which a raster of the page so far leaves out too. */
-  dropped: Set<DrawCommand>;
-}
-
-/** One list on the way down to the command being written; `group` holds it, except for the page's own. */
-export interface TrailStep {
-  cmds: readonly DrawCommand[];
-  at: number;
-  group?: GroupDrawCommand;
-}
-
-/**
- * The page cut off after the command being written: everything before it, inside the groups it sits in,
- * less what `dropped` holds.
- */
-export function pageThrough(trail: readonly TrailStep[], dropped: ReadonlySet<DrawCommand>): DrawCommand[] {
-  let tail: DrawCommand[] = [];
-  for (let i = trail.length - 1; i >= 0; i--) {
-    const { cmds, at, group } = trail[i]!;
-    const list = [...kept(cmds.slice(0, at), dropped), ...(tail.length ? tail : [cmds[at]!])];
-    tail = group ? [{ ...group, children: list }] : list;
-  }
-  return tail;
-}
-
-/** `cmds` without the commands `dropped` holds, at any depth. */
-function kept(cmds: readonly DrawCommand[], dropped: ReadonlySet<DrawCommand>): DrawCommand[] {
-  if (dropped.size === 0) return [...cmds];
-  const out: DrawCommand[] = [];
-  for (const cmd of cmds) {
-    if (dropped.has(cmd)) continue;
-    if (cmd.kind === 'group') out.push({ ...cmd, children: kept(cmd.children, dropped) });
-    else if (cmd.kind === 'text-layer') out.push({ ...cmd, texts: cmd.texts.filter((t) => !dropped.has(t)) });
-    else out.push(cmd);
-  }
-  return out;
+  /** What was left out of the stream, which a raster of the page so far leaves out too. */
+  dropped: Dropped;
 }
 
 export function skip(ctx: PageCtx, detail: string): void {
@@ -106,11 +81,11 @@ function writeShadedFill(ctx: PageCtx, cmd: PathDrawCommand, state: DrawState, p
   out.op('Q');
 }
 
-function writeTextureFill(ctx: PageCtx, cmd: PathDrawCommand, state: DrawState, paint: TextureFill): void {
+function writeTextureFill(ctx: PageCtx, cmd: PathDrawCommand, state: DrawState, paint: TextureFill): boolean {
   const pattern = texturePattern(ctx, paint, state);
   if (!pattern) {
     skip(ctx, `texture ${paint.texture.id} cannot be drawn`);
-    return;
+    return false;
   }
   const alpha = (paint.opacity ?? 1) * state.alpha;
   const { out } = ctx;
@@ -120,24 +95,31 @@ function writeTextureFill(ctx: PageCtx, cmd: PathDrawCommand, state: DrawState, 
   out.op('scn', `/${pattern}`);
   out.op(fillPathOps(out, cmd.path) ? 'f*' : 'f');
   out.op('Q');
+  return true;
 }
 
-async function writeFill(ctx: PageCtx, cmd: PathDrawCommand, state: DrawState): Promise<void> {
+/** Whether the fill is in the stream, as far as it draws anything. */
+async function writeFill(ctx: PageCtx, cmd: PathDrawCommand, state: DrawState): Promise<boolean> {
   const paint = cmd.fill?.paint;
-  if (!paint || !fillsAnything(cmd.path)) return;
+  if (!paint || !fillsAnything(cmd.path)) return true;
   const approximated = (by: string) => {
     if (cmd.vertexColors?.length) skip(ctx, `fill vertexColors approximated by ${by}`);
   };
   if (isGradientPaint(paint)) {
     approximated('the gradient');
-    return writeShadedFill(ctx, cmd, state, paint);
+    writeShadedFill(ctx, cmd, state, paint);
+    return true;
   }
   if (paint.kind === 'texture') {
+    if (textureBlendsWrong(ctx, paint, state)) {
+      if (ctx.opts.rasterize) return rasterFill(ctx, cmd, state, 'texture color matrix');
+      skip(ctx, MATRIX_BEFORE_SAMPLING);
+    }
     approximated('the texture');
     return writeTextureFill(ctx, cmd, state, paint);
   }
   // A registered paint kind, which the paint union does not name, is rasterized vertex colors and all.
-  if (!isSolidPaint(paint)) return rasterFill(ctx, cmd, state, (paint as { kind: string }).kind);
+  if (!isSolidPaint(paint)) return rasterFill(ctx, cmd, state, `paint kind ${(paint as { kind: string }).kind}`);
   approximated('the solid fill');
   const { rgb, alpha } = solidColor(paint, state);
   const { out } = ctx;
@@ -146,22 +128,51 @@ async function writeFill(ctx: PageCtx, cmd: PathDrawCommand, state: DrawState): 
   out.op('rg', ...rgb);
   out.op(fillPathOps(out, cmd.path) ? 'f*' : 'f');
   out.op('Q');
+  return true;
 }
 
 async function writePath(ctx: PageCtx, cmd: PathDrawCommand, state: DrawState): Promise<void> {
-  await writeFill(ctx, cmd, state);
-  if (cmd.stroke) await writeStroke(ctx, cmd.path, cmd.stroke, state);
+  const filled = await writeFill(ctx, cmd, state);
+  const strokeLeft = cmd.stroke ? await writeStroke(ctx, cmd.path, cmd.stroke, state) : null;
+  if (filled && !strokeLeft) return;
+  const stroke: DrawCommand[] = cmd.stroke ? [{ kind: 'path', path: cmd.path, stroke: cmd.stroke }] : [];
+  drop(ctx, asOne([...(filled && cmd.fill ? [{ ...cmd, stroke: undefined }] : []), ...(strokeLeft ?? stroke)]));
+}
+
+type Leaf = Extract<DrawCommand, { kind: 'path' | 'image' | 'sprites' | 'text' }>;
+
+/** Draws an image or sprites. Answers whether it did. */
+async function writeBitmaps(ctx: PageCtx, cmd: ImageDrawCommand | SpritesDrawCommand, state: DrawState): Promise<boolean> {
+  if (imageBlendsWrong(cmd, state)) {
+    if (ctx.opts.rasterize) return rasterCommand(ctx, cmd, state, 'image color matrix');
+    skip(ctx, MATRIX_BEFORE_SAMPLING);
+  }
+  return writeImage(ctx, cmd, state);
+}
+
+async function writeLeaf(ctx: PageCtx, cmd: Leaf, state: DrawState): Promise<void> {
+  if (cmd.kind === 'path') await writePath(ctx, cmd, state);
+  else if (cmd.kind === 'text') await writeText(ctx, cmd, state);
+  else if (!await writeBitmaps(ctx, cmd, state)) drop(ctx);
 }
 
 async function writeCommand(ctx: PageCtx, cmd: DrawCommand, state: DrawState): Promise<void> {
-  if (cmd.kind === 'path') await writePath(ctx, cmd, state);
-  else if (cmd.kind === 'group') await writeGroup(ctx, cmd, state);
-  else if (cmd.kind === 'image' || cmd.kind === 'sprites') writeImage(ctx, cmd, state);
-  else if (cmd.kind === 'text') await writeText(ctx, cmd, state);
-  else if (cmd.kind === 'text-layer') await writeCommands(ctx, cmd.texts, state);
+  if (cmd.kind === 'group') return writeGroup(ctx, cmd, state);
+  if (cmd.kind === 'text-layer') return writeCommands(ctx, cmd.texts, state);
   // A baked tile lives in one renderer's textures: an export draws its layer live instead.
-  else if (cmd.kind === 'tile') return;
-  else await writeShader(ctx, cmd, state);
+  if (cmd.kind === 'tile') return;
+  if (cmd.kind === 'shader') return writeShader(ctx, cmd, state);
+  if (state.frame === state.transform) return writeLeaf(ctx, cmd, state);
+  const { out } = ctx;
+  out.op('q');
+  out.op('cm', ...mat3.toAffine(fromFrame(state, state.transform)));
+  await writeLeaf(ctx, cmd, { ...state, frame: state.transform });
+  out.op('Q');
+}
+
+/** `transform`, in the page's frame, from the frame the stream is in. */
+export function fromFrame(state: DrawState, transform: GlMat3): GlMat3 {
+  return mat3.multiply(mat3.invert(state.frame) ?? mat3.identity(), transform);
 }
 
 /**
@@ -180,6 +191,13 @@ export async function writeCommands(
   }
 }
 
+/** Writes `parts`, made to draw some of the command being written. Answers what the stream holds of them, or `null` for all. */
+export async function writeParts(ctx: PageCtx, parts: readonly DrawCommand[], state: DrawState): Promise<DrawCommand[] | null> {
+  leftOfParts(ctx, []);
+  await writeCommands(ctx, parts, state);
+  return leftOfParts(ctx, parts);
+}
+
 /** Whether every number of `path` is finite; geometry run on one that is not can throw before `num` sees it. */
 function finitePath(path: Path): boolean {
   if (path.kind === 'rect') return [path.x, path.y, path.width, path.height].every(Number.isFinite);
@@ -195,7 +213,7 @@ async function writeOne(ctx: PageCtx, cmd: DrawCommand, state: DrawState): Promi
   const skips = ctx.skipped.length;
   const langs = ctx.langs.size;
   if (cmd.kind === 'group' && ctx.trail.length > NESTING_LIMIT) {
-    ctx.dropped.add(cmd);
+    drop(ctx);
     return skip(ctx, `groups nest more than ${NESTING_LIMIT} deep; what is deeper is not drawn`);
   }
   try {
@@ -210,11 +228,11 @@ async function writeOne(ctx: PageCtx, cmd: DrawCommand, state: DrawState): Promi
     ctx.resources.rollback(names);
     forgetImagesPast(ctx, object);
     ctx.fonts.rollback(faces);
-    ctx.dropped.add(cmd);
+    drop(ctx);
     // The languages only this command's text had leave with it.
     for (const key of [...ctx.langs.keys()].slice(langs)) ctx.langs.delete(key);
     // A face that failed to embed is the document's skip, not this command's: the face is never loaded again.
-    ctx.skipped.splice(skips, Infinity, ...ctx.skipped.slice(skips).filter((s) => s.kind === 'font'));
+    for (const s of ctx.skipped.splice(skips)) if (s.kind === 'font') ctx.skipped.push(s);
     skip(ctx, `${cmd.kind} has a non-finite coordinate`);
   }
 }

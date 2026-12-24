@@ -96,8 +96,8 @@ const MAX_CLIPS = 7;
 const clipNesting = (cmds: readonly DrawCommand[]): number => cmds.reduce(
   (most, c) => (c.kind === 'group' ? Math.max(most, (c.clip ? 1 : 0) + clipNesting(c.children)) : most), 0);
 
-/** `cmds`, in output pixels, clipped to the source rect on an axis whose size rounded up past it. A scene
- *  already clipping as deep as the renderer goes is left whole, since one more clip would throw. */
+/** `cmds`, in output pixels, clipped to the source rect where a side of it rounded up. The rect's own size, not
+ *  the output's: a PDF page draws the plan past a side that rounded down. A scene already clipping as deep as the renderer goes is left whole, since one more clip would throw. */
 function cutToRect(
   cmds: DrawCommand[], rect: { width: number; height: number }, scale: { x: number; y: number }, width: number, height: number,
 ): DrawCommand[] {
@@ -105,7 +105,7 @@ function cutToRect(
   const SLACK = 1e-6;
   if (width - w <= SLACK && height - h <= SLACK) return cmds;
   if (clipNesting(cmds) >= MAX_CLIPS) return cmds;
-  return [{ kind: 'group', clip: { kind: 'rect', x: 0, y: 0, width: Math.min(width, w), height: Math.min(height, h) }, children: cmds }];
+  return [{ kind: 'group', clip: { kind: 'rect', x: 0, y: 0, width: w, height: h }, children: cmds }];
 }
 
 /** The cull to the source rect, in CSS pixels. The output is whole pixels and the rect need not be, and a PDF page

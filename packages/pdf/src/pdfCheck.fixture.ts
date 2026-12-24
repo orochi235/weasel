@@ -59,20 +59,22 @@ function checkFunction(get: Get, fn: Value | undefined, channels: number): void 
   if (f.FunctionType !== 3 || bounds.length !== fns.length - 1 || (f.Encode as Value[]).length !== 2 * fns.length) {
     throw new Error('bad stitching function');
   }
-  let lo = 0;
+  const [d0, d1] = f.Domain as number[];
+  let lo = d0!;
   for (const b of bounds) {
-    if (!(b >= lo && b <= 1)) throw new Error(`stitching bounds out of order: ${bounds.join(' ')}`);
+    if (!(b > lo && b < d1!)) throw new Error(`stitching bounds out of order: ${bounds.join(' ')}`);
     lo = b;
   }
-  fns.forEach((g) => checkFunction(get, g, channels));
+  for (const g of fns) checkFunction(get, g, channels);
 }
 
 function checkShading(pdf: ParsedPdf, get: Get, checked: Set<number>, seen: Seen, ref: Value): void {
-  const id = ref instanceof Ref ? ref.id : -1;
-  if (checked.has(id)) return;
-  checked.add(id);
+  if (ref instanceof Ref) {
+    if (checked.has(ref.id)) return;
+    checked.add(ref.id);
+  }
   seen.shadings++;
-  const o = id > 0 ? pdf.objects.get(id)! : { value: ref, stream: undefined };
+  const o = ref instanceof Ref ? pdf.objects.get(ref.id)! : { value: ref, stream: undefined };
   const sh = o.value as Dict;
   const channels = (sh.ColorSpace as Name).value === 'DeviceRGB' ? 3 : 1;
   const coords = sh.Coords as number[] | undefined;
@@ -178,7 +180,9 @@ export function checkPdf(bytes: Uint8Array): { pdf: ParsedPdf; seen: Seen } {
 
 /** Operand types and ranges, path construction, q/Q, BT/ET and BDC/EMC nesting, and named resources. */
 function checkOps(ops: Operation[], what: string, seen: Seen, named: (kind: string, n: Name) => Value): void {
-  let q = 0;
+  // Whether a font is set: graphics state, so `q` saves it and `Q` puts it back.
+  let font = false;
+  const saved: boolean[] = [];
   let marked = 0;
   let inText = false;
   let state: 'page' | 'path' | 'clip' = 'page';
@@ -196,8 +200,13 @@ function checkOps(ops: Operation[], what: string, seen: Seen, named: (kind: stri
     if (inText && !TEXT_OPS.has(op) && !IN_TEXT.has(op)) throw new Error(`${at}: not allowed inside BT/ET`);
     const nums = args.filter((a): a is number => typeof a === 'number');
     switch (op) {
-      case 'q': q++; break;
-      case 'Q': if (--q < 0) throw new Error(`${at}: Q without q`); break;
+      case 'q': saved.push(font); break;
+      case 'Q': {
+        const before = saved.pop();
+        if (before === undefined) throw new Error(`${at}: Q without q`);
+        font = before;
+        break;
+      }
       case 'BT': if (inText) throw new Error(`${at}: nested BT`); inText = true; break;
       case 'ET': if (!inText) throw new Error(`${at}: ET without BT`); inText = false; break;
       case 'BDC': marked++; break;
@@ -222,13 +231,16 @@ function checkOps(ops: Operation[], what: string, seen: Seen, named: (kind: stri
       case 'sh': named('Shading', args[0] as Name); break;
       case 'Do': named('XObject', args[0] as Name); break;
       case 'scn': named('Pattern', args[0] as Name); break;
-      case 'Tf': named('Font', args[0] as Name); break;
+      case 'Tf': named('Font', args[0] as Name); font = true; break;
       case 'cs': if ((args[0] as Name).value !== 'Pattern') named('ColorSpace', args[0] as Name); break;
-      case 'TJ': if (!(args[0] as Value[]).every((v) => typeof v === 'number' || v instanceof Str)) throw new Error(`${at}: bad TJ`); break;
+      case 'TJ':
+        if (!font) throw new Error(`${at}: no font is set`);
+        if (!(args[0] as Value[]).every((v) => typeof v === 'number' || v instanceof Str)) throw new Error(`${at}: bad TJ`);
+        break;
       default:
     }
   }
-  if (q !== 0) throw new Error(`${what}: ${q} q left open`);
+  if (saved.length !== 0) throw new Error(`${what}: ${saved.length} q left open`);
   if (marked !== 0) throw new Error(`${what}: ${marked} BDC left open`);
   if (inText) throw new Error(`${what}: BT left open`);
   if (state !== 'page') throw new Error(`${what}: path left unpainted`);

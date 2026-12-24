@@ -2,7 +2,7 @@ import { act, fireEvent, screen } from '@testing-library/react';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
 import { withIcons } from '@weasel-js/ui/testing/withIcons';
 import { useContext } from 'react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useStore } from 'zustand/react';
 import { defineInstrument } from '../instrument/defineInstrument';
 import { Lab } from '../lab/Lab';
@@ -85,6 +85,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   HTMLElement.prototype.getBoundingClientRect = originalGetBoundingClientRect;
 });
 
@@ -162,6 +163,42 @@ describe('DragDrop integration', () => {
     });
 
     expect(latest.items.map((i) => i.id)).toEqual(['queued', 'a']);
+  });
+
+  it('announces nothing when another write filled the spot before the render', async () => {
+    let store: { getState: () => unknown } | undefined;
+    function StoreProbe() {
+      store = useContext(LabStoreContext)?.store;
+      return null;
+    }
+    const single = defineInstrument<DropState, Record<string, never>>({
+      ...testInstrument,
+      name: 'Single',
+      canvas: testInstrument.canvas as NonNullable<typeof testInstrument.canvas>,
+      orbit: false,
+      dragDrop: {
+        ...(testInstrument.dragDrop as NonNullable<typeof testInstrument.dragDrop>),
+        onDragOver: (_world, _item, state) => ({ ok: state.items.length === 0 }),
+      },
+    });
+    let latest: DropState = { items: [] };
+    await renderSettled(
+      <Lab instruments={[single]}>
+        <StateProbe onState={(s) => (latest = s)} />
+        <StoreProbe />
+      </Lab>,
+      { wrapper: withIcons },
+    );
+    await act(async () => {
+      const s = store?.getState() as {
+        trials: { id: string }[];
+        updateTrialState: (id: string, next: DropState) => void;
+      };
+      s.updateTrialState(requireAt(s.trials, 0).id, { items: [{ id: 'other', x: 0, y: 0 }] });
+      fireEvent.click(screen.getByRole('button', { name: 'Item A' }), { detail: 0 });
+    });
+    expect(latest.items.map((i) => i.id)).toEqual(['other']);
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeDisabled();
   });
 
   it('places an item at the center of the view when its button is pressed from the keyboard', async () => {
@@ -369,15 +406,16 @@ describe('DragDrop across trials and buttons', () => {
       },
     });
     await renderLab(undefined, refusing);
+    vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame'] });
     await act(async () => {
       pointerDown(screen.getByRole('button', { name: 'Item A' }), 0, 0);
     });
-    const settle = () => act(() => new Promise((r) => setTimeout(r, 50)));
+    const frame = () => act(async () => void vi.advanceTimersToNextFrame());
     await pointerMove(250, 250);
-    await settle();
+    await frame();
     expect(document.querySelector('.lk-drag-ghost')?.textContent).toBe('Item A');
     await pointerMove(450, 250);
-    await settle();
+    await frame();
     expect(document.querySelector('.lk-drag-ghost__reason')?.textContent).toBe('Slot occupied');
     await pointerUp(450, 250);
   });

@@ -68,6 +68,7 @@ export function useTrialDrawing({
   const { body, extraChrome } = useTrialBody({
     instrument,
     state: record.state,
+    getState: () => (store.getState().trials.find((t) => t.id === record.id) ?? record).state,
     config,
     setState: (next) => updateTrialState(record.id, next as never),
     snapshot,
