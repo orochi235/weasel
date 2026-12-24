@@ -63,4 +63,26 @@ describe('with localStorage blocked', () => {
     act(() => showFirstRunNotice());
     expect(screen.getByText('WeaselDraw is an alpha')).toBeInTheDocument();
   });
+
+  it('says the drawing is kept while the session is in IndexedDB records', async () => {
+    await openSession('blocked-storage-kept');
+    expect(sessionRecords()).toBeDefined();
+    renderWithIcons(<ToastRegion />);
+    blockStorage();
+    act(() => showFirstRunNotice());
+    expect(screen.getByText(/kept in this browser only/)).toBeInTheDocument();
+  });
+});
+
+describe('with IndexedDB and localStorage both unavailable', () => {
+  it('says the browser is not keeping the drawing, and that Save keeps it', async () => {
+    vi.stubGlobal('indexedDB', undefined);
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    blockStorage();
+    await openSession();
+    renderWithIcons(<ToastRegion />);
+    act(() => showFirstRunNotice());
+    expect(screen.getByText(/not keeping your drawing/)).toBeInTheDocument();
+    expect(screen.queryByText(/kept in this browser only/)).toBeNull();
+  });
 });
