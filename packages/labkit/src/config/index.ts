@@ -1,6 +1,11 @@
 export { type AnswerSource, type ConfigAsker, useAnswersVersion } from './asker';
 export { AUTO, type Auto, isAuto } from './auto';
-export { applyConfigWrite, resolveAutoConfig, startAutoPathsOf } from './autoConfig';
+export {
+  applyConfigWrite,
+  type ConfigWriteSchema,
+  resolveAutoConfig,
+  startAutoPathsOf,
+} from './autoConfig';
 export type { AutoReports } from './autoReports';
 export {
   ActionNode,

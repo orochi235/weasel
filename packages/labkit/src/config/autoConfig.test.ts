@@ -241,8 +241,9 @@ describe('the config a resolver reads', () => {
 describe('applyConfigWrite', () => {
   const schema = resolveConfigSchema(
     f.schema({
-      grid: f.group({ size: f.number(8), gap: f.number(2) }),
-      at: f.object({ x: f.number(1) }),
+      grid: f.group({ size: f.number(8).auto(), gap: f.number(2).auto() }),
+      at: f.object({ x: f.number(1), y: f.number(1) }).auto(),
+      count: f.number(5),
     }),
     [],
   );
@@ -284,4 +285,43 @@ describe('applyConfigWrite', () => {
     expect(next.autoPaths).toEqual(['grid.size']);
     expect(next.config).toEqual({ grid: { size: 8, gap: 3 } });
   });
+
+  it('adds a leaf that never opted into auto to nothing, and leaves its value alone', () => {
+    const config = { count: 5 };
+    const next = applyConfigWrite(schema, config, [], 'count', AUTO);
+    expect(next.autoPaths).toEqual([]);
+    expect(next.config).toBe(config);
+  });
+
+  it('adds an object’s field to nothing, and leaves the object auto', () => {
+    const config = { at: { x: 4, y: 4 } };
+    const next = applyConfigWrite(schema, config, ['at'], 'at.x', AUTO);
+    expect(next.autoPaths).toEqual(['at']);
+    expect(next.config).toBe(config);
+  });
+
+  it('pins an auto object a field is written into, its other fields at what it read while auto', () => {
+    const resolving = resolveConfigSchema(
+      f.schema({ at: f.object({ x: f.number(1), y: f.number(1) }).auto(() => ({ x: 8, y: 9 })) }),
+    );
+    const next = applyConfigWrite(resolving, { at: { x: 1, y: 1 } }, ['at'], 'at.x', 12);
+    expect(next.autoPaths).toEqual([]);
+    expect(next.config).toEqual({ at: { x: 12, y: 9 } });
+    expect(resolveAutoConfig(resolving, next.config, new Set(next.autoPaths))).toEqual({
+      at: { x: 12, y: 9 },
+    });
+  });
+
+  it('pins an auto object a field is written into over its raw value where nothing computes it', () => {
+    const next = applyConfigWrite(schema, { at: { x: 1, y: 2 } }, ['at'], 'at.x', 12);
+    expect(next.autoPaths).toEqual([]);
+    expect(next.config).toEqual({ at: { x: 12, y: 2 } });
+  });
+
+  it('pins an auto ancestor with no schema too', () => {
+    const next = applyConfigWrite(undefined, { at: { x: 1 } }, ['at'], 'at.x', 12);
+    expect(next.autoPaths).toEqual([]);
+    expect(next.config).toEqual({ at: { x: 12 } });
+  });
 });
+

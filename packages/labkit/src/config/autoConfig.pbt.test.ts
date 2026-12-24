@@ -187,35 +187,50 @@ describe('resolveAutoConfig, nested', () => {
 
 describe('applyConfigWrite', () => {
   it(
-    'unpins a path written auto and pins one written a value, writing nothing for auto',
+    'unpins a leaf that can be auto written auto, pins one written a value or written into, writing nothing for auto',
     async () => {
       const schema = resolveConfigSchema(
-        f.schema({ a: f.number(0), b: f.number(0), g: f.group({ c: f.number(0) }) }),
+        f.schema({
+          a: f.number(0).auto(),
+          b: f.number(0),
+          g: f.group({ c: f.number(0).auto() }),
+          o: f.object({ x: f.number(0), y: f.number(0) }).auto(),
+        }),
         [],
       );
+      const canAuto = new Set(['a', 'g.c', 'o']);
       const writes = fc.array(
         fc.tuple(
-          fc.constantFrom('a', 'b', 'g.c'),
+          fc.constantFrom('a', 'b', 'g.c', 'o', 'o.x'),
           fc.oneof(fc.integer({ min: 0, max: 3 }), fc.constant(AUTO)),
         ),
         { maxLength: 12 },
       );
       await fc.assert(
         fc.property(writes, (list) => {
-          let config: Record<string, unknown> = { a: 0, b: 0, g: { c: 0 } };
+          let config: Record<string, unknown> = { a: 0, b: 0, g: { c: 0 }, o: { x: 0, y: 0 } };
           let autoPaths: readonly string[] = [];
           const model = new Map<string, number>([
             ['a', 0],
             ['b', 0],
             ['g.c', 0],
+            ['o.x', 0],
+            ['o.y', 0],
           ]);
           const unpinned = new Set<string>();
-          for (const [path, value] of list) {
+          for (const [path, n] of list) {
+            // The object is written whole, a record of its fields.
+            const value = path === 'o' && n !== AUTO ? { x: n, y: n } : n;
             ({ config, autoPaths } = applyConfigWrite(schema, config, autoPaths, path, value));
-            if (value === AUTO) unpinned.add(path);
-            else {
+            if (n === AUTO) {
+              if (canAuto.has(path)) unpinned.add(path);
+            } else {
               unpinned.delete(path);
-              model.set(path, value);
+              if (path === 'o.x') unpinned.delete('o');
+              if (path === 'o') {
+                model.set('o.x', n);
+                model.set('o.y', n);
+              } else model.set(path, n);
             }
             expect(new Set(autoPaths)).toEqual(unpinned);
             expect(autoPaths.length).toBe(unpinned.size);

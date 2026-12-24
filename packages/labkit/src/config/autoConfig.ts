@@ -191,18 +191,38 @@ function dropAtPath(config: Record<string, unknown>, path: string): Record<strin
   return { ...config, [head]: dropAtPath(child, rest.join('.')) };
 }
 
+/** What the schema `applyConfigWrite` writes under says: its leaves, and who asks a resolver seeding a pinned value. */
+export type ConfigWriteSchema = ConfigLeafSchema & { asker?: ConfigAsker };
+
+const autoLeavesBy = new WeakMap<object, ReadonlyMap<string, PrefLeaf>>();
+
+/** The leaves of `schema` that can be auto, by path: those `resolveAutoConfig` honors. An object leaf's field is no
+ *  setting of its own, and a leaf that never opted in stays pinned. */
+function autoLeavesOf(schema: ConfigLeafSchema): ReadonlyMap<string, PrefLeaf> {
+  let found = autoLeavesBy.get(schema.group);
+  if (!found) {
+    const map = new Map<string, PrefLeaf>();
+    for (const [path, leaf] of configLeaves(schema.group)) if (prefCanAuto(leaf)) map.set(path, leaf);
+    autoLeavesBy.set(schema.group, map);
+    found = map;
+  }
+  return found;
+}
+
 /**
  * What writing `value` at `path` makes of a trial's raw config and its set of
- * unpinned paths. A write pins every leaf at or under `path`, except where it
- * holds the `AUTO` sentinel: that leaf joins the set and keeps what it last
+ * unpinned paths. A write pins every auto leaf at, under or above `path`, except where it
+ * holds the `AUTO` sentinel: a leaf that can be auto joins the set and keeps what it last
  * held, so a group's value can unpin some leaves and pin the rest in one write
- * (a reset). `AUTO` where `schema` has a group, or nothing, changes nothing
- * there: write it at each leaf, or a record of them. With no `schema`, every
+ * (a reset). `AUTO` anywhere else (a group, a leaf that never opted into auto, an
+ * object's field, or nothing) changes nothing there: write it at each leaf, or a record of them.
+ * Writing a field of an auto object pins the object from the value it reads while auto,
+ * so its other fields keep what its control showed. With no `schema`, every
  * path is taken as a leaf's. Both the store and the chrome go through this, so
  * they cannot disagree about what a write meant.
  */
 export function applyConfigWrite<TC>(
-  schema: ConfigLeafSchema | undefined,
+  schema: ConfigWriteSchema | undefined,
   config: TC,
   autoPaths: readonly string[],
   path: string,
@@ -211,19 +231,49 @@ export function applyConfigWrite<TC>(
   const sentinels: string[] = [];
   const held = configValueAt(config as Record<string, unknown>, path);
   const stored = withoutAuto(value, path, held, sentinels);
-  const isLeaf = (p: string): boolean => !schema || configLeafAt(schema, p) !== undefined;
-  const left = sentinels.filter((p) => !isLeaf(p));
+  const autoLeaves = schema && autoLeavesOf(schema);
+  const canAuto = (p: string): boolean => !autoLeaves || autoLeaves.has(p);
+  const left = sentinels.filter((p) => !canAuto(p));
+  // An auto leaf above the write, which a value written into it pins; `AUTO` written there pins nothing.
+  const above = isAuto(value)
+    ? []
+    : autoPaths.filter((p) => p !== path && isConfigPathUnder(path, p));
   const next = [
     ...autoPaths.filter(
-      (p) => !isConfigPathUnder(p, path) || left.some((at) => isConfigPathUnder(p, at)),
+      (p) =>
+        !above.includes(p) &&
+        (!isConfigPathUnder(p, path) || left.some((at) => isConfigPathUnder(p, at))),
     ),
-    ...sentinels.filter(isLeaf),
+    ...sentinels.filter(canAuto),
   ];
   const same = next.length === autoPaths.length && next.every((p) => autoPaths.includes(p));
+  if (isAuto(value)) return { config, autoPaths: same ? autoPaths : next };
+  let base = config;
+  for (const at of above) base = seededAt(schema, base, autoPaths, at);
   return {
-    config: isAuto(value) ? config : withConfigValueAt(config, path, stored),
+    config: withConfigValueAt(base, path, stored),
     autoPaths: same ? autoPaths : next,
   };
+}
+
+/** `config` with the auto leaf at `at` holding what it reads while auto, where its resolver or `auto.value` gives a
+ *  value; as it was where none does, or with no schema to ask. */
+function seededAt<TC>(
+  schema: ConfigWriteSchema | undefined,
+  config: TC,
+  autoPaths: readonly string[],
+  at: string,
+): TC {
+  if (!schema) return config;
+  let reads: unknown;
+  try {
+    const resolving = { group: schema.group, asker: schema.asker } as ResolvedConfig;
+    reads = configValueAt(resolveAutoConfig(resolving, config, new Set(autoPaths)), at);
+  } catch {
+    // A cycle among the resolvers: the write still lands, over the raw value.
+    return config;
+  }
+  return reads === undefined ? config : withConfigValueAt(config, at, reads);
 }
 
 /** `value` with each `AUTO` sentinel in it replaced by what `held` has there, its path added to `sentinels`. */
