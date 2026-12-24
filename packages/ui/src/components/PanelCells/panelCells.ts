@@ -14,7 +14,7 @@ import type { EntryAt } from '../Prefs/entry';
 import type { PrefFieldChoice } from '../Prefs/schema';
 import { renderCells, type LeafCell, type RenderedCell } from './cells';
 import { MIXED, panelLeafKey, panelLeafPlace, sharedValue, type PanelLeaf, type PanelPaintAbove, type PanelRecord, type PanelRow } from './model';
-import { boundAt, leafAcross, recordAfter } from './nodeBounds';
+import { boundWrites, leafAcross } from './nodeBounds';
 import type { PanelInherit, LeafContext, LeafRenderer } from './renderContext';
 import { INHERIT } from '@weasel-js/paint';
 import { renderBuiltin } from './renderLeaf';
@@ -136,12 +136,12 @@ export function panelResets(leaves: readonly PanelLeaf[], scope: PanelCellScope)
     .filter((w) => !resetHeld(w, scope.records)).map((w) => w.path);
 }
 
-/** Whether every record already holds what `write` stores in it: its value held to that record's bounds (`boundAt`),
+/** Whether every record already holds what `write` stores in it: its value held to that record's bounds (`boundWrites`),
  *  so a reset its bounds keep from reaching the default is not offered again. */
 function resetHeld({ path, leaf, value }: ResetWrite, records: readonly PanelRecord[]): boolean {
   if (value === AUTO) return false;
   return records.every((record) => {
     const held = record.valueAt(path);
-    return deepEqual(boundAt(leaf, recordAfter(record, path, value), value, held), held);
+    return deepEqual(boundWrites(record, [{ path, leaf, value, held }])[0], held);
   });
 }
