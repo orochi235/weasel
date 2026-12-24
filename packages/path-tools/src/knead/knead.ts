@@ -124,11 +124,12 @@ function strokeFrom(deps: ActionDeps, start: Point) {
       }
       at = to;
     },
-    /** Land the conversions and every moved path as one undo entry. */
+    /** Land the conversions and every moved path as one undo entry, and report text reached before its face loaded. */
     commit(): void {
       const done = [...shapes.values()];
       shapes.clear();
       text.commit(() => commitOps(deps, done.flatMap(({ node, path }) => reshapeOps(node, path, LABEL)), LABEL), LABEL);
+      text.drop();
     },
   };
 }
@@ -143,7 +144,8 @@ function strokeFrom(deps: ActionDeps, start: Point) {
  * the outline follows; both are read on every move. The cursor is a ring the size of
  * the brush. A text node is converted to outlines, as Create Outlines does, when the
  * brush first meets it, and its paths are pushed from then on; a face with no outlines
- * leaves its text alone and tells the user through the `notices` dep. The stroke,
+ * leaves its text alone and tells the user through the `notices` dep, as does one still
+ * loading when the stroke ends. The stroke,
  * conversions and all, commits as one undo entry; canceling it leaves everything as
  * it was. The last-operation panel changes Size and Strength by replaying every dab
  * from the stroke's start, text put back and met again by the brush at its new size.
