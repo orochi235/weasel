@@ -5,7 +5,8 @@ import { parseAs, present } from './present';
 import { qty } from './view';
 import { bytes, unit } from './kinds/measure';
 import { duration } from './kinds/duration';
-import { percent, zoom } from './kinds/proportion';
+import { percent } from './kinds/proportion';
+import { zoom } from './kinds/zoom';
 
 const formatZoom = (z: number) => qty(z, zoom()).text;
 

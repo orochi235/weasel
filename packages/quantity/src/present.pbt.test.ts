@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 import { compact, decimal, integer } from './kinds/plain';
-import { fraction, multiplier, nearestFraction, percent, ratio, readableFraction, zoom } from './kinds/proportion';
+import { fraction, multiplier, nearestFraction, percent, ratio, readableFraction } from './kinds/proportion';
+import { zoom } from './kinds/zoom';
 import { bytes, currency, unit } from './kinds/measure';
 import { duration } from './kinds/duration';
 import { ordinal, roman } from './kinds/numeral';
