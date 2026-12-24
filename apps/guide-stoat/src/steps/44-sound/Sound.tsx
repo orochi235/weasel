@@ -105,7 +105,7 @@ function SoundApp() {
           <output aria-label="Sound status">{statusOf(sound.state)}</output>
         </Bar.Readout>
       </Bar>
-      <div ref={row} className="sound-top" style={{ '--sound-log-width': `${width}px` } as CSSProperties}>
+      <div ref={row} className="sound-top" style={{ '--sound-log-width': `${width}px`, '--sound-canvas-height': `${height}px` } as CSSProperties}>
         {/* Positioned: the text editor mounts its overlay here, over the label being edited. */}
         <section className="sound-stage" aria-label="Boxes">
           <SceneCanvas
