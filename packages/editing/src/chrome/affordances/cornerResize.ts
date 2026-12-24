@@ -10,6 +10,7 @@ import { localToWorld, transformOf, type TargetTransform } from '@weasel-js/core
 import type { View } from '@weasel-js/core';
 import { HANDLE_BASE_PX } from '@weasel-js/core';
 import type { CursorSpec } from '@weasel-js/cursor';
+import { drawnTargets } from '../drawnTargets';
 
 /** Options for `createCornerResizeAffordance` — the size and appearance of
  *  the resize handles, and whether the edge midpoints get one. */
@@ -75,7 +76,7 @@ export function createCornerResizeAffordance(
     id: 'selection.resize-handles',
     regions(state: ChromeState): readonly AffordanceRegion[] {
       const target = pickRenderTarget(state);
-      if (!target) return [];
+      if (!target || !drawnTargets(state)(target.id)) return [];
       const b = target.bounds;
       const paint = paintIn(state);
       // The transform the framework applies to these regions. Needed here too,

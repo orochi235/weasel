@@ -456,6 +456,22 @@ describe('rotate badge on a target that cannot rotate', () => {
   });
 });
 
+describe('a selected node the view folds into its container', () => {
+  const VIEW = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+  const box = { x: 0, y: 0, width: 50, height: 50 };
+  const paint = (drawnAs: string | null, layer: ReturnType<typeof createSelectionOverlayLayer>) => layer.draw({
+    getChromeState: () => ({ selection: ['a'], multiActive: false, unionBounds: null, boundsOf: () => box, drawnNow: () => () => drawnAs }),
+  }, VIEW, DIMS).length;
+
+  it('keeps its outline, and paints no handle and no rotate badge', () => {
+    const outline = paint(null, createSelectionOutlineLayer({}));
+    const overlay = createSelectionOverlayLayer({ rotationHandle: true });
+    expect(outline).toBe(1);
+    expect(paint(null, overlay)).toBe(outline);
+    expect(paint('box', overlay)).toBeGreaterThan(outline);
+  });
+});
+
 describe('createSelectionOutlineLayer', () => {
   it('emits one stroke path per selected id (screen-space, no group wrapper)', () => {
     const layer = createSelectionOutlineLayer<Pose>({

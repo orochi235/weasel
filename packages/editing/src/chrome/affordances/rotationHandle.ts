@@ -6,6 +6,7 @@ import { MULTI_RESIZE_TARGET_ID } from '@weasel-js/core';
 import { localToWorld, transformOf } from '@weasel-js/core';
 import type { CursorSpec } from '@weasel-js/cursor';
 import { rotateCursorAt } from './rotateCursor';
+import { drawnTargets } from '../drawnTargets';
 import { targetCanRotate } from '../rotationHandleGeometry';
 
 /** Options for `createRotationAffordance` — how thick the rotate band is
@@ -94,7 +95,7 @@ export function createRotationAffordance(
     id: 'selection.rotation-handle',
     regions(state: ChromeState): readonly AffordanceRegion[] {
       const target = pickTarget(state);
-      if (!target) return [];
+      if (!target || !drawnTargets(state)(target.id)) return [];
       const b = target.bounds;
       const ringPaint = paintIn(state);
 

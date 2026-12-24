@@ -165,7 +165,6 @@ leaves them alone). Open no guided rounds on guide chapters before then. Its tes
 - keiei takes weasel jobs again, though `docs/fleet.md` says it refuses them. Decide which is right and fix the other.
 - `skulkr scour land --hand` could write guided verdicts and accept a batch run as verify; both took a script today
   (`/private/tmp/claude-501/s/584031093576/scratchpad/record-guided.mjs`, `/private/tmp/claude-501/s/474435521674/scratchpad/verify.mjs`).
-- A selected box inside a collapsed group keeps live rotate and resize zones (core).
 - Seen once in CI, not looked at: `growOffset.test.ts`, `NodeShape.dash.test.ts`, and the `Motion`, `LabFit`, and `presentation` browser tests.
 - Branches left because they hold commits not on `main`: `batch/2026-12-24-scour1628`, `scour1331-editing.actions-b1`, `scour1411-svg.smil-b1` and
   `-b2`. Worktree `.claude/worktrees/upstream-majors` is landed; `subscribe-blits` landed in batch msb6.

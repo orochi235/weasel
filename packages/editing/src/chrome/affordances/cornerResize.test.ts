@@ -66,6 +66,13 @@ describe('createCornerResizeAffordance', () => {
     }
   });
 
+  it('gives no region to a target the view does not draw', () => {
+    const aff = createCornerResizeAffordance();
+    const drawing = (state: ChromeState, ...ids: string[]) => aff.regions({ ...state, drawnNow: () => (id) => (ids.includes(id) ? 'full' : null) }, AT_ONE).length;
+    expect([drawing(stateWithSingle()), drawing(stateWithSingle(), 'a')]).toEqual([0, 8]);
+    expect([drawing(stateWithMulti()), drawing(stateWithMulti(), 'b')]).toEqual([0, 8]);
+  });
+
   it('produces 8 point regions for the union AABB in multi-mode', () => {
     const aff = createCornerResizeAffordance();
     const regions = aff.regions(stateWithMulti(), AT_ONE);

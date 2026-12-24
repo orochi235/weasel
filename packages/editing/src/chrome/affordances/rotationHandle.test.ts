@@ -36,6 +36,12 @@ describe('createRotationAffordance', () => {
     expect(aff.regions(state, AT_ONE)).toEqual([]);
   });
 
+  it('gives no region to a target the view does not draw', () => {
+    const aff = createRotationAffordance({ handle: { distancePx: 24, hitRadiusPx: 8 } });
+    const drawing = (rung: string | null) => aff.regions({ ...stateWithSingle(), drawnNow: () => () => rung as never }, AT_ONE).length;
+    expect([drawing(null), drawing('box')]).toEqual([0, 2]);
+  });
+
   it('emits one annulus region for a single selection', () => {
     const aff = createRotationAffordance();
     const regions = aff.regions(stateWithSingle(), AT_ONE);

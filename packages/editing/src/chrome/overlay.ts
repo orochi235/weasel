@@ -20,6 +20,7 @@ import { containerAwareBoundsResolver } from './selectionPose';
 import { targetCorners, targetTransformOf, type TargetTransform } from '@weasel-js/core';
 import { AUTO_POSE_DESCRIPTOR } from '@weasel-js/core/engine';
 import type { CommandStroke } from '@weasel-js/paint';
+import { drawnTargets } from './drawnTargets';
 import { DEFAULT_ROTATION_HANDLE_DISTANCE, targetCanRotate } from './rotationHandleGeometry';
 import type { Bounds } from '@weasel-js/core';
 import type { ChromeState } from '@weasel-js/core';
@@ -272,12 +273,13 @@ function buildSelectionLayer<TPose>(
         }
         for (const cmd of outlineCommandsFor(boxed, resolveTargetBounds, stroke, pad, view)) out.push(cmd);
       }
-      if (!handles) return out;
+      if (!handles || !(showHandles || showRotation)) return out;
+      const grabbed = ids.filter(drawnTargets(chromeState));
       if (showHandles) {
-        for (const cmd of handleCommandsFor(ids, resolveTargetBounds, handles, handlesOf, resizeHandles, view)) out.push(cmd);
+        for (const cmd of handleCommandsFor(grabbed, resolveTargetBounds, handles, handlesOf, resizeHandles, view)) out.push(cmd);
       }
       if (showRotation && rotationHandleDistance !== null) {
-        for (const id of ids) {
+        for (const id of grabbed) {
           // Paint the badge only where the rotate affordance offers its grab region.
           if (!targetCanRotate(chromeState, id)) continue;
           const b = resolveTargetBounds(id);
