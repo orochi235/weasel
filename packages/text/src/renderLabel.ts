@@ -1,11 +1,23 @@
 import type { TextRenderer } from './markdownRenderer';
 
+/** A `TextRenderer` with the size of what it draws, as `createMarkdownRenderer` returns one. */
+export interface SizedTextRenderer {
+  renderer: TextRenderer;
+  width: number;
+  height: number;
+}
 
 /** Visual options for `renderLabel`. */
 export interface LabelOptions {
   align?: 'center' | 'left';
   fontSize?: number;
-  renderText?: TextRenderer;
+  /**
+   * What draws the text. A sized renderer (`createMarkdownRenderer`'s result,
+   * passed whole) sizes the pill too. A bare function is sized as the text
+   * measures at `fontSize` on one line, so a caller whose function draws
+   * anything else passes `width` and `height`.
+   */
+  renderText?: TextRenderer | SizedTextRenderer;
   /** Override the pill width (content width, excluding padding). */
   width?: number;
   /** Override the pill height (content height, excluding padding). */
@@ -41,8 +53,9 @@ export function renderLabel(
   try {
     ctx.font = `${fontSize}px sans-serif`;
     ctx.textBaseline = 'top';
-    const contentW = width ?? ctx.measureText(text).width;
-    const contentH = height ?? fontSize;
+    const sized = typeof renderText === 'object' ? renderText : undefined;
+    const contentW = width ?? sized?.width ?? ctx.measureText(text).width;
+    const contentH = height ?? sized?.height ?? fontSize;
     const w = contentW + padX * 2;
     const h = contentH + padY * 2;
     const rx = align === 'center' ? x - w / 2 : x - padX;
@@ -54,7 +67,8 @@ export function renderLabel(
     ctx.fill(pill);
 
     ctx.textAlign = align === 'center' ? 'center' : 'left';
-    (renderText ?? defaultLabelTextRenderer)(ctx, text, x, y);
+    const draw = sized ? sized.renderer : renderText ?? defaultLabelTextRenderer;
+    draw(ctx, text, x, y);
   } finally {
     ctx.restore();
   }

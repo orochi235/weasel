@@ -103,6 +103,7 @@ export type { CaretIndexAtOptions, PointInTextPoseOptions } from './hitTest';
 export { fitBoxToText } from './fitBoxToText';
 export type { FitBoxToTextOptions } from './fitBoxToText';
 export { renderLabel, defaultLabelTextRenderer } from './renderLabel';
+export type { SizedTextRenderer } from './renderLabel';
 export type { LabelOptions } from './renderLabel';
 export { isTextData } from './isTextData';
 
@@ -115,6 +116,7 @@ export type {
   CanvasMeasureFn,
   FaceMetricsFn,
   CanvasPositionedRun,
+  RunCluster,
   CanvasRunsLine,
   CanvasRunsLayout,
 } from './markdownText';

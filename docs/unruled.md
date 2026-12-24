@@ -7973,3 +7973,17 @@ Calls the lanes made without a ruling:
 - 2026-12-24 (the ruling's direction, scour fix 1709): `textLineBounds` cuts a shrink-to-fit text's bound to its box, grown
   by what tracking tighter than a glyph may pull a line; a box with no width or height keeps the whole bound
   (text.measure D32).
+- 2026-12-24 (the ruling's direction, scour fix 1709): a rotated or letter-spaced Markdown run on a context without
+  native letter spacing draws one letter at a time, at pens measured on prefixes of the whole run, and keeps a joined
+  letter's form with a U+200D on each side where it joins a neighbor (the join `joiningRuns` decides); a lam and the
+  alef after it stay one draw, since they form one mandatory ligature. Rotating a joined stretch rigidly was the
+  alternative, and breaks `rotate`'s promise to turn each glyph about its own pen. Letter-spaced Arabic so shows the
+  tracking the layout counted between its letters (text.glyphs D15).
+- 2026-12-24 (the ruling's direction, scour fix 1709): with no bidi engine, a tracked or rotated Markdown run steps
+  right to left when its strong characters are all right-to-left letters and it holds no digit, by the RTL block
+  tables in `bidiRegistry.ts`; the context's direction is not read, since a Latin run on a right-to-left context
+  still reads left to right. Text mixing directions stays in logical order, with the warning (text.glyphs D23).
+- 2026-12-24 (the ruling's direction, scour fix 1709): `renderLabel`'s `renderText` also takes a `SizedTextRenderer`,
+  `{ renderer, width, height }` as `createMarkdownRenderer` returns, which sizes the pill; explicit `width` and `height`
+  still win, and a bare function keeps the measured one-line default, documented as needing both where it draws
+  anything else (text.measure D27).
