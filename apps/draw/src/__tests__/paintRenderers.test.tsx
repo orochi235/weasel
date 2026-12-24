@@ -60,7 +60,7 @@ describe("WeaselDraw's data.stroke.paint renderer", () => {
 
 describe("WeaselDraw's paint renderers across selections", () => {
   /** Registers a `setFill` that records each paint it is started with. */
-  function Recording({ seen, children }: { seen: unknown[]; children: ReactNode }) {
+  function Recording({ seen, ends = [], children }: { seen: unknown[]; ends?: string[]; children: ReactNode }) {
     const registry = useActionsRegistry();
     const [ready, setReady] = useState(false);
     useEffect(() => {
@@ -72,7 +72,7 @@ describe("WeaselDraw's paint renderers across selections", () => {
           timing: 'ongoing',
           start: (ctx) => {
             seen.push(ctx.params?.paint);
-            return { onMove: () => {}, onEnd: () => {} };
+            return { onMove: () => {}, onEnd: (_ctx, reason) => { ends.push(reason); } };
           },
         },
       } as Action);
@@ -80,7 +80,7 @@ describe("WeaselDraw's paint renderers across selections", () => {
         getAction: (id: string) => registry.list().find((a) => a.id === id),
       }));
       setReady(true);
-    }, [registry, seen]);
+    }, [registry, seen, ends]);
     return ready ? <>{children}</> : null;
   }
 
@@ -98,5 +98,23 @@ describe("WeaselDraw's paint renderers across selections", () => {
     const paint = seen.at(-1) as typeof GRADIENT;
     expect(paint.kind).toBe('linear-gradient');
     expect(paint.stops[0].color).toBe('#123456ff');
+  });
+
+  it('ends the action canceled, committing nothing, when a scrub is canceled', () => {
+    const seen: unknown[] = [];
+    const ends: string[] = [];
+    const red = { kind: 'solid', color: '#ff0000ff' };
+    renderWithIcons(
+      <ActionsProvider>
+        <Recording seen={seen} ends={ends}>{WD_RENDERERS['data.fill.paint'](ctxWith(red, 'a'))}</Recording>
+      </ActionsProvider>,
+    );
+    const slider = screen.getByRole<HTMLInputElement>('slider', { name: /^opacity$/i });
+    fireEvent.pointerDown(slider);
+    fireEvent.input(slider, { target: { value: '40' } });
+    expect(seen).toHaveLength(1);
+    fireEvent.keyDown(slider, { key: 'Escape' });
+    expect(ends).toEqual(['cancel']);
+    expect(screen.getByRole<HTMLInputElement>('slider', { name: /^opacity$/i }).value).toBe('100');
   });
 });
