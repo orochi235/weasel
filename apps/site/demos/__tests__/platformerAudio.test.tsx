@@ -238,9 +238,11 @@ describe('usePlatformerAudio', () => {
     expect(cycle.isPaused()).toBe(true);
     frames(1, RUN);
     expect(cycle.time()).toBeCloseTo(g.anim.phase, 6);
-    // Slow enough for the rate's floor, which the clip and the cycle share.
+    // Slow enough for the rate's floor, which the clip and the cycle share from the frame after it sets in.
+    frames(1, { ...RUN, vx: 10 });
+    const apart = cycle.time() - g.anim.phase;
     frames(5, { ...RUN, vx: 10 });
-    expect(cycle.time()).toBeCloseTo(g.anim.phase, 6);
+    expect(cycle.time() - g.anim.phase).toBeCloseTo(apart, 6);
     expect(api().stats().steps).toBe(0);
 
     // On to just past the next contact, half a cycle in.
