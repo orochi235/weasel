@@ -9,8 +9,11 @@ import { CHART_SCENE_KEY } from './chartPersistence';
 import { chartPrefs } from './prefs';
 import { withIcons } from './testIcons';
 
+// Mounting the app and importing into it takes 1-4 s a test alone, and blows the 5 s default under a full fleet run.
+vi.setConfig({ testTimeout: 20_000 });
+
 /** An import lays out its diagram before the scene is stored, which outlasts waitFor's default second on a loaded node. */
-const IMPORTED = { timeout: 4_000 };
+const IMPORTED = { timeout: 15_000 };
 
 const io = vi.hoisted(() => ({ saved: [] as { blob: Blob; name: string }[], picked: null as File | null }));
 const extra = vi.hoisted(() => ({ warnings: [] as string[] }));
