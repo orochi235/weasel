@@ -136,7 +136,8 @@ subscriber as that changes, which is what Events reads while a recording runs:
 ```
 
 `start` takes a **baseline**: the state the recording replays from. The recorder never reads it; the host makes it
-and the host restores it. Stoat's is the document, encoded as Chapter 11's saves are, and the camera:
+and the host restores it. Stoat's is everything its input is read against: the document and its undo history,
+encoded as Chapter 11's saves are, what is selected, the camera, and the active tool:
 
 ```ts
 --8<-- "stoat/src/steps/50-replay/baseline.ts:baseline-of"
@@ -167,9 +168,10 @@ over its own baseline. Restoring it is the host's job, in `beforeFirstEvent`:
 --8<-- "stoat/src/steps/50-replay/baseline.ts:restore-baseline"
 ```
 
-`loadState` loads the document in place, as Chapter 11's Open did, and clears its history. However the replay ends,
-finished or stopped through `signal`, it then cancels every press and releases every key it still holds, so the next
-real press does not land inside a replayed drag.
+`loadState` loads the document in place, as Chapter 11's Open did, and `restorePairedHistory` puts back the history
+saved with it, so a recorded Undo finds its entry. However the replay ends, finished or stopped through `signal`,
+it then cancels every press and releases every key it still holds, so the next real press does not land inside a
+replayed drag.
 
 The package also offers this ready-made. `createRecordingSession(host, { recordKey })` ties a recorder and replay
 to one canvas and to an app's `snapshot`, `restore`, `save`, and `pick`, which move recordings as files
@@ -254,15 +256,17 @@ too. Each reads the recorder's state, a small store the app reads with `useSyncE
 |---|---|
 | `Replay.tsx` | The theme and the kit's providers, the canvas, the bar and its switches, the history, and the readout. |
 | `recording.ts` | The recorder: one recording at a time, its replay, and the Record and Replay actions. |
-| `baseline.ts` | Taking and restoring a baseline, and replaying a recording over it. |
+| `baseline.ts` | What a recording is made on, taking and restoring a baseline, and replaying a recording over it. |
 | `Replay.css` | The layout, in the theme's tokens. The history's width is the seam's, carried in a custom property. |
 
 From step 47 it imports, unchanged, `createFirstScene` from `document.ts`, `stoatPreset` from `preset.ts`,
 `AvoidRouting` from `diagram.ts`, `ActionButton`, `HistoryPanel`, the glyphs from `icons.ts`, and the theme from
 `theme.ts`. From step 37 it imports `useSplit`, which fits the history beside the canvas. Record and Replay have no
-glyphs, so their buttons show their labels. The recorder hears keys on the whole window, so a key pressed anywhere
-while recording is part of the recording. The example leaves out the devtools panel, which needs more room than the
-frame has, and the dispatch trace, whose log Chapter 13 showed. It keeps nothing between visits.
+glyphs, so their buttons show their labels. The history is disabled while a recording or a replay runs, since a
+jump made there is no input of the canvas's. A recorder belongs to one document: handed another scene, the app
+starts a new one. The recorder hears keys on the whole window, so a key pressed anywhere while recording is part of
+the recording. The example leaves out the devtools panel, which needs more room than the frame has, and the
+dispatch trace, whose log Chapter 13 showed. It keeps nothing between visits.
 
 ## Testing the step
 
@@ -275,6 +279,8 @@ document as it opens, and replays it a frame per event: Start moves by the drag'
 and divided by the view's scale, and the history holds one entry. The second replays the same recording twice and
 finds the same poses both times, with one entry in the history, so the second replay began from the baseline and
 not from where the first ended. The third presses Record, drags on the canvas, and finds the readout counting every
-event the drag dispatched, before and after pressing Stop. The last sends the seam to each end in a narrow frame
-and finds the canvas and the history inside it. They run in a real browser because the canvas paints and hit-tests
-there.
+event the drag dispatched, before and after pressing Stop. The next three each begin a recording from a state the
+replay has to put back: an edit to undo, a box to delete, and the select tool. The seventh finds the history held
+while a recording runs, and the eighth hands the example another document and finds only that one replayed over.
+The last sends the seam to each end in a narrow frame and finds the canvas and the history inside it. They run in a
+real browser because the canvas paints and hit-tests there.
