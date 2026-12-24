@@ -3,8 +3,8 @@ import { solid } from '@weasel-js/paint';
 import { SceneCanvas, asNodeId, useScene } from '@weasel-js/core';
 import * as textTools from '@weasel-js/text-tools/presets';
 import type { Fill } from '@weasel-js/core';
-import { glyphGeneration, subscribeGlyphReady } from '@weasel-js/font';
-import { DEFAULT_TEXT_STYLE, smallCapsScaleFor } from '@weasel-js/text';
+import { cachedFontVariant, faceMetricsOf, glyphGeneration, subscribeGlyphReady } from '@weasel-js/font';
+import { DEFAULT_TEXT_STYLE, smallCapsScale } from '@weasel-js/text';
 import type { StyledRun, TextStyle } from '@weasel-js/text';
 import { DemoStage } from './DemoStage';
 
@@ -47,16 +47,27 @@ const NODES = [
 ];
 
 export function SmallCapsDemo() {
-  // The scale is the face's own heights once its atlas has loaded.
+  // The scale is the face's own heights once its atlas has loaded, and the fallback until then or without them.
   useSyncExternalStore(subscribeGlyphReady, glyphGeneration);
-  const scale = smallCapsScaleFor(DEFAULT_TEXT_STYLE.fontFamily, 400, 'normal');
+  const face = faceMetricsOf(cachedFontVariant(DEFAULT_TEXT_STYLE.fontFamily, 400, 'normal'));
+  const scale = smallCapsScale(face);
+  const measured = face?.xHeight !== undefined && face.capHeight !== undefined && face.xHeight < face.capHeight;
   const scene = useScene<NodeData, 'default'>({ systemLayers: [{ id: 'default' }], initial: NODES });
 
   return (
     <div className="ckd-demo">
       <p className="ckd-hint">
-        Small capitals are set at {(scale * 100).toFixed(1)}% — the face&apos;s x-height over its
-        cap height, from its <code>OS/2</code> table.
+        {measured ? (
+          <>
+            Small capitals are set at {(scale * 100).toFixed(1)}% — the face&apos;s x-height over its
+            cap height, from its <code>OS/2</code> table.
+          </>
+        ) : (
+          <>
+            Small capitals are set at {(scale * 100).toFixed(1)}%, the fallback used while the
+            face&apos;s x-height and cap height are unknown.
+          </>
+        )}
       </p>
       <DemoStage width={W} height={H}>
         <SceneCanvas
