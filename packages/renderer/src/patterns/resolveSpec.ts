@@ -126,8 +126,10 @@ function build(id: string, spec: TilePatternSpec): TextureHandle | null {
     return null;
   }
   failed.delete(id);
-  const handle = registerTextureAs(id, bitmap);
+  const handle: TextureHandle = { id };
+  // Kept before it is published: a registry subscriber that resolves this spec has to find it.
   cache.set(id, { handle, bitmap });
+  registerTextureAs(id, bitmap);
   while (cache.size > PATTERN_TILE_CACHE_LIMIT) evict(cache.keys().next().value!);
   return handle;
 }
