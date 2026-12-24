@@ -32,6 +32,14 @@ describe('usePenTool', () => {
     expect(p.scratch.current!.anchors).toHaveLength(4);
   });
 
+  it.each([1, 4])('closes onto the first anchor though the last is within its close radius, at %dx', (scale) => {
+    const p = setup({ closeHitRadius: 8, scale });
+    p.click(0, 0); p.click(40, 20); p.click(0, 6);
+    p.click(0, 0);
+    expect(p.adapter.added.map((a) => a.closed)).toEqual([true]);
+    expect(pathToAnchors(p.adapter.added[0].path).anchors[0].map((a) => [a.x, a.y])).toEqual([[0, 0], [40, 20], [0, 6]]);
+  });
+
   it('autoCommitOnClose: false → close-on-first-anchor parks the subpath in scratch', () => {
     const p = setup({ closeHitRadius: 8, autoCommitOnClose: false });
     p.click(0, 0); p.click(100, 0); p.click(100, 100);

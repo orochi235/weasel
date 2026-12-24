@@ -29,7 +29,7 @@ export function placeAt(
   closePx: number,
   snap: (p: Point) => Point,
 ): PenPlacement {
-  const first = closableFirst(s, deps, closePx);
+  const first = closableFirst(s);
   if (first && withinCloseRadius(deps, first.x, first.y, x, y, closePx)) return { x: first.x, y: first.y, hit: null, closes: true };
   const hit = openEndNear(deps, x, y, closePx);
   if (hit) return { x: hit.x, y: hit.y, hit, closes: false };
@@ -38,13 +38,13 @@ export function placeAt(
 }
 
 /** The current subpath's first anchor when a press there would close it: it
- *  has three anchors or more, and its last is not on the first, where a close
- *  would only add a zero-length segment. */
-function closableFirst(s: PenScratch, deps: ActionDeps, closePx: number): Point | null {
+ *  has three anchors or more, and its last is not at the very point of the
+ *  first, where a close would only add a zero-length segment. */
+function closableFirst(s: PenScratch): Point | null {
   const anchors = s.current?.anchors;
   if (!anchors || anchors.length < 3) return null;
   const first = anchors[0], last = anchors[anchors.length - 1];
-  return withinCloseRadius(deps, first.x, first.y, last.x, last.y, closePx) ? null : first;
+  return first.x === last.x && first.y === last.y ? null : first;
 }
 
 /** Is a world point within `px` screen pixels of `(ax, ay)`? Measured as a
