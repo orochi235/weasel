@@ -13,6 +13,15 @@ export const excused = (known: Readonly<Record<string, Known>>, rule: string, st
   return typeof why === 'string' || why.stories.includes(story);
 };
 
+/** What `known`, one file's entry in KNOWN, lists that `seen`, the stories each rule was set aside in, never met: a rule,
+ * or `<rule> (<story>)` for each story named by an entry limited to some. */
+export const stale = (known: Readonly<Record<string, Known>>, seen: ReadonlyMap<string, ReadonlySet<string>>): string[] =>
+  Object.entries(known).flatMap(([rule, why]) => {
+    const met = seen.get(rule);
+    if (typeof why === 'string') return met ? [] : [rule];
+    return why.stories.filter((story) => !met?.has(story)).map((story) => `${rule} (${story})`);
+  });
+
 /**
  * Violations the sweep knows of, by story file under `packages/` and rule, each with why it stands. A known
  * violation is set aside; one that no longer happens fails the sweep, so the list only shrinks.

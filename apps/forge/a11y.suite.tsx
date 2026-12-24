@@ -3,7 +3,7 @@ import '@weasel-js/forge/frame.css';
 import { loadStories, runAxe, runStory } from '@weasel-js/forge/test';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { STORY_MODULES as modules, storyKey, titleOf } from './a11y.files';
-import { excused, JUDGED, KNOWN, UNSWEPT } from './a11y.known';
+import { excused, JUDGED, KNOWN, stale, UNSWEPT } from './a11y.known';
 import { type Browser, finishing, unringed } from './a11y.ring';
 import { shardOf } from './a11y.shards';
 import setup from './forge.frame';
@@ -43,7 +43,8 @@ const judgeFile = (path: string) => {
   const known = KNOWN[key] ?? {};
   const judged = JUDGED[key] ?? [];
   const off = Object.keys(OFF).filter((rule) => !judged.includes(rule));
-  const seen = new Set<string>();
+  const seen = new Map<string, Set<string>>();
+  const setAside = (rule: string, story: string) => seen.set(rule, (seen.get(rule) ?? new Set()).add(story));
   let runs = 0;
 
   it.each(MODES)('passes axe in %s mode', async (mode) => {
@@ -61,7 +62,7 @@ const judgeFile = (path: string) => {
           const report = await runAxe(host, { page: false, off });
           for (const v of report.violations) {
             if (excused(known, v.id, story.exportName)) {
-              seen.add(v.id);
+              setAside(v.id, story.exportName);
               continue;
             }
             for (const node of v.nodes) found.push(`${story.name}: ${v.id} (${v.impact}) ${node.target.join(' ')}\n    ${node.html.slice(0, 240)}\n    ${node.failureSummary ?? v.help}`);
@@ -69,7 +70,7 @@ const judgeFile = (path: string) => {
           // Not an axe rule: every stop Tab reaches draws a ring. Checked in one mode, to halve the tabbing.
           if (mode !== 'light') return;
           const bare = await unringed(host, browser);
-          if (bare.length > 0 && excused(known, FOCUS_RING, story.exportName)) seen.add(FOCUS_RING);
+          if (bare.length > 0 && excused(known, FOCUS_RING, story.exportName)) setAside(FOCUS_RING, story.exportName);
           else for (const el of bare) found.push(`${story.name}: ${FOCUS_RING} ${el}`);
         },
       });
@@ -80,7 +81,7 @@ const judgeFile = (path: string) => {
 
   it.runIf(Object.keys(known).length > 0)('still has every violation KNOWN lists for it', () => {
     if (runs < MODES.length) return;
-    expect(Object.keys(known).filter((rule) => !seen.has(rule))).toEqual([]);
+    expect(stale(known, seen)).toEqual([]);
   });
 };
 
