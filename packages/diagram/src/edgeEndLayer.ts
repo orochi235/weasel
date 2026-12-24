@@ -66,6 +66,9 @@ export interface EdgeEndOptions<TPose> extends PortsOptions<TPose> {
   routers?: Readonly<Record<string, Router>>;
 }
 
+/** `frame` and `poseDescriptor` name one thing two ways, so giving either replaces both. */
+const NO_GEOMETRY = { frame: undefined, poseDescriptor: undefined };
+
 /** Resolves an edge's two ends from `participants`, routed as the edge's own
  *  `derivePath` routes it. `null` for a node that is not a drawable edge. */
 export function createEdgeEnds<TPose>(participants: ParticipantSource<TPose>, opts: EdgeEndOptions<TPose> = {}) {
@@ -75,8 +78,9 @@ export function createEdgeEnds<TPose>(participants: ParticipantSource<TPose>, op
     ...(opts.read ? { read: opts.read } : {}),
     ...(opts.routers ? { routers: opts.routers } : {}),
   };
+  const ownsGeometry = own.frame !== undefined || own.poseDescriptor !== undefined;
   // An edge's own derivePath's options, under these, so a self-loop turns where its drawn path does.
-  const routeOf = drawnEdgeRouter<TPose>(own, (recorded) => ({ ...recorded, ...own }));
+  const routeOf = drawnEdgeRouter<TPose>(own, (recorded) => ({ ...recorded, ...(ownsGeometry ? NO_GEOMETRY : {}), ...own }));
   return function endsOf(edgeId: string): (EdgeEnds<TPose> & { route: RoutedEdge }) | null {
     const byId = new Map<string, ParticipantPose<TPose>>();
     for (const p of participants()) byId.set(p.node.id, p);
