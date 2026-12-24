@@ -955,11 +955,6 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   for a redraw (found beside scour fix 775).** Have registering with `replace: true` request a frame. Closes when a
   test sees an idle renderer draw after a replacement.
 
-- **(P3) [agent] A compositor-run target tween or spring whose setter rounds its destination ends its run at the
-  requested value, then commits the rounded one, so the last frame jumps (found beside scour animator.engine.offsets
-  D46, which fixed the start).** End the compositor run at the value the setter stored. Closes when a test with a
-  rounding setter sees no jump between the run's last frame and the commit.
-
 - **(P2) [agent] Target offsets on quaternion axes recompose their move and rest in the wrong order: retargeting a
   spring (offsetPhysics setTarget's shift), canceling a split spring under a hold (offsets.ts commitOffset/keep), and
   switching a spring to a coast (setTarget(null)) each treat rotation factors as commuting, so the visible orientation
