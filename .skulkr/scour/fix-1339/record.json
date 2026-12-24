@@ -1,0 +1,317 @@
+{
+ "run": 1339,
+ "areas": [
+  {
+   "area": "quantity.kinds",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "5cc0abea72c4162d8b91b47ab173d64bfbfa4f8e",
+     "defects": [
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/measure.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/measure.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/measure.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/measure.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/measure.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/measure.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/proportion.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/proportion.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/proportion.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/proportion.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/proportion.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/proportion.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/number.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/number.ts",
+        "packages/quantity/src/units.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/numeral.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/numeral.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "- [D27] ISO currency code matched only in uppercase (scour): fixed 0a748dfd7c",
+       "sha": "0a748dfd7c"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "- [D19] currency parser stripped `$` before trying the full `A$` marker (scour): fixed 0a748dfd7c",
+       "sha": "0a748dfd7c"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "- [D31] duration in minutes rounded a half-second tie down (scour): fixed 87d5186cfb",
+       "sha": "87d5186cfb"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "- [D32] duration speech read floating-point leftovers (`60.1` at 16 places) (scour): fixed 87d5186cfb",
+       "sha": "87d5186cfb"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "- [D23] `1min 0.005s` read as 65 s in de-DE (scour): fixed 0a4b0f667b. Days now read (`2d`, `1d 2h`), recorded in `docs/unruled.md`. The rule that a number with one mark is a decimal now covers every term, not only seconds, so `1.500ms` in de-DE is 1.5 ms where it was 1,500 ms. Also recorded.",
+       "sha": "0a4b0f667b"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "- [D24] bytes below 1 kB ignored `places` (scour): fixed be2a00072d",
+       "sha": "be2a00072d"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "- [D22] `1.e3` in a fraction counted in e read as 1.3e (scour): fixed ff93552d9b",
+       "sha": "ff93552d9b"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "- [D34] `π-2` read as −2π (scour): fixed ff93552d9b",
+       "sha": "ff93552d9b"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "- [D37] `1π.5` read as 1.5π (scour): fixed ff93552d9b",
+       "sha": "ff93552d9b"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "- [D36] multiplier with symbol `' times '` could not read back its own text (scour): fixed ef6e61eed4",
+       "sha": "ef6e61eed4"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "- [D25] zoom put the percent sign on the wrong side in Turkish (scour): fixed 9e9d1f1df3",
+       "sha": "9e9d1f1df3"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "- [D29] zoom showed `2x` for 2.01, which committed as 2 and then showed `200%` (scour): fixed 0d3b587ca6. I did not follow the ruling's exact cutoff. Under it, 2.049 shows `205%`, commits as 2.05, and then shows `2.1x`, so the readout changes after one commit. Percentages now run up to `205%` and multipliers start at `2.1x`. `2x` never shows, and every readout commits back to the same text. Recorded in `docs/unruled.md`.",
+       "sha": "0d3b587ca6"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "- [D33] currency amounts read with plain-number separators, so a grouped fr-CH CHF amount was NaN (scour): fixed 0a748dfd7c",
+       "sha": "0a748dfd7c"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "- [D35] `2 meter` read as two minutes in a duration field (scour): fixed 0a4b0f667b. It is now NaN, recorded in `docs/unruled.md`.",
+       "sha": "0a4b0f667b"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "- [D30] pasted Unicode Roman numerals (`Ⅻ`, `ⅻ`) were rejected (scour): fixed 7e1a3a47a4",
+       "sha": "7e1a3a47a4"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "- [D20] an ordinal with the wrong suffix (`22th`) was accepted (scour): fixed 9b7cdf19c8",
+       "sha": "9b7cdf19c8"
+      }
+     ],
+     "commits": 11,
+     "branch": "scour1339-quantity.kinds-b1",
+     "verify": {
+      "ok": true,
+      "files": 39,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1,
+       "total": 1
+      },
+      "gui": true,
+      "flaky": [
+       "packages/ui/src/components/Keycaps/KeyBank.perf.browser.test.tsx"
+      ],
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 3.5661655999999997,
+     "minutes": 26.346866666666667
+    },
+    {
+     "n": 2,
+     "on": "d5526e7ee50e12ac5d5f84a1f9c16d5bec360dfc",
+     "defects": [
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/scientific.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": true,
+       "files": [
+        "packages/quantity/src/kinds/scientific.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/time.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "- `[D26]` a malformed pasted exponent takes quadratic time (scour): fixed b76ceb67f6. The old pattern took 3.4 s on the reported paste. The notation is now read once from the end, and the paste is a test with a 250 ms budget.",
+       "sha": "b76ceb67f6"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "- `[D21]` a trailing decimal mark stops power notation parsing (scour): fixed b76ceb67f6. `1. × 10³` in en-US and `1, × 10³` in de-DE both read as 1000.",
+       "sha": "b76ceb67f6"
+      },
+      {
+       "id": "D28",
+       "verdict": "not a defect",
+       "line": "- `[D28]` duration rejects typed days (scour): not a defect (no longer applies). aed232ff43, already in this tree, replaced the separate unit tables with one built from `time.ts`'s units. Its tests cover `2d`, `2 DAY`, `1d 2h`, `5 meter` as NaN, and `0.005s` after each minute spelling in de-DE. They pass here, and the days and meter calls are already in `docs/unruled.md`.",
+       "sha": null
+      }
+     ],
+     "commits": 1,
+     "branch": "scour1339-quantity.kinds-b2",
+     "verify": {
+      "ok": true,
+      "files": 39,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1,
+       "total": 1
+      },
+      "gui": true,
+      "flaky": [
+       "packages/ui/src/components/Keycaps/KeyBank.perf.browser.test.tsx"
+      ],
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.564946,
+     "minutes": 2.1321166666666667
+    }
+   ]
+  }
+ ],
+ "commit": "5cc0abea72c4162d8b91b47ab173d64bfbfa4f8e",
+ "on": "main",
+ "started": "2026-12-24T02:57:01.978Z"
+}
