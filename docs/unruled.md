@@ -1987,6 +1987,11 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   slug likewise for such paths under its group. So a section labeled 'Document' beside an admitted `document` is drawn
   at `document-2`, and its rail path changes. Renaming the selector was the alternative; the selector is the app's
   vocabulary and the slug is synthetic. The set is read from the schema alone, so no slug moves as rows hide.
+- 2026-12-24 (scour fix 1707, as ruled): a leaf labkit's settings rail would leave out, as `.hidden()`, is kept in the
+  rail's `group` and `values` at its own place, marked `hidden`, wherever a leaf the rail draws names it as an alias's
+  target (through aliases of aliases) or a split's selector, so the alias draws and writes it and the split reads it,
+  as the panel and prefs already do. A hidden leaf nothing names stays out. Moving the target into `over` was the
+  alternative; `values` would not hold it.
 - Ruled 2026-11-10: `.section('')` is no section, exactly as no `.section()` at all, so it reads back unchanged
   through `prefsFromConfig` and `f.prefs`.
 - Ruled 2026-11-10: a config write of the value a path already holds changes nothing and records no undo step, as an
