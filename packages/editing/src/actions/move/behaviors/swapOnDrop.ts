@@ -140,6 +140,11 @@ export function swapBehavior(options: SwapOnDropOptions, on: (session: MoveSessi
         if (target !== null) {
           s.cancel = after(dwellMs, () => {
             s.cancel = null;
+            // The scene may have changed under a still pointer.
+            if (draggedOf(session) !== id || !session.swaps(id, target)) {
+              disarm(s);
+              return;
+            }
             s.armed = arm(session, id, target);
             ctx.refresh?.();
           });

@@ -214,6 +214,21 @@ describe('moveAction with swapOnDrop: dwell, a target that goes or sits on anoth
     const xs = outline!.points.map((p) => p.x);
     expect([Math.min(...xs), Math.max(...xs)]).toEqual([100, 110]);
   });
+
+  it.each<[string, (scene: ReturnType<typeof setup>['scene']) => void]>([
+    ['the target is deleted', (scene) => scene.remove(B)],
+    ['the target is locked', (scene) => scene.setLocked(B, true)],
+    ['the dragged node is deleted', (scene) => scene.remove(A)],
+  ])('never arms when %s during the wait', (_name, change) => {
+    const { scene, at, start } = setup();
+    const h = start(DWELL);
+    h.onMove!(at(55, 5));
+    vi.advanceTimersByTime(500);
+    change(scene);
+    expect(() => vi.advanceTimersByTime(1000)).not.toThrow();
+    expect(h.cursor?.()).toBeUndefined();
+    expect(h.overlay?.() ?? []).toEqual([]);
+  });
 });
 
 describe('moveAction with swapOnDrop: dwell, inside scrolled content', () => {
