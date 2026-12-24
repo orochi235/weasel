@@ -1,11 +1,11 @@
 # react.hooks: saturation
 
-Repeated blind reviews of the area `react.hooks` (19 files, 931 lines) at the frozen commit
+Repeated blind reviews of the area `react.hooks` (20 files, 931 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
-Stopped: D29 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.11. `skulkr scour report react.hooks` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.30, or 40 occasions have run.
+Stopped: D61 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.22. `skulkr scour report react.hooks` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -22,9 +22,14 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   5 | codex  |       19 |   4 |       26 |   7 |   9 |       28.2 |    2.2 |     6.9% | $0.48 |    $0.08 |     2.5 |
 |   6 | codex  |       12 |  11 |       37 |  18 |   9 |       52.0 |   15.0 |    20.5% | $0.33 |    $0.07 |     1.5 |
 |   7 | codex  |       13 |   7 |       44 |  20 |  14 |       56.2 |   12.2 |    19.1% | $0.35 |    $0.06 |     1.8 |
-|   8 | codex  |       11 |   7 |       51 |  24 |  16 |       66.8 |   15.8 |    21.0% | $0.35 |    $0.06 |     1.9 |
-|   9 | codex  |       12 |   2 |       53 |  21 |  17 |       64.5 |   11.5 |    16.2% | $0.31 |    $0.06 |     1.4 |
-|  10 | codex  |       12 |   1 |       54 |  20 |  15 |       66.0 |   12.0 |    14.3% | $0.33 |    $0.07 |     1.7 |
+|   8 | codex  |       11 |   7 |       50 |  23 |  16 |       64.5 |   14.5 |    20.2% | $0.35 |    $0.06 |     1.9 |
+|   9 | codex  |       12 |   2 |       52 |  21 |  16 |       64.3 |   12.2 |    16.6% | $0.31 |    $0.07 |     1.4 |
+|  10 | codex  |       12 |   1 |       53 |  20 |  15 |       65.0 |   12.0 |    14.7% | $0.33 |    $0.07 |     1.7 |
+|  11 | codex  |       10 |   8 |       61 |  28 |  15 |       84.8 |   23.8 |    20.2% | $0.38 |    $0.07 |     2.0 |
+|  12 | codex  |       10 |   7 |       68 |  32 |  18 |       94.1 |   26.1 |    21.5% | $0.37 |    $0.07 |     1.8 |
+|  13 | codex  |        7 |   2 |       70 |  31 |  19 |       93.3 |   23.3 |    19.8% | $0.31 |    $0.07 |     1.4 |
+|  14 | codex  |        8 |   0 |       70 |  28 |  19 |       89.2 |   19.2 |    16.9% | $0.33 |    $0.07 |     1.3 |
+|  15 | codex  |        8 |   2 |       72 |  30 |  16 |       98.3 |   26.3 |    17.5% | $0.35 |    $0.08 |     1.5 |
 
 ## Estimates
 
@@ -33,8 +38,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |       28 |       39.3 |   11.3 |    18.2% |       – |
-| all sources | Chao2     |        11 |       54 |       10.0 |   12.1 |    14.5% |       – |
+| codex       | Chao2     |         5 |       19 |       37.0 |   18.0 |    22.7% |       – |
+| all sources | Chao2     |        16 |       72 |       15.0 |   26.4 |    17.6% |       – |
 
 ## Defects
 
@@ -53,7 +58,7 @@ Each source's column counts the occasions that found the defect.
 | D9  | Window events can reach a handler after its listener has been disabled                                                                  | packages/react/src/useWindowEvent.ts:27 (useWindowEvent)           |     2 |     2 | medium   |
 | D10 | Content comparison treats positive and negative zero as equal                                                                           | packages/react/src/useStableByContent.ts:11 (useStableByContent)   |     2 |     2 | low      |
 | D11 | A watched box can move entirely within its previous frame without a report                                                              | packages/react/src/watchElementMove.ts:143 (watchElementMove)      |     2 |     2 | medium   |
-| D12 | Rounding the frame outward hides fractional translations larger than the movement tolerance                                             | packages/react/src/watchElementMove.ts:44 (marginAround)           |     2 |     2 | medium   |
+| D12 | Rounding the frame outward hides fractional translations larger than the movement tolerance                                             | packages/react/src/watchElementMove.ts:44 (marginAround)           |     2 |     3 | medium   |
 | D13 | A frame requested before actSettled can still run during the async act                                                                  | packages/react/src/testing/renderSettled.tsx:43 (holdFrames)       |     2 |     3 | medium   |
 | D14 | A descendant can request a synchronous frame before the loop handle is initialized                                                      | packages/react/src/useVisibleRaf.ts:215 (useVisibleRaf)            |     2 |     3 | medium   |
 | D15 | A suspended loop can miss a ref that a descendant's commit retargets                                                                    | packages/react/src/useVisibleRaf.ts:210 (useVisibleRaf)            |     2 |     1 | medium   |
@@ -88,7 +93,7 @@ Each source's column counts the occasions that found the defect.
 | D44 | The matchMedia test stub keeps firing a listener registered with once                                                                   | packages/react/src/testing/stubMatchMedia.ts:25 (stubMatchMedia)   |     7 |     1 | low      |
 | D45 | A canceled frame can still run after the settling helper returns                                                                        | packages/react/src/testing/renderSettled.tsx:53 (holdFrames)       |     7 |     1 | low      |
 | D46 | A near-viewport watcher keeps its old document after the host is adopted into another                                                   | packages/react/src/useNearViewport.ts:79 (useNearViewport)         |     7 |     1 | medium   |
-| D47 | Raising a changed claim publishes an intermediate winner                                                                                | packages/react/src/useClaim.ts:34 (useClaim)                       |     8 |     3 | medium   |
+| D47 | Raising a changed claim publishes an intermediate winner                                                                                | packages/react/src/useClaim.ts:34 (useClaim)                       |     8 |     4 | medium   |
 | D48 | Strict Mode drops the removal watch for a canvas focused on mount                                                                       | packages/react/src/useCanvasFocus.ts:74 (useCanvasFocus)           |     8 |     1 | medium   |
 | D49 | Window handlers can run after their owner has unmounted                                                                                 | packages/react/src/useWindowEvent.ts:32 (useWindowEvent)           |     8 |     2 | medium   |
 | D50 | A pending frame retains its old phase when the phase option changes                                                                     | packages/react/src/useVisibleRaf.ts:103 (syncClock)                |     8 |     1 | medium   |
@@ -98,3 +103,22 @@ Each source's column counts the occasions that found the defect.
 | D54 | A display-none target can be reported near even when its host was far below the fold                                                    | packages/react/src/useNearViewport.ts:43 (observeNear)             |     9 |     1 | medium   |
 | D55 | Thin elements can resize inside their frame without a movement report                                                                   | packages/react/src/watchElementMove.ts:193 (watchInner)            |     9 |     2 | medium   |
 | D56 | A loop whose target is in a popout window observes it against the opener's intersection root                                            | packages/react/src/visibleRafTarget.ts:97 (useRafTarget)           |    10 |     1 | medium   |
+| D57 | A held frame can hang actSettled when the test awaits it                                                                                | packages/react/src/testing/renderSettled.tsx:27 (actSettled)       |    11 |     1 | medium   |
+| D58 | A reentrant media change can swallow the notification for a second list                                                                 | packages/react/src/testing/stubMatchMedia.ts:79 (stubMatchMedia)   |    11 |     3 | low      |
+| D59 | Held-frame wrappers can retain every callback and cancellation from a settled render                                                    | packages/react/src/testing/renderSettled.tsx:48 (holdFrames)       |    11 |     1 | medium   |
+| D60 | A focused shadow descendant marks its host as directly focused                                                                          | packages/react/src/useCanvasFocus.ts:81 (useCanvasFocus)           |    11 |     3 | medium   |
+| D61 | A frame uses the visibility of an element the loop no longer targets                                                                    | packages/react/src/useVisibleRaf.ts:102 (useVisibleRafOnClock)     |    11 |     5 | medium   |
+| D62 | A queued intersection for an earlier observation can suspend a newly selected target                                                    | packages/react/src/visibleRafTarget.ts:77 (useRafTarget)           |    11 |     4 | low      |
+| D63 | A fully clipped element can keep an obsolete viewport answer after the root changes size                                                | packages/react/src/useNearViewport.ts:20 (observeNear)             |    11 |     1 | low      |
+| D64 | An error in a released frame can replace the test's original failure                                                                    | packages/react/src/testing/renderSettled.tsx:33 (actSettled)       |    11 |     4 | low      |
+| D65 | A reentrant media setter can fire the same change twice                                                                                 | packages/react/src/testing/stubMatchMedia.ts:81 (stubMatchMedia)   |    12 |     3 | low      |
+| D66 | Media lists returned by the stub omit the legacy listener API                                                                           | packages/react/src/testing/stubMatchMedia.ts:24 (mediaList)        |    12 |     4 | medium   |
+| D67 | A Suspense hide invalidates tickets for a component that stays mounted                                                                  | packages/react/src/useLatestOnly.ts:10 (useLatestOnly)             |    12 |     2 | medium   |
+| D68 | A thin element can shrink without a movement report                                                                                     | packages/react/src/watchElementMove.ts:242 (watchElementMove)      |    12 |     1 | medium   |
+| D69 | A scaled clipping root enlarges the movement blind zone beyond a viewport pixel                                                         | packages/react/src/watchElementMove.ts:47 (marginAround)           |    12 |     4 | medium   |
+| D70 | A Suspense hide can permanently stop an elapsed clock                                                                                   | packages/react/src/useVisibleRaf.ts:158 (useVisibleRafOnClock)     |    12 |     1 | medium   |
+| D71 | A clip outside a shadow root is skipped when watching element movement                                                                  | packages/react/src/watchElementMove.ts:27 (clipRootOf)             |    12 |     1 | medium   |
+| D72 | An update that suspends a paint loop can still cause it to paint                                                                        | packages/react/src/useVisibleRaf.ts:127 (syncGate)                 |    13 |     1 | medium   |
+| D73 | A clipped target inside a shadow tree misses the scroll recheck, so its near-viewport answer goes stale                                 | packages/react/src/useNearViewport.ts:31 (observeNear)             |    13 |     1 | low      |
+| D74 | Settled act stops holding frames if the outer call finishes before an overlapping call                                                  | packages/react/src/testing/renderSettled.tsx:45 (holdFrames)       |    15 |     1 | low      |
+| D75 | A clipped viewport watcher ignores the observer available in its target window                                                          | packages/react/src/useNearViewport.ts:91 (useNearViewport)         |    15 |     1 | low      |
