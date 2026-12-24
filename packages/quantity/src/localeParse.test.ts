@@ -67,6 +67,14 @@ describe('multiplier with its own symbol', () => {
     expect(shown).toContain('✕');
     expect(parseAs(shown, display)).toBe(2.5);
   });
+
+  it('reads back a symbol with spaces around it', () => {
+    const display = multiplier({ symbol: ' times ' });
+    const shown = present(2.5, display).text;
+    expect(shown).toBe('2.5 times ');
+    expect(parseAs(shown, display)).toBe(2.5);
+    expect(parseAs('2.5 times', display)).toBe(2.5);
+  });
 });
 
 

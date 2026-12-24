@@ -333,9 +333,11 @@ export const multiplierKind: DisplayKind<MultiplierDisplay> = {
   ],
   speak: (value, d, ctx) => spokenSign(`${numberPart(value, ctx.locale, multiplierDigits(d)).value} times`, ctx.locale),
   parse: (text, d, ctx) => {
+    // The symbol matches without the spaces around it, which typed and displayed text trim differently.
     const t = text.trimEnd();
-    const own = d.symbol && t.endsWith(d.symbol)
-      ? t.slice(0, t.length - d.symbol.length)
+    const symbol = d.symbol?.trim();
+    const own = symbol && t.endsWith(symbol)
+      ? t.slice(0, t.length - symbol.length)
       : t.replace(/[x×X]$/, '');
     return parseNumberIn(own, undefined, ctx.locale);
   },
