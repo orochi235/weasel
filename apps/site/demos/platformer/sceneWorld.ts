@@ -11,7 +11,7 @@ import { BALL_R, flagY, POLE_WIDTH, type Flagpole } from './flagpole';
 import { ONEWAY, QUESTION, SOLID, SPIKE, SPIKE_PATH, TILE, tileAt, type Level } from './level';
 import { BONE_LENGTH, BONE_WIDTH, PLAYER_SKELETON } from './skeleton';
 import { COLORS } from './skin';
-import { POLE, type GameRefs } from './world';
+import type { GameRefs } from './world';
 
 /** The node payloads this demo uses, all of them shapes the kit's built-in
  *  painters already know how to draw. */
@@ -102,9 +102,12 @@ const FLAG_H = TILE * 0.62;
 /** The pennant, its upright edge on the right, where the pole is. */
 const FLAG_PATH = polygonFromPoints([{ x: FLAG_W, y: 0 }, { x: 0, y: FLAG_H / 2 }, { x: FLAG_W, y: FLAG_H }]);
 
+/** The flag against its pole, with the player sliding at `slideY` or, at null, not yet on it. */
+const flagPose = (pole: Flagpole, slideY: number | null): RectPose =>
+  ({ x: pole.x - FLAG_W, y: flagY(pole, slideY), width: FLAG_W, height: FLAG_H });
+
 /** Post, ball and flag. The flag's pose is rewritten as the player slides. */
 export function flagpoleNodes(pole: Flagpole): WorldNodeSpec[] {
-  const top = flagY(pole, null);
   return [
     leaf('pole', 'entities',
       { x: pole.x - POLE_WIDTH / 2, y: pole.topY, width: POLE_WIDTH, height: pole.baseY - pole.topY },
@@ -113,7 +116,7 @@ export function flagpoleNodes(pole: Flagpole): WorldNodeSpec[] {
       { x: pole.x - BALL_R, y: pole.topY - BALL_R * 1.4, width: BALL_R * 2, height: BALL_R * 2 },
       { shape: 'ellipse', fill: { paint: solid(COLORS.poleBall) } }),
     leaf('flag', 'entities',
-      { x: pole.x - FLAG_W, y: top, width: FLAG_W, height: FLAG_H },
+      flagPose(pole, null),
       { path: FLAG_PATH, fill: { paint: solid(COLORS.goal) } }),
   ];
 }
@@ -159,11 +162,13 @@ const OFFSCREEN: RectPose = { x: -1e5, y: -1e5, width: 0, height: 0 };
 
 /**
  * Push one frame of simulation state onto the scene, the player's bones at
- * `pose`. Every write goes through `setPose`/`update`, so this is the retained
+ * `pose` and the flag on `pole`. Every write goes through `setPose`/`update`, so this is the retained
  * tree carrying a moving world — the caller wraps it in `scene.untracked`,
  * which applies it without recording and notifies once.
  */
-export function syncScene(scene: Scene<WorldData, WorldLayer, RectPose>, g: GameRefs, pose: SkeletonPose): void {
+export function syncScene(
+  scene: Scene<WorldData, WorldLayer, RectPose>, g: GameRefs, pole: Flagpole, pose: SkeletonPose,
+): void {
   // Coins spin by narrowing: the ellipse collapses to a line at the quarter
   // points, which is the same read as the immediate-mode version.
   const spin = Math.abs(Math.cos(((g.clock % 1.2) / 1.2) * Math.PI * 2));
@@ -194,10 +199,7 @@ export function syncScene(scene: Scene<WorldData, WorldLayer, RectPose>, g: Game
       : OFFSCREEN);
   });
 
-  if (scene.get(FLAG_ID)) {
-    const y = flagY(POLE, g.slide?.y ?? null);
-    scene.setPose(FLAG_ID, { x: POLE.x - FLAG_W, y, width: FLAG_W, height: FLAG_H });
-  }
+  if (scene.get(FLAG_ID)) scene.setPose(FLAG_ID, flagPose(pole, g.slide?.y ?? null));
 
   const locals = boneLocalPoses(
     pose,

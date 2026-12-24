@@ -154,7 +154,7 @@ function SceneScrollerDemoInner({ onRestart }: { onRestart: () => void }) {
       // A simulation step is not an edit, so it records nothing: one notify
       // and one repaint per frame, however many nodes moved.
       player.sync(g.anim);
-      scene.untracked(() => syncScene(scene, g, player.read()));
+      scene.untracked(() => syncScene(scene, g, POLE, player.read()));
       writes.current++;
 
       // The camera is the canvas view, so scene nodes and the parallax bands
