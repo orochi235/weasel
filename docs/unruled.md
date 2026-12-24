@@ -7492,3 +7492,8 @@ Calls the lanes made without a ruling:
   release, so another change made meanwhile is kept, and commits nothing when the stroke is gone, locked, hidden, or has
   another path by then. A stroke unlocked again before the release is edited. Ending the drag at the first such change
   was the alternative (path-tools.girth D27, D35, D39).
+- 2026-12-24 (the fixer's call): the Girth tool treats a closed curve's first anchor, which `vertexWidths` holds twice, as
+  one width point: a drag or an Alt-click writes both entries, evening out two that differed. A stroke saved with widths
+  the tool wrote after a closed curve before this keeps them where they were drawn.
+- 2026-12-24 (the fixer's call): `GirthEdgeHit` is a union, an anchor's `index` or the `place` a new one goes, so an
+  interface can no longer extend it (path-tools.girth D31).
