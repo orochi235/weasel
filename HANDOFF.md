@@ -457,7 +457,7 @@ scrolling twice; and Stoat's Box glyph, which could be read as a "remove" badge.
   needs a wait before the drag. labkit redraws a row's label when an auto lever pins, so query it again.
 
 **Open, found while writing it and filed nowhere else:**
-- ui's `dlog` module re-exports `dlog` and `isDebugEnabled` but not `dwarn`; core exports `mergeVisibilityRules` from
+- core exports `mergeVisibilityRules` from
   `domains/chrome-caps/index.ts` but not from its barrel; `TextClusterRule.stroke` in text is deprecated and never set.
 - `ActionsProvider`'s menu host has no `values` or `onChange`, so top-level value leaves are dropped and `showIf`, `enableIf`, and `activeIf`
   go unchecked there. Read from source, not run.

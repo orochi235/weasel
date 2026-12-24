@@ -137,7 +137,7 @@ export * from './components/Tree';
 export * from './components/ZoomControl';
 export { byRank } from './byRank';
 export { MIXED_HINT } from './components/Field/mixedHint';
-export { dlog, isDebugEnabled } from './dlog';
+export { dlog, dwarn, isDebugEnabled } from './dlog';
 export { createDomFocusScope } from './createDomFocusScope';
 export { createDomMeasureEnv, type DomTarget } from './createDomMeasureEnv';
 export { HANDLE_SIZE_TOKENS, handleHalf, handleSize } from './handles';
