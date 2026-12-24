@@ -25,6 +25,8 @@
   "packages/core/src/core/scene/derivedPath.ts",
   "packages/core/src/core/scene/docValues.ts",
   "packages/core/src/core/scene/documentOf.ts",
+  "packages/core/src/core/scene/drawnAs.ts",
+  "packages/core/src/core/scene/drawnParts.ts",
   "packages/core/src/core/scene/editMode.ts",
   "packages/core/src/core/scene/editPass.ts"
  ],
@@ -163,6 +165,50 @@
    "at": "2026-12-05T18:08:19.256Z",
    "matcher": "gpt-6.2-sol",
    "findings": 16
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.3367788,
+   "minutes": 1.33645,
+   "at": "2026-12-24T04:49:50.319Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.41746570000000005,
+   "minutes": 1.7046999999999999,
+   "at": "2026-12-24T04:51:46.390Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.4245489,
+   "minutes": 1.7038666666666669,
+   "at": "2026-12-24T04:53:38.890Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.5014418,
+   "minutes": 2.2915833333333335,
+   "at": "2026-12-24T04:56:16.121Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -860,6 +906,175 @@
      12
     ]
    }
+  },
+  {
+   "id": "D28",
+   "claim": "A rolled-back nested edit can supply the starting pose for a replacement container",
+   "where": "packages/core/src/core/scene/arrivalWindow.ts:262 (createArrivalWindow)",
+   "severity": "medium",
+   "scenario": "In an outer batch, catch a failed nested applyBatch that adds a container with an explicit ID, adds a child to it, and then throws. Add a differently sized container with the same ID and a child in the surviving batch. The handler's before map gives the replacement the discarded container's pose because the arrival mark restores the changed IDs but leaves their captured poses behind.",
+   "size": "function",
+   "cause": "arrival savepoint omits before poses",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/scene/arrivalWindow.ts"
+   ]
+  },
+  {
+   "id": "D29",
+   "claim": "A failed nested edit leaves later edit passes reading a discarded summary",
+   "where": "packages/core/src/core/scene/editPass.ts:188 (run)",
+   "severity": "medium",
+   "scenario": "In a scene batch, an edit pass invokes applyBatch with a pose write and a throwing op, catches the failure, and returns a successful write. The next pass can see the reverted pose write and miss the successful write. Rollback replaces collecting, but run continues taking summaries from the object it captured before the first pass.",
+   "size": "function",
+   "cause": "summary pointer survives savepoint restore",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/scene/editPass.ts"
+   ]
+  },
+  {
+   "id": "D30",
+   "claim": "Intersection drops a group operand when its clip hides all its contents",
+   "where": "packages/core/src/core/scene/booleanOfChildren.ts:57 (outlinesOf)",
+   "severity": "medium",
+   "scenario": "Intersect a rectangle with a visible group whose child rectangle is entirely outside its clip. The clip produces an empty region, which operandOf converts to null and outlinesOf drops. The intersection becomes the first rectangle, although intersecting it with the clipped group's empty region should yield an empty region.",
+   "size": "function",
+   "cause": "empty clipped geometry is treated as an absent operand",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A compound derived path loses the individual parts' open-fill policies",
+   "where": "packages/core/src/core/scene/derivedParts.ts:74 (concatPaths)",
+   "severity": "medium",
+   "scenario": "Return two open triangular contours via pathFromParts, one with openFill close and the other with openFill none. The painter still draws each part under its own policy, but the compound path passed to geometric readers adopts the first open contour's policy for both. Its filled region consequently includes a stroke-only contour or loses a filled contour depending on part order.",
+   "size": "function",
+   "cause": "mixed open-fill policies routed through a single-policy concatenation",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/scene/derivedParts.ts"
+   ]
+  },
+  {
+   "id": "D32",
+   "claim": "Custom arrival handlers miss pose edits in containers without declared layouts",
+   "where": "packages/core/src/core/scene/arrivalTypes.ts:7 (SceneArrivalHandler)",
+   "severity": "medium",
+   "scenario": "Install an arrival handler that lays out a container itself, without declaring a layout on the node. After adding a child, resize the container or pose that child. Even in a batch, fieldEdits.setPose only marks a resized container or the child's parent when it has a declared layout, so the custom handler never receives the change promised by this contract.",
+   "fix": [
+    "packages/core/src/core/scene/fieldEdits.ts"
+   ],
+   "size": "function",
+   "cause": "pose changes are gated on declared layouts even with a custom handler",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Changing an operand group's clip leaves a cached boolean outline stale",
+   "where": "packages/core/src/core/scene/declaredFieldSetters.ts:60 (createDeclaredFieldSetters)",
+   "severity": "medium",
+   "scenario": "Render a boolean union containing an ordinary group with a child extending outside the group's box. Call scene.setClip on the operand group with 'outline'. Its children now clip to its box, but the enclosing union can retain the protruding outline. The clip op mutates the same node without invalidating its dependents, and the dependency memo does not compare clip. Undo and redo use the same write path.",
+   "fix": [
+    "packages/core/src/core/scene/sceneEdits.ts"
+   ],
+   "size": "function",
+   "cause": "clip writes omit derived dependency invalidation",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A failed untracked move drops a successful arrival from the outer edit",
+   "where": "packages/core/src/core/scene/arrivalWindow.ts:247 (noteDeparture)",
+   "severity": "medium",
+   "scenario": "In a batch, move A and then B into a container. In a nested scene.untracked callback, move A out and throw, then catch that error in the batch. Atomic rollback puts A back, but the pending arrival for A was removed by noteDeparture and rollback bypasses noteArrival. The final handler is told only B arrived. An arrival-order layout can therefore place or accept only B even though both moves landed.",
+   "fix": [
+    "packages/core/src/core/scene/recorder.ts"
+   ],
+   "size": "function",
+   "cause": "nested untracked rollback skips arrival savepoint restoration",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
   }
  ],
  "target": 2600,
@@ -878,7 +1093,8 @@
     "at": "2026-11-25T21:14:21.652Z",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 4273
  },
  "lines": 2209,
  "spotFixes": [
@@ -908,8 +1124,53 @@
    "from": "8f6aa8a188bb14ace510f1539c0831c279a1d15b",
    "to": "8f6aa8a188bb14ace510f1539c0831c279a1d15b",
    "changed": false
+  },
+  {
+   "id": "D13",
+   "run": null,
+   "verdict": "fixed",
+   "after": 12,
+   "from": "99bad036cbee17be0d463767dd3c9aed1a0ae078",
+   "to": "31d20c05adb7e8a3964bd34dc35580624f35e80e",
+   "changed": false
+  },
+  {
+   "id": "D14",
+   "run": null,
+   "verdict": "fixed",
+   "after": 12,
+   "from": "31d20c05adb7e8a3964bd34dc35580624f35e80e",
+   "to": "31d20c05adb7e8a3964bd34dc35580624f35e80e",
+   "changed": false
+  },
+  {
+   "id": "D15",
+   "run": null,
+   "verdict": "fixed",
+   "after": 12,
+   "from": "31d20c05adb7e8a3964bd34dc35580624f35e80e",
+   "to": "31d20c05adb7e8a3964bd34dc35580624f35e80e",
+   "changed": false
   }
  ],
- "reviewAt": "8f6aa8a188bb14ace510f1539c0831c279a1d15b",
- "firstArea": "core.core.scene.part1_1"
+ "reviewAt": "4f243f5f629e645422c26f3839607be0d6d62910",
+ "firstArea": "core.core.scene.part1_1",
+ "fixMoves": [
+  {
+   "run": 458,
+   "after": 12,
+   "from": "8f6aa8a188bb14ace510f1539c0831c279a1d15b",
+   "to": "99bad036cbee17be0d463767dd3c9aed1a0ae078",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 12,
+   "from": "31d20c05adb7e8a3964bd34dc35580624f35e80e",
+   "to": "4f243f5f629e645422c26f3839607be0d6d62910",
+   "kept": 0.941,
+   "gained": 2
+  }
+ ]
 }
