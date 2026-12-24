@@ -60,7 +60,7 @@ export function UiInputDemo() {
               role="option"
               aria-selected={i === at}
               className={i === at ? `${s.row} ${s.at}` : s.row}
-              onPointerDown={() => setAt(i)}
+              onClick={() => setAt(i)}
             >
               {row.name}
             </li>
