@@ -491,6 +491,51 @@ describe('outline extraction readiness', () => {
     await atlas;
   });
 
+  it('needs no outlines for a soft hyphen alone, which draws only where a line wraps at it', async () => {
+    await registerAtlas('atlas-only');
+    const src = text('\u00AD', { fontFamily: 'atlas-only' });
+    expect(textToPath(src, POSE).commands).toHaveLength(0);
+    expect(textToPathsByPaint(src, POSE)).toEqual([]);
+  });
+
+  it('needs no outlines for a no-break space whose face draws nothing for it', async () => {
+    await registerAtlas('atlas-only');
+    const src: TextOutlineSource = {
+      ...text('H\u00A0H'), runs: [{ text: 'H' }, { text: '\u00A0', fontFamily: 'atlas-only' }, { text: 'H' }],
+    };
+    const b = boundsOfPath(textToPath(src, POSE));
+    const tight = boundsOfPath(textToPath(text('HH'), POSE));
+    expect(b.width).toBeGreaterThan(tight.width);
+    const cs = textClusters(src);
+    expect(cs.map((c) => c.paths.length)).toEqual([1, 0, 1]);
+  });
+
+  it('requires metrics for a hard break set in a face of its own', () => {
+    const src: TextOutlineSource = {
+      ...text('A\nB'), runs: [{ text: 'A' }, { text: '\n', fontFamily: 'nowhere' }, { text: 'B' }],
+    };
+    expect(() => textClusters(src)).toThrow(TextOutlinesError);
+    expect(() => textToPath(src, POSE)).toThrow(TextOutlinesError);
+  });
+
+  it('waits for the atlas of a whitespace-only run, which layout needs to measure it', async () => {
+    setFontFallbackPolicy('none');
+    const atlas = registerAtlas('lazy-blank', true);
+    try {
+      const blank = text('  ', { fontFamily: 'lazy-blank' });
+      const mixed: TextOutlineSource = { ...text('H H'), runs: [{ text: 'H' }, { text: ' ', fontFamily: 'lazy-blank' }, { text: 'H' }] };
+      expect(() => textClusters(blank)).toThrow(expect.objectContaining({ reason: 'outlines-loading' }));
+      expect(() => textToPath(mixed, POSE)).toThrow(expect.objectContaining({ reason: 'outlines-loading' }));
+      await loadTextOutlines(blank);
+      expect(textClusters(blank)).toHaveLength(2);
+      await loadTextOutlines(mixed);
+      expect(textToPath(mixed, POSE).commands.length).toBeGreaterThan(0);
+    } finally {
+      await atlas;
+      _resetFallbackForTests();
+    }
+  });
+
   it('settles the preload even if the selected atlas fails', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const atlas = registerAtlas('lazy-failed', true).catch(() => {});

@@ -6,7 +6,7 @@
 import { faceMetricsOf, glyphGeneration } from '@weasel-js/font';
 import { joinPaths, type PolygonPath } from '@weasel-js/geom';
 import type { Fill, Stroke } from '@weasel-js/paint';
-import { assertOutlinable, assertRunsMeasurable, paintsOf, placedGlyphOutline } from './glyphOutlines';
+import { assertDrawnRunsOutlinable, assertRunsMeasurable, paintsOf, placedGlyphOutline } from './glyphOutlines';
 import { lineDecorations, type DecorationKind, type DecorationRule } from './layout/decorationMetrics';
 import { layoutRuns, type PlacedGlyph } from './layout/layoutRuns';
 import { textEngineGeneration } from './layout/engineGeneration';
@@ -75,8 +75,8 @@ const MIDDLE_FALLBACK = 0.25;
  * the slots it crosses (`rules`), each stretch of it in one slot only, the
  * first to reach it, where tracking sets a slot back over the one before.
  *
- * Requires font metrics before the first hard break and outlines for runs
- * that ink the first laid line. A color
+ * Requires font metrics for every run through the one holding the first hard
+ * break, and outlines for runs with a glyph that draws on the first laid line. A color
  * glyph, or one drawn by a fallback face with no outlines, keeps its slot
  * with no `paths`. Only a code point that inks its slot is drawn, so a color
  * cluster's leading code points stay blank too.
@@ -176,17 +176,14 @@ function ruleCutter(rules: readonly DecorationRule[], slots: readonly { left: nu
 
 interface RulePiece { rule: DecorationRule; x0: number; x1: number }
 
-/** The source offset of the first hard line break in `runs`, which no glyph of the first line reaches past;
- *  `Infinity` for text with none. */
-function firstBreakAt(runs: readonly ResolvedRun[]): number {
-  let base = 0;
-  for (const { text, srcMap } of runs) {
-    for (let at = 0; at < text.length; at++) {
-      if (isHardLineBreak(text.charCodeAt(at))) return base + (srcMap ? srcMap.starts[at]! : at);
-    }
-    base += srcMap ? srcMap.length : text.length;
+/** How many runs of `runs` layout reads for the first line: through the one holding the first hard line break,
+ *  which ends that line, or all of them for text with none. */
+function firstLineRunCount(runs: readonly ResolvedRun[]): number {
+  for (let i = 0; i < runs.length; i++) {
+    const { text } = runs[i]!;
+    for (let at = 0; at < text.length; at++) if (isHardLineBreak(text.charCodeAt(at))) return i + 1;
   }
-  return Infinity;
+  return runs.length;
 }
 
 /** The item of `items`, which has one, that `key` puts first. */
@@ -201,11 +198,10 @@ function clustersOf(data: TextOutlineSource, width: number, height: number, scal
   const box = { x: 0, y: 0, width, height };
   const { runs, opts: layoutOpts } = outlineLayoutInput(data, box, opts);
   // Checked before layout, which warns of a face it cannot measure.
-  assertRunsMeasurable(runs, firstBreakAt(runs), 'textClusters');
+  assertRunsMeasurable(runs.slice(0, firstLineRunCount(runs)), 'textClusters');
   const line = layoutRuns(runs, layoutOpts).lines[0];
   if (!line || line.cells.length === 0) return [];
-  const inkingRuns = new Set(line.glyphs.filter((g) => line.cells[g.cell].drawsInk).map((g) => g.run));
-  for (const run of inkingRuns) assertOutlinable(runs[run]!, 'textClusters');
+  assertDrawnRunsOutlinable(runs, [line], 'textClusters');
   const { paints, paintOf } = paintsOf(runs);
   const deco = lineDecorations(runs, runFaces(runs), rulePaintOf(runs));
   for (const g of line.glyphs) deco.add(g);
