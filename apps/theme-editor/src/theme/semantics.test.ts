@@ -32,6 +32,17 @@ describe('semanticRows', () => {
     expect(row.cells[0]).toMatchObject({ mode: 'dark', produced: '{gray-100}', pin: '#ffffff' });
     expect(row.ownPin).toBe(true);
   });
+
+  it('marks a pin over a mode the rule leaves out as the pin, with nothing produced', () => {
+    const def = setPin(setSemantic(weasel, 'probe', { by: 'mode', light: { value: '#eeeeee', type: 'color' } }), 'probe', {
+      by: 'mode',
+      dark: { value: '#111111', type: 'color' },
+    });
+    const row = rowsOf(def).find((r) => r.name === 'probe')!;
+    expect(row.cells.find((c) => c.mode === 'dark')).toMatchObject({ produced: undefined, pin: '#111111' });
+    expect(row.cells.find((c) => c.mode === 'light')).toMatchObject({ produced: '#eeeeee', pin: undefined });
+    expect(row.pinned).toBe(true);
+  });
 });
 
 describe('semanticRows on an axis value named by', () => {

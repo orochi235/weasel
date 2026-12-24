@@ -2,7 +2,7 @@ import { getOwn } from '@weasel-js/registry';
 import type { ThemeDefinition } from '@weasel-js/theme';
 import { alwaysDeclaredSteps, contrast, solidHex, type SemanticRule } from '@weasel-js/theme/engine';
 import type { ModeView } from './draft';
-import { leafAt, ruleSummary, stepOf } from './model';
+import { leafAt, pinApplies, ruleSummary, stepOf } from './model';
 
 export type RuleKind = 'step' | 'offset' | 'contrast' | 'ref' | 'literal';
 
@@ -130,6 +130,8 @@ export function semanticRows(draft: ThemeDefinition, merged: ThemeDefinition, vi
         if (!token) return [];
         const final = v.resolved as Readonly<Record<string, string>>;
         const p = getOwn(v.result.provenance, name)!;
+        // A pin over no rule value is layer `pins` with `pinned` false; it is still the pin.
+        const pinned = pinApplies(v.result, name);
         const hex = final[`--wzl-${name}`] ?? text(token.value);
         const picked = leafAt(rule, v.selection);
         const wanted = [
@@ -146,8 +148,8 @@ export function semanticRows(draft: ThemeDefinition, merged: ThemeDefinition, vi
           mode: v.mode,
           hex,
           step: stepOf(name, v.result),
-          produced: p.pinned && p.generated === undefined ? undefined : text(p.pinned ? p.generated!.value : token.value),
-          pin: p.pinned ? text(token.value) : undefined,
+          produced: pinned ? (p.generated === undefined ? undefined : text(p.generated.value)) : text(token.value),
+          pin: pinned ? text(token.value) : undefined,
           checks,
         }];
       });
