@@ -2081,6 +2081,7 @@
     "measurePath": "function",
     "measuredSegmentCommands": "function",
     "mergeContributions": "function",
+    "mergeVisibilityRules": "function",
     "minSizeOf": "function",
     "modeIn": "const",
     "modeIs": "const",
