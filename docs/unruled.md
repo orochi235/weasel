@@ -7616,3 +7616,6 @@ Calls the lanes made without a ruling:
 
 - 2026-12-24 (the ruling's direction): the platformer's spike hurts where its triangle is drawn, so the air above the
   tip and beside the slopes is safe. Damage anywhere in the spike's tile was the alternative (platformer.physics D2).
+- 2026-12-24 (the ruling's direction): the platformer's `playSound` takes no `rate` or `loop`, which some or all of a
+  sound's voices would ignore. Implementing both for sounds made of several one-shots was the alternative
+  (platformer.physics D4).
