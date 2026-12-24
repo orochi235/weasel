@@ -175,7 +175,7 @@ This step is Chapter 7's app with a selection added. `useSelection` keeps it on 
 ranging along the list's rows, and the canvas draws it through the `outline` preset. `SelectionList`, in the sidebar's
 first panel, lists every box and group in paint order, indented by depth, and names a group by its members.
 "Group" is enabled while the selected nodes share a parent, and "Ungroup" while a group is selected. "Move group"
-and "Turn group" are disabled once the group they move has been ungrouped. "Add box" now names each box for
+and "Turn group" are disabled once the group they move has been ungrouped, as they are while it is locked. "Add box" now names each box for
 the slot it fills and takes the lowest free one, and "Delete box" removes the box in the highest, since grouping can
 move an added box under a group and change where it paints.
 

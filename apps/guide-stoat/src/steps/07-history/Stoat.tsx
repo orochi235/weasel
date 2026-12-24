@@ -15,7 +15,10 @@ import { SidebarPanel } from '@weasel-js/ui/components/SidebarPanel';
 import { Slider } from '@weasel-js/ui/components/Slider';
 import { kitIcons } from '@weasel-js/ui-canvas/kit-icons';
 import { BOX_PAINTER, LABEL_PAINTER, type StoatData } from './drawBox';
-import { BOX_COLORS, ROW_SLOTS, addBox, addedBoxesOf, colorIndexOf, deleteBox, recolor, setBoxColor } from './edits';
+import {
+  BOX_COLORS, addBox, canAddBox, canDeleteBox, canPose, canRecolor, colorIndexOf, deleteBox, moveGroup, recolor, setBoxColor,
+  turnGroup,
+} from './edits';
 import { HistoryPanel } from './HistoryPanel';
 import { PageCaption } from './PageCaption';
 import { TreePanel } from './TreePanel';
@@ -60,8 +63,6 @@ function sideMaxIn(bodyWidth: number): number {
 export type StoatLayer = 'backdrop' | 'boxes';
 /** The backdrop's color. */
 export const BACKDROP = '#eef2f7';
-/** How far one press of "Turn group" turns it: 15 degrees. */
-const TURN = Math.PI / 12;
 /** The most undo entries Stoat keeps. A push past it drops the oldest. */
 const HISTORY_LIMIT = 20;
 
@@ -113,16 +114,6 @@ function StoatEditor() {
   const body = useRef<HTMLDivElement>(null);
   const sideMax = sideMaxIn(useElementSize(body).width);
   const sideWidth = Math.min(side, sideMax);
-  // One write to the group's pose moves or turns everything in it.
-  const moveGroup = () => {
-    const pose = scene.get(ID.group)!.pose;
-    scene.batch('Move group', () => scene.setPose(ID.group, { ...pose, y: pose.y + 40 }));
-  };
-  const turnGroup = () => {
-    const pose = scene.get(ID.group)!.pose;
-    scene.batch('Turn group', () => scene.setPose(ID.group, { ...pose, rotation: (pose.rotation ?? 0) + TURN }));
-  };
-  const added = addedBoxesOf(scene).length;
   const color = colorIndexOf(scene, ID.start);
   return (
     <div className="stoat">
@@ -131,13 +122,13 @@ function StoatEditor() {
         <Button onClick={() => zoomBy(1 / 1.25)}>Zoom out</Button>
         <Button onClick={fit}>Fit page</Button>
         <Button onClick={() => canvas?.setView(HOME_VIEW)}>100%</Button>
-        <Button onClick={moveGroup}>Move group</Button>
-        <Button onClick={turnGroup}>Turn group</Button>
+        <Button disabled={!canPose(scene, ID.group)} onClick={() => moveGroup(scene, ID.group)}>Move group</Button>
+        <Button disabled={!canPose(scene, ID.group)} onClick={() => turnGroup(scene, ID.group)}>Turn group</Button>
       </Bar>
       <Bar label="Edit" wrap>
-        <Button disabled={added >= ROW_SLOTS} onClick={() => addBox(scene)}>Add box</Button>
-        <Button disabled={added === 0} onClick={() => deleteBox(scene)}>Delete box</Button>
-        <Button onClick={() => recolor(scene)}>Recolor</Button>
+        <Button disabled={!canAddBox(scene)} onClick={() => addBox(scene)}>Add box</Button>
+        <Button disabled={!canDeleteBox(scene)} onClick={() => deleteBox(scene)}>Delete box</Button>
+        <Button disabled={!canRecolor(scene)} onClick={() => recolor(scene)}>Recolor</Button>
       </Bar>
       {/* --8<-- [start:bar] */}
       <Bar label="History" wrap>
