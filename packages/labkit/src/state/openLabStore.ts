@@ -13,7 +13,7 @@ import { holdRecords } from './labStorage';
 import { retireOwnUndo } from './ownUndo';
 import { type ReadLab, readLab } from './readLab';
 import { createLabStore, type LabStore } from './store';
-import type { CreateLabStoreOptions, UnreadableRecord } from './types';
+import type { CreateLabStoreOptions, LabMode, UnreadableRecord } from './types';
 
 /** Options for `openLabStore`. `storageKey` names the lab, so two labs on one
  *  origin keep separate records. */
@@ -28,7 +28,7 @@ export interface OpenedLabStore {
   /** Every record of the lab, `usePersistedState` values included. */
   records: RecordCache;
   /** Send queued writes and stop hearing other writers. Resolves whether every write landed, as
-   *  `RecordCache.close` does. */
+   *  `RecordCache.close` does: false too for a lab closed before storage could be read, when it holds anything. */
   close(): Promise<boolean>;
 }
 
@@ -57,6 +57,7 @@ async function bindOpened(
   records: OwnedRecordCache,
 ): Promise<OpenedLabStore> {
   let unbind = (): void => {};
+  let bound = false;
   let closed = false;
   // A late read's fold writes straight to storage, so close waits for it.
   let reading: Promise<ReadLab> | null = null;
@@ -68,6 +69,7 @@ async function bindOpened(
       store = createLabStore({ ...options, initial: doc });
       const binding = { orders, heard: heard(), ...(rewrite ? { rewrite } : {}) };
       unbind = bindLabStore(store, records, binding);
+      bound = true;
     } finally {
       heard();
     }
@@ -85,6 +87,7 @@ async function bindOpened(
           if (closed) return;
           const binding = { ...mergeLate(store, late, records), heard: heard() };
           unbind = bindLabStore(store, records, binding);
+          bound = true;
         } finally {
           heard();
         }
@@ -101,9 +104,21 @@ async function bindOpened(
       closed = true;
       await reading?.catch(() => {});
       unbind();
-      return records.close();
+      const sent = await records.close();
+      return sent && (bound || !holdsWork(store.getState(), options.initialMode));
     },
   };
+}
+
+/** Whether a lab opened empty on `initialMode` now holds anything its records would keep. */
+function holdsWork(state: PersistedState, initialMode: LabMode = 'auto'): boolean {
+  return (
+    state.trials.length > 0 ||
+    state.savedSnapshots.length > 0 ||
+    Object.keys(state.layout).length > 0 ||
+    Object.keys(state.undockedPanels).length > 0 ||
+    state.mode !== initialMode
+  );
 }
 
 /** Start hearing other writers before the lab is read, so a change heard before the store binds

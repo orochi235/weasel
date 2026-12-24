@@ -1076,14 +1076,19 @@ describe('openLabStore — a stored lab read late', () => {
     expect(backing.get(`${P}trial:s1`)).toMatchObject({ state: { n: 3 } });
   });
 
-  it('closes cleanly before the read ever lands', async () => {
+  it('says what was built is lost when closed before the read ever lands', async () => {
     const backing = new Map<string, unknown>();
     storeLab(backing, { trials: [trial('s1')] });
     const before = new Map(backing);
     const opened = await openAway(backing);
     opened.store.getState().addTrial(trial('new'));
-    await opened.close();
+    expect(await opened.close()).toBe(false);
     expect(backing).toEqual(before);
+  });
+
+  it('closes reporting nothing lost when nothing was built before the read landed', async () => {
+    const opened = await openAway(new Map(), { initialMode: 'dark' });
+    expect(await opened.close()).toBe(true);
   });
 
   it('sends a write storage rejected again on its own, without waiting for the next change', async () => {
