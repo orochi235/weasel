@@ -21,7 +21,7 @@ export interface FieldEditsEnv<TData, TLayer extends string, TPose> {
   locks: Pick<LockGuard<TLayer>, 'refuse' | 'refuseLayer'>;
   layers: Pick<ReturnType<typeof createLayerStack<TLayer>>, 'requireLayerIndex' | 'assertSubtreeLayer'>;
   recorder: Pick<Recorder, 'record' | 'edit' | 'batch'>;
-  arrivals: Pick<ArrivalWindow<TPose>, 'noteChange' | 'layoutDeclared'>;
+  arrivals: Pick<ArrivalWindow<TPose>, 'noteChange' | 'layoutDeclared' | 'handlerInstalled'>;
   layoutFrame: ResolvedLayoutFrame<TPose>;
   /** The registry's layouts, by key and back. */
   layoutField: NodeFnField;
@@ -42,7 +42,7 @@ export function createFieldEdits<TData, TLayer extends string, TPose>(
   const { refuse, refuseLayer } = env.locks;
   const { requireLayerIndex, assertSubtreeLayer } = env.layers;
   const { record, edit, batch } = env.recorder;
-  const { noteChange, layoutDeclared } = env.arrivals;
+  const { noteChange, layoutDeclared, handlerInstalled } = env.arrivals;
 
   return {
     update(id, patch) {
@@ -56,10 +56,13 @@ export function createFieldEdits<TData, TLayer extends string, TPose>(
       const node = requireNode(id);
       refuse(id, 'set the pose of');
       if (sameValue(node.pose, pose)) return;
-      const resizes = node.layout !== undefined && resized(layoutFrame, id, node.pose, pose);
-      // A container with a layout owns where its children go, however one is moved.
+      // The layout pass hears only containers with a layout, which own where their children go however one is
+      // moved; an installed handler arranges any container, so it hears them all.
+      const custom = handlerInstalled();
+      const container = custom ? node.kind === 'group' || (node.children?.length ?? 0) > 0 : node.layout !== undefined;
+      const resizes = container && resized(layoutFrame, id, node.pose, pose);
       const parent = node.parent === null ? undefined : requireNode(node.parent);
-      const arranger = parent?.layout !== undefined ? parent.id : null;
+      const arranger = parent !== undefined && (custom || parent.layout !== undefined) ? parent.id : null;
       edit('setPose', resizes || arranger !== null, () => {
         if (resizes) noteChange(id);
         noteChange(arranger);

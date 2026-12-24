@@ -38,7 +38,7 @@ export interface SceneEditsEnv<TData, TLayer extends string, TPose> {
   fnFields: readonly NodeFnField[];
   ops: Pick<OpTable, 'register' | 'run'>;
   recorder: Pick<Recorder, 'record' | 'edit' | 'batch'>;
-  arrivals: Pick<ArrivalWindow<TPose>, 'noteArrival' | 'noteDeparture' | 'noteChange' | 'layoutDeclared'>;
+  arrivals: Pick<ArrivalWindow<TPose>, 'noteArrival' | 'noteDeparture' | 'noteChange' | 'layoutDeclared' | 'handlerInstalled'>;
   layoutFrame: ResolvedLayoutFrame<TPose>;
   generateId(): NodeId;
   narrowSelection(gone?: ReadonlySet<NodeId>): void;

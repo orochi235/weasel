@@ -193,3 +193,61 @@ describe('Scene — arrival handler', () => {
     expect(entry.baseOps[1].args).toMatchObject({ id: 'kid', from: POSE });
   });
 });
+
+describe('Scene — arrival handler hears pose edits in containers with no declared layout', () => {
+  const WIDE: Pose = { ...POSE, width: 40 };
+  const MOVED: Pose = { ...POSE, x: 5 };
+  /** Places every child of each changed container at PLACED. */
+  function placeChildren(scene: ReturnType<typeof createScene<unknown, 'base', Pose>>): SceneArrivalHandler<Pose> {
+    return (_arrivals, changed) => {
+      const out = new Map<NodeId, Pose>();
+      for (const id of changed) for (const c of scene.childrenOf(id)) out.set(c, PLACED);
+      return out;
+    };
+  }
+  function withChild() {
+    const scene = createScene<unknown, 'base', Pose>({ systemLayers: [{ id: 'base' }] });
+    scene.add({ kind: 'group', id: asNodeId('box'), layer: 'base', pose: POSE, data: null });
+    scene.add(leaf('kid', 'box'));
+    scene.add(leaf('loose', null));
+    const spy = vi.fn(placeChildren(scene));
+    scene.setArrivalHandler(spy);
+    scene.history.clear();
+    return { scene, spy };
+  }
+
+  it.each([
+    ['bare', (scene: ReturnType<typeof withChild>['scene'], fn: () => void) => fn()],
+    ['batched', (scene: ReturnType<typeof withChild>['scene'], fn: () => void) => scene.batch('Edit', fn)],
+  ])('settles a resized container, %s, in its own undo step', (_name, run) => {
+    const { scene, spy } = withChild();
+    run(scene, () => scene.setPose(asNodeId('box'), WIDE));
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(spy.mock.calls[0]![1]).toEqual(new Set([asNodeId('box')]));
+    expect(scene.get(asNodeId('kid'))?.pose).toEqual(PLACED);
+    scene.undo();
+    expect(scene.get(asNodeId('box'))?.pose).toEqual(POSE);
+    expect(scene.get(asNodeId('kid'))?.pose).toEqual(POSE);
+    scene.redo();
+    expect(scene.get(asNodeId('kid'))?.pose).toEqual(PLACED);
+  });
+
+  it.each([
+    ['bare', (scene: ReturnType<typeof withChild>['scene'], fn: () => void) => fn()],
+    ['batched', (scene: ReturnType<typeof withChild>['scene'], fn: () => void) => scene.batch('Edit', fn)],
+  ])('names the parent of a posed child, %s', (_name, run) => {
+    const { scene, spy } = withChild();
+    run(scene, () => scene.setPose(asNodeId('kid'), MOVED));
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(spy.mock.calls[0]![1]).toEqual(new Set([asNodeId('box')]));
+    expect(scene.get(asNodeId('kid'))?.pose).toEqual(PLACED);
+    scene.undo();
+    expect(scene.get(asNodeId('kid'))?.pose).toEqual(POSE);
+  });
+
+  it('does not run for a resized leaf at the root', () => {
+    const { scene, spy } = withChild();
+    scene.setPose(asNodeId('loose'), WIDE);
+    expect(spy).not.toHaveBeenCalled();
+  });
+});

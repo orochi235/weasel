@@ -42,6 +42,8 @@ export interface ArrivalWindow<TPose> {
   /** Whether a bare scene call has to run as a batch of its own, so the
    *  layout pass it triggers lands in its undo step. */
   bareLayoutEdit(): boolean;
+  /** Whether a handler installed with `setHandler` takes the layout pass's place. */
+  handlerInstalled(): boolean;
   /** Open the window when a handler wants one — or `always`, for an edit that
    *  may give the scene its first layout partway through — and no enclosing
    *  edit holds it already; true when this caller now owns it. */
@@ -256,6 +258,7 @@ export function createArrivalWindow<TData, TLayer extends string, TPose>(
     noteChange(id) {
       if (arrivals !== null && id !== null) change(id);
     },
+    handlerInstalled: () => installed !== null,
     bareLayoutEdit: () => activeHandler() !== null && arrivals === null && env.recordsBareEdits(),
     open,
     settle,
