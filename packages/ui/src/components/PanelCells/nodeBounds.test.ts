@@ -21,6 +21,11 @@ describe('boundAt', () => {
     const leaf = object({ 'nib.angle': num(capAt('data.cap')) });
     expect(boundAt(leaf, record({ 'data.cap': 30 }), { nib: { angle: 60 } }, { nib: { angle: 10 } })).toEqual({ nib: { angle: 30 } });
   });
+
+  it('leaves a field lifted from a held scalar as it was, as it would a stored object', () => {
+    const stroke = { ...object({ width: num(capAt('data.cap')), dash: num({}) }), fromScalar: (v: unknown) => ({ width: v, dash: 0 }) } as PrefLeaf;
+    expect(boundAt(stroke, record({ 'data.cap': 30 }), { width: 80, dash: 4 }, 80)).toEqual({ width: 80, dash: 4 });
+  });
 });
 
 describe('boundAt and leafAcross inside unions, lists, and maps', () => {

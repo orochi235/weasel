@@ -1,6 +1,6 @@
 import { getOwn, setOwn, isPlainObject } from '@weasel-js/registry';
 import {
-  isPrefLeaf, prefChildrenOf, prefVariantsOf, prefClampNumber, prefBoundedNumber, prefObjectField, prefObjectWithField, prefSectionLeaves, prefVariantOf,
+  isPrefLeaf, prefChildrenOf, prefVariantsOf, prefClampNumber, prefBoundedNumber, prefObjectField, prefObjectOf, prefObjectWithField, prefSectionLeaves, prefVariantOf,
   type PrefLeaf, type PrefList, type PrefMap, type PrefNumber, type PrefObject, type PrefSection, type PrefUnion,
 } from '@weasel-js/prefs';
 import type { PanelRecord } from './model';
@@ -81,7 +81,8 @@ function mapAt(leaf: PrefMap, record: PanelRecord, value: unknown, held: unknown
 
 function objectAt(leaf: PrefObject, record: PanelRecord, value: unknown, held: unknown): unknown {
   if (!isPlainObject(value)) return value;
-  const before = isPlainObject(held) ? held : undefined;
+  // A field edit starts from the held scalar as `fromScalar` lifts it, so its fields are compared as lifted.
+  const before = prefObjectOf(leaf, held);
   let out: Record<string, unknown> = value;
   for (const [key, field] of prefSectionLeaves(prefChildrenOf(leaf))) {
     const given = prefObjectField(value, key);
