@@ -46,6 +46,12 @@ const verticals = (g: DrawCommand): number[] =>
     .filter((c) => c[0] === c[2])
     .map((c) => c[0]!);
 
+/** What a layer given `bounds` draws, inside the clip to them. */
+const inBounds = (tree: readonly DrawCommand[]): DrawCommand[] => {
+  expect(tree).toHaveLength(1);
+  return (tree[0] as GroupDrawCommand).children;
+};
+
 /** How many closed contours a group's clip has. */
 const contours = (g: DrawCommand): number =>
   Array.from(((g as GroupDrawCommand).clip as { commands: Uint8Array }).commands).filter((c) => c === PATH_Z).length;
@@ -60,7 +66,7 @@ describe('createGridLayer — unit scopes', () => {
       regions: () => [region],
       bounds: () => ({ x: 0, y: 0, width: 100, height: 100 }),
     });
-    const [root, inner] = layer.draw(undefined, VIEW, DIMS);
+    const [root, inner] = inBounds(layer.draw(undefined, VIEW, DIMS));
     expect(verticals(root!)).toEqual([0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]);
     expect((root as GroupDrawCommand).clip).toMatchObject({ kind: 'polygon', fillRule: 'evenodd' });
     expect(contours(root!)).toBe(2);
@@ -75,7 +81,7 @@ describe('createGridLayer — unit scopes', () => {
       regions: () => [region, { outline: square(50, 50, 80), chain: [ROOT, HALF] }],
       bounds: () => ({ x: 0, y: 0, width: 100, height: 100 }),
     });
-    const [root] = layer.draw(undefined, VIEW, DIMS);
+    const [root] = inBounds(layer.draw(undefined, VIEW, DIMS));
     // Even-odd over one clip would count the overlap and the overhang inside twice and put them back;
     // each clip here holds the outline and at most one hole, and they intersect.
     const clips: number[] = [];
@@ -97,7 +103,7 @@ describe('createGridLayer — unit scopes', () => {
       regions: () => [{ ...region, regions: [child] }],
       bounds: () => ({ x: 0, y: 0, width: 100, height: 100 }),
     });
-    const [root] = layer.draw(undefined, VIEW, DIMS);
+    const [root] = inBounds(layer.draw(undefined, VIEW, DIMS));
     const clips: number[] = [];
     for (let g: DrawCommand | undefined = root; g?.kind === 'group'; g = (g as GroupDrawCommand).children[0]) clips.push(contours(g));
     expect(clips).toEqual([2, 2, 1]);
@@ -112,13 +118,13 @@ describe('createGridLayer — unit scopes', () => {
       regions: () => [nested],
       bounds: () => ({ x: 0, y: 0, width: 100, height: 100 }),
     });
-    const far = layer.draw(undefined, VIEW, DIMS);
+    const far = inBounds(layer.draw(undefined, VIEW, DIMS));
     expect(contours(far[0]!)).toBe(2);
     expect(contours(far[1]!)).toBe(2);
     // Its 0.5-unit lines sit under the 4 px floor at this zoom, so the nested
     // region draws nothing; at 8x they show.
     expect(far).toHaveLength(2);
-    const near = layer.draw(undefined, { x: 0, y: 0, scale: { x: 8, y: 8 } }, { ...DIMS, width: 800, height: 800 });
+    const near = inBounds(layer.draw(undefined, { x: 0, y: 0, scale: { x: 8, y: 8 } }, { ...DIMS, width: 800, height: 800 }));
     expect(verticals(near[2]!)).toEqual(Array.from({ length: 21 }, (_, k) => 30 + k / 2));
   });
 
@@ -129,17 +135,12 @@ describe('createGridLayer — unit scopes', () => {
       regions: () => [{ outline: square(21, 21, 20), chain: [ROOT, HALF] }],
       bounds: () => ({ x: 3, y: 3, width: 90, height: 90 }),
     });
-    const [, inner] = layer.draw(undefined, VIEW, DIMS);
+    const [, inner] = inBounds(layer.draw(undefined, VIEW, DIMS));
     expect(verticals(inner!)).toEqual([23, 28, 33, 38]);
   });
 
-  it('draws one flat lattice with no regions, as it always has', () => {
-    const layer = createGridLayer({
-      spacing: 10,
-      scopes: { root: ROOT },
-      regions: () => [],
-      bounds: () => ({ x: 0, y: 0, width: 30, height: 30 }),
-    });
+  it('draws one flat lattice with no regions and no bounds', () => {
+    const layer = createGridLayer({ spacing: 10, scopes: { root: ROOT }, regions: () => [] });
     expect(layer.draw(undefined, VIEW, DIMS).every((c) => c.kind === 'path')).toBe(true);
   });
 });
@@ -198,7 +199,7 @@ describe('createGridLayer — a region\'s own frame', () => {
       regions: () => [{ outline: squareIn(frame, 0, 0, 40), chain: [ROOT, HALF], frame }],
       bounds: () => ({ x: 0, y: 0, width: 100, height: 100 }),
     });
-    const [, inner] = layer.draw(undefined, VIEW, DIMS);
+    const [, inner] = inBounds(layer.draw(undefined, VIEW, DIMS));
     const turned = (inner as GroupDrawCommand).children[0] as GroupDrawCommand;
     expect(turned.transform).toEqual(mat3.fromAffine(frame));
     expect(verticals(turned)).toEqual([0, 5, 10, 15, 20, 25, 30, 35, 40]);
@@ -212,12 +213,25 @@ describe('createGridLayer — a region\'s own frame', () => {
       regions: () => [{ outline: squareIn(frame, 0, 0, 40), chain: [ROOT, HALF], frame }],
       bounds: () => ({ x: 0, y: 0, width: 100, height: 100 }),
     });
-    const [, inner] = layer.draw(undefined, { x: 0, y: 0, scale: { x: 2, y: 2 } }, { ...DIMS, width: 200, height: 200 });
+    const [, inner] = inBounds(layer.draw(undefined, { x: 0, y: 0, scale: { x: 2, y: 2 } }, { ...DIMS, width: 200, height: 200 }));
     const turned = (inner as GroupDrawCommand).children[0] as GroupDrawCommand;
     expect(turned.transform).toEqual(mat3.fromAffine(frame));
     expect(verticals(turned)).toEqual([0, 5, 10, 15, 20, 25, 30, 35, 40]);
     const line = turned.children[0] as PathDrawCommand;
     expect(line.stroke!.width).toBeCloseTo(0.5, 9);
+  });
+
+  it('clips a turned region crossing the bounds\' edge to the bounds', () => {
+    const frame = multiply(rotateAboutPoint(40, 40, TURN), translate(20, 20));
+    const layer = createGridLayer({
+      spacing: 10,
+      regions: () => [{ outline: squareIn(frame, 0, 0, 40), frame }],
+      bounds: () => ({ x: 0, y: 0, width: 40, height: 100 }),
+    });
+    const [clipped, ...rest] = layer.draw(undefined, VIEW, DIMS);
+    expect(rest).toEqual([]);
+    expect(worldCoords((clipped as GroupDrawCommand).clip)).toEqual([0, 0, 40, 0, 40, 100, 0, 100]);
+    expect(pathsIn(clipped!).length).toBeGreaterThan(0);
   });
 
   it('measures a pixel in a stretched frame\'s own units', () => {
@@ -228,7 +242,7 @@ describe('createGridLayer — a region\'s own frame', () => {
       regions: () => [{ outline: squareIn(frame, 0, 0, 20), chain: [ROOT, HALF], frame }],
       bounds: () => ({ x: 0, y: 0, width: 100, height: 100 }),
     });
-    const [, inner] = layer.draw(undefined, VIEW, DIMS);
+    const [, inner] = inBounds(layer.draw(undefined, VIEW, DIMS));
     const turned = (inner as GroupDrawCommand).children[0] as GroupDrawCommand;
     expect((turned.children[0] as PathDrawCommand).stroke!.width).toBeCloseTo(0.5, 9);
   });

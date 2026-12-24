@@ -7476,3 +7476,6 @@ Calls the lanes made without a ruling:
 - 2026-12-24 (the fixer's call): a grid's `accentEvery` and `subdivisions` are counts: a fraction rounds down, and an accent
   count under 1, a subdivision count under 2, or one not finite draws none. They were used raw as pitch ratios, which drew
   accents between cell lines. Rounding down matches `gridSlots` and `tileGrid` (`guides.grid~b1` D18).
+- 2026-12-24 (the fixer's call): a grid layer clips everything it draws to `bounds`, so a line on their edge shows its inner
+  half with or without regions. It overhung by half its width where there were no regions, and was cut where there were;
+  letting it overhang in both was the alternative (`guides.grid~b1` D10, D15).

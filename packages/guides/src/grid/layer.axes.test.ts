@@ -59,8 +59,8 @@ describe('createGridLayer — a rule per axis', () => {
     const accent = { paint: { kind: 'solid' as const, color: 'red' }, width: 1 };
     const tree = createGridLayer({
       spacing: { x: { at: [10, 40] }, y: 10 }, accentEvery: 5, bounds: BOUNDS, style: { accent },
-    }).draw(undefined, VIEW, DIMS) as PathDrawCommand[];
-    const red = tree.filter((c) => c.stroke === undefined ? false : (c.stroke.paint as { color?: string }).color === 'red');
+    }).draw(undefined, VIEW, DIMS);
+    const red = ((tree[0] as GroupDrawCommand).children as PathDrawCommand[]).filter((c) => c.stroke === undefined ? false : (c.stroke.paint as { color?: string }).color === 'red');
     expect(red.every((c) => c.path.kind === 'polygon' && worldCoords(c.path)[1] === worldCoords(c.path)[3])).toBe(true);
     expect(red.map((c) => worldCoords(c.path)[1])).toEqual([0, 50, 100]);
   });
@@ -84,7 +84,8 @@ describe('createGridLayer — containers with grids of their own', () => {
 
   it('draws a container\'s own grid in its frame, and none in a container whose grid is null', () => {
     const { regions } = scene();
-    const [root, holes, ...rest] = createGridLayer({ spacing: 20, regions: () => regions, bounds: BOUNDS }).draw(undefined, VIEW, DIMS);
+    const [clipped] = createGridLayer({ spacing: 20, regions: () => regions, bounds: BOUNDS }).draw(undefined, VIEW, DIMS);
+    const [root, holes, ...rest] = (clipped as GroupDrawCommand).children;
     expect((root as GroupDrawCommand).clip).toBeDefined();
     // Drawn in the container's frame, from its corner: lines at 0, 15 and 30 of it, x only.
     expect(verticals([holes!]).map((c) => c[0])).toEqual([0, 15, 30]);

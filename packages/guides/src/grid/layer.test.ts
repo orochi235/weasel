@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type PathDrawCommand, IMPERIAL_INCHES } from '@weasel-js/core';
+import { type DrawCommand, type GroupDrawCommand, type PathDrawCommand, IMPERIAL_INCHES } from '@weasel-js/core';
 import { createGridLayer } from './layer';
 
 /** A path's coordinates in world units: `coords` measured from its `origin`. */
@@ -7,6 +7,10 @@ const worldCoords = (path: unknown): number[] => {
   const { coords, origin } = path as { coords: ArrayLike<number>; origin?: { x: number; y: number } };
   return Array.from(coords, (v, i) => v + (i % 2 ? origin?.y ?? 0 : origin?.x ?? 0));
 };
+
+/** Every path in `tree`, through the groups that clip it. */
+const pathsIn = (tree: readonly DrawCommand[]): PathDrawCommand[] =>
+  tree.flatMap((c) => (c.kind === 'group' ? pathsIn(c.children) : c.kind === 'path' ? [c] : []));
 
 describe('createGridLayer', () => {
   it('exposes id "grid" and label "Grid"', () => {
@@ -20,8 +24,7 @@ describe('createGridLayer', () => {
 
   it('draws its default lines in a color that shows on a white canvas and a black one', () => {
     const layer = createGridLayer({ spacing: 10, bounds: () => ({ x: 0, y: 0, width: 10, height: 10 }) });
-    const line = layer.draw(undefined, { x: 0, y: 0, scale: { x: 1, y: 1 } }, { width: 100, height: 100, dpr: 1 })
-      .find((c): c is PathDrawCommand => c.kind === 'path')!;
+    const line = pathsIn(layer.draw(undefined, { x: 0, y: 0, scale: { x: 1, y: 1 } }, { width: 100, height: 100, dpr: 1 }))[0]!;
     const [r, , , a] = (line.stroke!.paint as { color: string }).color.match(/[\d.]+/g)!.map(Number);
     // The channel the line leaves over each background, which has to move by a visible step.
     expect(Math.abs(r! * a! + 255 * (1 - a!) - 255)).toBeGreaterThan(20);
@@ -36,16 +39,25 @@ describe('createGridLayer', () => {
     const tree = layer.draw(undefined, { x: 0, y: 0, scale: { x: 1, y: 1 } }, { width: 100, height: 100, dpr: 1 });
     // 30/10 → 4 vertical lines + 4 horizontal lines = 8 paths. drawLayers
     // wraps these in a viewToMat3 group at the orchestration layer.
-    expect(tree.filter((c) => c.kind === 'path')).toHaveLength(8);
+    expect(pathsIn(tree)).toHaveLength(8);
   });
 
   it('draws only the part of its bounds the canvas shows, its lines still from the bounds\' corner', () => {
     const layer = createGridLayer({ spacing: 10, bounds: () => ({ x: 3, y: 3, width: 1e6, height: 1e6 }) });
-    const paths = layer.draw(undefined, { x: 0, y: 0, scale: { x: 1, y: 1 } }, { width: 100, height: 100, dpr: 1 })
-      .filter((c): c is PathDrawCommand => c.kind === 'path');
+    const paths = pathsIn(layer.draw(undefined, { x: 0, y: 0, scale: { x: 1, y: 1 } }, { width: 100, height: 100, dpr: 1 }));
     const xs = paths.map((p) => worldCoords(p.path)).filter((c) => c[0] === c[2]).map((c) => c[0]);
     expect(xs).toEqual([3, 13, 23, 33, 43, 53, 63, 73, 83, 93]);
     expect(paths).toHaveLength(20);
+  });
+
+  it('clips everything it draws to its bounds, with regions or without', () => {
+    const region = { outline: [{ x: 5, y: 5 }, { x: 15, y: 5 }, { x: 15, y: 15 }], spacing: 5 };
+    for (const regions of [[], [region]]) {
+      const layer = createGridLayer({ spacing: 10, regions: () => regions, bounds: () => ({ x: 10, y: 20, width: 40, height: 30 }) });
+      const tree = layer.draw(undefined, { x: 0, y: 0, scale: { x: 1, y: 1 } }, { width: 100, height: 100, dpr: 1 });
+      expect(tree).toHaveLength(1);
+      expect(worldCoords((tree[0] as GroupDrawCommand).clip)).toEqual([10, 20, 50, 20, 50, 50, 10, 50]);
+    }
   });
 
   it('keeps each line on its own position far from world zero, where float32 steps are coarser than the pitch', () => {
@@ -72,7 +84,7 @@ describe('createGridLayer', () => {
   it('draws the visible grid for a y-up view', () => {
     const layer = createGridLayer({ spacing: 10 });
     const tree = layer.draw(undefined, { x: 0, y: 0, scale: { x: 1, y: -1 } }, { width: 100, height: 100, dpr: 1 });
-    expect(tree.filter((c) => c.kind === 'path').length).toBeGreaterThan(0);
+    expect(pathsIn(tree).length).toBeGreaterThan(0);
   });
 
   it('draw returns [] for zero-sized bounds', () => {
@@ -92,7 +104,7 @@ describe('createGridLayer', () => {
       bounds: () => ({ x: 0, y: 0, width: 10, height: 10 }),
     });
     const tree = layer.draw(undefined, { x: 0, y: 0, scale: { x: 4, y: 1 } }, { width: 100, height: 100, dpr: 1 });
-    const paths = tree as PathDrawCommand[];
+    const paths = pathsIn(tree);
     for (const p of paths) {
       const c = worldCoords(p.path);
       const vertical = c[0] === c[2];
@@ -107,7 +119,7 @@ describe('createGridLayer', () => {
       bounds: () => ({ x: 0, y: 0, width: 10, height: 10 }),
     });
     const tree = layer.draw(undefined, { x: 0, y: 0, scale: { x: 2, y: 2 } }, { width: 100, height: 100, dpr: 1 });
-    const first = tree[0] as PathDrawCommand;
+    const first = pathsIn(tree)[0];
     expect(first.stroke?.width).toBe(0.5);
   });
 
@@ -119,7 +131,7 @@ describe('createGridLayer', () => {
     });
     const tree = layer.draw(undefined, { x: 0, y: 0, scale: { x: 1, y: 1 } }, { width: 100, height: 100, dpr: 1 });
     // Total cell+accent lines: 11 vlines (0..100 step 10 inclusive) + 11 hlines = 22
-    expect(tree.filter((c) => c.kind === 'path')).toHaveLength(22);
+    expect(pathsIn(tree)).toHaveLength(22);
   });
 
   it('rounds a fractional accent or subdivision count down, so its lines land on the lattice', () => {
@@ -137,7 +149,7 @@ describe('createGridLayer', () => {
     });
     const tree = layer.draw(undefined, { x: 0, y: 0, scale: { x: 1, y: 1 } }, { width: 100, height: 100, dpr: 1 });
     // 24in wide x 12in tall, cell = 12in → 3 vertical lines (x=0,12,24) + 2 horizontal lines (y=0,12) = 5 paths.
-    expect(tree.filter((c) => c.kind === 'path')).toHaveLength(5);
+    expect(pathsIn(tree)).toHaveLength(5);
   });
 
   it('throws at draw time when a tagged cell is given without a unit system', () => {
@@ -155,7 +167,7 @@ describe('createGridLayer', () => {
     });
     const tree = layer.draw(undefined, { x: 0, y: 0, scale: { x: 1, y: 1 } }, { width: 100, height: 100, dpr: 1 });
     // 4 vertical lines at x = 0, 10, 20, 30 and 3 horizontal at y = 0, 15, 30.
-    expect(tree.filter((c) => c.kind === 'path')).toHaveLength(7);
+    expect(pathsIn(tree)).toHaveLength(7);
   });
 
   it('hands the paint-time view and dims to bounds', () => {
@@ -245,16 +257,16 @@ describe('createGridLayer', () => {
       });
       // Sub-lines 2.5px apart, cells 10px.
       const tree = layer.draw(undefined, { x: 0, y: 0, scale: { x: 1, y: 1 } }, { width: 100, height: 100, dpr: 1 });
-      expect(tree).toHaveLength(8);
+      expect(pathsIn(tree)).toHaveLength(8);
     });
 
     it('decides each axis by its own zoom', () => {
       const layer = createGridLayer({ spacing: 10, bounds: () => ({ x: 0, y: 0, width: 30, height: 30 }) });
       const tree = layer.draw(undefined, { x: 0, y: 0, scale: { x: 0.1, y: 1 } }, { width: 100, height: 100, dpr: 1 });
       // Vertical lines would be 1px apart; the 4 horizontal ones stay.
-      const coords = (tree as PathDrawCommand[]).map((p) => worldCoords(p.path));
+      const coords = pathsIn(tree).map((p) => worldCoords(p.path));
       expect(coords.every((c) => c[1] === c[3])).toBe(true);
-      expect(tree).toHaveLength(4);
+      expect(coords).toHaveLength(4);
     });
   });
 });

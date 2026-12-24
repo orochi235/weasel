@@ -46,7 +46,8 @@ export interface GridLayerOptions {
   regions?: () => readonly GridRegion[];
   /**
    * The area to cover, in world units, read every paint with that paint's
-   * view and canvas size; the part of it the canvas shows is drawn. Lines
+   * view and canvas size; the part of it the canvas shows is drawn, and
+   * nothing outside it, so a line on its edge shows its inner half. Lines
    * start at its own `x`/`y` unless `origin` is given. Omitted, the grid
    * covers whatever the canvas shows, with its lines measured from world
    * zero so they stay put as the view pans.
@@ -91,9 +92,12 @@ export function createGridLayer(opts: GridLayerOptions): RenderLayer<unknown> {
       const b = bounds ? intersect(bounds, seen) : seen;
       if (!hasArea(b)) return [];
       const anchor = opts.origin ?? (bounds ? { x: bounds.x, y: bounds.y } : { x: 0, y: 0 });
+      // A stroke on the bounds' edge, and a turned region's lattice, reach past the bounds.
+      const within = (children: DrawCommand[]): DrawCommand[] =>
+        (bounds && children.length ? [{ kind: 'group', clip: clipOf([rectOutline(b)]), children }] : children);
       const root = lattice(b, placed(gridLines(opts.spacing, opts.unitSystem, opts.scopes), anchor), opts, view, styles);
       const regions = opts.regions?.() ?? [];
-      if (regions.length === 0) return root;
+      if (regions.length === 0) return within(root);
 
       const children: DrawCommand[] = [withHoles(rectOutline(b), holesIn(regions), root)];
       const visit = (r: GridRegion): void => {
@@ -106,7 +110,7 @@ export function createGridLayer(opts: GridLayerOptions): RenderLayer<unknown> {
       };
       for (const r of regions) visit(r);
       // World-space commands; drawLayers wraps in viewToMat3 automatically.
-      return children;
+      return within(children);
     },
   };
 }
