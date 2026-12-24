@@ -4,7 +4,7 @@ import { KitSettingsProvider, type KitSettingsOverrides } from '@weasel-js/react
 import { renderHook, act } from '@testing-library/react';
 import { usePenTool } from '../usePenTool';
 import { createPenPreviewLayer } from '../penPreviewLayer';
-import { worldCoords, type PolygonPath, type Rect } from '@weasel-js/geom';
+import type { PolygonPath, Rect } from '@weasel-js/geom';
 import type { Action, ActionDeps, InvocationCtx, OngoingHandle } from '@weasel-js/routing';
 import { asNodeId, hitTestRect, type CommitSelection, type InsertExtras, type ModifierState, type Op, type SnapSource } from '@weasel-js/core';
 import {
@@ -193,12 +193,12 @@ export function setup(over: {
     return true;
   };
 
-  const ctx = (world: { x: number; y: number }, mods: Partial<ModifierState>, start?: { x: number; y: number }): InvocationCtx => ({
+  const ctx = (world: { x: number; y: number }, mods: Partial<ModifierState>, start: { x: number; y: number }): InvocationCtx => ({
     world,
     screen: world,
     modifiers: { ...NO_MODS, ...mods },
     deps,
-    drag: { start: start ?? world, current: world, delta: { x: 0, y: 0 } },
+    drag: { start, current: world, delta: { x: world.x - start.x, y: world.y - start.y } },
   });
 
   return {

@@ -38,3 +38,15 @@ describe('the pen harness scene', () => {
     expect(p.scratch.continuing?.id).toBe('o1');
   });
 });
+
+describe('the pen harness drag', () => {
+  it('reports how far the pointer is from the press, as the dispatcher does', () => {
+    const p = setup();
+    const invoker = p.actionOf('pen.dragHandle').invoker;
+    if (invoker?.timing !== 'ongoing') throw new Error('pen.dragHandle is not ongoing');
+    const onEnd = vi.fn();
+    vi.spyOn(invoker, 'start').mockReturnValue({ onEnd });
+    p.drag({ x: 10, y: 20 }, { x: 40, y: 50 });
+    expect(onEnd.mock.calls[0][0].drag).toEqual({ start: { x: 10, y: 20 }, current: { x: 40, y: 50 }, delta: { x: 30, y: 30 } });
+  });
+});
