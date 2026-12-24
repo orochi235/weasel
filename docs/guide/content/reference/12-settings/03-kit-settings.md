@@ -149,8 +149,8 @@ alike.
 
 | Path | Default | Range | What reads it |
 |---|---|---|---|
-| `gestures.doubleClickMs` | `600` (`DOUBLE_CLICK_MAX_MS`) | 50 to 2000 ms | The dispatcher's pointer recognizer; `PageTabs`. Longest gap between the clicks of a double click. |
-| `gestures.doubleClickPx` | `8` (`DOUBLE_CLICK_MAX_PX`) | 1 to 48 px | The same. Farthest apart the clicks may land. |
+| `gestures.doubleClickMs` | `600` (`DOUBLE_CLICK_MAX_MS`) | 50 to 2000 ms | The dispatcher's pointer recognizer; `PageTabs`. Two clicks less than this long apart make a double click. |
+| `gestures.doubleClickPx` | `8` (`DOUBLE_CLICK_MAX_PX`) | 1 to 48 px | The same. The clicks must land less than this far apart. |
 | `gestures.longPressMs` | `500` (`LONG_PRESS_MS`) | 50 to 2000 ms | The dispatcher's recognizer; ui's `Select`. How long a touch or pen press is held to fire a long-press. |
 | `gestures.tapPx` | `8` (`TAP_THRESHOLD_PX`) | 1 to 48 px | The recognizer's multitouch tap, and the native-menu hold. Farthest a multitouch tap's fingers may travel. |
 | `gestures.dragPx` | `4` (`DRAG_THRESHOLD_PX`) | 1 to 48 px | The dispatcher, core's pointer drags, and ui's drags (list reorder, tree, toolbar dock, slider region, timeline key, floating panel, among others). Travel that makes a press a drag. |
