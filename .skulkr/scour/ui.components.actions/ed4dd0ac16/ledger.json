@@ -5,6 +5,7 @@
   "packages/ui/src/components/ActionBar/ActionBar.stories.tsx",
   "packages/ui/src/components/ActionBar/ActionBar.tsx",
   "packages/ui/src/components/ActionBar/index.ts",
+  "packages/ui/src/components/ActionBar/itemEnabled.ts",
   "packages/ui/src/components/ActionBar/reasonLabels.ts",
   "packages/ui/src/components/ActionBar/useActionStates.ts",
   "packages/ui/src/components/ActionButton/ActionButton.module.css",
@@ -77,6 +78,61 @@
    "at": "2026-12-05T18:25:02.801Z",
    "matcher": "gpt-6.2-sol",
    "findings": 13
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3662882,
+   "minutes": 1.6938833333333334,
+   "at": "2026-12-24T00:05:14.103Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.41882840000000005,
+   "minutes": 1.8578666666666668,
+   "at": "2026-12-24T00:07:07.011Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.359212,
+   "minutes": 1.3703166666666666,
+   "at": "2026-12-24T00:08:30.561Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3735545,
+   "minutes": 1.5854333333333333,
+   "at": "2026-12-24T00:10:09.384Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.334851,
+   "minutes": 1.56455,
+   "at": "2026-12-24T00:11:46.818Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -540,11 +596,330 @@
    "confidence": "sure",
    "firstOccasion": 5,
    "sightings": [
-    5
+    5,
+    6
    ],
    "sources": {
     "codex": [
-     5
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Enabling an action while it is already hovered leaves its preview absent.",
+   "where": "packages/ui/src/components/ActionButton/usePreviewWhileNear.ts:30 (usePreviewWhileNear)",
+   "severity": "medium",
+   "scenario": "Hover a disabled toolbar action that has a reason and a preview, then enable it via a selection change without moving the pointer. The reachable button has already recorded pointer entry, but starting to offer a preview only installs cleanup. The preview should appear while the pointer is still over the now-enabled button.",
+   "size": "function",
+   "cause": "offering a preview does not reconcile the recorded hover and focus",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A long action label can overflow its settings row.",
+   "where": "packages/ui/src/components/ActionButton/ActionButton.module.css:70 (.row)",
+   "severity": "low",
+   "scenario": "Render a localized action with a multiword label wider than the settings panel. The full-width row inherits nowrap from .action and puts the entire label on one line, so the text spills past the row or is clipped by the enclosing panel. The words should remain readable within the available width.",
+   "size": "function",
+   "cause": "unbounded nowrap label in a width-constrained row",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Button state ignores the invocation point provided by an action tuning when evaluating enabled.",
+   "where": "packages/ui/src/components/ActionBar/itemEnabled.ts:24 (itemEnabledFor)",
+   "severity": "medium",
+   "scenario": "Register a point-dependent immediate action and supply its default world point through an action tuning. Render its ordinary toolbar entry without variant params. The button asks enabled with no point and can disable itself, while the registry's enabledFor derives the tuned point through invokedParams and accepts the same trigger.",
+   "fix": [
+    "packages/routing/src/interactions/actions/scopeOperationHost.ts",
+    "packages/ui/src/components/ActionBar/itemEnabled.ts",
+    "packages/routing/src/index.ts"
+   ],
+   "size": "design",
+   "cause": "UI computes the invocation facts from raw item params",
+   "confidence": "sure",
+   "recurs": "D8",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A plain toolbar button accepts an ongoing action but cannot run it.",
+   "where": "packages/ui/src/components/ActionBar/ActionBar.tsx:67 (ActionBar)",
+   "severity": "medium",
+   "scenario": "Register an ongoing action with a group, an enabled predicate that passes, and no settings form. ActionBar expands it into a normal enabled button. The leaf presses via registry.trigger, which rejects every ongoing invoker, so activating the button never starts it. The surface should offer an invocation it can perform or withhold the button.",
+   "fix": [
+    "packages/ui/src/components/Prefs/useLeafAction.tsx"
+   ],
+   "size": "design",
+   "cause": "generic action entries are routed through an immediate-only press path",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Localized callout footer buttons can extend past the callout.",
+   "where": "packages/ui/src/components/Callout/Callout.module.css:300 (.footer)",
+   "severity": "low",
+   "scenario": "Use the modal story's two footer buttons with localized labels or narrow viewport space. The popover is capped at 320px and the footer is a single flex line, so buttons whose combined minimum widths plus the gap and padding exceed the room overflow the callout. The footer should reflow so both choices remain within it.",
+   "size": "line",
+   "cause": "footer has no flex wrapping at constrained widths",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A live preview can survive a change to what the button does.",
+   "where": "packages/ui/src/components/ActionButton/usePreviewWhileNear.ts:29 (usePreviewWhileNear)",
+   "severity": "medium",
+   "scenario": "Keep a shared toolbar's previewing button hovered while activating another canvas scope with the same action id. The button remains mounted and still offers a preview, so the first canvas's preview remains installed even though pressing now targets the second canvas. The old preview should be removed and the hovered button should preview the current target.",
+   "fix": [
+    "packages/ui/src/components/ActionButton/ActionButton.tsx",
+    "packages/ui/src/components/Prefs/useLeafAction.tsx",
+    "packages/ui/src/components/ActionButton/usePreviewWhileNear.ts"
+   ],
+   "size": "design",
+   "cause": "preview lifetime keyed solely on callback presence",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Replacing the registry commits an in-progress control edit.",
+   "where": "packages/ui/src/components/ActionEdit/useActionEdit.ts:37 (useActionEdit)",
+   "severity": "medium",
+   "scenario": "A persistent slider is previewing an ongoing action while its enclosing actions provider supplies a different registry with the same action id. The control edit's owner is still the id, so it never cancels. useOngoingAction commits the old registry's edit on source change, and the next movement can start an edit in the replacement registry. The old preview should cancel and the remainder of the drag should be ignored.",
+   "size": "function",
+   "cause": "edit ownership omits registry identity",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Releasing a slider after Escape can reapply the canceled action.",
+   "where": "packages/ui/src/components/ActionEdit/useActionEdit.ts:37 (useActionEdit)",
+   "severity": "medium",
+   "scenario": "Drag a slider backed by an ongoing action and cancel that action through the dispatcher's Escape path while the slider still owns the pointer. When the slider reports its final value on release, its local edit remains open and calls edit.commit(value). useOngoingAction.commit drives the value, and drive opens a new action when the old handle is inactive. Releasing the same drag should leave the action canceled.",
+   "fix": [
+    "packages/routing/src/interactions/actions/useOngoingAction.ts",
+    "packages/ui/src/components/ActionEdit/useActionEdit.ts"
+   ],
+   "size": "design",
+   "cause": "local edit lifetime outlives its action handle",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Settings can miss dependency updates that land between render and commit.",
+   "where": "packages/ui/src/components/ActionSettings/useActionSettings.ts:42 (useActionSettings)",
+   "severity": "low",
+   "scenario": "An already-mounted form and a sibling useDepSource contributor rerender together when the contributor's props change. The form reads the old source during render, then useDepSource's useLatest publishes the new source at commit without re-registering or notifying listeners. The stable subscription does not re-run its initial catch-up, and its snapshot only returns the old version. The form can keep showing the previous value until an unrelated render or registry notification.",
+   "size": "function",
+   "cause": "snapshot version depends on subscription notifications",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Settings triggers lose the action button's full-width row layout.",
+   "where": "packages/ui/src/components/ActionSettings/ActionSettings.module.css:1 (.trigger)",
+   "severity": "low",
+   "scenario": "Render the same action leaf in a property panel before and after adding settings. The ordinary row button fills the panel row via its 100% inline size. The settings version puts the same button inside a shrink-to-fit inline-flex span, so the width resolves against the trigger wrapper instead of spanning the property row. The rest of the row becomes dead space.",
+   "fix": [
+    "packages/ui/src/components/ActionSettings/ActionSettingsPopover.tsx"
+   ],
+   "size": "function",
+   "cause": "trigger wrapper does not follow the button's form",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Touch contact starts a hover preview on the way to a tap.",
+   "where": "packages/ui/src/components/ActionButton/ActionButton.tsx:115 (ActionButton)",
+   "severity": "low",
+   "scenario": "Tap an action with a canvas preview on a touchscreen. Pointer entry for touch contact starts the preview before activation, and click then removes it. A touch that turns into a scroll also starts it without any hover. Pointer-triggered preview should require hover-capable input, as the held-control tooltip already does.",
+   "size": "line",
+   "cause": "pointer entry treated as hover for touch",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Holding down a pressed action replaces its accent background while keeping its accent foreground.",
+   "where": "packages/ui/src/components/ActionButton/ActionButton.module.css:41 (.action:active)",
+   "severity": "low",
+   "scenario": "In the Grid toggle story, hold the mouse down on the already selected button. The active selector is more specific than the pressed selector, so the accent fill becomes a translucent border color until release, while the icon still uses the foreground intended for accent fill. The selected button should retain its pressed styling throughout the press.",
+   "size": "line",
+   "cause": "active selector overrides selected fill",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Links in the callout body force horizontal scrolling.",
+   "where": "packages/ui/src/components/Callout/Callout.module.css:293 (.body)",
+   "severity": "low",
+   "scenario": "Pass an ordinary long unbroken URL in a callout's body. At the 320px panel max width the title can wrap the same string anywhere, but the body keeps the unbroken line and gets a horizontal scrollbar because overflow-y:auto also computes overflow-x to auto. A reader must scroll sideways to read the link instead of reading it across wrapped lines.",
+   "size": "line",
+   "cause": "body lacks long-token wrapping",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A drag whose preview was refused can still run the action on release.",
+   "where": "packages/ui/src/components/ActionEdit/useActionEdit.ts:43 (useActionEdit)",
+   "severity": "medium",
+   "scenario": "Connect an action-driven slider using the documented preview and commit callbacks. Have its action refuse a preview value, then become eligible before the control delivers onChange, with no accepted onInput in between. The refused preview leaves no entry in the nested edit map. onChange opens a new edit and edit.commit(params) runs the action anyway. The refused edit should leave the value alone, while a genuine commit-only control can still start an edit.",
+   "size": "function",
+   "cause": "refused preview and commit-only input share the same empty edit state",
+   "confidence": "likely",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
     ]
    }
   }
@@ -552,5 +927,35 @@
  "target": 1600,
  "parent": "ui.components.part1",
  "lines": 1242,
- "firstArea": "ui.components.part1_1"
+ "firstArea": "ui.components.part1_1",
+ "reviewAt": "e65faab442e3845c41148cf17970ffb6abb86295",
+ "fixMoves": [
+  {
+   "run": 397,
+   "after": 5,
+   "from": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "to": "d7e4d1431a739c18a4a4adb3ad82854b91e5f35f",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "d7e4d1431a739c18a4a4adb3ad82854b91e5f35f",
+   "to": "5d44c3c5e30c4e04814c3e1dae7eeeb827d29411",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "5d44c3c5e30c4e04814c3e1dae7eeeb827d29411",
+   "to": "e65faab442e3845c41148cf17970ffb6abb86295",
+   "kept": 0.96,
+   "gained": 1
+  }
+ ]
 }

@@ -12,6 +12,8 @@
   "packages/core/src/core/scene/historyIds.ts",
   "packages/core/src/core/scene/index.ts",
   "packages/core/src/core/scene/inheritedPaint.ts",
+  "packages/core/src/core/scene/insertLayer.ts",
+  "packages/core/src/core/scene/keptWorldPoses.ts",
   "packages/core/src/core/scene/kitOps.ts",
   "packages/core/src/core/scene/kitRegistry.ts",
   "packages/core/src/core/scene/layerOps.ts",
@@ -140,6 +142,61 @@
    "at": "2026-12-05T18:11:07.702Z",
    "matcher": "gpt-6.2-sol",
    "findings": 13
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.40775230000000007,
+   "minutes": 1.7562000000000002,
+   "at": "2026-12-24T00:03:06.488Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.4713452,
+   "minutes": 2.5475166666666667,
+   "at": "2026-12-24T00:05:54.960Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.4445268,
+   "minutes": 2.0243666666666664,
+   "at": "2026-12-24T00:07:57.547Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.4521974,
+   "minutes": 2.2450666666666668,
+   "at": "2026-12-24T00:10:17.572Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.418972,
+   "minutes": 1.723,
+   "at": "2026-12-24T00:12:04.591Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -377,18 +434,22 @@
    "id": "D10",
    "claim": "restoreHistory, clear, prune and switchBranch run while a journal is open, though jumpToHistoryIndex and goto refuse to",
    "where": "packages/core/src/core/scene/historyFacade.ts:146 (methods.restoreHistory), :170-176 (history.clear / prune / switchBranch / dropRedo)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "with a journal open (an ongoing gesture or text edit holding edits over the stack top), a caller restores a history snapshot or clears/prunes. `jumpToHistoryIndex` refuses exactly this (\"The journal's edits are applied over this stack's top, so stepping under them would rewrite what they edit\"), but these replace or rewrite the stacks under the journal anyway; the journal's commit then grafts its entry onto a stack whose top state is not the one its edits were made over (for `restoreHistory`, one whose head the scene no longer matches). The same question — may the engine's stacks change under an open journal — is answered two ways.",
    "size": "function",
    "cause": "journal guard only on the goto path",
    "confidence": "likely",
    "firstOccasion": 8,
    "sightings": [
-    8
+    8,
+    14
    ],
    "sources": {
     "claude": [
      8
+    ],
+    "codex": [
+     14
     ]
    }
   },
@@ -551,6 +612,464 @@
      11
     ]
    }
+  },
+  {
+   "id": "D19",
+   "claim": "A suspended journal cannot be resumed through another session over the same document",
+   "where": "packages/core/src/core/scene/editingSession.ts:112 (actingHistory)",
+   "severity": "medium",
+   "scenario": "Open and suspend a journal through session A. Session B over the same document can resume the journal returned by its own openJournals(), but passing the handle returned to A throws even though both handles address the same suspended journal in the shared history.",
+   "size": "design",
+   "cause": "wrapper identity is unwrapped only by the originating session",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15,
+     16
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/scene/sceneJournals.ts"
+   ]
+  },
+  {
+   "id": "D20",
+   "claim": "Persisted layout edits turn unregistered strategies into layout removal",
+   "where": "packages/core/src/core/scene/fieldEdits.ts:125 (setLayout)",
+   "severity": "medium",
+   "scenario": "Give a container an inline layout strategy with setLayout, then clear it, save the current scene and history, and restore them. Strict history restore accepts the clearing entry, but undo treats the missing fromKey as no layout and leaves the container without its previous strategy. The serialized edit needs to preserve the distinction or report that its strategy cannot be rebuilt.",
+   "fix": [
+    "packages/core/src/core/scene/kitOps.ts",
+    "packages/core/src/core/scene/opTable.ts"
+   ],
+   "size": "design",
+   "cause": "absent registry key encodes both an unregistered strategy and no strategy",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Switching a container to child-derived bounds shifts its existing children",
+   "where": "packages/core/src/core/scene/fieldEdits.ts:100 (setDependsOn)",
+   "severity": "medium",
+   "scenario": "In a rigid scene, place a container with a derivePose callback at x=100 and a child at local x=10. Enable child-derived bounds with setDependsOn(group, 'children'). The child now renders at x=10 because the container stops defining a frame while its stored child pose stays local to the former frame. Retargeting the bounds should preserve the children in world space, or refuse the frame-changing edit.",
+   "fix": [
+    "packages/core/src/core/scene/kitOps.ts"
+   ],
+   "size": "design",
+   "cause": "dependency retargeting changes frame ownership without migrating stored poses",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Normal history eviction leaves restored node IDs reserved",
+   "where": "packages/core/src/core/scene/historyFacade.ts:218 (namesNode)",
+   "severity": "low",
+   "scenario": "Restore a history whose redo stack contains an addition for an absent node. Make a different edit with branching disabled, discarding that redo. If a custom generator next offers the discarded node's ID, freshIds skips it even though nothing can bring the old node back. A generator dedicated to reusing that available ID eventually throws. Automatic history-limit eviction has the same bookkeeping gap.",
+   "size": "function",
+   "cause": "reservations refreshed only by explicit stack-maintenance methods",
+   "confidence": "sure",
+   "recurs": "D15",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/scene/sceneRecording.ts"
+   ]
+  },
+  {
+   "id": "D23",
+   "claim": "Replaying a peer move can create a parent cycle",
+   "where": "packages/core/src/core/scene/kitOps.ts:71 (movesNode)",
+   "severity": "high",
+   "scenario": "With two root groups A and B, one peer moves A under B while the other moves B under A. Replaying the first peer's recorded move on the second passes the destination existence check and links both groups into a cycle. Replay should reject the divergent move atomically.",
+   "size": "function",
+   "cause": "fresh replay checks destination existence without checking ancestry",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15,
+     16
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/scene/treeChecks.ts"
+   ]
+  },
+  {
+   "id": "D24",
+   "claim": "Replaying a peer relayer can place a child below its parent",
+   "where": "packages/core/src/core/scene/kitOps.ts:90 (registerSetLayer)",
+   "severity": "medium",
+   "scenario": "A parent is on a low layer and its child is on a high layer. One peer relayers the child to the low layer while another raises the subtree to the high layer. Replaying the child's edit on the latter peer succeeds and breaks the layer floor. The incompatible replay should throw and leave the subtree intact.",
+   "size": "function",
+   "cause": "op validates layer existence but omits the tree's layer-order check",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15,
+     16
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/scene/treeChecks.ts"
+   ]
+  },
+  {
+   "id": "D25",
+   "claim": "Replaying a peer add can create a node on a missing layer",
+   "where": "packages/core/src/core/scene/kitOps.ts:195 (registerAdd)",
+   "severity": "medium",
+   "scenario": "One peer adds a root node on an empty user layer while another removes the layer. Replaying the add on the second peer inserts a node tagged with a layer that no longer exists. The replay should reject the missing layer before inserting the node.",
+   "size": "function",
+   "cause": "the recorded addition checks the parent and ID but never checks its layer",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15,
+     16
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/scene/treeChecks.ts"
+   ]
+  },
+  {
+   "id": "D26",
+   "claim": "Replaying a peer rename can mutate a system layer",
+   "where": "packages/core/src/core/scene/layerOps.ts:74 (registerLayerOps)",
+   "severity": "low",
+   "scenario": "Replay a rename of user layer 'notes' into a scene configured with 'notes' as a system layer. The op writes name on the system record even though scene.renameLayer would reject it. The replay should report the incompatible layer kind.",
+   "size": "function",
+   "cause": "an unchecked user-layer cast replaces the layer-kind check",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    14
+   ],
+   "sources": {
+    "codex": [
+     12,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "History maintenance can release IDs that live undo entries can still restore",
+   "where": "packages/core/src/core/scene/historyFacade.ts:94 (stillNamed)",
+   "severity": "medium",
+   "scenario": "Restore a history whose undo head removed a node. Record an unnamed external op, then prune an older entry while leaving the removal and the unnamed entry live. The serialize() call used to check reservations omits the removal because it sits behind an unnamed op. A restarted generator can now reuse the removed node's ID. Undoing the unnamed op and then the removal skips restoration because the replacement occupies that ID.",
+   "size": "function",
+   "cause": "persistence filtering is used to infer reachability in the live stacks",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Replaying a peer removal can strand newly added children",
+   "where": "packages/core/src/core/scene/kitOps.ts:250 (registerRemove)",
+   "severity": "high",
+   "scenario": "One peer removes an empty group while another adds a child to it. Replaying the removal on the second peer detaches and deletes the group from the recorded snapshot but leaves the child pointing at its missing parent. The child becomes unreachable in the tree, and an edit such as setPose attempts to require its missing parent. Replay should refuse the mismatched subtree.",
+   "size": "function",
+   "cause": "removal trusts the recorded closure without checking the current subtree",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/scene/treeChecks.ts"
+   ]
+  },
+  {
+   "id": "D29",
+   "claim": "Undo history silently loses inline node functions when the saved head omits the node",
+   "where": "packages/core/src/core/scene/kitOps.ts:215 (registerAdd)",
+   "severity": "medium",
+   "scenario": "Add a group with an inline derivePose function and undo the add. Save the now-empty scene and its redo history through JSON. On reload, strict history restore succeeds, but redo creates the group without derivePose. Its bounds stop tracking its children. The live add stores the function in addedFns, while the saved payload carries only registered keys. Undoing a persisted removal has the same loss for unregistered function fields after JSON drops them from the saved node.",
+   "fix": [
+    "packages/core/src/core/scene/treeEdits.ts",
+    "packages/core/src/core/scene/opTable.ts"
+   ],
+   "size": "design",
+   "cause": "history payloads omit unregistered function fields without marking the entries unresolvable",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A retained journal can apply new edits after its session turns read-only",
+   "where": "packages/core/src/core/scene/editingSession.ts:96 (actingHistory)",
+   "severity": "medium",
+   "scenario": "Open a journal in a writable session, turn the session read-only, and commit an in-progress gesture through the retained journal's applyOps → new edits reach the document. The session promises to refuse the gesture's commit. Finishing the journal's existing edits can still be allowed.",
+   "fix": [
+    "packages/core/src/core/scene/readOnlyGate.ts"
+   ],
+   "size": "function",
+   "cause": "journal handles have no live write gate",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Document pose derivation can still read a preview from its own node",
+   "where": "packages/core/src/core/scene/effectivePose.ts:325 (shownIn)",
+   "severity": "medium",
+   "scenario": "A node derives its pose using its own data plus a dependency. During a data preview, obtain its shown node with nodeAsShown and pass that node to documentPose → the derivation receives the preview data and returns the preview pose. The document reading should use the stored data.",
+   "fix": [
+    "packages/core/src/core/scene/nodeAsShown.ts"
+   ],
+   "size": "function",
+   "cause": "document reading trusts an already projected node",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "history.apply can leave a committed edit behind when its enclosing scene batch throws",
+   "where": "packages/core/src/core/scene/historyFacade.ts:60 (applyEdit)",
+   "severity": "medium",
+   "scenario": "Inside scene.batch, call scene.history.apply with an op that changes a node's data, then throw from the batch callback. applyEdit pushes directly into the engine and owns its atomic log, so the enclosing batch has neither the write nor the entry to unwind. The batch promises to revert its edits and record nothing.",
+   "fix": [
+    "packages/core/src/core/scene/sceneRecording.ts",
+    "packages/core/src/core/scene/recorder.ts"
+   ],
+   "size": "function",
+   "cause": "history applies bypass the open batch's collector and rollback log",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Replaying a node add can put the node on a layer below its parent's layer",
+   "where": "packages/core/src/core/scene/kitOps.ts:199 (registerAdd)",
+   "severity": "medium",
+   "scenario": "A sender adds a child on layer Ink under a group on layer Base. Replay that recorded add on a receiver where Ink has been deleted, or where the group has been moved above Ink. The add inserts the node despite an invalid layer placement, whereas scene.add refuses both cases and replay should reject the divergent edit.",
+   "fix": [
+    "packages/core/src/core/scene/treeChecks.ts"
+   ],
+   "size": "function",
+   "cause": "add replay bypasses layer existence and floor checks",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Replaying a user-layer removal can delete a system layer",
+   "where": "packages/core/src/core/scene/layerOps.ts:69 (registerLayerOps)",
+   "severity": "low",
+   "scenario": "A sender removes its empty user layer \"guides\". Replay the recorded removal on a receiver configured with a system layer of the same ID. The shared takeLayer helper checks only the ID and whether nodes occupy it, so it deletes the receiver's declared layer. The replay should refuse the incompatible layer kind.",
+   "size": "function",
+   "cause": "layer removal does not verify the live record's kind",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Derived poses can retain the node's old layer after relayering",
+   "where": "packages/core/src/core/scene/effectivePose.ts:128 (derivedPoseIn)",
+   "severity": "medium",
+   "scenario": "Give a mark an explicit dependency and a derivePose callback that offsets the dependency's pose based on the deriving mark's own layer. Read the pose, then move the mark to another visible layer in an absolute-pose scene. The callback receives the whole node, but the cache checks its pose and data references and its dependency's inputs. The relayer op invalidates consumers of the mark and leaves the mark's own cached pose in place.",
+   "fix": [
+    "packages/core/src/core/scene/kitOps.ts"
+   ],
+   "size": "function",
+   "cause": "relayering invalidates downstream memo slots only",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Best-effort restore notifies scene subscribers for a rejected snapshot",
+   "where": "packages/core/src/core/scene/historyFacade.ts:155 (restoreHistory)",
+   "severity": "low",
+   "scenario": "Try to recover a saved snapshot whose scene form is current but whose engine version is unsupported. The engine reports restored: false and leaves its version and stacks alone, yet the facade recomputes reservations and notifies scene subscribers. A rejected snapshot with an unsupported scene form returns without a notification.",
+   "size": "line",
+   "cause": "ignored restore success flag",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Recording already-applied ops inside a batch silently drops entry options",
+   "where": "packages/core/src/core/scene/historyFacade.ts:187 (history.recordEntry)",
+   "severity": "low",
+   "scenario": "Supply a saved selectionBefore when using history.recordEntry inside scene.batch. Outside a batch the engine uses that selection on undo. Inside a batch joinApplied consumes the ops alone, so undo uses the batch's captured selection even when the caller supplied a different one. An explicit coalesceKey is likewise accepted and ignored.",
+   "fix": [
+    "packages/core/src/core/scene/recorder.ts"
+   ],
+   "size": "design",
+   "cause": "entry options have no representation on the batch join path",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
   }
  ],
  "target": 2600,
@@ -569,7 +1088,8 @@
     "at": "2026-11-25T21:14:21.652Z",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 4273
  },
  "lines": 2064,
  "spotFixes": [
@@ -592,7 +1112,7 @@
    "changed": false
   }
  ],
- "reviewAt": "95da8950d3b1faf038233bed7c49b058ea568e8e",
+ "reviewAt": "2aa809f10f5c244f6035cb33fb2850cf1befa294",
  "firstArea": "core.core.scene.part1_2",
  "fixMoves": [
   {
@@ -622,6 +1142,22 @@
    "from": "8bda861bb81092470f8e0535e12dac55dbeadc89",
    "to": "95da8950d3b1faf038233bed7c49b058ea568e8e",
    "changed": false
+  },
+  {
+   "run": 753,
+   "after": 11,
+   "from": "95da8950d3b1faf038233bed7c49b058ea568e8e",
+   "to": "e90149c36037325cfbf4839c56a3b82451d881be",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 11,
+   "from": "e90149c36037325cfbf4839c56a3b82451d881be",
+   "to": "2aa809f10f5c244f6035cb33fb2850cf1befa294",
+   "kept": 0.928,
+   "gained": 2
   }
  ]
 }

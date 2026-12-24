@@ -1,0 +1,215 @@
+{
+ "run": 1475,
+ "areas": [
+  {
+   "area": "ui.components.actions",
+   "ledgerCommit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+     "defects": [
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ActionButton/ActionButton.tsx"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ActionButton/ActionButton.tsx",
+        "packages/ui/src/components/Prefs/useLeafAction.tsx",
+        "packages/ui/src/components/ActionButton/usePreviewWhileNear.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ActionButton/usePreviewWhileNear.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ActionEdit/useActionEdit.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/useOngoingAction.ts",
+        "packages/ui/src/components/ActionEdit/useActionEdit.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ActionEdit/useActionEdit.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ActionButton/ActionButton.module.css"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ActionButton/ActionButton.module.css"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Callout/Callout.module.css"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Callout/Callout.module.css"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": true,
+       "files": [
+        "packages/routing/src/interactions/actions/scopeOperationHost.ts",
+        "packages/ui/src/components/ActionBar/itemEnabled.ts",
+        "packages/routing/src/index.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ActionSettings/ActionSettingsPopover.tsx"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ActionSettings/useActionSettings.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "- [D32] Touch starts a hover preview on the way to a tap (scour): fixed 842579b561",
+       "sha": "842579b561"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "- [D27] A live preview survives a change to what the button does (scour): fixed 842579b561. The registry in the ruling's identity stays the same object when another canvas turns active, so I added `ActionScope.target()` to it. Recorded in `docs/unruled.md`.",
+       "sha": "842579b561"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "- [D22] Enabling a hovered action leaves its preview absent (scour): fixed 842579b561",
+       "sha": "842579b561"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "- [D28] Replacing the registry commits an in-progress edit (scour): fixed 481cfa4547 (lint follow-up in 316361a57e)",
+       "sha": "481cfa4547"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "- [D29] Releasing a slider after Escape reapplies the action (scour): fixed 481cfa4547 (listener-check follow-up in 316361a57e). This adds `onEnded` to `useOngoingAction` and to `UiOngoingControl`, where it is a required member. Recorded in `docs/unruled.md`.",
+       "sha": "481cfa4547"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "- [D35] A drag whose preview was refused runs on release (scour): fixed 481cfa4547",
+       "sha": "481cfa4547"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "- [D33] Holding a pressed action replaces its accent fill (scour): fixed 279d79d647. I checked it with a real mouse press in Chromium, in a throwaway test I didn't keep.",
+       "sha": "279d79d647"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "- [D23] A long label overflows its settings row (scour): fixed 6fdc272ea3",
+       "sha": "6fdc272ea3"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "- [D34] Links in the callout body force horizontal scrolling (scour): fixed eff2e70b6d",
+       "sha": "eff2e70b6d"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "- [D26] Callout footer buttons extend past the callout (scour): fixed eff2e70b6d",
+       "sha": "eff2e70b6d"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "- [D24] Button state ignores a tuning's invocation point (scour): fixed fa1d32ac65. The eligible-view choice is recorded in `docs/unruled.md`.",
+       "sha": "fa1d32ac65"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "- [D31] Settings triggers lose the full-width row layout (scour): fixed 51066cbef9. Its browser test also covers D23, so it landed in this commit.",
+       "sha": "51066cbef9"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "- [D30] Settings miss a dep update between render and commit (scour): fixed 20d6d7ba6d",
+       "sha": "20d6d7ba6d"
+      }
+     ],
+     "commits": 10,
+     "branch": "scour1475-ui.components.actions-b1",
+     "verify": {
+      "ok": true,
+      "files": 44,
+      "testFiles": {
+       "failed": 0,
+       "passed": 706,
+       "total": 706
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 3.4061688,
+     "minutes": 32.32358333333333
+    }
+   ]
+  }
+ ],
+ "commit": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+ "on": "main",
+ "started": "2026-12-24T07:47:27.943Z",
+ "landing": "main merged 99bbbf8b73 by hand",
+ "landedAt": "2026-12-24T08:30:36.000Z"
+}

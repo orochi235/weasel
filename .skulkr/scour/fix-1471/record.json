@@ -1,0 +1,309 @@
+{
+ "run": 1471,
+ "areas": [
+  {
+   "area": "core.core.scene.history",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+     "defects": [
+      {
+       "id": "D23",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/core/scene/treeChecks.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/core/scene/treeChecks.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/core/scene/treeChecks.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/treeChecks.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/treeChecks.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/kitOps.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/kitOps.ts",
+        "packages/core/src/core/scene/opTable.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/treeEdits.ts",
+        "packages/core/src/core/scene/opTable.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/sceneRecording.ts",
+        "packages/core/src/core/scene/recorder.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/sceneRecording.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/historyFacade.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/historyFacade.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/layerOps.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/layerOps.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/readOnlyGate.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/core/scene/sceneJournals.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "- [D23] a replayed peer move could create a parent cycle (scour): fixed 6a88db93fe",
+       "sha": "6a88db93fe"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "- [D24] a replayed peer relayer could put a child below its parent (scour): fixed 6a88db93fe",
+       "sha": "6a88db93fe"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "- [D25] a replayed peer add could land on a missing layer (scour): fixed 6a88db93fe",
+       "sha": "6a88db93fe"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "- [D33] a replayed add could land below its parent's layer (scour): fixed 6a88db93fe",
+       "sha": "6a88db93fe"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "- [D28] a replayed peer removal could strand newly added children (scour): fixed 6a88db93fe",
+       "sha": "6a88db93fe"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "- [D35] a derived pose kept the node's old layer after a relayer (scour): fixed 79adccd77a. The fix covers any field op on the node itself or on a dependency: layer, parent, hidden, locked, layout, clip, units, page, page run, and level of detail.",
+       "sha": "79adccd77a"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "- [D20] a saved layout edit turned an unregistered strategy into a layout removal (scour): fixed 958ee666f3. The payload now holds `null` where the registry key would be. The choice is recorded in `docs/unruled.md`.",
+       "sha": "958ee666f3"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "- [D29] saved history silently lost inline node functions (scour): fixed 958ee666f3. This covers add and removal.",
+       "sha": "958ee666f3"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "- [D32] `history.apply` inside a batch that throws left its edit behind (scour): fixed d33aa564f8. `history.applyOps` and a scene journal's `applyOps` are fixed too.",
+       "sha": "d33aa564f8"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "- [D22] history eviction left restored node ids reserved (scour): fixed bed2b8dd4c. Whether an id is still held is now asked of the live entries each time. The restored-id set does not forget an id, which departs from the ruling's direction: a later removal of that node can make the id restorable again.",
+       "sha": "bed2b8dd4c"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "- [D27] history maintenance released ids that live entries could still restore (scour): fixed bed2b8dd4c. `@weasel-js/history` gains one `@internal` export, `_heldOpsInternal`, for this.",
+       "sha": "bed2b8dd4c"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "- [D36] a best-effort restore notified subscribers for a refused snapshot (scour): fixed 1d82a16619",
+       "sha": "1d82a16619"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "- [D34] a replayed user-layer removal could delete a system layer (scour): fixed 6a88db93fe",
+       "sha": "6a88db93fe"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "- [D26] a replayed peer rename could change a system layer (scour): fixed 6a88db93fe",
+       "sha": "6a88db93fe"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "- [D30] a retained journal took new edits after its session turned read-only (scour): fixed 14ea112994. While the session is read-only, `seal` on the journal also does nothing, as on the history. The choice is recorded in `docs/unruled.md`.",
+       "sha": "14ea112994"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "- [D19] a suspended journal could not be resumed through another session (scour): fixed f623b50765",
+       "sha": "f623b50765"
+      }
+     ],
+     "commits": 9,
+     "branch": "scour1471-core.core.scene.history-b1",
+     "verify": {
+      "ok": true,
+      "files": 50,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3473,
+       "total": 3473
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 3.8491852,
+     "minutes": 11.37415
+    },
+    {
+     "n": 2,
+     "on": "3e4636f0b9e66ae9e7814478e090e668c548d869",
+     "defects": [
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/nodeAsShown.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "- `[D31]` document pose derivation reads a preview from a node already shown (scour): fixed abf4d769a4. The shown mark now holds the node it was made from, and a new `nodeAsStored` beside `nodeAsShown` undoes it. A copy like `{ ...shown, pose }` keeps its pose and gets the stored data. `shownIn` uses `nodeAsStored` for every document reading, and `nodeAsShown` does the same under a `documentOf` view. An unmarked node takes the same path as before, with no allocation. The stored data comes from the node held by the mark rather than from `source.get`, so it also works for a node that has been removed. `documentDepOf` with a shown `reader` was already correct, because it reads only the reader's id, parent, and `dependsOn`. A dependency's own path in the document reading goes through `shownIn`, so it is covered.",
+       "sha": "abf4d769a4"
+      }
+     ],
+     "commits": 3,
+     "branch": "scour1471-core.core.scene.history-b2",
+     "verify": {
+      "ok": true,
+      "files": 50,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3473,
+       "total": 3473
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 1.0449350000000002,
+     "minutes": 5.823616666666667
+    }
+   ]
+  }
+ ],
+ "commit": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+ "on": "main",
+ "started": "2026-12-24T07:44:04.380Z",
+ "landing": "main merged 0836147443 by hand",
+ "relands": [
+  {
+   "attempt": 1,
+   "failures": 1,
+   "ok": true,
+   "commits": 1,
+   "verify": {
+    "ok": true,
+    "files": 53,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3474,
+     "total": 3474
+    },
+    "gui": true
+   },
+   "costUsd": 0.841624,
+   "at": "2026-12-24T09:19:47.634Z"
+  }
+ ],
+ "landedAt": "2026-12-24T08:01:30.000Z"
+}
