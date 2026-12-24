@@ -2,9 +2,8 @@ import '@weasel-js/theme/tokens.css';
 import { cleanup, fireEvent, render, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
-import { DEFAULT_HYSTERESIS, pagesBounds, placedPagesOf } from '@weasel-js/core';
+import { DEFAULT_HYSTERESIS } from '@weasel-js/core';
 import { isApplePlatform } from '@weasel-js/gestures';
-import { createFirstScene } from './document';
 import { CANVAS, Stoat } from './Stoat';
 
 type At = { x: number; y: number };
@@ -49,27 +48,25 @@ it("offers a selected box's connection handle only while its group is open", asy
   const pick = (at: At) => click(at, { ...(isApplePlatform() ? { metaKey: true } : { ctrlKey: true }), altKey: true });
   const inspector = within(view.getByRole('tabpanel', { name: 'Inspector' }));
   const shownX = () => (inspector.queryByLabelText('X') as HTMLInputElement | null)?.value;
-  /** Where Work's handle is with the view at `scale` about the world point `center`. */
-  const handleAt = (scale: number, center: At) => ({
-    x: CANVAS.width / 2 + (WORK_EDGE.x - center.x) * scale + STANDOFF,
-    y: CANVAS.height / 2 + (WORK_EDGE.y - center.y) * scale,
+  /** Where Work's handle is after zooming from 100% about the canvas's center to `scale`. */
+  const handleAt = (scale: number) => ({
+    x: CANVAS.width / 2 + (WORK_EDGE.x - CANVAS.width / 2) * scale + STANDOFF,
+    y: CANVAS.height / 2 + (WORK_EDGE.y - CANVAS.height / 2) * scale,
   });
-  const home = { x: CANVAS.width / 2, y: CANVAS.height / 2 };
-  // Zoomed out past what the view may pan over, it sits on the middle of the pages.
-  const run = pagesBounds(placedPagesOf(createFirstScene()))!;
-  const middle = { x: run.x + run.width / 2, y: run.y + run.height / 2 };
   const settle = () => new Promise((done) => setTimeout(done, 100));
+  /** What the last input the canvas resolved ran, as the dispatch log's first row says it. */
+  const lastRan = () => view.getByRole('list', { name: /^Dispatches/ }).querySelector('li p')?.textContent ?? '';
+  /** Selects Work at 100%, where its X is 10 in its group's frame, then clicks where its handle is. */
+  const clickHandleAtHome = async () => {
+    fireEvent.click(button('100%'));
+    await settle();
+    pick(WORK);
+    await expect.poll(shownX).toBe('10');
+    click(handleAt(1));
+    await expect.poll(lastRan).toContain('stoat.connect.grab');
+  };
 
-  // Work is at 10 in its group's frame, and the group at 210 on its page. Open, the group shows between its boxes, so a
-  // press there that keeps Work selected landed on the handle.
-  fireEvent.click(button('100%'));
-  await settle();
-  pick(WORK);
-  await expect.poll(shownX).toBe('10');
-  click(handleAt(1, home));
-  await settle();
-  expect(shownX()).toBe('10');
-
+  await clickHandleAtHome();
   const dpr = canvas.width / canvas.getBoundingClientRect().width;
   let scale = 1;
   while (GROUP_WIDTH * scale * dpr >= COLLAPSE_PX * DEFAULT_HYSTERESIS.down) {
@@ -77,14 +74,7 @@ it("offers a selected box's connection handle only while its group is open", asy
     scale /= 1.25;
   }
   await settle();
-  click(handleAt(scale, middle));
-  await expect.poll(shownX).toBe('210');
-
-  fireEvent.click(button('100%'));
-  await settle();
-  pick(WORK);
-  await expect.poll(shownX).toBe('10');
-  click(handleAt(1, home));
-  await settle();
-  expect(shownX()).toBe('10');
+  click(handleAt(scale));
+  await expect.poll(lastRan).not.toContain('stoat.connect.grab');
+  await clickHandleAtHome();
 });
