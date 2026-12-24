@@ -1,4 +1,9 @@
-import { checkPrefScopes, type PrefGroup, type PrefNumber, type PrefSection } from '@weasel-js/prefs';
+import {
+  checkPrefScopes,
+  type PrefGroup,
+  type PrefNumber,
+  type PrefSection,
+} from '@weasel-js/prefs';
 import { describe, expect, it } from 'vitest';
 import { f } from './builder';
 import { resolveConfigSchema } from './resolve';
@@ -68,9 +73,7 @@ describe('sectionTree names config paths as the rail draws them', () => {
 describe('the rail’s root', () => {
   it('admits the selectors the schema admits, so a split by one still checks', () => {
     const resolved = resolveConfigSchema(
-      f
-        .schema({ width: f.number(1).per('document').section('View') })
-        .admits('document'),
+      f.schema({ width: f.number(1).per('document').section('View') }).admits('document'),
     );
     const { group } = sectionTree(resolved, { width: 1 });
     expect(group.admits).toEqual(['document']);

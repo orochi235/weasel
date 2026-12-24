@@ -123,7 +123,9 @@ describe('a slug beside a path the rail leaves as it is', () => {
   it('steps aside for a path only `over` holds', () => {
     const over: PrefGroup = {
       name: 'Preferences',
-      children: { grid: { kind: 'boolean', name: 'Grid', description: '', default: true } as never },
+      children: {
+        grid: { kind: 'boolean', name: 'Grid', description: '', default: true } as never,
+      },
     };
     const resolved = resolveConfigSchema(
       f.schema({ jump: f.alias('grid').section('Grid') }, { over }),

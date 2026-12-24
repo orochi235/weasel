@@ -127,7 +127,10 @@ function settleInside(
   }
   const { item } = leaf as { item?: PrefLeaf };
   if ((leaf.kind === 'list' || leaf.kind === 'map') && item !== undefined) {
-    return { ...leaf, item: settleInside(settle(item, holds, keep), holds, true, keep) } as PrefLeaf;
+    return {
+      ...leaf,
+      item: settleInside(settle(item, holds, keep), holds, true, keep),
+    } as PrefLeaf;
   }
   return leaf;
 }

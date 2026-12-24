@@ -52,7 +52,7 @@ describe('a leaf the rail leaves out, named by a leaf it draws', () => {
     const { tree, onChange } = mount('shortcuts');
     const tint = screen.getByRole('checkbox', { name: 'Tint' });
     fireEvent.click(tint);
-    const [path, value] = onChange.mock.lastCall!;
+    const [path, value] = onChange.mock.lastCall ?? [];
     expect(tree.pathAt(path)).toBe('tint');
     expect(value).toBe(true);
   });
@@ -77,7 +77,10 @@ describe('a leaf the rail leaves out, named by a leaf it draws', () => {
 
   it('stays out where nothing drawn names it', () => {
     const lone = resolveConfigSchema(
-      f.schema({ grid: f.boolean(true).hidden().section('View'), zoom: f.number(1).section('View') }),
+      f.schema({
+        grid: f.boolean(true).hidden().section('View'),
+        zoom: f.number(1).section('View'),
+      }),
     );
     const { group } = sectionTree(lone, { grid: true, zoom: 1 });
     expect(Object.keys((group.children.view as { children: object }).children)).toEqual(['zoom']);

@@ -2,9 +2,9 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { PrefsForm } from '@weasel-js/ui/components/Prefs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { f } from './builder';
-import type { ResolvedConfig } from './types';
 import { resolveConfigSchema } from './resolve';
 import { sectionTree } from './sectionTree';
+import type { ResolvedConfig } from './types';
 
 afterEach(cleanup);
 
@@ -85,7 +85,8 @@ describe('a variant’s own condition, read across the section its flag was rene
 
   it('enables a variant’s fields while its enableIf holds, and disables them while it fails', () => {
     form(resolved, { editing: true, fill: linear, fills: [linear] });
-    for (const angle of screen.getAllByRole('spinbutton', { name: /Angle/ })) expect(angle).toBeEnabled();
+    for (const angle of screen.getAllByRole('spinbutton', { name: /Angle/ }))
+      expect(angle).toBeEnabled();
     cleanup();
     form(resolved, { editing: false, fill: linear, fills: [linear] });
     const angles = screen.getAllByRole('spinbutton', { name: /Angle/ });

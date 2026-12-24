@@ -39,7 +39,8 @@ export function railPathMap(group: PrefGroup, pathAt: (railPath: string) => stri
     for (let at = path; at !== ''; at = at.includes('.') ? at.slice(0, at.lastIndexOf('.')) : '') {
       const found = drawn.get(at);
       // A group holds only the children drawn in it: a path under one that none of them holds is drawn nowhere.
-      if (found !== undefined && (at === path || found.leaf)) return found.rail + path.slice(at.length);
+      if (found !== undefined && (at === path || found.leaf))
+        return found.rail + path.slice(at.length);
     }
     return undefined;
   };
@@ -75,7 +76,11 @@ export function withInnerLeaves(leaf: PrefLeaf, each: (inner: PrefLeaf) => PrefL
   const members = (held: PrefSection['members']): PrefSection['members'] => {
     const out: PrefSection['members'] = {};
     for (const [key, child] of Object.entries(held))
-      setOwn(out, key, isPrefLeaf(child) ? each(child) : { ...child, members: members(child.members) });
+      setOwn(
+        out,
+        key,
+        isPrefLeaf(child) ? each(child) : { ...child, members: members(child.members) },
+      );
     return out;
   };
   if (leaf.kind === 'object')

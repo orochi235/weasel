@@ -124,7 +124,8 @@ function namedByShown(
   visit(resolved.group, '');
   for (const path of named) {
     const node = schemaNodeAt(resolved.group, path);
-    if (node !== undefined && isPrefLeaf(node) && node.kind === 'alias') named.add((node as PrefAlias).of);
+    if (node !== undefined && isPrefLeaf(node) && node.kind === 'alias')
+      named.add((node as PrefAlias).of);
   }
   return named;
 }
@@ -134,7 +135,8 @@ function stepsUnder(paths: ReadonlySet<string>, at: string): string[] {
   const out: string[] = [];
   for (const path of paths) {
     if (at !== '' && !path.startsWith(`${at}.`)) continue;
-    out.push((at === '' ? path : path.slice(at.length + 1)).split('.')[0]!);
+    const [step = ''] = (at === '' ? path : path.slice(at.length + 1)).split('.');
+    out.push(step);
   }
   return out;
 }

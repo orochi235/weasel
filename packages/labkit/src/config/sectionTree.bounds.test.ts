@@ -34,14 +34,28 @@ const SCHEMA = {
           default: {},
           children: field('floor'),
         },
-        widths: { kind: 'list', name: 'Widths', description: '', default: [], item: num('W', above('floor')) },
+        widths: {
+          kind: 'list',
+          name: 'Widths',
+          description: '',
+          default: [],
+          item: num('W', above('floor')),
+        },
         fill: {
           kind: 'union',
           name: 'Fill',
           description: '',
           default: { type: 'a' },
           tag: 'type',
-          variants: { a: { kind: 'object', name: 'A', description: '', default: {}, children: field('floor') } },
+          variants: {
+            a: {
+              kind: 'object',
+              name: 'A',
+              description: '',
+              default: {},
+              children: field('floor'),
+            },
+          },
         },
         byTucked: num('By tucked', above('tucked')),
         byGated: num('By gated', above('gated')),
@@ -72,9 +86,10 @@ const shapes = (tree.group.children.shapes as { children: Record<string, PrefLea
 const read = (path: string) => prefValueAt(tree.values, path);
 const lowest = (leaf: PrefLeaf | undefined) => (leaf as PrefNumber).minAt?.(read);
 const inner = (leaf: PrefLeaf | undefined, ...steps: string[]) =>
-  steps.reduce((at, step) => (at as unknown as Record<string, Record<string, PrefLeaf>>)[step], leaf) as
-    | PrefLeaf
-    | undefined;
+  steps.reduce(
+    (at, step) => (at as unknown as Record<string, Record<string, PrefLeaf>>)[step],
+    leaf,
+  ) as PrefLeaf | undefined;
 
 describe('a bound inside a compound leaf, in the rail', () => {
   it('reads its dependency where the rail draws it, from a field of an object', () => {
@@ -122,7 +137,10 @@ describe('a declared override that is itself a split', () => {
     const { group } = sectionTree(resolved, { mode: 'dark', density: 'roomy', size: 4, gap: 1 });
     const view = (group.children.view as { children: Record<string, PrefLeaf> }).children;
     expect(view.size?.scopes).toEqual([
-      { selector: 'view.mode', overrides: { dark: { $by: 'view.density', $in: { compact: 2, roomy: 8 } } } },
+      {
+        selector: 'view.mode',
+        overrides: { dark: { $by: 'view.density', $in: { compact: 2, roomy: 8 } } },
+      },
       { selector: 'view.density' },
     ]);
     expect(view.gap?.scopes).toEqual([{ selector: 'view.mode', overrides: ['dark'] }]);
