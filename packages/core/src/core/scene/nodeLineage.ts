@@ -93,16 +93,27 @@ function standIn<K>(map: Map<K, object>, key: K): object {
 
 /** The nodes other scenes' ops removed, each for the op that restores it. Held weakly: one that some op here noted is
  *  held by that op, and no other needs finding. */
-function createPeerTakes() {
+export function createPeerTakes() {
   const taken = new Map<NodeId, WeakRef<object>>();
+  // Entries whose node is gone are swept once the map doubles since the last sweep, holding it near twice the live.
+  let sweepAt = 64;
+  const sweep = (): void => {
+    for (const [id, ref] of taken) if (ref.deref() === undefined) taken.delete(id);
+    sweepAt = Math.max(64, taken.size * 2);
+  };
   return {
-    note: (id: NodeId, node: object): void => { taken.set(id, new WeakRef(node)); },
+    note(id: NodeId, node: object): void {
+      taken.set(id, new WeakRef(node));
+      if (taken.size >= sweepAt) sweep();
+    },
     back(id: NodeId): object | undefined {
       const node = taken.get(id)?.deref();
       taken.delete(id);
       return node;
     },
     clear: () => taken.clear(),
+    /** How many entries it holds, collected ones included. */
+    size: () => taken.size,
   };
 }
 
