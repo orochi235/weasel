@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createScene } from './scene';
 import { asNodeId } from './types';
 import { createOpRegistry, registerOpFactory } from 'core/ops/registry';
@@ -216,6 +216,68 @@ describe('ids minted after restoreHistory', () => {
     d.history.prune(Number.POSITIVE_INFINITY);
     n = 1;
     expect(d.add({ kind: 'mark', layer: 'structures', pose: POSE, data: { label: 'fresh' } })).toBe(removed);
+  });
+});
+
+describe('an id a restored history named', () => {
+  let n = 0;
+  const make = (historyLimit?: number) => createScene<Data, Layer>({
+    systemLayers: [{ id: 'structures' }, { id: 'plantings' }],
+    generateId: () => asNodeId(`n${n++}`),
+    ...(historyLimit === undefined ? {} : { historyLimit }),
+  });
+  const mark = (label: string) => ({ kind: 'mark', layer: 'structures', pose: POSE, data: { label } }) as const;
+  /** A scene whose undone add, or whose removal, of `n0` came back from a save. */
+  function restored(how: 'undone' | 'removed', historyLimit?: number) {
+    n = 0;
+    const a = make();
+    const gone = a.add(mark('gone'));
+    vi.advanceTimersByTime(10);
+    if (how === 'undone') a.undo();
+    else a.remove(gone);
+    const b = make(historyLimit);
+    b.loadState(a.toJSON());
+    b.restoreHistory(JSON.parse(JSON.stringify(a.serializeHistory())));
+    return { b, gone };
+  }
+
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  it('is free once an edit discards the redo that would bring it back', () => {
+    const { b, gone } = restored('undone');
+    b.add({ ...mark('other'), id: asNodeId('other') });
+    n = 0;
+    expect(b.add(mark('fresh'))).toBe(gone);
+  });
+
+  it('is free once the history limit evicts the entries naming it', () => {
+    const { b, gone } = restored('removed', 1);
+    b.add({ ...mark('other'), id: asNodeId('other') });
+    n = 0;
+    expect(b.add(mark('fresh'))).toBe(gone);
+  });
+
+  it('stays held by a removal beneath an entry that cannot be saved', () => {
+    const { b, gone } = restored('removed');
+    b.history.recordEntry([{ apply: () => {}, invert: () => ({ apply: () => {}, invert: () => { throw new Error('unused'); } }) }], 'nameless');
+    b.history.prune(b.history.timestampAt(1)!);
+    expect(b.history.undoDepth()).toBe(2);
+    n = 0;
+    expect(b.add(mark('fresh'))).not.toBe(gone);
+    b.undo();
+    b.undo();
+    b.undo();
+    expect(b.get(gone)?.data.label).toBe('gone');
+  });
+
+  it('is unchanged, and no subscriber told, by a restore that refused its snapshot', () => {
+    const { b } = restored('undone');
+    const heard = vi.fn();
+    b.subscribe(heard);
+    const report = b.restoreHistory({ ...b.serializeHistory(), version: 9 as never }, { recovery: 'best-effort' });
+    expect(report.restored).toBe(false);
+    expect(heard).not.toHaveBeenCalled();
   });
 });
 

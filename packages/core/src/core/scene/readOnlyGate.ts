@@ -3,8 +3,10 @@
  * `readOnlyGate.test.ts` fails when a scene or history method is in none of
  * these lists, so a new one has to be placed.
  */
+import type { Journal } from '@weasel-js/history';
 import { setOwn } from '@weasel-js/registry';
 import type { SceneEditPass, SceneEditPassOptions } from './editPass';
+import { standingFor } from './sceneJournals';
 import type { Scene, SceneHistory } from './types';
 
 type AnyScene = Scene<unknown, string, unknown>;
@@ -42,10 +44,19 @@ const HISTORY_ANSWERS = {
   undo: undefined, redo: undefined, seal: undefined, canUndo: false, canRedo: false, activeJournal: null, openJournals: [],
 } as const satisfies Partial<Record<keyof SceneHistory, unknown>>;
 
+/** Methods of a journal the session handed out that edit through it. Closing one is not among them, since its edits are
+ *  already in the document. */
+export const JOURNAL_WRITES = ['applyOps', 'recordEntry', 'dropRedo', 'beginJournal'] as const satisfies readonly (keyof Journal)[];
+
+const JOURNAL_ANSWERS = {
+  undo: undefined, redo: undefined, seal: undefined, canUndo: false, canRedo: false,
+} as const satisfies Partial<Record<keyof Journal, unknown>>;
+
 /** Every gated method, for the test that asks whether a new one has been placed. */
 export const GATED_SCENE_METHODS: readonly string[] =
   [...SCENE_WRITES, ...Object.keys(SCENE_ANSWERS), ...Object.keys(SCENE_INSTALLS), 'addEditPass'];
 export const GATED_HISTORY_METHODS: readonly string[] = [...HISTORY_WRITES, ...Object.keys(HISTORY_ANSWERS)];
+export const GATED_JOURNAL_METHODS: readonly string[] = [...JOURNAL_WRITES, ...Object.keys(JOURNAL_ANSWERS)];
 
 function refuse(what: string): never {
   throw new Error(`${what}: this editing session is read-only`);
@@ -70,13 +81,43 @@ const throwing = <K extends string>(owner: string, keys: readonly K[]): Record<K
 const answering = <K extends string>(answers: Readonly<Record<K, unknown>>): Record<K, Method> =>
   Object.fromEntries(Object.entries(answers).map(([key, value]) => [key, () => value])) as Record<K, Method>;
 
+/** `history` with each journal it hands out, nested ones included, refusing as it does: one handle per journal, so
+ *  `activeJournal` answers the one `beginJournal` did. */
+function gatedJournals(history: SceneHistory, readOnly: () => boolean): SceneHistory {
+  const handles = new WeakMap<Journal, Journal>();
+  const gated = (journal: Journal): Journal => {
+    let handle = handles.get(journal);
+    if (handle === undefined) {
+      const opening = Object.create(journal, {
+        beginJournal: { value: (opts: Parameters<Journal['beginJournal']>[0]) => gated(journal.beginJournal(opts)) },
+      }) as Journal;
+      handle = standingFor(Object.create(opening, gates(opening, readOnly, {
+        ...throwing('Journal', JOURNAL_WRITES), ...answering(JOURNAL_ANSWERS),
+      })) as Journal, journal);
+      handles.set(journal, handle);
+    }
+    return handle;
+  };
+  return Object.create(history, {
+    beginJournal: { value: (opts: Parameters<SceneHistory['beginJournal']>[0]) => gated(history.beginJournal(opts)) },
+    activeJournal: {
+      value: () => {
+        const active = history.activeJournal?.() ?? null;
+        return active && gated(active);
+      },
+    },
+    openJournals: { value: () => history.openJournals().map(gated) },
+  }) as SceneHistory;
+}
+
 /**
  * The members of `session` that refuse while `readOnly()` is true, and read through to it otherwise. Asked on
  * every call, so a session that turns read-only refuses the commit of a gesture already under way. A journal
- * opened before it turned is left to finish, since its edits are already in the document.
+ * opened before it turned takes no more edits, and can still be committed, canceled, or suspended.
  */
 export function readOnlyGate(session: AnyScene, readOnly: () => boolean): PropertyDescriptorMap {
-  const { doc, history } = session;
+  const { doc } = session;
+  const history = gatedJournals(session.history, readOnly);
   return {
     ...gates(session, readOnly, {
       ...throwing('Scene', SCENE_WRITES), ...answering(SCENE_ANSWERS), ...SCENE_INSTALLS,

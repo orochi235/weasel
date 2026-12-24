@@ -1,4 +1,6 @@
 export { createHistory, touchedIdsOf, HistoryRestoreError } from './history';
+/** @internal */
+export { _heldOpsInternal } from './history';
 export type {
   HistoryRecovery,
   HistoryRestoreReport,

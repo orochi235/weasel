@@ -29,7 +29,9 @@ to close. A `documentOf` reading holds no session state, so a session cannot be 
 (`readOnlyGate.ts`). It answers in terms callers already handle for a locked node or a refused batch, so no action has
 a read-only case of its own: named edits throw, `applyBatch` is `false`, every node is `isLocked`, and there is nothing
 to undo. Edit passes added through it sit out, since a pass runs on every session's edits and a viewer's would rewrite
-its editor's document. `setReadOnly` turns a live session, gestures under way included.
+its editor's document. `setReadOnly` turns a live session, gestures under way included: a journal the
+session handed out earlier takes no more edits and steps nothing, and can still be committed, canceled, or suspended,
+since what it holds is already in the document.
 
 ## Canvases and views
 

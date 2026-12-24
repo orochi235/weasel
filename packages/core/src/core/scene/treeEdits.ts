@@ -6,7 +6,7 @@ import type { ArrivalWindow } from './arrivalWindow';
 import type { RemoveSnapshot } from './kitOps';
 import type { createLayerStack } from './layerStack';
 import type { LockGuard } from './lockGuard';
-import { fnKeysOf, type FnBearingNode, type NodeFnField } from './nodeFnFields';
+import { recordedFns, type FnBearingNode, type NodeFnField } from './nodeFnFields';
 import type { createNodeStore } from './nodeStore';
 import type { Recorder } from './recorder';
 import { SceneMembershipError } from './staleReplay';
@@ -64,7 +64,7 @@ function removeSnapshot<TData, TLayer extends string, TPose>(
     .map((n) => ({ id: n.id, parent: n.parent, index: store.siblingsOf(n.parent).indexOf(n.id) }))
     .sort((l, r) => l.index - r.index);
   const fnKeys = nodes.flatMap((n) => {
-    const keys = fnKeysOf(fnFields, n as unknown as FnBearingNode, 'opKey');
+    const keys = recordedFns(fnFields, n as unknown as FnBearingNode);
     return Object.keys(keys).length === 0 ? [] : [{ id: n.id, ...keys }];
   });
   return { nodes, detached, ...(fnKeys.length > 0 ? { fnKeys } : {}) };
@@ -108,7 +108,7 @@ export function createTreeEdits<TData, TLayer extends string, TPose>(
     const ahead = [...env.store.dependents.dependentsOf(id)];
     if (ahead.length > 0) payload.dependedBy = ahead;
     // Assigned rather than spread into the literal: a spread after named fields is V8's slow clone.
-    return Object.assign(payload, statedFields(spec), fnKeysOf(fnFields, spec as unknown as FnBearingNode, 'opKey'));
+    return Object.assign(payload, statedFields(spec), recordedFns(fnFields, spec as unknown as FnBearingNode));
   }
 
   function removeMany(rootIds: readonly NodeId[]): void {

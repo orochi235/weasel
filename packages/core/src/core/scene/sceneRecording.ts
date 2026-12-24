@@ -141,7 +141,8 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
    *  also reverts the scene writes of the op that threw partway. Another
    *  scene's ops replay `fresh`: one that does not fit throws, not skips. */
   function replay(step: () => void, fresh = false): void {
-    poseWrites.replaying(() => atomically(() => lifted(() => (fresh ? lineage.fromPeer(() => engineDriven(step)) : stale.during(() => engineDriven(step)))), () => true));
+    const run = () => engineDriven(step);
+    poseWrites.replaying(() => atomically(() => lifted(() => (fresh ? stale.fromPeer(() => lineage.fromPeer(run)) : stale.during(run))), () => true));
   }
 
   const refuseUntracked = (verb: string): void => { if (mode.untracked()) throw new Error(`Scene: cannot ${verb} inside untracked() — it records`); };
@@ -151,6 +152,7 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
     applying: (step) => atomically(() => engineDriven(step), () => true),
     causing: outer.causing,
     replay,
+    joinApplying: (ops) => recorder.joins() && (recorder.join(ops, undefined), true),
     joinApplied: recorder.joinApplied,
     restoring: lineage.adopting,
     notify,

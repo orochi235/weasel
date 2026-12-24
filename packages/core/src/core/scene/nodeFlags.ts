@@ -14,7 +14,7 @@ export interface NodeFlagsEnv<TData, TLayer extends string, TPose> {
   record(kind: string, payload: unknown, label: string): void;
   /** Drop from the selection whatever is now hidden or locked. */
   narrowSelection(): void;
-  /** Drop what derives from `id`: a derivation may leave a hidden node out. */
+  /** Drop what derives from `id`. */
   invalidateDependents(id: NodeId): void;
   /** See `LockGuard.noteWritten`. */
   noteWritten(node: Node<TData, TLayer, TPose>): void;
@@ -46,7 +46,7 @@ export function createNodeFlags<TData, TLayer extends string, TPose>(
         const node = env.requireNode(id);
         write(node, flag, to);
         env.noteWritten(node);
-        if (flag === 'hidden') env.invalidateDependents(id);
+        env.invalidateDependents(id);
         if (to) env.narrowSelection();
       },
       revert: (p) => {
@@ -54,7 +54,7 @@ export function createNodeFlags<TData, TLayer extends string, TPose>(
         const node = env.requireNode(id);
         write(node, flag, from);
         env.noteWritten(node);
-        if (flag === 'hidden') env.invalidateDependents(id);
+        env.invalidateDependents(id);
         if (from) env.narrowSelection();
       },
     });

@@ -99,7 +99,7 @@ export function snapshotSceneSelection<TData, TLayer extends string, TPose>(
       ...statedFields(n),
       ...(n.dependsOn !== undefined ? { dependsOn: copyField(n.dependsOn) } : {}),
       ...fnFieldsOfNode(n),
-      ...fnKeysOf(fnFields, n as unknown as FnBearingNode, 'jsonKey'),
+      ...fnKeysOf(fnFields, n as unknown as FnBearingNode),
     } as Node<TData, TLayer, TPose>);
     if (hasChildren(n)) {
       for (const cid of scene.childrenOf(asNodeId(id))) capture(cid);

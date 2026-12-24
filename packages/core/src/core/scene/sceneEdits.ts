@@ -121,6 +121,7 @@ export function createSceneEdits<TData, TLayer extends string, TPose>(
     requireNode: store.requireNode,
     refuse: locks.refuse,
     record: recorder.record,
+    invalidateDependents: store.invalidateDependents,
   });
 
   const doc = createSceneDoc({ values: state.docValues, register: env.ops.register, record: recorder.record });

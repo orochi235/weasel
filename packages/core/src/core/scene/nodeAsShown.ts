@@ -6,6 +6,7 @@
  * (`documentOf`), history and `scene.get` never do.
  */
 import { getOwn } from '@weasel-js/registry';
+import { isDocument } from './documentOf';
 import type { GatedNode, GateSource } from './nodeGates';
 import type { NodeId } from './types';
 
@@ -14,10 +15,16 @@ export interface ShownDataSource {
   read(id: NodeId): { data?(stored: never): unknown; hidden?: boolean } | undefined;
 }
 
-/** Marks a node that is already as shown. An own enumerable key, so a spread
- *  of the node (`{ ...node, pose }`) carries it, and applying an override to a
- *  copy of a shown node is a no-op however the copy was made. */
+/** Marks a node that is already as shown, holding the node it was made from.
+ *  An own enumerable key, so a spread of the node (`{ ...node, pose }`) carries
+ *  it: applying an override to a copy of a shown node is a no-op, and
+ *  {@link nodeAsStored} undoes one, however the copy was made. */
 const SHOWN: unique symbol = Symbol('weasel.shownData');
+
+/** The node a shown one was made from, or `undefined` for one not marked. */
+function shownFrom(node: object): { data?: unknown; hidden?: boolean } | undefined {
+  return Object.hasOwn(node, SHOWN) ? (node as { [SHOWN]: { data?: unknown; hidden?: boolean } })[SHOWN] : undefined;
+}
 
 interface Held {
   stored: unknown;
@@ -35,13 +42,15 @@ const shownCopies = new WeakMap<object, Held>();
  * `node` with its `data` replaced by what its override's `data` answers from
  * it, and its `hidden` by the override's, or `node` itself when nothing
  * overrides either or it is already as shown. The same object while the stored
- * node, its data, and what the override says are unchanged.
+ * node, its data, and what the override says are unchanged. Under a `documentOf`
+ * view's overrides, which show nothing, a node already shown is answered as
+ * {@link nodeAsStored} has it.
  */
 export function nodeAsShown<TNode extends { id: NodeId; data?: unknown; hidden?: boolean }>(
   overrides: ShownDataSource,
   node: TNode,
 ): TNode {
-  if (Object.hasOwn(node, SHOWN)) return node;
+  if (Object.hasOwn(node, SHOWN)) return isDocument({ overrides }) ? nodeAsStored(node) : node;
   const over = overrides.read(node.id);
   if (over === undefined) return node;
   const { data } = over;
@@ -52,9 +61,27 @@ export function nodeAsShown<TNode extends { id: NodeId; data?: unknown; hidden?:
     && sameBesideShown(node, held.shown, hidden !== undefined)) {
     return held.shown as TNode;
   }
-  const shown = withShownData(hidden === undefined ? node : { ...node, hidden }, data === undefined ? node.data : data(node.data as never));
+  // Marked with `node` itself, not the copy carrying the overridden flag, so that nodeAsStored answers the stored node.
+  const shown = { ...node, ...(hidden === undefined ? {} : { hidden }), data: data === undefined ? node.data : data(node.data as never), [SHOWN]: node };
   shownCopies.set(node, { stored: node.data, data, hidden, shown });
   return shown;
+}
+
+/**
+ * `node` with the data and `hidden` its document stores: the inverse of {@link nodeAsShown},
+ * for a document reading handed a node already shown. A copy keeps the rest of
+ * what it holds, its pose included. `node` itself when it is not shown,
+ * and the stored node when nothing but the data and the flag differs from it.
+ */
+export function nodeAsStored<TNode extends { data?: unknown; hidden?: boolean }>(node: TNode): TNode {
+  const stored = shownFrom(node);
+  if (stored === undefined) return node;
+  if (sameBesideShown(stored, node, true)) return stored as TNode;
+  const copy = { ...node, data: stored.data };
+  if (Object.hasOwn(stored, 'hidden')) copy.hidden = stored.hidden;
+  else delete copy.hidden;
+  delete (copy as { [SHOWN]?: unknown })[SHOWN];
+  return copy;
 }
 
 /** Whether `shown` still copies every field of `node` but `data`, and `hidden` where it is overridden: the scene
@@ -71,7 +98,7 @@ function sameBesideShown(node: object, shown: object, ownHidden: boolean): boole
 /** `node` showing `data`, marked so that no override applies to it again: for
  *  a reader that already holds the data to show, such as a gesture's ghost. */
 export function withShownData<TNode extends object>(node: TNode, data: unknown): TNode {
-  return { ...node, data, [SHOWN]: true };
+  return { ...node, data, [SHOWN]: shownFrom(node) ?? node };
 }
 
 /** The last copy `nodeAsShown` made of `node`, if any — what a reader handed

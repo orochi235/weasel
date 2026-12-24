@@ -122,12 +122,10 @@ export function createFieldEdits<TData, TLayer extends string, TPose>(
       const from = node.layout ?? null;
       if (from === to) return;
       if (to !== null) layoutDeclared();
-      const fromKey = from === null ? undefined : layoutField.keyOf(from);
-      const toKey = to === null ? undefined : layoutField.keyOf(to);
       const payload: SetLayoutPayload = {
         id,
-        ...(fromKey !== undefined ? { fromKey } : {}),
-        ...(toKey !== undefined ? { toKey } : {}),
+        ...(from !== null ? { fromKey: layoutField.keyOf(from) ?? null } : {}),
+        ...(to !== null ? { toKey: layoutField.keyOf(to) ?? null } : {}),
       };
       layoutRefs.set(payload, { from, to });
       edit('setLayout', true, () => {

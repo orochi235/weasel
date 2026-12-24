@@ -76,7 +76,7 @@ export function serializeNode<TData, TLayer extends string, TPose>(
   Object.assign(out, statedFields(n, copy));
   Object.assign(
     out,
-    fnKeysOf(fnFields, n as unknown as FnBearingNode, 'jsonKey', (field) => {
+    fnKeysOf(fnFields, n as unknown as FnBearingNode, (field) => {
       throw new Error(
         `Scene.toJSON: node '${id}' has ${field.spec.field} but no matching registry key. ` +
         `The function must be registered via createScene's registry option to round-trip.`

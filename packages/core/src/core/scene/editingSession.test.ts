@@ -236,6 +236,32 @@ describe('createEditingSession — one history, and whose selection it restores'
     mode.cancel();
   });
 
+  it.each(['another session', 'the scene'])('resumes a journal it opened, and one inside it, through %s', (through) => {
+    const { scene, add } = makeScene();
+    const a = add();
+    const one = createEditingSession(scene);
+    const other = through === 'the scene' ? scene : createEditingSession(scene);
+    const mode = one.history.beginJournal({ label: 'mode' });
+    const stroke = mode.beginJournal({ label: 'stroke' });
+    stroke.suspend();
+    other.history.resumeJournal(stroke);
+    expect(stroke.isActive()).toBe(true);
+    stroke.commit();
+    mode.suspend();
+    other.history.resumeJournal(mode);
+    other.setPose(a, box(40, 0));
+    expect(mode.canUndo()).toBe(true);
+    mode.cancel();
+    expect(scene.get(a)!.pose).toEqual(box(0, 0));
+  });
+
+  it('refuses a journal opened on another scene', () => {
+    const journal = createEditingSession(makeScene().scene).history.beginJournal({ label: 'mode' });
+    journal.suspend();
+    expect(() => createEditingSession(makeScene().scene).history.resumeJournal(journal)).toThrow(/another history/);
+    expect(journal.isActive()).toBe(false);
+  });
+
   it('puts back another session’s selection when a removal it narrowed is reverted', () => {
     const { scene, add } = makeScene();
     const a = add();
