@@ -17,8 +17,8 @@ const clip = (duration: number, keys: (ClipKey & { value: SkeletonPose })[]): Pl
 
 /** Arms and legs swung to one side; `s` flips the whole thing for the other half
  *  of the cycle, which is what makes one authored key serve both footfalls. */
-const stride = (s: 1 | -1, lift: number): SkeletonPose => ({
-  hip: { y: lift },
+const stride = (s: 1 | -1): SkeletonPose => ({
+  hip: { y: 0 },
   torso: { rotation: -0.08 * s },
   thighL: { rotation: 0.5 * s },
   shinL: { rotation: s > 0 ? 0.15 : 0.7 },
@@ -27,6 +27,21 @@ const stride = (s: 1 | -1, lift: number): SkeletonPose => ({
   armL: { rotation: -0.6 * s },
   foreL: { rotation: -0.3 },
   armR: { rotation: 0.6 * s },
+  foreR: { rotation: 0.3 },
+});
+
+/** Halfway between two contacts, everything mid-swing: the leg coming forward bent
+ *  at the knee, the other nearly straight under the body. `s` is the stride it leaves. */
+const passing = (s: 1 | -1): SkeletonPose => ({
+  hip: { y: -2 },
+  torso: { rotation: 0 },
+  thighL: { rotation: 0 },
+  shinL: { rotation: s > 0 ? 1.1 : 0.1 },
+  thighR: { rotation: 0 },
+  shinR: { rotation: s > 0 ? 0.1 : 1.1 },
+  armL: { rotation: 0 },
+  foreL: { rotation: -0.3 },
+  armR: { rotation: 0 },
   foreR: { rotation: 0.3 },
 });
 
@@ -46,13 +61,14 @@ const NEUTRAL: SkeletonPose = {
 /**
  * One full run cycle is two footfalls. The mirrored keys at 0 and half-duration
  * are the contacts; the passing poses between them carry the body's rise.
+ * The easings slow the limbs at a contact and carry them through a passing pose.
  */
 export const RUN = clip(500, [
-  { t: 0, value: stride(1, 0) },
-  { t: 125, value: stride(1, -2), easing: 'easeInOutSine' },
-  { t: 250, value: stride(-1, 0), easing: 'easeInOutSine' },
-  { t: 375, value: stride(-1, -2), easing: 'easeInOutSine' },
-  { t: 500, value: stride(1, 0), easing: 'easeInOutSine' },
+  { t: 0, value: stride(1) },
+  { t: 125, value: passing(1), easing: 'easeInSine' },
+  { t: 250, value: stride(-1), easing: 'easeOutSine' },
+  { t: 375, value: passing(-1), easing: 'easeInSine' },
+  { t: 500, value: stride(1), easing: 'easeOutSine' },
 ]);
 
 export const IDLE = clip(1600, [
