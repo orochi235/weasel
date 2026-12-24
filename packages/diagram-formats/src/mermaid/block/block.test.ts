@@ -393,3 +393,14 @@ describe('ids the block reader takes', () => {
     expect(back.data.containers?.map((c) => c.id)).toEqual(['block-1']);
   });
 });
+
+describe('a link label of several lines', () => {
+  it('reads back with its breaks, without a warning', () => {
+    const { text, warnings } = writeBlockDiagram({ pages: [{ kind: 'graph', id: 'p', width: 100, height: 100, data: {
+      nodes: [{ id: 'a' }, { id: 'b' }], edges: [{ from: 'a', to: 'b', label: 'Requests\nper second' }],
+    } }] });
+    expect(page(text).data.edges[0]!.label).toBe('Requests\nper second');
+    expect(warnings).toEqual([]);
+    expect(page('block-beta\n  a -- "one<br>two" --> b').data.edges[0]!.label).toBe('one\ntwo');
+  });
+});

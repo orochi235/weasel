@@ -10,6 +10,15 @@ export function textLines(text: string): string[] {
   return lines.every((l) => l === '') ? [] : lines;
 }
 
+/** A label's lines with the blank ones at its ends dropped and those between its text kept, as breaks it was given. */
+export function labelLines(text: string): string[] {
+  const lines = textLines(text);
+  let [first, last] = [0, lines.length];
+  while (first < last && lines[first] === '') first++;
+  while (last > first && lines[last - 1] === '') last--;
+  return lines.slice(first, last);
+}
+
 /** `text` broken at spaces into lines of at most `width` characters, a longer word on a line of its own: how a
  *  kind whose renderer wraps its text reads it into rows. */
 export function wrapped(text: string, width = 32): string[] {

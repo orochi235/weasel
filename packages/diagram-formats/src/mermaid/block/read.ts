@@ -11,7 +11,7 @@ import { IdMint, graphPage } from '../../graphRead';
 import { lineError } from '../../lineError';
 import { readPageName } from '../common/lines';
 import { StyleSheet } from '../common/styles';
-import { textLines } from '../common/text';
+import { labelLines, textLines } from '../common/text';
 import { SHAPE_OUTLINES, warnMirrored } from '../flowchart/read';
 import { parseBlockDiagram, type BlockItem, type BlockLink, type BlockStmt } from './parse';
 
@@ -73,8 +73,8 @@ class BlockReader {
       ...(link.start ? { markerStart: 'arrow' as MarkerRef } : {}),
       ...(!link.end ? { markerEnd: null } : {}),
     };
-    const label = link.text === undefined ? [] : textLines(link.text).filter((l) => l !== '');
-    this.edges.push({ from, to, ...(label.length > 0 ? { label: label.join(' ') } : {}), ...(Object.keys(colors).length > 0 ? { colors } : {}) });
+    const label = link.text === undefined ? [] : labelLines(link.text);
+    this.edges.push({ from, to, ...(label.length > 0 ? { label: label.join('\n') } : {}), ...(Object.keys(colors).length > 0 ? { colors } : {}) });
   }
 
   /** Reads `stmts` into `level`, whose items in order are `members`. */
