@@ -71,4 +71,13 @@ describe('the spiro close hint', () => {
     s.place(10, 0);
     expect(s.closed).toEqual([true]);
   });
+
+  it('measures the reach at the zoom of the view the pointer is in', () => {
+    const s = drawn();
+    s.hover(5, 0);
+    expect(s.hinted()).toBe(true);
+    // 5 units is 20px at 4x.
+    s.hover(5, 0, 'inset');
+    expect(s.hinted()).toBe(false);
+  });
 });
