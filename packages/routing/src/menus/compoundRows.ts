@@ -6,7 +6,7 @@ import {
   type PrefUnion,
 } from '@weasel-js/prefs-schema';
 import { deepEqual, getOwn, isPlainObject } from '@weasel-js/registry';
-import { sep } from './separators';
+import { sep, tidy } from './separators';
 import { pathSegment, pathSegments } from './paths';
 
 /** How values are read and written where a set of rows is drawn. */
@@ -82,7 +82,8 @@ function below(
   };
 }
 
-function submenu(key: string, leaf: PrefLeaf, entries: MenuEntry[]): MenuEntry[] {
+function submenu(key: string, leaf: PrefLeaf, rows: MenuEntry[]): MenuEntry[] {
+  const entries = tidy(rows);
   if (entries.length === 0) return [];
   return [{
     kind: 'submenu', key, label: leaf.name, entries,

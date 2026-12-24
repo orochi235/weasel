@@ -113,6 +113,12 @@ describe('resolveSchemaMenu: a list leaf', () => {
 });
 
 describe('resolveSchemaMenu: a map leaf', () => {
+  it('opens on its Add row, with no separator before it, while empty', () => {
+    const { src } = store({ sizes: {} });
+    const empty = leafOf<PrefMap>({ kind: 'map', name: 'Sizes', default: {}, item: pref.number('Size', 0) });
+    expect(sub(only(resolveSchemaMenu(menu({ sizes: empty }), src))).entries.map((e) => e.key)).toEqual(['sizes/+']);
+  });
+
   const sizes = leafOf<PrefMap>({ kind: 'map', name: 'Sizes', default: {}, item: pref.number('Size', 0) });
 
   it('is a submenu of its entries named for their keys, a key holding a dot among them', () => {
