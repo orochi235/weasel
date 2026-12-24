@@ -14,7 +14,7 @@ import type { EntryAt } from '../Prefs/entry';
 import type { PrefFieldChoice } from '../Prefs/schema';
 import { renderCells, type LeafCell, type RenderedCell } from './cells';
 import { MIXED, panelLeafKey, panelLeafPlace, sharedValue, type PanelLeaf, type PanelPaintAbove, type PanelRecord, type PanelRow } from './model';
-import { boundAt, leafAcross, recordAfter } from './nodeBounds';
+import { boundWrites, leafAcross } from './nodeBounds';
 import type { PanelInherit, LeafContext, LeafRenderer } from './renderContext';
 import { INHERIT } from '@weasel-js/paint';
 import { renderBuiltin } from './renderLeaf';
@@ -118,30 +118,57 @@ function leafCell(panelLeaf: PanelLeaf, ariaLabel: string, scope: PanelCellScope
  * bar draws no row label, and names each by itself.
  */
 export function rowCells(row: PanelRow, scope: PanelCellScope, surface: ControlForm = 'row'): RenderedCell[] {
+  return renderCells(rowLeafCells(row, scope, surface), scope.renderers);
+}
+
+/** One row's leaves as cells, none rendered yet. */
+export function rowLeafCells(row: PanelRow, scope: PanelCellScope, surface: ControlForm = 'row'): LeafCell[] {
   const qualified = !drawsBarForm(surface) && row.leaves.length > 1;
-  return renderCells(
-    row.leaves.map((panelLeaf) => ({
-      ...leafCell(panelLeaf, qualified ? `${row.label} ${panelLeaf.leaf.name}` : panelLeaf.leaf.name, scope, surface),
-      ...(row.pair !== undefined ? { pair: { key: row.pair, label: row.label } } : {}),
-    })),
-    scope.renderers,
-  );
+  return row.leaves.map((panelLeaf) => ({
+    ...leafCell(panelLeaf, qualified ? `${row.label} ${panelLeaf.leaf.name}` : panelLeaf.leaf.name, scope, surface),
+    ...(row.pair !== undefined ? { pair: { key: row.pair, label: row.label } } : {}),
+  }));
 }
 
-/** The paths of `leaves` a reset would change in some selected node, by the one reset policy (`resetPlan`). A leaf
- *  disabled by its own key resets nothing, though another leaf at its path is enabled. */
+/** The paths of `leaves` a reset would change in some selected node, by the one reset policy (`resetPlan`): every
+ *  leaf it reaches, since one leaf's reset moves the bounds of another, and none where every record already holds
+ *  what the whole reset stores. A leaf disabled by its own key resets nothing, though another leaf at its path is
+ *  enabled. */
 export function panelResets(leaves: readonly PanelLeaf[], scope: PanelCellScope): string[] {
-  const live = leaves.filter((l) => !scope.disabled.has(panelLeafKey(l)));
-  return sourceResetPlan(scope.source, [...new Set(live.map((l) => l.path))])
-    .filter((w) => !resetHeld(w, scope.records)).map((w) => w.path);
+  const keyed = resetKeys(leaves, scope.disabled);
+  const plan = sourceResetPlan(scope.source, [...keyed.keys()]);
+  return resetHeld(plan, keyed, scope.records) ? [] : plan.map((w) => w.path);
 }
 
-/** Whether every record already holds what `write` stores in it: its value held to that record's bounds (`boundAt`),
- *  so a reset its bounds keep from reaching the default is not offered again. */
-function resetHeld({ path, leaf, value }: ResetWrite, records: readonly PanelRecord[]): boolean {
-  if (value === AUTO) return false;
+/** The leaves a reset of `leaves` writes, by key: one a storage path, the leaf drawn there itself over an alias of it. */
+function resetKeys(leaves: readonly PanelLeaf[], disabled: ReadonlySet<string>): Map<string, PanelLeaf> {
+  const byPath = new Map<string, PanelLeaf>();
+  for (const l of leaves) {
+    if (disabled.has(panelLeafKey(l))) continue;
+    const at = byPath.get(l.path);
+    if (at === undefined || (at.own !== undefined && l.own === undefined)) byPath.set(l.path, l);
+  }
+  return new Map([...byPath.values()].map((l) => [panelLeafKey(l), l]));
+}
+
+/** Where the write a reset plans at `key` (a leaf's key, or a path under one) lands in a record. */
+function storedAt(key: string, keyed: ReadonlyMap<string, PanelLeaf>): string {
+  for (const [at, leaf] of keyed) {
+    if (key === at || key.startsWith(`${at}.`)) return leaf.path + key.slice(at.length);
+  }
+  return key;
+}
+
+/** Whether every record already holds what `plan` stores in it, its writes held together to that record's bounds
+ *  (`boundWrites`), so a reset its bounds keep from reaching the default is not offered again. */
+function resetHeld(plan: readonly ResetWrite[], keyed: ReadonlyMap<string, PanelLeaf>, records: readonly PanelRecord[]): boolean {
+  if (plan.length === 0) return true;
+  if (plan.some((w) => w.value === AUTO)) return false;
   return records.every((record) => {
-    const held = record.valueAt(path);
-    return deepEqual(boundAt(leaf, recordAfter(record, path, value), value, held), held);
+    const writes = plan.map(({ path, leaf, value }) => {
+      const at = storedAt(path, keyed);
+      return { path: at, leaf, value, held: record.valueAt(at) };
+    });
+    return boundWrites(record, writes).every((stored, i) => deepEqual(stored, writes[i]!.held));
   });
 }

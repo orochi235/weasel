@@ -6,7 +6,7 @@ import { Fragment, type ReactNode } from 'react';
 import { HiddenBadge, hiddenAttrs } from '../Prefs/hidden';
 import { selectionAttrs } from '../Prefs/selection';
 import { renderCells, type LeafCell, type RenderedCell } from './cells';
-import { LabeledRow } from './LabeledRow';
+import { heldControls, LabeledRow } from './LabeledRow';
 import type { LeafRenderer } from './renderContext';
 import type { PanelMarks } from './selection';
 import s from './PanelCells.module.css';
@@ -29,26 +29,25 @@ interface ObjectRow {
   disabled: boolean;
   /** Every field in the row is one a `showIf` hides. */
   hidden: boolean;
-  /** Every field in the row says for itself whether it is disabled, so a disabled row dims its label alone. */
-  selfHeld: boolean;
-  controls: ReactNode[];
+  cells: RenderedCell[];
 }
 
 /** Rendered cells as rows: a run of adjacent same-`pair` fields shares one. */
 function pairedRows(rendered: readonly RenderedCell[]): ObjectRow[] {
   const rows: ObjectRow[] = [];
-  for (const { key, leaf, block, disabled, hidden, selfHeld = false, content, pair } of rendered) {
+  for (const cell of rendered) {
+    const { key, leaf, block, disabled, hidden, pair } = cell;
     const prev = rows[rows.length - 1];
     if (pair !== undefined && prev?.pair === pair.key) {
-      prev.controls.push(<Fragment key={key}>{content}</Fragment>);
+      prev.cells.push(cell);
       prev.block &&= block;
       prev.disabled &&= disabled;
       prev.hidden &&= hidden;
-      prev.selfHeld &&= selfHeld;
       continue;
     }
+    // Keyed as marked, by the pair's first field whether or not it draws, so a neighbor reappearing remounts nothing.
     rows.push({
-      key,
+      key: pair?.first ?? key,
       mark: pair?.first ?? key,
       ...(pair ? { pair: pair.key } : {}),
       label: pair?.label ?? leaf.name,
@@ -57,8 +56,7 @@ function pairedRows(rendered: readonly RenderedCell[]): ObjectRow[] {
       block,
       disabled,
       hidden,
-      selfHeld,
-      controls: [<Fragment key={key}>{content}</Fragment>],
+      cells: [cell],
     });
   }
   return rows;
@@ -82,12 +80,12 @@ export function objectFieldRows(
     entry.block ? (
       <div key={entry.key} className={`${s.rowControls} ${s.blockRow}`} title={entry.title} {...attrs(entry)} {...hiddenAttrs(marked(entry))}>
         {marked(entry) && <HiddenBadge lead />}
-        {entry.controls}
+        {entry.cells.map(({ key, content }) => <Fragment key={key}>{content}</Fragment>)}
       </div>
     ) : (
       <LabeledRow key={entry.key} label={entry.label} title={entry.title} marked={marked(entry)} disabled={entry.disabled} disabledReason={entry.disabledReason}
-        holds={!entry.selfHeld} attrs={{ ...attrs(entry), ...hiddenAttrs(marked(entry)) }}>
-        {entry.controls}
+        holds={false} attrs={{ ...attrs(entry), ...hiddenAttrs(marked(entry)) }}>
+        {heldControls(entry.cells, { disabled: entry.disabled, disabledReason: entry.disabledReason })}
       </LabeledRow>
     ),
   );

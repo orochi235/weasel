@@ -4,8 +4,8 @@ Repeated blind reviews of the area `ui.components.PanelCells.render` (10 files, 
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
-Stopped: the next occasion's chance of a new finding is under 20% (15.3%). The next defect should cost about $0.11. `skulkr scour report ui.components.PanelCells.render` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.31, or 40 occasions have run.
+Stopped: D30 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.19. `skulkr scour report ui.components.PanelCells.render` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -20,6 +20,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   3 | codex  |       13 |   5 |       19 |  11 |   7 |       24.8 |    5.8 |    24.0% | $0.32 |    $0.04 |     2.2 |
 |   4 | codex  |       16 |   4 |       23 |   9 |   7 |       27.3 |    4.3 |    13.5% | $0.38 |    $0.05 |     2.8 |
 |   5 | codex  |       18 |   5 |       28 |  11 |   5 |       37.7 |    9.7 |    14.7% | $0.42 |    $0.05 |     2.7 |
+|   6 | codex  |        7 |   7 |       35 |  18 |   5 |       62.0 |   27.0 |    23.8% | $0.41 |    $0.06 |     1.6 |
+|   7 | codex  |        5 |   1 |       36 |  15 |   9 |       46.7 |   10.7 |    17.1% | $0.33 |    $0.06 |     1.1 |
+|   8 | codex  |        6 |   0 |       36 |  12 |   9 |       43.0 |    7.0 |    12.5% | $0.33 |    $0.07 |     1.0 |
+|   9 | codex  |       10 |   4 |       40 |  15 |   8 |       52.5 |   12.5 |    14.9% | $0.42 |    $0.08 |     1.7 |
+|  10 | codex  |        8 |   2 |       42 |  16 |   9 |       54.8 |   12.8 |    14.7% | $0.35 |    $0.08 |     1.4 |
 
 ## Estimates
 
@@ -28,8 +33,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         6 |       28 |       38.1 |   10.1 |    15.3% |       – |
-| all sources | Chao2     |         6 |       28 |        5.0 |   10.1 |    15.3% |       – |
+| codex       | Chao2     |         5 |       14 |       16.5 |    2.5 |     9.9% |       – |
+| all sources | Chao2     |        11 |       42 |       10.0 |   12.9 |    14.8% |       – |
 
 ## Defects
 
@@ -65,3 +70,17 @@ Each source's column counts the occasions that found the defect.
 | D26 | Resettable bar sections lack a section reset.                                                | packages/ui/src/components/PanelCells/panelSections.tsx:44 (barSection)        |     5 |     1 | medium   |
 | D27 | A collapsed first field can prevent selection marking on a visible object row.               | packages/ui/src/components/PanelCells/selection.tsx:64 (sharedFields)          |     5 |     1 | medium   |
 | D28 | Deduplicating selection marks can change which row opens and scrolls into view.              | packages/ui/src/components/PanelCells/selection.tsx:144 (panelMarkedPaths)     |     5 |     1 | medium   |
+| D29 | Editing one map entry can silently clamp an untouched dotted key                             | packages/ui/src/components/PanelCells/nodeBounds.ts:72 (mapAt)                 |     6 |     4 | medium   |
+| D30 | Bounds on a sibling use its proposed value even when that sibling is clamped                 | packages/ui/src/components/PanelCells/nodeBounds.ts:90 (objectAt)              |     6 |     5 | medium   |
+| D31 | A section reset can leave a bounded field below its reset value                              | packages/ui/src/components/PanelCells/panelCells.ts:136 (panelResets)          |     6 |     2 | medium   |
+| D32 | An alias row can offer the target schema's reset instead of its own                          | packages/ui/src/components/PanelCells/panelCells.ts:135 (panelResets)          |     6 |     5 | medium   |
+| D33 | A custom renderer can leave selection pointing to an empty row                               | packages/ui/src/components/PanelCells/selection.tsx:168 (panelMarkedPaths)     |     6 |     5 | medium   |
+| D34 | A surviving paired field loses focus when its first neighbor reappears                       | packages/ui/src/components/PanelCells/objectFieldRows.tsx:51 (pairedRows)      |     6 |     4 | medium   |
+| D35 | Array element reads disappear inside a list write's bounds                                   | packages/ui/src/components/PanelCells/nodeBounds.ts:19 (recordAfter)           |     6 |     2 | medium   |
+| D36 | A wholly hidden tab with a section reset draws two hidden badges                             | packages/ui/src/components/PanelCells/panelSections.tsx:197 (rowsSection)      |     7 |     2 | low      |
+| D37 | Section reset changes leaves whose custom renderer omitted them                              | packages/ui/src/components/PanelCells/panelSections.tsx:211 (sectionReset)     |     9 |     1 | medium   |
+| D38 | Switching the requested field within the same pair does not reopen its tab                   | packages/ui/src/components/PanelCells/panelSections.tsx:255 (placed)           |     9 |     2 | medium   |
+| D39 | An alias's shorter own prefix can mask its more specific target path                         | packages/ui/src/components/PanelCells/selection.tsx:45 (panelShownPath)        |     9 |     1 | low      |
+| D40 | A resettable bar gives its reset button the same React key as a field named reset            | packages/ui/src/components/PanelCells/panelSections.tsx:61 (barSection)        |     9 |     1 | low      |
+| D41 | Editing a field can rewrite a sibling lifted from a stored scalar                            | packages/ui/src/components/PanelCells/nodeBounds.ts:84 (objectAt)              |    10 |     1 | medium   |
+| D42 | A disabled paired row can disable an object field that its condition leaves enabled          | packages/ui/src/components/PanelCells/panelSections.tsx:117 (labeledRow)       |    10 |     1 | medium   |

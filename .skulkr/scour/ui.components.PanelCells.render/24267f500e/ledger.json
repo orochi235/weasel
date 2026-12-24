@@ -69,6 +69,61 @@
    "at": "2026-12-06T03:18:33.923Z",
    "matcher": "gpt-6.2-sol",
    "findings": 18
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.4076057,
+   "minutes": 1.5888,
+   "at": "2026-12-24T01:54:50.208Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.32760880000000003,
+   "minutes": 1.1265,
+   "at": "2026-12-24T01:56:00.551Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3273994,
+   "minutes": 1.0243166666666665,
+   "at": "2026-12-24T01:57:05.528Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.42277240000000005,
+   "minutes": 1.6882000000000001,
+   "at": "2026-12-24T01:58:49.725Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3546502,
+   "minutes": 1.4146333333333332,
+   "at": "2026-12-24T02:00:15.728Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
   }
  ],
  "defects": [
@@ -718,6 +773,333 @@
      5
     ]
    }
+  },
+  {
+   "id": "D29",
+   "claim": "Editing one map entry can silently clamp an untouched dotted key",
+   "where": "packages/ui/src/components/PanelCells/nodeBounds.ts:72 (mapAt)",
+   "severity": "medium",
+   "scenario": "A number map has a literal key `foo.bar` whose value is 80. Its dynamic maximum later falls to 30. Editing a different entry copies the map with `foo.bar` unchanged, but the before-value lookup interprets the dot as nesting, so the panel also rewrites the untouched entry to 30.",
+   "size": "line",
+   "cause": "path lookup for literal map keys",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Bounds on a sibling use its proposed value even when that sibling is clamped",
+   "where": "packages/ui/src/components/PanelCells/nodeBounds.ts:90 (objectAt)",
+   "severity": "medium",
+   "scenario": "A panel object has capacity capped at 40 and load capped by capacity. A custom control writes capacity 60 and load 50 together. Capacity stores as 40, but the load cap sees the proposed 60 through recordAfter, so load stores as 50 and violates its bound against the saved record.",
+   "size": "design",
+   "cause": "bound reads use the raw write overlay",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/ui-canvas/src/components/inspector/SelectionPanel/commitLeaf.ts",
+    "packages/ui/src/components/PanelCells/panelCells.ts"
+   ]
+  },
+  {
+   "id": "D31",
+   "claim": "A section reset can leave a bounded field below its reset value",
+   "where": "packages/ui/src/components/PanelCells/panelCells.ts:136 (panelResets)",
+   "severity": "medium",
+   "scenario": "A resettable section contains Capacity (default 100, held 40) and Size (default 80, held 40, maxAt Capacity). The preflight drops Size because resetting it in isolation writes 40. The section resets Capacity to 100 but leaves Size at 40. The scene reset writer already retries dependent leaves, but never receives Size from this section.",
+   "fix": [
+    "packages/ui/src/components/PanelCells/panelSections.tsx"
+   ],
+   "size": "function",
+   "cause": "independent reset filtering uses old sibling values",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "An alias row can offer the target schema's reset instead of its own",
+   "where": "packages/ui/src/components/PanelCells/panelCells.ts:135 (panelResets)",
+   "severity": "medium",
+   "scenario": "A kind exposes data.size with default 20 and an alias at a distinct key over an external schema whose data.size defaults to 50. At size 30 the alias row's reset collects the target path, so panelSource resolves it to the direct leaf and writes 20. Editing the alias already resolves through its distinct key and schema.",
+   "fix": [
+    "packages/ui/src/components/PanelCells/panelSource.ts"
+   ],
+   "size": "function",
+   "cause": "reset discards alias identity",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A custom renderer can leave selection pointing to an empty row",
+   "where": "packages/ui/src/components/PanelCells/selection.tsx:168 (panelMarkedPaths)",
+   "severity": "medium",
+   "scenario": "A custom renderer returns null for an optional leaf in a tab that still contains another visible control. Marking the optional leaf still opens that tab and resolves to the absent row, which cannot receive the mark or be scrolled into view. The section renderer removes null cells but selection resolves against the full schema.",
+   "fix": [
+    "packages/ui/src/components/PanelCells/panelSections.tsx",
+    "packages/ui-canvas/src/components/inspector/SelectionPanel/SelectionPanel.tsx"
+   ],
+   "size": "design",
+   "cause": "mark resolution uses declared rows before rendering",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A surviving paired field loses focus when its first neighbor reappears",
+   "where": "packages/ui/src/components/PanelCells/objectFieldRows.tsx:51 (pairedRows)",
+   "severity": "medium",
+   "scenario": "The first of two paired object fields has a conditional custom renderer that currently returns null. A user focuses the second field, then a model update makes the first draw again. The mark already uses the pair's stable first path, but the React row key switches from the second path to the first and remounts the focused control.",
+   "size": "line",
+   "cause": "row key follows first rendered field",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Array element reads disappear inside a list write's bounds",
+   "where": "packages/ui/src/components/PanelCells/nodeBounds.ts:19 (recordAfter)",
+   "severity": "medium",
+   "scenario": "A list of numbers uses the first entry as a limit for its other entries via a read of data.levels.0. The scene record supports indexed reads. While editing the list, the bounds overlay routes that read through prefObjectField, which rejects the array and yields undefined, so the same bound that the UI resolves against the current record is missing during the write.",
+   "size": "function",
+   "cause": "overlay traverses only plain objects",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A wholly hidden tab with a section reset draws two hidden badges",
+   "where": "packages/ui/src/components/PanelCells/panelSections.tsx:197 (rowsSection)",
+   "severity": "low",
+   "scenario": "Show hidden fields in a named resettable tab whose only field fails its showIf. The reset makes control truthy, so rowsSection renders a heading with a HiddenBadge. The tab placement also prepends a HiddenBadge to the panel for the same hidden state. The tab should show one badge for the whole panel.",
+   "size": "line",
+   "cause": "Tab placement and the heading with a reset both mark the same hidden section.",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Section reset changes leaves whose custom renderer omitted them",
+   "where": "packages/ui/src/components/PanelCells/panelSections.tsx:211 (sectionReset)",
+   "severity": "medium",
+   "scenario": "A resettable section has one visible leaf and another changed leaf whose renderer returns null. The visible row's reset policy only includes drawn leaves, but the section reset writes both leaves, and can even be enabled solely by the omitted leaf.",
+   "size": "function",
+   "cause": "reset scope derived from declared rows instead of rendered controls",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Switching the requested field within the same pair does not reopen its tab",
+   "where": "packages/ui/src/components/PanelCells/panelSections.tsx:255 (placed)",
+   "severity": "medium",
+   "scenario": "Select the first field of a pair in tab A, manually switch to tab B, then externally select the second field of the pair. The resolved lead and its holder are identical for both fields, so useHeldTab leaves B open even though a new requested mark arrived in A.",
+   "size": "function",
+   "cause": "tab arrival keyed only by resolved row",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "An alias's shorter own prefix can mask its more specific target path",
+   "where": "packages/ui/src/components/PanelCells/selection.tsx:45 (panelShownPath)",
+   "severity": "low",
+   "scenario": "A panel alias marked data.style points into an alternate schema at data.style.stroke and draws an object with a width field. A request for data.style.stroke.width matches both prefixes, but the resolver takes data.style, tries to descend through a stroke field on the alias, and falls back to the alias row. Using the longer target prefix would resolve the width row under data.style.width.",
+   "size": "line",
+   "cause": "own-prefix match prevents testing the longer target prefix",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A resettable bar gives its reset button the same React key as a field named reset",
+   "where": "packages/ui/src/components/PanelCells/panelSections.tsx:61 (barSection)",
+   "severity": "low",
+   "scenario": "A bar includes a leaf with key reset, such as a root-level alias named reset, and the section is resettable. Both siblings use the React key reset. React reports duplicate keys and can reconcile the wrong child when the field is conditionally removed or restored.",
+   "size": "line",
+   "cause": "synthetic key shares the leaf key namespace",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Editing a field can rewrite a sibling lifted from a stored scalar",
+   "where": "packages/ui/src/components/PanelCells/nodeBounds.ts:84 (objectAt)",
+   "severity": "medium",
+   "scenario": "An object leaf's fromScalar lifts an old numeric stroke width into an object with that width. The current dynamic maximum is below the old width. Editing another stroke field lifts the scalar for the edit, but objectAt compares against the raw scalar, treats width as newly edited, and clamps it. The same edit on the equivalent stored object leaves width alone.",
+   "size": "line",
+   "cause": "bounds compare against raw storage while field edits start from the lifted object",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A disabled paired row can disable an object field that its condition leaves enabled",
+   "where": "packages/ui/src/components/PanelCells/panelSections.tsx:117 (labeledRow)",
+   "severity": "medium",
+   "scenario": "Pair an object that is off through enableIf with a disabled scalar control. The object has a field it reads in enableIf, which is individually left enabled so the user can turn the object back on. Both cells report disabled and the scalar makes the row hold its children, so the row's disabled scope also disables that enabled field.",
+   "fix": [
+    "packages/ui/src/components/PanelCells/objectFieldRows.tsx"
+   ],
+   "size": "function",
+   "cause": "mixed rows hold their children when any control relies on the row scope",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -737,8 +1119,27 @@
     "matcher": "claude-opus-5-5",
     "findings": 1
    }
-  ]
+  ],
+  "lines": 1860
  },
  "lines": 960,
- "firstArea": "ui.components.PanelCells_2"
+ "firstArea": "ui.components.PanelCells_2",
+ "reviewAt": "aec1a2f7ada0e27090f2f98ba16e6b7742cbd937",
+ "fixMoves": [
+  {
+   "run": 468,
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "5c9f421c6b71d8e82d3c10dba7a3f8af1e3c42c9",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "5c9f421c6b71d8e82d3c10dba7a3f8af1e3c42c9",
+   "to": "aec1a2f7ada0e27090f2f98ba16e6b7742cbd937",
+   "kept": 0.966
+  }
+ ]
 }
