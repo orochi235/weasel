@@ -7480,3 +7480,10 @@ Calls the lanes made without a ruling:
   row above each set of radio rows was the alternative (routing.menus D52).
 - 2026-12-24 (the fixer's call): Backspace or Delete on a highlighted clearable number row clears it, in the DOM menu
   as in the HUD's, which has no field to empty. A clear chip in the HUD's row was the alternative (routing.menus D43).
+
+## Audit scour fix 1508 (2026-12-24): ui's Tree
+
+- 2026-12-24 (the ruling's direction): a disabled `Tree`, or a disabled row, disables whatever its rows' `controls`
+  hold. With no reason the cell is `inert`; with one it stays reachable and refuses clicks, so a native text field or
+  select there can still be edited. Read-only reaches kit controls alone, since a native one may only look, and a
+  native control that makes a change reads `useControlAccess` (ui.components.Tree D24, D30).

@@ -3,6 +3,7 @@ import type { DropMark } from '../../dropTarget';
 import type { FocusHoldAttrs } from '../Disabled/controlHold';
 import s from './Tree.module.css';
 import { TreeRowBox, TreeRowLead } from './TreeRowLead';
+import { TreeRowControls } from './TreeRowControls';
 import type { TreeNode } from './treeTypes';
 
 /** One row as `Tree` has worked it out: its place, its state, and its handlers. */
@@ -42,9 +43,6 @@ export interface TreeRowProps {
   /** The open branch's rows. */
   children?: ReactNode;
 }
-
-/** The attribute a row's control cell carries, for the tree to find it from a key on the row. */
-export const CONTROLS_ATTR = 'data-tree-controls';
 
 /** One node's `li`, its row, and under it the rows of its open branch. */
 export function TreeRow(p: TreeRowProps) {
@@ -99,7 +97,7 @@ export function TreeRow(p: TreeRowProps) {
         {grid ? (
           <>
             <div role="gridcell" className={s.cell}>{lead}</div>
-            <div role="gridcell" className={s.controls} {...{ [CONTROLS_ATTR]: '' }}>{node.controls}</div>
+            <TreeRowControls disabled={!!node.disabled}>{node.controls}</TreeRowControls>
           </>
         ) : lead}
       </TreeRowBox>

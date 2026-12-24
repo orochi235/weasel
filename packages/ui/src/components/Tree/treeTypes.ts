@@ -20,7 +20,9 @@ export interface TreeNode {
   trailing?: ReactNode;
   /** Buttons and toggles at the row's end — visibility, lock, remove. They keep their own clicks and keys, and a
    *  node with any makes the whole tree a treegrid (see `Tree`'s Semantics). A control that edits with the arrow
-   *  keys does not belong here. */
+   *  keys does not belong here. Those of a disabled row, or in a disabled tree, are disabled with it: a kit control as
+   *  its scope says, any other by refusing its clicks. Read-only reaches kit controls alone: any other that makes a
+   *  change reads `useControlAccess` for it. */
   controls?: ReactNode;
   /** Shown beside the row once the pointer, or keyboard focus, has rested on it. A string is also the row's
    *  accessible description. */
@@ -28,7 +30,7 @@ export interface TreeNode {
   children?: readonly TreeNode[];
   /** Present but not in effect. */
   muted?: boolean;
-  /** Focusable and announced, but cannot be activated, expanded, selected or moved. */
+  /** Focusable and announced, but cannot be activated, expanded, selected or moved. Its `controls` are disabled. */
   disabled?: boolean;
   /** Stays where it is: a drag cannot start on it, and a drag or a keyboard move of a selection holding it leaves
    *  it behind. It can still be selected, and still takes drops. */

@@ -15,7 +15,8 @@ import { Tooltip, TooltipTrigger } from '../Tooltip';
 import s from './Tree.module.css';
 import { useUntabbedControls } from '../../rowControls';
 import { rowKeyDown, type TreeRowKeysHost } from './treeRowKeys';
-import { CONTROLS_ATTR, TreeRow } from './TreeRow';
+import { TreeRow } from './TreeRow';
+import { CONTROLS_ATTR } from './TreeRowControls';
 import type { TreeNode, TreeProps } from './treeTypes';
 import { nodeById } from './treeMoves';
 import { hasControls, useTreeFold, visibleRows } from './treeUtils';
@@ -71,7 +72,7 @@ const HELD_PASSES = {
  * **Held.** Disabled, by `disabled` or a `Disabled` scope, nothing activates, folds, selects or moves: focus alone
  * moves between rows, and with no reason anywhere the tree leaves the tab order. Read-only, rows still fold, select
  * and activate, since choosing a row only looks at it; nothing moves, by drag or by key. Either way the rows'
- * `controls` are held with it, and a drop from outside the tree lands nowhere: `dropRef` answers `null`.
+ * `controls` are held with it, as a disabled row's are, and a drop from outside the tree lands nowhere: `dropRef` answers `null`.
  *
  * **Filtering** is the consumer's: narrow `nodes` with `filterTree`, and pass
  * `treeBranchIds` of the result as `expandedIds` so every match shows.
