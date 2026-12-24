@@ -291,4 +291,13 @@ describe('clipRibbon with a start inset', () => {
     expect(piece.lengths![0]).toBe(10);
     expect(piece.lengths!.at(-1)).toBe(100);
   });
+
+  it('measures a run from where its inset cut, though the path comes back through that point later', () => {
+    // The inset lands at (50, 0) in the first segment; the third segment ends on (50, 0) again, far later.
+    const path = pathFromD('M0 0 L100 0 L100 100 L50 0 L0 100');
+    const stroke = { ...BASE, width: 4 };
+    const [piece] = clipRibbon(path, stroke, { startInset: 50 }).subpaths[0].pieces;
+    expect(piece.lengths![0]).toBe(50);
+    expect(disagreements(path, stroke, { end: { length: 80 } }, { start: 50, end: 0 })).toEqual([]);
+  });
 });

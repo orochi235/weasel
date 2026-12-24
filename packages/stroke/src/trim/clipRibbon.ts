@@ -19,7 +19,7 @@
  * covers all of it, and opened at its seam, shown only while it does not.
  */
 import type { Path } from '@weasel-js/geom';
-import { type Mesh, type Polyline, trimPolyline } from '@weasel-js/geom/tessellate';
+import { type Mesh, type Polyline, trimPolylineFrom } from '@weasel-js/geom/tessellate';
 import type { Stroke } from '@weasel-js/paint';
 import { dashPolylines, type MeasuredPolyline, polylinesLength } from '../tessellate/dash';
 import { expandPolyline, joinBevels, type RibbonOut, type RibbonStyle } from '../tessellate/expandPolyline';
@@ -132,9 +132,9 @@ export function clipRibbon(
       expandPieces(dash([measured(opened(pl), 0)]), style, out, pieces);
       tag(from, length, CLIP_CUT);
     } else {
-      const run = trimPolyline(pl, si, ei);
+      const run = trimPolylineFrom(pl, si, ei);
       const from = out.verts.length / 2;
-      if (run) expandPieces(dash([measured(run, run === pl ? 0 : runStart(pl, run, si))]), style, out, pieces);
+      if (run) expandPieces(dash([measured(run.polyline, run.start)]), style, out, pieces);
       tag(from, 0, CLIP_OPEN);
     }
     ribbon.subpaths.push({
@@ -172,21 +172,6 @@ function expandPieces(pieces: MeasuredPolyline[], style: RibbonStyle, out: Ribbo
     const bevels = joinBevels(piece, style);
     into.push(bevels ? { ...piece, bevels } : piece);
   }
-}
-
-/** How far along `pl` the first point of `run`, `pl` cut `inset` from its start, lies: the inset, or
- *  the length of the vertex a cut within float rounding of one snapped to. */
-function runStart(pl: Polyline, run: Polyline, inset: number): number {
-  const p = pl.points, [x, y] = run.points;
-  let length = 0, best = inset, off = Infinity;
-  for (let i = 1; i < p.length / 2; i++) {
-    length += Math.hypot(p[i * 2] - p[i * 2 - 2], p[i * 2 + 1] - p[i * 2 - 1]);
-    if (p[i * 2] === x && p[i * 2 + 1] === y && Math.abs(length - inset) < off) {
-      off = Math.abs(length - inset);
-      best = length;
-    }
-  }
-  return best;
 }
 
 /** `pl` with each point's length along it, starting from `start`. */

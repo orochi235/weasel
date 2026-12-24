@@ -90,10 +90,19 @@ export function trimPolyline(
   startInset: number,
   endInset: number,
 ): Polyline | null {
+  return trimPolylineFrom(pl, startInset, endInset)?.polyline ?? null;
+}
+
+/** What {@link trimPolyline} leaves of `pl`, and how far along `pl` its first point lies: the start inset,
+ *  or the length of the vertex a cut within rounding of one landed on; 0 when the start is uncut. */
+export function trimPolylineFrom(
+  pl: Polyline,
+  startInset: number,
+  endInset: number,
+): { polyline: Polyline; start: number } | null {
   const from = Math.max(0, startInset);
   const to = Math.max(0, endInset);
-  if (from <= 0 && to <= 0) return pl;
-  if (pl.closed) return pl;
+  if ((from <= 0 && to <= 0) || pl.closed) return { polyline: pl, start: 0 };
   if (pl.points.length < 4) return null;
   const cum = lengthsOf(pl);
   const total = cum[cum.length - 1];
@@ -116,12 +125,14 @@ export function cutPolyline(pl: Polyline, from: number, to: number): Polyline | 
   if (from <= 0 && to >= total) return pl;
   const reach = pl.points.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
   const slack = 4 * Number.EPSILON * (cum.length * total + reach);
-  return cutBetween(pl, cum, Math.max(0, from), to >= total ? Infinity : to, slack);
+  return cutBetween(pl, cum, Math.max(0, from), to >= total ? Infinity : to, slack)?.polyline ?? null;
 }
 
-/** `pl`, whose points sit at lengths `cum`, between lengths `from` and `to`, uncut at 0 and at `Infinity`. Two
- *  lengths within `slack` count as one. */
-function cutBetween(pl: Polyline, cum: Float64Array, from: number, to: number, slack: number): Polyline | null {
+/** `pl`, whose points sit at lengths `cum`, between lengths `from` and `to`, uncut at 0 and at `Infinity`, and the
+ *  length its first point sits at. Two lengths within `slack` count as one. */
+function cutBetween(
+  pl: Polyline, cum: Float64Array, from: number, to: number, slack: number,
+): { polyline: Polyline; start: number } | null {
   const n = cum.length;
   const cutsEnd = to !== Infinity;
   if ((cutsEnd ? to : cum[n - 1]) - from <= slack) return null;
@@ -162,7 +173,7 @@ function cutBetween(pl: Polyline, cum: Float64Array, from: number, to: number, s
   }
   if (!tailOnVertex) push(tail);
 
-  return {
+  const polyline: Polyline = {
     points,
     ...(pl.origin ? { origin: pl.origin } : {}),
     closed: false,
@@ -172,4 +183,5 @@ function cutBetween(pl: Polyline, cum: Float64Array, from: number, to: number, s
     ...(wOut ? { widths: new Float32Array(wOut) } : {}),
     ...(oOut ? { offsets: new Float32Array(oOut) } : {}),
   };
+  return { polyline, start: headOnVertex ? cum[head.next] : from };
 }
