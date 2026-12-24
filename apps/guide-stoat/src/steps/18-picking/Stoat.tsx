@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import {
   BETWEEN_GESTURES, HOME_VIEW, SceneCanvas, WeaselProvider, asNodeId, createPagesLayer, defaultCommitAdapter, defineAction,
   fitViewToPage, key, useAction, useDepSource, useScene, useYoke, type AddNodeSpec, type NodeId,
@@ -127,6 +127,9 @@ function StoatEditor() {
   const gridLayer = useMemo(() => createGridLayer({ spacing, accentEvery: 5, bounds: () => PAGE }), [spacing]);
   const setSpacing = (next: number) => scene.batch('Grid', () => scene.doc.set(GRID_KEY, next));
   const [fileStatus, setFileStatus] = useState('');
+  // Open replaces the document in the same scene, so what React holds about the last one is keyed by this.
+  const [documentKey, setDocumentKey] = useState(0);
+  const didLoad = useCallback(() => setDocumentKey((k) => k + 1), []);
   // The scene's own selection, which undo restores. A range walks the list's rows.
   const selection = useSelection({ scene, mode: 'multiple', order: () => listedOf(scene).map((n) => n.id) });
   // Stoat's own action: declared once, registered for this component's lifetime, refusing with a reason.
@@ -149,7 +152,7 @@ function StoatEditor() {
   const yoke = useYoke();
   // The rest of Stoat's commands: saving and opening, zooming, fitting, recoloring, and moving the group, each an
   // action. Open reports what it did to the status line.
-  useCommands({ scene, canvas, group: ID.group, report: setFileStatus });
+  useCommands({ scene, canvas, group: ID.group, report: setFileStatus, didLoad });
   // The sidebar's width, which the seam beside it sets.
   const [side, setSide] = useState(260);
   return (
@@ -189,7 +192,7 @@ function StoatEditor() {
         </Bar.Group>
         <ColorField aria-label="Paint color" value={paintColor} onChange={setPaintColor} />
         <Field orientation="row" label="Start's color">
-          <BoxColorSlider scene={scene} id={ID.start} />
+          <BoxColorSlider key={documentKey} scene={scene} id={ID.start} />
         </Field>
         <Field orientation="row" label="Grid">
           <Select
@@ -263,7 +266,7 @@ function StoatEditor() {
             <TreePanel scene={scene} />
           </SidebarPanel>
           <SidebarPanel title="History">
-            <HistoryPanel scene={scene} />
+            <HistoryPanel key={documentKey} scene={scene} />
           </SidebarPanel>
         </Sidebar>
       </div>

@@ -42,31 +42,37 @@ it('reports a document that loaded with a history it could not restore as opened
   delete doc.history.history.undoStack[0].baseOps[0].args;
   disk.picks.push(new File([JSON.stringify(doc)], 'broken-history.json'));
   const scene = sceneOf();
+  const loaded = vi.fn();
   scene.add({ kind: 'mark', layer: 'boxes', pose: { x: 0, y: 0, width: 10, height: 10 }, data: box });
-  const status = await openFromFile(scene);
+  const status = await openFromFile(scene, loaded);
   expect(scene.renderOrderNodes()).toHaveLength(0);
+  expect(loaded).toHaveBeenCalledTimes(1);
   expect(status).toMatch(/^Opened broken-history\.json, without its history: /);
 });
 
 it.each(['read', 'fail'] as const)('keeps the file chosen last when an earlier one finishes later, by %s', async (late) => {
   const scene = sceneOf();
+  const loaded = vi.fn();
   const slow = queueFile('slow.json', 3);
   const quick = queueFile('quick.json', 1);
-  const first = openFromFile(scene);
-  const second = openFromFile(scene);
+  const first = openFromFile(scene, loaded);
+  const second = openFromFile(scene, loaded);
   quick.read();
   expect(await second).toBe('Opened quick.json, history restored');
   slow[late]();
   expect(await first).toBeNull();
   expect(boxCount(scene)).toBe(1);
   expect(scene.canUndo()).toBe(true);
+  expect(loaded).toHaveBeenCalledTimes(1);
 });
 
 it('still loads the first file when a second picker is canceled', async () => {
   const scene = sceneOf();
+  const loaded = vi.fn();
   const only = queueFile('only.json', 2);
-  const first = openFromFile(scene);
-  expect(await openFromFile(scene)).toBe('Nothing opened');
+  const first = openFromFile(scene, loaded);
+  expect(await openFromFile(scene, loaded)).toBe('Nothing opened');
+  expect(loaded).not.toHaveBeenCalled();
   only.read();
   expect(await first).toBe('Opened only.json, history restored');
   expect(boxCount(scene)).toBe(2);
