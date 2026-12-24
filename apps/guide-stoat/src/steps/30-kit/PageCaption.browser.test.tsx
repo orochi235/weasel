@@ -1,9 +1,9 @@
-import { render } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
 import { expect, it } from 'vitest';
 import { page as browserPage } from 'vitest/browser';
 import type { PlacedPage, SceneCanvasApi, View } from '@weasel-js/core';
 import { PageCaption } from './PageCaption';
-import { eachOnCleanPage } from './Stoat.fixture';
+import { atHome, eachOnCleanPage } from './Stoat.fixture';
 
 eachOnCleanPage(browserPage);
 
@@ -40,4 +40,19 @@ it('holds a long page name to the paper as the view zooms, and drops it when the
 
   place(viewAt(0.01));
   expect(caption.clientWidth * caption.clientHeight).toBe(0);
+});
+
+it("hides a page's name with the page, the run of pages, or the layer, and undo brings it back", async () => {
+  const { view, button, tab } = await atHome();
+  const captions = () => [...view.container.querySelectorAll('.stoat-page-caption')].map((el) => el.textContent);
+  expect(captions()).toEqual(['Page 1', 'Page 2']);
+  tab('Paint order');
+  for (const [name, left] of [
+    [/^Show .* \(page\)$/, ['Page 2']], [/^Show .* \(page run\)$/, []], ['Show boxes layer', []],
+  ] as const) {
+    fireEvent.click((await view.findAllByRole('checkbox', { name }))[0]);
+    await expect.poll(captions).toEqual(left);
+    fireEvent.click(button('Undo'));
+    await expect.poll(captions).toEqual(['Page 1', 'Page 2']);
+  }
 });

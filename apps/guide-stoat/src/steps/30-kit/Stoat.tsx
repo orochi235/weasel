@@ -99,8 +99,8 @@ function StoatEditor() {
   const [accentEvery] = usePref(prefs, 'grid.accentEvery');
   const [snap] = usePrefGroup(prefs, 'snap');
   const [showRulers] = usePref(prefs, 'rulers.visible');
-  // The pages where the page run's layout put them, the paper drawn under the shown ones, and the box around
-  // them all.
+  // The pages where the page run's layout put them, the shown ones, which get paper and a caption, and the box
+  // around them all.
   const pages = usePlacedPages(scene);
   const shownPages = useShownPages(scene, pages);
   const paper = useMemo(() => createPagesLayer(shownPages, { fill: PAPER }), [shownPages]);
@@ -230,7 +230,7 @@ function StoatEditor() {
               </SceneCanvas>
               {/* The rulers' chrome, over the canvas's top and left edges; the canvas's entry takes the drags. */}
               {showRulers && <Rulers rulers={rulers} />}
-              {pages.map((page) => <PageCaption key={page.id} canvas={canvas} page={page} />)}
+              {shownPages.map((page) => <PageCaption key={page.id} canvas={canvas} page={page} />)}
               {/* The last command run with params, which a change here reruns in place: over a corner of the canvas. */}
               <LastOperationPanel className="stoat-last-operation" />
             </div>
