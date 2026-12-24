@@ -17,7 +17,11 @@ import { getOwn } from '@weasel-js/registry';
 export const IMPORT_ACTION = 'chart.import';
 
 const READABLE = DIAGRAM_FORMATS.filter((f) => f.read !== undefined);
-const WRITABLE = DIAGRAM_FORMATS.filter((f) => f.write !== undefined);
+
+/** A format that writes. */
+type WritableFormat = DiagramFormat & Required<Pick<DiagramFormat, 'write'>>;
+
+const WRITABLE = DIAGRAM_FORMATS.filter((f): f is WritableFormat => f.write !== undefined);
 
 /** File › Export › As …: one command per format that writes, by format id. */
 export const FORMAT_EXPORT_ACTIONS: Readonly<Record<string, string>> =
@@ -36,7 +40,7 @@ export function importChart(scene: ChartScene, file: { name: string; text(): Pro
 }
 
 /** The chart in `format`: the whole chart, or for a one-page format the page in view, named for what it holds. */
-export function exportChart(scene: ChartScene, format: DiagramFormat, pages: ChartPages): { blob: Blob; name: string; warnings: readonly string[] } {
+export function exportChart(scene: ChartScene, format: WritableFormat, pages: ChartPages): { blob: Blob; name: string; warnings: readonly string[] } {
   const leftOut: string[] = [];
   const page = pages.shown?.id;
   const target = format.onePage ? page ?? pages.placed[0]?.id : undefined;
@@ -44,7 +48,7 @@ export function exportChart(scene: ChartScene, format: DiagramFormat, pages: Cha
     theme: chartThemeOf(scene),
     warn: (message, pageId) => { if (target === undefined || target === pageId) leftOut.push(message); },
   });
-  const out = format.write!(doc, page !== undefined ? { page } : {});
+  const out = format.write(doc, page !== undefined ? { page } : {});
   const { text } = out;
   const warnings = [...leftOut, ...out.warnings];
   const written = format.onePage ? writtenPage(doc, page !== undefined ? { page } : {}) : null;
@@ -63,7 +67,7 @@ async function pickAndImport(scene: ChartScene, onReplaced: () => void): Promise
 }
 
 // --8<-- [start:format-export]
-function FormatExport({ scene, pages, format }: { scene: ChartScene; pages: ChartPages; format: DiagramFormat }): null {
+function FormatExport({ scene, pages, format }: { scene: ChartScene; pages: ChartPages; format: WritableFormat }): null {
   useCommand(getOwn(FORMAT_EXPORT_ACTIONS, format.id)!, `As ${format.name}…`, () => {
     void downloadExport((warn) => {
       const { blob, name, warnings } = exportChart(scene, format, pages);
