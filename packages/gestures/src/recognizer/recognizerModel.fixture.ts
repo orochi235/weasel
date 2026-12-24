@@ -4,7 +4,7 @@
  */
 import type { EventModifiers, InputEvent } from '../ui/inputEvent';
 import { DRAG_THRESHOLD_PX } from '../ui/dragThreshold';
-import { multiTouchGeometry, type Point } from './multiTouch';
+import type { Point } from './multiTouch';
 import { DOUBLE_CLICK_MAX_MS, DOUBLE_CLICK_MAX_PX, LONG_PRESS_MS, TAP_THRESHOLD_PX } from './thresholds';
 
 /** A run's thresholds (absent, the defaults) and how its sink answers. */
@@ -86,8 +86,17 @@ const isTouch = (p: Pointer): boolean => p.type === 'touch';
 
 const fingers = (m: Model): [number, Pointer][] => [...m.held].filter(([, p]) => isTouch(p));
 
+const mean = (values: readonly number[]): number => values.reduce((sum, v) => sum + v, 0) / values.length;
+
+/** The held fingers' geometry, worked out here rather than by the recognizer's own `multiTouchGeometry`. */
 function geometry(m: Model) {
-  return multiTouchGeometry(fingers(m).map(([, p]) => p.pos));
+  const at = fingers(m).map(([, p]) => p.pos);
+  const [a, b] = [at[0]!, at[1]!];
+  return {
+    centroid: { x: mean(at.map((p) => p.x)), y: mean(at.map((p) => p.y)) },
+    spread: Math.hypot(b.x - a.x, b.y - a.y),
+    angle: (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI,
+  };
 }
 
 function cancelHold(m: Model, id: number): void {

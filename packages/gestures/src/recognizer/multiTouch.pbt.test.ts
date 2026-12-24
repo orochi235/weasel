@@ -20,6 +20,11 @@ const wholePoint: fc.Arbitrary<Point> = fc.record({ x: whole, y: whole });
 const turn = (a: number, b: number): number => ((((a - b) % 360) + 540) % 360) - 180;
 
 describe('multiTouchGeometry', () => {
+  it('counts every finger in the centroid, and the first two alone in the spread', () => {
+    expect(multiTouchGeometry([{ x: 0, y: 0 }, { x: 12, y: 0 }, { x: 12, y: 0 }]))
+      .toEqual({ centroid: { x: 8, y: 0 }, spread: 12, angle: 0 });
+  });
+
   it('reports a finite spread of at least 0 and an angle in (-180, 180]', async () => {
     await fc.assert(fc.property(hand, (pts) => {
       const g = multiTouchGeometry(pts);
