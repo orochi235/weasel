@@ -121,3 +121,29 @@ it('gives the stage nothing to scroll when the caption is past its edge', async 
   stage.scrollLeft = 100;
   expect(stage.scrollLeft).toBe(0);
 });
+
+it('moves the seam the way the pointer and the arrows go, in either direction, after a change of direction', async () => {
+  const { view, panels } = await framed(1200);
+  const root = view.container.firstElementChild as HTMLElement;
+  const seam = view.getByRole('separator', { name: 'Resize panels' });
+  const middle = () => {
+    const { left, width } = seam.getBoundingClientRect();
+    return left + width / 2;
+  };
+  for (const dir of ['ltr', 'rtl', 'ltr']) {
+    root.dir = dir;
+    // The sidebar's side says the page has turned; the seam follows once the change is heard.
+    await expect.poll(() => panels.getBoundingClientRect().left < middle()).toBe(dir === 'rtl');
+    await new Promise((resolve) => { requestAnimationFrame(resolve); });
+    const from = middle();
+    const at = { clientY: seam.getBoundingClientRect().top + 10, button: 0, pointerId: 1 };
+    fireEvent.pointerDown(seam, { ...at, clientX: from });
+    fireEvent.pointerMove(document, { ...at, clientX: from + 30 });
+    fireEvent.pointerUp(document, { ...at, clientX: from + 30 });
+    await expect.poll(() => Math.round(middle() - from)).toBe(30);
+    fireEvent.keyDown(seam, { key: 'ArrowLeft' });
+    await expect.poll(() => Math.round(middle() - from)).toBe(29);
+    fireEvent.keyDown(seam, { key: 'ArrowRight' });
+    await expect.poll(() => Math.round(middle() - from)).toBe(30);
+  }
+});
