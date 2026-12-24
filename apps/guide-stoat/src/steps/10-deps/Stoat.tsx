@@ -1,6 +1,7 @@
+import { useElementSize } from '@weasel-js/routing/react';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
-  HOME_VIEW, SceneCanvas, WeaselProvider, asNodeId, createPagesLayer, defineAction, fitViewToPage, nodeShapesOf,
+  SceneCanvas, WeaselProvider, asNodeId, createPagesLayer, defineAction, nodeShapesOf,
   useAction, useDepSource, useScene, type AddNodeSpec, type NodeId, type Paint, type PlacedPage,
   type Scene, type SceneCanvasApi, type SelectionApi,
 } from '@weasel-js/core';
@@ -16,7 +17,7 @@ import { Sidebar } from '@weasel-js/ui/components/Sidebar';
 import { SidebarPanel } from '@weasel-js/ui/components/SidebarPanel';
 import { kitIcons } from '@weasel-js/ui-canvas/kit-icons';
 import { ActionButton } from './ActionButton';
-import { useCommands } from './commands';
+import { useCommands, useOpeningFit } from './commands';
 import { BOX_PAINTER, GROUP_BORDER, GROUP_FACTORIES, LABEL_PAINTER, type StoatData } from './drawBox';
 import { addBox, canAddBox } from './edits';
 import { HistoryPanel } from './HistoryPanel';
@@ -29,8 +30,6 @@ import { StartColor } from './StartColor';
 import { TreePanel } from './TreePanel';
 import './Stoat.css';
 
-/** The canvas's size in CSS pixels. */
-export const CANVAS = { width: 560, height: 320 };
 /** The page: a sheet 600 by 300 world units, its top-left corner at the world origin. */
 export const PAGE: PlacedPage = { id: 'page-1', index: 0, x: 0, y: 0, width: 600, height: 300 };
 /** How far the view may pan: the page with 200 world units around it. */
@@ -43,8 +42,6 @@ const DONE_FILL: Paint = {
   stops: [{ offset: 0, color: '#fdd0a2' }, { offset: 1, color: '#fd8d3c' }],
   units: 'bounds',
 };
-/** The view that shows the whole page. */
-const FIT = fitViewToPage(PAGE, CANVAS, HOME_VIEW) ?? HOME_VIEW;
 
 const pageLayer = createPagesLayer([PAGE], { fill: '#ffffff' });
 /** A line every 20 world units and a darker one every 100, drawn on the page and nowhere else. */
@@ -53,8 +50,9 @@ const gridLayer = createGridLayer({ spacing: 20, accentEvery: 5, bounds: () => P
  *  duplicating, grouping, and nudging it. */
 const FEATURES = [outline, del, duplicate, group, nudge];
 
-/** How narrow and how wide the sidebar may be dragged, in CSS pixels. */
-const SIDE = { min: 200, max: 480, seam: 5 };
+/** How narrow and how wide the sidebar may be dragged, beside a canvas of its full width, `stage`, and the seam, in
+ *  CSS pixels. */
+const SIDE = { min: 200, max: 480, stage: 560, seam: 5 };
 
 /** The scene's layers, bottom first. */
 export type StoatLayer = 'backdrop' | 'boxes';
@@ -124,6 +122,7 @@ function StoatEditor() {
   const [canvas, setCanvas] = useState<SceneCanvasApi | null>(null);
   // The rest of Stoat's commands: zooming, fitting, recoloring, and moving the group, each an action.
   useCommands({ scene, canvas, group: ID.group });
+  useOpeningFit(canvas);
   return (
     <div className="stoat">
       {/* Edit, Arrange, and View: every command Stoat has, each row an action's label and its state. */}
@@ -174,30 +173,20 @@ function StoatBody({ scene, selection, canvas, setCanvas }: {
   // The sidebar's width, which the seam beside it sets.
   const [side, setSide] = useState(260);
   const body = useRef<HTMLDivElement>(null);
-  const [bodyWidth, setBodyWidth] = useState(CANVAS.width + SIDE.seam + 260);
-  useEffect(() => {
-    const element = body.current;
-    if (!element) return;
-    const observer = new ResizeObserver(([entry]) => setBodyWidth(entry.contentRect.width));
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
-  const sideMin = Math.min(SIDE.min, Math.max(0, bodyWidth - SIDE.seam));
-  const sideMax = Math.min(SIDE.max, Math.max(sideMin, bodyWidth - CANVAS.width - SIDE.seam));
-  const sideWidth = Math.min(Math.max(sideMin, side), sideMax);
+  const { width: bodyWidth } = useElementSize(body);
+  // The canvas keeps its full width while there is room, and below that it gives way to the narrowest sidebar.
+  const sideMax = Math.min(SIDE.max, Math.max(SIDE.min, bodyWidth - SIDE.stage - SIDE.seam));
+  const sideWidth = Math.min(side, sideMax);
   return (
     <div className="stoat-body" ref={body} style={{ '--stoat-seam': `${SIDE.seam}px` } as CSSProperties}>
       <div className="stoat-stage">
         <SceneCanvas
           ref={setCanvas}
           className="stoat-workspace"
-          width={CANVAS.width}
-          height={CANVAS.height}
           scene={scene}
           selection={selection}
           features={FEATURES}
           insertNodeFactories={GROUP_FACTORIES}
-          defaultView={FIT}
           viewBounds={PAN_LIMIT}
           layers={{
             grid: { layer: gridLayer },
@@ -207,7 +196,7 @@ function StoatBody({ scene, selection, canvas, setCanvas }: {
         <PageCaption canvas={canvas} page={PAGE} />
       </div>
       {/* The seam between the canvas and the panels: a drag or the arrow keys set the sidebar's width. */}
-      <ResizeHandle className="stoat-seam" invert value={sideWidth} min={sideMin} max={sideMax} onInput={setSide} aria-label="Resize panels" />
+      <ResizeHandle className="stoat-seam" invert value={sideWidth} min={SIDE.min} max={sideMax} onInput={setSide} aria-label="Resize panels" />
       <Sidebar side="right" aria-label="Panels" className="stoat-side" style={{ '--stoat-side': `${sideWidth}px` } as CSSProperties}>
         <SidebarPanel title="Boxes">
           <SelectionList scene={scene} selection={selection} />
