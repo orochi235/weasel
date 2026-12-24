@@ -71,8 +71,8 @@ const Metal: EffectModule<BadgeMetalEffectParams> = {
     const equatorColor = `color-mix(in srgb, ${accent} ${equatorWhiteMix}%, white)`;
     const topDarkColor = `color-mix(in srgb, ${accent} ${mixPercent(cfg.topDarkness, 'topDarkness', 'metal')}%, black)`;
     const baseDarkColor = `color-mix(in srgb, ${accent} ${mixPercent(cfg.baseDarkness, 'baseDarkness', 'metal')}%, black)`;
-    // Bright stops on either side of the peak collapse toward the peak as
-    // specularity rises, sharpening the highlight.
+    // The stops either side of the peak brighten with specularity, the upper more than the
+    // lower; their positions come from `equatorSpread` alone.
     const upperBrightMix = 100 - Math.round(spec * 50);
     const lowerBrightMix = 100 - Math.round(spec * 30);
     const upperBrightColor = `color-mix(in srgb, ${accent} ${upperBrightMix}%, white)`;
