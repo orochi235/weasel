@@ -23,6 +23,12 @@ describe('window widget', () => {
     expect(textWidth(shown, 12, ctx.defaultFont)).toBeLessThanOrEqual(160 - M.edge * 2 - M.closeSize - 4);
   });
 
+  it('draws a title holding a line break as one line', () => {
+    const win = createWindow({ ...opts, width: 400, title: 'Preview\nDetails' });
+    const text = win.draw(ctx).find((c): c is TextDrawCommand => c.kind === 'text')!;
+    expect(text.runs.map((r) => r.text).join('')).toBe('Preview Details');
+  });
+
   it('draws a titlebar, a border ring, a title and a close glyph', () => {
     const win = createWindow(opts);
     const cmds = win.draw(ctx);

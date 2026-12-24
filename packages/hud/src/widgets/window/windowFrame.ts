@@ -5,6 +5,7 @@ import { dashForStrokeStyle, mixOklab, type ColorSource, solidFill } from '@weas
 import { TINT_REF, type Emphasis, type Grade, type Stance } from '@weasel-js/theme';
 import type { HudDrawCtx, WidgetBounds } from '../../widget';
 import { windowLook } from './windowLook';
+import { collapseLabelWhitespace } from '@weasel-js/ui-logic';
 import { ellipsize } from '../../menu/textWidth';
 import { closeBoxOf, type WindowMetrics } from './zones';
 import { roundInset } from './roundZones';
@@ -117,10 +118,10 @@ export function drawWindowFrame(
   if (gripped) out.push(gripDots(x + w / 2, y + (m.edge + m.grip) / 2, look['title-color']));
   if (!chrome) return out;
 
-  // One line, reserving the close box: a long title ends in an ellipsis rather than wrapping out of the bar or
+  // One line, reserving the close box, its line breaks collapsed: a long title ends in an ellipsis rather than wrapping out of the bar or
   // running under the ✕. (A text command's `maxWidth` wraps; it does not cut.)
   const titleFont = { fontFamily: ctx.defaultFont, fontSize: 12 };
-  const title = ellipsize(casedTitle(a.title, look['title-case']), w - m.edge * 2 - m.closeSize - 4, 12, ctx.defaultFont);
+  const title = ellipsize(casedTitle(collapseLabelWhitespace(a.title), look['title-case']), w - m.edge * 2 - m.closeSize - 4, 12, ctx.defaultFont);
   out.push(textCommandFromRuns(
     x + m.edge + 2, y,
     [{ text: title, fill: solidFill(look['title-color']) }],
