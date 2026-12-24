@@ -100,3 +100,14 @@ it('pans the view on a drag that starts on a box, and moves no box', async () =>
   expect(app.scene.get(ID.start)!.pose).toEqual(start.pose);
   expect(app.scene.canUndo()).toBe(false);
 });
+
+it.each([['macOS', 'Cmd'], ['Windows', 'Ctrl'], ['Linux', 'Ctrl']])('names the zoom key of %s', (platform, key) => {
+  // Over the browser's own, which sits on the prototype.
+  Object.defineProperty(navigator, 'userAgentData', { configurable: true, value: { platform } });
+  try {
+    const app = render(<WeaselProvider icons={ICONS}><ViewerApp scene={openSavedDocument()} /></WeaselProvider>);
+    expect(app.getByText(/to zoom$/).textContent).toContain(`${key}+scroll to zoom`);
+  } finally {
+    Reflect.deleteProperty(navigator, 'userAgentData');
+  }
+});

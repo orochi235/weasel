@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { HOME_VIEW, SceneCanvas, WeaselProvider, useEditingSession, type FeaturePreset } from '@weasel-js/core';
 import * as presets from '@weasel-js/core/presets';
+import { keyLegendsFromMods } from '@weasel-js/gestures';
 import { ThemeProvider } from '@weasel-js/theme/react';
 import { Bar } from '@weasel-js/ui/components/Bar';
 import { ToolPalette } from '@weasel-js/ui/components/ToolPalette';
@@ -37,13 +38,15 @@ interface ViewerAppProps {
 export function ViewerApp({ scene }: ViewerAppProps) {
   // The canvas's own session over the document, which refuses every edit, undo and redo included.
   const session = useEditingSession(scene, { readOnly: true });
+  // Cmd on a Mac, Ctrl elsewhere: the key the wheel's zoom answers to.
+  const mod = keyLegendsFromMods([{ name: 'mod' }], { legend: 'text' })[0].label;
   return (
     <>
       <div className="viewer-head">
         {/* Every tool the canvas mounts: `presets.view` brings the hand, and nothing else brings any. */}
         <ToolPalette orientation="horizontal" />
         <Bar label="Viewer">
-          <Bar.Readout muted>Read-only Stoat viewer: drag or scroll to pan, Cmd+scroll to zoom</Bar.Readout>
+          <Bar.Readout muted>Read-only Stoat viewer: drag or scroll to pan, {mod}+scroll to zoom</Bar.Readout>
         </Bar>
       </div>
       <div className="viewer-stage">

@@ -189,10 +189,11 @@ loaded. The viewer reads no session and keeps nothing between visits.
 --8<-- "stoat/src/steps/51-viewer/Viewer.browser.test.tsx"
 ```
 
-The first test finds each box's fill a quarter of the way down it, where neither its stroke nor its label reaches, so
-the runtime half's painters drew the saved document. The second finds one tool in the palette, the hand, already on.
-The third drags from inside Start by half a box across and a box down, and finds both Start's fill and Work's where
-the pan put them; Work was never pressed, so the view moved and no box did. It then pins that Start's pose is the
-file's and that the history has nothing to undo. Every point comes from the document's poses and the view. The tests
-run in a browser because the canvas paints with WebGL and the dispatcher measures real pointer events against the
-canvas's rect.
+The first test finds each box's fill a quarter of the way down it, where neither its stroke nor its label reaches,
+so the runtime half's painters drew the saved document. The second finds one tool in the palette, the hand, already
+on. The third drags from inside Start by half a box across and a box down, and finds both Start's fill and Work's
+where the pan put them; Work was never pressed, so the view moved and no box did. It then pins that Start's pose is
+the file's and that the history has nothing to undo. The fourth mounts the viewer as a Mac, a Windows, and a Linux
+browser would and finds the note naming Cmd or Ctrl. Every point comes from the document's poses and the view. The
+tests run in a browser because the canvas paints with WebGL and the dispatcher measures real pointer events against
+the canvas's rect.
