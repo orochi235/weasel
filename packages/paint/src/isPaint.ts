@@ -1,22 +1,11 @@
-import { curve, type Ease } from '@msb235/blits';
 import { getOwn } from '@weasel-js/registry';
+import { isEase } from './ease';
 import type { Paint } from './paint';
 
 type Fields = Record<string, unknown>;
 
 const isPoint = (v: unknown): boolean =>
   typeof v === 'object' && v !== null && typeof (v as Fields).x === 'number' && typeof (v as Fields).y === 'number';
-/** Whether a stop's `ease` is absent or one that can be drawn. A sampler throws on any other, in the middle of a frame. */
-const isEase = (v: unknown): boolean => {
-  if (v === undefined) return true;
-  if (typeof v !== 'string' && typeof v !== 'object') return false;
-  try {
-    curve(v as Ease);
-    return true;
-  } catch {
-    return false;
-  }
-};
 const isStops = (v: unknown): boolean =>
   Array.isArray(v) && v.every((s) => typeof s === 'object' && s !== null && typeof (s as Fields).offset === 'number' && typeof (s as Fields).color === 'string'
     && isEase((s as Fields).ease));

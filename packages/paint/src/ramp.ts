@@ -2,6 +2,7 @@ import { sampler, type RampStop } from '@msb235/blits';
 import { chromaAt, type ChromaCurve } from './chromaCurve';
 import { hexToRgba, parseColor, rgbaToHex } from './color';
 import { hexToOklchDeg, interpolateSrgb, oklchDegToHex, type ColorSpace } from './colorSpaces';
+import { isEase } from './ease';
 import type { HueInterpolation } from './hue';
 import { blendRgba } from './mix';
 import type { GradStop } from './paint';
@@ -57,11 +58,13 @@ type Rgba = readonly [number, number, number, number];
 
 const CLEAR: Rgba = [0, 0, 0, 0];
 
-/** A ramp's stops as a blits ramp takes them, each color read by `read`. */
+/** A ramp's stops as a blits ramp takes them, each color read by `read`. An `offset` that is not finite and an `ease`
+ *  that cannot be built are left out. */
 export function rampStops<T>(stops: ColorRamp['stops'], read: (color: string) => T): RampStop<T>[] {
   return stops.map((stop) => {
     if (typeof stop === 'string') return { value: read(stop) };
-    return { value: read(stop.color), ease: stop.ease, ...(Number.isFinite(stop.offset) ? { at: stop.offset } : {}) };
+    const { ease } = stop;
+    return { value: read(stop.color), ease: isEase(ease) ? ease : undefined, ...(Number.isFinite(stop.offset) ? { at: stop.offset } : {}) };
   });
 }
 
@@ -71,7 +74,8 @@ export function rampStops<T>(stops: ColorRamp['stops'], read: (color: string) =>
  * wins there. Transparent black everywhere for a ramp with no stops.
  *
  * Each color is parsed and each easing resolved here, once. Throws naming a color `parseColor` cannot read, as it
- * cannot a `var()`: {@link colorRampCss} still writes one.
+ * cannot a `var()`: {@link colorRampCss} still writes one. An `ease` that cannot be
+ * built, which untyped data can hold, is read as none.
  */
 export function colorSampler(ramp: ColorRamp): (t: number) => readonly [number, number, number, number] {
   const { stops, interpolate = 'rgb', hue = 'shorter' } = ramp;

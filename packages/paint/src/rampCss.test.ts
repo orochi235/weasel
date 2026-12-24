@@ -33,6 +33,12 @@ describe('colorRampCss', () => {
       .toBe('linear-gradient(in srgb to right, red, lime 7%, blue, var(--a) 90%)');
   });
 
+  it('leaves out an easing there is none of, as colorSampler does', () => {
+    for (const ease of ['bouncy', { steps: 0 }]) {
+      expect(colorRampCss({ stops: ['var(--a)', { offset: 1, color: '#00f', ease: ease as Ease }] })).toBe('linear-gradient(in srgb to right, var(--a), #00f 100%)');
+    }
+  });
+
   it('writes stops listed out of order in order, each with its place', () => {
     const hard = [{ offset: 0.5, color: 'lime' }, { offset: 0.5, color: 'blue' }];
     expect(colorRampCss({ stops: [{ offset: 0.8, color: 'red' }, ...hard] })).toBe('linear-gradient(in srgb to right, lime 50%, blue 50%, red 80%)');

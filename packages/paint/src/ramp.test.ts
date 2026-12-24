@@ -1,3 +1,4 @@
+import type { Ease } from '@msb235/blits';
 import { describe, expect, it } from 'vitest';
 import { chromaAt, type ChromaCurve } from './chromaCurve';
 import { hexToOklchDeg, oklchDegToHex } from './colorSpaces';
@@ -109,6 +110,11 @@ describe('colorSampler', () => {
       sampleColorRamp({ stops: ['#000', { offset: 1, color: '#fff', ease: { steps: 2, jump } }] }, t);
     expect([0, 0.25, 0.75, 1].map(steps('end'))).toEqual(['#000000', '#000000', '#808080', '#ffffff']);
     expect([0, 0.25, 0.75, 1].map(steps('start'))).toEqual(['#000000', '#808080', '#ffffff', '#ffffff']);
+  });
+
+  it('reads an easing there is none of as none given, so a draw never throws for one', () => {
+    const at = (ease: unknown) => sampleColorRamp({ stops: ['#000', { offset: 1, color: '#fff', ease: ease as Ease }] }, 0.25);
+    for (const ease of ['bouncy', null, 3, {}, { steps: 0 }, { steps: 2, linear: [0, 1] }, { bezier: [2, 0, 0, 1] }, () => 1]) expect(at(ease)).toBe('#404040');
   });
 
   it('holds every channel to 0..1 where an easing overshoots', () => {
