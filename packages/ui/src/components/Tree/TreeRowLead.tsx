@@ -46,21 +46,23 @@ export function TreeRowLead({ foldBy, branch, open, leading, onToggle }: Props) 
 }
 
 interface RowBoxProps extends Omit<HTMLAttributes<HTMLElement>, 'onClick'> {
+  /** The row is a link, which it stays as while disabled, with nowhere to go. */
+  linked: boolean;
   href: string | undefined;
   /** A click the row takes as its own. */
   onPress(e: MouseEvent<HTMLElement>): void;
 }
 
 /**
- * A row's box: a link when the row has an `href`, which leaves a click with Cmd, Ctrl or Alt to the browser. The
+ * A row's box: a link when the row is `linked`, which leaves a click with Cmd, Ctrl or Alt to the browser. The
  * link is out of the tab order unless it is itself the row a treegrid focuses; a click it takes focuses whichever
  * element is the row, which would otherwise lose focus to the link.
  */
 export const TreeRowBox = forwardRef(function TreeRowBox(
-  { href, onPress, draggable, ...props }: RowBoxProps,
+  { linked, href, onPress, draggable, ...props }: RowBoxProps,
   ref: Ref<HTMLElement>,
 ) {
-  if (href == null) return <div ref={ref as Ref<HTMLDivElement>} {...props} onClick={onPress} />;
+  if (!linked) return <div ref={ref as Ref<HTMLDivElement>} {...props} onClick={onPress} />;
   const onClick = (e: MouseEvent<HTMLElement>) => {
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.altKey || isInControlWithin(pressedElementOf(e.nativeEvent), e.currentTarget)) return;
     e.preventDefault();

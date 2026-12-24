@@ -48,6 +48,7 @@ export interface TreeRowProps {
 export function TreeRow(p: TreeRowProps) {
   const { node, grid } = p;
   const branch = !!node.children;
+  const disabled = node.disabled || p.hold['aria-disabled'];
   const trailingId = node.trailing != null ? `${p.labelId}-t` : undefined;
   const row = {
     ref: p.rowRef,
@@ -87,7 +88,7 @@ export function TreeRow(p: TreeRowProps) {
     >
       <TreeRowBox
         {...(grid ? row : {})}
-        className={s.row} href={node.href} draggable={p.drags ? false : undefined}
+        className={s.row} linked={node.href != null} href={disabled ? undefined : node.href} draggable={p.drags ? false : undefined}
         onPress={p.onPress}
         onPointerEnter={p.onPointerEnter}
         onPointerLeave={p.onPointerLeave}

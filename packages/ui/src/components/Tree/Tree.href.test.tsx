@@ -69,6 +69,28 @@ describe('Tree rows with an href', () => {
     expect(onAction).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['a disabled row', { disabled: true }, {}],
+    ['a disabled tree', {}, { disabled: true }],
+  ] as const)('gives the browser nothing to follow on %s, and keeps its element', (_, node, tree) => {
+    const onAction = vi.fn();
+    const page = (held: boolean) => (
+      <Tree aria-label="Pages" nodes={[{ id: 'a', label: 'A', href: '#/a', ...(held ? node : {}) }]} onAction={onAction} {...(held ? tree : {})} />
+    );
+    const { rerender } = render(page(false));
+    const anchor = link('A');
+    rerender(page(true));
+    expect(item('A').firstElementChild).toBe(anchor);
+    expect(anchor).not.toHaveAttribute('href');
+    fireEvent.click(anchor);
+    expect(onAction).not.toHaveBeenCalled();
+  });
+
+  it('keeps its links under read-only, which still activates', () => {
+    render(<Tree aria-label="Pages" nodes={NODES} readOnly />);
+    expect(link('Docs')).toHaveAttribute('href', '#/docs');
+  });
+
   it('activates a linked row from the keyboard as any other row', () => {
     const onAction = vi.fn();
     render(<Tree aria-label="Pages" nodes={NODES} onAction={onAction} />);
