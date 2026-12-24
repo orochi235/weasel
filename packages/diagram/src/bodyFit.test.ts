@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { growToFit } from './bodyFit';
-import { contentBox } from './outline';
+import { boundsOfPath, rectsOverlap } from '@weasel-js/geom';
+import { contentBox, outlinePath } from './outline';
 import type { BodySpec } from './body';
 
 const measure = () => ({ width: 60, height: 20 });
@@ -30,6 +31,16 @@ describe('growToFit', () => {
     }
     const crossing = contentBox('stadium', growToFit({ x: 0, y: 0, width: 100, height: 101 }, spec('stadium'), () => ({ width: 95, height: 5 })));
     expect(crossing.width).toBeGreaterThanOrEqual(95 - 1e-5);
+  });
+
+  it.each([[10, 80], [64, 100], [10, 400]])('grows a labeled %ix%i state bar until its rows lie in the node, clear of the bar', (width, height) => {
+    const grown = growToFit({ x: 0, y: 0, width, height }, spec('bar'), measure);
+    const c = contentBox('bar', grown);
+    expect(c.width).toBeGreaterThanOrEqual(60 - 1e-5);
+    expect(c.height).toBeGreaterThanOrEqual(20 - 1e-5);
+    expect(c.x + c.width).toBeLessThanOrEqual(grown.width + 1e-9);
+    expect(c.y + c.height).toBeLessThanOrEqual(grown.height + 1e-9);
+    expect(rectsOverlap(c, boundsOfPath(outlinePath('bar', grown)))).toBe(false);
   });
 
   it('returns the pose itself when the rows already fit', () => {

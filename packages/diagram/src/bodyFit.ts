@@ -34,7 +34,7 @@ export function growToFit<TPose extends Bounds>(
     const step = { width: short.width / rate.width, height: short.height / rate.height };
     const next = { ...grown, width: grown.width + step.width, height: grown.height + step.height };
     const after = shortfall(next);
-    // An outline whose content does not grow with the box (a tall bar's) takes the box as it was.
+    // An outline whose content does not grow with the box takes the box as it was.
     if (after.width >= short.width && after.height >= short.height) break;
     rate = {
       width: step.width > 0 && after.width < short.width ? (short.width - after.width) / step.width : rate.width,
