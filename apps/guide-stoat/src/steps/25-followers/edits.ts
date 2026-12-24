@@ -76,9 +76,16 @@ export function colorIndexOf(scene: StoatScene, id: NodeId): number {
   return isSolidPaint(paint) ? BOX_COLORS.indexOf(paint.color) : -1;
 }
 
-/** Fills a box with one color. Calls carrying the same key fold into one undo entry until the history is sealed. */
-export function setBoxColor(scene: StoatScene, id: NodeId, color: string): void {
+/** Whether a box can be recolored, or why not. */
+export function boxColorAvailability(scene: StoatScene, id: NodeId): true | string {
+  if (scene.get(id)?.data?.role !== 'box') return 'The box is gone';
+  return !scene.isLocked(id) || 'The box is locked';
+}
+
+/** The box's stored data with its fill replaced by `color`, or undefined when it is gone, locked, or already has it. */
+export function boxWithColor(scene: StoatScene, id: NodeId, color: string | undefined): StoatData {
   const data = scene.get(id)?.data;
-  if (data?.role !== 'box') return;
-  scene.batch('Color', () => scene.update(id, { data: { ...data, fill: { paint: { color } } } }), { coalesceKey: `color:${id}` });
+  if (color === undefined || data?.role !== 'box' || boxColorAvailability(scene, id) !== true) return undefined;
+  if (isSolidPaint(data.fill.paint) && data.fill.paint.color === color) return undefined;
+  return { ...data, fill: { paint: { color } } };
 }

@@ -11,13 +11,11 @@ import { createGridPreset, createSpacingHintsPreset } from '@weasel-js/guides';
 import { usePref, usePrefGroup } from '@weasel-js/prefs/react';
 import { Bar } from '@weasel-js/ui/components/Bar';
 import { ColorField } from '@weasel-js/ui/components/ColorField';
-import { Field } from '@weasel-js/ui/components/Field';
 import { KeymapHint } from '@weasel-js/ui/components/KeymapHint';
 import { MenuBar } from '@weasel-js/ui/components/MenuBar';
 import { ResizeHandle } from '@weasel-js/ui/components/ResizeHandle';
 import { Sidebar } from '@weasel-js/ui/components/Sidebar';
 import { SidebarPanel } from '@weasel-js/ui/components/SidebarPanel';
-import { Slider } from '@weasel-js/ui/components/Slider';
 import { ActiveToolOptionsBar } from '@weasel-js/ui/components/ToolOptionsBar';
 import { ToolPalette } from '@weasel-js/ui/components/ToolPalette';
 import { LastOperationPanel } from '@weasel-js/ui-canvas/components/LastOperationPanel';
@@ -28,7 +26,7 @@ import { ActionButton } from './ActionButton';
 import { ARRANGE } from './arrange';
 import { useCommands } from './commands';
 import { FIRST_GRID, GRID_KEY, ID, PAGE_SIZE, STOAT_SCENE } from './document';
-import { BOX_COLORS, addBox, canAddBox, colorIndexOf, setBoxColor } from './edits';
+import { addBox, canAddBox } from './edits';
 import { DispatchLog, WatchTrace } from './DispatchLog';
 import { GridField } from './GridField';
 import { HistoryPanel } from './HistoryPanel';
@@ -43,6 +41,7 @@ import { PREFS_ID, Preferences } from './Preferences';
 import { stoatPreset } from './preset';
 import { DOCUMENT_UNITS, useRulers } from './rulers';
 import { SelectionList, listedOf } from './SelectionList';
+import { StartColor } from './StartColor';
 import { StylePanel } from './StylePanel';
 import { STOAT_TOOLS } from './tools';
 import { TreePanel } from './TreePanel';
@@ -165,7 +164,6 @@ function StoatEditor() {
   }, [overview, run]);
   // The sidebar's width, which the seam beside it sets: a preference, so a reload keeps it.
   const side = useSideWidth(prefs);
-  const color = colorIndexOf(scene, ID.start);
   return (
     <div className="stoat">
       {/* The preferences dialog, opened by a command that the File menu and the toolbar name. */}
@@ -209,16 +207,7 @@ function StoatEditor() {
           <ActionButton id="stoat.paint" />
         </Bar.Group>
         <ColorField aria-label="Paint color" value={paintColor} onChange={setPaintColor} />
-        <Field orientation="row" label="Start's color">
-          {/* Each move of a drag folds into one entry; the drag's end seals it, so the next drag starts its own. */}
-          <Slider
-            className="stoat-color"
-            min={0} max={BOX_COLORS.length - 1} step={1}
-            thumbs={[{ value: Math.max(color, 0), valueText: BOX_COLORS[Math.max(color, 0)] }]}
-            onInput={([thumb]) => setBoxColor(scene, ID.start, BOX_COLORS[thumb.value])}
-            onChange={() => scene.history.seal()}
-          />
-        </Field>
+        <StartColor scene={scene} id={ID.start} />
         <GridField spacing={spacing} onSpacing={setSpacing} />
         {/* What the last Open did: last on the toolbar, so its changing words move nothing. */}
         <Bar.Readout muted>
