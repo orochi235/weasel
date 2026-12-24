@@ -2,6 +2,8 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent } from '@testing-library/react';
 import { renderWithIcons } from '../../testIcons';
 
+/** Every PDF write still pending, oldest first; `finish` and `fail` settle the latest. */
+const writes: { finish: () => void; fail: (err: Error) => void }[] = [];
 let finish!: () => void;
 let fail!: (err: Error) => void;
 vi.mock('@weasel-js/pdf/export', async (importOriginal) => ({
@@ -9,6 +11,7 @@ vi.mock('@weasel-js/pdf/export', async (importOriginal) => ({
   exportRegionsPdf: () => new Promise((resolve, reject) => {
     finish = () => resolve(new Blob(['%PDF']));
     fail = reject;
+    writes.push({ finish, fail });
   }),
 }));
 let svgFails = false;
@@ -41,6 +44,35 @@ describe('StrokeTrimLabDemo', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     svgFails = false;
+    writes.length = 0;
+  });
+
+  it('publishes only the latest of two overlapping writes, and frees every URL it made', async () => {
+    const made: string[] = [];
+    const revoked: string[] = [];
+    vi.stubGlobal('URL', Object.assign(class extends URL {}, {
+      createObjectURL: () => { made.push(`blob:${made.length}`); return made.at(-1)!; },
+      revokeObjectURL: (u: string) => { revoked.push(u); },
+    }));
+    const { findByRole, queryByRole, unmount } = renderWithIcons(<StrokeTrimLabDemo />);
+    fireEvent.click(await findByRole('button', { name: 'Write PDF' }));
+    fireEvent.click(await findByRole('button', { name: 'Write PDF' }));
+    const [first, second] = writes;
+    await act(async () => { second!.finish(); });
+    await act(async () => { first!.fail(new Error('pdf refused')); });
+    expect(queryByRole('alert')).toBeNull();
+    expect(queryByRole('link', { name: 'Open the PDF' })).not.toBeNull();
+    expect(made).toHaveLength(1);
+
+    fireEvent.click(await findByRole('button', { name: 'Write PDF' }));
+    fireEvent.click(await findByRole('button', { name: 'Write PDF' }));
+    const [, , third, fourth] = writes;
+    await act(async () => { fourth!.fail(new Error('pdf refused')); });
+    await act(async () => { third!.finish(); });
+    expect(queryByRole('link', { name: 'Open the PDF' })).toBeNull();
+    expect((await findByRole('alert')).textContent).toContain('pdf refused');
+    unmount();
+    expect(made.filter((u) => !revoked.includes(u))).toEqual([]);
   });
 
   it('makes no object URL for a PDF that finishes after the demo has gone', async () => {

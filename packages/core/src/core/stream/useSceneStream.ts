@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { createEmitter, type Emitter } from '@weasel-js/registry';
 import type { Scene } from 'core/scene/types';
 import type { Dims } from 'core/layers/dims';
 import type { View } from 'core/viewport/view';
@@ -14,8 +15,10 @@ export function useSceneStream<TData, TLayer extends string, TPose>(
   // Read once: options that change mid-stream would need a new stream, and a new source does make one.
   // The last view outlives a stream, so a new source loads where the view already is.
   const last = useRef<LastView | null>(null);
+  // Its subscribers outlive a stream too, so one subscribed before a new source hears the new stream.
+  const [changed] = useState(() => createEmitter());
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const handle = useMemo(() => new StreamHandle(scene, source, opts, last), [scene, source]);
+  const handle = useMemo(() => new StreamHandle(scene, source, opts, last, changed), [scene, source]);
   useEffect(() => handle.attach(), [handle]);
   return handle;
 }
@@ -23,7 +26,8 @@ export function useSceneStream<TData, TLayer extends string, TPose>(
 interface LastView { view: View; dims: Dims }
 
 /** A stream made by the effect rather than the render: the stream adds an edit pass, so a render React
- *  throws away must not make one, and an effect React reruns must make a fresh one. Replays the last view. */
+ *  throws away must not make one, and an effect React reruns must make a fresh one. Replays the last view.
+ *  Its subscribers hear whichever stream is live, across a rerun and a new source. */
 class StreamHandle<TData, TLayer extends string, TPose> implements SceneStream {
   private live: SceneStream | null = null;
 
@@ -32,17 +36,22 @@ class StreamHandle<TData, TLayer extends string, TPose> implements SceneStream {
     private readonly source: SceneSource<TData, TLayer, TPose>,
     private readonly opts: StreamSceneOptions | undefined,
     private readonly last: { current: LastView | null },
+    private readonly changed: Emitter,
   ) {}
 
   attach(): () => void {
     const live = streamScene(this.scene, this.source, this.opts);
     this.live = live;
+    const forward = live.subscribe(this.changed.emit);
     if (this.last.current) live.update(this.last.current.view, this.last.current.dims);
     return () => {
       live.dispose();
+      forward();
       if (this.live === live) this.live = null;
     };
   }
+
+  readonly subscribe = (listener: () => void): (() => void) => this.changed.subscribe(listener);
 
   readonly update = (view: View, dims: Dims): void => {
     this.last.current = { view, dims };

@@ -218,3 +218,25 @@ describe('TileStream throwing callbacks', () => {
     expect([...pending.keys()].some((id) => id.startsWith('0/50/'))).toBe(true);
   });
 });
+
+describe('TileStream.onChange', () => {
+  it('reports settled counts after each update, landing, failure, and dispose', async () => {
+    const seen: { count: number; inFlight: number }[] = [];
+    let n = 0;
+    const stream: TileStream<PlaneTileKey, PlaneTileView, string> = new TileStream({
+      scheme, level: 0, maxConcurrent: 64,
+      // Every other tile fails.
+      load: (k) => (n++ % 2 === 0 ? Promise.resolve(scheme.idOf(k)) : Promise.reject(new Error('gone'))),
+      release: () => {},
+      onChange: () => { seen.push({ count: stream.count, inFlight: stream.inFlight }); },
+    });
+    stream.update(view(0, 0));
+    const wanted = scheme.wanted(view(0, 0), 0).length;
+    expect(seen).toEqual([{ count: 0, inFlight: wanted }]);
+    for (let i = 0; i < 40 && stream.inFlight > 0; i++) await flush();
+    expect(seen).toHaveLength(1 + wanted);
+    expect(seen.at(-1)).toEqual({ count: Math.ceil(wanted / 2), inFlight: 0 });
+    stream.dispose();
+    expect(seen.at(-1)).toEqual({ count: 0, inFlight: 0 });
+  });
+});

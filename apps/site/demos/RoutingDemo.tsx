@@ -8,19 +8,18 @@ import {
   createDepRegistry,
   createDispatcher,
   defineTool,
-  openPointerSession,
-  pastDragThreshold,
   resolveParams,
   routesForSpec,
+  startThresholdDrag,
   type Action,
   type DispatcherContext,
   type ImmediateParams,
   type InputEvent,
   type ModifierState,
   type NodeId,
-  type PointerSession,
   type ResolvedCandidate,
   type Rule,
+  type ThresholdDragHandle,
   type Tool,
 } from '@weasel-js/routing';
 import { Button } from '@weasel-js/ui/components/Button';
@@ -68,9 +67,11 @@ function normalize(r: Rect): Rect {
 
 function makeActions(get: () => Board, set: (b: Board) => void): Action[] {
   const needsSelection = () => (get().selected.length > 0 ? true : ActionDisabledReason.SelectionRequired);
+  // A click acts on the box its binding matched, which was classified at the press.
   const at = (p?: Record<string, unknown>) => {
-    const world = (p as ImmediateParams | undefined)?.world;
-    return world ? boxAt(get(), world.x, world.y) : undefined;
+    const q = p as ImmediateParams | undefined;
+    const point = q?.press ?? q?.world;
+    return point ? boxAt(get(), point.x, point.y) : undefined;
   };
 
   return [
@@ -140,7 +141,8 @@ function makeActions(get: () => Board, set: (b: Board) => void): Action[] {
           const b = get();
           const hit = boxAt(b, ctx.world.x, ctx.world.y);
           if (!hit) return {};
-          const selected = b.selected.includes(hit.id) ? b.selected : [hit.id];
+          const before = b.selected;
+          const selected = before.includes(hit.id) ? before : [hit.id];
           const origins = new Map(b.boxes.filter((box) => selected.includes(box.id)).map((box) => [box.id, box]));
           set({ ...b, selected });
           const moveBy = (d: { x: number; y: number }) => {
@@ -157,7 +159,12 @@ function makeActions(get: () => Board, set: (b: Board) => void): Action[] {
           return {
             kind: 'move',
             onMove: (c) => moveBy(c.drag?.delta ?? { x: 0, y: 0 }),
-            onEnd: (c, reason) => moveBy(reason === 'cancel' ? { x: 0, y: 0 } : c.drag?.delta ?? { x: 0, y: 0 }),
+            onEnd: (c, reason) => {
+              if (reason !== 'cancel') return moveBy(c.drag?.delta ?? { x: 0, y: 0 });
+              moveBy({ x: 0, y: 0 });
+              const cur = get();
+              set({ ...cur, selected: before.filter((id) => cur.boxes.some((box) => box.id === id)) });
+            },
           };
         },
       },
@@ -248,9 +255,15 @@ export function RoutingDemo() {
   const flagsRef = useRef(flags);
   const [trace, setTrace] = useState<Trace | null>(null);
   const [log, setLog] = useState<string[]>([]);
-  // A press still down at unmount ends with it, even where pointer capture did not hold the pointer here.
-  const press = useRef<PointerSession | null>(null);
-  useEffect(() => () => press.current?.cancel(), []);
+  // Every press still down at unmount ends with it, even where pointer capture did not hold the pointer here.
+  const presses = useRef(new Set<ThresholdDragHandle>());
+  useEffect(() => {
+    const live = presses.current;
+    return () => {
+      for (const handle of [...live]) handle.cancel();
+      live.clear();
+    };
+  }, []);
 
   const commit = (b: Board) => {
     boardRef.current = b;
@@ -266,10 +279,18 @@ export function RoutingDemo() {
     actions: makeActions(() => boardRef.current, commit),
   }));
 
+  const svgRef = useRef<SVGSVGElement>(null);
+  // Surface units, the svg's own, so a pan follows the pointer however the page scales the svg.
+  const toLocal = (clientX: number, clientY: number) => {
+    const at = svgRef.current && clientToCanvas(svgRef.current, clientX, clientY);
+    return at ? { x: at[0], y: at[1] } : null;
+  };
+
   const context = (modifiers: ModifierState): DispatcherContext => {
     const f = flagsRef.current;
     return {
       actions: { list: () => actions },
+      toLocal,
       depRegistry: NO_DEPS,
       activeToolId: f.hand ? HAND.id : null,
       hotkeyStack: f.space ? [HAND.id] : [],
@@ -322,37 +343,45 @@ export function RoutingDemo() {
     const pointerId = e.pointerId;
     let dragging = false;
     let last = start;
+    let handle: ThresholdDragHandle | undefined;
+    const settle = () => { if (handle) presses.current.delete(handle); };
+    const at = (m: PointerEvent) => {
+      last = toWorld(m.clientX, m.clientY) ?? last;
+      return last;
+    };
 
-    press.current = openPointerSession(svg, e, {
+    handle = startThresholdDrag(e, {
+      origin: svg,
+      onStart: () => {
+        dragging = true;
+        route(
+          { kind: 'pointerdown', ...mods, ...body, x: start.x, y: start.y, clientX: e.clientX, clientY: e.clientY, pointerId },
+          `drag on ${where}${modLabel(mods)}`,
+        );
+      },
       onMove: (m) => {
-        if (!dragging) {
-          if (!pastDragThreshold(e, m)) return;
-          dragging = true;
-          route(
-            { kind: 'pointerdown', ...mods, ...body, x: start.x, y: start.y, clientX: e.clientX, clientY: e.clientY, pointerId },
-            `drag on ${where}${modLabel(mods)}`,
-          );
-        }
-        const p = toWorld(m.clientX, m.clientY);
-        if (!p) return;
-        last = p;
+        const p = at(m);
         pump({ kind: 'pointermove', ...modsOf(m), x: p.x, y: p.y, clientX: m.clientX, clientY: m.clientY, pointerId });
       },
       onEnd: (u) => {
-        const p = toWorld(u.clientX, u.clientY) ?? last;
-        if (dragging) {
-          pump({ kind: 'pointerup', ...modsOf(u), x: p.x, y: p.y, clientX: u.clientX, clientY: u.clientY, pointerId });
-        } else {
-          route(
-            { kind: 'click', ...mods, ...body, x: p.x, y: p.y, pressX: start.x, pressY: start.y, clientX: u.clientX, clientY: u.clientY },
-            `click on ${where}${modLabel(mods)}`,
-          );
-        }
+        settle();
+        const p = at(u);
+        pump({ kind: 'pointerup', ...modsOf(u), x: p.x, y: p.y, clientX: u.clientX, clientY: u.clientY, pointerId });
+      },
+      onClick: (u) => {
+        settle();
+        const p = at(u);
+        route(
+          { kind: 'click', ...mods, ...body, x: p.x, y: p.y, pressX: start.x, pressY: start.y, clientX: u.clientX, clientY: u.clientY },
+          `click on ${where}${modLabel(mods)}`,
+        );
       },
       onCancel: () => {
+        settle();
         if (dragging) pump({ kind: 'pointercancel', ...mods, pointerId });
       },
     });
+    presses.current.add(handle);
   };
 
   const onKeyDown = (e: KeyboardEvent<SVGSVGElement>) => {
@@ -378,6 +407,7 @@ export function RoutingDemo() {
       </div>
 
       <svg
+        ref={svgRef}
         className={s.stage}
         width={W}
         height={H}

@@ -23,7 +23,7 @@ function Axis({ name, scale, value }: { name: string; scale: ContinuousScale; va
         <code>{name}</code>
         <span>position <output className={s.readout} aria-label={`${name} position`}>{at.toFixed(1)}</output></span>
       </figcaption>
-      <svg className={s.svg} viewBox={`0 0 ${W} ${H}`} width={W} height={H} role="img" aria-label={`${name} axis`}>
+      <svg className={s.svg} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${name} axis`}>
         <line className={s.rule} x1={RANGE[0]} x2={RANGE[1]} y1={BASE} y2={BASE} />
         {ticks.map((t) => (
           <g key={t}>

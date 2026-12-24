@@ -43,9 +43,9 @@ export const WORLD: SceneSource<Data, 'main', RectPose> = {
 export function StreamingDemo() {
   const scene = useScene<Data, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
   const stream = useSceneStream(scene, WORLD, { maxCells: 64 });
-  // A cell landing or leaving notifies the scene's subscribers, which redraws the readout.
+  // The stream says when its counts have settled, a cell with no nodes included; the scene would say it early.
   const [, setSeen] = useState(0);
-  useEffect(() => scene.subscribe(() => setSeen((n) => n + 1)), [scene]);
+  useEffect(() => stream.subscribe(() => setSeen((n) => n + 1)), [stream]);
   const view = useRef(START);
   const dims = useRef(DIMS);
   useEffect(() => { stream.update(view.current, dims.current); }, [stream]);

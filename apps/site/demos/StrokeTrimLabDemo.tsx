@@ -26,6 +26,7 @@ import {
 import { dashForStrokeStyle, solid } from '@weasel-js/paint';
 import { exportRegionsPdf } from '@weasel-js/pdf/export';
 import { exportRegionSvg } from '@weasel-js/svg';
+import { useLatestOnly } from '@weasel-js/react';
 import { Button } from '@weasel-js/ui/components/Button';
 import { useEffect, useRef, useState } from 'react';
 import s from './StrokeTrimLabDemo.module.css';
@@ -122,21 +123,28 @@ function SvgExport({ scene, version }: { scene: ExportScene; version: string }) 
 /** Writes the scene as a PDF and opens it in the browser's viewer. */
 function PdfExport({ scene }: { scene: ExportScene }) {
   const [url, setUrl] = useState<string | null>(null);
-  useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
-  const live = useRef(false);
-  useEffect(() => {
-    live.current = true;
-    return () => { live.current = false; };
-  }, []);
   const [error, setError] = useState<string | null>(null);
+  // Only the latest write publishes, and `held` owns the one object URL it made until it is replaced or unmounted.
+  const writes = useLatestOnly();
+  const held = useRef<string | null>(null);
+  const show = (next: string | null) => {
+    if (held.current) URL.revokeObjectURL(held.current);
+    held.current = next;
+    setUrl(next);
+  };
+  useEffect(() => () => {
+    if (held.current) URL.revokeObjectURL(held.current);
+    held.current = null;
+  }, []);
   const write = async () => {
+    const mine = writes.take();
     setError(null);
-    setUrl(null);
+    show(null);
     try {
       const blob = await exportRegionsPdf(scene, [PAGE], { background: '#ffffff', title: 'Stroke trim' });
-      if (live.current) setUrl(URL.createObjectURL(blob));
+      if (mine()) show(URL.createObjectURL(blob));
     } catch (err) {
-      if (live.current) setError(String(err));
+      if (mine()) setError(String(err));
     }
   };
   return (

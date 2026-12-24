@@ -4,6 +4,7 @@
  * has left it, outside undo history, so a pan records nothing and the visibility index hears of each
  * node by its id rather than rebuilding.
  */
+import { createEmitter } from '@weasel-js/registry';
 import { createPlaneScheme, TileStream, type PlaneTileKey, type PlaneTileView, type TileScheme } from '@weasel-js/tiles';
 import type { Dims } from 'core/layers/dims';
 import type { View } from 'core/viewport/view';
@@ -50,6 +51,10 @@ export interface SceneStream {
   update(view: View, dims: Dims): void;
   /** Cells held and loading, and nodes the stream has in the scene. */
   stats(): { cells: number; loading: number; waiting: number; nodes: number };
+  /** Call `listener` each time `stats()` has changed and settled: after an `update`, after a cell lands, fails or is
+   *  dropped, and on `dispose`. A cell that lands with no nodes changes the scene in no way its subscribers hear, so
+   *  a readout of `stats()` follows this rather than the scene. Returns the unsubscribe. */
+  subscribe(listener: () => void): () => void;
   /** Remove every streamed node and stop loading. A node a recorded edit touched stays: it is the
    *  document's now, and undo has to find it. */
   dispose(): void;
@@ -100,7 +105,9 @@ export function streamScene<TData, TLayer extends string, TPose>(
     }
     return null;
   });
+  const changed = createEmitter();
   const stream = new TileStream<PlaneTileKey, PlaneTileView, NodeId[]>({
+    onChange: changed.emit,
     scheme, level: 0, maxConcurrent: opts.maxConcurrent ?? 4, maxHeld: opts.maxCells ?? 64,
     load: async (k, signal) => {
       const specs = await source.load(cellOf(k), signal);
@@ -164,6 +171,7 @@ export function streamScene<TData, TLayer extends string, TPose>(
       stream.update(at, moving ? { box: [box[0]! + dx, box[1]! + dy, box[2]! + dx, box[3]! + dy], pxPerUnit: 1, ring: 0 } : undefined);
     },
     stats: () => ({ cells: stream.count, loading: stream.inFlight, waiting: stream.waiting, nodes: streamed.size }),
+    subscribe: changed.subscribe,
     dispose: () => {
       stream.dispose();
       removePass();

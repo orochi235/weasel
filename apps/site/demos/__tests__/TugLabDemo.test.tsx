@@ -82,6 +82,16 @@ describe('TugLabDemo', () => {
     expect(gentle()).toHaveLength(3);
   });
 
+  it('reopens the path in path edit on Reset, after path edit was left', async () => {
+    const canvas = await mount();
+    const escape = () => act(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
+    escape();
+    escape();
+    await userEvent.click(screen.getByRole('button', { name: /^Reset/ }));
+    drag(canvas, [320, 120], out(30));
+    expect(gentle()).toHaveLength(3);
+  });
+
   it('moves the anchor instead once Anchors is picked in the palette', async () => {
     const canvas = await mount();
     await userEvent.click(screen.getByRole('button', { name: /^Anchors/ }));
