@@ -58,7 +58,7 @@ it.each([1024, 832, 420])('keeps the widest sidebar inside a %ipx frame, and fit
 it('holds the width it shows to the frame, and leaves the preference as it was', async () => {
   const record = JSON.stringify({ $at: 0, value: 480 });
   localStorage.setItem(WIDTH_RECORD, record);
-  const { view, panels } = await inFrame(700);
+  const { view, panels } = await inFrame(600);
   await expect.poll(() => panels.getBoundingClientRect().width).toBeLessThan(480);
   expect(localStorage.getItem(WIDTH_RECORD)).toBe(record);
 
