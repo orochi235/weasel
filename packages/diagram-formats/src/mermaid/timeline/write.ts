@@ -1,5 +1,6 @@
 /** A plot page holding a timeline as Mermaid `timeline` text. */
 import type { ExportResult, PlotPage } from '../../document';
+import { trimmedLine } from '../../graphRead';
 import { lineOpening, spelledLine } from '../common/text';
 import { plotToWrite } from '../plotCoverage';
 
@@ -22,11 +23,11 @@ export function writeMermaidTimeline(page: PlotPage): ExportResult {
     }
     const indent = named ? '    ' : '  ';
     for (const period of section.periods) {
-      const blank = period.label.trim() === '';
+      const blank = trimmedLine(period.label) === '';
       if (blank) {
         warnings.add(`Mermaid reads a line with no period as more events for the period above it; periods with no label were labeled "${UNTITLED}".`);
       }
-      const events = period.events.filter((e) => e.trim() !== '');
+      const events = period.events.filter((e) => trimmedLine(e) !== '');
       if (events.length < period.events.length) warnings.add('Mermaid holds no empty events; they were dropped.');
       const rest = events.map((e) => ` : ${text(e)}`).join('');
       lines.push(`${indent}${blank ? UNTITLED : lineOpening(text(period.label).trim(), ['title', 'section'], rest)}${rest}`);

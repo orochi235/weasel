@@ -1,6 +1,7 @@
 /** One graph page as a Mermaid C4 diagram: shapes as elements by their `<<kind>>` row, containers as boundaries. */
 import type { DataEdge, DataNode, EdgeStyle, NodeStyle, RowTextStyle } from '@weasel-js/diagram';
 import type { DiagramDocument, ExportResult, WriteOptions } from '../../document';
+import { trimmedLine } from '../../graphRead';
 import { edgeStyleIn, graphOut, hexColor, nodeLines, type Cluster, type GraphOut } from '../../graphWrite';
 import { drawnRows, rowText } from '../../rowLines';
 import { MERMAID_ROWS } from '../common/coverage';
@@ -48,7 +49,7 @@ class C4Writer {
     this.rowFaces(n, faces);
     if (technology !== undefined && !hasTechnology(kind)) this.out.warnings.add('Mermaid C4 people and systems have no technology; it was written into the description.');
     const tech = hasTechnology(kind) ? [technology] : [];
-    const desc = !hasTechnology(kind) && technology !== undefined ? `[${technology}] ${description}`.trim() : description;
+    const desc = !hasTechnology(kind) && technology !== undefined ? trimmedLine(`[${technology}] ${description}`) : description;
     this.lines.push(`${indent}${macroOf(kind)}(${args([this.id(n.id), name, ...tech, desc])})`);
     if (n.outline !== undefined && !PLAIN_OUTLINES.has(n.outline) && !deepEqual(n.outline, outlineOf(kind))) {
       this.out.warnings.add('Mermaid C4 draws an element by its kind; other outlines were dropped.');

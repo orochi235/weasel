@@ -6,6 +6,7 @@
  */
 import type { DataEdge, DataNode, LayoutDirection, NodeStyle } from '@weasel-js/diagram';
 import type { DiagramDocument, ExportResult, WriteOptions } from '../../document';
+import { trimmedLine } from '../../graphRead';
 import { edgeStyleIn, graphOut, nodeLines, type Cluster, type GraphOut } from '../../graphWrite';
 import { ACC_WORDS, titleLines } from '../common/lines';
 import { dashed, styleProps } from '../common/styles';
@@ -58,7 +59,7 @@ class StateWriter {
     } else if (lines.length === 0 || (lines.length === 1 && lines[0] === id)) {
       this.lines.push(`${indent}${id}`);
     } else {
-      const described = lines.slice(1).filter((l) => l.trim() !== '');
+      const described = lines.slice(1).filter((l) => trimmedLine(l) !== '');
       if (described.length < lines.length - 1) this.out.warnings.add('Mermaid states describe themselves in lines of text; blank lines past a name were dropped.');
       this.lines.push(`${indent}state "${mermaidEscaped([lines[0]!])}" as ${id}`, ...described.map((l) => `${indent}${id} : ${mermaidEscaped([l])}`));
     }
@@ -161,10 +162,10 @@ class StateWriter {
         continue;
       }
       const rows = nodeLines(this.out.byId.get(id)!, this.out.warnings, 'Mermaid');
-      if (rows.some((l) => l.trim() !== l || (rows.length > 1 && l === ''))) {
+      if (rows.some((l) => trimmedLine(l) !== l || (rows.length > 1 && l === ''))) {
         this.out.warnings.add('Mermaid notes hold no blank lines and no spaces around a line; they were dropped.');
       }
-      const text = (rows.length > 1 ? rows.filter((l) => l.trim() !== '') : rows).map((l) => mermaidEscaped([l.trim()]));
+      const text = (rows.length > 1 ? rows.filter((l) => trimmedLine(l) !== '') : rows).map((l) => mermaidEscaped([trimmedLine(l)]));
       if (text.length === 1) this.lines.push(`  note right of ${this.id(beside)} : ${text[0]}`);
       else this.lines.push(`  note right of ${this.id(beside)}`, ...text.map((t) => `    ${lineOpening(t, ['end note'])}`), '  end note');
     }

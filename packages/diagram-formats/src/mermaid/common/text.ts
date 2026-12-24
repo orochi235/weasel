@@ -48,9 +48,9 @@ export function fieldName(label: string, other: RegExp, kind: string, warn: (mes
 }
 
 /** Text a kind that splits its lines on `:` and ends its text at `#` or `;` writes, as a gantt and a timeline do: on one
- *  line, with each of those spelled `#n;`, which {@link numberedText} reads back. */
+ *  line, with each of those and a no-break space, which the reader trims, spelled `#n;`, which {@link numberedText} reads back. */
 export const spelledLine = (text: string, kind: string, warn: (message: string) => void): string =>
-  oneLine(text, kind, warn).replace(/[#:;]/g, (c) => `#${c.codePointAt(0)};`);
+  oneLine(text, kind, warn).replace(/[#:;\u00a0]/g, (c) => `#${c.codePointAt(0)};`);
 
 /** Text {@link spelledLine} wrote, trimmed, its numbered references `#n;` read back as their characters. */
 export const numberedText = (s: string): string =>
