@@ -195,3 +195,10 @@ it('keeps an upload’s stride while another vertex array is set up over its buf
   gl.enableVertexAttribArray(1);
   expect(tracker.uploads()[0].stride).toBe(2);
 });
+
+it('reads an upload whose array came from another realm', () => {
+  const { gl, tracker } = streaming();
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  gl.bufferData(gl.ARRAY_BUFFER, structuredClone(new Float32Array([1, 2])), gl.STATIC_DRAW);
+  expect(tracker.uploads()).toEqual([{ stride: 2, data: new Float32Array([1, 2]) }]);
+});

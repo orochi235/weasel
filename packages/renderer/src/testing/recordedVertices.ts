@@ -1,9 +1,12 @@
 import type { GLCall } from './glRecorder';
+import { tagOf } from './recordedArg';
 import {
   enabledReaders, newLayout, readersOf, strideOf, type RecordedLayout, type RecordedStride,
 } from './recordedLayout';
 
 const ARRAY_BUFFER = 0x8892;
+
+const isFloats = (data: unknown): data is Float32Array => tagOf(data) === '[object Float32Array]';
 
 interface RecordedUpload {
   readonly buffer: object | null;
@@ -125,7 +128,7 @@ export function recordVertexState() {
         case 'bufferSubData': {
           if (args[0] !== ARRAY_BUFFER) break;
           const data = name === 'bufferData' ? args[1] : args[2];
-          if (!(data instanceof Float32Array)) break;
+          if (!isFloats(data)) break;
           const offset = Number(args[3] ?? 0);
           const length = Number(args[4] ?? 0) || data.length - offset;
           const source = buffer ? uploadStride(buffer) : undefined;
