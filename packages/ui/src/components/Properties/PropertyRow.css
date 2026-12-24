@@ -270,6 +270,11 @@
   min-width: 0;
 }
 
+/* A picked unit shows whole; the number beside it gives up the width. */
+.fieldUnitGroup > .unitPicker {
+  flex: none;
+}
+
 /* A unit given as a `<sup>` node leans on the browser's native super
    positioning in a readout. Just dim them to match — do NOT set
    line-height: 0, that would re-collapse the glyph onto the baseline. A flex

@@ -13,6 +13,7 @@ export function QuantityControl({ kind: _kind, unit, units, onUnitChange, ...num
     <span className={s.fieldUnitGroup}>
       <NumberInput {...number} kind="number" />
       <Select<string>
+        className={s.unitPicker}
         width="fit"
         aria-label={name === undefined ? 'Unit' : `${name} unit`}
         placeholder="—"

@@ -22,3 +22,33 @@ export const HeldInItsUnit: StoryObj<typeof PropertyField> = {
     );
   },
 };
+
+const WIDTHS = [110, 160, 220, 320];
+
+/** In a property row, the unit shows whole at every width: the number narrows, then the pair takes a line under the label. */
+export const InRows: StoryObj<typeof PropertyField> = {
+  render: function InRowsStory() {
+    const [value, setValue] = useState<Quantity>({ value: 12, unit: 'mm' });
+    return (
+      <div style={{ display: 'grid', gap: 16 }}>
+        {WIDTHS.map((width) => (
+          <div key={width} style={{ width, outline: '1px dashed var(--wzl-border)' }}>
+            {(['inline', 'stacked'] as const).map((layout) => (
+              <PropertyField
+                key={layout}
+                layout={layout}
+                kind="quantity"
+                label="Margin"
+                value={value.value}
+                unit={value.unit}
+                units={['mm', 'cm', 'm', 'km']}
+                onChange={(next) => setValue({ ...value, value: next })}
+                onUnitChange={(unit) => setValue({ ...value, unit })}
+              />
+            ))}
+          </div>
+        ))}
+      </div>
+    );
+  },
+};
