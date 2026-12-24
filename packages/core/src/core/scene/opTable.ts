@@ -85,7 +85,7 @@ export function createOpTable(env: OpTableEnv): OpTable {
     } else {
       token = handlers.get(kind)?.coalesceKey?.(payload);
     }
-    return token === undefined ? undefined : `${kind}:${token}`;
+    return token === undefined ? undefined : JSON.stringify([kind, token]);
   }
 
   function run(memory: OpMemory, forward: boolean): 'noop' | undefined {
