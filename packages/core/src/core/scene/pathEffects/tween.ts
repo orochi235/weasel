@@ -13,7 +13,9 @@ import type { DerivedPart } from '../derivedParts';
 import type { EffectSource, PathEffectOptions } from './source';
 
 /** Steps between two shapes. Its sources are `[from, to]`, or
- *  `[from, to, spine]` to lay the steps along a third path. */
+ *  `[from, to, spine]` to lay the steps along a third path. A source painted
+ *  in several parts, such as another tween, is tweened as its joined outline
+ *  in its node's own paint: two such sources have no pairing of their parts. */
 export interface TweenEffect extends TweenPathsOptions, PathEffectOptions {
   kind: 'tween';
   /** How many shapes stand between the two sources, spacing by count. */

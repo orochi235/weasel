@@ -7795,3 +7795,9 @@ Calls the lanes made without a ruling:
   names its composition. Documenting the hole was the alternative. `loadScene`, `<SceneCanvas>`'s `composition`, and
   `specsFromSerialized` still take it as optional for every pose, since a pose the default cannot fold is refused there
   when a save loads (core.core.scene.tree D14).
+- 2026-12-24 (the ruling's direction): an effect that paints in its source's paint (roughen, zigzag, pucker and bloat,
+  bend along, repeat along, and text along's whole-shape item) runs over each painted part of a source drawn in
+  several, such as a tween, each output keeping its part's paint, and every part in the frame of the whole source, so
+  they deform as one shape. A tween over a source in several parts tweens its joined outline in the node's own paint,
+  since two such sources have no defined pairing of parts. Roughening the joined outline in one paint was the
+  alternative (core.core.scene.pathEffects D10).

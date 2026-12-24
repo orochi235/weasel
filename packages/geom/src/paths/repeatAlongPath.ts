@@ -36,6 +36,9 @@ export interface RepeatAlongPathOptions {
   orient?: boolean;
   /** Curve flattening tolerance for measuring the path. Default 0.5. */
   flattenTolerance?: number;
+  /** The box each copy is centered and sized by, so several shapes repeated
+   *  with one box move as one. Default the shape's own bounds. */
+  frame?: { x: number; y: number; width: number; height: number };
 }
 
 /** Where one copy sits. */
@@ -111,7 +114,7 @@ function uncapped(L: number, closed: boolean, size: number, opts: RepeatAlongPat
  * along it.
  */
 export function repeatAlongPath(shape: Path, path: Path, opts: RepeatAlongPathOptions = {}): Path[] {
-  const box = boundsOfPath(shape);
+  const box = opts.frame ?? boundsOfPath(shape);
   const cx = box.x + box.width / 2;
   const cy = box.y + box.height / 2;
   const orient = opts.orient ?? true;
