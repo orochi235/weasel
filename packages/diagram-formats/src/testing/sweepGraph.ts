@@ -31,7 +31,8 @@ export interface GraphFit {
 const [, B, C] = samplePage().data.nodes;
 /** `n` with no place or size, which a format that holds neither would warn of. */
 const unplaced = ({ at: _at, width: _width, height: _height, ...n }: DataNode): DataNode => n;
-/** A container's theme style is dashed already, so an empty dash is one of its own. */
+/** An empty dash is neither a change nor the same as none here: a writer of a container's own colors alone drops it as
+ *  unset, and one that writes the theme's dash or keeps the value as given writes it. A format says which in its fit. */
 const REGION_COLOR_SAMPLES: Samples<Partial<NodeStyle>> = { ...NODE_COLOR_SAMPLES, dash: { changes: NODE_COLOR_SAMPLES.dash.changes } };
 
 /** Every fault of `coverage` against `write`, each naming its table and field. */
