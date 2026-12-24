@@ -1534,7 +1534,7 @@ const DEMO_META: DemoMeta[] = [
     id: 'tool-reflection',
     title: 'Tool reflection',
     package: 'routing',
-    description: 'Two routing-reflection consumers reading the bindings of the canvas\'s own tools, handed over by `onToolsCreated`: select and lasso from the `pick` preset, and hand from `defaultTools`. `buildRouteRegistry` (left) flattens every binding (its phase, gesture, target, modifiers, and the action it fires) into one table, the tools' and those registered actions declare themselves, such as Undo's shortcut. `findScopedConflicts` (middle) walks the same set for the overlaps dispatch can reach and lists any it finds. The canvas (right) runs those tools.',
+    description: 'Two routing-reflection consumers reading the bindings of the canvas\'s own tools, handed over by `onToolsCreated`: select and lasso from the `pick` preset, and hand from `defaultTools`. `buildRouteRegistry` (left) flattens every binding (its phase, gesture, target, modifiers, and the action it fires) into one table, the tools\' and those registered actions declare themselves, such as Undo\'s shortcut. `findScopedConflicts` (middle) walks the same set for the overlaps dispatch can reach and lists any it finds. The canvas (right) runs those tools.',
     hint: 'Read the registry and conflict columns; click / drag rects to exercise the underlying tools.',
     load: () => import('./demos/ToolReflectionDemo').then((m) => m.ToolReflectionDemo),
     path: 'apps/site/demos/ToolReflectionDemo.tsx',
