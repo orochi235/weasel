@@ -199,7 +199,10 @@ export const Copyable: Story = {
           defaultExpandedIds={['src', 'components']}
           selectionMode="multiple"
           onMove={(ids, target) => setNodes((n) => applyMove(n, ids, target))}
-          onCopy={(ids, target) => setNodes((n) => applyCopy(n, ids, target, `copy${++made.current}`))}
+          onCopy={(ids, target) => {
+            const stamp = `copy${++made.current}`;
+            setNodes((n) => applyCopy(n, ids, target, stamp));
+          }}
         />
       </div>
     );
@@ -224,7 +227,10 @@ export const DropFromOutside: Story = {
         onMove: (ev) => setAt(pointOf(ev)),
         onEnd: (ev) => {
           const target = drop.current?.targetAt(pointOf(ev));
-          if (target) setNodes((n) => insertAt(n, [{ id: `new${++made.current}`, label }], target));
+          if (target) {
+            const added = { id: `new${++made.current}`, label };
+            setNodes((n) => insertAt(n, [added], target));
+          }
           setAt(null);
         },
         onCancel: () => setAt(null),
