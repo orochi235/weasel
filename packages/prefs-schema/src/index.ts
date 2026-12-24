@@ -11,7 +11,6 @@ export {
   isPrefLeaf,
   isPrefSection,
   nestPrefValues,
-  prefDisplayBounds,
   prefHoldsValue,
   prefLeafAt,
   prefLeaves,
@@ -79,6 +78,7 @@ export {
   type PrefWeights,
 } from './scope';
 export { prefOverridesOf, prefScopedDefault, prefScopesOf, type PrefScopeSpec } from './scopeSpec';
+export { prefDisplayBounds } from './displayBounds';
 export { pref, type PrefBuiltLeaf, type PrefLeafRest, type PrefPinnedRest, type PrefPlainRest } from './build';
 export { prefSchemaHolding } from './holding';
 export { prefChildrenOf, prefLeafLacks, prefVariantsOf } from './lacks';

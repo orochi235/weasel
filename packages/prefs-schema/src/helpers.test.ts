@@ -5,7 +5,6 @@ import {
   filterPrefSubtree,
   flattenPrefValues,
   nestPrefValues,
-  prefDisplayBounds,
   prefLeafAt,
   prefLeaves,
   prefSectionLeaves,
@@ -13,6 +12,7 @@ import {
   VERSION_RECORD,
   visiblePrefSubtree,
 } from './helpers';
+import { prefDisplayBounds } from './displayBounds';
 import type { PrefGroup } from './groups';
 import type { PrefLeaf, PrefNumber } from './schema';
 import { prefUnit, type PrefNumberUnit } from './unit';
