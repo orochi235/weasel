@@ -67,6 +67,16 @@ function sectionsIn(root: HTMLElement): Map<string, HTMLElement> {
   return found;
 }
 
+/** Where each of `root`'s sections in `ids` stands, in that order. */
+function offsetsIn(root: HTMLElement, ids: readonly string[]): SectionOffset[] {
+  const rootTop = root.getBoundingClientRect().top;
+  const sections = sectionsIn(root);
+  return ids.flatMap((id) => {
+    const el = sections.get(id);
+    return el ? [{ id, top: el.getBoundingClientRect().top - rootTop }] : [];
+  });
+}
+
 /** Calls `measure` when `root` or one of its sections in `ids` resizes. Returns the stop. */
 function watchSizes(root: HTMLElement, ids: readonly string[], measure: () => void): () => void {
   if (typeof ResizeObserver === 'undefined') return () => {};
@@ -163,13 +173,7 @@ export function useScrollSpy(options: UseScrollSpyOptions): ScrollSpy {
       setActive(heldRef.current);
       return;
     }
-    const rootTop = root.getBoundingClientRect().top;
-    const offsets: SectionOffset[] = [];
-    const sections = sectionsIn(root);
-    for (const id of ids) {
-      const el = sections.get(id);
-      if (el) offsets.push({ id, top: el.getBoundingClientRect().top - rootTop });
-    }
+    const offsets = offsetsIn(root, ids);
     const end = heightAtEnd(root);
     const picked = pickedRef.current;
     const keep = picked !== null && end !== undefined && offsets.some((o) => o.id === picked && o.top < end);
