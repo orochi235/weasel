@@ -213,9 +213,6 @@
     },
     "@ts-morph/common": {
       "minimatch": "^11.0.16"
-    },
-    "typedoc": {
-      "minimatch": "^11.0.16"
     }
   }
 }
