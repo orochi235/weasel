@@ -92,7 +92,7 @@ function HeldLayerList(props: LayerListProps) {
         expandedIds={branches.filter((id) => !collapsed.has(id))}
         onExpandedChange={onExpandedChange}
         pressFolds={false}
-        selectionMode={onSelectionChange ? 'multiple' : 'none'}
+        selectionMode={onSelectionChange && props.selectedIds !== undefined ? 'multiple' : 'none'}
         selectedIds={props.selectedIds ?? []}
         onSelectionChange={(ids) => onSelectionChange?.([...ids])}
         onRowKeyDown={onRowKeyDown}

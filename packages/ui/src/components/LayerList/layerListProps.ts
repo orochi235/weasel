@@ -54,7 +54,7 @@ export interface LayerListProps extends HoldProps {
   /** Refuse a move, by drag or by keyboard. A move across a fixed row, into a
    *  locked one, or into its own rows is refused regardless. */
   canMove?: (move: LayerMove) => boolean;
-  /** Giving both makes rows selectable: a click selects one, Cmd/Ctrl-click adds
+  /** Giving both makes rows selectable (one alone does not; an empty `selectedIds` counts): a click selects one, Cmd/Ctrl-click adds
    *  or removes one, shift-click selects every row from the last click to this
    *  one, and dragging a selected row drags the whole selection. */
   selectedIds?: readonly string[];
