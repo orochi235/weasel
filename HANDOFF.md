@@ -49,7 +49,7 @@ leaves them alone). Open no guided rounds on guide chapters before then. Its tes
 
 ### 3. Open
 
-- **teitou's `fseventsd` needs restarting, by Mike** (`sudo launchctl kickstart -k system/com.apple.fseventsd`, or a reboot): 36 GB and a full core after 58
+- **teitou needs a reboot, by Mike, for its `fseventsd`** (SIP refuses `launchctl kickstart -k` on it): 36 GB and a full core after 58
   days, file events 2.4 to 3.8 s late and 3 of 10 lost. icons-plugin's `watch.build` and `plugin.build` tests fail there and pass on msb-uai. Until
   then run batches with `-- --node msb-uai`.
 - keiei takes weasel jobs again, though `docs/fleet.md` says it refuses them. Decide which is right and fix the other.
