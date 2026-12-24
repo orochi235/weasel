@@ -1,8 +1,8 @@
 import { CSS_LENGTH_UNITS, unit } from '@weasel-js/quantity';
 import { UnitField } from '@weasel-js/ui/components/NumberField';
 
-/** How the spacing shows, `20px`, and how typed text reads: a number of pixels, or a length in any CSS unit typed
- *  with its unit, `0.25in` or `5mm`, converted to pixels by how many pixels each unit holds. A world unit is a
+/** How the spacing shows, `20px`, and how typed text reads: a number of pixels, or a length in one of CSS's
+ *  absolute units typed with its unit, `0.25in` or `5mm`, converted to pixels by how many pixels each unit holds. A world unit is a
  *  pixel at 100%, so the pixels are world units. */
 const SPACING_DISPLAY = unit('px', { places: 1, accepts: CSS_LENGTH_UNITS });
 

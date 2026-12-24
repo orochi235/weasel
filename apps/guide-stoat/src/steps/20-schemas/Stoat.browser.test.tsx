@@ -1,6 +1,7 @@
 import '@weasel-js/theme/tokens.css';
 import { cleanup, fireEvent, render, within, type RenderResult } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
+import { page } from 'vitest/browser';
 import { pixelAt } from '@weasel-js/core/testing/canvasPixels';
 import { Stoat } from './Stoat';
 
@@ -54,6 +55,8 @@ function controls(view: RenderResult) {
 
 /** Stoat at 100%, where a world unit is a CSS pixel, with its preferences back at their defaults. */
 async function atHome() {
+  // Wide enough for the canvas at its full 560 by 320 beside the sidebar, so its CSS pixels are the points below.
+  await page.viewport(1280, 800);
   const view = render(<Stoat />);
   const ui = controls(view);
   fireEvent.click(ui.button('Reset preferences'));
@@ -62,7 +65,7 @@ async function atHome() {
   return { view, ...ui };
 }
 
-it('reads a spacing typed in any CSS length into the document as one "Grid" entry, and snaps to it', async () => {
+it('reads a spacing typed in an absolute CSS length into the document as one "Grid" entry, and snaps to it', async () => {
   const { view, drag, color, entries } = await atHome();
   const field = view.getByRole('spinbutton', { name: 'Grid' }) as HTMLInputElement;
   expect(field.value).toBe('20px');
