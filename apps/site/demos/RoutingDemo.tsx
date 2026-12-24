@@ -274,10 +274,18 @@ export function RoutingDemo() {
     actions: makeActions(() => boardRef.current, commit),
   }));
 
+  const svgRef = useRef<SVGSVGElement>(null);
+  // Surface units, the svg's own, so a pan follows the pointer however the page scales the svg.
+  const toLocal = (clientX: number, clientY: number) => {
+    const at = svgRef.current && clientToCanvas(svgRef.current, clientX, clientY);
+    return at ? { x: at[0], y: at[1] } : null;
+  };
+
   const context = (modifiers: ModifierState): DispatcherContext => {
     const f = flagsRef.current;
     return {
       actions: { list: () => actions },
+      toLocal,
       depRegistry: NO_DEPS,
       activeToolId: f.hand ? HAND.id : null,
       hotkeyStack: f.space ? [HAND.id] : [],
@@ -386,6 +394,7 @@ export function RoutingDemo() {
       </div>
 
       <svg
+        ref={svgRef}
         className={s.stage}
         width={W}
         height={H}
