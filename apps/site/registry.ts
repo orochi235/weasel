@@ -1372,7 +1372,7 @@ const DEMO_META: DemoMeta[] = [
     id: 'svg',
     title: 'SVG round trip',
     package: 'svg',
-    description: "Editable SVG source on the left. `parseSvg` reads it, `svgNodesToKitDrafts` turns it into ordinary scene nodes, and the kit's built-in path and image painters, with text-tools' text painter, draw them on the canvas. The select tool moves and resizes those nodes, and the text below is `serializeSvg` over whatever the scene holds now, so every edit shows up as changed coordinates in the output. `serializeSvg` is synchronous, so the export first awaits `warmSvg`, which loads a paint kind kept out of the bundle until used, like the mesh preset's. Warnings from both directions are listed instead of thrown.",
+    description: "Editable SVG source on the left. `parseSvg` reads it, `svgNodesToKitDrafts` turns it into drafts that `addSvgDrafts` adds to an ordinary scene, locks included, and the kit's built-in path and image painters, with text-tools' text painter, draw them on the canvas, framed to the source's viewBox. The select tool moves and resizes those nodes, and the text below is `serializeSvg` over `documentSvgNodes` of whatever the scene holds now, in the same viewBox and size, so every edit shows up as changed coordinates in the output. `serializeSvg` is synchronous, so the export first awaits `warmSvg`, which loads a paint kind kept out of the bundle until used, like the mesh preset's. Warnings from both directions are listed instead of thrown.",
     hint: 'Pick a preset or edit the source, then drag or resize shapes on the canvas and watch the exported SVG below change.',
     load: () => import('./demos/SvgDemo').then((m) => m.SvgDemo),
     path: 'apps/site/demos/SvgDemo.tsx',
