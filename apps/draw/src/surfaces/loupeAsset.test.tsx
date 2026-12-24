@@ -222,4 +222,16 @@ describe('the loupe asset', () => {
 
     expect(screen.getByRole('menuitem', { name: /^Color\s*#336699$/ })).toHaveAttribute('aria-disabled', 'true');
   });
+
+  it('shows the first sample, and enables Copy, in a menu opened before it arrived', () => {
+    renderWithIcons(<App />);
+    click(loupeBar().getByRole('switch', { name: 'Loupe' }));
+    act(() => { drawPrefs().set('ui.surfaces', { ...drawPrefs().get('ui.surfaces'), loupe: { surface: 'menu' } }); });
+    click(strip().getByRole('button', { name: 'Loupe' }));
+    expect(screen.getByRole('menuitem', { name: 'Copy' })).toHaveAttribute('aria-disabled', 'true');
+
+    act(() => { lens.events!.onColorChange('#336699'); });
+    expect(screen.getByRole('menuitem', { name: /^Color\s*#336699$/ })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Copy' })).not.toHaveAttribute('aria-disabled', 'true');
+  });
 });

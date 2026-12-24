@@ -10,7 +10,7 @@ import f from '../Field/Field.module.css';
 import { DockBarContext } from '../ToolbarDock/dockContext';
 import { useBarLead } from './barLeadHandle';
 import { useMenuLeast } from './useMenuLeast';
-import { useMenuWrites, useRedrawOnWrite } from './useRedrawOnWrite';
+import { useMenuWrites, useRedrawOnChange } from './useRedrawOnChange';
 import { useRun } from '../Run';
 import { PopFace, popAttrs } from './popFace';
 import { useControlAccess, useDisabled } from '../Disabled';
@@ -37,7 +37,7 @@ export interface BarMenuProps extends Omit<BarMenuSources, 'valuesChanged'> {
   /** The button's tooltip. */
   description?: string;
   /** The menu, as a schema `resolveSchemaMenu` walks: resolved each time it opens, so it shows what holds then, and
-   *  again when another schema is given while it is open. */
+   *  again while it is open whenever another schema or other `values` are given or the registered actions change. */
   schema: PrefGroup;
   /** Open, as from a pointer, once on mount, leaving focus where it is; a menu with no rows waits for its first. */
   defaultOpen?: boolean;
@@ -79,7 +79,7 @@ export function BarMenu({ label, icon, description, schema, values, onChange, ov
     trigger.redraw(rows);
   });
   useLayoutEffect(() => redrawn.current(), [schema, over, redrawn]);
-  useRedrawOnWrite(writes, values, () => { if (trigger.open) trigger.redraw(resolve()); });
+  useRedrawOnChange(writes, values, () => { if (trigger.open) trigger.redraw(resolve()); });
   const showQuiet = useLatest(() => trigger.show(resolve(), 'pointer', true, side));
 
   // Disabled while open, it closes, as a held BarPopover does: its rows would otherwise stay live.
