@@ -15,6 +15,7 @@ function fakeRegistry(name: string, log: string[]): ActionsRegistry {
         get active() { return active; },
         update: () => { log.push(`${name}:update`); },
         end: (reason) => { active = false; log.push(`${name}:${reason}`); },
+        onEnded: () => {},
       };
       log.push(`${name}:begin ${id}`);
       return ctrl;

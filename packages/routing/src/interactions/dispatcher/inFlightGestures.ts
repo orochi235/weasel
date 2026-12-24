@@ -56,6 +56,8 @@ export interface OpenedBy {
   started?(): boolean;
   /** For an action held by its drag threshold: whether a move to a client point would start it. */
   crossedBy?(at: Point2 | undefined): boolean;
+  /** Told once the gesture has left flight, before its handle's `onEnd`. */
+  left?(): void;
   /** The gesture's own record, in its slot before the handle is subscribed to. */
   record?: GestureRecord;
 }
@@ -79,12 +81,18 @@ export function createInFlightGestures(changed: () => void = () => {}): InFlight
     try { off?.(); }
     catch (err) { console.error(`weasel dispatcher: gesture "${gestureId}" threw on unsubscribe`, err); }
   };
-  /** Empty `gestureId`'s slot, returning its unsubscribe for the caller to run once nothing is half-taken. */
-  const detach = (gestureId: string): (() => void) | undefined => {
-    const off = slots.get(gestureId)?.off;
+  /** Empty `gestureId`'s slot, returning it for the caller to {@link settle} once nothing is half-taken. */
+  const detach = (gestureId: string): Slot | undefined => {
+    const slot = slots.get(gestureId);
     handles.delete(gestureId);
     slots.delete(gestureId);
-    return off;
+    return slot;
+  };
+  /** Unsubscribe from a handle out of flight, and tell what opened it. */
+  const settle = (gestureId: string, slot: Slot | undefined): void => {
+    unsubscribe(gestureId, slot?.off);
+    try { slot?.by.left?.(); }
+    catch (err) { console.error(`weasel dispatcher: a listener for the end of gesture "${gestureId}" threw`, err); }
   };
 
   return {
@@ -118,14 +126,14 @@ export function createInFlightGestures(changed: () => void = () => {}): InFlight
     crossedBy: (gestureId, at) => slots.get(gestureId)?.by.crossedBy?.(at) === true,
     take(gestureId) {
       const handle = handles.get(gestureId);
-      unsubscribe(gestureId, detach(gestureId));
+      settle(gestureId, detach(gestureId));
       return handle;
     },
     takeAll(keep) {
       const all = keep ? [...handles].filter(([id]) => !keep(id)) : [...handles];
       // Every one out of flight before any unsubscribe runs, so one that takes gestures again finds none of these.
-      const offs = all.map(([gestureId]) => detach(gestureId));
-      all.forEach(([gestureId], i) => { unsubscribe(gestureId, offs[i]); });
+      const slotsLeft = all.map(([gestureId]) => detach(gestureId));
+      all.forEach(([gestureId], i) => { settle(gestureId, slotsLeft[i]); });
       return all;
     },
     engagedOwners() {

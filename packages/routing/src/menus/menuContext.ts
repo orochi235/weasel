@@ -13,13 +13,13 @@ import type { MenuAccess } from './compoundRows';
 export interface MenuSources {
   actions(): readonly Action[];
   depsFor(action: Action): ActionDeps | undefined;
-  /** Whether `action`'s `eligible` rule lets it run now, in the view `viewId` where the row's params name one. A row it
+  /** Whether `action`'s `eligible` rule lets it run now, in the view `viewId` where the row's params or the action's tunings name one. A row it
    *  refuses is disabled. Absent, every action may. */
   eligible?(action: Action, viewId?: string | null): boolean;
   trigger(id: string, params?: Record<string, unknown>): boolean;
   /** Opens an ongoing action as the registry's `begin` does, which `trigger` never runs: a change in such an action's
    *  settings submenu opens it here and commits at once. Absent, that change goes to `trigger`. */
-  begin?(id: string, params?: Record<string, unknown>): UiOngoingControl | null;
+  begin?(id: string, params?: Record<string, unknown>): Pick<UiOngoingControl, 'end'> | null;
   /** The value at a leaf's dotted path. Booleans, enums, and numbers are left
    *  out of a menu without both this and `onChange`; colors, strings, objects,
    *  lists, maps, unions, fields and paints without this; and `showIf`/`enableIf`

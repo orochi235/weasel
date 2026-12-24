@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useSyncExternalStore } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useReducer, useRef, useSyncExternalStore } from 'react';
 import { deepEqual } from '@weasel-js/registry';
 import { useLatest } from '@weasel-js/react';
 import { actionSettingsParams, createActionDeps, dynamicActionId, readActionSettings, type ActionItem } from '@weasel-js/routing';
@@ -53,6 +53,13 @@ export function useActionSettings(item: ActionItem | undefined): ActionSettingsF
   }, [depReg, freshRef]);
   useSyncExternalStore(subscribe, () => version.current, () => version.current);
   const read = fresh();
+  // A dep the commit of this render published reached no listener, since its source only changed what it answers.
+  const [, recheck] = useReducer((n: number) => n + 1, 0);
+  useLayoutEffect(() => {
+    const now = fresh();
+    // Two reads in a row that differ hold a value deepEqual cannot match, and would draw again without end.
+    if (now !== read && fresh() === now) recheck();
+  });
   const state = useMemo(
     () => (read === null ? null : { values: read.values, mixed: new Set(read.mixed ?? []) }),
     [read],

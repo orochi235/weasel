@@ -267,6 +267,8 @@
   max-height: inherit;
   display: flex;
   flex-direction: column;
+  /* A long URL or identifier, in the title or the body, wraps rather than widening past the panel. */
+  overflow-wrap: anywhere;
 }
 
 .header {
@@ -279,9 +281,7 @@
 .title {
   margin: 0;
   flex: 1;
-  /* A long URL or identifier wraps rather than pushing the close button past the edge. */
   min-inline-size: 0;
-  overflow-wrap: anywhere;
   font-family: var(--_s-title-font);
   font-size: var(--_s-title-size);
   font-weight: var(--_s-title-weight);
@@ -299,6 +299,7 @@
 
 .footer {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--wzl-space-4);
   padding: 0 var(--wzl-space-6) var(--wzl-space-5);

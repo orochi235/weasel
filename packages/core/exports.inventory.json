@@ -725,6 +725,7 @@
     "OffsetPathOptions": "type",
     "OklchDeg": "type",
     "OngoingAction": "type",
+    "OngoingActionOptions": "type",
     "OngoingHandle": "type",
     "OngoingInvoker": "type",
     "OngoingOverlay": "type",

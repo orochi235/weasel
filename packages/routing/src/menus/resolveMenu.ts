@@ -7,10 +7,10 @@ import {
   type PrefField, type PrefGroupAs, type PrefLeaf, type PrefList, type PrefMap, type PrefNumber, type PrefObject,
   type PrefPaint, type PrefSection, type PrefString, type PrefUnion,
 } from '@weasel-js/prefs-schema';
-import type { ImmediateParams } from '../interactions/dispatcher/inputFacts';
 import { actionItems, type ActionItem } from '../interactions/actions/actionItems';
 import { actionItemShortcuts, type ActionShortcut } from '../interactions/actions/actionShortcuts';
-import { checkActive, checkEnabled, type ActionEnabledResult } from '../interactions/actions/actionEnabled';
+import { checkActive, type ActionEnabledResult } from '../interactions/actions/actionEnabled';
+import { eligibleViewFor, enabledFor } from '../interactions/actions/runGates';
 import { actionSettingsParams, readActionSettings } from '../interactions/actions/actionSettings';
 import { isDev } from '@weasel-js/registry';
 import { itemsNamed } from './itemsNamed';
@@ -53,10 +53,9 @@ function shownOf(it: ActionItem, own: ActionOwn) {
 function itemOf(ctx: Ctx, it: ActionItem, key: string, label: string, off: boolean, own: ActionOwn = {}): MenuEntry {
   const deps = ctx.src.depsFor(it.action);
   const params = { ...ctx.params, ...it.params, ...(ctx.at ? { world: ctx.at } : {}) };
-  const view = (params as ImmediateParams).viewId;
-  const { enabled, reason }: ActionEnabledResult = ctx.src.eligible?.(it.action, view) === false
+  const { enabled, reason }: ActionEnabledResult = ctx.src.eligible?.(it.action, eligibleViewFor(it.action, params)) === false
     ? { enabled: false }
-    : checkEnabled(it.action, deps, ctx.at, params, view);
+    : enabledFor(it.action, deps, params);
   const why = !off && reason !== undefined ? { disabledReason: reason } : {};
   if (it.action.settings) return settingsOf(ctx, it, params, key, label, off || !enabled, why, own);
   return {

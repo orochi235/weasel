@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { Popover, PopoverDialog } from '../Popover';
 import { useOverlayPortal } from '../../overlays/portalHost';
 import { ActionButton, type ActionButtonProps } from '../ActionButton/ActionButton';
-import { FormScope } from '../ActionButton/controlForm';
+import { FormScope, useControlForm } from '../ActionButton/controlForm';
 import { useDisabled } from '../Disabled';
 import { PrefsForm } from '../Prefs/PrefsForm';
 import type { ActionSettingsForm } from './useActionSettings';
@@ -24,13 +24,15 @@ export function ActionSettingsPopover({ settings, ...button }: ActionSettingsPop
   const trigger = useRef<HTMLSpanElement>(null);
   const [open, setOpen] = useState(false);
   const { anchor, provide, ready } = useOverlayPortal();
+  const form = useControlForm(button.form);
+  const across = form === 'row' || form === 'popover' || form === 'menu';
   const available = !useDisabled(button).disabled && button.missing === undefined;
   // The action going away closes the form for good, so its coming back does not reopen it unasked.
   if (open && !available) setOpen(false);
   const shown = open && available;
   return (
     <>
-      <span ref={trigger} className={s.trigger}>
+      <span ref={trigger} className={across ? `${s.trigger} ${s.across}` : s.trigger}>
         {anchor}
         <ActionButton {...button} popup={{ type: 'dialog', expanded: shown }} onPress={() => setOpen((was) => !was)} />
       </span>

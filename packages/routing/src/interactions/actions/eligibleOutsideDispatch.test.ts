@@ -124,4 +124,29 @@ describe("an action's eligible rule outside dispatch", () => {
       expect([disabled(minimap), disabled()]).toEqual([false, true]);
     });
   });
+
+  it("takes the view and the point an action's tuning supplies, for a menu row as for trigger", () => {
+    const deps = createDepRegistry();
+    deps.register('ruleCtx', () => () => ctxAllowing('scene.edit'));
+    const node = new ActionsNode(null, true, () => deps);
+    const reg = node.registry;
+    reg.register({
+      id: 'test.pin', label: 'Pin', eligible: { when: (ctx) => ctx.viewId === 'minimap' },
+      enabled: (_deps, at) => at?.x === 1 || ActionDisabledReason.NotApplicable,
+      invoker: { timing: 'immediate', run: () => {} },
+    });
+    const host = node.menuHost();
+    host.define({ id: 'm', menu: { name: '', children: { pin: pref.action('test.pin') } } });
+    const asked = () => {
+      host.open({ menu: 'm', client: { x: 0, y: 0 } });
+      const row = host.current()?.entries[0];
+      return { row: row?.kind === 'item' && !row.disabled, trigger: reg.trigger(dynamicActionId('test.pin')) };
+    };
+    const view = reg.tune('test.pin', { params: { viewId: 'minimap' } });
+    expect(asked()).toEqual({ row: false, trigger: false });
+    reg.tune('test.pin', { params: () => ({ world: { x: 1, y: 2 } }) });
+    expect(asked()).toEqual({ row: true, trigger: true });
+    view();
+    expect(asked()).toEqual({ row: false, trigger: false });
+  });
 });

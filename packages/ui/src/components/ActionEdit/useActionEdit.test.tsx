@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useEffect } from 'react';
-import { ActionsProvider, useActionsRegistry } from '@weasel-js/routing/react';
-import { createDispatcher, dynamicActionId, type Action, type ActionsRegistry } from '@weasel-js/routing';
+import { ActionsProvider, ActionsScope, useActionsRegistry } from '@weasel-js/routing/react';
+import { ActionDisabledReason, createDispatcher, dynamicActionId, type Action, type ActionsRegistry, type Dispatcher } from '@weasel-js/routing';
 import { InlineRange } from '../InlineRange';
 import { Slider } from '../Slider';
 import { useActionEdit, type ActionEdit } from './useActionEdit';
@@ -134,5 +134,87 @@ describe('useActionEdit', () => {
     fireEvent.pointerDown(range);
     fireEvent.input(range, { target: { value: '9' } });
     expect(range).toHaveValue('5');
+  });
+
+  describe('drives one run per edit of the control', () => {
+    /** Two controls of one action, in a registry of its own once isolated, with what the action's `enabled` answers. */
+    const pair = () => {
+      const runs: Runs = { start: [], move: [], end: [] };
+      const gate = { open: true };
+      const edits: Record<string, ActionEdit<number>> = {};
+      let dispatcher!: Dispatcher;
+      function Register() {
+        const reg = useActionsRegistry() as ActionsRegistry;
+        useEffect(() => {
+          const off = reg.register({ ...recording(runs), enabled: () => gate.open || ActionDisabledReason.NotApplicable });
+          dispatcher = createDispatcher({ getAction: (id) => reg.list().find((a) => a.id === id) });
+          reg.setDispatcher(dispatcher);
+          return off;
+        }, [reg]);
+        return null;
+      }
+      function Control({ name }: { name: string }) {
+        const edit = useActionEdit(dynamicActionId('width'), (width: number) => ({ width }), 5);
+        useEffect(() => { edits[name] = edit; });
+        return <output aria-label={name}>{edit.shown}</output>;
+      }
+      const at = (own: boolean) => (
+        <ActionsProvider>
+          <Register />
+          <ActionsScope isolate={own}>
+            {own && <Register />}
+            <Control name="a" />
+            <Control name="b" />
+          </ActionsScope>
+        </ActionsProvider>
+      );
+      const { rerender } = render(at(false));
+      return {
+        runs, gate, edit: (name: string) => edits[name]!, shown: (name: string) => screen.getByLabelText(name).textContent,
+        isolate: () => rerender(at(true)), cancelAll: () => dispatcher.cancelAll('cancel'),
+      };
+    };
+
+    it('ends the edit unkept when another registry comes into scope, and ignores the rest of the drag', () => {
+      const t = pair();
+      act(() => t.edit('a').onInput(7));
+      t.isolate();
+      act(() => { t.edit('a').onInput(8); t.edit('a').onChange(8); });
+      expect(t.runs).toEqual({ start: [{ width: 7 }], move: [], end: ['cancel'] });
+      act(() => t.edit('a').onInput(9));
+      expect(t.runs.start).toHaveLength(2);
+    });
+
+    it('drops the rest of a drag whose run the dispatcher canceled, and shows the value again at once', () => {
+      const t = pair();
+      act(() => t.edit('a').onInput(7));
+      expect(t.shown('a')).toBe('7');
+      act(() => t.cancelAll());
+      expect(t.shown('a')).toBe('5');
+      act(() => { t.edit('a').onInput(8); t.edit('a').onChange(8); });
+      expect(t.runs).toEqual({ start: [{ width: 7 }], move: [], end: ['cancel'] });
+    });
+
+    it('drops the rest of a drag once another control has begun the same action', () => {
+      const t = pair();
+      act(() => t.edit('a').onInput(7));
+      act(() => t.edit('b').onInput(3));
+      expect([t.shown('a'), t.shown('b')]).toEqual(['5', '3']);
+      act(() => t.edit('a').onChange(8));
+      expect(t.runs).toEqual({ start: [{ width: 7 }, { width: 3 }], move: [], end: ['commit'] });
+      act(() => t.edit('b').onChange(3));
+      expect(t.runs.end).toEqual(['commit', 'commit']);
+    });
+
+    it('ignores a refused edit to its end, though the action could run by then', () => {
+      const t = pair();
+      t.gate.open = false;
+      act(() => t.edit('a').onInput(7));
+      t.gate.open = true;
+      act(() => { t.edit('a').onInput(8); t.edit('a').onChange(8); });
+      expect(t.runs.start).toEqual([]);
+      act(() => t.edit('a').onChange(9));
+      expect(t.runs).toMatchObject({ start: [{ width: 9 }], end: ['commit'] });
+    });
   });
 });
