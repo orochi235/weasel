@@ -7366,3 +7366,15 @@ Calls the lanes made without a ruling:
   read only from the options passed, so `pref.enum<T>(…, { encoding })` does not compile: drop the type argument.
   A builder refuses `clearable`, and drops it from a wider object handed in untyped; write the literal for a clearable
   leaf. Typing the leaf by a defaulted type argument was the alternative (`prefs-schema.conditions~b1` D20, D21, D27).
+## Audit scour fix 1319 (2026-12-23): editing's move action
+
+- 2026-12-23 (the fixer's call, scour fix 1319): a move behavior that writes a node's data without changing the
+  geometry in it leaves that geometry to follow the pose; one that changes the geometry has the last word on it. The
+  geometry is each top-level field the `geometryProjection` changes. Taking any `setData` as the geometry's was the
+  alternative, and left the path behind when only a label changed.
+- 2026-12-23 (the fixer's call, scour fix 1319): in one release each dragged root lands as it would dragged alone: by
+  its layout, the page rule, or reparent-on-drop. Letting the first of those to move any root claim the whole
+  selection was the alternative, and left a mark nested in a group behind when a page child beside it changed page.
+- 2026-12-23 (the fixer's call, scour fix 1319): a page child or pasteboard root whose dragged box lands on another page
+  than the pointer's is not reparented at the pointer, and a page or group is asked only about the roots that would land
+  in it, with what the release already sends it. A refusal counts only when some root would land there.

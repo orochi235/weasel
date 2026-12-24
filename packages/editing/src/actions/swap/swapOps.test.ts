@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { createScene, IDENTITY_POSE_COMPOSITION, RIGID_POSE_COMPOSITION, scenePoseFrame } from '@weasel-js/core/engine';
+import { createScene, IDENTITY_POSE_COMPOSITION, PATH_GEOMETRY_PROJECTION, RIGID_POSE_COMPOSITION, scenePoseFrame } from '@weasel-js/core/engine';
 import { expectSamePoseForTests as expectSamePose } from '@weasel-js/core/test-seams';
 import { PAGE_AForTests as PAGE_A, ON_PAGEForTests as ON_PAGE, pagedSceneForTests as pagedScene } from '@weasel-js/core/test-seams';
 import { defaultCommitAdapter, type NodeId, type RectPose } from '@weasel-js/core';
+import { boundsOfPath, rectPath, type Path } from '@weasel-js/geom';
 import { swapOps } from './swapOps';
 
 const box = (x: number, y: number, w = 10, h = 10): RectPose => ({ x, y, width: w, height: h });
@@ -81,5 +82,22 @@ describe('swapOps in a paged scene', () => {
     scene.applyBatch(ops!, 'Swap', defaultCommitAdapter(scene as never));
     expect(scene.get(ON_PAGE)!.parent).toBe(g);
     expect(scene.get(f)!.parent).toBe(PAGE_A);
+  });
+});
+
+describe('swapOps with geometry held in data', () => {
+  it('leaves each path where its node lands, in its new parent’s frame', () => {
+    const scene = createScene<{ path?: Path }, 'main', RectPose>({ systemLayers: [{ id: 'main' }], composition: RIGID_POSE_COMPOSITION });
+    const inBox = (x: number, y: number) => ({ path: rectPath(x, y, 10, 10) });
+    const g1 = scene.add({ kind: 'group', layer: 'main', data: {}, pose: box(100, 100, 100, 100) });
+    const g2 = scene.add({ kind: 'group', layer: 'main', data: {}, pose: box(300, 0, 100, 100) });
+    const a = scene.add({ kind: 'mark', layer: 'main', parent: g1, data: inBox(10, 10), pose: box(10, 10) });
+    const b = scene.add({ kind: 'mark', layer: 'main', parent: g2, data: inBox(40, 50), pose: box(40, 50) });
+    const ops = swapOps(scene as never, a, b, { geometryProjection: PATH_GEOMETRY_PROJECTION });
+    scene.applyBatch(ops!, 'Swap', defaultCommitAdapter(scene as never));
+    for (const [id, x, y] of [[a, 40, 50], [b, 10, 10]] as const) {
+      expect(scene.get(id)!.pose).toMatchObject({ x, y });
+      expect(boundsOfPath(scene.get(id)!.data.path!)).toMatchObject({ x, y });
+    }
   });
 });

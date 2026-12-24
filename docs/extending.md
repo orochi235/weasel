@@ -459,9 +459,10 @@ Order decides two things:
   left it, so the layout drop, which runs last, places the selection where a
   snap already put it.
 - **Who commits.** On release the first behavior to return ops owns the commit.
-  A binding's behavior that claims it preempts a swap drop, an armed swap preempts a layout drop, a layout drop
-  preempts a page drop, and a page drop preempts a reparent. `end.answered` tells a later behavior that this has
-  happened.
+  A binding's behavior that claims it preempts a swap drop, an armed swap preempts a layout drop, and a layout drop
+  a container takes preempts the rest. A layout release, a page drop, and a reparent share one plan: whichever of
+  them answers first lands every dragged root where it would go alone, so a page child crosses pages while a node
+  nested in a group is reparented under the pointer. `end.answered` tells a later behavior that this has happened.
 
 The ones the action adds are built from its deps for each drag, and are not
 exported: a layout is configured on its container, a page drop by the scene
