@@ -71,6 +71,9 @@ const STRAY_DANGER_COLORS = ['#ff5b5b', '#c43c3c', '#f04438', '#ffb3a8'];
 // passes collapse nested var() from the inside out.
 const VAR_CALL = /var\(\s*(--[\w-]+)\s*(?:,\s*([^()]*))?\)/g;
 
+/** `round()`'s last argument: the step it rounds to, which is no size. */
+const ROUND_STEP = /(round\([^()]*),[^(),]*\)/g;
+
 /**
  * Rewrites `var()` away so the raw-literal rules see only literals the author
  * actually wrote. A known token's fallback is vetted against the scale and
@@ -111,7 +114,9 @@ export function findOffenders(
     // The allowlist covers files that legitimately render literal scale values
     // to document them; a stray color is never legitimate, so it's checked everywhere.
     if (!allowlisted) {
-      const code = resolveVars(line, tokens, (match) => out.push({ file, line: i + 1, match }));
+      const code = resolveVars(line, tokens, (match) =>
+        out.push({ file, line: i + 1, match }),
+      ).replace(ROUND_STEP, '$1)');
       for (const { name, re } of RAW) {
         if (re.test(code)) out.push({ file, line: i + 1, match: `raw ${name}: ${raw.trim()}` });
       }
