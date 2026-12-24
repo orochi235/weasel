@@ -31,13 +31,13 @@
   padding: 0 var(--wzl-space-3);
 }
 
-/* A pressed action keeps its accent fill under the pointer. */
+/* A pressed action keeps its accent fill under the pointer, held down or not. */
 .action:hover:not([disabled], [aria-disabled='true'], [aria-pressed='true']),
 .action[aria-expanded='true']:not([aria-pressed='true']) {
   background: var(--wzl-border);
 }
 
-.action:active:not([disabled], [aria-disabled='true']) {
+.action:active:not([disabled], [aria-disabled='true'], [aria-pressed='true']) {
   background: color-mix(in srgb, var(--wzl-border) 70%, transparent);
 }
 
@@ -109,7 +109,7 @@
   position: relative;
 }
 
-.tool:hover:not([disabled], [aria-disabled='true']) {
+.tool:hover:not([disabled], [aria-disabled='true'], [aria-current='true']) {
   background: var(--wzl-surface-hover);
   color: var(--wzl-fg);
 }
