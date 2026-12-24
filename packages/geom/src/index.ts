@@ -83,7 +83,7 @@ export { boundsOfPaths } from './paths/boundsOfPaths';
 export { translatePath, fitPathToRect } from './paths/transform';
 export { transformPath, type TransformPathOptions } from './paths/transformPath';
 export { composePath, decomposePath } from './paths/compose';
-export { splitSubpaths } from './paths/splitSubpaths';
+export { splitSubpaths, splitSubpathsTracked } from './paths/splitSubpaths';
 export { hasOpenSubpath, splitByClosure } from './paths/splitByClosure';
 export { pathSignedArea, reversePath } from './paths/winding';
 export { pathFromD, tokenizePathData, type PathDataCommand } from './paths/pathFromD';

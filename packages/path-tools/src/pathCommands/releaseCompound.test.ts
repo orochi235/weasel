@@ -123,6 +123,28 @@ describe('releaseCompoundAction', () => {
     expect(b).toEqual([Number.NaN, 4, 5]);
   });
 
+  /** The compound path as `commands` over `points`, its widths numbering its anchors from 1. */
+  function numbered(commands: number[], points: number[]) {
+    const env = setup();
+    const id = asNodeId('compound');
+    const path = { ...pathFromD('M0 0 L1 1'), commands: Uint8Array.from(commands), coords: Float32Array.from(points) };
+    const vertexWidths = Array.from({ length: points.length / 2 }, (_, i) => i + 1);
+    env.scene.update(id, { data: { ...env.scene.get(id)!.data, path, stroke: { width: 1, vertexWidths } } });
+    const widths = () => env.release('compound').map((piece) =>
+      (env.scene.get(piece)!.data.stroke as { vertexWidths: number[] }).vertexWidths);
+    return { ...env, widths };
+  }
+
+  it('gives each piece its own widths after a close that opens nothing', () => {
+    const { widths } = numbered([PATH_Z, PATH_M, PATH_L, PATH_M, PATH_L], [0, 0, 10, 0, 20, 0, 30, 0]);
+    expect(widths()).toEqual([[1, 2], [3, 4]]);
+  });
+
+  it('gives each piece its own widths where the first subpath opens without a move', () => {
+    const { widths } = numbered([PATH_L, PATH_L, PATH_M, PATH_L], [10, 0, 10, 10, 20, 0, 30, 0]);
+    expect(widths()).toEqual([[Number.NaN, 1, 2], [3, 4]]);
+  });
+
   it("keeps the compound path's children, lifted out beside its pieces", () => {
     const { scene, g, release } = setup();
     const kid = scene.add({ kind: 'mark', layer: 'default', parent: asNodeId('compound'), pose: box(25), data: { path: square(25) } });
