@@ -21,7 +21,8 @@ describe('findOffenders', () => {
   });
 
   it('reads what round() rounds, not the step it rounds to', () => {
-    const rounded = (size: string) => findOffenders('a.less', `.x { font-size: round(${size}, 0.01px); }`);
+    const rounded = (size: string) =>
+      findOffenders('a.less', `.x { font-size: round(${size}, 0.01px); }`);
     expect(rounded('100% / var(--scale, 1)')).toEqual([]);
     expect(rounded('13px')).toHaveLength(1);
   });
