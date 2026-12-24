@@ -1,5 +1,5 @@
 ---
-'@weasel-js/core': minor
+'@weasel-js/core': patch
 ---
 
 `hasChildren` narrows a node's `children` to present but still readonly, so a write to a scene node's child list no longer typechecks
@@ -10,4 +10,4 @@ A write there skipped history and the render-order cache. This is breaking for c
 if (hasChildren(node)) node.children.reverse(); // no longer compiles
 ```
 
-<!-- entry: breaking fix -->
+<!-- entry: fix -->

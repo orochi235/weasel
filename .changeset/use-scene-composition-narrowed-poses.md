@@ -10,4 +10,4 @@ The default fold writes `x`, `y`, `rotation`, and `transform`, and drops a plain
 createScene<D, L, RectPose & { transform: PoseLinear }>({ systemLayers, composition: myComposition });
 ```
 
-<!-- entry: breaking fix api -->
+<!-- entry: fix api -->

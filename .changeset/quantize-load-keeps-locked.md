@@ -2,6 +2,6 @@
 '@weasel-js/core': patch
 ---
 
-Loading or constructing a scene with a quantize rule leaves a locked node where it was saved, whether its own flag, an ancestor, or its layer locks it
+Loading a scene with a quantize rule leaves a node locked by its flag, an ancestor, or its layer where it was saved
 
 <!-- entry: fix data -->
