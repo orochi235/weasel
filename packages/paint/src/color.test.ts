@@ -197,6 +197,13 @@ describe('parseColor', () => {
     expect(parseColor('rgb(+.5e2 1e1% 0 / 5e-1)')).toEqual([50 / 255, 0.1, 0, 0.5]);
   });
 
+  it('reads a number as CSS does: a decimal point needs a digit after it', () => {
+    for (const s of ['rgb(255. 0 0)', 'rgb(50.% 0% 0%)', 'hsl(120.deg 50% 50%)', 'rgb(1.e2 0 0)', 'rgb(0 0 0 / 1.)']) {
+      expect(() => parseColor(s), s).toThrow();
+    }
+    expect(parseColor('rgb(.5 +.5e2 0)')[1]).toBeCloseTo(50 / 255);
+  });
+
   it('caches results: identical input returns identical reference', () => {
     const a = parseColor('#abcdef');
     const b = parseColor('#abcdef');
