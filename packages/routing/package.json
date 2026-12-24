@@ -34,7 +34,9 @@
     "react": ">=18"
   },
   "peerDependenciesMeta": {
-    "react": { "optional": true }
+    "react": {
+      "optional": true
+    }
   },
   "dependencies": {
     "@weasel-js/cursor": "2.1.0",
@@ -44,6 +46,7 @@
     "@weasel-js/icons": "2.1.0",
     "@weasel-js/menu": "2.1.0",
     "@weasel-js/modes": "2.1.0",
+    "@weasel-js/prefs-kernel": "2.1.0",
     "@weasel-js/prefs-schema": "2.1.0",
     "@weasel-js/quantity": "2.1.0",
     "@weasel-js/react": "2.1.0",

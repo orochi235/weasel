@@ -161,7 +161,7 @@ repository README's package table, and the script's own list of sections. Don't 
 | `d3` | `other` | React, a browser | `animator`, `core` | [§8.9](../08-motion/09-data-joins.md) |
 | `diagram-elk` | `other` |  | `core`, `diagram`, `geom` | [§10.3](../10-other-spaces/03-diagrams.md) |
 | `diagram-formats` | `other` | React, a browser | `core`, `diagram`, `export`, `plot`, `svg` | [§9.8](../09-data-in-and-out/08-diagram-files.md) |
-| `editor` | `other` | React, a browser | `core`, `editing`, `font`, `guides`, `prefs`, `prefs-schema`, `text-tools`, `ui` | [§13.1](../13-app-frames/01-the-editor-frame.md) |
+| `editor` | `other` | React, a browser | `core`, `editing`, `font`, `guides`, `prefs`, `prefs-kernel`, `text-tools`, `ui` | [§13.1](../13-app-frames/01-the-editor-frame.md) |
 | `forge` | `other` | React, a browser | `core`, `labkit` | [§13.3](../13-app-frames/03-the-component-workshop.md) |
 | `headless` | `other` | WebGL2 |  | [§4.10](../04-drawing/10-rendering-off-screen.md) |
 | `icons-plugin` | `other` |  |  | [§11.4](../11-app-chrome/04-icons.md) |

@@ -45,6 +45,7 @@
     "test": "node ../../scripts/package-test.mjs"
   },
   "dependencies": {
+    "@weasel-js/prefs-kernel": "2.1.0",
     "@weasel-js/prefs-schema": "2.1.0",
     "@weasel-js/registry": "2.1.0"
   },
