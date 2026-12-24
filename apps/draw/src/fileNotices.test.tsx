@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createScene } from '@weasel-js/core';
 import { defaultToastQueue, ToastRegion } from '@weasel-js/ui/components/Toast';
 import type { WeaselDrawData, WeaselDrawLayer, WeaselDrawPose } from './drawDocument';
-import { reportSessionSave, reportSvgWarnings } from './fileNotices';
+import { reportFilenameSave, reportSessionSave, reportSvgWarnings } from './fileNotices';
 import { importSvgFile, openSvgFile } from './openSvg';
 import { saveSvgFile } from './saveSvg';
 import * as svg from '@weasel-js/svg';
@@ -14,6 +14,7 @@ vi.mock('@weasel-js/svg', async (actual) => ({ ...(await actual<typeof svg>()), 
 afterEach(() => {
   act(() => {
     reportSessionSave(true);
+    reportFilenameSave(true);
     defaultToastQueue.clear();
   });
   vi.restoreAllMocks();
@@ -111,5 +112,16 @@ describe('reportSessionSave', () => {
     expect(screen.getAllByText('This drawing is not being kept in the browser')).toHaveLength(1);
     act(() => reportSessionSave(true));
     expect(screen.queryByText('This drawing is not being kept in the browser')).toBeNull();
+  });
+});
+
+describe('reportFilenameSave', () => {
+  it("keeps its notice apart from the drawing's, so a scene save landing leaves it up", () => {
+    renderWithIcons(<ToastRegion />);
+    act(() => reportFilenameSave(false));
+    act(() => reportSessionSave(true));
+    expect(screen.getByText('The file name is not being kept in the browser')).toBeInTheDocument();
+    act(() => reportFilenameSave(true));
+    expect(screen.queryByText('The file name is not being kept in the browser')).toBeNull();
   });
 });
