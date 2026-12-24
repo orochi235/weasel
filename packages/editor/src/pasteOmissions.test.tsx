@@ -31,6 +31,12 @@ describe('describePasteOmissions', () => {
 });
 
 describe('reportPasteOmissions', () => {
+  it('shows nothing for a paste that left nothing out', () => {
+    renderWithIcons(<ToastRegion />);
+    act(() => reportPasteOmissions([]));
+    expect(screen.queryByText(/not pasted/)).toBeNull();
+  });
+
   it('shows one warning toast, replaced by the next paste', () => {
     renderWithIcons(<ToastRegion />);
     act(() => reportPasteOmissions([{ id: 'e', reason: 'dependency-not-copied', missing: ['a'] }]));

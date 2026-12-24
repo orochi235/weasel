@@ -86,7 +86,7 @@ The sheet is `ShortcutSheet` from `@weasel-js/ui`. It lists the tools a canvas p
 
 | Name | Meaning |
 |---|---|
-| `usePublishEditorTools(tools, toolSets?)` | Tells the shell above which tools its canvas holds (`ToolsApi | null`), grouped by `toolSets`. Does nothing outside a shell. The newest caller still mounted wins; unmounting withdraws only its own, so the sheet goes back to the one before. A new `toolSets` array updates the publication in place. |
+| `usePublishEditorTools(tools, toolSets?)` | Tells the shell above which tools its canvas holds (`ToolsApi | null`), grouped by `toolSets`. Does nothing outside a shell. The newest caller still mounted that has tools wins; unmounting withdraws only its own, so the sheet goes back to the one before. New `tools` or `toolSets` update the publication in place. |
 | `PublishEditorTools` | The same as an element (`{ tools, toolSets? }`), for a host holding its `ToolsApi` above the shell. |
 
 ## Command keys before any canvas is pressed
@@ -231,7 +231,7 @@ document, not a scene, owns its nodes.
 | `DOC_CLIPBOARD_ACTIONS` | `{ copy: 'clipboard.copy', paste: 'clipboard.paste' }`: the kit's own ids, so a menu naming them finds these. |
 | `DOC_CLIPBOARD_KEYS` | Mod+C and Mod+V, binding ids `clipboard.copy.key` and `clipboard.paste.key`. |
 | `describePasteOmissions(omitted)` | `{ title, description }` for the shapes a paste left out (`PasteOmission[]`): `N shapes were not pasted` and each reason once. |
-| `reportPasteOmissions(omitted)` | That as a warning toast under id `paste-omitted`, which the next one replaces. |
+| `reportPasteOmissions(omitted)` | That as a warning toast under id `paste-omitted`, which the next one replaces; nothing for an empty list. |
 
 Copy is enabled while the selection is not empty and `copy` returns at least one item; Paste while the clipboard
 holds something, landing at its `world` param when given. A canvas under `useDocClipboard` leaves out the
@@ -321,7 +321,7 @@ open, ids?)` registers Page Setup. Delete Page and Page Setup act on `params.pag
 |---|---|---|---|---|
 | `add` | `page.add` | `Add Page` (`addLabel`) | none | Always |
 | `remove` | `page.delete` | `Delete Page` | none | `pages.removable` of the target |
-| `setup` | `page.setup` | `Page Setup…` | none | A target page exists |
+| `setup` | `page.setup` | `Page Setup…` | none | The target page is in the document |
 | `next` | `page.next` | `Next Page` | Page Down (`page.next.key`) | Always |
 | `previous` | `page.previous` | `Previous Page` | Page Up (`page.previous.key`) | Always |
 | `tabMenu` | `page.tab` | | | The tab's context menu id. |
@@ -351,7 +351,7 @@ so they never change.
 |---|---|
 | `DEFAULT_PAPER` | `'letter'`. |
 | `Paper<K>`, `PaperKey` | `{ key, label, width, height }`; the union of `PAPERS`' keys. |
-| `papersFor(keys)` | The papers of `keys`, in that order: the list an app offers. Every lookup below takes such a list, `PAPERS` by default. |
+| `papersFor(keys)` | The papers of `keys`, in that order: the list an app offers. Every lookup below takes such a list, or none for `PAPERS`; a list of other keys has to be passed for its keys to type the answer. |
 | `isPaperKey(value, papers?)` | Whether `value` is one of their keys. |
 | `paperSize(key, orientation = 'portrait')` | The paper's size turned. |
 | `Orientation`, `orientationOf(size)`, `withOrientation(size, orientation)` | `'portrait' | 'landscape'`; landscape when wider than tall; `size` with its long side turned that way. |

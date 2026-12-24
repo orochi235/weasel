@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createIndexedDbAdapter, createMemoryAdapter, openRecords, type RecordCache } from '@weasel-js/storage';
+import { createIndexedDbAdapter, createMemoryAdapter, localStorageAdapter, openRecords, type RecordCache, type StorageAdapter } from '@weasel-js/storage';
 import { openSessionRecords } from './openSessionRecords';
 
 const SCENE_KEY = 'test:scene';
@@ -212,5 +212,135 @@ describe('openSessionRecords with part of a session left behind', () => {
     expect(await storage.get(HISTORY_KEY)).toEqual({ version: 1 });
     expect(await storage.get(DOC_KEY)).toEqual({ filename: 'kept.svg' });
     expect(localStorage.getItem(SCENE_KEY)).not.toBeNull();
+  });
+});
+
+describe('openSessionRecords clearing the fallback', () => {
+  const KEYS = { primaryKey: SCENE_KEY, dependentKeys: [HISTORY_KEY, DOC_KEY] };
+  const HISTORY = { version: 1 };
+  const DOC = { filename: 'mine.svg' };
+  const SESSION = { [SCENE_KEY]: scene('fallback', 2_000), [HISTORY_KEY]: HISTORY, [DOC_KEY]: DOC };
+
+  function seeded(entries: Record<string, unknown>) {
+    const backing = new Map(Object.entries(entries));
+    return { backing, adapter: createMemoryAdapter(backing) };
+  }
+
+  const denied = () => Promise.reject(new DOMException('denied', 'UnknownError'));
+
+  /** Make `method` of `adapter` reject for `key`, and answer how to stop. */
+  function refuse(adapter: StorageAdapter, method: 'get' | 'set', key: string): () => void {
+    const real = adapter[method].bind(adapter) as (key: string, value?: unknown) => Promise<unknown>;
+    adapter[method] = ((k: string, value?: unknown) => (k === key ? denied() : real(k, value))) as never;
+    return () => { adapter[method] = real as never; };
+  }
+
+  async function open(storage: StorageAdapter, fallback: StorageAdapter) {
+    await closeSession();
+    return (opened = await openSessionRecords({ storage, fallback, ...KEYS }));
+  }
+
+  it('leaves a session alone when the fallback is the storage itself', async () => {
+    seedLocalStorage(SESSION);
+    opened = await openSessionRecords({ storage: localStorageAdapter, ...KEYS });
+    expect(openedTag()).toBe('fallback');
+    expect(localKeys()).toEqual(Object.values(SESSION).map((v) => JSON.stringify(v)));
+  });
+
+  it('opens the storage and clears nothing when the fallback scene cannot be read', async () => {
+    const { backing, adapter } = seeded(SESSION);
+    refuse(adapter, 'get', SCENE_KEY);
+    expect(await open(createMemoryAdapter(), adapter)).toBeDefined();
+    expect(opened!.has(HISTORY_KEY)).toBe(false);
+    expect(Object.fromEntries(backing)).toEqual(SESSION);
+  });
+
+  it('leaves a newer session where it is while a dependent cannot be read, then moves all of it', async () => {
+    const { backing, adapter } = seeded(SESSION);
+    const storage = seeded({ [SCENE_KEY]: scene('older', 1_000) });
+    const allow = refuse(adapter, 'get', HISTORY_KEY);
+    expect(await open(storage.adapter, adapter)).toBeUndefined();
+    expect(Object.fromEntries(backing)).toEqual(SESSION);
+    expect([...storage.backing]).toEqual([[SCENE_KEY, scene('older', 1_000)]]);
+    allow();
+    await open(storage.adapter, adapter);
+    expect(Object.fromEntries(storage.backing)).toEqual(SESSION);
+    expect(backing.size).toBe(0);
+  });
+
+  it('opens the newer session in storage and clears nothing while a dependent of the older cannot be read', async () => {
+    const { backing, adapter } = seeded(SESSION);
+    refuse(adapter, 'get', HISTORY_KEY);
+    await open(seeded({ [SCENE_KEY]: scene('newer', 3_000) }).adapter, adapter);
+    expect(openedTag()).toBe('newer');
+    expect(Object.fromEntries(backing)).toEqual(SESSION);
+  });
+
+  it('keeps the whole session in the fallback when a dependent does not land, and finishes the move on the next open', async () => {
+    const { backing, adapter } = seeded(SESSION);
+    const storage = seeded({});
+    const allow = refuse(storage.adapter, 'set', HISTORY_KEY);
+    expect(await open(storage.adapter, adapter)).toBeUndefined();
+    expect(Object.fromEntries(backing)).toEqual(SESSION);
+    expect(await open(storage.adapter, adapter)).toBeUndefined();
+    allow();
+    await open(storage.adapter, adapter);
+    expect(Object.fromEntries(storage.backing)).toEqual(SESSION);
+    expect(backing.size).toBe(0);
+  });
+
+  it.each([['stamped', 2_000], ['unstamped', undefined]])(
+    'finishes a move of a session with its scene %s that stopped after the scene, keeping the dependents storage holds',
+    async (_name, savedAt) => {
+      const moved = scene('moved', savedAt);
+      const { backing, adapter } = seeded({ ...SESSION, [SCENE_KEY]: moved });
+      const storage = seeded({ [SCENE_KEY]: moved, [DOC_KEY]: { filename: 'held.svg' } });
+      await open(storage.adapter, adapter);
+      expect(Object.fromEntries(storage.backing)).toEqual({ [SCENE_KEY]: moved, [HISTORY_KEY]: HISTORY, [DOC_KEY]: { filename: 'held.svg' } });
+      expect(backing.size).toBe(0);
+    },
+  );
+
+  it('leaves an unfinished move in the fallback while the dependent storage lacks cannot be read', async () => {
+    const { backing, adapter } = seeded(SESSION);
+    refuse(adapter, 'get', HISTORY_KEY);
+    expect(await open(seeded({ [SCENE_KEY]: SESSION[SCENE_KEY], [DOC_KEY]: DOC }).adapter, adapter)).toBeUndefined();
+    expect(Object.fromEntries(backing)).toEqual(SESSION);
+  });
+
+  // Each is a way the fallback comes to be cleared: a landed move, a losing scene, and orphans.
+  const CLEARS: [string, Record<string, unknown>, Record<string, unknown>][] = [
+    ['a landed move', SESSION, {}],
+    ['a losing scene', SESSION, { [SCENE_KEY]: scene('newer', 3_000) }],
+    ['orphans', { [HISTORY_KEY]: HISTORY }, {}],
+  ];
+
+  it.each(CLEARS)('clears %s when nothing has changed', async (_name, held, stored) => {
+    const { backing, adapter } = seeded(held);
+    await open(seeded(stored).adapter, adapter);
+    expect(backing.size).toBe(0);
+  });
+
+  it.each(CLEARS)('clears none of %s when another tab saves before the delete', async (_name, held, stored) => {
+    const { backing, adapter } = seeded(held);
+    const later = { [SCENE_KEY]: scene('another tab', 4_000), [HISTORY_KEY]: { version: 2 } };
+    let reads = 0;
+    const get = adapter.get.bind(adapter);
+    adapter.get = async (key) => {
+      if (reads++ === 3) for (const [k, v] of Object.entries(later)) backing.set(k, v);
+      return get(key);
+    };
+    await open(seeded(stored).adapter, adapter);
+    expect(Object.fromEntries(backing)).toEqual({ ...held, ...later });
+  });
+
+  it('clears nothing when the second read fails', async () => {
+    const { backing, adapter } = seeded(SESSION);
+    let reads = 0;
+    const get = adapter.get.bind(adapter);
+    adapter.get = (key) => (reads++ === 4 ? denied() : get(key));
+    await open(createMemoryAdapter(), adapter);
+    expect(openedTag()).toBe('fallback');
+    expect(Object.fromEntries(backing)).toEqual(SESSION);
   });
 });

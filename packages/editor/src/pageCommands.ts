@@ -109,10 +109,15 @@ export function usePageCommands(pages: DocPages, options: PageCommandOptions = {
   useCommand(ids.previous, 'Previous Page', () => pages.step(-1), { keys: { spec: { kind: 'key', key: 'PageUp' }, opts: { id: `${ids.previous}.key` } } });
 }
 
-/** Register Page Setup…, which runs `open` on `params.page`, else the shown page. */
+/** Register Page Setup…, which runs `open` on `params.page`, else the shown page. `NotApplicable`, and `open` is not
+ *  run, when that page is no longer in the document. */
 export function usePageSetupCommand(pages: DocPages, open: (id: string) => void, ids: PageCommandIds = PAGE_COMMANDS): void {
-  useCommand(ids.setup, 'Page Setup…', (params) => {
+  const present = (params?: Readonly<Record<string, unknown>>): string | null => {
     const id = targetOf(pages, params);
+    return pages.placed.some((page) => page.id === id) ? id : null;
+  };
+  useCommand(ids.setup, 'Page Setup…', (params) => {
+    const id = present(params);
     if (id !== null) open(id);
-  }, { enabled: (params) => (targetOf(pages, params) === null ? ActionDisabledReason.NotApplicable : true) });
+  }, { enabled: (params) => (present(params) === null ? ActionDisabledReason.NotApplicable : true) });
 }

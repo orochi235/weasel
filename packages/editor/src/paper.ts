@@ -38,9 +38,6 @@ export interface PaperSetup<K extends string = PaperKey> extends PageSize {
   orientation: Orientation;
 }
 
-/** {@link PAPERS} typed to stand as the default of any subset's list. */
-const ALL: readonly Paper<never>[] = PAPERS as unknown as readonly Paper<never>[];
-
 const BY_KEY: Readonly<Record<PaperKey, Paper<PaperKey>>> = Object.fromEntries(PAPERS.map((p) => [p.key, p])) as never;
 
 /** The papers of `keys`, in that order: the list an app offers. */
@@ -48,11 +45,10 @@ export function papersFor<const K extends PaperKey>(keys: readonly K[]): readonl
   return keys.map((k) => BY_KEY[k] as Paper<K>);
 }
 
-/** Whether `value` is the key of one of `papers`. */
-export function isPaperKey<K extends string = PaperKey>(
-  value: unknown,
-  papers: readonly Paper<K>[] = ALL,
-): value is K {
+/** Whether `value` is the key of one of `papers`, {@link PAPERS} by default. */
+export function isPaperKey(value: unknown): value is PaperKey;
+export function isPaperKey<K extends string>(value: unknown, papers: readonly Paper<K>[]): value is K;
+export function isPaperKey(value: unknown, papers: readonly Paper[] = PAPERS): boolean {
   return typeof value === 'string' && papers.some((p) => p.key === value);
 }
 
@@ -73,11 +69,11 @@ export function paperSize(key: PaperKey, orientation: Orientation = 'portrait'):
   return withOrientation(getOwn(BY_KEY, key)!, orientation);
 }
 
-/** How Page Setup reads an existing page's size: one of `papers` either way up, else custom. */
-export function paperSetupOf<K extends string = PaperKey>(
-  size: PageSize,
-  papers: readonly Paper<K>[] = ALL,
-): PaperSetup<K> {
+/** How Page Setup reads an existing page's size: one of `papers` either way up, {@link PAPERS} by default, else
+ *  custom. */
+export function paperSetupOf(size: PageSize): PaperSetup;
+export function paperSetupOf<K extends string>(size: PageSize, papers: readonly Paper<K>[]): PaperSetup<K>;
+export function paperSetupOf(size: PageSize, papers: readonly Paper[] = PAPERS): PaperSetup<string> {
   const orientation = orientationOf(size);
   for (const p of papers) {
     const s = withOrientation(p, orientation);
@@ -86,18 +82,17 @@ export function paperSetupOf<K extends string = PaperKey>(
   return { paper: CUSTOM_PAPER.value, orientation, width: size.width, height: size.height };
 }
 
-/** The one of `papers` whose portrait size `size` is, else `null`: the reading a document that records a paper's key
+/** The one of `papers`, {@link PAPERS} by default, whose portrait size `size` is, else `null`: the reading a document that records a paper's key
  *  and not its orientation needs, since a turned page would come back upright. */
-export function paperKeyOf<K extends string = PaperKey>(
-  size: PageSize,
-  papers: readonly Paper<K>[] = ALL,
-): K | null {
+export function paperKeyOf(size: PageSize): PaperKey | null;
+export function paperKeyOf<K extends string>(size: PageSize, papers: readonly Paper<K>[]): K | null;
+export function paperKeyOf(size: PageSize, papers: readonly Paper[] = PAPERS): string | null {
   return papers.find((p) => p.width === size.width && p.height === size.height)?.key ?? null;
 }
 
-/** `papers` as `{ value, label }`, the shape a select or a menu takes. */
-export function paperOptions<K extends string = PaperKey>(
-  papers: readonly Paper<K>[] = ALL,
-): readonly { value: K; label: string }[] {
+/** `papers`, {@link PAPERS} by default, as `{ value, label }`, the shape a select or a menu takes. */
+export function paperOptions(): readonly { value: PaperKey; label: string }[];
+export function paperOptions<K extends string>(papers: readonly Paper<K>[]): readonly { value: K; label: string }[];
+export function paperOptions(papers: readonly Paper[] = PAPERS): readonly { value: string; label: string }[] {
   return papers.map(({ key, label }) => ({ value: key, label }));
 }
