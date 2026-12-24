@@ -20,8 +20,11 @@ const boundary = figureOver(outlineFromD(`${ringD(0.7, 0.5, 0.4 / 1.5, 0.4)}M0.0
 /** A circle with an arrowhead on its rim, turning it. */
 const control = figureOver(outlineFromD(ringD(0.5, 0.55, 0.42, 0.42), { detail: 'M0.6 0.02L0.46 0.13L0.6 0.24' }), 1, SHARE);
 
+/** The entity's circle: its center down the figure, and its radius. */
+const ENTITY = { cy: 0.55, r: 0.42 };
+
 /** A circle on a rule. */
-const entity = figureOver(outlineFromD(`${ringD(0.5, 0.45, 0.42, 0.42)}M0.08 0.97H0.92`), 1, SHARE);
+const entity = figureOver(outlineFromD(`${ringD(0.5, ENTITY.cy, ENTITY.r)}M0.08 ${ENTITY.cy + ENTITY.r}H0.92`), 1, SHARE);
 
 /** How far the back box of a stack stands off the front one. */
 const offsetOf = (w: number, h: number): number => Math.min(6, w / 8, h / 8);

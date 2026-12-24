@@ -1,4 +1,4 @@
-import { boundsOfPath, pathContainsPoint } from '@weasel-js/geom';
+import { PATH_M, boundsOfPath, pathCommandCoordCount, pathContainsPoint } from '@weasel-js/geom';
 import { describe, expect, it } from 'vitest';
 import { boxForContent, contentBox, outlineDetail, outlinePath, type Bounds } from '../outline';
 
@@ -15,6 +15,17 @@ describe.each(['boundary', 'control', 'entity'])('%s', (outline) => {
     expect(inside(BOX, figure)).toBe(true);
     expect(c.y).toBeGreaterThanOrEqual(figure.y + figure.height - 1e-3);
     expect(c.y + c.height).toBeCloseTo(BOX.y + BOX.height, 6);
+  });
+});
+
+describe('entity', () => {
+  it('rests its circle on its rule', () => {
+    const path = outlinePath('entity', BOX);
+    if (path.kind !== 'polygon') throw new Error('expected a polygon path');
+    const rule = path.commands.lastIndexOf(PATH_M);
+    const split = path.commands.slice(0, rule).reduce((n, c) => n + pathCommandCoordCount(c), 0);
+    const circle = boundsOfPath({ ...path, commands: path.commands.slice(0, rule), coords: path.coords.slice(0, split) });
+    expect(circle.y + circle.height).toBeCloseTo(path.coords[split + 1]!, 3);
   });
 });
 
