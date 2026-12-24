@@ -43,8 +43,9 @@ export function createGirthOverlay(source: {
       const dots: DrawCommand[] = [];
       focus.anchors.forEach((a, i) => {
         const set = isWidthSet(focus.widths[i]);
-        if (set) {
-          const { left, right } = focus.drawn?.[i] ?? vertexHalfWidths(focus.widths[i], focus.fallback);
+        const sides = focus.drawn ? focus.drawn[i] : vertexHalfWidths(focus.widths[i], focus.fallback);
+        if (set && sides) {
+          const { left, right } = sides;
           const n = focus.normals[i];
           lines.push(line(at(a.x - n.x * left, a.y - n.y * left), at(a.x + n.x * right, a.y + n.y * right)));
         }

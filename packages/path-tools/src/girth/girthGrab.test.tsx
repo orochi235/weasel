@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { PathBuilder, type Path } from '@weasel-js/geom';
-import { setup } from './girthTool.fixture';
+import { boundsOfPath, PathBuilder, type Path } from '@weasel-js/geom';
+import { centerOf, setup } from './girthTool.fixture';
 
 const RED_TO_BLUE = [1, 0, 0, 1, 0, 0, 1, 1];
 
@@ -70,5 +70,41 @@ describe('a Girth drag', () => {
         expect(colors![4 + k]).toBeCloseTo(v);
       });
     }
+  });
+});
+
+describe('the marks at a corner', () => {
+  const CORNER = new PathBuilder().moveTo(0, 0).lineTo(100, 0).lineTo(100, 100).build();
+  const BOX = { x: 0, y: 0, width: 100, height: 100 };
+
+  it('reach the tip of a miter, where an Alt-click clears the width and a drag marks its edge', () => {
+    const t = setup(CORNER, { paint: { color: '#000' }, width: 4, vertexWidths: [NaN, 20, NaN], varyingWidthJoinThreshold: 100 }, BOX);
+    // Pressed on the outer edge beside the corner, and held there.
+    t.drag([[95, -9.7], [95, -9.7]], {
+      peek: () => {
+        const dot = centerOf(t.marks().at(-1)!);
+        expect(dot.x - 100).toBeCloseTo(-dot.y);
+        expect(dot.x).toBeGreaterThan(108);
+      },
+      reason: 'cancel',
+    });
+    const line = boundsOfPath((t.marks()[0] as { path: Path }).path);
+    // The edges taper a little into the corner, so the tip is near (110, -10), not on it.
+    expect(line.x + line.width).toBeGreaterThan(108);
+    expect(line.y).toBeLessThan(-8);
+    t.setScale({ x: 8, y: 8 });
+    t.altClick(109, -9);
+    expect(t.widths()).toBeUndefined();
+  });
+
+  it('leave out a width point the trim leaves undrawn, which no click clears', () => {
+    const t = setup(undefined, { paint: { color: '#000' }, width: 4, vertexWidths: [20, NaN], trim: { start: 0.5 } });
+    t.hover(75, 6);
+    const lines = t.marks().filter((m) => boundsOfPath((m as { path: Path }).path).width < 1);
+    // Only the grab's own line, at x 75.
+    expect(lines.map((m) => Math.round(centerOf(m).x))).toEqual([75]);
+    t.altClick(50, 9);
+    t.altClick(0, 5);
+    expect(t.widths()).toEqual([20, NaN]);
   });
 });

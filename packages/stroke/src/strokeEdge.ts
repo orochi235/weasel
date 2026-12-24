@@ -123,7 +123,7 @@ export function nearestStrokeEdge(
 
 /** The runs of `outline`, `path` with its corners cut, that `stroke` draws: flattened, widths populated, and
  *  windowed by its trim, so a trimmed-away stretch has no edge and a cut end takes the cap. */
-function drawnRuns(
+export function drawnRuns(
   path: Path, outline: Path, stroke: Stroke, vw: readonly VertexWidth[] | null, width: number,
   flattenTolerance: number | undefined,
 ): Polyline[] {
@@ -135,7 +135,7 @@ function drawnRuns(
 
 /** The source anchor whose cut corner the flattened segment from point `i` to point `j` of `pl` lies on: the one
  *  both ends of the cut path's segment it belongs to came from. Undefined off a corner. */
-function cornerOf(pl: Polyline, sources: Uint32Array, i: number, j: number): number | undefined {
+export function cornerOf(pl: Polyline, sources: Uint32Array, i: number, j: number): number | undefined {
   const a = pl.anchorA?.[i];
   const b = j === 0 && pl.closed ? pl.closeAnchor ?? pl.anchorA?.[0] : pl.anchorB?.[j];
   if (a === undefined || b === undefined || a === b) return undefined;
@@ -195,7 +195,7 @@ function edgePointNear(x: number, y: number, at: EdgePlace): { x: number; y: num
  *  `path`'s fill for an inner stroke, outside for an outer. Read once, beside
  *  the longest segment, since a subpath that does not cross itself keeps its
  *  fill on one side. */
-function inkedSide(path: Path, P: ArrayLike<number>, segCount: number, inner: boolean): StrokeSide {
+export function inkedSide(path: Path, P: ArrayLike<number>, segCount: number, inner: boolean): StrokeSide {
   const n = P.length / 2;
   let at = -1, longest = 0;
   for (let i = 0; i < segCount; i++) {

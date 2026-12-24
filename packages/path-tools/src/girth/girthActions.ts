@@ -6,7 +6,7 @@ import { meanScale, pathToAnchors, type PolygonPath, type Point } from '@weasel-
 import type { HalfWidths, VertexWidth } from '@weasel-js/paint';
 import { commitOps, reshapeTo, type AnyScene } from '@weasel-js/core';
 import {
-  anchorNormals, drawnWidthsOf, draggedWidth, girthTargetOf, gripAt, movedSide, setWidthPointAt, storedWith, widthEdgeAt, widthsOf,
+  anchorNormals, drawnWidthsOf, draggedWidth, girthTargetOf, gripAt, movedSide, outlineAt, setWidthPointAt, storedWith, widthEdgeAt, widthsOf,
   type GirthGrip, type GirthTarget,
 } from './widthEdit';
 
@@ -22,8 +22,8 @@ export interface GirthFocus {
   widths: readonly VertexWidth[];
   /** The stroke's own width, which an unset entry takes. */
   fallback: number;
-  /** Each set width point's edges' distances from the path as drawn, the nib and alignment applied; null where
-   *  none is set. Absent, the overlay draws `widths` about the path. */
+  /** Each set width point's edges' distances from the path as drawn, the nib, alignment, and join applied; null
+   *  where none is set or the stroke draws nothing. Absent, the overlay draws `widths` about the path. */
   drawn?: readonly (HalfWidths | null)[];
   grab?: { edge: Point; at: Point };
 }
@@ -131,10 +131,13 @@ function commit(deps: ActionDeps, grip: GirthGrip, widths: readonly VertexWidth[
   if (next) commitOps(deps, reshapeTo(grip.target.node, next, LABEL), LABEL);
 }
 
-const edgeOf = (grip: GirthGrip, moved: number): Point => ({
-  x: grip.at.x + grip.normal.x * moved * grip.factor,
-  y: grip.at.y + grip.normal.y * moved * grip.factor,
-});
+/** Where the edge `grip` holds crosses its normal with `widths`, the join there included; `moved` out along it where
+ *  the stroke draws nothing at the width point. */
+function edgeOf(grip: GirthGrip, widths: readonly VertexWidth[], moved: number): Point {
+  const sides = outlineAt(grip.target, grip.path, widths, (i) => i === grip.index)[grip.index];
+  const out = sides ? sides[grip.side] : moved * grip.factor;
+  return { x: grip.at.x + grip.normal.x * out, y: grip.at.y + grip.normal.y * out };
+}
 
 function reachOf(params: Readonly<GirthDragParams> | undefined, env: GirthEnv): number {
   const fixed = env.reachOverride?.();
@@ -194,13 +197,13 @@ function dragAction(env: GirthEnv): OngoingInvoker<GirthDragParams> {
         live.add(next);
         env.setFocus(next);
       };
-      show(focusOf(grip.target, grip.path, grip.widths, { edge: edgeOf(grip, grip.start[grip.side]), at: grip.at }));
+      show(focusOf(grip.target, grip.path, grip.widths, { edge: edgeOf(grip, grip.widths, grip.start[grip.side]), at: grip.at }));
       const follow = (p: Point, alt: boolean) => {
         last = { p, alt };
         const next = widthsAt(grip, press, p, alt, read());
         widths = next.widths;
         preview = storedWith(grip, widths);
-        show(focusOf(grip.target, grip.path, widths, { edge: edgeOf(grip, next.moved), at: grip.at }));
+        show(focusOf(grip.target, grip.path, widths, { edge: edgeOf(grip, widths, next.moved), at: grip.at }));
       };
       return {
         kind: GIRTH_DRAG_ID,

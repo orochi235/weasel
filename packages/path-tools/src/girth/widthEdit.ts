@@ -11,7 +11,7 @@ import {
   type HalfWidths, type Stroke, type VertexWidth, vertexHalfWidths, vertexWidthFromSides,
   resolveScreenLength,
 } from '@weasel-js/paint';
-import { nearestStrokeEdge, trimSpan, type StrokeEdgeHit, type StrokeSide } from '@weasel-js/stroke';
+import { nearestStrokeEdge, strokeEdgesAtAnchors, trimSpan, type StrokeEdgeHit, type StrokeSide } from '@weasel-js/stroke';
 import { anchorDataPatch, pathNodesOf, withPath, type NodeId, type PathNode, type SceneNode, type AnyScene } from '@weasel-js/core';
 
 
@@ -196,15 +196,19 @@ export function anchorNormals(path: PolygonPath): Point[] {
   }));
 }
 
-/** Each set width point's edges' distances from `path` as `target`'s stroke draws them with `widths`, the nib
- *  and alignment applied; null where none is set. */
-export function drawnWidthsOf(target: GirthTarget, path: PolygonPath, widths: readonly VertexWidth[]): (HalfWidths | null)[] {
+/** How far each anchor of `path` sits from the outline `target`'s stroke draws with `widths`, along its normal, joins
+ *  included; null where the stroke draws nothing there, and at each anchor `wanted` passes over. */
+export function outlineAt(
+  target: GirthTarget, path: PolygonPath, widths: readonly VertexWidth[], wanted: (index: number) => boolean,
+): (HalfWidths | null)[] {
   const stroke: Stroke = { ...target.stroke, width: target.fallback, vertexWidths: [...widths] };
-  return anchorPoints(path).map((a, i) => {
-    if (!isWidthSet(widths[i])) return null;
-    const hit = nearestStrokeEdge(path, stroke, a.x, a.y);
-    return hit ? { left: hit.left, right: hit.right } : vertexHalfWidths(widths[i], target.fallback);
-  });
+  const normals = anchorNormals(path);
+  return strokeEdgesAtAnchors(path, stroke, anchorPoints(path).map((at, i) => (wanted(i) ? { at, normal: normals[i] } : null)));
+}
+
+/** {@link outlineAt} at each set width point. */
+export function drawnWidthsOf(target: GirthTarget, path: PolygonPath, widths: readonly VertexWidth[]): (HalfWidths | null)[] {
+  return outlineAt(target, path, widths, (i) => isWidthSet(widths[i]));
 }
 
 /** The index of the set width point whose line across the stroke, as drawn, passes

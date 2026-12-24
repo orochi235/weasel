@@ -48,6 +48,8 @@ export {
 } from './markerHeads';
 export type { MarkerHead, MarkerPlacement, PaintedMarkerParts } from './markerHeads';
 
+export { strokeEdgesAtAnchors } from './anchorEdges';
+export type { AnchorNormal } from './anchorEdges';
 export { nearestStrokeEdge } from './strokeEdge';
 export type { StrokeEdgeHit, StrokeEdgeOptions, StrokeSide } from './strokeEdge';
 export { strokeToPath } from './strokeToPath';
