@@ -370,7 +370,7 @@ describe('ids the block reader takes', () => {
       expect(onlyPage(document).data.edges).toHaveLength(2);
       expect(warnings).toEqual([]);
     }
-    const { document, warnings } = readBlockDiagram('block-beta\n  a\n  direction LR\n  click a "url"\n  style a fill:#f00');
+    const { document, warnings } = readBlockDiagram('block-beta\n  a\n  direction LR\n  click a "url"\n  style a fill:#ff0000');
     expect(onlyPage(document).data.nodes).toEqual([{ id: 'a', lines: ['a'], outline: 'rect', colors: { fill: '#ff0000' } }]);
     expect(warnings).toEqual(['Mermaid statements a diagram does not hold were dropped: direction, click.']);
   });

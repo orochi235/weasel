@@ -105,7 +105,7 @@ class BlockReader {
             skip = 0;
           }
         }
-        s.links.forEach((link, k) => this.link(link, s.ends[k]!.id, s.ends[k + 1]!.id));
+        for (const [k, link] of s.links.entries()) this.link(link, s.ends[k]!.id, s.ends[k + 1]!.id);
       } else if (s.kind === 'group') {
         const id = s.id ?? this.mint.next(ANONYMOUS_GROUP);
         if (this.groups.has(id)) throw lineError('Mermaid', s.line, `"${id}" already names a group`);
