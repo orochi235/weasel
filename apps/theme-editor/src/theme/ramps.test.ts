@@ -2,7 +2,7 @@ import { derive, type LightnessRampDef } from '@weasel-js/theme/engine';
 import { describe, expect, it } from 'vitest';
 import { deriveDraft } from './draft';
 import { lookupOf, weasel } from './fixtures';
-import { countTokens } from './model';
+import { countTokens, setPin } from './model';
 import { rampView, readParam, writeParam } from './ramps';
 
 describe('rampView', () => {
@@ -19,6 +19,18 @@ describe('rampView', () => {
     expect(gray.dL).toHaveLength(9);
     expect(gray.spread).toBeCloseTo(3.609, 2);
     expect(gray.generatedSpread).toBeCloseTo(1.753, 2);
+  });
+});
+
+describe('rampView of a step pinned to shorthand hex', () => {
+  it('measures its lightness and both gaps beside it', () => {
+    const def = setPin(weasel, 'gray-800', { value: '#fff', type: 'color' });
+    const d = deriveDraft(def, lookupOf(), {});
+    const view = rampView('gray', d.merged.ramps!.gray, d.primary.result, d.primary.resolved, d.merged);
+    const at = view.steps.findIndex((s) => s.step === '800');
+    expect(view.steps[at]!.L).toBeCloseTo(1, 3);
+    expect(Number.isFinite(view.dL[at - 1]!)).toBe(true);
+    expect(Number.isFinite(view.dL[at]!)).toBe(true);
   });
 });
 
