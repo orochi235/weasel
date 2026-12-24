@@ -58,8 +58,7 @@ function step(m: Model, r: Real, expected: Expected[], act: () => void): void {
   act();
   const got = r.events.slice(from);
   count(got);
-  expect(got).toMatchObject(expected);
-  got.forEach((e, i) => { expect('stage' in e).toBe('stage' in expected[i]!); });
+  expect(got).toEqual(expected);
   expect(got.flatMap((e) => nonFinite(e))).toEqual([]);
   expect(r.rec.heldCount()).toBe(m.held.size);
   for (const [id, p] of m.held) expect(r.rec.positionOf(id)).toEqual(p.pos);
