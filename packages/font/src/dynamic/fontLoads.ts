@@ -1,12 +1,14 @@
+import { caselessFamily } from '../cssFamily';
+
 /**
  * The document's font loads, as family names. A canvas draws a family whose
  * web font is still loading in a fallback face and reports nothing when the
  * real one lands, so whatever measured through a canvas has to hear it here.
  */
 
-/** A family name as two spellings of it compare: unquoted, lower case. */
+/** A family name as two spellings of it compare: unquoted, and as {@link caselessFamily} folds it. */
 export function familyKey(family: string): string {
-  return family.trim().replace(/^(["'])(.*)\1$/, '$2').toLowerCase();
+  return caselessFamily(family.trim().replace(/^(["'])(.*)\1$/, '$2'));
 }
 
 /**

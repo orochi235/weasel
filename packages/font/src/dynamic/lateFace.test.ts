@@ -46,6 +46,15 @@ describe('refreshCanvasFont', () => {
     expect(other.requestGlyph(65)).toBe(kept);
   });
 
+  it('measures a family again under any spelling CSS matches it by', () => {
+    const state = swappable();
+    const face = getDynamicFace('Straße', 400, 'normal');
+    face.requestGlyph(65);
+    state.wide = true;
+    refreshCanvasFont('STRASSE');
+    expect(face.requestGlyph(65).xadvance).toBe(30);
+  });
+
   it('measures every family again when none is named', () => {
     const state = swappable();
     const a = getDynamicFace('Roboto', 400, 'normal');

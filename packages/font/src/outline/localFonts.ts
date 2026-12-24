@@ -20,7 +20,7 @@
 import type { FontStyle } from '../fontStyle';
 import { createOpenTypeParser } from './opentypeParser';
 import { outlineCssSource, registerOutlineFace, type OutlineFaceInfo } from './outlineRegistry';
-import { cssString } from '../cssFamily';
+import { caselessFamily, cssString } from '../cssFamily';
 
 /**
  * The slice of the Local Font Access API this module uses. `queryLocalFonts`
@@ -166,10 +166,10 @@ function spellingsOf(families: readonly string[] | undefined): (installed: strin
   if (!families) return (installed) => [installed];
   const wanted = new Map<string, Set<string>>();
   for (const family of families) {
-    const key = family.toLowerCase();
+    const key = caselessFamily(family);
     wanted.set(key, (wanted.get(key) ?? new Set()).add(family));
   }
-  return (installed) => wanted.get(installed.toLowerCase()) ?? [];
+  return (installed) => wanted.get(caselessFamily(installed)) ?? [];
 }
 
 /**

@@ -349,6 +349,12 @@ describe('enableLocalFontOutlines', () => {
     expect(outlineCssSource('Arial', 400, 'normal')).toBeNull();
   });
 
+  it('matches a requested family whose case folds to more letters, under the spelling asked for', async () => {
+    vi.stubGlobal('queryLocalFonts', vi.fn(async () => [fontData('Straße', 'Regular')]));
+    expect(await enableLocalFontOutlines({ families: ['STRASSE'] })).toEqual({ families: ['STRASSE'], faces: 1, kept: 0 });
+    expect(outlineCssSource('STRASSE', 400, 'normal')).toMatchObject({ src: 'local("Straße-Regular")' });
+  });
+
   // "Helvetica Neue Condensed Bold" reduces to the same 700/normal slot as
   // "Helvetica Neue Bold", and only one of them can hold it. The plain face
   // has to win from either query order, or a condensed face paints at the

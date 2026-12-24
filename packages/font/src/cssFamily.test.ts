@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cssFamilyName, fontFamilies, isGenericFamily } from './cssFamily';
+import { caselessFamily, cssFamilyName, fontFamilies, isGenericFamily } from './cssFamily';
 
 describe('cssFamilyName', () => {
   it('leaves generic keywords bare, in any case', () => {
@@ -21,6 +21,15 @@ describe('cssFamilyName', () => {
   it('passes a family list or an already-quoted name through', () => {
     expect(cssFamilyName('system-ui, sans-serif')).toBe('system-ui, sans-serif');
     expect(cssFamilyName('"Comic Sans MS"')).toBe('"Comic Sans MS"');
+  });
+});
+
+describe('caselessFamily', () => {
+  it.each([['Arial', 'ARIAL'], ['Straße', 'STRASSE'], ['STRAẞE', 'strasse'], ['Λόγος', 'ΛΌΓΟΣ'], ['Λόγοσ', 'Λόγος']])(
+    'folds %s and %s alike', (a, b) => { expect(caselessFamily(a)).toBe(caselessFamily(b)); });
+
+  it('keeps the dotless ı apart from i', () => {
+    expect(caselessFamily('Işık')).not.toBe(caselessFamily('Işik'));
   });
 });
 
