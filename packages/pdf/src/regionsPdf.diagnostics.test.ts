@@ -1,5 +1,7 @@
 /** What a PDF export reports drawing without, through `@weasel-js/export`'s common `onDiagnostic`, and its strict refusal. */
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { type NodeShapeEntry, type RectPose, registerNodeShape } from '@weasel-js/core';
+import { getImageBitmap, imageStatus } from '@weasel-js/renderer';
 import { ExportIncompleteError, exportRegions, type ExportDiagnostic } from '@weasel-js/export';
 import { plainScene } from '@weasel-js/export/testing/plainScene';
 import { __setImageLoaderForTests, _resetImageCacheForTests } from '@weasel-js/renderer/test-seams';
@@ -42,5 +44,36 @@ describe('exportRegionsPdf diagnostics', () => {
     await expect(exportRegionsPdf(scene, pages, { compress: false, strict: true })).rejects.toBeInstanceOf(ExportIncompleteError);
     drops.push(registerPdfExport());
     await expect(exportRegions(scene, pages, 'pdf', { compress: false, strict: true })).rejects.toThrow(/\/gone\.png/);
+  });
+
+  it('names a picture only the painter registered while another loaded asks for', async () => {
+    const lossy = (paint: NodeShapeEntry<unknown, RectPose>['paint']) => drops.push(registerNodeShape<unknown, RectPose>({
+      id: 'test:lossy', matches: (node) => (node.data as { lossy?: boolean } | undefined)?.lossy === true, paint,
+    }, { priority: 'high' }));
+    getImageBitmap('/gone.png');
+    await vi.waitFor(() => expect(imageStatus('/gone.png')).toBe('error'));
+    const run = async (strict: boolean) => {
+      const { scene, pages } = plainScene();
+      scene.add({ id: 'x', kind: 'mark', layer: 'main', parent: null, pose: { x: 150, y: 10, width: 20, height: 20 }, data: { lossy: true } } as never);
+      let swapped = false;
+      lossy(() => {
+        // Registered once the warmed plan is made, before the plan written is.
+        if (!swapped) queueMicrotask(() => lossy(() => {
+          getImageBitmap('/gone.png');
+          return [];
+        }));
+        swapped = true;
+        return [];
+      });
+      const heard: ExportDiagnostic[] = [];
+      const done = exportRegionsPdf(scene, pages, { compress: false, strict, onDiagnostic: (d) => heard.push(d) });
+      if (strict) await expect(done).rejects.toBeInstanceOf(ExportIncompleteError);
+      else await done;
+      return heard;
+    };
+    for (const strict of [false, true]) {
+      expect(await run(strict)).toEqual([expect.objectContaining({ kind: 'image', subject: '/gone.png' })]);
+      drops.splice(0).forEach((d) => d());
+    }
   });
 });
