@@ -1,6 +1,8 @@
 import { afterEach, expect, it } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { useRef } from 'react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { useRef, useState } from 'react';
+import { ItemList } from './components/ItemList';
+import { Tree } from './components/Tree';
 import { walkControls } from './rowControls';
 
 afterEach(() => { cleanup(); });
@@ -61,4 +63,19 @@ it.each(['altKey', 'ctrlKey', 'metaKey', 'shiftKey'])('leaves an arrow held with
   last.focus();
   expect(fireEvent.keyDown(last, { key: 'ArrowLeft', [mod]: true })).toBe(true);
   expect(document.activeElement).toBe(last);
+});
+
+/** A control that swaps its button for another in a render of its own. */
+function Swaps() {
+  const [on, setOn] = useState(false);
+  return on ? <a href="#on">On</a> : <button type="button" onClick={() => setOn(true)}>Off</button>;
+}
+
+it.each([
+  ['a Tree', <Tree aria-label="T" nodes={[{ id: 'a', label: 'A', controls: <Swaps /> }]} />],
+  ['an ItemList', <ItemList onAction={() => {}} rows={[{ id: 'a', label: 'A', trailing: <Swaps /> }]} />],
+])('keeps a control that mounts with no render of its list out of the tab order, in %s', async (_, list) => {
+  render(list);
+  fireEvent.click(screen.getByRole('button', { name: 'Off' }));
+  await waitFor(() => { expect(screen.getByRole('link', { name: 'On' })).toHaveAttribute('tabindex', '-1'); });
 });

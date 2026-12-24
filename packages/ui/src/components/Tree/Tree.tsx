@@ -13,9 +13,9 @@ import type { CallbackRoles } from '../Disabled/heldCallbacks';
 import { TreeDragGhost } from './TreeGhost';
 import { Tooltip, TooltipTrigger } from '../Tooltip';
 import s from './Tree.module.css';
-import { useUntabbedControls } from './treeGridKeys';
+import { useUntabbedControls } from '../../rowControls';
 import { rowKeyDown, type TreeRowKeysHost } from './treeRowKeys';
-import { TreeRow } from './TreeRow';
+import { CONTROLS_ATTR, TreeRow } from './TreeRow';
 import type { TreeNode, TreeProps } from './treeTypes';
 import { nodeById } from './treeMoves';
 import { hasControls, useTreeFold, visibleRows } from './treeUtils';
@@ -112,7 +112,7 @@ export const Tree = forwardRef(function Tree(
   // The element behind the ref changes when the tree swaps with the empty state, or between a list and a treegrid.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useImperativeHandle(ref, () => treeEl.current as HTMLElement, [isEmpty, grid]);
-  useUntabbedControls(grid, treeEl);
+  useUntabbedControls(grid, treeEl, `[${CONTROLS_ATTR}]`);
   const drag = useTreeDrag({
     enabled: !!onMove,
     onDragOutside, onDropOutside, externalDrag, dropRef, held: hold.refuses,

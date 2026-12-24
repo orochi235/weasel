@@ -2,7 +2,6 @@ import type { EventModifiers } from '@weasel-js/gestures';
 import {
   forwardRef,
   useCallback,
-  useLayoutEffect,
   useRef,
   useState,
   type HTMLAttributes,
@@ -13,12 +12,12 @@ import { attachRef } from '@weasel-js/react';
 import { dropSide } from '@weasel-js/ui-input';
 import { LIST_ROLES, listMode } from '@weasel-js/ui-logic';
 import { REORDER_SKIP, type ReorderGhost } from '../../useReorderDragList';
-import { untabControls } from '../../rowControls';
+import { useUntabbedControls } from '../../rowControls';
 import { DragGhost } from '../DragGhost';
 import type { HoldProps } from '../Disabled';
 import { useControlHold, type ControlHold } from '../Disabled/controlHold';
 import { describedBy } from '../Disabled/HoldReason';
-import { trailingCellOf, useRowInput } from './useRowInput';
+import { TRAILING_CELL, useRowInput } from './useRowInput';
 import { useListCuts, type ItemListCutProps } from './listCuts';
 import s from './ItemList.module.css';
 
@@ -168,7 +167,7 @@ export const ItemList = forwardRef(function ItemList(
     rowEl: (id) => input.nav.els.current.get(id), focusRow: (id) => input.nav.focus(id),
   });
 
-  useUntabbedTrailing(mode === 'grid', input.targets);
+  useUntabbedControls(mode === 'grid', root, TRAILING_CELL);
 
   const cls = [s.list, className, containerProps?.className].filter(Boolean).join(' ');
   const isEmpty = rows.length === 0;
@@ -257,17 +256,6 @@ function GridCells({ row, tabIndex, trailing, cellRef }: {
       {trailing && <div role="gridcell" className={s.trailing}>{row.trailing}</div>}
     </>
   );
-}
-
-/** Takes each row's trailing controls out of the tab order, after every render, while the list is a grid. */
-function useUntabbedTrailing(grid: boolean, targets: ReadonlyMap<string, HTMLElement>): void {
-  useLayoutEffect(() => {
-    if (!grid) return;
-    for (const target of targets.values()) {
-      const cell = trailingCellOf(target.parentElement);
-      if (cell) untabControls(cell);
-    }
-  });
 }
 
 /** A row's own props, less the press a drag starts from while the list is held. */

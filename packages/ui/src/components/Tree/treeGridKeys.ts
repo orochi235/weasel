@@ -1,14 +1,6 @@
-import { useLayoutEffect, type KeyboardEvent, type RefObject } from 'react';
-import { untabControls, walkControls } from '../../rowControls';
+import type { KeyboardEvent } from 'react';
+import { walkControls } from '../../rowControls';
 import { CONTROLS_ATTR } from './TreeRow';
-
-/** In a treegrid, takes every row's controls out of the tab order. On every render: a consumer's control mounts, or
- *  remounts, with any render of its own. */
-export function useUntabbedControls(grid: boolean, tree: RefObject<HTMLElement | null>): void {
-  useLayoutEffect(() => {
-    if (grid) tree.current?.querySelectorAll(`[${CONTROLS_ATTR}]`).forEach(untabControls);
-  });
-}
 
 /**
  * A key pressed inside a treegrid row's control cell, with the row as `currentTarget`. Up and Down still move
