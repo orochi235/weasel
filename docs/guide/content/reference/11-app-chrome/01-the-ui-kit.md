@@ -25,6 +25,7 @@ and `@weasel-js/ui/style.css` for the components' own styles.
 | `@weasel-js/ui/portal-host` | The portal systems under "Portals" below. |
 | `@weasel-js/ui/kit-settings` | `uiKitSettingsSchema` and `HISTORY_COALESCE_MS`. |
 | `@weasel-js/ui/roving-tab-index` | `useRovingTabIndex` and `rovingTarget`. |
+| `@weasel-js/ui/scroll-spy` | `useScrollSpy` and `pickActiveSection`. |
 | `@weasel-js/ui/focus-scope` | `createDomFocusScope`. |
 | `@weasel-js/ui/paint-gradient-track` | `paintGradientTrack`, which draws a slider track from a gradient. |
 | `@weasel-js/ui/icons` | The package's own icon table, under the `ui` namespace. |

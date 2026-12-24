@@ -214,7 +214,7 @@ function Section({
     });
   }, []);
   return (
-    <section className={s.section} aria-label={title} data-token-category={id}>
+    <section className={s.section} aria-label={title} data-token-category={id} data-spy-section={id}>
       {/* The panel's hold keeps its values, not its layout: a held panel still folds. */}
       <Unheld>
         <DisclosureRow className={s.sectionHead} open={open} onOpenChange={onToggle} label={title}>

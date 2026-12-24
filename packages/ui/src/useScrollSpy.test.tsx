@@ -252,6 +252,43 @@ describe('a container scrolled to its end', () => {
     }
   });
 
+  it('jumps at once where told to, and keeps the pick until the container leaves where the jump put it', () => {
+    let root: HTMLDivElement | null = null;
+    function Spy() {
+      const ref = useRef<HTMLDivElement | null>(null);
+      const spy = useScrollSpy({ rootRef: ref, ids: ['one', 'two', 'three'], behavior: 'instant' });
+      return (
+        <div ref={(el) => { ref.current = el; root = el; }}>
+          <section data-spy-section="one" />
+          <section data-spy-section="two" />
+          <section data-spy-section="three" />
+          <button onClick={() => spy.scrollTo('two')}>go</button>
+          <output>{spy.active ?? 'none'}</output>
+        </div>
+      );
+    }
+    render(<Spy />);
+    const el = root!;
+    let top = 0;
+    Object.defineProperties(el, {
+      clientHeight: { value: 400 },
+      scrollHeight: { value: 1000 },
+      scrollTop: { get: () => top, set: (v: number) => { top = Math.min(v, 600); } },
+    });
+    const at = [0, 700, 850];
+    [...el.querySelectorAll('section')].forEach((section, i) => {
+      section.getBoundingClientRect = () => new DOMRect(0, at[i]! - top, 100, 150);
+    });
+    const scrolled = () => act(() => { el.dispatchEvent(new Event('scroll')); });
+    act(() => screen.getByText('go').click());
+    expect(top).toBe(600);
+    scrolled();
+    expect(screen.getByRole('status').textContent).toBe('two');
+    top = 500;
+    scrolled();
+    expect(screen.getByRole('status').textContent).toBe('one');
+  });
+
   it('marks the section in view in a container that mounts after the hook', () => {
     function Late({ loaded }: { loaded: boolean }) {
       const ref = useRef<HTMLDivElement | null>(null);
