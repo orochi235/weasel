@@ -1,6 +1,6 @@
 import { escapeMarkup, intlParts, numberPart, signed, spokenSign, textOf, type DisplayKind, type Part } from '../kind';
 import { finiteOrNaN, latinDigits, MINUS_SIGN, parseNumberIn, unsignedZero } from '../number';
-import { shiftedDecimal } from '../places';
+import { roundToPlaces, shiftedDecimal } from '../places';
 
 /** A share of one as a percentage: 0.25 shows `25%`. Typed text reads as
  *  percent with or without the sign. */
@@ -345,8 +345,11 @@ export const multiplierKind: DisplayKind<MultiplierDisplay> = {
 
 /**
  * A zoom factor. At 2x and below a percentage reads naturally; past it a
- * multiplier is what people say, so 2.5 shows `2.5x`. Past 100x a tenth is
- * noise: `1009.74` shows `1,010x`. Typed text without a sign reads as percent.
+ * multiplier is what people say, so 2.5 shows `2.5x`. The choice is made on
+ * the text shown, so a readout commits back to itself: `2x` never shows, and
+ * percentages run to `205%`, short of the first multiplier past 2x, `2.1x`. Past
+ * 100x a tenth is noise: `1009.74` shows `1,010x`. Typed text without a sign
+ * reads as percent.
  */
 export type ZoomDisplay = {
   kind: 'zoom';
@@ -359,26 +362,32 @@ export function zoom(): ZoomDisplay {
 
 const ZOOM_PERCENT: PercentDisplay = { kind: 'percent' };
 
-/** A zoom factor past 2x as a multiplier; a percentage is the percent kind's. */
+/** A zoom factor as a multiplier; a percentage is the percent kind's. */
 function zoomMultiplier(z: number, locale: string): Part[] {
   const n = (v: number, grouping = false): Part => ({
     type: 'number',
     value: signed(unsignedZero(v, (x) => x.toLocaleString(locale, { useGrouping: grouping, maximumFractionDigits: 1 }))),
   });
-  if (z >= 100) return [n(Math.round(z), true), { type: 'symbol', value: 'x' }];
-  return [n(Math.round(z * 10) / 10), { type: 'symbol', value: 'x' }];
+  const tenth = roundToPlaces(z, 1);
+  return tenth >= 100 ? [n(roundToPlaces(z, 0), true), { type: 'symbol', value: 'x' }] : [n(tenth), { type: 'symbol', value: 'x' }];
 }
+
+/**
+ * Whether a zoom factor shows as a percentage: up to `205%`, since the first multiplier past 2x a tenth can write is
+ * `2.1x`. Below it, `2x` would show; past it, `206%` would commit a factor that shows as `2.1x`.
+ */
+const zoomAsPercent = (z: number): boolean => roundToPlaces(z, 2) <= 2.05;
 
 /** The built-in `zoom` kind, to spread into a `registerDisplayKind` replacement. */
 export const zoomKind: DisplayKind<ZoomDisplay> = {
   kind: 'zoom',
   format: (value, _d, ctx) => {
     if (!Number.isFinite(value)) return [{ type: 'number', value: String(value) }];
-    return value <= 2 ? percentKind.format(value, ZOOM_PERCENT, ctx) : zoomMultiplier(value, ctx.locale);
+    return zoomAsPercent(value) ? percentKind.format(value, ZOOM_PERCENT, ctx) : zoomMultiplier(value, ctx.locale);
   },
   speak: (value, _d, ctx) => {
     if (!Number.isFinite(value)) return String(value);
-    if (value <= 2) return percentKind.speak!(value, ZOOM_PERCENT, ctx);
+    if (zoomAsPercent(value)) return percentKind.speak!(value, ZOOM_PERCENT, ctx);
     return spokenSign(`${textOf(zoomMultiplier(value, ctx.locale).slice(0, 1))} times`, ctx.locale);
   },
   parse: (text, _d, ctx) => {

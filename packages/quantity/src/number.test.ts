@@ -94,6 +94,16 @@ describe('zoom display', () => {
     }
   });
 
+  it('picks the notation on the multiplier as shown, so its own readout commits back to the same text', () => {
+    expect(formatZoom(2.01)).toBe('201%');
+    expect(formatZoom(2.05)).toBe('205%');
+    expect(formatZoom(2.055)).toBe('2.1x');
+    for (const z of [1.99, 2, 2.01, 2.04, 2.049, 2.05, 2.054, 2.055, 2.06, 99.94, 99.95, 99.96, 100, 100.4, 100.5]) {
+      const shown = formatZoom(z);
+      expect(formatZoom(parseAs(shown, zoom())), String(z)).toBe(shown);
+    }
+  });
+
   it('prints NaN and ∞ zoom bare rather than as NaN% or Infinity%', () => {
     expect(formatZoom(Number.NaN)).toBe('NaN');
     expect(formatZoom(Number.POSITIVE_INFINITY)).toBe('∞');

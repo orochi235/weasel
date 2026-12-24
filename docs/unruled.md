@@ -7348,3 +7348,10 @@ Calls the lanes made without a ruling:
   that never commits writes nothing. `createActivePaints` called directly still writes them when made, unless told
   `seed: false`.
 
+
+## Audit scour fix 1339 (2026-12-23): quantity's kinds
+
+- 2026-12-23 (the fixer's call, scour fix 1339): `zoom` picks percent or multiplier on the text it shows, so a readout
+  commits back to itself: a factor shows as a percentage up to `205%` and as a multiplier from `2.1x`, and `2x` never
+  shows. The ruling asked for the multiplier rounded to a tenth to decide (2.05 showing `2.1x`), but then 2.049 shows
+  `205%`, which commits 2.05 and shows `2.1x`; whole percents and tenths cannot share a cutoff at 2.05.
