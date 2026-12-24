@@ -72,6 +72,8 @@ export interface ArrivalMark {
   readonly arrivals: Map<NodeId, NodeId[]>;
   readonly departures: Map<NodeId, NodeId[]>;
   readonly changed: Set<NodeId>;
+  /** Each changed container's pose when the edit first changed it; `null` before any changed. */
+  readonly before: ReadonlyMap<NodeId, unknown> | null;
 }
 
 const copyLists = (map: ReadonlyMap<NodeId, NodeId[]>): Map<NodeId, NodeId[]> =>
@@ -259,12 +261,16 @@ export function createArrivalWindow<TData, TLayer extends string, TPose>(
     settle,
     emitReflow,
     abandon,
-    mark: () => (arrivals === null ? null : { arrivals: copyLists(arrivals), departures: copyLists(departures), changed: new Set(changed) }),
+    mark: () => (arrivals === null ? null : {
+      arrivals: copyLists(arrivals), departures: copyLists(departures), changed: new Set(changed),
+      before: before === null ? null : new Map(before),
+    }),
     restore(mark) {
       if (mark === null || arrivals === null) return;
       arrivals = copyLists(mark.arrivals);
       departures = copyLists(mark.departures);
       changed = new Set(mark.changed);
+      before = mark.before === null ? null : new Map(mark.before as ReadonlyMap<NodeId, TPose>);
     },
     runEdit: (ops, run) => runArrivalEdit(self, ownWrites, ops, run),
   };

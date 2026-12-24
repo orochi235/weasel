@@ -115,6 +115,14 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
     lifted,
     eachSelection: env.eachSelection,
     notify, touched: env.touched, touching: env.touching,
+    savepoint() {
+      const arrivalMark = arrivals.mark();
+      const passMark = passes.mark();
+      return () => {
+        arrivals.restore(arrivalMark);
+        passes.restore(passMark);
+      };
+    },
   });
   const { atomically, logApplied } = log;
 
