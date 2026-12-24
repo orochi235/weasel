@@ -57,10 +57,15 @@ const NUMERIC_PARTS = new Set(['number', 'sign', 'whole', 'numerator', 'denomina
 
 const roundTrip = (v: number, d: Display) => parseAs(qty(v, d).text, d);
 
+/** Whether `value` reads back from its `d` text unchanged. The only slack is the few ulps that parsing back
+ *  costs (dividing a percent, multiplying by π), so a value the kind rounded is never exact. */
+export const isExactHere = (d: Display, value: number): boolean =>
+  Math.abs(roundTrip(value, d) - value) <= 4 * Number.EPSILON * Math.abs(value);
+
 const PROPERTIES: { name: string; has: (d: Display, value: number) => boolean }[] = [
   { name: 'whole only', has: (d) => SAMPLES.every((v) => Number.isInteger(roundTrip(v, d))) },
   { name: 'negatives', has: (d) => roundTrip(-1.5, d) < 0 },
-  { name: 'exact here', has: (d, value) => Math.abs(roundTrip(value, d) - value) <= 1e-9 * Math.max(1, Math.abs(value)) },
+  { name: 'exact here', has: isExactHere },
   { name: 'beyond digits', has: (d) => SAMPLES.some((v) => partsOf(v, d).some((p) => !NUMERIC_PARTS.has(p.type))) },
   { name: 'own speech', has: (d) => SAMPLES.some((v) => qty(v, d).spoken !== qty(v, d).text) },
   { name: 'MathML', has: (d) => SAMPLES.some((v) => qty(v, d).mathml !== undefined) },
