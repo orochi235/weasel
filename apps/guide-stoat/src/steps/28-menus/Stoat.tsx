@@ -112,7 +112,9 @@ function StoatEditor() {
   const pages = usePlacedPages(scene);
   const shownPages = useShownPages(scene, pages);
   const paper = useMemo(() => createPagesLayer(shownPages, { fill: PAPER }), [shownPages]);
-  const run = useMemo(() => pagesBounds(pages) ?? NO_PAGES, [pages]);
+  // The box is a new object only when its numbers change, so renaming a page does not fit the overview again.
+  const { x, y, width, height } = pagesBounds(pages) ?? NO_PAGES;
+  const run = useMemo(() => ({ x, y, width, height }), [x, y, width, height]);
   const panLimit = useMemo(() => ({
     x: run.x - PAN_MARGIN, y: run.y - PAN_MARGIN, width: run.width + 2 * PAN_MARGIN, height: run.height + 2 * PAN_MARGIN,
   }), [run]);

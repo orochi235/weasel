@@ -182,6 +182,20 @@ it("hides a page's paper with the page on both canvases, and undo brings it back
   await expect.poll(colors).toEqual(shown);
 });
 
+it('leaves a zoomed overview alone when a page is renamed, and fits it again when one is added', async () => {
+  const { view, overview, wheel, button } = await atHome();
+  for (let i = 0; i < 5; i++) wheel(overview, { x: 60, y: 60 }, -100);
+  await new Promise((done) => setTimeout(done, 200));
+  const before = look(overview);
+  await userEvent.dblClick(view.getByRole('tab', { name: 'Page 1' }));
+  await userEvent.keyboard('{ControlOrMeta>}a{/ControlOrMeta}Cover{Enter}');
+  await expect.poll(() => view.queryByRole('tab', { name: 'Cover' })).not.toBeNull();
+  await new Promise((done) => setTimeout(done, 200));
+  expect(look(overview) === before).toBe(true);
+  fireEvent.click(button('Add page'));
+  await expect.poll(() => look(overview) === before).toBe(false);
+});
+
 it("cuts a long name short in the Boxes list, with its page's name still in view", async () => {
   const { view, button, tab, saved, status } = await atHome();
   await saved();
