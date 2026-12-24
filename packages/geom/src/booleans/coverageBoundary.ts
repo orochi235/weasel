@@ -88,8 +88,12 @@ function boundaryOf(edges: readonly MeshEdge[]): Ring[] | null {
     const c = (id - vertices) * 2, e = edges[cross.edge[c]!]!, t = cross.t[c]!;
     return [lerp(e.ax, e.bx, t), lerp(e.ay, e.by, t)];
   };
-  const size = Math.max(extent(xs), extent(ys));
-  return loopsOf(pieces, point, size * (heldAsFloat32(xs) && heldAsFloat32(ys) ? SAME_POINT : SAME_POINT_64));
+  return loopsOf(pieces, point, samePointWithin(xs, ys));
+}
+
+/** How near one another two points of an outline whose coordinates are `xs` and `ys` count as one. */
+export function samePointWithin(xs: readonly number[], ys: readonly number[]): number {
+  return Math.max(extent(xs), extent(ys)) * (heldAsFloat32(xs) && heldAsFloat32(ys) ? SAME_POINT : SAME_POINT_64);
 }
 
 function extent(values: readonly number[]): number {
@@ -218,8 +222,21 @@ function loopsOf(pieces: number[], point: (id: number) => Pair, near: number): R
   return loops;
 }
 
+/** As many points as are compared each with each, rather than cut into fewer. */
+const FEW = 32;
+
+/** Whether the `values` of `group` all lie within `near` of one another. */
+function within(group: Int32Array, values: Float64Array, near: number): boolean {
+  let low = Infinity, high = -Infinity;
+  for (const k of group) {
+    low = Math.min(low, values[k]!);
+    high = Math.max(high, values[k]!);
+  }
+  return high - low <= near;
+}
+
 /** Each point of `pieces` as the least id of the points within `near` of it, through any chain of such points. */
-function mergeNear(pieces: number[], point: (id: number) => Pair, near: number): Map<number, number> {
+export function mergeNear(pieces: readonly number[], point: (id: number) => Pair, near: number): Map<number, number> {
   const ids = [...new Set(pieces)];
   const xs = new Float64Array(ids.length), ys = new Float64Array(ids.length);
   ids.forEach((id, k) => { [xs[k], ys[k]] = point(id); });
@@ -230,21 +247,38 @@ function mergeNear(pieces: number[], point: (id: number) => Pair, near: number):
     parent[a] = r;
     return r;
   };
-  // In order of x, each point is compared only with those before it no further than `near` across.
-  const order = Int32Array.from(ids, (_, k) => k).sort((a, b) => xs[a]! - xs[b]!);
-  for (let i = 0, lo = 0; i < order.length; i++) {
-    const a = order[i]!;
-    while (xs[a]! - xs[order[lo]!]! > near) lo++;
-    for (let j = lo; j < i; j++) {
-      const b = order[j]!;
-      if (Math.abs(ys[a]! - ys[b]!) > near) continue;
-      const ra = find(a), rb = find(b);
-      if (ra !== rb) {
-        // The root is the point with the least id.
-        if (ids[ra]! < ids[rb]!) parent[rb] = ra; else parent[ra] = rb;
+  const join = (a: number, b: number): void => {
+    const ra = find(a), rb = find(b);
+    if (ra === rb) return;
+    // The root is the point with the least id.
+    if (ids[ra]! < ids[rb]!) parent[rb] = ra; else parent[ra] = rb;
+  };
+  // Points either side of a gap wider than `near`, across or down, are never one, so the points are cut at the gaps
+  // along each side in turn until what is left is small, or has none.
+  const settle = (group: Int32Array, along: Float64Array, across: Float64Array, uncut: number): void => {
+    group.sort((a, b) => along[a]! - along[b]!);
+    const wide = along[group[group.length - 1]!]! - along[group[0]!]! > near;
+    if (group.length > FEW && uncut < 2) {
+      let from = 0;
+      for (let i = 1; i <= group.length; i++) {
+        if (i < group.length && along[group[i]!]! - along[group[i - 1]!]! <= near) continue;
+        const whole = from === 0 && i === group.length;
+        if (i - from > 1) settle(group.subarray(from, i), across, along, whole ? uncut + 1 : 0);
+        from = i;
       }
+      return;
     }
-  }
+    if (!wide && within(group, across, near)) {
+      for (let i = 1; i < group.length; i++) join(group[0]!, group[i]!);
+      return;
+    }
+    for (let i = 0, lo = 0; i < group.length; i++) {
+      const a = group[i]!;
+      while (along[a]! - along[group[lo]!]! > near) lo++;
+      for (let j = lo; j < i; j++) if (Math.abs(across[a]! - across[group[j]!]!) <= near) join(a, group[j]!);
+    }
+  };
+  if (ids.length > 1) settle(Int32Array.from(ids, (_, k) => k), xs, ys, 0);
   const out = new Map<number, number>();
   ids.forEach((id, k) => out.set(id, ids[find(k)]!));
   return out;
