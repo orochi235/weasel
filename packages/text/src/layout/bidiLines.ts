@@ -123,9 +123,9 @@ export function restoreRemoved(
     const after = following.get(p) ?? [];
     const before = p === firstKept ? leading : [];
     const flip = rtl(p);
-    appendAll(out, flip ? after.toReversed() : before);
+    appendAll(out, flip ? [...after].reverse() : before);
     out.push(p);
-    appendAll(out, flip ? before.toReversed() : after);
+    appendAll(out, flip ? [...before].reverse() : after);
   }
   return out;
 }
