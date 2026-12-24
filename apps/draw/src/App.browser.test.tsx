@@ -276,7 +276,8 @@ describe('WeaselDraw layout', () => {
   it('rings the canvas when the keyboard reaches it, and not when a click focuses it', async () => {
     const { canvas } = await mountApp();
     const ring = (): string => getComputedStyle(canvas).outlineStyle;
-    await userEvent.click(page.elementLocator(canvas), { position: { x: 4, y: 4 } });
+    const drawings = page.getByLabelText('Drawing');
+    await userEvent.click(drawings.nth(drawings.elements().indexOf(canvas)), { position: { x: 4, y: 4 } });
     await userEvent.keyboard('v');
     expect(document.activeElement).toBe(canvas);
     expect(ring()).toBe('none');
