@@ -1,6 +1,4 @@
 /** Holds a format's chart and sequence tables to its writer: every field of a page, its data, and the records in it, set one at a time. */
-import type { PlotData } from '@weasel-js/plot';
-import type { SequenceData } from '@weasel-js/diagram';
 import { deepEqual, type Coverage } from '@weasel-js/registry';
 import { sweepCoverage, type Samples, type Swept } from '@weasel-js/registry/testing/sweepCoverage';
 import type { DiagramDocument, DocumentPage, ExportResult } from '../document';
@@ -17,27 +15,43 @@ interface Sample { base: object; samples: Samples<object>; within(item: object):
 
 const SHEET = { id: 'p', width: 800, height: 500 };
 
-/** Every field of every record, as its name, the table that rules it, its values, and the page that holds it. */
-type Entry = readonly [name: string, table: Coverage<object>, sample: Sample];
+/** A page or a record in one: its name, the table that rules it, its fields' values, and the page that holds it. */
+interface Entry { name: string; table: Coverage<object>; base: object; samples: Samples<object>; page(item: object): DocumentPage }
 
-/** Every record kind of a chart. */
+const pageEntry = (kind: 'plot' | 'sequence', table: unknown, base: object, samples: unknown): Entry =>
+  ({ name: 'page', table: table as Coverage<object>, base, samples: samples as Samples<object>, page: (item) => ({ kind, ...item }) as DocumentPage });
+
+const recordEntry = (kind: 'plot' | 'sequence', name: string, table: unknown, sample: unknown): Entry => {
+  const { base, samples, within } = sample as Sample;
+  return { name, table: table as Coverage<object>, base, samples, page: (item) => ({ kind, ...SHEET, data: within(item) }) as DocumentPage };
+};
+
+/** A chart page, and every record kind of a chart. */
 function plotEntries(c: PlotCoverage): Entry[] {
   const group = (name: string, tables: object, samples: object): Entry[] => Object.entries(samples)
-    .map(([key, sample]) => [`${name}${key}`, (tables as Record<string, Coverage<object>>)[key]!, sample as Sample]);
+    .map(([key, sample]) => recordEntry('plot', `${name}${key}`, (tables as Record<string, unknown>)[key], sample));
   return [
+    pageEntry('plot', c.page, BASE_PLOT_PAGE, PLOT_PAGE_SAMPLES),
     ...group('', c.data, PLOT_SAMPLES), ...group('x axis ', c.xAxis, X_AXIS_SAMPLES), ...group('start ', c.ganttStart, GANTT_START_SAMPLES),
     ...group('end ', c.ganttEnd, GANTT_END_SAMPLES), ...group('git ', c.gitCommand, GIT_COMMAND_SAMPLES), ...group('', c.records, RECORD_SAMPLES),
   ];
 }
 
-const sequenceEntries = (c: SequenceCoverage): Entry[] => ([
-  ['sequence', c.data, SEQUENCE_DATA_SAMPLE], ['participant', c.participant, PARTICIPANT_SAMPLE],
-  ...Object.entries(STEP_SAMPLES).map(([kind, sample]) => [kind, c.steps[kind as 'message'], sample]),
-  ['section', c.section, sectionSample('alt')], ['box', c.box, BOX_SAMPLE], ['box colors', c.boxColors, BOX_COLOR_SAMPLE], ['region colors', c.regionColors, REGION_COLOR_SAMPLE],
-] as unknown as Entry[]);
+/** A sequence page, and every record kind of a sequence. */
+function sequenceEntries(c: SequenceCoverage): Entry[] {
+  const entry = (name: string, table: unknown, sample: unknown) => recordEntry('sequence', name, table, sample);
+  return [
+    pageEntry('sequence', c.page, BASE_SEQUENCE_PAGE, SEQUENCE_PAGE_SAMPLES),
+    entry('sequence', c.data, SEQUENCE_DATA_SAMPLE), entry('participant', c.participant, PARTICIPANT_SAMPLE),
+    ...Object.entries(STEP_SAMPLES).map(([kind, sample]) => entry(kind, c.steps[kind as 'message'], sample)),
+    entry('section', c.section, sectionSample('alt')), entry('box', c.box, BOX_SAMPLE),
+    entry('box colors', c.boxColors, BOX_COLOR_SAMPLE), entry('region colors', c.regionColors, REGION_COLOR_SAMPLE),
+  ];
+}
 
 /** The faults of one table. A writer may state a default, so a `same` value may change the text, and must not add a warning. */
-function sweep(name: string, table: Coverage<object>, base: object, samples: Samples<object>, write: (item: object) => Swept): string[] {
+function sweep({ name, table, base, samples, page }: Entry, writeDoc: Write): string[] {
+  const write = (item: object) => writePage(writeDoc, page(item));
   const faults = sweepCoverage({ base, table, samples, write }).filter((f) => !/ means unset, and changed the (?:output|warnings)\.$/.test(f));
   for (const [field, sample] of Object.entries(samples) as [string, Samples<{ x: unknown }>['x']][]) {
     const item = { ...base, ...sample.given };
@@ -56,38 +70,24 @@ const writePage = (write: Write, page: DocumentPage): Swept => {
 };
 
 /** Every fault of `coverage` against `write`, each naming its record and field. */
-export function sweepPlots(coverage: PlotCoverage, write: Write): string[] {
-  return [
-    ...sweep('page', coverage.page as Coverage<object>, BASE_PLOT_PAGE, PLOT_PAGE_SAMPLES as Samples<object>,
-      (page) => writePage(write, { kind: 'plot', ...page } as DocumentPage)),
-    ...plotEntries(coverage).flatMap(([name, table, { base, samples, within }]) =>
-      sweep(name, table, base, samples, (item) => writePage(write, { kind: 'plot', ...SHEET, data: within(item) as PlotData }))),
-  ];
-}
+export const sweepPlots = (coverage: PlotCoverage, write: Write): string[] => plotEntries(coverage).flatMap((e) => sweep(e, write));
 
 /** {@link sweepPlots} for a sequence. */
-export function sweepSequence(coverage: SequenceCoverage, write: Write): string[] {
-  return [
-    ...sweep('page', coverage.page as Coverage<object>, BASE_SEQUENCE_PAGE, SEQUENCE_PAGE_SAMPLES as Samples<object>,
-      (page) => writePage(write, { kind: 'sequence', ...page } as DocumentPage)),
-    ...sequenceEntries(coverage).flatMap(([name, table, { base, samples, within }]) =>
-      sweep(name, table, base, samples, (item) => writePage(write, { kind: 'sequence', ...SHEET, data: within(item) as SequenceData }))),
-  ];
-}
+export const sweepSequence = (coverage: SequenceCoverage, write: Write): string[] => sequenceEntries(coverage).flatMap((e) => sweep(e, write));
 
-/** Every page the sweeps write: each chart and sequence sample, each value in it set alone. */
+/** Every page the sweeps write: each value of a chart or sequence page, and of each record in one, set alone. */
 export function* sampledPages(): Iterable<{ name: string; page: DocumentPage }> {
   const none = {} as never;
   const all = [
-    ...plotEntries(new Proxy({}, { get: () => none }) as PlotCoverage).map((e) => ['plot', e] as const),
-    ...sequenceEntries(new Proxy({}, { get: () => none }) as SequenceCoverage).map((e) => ['sequence', e] as const),
+    ...plotEntries(new Proxy({}, { get: () => none }) as PlotCoverage),
+    ...sequenceEntries(new Proxy({}, { get: () => none }) as SequenceCoverage),
   ];
-  for (const [kind, [name, , { base, samples, within }]] of all) {
+  for (const { name, base, samples, page } of all) {
     for (const [field, sample] of Object.entries(samples) as [string, Samples<{ x: unknown }>['x']][]) {
       for (const value of [...sample.changes, ...(sample.same ?? [])]) {
         yield {
           name: `${name}.${field} = ${JSON.stringify(value)}`,
-          page: { kind, ...SHEET, data: within({ ...base, ...sample.given, [field]: value }) } as DocumentPage,
+          page: page({ ...base, ...sample.given, [field]: value }),
         };
       }
     }
