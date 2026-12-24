@@ -7,7 +7,7 @@ import {
   type Action, type ActionDeps, ActionDisabledReason, type ActionParamsOf, BETWEEN_GESTURES, defineAction, type ImmediateInvoker,
 } from '@weasel-js/routing';
 import { maxOf, worldEditToStorage } from '@weasel-js/geom';
-import { commitOps, derivedDepOf, documentOf, type NodeId, type Op, type PathEffect, pathEffectNode, pathEffectOf, pathEffectParts, resolvePartPaint, registeredPathEffects, sceneInheritedPaintOf, type AnyNode, slotOf, pathOperationTags, type AnyScene } from '@weasel-js/core';
+import { commitOps, derivedDepOf, documentOf, type NodeId, type Op, type PathEffect, pathEffectNode, pathEffectOf, pathEffectParts, resolvePartPaint, registeredPathEffects, sceneInheritedPaintOf, type AnyNode, slotOf, sourcesOf, pathOperationTags, type AnyScene } from '@weasel-js/core';
 import { isTextData } from '@weasel-js/text';
 import { newEffect, withEffectSettings } from './params';
 import { hiddenOnItsOwn, hiddenOps } from './hiding';
@@ -271,11 +271,22 @@ function sameEffect(a: PathEffect, b: PathEffect): boolean {
 
 const EXPAND_LABEL = 'Expand to Paths';
 
-/** The paths `node`, a path effect, shows, as new nodes in its paint under its parent. */
-function expandedCopies(scene: AnyScene, node: AnyNode): AnyNode[] {
-  const sources = (Array.isArray(node.dependsOn) ? node.dependsOn : []).map((id) => derivedDepOf(documentOf(scene), id, node));
+type EffectParts = NonNullable<ReturnType<typeof pathEffectParts>>;
+
+/** The selected effects that show something, each with its parts: expanding one that shows nothing would delete it, and
+ *  the sources it hid, for no paths in their place. */
+function shownEffects(deps: ActionDeps | undefined): { node: AnyNode; parts: EffectParts }[] {
+  const scene = deps?.scene as AnyScene | undefined;
+  return selectedEffects(deps).flatMap((node) => {
+    const parts = pathEffectParts(node, sourcesOf(node).map((id) => derivedDepOf(documentOf(scene!), id, node)));
+    return parts && parts.length > 0 ? [{ node, parts }] : [];
+  });
+}
+
+/** `parts`, what path effect `node` shows, as new nodes in its paint under its parent. */
+function expandedCopies(scene: AnyScene, node: AnyNode, parts: EffectParts): AnyNode[] {
   const inherited = sceneInheritedPaintOf(scene)(node);
-  return (pathEffectParts(node, sources) ?? []).map((part) => {
+  return parts.map((part) => {
     const { pose, path } = worldEditToStorage({ x: 0, y: 0, width: 0, height: 0 }, part.path);
     const { fill, stroke } = resolvePartPaint(part, node.data as Parameters<typeof resolvePartPaint>[1], inherited);
     const data = { path, ...(fill ? { fill } : {}), ...(stroke ? { stroke } : {}) };
@@ -288,12 +299,12 @@ function expandedCopies(scene: AnyScene, node: AnyNode): AnyNode[] {
  * derive from the deleted one along with it, so an effect an earlier delete took gets no delete of its own, and each
  * insert's slot counts out the siblings below it already taken.
  */
-function expandOps(scene: AnyScene, effects: readonly { node: AnyNode; at: number }[]): { ops: Op[]; made: string[] } {
+function expandOps(scene: AnyScene, effects: readonly { node: AnyNode; parts: EffectParts; at: number }[]): { ops: Op[]; made: string[] } {
   const ops: Op[] = [];
   const made: string[] = [];
   const taken = new Set<string>();
-  for (const { node, at } of effects) {
-    const copies = expandedCopies(scene, node);
+  for (const { node, parts, at } of effects) {
+    const copies = expandedCopies(scene, node, parts);
     if (!taken.has(node.id)) {
       ops.push(coreOps.deleteNode(scene, node, EXPAND_LABEL));
       for (const id of scene.removalClosure([node.id as NodeId])) taken.add(id);
@@ -312,7 +323,8 @@ function expandOps(scene: AnyScene, effects: readonly { node: AnyNode; at: numbe
  * Turn each selected path effect into the ordinary paths it shows, in its
  * slot and in its paint, and select them. Its sources stay, and the paths no
  * longer follow them — except the sources an effect hid, which go with it
- * unless another effect still reads them.
+ * unless another effect still reads them. An effect that shows nothing is left
+ * as it is.
  */
 export const expandPathEffectAction: Action & { requires: string[] } = {
   id: 'expandPathEffect',
@@ -328,8 +340,8 @@ export const expandPathEffectAction: Action & { requires: string[] } = {
       const scene = deps.scene as AnyScene | undefined;
       if (!scene) return;
       // Top slot first, so a delete cannot shift a later one's index.
-      const effects = selectedEffects(deps)
-        .map((node) => ({ node, at: slotOf(scene, node.id) }))
+      const effects = shownEffects(deps)
+        .map((effect) => ({ ...effect, at: slotOf(scene, effect.node.id) }))
         .sort((x, y) => y.at - x.at);
       const { ops, made } = expandOps(scene, effects);
       if (ops.length === 0) return;
@@ -338,5 +350,8 @@ export const expandPathEffectAction: Action & { requires: string[] } = {
       commitOps(deps, ops, EXPAND_LABEL, { select: made });
     },
   } satisfies ImmediateInvoker,
-  enabled: (deps) => (selectedEffects(deps).length > 0 ? true : ActionDisabledReason.SelectionRequired),
+  enabled: (deps) => {
+    if (selectedEffects(deps).length === 0) return ActionDisabledReason.SelectionRequired;
+    return shownEffects(deps).length > 0 ? true : ActionDisabledReason.NotApplicable;
+  },
 };

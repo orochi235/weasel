@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { rectPath } from '@weasel-js/geom';
-import type { ActionDeps, ImmediateInvoker } from '@weasel-js/routing';
+import { type ActionDeps, ActionDisabledReason, type ImmediateInvoker } from '@weasel-js/routing';
 import { type AnyNode, asNodeId, createScene, PATH_EFFECT_DERIVATIONS, pathEffectNode, type PathEffect, pathFromParts, type RectPose, withPathEffectsRegistry } from '@weasel-js/core';
 import { expandPathEffectAction } from './actions';
 
@@ -43,5 +43,19 @@ describe('Expand to Paths', () => {
     });
     const [made] = expand('fx');
     expect(node(made!)!.data).toMatchObject({ fill: RED, stroke: PEN });
+  });
+
+  it('leaves an effect that shows nothing, and the sources it hides, as they are', () => {
+    const { scene, effect, expand, enabled, node } = setup();
+    effect('none', { kind: 'repeatAlong', count: 0, hideSources: true }, ['a', 'b']);
+    expect(enabled('none')).toBe(ActionDisabledReason.NotApplicable);
+    const before = JSON.stringify(scene.toJSON());
+    expand('none');
+    expect(JSON.stringify(scene.toJSON())).toBe(before);
+    effect('fx', ROUGH, ['a']);
+    expect(enabled('none', 'fx')).toBe(true);
+    expand('none', 'fx');
+    expect(node('fx')).toBeUndefined();
+    expect(node('none')).toBeDefined();
   });
 });
