@@ -124,6 +124,8 @@ function hostOver(store: MenuStore, src: HostSources): MenuHost {
     const { open, shown } = store;
     if (!open || !shown) return;
     const resolved = shown.resolve();
+    // A row's resolver is app code: what it closed, opened, or redrew meanwhile is newer than this.
+    if (store.open !== open || store.shown !== shown) return;
     if (!resolved?.entries.length) return close();
     store.open = { ...open, ...resolved };
     emit();
@@ -150,14 +152,15 @@ function hostOver(store: MenuStore, src: HostSources): MenuHost {
     },
     open(req) {
       const def = pick(req);
-      const seq = store.seq + 1;
+      const seq = ++store.seq;
       const from = sourcesOf(seq);
       const entries = def ? resolveMenu(def, from, req.world, req.params) : [];
+      // A row's resolver opened another menu, which is newer than this one.
+      if (store.open && store.open.seq > seq) return false;
       if (!def || !entries.length) {
         close();
         return false;
       }
-      store.seq = seq;
       store.shown = { id: def.id, resolve: () => resolveAgain(def.id, req, from) };
       store.open = {
         seq, label: def.name, entries, client: req.client, world: req.world,

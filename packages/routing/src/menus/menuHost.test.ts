@@ -180,6 +180,52 @@ describe('createMenuHost', () => {
     expect(() => h.open({ hit: { bodyTarget: 'empty' }, ...at })).toThrow(/menu "bad" has key "cut"/);
   });
 
+  describe('a row whose resolver acts on the host', () => {
+    const at = { client: { x: 0, y: 0 } };
+    /** Menu `m` holds a switch, whose value's read runs `act` when armed; `n` is another menu. */
+    const acting = (act: (h: MenuHost) => void, keep = true) => {
+      let armed = false;
+      const live = [...actions];
+      const h: MenuHost = createMenuHost({
+        actions: () => live, depsFor: () => undefined, trigger: () => true, activeTool: () => null, onChange: () => {},
+        values: () => {
+          if (armed) { armed = false; act(h); if (!keep) live.length = 0; }
+          return false;
+        },
+      });
+      const on = { ...pref.boolean('On', false), ...(keep ? {} : { showIf: { path: 'on', is: true } }) };
+      h.define({ id: 'm', menu: pref.group('', { on, cut: pref.action('cut') }) });
+      h.define({ id: 'n', menu: pref.group('', { cut: pref.action('cut') }) });
+      return { h, arm: () => { armed = true; } };
+    };
+    const redraw = (h: MenuHost) => h.define({ id: 'm', menu: pref.group('', { more: pref.action('cut') }) });
+
+    it('stays closed when a redraw closes it', () => {
+      const { h, arm } = acting((host) => host.close());
+      h.open({ menu: 'm', ...at });
+      arm();
+      redraw(h);
+      expect(h.current()).toBeNull();
+    });
+    it.each([['with rows left', true], ['with none left', false]])('leaves the menu a redraw opens, %s', (_, keep) => {
+      let opened: ReturnType<MenuHost['current']> = null;
+      const { h, arm } = acting((host) => { host.open({ menu: 'n', ...at }); opened = host.current(); }, keep);
+      h.open({ menu: 'm', ...at });
+      arm();
+      redraw(h);
+      expect(opened).not.toBeNull();
+      expect(h.current()).toBe(opened);
+    });
+    it('leaves the menu opened while another was opening', () => {
+      let opened: ReturnType<MenuHost['current']> = null;
+      const { h, arm } = acting((host) => { host.open({ menu: 'n', ...at }); opened = host.current(); });
+      arm();
+      expect(h.open({ menu: 'm', ...at })).toBe(false);
+      expect(opened).not.toBeNull();
+      expect(h.current()).toBe(opened);
+    });
+  });
+
   describe('a write from a row of the open menu', () => {
     const PADS = { kind: 'map', name: 'Pads', description: '', default: {}, item: pref.number('Pad', 0) } as unknown as PrefLeaf;
     const rowsIn = (h: MenuHost): readonly MenuEntry[] => (h.current()!.entries[0] as MenuSubmenuEntry).entries;
