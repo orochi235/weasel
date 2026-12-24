@@ -219,11 +219,17 @@ function createViewAnimation(
         opts.onDone?.();
       },
     };
-    // Ahead of any change here, so a refused move leaves the one in flight as it was. Checked from the view on
-    // screen: with one in flight, the committed view is where that is heading.
-    checkTargetTween(viewTarget, { ...move, from: viewTarget.read() });
+    // The animator refuses a move ahead of interrupting its own; one another animator holds the view from is
+    // checked here, before that is given up. Its path starts from the view on screen, where giving up leaves it.
+    const handedOver = !animator.canMove(viewTarget);
+    if (handedOver) {
+      const from = viewTarget.read();
+      const path = move.interpolator(from, resolved);
+      move.interpolator = () => path;
+      checkTargetTween(viewTarget, { ...move, from });
+    }
     if (runningOn !== animator) cancel();
-    if (!animator.canMove(viewTarget)) viewTarget.stop();
+    if (handedOver) viewTarget.stop();
     const before = { runningOn, target: targetRef.current };
     runningOn = animator;
     targetRef.current = resolved;

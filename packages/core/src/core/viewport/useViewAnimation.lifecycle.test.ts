@@ -3,6 +3,7 @@ import { renderHook, act } from '@testing-library/react';
 import { useViewAnimation, useViewAnimationOn, type ViewChannel } from './useViewAnimation';
 import { useAnimator } from '@weasel-js/animator/react';
 import { linear } from '@weasel-js/geom';
+import { interpolateView } from './interpolateView';
 import type { View } from './view';
 
 function makeClock() {
@@ -128,6 +129,23 @@ describe('useViewAnimation lifecycle', () => {
     expect(current().x).toBeCloseTo(70);
     act(() => { clocks.b.advance(100); });
     expect(current().x).toBeCloseTo(120);
+  });
+
+  it('builds a move\'s path once, from the view on screen, whichever animator had the last move', () => {
+    const { clocks, current, runner, swap } = swappable();
+    const interpolator = vi.fn(interpolateView);
+    const move = (x: number) => act(() => { runner.animate({ ...HOME, x }, { ms: 200, easing: linear, interpolator }); });
+    move(100);
+    act(() => { clocks.a.advance(0); });
+    act(() => { clocks.a.advance(100); });
+    move(150);
+    expect(interpolator.mock.calls.map(([from]) => from.x)).toEqual([0, 50]);
+    swap();
+    move(250);
+    expect(interpolator.mock.calls.map(([from]) => from.x)).toEqual([0, 50, 50]);
+    act(() => { clocks.b.advance(0); });
+    act(() => { clocks.b.advance(100); });
+    expect(current().x).toBeCloseTo(150);
   });
 
   it('leaves the move in flight and its target alone when the next one is refused', () => {
