@@ -195,7 +195,7 @@ function StoatEditor() {
     ],
     [spacing, accentEvery, snap.toBoxes, run],
   );
-  const { rulers, preset: rulersPreset } = useRulers();
+  const { rulers, preset: rulersPreset, clearGuides } = useRulers();
   const mainFeatures = useMemo(
     () => (showRulers ? [...features, rulersPreset] : features),
     [features, rulersPreset, showRulers],
@@ -225,10 +225,13 @@ function StoatEditor() {
   }, [overview, run]);
   // The rest of Stoat's commands: New, Open, Save, and Export, zooming and fitting, recoloring, and moving the group,
   // each an action. New and Open report what they did to the status line, and a document put in the scene's place
-  // counts, so the view goes to its first page.
+  // counts, so the view goes to its first page, and drops the last one's guides.
   useCommands({
     scene, onView: setView, pages, group: ID.group, report: setFileStatus,
-    onDocument: () => setDocuments((count) => count + 1),
+    onDocument: () => {
+      setDocuments((count) => count + 1);
+      clearGuides();
+    },
   });
   // --8<-- [start:register-exports]
   // The formats the Export commands write that `@weasel-js/export` does not build in, for as long as Stoat is mounted.

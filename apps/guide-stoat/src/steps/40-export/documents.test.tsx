@@ -7,6 +7,7 @@ import { Stoat } from './Stoat';
 
 const held = vi.hoisted(() => ({
   file: null as unknown,
+  guides: null as null | ReturnType<typeof import('@weasel-js/guides').useGuides>,
 }));
 vi.mock('@weasel-js/storage', async (original) => ({
   ...await original<typeof import('@weasel-js/storage')>(), pickFile: () => Promise.resolve(held.file),
@@ -16,6 +17,11 @@ vi.mock('./large', async (original) => ({
   ...await original<typeof import('./large')>(),
   loadLargeDocument: (scene: ReturnType<typeof createFirstScene>) => scene.loadState(createFirstScene().toJSON()),
 }));
+// The store Stoat's rulers write to, which its guides layer and snap source read.
+vi.mock('@weasel-js/guides', async (original) => {
+  const real = await original<typeof import('@weasel-js/guides')>();
+  return { ...real, useGuides: () => (held.guides = real.useGuides()) };
+});
 
 beforeEach(() => localStorage.clear());
 afterEach(() => {
@@ -63,4 +69,28 @@ it.each(REPLACED)('keeps the document %s made when a file chosen before it is re
   });
   expect(status()).toBe(report);
   expect(entries()).toEqual(['Start of history']);
+});
+
+const GUIDE = { id: 'g', axis: 'x', position: 100 } as const;
+
+it.each([...REPLACED, ['Open', /^Open(?! large)/, 'Opened next.json, history restored']] as const)(
+  'starts the document %s puts in place with no guides, and no entry for clearing them', async (name, row, report) => {
+    const { status, entries, choose } = mount();
+    act(() => held.guides!.addGuide(GUIDE));
+    expect(held.guides!.getGuides()).toHaveLength(1);
+    if (name === 'Open') pickedFile('next.json').read();
+    await choose(row);
+    await waitFor(() => expect(status()).toBe(report));
+    expect(held.guides!.getGuides()).toEqual([]);
+    expect(entries()).toEqual(name === 'Open' ? ['Start of history', 'Add box'] : ['Start of history']);
+  },
+);
+
+it('keeps the guides when an Open fails', async () => {
+  const { status, choose } = mount();
+  act(() => held.guides!.addGuide(GUIDE));
+  pickedFile('broken.json', true).read();
+  await choose(/^Open(?! large)/);
+  await waitFor(() => expect(status()).toMatch(/^Could not open broken\.json/));
+  expect(held.guides!.getGuides()).toHaveLength(1);
 });
