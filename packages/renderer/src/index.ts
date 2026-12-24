@@ -96,7 +96,7 @@ export type { ShaderProgram, ShaderStage, UniformArray } from './shaders/ShaderP
 export { boundsMissRect } from './cullDrawCommands';
 export { commandsBox, strokeReachAt, type ProgramLookup } from './paintedBounds';
 export { markerDrawCommands, placedMarkerCommands } from './markerCommands';
-export { resolveStrokeLengths, type ResolvedCommandStroke, type ResolvedStrokeCommand, type StrokeCommand, type StrokedPathCommand } from './strokeLengths';
+export { resolveStrokeLengths, type ResolvedCommandStroke, type ResolvedMarkerRef, type ResolvedStrokeCommand, type StrokeCommand, type StrokedPathCommand } from './strokeLengths';
 export {
   registerPaintDrawKind,
   registerPaintDrawKindLoader,

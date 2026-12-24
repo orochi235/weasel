@@ -13,7 +13,8 @@ export type StrokedPathCommand = PathDrawCommand & { stroke: CommandStroke & { p
 /** A path command with a stroke, painted or not. */
 export type StrokeCommand = PathDrawCommand & { stroke: CommandStroke };
 
-type ResolvedMarkerRef<M> = M extends string ? M : {
+/** `M`, a marker ref or `undefined`, with a `{ px }` size resolved to a plain number. */
+export type ResolvedMarkerRef<M> = M extends string ? M : {
   [K in keyof M]: K extends 'size' ? number | Extract<M[K], undefined> : M[K];
 };
 
