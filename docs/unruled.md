@@ -7620,3 +7620,8 @@ Calls the lanes made without a ruling:
 - 2026-12-24 (the ruling's direction): `usePages` moves the view by as much as an edit, an undo, or a redo moved the
   held page, at once and without animating, unless the host moved the view in the same update. Leaving the view where
   it was showed whichever page landed there (apps.chart.src.pages D6).
+- 2026-12-24 (the ruling's direction): in WeaselChart an undo or redo across New, Open, or Import fits the view to the
+  first page of the chart it brings back, as the command itself does, and cancels a file still being read. The view is
+  not in the history, so there is no earlier one to restore (apps.chart.src.pages D5, D10; apps.chart.src.workspace D10).
+- 2026-12-24 (the ruling's direction): WeaselChart's page and zoom outlast a visit to Pipeline mode, held beside the
+  document. They are not saved with it (apps.chart.src.workspace D8).

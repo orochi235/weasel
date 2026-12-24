@@ -11,7 +11,7 @@ import {
 import { CHART_LAYERS, CHART_PAGE, CHART_REGISTRY, type ChartData, type ChartLayer, type ChartPose } from './chartDocument';
 import {
   CHART_HISTORY_KEY, CHART_SCENE_KEY, CHART_SESSION, chartFromJson, chartToJson, emptyChart, loadChartSession,
-  replaceChart, replaceChartWithDocument, type ChartFile,
+  loadLatestChart, replaceChart, replaceChartWithDocument, type ChartFile,
 } from './chartPersistence';
 
 const newScene = () => createScene<ChartData, ChartLayer, ChartPose>({ systemLayers: CHART_LAYERS, registry: CHART_REGISTRY });
@@ -123,6 +123,40 @@ describe('chart persistence', () => {
     expect(scene.doc.get('stale')).toBe(1);
     expect(pagesOf(scene)?.pages.map((p) => p.id)).toEqual(['page-1']);
     expect(scene.nodes.size).toBeGreaterThan(2);
+  });
+
+  describe('a file still being read', () => {
+    /** A chart with New just run and a load pending on it, and what ends the read. */
+    function pending() {
+      const scene = sceneOf(emptyChart());
+      replaceChart(scene, emptyChart('sequence'), 'New chart');
+      let finish = (_: string): void => {};
+      const load = loadLatestChart(scene, () => new Promise<string>((done) => { finish = done; }), (loaded) => loaded);
+      return { scene, load, finish: () => finish('loaded') };
+    }
+
+    it('is dropped once an undo or a redo brings back another chart', async () => {
+      const undone = pending();
+      undone.scene.undo();
+      undone.finish();
+      expect(await undone.load).toBeUndefined();
+      const { scene } = undone;
+      let finish = (_: string): void => {};
+      const load = loadLatestChart(scene, () => new Promise<string>((done) => { finish = done; }), (loaded) => loaded);
+      scene.redo();
+      finish('loaded');
+      expect(await load).toBeUndefined();
+    });
+
+    it('still applies after an ordinary edit and its undo', async () => {
+      const { scene, load, finish } = pending();
+      scene.batch('Insert', () => {
+        scene.add({ kind: 'mark', layer: 'shapes', pose: { x: 0, y: 0, width: 1, height: 1 }, data: {} as ChartData });
+      });
+      scene.undo();
+      finish();
+      expect(await load).toBe('loaded');
+    });
   });
 
   it('opens a saved chart with children inside a locked group', () => {

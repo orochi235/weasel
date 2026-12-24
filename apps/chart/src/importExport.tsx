@@ -30,7 +30,8 @@ export const FORMAT_EXPORT_ACTIONS: Readonly<Record<string, string>> =
 /** File › Export's run of formats. */
 export const FORMAT_EXPORT_RUN: PrefGroup = menuRun(FORMAT_EXPORT_ACTIONS);
 
-/** Imports `file` as one undo entry and returns its warnings, or undefined if a newer file was selected. */
+/** Imports `file` as one undo entry and returns its warnings, or undefined if a newer file was selected, or the chart was
+ *  replaced, while it was read. */
 export function importChart(scene: ChartScene, file: { name: string; text(): Promise<string> }): Promise<readonly string[] | undefined> {
   return loadLatestChart(scene, async () => readDocument(await file.text(), file.name), ({ document, warnings }) => {
     const theme = diagramThemeFrom(document.theme, CHART_DEFAULT_THEME);
@@ -57,12 +58,11 @@ export function exportChart(scene: ChartScene, format: WritableFormat, pages: Ch
   return { blob: new Blob([text], { type: 'text/plain' }), name: `${base}${format.extensions[0] ?? ''}`, warnings };
 }
 
-async function pickAndImport(scene: ChartScene, onReplaced: () => void): Promise<void> {
+async function pickAndImport(scene: ChartScene): Promise<void> {
   const file = await pickFile(READABLE.flatMap((f) => f.extensions).join(','));
   if (file === null) return;
   const warnings = await importChart(scene, file);
   if (warnings === undefined) return;
-  onReplaced();
   reportFileWarnings('Imported', warnings, 'chart-import-warnings');
 }
 
@@ -80,12 +80,10 @@ function FormatExport({ scene, pages, format }: { scene: ChartScene; pages: Char
 }
 
 /** Registers File › Import… and File › Export's command for every diagram format that writes, each off while the format cannot
- *  hold every kind of page the chart has, or for a one-page format the page in view. `onReplaced` runs once Import has replaced the chart. */
-export function ImportExportCommands({ scene, pages, onReplaced }: {
-  scene: ChartScene; pages: ChartPages; onReplaced: () => void;
-}): ReactElement {
+ *  hold every kind of page the chart has, or for a one-page format the page in view. */
+export function ImportExportCommands({ scene, pages }: { scene: ChartScene; pages: ChartPages }): ReactElement {
   useCommand(IMPORT_ACTION, 'Import…', () => {
-    pickAndImport(scene, onReplaced).catch(reportFailure('Could not import the file'));
+    pickAndImport(scene).catch(reportFailure('Could not import the file'));
   });
   return <>{WRITABLE.map((format) => <FormatExport key={format.id} scene={scene} pages={pages} format={format} />)}</>;
 }

@@ -22,7 +22,7 @@ import { NewChart } from './NewChartDialog';
 import { PlotDataSection } from './PlotDataSection';
 import { ChartPageStrip } from './pages/ChartPageStrip';
 import { useChartPages } from './pages/useChartPages';
-import { useFittedView } from './pages/useFittedView';
+import { useFittedView, useViewPlace, type ViewPlace } from './pages/useFittedView';
 import { isSequenceTool, SequencePanel } from './SequencePanel';
 import { isStencilTool, StencilPanel } from './StencilPanel';
 import { StylePanel } from './theme/StylePanel';
@@ -68,9 +68,12 @@ const isPaletteTool = (tool: Tool): boolean => !isStencilTool(tool) && !isSequen
 const SHEET_TOOL_SETS = [...KIT_TOOL_GROUPS, TEXT_TOOLS, SEQUENCE_TOOLS, ...STENCIL_TOOLS.members.filter(isToolSet)];
 
 /** What chart mode edits, held above the mode switch so a visit to another mode keeps it: the scene, which holds its
- *  undo stack and selection, and the sequence tools' option values. */
+ *  undo stack and selection, where its view is, and the sequence tools' option values. */
 export interface ChartDoc {
   scene: ChartScene;
+  /** How many times the whole chart was replaced (`useReplacedCount`). */
+  replaced: number;
+  place: ViewPlace;
   toolOptionValues: ToolOptionValues;
 }
 
@@ -82,12 +85,14 @@ export function useChartDoc(): ChartDoc {
   });
   useSessionPersistence(scene, { ...CHART_SESSION, onSaved: reportChartSave });
   const [toolOptionValues] = useState(createToolOptionValues);
-  return useMemo(() => ({ scene, toolOptionValues }), [scene, toolOptionValues]);
+  const replaced = useReplacedCount(scene);
+  const place = useViewPlace(scene, replaced);
+  return useMemo(() => ({ scene, replaced, place, toolOptionValues }), [scene, replaced, place, toolOptionValues]);
 }
 
 /** Chart mode: the scene is the document — stencil bodies joined by edges, on a page. */
 export function ChartWorkspace({ chart }: { chart: ChartDoc }): ReactElement {
-  const { scene, toolOptionValues } = chart;
+  const { scene, replaced, place, toolOptionValues } = chart;
   const selection = useSelection({ mode: 'multiple', scene });
   const theme = chartThemeOf(scene);
   const diagram = useChartDiagram(scene, selection, theme, diagramTypeOf(scene));
@@ -100,11 +105,9 @@ export function ChartWorkspace({ chart }: { chart: ChartDoc }): ReactElement {
   const [host, setHost] = useState<HTMLDivElement | null>(null);
   const attachHost = useCallback((el: HTMLDivElement | null) => { hostRef.current = el; setHost(el); }, []);
   const dims = useCanvasSize(hostRef);
-  const { view, setView, fitTo } = useFittedView(scene, dims);
+  const { view, setView, fitTo } = useFittedView(scene, dims, place);
   const pages = useChartPages(scene, view, dims, setView);
-  const replaced = useReplacedCount(scene);
-  const showFirstPage = useCallback(() => fitTo(null), [fitTo]);
-  useChartCommands(scene, showFirstPage);
+  useChartCommands(scene);
   useExportCommands(scene, pages);
   const shownRef = useLatest(pages.shown);
   const recenter = useCallback(() => fitTo(shownRef.current?.id ?? null), [fitTo, shownRef]);
@@ -176,8 +179,8 @@ export function ChartWorkspace({ chart }: { chart: ChartDoc }): ReactElement {
           {themeOpen && <ThemePanel scene={scene} onClose={() => setThemeOpen(false)} />}
         </Sidebar>
         <ThemeCommands scene={scene} onEdit={() => setThemeOpen(true)} />
-        <ImportExportCommands scene={scene} pages={pages} onReplaced={showFirstPage} />
-        <NewChart scene={scene} onReplaced={showFirstPage} />
+        <ImportExportCommands scene={scene} pages={pages} />
+        <NewChart scene={scene} />
       </div>
     </div>
   );
