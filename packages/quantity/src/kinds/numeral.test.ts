@@ -11,3 +11,11 @@ describe('whole-number kinds read a typed fraction alike', () => {
     expect(parseAs('XIV', roman())).toBe(14);
   });
 });
+
+describe('roman reads what it could have written', () => {
+  it('reads Unicode Roman numerals, either case', () => {
+    expect(parseAs('Ⅻ', roman())).toBe(12);
+    expect(parseAs('ⅻ', roman())).toBe(12);
+    expect(parseAs('ⅯⅯⅩⅩⅥ', roman())).toBe(2026);
+  });
+});

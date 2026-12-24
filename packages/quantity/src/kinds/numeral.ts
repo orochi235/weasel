@@ -36,9 +36,10 @@ export function toRoman(n: number): string | undefined {
   return out;
 }
 
-/** The value of well-formed Roman numerals, either case; NaN otherwise. */
+/** The value of well-formed Roman numerals, either case, as letters or as the Unicode numerals (`Ⅻ`); NaN otherwise. */
 export function fromRoman(text: string): number {
-  const t = text.trim().toUpperCase();
+  // Compatibility folding spells a Unicode numeral in letters: `Ⅻ` is `XII`.
+  const t = text.normalize('NFKC').trim().toUpperCase();
   if (!/^[MDCLXVI]+$/.test(t)) return Number.NaN;
   let total = 0;
   let i = 0;
