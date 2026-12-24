@@ -71,6 +71,9 @@ interface SplitInit {
   contentMinWidth: number;
 }
 
+const isIterable = (value: object): value is Iterable<unknown> =>
+  typeof (value as Partial<Iterable<unknown>>)[Symbol.iterator] === 'function';
+
 /** Whether React draws anything for `node`: `null`, `undefined`, a boolean and an empty string render nothing, and
  *  neither does a list or a fragment of nothing else. */
 function rendersSomething(node: ReactNode): boolean {
@@ -79,7 +82,7 @@ function rendersSomething(node: ReactNode): boolean {
   if (isValidElement<{ children?: ReactNode }>(node)) {
     return node.type !== Fragment || rendersSomething(node.props.children);
   }
-  if (!(Symbol.iterator in node)) return true;
+  if (!isIterable(node)) return true;
   // A generator can be read only once, which is React's to do.
   if ('next' in node) return true;
   return Array.from(node).some(rendersSomething);
