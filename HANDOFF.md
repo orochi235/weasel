@@ -45,14 +45,19 @@ were open); then "also can we merge subscribe-blits to main as soon as practical
 The one-off scripts that did the moves are in `/private/tmp/claude-501/s/005951217519/scratchpad/` (`extract-model2.mjs`,
 `dedupe-steps.mjs <repo> --write`, `tidy-imports.mjs`, `why-split.mjs <repo>` lists same-text files and the import that splits them).
 
-**subscribe-blits: batch `batch/2026-12-24-msb5`, worktree `.worktrees/batch-msb5`**, merged clean onto main 6e5288e776. Its
-`test:batch` (full run, the lockfile changed) is running as pid 81584, log
-`/private/tmp/claude-501/s/005951217519/scratchpad/batch-msb5.log`; postbuild already passed. Green: fast-forward `main` (merge
-`main` in first if it moved and the delta is only scour records), then retire the "Merge right after `upstream-majors`" paragraph
-below and delete the branch. Red: fix by the failing file.
+**Landed (msb account, ~15:45 EST):** subscribe-blits, guided 1682 and 1683, through batch `msb6` (full `test:batch` green,
+then a `--since` run over `main`'s later commits), at 0cc5523686; recorded at 786a916586. Not pushed. The batch's first run
+showed subscribe-blits was green on msb5 only because studio has no `~/src/blits`: subscribed, alpo's vite plugin writes tsconfig
+paths at each vitest start, and `ALPO=npm` left an earlier run's paths in place, so teitou's October `~/src/blits` (0.11) reached
+the gate's typecheck. `.onto/tests` now runs `env CI=1` (33bc7b2a1c), and onto reads `CI=` on a suite's run line as alpo does
+(onto 2943e27). A node's stale library checkout can no longer fail a weasel run, but teitou's is still stale.
 
-**Ready to land, this account's:** guided 1682 (`scour1682-group-b1`, core scene, 20 of 20) and 1683 (`scour1683-group-b1`, path
-effects and tree, 20 of 20; its D11 changeset prose states a break). Batch them by hand and record with `scour land --hand`.
+**Open guided drives, this account's (held by the session's pid 108):** 1688 (gestures.recognizer, 8) and 1689 (stroke.ribbon and
+stroke.trim, 17), each fixed by a subagent in `.worktrees/audit-scour-guide1688` / `1689`. Land with `skulkr scour drive <area>
+--land` (1689: `drive 1689 --land`) after reading the fixers' reports. A `/clear` keeps the hold (pid) but loses this note: read
+`skulkr scour drive ls` first.
+
+The automatic fix drain runs (pid 19347, 4 lanes, started ~14:16 EST by another session) and pushes what it lands.
 
 ## Second session's guided rounds (2026-12-24, msb account): 1665 and 1666
 
@@ -120,7 +125,7 @@ leaves them alone). Open no guided rounds on guide chapters before then. Its tes
   rotate and resize zones (core).
 - Seen once in CI, not looked at: `growOffset.test.ts`, `NodeShape.dash.test.ts`, and the `Motion`, `LabFit`, and `presentation` browser tests.
 - Branches left because they hold commits not on `main`: `batch/2026-12-24-scour1628`, `scour1331-editing.actions-b1`, `scour1411-svg.smil-b1` and
-  `-b2`. Worktree `.claude/worktrees/upstream-majors` is landed; `subscribe-blits` waits to merge.
+  `-b2`. Worktree `.claude/worktrees/upstream-majors` is landed; `subscribe-blits` landed in batch msb6.
 - The drain is on, with 4 fix lanes, and pushes what it lands; that carries any unpushed commits on `main` with it. Don't push otherwise unless
   Mike says. The msb account's session is running guided rounds 1668 to 1670: leave them alone.
 
