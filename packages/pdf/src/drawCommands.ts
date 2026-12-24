@@ -19,7 +19,13 @@ import type { PdfSkip, WritePdfOptions } from './writePdf';
 export const NESTING_LIMIT = 512;
 
 export interface DrawState {
+  /** The command's frame, in the page's. */
   transform: GlMat3;
+  /**
+   * The frame the content stream is in: `transform` itself, or where that has no inverse, the last one
+   * around it that has. Nothing could get back to the page from a singular one, so only a leaf enters it.
+   */
+  frame: GlMat3;
   alpha: number;
   colorMatrix: number[] | null;
 }
@@ -153,15 +159,31 @@ async function writePath(ctx: PageCtx, cmd: PathDrawCommand, state: DrawState): 
   if (cmd.stroke) await writeStroke(ctx, cmd.path, cmd.stroke, state);
 }
 
-async function writeCommand(ctx: PageCtx, cmd: DrawCommand, state: DrawState): Promise<void> {
+type Leaf = Extract<DrawCommand, { kind: 'path' | 'image' | 'sprites' | 'text' }>;
+
+async function writeLeaf(ctx: PageCtx, cmd: Leaf, state: DrawState): Promise<void> {
   if (cmd.kind === 'path') await writePath(ctx, cmd, state);
-  else if (cmd.kind === 'group') await writeGroup(ctx, cmd, state);
-  else if (cmd.kind === 'image' || cmd.kind === 'sprites') writeImage(ctx, cmd, state);
   else if (cmd.kind === 'text') await writeText(ctx, cmd, state);
-  else if (cmd.kind === 'text-layer') await writeCommands(ctx, cmd.texts, state);
+  else writeImage(ctx, cmd, state);
+}
+
+async function writeCommand(ctx: PageCtx, cmd: DrawCommand, state: DrawState): Promise<void> {
+  if (cmd.kind === 'group') return writeGroup(ctx, cmd, state);
+  if (cmd.kind === 'text-layer') return writeCommands(ctx, cmd.texts, state);
   // A baked tile lives in one renderer's textures: an export draws its layer live instead.
-  else if (cmd.kind === 'tile') return;
-  else await writeShader(ctx, cmd, state);
+  if (cmd.kind === 'tile') return;
+  if (cmd.kind === 'shader') return writeShader(ctx, cmd, state);
+  if (state.frame === state.transform) return writeLeaf(ctx, cmd, state);
+  const { out } = ctx;
+  out.op('q');
+  out.op('cm', ...mat3.toAffine(fromFrame(state, state.transform)));
+  await writeLeaf(ctx, cmd, { ...state, frame: state.transform });
+  out.op('Q');
+}
+
+/** `transform`, in the page's frame, from the frame the stream is in. */
+export function fromFrame(state: DrawState, transform: GlMat3): GlMat3 {
+  return mat3.multiply(mat3.invert(state.frame) ?? mat3.identity(), transform);
 }
 
 /**

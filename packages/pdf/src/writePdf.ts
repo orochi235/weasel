@@ -128,7 +128,8 @@ async function writePages(pages: readonly PdfPage[], opts: WritePdfOptions, defl
     };
     // Page units are points, origin top left, y down.
     ctx.out.op('cm', ...mat3.toAffine(pageFlip(page)));
-    await writeCommands(ctx, page.commands, { transform: mat3.identity(), alpha: 1, colorMatrix: null });
+    const frame = mat3.identity();
+    await writeCommands(ctx, page.commands, { transform: frame, frame, alpha: 1, colorMatrix: null });
     const raw = ctx.out.bytes();
     objects.streamDeflated(contentRef, {}, raw);
     objects.set(pageRef, {

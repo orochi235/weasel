@@ -12,7 +12,7 @@ import {
 } from '@weasel-js/renderer';
 import { composeMatrix } from './color';
 import { ContentStream } from './content';
-import { type DrawState, type PageCtx, pageFlip, pageThrough, skip, writeCommands } from './drawCommands';
+import { type DrawState, fromFrame, type PageCtx, pageFlip, pageThrough, skip, writeCommands } from './drawCommands';
 import { fitsPixels, writeRaster } from './images';
 import { num } from './num';
 import { name } from './objects';
@@ -49,7 +49,9 @@ async function drawRaster(
 ): Promise<void> {
   const hook = ctx.opts.rasterize;
   if (!hook) return skip(ctx, unhooked);
-  if (box.width <= 0 || box.height <= 0) return;
+  // Only a leaf's own frame has no inverse, and nothing in one covers any area.
+  const inverse = mat3.invert(state.frame);
+  if (!inverse || box.width <= 0 || box.height <= 0) return;
   let px: RasterPixels;
   try {
     px = await hook(commands, box, RASTER_SCALE, ctx.view);
@@ -57,8 +59,6 @@ async function drawRaster(
     return skip(ctx, `${reason} raster failed: ${err instanceof Error ? err.message : String(err)}`);
   }
   if (!fitsPixels(px)) return skip(ctx, `${reason} raster has the wrong number of pixels`);
-  const inverse = mat3.invert(state.transform);
-  if (!inverse) return;
   const { out } = ctx;
   out.op('q');
   out.op('cm', ...mat3.toAffine(inverse));
@@ -105,8 +105,6 @@ export function rasterText(ctx: PageCtx, cmd: TextDrawCommand, clip: Path | unde
 
 /** A group, drawn whole by the renderer. */
 function rasterGroup(ctx: PageCtx, cmd: GroupDrawCommand, state: DrawState, reason: string): Promise<void> {
-  // The stream has no frame a number that is not finite would have thrown from.
-  for (const n of [...(cmd.transform ?? []), cmd.alpha ?? 1, ...(cmd.colorMatrix ?? [])]) num(n);
   return rasterCommand(ctx, cmd, state, reason);
 }
 
@@ -131,11 +129,11 @@ function compositeGroup(ctx: PageCtx, cmd: GroupDrawCommand, state: DrawState): 
 async function isolatedGroup(ctx: PageCtx, cmd: GroupDrawCommand, state: DrawState, inner: DrawState): Promise<void> {
   if (cmd.colorMatrix?.[19]) skip(ctx, 'group color matrix alpha offset is not drawn');
   const flip = pageFlip(ctx);
-  const toPage = mat3.multiply(flip, Float64Array.from(state.transform));
+  const toPage = mat3.multiply(flip, state.frame);
   const fromPage = mat3.invert(toPage);
   if (!fromPage) return;
   const sub: PageCtx = { ...ctx, out: new ContentStream(), resources: new PageResources() };
-  sub.out.op('cm', ...mat3.toAffine(mat3.multiply(flip, Float64Array.from(inner.transform))));
+  sub.out.op('cm', ...mat3.toAffine(mat3.multiply(flip, inner.frame)));
   if (cmd.clip) setClip(sub, cmd.clip);
   await writeCommands(sub, cmd.children, { ...inner, alpha: 1 }, cmd);
 
@@ -159,7 +157,20 @@ async function isolatedGroup(ctx: PageCtx, cmd: GroupDrawCommand, state: DrawSta
   out.op('Q');
 }
 
+/** `cmd`'s children's state. */
+function stateInside(cmd: GroupDrawCommand, state: DrawState): DrawState {
+  const transform = cmd.transform ? mat3.multiply(state.transform, cmd.transform) : state.transform;
+  return {
+    transform,
+    frame: cmd.transform && mat3.invert(transform) ? transform : state.frame,
+    alpha: state.alpha * (cmd.alpha ?? 1),
+    colorMatrix: composeMatrix(state.colorMatrix, cmd.colorMatrix),
+  };
+}
+
 export async function writeGroup(ctx: PageCtx, cmd: GroupDrawCommand, state: DrawState): Promise<void> {
+  // Not every way a group is drawn writes these as numbers.
+  for (const n of [...(cmd.transform ?? []), cmd.alpha ?? 1, ...(cmd.colorMatrix ?? [])]) num(n);
   const hooked = ctx.opts.rasterize !== undefined;
   if (cmd.composite && isOwnComposite(cmd.composite)) {
     if (hooked) return compositeGroup(ctx, cmd, state);
@@ -168,16 +179,15 @@ export async function writeGroup(ctx: PageCtx, cmd: GroupDrawCommand, state: Dra
   if (cmd.effects?.length) return rasterGroup(ctx, cmd, state, 'effects');
   // A form has no paper to put a raster on, so the whole isolated surface is drawn by the renderer.
   if (cmd.isolate && hooked && readsBackdrop(cmd.children)) return rasterGroup(ctx, cmd, state, 'composite');
-  const m = cmd.transform;
-  const inner: DrawState = {
-    transform: m ? mat3.multiply(Float64Array.from(state.transform), m) : state.transform,
-    alpha: state.alpha * (cmd.alpha ?? 1),
-    colorMatrix: composeMatrix(state.colorMatrix, cmd.colorMatrix),
-  };
+  const inner = stateInside(cmd, state);
+  // A clip flattened to no area leaves nothing to draw.
+  if (cmd.clip && !mat3.invert(inner.transform)) return;
   if (cmd.isolate) return isolatedGroup(ctx, cmd, state, inner);
   const { out } = ctx;
   out.op('q');
-  if (m) out.op('cm', ...mat3.toAffine(m));
+  if (inner.frame !== state.frame) {
+    out.op('cm', ...mat3.toAffine(state.frame === state.transform ? cmd.transform! : fromFrame(state, inner.frame)));
+  }
   if (cmd.clip) setClip(ctx, cmd.clip);
   await writeCommands(ctx, cmd.children, inner, cmd);
   out.op('Q');

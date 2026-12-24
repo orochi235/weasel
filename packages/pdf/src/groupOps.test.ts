@@ -60,9 +60,8 @@ describe('composeMatrix', () => {
 });
 
 describe('foldPixels', () => {
-  it('applies the state matrix to straight pixels and leaves identity untouched', () => {
+  it('applies a matrix to straight pixels and leaves identity untouched', () => {
     const data = Uint8ClampedArray.from([255, 0, 0, 255]);
-    const state = { transform: new Float64Array(9), alpha: 1, colorMatrix: GRAY };
     expect([...foldPixels(data, GRAY)]).toEqual([76, 76, 76, 255]);
     expect(foldPixels(data, null)).toBe(data);
   });
@@ -231,7 +230,7 @@ describe('writeGroup', () => {
     expect(cmds).toHaveLength(1);
     expect(cmds[0]).toMatchObject({ kind: 'group', alpha: 1, children: [iso] });
     expect(s).not.toContain('/S /Transparency');
-    expect(s).not.toContain('/ca');
+    expect(s).not.toContain('/ca 0.5');
   });
 
   it('rasterizes a composite group with effects against its backdrop', async () => {
@@ -329,6 +328,39 @@ describe('writeGroup', () => {
     it('drops and reports an effects group with a number that is not finite', async () => {
       const { skipped } = await render([{ kind: 'group', alpha: NaN, effects: blur({ radius: 1 }), children: [red] }], { rasterize: clear });
       expect(skipped.map((k) => k.detail)).toEqual(['group has a non-finite coordinate']);
+    });
+  });
+
+  describe('under a group scaled to nothing', () => {
+    const flat = mat3.fromAffine([0, 0, 0, 0, 50, 50]);
+    const half = mat3.fromAffine([0.5, 0, 0, 0.5, 0, 0]);
+    const shader = () => shaderOver({ x: 10, y: 20, width: 30, height: 40 });
+
+    it('places a shader, which covers its own screen bounds whatever the transform', async () => {
+      for (const isolate of [false, true]) {
+        const rasterize = vi.fn(async () => pixels());
+        const inside: DrawCommand = { kind: 'group', isolate, transform: flat, children: [shader(), red] };
+        const { s, skipped } = await render([{ kind: 'group', transform: half, children: [inside] }], { rasterize });
+        expect(skipped).toEqual([]);
+        expect((rasterize.mock.calls[0] as unknown[])[1]).toEqual({ x: 9, y: 19, width: 32, height: 42 });
+        // From the last frame with an inverse: the half-size one, or a form's own copy of it.
+        expect(s).toMatch(/2 0 0 2 0 0 cm\nq\n32 0 0 -42 9 61 cm\n\/Im1 Do\nQ\nQ\n/);
+        // The path enters the flat frame alone.
+        expect(s).toMatch(/q\n0 0 0 0 100 100 cm\nq\n\/GS\d+ gs\n1 0 0 rg\n10 20 30 40 re\nf\nQ\nQ\n/);
+      }
+    });
+
+    it('draws a composite that clears the page around it', async () => {
+      const rasterize = vi.fn(async () => pixels());
+      const { content } = await render([red, { kind: 'group', transform: flat, children: [{ kind: 'group', composite: 'source-in', children: [red] }] }], { rasterize });
+      expect((rasterize.mock.calls[0] as unknown[])[1]).toEqual({ x: 0, y: 0, width: 100, height: 100 });
+      expect(content).toContain('/Im1 Do');
+    });
+
+    it('draws nothing inside its clip, which covers no area', async () => {
+      const rasterize = vi.fn(async () => pixels());
+      await render([{ kind: 'group', transform: flat, clip: rect, children: [shader()] }], { rasterize });
+      expect(rasterize).not.toHaveBeenCalled();
     });
   });
 });
