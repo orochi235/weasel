@@ -13,91 +13,57 @@ and 1670 (site demos_10, _13); the other account holds 1657, 1658, and batch `ha
 `hybrid.mjs --open`, which skips held areas; never touch the other's runs or batch. Land ours by hand in our own `batch/<date>-msb`.
 The windease 3 upgrade is landed and pushed (labkit and ui take `^3.0.0`).
 
-## Failing tests and guided rounds (2026-12-24, from about 09:45 EST): start here
+## Failing tests and guided rounds (2026-12-24, from about 09:45 EST): shared source next, start here
 
-Mike, word for word, in order: "fix the failing tests"; "it also looks like we have some orphaned guided fixes. keep driving
-guided fix rounds"; "it also looks like fix 1649 might be stuck"; "also tell the handoff to make sure anything we fixed or merged
-manually is squared in the ledger". Earlier the same day (08:09): "push. triage the weasel skulkr queue and then start running guided
-fix jobs", aiming for ten drives.
+Mike's requests, word for word: "fix the failing tests"; "it also looks like we have some orphaned guided fixes. keep driving guided
+fix rounds"; "also tell the handoff to make sure anything we fixed or merged manually is squared in the ledger"; "1. do shared"; "and yeah
+start the automatic fix drain up. i don't see anything landing now".
 
-Numbers these move: failing tests on `main` (`gh run list --branch main`, workflows CI and Visual Regression, plus
-`npm run test:pbt` on the fleet), and the areas' open defects (`skulkr scour fix ls --tenant weasel`).
+### 1. Next: one shared source for Stoat's guide steps
 
-### 1. Square the ledger (Mike asked for this by name)
+The P2 entry "Give Stoat's guide steps one source for the code they share" in `docs/TODO.md` has the constraints and the closing condition.
+Nothing has been started. What it waited for has landed: 1657, 1658, and the drain's 1660. Work in a worktree of its own. When it lands,
+rule the guide defects it closes with the commit, then `skulkr tier apps.guide-stoat on --tenant weasel` (guide areas are off so the drain
+leaves them alone). Open no guided rounds on guide chapters before then. Its test list:
 
-Every fix run whose code reached `main` by hand must read as landed, with each defect's verdict right.
-
-- **Done:** 1614, 1628, 1634, and 1649 landed in `batch/2026-12-24-guided` (its fleet run passed at dc9b47f41c), recorded at fb47bf576a.
-  1649 was never stuck in code: the session holding it had ended before its verdicts were written. 31-themes_2 D3 and D4 read
-  "not fixed" in 1614's record but are closed by rulings (D3 fixed by 1581, D4 dismissed).
-- **1471 and 1475 are recorded** (7515f58d65), their branches pointed back at the tips `main` merged (0836147443, 99bbbf8b73). The
-  displaced repair tips were 77cae8b3d7 and ec7b4e2fbc, both redundant. Both branches can go.
-- **Audited 2026-12-24 10:15 EST** (`/private/tmp/claude-501/s/474435521674/scratchpad/audit.mjs`): every run since 12-22 marked landed is on
-  `main`, and `land --hand --dry` lists nothing. A verdict's `sha` is never on `main`, since landing rebases; that is not a fault.
-- **Found by the audit: five runs whose fixes were finished and never landed**, which nothing would have picked up: 1331
-  (editing.actions, left out over a conflict in `swapOps.ts`), 1483 (path-tools.girth) and 1487 (path-tools.outlines), whose verify died with the old
-  drain, 1508 (ui.components.Tree, 2 failures in `Tree.link.browser.test.tsx`), and 1558 (icons-plugin, verified and ready). They go in the hand
-  batch below. girth, outlines, and Tree are also queued to be fixed again from scratch: land these before the drain reaches them.
-- **How 1614 and 1649 were recorded:** `land --hand` commits a run's record but writes no verdicts; `drive N --land` writes them, then verifies
-  and pushes. `/private/tmp/claude-501/s/584031093576/scratchpad/record-guided.mjs <session> <run>:<first area>` calls skulkr's own
-  recorder alone. Run it once the branch is on `main`, then `land --hand`. Worth moving into skulkr's `land --hand`.
-
-### 2. Failing tests: branch `fix-failing-tests`, worktree `.worktrees/fix-failing-tests`, not merged
-
-- **Property tests, fixed:** the 7 failures (gantt, xychart structure, forge csf, pdf languages, shaper, tileCull). The files holding them, and the rest
-  of plot's, pass on the fleet with `WEASEL_PBT=1`. Gantt was a product bug (negative plot width); tileCull was the oracle dropping the clips
-  around an outer effect; the other four expected behavior since changed on purpose. The whole `test:pbt` suite has not been rerun.
-- **Visual Regression, fixed and confirmed:** the branch's two effect-chart baselines are byte-identical to what CI captured in run
-  51611879811, which is after the guided batch.
-- **trimClip, fixed (0af482d7ab), comparison left strict:** a real defect. A join's wedge and a round cap's fan ended partway along
-  their quads' edges, where the quad had no vertex, so vertex snapping dropped samples along the line. Quads now take a vertex at such a
-  joint and round caps fan from a corner. 96 of 96 trimClip tests pass on SwiftShader, and 4,598 stroke, svg, and renderer unit tests.
-- **`KeyBank.browser.test.tsx` (2) and `TileShelf.browser.test.tsx` (1), in hand:** edits sit uncommitted in the worktree: TileShelf reads
-  glyph positions in place of `getBBox`, and KeyBank's explicit-size test uses `minScale={0.1}`. The ResizeObserver loop on the
-  type probe has a suspected cause only (its size is `size * scale / scale`, so float noise moves a hinted width when the scale changes).
-  To run them on Linux: `/private/tmp/claude-501/s/474435521674/scratchpad/linux/run.sh` in the `playwright:v1.65.1-noble` image, with the `weasel-linux` volume
-  at `/work` (the repo cloned and installed there), log `linux/run1.log`.
-- **Seen once, not looked at:** `growOffset.test.ts` and `NodeShape.dash.test.ts` in CI runs 51530013731 and 51591868357, `Motion`, `LabFit`, and
-  `presentation` browser tests in earlier ones. The CI runs for 14:12 and 14:23 UTC were still going.
-- `diagram.releaseMembers` reads `deps.canDropInto` without declaring it in `requires` (logged by the dispatcher in chart tests). Not fixed.
-
-### 3. Guided rounds
-
-- **Fixed, ready to land:** 1657 (`scour1657-group-b1`, 14 of 14) and 1658 (`scour1658-group-b1`, 14 of 18; the other four, 30-kit_2 D1, D3, D5, and D10,
-  were already fixed on `main` and are ruled so). Both fixers ended clean; nothing is running from this session.
-- **Next batch:** `batch/2026-12-24-hand2`, worktree `.worktrees/batch-hand2`, already holds 1657, 1658, 1558, 1483, 1508, and the first four commits of
-  `fix-failing-tests`. Still to merge: the rest of `fix-failing-tests`, and `rescue-2026-12-24` (worktree `.worktrees/rescue`), where an agent of
-  session "Weasel failing tests, guided fixes" is resolving 1487's and 1331's conflicts and Tree's failures. Then `npm run test:fleet -- HEAD`
-  for what is unseen, `npm run test:batch` off keiei, fast-forward `main`, and record: guided runs with `record-guided.mjs`, then
-  `land --hand` for all. Not `--land`: Mike wants guided landings by hand, and it pushes.
 - **Copies 1657 and 1658 left broken in other steps** (a test list for the shared source): `link.ts` in steps 26, 27, 28, 30, 31, 32, 35,
   36, and 46 (25-followers_2 D1, D2), and step 40 (D2 only); `edits.ts` numbering added boxes by count in step 40, unread in those nine (D3);
   step 16's effect-based `DispatchLog.tsx` (25-followers_1 D5, D11); `ResizeHandle invert` hardcoded in most steps with a panel seam (30-kit_1 D11);
   steps 31 and 40 swallow the release click only after Escape, not a lost window focus; step 31's fixed-width canvas and sidebar (30-kit_1 D8).
-- **Do the shared source next; open no more rounds on guide chapters.** Asked whether to keep patching chapters one at a time or give
-  them one shared source first, Mike said (2026-12-24, about 10:05 EST): "do shared". That is the P2 entry "Give Stoat's guide steps one source for
-  the code they share" in `docs/TODO.md`, which has the constraints and the closing condition. Let 1657 and 1658 finish and land first,
-  since they edit the same copies. Keep rounds going meanwhile on areas outside the guide. When it lands, rule the guide defects it
-  closes, with the commit, so the ledger agrees.
-- **Follow-ups owed from 1581, 1583, 1606, 1614, and 1628** (mostly absorbed by the shared source; use them as its test list): the same bugs in other chapters' copies of about a dozen files, 1583's backward
-  arrows in ten chapters, and a core bug: a selected box inside a collapsed group keeps live rotate and resize zones. The lists are in the
-  fixers' reports, in the transcript `~/.claude-pw/projects/-Users-mike-src-weasel/f226f583-4dff-4324-8e0b-ee362f225d31.jsonl`.
+- Follow-ups from 1581, 1583, 1606, 1614, and 1628: the same bugs in other chapters' copies of about a dozen files, and 1583's backward arrows in
+  ten chapters. The lists are in the fixers' reports, in `~/.claude-pw/projects/-Users-mike-src-weasel/f226f583-4dff-4324-8e0b-ee362f225d31.jsonl`.
 
-### 4. State
+### 2. Done 2026-12-24
 
-- `main` is ahead of origin and unpushed. Push only when Mike says.
-- **The automatic fix drain is on, landing and pushing by itself.** Mike, 2026-12-24 about 10:01 EST: "and yeah start the automatic fix drain
-  up. i don't see anything landing now". It was up (pid 42616) but its two lanes were both held by guided runs. Fix lanes are now 4
-  (`skulkr scour lanes --fix-runs N`): two guided, two automatic.
-- **Guide areas are tiered off** so the drain leaves them for the shared source: `skulkr tier apps.guide-stoat off --tenant weasel`. Turn them
-  back with `on` once it lands. Dropping them from the queue did not hold; the drain queues them again. One guide run, 1660 on
-  `steps.part2` (16 defects), had already started and will land by itself; start the shared source after it.
-- The main checkout's `.git/index.lock` is contended by several live sessions. Retry a commit that hits it; check for a holder before calling it stale.
-- Landed and removable once checked clean: worktrees `batch-guided`, `audit-scour-guide1614`, `audit-scour-guide1649`, and
-  `batch-2026-12-24-scour1628`, with their branches.
-- Drop the landed entries from `inflight ls` (1614, 1628, 1634, 1649).
+- **Batch `hand2` is on `main`** (9524637f17). It holds the CI test fixes, guided 1657 and 1658, and five fix runs that were finished and stranded
+  (1331, 1483, 1487, 1508, 1558). `test:batch` passed at 14ba008239; merging run 1661 on top was checked by svg, stroke, and path-tools tests and a
+  typecheck, not by another batch run.
+- **CI's failing tests:** trimClip and KeyBank's ResizeObserver loop were product bugs; KeyBank's explicit size and TileShelf were test faults;
+  the two effect-chart baselines match CI's newest captures; the seven property tests are fixed. **No push has run them all yet:** check CI and
+  Visual Regression on the next push to `main`, then retire the P2 "GitHub CI's `test:browser` step..." entry in `docs/TODO.md`. The whole
+  `test:pbt` suite has not been rerun.
+- **The ledger is square:** `land --hand --dry` lists nothing. 1471 and 1475 are recorded, and so are the seven runs above. 1483, 1487, and 1508 had
+  no verify result, so skulkr still queued their defects; they now carry the batch run as their verify.
+- To run a browser test as GitHub's Linux runner does: `/private/tmp/claude-501/s/474435521674/scratchpad/linux/` (`dejavu.sh` and `run.sh`, in the
+  `playwright:v1.65.1-noble` image with the `weasel-linux` volume). KeyBank failed only with DejaVu Sans as `system-ui`.
 
-### 5. Questions waiting on Mike, as asked at 08:25
+### 3. Open
+
+- **teitou's `fseventsd` needs restarting, by Mike** (`sudo launchctl kickstart -k system/com.apple.fseventsd`, or a reboot): 36 GB and a full core after 58
+  days, file events 2.4 to 3.8 s late and 3 of 10 lost. icons-plugin's `watch.build` and `plugin.build` tests fail there and pass on msb-uai. Until
+  then run batches with `-- --node msb-uai`.
+- keiei takes weasel jobs again, though `docs/fleet.md` says it refuses them. Decide which is right and fix the other.
+- `skulkr scour land --hand` could write guided verdicts and accept a batch run as verify; both took a script today
+  (`/private/tmp/claude-501/s/584031093576/scratchpad/record-guided.mjs`, `/private/tmp/claude-501/s/474435521674/scratchpad/verify.mjs`).
+- `diagram.releaseMembers` reads `deps.canDropInto` without declaring it in `requires`. A selected box inside a collapsed group keeps live
+  rotate and resize zones (core).
+- Seen once in CI, not looked at: `growOffset.test.ts`, `NodeShape.dash.test.ts`, and the `Motion`, `LabFit`, and `presentation` browser tests.
+- Branches left because they hold commits not on `main`: `batch/2026-12-24-scour1628`, `scour1331-editing.actions-b1`, `scour1411-svg.smil-b1` and
+  `-b2`. Worktree `.claude/worktrees/upstream-majors` is landed; `subscribe-blits` waits to merge.
+- The drain is on, with 4 fix lanes, and pushes what it lands; that carries any unpushed commits on `main` with it. Don't push otherwise unless
+  Mike says. The msb account's session is running guided rounds 1668 to 1670: leave them alone.
+
+### 4. Questions waiting on Mike, as asked at 08:25
 
 **Your call: 13 questions**
 
