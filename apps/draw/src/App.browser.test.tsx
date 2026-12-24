@@ -257,3 +257,33 @@ describe('WeaselDraw pages', () => {
     await expect.poll(lit).toBe(0);
   });
 });
+
+describe('WeaselDraw layout', () => {
+  it('scrolls the body row sideways in a window too narrow for its floors, so Properties can be reached', async () => {
+    await page.viewport(360, 800);
+    const { canvas } = await mountApp();
+    const body = document.querySelector<HTMLElement>('.wd-body')!;
+    const properties = document.querySelector<HTMLElement>('.wd-sidebar.right')!;
+    expect(body.scrollWidth).toBeGreaterThan(body.clientWidth);
+    body.scrollLeft = body.scrollWidth;
+    const box = properties.getBoundingClientRect();
+    expect(box.right).toBeLessThanOrEqual(window.innerWidth + 0.5);
+    expect(box.left).toBeGreaterThanOrEqual(-0.5);
+    expect(canvas.isConnected).toBe(true);
+    expect(body.scrollHeight).toBeLessThanOrEqual(body.clientHeight);
+  });
+
+  it('rings the canvas when the keyboard reaches it, and not when a click focuses it', async () => {
+    const { canvas } = await mountApp();
+    const ring = (): string => getComputedStyle(canvas).outlineStyle;
+    await userEvent.click(canvas, { position: { x: 4, y: 4 } });
+    await userEvent.keyboard('v');
+    expect(document.activeElement).toBe(canvas);
+    expect(ring()).toBe('none');
+    canvas.blur();
+    document.querySelector<HTMLElement>('.wd-sidebar.left button')!.focus();
+    for (let i = 0; i < 200 && document.activeElement !== canvas; i++) await userEvent.tab();
+    expect(document.activeElement).toBe(canvas);
+    expect(ring()).toBe('solid');
+  });
+});
