@@ -1,5 +1,5 @@
 import {
-  ActionDisabledReason, SNAP_ROLES, SNAP_ROLE_MODS, defineAction, gesturing, not, snapMods, worldPoseOf,
+  ActionDisabledReason, SNAP_ANGLE_STEP, SNAP_ROLES, SNAP_ROLE_MODS, defineAction, gesturing, not, snapMods, worldPoseOf,
   type FeaturePreset, type InvocationCtx, type NodeId, type RectPose, type Scene, type SurfaceContribution,
 } from '@weasel-js/core';
 import { BOX_CENTERS } from './centers';
@@ -32,7 +32,7 @@ export const connectAction = defineAction({
   id: 'stoat.connect',
   label: 'Connect',
   requires: ['scene', 'nodeAtPoint', 'snap'],
-  // Ctrl suspends snapping and Shift constrains, as on every snapping drag; a binding can remap them.
+  // Ctrl suspends snapping and Shift holds the line to 15 degree steps; a binding can remap them.
   modifierRoles: SNAP_ROLES,
   // Shown for the whole drag. Over the handle itself, the handle's own cursor is shown first.
   cursor: CONNECT_CURSOR,
@@ -61,7 +61,7 @@ export const connectAction = defineAction({
       // and the box centers, but not the grid.
       const snap = ctx.deps.snap?.begin({
         gesture: 'point', press: ctx.drag?.start ?? ctx.world, origin: start, exclude: [from],
-        sources: [BOX_CENTERS], omit: ['grid'],
+        constrain: { step: SNAP_ANGLE_STEP }, sources: [BOX_CENTERS], omit: ['grid'],
       }) ?? null;
       let at = ctx.world;
       // Where the line's end lands for the pointer now, with the snap modifiers held now.
