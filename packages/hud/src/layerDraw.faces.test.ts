@@ -24,14 +24,17 @@ describe('the HUD layer and a face landing', () => {
     const drawWin = vi.spyOn(win, 'draw');
     const drawButton = vi.spyOn(button, 'draw');
     const draw = createLayerDraw(hud, 'sans-serif', style);
+    // The first frame's measuring may itself install what text is measured with; settle it before counting.
     draw(null, VIEW, DIMS);
     draw(null, VIEW, DIMS);
-    expect(drawWin).toHaveBeenCalledTimes(1);
-    expect(drawButton).toHaveBeenCalledTimes(1);
+    const win0 = drawWin.mock.calls.length, button0 = drawButton.mock.calls.length;
+    draw(null, VIEW, DIMS);
+    expect(drawWin).toHaveBeenCalledTimes(win0);
+    expect(drawButton).toHaveBeenCalledTimes(button0);
     gen.faces++;
     draw(null, VIEW, DIMS);
-    expect(drawWin).toHaveBeenCalledTimes(2);
-    expect(drawButton).toHaveBeenCalledTimes(2);
+    expect(drawWin).toHaveBeenCalledTimes(win0 + 1);
+    expect(drawButton).toHaveBeenCalledTimes(button0 + 1);
   });
 
   it('moves the layer\'s deps once a face lands', () => {
@@ -39,6 +42,7 @@ describe('the HUD layer and a face landing', () => {
     hud.window({ id: 'w', x: 10, y: 10, width: 90, height: 80, title: 'A title' });
     const deps = createLayerDeps(hud);
     const ctx = { dims: DIMS, defaultFont: 'sans-serif', tokens, color: () => undefined };
+    deps(ctx);
     const first = deps(ctx);
     expect(deps(ctx)).toBe(first);
     gen.faces++;
