@@ -177,8 +177,8 @@ distance from where it joined, and no finger had been spent on a drag or a long-
 |---|---|---|
 | `DRAG_THRESHOLD_PX` | 4 | CSS pixels a press travels to become a drag. |
 | `LONG_PRESS_MS` | 500 | Hold time for a touch or pen long-press. |
-| `DOUBLE_CLICK_MAX_MS` | 600 | Longest gap between the clicks of a double click. |
-| `DOUBLE_CLICK_MAX_PX` | 8 | Farthest apart, in CSS pixels, the two clicks may land. |
+| `DOUBLE_CLICK_MAX_MS` | 600 | Two clicks less than this many milliseconds apart make a double click. |
+| `DOUBLE_CLICK_MAX_PX` | 8 | And only if they land less than this many CSS pixels apart. |
 | `TAP_THRESHOLD_PX` | 8 | Farthest a multitouch tap's finger may travel. |
 
 | Function | Returns |

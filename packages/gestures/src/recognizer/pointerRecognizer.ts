@@ -56,9 +56,9 @@ export interface PointerRecognizerOptions {
   toSurface?: (client: Point) => Point | null;
   /** Long-press hold time in ms, read at each press. Default `LONG_PRESS_MS`. */
   longPressMs?: () => number | undefined;
-  /** Longest gap in ms between two clicks of a double click, read at each click. Default `DOUBLE_CLICK_MAX_MS`. */
+  /** Two clicks less than this many ms apart make a double click, read at each click. Default `DOUBLE_CLICK_MAX_MS`. */
   doubleClickMs?: () => number | undefined;
-  /** Farthest two clicks of a double click may land apart, in CSS px. Default `DOUBLE_CLICK_MAX_PX`. */
+  /** Two clicks landing less than this far apart, in CSS px, make a double click. Default `DOUBLE_CLICK_MAX_PX`. */
   doubleClickPx?: () => number | undefined;
   /** Farthest a multitouch tap's fingers may travel, in CSS px. Default `TAP_THRESHOLD_PX`. */
   tapPx?: () => number | undefined;
