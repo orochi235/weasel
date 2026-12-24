@@ -1,6 +1,6 @@
 import type { OngoingHandle } from '@weasel-js/routing';
 import type { EditAnchorsDep, FinishedEditFrame } from '@weasel-js/core';
-import type { PointOrigin, PolygonPath } from '@weasel-js/geom';
+import { samePolygon, type PointOrigin, type PolygonPath } from '@weasel-js/geom';
 import { storeEditablePath, type EditableShape } from '@weasel-js/core';
 
 /** Where the edited polygon lives on its node: the pose itself, or `data.path`
@@ -130,5 +130,23 @@ export function createPathEditPreview(
       const next = stored(pid);
       return next && next.data !== origin.data ? next.data : null;
     },
+  };
+}
+
+/**
+ * Whether the path `id` holds is still the one a drag pressed: a drag that commits a whole path from its press-time
+ * copy writes nothing once another writer (an undo, an inspector, another canvas) changed the path or removed the
+ * node, so that change stands. Rebasing is not defined, since the drag's indices, origins and targets all number
+ * the pressed path. Once false it stays false until the drag ends. It reads the document (`getEditablePath`), so
+ * the drag's own preview does not trip it.
+ */
+export function pressedPathHolds(dep: EditAnchorsDep, id: string): () => boolean {
+  const pressed = dep.getEditablePath(id) as PolygonPath | null | undefined;
+  let holds = pressed?.kind === 'polygon';
+  return () => {
+    if (!holds) return false;
+    const now = dep.getEditablePath(id) as PolygonPath | null | undefined;
+    holds = now?.kind === 'polygon' && samePolygon(now, pressed!);
+    return holds;
   };
 }

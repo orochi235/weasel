@@ -10,7 +10,7 @@ import {
   type PolygonPath, type SpiroContour,
 } from '@weasel-js/geom';
 import { type EditAnchorsDep } from '@weasel-js/core';
-import { createPathEditPreview } from '../pathEdit/editAnchors/preview';
+import { createPathEditPreview, pressedPathHolds } from '../pathEdit/editAnchors/preview';
 import { spiroContours, spiroOf } from './spiroShape';
 
 /** Screen-px reach of the curve, as the segment affordance's. */
@@ -67,15 +67,19 @@ function spiroInsertDrag(insert: SpiroInsertAt): OngoingHandle {
   let current: PolygonPath | null = null;
   const preview = createPathEditPreview(dep, id, () => current && { path: current });
   if (!preview) return {};
+  // A path something else changed mid-drag is no longer the one the point goes into: nothing previews or commits,
+  // and the selection from before the press, which numbered the old path, stays as it is.
+  const holds = pressedPathHolds(dep, id);
   const before = [...dep.selectedAnchors];
   dep.setSelectedAnchors([flat]);
   return {
     kind: 'spiro-insert-point',
     onMove(moveCtx: InvocationCtx): void {
-      current = control(moveCtx.world.x, moveCtx.world.y);
+      current = holds() ? control(moveCtx.world.x, moveCtx.world.y) : null;
     },
     onEnd(endCtx: InvocationCtx, reason: 'commit' | 'cancel'): void {
       current = null;
+      if (!holds()) return;
       if (reason === 'cancel') {
         dep.setSelectedAnchors(before);
         return;

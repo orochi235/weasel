@@ -24,6 +24,15 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-22 (the fixer's call): a WebGL shader with an active `u_weaselId` can supply the renderer's pick output
   without source injection. A shader without that uniform needs the draw to enable the pick attachment explicitly.
 
+## Audit scour fix 1706 (2026-12-24): path edit's anchors and handles
+
+- 2026-12-24 (the ruling's direction, scour fix 1706): a drag that commits a whole path from its press-time copy
+  (the anchor drag, bendSegment, spiroInsertPoint, sand, tugPath, poiseHandles, and editFillet) writes nothing once
+  something else changed the path or removed the node mid-drag (`pressedPathHolds`), so the other change stands. It
+  previews and draws nothing from then until release, and does not put back the press's anchor selection. Rebasing
+  the drag onto the new path was the alternative; it is not well defined, since the drag's indices, origins,
+  symmetries and snap targets number the pressed path.
+
 ## Audit scour fix 1701 (2026-12-24): diagram label room
 
 - 2026-12-24 (the ruling's direction, scour fix 1701): of an edge's labels, the one layout leaves room for and stations is

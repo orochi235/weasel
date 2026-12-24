@@ -120,6 +120,20 @@ describe('bendSegmentAction', () => {
     expect(cubicPointAt(a, a.outHandle!, b.inHandle!, b, 0.5).y).toBeCloseTo(20, 3);
   });
 
+  it('commits nothing once something else changes the path mid-drag', () => {
+    let doc = line();
+    const commits: unknown[] = [];
+    const dep = makeEditAnchorsDep({ editingId: 'p1', getEditablePath: () => doc, applyEdit: (...a) => { commits.push(a); } });
+    const deps = { editAnchors: dep, view: { get: () => ({ x: 0, y: 0, scale: { x: 1, y: 1 } }) } } as unknown as InvocationCtx['deps'];
+    const handle = ongoing.start(at(deps, 50, 2), {});
+    handle.onMove!(at(deps, 50, 20));
+    doc = new PathBuilder().moveTo(0, 0).lineTo(120, 0).build();
+    handle.onMove!(at(deps, 50, 30));
+    expect(handle.previewIds!()).toBeNull();
+    handle.onEnd!(at(deps, 50, 30), 'commit');
+    expect(commits).toEqual([]);
+  });
+
   it('reaches a segment as far as targets.segmentHitPx', () => {
     const { deps } = setup();
     expect(bendSegmentAction.enabled!(deps, { x: 50, y: 12 })).toBe(ActionDisabledReason.NotApplicable);

@@ -21,7 +21,7 @@ import {
 import {
   editingLayer, finiteThroughout, inPlane, pathOperationTags, type PathRepresentation, representationOf, segmentUnder,
 } from '@weasel-js/core';
-import { createPathEditPreview, finishPathEditFrame } from './editAnchors/preview';
+import { createPathEditPreview, finishPathEditFrame, pressedPathHolds } from './editAnchors/preview';
 import { editedPathSymmetries } from './editAnchors/symmetry';
 import { icon } from '../icons.gen';
 
@@ -59,8 +59,14 @@ export const bendSegmentAction: Action & { requires: string[] } = inPlane({
       let current: { path: PolygonPath; origins?: readonly (PointOrigin | null)[] } | null = null;
       const preview = createPathEditPreview(dep, id, () => current);
       if (!preview) return {};
+      const holds = pressedPathHolds(dep, id);
 
       const frame = (world: { x: number; y: number }) => {
+        // A path something else changed is no longer the one bent: nothing previews and nothing commits.
+        if (!holds()) {
+          current = null;
+          return;
+        }
         const dx = world.x - press.x;
         const dy = world.y - press.y;
         // Back on the press point is no bend: a straight segment stays straight and nothing commits.
@@ -85,7 +91,7 @@ export const bendSegmentAction: Action & { requires: string[] } = inPlane({
           if (reason === 'commit' && endCtx.drag && finiteThroughout(endCtx.world)) frame(endCtx.world);
           const done = current;
           current = null;
-          if (reason === 'cancel' || !done) return;
+          if (reason === 'cancel' || !done || !holds()) return;
           dep.applyEdit(id, done.path, 'Bend segment', done.origins);
         },
         previewIds: preview.previewIds,

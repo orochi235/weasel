@@ -121,6 +121,23 @@ describe('editAnchors commit', () => {
     expect(startOn('a', inserted, { targetId: 'a', anchorIndex: 1, part: 'anchor' })).not.toEqual({});
   });
 
+  it('writes nothing once something else changes the path mid-drag, by an outside write or an undo', () => {
+    for (const change of ['write', 'undo'] as const) {
+      const pressed = triangle();
+      let doc = pressed;
+      const applied: unknown[] = [];
+      const dep = makeDep({ getStorageKind: () => 'pose', getNodeShape: () => null, getEditablePath: () => doc, applyEdit: (...a) => { applied.push(a); } });
+      dep.setSelectedAnchors([2]);
+      const d = drag(dep);
+      d.to(10, 10);
+      // An inspector writes the path, or an undo puts back an earlier one.
+      doc = change === 'write' ? translatePath(pressed, 3, 0) : { ...pressed, coords: new Float32Array([0, 0, 10, 0, 5, 20]) };
+      d.to(20, 20);
+      d.end();
+      expect(applied).toEqual([]);
+    }
+  });
+
   it('begins no snap session for a Shift-press that drags nothing', () => {
     const path = triangle();
     let begun = 0;

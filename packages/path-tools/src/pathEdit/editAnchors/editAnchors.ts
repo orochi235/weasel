@@ -58,7 +58,7 @@ import {
 } from '@weasel-js/geom';
 import { pathToAnchors, samePolygon, type PolygonPath } from '@weasel-js/geom';
 import { HANDLE_LOCK_ROLES, lockHandle, locksInForce, type HandlePress } from './handleDrag';
-import { finishPathEditFrame, createPathEditPreview } from './preview';
+import { finishPathEditFrame, createPathEditPreview, pressedPathHolds } from './preview';
 import {
   claimWheel, dragWeights, extensionDragEnds, extensionOverlays, placeHandle, runEach, startExtensionDrags,
   translateWeighted, unwindAndThrow,
@@ -255,6 +255,8 @@ export const editAnchorsAction: Action & { requires: string[] } = inPlane({
       if (anchorInfo.part === 'controlOut' && !origin.outHandle) return {};
 
       let active = false;
+      // Once something else changes the path, the drag is dead until release: no preview, no overlay, no commit.
+      const holds = pressedPathHolds(dep, editingId);
       const preview = createPathEditPreview(
         dep, editingId, () => (active ? { path: scratch.currentPose } : null), () => (active ? scratch.others : []),
       );
@@ -325,11 +327,16 @@ export const editAnchorsAction: Action & { requires: string[] } = inPlane({
         kind: 'edit-anchors',
         autoPan: true,
         onMove(moveCtx: InvocationCtx): void {
+          // Not 'pass': a dead drag still owns the gesture, it just does nothing with it.
+          if (!holds()) {
+            active = false;
+            return;
+          }
           move(moveCtx);
           active = true;
         },
         onWheel(wheelCtx: InvocationCtx): boolean {
-          if (!wheelCtx.wheel || !claimWheel(scratch.drags, wheelCtx.wheel)) return false;
+          if (!wheelCtx.wheel || !holds() || !claimWheel(scratch.drags, wheelCtx.wheel)) return false;
           if (scratch.lastMove) move(scratch.lastMove);
           return true;
         },
@@ -343,6 +350,8 @@ export const editAnchorsAction: Action & { requires: string[] } = inPlane({
         },
         onEnd(endCtx: InvocationCtx, reason: 'commit' | 'cancel'): void {
           try {
+            // The selection the press replaced numbers a path that is gone.
+            if (!holds()) return;
             if (reason === 'cancel') return putBackSelection(dep, scratch.part, baseSelection);
             // A release past the last move takes the drag to where it let go, while the snap session is still open;
             // an end with no drag carries no pointer.
@@ -353,7 +362,7 @@ export const editAnchorsAction: Action & { requires: string[] } = inPlane({
             cleanup();
           }
         },
-        editedPath: () => active ? scratch.currentPose : null,
+        editedPath: () => (active && holds() ? scratch.currentPose : null),
         finishLinked: cleanup,
         previewIds: preview.previewIds,
         previewPose: preview.previewPose,
