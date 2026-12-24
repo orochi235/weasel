@@ -18,7 +18,7 @@ export const NODE_COVERAGE: CoverageByKind<SvgNode> = {
   },
   group: {
     children: 'kept', transform: 'kept', clip: 'kept', opacity: 'kept', fill: 'kept', stroke: 'kept', inherits: 'kept', hidden: 'kept', boolean: 'kept',
-    textFrame: 'kept', groupBox: 'kept', id: 'kept', meta: 'kept', animatedFrom: ANIMATED,
+    textFrame: 'kept', groupBox: 'kept', id: 'kept', meta: 'kept', animatedFrom: ANIMATED, standsFor: ANIMATED, shownBy: ANIMATED,
   },
   text: {
     x: 'kept', y: 'kept', width: 'kept', height: 'kept', text: 'kept', runs: 'kept', style: 'kept', verticalAlign: 'kept', fit: 'kept', fill: 'kept',

@@ -17,7 +17,7 @@ import { effectivePose } from 'core/scene/effectivePose';
 import { indexedCandidates, indexedCopies } from './pickIndex/scenePickIndex';
 import type { PickBroad, PickCandidate, PickSource, ViewPickGates } from './pickWalk';
 import { sceneParentsOf, sceneShownPathOf } from './scenePickReads';
-import { nodeAsShown, nodesAsShown } from 'core/scene/nodeAsShown';
+import { flagsAsShown, nodeAsShown, nodesAsShown, shownGateSource } from 'core/scene/nodeAsShown';
 
 /** How a pick over a scene reads it: the asking view's poses, alpha, layers and camera, and whether to index it. */
 export interface ScenePickSourceOptions<TPose> extends ViewPickGates {
@@ -50,14 +50,15 @@ export function scenePickSource<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>,
   opts: ScenePickSourceOptions<TPose> = {},
 ): PickSource<TPose> {
-  // Partial scene stand-ins carry only `layers` and `get`, which is all the gates read.
-  const gates = nodeGates(scene as never);
   const enumerable = typeof scene.overrides?.ids === 'function';
+  // Partial scene stand-ins carry only `layers` and `get`, which is all the gates read.
+  const gates = nodeGates((enumerable ? shownGateSource(scene) : scene) as never);
   // Pick candidates carry a plain string id; the scene answers them all the same.
   const asShown = <N extends { id: string; data?: unknown }>(node: N): N =>
     (scene.overrides ? nodeAsShown(scene.overrides, node as N & { id: NodeId }) : node);
   const allAsShown = <N extends { id: string; data?: unknown }>(nodes: readonly N[]): readonly N[] =>
     (enumerable ? nodesAsShown(scene.overrides, nodes as readonly (N & { id: NodeId })[]) : nodes.map(asShown));
+  const flagsOf = enumerable ? flagsAsShown(scene.overrides) : null;
   const annotations = annotationLayerIds(scene.layers);
   const { getPose, alphaOf, layerIsPainted } = opts;
 
@@ -138,7 +139,7 @@ export function scenePickSource<TData, TLayer extends string, TPose>(
     // Absent entirely when nothing is faded, so the walk skips the gate.
     ...(readAlpha ? { alphaOf: readAlpha } : {}),
     isLocked: gates.locked as (node: PickCandidate<TPose>) => boolean,
-    isHidden: gates.hidden as (node: PickCandidate<TPose>) => boolean,
+    isHidden: (flagsOf ? (node: PickCandidate<TPose>) => gates.hidden(flagsOf(node as never)) : gates.hidden) as (node: PickCandidate<TPose>) => boolean,
     ...(annotations.size > 0 || layerIsPainted
       ? {
         layerIsPainted: (layer: string) =>

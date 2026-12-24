@@ -12,6 +12,7 @@ import { styleValue, visibilityHides } from './cascade';
 import { styleAt } from './styleAt';
 import { readProperty } from './properties';
 import { SUPPORTED_LEAF_TAGS, lowerLeaf } from './lowerLeaf';
+import { isPassedOver } from './hiddenElement';
 import { isStrokeOutline } from './strokeOutlineSvg';
 import { noteDropped } from './dropped';
 import { tagOf } from './svgTag';
@@ -35,20 +36,37 @@ export function collectClipPaths(root: Element, onWarn: (m: string) => void): Cl
   for (const [id, el] of collectElementsByTag(root, new Set(['clippath']))) if (!isStrokeOutline(el)) defs.set(id, el);
   const out = new Map<string, Path>();
   const settled = new Set<string>();
-  const resolving = new Set<string>();
-  const lookup = (id: string): Path | undefined => {
-    const el = defs.get(id);
-    if (!el || settled.has(id)) return out.get(id);
-    if (resolving.has(id)) return NO_CLIP_AREA;
-    resolving.add(id);
-    const path = lowerClipPath(id, el, lookup, onWarn);
-    resolving.delete(id);
+  // A clip a def names is lowered before it, so what is still unsettled then names that def in turn.
+  const lookup = (id: string): Path | undefined => (defs.has(id) && !settled.has(id) ? NO_CLIP_AREA : out.get(id));
+  // Walked with a stack of its own, so a chain of any length cannot overflow the call stack.
+  const entered = new Set<string>();
+  const pending = [...defs.keys()].reverse();
+  while (pending.length > 0) {
+    const id = pending[pending.length - 1]!;
+    if (!entered.has(id)) {
+      entered.add(id);
+      pending.push(...clipsNamedBy(defs.get(id)!).filter((named) => defs.has(named) && !entered.has(named)));
+      continue;
+    }
+    pending.pop();
+    if (settled.has(id)) continue;
+    const path = lowerClipPath(id, defs.get(id)!, lookup, onWarn);
     settled.add(id);
     if (path) out.set(id, path);
-    return path;
-  };
-  for (const id of defs.keys()) lookup(id);
+  }
   return out;
+}
+
+/** Every id the `clip-path` of the `<clipPath>` `el`, or of a shape in it, may name. */
+function clipsNamedBy(el: Element): string[] {
+  const ids: string[] = [];
+  const read = (e: Element, kind: 'clipPath' | 'clipShape'): void => {
+    const ref = readProperty('clip-path', ownRaw(e, kind, 'clip-path'));
+    if (ref && ref !== 'none') atFragment(ref.id, (id) => void ids.push(id));
+  };
+  read(el, 'clipPath');
+  for (const c of Array.from(el.children)) if (CLIP_CONTENT.has(tagOf(c))) read(c, 'clipShape');
+  return ids;
 }
 
 /** The outline of the `<clipPath>` `el`, the clips it and its shape name taken from `lookup`; undefined, with a
@@ -86,10 +104,10 @@ const CLIP_CONTENT = new Set([...SUPPORTED_LEAF_TAGS, 'use', 'text']);
 /** A clip with no geometry, which hides all of what it clips. */
 const NO_CLIP_AREA: Path = { kind: 'rect', x: 0, y: 0, width: 0, height: 0 };
 
-/** Whether a `<clipPath>`'s child adds to its silhouette: not `display: none`, nor hidden by a `visibility` it
+/** Whether a `<clipPath>`'s child adds to its silhouette: not passed over, `display: none`, or hidden by a `visibility` it
  *  takes from the `<clipPath>` and its ancestors. */
 function rendersInClip(c: Element): boolean {
-  return ownOf(c, 'clipShape', 'display') !== 'none' && !visibilityHides(styleAt(c));
+  return !isPassedOver(c) && ownOf(c, 'clipShape', 'display') !== 'none' && !visibilityHides(styleAt(c));
 }
 
 /** The one shape a `<clipPath>` holds that the kit lowers; null for none, and undefined, with a warning, for any

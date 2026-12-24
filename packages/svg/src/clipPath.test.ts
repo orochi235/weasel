@@ -184,4 +184,14 @@ describe('a clip-path inside a <clipPath>', () => {
     const clip = (out.nodes[0] as SvgGroupNode).clip!;
     expect(boundsOfPath(clip).width * boundsOfPath(clip).height).toBe(0);
   });
+
+  it('reads a chain of clips longer than the call stack is deep', () => {
+    const n = 6000;
+    const def = (i: number) => `<clipPath id="c${i}"${i + 1 < n ? ` clip-path="url(#c${i + 1})"` : ''}><path d="M0 0H9"/></clipPath>`;
+    const out = parseSvg('<svg xmlns="http://www.w3.org/2000/svg">'
+      + Array.from({ length: n }, (_, i) => def(i)).join('') + `<g clip-path="url(#c0)">${INNER}</g></svg>`);
+    expect(out.error).toBeUndefined();
+    expect(out.warnings).toEqual([]);
+    expect(out.nodes).toHaveLength(1);
+  });
 });

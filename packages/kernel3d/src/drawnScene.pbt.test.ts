@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
-import { createScene, DRAWS_SELF, IDENTITY_POSE_COMPOSITION, nodeGates } from '@weasel-js/core';
+import { createScene, DRAWS_SELF, IDENTITY_POSE_COMPOSITION, nodeAsShown, nodeGates } from '@weasel-js/core';
 import {
   drawnSpecFromForTests as drawnSpecFrom, isOperandForTests as isOperand, modelLockedForTests as modelLocked, modelPartsForTests as modelParts,
   nodeIdOfForTests as nodeIdOf, selfAndAboveForTests as selfAndAbove, type DrawnSpecForTests as DrawnSpec,
@@ -34,7 +34,9 @@ function sceneOf(spec: DrawnSpec) {
   });
   spec.nodes.forEach((n, i) => {
     if (n.hidden) scene.setHidden(nodeIdOf(i), true);
-    if (n.faded) scene.overrides.set(nodeIdOf(i), { alpha: 0 });
+    if (n.faded || n.hiddenOverride !== null) {
+      scene.overrides.set(nodeIdOf(i), { ...(n.faded ? { alpha: 0 } : {}), ...(n.hiddenOverride !== null ? { hidden: n.hiddenOverride } : {}) });
+    }
   });
   spec.nodes.forEach((n, i) => { if (n.locked) scene.setLocked(nodeIdOf(i), true); });
   for (const l of spec.layers) {
@@ -63,7 +65,7 @@ describe('a ray pick', () => {
       const scene = sceneOf(spec);
       const world = { scene, viewport: () => { throw new Error('a ray needs no viewport'); }, bounds: (n: { pose: Pose3 }) => aabbOfPose(n.pose) } as unknown as World3d<null, string>;
       const got = worldPickIndex(world).onRay({ origin: { x, y, z: 1000 }, direction: { x: 0, y: 0, z: -1 } }, null);
-      const gates = nodeGates(scene);
+      const gates = nodeGates({ layers: scene.layers, get: (id) => { const n = scene.get(id); return n && nodeAsShown(scene.overrides, n); } });
       spec.nodes.forEach((_n, i) => expect((gates.parts(nodeIdOf(i)) & DRAWS_SELF) !== 0, `n${i}`).toBe(drawsSelf(spec, i)));
       const on = spec.nodes.flatMap((n, i) => (x > n.pose.x && x < n.pose.x + n.pose.width && y > n.pose.y && y < n.pose.y + n.pose.height ? [i] : []));
       const want = on.filter((i) => drawsSelf(spec, i) && !spec.nodes[i]!.faded).filter((i) => {

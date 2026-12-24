@@ -48,6 +48,8 @@ export interface SceneSlotConfig<TNode extends { id: string }, TPose> {
    *  node *paints*, this one the clip it *imposes*. A scene-aware caller
    *  supplies it; left out, both are resolved off the adapter. */
   derivedPathOf?: (obj: TNode, pose: TPose) => Path | null;
+  /** Per frame, the node each one's `hidden` is read off, or null for its own: see `flagsAsShown`. `<SceneCanvas>` fills it in. */
+  flagsOf?: () => ((obj: TNode) => TNode) | null;
   /** The painters a container's `clip: 'outline'` is read through: the scene's, which
    *  `<SceneCanvas>` fills in. Absent, `defaultNodeShapes`. */
   shapes?: NodeShapes;
@@ -208,7 +210,7 @@ export function buildSceneLayer<TNode extends { id: string }, TPose>(
           view,
           {
             ...(dims.bake || dims.inPlane ? { camera: null } : cfg.cameraFor ? { camera: cfg.cameraFor(view) } : {}),
-            forLayer: slot?.forLayer, derivedPathOf, culled: culledIn(view, dims), drawnPose: cfg.drawnPose,
+            forLayer: slot?.forLayer, derivedPathOf, flagsOf: cfg.flagsOf?.(), culled: culledIn(view, dims), drawnPose: cfg.drawnPose,
             shapes: cfg.shapes, prune: proposed ? proposed.keeping(prune) : prune, lod: lodFor(data, dims),
           } as unknown as Parameters<typeof buildSceneTree>[3],
         );
@@ -218,8 +220,9 @@ export function buildSceneLayer<TNode extends { id: string }, TPose>(
       const children: DrawCommand[] = [];
       const culled = culledIn(view, dims);
       const lod = lodFor(data, dims);
+      const flagsOf = cfg.flagsOf?.();
       for (const obj of cfg.objects ?? []) {
-        const parts = hidden?.has(obj.id) ? DRAWS_NOTHING : drawnParts(obj as PartsNode, true);
+        const parts = hidden?.has(obj.id) ? DRAWS_NOTHING : drawnParts((flagsOf ? flagsOf(obj) : obj) as PartsNode, true);
         if ((parts & DRAWS_SELF) === 0) continue;
         // One pose for its rung, its cull and its paint, as the tree walk has.
         const at = drawnAt(obj, toPose(obj));

@@ -6,7 +6,8 @@ import { loadTextOutlines, numericWeight, resolveTextStyle } from '@weasel-js/te
 import type { SerializeOptions } from './serializeOptions';
 import type { SvgNode, SvgTextNode } from './types';
 import { PaintServerRegistry } from './paintServers';
-import { registerPaintServers, strokesAsWritten } from './serialize';
+import { strokesAsWritten } from './pathForm';
+import { registerPaintServers } from './serialize';
 import { scriptSizeFace } from './serializeText';
 import { renderedFace, requestedFaces } from './textModes';
 

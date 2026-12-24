@@ -40,7 +40,6 @@ describe('isDeclarationHonored', () => {
     ['text-anchor', 'left'], ['direction', 'sideways'], ['text-transform', 'full-width'],
     ['marker-end', 'url(other.svg#m)'], ['vector-effect', 'non-scaling-size'],
     ['display', 'grid'], ['visibility', 'invisible'], ['transform', 'rotate3d(1, 1, 1, 10deg)'], ['clip-path', 'circle(5px)'], ['--custom', 'x'],
-    ['opacity', 'inherit'],
     ['dominant-baseline', 'mathematical'], ['dominant-baseline', 'ideographic'],
   ])('does not honor %s: %s', (prop, value) => {
     expect(isDeclarationHonored(prop, value)).toBe(false);
@@ -159,6 +158,11 @@ describe('READ_PROPERTIES is the parser\'s one pathway', () => {
       rejected: 'oddeven',
       on: '<clipPath id="k" class="t"><path d="M0 0h4v4h-4zM1 1h2v2h-2z"/></clipPath><g clip-path="url(#k)"><rect width="5" height="5"/></g>',
     },
+    'overflow': {
+      honored: 'visible',
+      rejected: 'sideways',
+      on: '<marker id="o" class="t"><path d="M0 0H9V2H0Z"/></marker><path d="M0 0H9" stroke="red" marker-end="url(#o)"/>',
+    },
     'display': shape('none', 'contents'),
     'visibility': shape('hidden', 'invisible'),
     'font-size': text('20px', '2vw'),
@@ -202,6 +206,29 @@ describe('READ_PROPERTIES is the parser\'s one pathway', () => {
       if (out.warnings.length === 0) expect(out.nodes).toEqual(parse(base, s.on).nodes);
     },
   );
+  /** Each property that does not inherit, on `.p` and on `.c` inside it. */
+  const INHERITING: Record<string, { value: string; on: string }> = {
+    'opacity': { value: '0.5', on: '<g class="p"><path class="c" d="M0 0 L10 0 L10 10 Z"/></g>' },
+    'display': { value: 'none', on: '<g class="p"><path class="c" d="M0 0 L10 0 L10 10 Z"/></g>' },
+    'vector-effect': { value: 'non-scaling-stroke', on: '<g class="p" stroke="black"><path class="c" d="M0 0 L10 0"/></g>' },
+    'clip-path': { value: 'url(#k)', on: '<clipPath id="k"><rect width="1" height="1"/></clipPath><g class="p"><path class="c" d="M0 0 L10 0 L10 10 Z"/></g>' },
+    'baseline-shift': { value: '20%', on: '<text><tspan class="p">a<tspan class="c">b</tspan></tspan></text>' },
+    'overflow': { value: 'visible', on: '<g class="p"><marker id="o" class="c"><path d="M0 0H9V2H0Z"/></marker></g><path d="M0 0H9" stroke="red" marker-end="url(#o)"/>' },
+    'stop-color': { value: 'blue', on: '<linearGradient id="g" class="p"><stop class="c" offset="0"/><stop offset="1" stop-color="white"/></linearGradient><rect width="1" height="1" fill="url(#g)"/>' },
+    'stop-opacity': { value: '0.5', on: '<linearGradient id="g" class="p"><stop class="c" offset="0"/><stop offset="1" stop-color="white"/></linearGradient><rect width="1" height="1" fill="url(#g)"/>' },
+  };
+  it('honors an explicit inherit for every property that does not inherit, as the reader takes the parent\'s value', () => {
+    const own = Object.entries(READ_PROPERTIES).filter(([, def]) => !def.inherits).map(([prop]) => prop);
+    expect(Object.keys(INHERITING).sort()).toEqual(own.sort());
+    for (const [prop, { value, on }] of Object.entries(INHERITING)) {
+      const read = (own: string) => parseSvg(`<svg xmlns="http://www.w3.org/2000/svg"><style>.p { ${prop}: ${value} } ${own}</style>${on}</svg>`).nodes;
+      const inherited = read(`.c { ${prop}: inherit }`);
+      expect(isDeclarationHonored(prop, 'inherit'), prop).toBe(true);
+      expect(inherited, prop).toEqual(read(`.c { ${prop}: ${value} }`));
+      if (prop !== 'display') expect(inherited, prop).not.toEqual(read(''));
+      expect(read(`@supports (${prop}: inherit) { .c { ${prop}: inherit } }`), prop).toEqual(inherited);
+    }
+  });
   it('is the only way the parser reads a presentation property', () => {
     const files = import.meta.glob('./*.ts', { query: '?raw', import: 'default', eager: true });
     const names = Object.keys(READ_PROPERTIES).join('|');

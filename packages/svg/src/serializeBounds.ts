@@ -1,4 +1,6 @@
-import { boundsOfPath, poseFrameOf, strokedBounds, type Path } from '@weasel-js/core';
+import { boundsOfPath, poseFrameOf, resolveMarkerSize, resolveScreenLength, strokedBounds, type Path, type Stroke } from '@weasel-js/core';
+import { alignedRibbonStroke } from '@weasel-js/stroke';
+import { isNonUniform, uniformScaleOf } from './paintThroughMatrix';
 import { kitStroke } from './strokeOutlineSvg';
 import { framedContentOf } from './framedPath';
 import { type Matrix, type SvgNode, type SvgPathNode, type SvgStroke, IDENTITY_MATRIX } from './types';
@@ -35,8 +37,7 @@ export function svgBoundsOf(nodes: SvgNode[], layoutOf?: TextLayoutOf): Rect {
   return { x: b.minX, y: b.minY, width: b.maxX - b.minX, height: b.maxY - b.minY };
 }
 
-/** The root-space box of what leaf `n` draws under `ctm`. A non-scaling stroke
- *  grows the path after `ctm` moves it, at its own width in root units. */
+/** The root-space box of what leaf `n` draws under `ctm`. */
 function leafBox(n: Exclude<SvgNode, { kind: 'group' }>, ctm: Matrix, layoutOf?: TextLayoutOf): Box {
   // A framed path's stroke is drawn in its frame.
   const content = n.kind === 'path' && n.frame ? framedContentOf(n) : null;
@@ -49,11 +50,36 @@ function leafBox(n: Exclude<SvgNode, { kind: 'group' }>, ctm: Matrix, layoutOf?:
   const local = frame ? multiply(ctm, frame)
     : n.rotation ? rotateAboutCenter(ctm, b, n.rotation) : ctm;
   if (n.kind !== 'path') return grown(mapped(b, local), ink?.pxReach ?? 0);
-  if (n.stroke && typeof n.stroke.width !== 'number') {
-    const path = transformPath(n.path, local);
-    return inked(path, pathBounds(path), n.stroke);
+  const filled = n.fill.kind !== 'none';
+  if (n.stroke && typeof n.stroke.width !== 'number') return nonScalingBox(n.path, filled, n.stroke, local);
+  return mapped(inked(b, filled, n.stroke && strokeBox(n.path, kitStroke(n.stroke), b)), local);
+}
+
+const HEADS = ['markerStart', 'markerMid', 'markerEnd'] as const;
+
+/** The root-space box of `path` under `local`, its `stroke` drawn after `local` moves it, at a width in root units,
+ *  while a head with a size of its own is drawn in the path's user space and scales with it. */
+function nonScalingBox(path: Path, filled: boolean, stroke: SvgStroke, local: Matrix): Box {
+  const kit = kitStroke(stroke);
+  const width = resolveScreenLength(stroke.width, 1);
+  const scale = uniformScaleOf(local);
+  const scaled: Stroke = { ...kit };
+  // Its sized heads alone, in the path's user space: `strokedBounds` leaves the line of an inner stroke out.
+  const heads: Stroke = { ...kit, align: 'inner' };
+  for (const role of HEADS) {
+    const ref = kit[role];
+    delete heads[role];
+    if (typeof ref !== 'object' || ref.size === undefined) continue;
+    const size = resolveMarkerSize(ref, width, 1);
+    scaled[role] = { ...ref, size: size * scale };
+    heads[role] = { ...ref, size };
   }
-  return mapped(inked(n.path, b, n.stroke), local);
+  const moved = transformPath(path, local);
+  const b = pathBounds(moved);
+  const box = inked(b, filled, strokeBox(moved, scaled, b));
+  // No one size holds a head a stretch bends, so its box is taken before `local` and mapped.
+  const bent = isNonUniform(local) ? boxOf(strokedBounds(path, heads, 1)) : null;
+  return bent ? union(box, mapped(bent, local)) : box;
 }
 
 /** The axis-aligned box around `b`'s corners through `m`. */
@@ -81,21 +107,26 @@ const union = (a: Box, b: Box): Box => ({
   minX: Math.min(a.minX, b.minX), minY: Math.min(a.minY, b.minY), maxX: Math.max(a.maxX, b.maxX), maxY: Math.max(a.maxY, b.maxY),
 });
 
-/** `b` grown by what `stroke` paints along `path`: width, joins, caps,
- *  alignment, per-vertex widths and marker heads. A `{ px }` length is taken
+/** The box of a path in the box `b`: that box where the path is `filled`, and what its stroke covers, `ink`. One that
+ *  draws nothing keeps its own box, so a document of such paths still frames them. */
+const inked = (b: Box, filled: boolean, ink: Box | null | undefined): Box =>
+  (!ink ? b : filled ? union(b, ink) : ink);
+
+/** The box of what `stroke` paints along `path`, whose own box is `b`: width, joins, caps, trim,
+ *  alignment, per-vertex widths and marker heads; null where it paints nothing. A `{ px }` length is taken
  *  at one document unit per pixel, the scale the root draws at without a `width`. */
-function inked(path: Path, b: Box, stroke: SvgStroke | undefined): Box {
-  if (!stroke) return b;
+function strokeBox(path: Path, stroke: Stroke, b: Box): Box | null {
   // SVG draws markers under `stroke="none"` too; a stroke with no paint boxes only the heads with their own.
-  const ink = strokedBounds(path, kitStroke(stroke), 1);
-  if (!ink) return b;
-  return {
-    minX: Math.min(b.minX, ink.x),
-    minY: Math.min(b.minY, ink.y),
-    maxX: Math.max(b.maxX, ink.x + ink.width),
-    maxY: Math.max(b.maxY, ink.y + ink.height),
-  };
+  const ink = boxOf(strokedBounds(path, stroke, 1));
+  if (stroke.align !== 'inner') return ink;
+  // `strokedBounds` leaves an inner line out, as it stays inside the path.
+  const { markerStart: _start, markerMid: _mid, markerEnd: _end, ...line } = stroke;
+  const ribbon = boxOf(strokedBounds(path, alignedRibbonStroke(line), 1));
+  const inside = ribbon && intersect(b, ribbon);
+  return ink && inside ? union(ink, inside) : ink ?? inside;
 }
+
+const boxOf = (r: Rect | null): Box | null => r && { minX: r.x, minY: r.y, maxX: r.x + r.width, maxY: r.y + r.height };
 
 function corners(b: Box): [number, number][] {
   return [[b.minX, b.minY], [b.maxX, b.minY], [b.maxX, b.maxY], [b.minX, b.maxY]];

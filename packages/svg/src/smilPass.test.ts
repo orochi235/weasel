@@ -33,6 +33,27 @@ describe("one pass of a SMIL animation's values", () => {
     expect(warnings.filter((w) => w.includes('keyTimes'))).toEqual(['#b', '#c', '#d'].map((id) => `${id} has keyTimes that do not run from 0 in order, to 1 where its values interpolate; it is not imported`));
   });
 
+  // What each calcMode reads: keyTimes unless it is paced, and keySplines, one for each segment, for spline alone.
+  it.each(['linear', 'discrete', 'paced', 'spline'].flatMap((mode) => ['none', 'matching', 'mismatched'].flatMap((times) => ['none', 'matching', 'mismatched'].map((splines) => [mode, times, splines] as const))))(
+    'judges calcMode="%s" with %s keyTimes and %s keySplines by the attributes that mode reads', (mode, times, splines) => {
+      const CASES: [string, string[]][] = [['x', ['5']], ['x', ['0', '10', '100']], ['display', ['inline', 'none', 'inline']]];
+      for (const [attribute, values] of CASES) {
+        const n = values.length;
+        const keyTimes = { none: '', matching: ` keyTimes="${n === 1 ? '0' : '0;0.5;1'}"`, mismatched: ' keyTimes="0;1"' }[times];
+        const keySplines = { none: '', matching: n === 1 ? '' : ' keySplines="0 0 1 1;0.4 0 1 1"', mismatched: ' keySplines="0 0 1"' }[splines];
+        const { tracks, warnings } = read(`<rect id="r" width="1" height="1"/><animate href="#r" attributeName="${attribute}" values="${values.join(';')}" calcMode="${mode}"${keyTimes}${keySplines} dur="1s" fill="freeze"/>`);
+        const badTimes = mode !== 'paced' && times === 'mismatched';
+        const badSplines = mode === 'spline' && n > 1 && splines !== 'matching';
+        expect(tracks).toHaveLength(badTimes || badSplines ? 0 : 1);
+        expect(warnings.some((w) => w.includes(badTimes ? 'keyTimes that do not match' : 'keySplines that do not match'))).toBe(badTimes || badSplines);
+      }
+    });
+
+  it('holds the one point of a motion through its interval, whatever keyTimes an editor left', () => {
+    const { tracks } = read('<rect id="r" width="1" height="1"/><animateMotion href="#r" values="3,4" keyTimes="0;1" dur="1s" fill="freeze"/>');
+    expect(keys(tracks[0])).toEqual([[0, [3, 4]], [1000, [3, 4]]]);
+  });
+
   it('adds a by animation onto the attribute once, additive or not', () => {
     const { tracks, warnings } = read(
       '<rect id="r" x="20" y="20" width="1" height="1"/>'

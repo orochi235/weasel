@@ -193,6 +193,25 @@ describe('serializeCssAnimatedSvg', () => {
     expect([...out.matchAll(/@keyframes ([\w-]+)/g)].map((m) => m[1])).toEqual(['plain-d']);
   });
 
+  it('moves the fill of a path whose stroke is drawn apart, skipping what its elements state themselves', () => {
+    const warnings: string[] = [];
+    const stroke = { paint: { kind: 'solid', color: '#000' }, width: 2 };
+    const nodes = [
+      { ...path('outlined', 'M0 0 L10 0 L10 10 Z'), stroke: { ...stroke, align: 'inner' } },
+      { ...path('pieces', 'M0 0 L10 0 M20 0 L30 0'), stroke: { ...stroke, markerEnd: 'arrow' } },
+    ] as SvgNode[];
+    const color = [{ t: 0, value: '#ff0000' }, { t: 1000, value: '#0000ff' }];
+    const out = serializeCssAnimatedSvg(nodes, clipOf({
+      'outlined.fill': color, 'outlined.stroke': color, 'outlined.opacity': [{ t: 0, value: 0 }, { t: 1000, value: 1 }], 'pieces.fill': color,
+    }), { onWarn: (m) => warnings.push(m) });
+    expect(out).toContain('<g id="outlined"');
+    expect([...out.matchAll(/@keyframes ([\w-]+)/g)].map((m) => m[1])).toEqual(['outlined-fill', 'outlined-opacity']);
+    expect(warnings).toEqual([
+      'outlined.stroke moves stroke, which CSS cannot animate on a path whose stroke is drawn by elements of its own; it is skipped',
+      'pieces.fill moves fill, which CSS cannot animate on a path written as more than one element; it is skipped',
+    ]);
+  });
+
   it('skips with a warning a trim whose keys are not all numbers', () => {
     const warnings: string[] = [];
     const out = serializeCssAnimatedSvg([path('a')], clipOf({

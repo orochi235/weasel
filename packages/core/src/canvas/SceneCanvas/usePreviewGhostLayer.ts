@@ -14,7 +14,7 @@ import { useLatest } from '@weasel-js/react';
 import type { DrawCommand } from '@weasel-js/renderer';
 import type { RenderLayer } from 'core/layers/render';
 import { sceneAncestors } from 'core/scene/inheritedPaint';
-import { nodeAsShown, withShownData } from 'core/scene/nodeAsShown';
+import { nodeAsShown, shownGateSource, withShownData } from 'core/scene/nodeAsShown';
 import { hiddenAtOrAbove } from 'core/scene/nodeGates';
 import type { Node, NodeId, Scene } from 'core/scene/types';
 import { flattenPreviews, resolvePreviews, type PreviewNode } from 'interactions/actions/resolvePreviews';
@@ -29,12 +29,12 @@ const NONE: readonly never[] = [];
 
 /** `entry` as a ghost, each node with the data the gesture previews it with. */
 function ghostOf<TData, TLayer extends string, TPose>(
-  entry: PreviewNode<TData, TLayer, TPose>,
+  scene: Scene<TData, TLayer, TPose>, entry: PreviewNode<TData, TLayer, TPose>,
 ): GhostNode<Node<TData, TLayer, TPose>, TPose> {
   return {
-    node: entry.data === entry.node.data ? entry.node : withShownData(entry.node, entry.data),
+    node: entry.data === entry.node.data ? entry.node : withShownData(nodeAsShown(scene.overrides, entry.node), entry.data),
     pose: entry.pose,
-    children: entry.children.length === 0 ? NONE : entry.children.map(ghostOf),
+    children: entry.children.length === 0 ? NONE : entry.children.map((c) => ghostOf(scene, c)),
   };
 }
 
@@ -57,14 +57,14 @@ function batchesOf<TData, TLayer extends string, TPose>(
     if (parent !== null) {
       batch = (sites ??= new Map()).get(parent);
       if (batch === undefined) {
-        const levels = hiddenAtOrAbove(scene, parent) ? null : copyLevels(scene, parent, poseOf);
+        const levels = hiddenAtOrAbove(shownGateSource(scene), parent) ? null : copyLevels(scene, parent, poseOf);
         const nearest = levels?.at(-1)?.container;
         batch = levels === null ? null : nearest === undefined ? loose : sites.get(nearest) ?? { levels, roots: [] };
         sites.set(parent, batch);
         if (nearest !== undefined) sites.set(nearest, batch);
       }
     }
-    batch?.roots.push(ghostOf(root));
+    batch?.roots.push(ghostOf(scene, root));
   }
   const batches = loose.roots.length > 0 ? [loose] : [];
   if (sites !== undefined) for (const batch of new Set(sites.values())) if (batch !== null && batch !== loose) batches.push(batch);

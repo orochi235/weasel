@@ -2,18 +2,17 @@
 
 import type { Matrix, SvgNode } from './types';
 import { multiply } from './transform';
+import { contentOffset } from './contentOffset';
 import { transformOf } from './cssGeometry';
 import { noteDropped } from './dropped';
 import { hrefElement } from './fragment';
 import { ownOf } from './own';
 import { clipFor, type ClipTable } from './readClips';
-import { readLength } from './lengths';
 import { imageHref } from './readImage';
 import { deriveStyle, type StyleContext } from './cascade';
-import { fontSizeOf } from './fontSize';
 import { tagOf } from './svgTag';
 import { conditionsHold, drawnChildren } from './conditional';
-import { isPassedOver, leavesOutHidden, undisplayed } from './hiddenElement';
+import { isPassedOver, leavesOutHidden, shownByDisplay, undisplayed } from './hiddenElement';
 import { IGNORED_TAGS } from './lowerLeaf';
 import { contentPaintFrom, type GroupPaintFrom } from './groupPaint';
 import type { GradientTable } from './readGradients';
@@ -33,9 +32,7 @@ const budgets = new WeakMap<Document, number>();
 
 /** `el`'s own transform, then its `x` and `y`: what it draws its target through, in the space it sits in. */
 function ownSpaceOfUse(el: Element, style: StyleContext, onWarn: (m: string) => void): Matrix {
-  const em = fontSizeOf(deriveStyle(style, el));
-  const at: Matrix = [1, 0, 0, 1, readLength(el, 'x', 'x', 0, onWarn, em), readLength(el, 'y', 'y', 0, onWarn, em)];
-  return multiply(transformOf(el, onWarn), at);
+  return multiply(transformOf(el, onWarn), contentOffset(el, deriveStyle(style, el), onWarn));
 }
 
 /** The user space `el` draws its target in: its transform, then its `x` and `y`. */
@@ -79,13 +76,14 @@ export function parseUse(
   if (symbol && !conditionsHold(target)) return null;
   enterUse(el, target);
   try {
-    const hiddenSymbol = symbol && ownOf(target, 'symbol', 'display') === 'none';
-    if (hiddenSymbol && !at.keepHidden) return null;
+    const hiddenSymbol = symbol && undisplayed(target);
+    if (hiddenSymbol && leavesOutHidden(target, at.keepHidden)) return null;
     if (!spend(el.ownerDocument, target, at.keepHidden, onWarn)) return null;
     if (!symbol) return draw(target, m, inner, from);
     const drawn = drawSymbol(target, m, inner, from, at, draw, onWarn);
-    if (hiddenSymbol) for (const n of drawn) n.hidden = true;
-    return drawn;
+    const placed = shownByDisplay(target, inner, drawn);
+    if (hiddenSymbol && placed === drawn) for (const n of drawn) n.hidden = true;
+    return placed;
   } finally {
     leaveUse();
   }

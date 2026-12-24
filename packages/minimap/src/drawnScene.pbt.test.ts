@@ -26,7 +26,7 @@ describe('a minimap', () => {
     const seen = tally();
     await fc.assert(fc.property(drawnSpec, (full) => {
       const spec = without(full, 'grid');
-      const doc = without(spec, 'lod', 'faded', ...(fit === 'scene' ? ['poseOverrides'] as const : []));
+      const doc = without(spec, 'lod', 'faded', ...(fit === 'scene' ? ['poseOverrides', 'hiddenOverrides'] as const : []));
       const painted = (s: DrawnSpec) => itemsOf(buildDrawnScene(s), s, { camera: null });
       // A group that paints nothing adds no box of its own here.
       const all = painted(doc);

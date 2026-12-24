@@ -57,7 +57,7 @@ export function readRatio(v: string): number | undefined {
 
 /** `null` is `none`; an odd-length list is repeated to make the pattern even, as SVG says. */
 export function readDashArray(v: string, warn: Warn, prop: string, fontSize: number): number[] | null | undefined {
-  if (v.toLowerCase() === 'none' || v === '') return null;
+  if (v.toLowerCase() === 'none') return null;
   const nums: number[] = [];
   // Commas separate entries, and CSS has no empty one: `8,,3` and a trailing comma are invalid.
   const entries = v.split(',').map((e) => e.trim());

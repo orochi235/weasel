@@ -71,6 +71,13 @@ it('preserves mixed content that starts with an element', () => {
 });
 
 describe('prettyXml on markup the hooks may write', () => {
+  it.each([
+    '<svg:text><svg:tspan>No</svg:tspan><svg:tspan>where</svg:tspan></svg:text>',
+    '<foreignObject width="9" height="9"><p xmlns="http://www.w3.org/1999/xhtml"><b>No</b><i>where</i></p></foreignObject>',
+  ])('adds no white space where it would be drawn as a space between words: %s', (inner) => {
+    expect(prettyXml(`<g>${inner}</g>`)).toBe(`<g>\n  ${inner}\n</g>`);
+  });
+
   it('keeps a CDATA section as its element\'s content', () => {
     const out = prettyXml('<g><desc><![CDATA[hello]]></desc><rect/></g>');
     expect(out).toContain('<desc><![CDATA[hello]]></desc>');

@@ -9,11 +9,10 @@
  */
 
 import { appendAll, Warnings } from '@weasel-js/registry';
-import { type Matrix, type ParseOptions, type ParseResult, type SvgNode } from './types';
+import { IDENTITY_MATRIX, type Matrix, type ParseOptions, type ParseResult, type SvgNode } from './types';
 import { multiply } from './transform';
 import { transformOf } from './cssGeometry';
-import { readLength } from './lengths';
-import { fontSizeOf } from './fontSize';
+import { contentOffset } from './contentOffset';
 import { collectGradients, gradientsWithin, type GradientTable } from './readGradients';
 import { collectPatterns } from './patterns';
 import { bindStylesheets, deriveStyle, EMPTY_STYLE, type StyleContext } from './cascade';
@@ -26,7 +25,7 @@ import { unwrapStrokeGroup } from './strokeOutlineSvg';
 import { parseCroppedImage } from './readImage';
 import { parseLeaf } from './parseLeaf';
 import { ingestMarkers } from './readMarkers';
-import { isHiddenElement, isPassedOver, leavesOutHidden, SUPPORTED_GROUP_TAGS } from './hiddenElement';
+import { isHiddenElement, isPassedOver, leavesOutHidden, shownByDisplay, SUPPORTED_GROUP_TAGS } from './hiddenElement';
 import { contentPaintFrom, groupPaint, NO_GROUP_PAINT, type GroupPaintFrom } from './groupPaint';
 import { booleanAttrOf } from './booleanGroup';
 import { textFrameAttrOf } from './framedText';
@@ -35,9 +34,8 @@ import { drawnChildren } from './conditional';
 import { parseUse, spaceOfUse } from './use';
 import { insideUse } from './useInstances';
 import { readAnimations } from './animations';
-import { animatedFromOf, noteTransform, takeShapes, watchShapes, withinGroup, type TransformStack } from './smilShapes';
-import { collectDocumentMeta, collectElementMeta } from './readMeta';
-import { SCENE_META_NAMESPACES } from './sceneMeta';
+import { animatedFromOf, isAnimatedElement, takeShapes, underTransform, watchShapes, type TransformStack } from './smilShapes';
+import { collectDocumentMeta, collectElementMeta, prefixesByUri } from './readMeta';
 import { rootFactsOf, wrapRoot } from './rootElement';
 import { nested } from './nestingLimit';
 import { tagOf } from './svgTag';
@@ -84,9 +82,7 @@ function readDocument(
   reportDropped(doc, warnings);
 
   // The scene's own vocabulary is always read, so a document weasel wrote reopens as it was.
-  const namespaces = { ...SCENE_META_NAMESPACES, ...opts.namespaces };
-  // Build a URI → prefix index for fast lookup during traversal.
-  const uriToPrefix = new Map(Object.entries(namespaces).map(([prefix, uri]) => [uri, prefix]));
+  const uriToPrefix = prefixesByUri(opts.namespaces, onWarn);
 
   const documentMeta = collectDocumentMeta(root, uriToPrefix, onWarn);
 
@@ -107,7 +103,7 @@ function readDocument(
   const hidden = isHiddenElement(root, EMPTY_STYLE);
   const rootCtm = transformOf(root, onWarn);
   try {
-    nodes = hidden && !keepHidden ? [] : parseChildren(root.children, rootCtm, rootStyle, NO_GROUP_PAINT, gradients, clips, onWarn, uriToPrefix, keepHidden);
+    nodes = hidden && leavesOutHidden(root, keepHidden) ? [] : underTransform(root, IDENTITY_MATRIX, () => parseChildren(root.children, rootCtm, rootStyle, NO_GROUP_PAINT, gradients, clips, onWarn, uriToPrefix, keepHidden));
     markers = ingestMarkers(root, nodes, gradients, onWarn);
   } catch (e) {
     // Past the nesting limit nothing recurses, so this is a stack some other walk ran out of.
@@ -175,20 +171,25 @@ function readChild(
   if (isPassedOver(el)) return [];
   const hidden = isHiddenElement(el, style);
   if (hidden && leavesOutHidden(el, keepHidden)) return [];
-  const node = unwrapStrokeGroup(el, parseElement(el, ctm, style, from, gradients, clips, onWarn, uriToPrefix, keepHidden));
+  const node = underTransform(el, ctm, () => unwrapStrokeGroup(el, parseElement(el, ctm, style, from, gradients, clips, onWarn, uriToPrefix, keepHidden)));
   if (!node) return [];
-  const parsed = Array.isArray(node) ? node : [node];
-  if (hidden) for (const n of parsed) n.hidden = true;
+  const drawn = Array.isArray(node) ? node : [node];
+  // What a clip animates needs one node to move.
+  const parsed: SvgNode[] = drawn.length > 1 && isAnimatedElement(el) ? [{ kind: 'group', children: drawn }] : drawn;
+  // Hidden by a flag of its own, unless its animated `display` takes a group for that below.
+  const placed = shownByDisplay(el, style, parsed);
+  if (hidden && placed === parsed) for (const n of parsed) n.hidden = true;
   // What animates the element (its geometry, its paint) reaches the shape, not the group its clip makes.
   const own = parsed.length === 1 ? shapeOf(parsed[0]) : undefined;
   if (el.id && own && !insideUse()) own.id = el.id;
+  const outer = parsed[0];
+  if (own !== outer && outer?.kind === 'group' && isAnimatedElement(el)) outer.standsFor = el.id;
   // A `<use>`'s copy took its paint's provenance as it was read, through the `<use>` as its parent.
-  if (tagOf(el) === 'use') return parsed;
+  if (tagOf(el) === 'use') return placed;
   const animatedFrom = animatedFromOf(el);
   if (animatedFrom) for (const n of own ? [own] : parsed) n.animatedFrom = animatedFrom;
-  return parsed;
+  return placed;
 }
-
 
 function parseElement(
   el: Element,
@@ -229,17 +230,16 @@ function parseElement(
     // Nested <svg> — a transparent group that establishes a viewport at
     // (x, y). Inheritance flows through it, and its own edges clip nothing.
     const childStyle = deriveStyle(style, el);
-    const em = fontSizeOf(childStyle);
-    const offset: Matrix = [1, 0, 0, 1, readLength(el, 'x', 'x', 0, onWarn, em), readLength(el, 'y', 'y', 0, onWarn, em)];
+    const offset = contentOffset(el, childStyle, onWarn);
     if (el.hasAttribute('viewBox')) {
       onWarn('nested <svg> viewBox is not modeled; its children are not rescaled');
     }
     noteDropped(el, 'svg', childStyle);
     const transform = transformOf(el, onWarn);
-    noteTransform(el, ctm, transform);
     const own = multiply(ctm, transform);
-    const inner = contentPaintFrom(el, from, childStyle, multiply(transform, offset), gradients);
-    const children = parseChildren(el.children, multiply(own, offset), childStyle, inner, gradientsWithin(gradients, el), clips, onWarn, uriToPrefix, keepHidden);
+    const paints = gradientsWithin(gradients, el);
+    const inner = contentPaintFrom(el, from, childStyle, multiply(transform, offset), gradients, paints);
+    const children = parseChildren(el.children, multiply(own, offset), childStyle, inner, paints, clips, onWarn, uriToPrefix, keepHidden);
     const opacity = ownOf(el, 'svg', 'opacity');
     // As a browser clips it: in the space its content is drawn in.
     const clip = clipFor(el, 'svg', multiply(own, offset), clips, onWarn);
@@ -260,12 +260,11 @@ function parseGroup(
   clips: ClipTable, onWarn: (m: string) => void, uriToPrefix: Map<string, string>, keepHidden: boolean,
 ): SvgNode {
   const own = transformOf(el, onWarn);
-  noteTransform(el, ctm, own);
   const childCtm = multiply(ctm, own);
   const childStyle = deriveStyle(style, el);
   noteDropped(el, 'group', childStyle);
   const paint = groupPaint(el, from, childStyle, childCtm, own, gradients, onWarn);
-  const children = withinGroup(el, ctm, own, () => parseChildren(drawnChildren(el, onWarn), childCtm, childStyle, paint.children, gradients, clips, onWarn, uriToPrefix, keepHidden));
+  const children = parseChildren(drawnChildren(el, onWarn), childCtm, childStyle, paint.children, gradients, clips, onWarn, uriToPrefix, keepHidden);
   const opacity = ownOf(el, 'group', 'opacity');
   const group: SvgNode = { kind: 'group', children, ...paint.paint, ...booleanAttrOf(el), ...textFrameAttrOf(el), ...groupBoxAttrOf(el) };
   const clip = clipFor(el, 'group', childCtm, clips, onWarn);

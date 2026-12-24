@@ -2,13 +2,15 @@
 import { containerLonghands, isContainerLonghandInvalid } from './container';
 import { animationLonghands, isAnimationLonghandInvalid } from './cssTiming';
 import { isDeclarationInvalid } from './properties';
-import { splitTopLevel } from './cssScan';
+import { closeOf, closerOf, isDelim, tokenAt } from './cssTokens';
+import { isVariantCaps } from './propertyText';
 
 type Longhands = [string, string][];
 
 const WIDE = /^(?:inherit|initial|unset|revert|revert-layer)$/i;
 const STRETCH = /^(?:(?:ultra-|extra-|semi-)?(?:condensed|expanded))$/i;
 const STYLE = /^(?:italic|oblique)$/i;
+const ANGLE = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?(?:deg|grad|rad|turn)$/i;
 const WEIGHT = /^(?:bold|bolder|lighter|\d+(?:\.\d+)?)$/i;
 const SIZE = /^(?:[+]?(?:\d+\.?\d*|\.\d+)(?:[a-z]+|%)|0|(?:xx?-|xxx-)?(?:small|large)|medium|smaller|larger)$/i;
 
@@ -18,27 +20,56 @@ const FONT = ['font-style', 'font-variant', 'font-weight', 'font-stretch', 'font
  *  rejects, or a system font's name, which names no face here. */
 function fontLonghands(value: string): Longhands | null {
   if (WIDE.test(value.trim())) return FONT.map((prop) => [prop, value]);
-  const words = splitTopLevel(value.trim().replace(/\s*\/\s*/, '/').replace(/\s+/g, ' '), ' ');
-  const set: Record<(typeof FONT)[number], string> = {
-    'font-style': 'normal', 'font-variant': 'normal', 'font-weight': 'normal', 'font-stretch': 'normal', 'font-size': '', 'line-height': 'normal', 'font-family': '',
-  };
-  let i = 0;
-  for (; i < words.length; i++) {
-    const word = words[i]!;
-    if (STYLE.test(word)) set['font-style'] = word;
-    else if (/^small-caps$/i.test(word)) set['font-variant'] = word;
-    else if (STRETCH.test(word)) set['font-stretch'] = word;
-    // `0` is both a size and, out of range, a weight.
-    else if (WEIGHT.test(word) && Number(word) !== 0) set['font-weight'] = word;
-    else if (!/^normal$/i.test(word)) break;
+  const set: Partial<Record<(typeof FONT)[number], string>> = {};
+  let at = spaceEnd(value, 0);
+  let word = wordAt(value, at);
+  // At most one of each part, and `normal` for any it names no more of.
+  for (let words = 0, part = fontPart(word); part !== null; words++, part = fontPart(word)) {
+    if (words === 4 || (part !== 'normal' && set[part] !== undefined)) return null;
+    at = spaceEnd(value, at + word.length);
+    const next = wordAt(value, at);
+    const angled = /^oblique$/i.test(word) && ANGLE.test(next);
+    if (part !== 'normal') set[part] = angled ? `${word} ${next}` : word;
+    if (angled) at = spaceEnd(value, at + next.length);
+    word = wordAt(value, at);
   }
-  const [size = '', height] = (words[i] ?? '').split('/');
-  const family = words.slice(i + 1).join(' ');
-  if (!SIZE.test(size) || family === '') return null;
-  set['font-size'] = size;
-  if (height !== undefined) set['line-height'] = height;
-  set['font-family'] = family;
-  return FONT.map((prop) => [prop, set[prop]]);
+  if (!SIZE.test(word)) return null;
+  set['font-size'] = word;
+  at = spaceEnd(value, at + word.length);
+  if (value[at] === '/') {
+    at = spaceEnd(value, at + 1);
+    const height = wordAt(value, at);
+    set['line-height'] = height;
+    at = spaceEnd(value, at + height.length);
+  }
+  set['font-family'] = value.slice(at).trim();
+  if (set['font-family'] === '' || set['line-height'] === '') return null;
+  return FONT.map((prop) => [prop, set[prop] ?? 'normal']);
+}
+
+/** Which part of a `font` before its size `word` sets, `normal` for any of them, or null for none. */
+function fontPart(word: string): 'font-style' | 'font-variant' | 'font-weight' | 'font-stretch' | 'normal' | null {
+  if (STYLE.test(word)) return 'font-style';
+  if (/^small-caps$/i.test(word)) return 'font-variant';
+  if (STRETCH.test(word)) return 'font-stretch';
+  // `0` is both a size and, out of range, a weight.
+  if (WEIGHT.test(word) && Number(word) !== 0) return 'font-weight';
+  return /^normal$/i.test(word) ? 'normal' : null;
+}
+
+/** The word of `s` at `at`, up to a space, a slash, or a string outside any brackets. */
+function wordAt(s: string, at: number): string {
+  let end = at;
+  for (let t = tokenAt(s, at); t && t.kind !== 'space' && t.kind !== 'string' && !isDelim(t, '/'); t = tokenAt(s, end)) {
+    end = closerOf(t) ? closeOf(s, t.start) ?? s.length : t.end;
+  }
+  return s.slice(at, end);
+}
+
+/** The end of the white space of `s` at `at`. */
+function spaceEnd(s: string, at: number): number {
+  const t = tokenAt(s, at);
+  return t?.kind === 'space' ? t.end : at;
 }
 
 /** Each shorthand's longhands for a value, or null for a value it does not take; a longhand's own part may still be invalid. */
@@ -48,7 +79,7 @@ export const SHORTHANDS: ReadonlyMap<string, (value: string) => Longhands | null
   ['font', fontLonghands],
   ['marker', (value: string): Longhands => [['marker-start', value], ['marker-mid', value], ['marker-end', value]]],
   // Each is the one part of its shorthand this parser reads, so setting it sets the shorthand.
-  ['font-variant-caps', (value: string): Longhands => [['font-variant', value]]],
+  ['font-variant-caps', (value: string): Longhands | null => (WIDE.test(value.trim()) || isVariantCaps(value) ? [['font-variant', value]] : null)],
   ['text-decoration-line', (value: string): Longhands => [['text-decoration', value]]],
 ]);
 

@@ -10,6 +10,7 @@ import { GROUP_STROKE_COVERAGE } from './coverage';
 
 import type { PaintServerRegistry } from './paintServers';
 import { paintAttrs, strokeAttrsFor, type Warn } from './strokeAttrs';
+import { isStrokeGroupXml, strokeGroupXml } from './strokeOutlineSvg';
 import type { SvgGroupNode, SvgInherits } from './types';
 
 /** SVG's initial value of each attribute a group can set. */
@@ -27,6 +28,12 @@ const STROKE_ATTRS: readonly PaintAttr[] = [
   'stroke-dashoffset', 'stroke-miterlimit', 'marker-start', 'marker-mid', 'marker-end',
 ];
 
+/** The attributes `names` lists that `written` does not state, each at SVG's initial value, so none is inherited. */
+export function resetAttrs(names: Iterable<string>, written: readonly string[]): string[] {
+  const has = new Set(attrNames(written));
+  return [...names].filter((n): n is PaintAttr => !has.has(n) && hasOwnKey(INITIAL, n)).map((n) => `${n}="${INITIAL[n]}"`);
+}
+
 /** The paint attributes `node` writes on its `<g>`: those it holds and does
  *  not take from a group above, and, of a paint it holds, each attribute
  *  `painted` names that it does not state, at its initial value. */
@@ -35,8 +42,7 @@ export function groupPaintAttrs(
 ): string[] {
   const out: string[] = [];
   const own = (attrs: string[], family: readonly PaintAttr[]): void => {
-    const has = new Set(attrNames(attrs));
-    out.push(...attrs, ...family.filter((n) => painted.has(n) && !has.has(n)).map((n) => `${n}="${INITIAL[n]}"`));
+    out.push(...attrs, ...resetAttrs(family.filter((n) => painted.has(n)), attrs));
   };
   if (node.fill && !node.inherits?.fill) own(paintAttrs(node.fill, 'fill', registry), FILL_ATTRS);
   if (node.stroke && !node.inherits?.stroke) {
@@ -54,13 +60,14 @@ export function attrNames(attrs: readonly string[]): string[] {
   return attrs.map((a) => a.slice(0, a.indexOf('=')));
 }
 
-const START_TAG = /<(path|text)\b((?:[^>"]|"[^"]*")*?)(\/?)>/g;
+/** Every element a leaf paints with; a `<rect>` is a mask's. */
+const START_TAG = /<(path|text|rect)\b((?:[^>"]|"[^"]*")*?)(\/?)>/g;
 const ATTR = /\s([\w:-]+)="[^"]*"/g;
 
 /**
  * A leaf's markup fitted to the attributes `painted` names, which groups
  * above it set: on its first element, those of a paint it `inherits` are
- * dropped; on every `<path>` and `<text>`, those of a paint it does not are
+ * dropped; on every other, those of a paint it does not are
  * stated at their initial value where it says nothing.
  */
 export function fitLeafXml(xml: string, inherits: SvgInherits | undefined, painted: ReadonlySet<string>): string {
@@ -75,4 +82,32 @@ export function fitLeafXml(xml: string, inherits: SvgInherits | undefined, paint
     const resets = [...painted].filter((n): n is PaintAttr => !has.has(n) && !dropped.has(n) && hasOwnKey(INITIAL, n));
     return `<${name}${attrs}${resets.map((n) => ` ${n}="${INITIAL[n]}"`).join('')}${close}>`;
   });
+}
+
+const FILL_RESETS = { 'fill-opacity': '1', 'fill-rule': 'nonzero' } as const;
+
+/**
+ * A path and the elements that draw its stroke after it, as one group its id can name: `xml` in a stroke group, or
+ * the one it is in already, with the path's fill moved onto the group, so a fill given to the id still paints the
+ * path. What draws the stroke states a fill of its own whole, so none of that reaches it.
+ */
+export function namedStrokeGroupXml(xml: string): string {
+  let fill = '';
+  let first = true;
+  const body = (isStrokeGroupXml(xml) ? xml : strokeGroupXml(null, xml)).replace(START_TAG, (tag, name: string, attrs: string, close: string) => {
+    if (first) {
+      first = false;
+      const rest = attrs.replace(ATTR, (whole, n: string) => {
+        if (n !== 'fill' && !hasOwnKey(FILL_RESETS, n)) return whole;
+        fill += whole;
+        return '';
+      });
+      return `<${name}${rest}${close}>`;
+    }
+    const written = [...attrs.matchAll(ATTR)];
+    if (!written.some(([whole, n]) => n === 'fill' && whole !== ' fill="none"')) return tag;
+    const has = new Set(written.map((m) => m[1]));
+    return `<${name}${attrs}${Object.entries(FILL_RESETS).filter(([n]) => !has.has(n)).map(([n, v]) => ` ${n}="${v}"`).join('')}${close}>`;
+  });
+  return body.replace(/^<g/, (open) => open + fill);
 }

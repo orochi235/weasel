@@ -62,6 +62,7 @@ const GROUP_SAMPLES: Samples<Omit<SvgGroupNode, 'kind'>> = {
   ...COMMON, children: { changes: [[], [path, path]] }, transform: { changes: [[2, 0, 0, 1, 0, 0]], same: [[1, 0, 0, 1, 0, 0]] }, clip: { changes: [LINE] }, opacity: FADE,
   fill: { changes: [BLUE, { kind: 'gradient', paint: RAMP }] }, stroke: { changes: [{ paint: RED, width: 2 }] }, inherits: { ...INHERITS, given: { fill: BLUE } },
   boolean: { changes: ['union', 'subtract'] }, textFrame: { changes: [true] }, groupBox: { changes: [true] },
+  standsFor: { changes: ['n1'] }, shownBy: { changes: ['n1'] },
 };
 const TEXT_SAMPLES: Samples<Omit<SvgTextNode, 'kind'>> = {
   ...COMMON, x: { changes: [5] }, y: { changes: [5] }, width: { changes: [60] }, height: { changes: [30] }, text: { changes: ['Ho', 'a\nb', ''] },

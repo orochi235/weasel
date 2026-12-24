@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PathBuilder } from '@weasel-js/geom';
+import { writesOutlineOn } from './outlinedStroke';
 import { svgBoundsOf } from './serializeBounds';
 import { serializeSvg } from './serialize';
 import type { SvgPathNode, SvgStroke, SvgTextNode } from './types';
@@ -70,6 +71,38 @@ describe('serializeSvg frames what it writes', () => {
   });
 });
 
+describe('svgBoundsOf boxes a path with no fill by its stroke', () => {
+  const long = new PathBuilder().moveTo(0, 0).lineTo(1000, 0).build();
+  const quarter = { trim: { start: 0, end: 0.25 }, width: 4, cap: 'butt' } as const;
+  // What each is written as its outline for: a trim SVG strokes in one element cuts the path before it is boxed.
+  it.each<[string, SvgStroke]>([
+    ['a nib', { ...quarter, paint: INK, nib: { angle: Math.PI / 2, ratio: 1 } }],
+    ['per-vertex widths', { ...quarter, paint: INK, vertexWidths: [4, 4] }],
+    ['an outer alignment', { ...quarter, paint: INK, align: 'outer' }],
+  ])('for a quarter of a line with %s', (_, stroke) => {
+    const b = svgBoundsOf([pathNode(long, stroke)]);
+    expect(b.x).toBeCloseTo(0, 0);
+    expect(b.x + b.width).toBeGreaterThanOrEqual(249);
+    expect(b.x + b.width).toBeLessThan(260);
+  });
+
+  const TALL = new PathBuilder().moveTo(0, 0).lineTo(100, 0).lineTo(100, 100).lineTo(0, 100).close().build();
+
+  it('for a quarter of an inner stroke, which stays inside the path', () => {
+    const inner = pathNode(TALL, { ...quarter, paint: INK, align: 'inner' });
+    expect(svgBoundsOf([inner])).toEqual({ x: 0, y: 0, width: 100, height: 4 });
+    expect(svgBoundsOf([{ ...inner, fill: INK }])).toEqual({ x: 0, y: 0, width: 100, height: 100 });
+  });
+
+  it('for a see-through dashed stroke whose trim SVG would draw in parts', () => {
+    const rows = new PathBuilder().moveTo(0, 0).lineTo(100, 0).moveTo(0, 100).lineTo(100, 100).moveTo(0, 200).lineTo(100, 200).build();
+    const stroke: SvgStroke = { paint: { ...INK, opacity: 0.5 }, width: 4, cap: 'butt', dash: [30, 10], trim: { start: 1 / 6, end: 1 / 2 } };
+    expect(writesOutlineOn(rows, stroke)).toBe(true);
+    const b = svgBoundsOf([pathNode(rows, stroke)]);
+    expect(b.y + b.height).toBeCloseTo(102, 3);
+  });
+});
+
 describe('svgBoundsOf boxes live text', () => {
   const text = (extra: Partial<SvgTextNode> = {}): SvgTextNode => ({ kind: 'text', x: 0, y: 0, width: 50, height: 20, text: 'Hi', ...extra });
 
@@ -106,6 +139,33 @@ describe('svgBoundsOf under a group', () => {
     const b = svgBoundsOf([{ kind: 'group', transform: [0.1, 0, 0, 0.1, 0, 0], children: [line] }]);
     expect(b.y).toBeCloseTo(-5, 6);
     expect(b.height).toBeCloseTo(10, 6);
+  });
+});
+
+describe('svgBoundsOf with a marker head on a non-scaling stroke', () => {
+  const line = new PathBuilder().moveTo(0, 0).lineTo(100, 0).build();
+  const headed = (size?: number | { px: number }): SvgPathNode => pathNode(line, { paint: INK, width: { px: 2 }, markerEnd: size === undefined ? 'arrow' : { key: 'arrow', size } });
+  const under = (transform: [number, number, number, number, number, number], size?: number | { px: number }) =>
+    svgBoundsOf([{ kind: 'group', transform, children: [headed(size)] }]);
+
+  it('scales a head with a size of its own by the group, as its def in user units is drawn', () => {
+    const own = under([1, 0, 0, 1, 0, 0], 10);
+    expect(own.height).toBeGreaterThan(4);
+    for (const size of [10, { px: 10 }]) {
+      const b = under([5, 0, 0, 5, 0, 0], size);
+      expect(b.height).toBeCloseTo(own.height * 5, 3);
+      expect(b.y).toBeCloseTo(own.y * 5, 3);
+      expect(under([0, 5, -5, 0, 0, 0], size).width).toBeCloseTo(own.height * 5, 3);
+    }
+  });
+
+  it('stretches one with the group where that scales each axis apart', () => {
+    const own = under([1, 0, 0, 1, 0, 0], 10);
+    expect(under([1, 0, 0, 5, 0, 0], 10).height).toBeCloseTo(own.height * 5, 3);
+  });
+
+  it('keeps an unsized head at the stroke\'s own width', () => {
+    expect(under([5, 0, 0, 5, 0, 0]).height).toBeCloseTo(under([1, 0, 0, 1, 0, 0]).height, 3);
   });
 });
 

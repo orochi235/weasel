@@ -1,6 +1,6 @@
 /** Pure math helpers for `<MinimapCanvas>` and `createMinimapContribution`: no GL, DOM, or renderer. */
 import {
-  boundsOfPath, documentOf, DRAWS_CHILDREN, DRAWS_SELF, drawnParts, fitViewToBounds, paintedSceneLayers, paintsGroupBox, sceneContentBounds,
+  boundsOfPath, documentOf, DRAWS_CHILDREN, DRAWS_SELF, drawnParts, fitViewToBounds, nodeAsShown, paintedSceneLayers, paintsGroupBox, sceneContentBounds,
   sceneDerivedPathOf, unionAabb, viewportWorldRect, worldPoses,
 } from '@weasel-js/core';
 import type { NodeId, PoseReading, Scene, SceneViewLayers } from '@weasel-js/core';
@@ -85,6 +85,8 @@ function sceneLeafBounds<TData, TLayer extends string, TPose>(
   reading: PoseReading,
   layers: Pick<SceneViewLayers, 'layerVisibility' | 'layerOrder'> = {},
 ): Bounds | null {
+  // `reading` picks the poses, and the document's own view of a scene derives paths, and so outline clips, from them.
+  const read = reading === 'document' ? documentOf(scene) : scene;
   const worldPose = worldPoses(scene, reading);
   const painted = new Set(paintedSceneLayers(scene.layers, layers).filter((l) => l.visible !== false).map((l) => l.id));
   const unpainted = new Set<string>(scene.layers.filter((l) => !painted.has(l.id)).map((l) => l.id));
@@ -100,13 +102,11 @@ function sceneLeafBounds<TData, TLayer extends string, TPose>(
   const boxOf = (id: NodeId): Bounds | null => {
     const node = scene.get(id);
     if (!node) return null;
-    const parts = drawnParts(node, layerDraws(node.layer));
+    const parts = drawnParts(nodeAsShown(read.overrides, node), layerDraws(node.layer));
     const boxes: (Bounds | null)[] = (parts & DRAWS_CHILDREN) === 0 ? [] : scene.childrenOf(id).map(boxOf);
     if ((parts & DRAWS_SELF) !== 0) boxes.push(ownBoxOf(id));
     return unionAabb(boxes);
   };
-  // `reading` picks the poses, and the document's own view of a scene derives paths, and so outline clips, from them.
-  const read = reading === 'document' ? documentOf(scene) : scene;
   return sceneContentBounds(read, boxOf, (node) => worldPose(node.id), { layerDraws, ownBoxOf });
 }
 

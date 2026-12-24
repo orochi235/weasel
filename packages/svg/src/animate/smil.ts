@@ -7,7 +7,8 @@ import { escapeAttr } from '@weasel-js/registry';
 import type { SerializeOptions } from '../serializeOptions';
 import type { SvgNode } from '../types';
 import { numText, smilTimingOf } from './easing';
-import { frameAt, lerpFor, serializeAnimated, type ClipPlan, type Frame, type PlannedTrack, type Warn } from './plan';
+import { lerpFor } from './lerpFor';
+import { frameAt, serializeAnimated, type ClipPlan, type Frame, type PlannedTrack, type Warn } from './plan';
 
 /** How the span into a frame moves: `hold` where nothing moves, so any calcMode carries it. */
 type Mode = 'linear' | 'spline' | 'discrete' | 'hold';

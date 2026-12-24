@@ -29,7 +29,7 @@ function drawn(nodes: Partial<DrawnNodeSpec>[], more: Partial<DrawnSpec> = {}): 
     ...more,
     nodes: nodes.map((n) => ({
       group: false, parent: null, layer: 'a', pose: box(0), hidden: false, locked: false, unpickable: false, faded: false, clip: false,
-      consumes: false, copies: [], badge: false, bare: false, lod: null, poseOverride: null, dataOverride: false, ...n,
+      consumes: false, copies: [], badge: false, bare: false, lod: null, poseOverride: null, dataOverride: false, hiddenOverride: null, ...n,
     })),
   };
 }

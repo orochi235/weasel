@@ -4,7 +4,7 @@
  * drew are core's; what is 3D is the measure.
  */
 import {
-  createLodWalk, drawnParts, DRAWS_CHILDREN, DRAWS_NOTHING, DRAWS_SELF, hiddenLayerIds, nodeShapesOf, partsAtRung, worldPoses,
+  createLodWalk, drawnParts, DRAWS_CHILDREN, DRAWS_NOTHING, DRAWS_SELF, hiddenLayerIds, nodeAsShown, nodeShapesOf, partsAtRung, worldPoses,
   type LodOptions, type NodeShapes,
 } from '@weasel-js/core';
 import type { NodeId } from '@weasel-js/routing';
@@ -106,7 +106,7 @@ export function drawnNodes3d<TData, TLayer extends string>(
   const visit = (id: NodeId): void => {
     const node = scene.get(id) as Node3d<TData, TLayer> | undefined;
     if (node === undefined) return;
-    const own = drawnParts(node, layerDraws(node.layer));
+    const own = drawnParts(nodeAsShown(scene.overrides, node), layerDraws(node.layer));
     if (own === DRAWS_NOTHING) return;
     const pose = poseOf(id);
     const pick = (own & DRAWS_SELF) === 0 ? null : walk.pick(node, pose);

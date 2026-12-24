@@ -1,7 +1,7 @@
 /** Editable corners through `exportDocumentSvg` and back: the drawn geometry in `d`, the corners on top of it. */
 import { describe, expect, it } from 'vitest';
 import { pathFromD, polygonFromPoints, resolveCorners, withCorner, type PolygonPath } from '@weasel-js/geom';
-import { pathWithCorners } from './sceneMetaCorners';
+import { cornerAttrs, pathWithCorners } from './sceneMetaCorners';
 import { solidFill } from '@weasel-js/paint';
 import { contentOf, id, pagedScene, reopened, saved } from './testing/documentScene';
 
@@ -49,6 +49,39 @@ describe('corner shapes in a saved document', () => {
   });
 });
 
+describe('corners beside path data another editor changed', () => {
+  // A dart, whose fourth anchor lies inside the box of the others.
+  const dart = withCorner(polygonFromPoints([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 50 }, { x: 60, y: 20 }]), 3, { shape: 'round', radius: 5 });
+  const attrs = cornerAttrs(dart);
+  const drawn = resolveCorners(dart);
+  const edited = (move: (c: number, i: number) => number): PolygonPath => ({ ...drawn, coords: drawn.coords.map(move) });
+
+  it('are dropped when an anchor inside the path\'s bounds has moved', () => {
+    const inside = [...drawn.coords].findIndex((c, i) => i % 2 === 0 && c > 5 && c < 95);
+    const path = edited((c, i) => (i === inside ? c - 10 : c));
+    expect(pathWithCorners(path, attrs)).toBe(path);
+  });
+
+  it('are kept when the whole path was moved and scaled evenly', () => {
+    const back = pathWithCorners(edited((c) => c * 2 + 30), attrs) as PolygonPath;
+    expect(back.corners?.[3]).toEqual({ shape: 'round', radius: 10 });
+    [...resolveCorners(back).coords].forEach((c, i) => expect(c).toBeCloseTo(drawn.coords[i]! * 2 + 30, 3));
+  });
+
+  it('are dropped where a stretch bent them out of the shape they name', () => {
+    const path = edited((c, i) => (i % 2 === 0 ? c * 3 : c));
+    expect(pathWithCorners(path, attrs)).toBe(path);
+  });
+
+  it('are kept on a path its own pose box stretched', async () => {
+    const svg = await saved(pagedScene(PAGES, [{
+      id: id('a'), kind: 'mark', layer: 'main', parent: null,
+      pose: { x: 10, y: 10, width: 150, height: 40 }, data: { path: cornered(), fill: solidFill('#336699') },
+    }]));
+    expect(pathOf(svg).corners?.map((c) => c?.shape)).toEqual([undefined, 'round', undefined, 'scoop']);
+  });
+});
+
 describe('corners that cut nothing', () => {
   it('reopen on a rectangle, which reads back as a rect, still as editable corners', async () => {
     const square = polygonFromPoints([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 50 }, { x: 0, y: 50 }]);
@@ -73,6 +106,6 @@ describe('corner entries that name no anchor', () => {
   });
 
   it('still read an index on the path', () => {
-    expect((read('3:round:4') as PolygonPath).corners?.[3]).toEqual({ shape: 'round', radius: 4 });
+    expect((read('3:round:0') as PolygonPath).corners?.[3]).toEqual({ shape: 'round', radius: 0 });
   });
 });

@@ -13,6 +13,7 @@ import type { Rect } from '@weasel-js/geom';
 import { AUTO_POSE_DESCRIPTOR as descriptor } from 'core/geometry/autoPoseDescriptor';
 import { rectRegion } from 'core/geometry/regionHit';
 import { DRAWS_CHILDREN, DRAWS_NOTHING, DRAWS_SELF } from 'core/scene/drawnParts';
+import { shownGateSource } from 'core/scene/nodeAsShown';
 import { nodeGates } from 'core/scene/nodeGates';
 import type { NodeId } from 'core/scene/types';
 import type { AnyScene } from 'core/scene/anyScene';
@@ -108,7 +109,7 @@ describe('the painter', () => {
     await fc.assert(fc.property(drawnSpec, (full) => {
       const spec = without(full, 'lod');
       const scene = buildDrawnScene(spec);
-      const gates = nodeGates(scene);
+      const gates = nodeGates(shownGateSource(scene));
       const drew = new Set(itemsOf(scene, spec).filter((t) => t.part !== 'over').map((t) => t.i));
       spec.nodes.forEach((_n, i) => {
         const parts = gates.parts(nodeIdOf(i));

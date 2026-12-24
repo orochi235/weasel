@@ -13,9 +13,18 @@ export type TextLayoutOf = (node: SvgTextNode) => TextPoseLayout | null | undefi
 
 export type Box = { minX: number; minY: number; maxX: number; maxY: number };
 
+/** A line of text: its box, how many glyphs it sets, and its baseline where a layout placed it there. */
+export interface InkLine extends Box { glyphs: number; baseline?: number }
+
 /** What live text inks: `box` in its unturned frame, and how far its `{ px }` strokes reach past it in root units. */
 export interface TextInk {
   box: Box;
+  /** Each line as laid out, less its strokes. */
+  lines: InkLine[];
+  /** The farthest a glyph inks past its line's box. */
+  overhang: number;
+  /** How far `box` was grown for its user-unit strokes. */
+  reach: number;
   /** A non-scaling stroke reaches as far under any transform, so it grows the box after its frame maps it. */
   pxReach: number;
 }
@@ -29,15 +38,20 @@ export interface TextInk {
 export function textInkBox(node: SvgTextNode, layoutOf?: TextLayoutOf): TextInk {
   const b = { minX: node.x, minY: node.y, maxX: node.x + node.width, maxY: node.y + node.height };
   const given = usableLayout(layoutOf?.(node), node.text);
+  const lines: InkLine[] = [];
+  let overhang = 0;
   for (const [drawn, layout] of given ? [[node, given] as const] : writtenLines(node)) {
-    for (const line of layout.laid.lines) {
-      b.minX = Math.min(b.minX, layout.x + line.x0);
-      b.minY = Math.min(b.minY, layout.y + line.y0);
-      b.maxX = Math.max(b.maxX, layout.x + line.x1);
-      b.maxY = Math.max(b.maxY, layout.y + line.y1);
-    }
+    const set = layout.laid.lines.filter((line) => line.cells.length > 0).map((line): InkLine => ({
+      minX: layout.x + line.x0, minY: layout.y + line.y0, maxX: layout.x + line.x1, maxY: layout.y + line.y1,
+      glyphs: line.cells.length, ...(given ? { baseline: layout.y + line.baselineY } : {}),
+    }));
+    lines.push(...set);
+    const boxed = set.reduce<Box | null>((all, line) => (all ? union(all, line) : line), null);
+    if (boxed) Object.assign(b, union(b, boxed));
     const ink = glyphInk(drawn);
-    if (ink) Object.assign(b, union(b, ink));
+    if (!ink) continue;
+    Object.assign(b, union(b, ink));
+    if (boxed) overhang = Math.max(overhang, boxed.minX - ink.minX, boxed.minY - ink.minY, ink.maxX - boxed.maxX, ink.maxY - boxed.maxY);
   }
   let reach = 0;
   let pxReach = 0;
@@ -47,7 +61,7 @@ export function textInkBox(node: SvgTextNode, layoutOf?: TextLayoutOf): TextInk 
   };
   take(node.stroke);
   for (const run of node.runs ?? []) take(run.stroke);
-  return { box: grown(b, reach), pxReach };
+  return { box: grown(b, reach), lines, overhang, reach, pxReach };
 }
 
 /**

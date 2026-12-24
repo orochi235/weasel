@@ -8,7 +8,7 @@ import type { View } from 'core/viewport/view';
 import { DRAWS_SELF } from 'core/scene/drawnParts';
 import { hiddenLayerIds, nodeGates } from 'core/scene/nodeGates';
 import { drawnPoseOf } from 'core/scene/outputGrid';
-import { nodeAsShown } from 'core/scene/nodeAsShown';
+import { nodeAsShown, shownGateSource } from 'core/scene/nodeAsShown';
 import { asNodeId, type Scene } from 'core/scene/types';
 import { defaultDrawOne } from '../defaultDrawOne';
 import { scenePaintedPoseOf } from '../derivedPath';
@@ -38,7 +38,7 @@ export function rungsNow<TData, TLayer extends string, TPose>(
   const shapes = nodeShapesOf(scene);
   const walk = createLodWalk({ shapes, dpr, ...(options ? { options } : {}) });
   const hidden = hiddenLayerIds(scene);
-  const gates = nodeGates(scene, (layer) => hidden?.has(layer) !== true && layerIsPainted?.(layer) !== false);
+  const gates = nodeGates(shownGateSource(scene), (layer) => hidden?.has(layer) !== true && layerIsPainted?.(layer) !== false);
   const poseOf = scenePaintedPoseOf(scene);
   const drawnAt = drawnPoseOf<TData, TPose>(scene);
   const planes = new Map<string, View>();
@@ -47,8 +47,9 @@ export function rungsNow<TData, TLayer extends string, TPose>(
   /** `id` as the view draws it, or null for a node that draws nothing of its own. */
   const drawn = (id: string) => {
     const node = scene.get(asNodeId(id));
-    if (node === undefined || (gates.parts(node) & DRAWS_SELF) === 0) return null;
+    if (node === undefined) return null;
     const shown = nodeAsShown(scene.overrides, node);
+    if ((gates.parts(shown) & DRAWS_SELF) === 0) return null;
     const pose = poseOf(node);
     return { node, shown, pose: drawnAt ? drawnAt(shown, pose) : pose, view: planes.get(node.layer) ?? view };
   };

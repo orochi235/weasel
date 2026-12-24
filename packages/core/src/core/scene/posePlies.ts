@@ -46,6 +46,7 @@ export function foldPlies<TPose, TData>(
     kit<Entry>({
       pose: last<Exclude<TPose, undefined>>(),
       alpha: mul(),
+      hidden: last<boolean>(),
       path: last<Path>(),
       data: DATA as unknown as Channel<NonNullable<Entry['data']>>,
     }),
@@ -63,7 +64,7 @@ export function foldPlies<TPose, TData>(
         patch: patch<NodeId, Entry>(
           0,
           (_phase, id) => plies.get(id)?.[k] ?? (NOTHING as Entry),
-          { writes: ['pose', 'alpha', 'path', 'data'] },
+          { writes: ['pose', 'alpha', 'hidden', 'path', 'data'] },
         ),
       }));
     }

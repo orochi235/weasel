@@ -9,7 +9,9 @@ const isClose = (t: string) => t.startsWith('</');
 /** A tag that opens nothing: a self-closing element, a comment, a declaration, or a processing instruction. */
 const isSelfClosing = (t: string) => t.endsWith('/>') || t.startsWith('<!') || t.startsWith('<?');
 const preservesSpace = (t: string) => /\sxml:space\s*=\s*(?:"preserve"|'preserve')/.test(t);
-const tagName = (t: string) => /^<\/?([^\s/>]+)/.exec(t)![1];
+/** The elements whose white space is laid out as text, by local name: a prefix may name SVG's namespace. */
+const LAID_OUT: ReadonlySet<string> = new Set(['text', 'foreignObject']);
+const laysOutSpace = (t: string) => LAID_OUT.has(/^<(?:[^\s/>:]+:)?([^\s/>]+)/.exec(t)![1]);
 
 /** Index of the close tag matching the open tag at `open`. */
 function matchingClose(tokens: readonly string[], open: number): number {
@@ -26,7 +28,7 @@ function matchingClose(tokens: readonly string[], open: number): number {
 /**
  * Indent the compact XML `serializeSvg` writes, one element per line. An
  * element with direct character data (a CDATA section included), an empty
- * element, `<text>`, or one under `xml:space="preserve"` is written whole
+ * element, a `<text>` or `<foreignObject>`, or one under `xml:space="preserve"` is written whole
  * because added whitespace would be read as content.
  * Expects no whitespace between elements.
  */
@@ -53,7 +55,7 @@ export function prettyXml(xml: string): string {
     } else if (isClose(t)) {
       depth--;
       lines.push('  '.repeat(depth) + t);
-    } else if (tagName(t) === 'text' || characterData.has(i) || preservesSpace(t) || isClose(tokens[i + 1] ?? '')) {
+    } else if (laysOutSpace(t) || characterData.has(i) || preservesSpace(t) || isClose(tokens[i + 1] ?? '')) {
       const close = matchingClose(tokens, i);
       lines.push('  '.repeat(depth) + tokens.slice(i, close + 1).join(''));
       i = close;

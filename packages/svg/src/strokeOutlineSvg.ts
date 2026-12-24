@@ -12,7 +12,8 @@
  * after it marked the same (`strokeOutlineHeads.ts`), so the path carries its markers in the
  * private namespace, where no viewer draws them a second time. A node with an
  * opacity wraps the two in one group holding it, so they composite as one
- * layer.
+ * layer, and a node with an id in one the id names, so what is set on the id
+ * reaches all the node draws.
  *
  * A see-through stroke SVG would draw as more than one element (markers over
  * several subpaths, or a trim cut into runs) is written as its outline too,
@@ -221,10 +222,13 @@ function svgPaintOf(paint: Paint): SvgPaint {
   return paint.opacity != null ? { kind: 'solid', color: paint.color, opacity: paint.opacity } : { kind: 'solid', color: paint.color };
 }
 
-/** `pathXml` and its outline in one group carrying `opacity`. */
-export function strokeGroupXml(opacity: string, inner: string): string {
-  return `<g ${opacity} ${WEASEL_NS_PREFIX}:${ROLE}="${GROUP}">${inner}</g>`;
+/** `pathXml` and its outline in one group carrying `opacity`, where it has one. */
+export function strokeGroupXml(opacity: string | null, inner: string): string {
+  return `<g ${opacity ? `${opacity} ` : ''}${WEASEL_NS_PREFIX}:${ROLE}="${GROUP}">${inner}</g>`;
 }
+
+/** Whether `xml`, a path's elements, is a {@link strokeGroupXml} group already. */
+export const isStrokeGroupXml = (xml: string): boolean => xml.startsWith('<g ');
 
 /** The fields of a parsed {@link strokeGroupXml} group that its child already holds, or takes as it stands in for it. */
 const CARRIED: ReadonlySet<string> = new Set<keyof SvgGroupNode>(['kind', 'children', 'opacity', 'fill', 'stroke', 'inherits']);

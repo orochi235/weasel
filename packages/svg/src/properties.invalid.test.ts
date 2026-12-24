@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseSvg } from './parse';
-import { isDeclarationHonored, isDeclarationInvalid, readProperty } from './properties';
+import { isDeclarationHonored, isDeclarationInvalid, readProperty, READ_PROPERTIES } from './properties';
 import type { SvgNode, SvgPathNode } from './types';
 
 const parse = (body: string) => parseSvg(`<svg xmlns="http://www.w3.org/2000/svg">${body}</svg>`);
@@ -64,7 +64,8 @@ describe('a text-decoration line CSS rejects', () => {
 });
 
 describe('a font-variant shorthand CSS rejects', () => {
-  it.each(['small-caps normal', 'normal small-caps', 'none small-caps', 'small-caps small-caps', 'small-caps unicase'])(
+  it.each(['small-caps normal', 'normal small-caps', 'none small-caps', 'small-caps small-caps', 'small-caps unicase', 'small-cap',
+    'common-ligatures no-common-ligatures', 'lining-nums swash(a) swash(b)'])(
     'is invalid as %s', (v) => {
       expect(isDeclarationInvalid('font-variant', v)).toBe(true);
       expect(readProperty('font-variant', v)).toBeUndefined();
@@ -74,6 +75,24 @@ describe('a font-variant shorthand CSS rejects', () => {
     const { nodes } = parse('<text font-variant="small-caps" style="font-variant: small-caps normal">a</text>');
     const text = leafOf(nodes[0]) as SvgNode & { style?: Record<string, unknown> };
     expect(text.style).toMatchObject({ fontVariantCaps: 'small-caps' });
+  });
+
+  const inSmallCaps = (style: string) => {
+    const { nodes, warnings } = parse(`<text font-variant="small-caps">a<tspan style="${style}">b</tspan></text>`);
+    const text = leafOf(nodes[0]) as SvgNode & { runs?: { fontVariantCaps?: string }[] };
+    return { caps: text.runs?.[1]?.fontVariantCaps, warnings: warnings.length };
+  };
+
+  it('resets small caps by any valid value naming no caps', () => {
+    expect(inSmallCaps('font-variant:none')).toEqual({ caps: 'normal', warnings: 0 });
+    expect(inSmallCaps('font-variant:common-ligatures')).toEqual({ caps: 'normal', warnings: 1 });
+    expect(inSmallCaps('font-variant:STYLISTIC(a b) ruby')).toMatchObject({ caps: 'normal' });
+  });
+
+  it('keeps inherited small caps under a word the property does not have', () => {
+    expect(inSmallCaps('font-variant:small-cap').caps).toBeUndefined();
+    expect(inSmallCaps('font-variant-caps:none').caps).toBeUndefined();
+    expect(inSmallCaps('font-variant-caps:ruby').caps).toBeUndefined();
   });
 });
 
@@ -140,6 +159,17 @@ describe('display', () => {
 
   it.each(['none block', 'block block', 'table-cell block', 'block inline'])('is invalid as %s', (v) => {
     expect(isDeclarationInvalid('display', v)).toBe(true);
+  });
+});
+
+describe('a blank attribute', () => {
+  it('is no value of any property, so what is inherited stands', () => {
+    for (const prop of Object.keys(READ_PROPERTIES)) {
+      expect(isDeclarationHonored(prop, ''), prop).toBe(false);
+      if (prop !== 'font-family') expect(isDeclarationInvalid(prop, ''), prop).toBe(true);
+    }
+    const { nodes } = parse('<g stroke="black" stroke-dasharray="8 3"><path d="M0 0h9" stroke-dasharray=""/></g>');
+    expect((leafOf(nodes[0]) as SvgPathNode).stroke?.dash).toEqual([8, 3]);
   });
 });
 

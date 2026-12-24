@@ -7480,3 +7480,23 @@ Calls the lanes made without a ruling:
   row above each set of radio rows was the alternative (routing.menus D52).
 - 2026-12-24 (the fixer's call): Backspace or Delete on a highlighted clearable number row clears it, in the DOM menu
   as in the HUD's, which has no field to empty. A clear chip in the HUD's row was the alternative (routing.menus D43).
+## Audit scour fix 1411 (2026-12-24): what an animated SVG shows
+
+- 2026-12-24 (the fixer's call): a pose override's `hidden` is read by painting, picking, content bounds, and the live
+  minimap fit. Snapping, select-all, exports, the lock guard, and `Scene.isHidden` keep the document's flag, so an element
+  an animation reveals can be clicked and is not snapped to. Snapping to it was the alternative (`svg.smil~b1` D229).
+- 2026-12-24 (the fixer's call): an animated `display` on an element also hides and shows each copy a `<use>` draws of
+  it, as a browser does. Other SMIL animations of a `<use>` target still move only the element itself (D229).
+- 2026-12-24 (the fixer's call): an imported `<marker>` cuts a filled shape at its viewport unless `overflow` shows it. An
+  outlined shape whose ink reaches past the viewport is drawn whole, with a warning, even where a browser would only
+  trim the outline's edge. Outlining the stroke first, then cutting that, was the alternative (`svg.smil~b2` D240).
+- 2026-12-24 (the fixer's call): `opacity`, `clip-path`, `filter`, and `mask` on a `<marker>` itself are reported as lost
+  rather than passed over in silence (D240).
+- 2026-12-24 (the ruling's direction, scour fix 1411): `serializeSvg` writes a path that has an id and a stroke drawn by
+  elements of its own in one `<g>` with the id, display, opacity, and fill, where the id was on the `<path>` and named
+  only it. The animated writers skip a stroke track on such a path, and a fill or stroke track on a path written as
+  several, with a warning. A `#id` rule setting `stroke` still misses the outline (`svg.smil~b3` D260).
+- 2026-12-24 (the ruling's direction, scour fix 1411): with no `viewBox`, the animated SVG writers frame all the clip inks,
+  so a drawing that grows opens smaller in its frame than it did. The resting box was the alternative, and crops it. A
+  node written `display="none"` counts only where a `display` track shows it, since a `visibility` track cannot
+  (`svg.smil~b3` D262).

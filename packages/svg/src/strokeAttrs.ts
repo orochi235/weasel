@@ -52,6 +52,9 @@ export function opacityAttr(name: string, v: number | undefined): string[] {
   return v != null && v !== 1 ? [`${name}="${trimNumber(v)}"`] : [];
 }
 
+/** What pins an element's stroke width to screen pixels. It does not inherit, so a `<tspan>` states its own. */
+export const NON_SCALING_ATTR = 'vector-effect="non-scaling-stroke"';
+
 /**
  * `stroke-width`, plus `vector-effect="non-scaling-stroke"` when the width is
  * in screen pixels: the number goes out unresolved, since resolving it would
@@ -59,7 +62,7 @@ export function opacityAttr(name: string, v: number | undefined): string[] {
  */
 function strokeWidthAttrs(width: ScreenLength): string[] {
   if (typeof width === 'number') return [`stroke-width="${trimNumber(width)}"`];
-  return [`stroke-width="${trimNumber(width.px)}"`, 'vector-effect="non-scaling-stroke"'];
+  return [`stroke-width="${trimNumber(width.px)}"`, NON_SCALING_ATTR];
 }
 
 /**

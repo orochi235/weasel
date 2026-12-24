@@ -5,26 +5,27 @@
  */
 import {
   bitmapSrc, laidOutText, SPRITE_STRIDE,
-  type ImageDrawCommand, type LaidOutText, type SpritesDrawCommand, type TextDrawCommand,
+  type ImageDrawCommand, type LaidOutText, type Paint, type SpritesDrawCommand, type TextDrawCommand,
 } from '@weasel-js/core';
 import {
   resolveTextStyle,
   type ResolvedRun, type StyledRun, type TextStyle,
 } from '@weasel-js/text';
 import { fadeRun } from './fadePaint';
+import { mapFillPaint } from './fillPaint';
 import type { SvgImageNode, SvgTextNode } from './types';
 
 /**
- * `cmd` as a text node, its draws faded by `alpha`; `null` for one that draws
- * no text. The node's runs are the command's resolved ones stated in full, so
+ * `cmd` as a text node, its draws faded by `alpha` and its paints put through `paintIn`, which takes one placed in the
+ * document into the node's frame; `null` for one that draws no text. The node's runs are the command's resolved ones stated in full, so
  * they resolve back to the runs the canvas draws. With no box to align in, the
  * box is the one its lines take up.
  */
-export function textLeafOf(cmd: TextDrawCommand, alpha: number): SvgTextNode | null {
+export function textLeafOf(cmd: TextDrawCommand, alpha: number, paintIn: (paint: Paint) => Paint): SvgTextNode | null {
   // Laid out first: that brings the runs up to the faces loaded since the command was built.
   const { laid } = laidOutText(cmd);
   const own = resolveTextStyle(cmd.style);
-  const runs = cmd.runs.flatMap((r) => styledRuns(r, own.fontSize)).map((r) => fadeRun(r, alpha));
+  const runs = cmd.runs.flatMap((r) => styledRuns(r, own.fontSize)).map((r) => fadeRun(repainted(r, paintIn), alpha));
   if (runs.length === 0) return null;
   const width = cmd.width ?? cmd.maxWidth;
   const align = cmd.justify ? 'justify' : cmd.align;
@@ -44,6 +45,12 @@ export function textLeafOf(cmd: TextDrawCommand, alpha: number): SvgTextNode | n
     kind: 'text', x: box.x, y: cmd.y, width: box.width, height: box.height, text, runs, style,
     ...(cmd.verticalAlign && cmd.height !== undefined ? { verticalAlign: cmd.verticalAlign } : {}),
   };
+}
+
+/** `run` with its fill's and its stroke's paint put through `f`. */
+function repainted(run: StyledRun, f: (paint: Paint) => Paint): StyledRun {
+  const { fill, stroke } = run;
+  return { ...run, ...(fill ? { fill: mapFillPaint(fill, f) } : {}), ...(stroke?.paint ? { stroke: { ...stroke, paint: f(stroke.paint) } } : {}) };
 }
 
 /** The box `cmd`'s lines take up, at the box width it states, else spanning its lines. */

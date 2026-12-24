@@ -54,6 +54,10 @@ export type SvgSceneDraft<TData = Record<string, unknown>> = SvgDraftFields & (
   | {
     kind: 'group'; id: string; parentId: string | null; pose: SvgDraftPose; data: SvgKitLeafData; clip?: NodeClip; hidden?: true;
     source?: string; animatedFrom?: SvgAnimatedFrom; locked?: true; page?: string;
+    /** The id of the element this group only clips the draft of (`SvgGroupNode.standsFor`), which moves as one with it. */
+    standsFor?: string;
+    /** The id of the element whose animated `display` shows and hides this group (`SvgGroupNode.shownBy`). */
+    shownBy?: string;
     /** The live path effect this group shows the paths of (`wzs:effect`). */
     effect?: SvgDraftEffect;
   }

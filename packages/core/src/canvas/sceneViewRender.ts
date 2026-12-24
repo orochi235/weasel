@@ -30,7 +30,7 @@ import { noteOnceWalk, sceneSubtreeCull } from './reach/sceneVisibility';
 import { paintMissesView, type CullTally, type PaintBoundsFn } from './paintCull';
 import { paintBoundsFor } from './defaultDrawOne';
 import { pixelScaleCtx } from './pixelScale';
-import { nodeAsShown, shownLookup } from 'core/scene/nodeAsShown';
+import { flagsAsShown, nodeAsShown, shownLookup } from 'core/scene/nodeAsShown';
 import { proposedWalkOf, withProposedLookup } from './proposedWalk';
 import type { TiledViewLayers } from './sceneViewTiles';
 
@@ -212,6 +212,7 @@ export function buildSceneViewCommands<TData, TLayer extends string, TPose>(
     view,
     {
       derivedPathOf,
+      flagsOf: flagsAsShown(scene.overrides),
       culled,
       drawnPose: drawnAt ? (node: Node<TData, TLayer, TPose>, pose: TPose) => drawnAt(nodeAsShown(scene.overrides, node), pose) : undefined,
       camera,

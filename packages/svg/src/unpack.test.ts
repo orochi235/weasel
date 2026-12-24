@@ -553,7 +553,7 @@ describe('svgNodesToKitDrafts — opacity', () => {
 describe('svgNodesToKitDrafts — document markers', () => {
   it('keeps them in the strokes of a bare node list too', () => {
     const parsed = parseSvg('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">'
-      + '<defs><marker id="tip" refX="3" refY="2" orient="auto"><path d="M0 0 L3 2 L0 4 Z"/></marker></defs>'
+      + '<defs><marker id="tip" overflow="visible" refX="3" refY="2" orient="auto"><path d="M0 0 L3 2 L0 4 Z"/></marker></defs>'
       + '<path d="M10 10 L90 10" stroke="#000" marker-end="url(#tip)"/></svg>');
     const [d] = svgNodesToKitDrafts(parsed.nodes, seq());
     if (d.kind !== 'mark') throw new Error('expected leaf');

@@ -20,6 +20,10 @@ export interface PoseOverride<TPose, TData = unknown> {
   pose?: TPose;
   /** Multiplied into the node's painted alpha, on top of any `alphaFor`. */
   alpha?: number;
+  /** Replaces the node's own `hidden` where the scene is painted, picked, and measured as shown: `false` shows a node the
+   *  document hides, `true` hides one it shows, and the subtree goes with it. A hidden ancestor or layer still hides it.
+   *  Read through `nodeAsShown`, so `Scene.isHidden`, exports, and the lock guard keep the document's flag. */
+  hidden?: boolean;
   /** Replaces the geometry the node paints and is picked by: the path in its data, or the one
    *  it derives. It is in the frame a painter draws in, so give `pose` beside it, as the
    *  path's bounds with no rotation, or the pose's turn is applied to the path again and the

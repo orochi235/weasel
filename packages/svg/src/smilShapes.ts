@@ -3,7 +3,7 @@
  * read: parsing collapses transforms and paint opacities into what each leaf stores, so the facts
  * a sampled value is lowered against are only to be had then.
  */
-import { setOwn } from '@weasel-js/registry';
+import { getOwn, setOwn } from '@weasel-js/registry';
 import { invert, type Path } from '@weasel-js/geom';
 import type { ShapeGeometry } from './lowerLeaf';
 import { resolveCurrentColor, setsOwn, type StyleContext } from './cascade';
@@ -16,6 +16,7 @@ import { underlyingValueOf } from './underlyingValue';
 import type { AnimatedShape, AnimatedTransform, Matrix, SvgAnimatedFrom, SvgAnimatedPaint, SvgLatentStroke } from './types';
 import { insideUse, instanceParentOf } from './useInstances';
 import { multiply } from './transform';
+import { contentOffset } from './contentOffset';
 import { transformOf } from './cssGeometry';
 import { tagOf } from './svgTag';
 
@@ -30,7 +31,7 @@ interface Watch {
   readonly lengths: Map<Element, number>;
   /** What each shape's `pathLength` scales its dashes by, a copy a `<use>` draws included. */
   readonly dashes: Map<Element, number>;
-  /** The groups being read whose own transform is animated and singular, innermost last, each with the matrix above it. */
+  /** The elements being read whose own transform is animated and singular, innermost last, each with the matrix above it. */
   readonly singular: { el: Element; above: Matrix }[];
 }
 
@@ -39,7 +40,7 @@ export type TransformStack = readonly { type: string; sum: boolean }[];
 
 const watches = new WeakMap<Document, Watch>();
 
-/** Records the elements of `elements` as `noteShape` and `noteTransform` reach them in `doc`, an element's transform
+/** Records the elements of `elements` as `noteShape` and `underTransform` reach them in `doc`, an element's transform
  *  with its stack in `stacks`. */
 export function watchShapes(doc: Document, elements: ReadonlyMap<Element, ReadonlySet<string>>, stacks: ReadonlyMap<Element, TransformStack> = new Map()): void {
   if (elements.size > 0) watches.set(doc, { elements, shapes: {}, transforms: {}, stacks, lengths: new Map(), dashes: new Map(), singular: [] });
@@ -70,23 +71,16 @@ export function noteDashScale(el: Element, scale: number): void {
   watches.get(el.ownerDocument)?.dashes.set(el, scale);
 }
 
-/** Records `el`'s transform if it is animated: the matrix above it, its own, and how its `<animateTransform>`s stack;
- *  for a shape, `shape` is its geometry through `above` alone, kept where `own` is singular.
- *  As {@link noteShape}, not for a copy a `<use>` draws. */
-export function noteTransform(el: Element, above: Matrix, own: Matrix, shape?: Path): void {
+/** What `read` reads of `el`, drawn under `above`. Where a clip animates its transform, that is recorded first: the matrix
+ *  above it, its own, and how its `<animateTransform>`s stack; and where its own is singular, the shapes read in it keep
+ *  their geometry without it (see {@link unbakedOf}). As {@link noteShape}, not for a copy a `<use>` draws. */
+export function underTransform<T>(el: Element, above: Matrix, read: () => T): T {
   const watch = watches.get(el.ownerDocument);
-  if (!el.id || !watch?.elements.get(el)?.has('transform') || insideUse()) return;
+  if (!el.id || !watch?.elements.get(el)?.has('transform') || insideUse()) return read();
+  const own = transformOf(el);
   const stack = stackOf(el);
-  const record: AnimatedTransform = stack.length > 0 ? { above, own, stack } : { above, own };
-  if (shape && !invert(own)) record.unbaked = shape;
-  setOwn(watch.transforms, el.id, record);
-}
-
-/** What `read` reads of group `el`'s children, `own` its transform under `above`: where that transform is animated
- *  and singular, the shapes read keep their geometry through `above` alone (see {@link unbakedOf}). */
-export function withinGroup<T>(el: Element, above: Matrix, own: Matrix, read: () => T): T {
-  const watch = watches.get(el.ownerDocument);
-  if (!watch || !watch.elements.get(el)?.has('transform') || insideUse() || invert(own)) return read();
+  setOwn(watch.transforms, el.id, stack.length > 0 ? { above, own, stack } : { above, own });
+  if (invert(own)) return read();
   watch.singular.push({ el, above });
   try {
     return read();
@@ -95,15 +89,27 @@ export function withinGroup<T>(el: Element, above: Matrix, own: Matrix, read: ()
   }
 }
 
-/** For shape `el` under a group whose animated transform is singular, its geometry as `lower` lowers it through the
- *  matrix above that group and every transform between, its own included, keeping an `evenodd` fill rule: what that
- *  group's samples move, as the collapsed geometry the parse keeps cannot be. Undefined elsewhere. */
+/** Keeps `shape`, shape `el`'s geometry without its own transform, where that is recorded and singular. */
+export function noteUnbaked(el: Element, shape: Path): void {
+  const record = insideUse() ? undefined : getOwn(watches.get(el.ownerDocument)?.transforms, el.id);
+  if (record && !invert(record.own)) record.unbaked = shape;
+}
+
+/** Whether `el` is an element a clip moves, rather than a copy of one, so one node has to stand for it. */
+export const isAnimatedElement = (el: Element): boolean =>
+  !insideUse() && watches.get(el.ownerDocument)?.elements.has(el) === true;
+
+/** For shape `el` in an element whose animated transform is singular, its geometry as `lower` lowers it through the
+ *  matrix above that element and every transform between, its own included, keeping an `evenodd` fill rule: what that
+ *  element's samples move, as the collapsed geometry the parse keeps cannot be. Undefined elsewhere. */
 export function unbakedOf(el: Element, lower: (m: Matrix) => Path | null, evenodd: boolean): Path | undefined {
-  const scope = watches.get(el.ownerDocument)?.singular.at(-1);
-  if (!scope || insideUse()) return undefined;
-  const between: Matrix[] = [];
-  for (let at: Element | null = el; at && at !== scope.el; at = at.parentElement) between.unshift(transformOf(at));
-  const path = lower(between.reduce<Matrix>((m, t) => multiply(m, t), scope.above));
+  const scope = watches.get(el.ownerDocument)?.singular.filter((s) => s.el !== el).at(-1);
+  if (!scope) return undefined;
+  const offset = (at: Element): Matrix => contentOffset(at, styleAt(at), () => {});
+  let m = transformOf(el);
+  let at = instanceParentOf(el);
+  for (; at && at !== scope.el; at = instanceParentOf(at)) m = multiply(multiply(transformOf(at), offset(at)), m);
+  const path = lower(multiply(multiply(scope.above, offset(scope.el)), m));
   if (!path) return undefined;
   return evenodd && path.kind === 'polygon' ? { ...path, fillRule: 'evenodd' } : path;
 }

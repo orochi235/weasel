@@ -43,7 +43,7 @@ it('a group', () => {
     transform: { changes: [[2, 0, 0, 2, 0, 0], [1, 0, 0, 3, 5, 5]], same: [[1, 0, 0, 1, 0, 0]] },
     clip: { changes: [{ kind: 'rect', x: 0, y: 0, width: 10, height: 10 }] },
     opacity: OPACITY, fill: { changes: [red] }, stroke: { changes: [{ paint: red, width: 9 }] }, inherits: INHERITS, hidden: HIDDEN,
-    boolean: { changes: ['union'] }, textFrame: { changes: [true] }, groupBox: { changes: [true] }, id: { changes: ['g'] }, animatedFrom: ANIMATED, meta: META,
+    boolean: { changes: ['union'] }, textFrame: { changes: [true] }, groupBox: { changes: [true] }, id: { changes: ['g'] }, standsFor: { changes: ['g'] }, shownBy: { changes: ['g'] }, animatedFrom: ANIMATED, meta: META,
   }, (group) => write([{ kind: 'group', ...group }]));
 });
 

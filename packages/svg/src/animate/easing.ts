@@ -1,5 +1,5 @@
 import { isBlitsEasing, resolveKeyEasing, type KeyEasing } from '@weasel-js/animator';
-import { easingBezier, easingDataOf } from '@weasel-js/geom';
+import { cubicAxisExtremaTs, cubicEvalAt, easingBezier, easingDataOf, maxOf, minOf } from '@weasel-js/geom';
 
 type Jump = 'start' | 'end' | 'none' | 'both';
 type Bezier = [number, number, number, number];
@@ -191,4 +191,13 @@ export function lottieTangentsOf(named: KeyEasing | undefined):
   if (bezier) return { o: { x: bezier[0], y: bezier[1] }, i: { x: bezier[2], y: bezier[3] } };
   if (isHold(easing)) return { hold: true };
   return { expand: expandedOf(easing) };
+}
+
+/** The least and most an easing reaches on its way from 0 to 1, as every writer writes it. */
+export function easingRange(easing: KeyEasing | undefined): [min: number, max: number] {
+  const form = lottieTangentsOf(easing);
+  if ('hold' in form) return [0, 1];
+  const values = 'expand' in form ? form.expand.map((p) => p.v)
+    : cubicAxisExtremaTs(0, form.o.y, form.i.y, 1).map((t) => cubicEvalAt(0, 0, 0, form.o.y, 0, form.i.y, 0, 1, t)[1]);
+  return [Math.min(0, minOf(values, (v) => v)), Math.max(1, maxOf(values, (v) => v))];
 }

@@ -88,6 +88,7 @@ export function createSceneMirror(options: SceneMirrorOptions = {}): SceneMirror
         overrides.set(e.id as NodeId, {
           ...(e.pose !== undefined ? { pose: e.pose } : {}),
           ...(e.alpha !== undefined ? { alpha: e.alpha } : {}),
+          ...(e.hidden !== undefined ? { hidden: e.hidden } : {}),
           ...(e.path !== undefined ? { path: e.path as never } : {}),
           ...(e.shows ? { data: () => shown } : {}),
         });
@@ -132,6 +133,7 @@ export function wireOverrides(scene: AnyScene): WireOverride[] {
       id,
       ...(e.pose !== undefined ? { pose: e.pose } : {}),
       ...(e.alpha !== undefined ? { alpha: e.alpha } : {}),
+      ...(e.hidden !== undefined ? { hidden: e.hidden } : {}),
       ...(e.path !== undefined ? { path: e.path } : {}),
       ...(e.data ? { shows: true, data: e.data(node.data) } : {}),
     });

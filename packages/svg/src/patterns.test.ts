@@ -236,6 +236,13 @@ describe('pattern serialization', () => {
       }
     });
 
+    it("hides a picture whose pattern is defined inside something hidden, unless it shows itself", () => {
+      const read = (own: string) => parseSvg('<svg xmlns="http://www.w3.org/2000/svg"><g visibility="hidden"><defs><pattern id="p" patternUnits="userSpaceOnUse" width="8" height="8">'
+        + `<image href="a.png" width="8" height="8" preserveAspectRatio="none"${own}/></pattern></defs></g><rect width="10" height="10" fill="url(#p)"/></svg>`).nodes.slice(-1);
+      expect(firstFill(read(''))).toMatchObject({ kind: 'image', opacity: 0 });
+      expect(firstFill(read(' visibility="visible"'))).not.toHaveProperty('opacity');
+    });
+
     it('warns and drops one with no tile extent, which SVG cannot size', () => {
       const warnings: string[] = [];
       const svg = serializeSvg(patternedRect({ kind: 'image', src: 'tile.png' }), { onWarn: (m) => warnings.push(m) });
