@@ -4,6 +4,98 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
+## Failing tests and guided rounds (2026-12-24, from about 09:45 EST): start here
+
+Mike, word for word, in order: "fix the failing tests"; "it also looks like we have some orphaned guided fixes. keep driving
+guided fix rounds"; "it also looks like fix 1649 might be stuck"; "also tell the handoff to make sure anything we fixed or merged
+manually is squared in the ledger". Earlier the same day (08:09): "push. triage the weasel skulkr queue and then start running guided
+fix jobs", aiming for ten drives.
+
+Numbers these move: failing tests on `main` (`gh run list --branch main`, workflows CI and Visual Regression, plus
+`npm run test:pbt` on the fleet), and the areas' open defects (`skulkr scour fix ls --tenant weasel`).
+
+### 1. Square the ledger (Mike asked for this by name)
+
+Every fix run whose code reached `main` by hand must read as landed, with each defect's verdict right.
+
+- **Done:** 1614, 1628, 1634, and 1649 landed in `batch/2026-12-24-guided` (its fleet run passed at dc9b47f41c), recorded at fb47bf576a.
+  1649 was never stuck in code: the session holding it had ended before its verdicts were written. 31-themes_2 D3 and D4 read
+  "not fixed" in 1614's record but are closed by rulings (D3 fixed by 1581, D4 dismissed).
+- **Not done: 1471 (core.core.scene.history) and 1475 (ui.components.actions).** `main` has their content but not their tips, so
+  `land --hand` does not see them. The one extra commit on each is redundant (section below says why). Record them, then delete the branches.
+- **Then audit:** `skulkr scour land --hand --dry` and `skulkr scour drive ls` should list nothing that is on `main`. Also check
+  every hand merge since 2026-12-23 against its run's `record.json` (`~/.local/state/weasel-skulkr/scour/fix-<N>/`), and that defects
+  fixed outside a run (386e005acd, afb20b7ad6, the test fixes below) are ruled `fixed --in <sha>` where the ledger holds one.
+- **How 1614 and 1649 were recorded:** `land --hand` commits a run's record but writes no verdicts; `drive N --land` writes them, then verifies
+  and pushes. `/private/tmp/claude-501/s/584031093576/scratchpad/record-guided.mjs <session> <run>:<first area>` calls skulkr's own
+  recorder alone. Run it once the branch is on `main`, then `land --hand`. Worth moving into skulkr's `land --hand`.
+
+### 2. Failing tests: branch `fix-failing-tests`, worktree `.worktrees/fix-failing-tests`, not merged
+
+- **Property tests, fixed:** the 7 failures (gantt, xychart structure, forge csf, pdf languages, shaper, tileCull). The files holding them, and the rest
+  of plot's, pass on the fleet with `WEASEL_PBT=1`. Gantt was a product bug (negative plot width); tileCull was the oracle dropping the clips
+  around an outer effect; the other four expected behavior since changed on purpose. The whole `test:pbt` suite has not been rerun.
+- **Visual Regression, fixed but unconfirmed:** both effect-chart baselines replaced with CI's own captures from run 51603954494, after
+  10b51fb09b and bdc4fe907d changed row sizes. Not rerun, and the captures predate the guided batch, which touches diagram and chart code.
+- **CI browser, open: trimClip** (3 files, 27 tests). Red since bab86bae23 stopped excusing pixels beside inner triangle edges. Reproduces
+  exactly on a fleet Mac: `onto do --gui --kind test … -- env WEASEL_SOFTWARE_GL=1 npx vitest run --project=browser packages/renderer/src/trimClip`.
+  On SwiftShader single samples go missing well inside the stroke at joins (96 where 128 is expected). Undecided: a real pinhole in the
+  clipped ribbon, or SwiftShader's 1/16 px snapping opening cracks between triangles that share no vertex. Find out which before
+  loosening the comparison, since the tightening was deliberate (D49).
+- **CI browser, open: `KeyBank.browser.test.tsx` (2) and `TileShelf.browser.test.tsx` (1).** They pass on a Mac under software GL, so they are
+  Linux-only. KeyBank's explicit-size test sits at the 0.6 floor at both widths, probably a wider fallback font (it imports no
+  `fonts.css`); the other is a ResizeObserver loop on the type probe; TileShelf is half a pixel out. Docker runs on this Mac with
+  `mcr.microsoft.com/playwright` images (v1.62.1 to v1.64.1), which is a way to reproduce them without pushing.
+- **Seen once, not looked at:** `growOffset.test.ts` and `NodeShape.dash.test.ts` in CI runs 51530013731 and 51591868357, `Motion`, `LabFit`, and
+  `presentation` browser tests in earlier ones. The CI runs for 14:12 and 14:23 UTC were still going.
+- `diagram.releaseMembers` reads `deps.canDropInto` without declaring it in `requires` (logged by the dispatcher in chart tests). Not fixed.
+
+### 3. Guided rounds
+
+- **Running:** 1657 (guide 25-followers_1 and _2, 14 defects) and 1658 (guide 30-kit_1 and _2, 18), one background fixer each, started about
+  09:52. Their reports go to the session that launched them; if none arrives, read the branches `scour1657-group-b1` and `scour1658-group-b1`
+  (`git log main..<branch>`) and `skulkr scour drive ls`. `guide1657-before` in `.worktrees` appeared after they started and is probably 1657's.
+- **Then:** rule each report, merge the branches with `fix-failing-tests` into one `batch/<date>`, run `npm run test:batch` off keiei,
+  fast-forward `main`, and record as in 1. That makes nine drives of the ten. Procedure: `scripts/audit/guided/README.md`, but **not** its
+  `--land` step: Mike wants landings by hand, and `--land` pushes.
+- **Pick areas outside the guide until Mike answers this** (asked at 09:05, unanswered): stop patching guide chapters one at a time and do the
+  P2 "Give Stoat's guide steps one source for the code they share" first? The last session had said it would open only non-guide
+  groups until he did. I missed that and opened 1657 and 1658 on guide chapters.
+- **Follow-ups owed from 1581, 1583, 1606, 1614, and 1628:** the same bugs in other chapters' copies of about a dozen files, 1583's backward
+  arrows in ten chapters, and a core bug: a selected box inside a collapsed group keeps live rotate and resize zones. The lists are in the
+  fixers' reports, in the transcript `~/.claude-pw/projects/-Users-mike-src-weasel/f226f583-4dff-4324-8e0b-ee362f225d31.jsonl`.
+
+### 4. State
+
+- `main` is ahead of origin and unpushed. Push only when Mike says.
+- A `scour fix drain` (pid 42616 at 09:47) is running on weasel's config without `--ready`; I did not start it. It can land and push on its
+  own, which is not the hand landing Mike asked for. Ask him about it.
+- Landed and removable once checked clean: worktrees `batch-guided`, `audit-scour-guide1614`, `audit-scour-guide1649`, and
+  `batch-2026-12-24-scour1628`, with their branches.
+- Drop the landed entries from `inflight ls` (1614, 1628, 1634, 1649).
+
+### 5. Questions waiting on Mike, as asked at 08:25
+
+**Your call: 13 questions**
+
+These change an approved spec, a public contract or how something feels. None of them blocks the drives. Reply "all as recommended" or name the exceptions.
+
+| # | Question | My pick |
+|---|---|---|
+| 1 | Where does a drag end if the page never saw the release? | Last point seen held (changes your 12-15 spec) |
+| 2 | Should undo skip a node or layer that was rebuilt under the same id? | Skip it |
+| 3 | Should the paint-kind converter pair become a union type? (breaking) | Yes |
+| 4 | What happens when a drag-type action is bound to a key or click? | Refuse it with an error |
+| 5 | How do you edit a dense chart in `PlotView`? | Turn on zoom for summarized charts only |
+| 6 | What does duplicating a derived node without its sources do? | Make a plain copy at the offset |
+| 7 | Can you click a label that hangs outside its group's box? | Yes (changes the drawn-walk spec) |
+| 8 | Where does an inset arrowhead with a fixed angle sit? | Tip on the endpoint, shaft not cut |
+| 9 | How does Escape restore a mixed segment after a sweep? | Use the standard input/change/cancel callbacks |
+| 10 | Does a nested camera honor its own gesture opt-outs? | Yes |
+| 11 | How do you reorder tree rows by touch? | From a grip only |
+| 12 | Can pages be rotated? | No, pages stay upright |
+| 13 | Should the devtools extension request `webNavigation` to reach every frame? | No, document the limit |
+
 ## Hand-landing again (2026-12-24): batch landed; two records and cleanup left
 
 Mike, word for word (2026-12-24 ~04:45 EST): "are merges all back up again? if so, let's just do them manually again". Earlier
