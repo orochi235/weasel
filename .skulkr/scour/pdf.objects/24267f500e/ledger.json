@@ -1,0 +1,525 @@
+{
+ "area": "pdf.objects",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/pdf/src/groupOps.ts",
+  "packages/pdf/src/images.ts",
+  "packages/pdf/src/index.ts",
+  "packages/pdf/src/latin1.ts",
+  "packages/pdf/src/num.ts",
+  "packages/pdf/src/objects.ts",
+  "packages/pdf/src/pathOps.ts",
+  "packages/pdf/src/pbt.fixture.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.14135319999999998,
+   "minutes": 0.07531666666666667,
+   "at": "2026-12-24T07:40:06.719Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.40639379999999997,
+   "minutes": 1.7550833333333333,
+   "at": "2026-12-24T07:41:53.204Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.4406021,
+   "minutes": 2.0933166666666665,
+   "at": "2026-12-24T07:44:00.887Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.4412954,
+   "minutes": 1.8716166666666667,
+   "at": "2026-12-24T07:45:54.322Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3701965,
+   "minutes": 1.6408666666666667,
+   "at": "2026-12-24T07:47:33.859Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.41693160000000007,
+   "minutes": 1.9378833333333334,
+   "at": "2026-12-24T07:49:31.789Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "PDF image crops with out-of-bounds source rectangles leave that part of the destination blank instead of clamping to edge texels",
+   "where": "packages/pdf/src/images.ts:157",
+   "severity": "medium",
+   "scenario": "Two-pixel opaque image drawn with a source rect starting at x=-1, two pixels wide; renderer paints the whole destination, PDF leaves the negative-x part blank; also atlas sprites with out-of-range source rects",
+   "cause": "finite bitmap placed in destination clip without edge extension",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "pdf",
+    "commit": "ca78c1c42a92855c2a3e72ac749e4854d9c29849",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "PDF image crops that extend past the source image leave blank strips in the destination where the scene repeats edge pixels",
+   "where": "packages/pdf/src/images.ts:139",
+   "severity": "low",
+   "scenario": "An image crop extends past the source image; part of the destination has no bitmap behind it and stays blank in the PDF",
+   "cause": "the source bitmap is positioned and clipped to the destination without repeating edge pixels",
+   "recurs": "D1",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Isolated groups apply color transforms to individual children instead of to the composited group",
+   "where": "packages/pdf/src/groupOps.ts:149 (isolatedGroup)",
+   "severity": "medium",
+   "scenario": "An isolated group has two overlapping opaque rectangles and a color matrix that halves alpha. PDF applies half alpha to both rectangles inside the form, so the lower rectangle shows through the upper one. The renderer composites the opaque rectangles first and halves the alpha of the finished surface.",
+   "size": "design",
+   "cause": "color matrix passed to children across an isolation boundary",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/pdf/src/groupOps.ts",
+    "packages/pdf/README.md",
+    "packages/pdf/src/color.ts"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "Shader rasters lose their enclosing transform",
+   "where": "packages/pdf/src/groupOps.ts:81 (writeShader)",
+   "severity": "medium",
+   "scenario": "A shader using the renderer's world-coordinate uniforms sits inside a translated group. The hook receives the shader at identity, so its world-coordinate pattern stays put when the group moves. The live renderer derives those uniforms from the group's transform even though the shader quad is in screen space.",
+   "size": "function",
+   "cause": "raster hook receives a bare shader",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/pdf/src/groupOps.ts"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "Shader raster bounds crop custom vertex output",
+   "where": "packages/pdf/src/groupOps.ts:76 (writeShader)",
+   "severity": "medium",
+   "scenario": "A shader's custom vertex program moves its quad outside the command's nominal bounds. The live renderer draws the moved quad, but the PDF requests and embeds only the nominal rectangle. The renderer's commandsBounds already treats a custom vertex program as potentially painting anywhere on the page.",
+   "size": "function",
+   "cause": "nominal bounds used as paint bounds",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     6
+    ]
+   },
+   "fix": [
+    "packages/pdf/src/groupOps.ts",
+    "packages/pdf/src/groupOps.test.ts"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "A later composite raster can bring back a raster command that had failed",
+   "where": "packages/pdf/src/groupOps.ts:57 (drawRaster)",
+   "severity": "medium",
+   "scenario": "A raster hook rejects one shader's standalone crop but can render a later composite's larger region. The shader is reported skipped and left out of the vector stream. compositeGroup replays it with the earlier commands because the failure never marks it dropped, and it reappears inside the replacement region.",
+   "fix": [
+    "packages/pdf/src/drawCommands.ts"
+   ],
+   "size": "design",
+   "cause": "raster failures do not update replay state",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Rasterized fills can paint outside their path under a color matrix",
+   "where": "packages/pdf/src/groupOps.ts:70 (drawRaster)",
+   "severity": "medium",
+   "scenario": "A triangular fill in a registered paint kind is inside a group with a positive alpha offset. Its raster has transparent corners outside the triangle. Folding the matrix into the whole bitmap gives those corners positive alpha, and the PDF places the rectangle without a path clip. The renderer applies the group color inside the fill coverage.",
+   "size": "function",
+   "cause": "paint color transform applied to clear raster padding",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   },
+   "fix": [
+    "packages/pdf/src/groupOps.ts",
+    "packages/pdf/src/color.ts"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "Linear image sampling applies nonlinear color changes in the wrong order relative to interpolation",
+   "where": "packages/pdf/src/images.ts:92 (imageXObject)",
+   "severity": "medium",
+   "scenario": "Enlarge an opaque two-texel black-to-white image with linear sampling and a group matrix that doubles RGB. The renderer samples mid-gray halfway between the texels and doubles it to white. The PDF doubles and clamps the two stored texels first, leaving them black and white, and the viewer interpolates to mid-gray.",
+   "size": "design",
+   "cause": "color matrix baked before interpolation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/pdf/src/images.ts",
+    "packages/pdf/src/color.ts"
+   ]
+  },
+  {
+   "id": "D9",
+   "claim": "Rollback can exceed the engine's argument limit on a large export",
+   "where": "packages/pdf/src/objects.ts:130 (rollback)",
+   "severity": "low",
+   "scenario": "Export a long document with hundreds of thousands of pending image, form, or page streams, then encounter a non-finite command. Rollback spreads all previously retained streams into one splice call and can throw a RangeError, aborting the export instead of dropping the one command.",
+   "size": "function",
+   "cause": "unbounded argument spread",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/pdf/src/objects.ts",
+    "packages/pdf/src/rollback.test.ts"
+   ]
+  },
+  {
+   "id": "D10",
+   "claim": "Test fixture gradient generation replaces non-finite coordinates with zeros in downstream arithmetic",
+   "where": "packages/pdf/src/pbt.fixture.ts:112 (paint)",
+   "severity": "low",
+   "scenario": "The non-finite writer property calls commands(wildCoord), which can generate Infinity for a gradient endpoint or radius. The JSON round trip turns it into null, which arithmetic can coerce to zero. The property therefore does not exercise the intended non-finite gradient input.",
+   "size": "function",
+   "cause": "JSON round trip on generated numbers",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/pdf/src/pbt.fixture.ts"
+   ]
+  },
+  {
+   "id": "D11",
+   "claim": "Raster fallback loses the clip-depth reset of an isolated group",
+   "where": "packages/pdf/src/groupOps.ts:106 (inPageFrame)",
+   "severity": "medium",
+   "scenario": "Export a clipped isolated group containing seven nested ordinary clipped groups with a destination-out descendant. The renderer puts the isolated group's clip on the parent and restarts clip depth for its children, so the scene renders. PDF chooses the raster hook because of the descendant composite, but omits isolate from the replay command. The renderer then sees eight clips on one target and the hook throws, leaving out the group.",
+   "fix": [
+    "packages/pdf/src/groupOps.ts",
+    "packages/pdf/src/groupOps.test.ts"
+   ],
+   "size": "line",
+   "cause": "the page-frame wrapper omits isolate",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A composite can visually erase text that remains searchable in the exported PDF",
+   "where": "packages/pdf/src/groupOps.ts:133 (compositeGroup)",
+   "severity": "medium",
+   "scenario": "Export selectable text followed by a destination-out shape that erases the text entirely. The composite draws white paper and a replacement bitmap on top of the original content stream. PDF readers can still extract or find the erased text because its text operators are still present, even though the visible result contains no text.",
+   "fix": [
+    "packages/pdf/src/groupOps.ts",
+    "packages/pdf/src/drawCommands.ts"
+   ],
+   "size": "design",
+   "cause": "raster replacement overlays the original semantic content",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Texture fills lose linear filtering across the tile boundary",
+   "where": "packages/pdf/src/images.ts:254 (texturePattern)",
+   "severity": "medium",
+   "scenario": "Magnify a repeating two-color bitmap whose first column is red and last column is blue. The renderer samples with linear filtering and repeat wrapping, blending red and blue across the seam. The PDF repeats independently clipped image cells, so interpolation inside a cell cannot sample the opposite edge and the seam becomes an abrupt transition.",
+   "fix": [
+    "packages/pdf/src/images.test.ts"
+   ],
+   "size": "function",
+   "cause": "repeated PDF image cells lack wrapped interpolation",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "The nested-command fixture never generates composite or effects groups",
+   "where": "packages/pdf/src/pbt.fixture.ts:206 (commands)",
+   "severity": "low",
+   "scenario": "Run the whole-writer properties with any seed and raise WEASEL_PBT_RUNS. The generator advertises groups with every option but never emits effects or composite, so those properties cannot exercise their interaction with enclosing clips, transforms, or isolation at any run count.",
+   "fix": [
+    "packages/pdf/src/writePdf.pbt.test.ts"
+   ],
+   "size": "function",
+   "cause": "group arbitrary omits effects and composite",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A singular parent transform drops a screen-space shader",
+   "where": "packages/pdf/src/groupOps.ts:57 (drawRaster)",
+   "severity": "medium",
+   "scenario": "A group is animated to scale zero and contains a shader using the renderer's default screen-space quad. The shader still covers its screen bounds in the renderer and the hook can return those pixels, but the PDF discards the successful raster because the accumulated group transform has no inverse.",
+   "fix": [
+    "packages/pdf/src/groupOps.test.ts",
+    "packages/pdf/src/groupOps.ts",
+    "packages/pdf/src/drawCommands.ts"
+   ],
+   "size": "design",
+   "cause": "page-space image placement requires inverting the group transform",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "PDF export fades custom shader output by the group alpha even when the shader program does not honor group alpha",
+   "where": "packages/pdf/src/groupOps.ts:81 (writeShader)",
+   "severity": "medium",
+   "scenario": "Render a full custom GLSL program that outputs opaque red and never reads the optional group alpha uniform, inside a non-isolated group at alpha 0.5. The renderer leaves the red opaque because the program is responsible for reading that uniform. PDF applies alpha 0.5 to the returned raster regardless, so the result is translucent.",
+   "fix": [
+    "packages/pdf/src/groupOps.ts"
+   ],
+   "size": "function",
+   "cause": "group mapping applied after the shader instead of supplied to it",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "pdf",
+ "carried": {
+  "area": "pdf",
+  "commit": "ca78c1c42a92855c2a3e72ac749e4854d9c29849",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.17037839999999999,
+    "minutes": 0.13675,
+    "at": "2026-11-26T05:17:29.240Z",
+    "findings": 2
+   }
+  ],
+  "lines": 3543
+ },
+ "firstArea": "pdf_2",
+ "reviewAt": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+ "fixMoves": [
+  {
+   "run": 765,
+   "after": 0,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "d4d995f81233ff71b786a43a318831b75710de2c",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 0,
+   "from": "d4d995f81233ff71b786a43a318831b75710de2c",
+   "to": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "kept": 0.972
+  }
+ ],
+ "lines": 923
+}
