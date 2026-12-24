@@ -163,6 +163,6 @@ describe('text in a face with no font file and no outlines', () => {
     expect(raster.mock.calls[0]![0]).toMatchObject([{ alpha: 0.5, colorMatrix, children: [{ kind: 'text' }] }]);
     const s = latin1(bytes);
     expect(s).not.toContain('/ca');
-    expect(/\/DeviceGray [^\n]*\nstream\n([^])\nendstream/.exec(s)?.[1]).toBe('\0');
+    expect(/\/DeviceGray [^\n]*\nstream\n([\s\S])\nendstream/.exec(s)?.[1]).toBe('\0');
   });
 });

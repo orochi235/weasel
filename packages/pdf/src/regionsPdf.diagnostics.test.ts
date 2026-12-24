@@ -13,7 +13,7 @@ beforeEach(() => {
   __setImageLoaderForTests(async () => { throw new Error('404'); });
 });
 afterEach(() => {
-  drops.splice(0).forEach((d) => d());
+  for (const drop of drops.splice(0)) drop();
   _resetImageCacheForTests();
 });
 
@@ -73,7 +73,7 @@ describe('exportRegionsPdf diagnostics', () => {
     };
     for (const strict of [false, true]) {
       expect(await run(strict)).toEqual([expect.objectContaining({ kind: 'image', subject: '/gone.png' })]);
-      drops.splice(0).forEach((d) => d());
+      for (const drop of drops.splice(0)) drop();
     }
   });
 });

@@ -339,7 +339,7 @@ describe('writeGroup', () => {
         const { cmds, s } = await under(cmd);
         expect(cmds).toMatchObject([{ alpha: 0.5, colorMatrix: BIAS }]);
         // The image's own alpha, as the hook drew it: 0.
-        const mask = /\/Width 2 \/Height 2 \/ColorSpace \/DeviceGray [^\n]*\nstream\n([^]{4})\nendstream/.exec(s);
+        const mask = /\/Width 2 \/Height 2 \/ColorSpace \/DeviceGray [^\n]*\nstream\n([\s\S]{4})\nendstream/.exec(s);
         expect(mask?.[1]).toBe('\0\0\0\0');
       }
     });

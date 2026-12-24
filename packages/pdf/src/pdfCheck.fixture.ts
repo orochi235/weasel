@@ -65,7 +65,7 @@ function checkFunction(get: Get, fn: Value | undefined, channels: number): void 
     if (!(b > lo && b < d1!)) throw new Error(`stitching bounds out of order: ${bounds.join(' ')}`);
     lo = b;
   }
-  fns.forEach((g) => checkFunction(get, g, channels));
+  for (const g of fns) checkFunction(get, g, channels);
 }
 
 function checkShading(pdf: ParsedPdf, get: Get, checked: Set<number>, seen: Seen, ref: Value): void {

@@ -36,7 +36,7 @@ function meshData(s: string): Uint8Array {
 }
 
 function meshVertex(s: string, data: Uint8Array, i: number): { x: number; y: number; t: number } {
-  const decode = /\/ShadingType 4[^]*?\/Decode \[([^\]]*)\]/.exec(s)?.[1].split(' ').map(Number) ?? [];
+  const decode = /\/ShadingType 4[\s\S]*?\/Decode \[([^\]]*)\]/.exec(s)?.[1].split(' ').map(Number) ?? [];
   const [x0, x1, y0, y1] = decode as [number, number, number, number];
   const v = new DataView(data.buffer, data.byteOffset + i * 11, 11);
   const max = 2 ** 32 - 1;
@@ -224,7 +224,7 @@ describe('paintShading', () => {
     const colors = [...s.matchAll(/\/C0 \[([\d.]+) ([\d.]+) ([\d.]+)\]/g)].map((m) => m.slice(1).map(Number));
     expect(colors).toHaveLength(16);
     const mid = sampleResolvedStops(resolveGradientStops(stops), 0.5);
-    colors[8].forEach((c, i) => expect(c).toBeCloseTo(mid[i], 2));
+    for (const [i, c] of colors[8].entries()) expect(c).toBeCloseTo(mid[i], 2);
   });
 
   it('folds a uniform stop alpha into ca instead of a mask', async () => {
