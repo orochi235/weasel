@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, render } from '@testing-library/react';
 import { useEffect } from 'react';
-import { ActionsProvider, DepRegistryProvider, useActionsRegistry } from '@weasel-js/routing/react';
-import { createDispatcher, type Action, type ActionItem, type ActionsRegistry } from '@weasel-js/routing';
+import { ActionsProvider, DepRegistryProvider, useActionsRegistry, useDepSource } from '@weasel-js/routing/react';
+import { createDispatcher, type Action, type ActionItem, type ActionsRegistry, type DepName } from '@weasel-js/routing';
 import { useActionSettings, type ActionSettingsForm } from './useActionSettings';
 
 function ongoingWidth(runs: string[]): Action {
@@ -64,5 +64,32 @@ describe('useActionSettings', () => {
     expect(error).not.toHaveBeenCalled();
     error.mockRestore();
     expect((form!.values.at as Date).getTime()).toBe(0);
+  });
+
+  it('shows a dep the commit that rendered it published', () => {
+    const width = 'width' as DepName;
+    const action: Action = {
+      ...ongoingWidth([]),
+      requires: [width],
+      settings: {
+        schema: { name: 'Width', children: {} },
+        read: (deps) => ({ values: { width: (deps as Record<string, unknown> | undefined)?.width } }),
+      },
+    };
+    let form: ActionSettingsForm | null = null;
+    function Source({ value }: { value: number }) {
+      useDepSource(width, () => value as never);
+      return null;
+    }
+    const at = (value: number) => (
+      <DepRegistryProvider>
+        <ActionsProvider><Form action={action} grab={(f) => { form = f; }} /></ActionsProvider>
+        <Source value={value} />
+      </DepRegistryProvider>
+    );
+    const { rerender } = render(at(1));
+    expect(form!.values.width).toBe(1);
+    rerender(at(2));
+    expect(form!.values.width).toBe(2);
   });
 });
