@@ -3,6 +3,11 @@
   flex: none;
 }
 
+/* Across the row, as the button in it is in every form but a cell. */
+.across {
+  inline-size: 100%;
+}
+
 /* React Aria caps the popover's height to the room it has; the form takes that cap and scrolls inside it. */
 .body {
   inline-size: 280px;
