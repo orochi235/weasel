@@ -184,6 +184,7 @@ edit's state. `container` holds the overlay and must be positioned. A `<SceneCan
 | `getPaint(data)` | `data.fill` and `data.stroke`, inherited paint resolved as the canvas shows it | The overlay's paint. |
 | `setText`, `setRuns`, `setStyle` | `{ ...data, text }`, `{ ...data, runs }`, `{ ...data, style }` | Fold an edit into `data`. All three go into one `scene.update`. `setStyle` is written only when a toggle clears a flag the node itself sets. |
 | `view` | Read live from the first weasel canvas inside `container` | The view the overlay projects through: a `View`, or a thunk re-read on every projection. With no canvas there, world units pass through as screen pixels. |
+| `isPlain(data)` | none | Whether the node's document holds its text as a plain string, as a compiled label's does: its edit declines styling and writes `text` alone. |
 | `isEditorChrome(el)` | none | Whether `el` is the editor's own controls; focus moving into it does not end the edit. |
 | `escape` | `'cancel'` | What Escape does: `'cancel'` drops the edit, `'commit'` keeps it. |
 | `fontHold` | `TEXT_EDIT_FONT_HOLD`, 100 ms | How long an opening edit waits for its face before showing the fallback. `0` never waits. |

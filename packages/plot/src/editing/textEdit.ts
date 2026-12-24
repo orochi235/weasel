@@ -72,6 +72,7 @@ export function usePlotTextEdit(
   const latestMeasure = useLatest(measure);
   return useMemo(() => ({
     isText: isPlotText,
+    isPlain: isPlotText,
     onEnd: (id: string) => foldPlotText(scene, id, (edit) => latest.current(edit), latestMeasure.current),
   }), [scene, latest, latestMeasure]);
 }

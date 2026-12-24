@@ -30,10 +30,21 @@ export function overlayDraft(
 }
 
 /** The writers other than `setText`, which decide what of an edit beside its text a commit saves. */
-export type EditSavers = Pick<UseTextEditOptions, 'setRuns' | 'setStyle' | 'onChange'>;
+export interface EditSavers extends Pick<UseTextEditOptions, 'setRuns' | 'setStyle' | 'onChange'> {
+  /** The node edited holds plain text, so nothing beside it is saved. */
+  plain?: boolean;
+}
+
+/** What saves an edit of `id` through `opts`. */
+export const saversFor = (
+  { setRuns, setStyle, onChange, isPlain }: Pick<UseTextEditOptions, 'setRuns' | 'setStyle' | 'onChange' | 'isPlain'>, id: string,
+): EditSavers => ({
+  ...(setRuns ? { setRuns } : {}), ...(setStyle ? { setStyle } : {}), ...(onChange ? { onChange } : {}), plain: isPlain?.(id) === true,
+});
 
 /** Which parts of an edit beside its text `opts` can save. */
 export function savedBy(opts: EditSavers): { runs: boolean; style: boolean } {
+  if (opts.plain === true) return { runs: false, style: false };
   const whole = opts.onChange !== undefined;
   return { runs: whole || opts.setRuns !== undefined, style: whole || opts.setStyle !== undefined };
 }

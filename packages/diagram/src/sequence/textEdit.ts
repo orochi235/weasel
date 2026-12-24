@@ -23,6 +23,7 @@ export function useSequenceTextEdit(
   return useMemo(() => (on
     ? {
         isText: isSequenceText,
+        isPlain: isSequenceText,
         onEnd: (id: string) => foldSequenceText(scene, id, (edit) => latest.current?.(edit)),
       }
     : undefined), [on, scene, latest]);

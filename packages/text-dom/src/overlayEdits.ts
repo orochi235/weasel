@@ -11,7 +11,7 @@ import { typingHandlers, type TypingHost } from './overlayTyping';
 import type { TextEditSelection } from './textEditTypes';
 
 /** What an overlay's edits read and report to. */
-export interface OverlayEditsHost extends Pick<TypingHost, 'pending' | 'base' | 'lastRange'> {
+export interface OverlayEditsHost extends Pick<TypingHost, 'pending' | 'base' | 'lastRange' | 'plain'> {
   /** The overlay's caret holder. */
   readonly holder: CaretHolder;
   /** The node style the edit holds, which a history step records. */
@@ -63,6 +63,7 @@ export function createOverlayEdits(
   const typing = typingHandlers(overlay, {
     pending: host.pending,
     base: host.base,
+    ...(host.plain ? { plain: host.plain } : {}),
     holder,
     lastRange: host.lastRange,
     onWritten: written,

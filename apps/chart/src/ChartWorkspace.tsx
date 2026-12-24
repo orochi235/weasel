@@ -50,6 +50,9 @@ const isEditableText = (data: ChartData): boolean =>
   isTextData(data) && offPageTagOf({ data }) === null && (sequencePartOf({ data }) === null || isSequenceText(data))
   && (plotMarkOf({ data }) === null || isPlotText(data));
 
+/** A sequence and a chart hold their text as strings, which keep no styling. */
+const isPlainText = (data: ChartData): boolean => isSequenceText(data) || isPlotText(data);
+
 /** An edge label left empty when its edit ends is removed; the double-click adds one before its text is typed. */
 const isEdgeLabel = (node: { data: unknown }): boolean => diagramLabelOf(node) !== null;
 
@@ -123,7 +126,7 @@ export function ChartWorkspace({ chart }: { chart: ChartDoc }): ReactElement {
   const [themeOpen, setThemeOpen] = useState(false);
 
   const textEdit = useSceneTextEdit(scene, host, {
-    escape: 'commit', isText: isEditableText, dropEmpty: isEdgeLabel, onEnd: (id) => endTextEdit(scene, id),
+    escape: 'commit', isText: isEditableText, isPlain: isPlainText, dropEmpty: isEdgeLabel, onEnd: (id) => endTextEdit(scene, id),
   });
   const editingId = textEdit.editingId;
   const alphaFor = useCallback((id: string) => (id === editingId ? 0 : 1), [editingId]);

@@ -184,6 +184,13 @@ export interface TextEditOptionsBase {
    */
   setRuns?: (id: string, runs: StyledRun[]) => void;
   /**
+   * Is the text of `id` plain, for a node whose document holds only a string?
+   * Its edit takes no styling: the shortcuts and `applyStyleToSelection` do
+   * nothing, a paste lands as its text, and a commit writes the text alone,
+   * without `getRuns`' runs being read. Default no.
+   */
+  isPlain?: (id: string) => boolean;
+  /**
    * Is `el` part of the editor's own chrome — a character-options bar, a
    * color popover, anything whose whole purpose is to style the text being
    * edited? Focus moving into one does not end the edit.

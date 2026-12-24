@@ -7636,3 +7636,6 @@ Calls the lanes made without a ruling:
   its data. A bar or a line's point removes its row from every series, a line its series, a radar point its curve, a
   tag or a title only itself, and a mark of a section its section. An axis line, a tick, an actor, or a git branch's
   line stays (apps.chart.src.workspace D15).
+- 2026-12-24 (the ruling's direction): an in-place edit of a chart's or a sequence's text declines styling, since both
+  keep their text as strings. Storing styled text in every sequence and chart spec was the alternative
+  (apps.chart.src.workspace D16).

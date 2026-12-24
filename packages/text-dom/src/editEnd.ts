@@ -2,7 +2,7 @@
 import { useCallback, useRef } from 'react';
 import type { TextStyle } from '@weasel-js/text';
 import type { CarriedEdit } from './overlayCarry';
-import { writeEdit, type EditDraft } from './overlayDraft';
+import { saversFor, writeEdit, type EditDraft } from './overlayDraft';
 import type { UseTextEditOptions } from './textEditTypes';
 
 /** What ending an edit reads, takes and reports, as `useTextEdit` holds it. */
@@ -48,7 +48,7 @@ export function useEditEnd(host: EditEndHost): { commit: () => void; cancelEdit:
     const open = openEdit(overlayRef.current, draft, nodeStyleRef.current, carried);
     draftRef.current = null;
     if (id == null || !open) return void setEditingId(null);
-    const edit = open.draft.finished(open.overlay, open.held, optsRef.current);
+    const edit = open.draft.finished(open.overlay, open.held, saversFor(optsRef.current, id));
     if (edit) {
       holdNodeStyle(null);
       const previousWrite = writing.current;

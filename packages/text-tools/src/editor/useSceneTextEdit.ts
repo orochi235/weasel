@@ -51,6 +51,12 @@ export interface UseSceneTextEditOptions<TData> {
    * `isTextData`, the test `inferredNodeRouting` classifies a text node by. Pass one when `getText` reads some other shape.
    */
   isText?: (data: TData) => boolean;
+  /**
+   * Does this node's document hold its text as a plain string, as a label
+   * compiled from other data does? Its edit then takes no styling, from a
+   * shortcut, a control, or a paste, and writes `text` alone. Default: no.
+   */
+  isPlain?: (data: TData) => boolean;
   /** Read plain text from `data`. Default: `data.text ?? ''`. */
   getText?: (data: TData) => string;
   /** Read style from `data`. Default: `data.style`. */
@@ -246,6 +252,10 @@ export function useSceneTextEditor<
       dropIfEmpty(scene, id, optsRef.current.dropEmpty, read);
       optsRef.current.onEnd?.(id);
       scene.history.seal();
+    },
+    isPlain: (id) => {
+      const node = edited.current.get(asNodeId(id));
+      return node !== undefined && optsRef.current.isPlain?.(node.data) === true;
     },
     onInput: drafts.draft,
     getText: (id) => {
