@@ -3,7 +3,8 @@ import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import {
   asset, attributes, Live, pickRow, row, SETTINGS, structure, tool, WITH_LOCKED, ASSET_SET,
 } from './AssetEditor.fixture';
-import { addNode, removeNode, type AssetSet } from '@weasel-js/prefs/edit';
+import { AssetEditor } from '@weasel-js/prefs-editor';
+import { addNode, assetSetCodec, removeNode, type AssetSet, type SchemaRoot } from '@weasel-js/prefs/edit';
 import { pointer } from '@weasel-js/prefs/testing/editAssetSet';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 
@@ -40,6 +41,31 @@ describe('AssetEditor on a layout', () => {
     fireEvent.click(asset('Settings'));
     fireEvent.click(within(preview()).getByRole('checkbox', { name: 'Show grid' }));
     expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  it.each<[string, SchemaRoot]>([
+    ['a dialog', SETTINGS],
+    ['a node\'s properties', { name: 'Rect', members: { 'data.grid': { kind: 'boolean', name: 'Show grid', description: '', default: true } } }],
+    ['a menu', { name: 'View', as: 'menu', children: { grid: { kind: 'boolean', name: 'Show grid', description: '', default: true } } }],
+  ])('holds the values of %s in the preview while its asset is read-only, from when it becomes so', (_name, root) => {
+    const onChange = vi.fn();
+    const set = (readOnly: boolean): AssetSet => ({ assets: [{ id: 'settings', label: 'Settings', kind: 'schema', root, readOnly }] });
+    const ui = (readOnly: boolean) => <AssetEditor codec={assetSetCodec([])} assetSet={set(readOnly)} onChange={onChange} />;
+    const view = renderWithIcons(ui(false));
+    view.rerender(ui(true));
+    const key = root.name === 'Rect' ? 'data.grid' : 'grid';
+    const control = root.name === 'View'
+      ? screen.getByRole('menuitemcheckbox', { name: 'Show grid' })
+      : within(preview()).queryByRole('checkbox', { name: 'Show grid' }) ?? within(preview()).getByRole('switch', { name: 'Show grid' });
+    fireEvent.click(control);
+    expect(onChange).not.toHaveBeenCalled();
+    if (root.name === 'View') expect(control).toHaveAttribute('aria-checked', 'true');
+    else {
+      expect(control).toHaveAttribute('aria-readonly', 'true');
+      expect(control).toBeChecked();
+      fireEvent.pointerDown(within(preview()).getByText('Show grid'));
+      expect(row(key)).toHaveAttribute('aria-selected', 'true');
+    }
   });
 
   it('offers a pointer where it points and nothing else, from the settings of its dialog', () => {

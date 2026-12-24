@@ -17,6 +17,7 @@ import {
   PrefsDialog,
   type PrefSelectHow,
   PrefsForm,
+  ReadOnly,
   ResizeHandle,
   resolveIcon,
   setAtPath,
@@ -60,6 +61,8 @@ export interface PreviewPaneProps {
   over?: SchemaRoot;
   /** The host's own drawing of the schema, shown in place of the editor's. It takes no drop and marks no selection. */
   hosted?: ReactNode;
+  /** The schema takes no edit: every control shows its default and changes nothing, and what is drawn can still be picked. */
+  readOnly?: boolean;
   /** Names what is drawn, so a menu the reader closed stays closed through its edits and another one starts open. */
   assetId?: string;
 }
@@ -68,7 +71,7 @@ export interface PreviewPaneProps {
  * The schema drawn the way its reader draws it: a preferences form for a group, a properties panel for a section,
  * and a toolbar for a group drawn as a bar.
  */
-export function PreviewPane({ schema, renderers, selected, onSelect, onDefaults, stageRef, drop, onStagePointerDown, ghost, pageless, over, hosted, assetId }: PreviewPaneProps) {
+export function PreviewPane({ schema, renderers, selected, onSelect, onDefaults, stageRef, drop, onStagePointerDown, ghost, pageless, over, hosted, readOnly = false, assetId }: PreviewPaneProps) {
   const shared = useMemo(() => [...sharedLeafKeys(schema), ...(over ? sharedLeafKeys(over) : [])], [schema, over]);
   if (hosted !== undefined && hosted !== null && hosted !== false) {
     return (
@@ -88,10 +91,10 @@ export function PreviewPane({ schema, renderers, selected, onSelect, onDefaults,
       </section>
     );
   }
-  if (isPrefSection(schema)) return <SectionPreview schema={schema} renderers={renderers} selected={selected ?? NO_SELECTION} onSelect={onSelect} onDefaults={onDefaults} over={over} />;
-  if (schema.as === 'menu') return <MenuPreview key={assetId} schema={schema} onDefaults={onDefaults} over={over} />;
-  if (schema.as === 'bar') return <BarPreview schema={schema} renderers={renderers} selected={selected ?? NO_SELECTION} onSelect={onSelect} onDefaults={onDefaults} stageRef={stageRef} drop={drop} onStagePointerDown={onStagePointerDown} ghost={ghost} over={over} />;
-  return <GroupPreview schema={schema} renderers={renderers} selected={selected ?? NO_SELECTION} onSelect={onSelect} onDefaults={onDefaults} stageRef={stageRef} drop={drop} onStagePointerDown={onStagePointerDown} ghost={ghost} pageless={pageless} over={over} />;
+  if (isPrefSection(schema)) return <SectionPreview schema={schema} renderers={renderers} selected={selected ?? NO_SELECTION} onSelect={onSelect} onDefaults={onDefaults} over={over} readOnly={readOnly} />;
+  if (schema.as === 'menu') return <MenuPreview key={assetId} schema={schema} onDefaults={onDefaults} over={over} readOnly={readOnly} />;
+  if (schema.as === 'bar') return <BarPreview schema={schema} renderers={renderers} selected={selected ?? NO_SELECTION} onSelect={onSelect} onDefaults={onDefaults} stageRef={stageRef} drop={drop} onStagePointerDown={onStagePointerDown} ghost={ghost} over={over} readOnly={readOnly} />;
+  return <GroupPreview schema={schema} renderers={renderers} selected={selected ?? NO_SELECTION} onSelect={onSelect} onDefaults={onDefaults} stageRef={stageRef} drop={drop} onStagePointerDown={onStagePointerDown} ghost={ghost} pageless={pageless} over={over} readOnly={readOnly} />;
 }
 
 /** What a menu's schema holds to make rows of. */
@@ -134,7 +137,7 @@ function whyNoRows({ kinds, conditional }: MenuHolds): string {
 }
 
 /** A root drawn as a menu: its button, with the menu open on each setting's default, or why it cannot open. */
-function MenuPreview({ schema, onDefaults, over }: Pick<GroupPreviewProps, 'schema' | 'onDefaults' | 'over'>) {
+function MenuPreview({ schema, onDefaults, over, readOnly }: Pick<GroupPreviewProps, 'schema' | 'onDefaults' | 'over' | 'readOnly'>) {
   const sources = useMemo<BarMenuSources>(() => ({
     values: prefReader(schema, NO_VALUES, over),
     onChange: (path, value) => onDefaults([[path.split('.'), value]]),
@@ -147,7 +150,9 @@ function MenuPreview({ schema, onDefaults, over }: Pick<GroupPreviewProps, 'sche
     <section className={`${s.pane} ${s.previewPane}`} aria-label="Live preview">
       <PaneHeader title="Live preview" />
       <div className={s.previewStage}>
-        <BarMenu label={schema.name || 'Menu'} icon={resolveIcon(schema.icon)} schema={schema} defaultOpen {...sources} />
+        <ReadOnly when={readOnly}>
+          <BarMenu label={schema.name || 'Menu'} icon={resolveIcon(schema.icon)} schema={schema} defaultOpen {...sources} />
+        </ReadOnly>
         {!drawn && <p className={s.storedEmpty}>{whyNoRows(menuHolds(schema))}</p>}
       </div>
     </section>
@@ -159,7 +164,7 @@ function rangeIn(how: PrefSelectHow, treePath: (path: string) => string | null |
   return how.range ? { ...how, range: how.range.flatMap((path) => treePath(path) ?? []) } : how;
 }
 
-function BarPreview({ schema, renderers, selected, onSelect, onDefaults, stageRef, drop, onStagePointerDown, ghost, over }: GroupPreviewProps) {
+function BarPreview({ schema, renderers, selected, onSelect, onDefaults, stageRef, drop, onStagePointerDown, ghost, over, readOnly }: GroupPreviewProps) {
   const [vertical, setVertical] = useState(false);
   const [zoom, setZoom] = useState(1);
   const own = useRef<HTMLDivElement | null>(null);
@@ -178,7 +183,7 @@ function BarPreview({ schema, renderers, selected, onSelect, onDefaults, stageRe
       </PaneHeader>
       <div className={s.previewStage} ref={stage} onPointerDown={onStagePointerDown} {...held} style={{ '--preview-zoom': zoom, ...heldAt } as CSSProperties}>
         <PrefsForm className={s.previewBar} schema={schema} values={NO_VALUES} renderers={renderers} orientation={vertical ? 'vertical' : 'horizontal'}
-          showHidden showEmpty markHidden drop={drop} selected={marked} over={over}
+          showHidden showEmpty markHidden drop={drop} selected={marked} over={over} readOnly={readOnly}
           onSelect={onSelect && ((path, how) => onSelect(path === '' ? null : pathOf(path.split('.')), rangeIn(how, (at) => pathOf(at.split('.')))))}
           onChange={(path, v) => onDefaults([[path.split('.'), v]])} />
         <PreviewDragGhost ghost={ghost} stageRef={stageRef} drop={drop} renderers={renderers} over={over ?? schema} />
@@ -199,6 +204,7 @@ interface GroupPreviewProps {
   ghost?: PreviewGhost | null;
   pageless?: boolean;
   over?: SchemaRoot;
+  readOnly: boolean;
 }
 
 /** What follows the pointer while the form draws the dragged node nowhere. */
@@ -209,7 +215,7 @@ function PreviewDragGhost({ ghost, stageRef, drop, renderers, over }: Pick<Group
   );
 }
 
-function GroupPreview({ schema, renderers, selected, onSelect, onDefaults, stageRef, drop, onStagePointerDown, ghost, pageless = false, over }: GroupPreviewProps) {
+function GroupPreview({ schema, renderers, selected, onSelect, onDefaults, stageRef, drop, onStagePointerDown, ghost, pageless = false, over, readOnly }: GroupPreviewProps) {
 
   const [showHidden, setShowHidden] = useState(true);
   const size = useEditorSize('previewWidth');
@@ -228,7 +234,7 @@ function GroupPreview({ schema, renderers, selected, onSelect, onDefaults, stage
       </PaneHeader>
       <div className={s.previewStage} ref={stage} onPointerDown={onStagePointerDown} {...held} style={{ '--preview-w': `${size.value}px`, ...heldAt } as CSSProperties}>
       <PrefsDialog inline onOpenChange={() => {}} layout="rail" rowsAcross={2} resizableRail railWidth={rail.value} onRailWidthChange={rail.onChange} dialogClassName={s.previewDialog}
-        schema={placed} values={NO_VALUES} renderers={renderers} showHidden={showHidden} over={over}
+        schema={placed} values={NO_VALUES} renderers={renderers} showHidden={showHidden} over={over} readOnly={readOnly}
         // An empty group is drawn too: it is somewhere to drop into.
         showEmpty markHidden drop={drop}
         // Under a group root every key is one step of the value path, so the two paths differ only in their separator.
@@ -269,13 +275,14 @@ function createPreviewScene(schema: PrefSection, over: SchemaRoot | undefined): 
   return scene;
 }
 
-function SectionPreview({ schema, renderers, selected, onSelect, onDefaults, over }: {
+function SectionPreview({ schema, renderers, selected, onSelect, onDefaults, over, readOnly }: {
   schema: PrefSection;
   renderers?: Record<string, LeafRenderer>;
   selected: readonly string[];
   onSelect?: (path: string | null, how: PrefSelectHow) => void;
   onDefaults(edits: readonly DefaultEdit[]): void;
   over?: SchemaRoot;
+  readOnly: boolean;
 }) {
   // Each leaf's value as the node was seeded, which is no value for a key outside `pose` and `data`: only what an edit changed is a new default.
   const [scene, seeded] = useMemo(() => {
@@ -298,7 +305,7 @@ function SectionPreview({ schema, renderers, selected, onSelect, onDefaults, ove
       <div className={s.previewStage}>
         <SidebarPanel className={s.previewPanel}>
         <SelectionPanel scene={scene} selection={SELECTION} properties={[{ name: KIND, schema }]} routing={ROUTING}
-          renderers={renderers} kindLabel={() => schema.name} marked={marked} markHidden over={over}
+          renderers={renderers} kindLabel={() => schema.name} marked={marked} markHidden over={over} readOnly={readOnly}
           onMark={onSelect && ((path, how) => {
             const at = treePathOfPanel(schema, path);
             if (at !== null) onSelect(at, rangeIn(how, (row) => treePathOfPanel(schema, row)));
