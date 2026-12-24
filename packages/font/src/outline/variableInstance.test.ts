@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import * as opentype from 'opentype.js';
 import { describe, expect, it } from 'vitest';
-import { tablesOf } from '../pbt.fixture';
+import { tablesOf, withTable } from '../pbt.fixture';
 import { createOpenTypeParser, openTypeModuleOf } from './opentypeParser';
 import type { OutlineFace } from './OutlineFace';
 import { postScriptNameOf } from './sfnt';
@@ -188,6 +188,28 @@ describe('an instance of a font with CFF2 outlines', () => {
   });
 });
 
+describe.each([['glyf', 'variable.ttf', 'WeaselFixture'], ['CFF2', 'variable-cff2.otf', 'WeaselFixtureCFF']])(
+  'the default instance of a %s font, asked for by its macOS name', (_kind, file, family) => {
+    const [stored, alias] = [`${family}-Regular`, `${family}-Regular_Regular`];
+    const open = (name: string, bytes = fixture(file)) => createOpenTypeParser(name)(bytes);
+
+    it('embeds the font as stored, under its own name', async () => {
+      const [a, b] = [(await open(alias)).embedding!(), (await open(stored)).embedding!()];
+      expect(a.postScriptName).toBe(stored);
+      expect(new Uint8Array(a.sfnt)).toEqual(new Uint8Array(b.sfnt));
+    });
+
+    it('kerns as the stored font does, past a GDEF region that applies at every coordinate', async () => {
+      const bytes = damaged('GDEF', (t) => {
+        const regions = t.getUint32(14) + t.getUint32(t.getUint32(14) + 2);
+        const stops = t.getUint16(regions) * t.getUint16(regions + 2) * 3;
+        for (let i = 0; i < stops; i++) t.setInt16(regions + 4 + i * 2, 0);
+      }, file);
+      expect(kerningOf(await open(alias, bytes))).toEqual(kerningOf(await open(stored, bytes)));
+      expect(kerningOf(await open(alias, bytes)).AV).toBe(-53);
+    });
+  });
+
 /** The variable font with the bytes of table `tag` edited by `edit`. */
 function damaged(tag: string, edit: (table: DataView) => void, file = 'variable.ttf'): ArrayBuffer {
   const bytes = fixture(file);
@@ -195,6 +217,48 @@ function damaged(tag: string, edit: (table: DataView) => void, file = 'variable.
   edit(new DataView(bytes, at.offset, at.length));
   return bytes;
 }
+
+const u16 = (n: number): number[] => [(n >> 8) & 255, n & 255];
+const u32 = (n: number): number[] => [...u16(n >>> 16), ...u16(n)];
+
+/** The variable font with every GPOS feature emptied from halfway up the weight axis on. */
+function withoutHeavyKerning(): ArrayBuffer {
+  const bytes = fixture('variable.ttf');
+  const { offset, length } = tablesOf(bytes).find((t) => t.tag === 'GPOS')!;
+  const gpos = new DataView(bytes, offset, length);
+  const features = gpos.getUint16(gpos.getUint16(6));
+  const substitutions = 6 + features * 6;
+  return withTable(bytes, 'GPOS', new Uint8Array([
+    // Version 1.1, whose header is the 4 bytes of its last field longer.
+    ...u32(0x00010001), ...[4, 6, 8].flatMap((at) => u16(gpos.getUint16(at) + 4)), ...u32(length + 4),
+    ...new Uint8Array(bytes, offset + 10, length - 10),
+    // One record: a condition set 16 bytes on, and the substitutions 30 on.
+    ...u32(0x00010000), ...u32(1), ...u32(16), ...u32(30),
+    ...u16(1), ...u32(6), ...u16(1), ...u16(0), ...u16(0x2000), ...u16(0x4000),
+    ...u32(0x00010000), ...u16(features),
+    ...Array.from({ length: features }, (_, i) => [...u16(i), ...u32(substitutions)]).flat(),
+    ...u16(0), ...u16(0),
+  ]));
+}
+
+describe('an instance whose GPOS substitutes its pair kerning away', () => {
+  const kernAV = async (style: string, bytes: ArrayBuffer) =>
+    Math.round((await createOpenTypeParser(`WeaselFixture-${style}`)(bytes)).kernOf(code('A'), code('V')) * 1000);
+
+  it('kerns nothing, where the default instance kerns', async () => {
+    expect(await kernAV('Regular', withoutHeavyKerning())).toBe(-53);
+    expect(await kernAV('Bold', withoutHeavyKerning())).toBe(0);
+  });
+
+  it('kerns by the legacy kern table where the font has one', async () => {
+    const { glyphIndexOf } = (await named('Regular')).embedding!();
+    const pair = [glyphIndexOf(code('A'))!, glyphIndexOf(code('V'))!, -11].flatMap(u16);
+    const table = [...u16(0), ...u16(1), ...u16(0), ...u16(20), ...u16(1), ...u16(1), ...u16(6), ...u16(0), ...u16(0), ...pair];
+    const bytes = withTable(withoutHeavyKerning(), 'kern', new Uint8Array(table));
+    expect(await kernAV('Regular', bytes)).toBe(-53);
+    expect(await kernAV('Bold', bytes)).toBe(-11);
+  });
+});
 
 describe('an instance whose variation tables are damaged', () => {
   const bold = (bytes: ArrayBuffer) => createOpenTypeParser('WeaselFixture-Bold')(bytes);

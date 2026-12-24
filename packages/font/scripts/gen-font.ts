@@ -18,7 +18,7 @@ import generateBMFont from 'msdf-bmfont-xml';
 import * as opentype from 'opentype.js';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
-import { gposPairKerning } from '../src/outline/gposKerning.ts';
+import { gposPairKerning, legacyPairKerning } from '../src/outline/gposKerning.ts';
 import { faceMetricsFromTables, type FaceMetricTables } from '../src/faceMetrics.ts';
 import { cli } from '../../../scripts/lib/help.mjs';
 
@@ -70,8 +70,7 @@ function exactMetrics(data: Baked, file: string): void {
   const scale = data.info.size / font.unitsPerEm;
   const glyphs = data.chars.map((c) => ({ c, g: font.charToGlyph(String.fromCodePoint(c.id)) }));
   for (const { c, g } of glyphs) c.xadvance = round((g.advanceWidth ?? 0) * scale);
-  const gpos = gposPairKerning(bytes);
-  const kern = gpos ?? ((l: number, r: number) => font.getKerningValue(l, r));
+  const kern = gposPairKerning(bytes) ?? legacyPairKerning(font);
   const kernings: { first: number; second: number; amount: number }[] = [];
   for (const a of glyphs) {
     for (const b of glyphs) {

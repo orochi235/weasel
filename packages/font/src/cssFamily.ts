@@ -17,6 +17,14 @@ export function cssFamilyName(family: string): string {
   return isGenericFamily(family) ? family.trim() : cssString(family);
 }
 
+/**
+ * A family name as CSS compares it, by Unicode default caseless matching: "Straße" and "STRASSE" are one name. For
+ * comparing only. Uppercasing merges the dotless ı with i, which that matching keeps apart.
+ */
+export function caselessFamily(name: string): string {
+  return name.split('ı').map((part) => part.toLowerCase().toUpperCase()).join('ı');
+}
+
 /** Whether `family` is a CSS generic keyword (`sans-serif`, `system-ui`, …), which names no font of its own. */
 export function isGenericFamily(family: string): boolean {
   return GENERIC_FAMILIES.has(family.trim().toLowerCase());

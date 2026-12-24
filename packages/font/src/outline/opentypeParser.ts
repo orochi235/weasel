@@ -20,10 +20,10 @@ import { faceNamed } from './namedFace';
 import { checkCff } from './cffCheck';
 import { checkCmap } from './cmapCheck';
 import { isWoff, sfntFromWoff } from './woff';
-import { gposPairKerning, type PairKerning } from './gposKerning';
+import { gposPairKerning, legacyPairKerning, type PairKerning } from './gposKerning';
 import { faceMetricsFromTables, type FaceMetricTables } from '../faceMetrics';
 import { hasReadableAvar } from './variation/coordinates';
-import { type FontInstance, openInstance } from './variation/fontInstance';
+import { type FontInstance, isDefaultInstance, openInstance } from './variation/fontInstance';
 import { drawOutline, outlineOf, type PathSink } from './variation/glyphOutline';
 import { withMetricDeltas } from './variation/metricDeltas';
 
@@ -70,6 +70,13 @@ function assertOpenType2(PathClass: unknown): void {
   }
 }
 
+/** The `Path` of the opentype.js that parsed `font`, reached through a blank glyph: a glyph of the font's own may be
+ *  damaged, and throw when drawn. */
+function pathClassOf(font: OpenTypeFont): unknown {
+  const Glyph = font.glyphs.get(0).constructor as new (options: object) => OpenTypeGlyph;
+  return new Glyph({}).getPath(0, 0, 1).constructor;
+}
+
 /** Throws unless `parsed` states the units per em and glyph count the `head` and `maxp` tables of `sfnt` do. */
 function assertSameFont(parsed: OpenTypeFont, sfnt: ArrayBuffer): void {
   const head = tableOf(sfnt, 'head');
@@ -90,17 +97,17 @@ interface Variation {
 type OpenTypeGlyph = ReturnType<OpenTypeFont['glyphs']['get']>;
 
 /**
- * Wrap a parsed opentype.js font, drawn at `instance`'s coordinates when it names one of a variable font's named
- * instances. An instance's outlines, advances, GPOS kerning and font-wide metrics follow its coordinates, and its
- * embedding is the font cut to them. One whose outlines are `CFF2` offers no embedding: the program a document would
- * embed draws the default instance.
+ * Wrap a parsed opentype.js font, drawn at `instance`'s coordinates when it is one of a variable font's named
+ * instances; the one at the font's defaults, whatever name asked for it, is `null`, the font as stored. An instance's
+ * outlines, advances, GPOS kerning, and font-wide metrics follow its coordinates, and its embedding is the font cut to
+ * them. One whose outlines are `CFF2` offers no embedding: the program a document would embed draws the default instance.
  *
  * `charToGlyphIndex` reports 0 — `.notdef` — for a codepoint the font does
  * not cover. That is a real glyph (the tofu box) and it renders, so report
  * the miss instead and let the caller's fallback ladder run.
  */
 function createOutlineFace(
-  font: OpenTypeFont, gpos: PairKerning | null, sfnt: ArrayBuffer, instance: FontInstance | null, Path: PathClass,
+  font: OpenTypeFont, kern: PairKerning, sfnt: ArrayBuffer, instance: FontInstance | null, Path: PathClass,
 ): OutlineFace {
   const upem = font.unitsPerEm;
   if (!(Number.isFinite(upem) && upem > 0)) {
@@ -138,9 +145,7 @@ function createOutlineFace(
     kernOf(left: number, right: number): number {
       const l = font.charToGlyphIndex(String.fromCodePoint(left));
       const r = font.charToGlyphIndex(String.fromCodePoint(right));
-      if (!l || !r) return 0;
-      if (gpos) return gpos(l, r) / upem;
-      return font.getKerningValue(font.glyphs.get(l), font.glyphs.get(r)) / upem;
+      return l && r ? kern(l, r) / upem : 0;
     },
     glyphD(cp: number): string | null {
       const index = glyphIndexOf(cp);
@@ -246,7 +251,7 @@ export function createOpenTypeParser(postScriptName?: string, parsed?: OpenTypeF
     let parse: (single: ArrayBuffer) => OpenTypeFont;
     let Path: unknown;
     if (parsed) {
-      Path = parsed.glyphs.get(0).getPath(0, 0, 1).constructor;
+      Path = pathClassOf(parsed);
       parse = (single) => { assertSameFont(parsed, single); return parsed; };
     } else {
       const ns = openTypeModuleOf(await loadOpenType());
@@ -263,8 +268,10 @@ export function createOpenTypeParser(postScriptName?: string, parsed?: OpenTypeF
     const cmap = tableOf(single, 'cmap');
     if (cmap) checkCmap(cmap);
     const font = parse(single);
-    const instance = coordinates && openInstance(single, coordinates, postScriptName!);
-    return createOutlineFace(font, gposPairKerning(single, instance?.valueDelta, instance?.normalized), single, instance, Path as PathClass);
+    const named = coordinates && openInstance(single, coordinates, postScriptName!);
+    const instance = named && isDefaultInstance(named) ? null : named;
+    const kern = gposPairKerning(single, instance?.valueDelta, instance?.normalized) ?? legacyPairKerning(font);
+    return createOutlineFace(font, kern, single, instance, Path as PathClass);
   };
 }
 

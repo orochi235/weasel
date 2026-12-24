@@ -19,8 +19,8 @@
 
 import type { FontStyle } from '../fontStyle';
 import { createOpenTypeParser } from './opentypeParser';
-import { outlineCssSource, registerOutlineFace, type OutlineFaceInfo } from './outlineRegistry';
-import { cssString } from '../cssFamily';
+import { listFontOutlines, outlineCssSource, registerOutlineFace, type OutlineFaceInfo } from './outlineRegistry';
+import { caselessFamily, cssString } from '../cssFamily';
 
 /**
  * The slice of the Local Font Access API this module uses. `queryLocalFonts`
@@ -67,6 +67,13 @@ const WEIGHT_WORDS: readonly (readonly [string, number])[] = [
   ['book', 400], ['regular', 400], ['normal', 400],
 ];
 
+/**
+ * A qualifier naming a width other than normal, which the registry's (family, weight, style) slots have no place for.
+ * The short forms count only as a whole word, since other words hold them ("Text", "Expert"). "Extra", "semi", and
+ * the other prefixes {@link PLAIN_WORDS} lists are gone from a qualifier by the time it is read.
+ */
+const WIDTH_WORDS = /cond|wide|narrow|compress|expanded|extended|^x{0,2}(?:cn|ext|exp|compr)$/;
+
 /** Lowercased, with a split weight name closed up: "Demi Bold" and
  *  "Semi-Bold" read as the single words the table above lists. */
 function joinWeightWords(style: string): string {
@@ -90,9 +97,6 @@ function weightOf(s: string): number | undefined {
 }
 
 const isSlanted = (s: string): boolean => s.includes('italic') || s.includes('oblique');
-
-/** A qualifier naming a width other than normal, which the registry's (family, weight, style) slots have no place for. */
-const STRETCHED = /condensed|narrow|compressed|expanded|extended|^(?:wide|cond)$/;
 
 /** A Japanese face's numbered weight, `W0` to `W9` (Hiragino Sans), as hundreds. */
 const NUMBERED_WEIGHT = /(?:^|[\s_-])w(\d)(?=$|[\s_-])/;
@@ -147,7 +151,7 @@ export interface LocalFontOutlinesOptions {
 export interface LocalFontOutlinesResult {
   /** Families that now have at least one outline face, in menu order. */
   families: readonly string[];
-  /** Total faces registered across those families. */
+  /** Total faces this call registered across those families, less any a subscriber replaced or dropped as it landed. */
   faces: number;
   /** Installed faces left unregistered because the app had registered that variant itself. */
   kept: number;
@@ -162,10 +166,10 @@ function spellingsOf(families: readonly string[] | undefined): (installed: strin
   if (!families) return (installed) => [installed];
   const wanted = new Map<string, Set<string>>();
   for (const family of families) {
-    const key = family.toLowerCase();
+    const key = caselessFamily(family);
     wanted.set(key, (wanted.get(key) ?? new Set()).add(family));
   }
-  return (installed) => wanted.get(installed.toLowerCase()) ?? [];
+  return (installed) => wanted.get(caselessFamily(installed)) ?? [];
 }
 
 /**
@@ -182,7 +186,7 @@ function chooseFaces(
   const chosen = new Map<string, { family: string; font: LocalFontData; qualifiers: number }>();
   for (const font of data) {
     const words = styleQualifiers(font.style);
-    if (words.some((word) => STRETCHED.test(word))) continue;
+    if (words.some((word) => WIDTH_WORDS.test(word))) continue;
     const { weight, style } = parseFontStyle(font.style);
     for (const family of spellings(font.family)) {
       const key = `${family}|${weight}|${style}`;
@@ -240,14 +244,15 @@ export async function registerLocalFontOutlines(
   }
 
   const data = await query.call(globalThis);
-  const families = new Set<string>();
+  const wanted = new Set<string>();
+  const made: (() => boolean)[] = [];
   const releases: (() => void)[] = [];
   let kept = 0;
-  let faces = 0;
   for (const { family, font } of chooseFaces(data, opts.families)) {
     const variant = parseFontStyle(font.style);
-    const existing = outlineCssSource(family, variant.weight, variant.style)?.registration;
-    families.add(family);
+    const current = () => outlineCssSource(family, variant.weight, variant.style)?.registration;
+    const existing = current();
+    wanted.add(family);
     const held = existing && holds.get(existing);
     if (existing && !held && !opts.replace) {
       kept++;
@@ -265,15 +270,18 @@ export async function registerLocalFontOutlines(
       // the collection file a second time.
       cssSrc: font.postscriptName ? `local(${cssString(font.postscriptName)})` : undefined,
     });
-    faces++;
+    made.push(() => current() === registration);
     // Requests holding the face this replaced still want one here, so their hold passes to the new registration.
     const hold = held ?? { count: 0, release };
     hold.release = release;
     holds.set(registration, hold);
     releases.push(retain(hold));
   }
+  // Read once every face has landed: registering one tells subscribers, who may drop it or register their own over it.
+  const outlined = new Set(listFontOutlines().map((face) => face.family));
+  const families = [...wanted].filter((family) => outlined.has(family)).sort((a, b) => a.localeCompare(b));
   return {
-    result: { families: [...families].sort((a, b) => a.localeCompare(b)), faces, kept },
+    result: { families, faces: made.filter((isCurrent) => isCurrent()).length, kept },
     release: () => { for (const release of releases.splice(0)) release(); },
   };
 }

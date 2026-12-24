@@ -10,6 +10,7 @@ import * as opentype from 'opentype.js';
 import { loadFontOutlines, outlineFace, registerFontOutlines, _resetFontOutlinesForTests } from './outlineRegistry';
 import { createOpenTypeParser, openTypeModuleOf, openTypeParser } from './opentypeParser';
 import { synthesizeCollection } from './fontFiles.fixture';
+import { writeFont } from './writtenFont.fixture';
 import type { OutlineFace } from './OutlineFace';
 
 const INTER_TTF = resolve(import.meta.dirname, '../../../../assets/fonts/inter/inter.ttf');
@@ -60,6 +61,18 @@ describe('a font registered already parsed', () => {
     const [a, b] = [fromParsed.embedding!(), fromBytes.embedding!()];
     expect({ ...a, glyphIndexOf: null, advanceOfGlyph: null }).toEqual({ ...b, glyphIndexOf: null, advanceOfGlyph: null });
   });
+});
+
+it('registers a parsed font whose .notdef cannot be drawn, and draws its other glyphs', async () => {
+  const bytes = writeFont({
+    family: 'Probe', unitsPerEm: 1000,
+    glyphs: [{ unicodes: [65], advance: 500, contours: [{ start: [0, 0], segments: [{ kind: 'L', to: [100, 0] }, { kind: 'L', to: [0, 100] }] }] }],
+  });
+  const parsed = parse(bytes);
+  // opentype.js reads a CFF charstring when the glyph's path is first asked for.
+  Object.assign(parsed.glyphs.get(0), { path: () => { throw new Error('damaged charstring'); } });
+  const face = await createOpenTypeParser(undefined, parsed)(bytes);
+  expect(face.glyphD(65)).toBeTruthy();
 });
 
 describe('a parsed font handed bytes that are not its own', () => {

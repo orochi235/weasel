@@ -50,7 +50,8 @@ export interface OutlineFace {
    *  Optional: a custom parser that has no sfnt behind it omits it. The
    *  built-in one embeds a WOFF file as the sfnt it wraps, and a named instance
    *  of a variable font as a static font cut to it; an instance with `CFF2`
-   *  outlines has none. Cutting a large font takes tens of milliseconds and is
+   *  outlines has none. The instance at the font's default coordinates is the
+   *  font as stored, embedded whole under its own PostScript name. Cutting a large font takes tens of milliseconds and is
    *  done again at each call. */
   embedding?(): FaceEmbedding;
 }
