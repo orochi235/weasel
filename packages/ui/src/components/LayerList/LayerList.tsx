@@ -7,7 +7,7 @@ import { Tree } from '../Tree';
 import s from './LayerList.module.css';
 import type { LayerListItem, LayerListProps, LayerMove } from './layerListProps';
 import { layerNodes } from './layerNodes';
-import { branchIds, collectCollapsed, crossesWall, findLayer, moveOf, underLock } from './layerTree';
+import { ancestorIds, branchIds, collectCollapsed, crossesWall, findLayer, moveOf, underLock } from './layerTree';
 import { canRename } from './RowParts';
 export type { LayerListItem, LayerListProps, LayerMove };
 export { moveLayers } from './layerTree';
@@ -59,9 +59,12 @@ function HeldLayerList(props: LayerListProps) {
   };
   const access = useControlAccess();
   const held = access.state !== 'enabled';
-  // A field that unmounts because its row stopped being renamable never blurs, so its rename closes here.
+  // A field that unmounts because its row stopped being renamable, or was folded away, never blurs, so its rename
+  // closes here.
   const open = renaming === null ? undefined : findLayer(items, renaming);
-  if (renaming !== null && (held || !open || !canRename(props, open, underLock(items, open.id)))) setRenaming(null);
+  const shut =
+    !open || !canRename(props, open, underLock(items, open.id)) || ancestorIds(items, open.id).some((id) => collapsed.has(id));
+  if (renaming !== null && (held || shut)) setRenaming(null);
   const onRowKeyDown = (id: string, e: KeyboardEvent<HTMLElement>) => {
     const item = findLayer(items, id);
     if (e.key !== 'F2' || held || !item || !canRename(props, item, underLock(items, id))) return;

@@ -88,6 +88,16 @@ export function findLayer(items: Items, id: string): LayerListItem | undefined {
   return undefined;
 }
 
+/** The layers holding `id`'s, outermost first; empty at the top level or when `id` is not in `items`. */
+export function ancestorIds(items: Items, id: string, path: readonly string[] = []): string[] {
+  for (const it of items) {
+    if (it.id === id) return [...path];
+    const hit = it.children && ancestorIds(it.children, id, [...path, it.id]);
+    if (hit && hit.length > 0) return hit;
+  }
+  return [];
+}
+
 /** Whether `id`'s layer is locked or sits inside one that is. */
 export function underLock(items: Items, id: string): boolean {
   for (const it of items) {

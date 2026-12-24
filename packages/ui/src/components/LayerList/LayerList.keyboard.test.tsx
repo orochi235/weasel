@@ -232,4 +232,21 @@ describe('LayerList rename', () => {
       unmount();
     }
   });
+
+  it('closes a rename whose row is folded away under any layer around it', () => {
+    const items: LayerListItem[] = [
+      { id: 'g', label: 'Group', children: [{ id: 'h', label: 'Inner', children: [{ id: 'a', label: 'Alpha' }] }] },
+    ];
+    for (const fold of [['h'], ['g']]) {
+      const onRename = vi.fn();
+      const { rerender, unmount } = list({ items, onRename, collapsedIds: [] });
+      fireEvent.doubleClick(screen.getByText('Alpha'));
+      fireEvent.change(screen.getByLabelText('Rename Alpha'), { target: { value: 'Draft' } });
+      rerender(<LayerList items={items} onRename={onRename} collapsedIds={fold} />);
+      rerender(<LayerList items={items} onRename={onRename} collapsedIds={[]} />);
+      expect(screen.queryByLabelText('Rename Alpha'), fold.join()).toBeNull();
+      expect(onRename).not.toHaveBeenCalled();
+      unmount();
+    }
+  });
 });
