@@ -76,6 +76,10 @@ export interface OwnedRecordCache extends RecordCache {
    *  the other writer set, `undefined` for a delete. */
   onOverruled(listener: (changes: [string, unknown][]) => void): () => void;
   stopWriting(): void;
+  /** A closed cache of its own, holding what this one holds now: a write to either never reaches the other, nor, from
+   *  the copy, storage. Its `read` and `whenRead` answer as this one's would had it closed now: a copy of records never
+   *  read stays unread. */
+  detached(): OwnedRecordCache;
 }
 
 /** Options for `openRecords`, and the part of `createRecordCache`'s the two share. */
@@ -106,7 +110,6 @@ export interface CreateRecordCacheOptions extends RecordCacheOptions {
 export function createRecordCache(options: CreateRecordCacheOptions): OwnedRecordCache {
   return buildCache(options, false).cache;
 }
-
 
 /** `startUnread` leaves the cache waiting on a first read, which
  *  `cache.read()` makes, or `readNow` where storage lists without waiting. */
@@ -228,8 +231,15 @@ function buildCache(
       queue.discard();
       detach();
     },
+    detached: () => detachedCopy(options, held.entries(), firstRead.unread()),
   };
   return { cache, readNow: firstRead.readNow };
+}
+
+function detachedCopy(options: CreateRecordCacheOptions, initial: [string, unknown][], unread: boolean): OwnedRecordCache {
+  const { cache } = buildCache({ ...options, initial, writable: false }, unread);
+  void cache.close();
+  return cache;
 }
 
 /** Runs `shut` once, however often `close` is called. `began` turns true before `shut` calls any adapter code, which may

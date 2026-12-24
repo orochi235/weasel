@@ -1,4 +1,4 @@
-import { createRecordCache, type OwnedRecordCache, type StorageAdapter, type SyncStorageAdapter } from '@weasel-js/storage';
+import type { OwnedRecordCache, StorageAdapter, SyncStorageAdapter } from '@weasel-js/storage';
 import { useCallback, useSyncExternalStore } from 'react';
 import { prefLeaves, type PrefGroup } from '@weasel-js/prefs-schema';
 import { openPrefsCacheSync, type PrefsOptions } from './open';
@@ -37,14 +37,13 @@ function heldOf(at: Shared, schema: PrefGroup): Held {
 
 /** `cache` for one store among several: closing it sends queued writes and leaves the cache open for the others,
  *  and the store then reads and writes a copy of its own, which reaches neither storage nor the others. */
-const lent = (cache: OwnedRecordCache, storage: StorageAdapter): OwnedRecordCache => {
+const lent = (cache: OwnedRecordCache): OwnedRecordCache => {
   let at = cache;
   const close = (): Promise<boolean> => {
     // Closed already: the copy holds this store's own writes since, which a second copy would lose.
     if (at !== cache) return at.close();
     const sent = cache.flush();
-    at = createRecordCache({ storage, prefix: cache.prefix, initial: cache.entries(), writable: false });
-    void at.close();
+    at = cache.detached();
     return sent;
   };
   return new Proxy(cache, {
@@ -87,7 +86,7 @@ function acquire<S extends PrefGroup>(schema: S, options: UsePrefsStoreOptions):
     at.open ??= openPrefsCacheSync(options, () => retireUnheld(storage, prefix, at));
     entry.store = createPrefsStore(
       schema,
-      lent(at.open.cache, storage),
+      lent(at.open.cache),
       options.validators,
       undefined,
       options.migrations?.length ?? 0,

@@ -1,5 +1,5 @@
 import { createChangeBatch, createKeyedEmitter, deepEqual, getOwn } from '@weasel-js/registry';
-import { createMemoryAdapter, createRecordCache, type OwnedRecordCache } from '@weasel-js/storage';
+import type { OwnedRecordCache } from '@weasel-js/storage';
 import type { PrefBlend } from './blend';
 import { checkPrefConditions } from './conditionCheck';
 import { autoRecord, isAutoRecord, isEmptyRecord, recordValue } from './stamp';
@@ -95,10 +95,12 @@ export interface PrefsStore<S extends PrefGroup> {
    *  warns. */
   readonly closed: boolean;
   /** Try again now to read storage that could not be read at open, ahead of
-   *  the store's own retries. Resolves whether storage has been read. */
+   *  the store's own retries. Resolves whether storage has been read, false
+   *  for good for a store closed before it was. */
   read(): Promise<boolean>;
   /** Resolves once storage has been read: at once for a store that opened
-   *  with its values, and when a later read lands for one that could not. */
+   *  with its values, and when a later read lands for one that could not.
+   *  Never resolves for a store closed before that. */
   whenRead(): Promise<void>;
   /** Resolves true when every queued write reached storage. */
   flush(): Promise<boolean>;
@@ -292,13 +294,7 @@ export function createPrefsStore<S extends PrefGroup>(
 }
 
 function detachedCache(persistent: OwnedRecordCache, invalidate: () => void): OwnedRecordCache {
-  const cache = createRecordCache({
-    storage: createMemoryAdapter(),
-    prefix: persistent.prefix,
-    initial: persistent.entries(),
-    writable: false,
-  });
-  void cache.close();
+  const cache = persistent.detached();
   // A closed cache still holds local writes. Keep those reads fresh without sharing them.
   cache.subscribe(invalidate);
   invalidate();

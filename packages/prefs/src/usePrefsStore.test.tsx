@@ -306,6 +306,35 @@ describe('usePrefsStore', () => {
     expect(seen.live).toBe(0);
   });
 
+  it('answers for storage, not for its own copy, once a component closes the store', async () => {
+    const settled = async (promise: Promise<void>) => {
+      let done = false;
+      void promise.then(() => (done = true));
+      await settle();
+      return done;
+    };
+    const { storage } = counted(new Map([['p.density', 20]]));
+    const read = renderHook(() => usePrefsStore(SCHEMA, { storage, prefix: 'p.' }));
+    await read.result.current.close();
+    expect(await read.result.current.read()).toBe(true);
+    expect(await settled(read.result.current.whenRead())).toBe(true);
+    read.unmount();
+    await settle();
+
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { listSync } = storage;
+    storage.listSync = () => { throw new Error('offline'); };
+    const unread = renderHook(() => usePrefsStore(SCHEMA, { storage, prefix: 'p.' }));
+    const store = unread.result.current;
+    void store.close();
+    storage.listSync = listSync;
+    expect(await store.read()).toBe(false);
+    expect(await settled(store.whenRead())).toBe(false);
+    unread.unmount();
+    await settle();
+    warn.mockRestore();
+  });
+
   it('resolves close as flush does, with whether every queued write landed', async () => {
     const { storage } = counted();
     const { result, unmount } = renderHook(() => usePrefsStore(SCHEMA, { storage, prefix: 'p.' }));

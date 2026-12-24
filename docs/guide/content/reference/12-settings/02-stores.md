@@ -110,7 +110,7 @@ const now = openPrefsSync(schema, { storage: localStorageAdapter, prefix: 'myapp
 | `subscribe(listener)` | Hears `PrefChange[]`: `{ path, value, origin }`, `origin` being `'local'` for this store's writes and `'remote'` for another writer's. Returns the unsubscribe. |
 | `writable` | False while the store cannot persist: storage not yet read, written by a newer schema, or the store closed. |
 | `closed` | True once `close` was called. |
-| `read()`, `whenRead()`, `flush()` | The record cache's: try a failed read again now; resolve once storage has been read; send queued writes, resolving true when all landed. |
+| `read()`, `whenRead()`, `flush()` | The record cache's: try a failed read again now; resolve once storage has been read; send queued writes, resolving true when all landed. For a store closed before storage was read, `read()` resolves false and `whenRead()` never does. |
 | `close()` | Sends the writes queued, stops hearing other writers, and resolves as `flush` does. A second call returns the same promise. |
 
 The rules:
