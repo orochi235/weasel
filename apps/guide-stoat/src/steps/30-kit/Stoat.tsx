@@ -37,7 +37,7 @@ import { useStoatPrefs } from './prefs';
 import { stoatPreset } from './preset';
 import { useRulers } from './rulers';
 import { listedOf } from './SelectionList';
-import { DOCKS } from './shell';
+import { DOCKS, OVERVIEW } from './shell';
 import { StencilPalette } from './StencilPalette';
 import { EditBar, FileBar, HistoryBar, ViewBar, toolbar } from './toolbars';
 import { STOAT_TOOLS } from './tools';
@@ -45,8 +45,6 @@ import './Stoat.css';
 
 /** The canvas's size in CSS pixels. */
 export const CANVAS = { width: 560, height: 320 };
-/** The overview's size in CSS pixels: a second canvas on the same scene, showing every page. */
-const OVERVIEW = { width: 240, height: 130 };
 /** How far past the pages the view may pan, in world units. */
 const PAN_MARGIN = 200;
 /** Where the grid is drawn in a document with no pages: one page's rect at the world origin. */
