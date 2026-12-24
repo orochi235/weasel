@@ -32,18 +32,46 @@ export interface PrefKindDef<L = PrefCustom> {
 
 const KINDS = createReflectable<PrefKindDef<never>>({ name: 'pref kinds' });
 
+interface LiveKind {
+  def: PrefKindDef<PrefLeaf>;
+  /** The kind's `needs`, listed once. */
+  needs: readonly PrefKindNeed[];
+}
+
+/** One field a kind's leaf needs, and what tells it is there. */
+export type PrefKindNeed = readonly [field: string, holds: (held: unknown) => boolean];
+
+// What KINDS holds for each kind now, in a plain map: every read of a pref looks here.
+const LIVE = new Map<string, LiveKind>();
+
+function relist(kind: string): void {
+  const def = KINDS.get(kind) as PrefKindDef<PrefLeaf> | undefined;
+  if (def === undefined) LIVE.delete(kind);
+  else LIVE.set(kind, { def, needs: Object.entries(def.needs ?? {}) });
+}
+
 /**
  * Adds a kind of leaf, or replaces one added before. Returns a function that removes it again, restoring what it
  * replaced. A plain kind (`number`, `enum`, `list`) cannot be replaced: its meaning is this package's.
  */
 export function registerPrefKind<K extends string>(kind: K, def: PrefKindDef<PrefLeafOfKind<K>>): () => void {
   if (Object.hasOwn(PREF_CORE_KINDS, kind)) throw new Error(`[prefs] "${kind}" is a plain kind, which cannot be replaced`);
-  return KINDS.push(kind, def as PrefKindDef<never>);
+  const release = KINDS.push(kind, def as PrefKindDef<never>);
+  relist(kind);
+  return () => {
+    release();
+    relist(kind);
+  };
 }
 
 /** What was registered for `kind`; `undefined` for a plain kind and for one nothing registered. */
 export function prefKindOf(kind: string): PrefKindDef<PrefLeaf> | undefined {
-  return KINDS.get(kind) as PrefKindDef<PrefLeaf> | undefined;
+  return LIVE.get(kind)?.def;
+}
+
+/** What a registered kind's leaf cannot do without; `undefined` for a kind nothing registered. */
+export function prefKindNeeds(kind: string): readonly PrefKindNeed[] | undefined {
+  return LIVE.get(kind)?.needs;
 }
 
 /** Whether `leaf` is of a plain kind or a registered one, rather than one only an app's own renderer knows. */

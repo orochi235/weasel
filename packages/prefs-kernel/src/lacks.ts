@@ -3,7 +3,7 @@
 // schema declared as data skips them; what walks a leaf's fields asks here.
 
 import { getOwn } from '@weasel-js/registry';
-import { prefKindOf } from './kinds';
+import { prefKindNeeds, type PrefKindNeed } from './kinds';
 import type { PrefBase, PrefCoreKind, PrefCoreLeaf, PrefLeaf, PrefObject } from './schema';
 import type { PrefUnion } from './union';
 
@@ -35,15 +35,9 @@ const NEEDS: { [K in PrefCoreKind]: { [F in Needed<LeafOf<K>>]: Holds } } = {
   separator: {},
 };
 
-const CHECKS = new Map<string, [field: string, holds: Holds][]>(
+const CHECKS = new Map<string, readonly PrefKindNeed[]>(
   Object.entries(NEEDS).map(([kind, needs]) => [kind, Object.entries(needs as Record<string, Holds>)]),
 );
-
-/** The {@link CHECKS} of a registered kind. */
-const registeredChecks = (kind: string): [field: string, holds: Holds][] | undefined => {
-  const needs = prefKindOf(kind)?.needs;
-  return needs && Object.entries(needs);
-};
 
 /**
  * The field a leaf of a built-in kind cannot do without and lacks, as one declared as data can: an enum's `options`,
@@ -52,7 +46,7 @@ const registeredChecks = (kind: string): [field: string, holds: Holds][] | undef
  * draws as a placeholder naming the field.
  */
 export function prefLeafLacks(leaf: PrefLeaf): string | undefined {
-  return (CHECKS.get(leaf.kind) ?? registeredChecks(leaf.kind))?.find(([field, holds]) => !holds(getOwn(leaf as unknown as Record<string, unknown>, field)))?.[0];
+  return (CHECKS.get(leaf.kind) ?? prefKindNeeds(leaf.kind))?.find(([field, holds]) => !holds(getOwn(leaf as unknown as Record<string, unknown>, field)))?.[0];
 }
 
 const NONE = Object.freeze({});
