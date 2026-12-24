@@ -162,6 +162,22 @@ describe('SymmetryLabDemo', () => {
     expect(node(GROUP_ID).pose.y).toBeCloseTo(dragged.y, 3);
   });
 
+  it("keeps a group's fractional spacings and row angle when Count changes in the panel", async () => {
+    await mount();
+    act(() => { fireEvent.click(screen.getByRole('button', { name: /Kind$/ })); });
+    act(() => { fireEvent.click(screen.getByRole('option', { name: 'Wallpaper' })); });
+    const scene = window.__weaselTest!.getScene()!;
+    const group = scene.get(GROUP_ID as never)!;
+    const fine = { spacing: 120.3, rowSpacing: 119.7, rowAngle: (90.3 * Math.PI) / 180 };
+    const symmetry = (group.data as { symmetry: object }).symmetry;
+    act(() => { scene.update(GROUP_ID as never, { data: { ...(group.data as object), symmetry: { ...symmetry, ...fine } } }); });
+    const count = screen.getByRole('spinbutton', { name: /Count/ });
+    const next = Number((count as HTMLInputElement).value) + 1;
+    fireEvent.change(count, { target: { value: String(next) } });
+    fireEvent.blur(count);
+    expect(node(GROUP_ID).data.symmetry).toMatchObject({ ...fine, count: next });
+  });
+
   it('picks a wallpaper group, its preset fields with it, in one Undo', async () => {
     await mount();
     act(() => { fireEvent.click(screen.getByRole('button', { name: /Kind$/ })); });

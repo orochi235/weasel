@@ -7,8 +7,8 @@ import {
   useTrialConfigChange, useTrialScene,
 } from '@weasel-js/labkit';
 import {
-  createSymmetry, symmetryGroupSpec, symmetryRegistry, WALLPAPER_GROUPS, wallpaperSpec, type SymmetryKind,
-  type SymmetrySpec, type WallpaperCell, type WallpaperGroup,
+  createSymmetry, symmetryGroupSpec, symmetryRegistry, WALLPAPER_GROUPS, wallpaperSpec, type SymmetryChange, type SymmetryKind,
+  type SymmetryReading, type SymmetrySpec, type WallpaperCell, type WallpaperGroup,
 } from '@weasel-js/symmetry';
 import { DEG_TO_RAD } from '@weasel-js/geom';
 import { useLayoutEffect, useMemo, useRef } from 'react';
@@ -112,13 +112,30 @@ function fieldsOf(spec: SymmetrySpec, center: { x: number; y: number }) {
   };
 }
 
-/** The spec the panel's fields say, its extent centered on the group. */
-function specOf(c: Config): Partial<SymmetrySpec> {
-  return {
-    kind: c.kind, angle: c.angle * DEG_TO_RAD, count: c.count, spacing: c.spacing, glide: c.glide, glideRows: c.glideRows, cell: c.cell,
-    cellAngle: c.cellAngle * DEG_TO_RAD, rowAngle: c.rowAngle * DEG_TO_RAD, rowSpacing: c.rowSpacing,
-    extent: { x: -c.extentWidth / 2, y: -c.extentHeight / 2, width: c.extentWidth, height: c.extentHeight },
-  };
+/** Panel fields that are spec fields of the same name, the angles in degrees. */
+const PLAIN = ['kind', 'count', 'spacing', 'glide', 'glideRows', 'cell', 'rowSpacing'] as const;
+const ANGLES = ['angle', 'cellAngle', 'rowAngle'] as const;
+
+/**
+ * What an edit of the panel from `prev` to `c` changes on group `g`: only the fields that edit changed, so a
+ * value the panel shows approximately is never written back over the group's own. A changed extent side is
+ * centered on the group; the other side stays as the group has it.
+ */
+function editOf(c: Config, prev: Config, g: SymmetryReading): SymmetryChange {
+  const spec: Partial<Record<keyof SymmetrySpec, unknown>> = {};
+  for (const k of PLAIN) if (c[k] !== prev[k]) spec[k] = c[k];
+  for (const k of ANGLES) if (c[k] !== prev[k]) spec[k] = c[k] * DEG_TO_RAD;
+  const width = c.extentWidth !== prev.extentWidth, height = c.extentHeight !== prev.extentHeight;
+  if (width || height) {
+    const e = g.spec.extent;
+    spec.extent = {
+      ...(width ? { x: -c.extentWidth / 2, width: c.extentWidth } : { x: e.x, width: e.width }),
+      ...(height ? { y: -c.extentHeight / 2, height: c.extentHeight } : { y: e.y, height: e.height }),
+    };
+  }
+  const moved = c.centerX !== prev.centerX || c.centerY !== prev.centerY;
+  const center = { x: c.centerX !== prev.centerX ? c.centerX : g.center.x, y: c.centerY !== prev.centerY ? c.centerY : g.center.y };
+  return { spec: spec as Partial<SymmetrySpec>, ...(moved ? { center } : {}) };
 }
 
 const ROUNDED = new Set(['angle', 'centerX', 'centerY']);
@@ -147,15 +164,12 @@ function SymmetryTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
   useTrialConfigChange<Config>((c, prev) => {
     const g = sym.read(group);
     if (!g) return;
+    const edit = editOf(c, prev, g);
     const picked = c.kind === 'wallpaper' && (prev.kind !== 'wallpaper' || prev.pattern !== c.pattern);
-    const preset = picked ? wallpaperSpec(c.pattern, c.spacing) : {};
-    const have = fieldsOf(g.spec, g.center);
-    const same = (Object.keys(have) as (keyof Fields)[]).every((k) => near(c[k], have[k]));
-    if (same && !picked) return;
-    // The panel shows the center and angle rounded: write them only when edited there, or the group snaps to them.
-    const angle = c.angle === prev.angle ? { angle: g.spec.angle } : {};
-    const center = { x: c.centerX === prev.centerX ? g.center.x : c.centerX, y: c.centerY === prev.centerY ? g.center.y : c.centerY };
-    sym.update(group, { spec: { ...specOf(c), ...angle, ...preset }, center });
+    const spacing = c.spacing !== prev.spacing ? c.spacing : g.spec.spacing;
+    const preset = picked ? wallpaperSpec(c.pattern, spacing) : {};
+    if (Object.keys(edit.spec!).length === 0 && !edit.center && !picked) return;
+    sym.update(group, { ...edit, spec: { ...edit.spec, ...preset } });
   });
 
   // A canvas edit, and its undo, reach the panel through `showConfig`, which records nothing: the scene's entry
