@@ -5,6 +5,7 @@
 import { RIGID_POSE_COMPOSITION, localizeWorldPoses, type Op, type PoseComposition, type RectPose } from '@weasel-js/core';
 import type { BodySpec, MeasureRowText, Row } from './body';
 import { buildBody } from './buildBody';
+import { growToFit } from './bodyFit';
 import { filledMeasure } from './rowMeasure';
 import { bodyLayoutOf } from './bodyRelayout';
 import { asideFillOf, headerFillOf, rowTextColor } from './dataColors';
@@ -17,7 +18,7 @@ import type { Outline } from './outline';
 import type { Rect } from '@weasel-js/geom';
 import * as coreOps from '@weasel-js/core/ops';
 
-/** One shape a palette offers. `size` is what a click places; `rows` default
+/** One shape a palette offers. `size` is what a click places, grown to fit its rows; `rows` default
  *  to one empty label, so the body has a text node to type into. `icon` is its
  *  tool's glyph in a palette. */
 export interface DiagramStencil {
@@ -52,11 +53,27 @@ export function stencilIdOf(kind: string): string | null {
 
 const DEFAULT_ROWS: readonly Row[] = [{ kind: 'label', text: '' }];
 
-/** A zero-size box — a click rather than a drag — becomes the stencil's own
- *  size centered on where it landed. */
-function placedBounds(stencil: DiagramStencil, b: Rect): Rect {
+/** The body `stencil` is built as: its spec, the measure its rows are sized by, and the size a click places it at,
+ *  its own grown to fit its rows. `font` is the face its rows fall back on; default 12px sans-serif. */
+export function stencilBody(
+  stencil: DiagramStencil,
+  opts: { font?: { fontFamily: string; fontSize: number }; measure?: MeasureRowText } = {},
+): { spec: BodySpec; measure: MeasureRowText; size: { width: number; height: number } } {
+  const spec: BodySpec = {
+    outline: stencil.outline, rows: stencil.rows ?? DEFAULT_ROWS,
+    ...(stencil.padding !== undefined ? { padding: stencil.padding } : {}),
+    ...(stencil.gap !== undefined ? { gap: stencil.gap } : {}),
+    ...(stencil.verticalAlign !== undefined ? { verticalAlign: stencil.verticalAlign } : {}),
+  };
+  // Measured in the face each row is stored in, as a relayout of the body measures it.
+  const measure = filledMeasure(opts.font ?? DEFAULT_FONT, opts.measure);
+  const { width, height } = growToFit({ x: 0, y: 0, ...stencil.size }, spec, measure);
+  return { spec, measure, size: { width, height } };
+}
+
+/** A zero-size box — a click rather than a drag — becomes `size` centered on where it landed. */
+function placedBounds({ width, height }: { width: number; height: number }, b: Rect): Rect {
   if (b.width > 0 && b.height > 0) return b;
-  const { width, height } = stencil.size;
   return { x: b.x + b.width / 2 - width / 2, y: b.y + b.height / 2 - height / 2, width, height };
 }
 
@@ -81,18 +98,11 @@ export function stencilInsertOps<TLayer extends string>(
 ): { id: string; ops: Op[] } {
   const id = opts.newId();
   const style = { ...(opts.style ?? DEFAULT_NODE_STYLE), ...stencil.style };
-  const at = placedBounds(stencil, bounds);
-  const spec: BodySpec = {
-    outline: stencil.outline, rows: stencil.rows ?? DEFAULT_ROWS,
-    ...(stencil.padding !== undefined ? { padding: stencil.padding } : {}),
-    ...(stencil.gap !== undefined ? { gap: stencil.gap } : {}),
-    ...(stencil.verticalAlign !== undefined ? { verticalAlign: stencil.verticalAlign } : {}),
-  };
+  const { spec, measure, size } = stencilBody(stencil, opts);
+  const at = placedBounds(size, bounds);
   const font = opts.font ?? DEFAULT_FONT;
   const themeFontSize = opts.themeFontSize ?? (opts.font === undefined ? DEFAULT_FONT.fontSize : undefined);
   const sized = themeFontSize !== undefined ? { themeFontSize } : {};
-  // Measured in the face each row is stored in, as a relayout of the body measures it.
-  const measure = filledMeasure(font, opts.measure);
   const built = buildBody<DiagramSceneData, TLayer, RectPose>(
     spec,
     at,
