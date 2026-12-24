@@ -12,7 +12,8 @@ vi.mock('@weasel-js/font', async (original) => ({
 }));
 
 const tokens = resolveTheme(weaselTheme);
-const style = { get: () => ({ tokens, color: () => undefined }) };
+const color = (): undefined => undefined;
+const style = { get: () => ({ tokens, color }) };
 const VIEW = { x: 0, y: 0, scale: { x: 1, y: 1 } };
 const DIMS = { width: 400, height: 300, dpr: 1 };
 
@@ -24,25 +25,21 @@ describe('the HUD layer and a face landing', () => {
     const drawWin = vi.spyOn(win, 'draw');
     const drawButton = vi.spyOn(button, 'draw');
     const draw = createLayerDraw(hud, 'sans-serif', style);
-    // The first frame's measuring may itself install what text is measured with; settle it before counting.
     draw(null, VIEW, DIMS);
     draw(null, VIEW, DIMS);
-    const win0 = drawWin.mock.calls.length, button0 = drawButton.mock.calls.length;
-    draw(null, VIEW, DIMS);
-    expect(drawWin).toHaveBeenCalledTimes(win0);
-    expect(drawButton).toHaveBeenCalledTimes(button0);
+    expect(drawWin).toHaveBeenCalledTimes(1);
+    expect(drawButton).toHaveBeenCalledTimes(1);
     gen.faces++;
     draw(null, VIEW, DIMS);
-    expect(drawWin).toHaveBeenCalledTimes(win0 + 1);
-    expect(drawButton).toHaveBeenCalledTimes(button0 + 1);
+    expect(drawWin).toHaveBeenCalledTimes(2);
+    expect(drawButton).toHaveBeenCalledTimes(2);
   });
 
   it('moves the layer\'s deps once a face lands', () => {
     const hud = createHud();
     hud.window({ id: 'w', x: 10, y: 10, width: 90, height: 80, title: 'A title' });
     const deps = createLayerDeps(hud);
-    const ctx = { dims: DIMS, defaultFont: 'sans-serif', tokens, color: () => undefined };
-    deps(ctx);
+    const ctx = { dims: DIMS, defaultFont: 'sans-serif', tokens, color };
     const first = deps(ctx);
     expect(deps(ctx)).toBe(first);
     gen.faces++;
