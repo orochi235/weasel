@@ -116,6 +116,28 @@
    "at": "2026-12-22T16:49:45.919Z",
    "matcher": "claude-opus-5-6",
    "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.465147,
+   "minutes": 2.456783333333333,
+   "at": "2026-12-23T04:26:01.917Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.5244324,
+   "minutes": 2.9861,
+   "at": "2026-12-23T04:29:12.627Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -457,7 +479,8 @@
    "fix": [
     "packages/renderer/src/draw/groupEffects.ts",
     "packages/renderer/src/draw/idComposite.ts",
-    "packages/renderer/src/draw/idFrame.ts"
+    "packages/renderer/src/draw/idFrame.ts",
+    "packages/renderer/src/gpu/webgpu/wgsl/idComposite.ts"
    ],
    "size": "design",
    "cause": "pick threshold applied before effect and group alpha mapping",
@@ -467,14 +490,16 @@
     3,
     4,
     5,
-    9
+    9,
+    11
    ],
    "sources": {
     "codex": [
      3,
      4,
      5,
-     9
+     9,
+     11
     ]
    }
   },
@@ -690,12 +715,14 @@
    "firstOccasion": 7,
    "sightings": [
     7,
-    8
+    8,
+    11
    ],
    "sources": {
     "codex": [
      7,
-     8
+     8,
+     11
     ]
    }
   },
@@ -791,11 +818,101 @@
    "confidence": "sure",
    "firstOccasion": 9,
    "sightings": [
-    9
+    9,
+    10
    ],
    "sources": {
     "codex": [
-     9
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Source-in tests the accumulated group's alpha against the last child's ID, so the pick result can be wrong for a source-in group",
+   "where": "packages/renderer/src/draw/idComposite.ts:134 (ID_COMPOSITE_FRAG)",
+   "severity": "medium",
+   "scenario": "Composite a source-in group over a destination at alpha 0.6. Within the group, draw an opaque rectangle with ID 1, then a coincident rectangle with ID 2 at alpha 0.6. At minAlpha 0.5, ID 2 wins inside the group before source-in runs. The composite keeps ID 2 based on the group's accumulated alpha of 1 multiplied by 0.6. The operator leaves only 0.36 of the top fragment's alpha, so it should fall below the cutoff and leave ID 1, whose opaque fragment reaches 0.6 under the operator.",
+   "fix": [
+    "packages/renderer/src/draw/idFrame.ts",
+    "packages/renderer/src/draw/groupEffects.ts",
+    "packages/renderer/src/gpu/webgpu/wgsl/idComposite.ts"
+   ],
+   "size": "design",
+   "cause": "the child ID is selected before the destination-dependent alpha factor is known",
+   "confidence": "likely",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A group's transform shifts the documented world coordinates that custom shaders receive",
+   "where": "packages/renderer/src/draw/customShader.ts:234 (drawShader)",
+   "severity": "medium",
+   "scenario": "Use the default vertex stage for a world-aligned grid shader that reads v_world, render with an identity view, and put its screen-space quad in a group translated 20 pixels. The quad stays at its specified screen bounds, but the grid samples world x minus 20 because both u_view and the inverse used for v_world come from the accumulated group transform. The documented world-to-screen view and world coordinate should stay the same at a fixed screen point, as they do for world-space gradients.",
+   "size": "line",
+   "cause": "group model transform is used as the world-space view",
+   "confidence": "likely",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A scalar write followed by a whole-array write leaves array elements live when a later command omits the uniform, so it inherits stale values",
+   "where": "packages/renderer/src/draw/customShader.ts:203 (setUniforms)",
+   "severity": "medium",
+   "scenario": "Draw a shader with active `uniform float weights[3]` and `{ weights: 0.5 }`, then with `{ weights: [0.2, 0.4, 0.6] }`, then with an empty uniform map. The first scalar write uses the bare name's slot-zero location. It records a scalar reset forever, so the third draw leaves slots 1 and 2 at 0.4 and 0.6 even though omitted uniforms are documented to read as zero.",
+   "fix": [
+    "packages/renderer/src/shaders/registerProgram.ts"
+   ],
+   "size": "function",
+   "cause": "the reset records the first caller value's shape instead of the span written",
+   "confidence": "sure",
+   "recurs": "D26",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Pixel flattening can exceed its requested device-pixel tolerance on rounded buffers",
+   "where": "packages/renderer/src/draw/flattenTolerance.ts:32 (inCssPixels)",
+   "severity": "low",
+   "scenario": "Render a 102-CSS-pixel-wide canvas at DPR 1.25 with a 128-pixel backing width and set `flattenTolerance: { px: 0.625 }`. At identity scale the conversion and octave snap allow a 0.5-unit deviation, which is about 0.627 backing pixels horizontally. The option promises an upper bound in device pixels.",
+   "fix": [
+    "packages/renderer/src/WeaselRenderer.ts"
+   ],
+   "size": "function",
+   "cause": "nominal DPR substitutes for the rounded buffer's two actual scales",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
     ]
    }
   }
@@ -889,9 +1006,18 @@
    "from": "4d453f9f6132df84086ccab4ae22090eb66d025f",
    "to": "4d453f9f6132df84086ccab4ae22090eb66d025f",
    "changed": false
+  },
+  {
+   "id": "D13",
+   "run": null,
+   "verdict": "filed",
+   "after": 11,
+   "from": "d9f8bc3c5ad613d9f7cde5b19d691551adca837f",
+   "to": "d9f8bc3c5ad613d9f7cde5b19d691551adca837f",
+   "changed": false
   }
  ],
- "reviewAt": "2241175b7d5b06b1efd9897d28107b5535625910",
+ "reviewAt": "d9f8bc3c5ad613d9f7cde5b19d691551adca837f",
  "firstArea": "renderer.draw_2",
  "fixMoves": [
   {
@@ -899,6 +1025,13 @@
    "after": 6,
    "from": "ddbdb16ed5f56421806b1afa93ec6aa9d46846b8",
    "to": "eb5e3bb8b3dc9b87e1c7eb46607babb2609334ea",
+   "changed": true
+  },
+  {
+   "run": 1057,
+   "after": 9,
+   "from": "2241175b7d5b06b1efd9897d28107b5535625910",
+   "to": "0cf3253e16e32411c5f3b13ab18e429938b67dca",
    "changed": true
   }
  ],
@@ -909,6 +1042,12 @@
    "to": "2241175b7d5b06b1efd9897d28107b5535625910",
    "kept": 0.863,
    "gained": 1
+  },
+  {
+   "after": 9,
+   "from": "0cf3253e16e32411c5f3b13ab18e429938b67dca",
+   "to": "d9f8bc3c5ad613d9f7cde5b19d691551adca837f",
+   "kept": 0.999
   }
  ]
 }

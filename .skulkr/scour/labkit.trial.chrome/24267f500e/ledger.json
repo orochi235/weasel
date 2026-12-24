@@ -1,0 +1,295 @@
+{
+ "area": "labkit.trial.chrome",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/labkit/src/trial/TrialChrome.tsx",
+  "packages/labkit/src/trial/TrialContexts.tsx",
+  "packages/labkit/src/trial/TrialDragContext.ts",
+  "packages/labkit/src/trial/TrialLayerList.tsx",
+  "packages/labkit/src/trial/TrialMarkOverlays.tsx",
+  "packages/labkit/src/trial/TrialScope.tsx",
+  "packages/labkit/src/trial/TrialTheme.tsx",
+  "packages/labkit/src/trial/TrialTitleBar.tsx",
+  "packages/labkit/src/trial/UndockedSections.tsx",
+  "packages/labkit/src/trial/dropperPick.ts",
+  "packages/labkit/src/trial/homeView.ts",
+  "packages/labkit/src/trial/index.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.1415452,
+   "minutes": 0.08375,
+   "at": "2026-12-23T22:46:55.999Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.456287,
+   "minutes": 1.9561333333333333,
+   "at": "2026-12-23T22:48:57.103Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.36153460000000004,
+   "minutes": 1.6066166666666668,
+   "at": "2026-12-23T22:50:38.528Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3857158,
+   "minutes": 1.6721,
+   "at": "2026-12-23T22:52:20.730Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.31794100000000003,
+   "minutes": 1.1957,
+   "at": "2026-12-23T22:53:34.586Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Undocking or docking a sidebar section remounts its body through a different subtree, losing local component state",
+   "where": "packages/labkit/src/trial/TrialChrome.tsx:200",
+   "severity": "medium",
+   "scenario": "A docked section with local state is undocked or re-docked; React sees a distinct subtree and its state resets, contrary to the UndockedSections contract that only the DOM moves",
+   "fix": [
+    "packages/labkit/src/trial/TrialChrome.tsx"
+   ],
+   "cause": "dock and undock render the body under different parent components",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.trial.part1",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Undocking every sidebar section leaves an empty docked pane and resize seam taking up width, because the pane is kept from the count of all contributions rather than the docked ones",
+   "where": "packages/labkit/src/trial/TrialChrome.tsx:199",
+   "severity": "medium",
+   "scenario": "Every sidebar section is undocked; SidebarRegion skips them all, but the pane stays mounted and occupies width without showing any settings",
+   "cause": "pane visibility counts all sidebar contributions instead of only docked ones",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "size": "function",
+   "confidence": "sure",
+   "fix": [
+    "packages/labkit/src/chrome/regions/SidebarRegion.tsx"
+   ]
+  },
+  {
+   "id": "D3",
+   "claim": "Hiding a torn-out sidebar section leaves its workspace tile behind with no way to dock it",
+   "where": "packages/labkit/src/trial/TrialChrome.tsx:204 (TrialChrome)",
+   "severity": "medium",
+   "scenario": "Tear out Notes, then reopen the persisted workspace with Notes in the lab's hide list. TrialWorkspace still creates a tile from the persisted undocked record, while TrialChrome filters Notes out before creating the portal. The empty tile consumes workspace space and loses the Dock Notes button. A hidden section should have no visible tile and should be recoverable when shown again.",
+   "fix": [
+    "packages/labkit/src/lab/TrialWorkspace.tsx",
+    "packages/labkit/src/trial/useTrialPanels.ts"
+   ],
+   "size": "design",
+   "cause": "workspace panel presence and portal presence use different sources",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "TrialChrome accepts a draft writer prop that it silently ignores",
+   "where": "packages/labkit/src/trial/TrialChrome.tsx:166 (TrialChrome)",
+   "severity": "low",
+   "scenario": "A standalone TrialChrome supplies draftConfig to handle slider previews and leaves settled writes on the built-in writer. Its props type accepts that combination, but the settings slider calls ownWrites.draftConfig and the supplied callback never sees a preview. The props should enforce the documented pairing if the override requires a custom settled writer.",
+   "size": "design",
+   "cause": "separate optional props encode a dependent override",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/trial/index.ts"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "Wheel input over an annotation can zoom another camera in the same trial",
+   "where": "packages/labkit/src/trial/TrialContexts.tsx:64 (TrialContexts)",
+   "severity": "medium",
+   "scenario": "An instrument mounts two camera surfaces with a mark on the first. Interact with the second camera, then wheel over the first camera's annotation input. The input forwards through the trial-wide slot, whose active claimant is the second camera. The camera underneath the mark should receive that event.",
+   "fix": [
+    "packages/labkit/src/canvas/CameraWheelContext.ts",
+    "packages/labkit/src/annotations/wheelScroll.ts"
+   ],
+   "size": "design",
+   "cause": "wheel forwarding keyed by trial instead of target surface",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "An instrument cannot hide its visible title by returning null",
+   "where": "packages/labkit/src/trial/TrialTitleBar.tsx:23 (TrialTitleBar)",
+   "severity": "low",
+   "scenario": "An instrument implements renderTitle and returns null for a configuration where its title should be visually absent. TrialTitleBar substitutes the bare title, even though renderTitle supplies the title-bar content and the surrounding trial already carries its textual name.",
+   "fix": [
+    "packages/labkit/src/trial/TrialChrome.tsx"
+   ],
+   "size": "line",
+   "cause": "null replacement treated as an omitted renderer",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Invalid combinations of camera capabilities typecheck and crash trial creation",
+   "where": "packages/labkit/src/trial/homeView.ts:24 (cameraOf)",
+   "severity": "medium",
+   "scenario": "Convert a canvas instrument with a drag-and-drop palette to a stage instrument and leave its dragDrop declaration in place. Instrument accepts the declaration, but adding its trial throws while computing the initial view. The same mismatch permits an orbit declaration beside canvas or stage. The declared camera variants should reject these configurations.",
+   "fix": [
+    "packages/labkit/src/instrument/types.ts",
+    "packages/labkit/src/instrument/defineInstrument.ts"
+   ],
+   "size": "design",
+   "cause": "independent capability fields admit incompatible combinations",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "labkit.trial.part1",
+ "carried": {
+  "area": "labkit.trial.part1",
+  "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.16969839999999997,
+    "minutes": 0.1892,
+    "at": "2026-11-26T05:12:51.675Z",
+    "findings": 2
+   }
+  ],
+  "lines": 2278
+ },
+ "firstArea": "labkit.trial.part1_2",
+ "reviewAt": "b8fcd0d81a87d94b0c351c248fc0bbeaa8b4d1bf",
+ "fixMoves": [
+  {
+   "run": 508,
+   "after": 0,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "59631160591e3cc6c5d74967a716605b0c38f9f4",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 0,
+   "from": "59631160591e3cc6c5d74967a716605b0c38f9f4",
+   "to": "b8fcd0d81a87d94b0c351c248fc0bbeaa8b4d1bf",
+   "kept": 0.939,
+   "gained": 1
+  }
+ ],
+ "lines": 788
+}

@@ -1,0 +1,231 @@
+{
+ "run": 1277,
+ "areas": [
+  {
+   "area": "renderer.testing_2",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ef05c0e64c279a1f7d2de013293a3f92d666081b",
+     "defects": [
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/recordedVertices.ts",
+        "packages/renderer/src/testing/vertexUploads.test.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/vertexUploads.test.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/recordedVertices.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/recordedVertices.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/recordedVertices.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/recordedVertices.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/recorderCtx.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/recorderCtx.ts",
+        "packages/renderer/src/testing/vertexUploads.test.ts",
+        "packages/renderer/src/testing/recordedVertices.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/trimClip.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/trimClip.ts",
+        "packages/renderer/src/testing/trimClip.test.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/trimClip.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/trimCutBands.ts",
+        "packages/renderer/src/testing/trimClip.test.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": true,
+       "files": [
+        "packages/renderer/src/testing/trimCutBands.ts",
+        "packages/renderer/src/testing/trimClip.test.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/trimRibbonEdges.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "- [D45] equal-width planar blocks read as interleaved (scour): fixed 3961f45894",
+       "sha": "3961f45894"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "- [D50] a disabled attribute makes an upload's stride ambiguous (scour): fixed 3961f45894",
+       "sha": "3961f45894"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "- [D44] packed attributes give the wrong floats per vertex (scour): fixed 3961f45894",
+       "sha": "3961f45894"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "- [D48] setting up another vertex array makes an earlier upload ambiguous (scour): fixed 3961f45894",
+       "sha": "3961f45894"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "- [D37] an upload from another realm disappears (scour): fixed 17d13529bd",
+       "sha": "17d13529bd"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "- [D43] a draw of no vertices or instances consumes pending uploads (scour): fixed f588342c63",
+       "sha": "f588342c63"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "- [D46] `stagedVertices` can read a different log from the one it flushes (scour): fixed 3db835f39b. The readers take only the context, and one not built by `createRecorderCtx` throws.",
+       "sha": "3db835f39b"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "- [D38] staged vertices include uploads that were written over (scour): fixed f588342c63",
+       "sha": "f588342c63"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "- [D41] cleanup masks a context creation failure (scour): fixed e8839058f6",
+       "sha": "e8839058f6"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "- [D42] equal truncated frames pass the comparison (scour): fixed 83f66ef51f",
+       "sha": "83f66ef51f"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "- [D47] the retained comparison never checks a reused frame (scour): fixed 874875005c. The clipped side renders twice and must report one retained composite. No browser run yet.",
+       "sha": "874875005c"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "- [D40] cut bands treat world-width caps as circles under a stretch (scour): fixed d126f3954b",
+       "sha": "d126f3954b"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "- [D39] cut bands drop the path origin (scour): fixed d126f3954b",
+       "sha": "d126f3954b"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "- [D49] interior paint errors along triangle edges are excused (scour): fixed 7863a6b80e. No browser run yet. If an interior pixel now differs, treat it as a question, as the ruling says, and don't widen the tolerance.",
+       "sha": "7863a6b80e"
+      }
+     ],
+     "commits": 11,
+     "branch": "scour1277-renderer.testing_2-b1",
+     "verify": {
+      "ok": true,
+      "files": 32,
+      "testFiles": {
+       "failed": 0,
+       "passed": 173,
+       "total": 173
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 2.565526,
+     "minutes": 20.816633333333332
+    }
+   ]
+  }
+ ],
+ "commit": "ef05c0e64c279a1f7d2de013293a3f92d666081b",
+ "on": "main",
+ "started": "2026-12-24T00:19:07.557Z",
+ "ready": "scour1277-renderer.testing_2-b1",
+ "finished": "2026-12-24T00:40:01.484Z",
+ "landing": "main merged fd690e2f0a by hand",
+ "landedAt": "2026-12-24T00:39:59.000Z"
+}

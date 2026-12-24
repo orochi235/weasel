@@ -3,12 +3,14 @@
  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
  "files": [
   "packages/renderer/src/testing/rampPosition.ts",
+  "packages/renderer/src/testing/recordedProgramState.ts",
   "packages/renderer/src/testing/recordedVertices.ts",
   "packages/renderer/src/testing/recorderCtx.ts",
   "packages/renderer/src/testing/standInKeys.ts",
   "packages/renderer/src/testing/stencilledEvenOdd.ts",
   "packages/renderer/src/testing/stencilledOutline.ts",
   "packages/renderer/src/testing/trimClip.ts",
+  "packages/renderer/src/testing/trimCutBands.ts",
   "packages/renderer/src/testing/trimRibbonEdges.ts",
   "packages/renderer/src/testing/vertexUploads.ts",
   "packages/renderer/src/testing/wgsl.ts"
@@ -168,6 +170,61 @@
    "at": "2026-12-22T20:50:08.036Z",
    "matcher": "claude-opus-5-6",
    "findings": 5
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.3977555,
+   "minutes": 1.4325666666666668,
+   "at": "2026-12-23T04:31:50.552Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.3841065,
+   "minutes": 1.6047833333333335,
+   "at": "2026-12-23T04:33:32.230Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.3730762,
+   "minutes": 1.3530166666666668,
+   "at": "2026-12-23T04:34:55.060Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.3288697,
+   "minutes": 1.0107833333333334,
+   "at": "2026-12-23T04:35:56.990Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.38657449999999993,
+   "minutes": 1.3192833333333331,
+   "at": "2026-12-23T04:37:17.751Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -1009,6 +1066,341 @@
      14
     ]
    }
+  },
+  {
+   "id": "D37",
+   "claim": "Vertex uploads whose data comes from another realm disappear from the tracker",
+   "where": "packages/renderer/src/testing/recordedVertices.ts:101 (recordVertexState)",
+   "severity": "low",
+   "scenario": "In the jsdom VM project, upload a structuredClone of the Float32Array fixture from vertexUploads.test.ts. As documented in docs/traps/testing.md, the clone comes from Node's realm. glRecorder snapshots the array with its own slice method, preserving that realm, so the instanceof check drops the upload and uploads() returns an empty list.",
+   "fix": [
+    "packages/renderer/src/testing/recordedVertices.ts"
+   ],
+   "size": "line",
+   "cause": "realm-sensitive typed-array check",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Staged vertices can include uploads superseded before the batch draws",
+   "where": "packages/renderer/src/testing/recorderCtx.ts:82 (stagedVertices)",
+   "severity": "medium",
+   "scenario": "On the recorder context, write a batch VBO range twice with gl.bufferSubData before drawing it with a batch build. The reader concatenates both writes as staged geometry, although the second write completely replaced the first. paintModes can report a mode belonging solely to the overwritten vertices.",
+   "fix": [
+    "packages/renderer/src/testing/recorderCtx.ts",
+    "packages/renderer/src/testing/vertexUploads.test.ts",
+    "packages/renderer/src/testing/recordedVertices.ts"
+   ],
+   "size": "design",
+   "cause": "pending uploads are attributed by buffer identity without tracking overwritten ranges",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    17,
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     15,
+     17,
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Curved cut bands omit the path origin when projecting their outlines",
+   "where": "packages/renderer/src/testing/trimCutBands.ts:68 (trimCutBands)",
+   "severity": "medium",
+   "scenario": "Build an open curved PolygonPath with a stored origin and a view translation that brings it onto the comparison canvas. clipRibbon's polyline coordinates are relative to the path origin. The projected curve and chord centers omit that origin, so the band can land offscreen and fail to excuse the intended cut-edge pixels. edgesOf adds the mesh origin before applying the same view.",
+   "fix": [
+    "packages/renderer/src/testing/trimCutBands.ts",
+    "packages/renderer/src/testing/trimClip.test.ts"
+   ],
+   "size": "line",
+   "cause": "local polyline points projected as world points",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16,
+    17,
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16,
+     17,
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Cut bands model world-width caps as circles under a stretch",
+   "where": "packages/renderer/src/testing/trimCutBands.ts:53 (trimCutBands)",
+   "severity": "medium",
+   "scenario": "Compare a uniform numeric-width round stroke on an open curve under the same sheared view used in metricCases. Its cap is a transformed semicircle, but the band uses a semicircle in screen space with the geometric-mean scale. The cap edge can fall outside the band and a legitimate difference near the cut can be flagged. A square cap has the same problem under shear.",
+   "fix": [
+    "packages/renderer/src/testing/trimCutBands.ts",
+    "packages/renderer/src/testing/trimClip.test.ts"
+   ],
+   "size": "function",
+   "cause": "cap outline built with a screen-space scalar width for a world-space ribbon",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16,
+    17,
+    19
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16,
+     17,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Context creation failure is masked by the cleanup path",
+   "where": "packages/renderer/src/testing/trimClip.ts:34 (paint)",
+   "severity": "low",
+   "scenario": "Run a trim comparison when the browser cannot allocate a WebGL2 context and getContext returns null. The finally block calls gl.getExtension on null and replaces the original failure with a TypeError from cleanup. The comparison should report that context creation failed.",
+   "fix": [
+    "packages/renderer/src/testing/trimClip.ts"
+   ],
+   "size": "line",
+   "cause": "unchecked nullable context used in finally",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Equal truncated frames can pass the pixel comparison",
+   "where": "packages/renderer/src/testing/trimClip.ts:138 (offCuts)",
+   "severity": "low",
+   "scenario": "Read one RGBA row from each of the 200×160 comparison frames and pass those two equal-length rows to offCuts. It can return no differences even if the omitted rows differ, and any reported coordinates place the partial data at the bottom of a full frame. The fixed-size comparison should reject incomplete frames.",
+   "fix": [
+    "packages/renderer/src/testing/trimClip.ts",
+    "packages/renderer/src/testing/trimClip.test.ts"
+   ],
+   "size": "line",
+   "cause": "length validation checks equality without checking the required frame size",
+   "confidence": "sure",
+   "recurs": "D34",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A draw with zero work (no vertices or instances) consumes pending vertex uploads",
+   "where": "packages/renderer/src/testing/recordedVertices.ts:116 (recordVertexState)",
+   "severity": "low",
+   "scenario": "Upload a buffer, bind its enabled attributes, issue drawArrays with count 0 under a setup program, then draw a nonempty batch with the same buffer. The empty draw finalizes the upload's stride and stagedVertices attributes the upload to the setup program. The first draw that reads the buffer is the nonempty batch. A zero-instance draw has the same problem.",
+   "fix": [
+    "packages/renderer/src/testing/recordedVertices.ts"
+   ],
+   "size": "function",
+   "cause": "draw attribution ignores count and instance count",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Packed attributes yield incorrect floats-per-vertex values",
+   "where": "packages/renderer/src/testing/recordedVertices.ts:89 (recordVertexState)",
+   "severity": "low",
+   "scenario": "In a GL recorder test, put three RGBA8 colors in a Float32Array-backed scratch buffer by writing the bytes through its Uint8Array view. Upload the scratch array and bind a tightly packed, normalized UNSIGNED_BYTE attribute with four components. Each color takes one float-sized word, but the upload tracker reports stride 4.",
+   "fix": [
+    "packages/renderer/src/testing/recordedVertices.ts"
+   ],
+   "size": "function",
+   "cause": "tight packing assumes four bytes per attribute component",
+   "confidence": "sure",
+   "recurs": "D31",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Equal-width planar attribute blocks are reported as interleaved vertices",
+   "where": "packages/renderer/src/testing/recordedVertices.ts:31 (boundBuffers)",
+   "severity": "low",
+   "scenario": "Adapt the packed-block upload in vertexUploads.test.ts to contain three XY pairs followed by three UV pairs, both enabled with size 2, byte stride 0, and offsets 0 and 24. The tracker returns stride 2 for all 12 floats, making a three-vertex upload look like six vertices. The two blocks cannot be read as one vertex stream with that stride and should be reported as ambiguous.",
+   "fix": [
+    "packages/renderer/src/testing/recordedVertices.ts",
+    "packages/renderer/src/testing/vertexUploads.test.ts"
+   ],
+   "size": "function",
+   "cause": "layout comparison discards offsets and tight-packing information",
+   "confidence": "sure",
+   "recurs": "D31",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A staged-vertex inspection can miss the batch it flushes",
+   "where": "packages/renderer/src/testing/recorderCtx.ts:76 (stagedVertices)",
+   "severity": "low",
+   "scenario": "After dispatching a single glyph into an open batch, call stagedVertices(ctx, calls.slice()) to inspect a snapshot of the recorder log. The helper flushes into the live log and reads the snapshot, returning no vertices for the glyph it just flushed. The documented drain and read should use the same live log.",
+   "size": "design",
+   "cause": "independently supplied log and flush context",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "The retained trim comparison never checks a retained frame",
+   "where": "packages/renderer/src/testing/trimClip.ts:324 (stencilCases)",
+   "severity": "medium",
+   "scenario": "The retained-group case compares two fresh renderers, each rendered exactly once by paint. A defect that blanks the trimmed stroke when the next frame composites the retained image passes this case. Render the same retained command twice before disposing either renderer and compare the frame that reuses the retained image.",
+   "size": "function",
+   "cause": "the comparison discards the renderer after the initial render",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A later pointer setup can make an earlier unused upload report an ambiguous stride",
+   "where": "packages/renderer/src/testing/recordedVertices.ts:92 (recordVertexState)",
+   "severity": "low",
+   "scenario": "Upload XY data with a two-float layout, then bind a separate VAO and set up the same streaming buffer for packed XY and RGBA blocks before uploading their data. A tracker read after the setup but before the next upload throws for the earlier XY upload. Its layout was unambiguous when it was recorded, and merely configuring another VAO should preserve that result.",
+   "size": "function",
+   "cause": "pointer updates overwrite every pending upload's known stride when the new layout is ambiguous",
+   "confidence": "sure",
+   "recurs": "D13",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "The trim comparison excuses interior paint errors along triangulation edges",
+   "where": "packages/renderer/src/testing/trimClip.ts:146 (offCuts)",
+   "severity": "medium",
+   "scenario": "In the multisampled paint comparison, a regression that changes the color of a covered pixel near the diagonal inside a ribbon quad can exceed the channel tolerance while both builds still fully cover that pixel. The comparison suppresses the mismatch solely because the pixel center is within 0.75 pixels of the internal diagonal. Snapping that diagonal cannot explain a coverage difference at a fully covered interior pixel.",
+   "fix": [
+    "packages/renderer/src/testing/trimRibbonEdges.ts"
+   ],
+   "size": "design",
+   "cause": "the edge exemption uses all triangle edges as coverage boundaries",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A disabled attribute can make the upload tracker reject an otherwise unambiguous layout",
+   "where": "packages/renderer/src/testing/recordedVertices.ts:41 (uploadStride)",
+   "severity": "low",
+   "scenario": "In the shared streaming buffer setup in vertexUploads.test.ts, reuse an existing VAO and give a second attribute a different packed stride, then disable that attribute before uploading and inspecting the upload. The tracker throws for ambiguous stride even when the remaining enabled attribute uniquely determines it. Once the same VAO draws, it reports the enabled stride for that same upload.",
+   "fix": [
+    "packages/renderer/src/testing/vertexUploads.test.ts"
+   ],
+   "size": "function",
+   "cause": "pre-draw inference includes disabled pointers while draw inference filters them out",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -1030,7 +1422,7 @@
   ],
   "lines": 1347
  },
- "reviewAt": "9e0dd699ec3644ad1805daf5f9bd0d92da4f7d2a",
+ "reviewAt": "befa335b2327127a1a6db9b224c66363e0413b35",
  "fixMoves": [
   {
    "run": 765,
@@ -1052,6 +1444,13 @@
    "from": "1038a8d3364fdf90f5d5a698f30fb9dc48466d72",
    "to": "17584aa777311461cb6acc782296a1c76dd5dadd",
    "changed": true
+  },
+  {
+   "run": 1100,
+   "after": 14,
+   "from": "9e0dd699ec3644ad1805daf5f9bd0d92da4f7d2a",
+   "to": "fdac1c499ed64a445688755e31a6407d7947d4f0",
+   "changed": true
   }
  ],
  "drifts": [
@@ -1071,6 +1470,12 @@
    "after": 12,
    "from": "17584aa777311461cb6acc782296a1c76dd5dadd",
    "to": "9e0dd699ec3644ad1805daf5f9bd0d92da4f7d2a",
+   "kept": 1
+  },
+  {
+   "after": 14,
+   "from": "fdac1c499ed64a445688755e31a6407d7947d4f0",
+   "to": "befa335b2327127a1a6db9b224c66363e0413b35",
    "kept": 1
   }
  ],
@@ -1110,6 +1515,15 @@
    "after": 12,
    "from": "17584aa777311461cb6acc782296a1c76dd5dadd",
    "to": "17584aa777311461cb6acc782296a1c76dd5dadd",
+   "changed": false
+  },
+  {
+   "id": "D23",
+   "run": null,
+   "verdict": "fixed",
+   "after": 14,
+   "from": "fdac1c499ed64a445688755e31a6407d7947d4f0",
+   "to": "fdac1c499ed64a445688755e31a6407d7947d4f0",
    "changed": false
   }
  ]

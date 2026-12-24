@@ -1,11 +1,11 @@
 # renderer.testing_2: saturation
 
-Repeated blind reviews of the area `renderer.testing_2` (10 files, 622 lines) at the frozen commit
+Repeated blind reviews of the area `renderer.testing_2` (12 files, 622 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
-Stopped: D23 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.18. `skulkr scour report renderer.testing_2` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.30, or 40 occasions have run.
+Stopped: D39 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.21. `skulkr scour report renderer.testing_2` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -29,6 +29,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  12 | codex  |        5 |   1 |       30 |  12 |   8 |       38.3 |    8.3 |    15.5% | $0.32 |    $0.12 |     1.2 |
 |  13 | codex  |        4 |   3 |       33 |  15 |   8 |       46.0 |   13.0 |    18.9% | $0.34 |    $0.12 |     1.3 |
 |  14 | codex  |        5 |   2 |       35 |  15 |  10 |       45.4 |   10.4 |    17.4% | $0.40 |    $0.13 |     1.7 |
+|  15 | codex  |        6 |   6 |       41 |  21 |  10 |       61.6 |   20.6 |    23.4% | $0.40 |    $0.12 |     1.4 |
+|  16 | codex  |        6 |   3 |       44 |  21 |  13 |       59.9 |   15.9 |    21.6% | $0.38 |    $0.12 |     1.6 |
+|  17 | codex  |        7 |   2 |       46 |  21 |  12 |       63.3 |   17.3 |    20.2% | $0.37 |    $0.12 |     1.4 |
+|  18 | codex  |        4 |   2 |       48 |  23 |  11 |       70.7 |   22.7 |    21.6% | $0.33 |    $0.12 |     1.0 |
+|  19 | codex  |        4 |   1 |       49 |  24 |  11 |       73.8 |   24.8 |    21.7% | $0.39 |    $0.13 |     1.3 |
 
 ## Estimates
 
@@ -37,8 +42,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         2 |        6 |        6.8 |    0.8 |    11.1% |       – |
-| all sources | Chao2     |        15 |       36 |       14.0 |   11.9 |    18.6% |       – |
+| codex       | Chao2     |         5 |       14 |       28.4 |   14.4 |    31.6% |       – |
+| all sources | Chao2     |        20 |       50 |       19.0 |   27.0 |    22.5% |       – |
 
 ## Defects
 
@@ -82,3 +87,17 @@ Each source's column counts the occasions that found the defect.
 | D34 | A reference buffer shorter than expected can make offCuts pass missing pixels                                                                                                                               | packages/renderer/src/testing/trimClip.ts:126 (offCuts)                   |    13 |     1 | low      |
 | D35 | An upload to a buffer whose VAO is no longer bound loses the stride already known for it                                                                                                                    | packages/renderer/src/testing/recordedVertices.ts:68 (recordVertexState)  |    14 |     1 | medium   |
 | D36 | Whole-trim comparisons can pass without the clipped ribbon ever being exercised                                                                                                                             | packages/renderer/src/testing/trimClip.ts:290 (wholeCases)                |    14 |     1 | medium   |
+| D37 | Vertex uploads whose data comes from another realm disappear from the tracker                                                                                                                               | packages/renderer/src/testing/recordedVertices.ts:101 (recordVertexState) |    15 |     1 | low      |
+| D38 | Staged vertices can include uploads superseded before the batch draws                                                                                                                                       | packages/renderer/src/testing/recorderCtx.ts:82 (stagedVertices)          |    15 |     4 | medium   |
+| D39 | Curved cut bands omit the path origin when projecting their outlines                                                                                                                                        | packages/renderer/src/testing/trimCutBands.ts:68 (trimCutBands)           |    15 |     5 | medium   |
+| D40 | Cut bands model world-width caps as circles under a stretch                                                                                                                                                 | packages/renderer/src/testing/trimCutBands.ts:53 (trimCutBands)           |    15 |     4 | medium   |
+| D41 | Context creation failure is masked by the cleanup path                                                                                                                                                      | packages/renderer/src/testing/trimClip.ts:34 (paint)                      |    15 |     1 | low      |
+| D42 | Equal truncated frames can pass the pixel comparison                                                                                                                                                        | packages/renderer/src/testing/trimClip.ts:138 (offCuts)                   |    15 |     3 | low      |
+| D43 | A draw with zero work (no vertices or instances) consumes pending vertex uploads                                                                                                                            | packages/renderer/src/testing/recordedVertices.ts:116 (recordVertexState) |    16 |     1 | low      |
+| D44 | Packed attributes yield incorrect floats-per-vertex values                                                                                                                                                  | packages/renderer/src/testing/recordedVertices.ts:89 (recordVertexState)  |    16 |     1 | low      |
+| D45 | Equal-width planar attribute blocks are reported as interleaved vertices                                                                                                                                    | packages/renderer/src/testing/recordedVertices.ts:31 (boundBuffers)       |    16 |     2 | low      |
+| D46 | A staged-vertex inspection can miss the batch it flushes                                                                                                                                                    | packages/renderer/src/testing/recorderCtx.ts:76 (stagedVertices)          |    17 |     1 | low      |
+| D47 | The retained trim comparison never checks a retained frame                                                                                                                                                  | packages/renderer/src/testing/trimClip.ts:324 (stencilCases)              |    17 |     1 | medium   |
+| D48 | A later pointer setup can make an earlier unused upload report an ambiguous stride                                                                                                                          | packages/renderer/src/testing/recordedVertices.ts:92 (recordVertexState)  |    18 |     1 | low      |
+| D49 | The trim comparison excuses interior paint errors along triangulation edges                                                                                                                                 | packages/renderer/src/testing/trimClip.ts:146 (offCuts)                   |    18 |     1 | medium   |
+| D50 | A disabled attribute can make the upload tracker reject an otherwise unambiguous layout                                                                                                                     | packages/renderer/src/testing/recordedVertices.ts:41 (uploadStride)       |    19 |     1 | low      |

@@ -67,6 +67,73 @@
    "at": "2026-12-01T18:28:20.793Z",
    "matcher": "claude-opus-5-5",
    "findings": 4
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.1445842,
+   "minutes": 0.24506666666666665,
+   "at": "2026-12-23T00:33:30.826Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 1
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3493606,
+   "minutes": 2.0566500000000003,
+   "at": "2026-12-23T00:35:40.826Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.26969730000000003,
+   "minutes": 1.4932500000000002,
+   "at": "2026-12-23T00:37:19.450Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.2821881,
+   "minutes": 1.3282166666666666,
+   "at": "2026-12-23T00:39:23.085Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.2800167,
+   "minutes": 1.4328333333333332,
+   "at": "2026-12-23T00:41:08.918Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.3029678,
+   "minutes": 1.7722333333333333,
+   "at": "2026-12-23T00:43:23.934Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -216,7 +283,323 @@
      5
     ]
    }
+  },
+  {
+   "id": "D7",
+   "claim": "JobProgress puts per-item failure reasons only in the native title of a non-focusable span, so keyboard and touch users cannot read which errors occurred",
+   "where": "packages/labkit/src/primitives/JobProgress.tsx:62 (JobProgress)",
+   "severity": "low",
+   "scenario": "A job finishes with partial success and some failed items; a keyboard or touch user sees the failure count but has no inline or actionable way to read the reasons",
+   "cause": "failure explanations rendered only as a hover tooltip on a non-focusable element",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A reported total of zero makes a running job look indeterminate",
+   "where": "packages/labkit/src/primitives/JobProgress.tsx:24 (JobProgress)",
+   "severity": "low",
+   "scenario": "A batch reports the length of an empty input list, 0, before finishing its asynchronous cleanup → the UI sweeps and omits the known total from both the count and the progressbar, as if no total arrived.",
+   "fix": [
+    "packages/labkit/src/primitives/JobProgress.tsx"
+   ],
+   "size": "function",
+   "cause": "zero conflated with unknown total",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Long job errors are hard-clipped instead of ellipsized",
+   "where": "packages/labkit/src/primitives/JobProgress.less:46 (.lk-job__error)",
+   "severity": "low",
+   "scenario": "A job fails with a long message in a narrow status bar → the message is an anonymous flex item and the wrapper's text-overflow rule cannot ellipsize its text. The wrapper clips the line mid-message instead.",
+   "fix": [
+    "packages/labkit/src/primitives/JobProgress.tsx",
+    "packages/labkit/src/primitives/JobProgress.less"
+   ],
+   "size": "function",
+   "cause": "ellipsis applied to flex wrapper instead of text box",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A new persistence key can inherit a drag from the previous key",
+   "where": "packages/labkit/src/primitives/PersistedFloatingPanel.tsx:26 (PersistedFloatingPanel)",
+   "severity": "medium",
+   "scenario": "Keep a panel mounted while switching from one trial or `persist` name to another. Drag it before the switch, and give the new trial or name no saved placement → the persisted state returns null, but passing undefined lets FloatingPanel fall back to the position it cached during the old drag. The new record should start at its anchor.",
+   "fix": [
+    "packages/labkit/src/primitives/PersistedFloatingPanel.tsx"
+   ],
+   "size": "function",
+   "cause": "null placement switches the underlying panel back to its own state",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Empty sidebar lists leave a pane and separator on screen",
+   "where": "packages/labkit/src/primitives/Split.tsx:73 (rendersSomething)",
+   "severity": "medium",
+   "scenario": "Pass `sidebar={visibleTools.map(renderTool)}` and filter away the last tool → React renders no sidebar children, but Split still reserves sidebar width and exposes a separator. The documented empty-sidebar case should give the content the entire strip.",
+   "fix": [
+    "packages/labkit/src/primitives/Split.tsx"
+   ],
+   "size": "function",
+   "cause": "emptiness check only handles scalar React nodes",
+   "confidence": "sure",
+   "recurs": "D6",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A measured zero-width strip restores both positive pane floors",
+   "where": "packages/labkit/src/primitives/splitFloors.ts:39 (laidOut)",
+   "severity": "medium",
+   "scenario": "Collapse a measured Split by animating its host width to zero → the observer turns a real zero into null. If the zone also measures zero, splitFloors restores the 140px and 160px defaults. If the zone expands to hold overflow, the unknown parent cap lets that overflowing width stand instead. Both panes should have zero available width.",
+   "fix": [
+    "packages/labkit/src/primitives/splitFloors.ts"
+   ],
+   "size": "function",
+   "cause": "zero-width observations conflated with missing measurements",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "The first split measurement subtracts the host border twice",
+   "where": "packages/labkit/src/primitives/splitFloors.ts:36 (contentWidth)",
+   "severity": "low",
+   "scenario": "Mount Split in a bordered host whose content box is 290px wide and whose borders are 5px per side → the initial room cap is 280px, reducing the sidebar floor by 10 extra pixels until ResizeObserver supplies the actual content box. The initial measurement should agree with the observer.",
+   "fix": [
+    "packages/labkit/src/primitives/splitFloors.ts"
+   ],
+   "size": "line",
+   "cause": "clientWidth already excludes borders",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Split keyboard focus disappears in forced colors",
+   "where": "packages/labkit/src/primitives/Split.less:23 (.windease-affordance-hit:focus-visible)",
+   "severity": "medium",
+   "scenario": "Tab to a Split separator in Windows High Contrast mode → Split hides the outline and distinguishes focus only by the seam's background color. Forced colors can map both backgrounds to the same system color, leaving no visible focus indicator.",
+   "fix": [
+    "packages/labkit/src/primitives/Split.less"
+   ],
+   "size": "line",
+   "cause": "keyboard indicator relies solely on authored backgrounds",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A determinate job with a blank exception message loses its failure indicator",
+   "where": "packages/labkit/src/primitives/JobProgress.tsx:79 (JobProgress)",
+   "severity": "medium",
+   "scenario": "A job reports 100 items, processes 12, and throws `new Error()`, which useJob turns into status error with an empty message → the error icon and text are omitted. The progressbar exposes 12 of 100 with no failure status, leaving the change in fill color as the only failure cue. The terminal status should still be presented.",
+   "fix": [
+    "packages/labkit/src/primitives/JobProgress.tsx"
+   ],
+   "size": "line",
+   "cause": "failure indicator gated on message truthiness",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Changing the strip's padding leaves a stale parent width cap",
+   "where": "packages/labkit/src/primitives/splitFloors.ts:75 (useZoneWidth)",
+   "severity": "medium",
+   "scenario": "In a 250px-wide host, mount a strip with 100px of horizontal padding split across its sides, then remove the padding by changing className. The host's content box is unchanged, so its observer does not refresh the 150px cap. The zone observer sees 250px but allottedWidth still returns 150px, so a sidebar that should reach 90px beside the default 160px content floor keeps an effective minimum of zero.",
+   "size": "function",
+   "cause": "parent cap depends on zone insets but updates only with parent resize",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Split's stylesheet removes the focus outline from resize affordances that do not belong to a Split",
+   "where": "packages/labkit/src/primitives/Split.less:23 (.windease-affordance-hit:focus-visible)",
+   "severity": "medium",
+   "scenario": "Put a windease container with a vertical resize seam inside Split's content pane and tab to its seam. Split removes its outline through the descendant selector, but the replacement accent style applies only to resize-x. The nested seam should keep its own keyboard focus indicator.",
+   "size": "line",
+   "cause": "Focus reset applies to all descendant affordances",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A failed job with a known total leaves the progressbar announcing only a percentage, with no failure status",
+   "where": "packages/labkit/src/primitives/JobProgress.tsx:32 (JobProgress)",
+   "severity": "low",
+   "scenario": "The Failed story supplies 12 of 120 and a worker crash → the progressbar itself exposes the same name and value as a running job at 10%, while an unknown-total failure exposes Failed. A user reading the progressbar should get the failed outcome in both cases, with the handled count preserved for known totals.",
+   "size": "function",
+   "cause": "terminal value text limited to unknown totals",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
- "lines": 612
+ "lines": 612,
+ "reviewAt": "3a3fedb5d2793de16eba7661bf48eac958ce124b",
+ "fixMoves": [
+  {
+   "run": 698,
+   "after": 5,
+   "from": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+   "to": "59910359be7938094ec62efdda4e223ab21bd5b4",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "59910359be7938094ec62efdda4e223ab21bd5b4",
+   "to": "3a3fedb5d2793de16eba7661bf48eac958ce124b",
+   "kept": 1
+  }
+ ]
 }
