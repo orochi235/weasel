@@ -169,21 +169,21 @@
     "@weasel-js/ui": "2.1.0",
     "@weasel-js/ui-canvas": "2.1.0",
     "@weasel-js/ui-input": "2.1.0",
-    "earcut": "3.2.5",
+    "earcut": "3.3.0",
     "polygon-clipping": "^0.15.7",
     "react-aria-components": "^1.23.0",
     "windease": "^3.0.0",
-    "zustand": "^5.1.0"
+    "zustand": "^5.1.1"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.11",
+    "@biomejs/biome": "^2.6.12",
     "@msb235/blits": "3.0.0",
     "@testing-library/jest-dom": "^8.0.0",
-    "@types/three": "^0.187.0",
+    "@types/three": "^0.188.0",
     "@weasel-js/animator": "2.1.0",
     "less": "^4.9.1",
     "rollup-plugin-dts": "^6.5.1",
-    "three": "^0.187.0",
+    "three": "^0.188.0",
     "tsx": "^4.23.16"
   },
   "publishConfig": {

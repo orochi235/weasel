@@ -26,7 +26,7 @@
     "@weasel-js/geom": "2.1.0",
     "@weasel-js/paint": "2.1.0",
     "@weasel-js/registry": "2.1.0",
-    "earcut": "3.2.5",
+    "earcut": "3.3.0",
     "polygon-clipping": "^0.15.7"
   },
   "author": "orochi235",

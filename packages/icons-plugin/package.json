@@ -23,7 +23,7 @@
   "engines": { "node": ">=24" },
   "files": ["dist", "virtual.d.ts", "README.md", "LICENSE"],
   "scripts": { "build": "tsup", "test": "node ../../scripts/package-test.mjs" },
-  "dependencies": { "magic-string": "1.5.1", "oxc-parser": "0.163.0", "unplugin": "3.8.0" },
+  "dependencies": { "magic-string": "1.5.3", "oxc-parser": "0.164.0", "unplugin": "3.8.0" },
   "devDependencies": { "@weasel-js/icons": "2.1.0" },
   "peerDependencies": { "vite": "^8.0.0" },
   "peerDependenciesMeta": { "vite": { "optional": true } },

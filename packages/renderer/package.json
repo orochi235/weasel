@@ -45,7 +45,7 @@
     "@weasel-js/registry": "2.1.0",
     "@weasel-js/stroke": "2.1.0",
     "@weasel-js/text": "2.1.0",
-    "earcut": "3.2.5"
+    "earcut": "3.3.0"
   },
   "peerDependencies": {
     "@weasel-js/font": "2.1.0"
