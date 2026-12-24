@@ -9,7 +9,7 @@ import { OVERVIEW, useOverviewFit } from './overview';
 
 /** The box around `count` pages of one size, side by side. */
 const runOf = (count: number, size: { width: number; height: number }) => (
-  pagesBounds(Array.from({ length: count }, (_, i) => ({ id: ID.page1, x: i * size.width, y: 0, ...size })))!
+  pagesBounds(Array.from({ length: count }, (_, i) => ({ id: ID.page1, index: i, x: i * size.width, y: 0, ...size })))!
 );
 
 /** The view a run is fitted at, and the overview's zoom limits then. */
