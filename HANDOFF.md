@@ -58,10 +58,12 @@ Every fix run whose code reached `main` by hand must read as landed, with each d
 - **Then:** rule each report, merge the branches with `fix-failing-tests` into one `batch/<date>`, run `npm run test:batch` off keiei,
   fast-forward `main`, and record as in 1. That makes nine drives of the ten. Procedure: `scripts/audit/guided/README.md`, but **not** its
   `--land` step: Mike wants landings by hand, and `--land` pushes.
-- **Pick areas outside the guide until Mike answers this** (asked at 09:05, unanswered): stop patching guide chapters one at a time and do the
-  P2 "Give Stoat's guide steps one source for the code they share" first? The last session had said it would open only non-guide
-  groups until he did. I missed that and opened 1657 and 1658 on guide chapters.
-- **Follow-ups owed from 1581, 1583, 1606, 1614, and 1628:** the same bugs in other chapters' copies of about a dozen files, 1583's backward
+- **Do the shared source next; open no more rounds on guide chapters.** Asked whether to keep patching chapters one at a time or give
+  them one shared source first, Mike said (2026-12-24, about 10:05 EST): "do shared". That is the P2 entry "Give Stoat's guide steps one source for
+  the code they share" in `docs/TODO.md`, which has the constraints and the closing condition. Let 1657 and 1658 finish and land first,
+  since they edit the same copies. Keep rounds going meanwhile on areas outside the guide. When it lands, rule the guide defects it
+  closes, with the commit, so the ledger agrees.
+- **Follow-ups owed from 1581, 1583, 1606, 1614, and 1628** (mostly absorbed by the shared source; use them as its test list): the same bugs in other chapters' copies of about a dozen files, 1583's backward
   arrows in ten chapters, and a core bug: a selected box inside a collapsed group keeps live rotate and resize zones. The lists are in the
   fixers' reports, in the transcript `~/.claude-pw/projects/-Users-mike-src-weasel/f226f583-4dff-4324-8e0b-ee362f225d31.jsonl`.
 
