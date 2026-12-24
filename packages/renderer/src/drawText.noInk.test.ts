@@ -39,7 +39,7 @@ describe('drawText — a run with no ink, on the atlas tier', () => {
       }],
       maxWidth: Infinity, align: 'left', style: {},
     });
-    const quads = stagedVertices(ctx, calls).length / (4 * FLOATS_PER_VERTEX);
+    const quads = stagedVertices(ctx).length / (4 * FLOATS_PER_VERTEX);
     return { quads, draws: calls.filter((c) => c.name === 'drawElements').length };
   }
 

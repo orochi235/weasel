@@ -29,9 +29,9 @@ const command = (rotate?: number): TextDrawCommand => ({
 
 /** The first staged quad's corners, top left round to bottom left. */
 function stagedCorners(cmd: TextDrawCommand): [number, number][] {
-  const { ctx, calls } = createRecorderCtx();
+  const { ctx } = createRecorderCtx();
   dispatch(ctx, cmd);
-  const v = stagedVertices(ctx, calls);
+  const v = stagedVertices(ctx);
   return [0, 1, 2, 3].map((k) => [v[k * FLOATS_PER_VERTEX], v[k * FLOATS_PER_VERTEX + 1]]);
 }
 

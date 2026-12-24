@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { imageSourceInLatestFrame } from '../cache/GLImageCache';
 import { glProgramHandle } from '../gpu/webgl/GlProgram';
-import { createRecorderCtx, isBatchBuild, stagedVertices } from './recorderCtx';
+import { dispatch } from '../draw';
+import {
+  createRecorderCtx, isBatchBuild, NOTCHED_CLIP, paintModes, positionsOfMode, stagedVertices,
+} from './recorderCtx';
 
 describe('isBatchBuild', () => {
   it('accepts every build a batch run draws with', () => {
@@ -38,13 +41,13 @@ describe('stagedVertices', () => {
 
   /** A recorder context with a vertex buffer bound and read by the batch's program. */
   function batchBuffer() {
-    const { ctx, calls, gl } = createRecorderCtx();
+    const { ctx, gl } = createRecorderCtx();
     gl.bindVertexArray(gl.createVertexArray());
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     gl.enableVertexAttribArray(0);
     gl.useProgram(glProgramHandle(ctx.batchFill));
-    return { gl, staged: () => stagedVertices(ctx, calls) };
+    return { gl, staged: () => stagedVertices(ctx) };
   }
 
   it('leaves out an upload written over before the draw', () => {
@@ -85,4 +88,11 @@ describe('stagedVertices', () => {
       expect(staged(), empty).toEqual(read(1, 2));
     }
   });
+});
+
+it('drains an open batch into the log it reads', () => {
+  const { ctx } = createRecorderCtx();
+  dispatch(ctx, { kind: 'path', path: NOTCHED_CLIP, fill: { paint: { color: '#ff0000' } } });
+  expect(paintModes(ctx)).toEqual(new Set([0]));
+  expect(positionsOfMode(ctx, 0).slice(0, 4)).toEqual([0, 0, 10, 0]);
 });
