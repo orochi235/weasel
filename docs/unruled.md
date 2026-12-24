@@ -710,9 +710,6 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 - 2026-11-28 (my call, scour fix 19): `createParallaxPlane`'s `get` answers a frozen object, its pairs frozen too, so
   an in-place edit throws in strict code rather than moving the plane at the next unrelated repaint with no subscriber
   told. There is no opt-out: `set` is the way to write, and it notifies.
-- Open (parallax second property pass, 2026-11-11): `createParallaxPlane`'s `set` compares opts by shape, so a
-  write that means the same plane notifies: `pan: 1` over `{ x: 1, y: 1 }`, `zoom: 1` or `zoom: undefined` where none
-  was set, `anchor: { x: 0, y: 0 }` where none was. Whether "changes nothing" means the derived view or the opts.
 - 2026-11-11 (my call, parallax second property pass): a `space: 'screen'` source inside `createTiledLayer` draws
   nothing under a view with no finite inverse (zoomed to 0 or a denormal on an axis), which collapses the lattice to
   a point; it had been drawn through a transform holding `Infinity`.
