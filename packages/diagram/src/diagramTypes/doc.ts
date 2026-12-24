@@ -25,10 +25,17 @@ export interface DiagramTypeWriteOptions {
 const fallbackTypeIn = (types: Readonly<Record<string, DiagramType>>): DiagramType =>
   getOwn(types, FLOWCHART_TYPE.id) ?? Object.values(types)[0] ?? FLOWCHART_TYPE;
 
+/** The type `id` names in `types`: its own entry, else the catalog's fallback when that is the one named. Every
+ *  reader and writer resolves an id here, so what one saves the others read. */
+const typeNamed = (types: Readonly<Record<string, DiagramType>>, id: string): DiagramType | undefined => {
+  const fallback = fallbackTypeIn(types);
+  return getOwn(types, id) ?? (fallback.id === id ? fallback : undefined);
+};
+
 /** A new document's value for type `id`: it, and its groups. The catalog's fallback (its flowchart, else its first
  *  type) for an id `types` lacks. */
 export function diagramTypeDocValue(id: string, types: Readonly<Record<string, DiagramType>> = DIAGRAM_TYPES): DiagramTypeDoc {
-  const type = getOwn(types, id) ?? fallbackTypeIn(types);
+  const type = typeNamed(types, id) ?? fallbackTypeIn(types);
   return { type: type.id, groups: [...type.groups] };
 }
 
@@ -36,7 +43,7 @@ export function diagramTypeDocValue(id: string, types: Readonly<Record<string, D
  *  reads as the catalog's fallback with its groups: its flowchart, else its first type. */
 export function diagramTypeDocOf(scene: DiagramTypeReadable, types: Readonly<Record<string, DiagramType>> = DIAGRAM_TYPES): DiagramTypeDoc {
   const value = scene.doc.get(DIAGRAM_TYPE_DOC_KEY) as Partial<DiagramTypeDoc> | null | undefined;
-  const id = typeof value?.type === 'string' && getOwn(types, value.type) !== undefined ? value.type : null;
+  const id = typeof value?.type === 'string' && typeNamed(types, value.type) !== undefined ? value.type : null;
   if (id === null) return diagramTypeDocValue(fallbackTypeIn(types).id, types);
   const groups = Array.isArray(value?.groups) ? value.groups.filter((g): g is string => typeof g === 'string') : null;
   return groups === null ? diagramTypeDocValue(id, types) : { type: id, groups };
@@ -44,7 +51,7 @@ export function diagramTypeDocOf(scene: DiagramTypeReadable, types: Readonly<Rec
 
 /** The type a scene holds, as {@link diagramTypeDocOf} reads it. */
 export function diagramTypeOf(scene: DiagramTypeReadable, types: Readonly<Record<string, DiagramType>> = DIAGRAM_TYPES): DiagramType {
-  return getOwn(types, diagramTypeDocOf(scene, types).type) ?? fallbackTypeIn(types);
+  return typeNamed(types, diagramTypeDocOf(scene, types).type) ?? fallbackTypeIn(types);
 }
 
 /** The notation a graph page of the scene's type is written in. */
@@ -64,7 +71,7 @@ function write(scene: DiagramTypeScene, value: DiagramTypeDoc, label: string): v
 /** Makes the scene type `id`, its shown groups replaced by the type's. */
 export function setDiagramType(scene: DiagramTypeScene, id: string, opts: DiagramTypeWriteOptions = {}): void {
   const value = diagramTypeDocValue(id, opts.types);
-  write(scene, value, opts.label ?? `Diagram type: ${getOwn(opts.types ?? DIAGRAM_TYPES, value.type)?.label ?? value.type}`);
+  write(scene, value, opts.label ?? `Diagram type: ${typeNamed(opts.types ?? DIAGRAM_TYPES, value.type)?.label ?? value.type}`);
 }
 
 /** Shows stencil group `id` after the ones shown. Nothing when it is shown already. */
