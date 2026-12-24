@@ -1,7 +1,7 @@
 import { fireEvent, render } from '@testing-library/react';
 import { expect, it } from 'vitest';
 import { page } from 'vitest/browser';
-import { atHome, eachOnCleanPage } from './Stoat.fixture';
+import { atHome, eachOnCleanPage, pause } from './Stoat.fixture';
 import { Stoat } from './Stoat';
 
 eachOnCleanPage(page);
@@ -47,4 +47,31 @@ it("cuts a long group's name short in the Boxes list, with its page's name still
   expect(name.getBoundingClientRect().right).toBeLessThanOrEqual(pageName.getBoundingClientRect().left);
   expect(pageName.getBoundingClientRect().right).toBeLessThanOrEqual(bounds.right);
   expect(pageName.scrollWidth).toBeLessThanOrEqual(pageName.clientWidth);
+});
+
+it('moves the seam the way it is dragged or arrowed, as the direction of the layout changes', async () => {
+  const app = (dir: 'ltr' | 'rtl') => <div dir={dir} style={{ height: 800 }}><Stoat /></div>;
+  const view = render(app('ltr'));
+  const seam = view.getByRole('separator', { name: 'Resize panels' });
+  const left = () => seam.getBoundingClientRect().left;
+  const pointer = (on: EventTarget, type: string, clientX: number) => fireEvent(on as Element, new PointerEvent(type, {
+    bubbles: true, cancelable: true, pointerId: 1, pointerType: 'mouse', isPrimary: true,
+    button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX, clientY: seam.getBoundingClientRect().top + 50,
+  }));
+  for (const dir of ['ltr', 'rtl'] as const) {
+    view.rerender(app(dir));
+    const side = view.getByRole('complementary', { name: 'Sidebar' }).getBoundingClientRect();
+    expect(side.left < left()).toBe(dir === 'rtl');
+    // A step of the arrows, there and back, then a drag to the right.
+    const from = left();
+    await pause(50);
+    fireEvent.keyDown(seam, { key: 'ArrowRight' });
+    await expect.poll(left).toBeCloseTo(from + 1, 1);
+    fireEvent.keyDown(seam, { key: 'ArrowLeft' });
+    await expect.poll(left).toBeCloseTo(from, 1);
+    pointer(seam, 'pointerdown', from + 1);
+    pointer(document, 'pointermove', from + 16);
+    pointer(document, 'pointerup', from + 16);
+    await expect.poll(left).toBeCloseTo(from + 15, 1);
+  }
 });
