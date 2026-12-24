@@ -120,6 +120,7 @@ class BlockReader {
         const n = this.checkCount(s.n) > 0 ? s.n : undefined;
         if (level === null) this.top = n;
         else if (n !== undefined) this.grid.columns.set(level, n);
+        else this.grid.columns.delete(level);
       } else if (s.kind === 'style') this.styles.statement(s.text);
       else this.warnings.list('Mermaid statements a diagram does not hold were dropped', s.keyword);
     }

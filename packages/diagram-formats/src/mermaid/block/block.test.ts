@@ -274,6 +274,14 @@ describe('writing a page laid out as a block diagram\'s grid', () => {
   });
 });
 
+describe('reading `columns auto` after a count', () => {
+  it('leaves the count unset, in a group as at the top', () => {
+    const grid = (text: string) => page(text).layout?.options?.grid;
+    expect(grid('block-beta\n  columns 2\n  columns auto\n  a b c')).toEqual({});
+    expect(grid('block-beta\n  block:g\n    columns 2\n    columns auto\n    a b c\n  end')).toEqual({});
+  });
+});
+
 describe('reading a column count or span of 0', () => {
   it('drops it, with a warning', () => {
     const message = 'Mermaid block column counts and spans are whole numbers from 1; those of 0 were dropped.';
