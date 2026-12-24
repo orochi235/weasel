@@ -12,13 +12,14 @@ const byId = <T extends { id?: string }>(items: readonly T[] | undefined): T[] |
     : [...items].sort((a, b) => compare(a.id ?? '', b.id ?? '') || compare(stableStringify(a), stableStringify(b)));
 
 /** `page` with its nodes, edges, containers, clusters, and every member list sorted by id. A pool's lanes keep their
- *  order, which is the order they are drawn in; only their members are sorted. */
+ *  order, which is the order they are drawn in, as do the cards in a kanban board's lanes, which are its columns. */
 export function sortedPage(page: GraphPage): GraphPage {
   const { data } = page;
+  const laneMembers = (members: readonly string[]) => (page.notation === 'kanban' ? [...members] : [...members].sort());
   const containers = byId(data.containers)?.map((c) => ({
     ...c,
     ...(c.members !== undefined ? { members: [...c.members].sort() } : {}),
-    ...(c.lanes !== undefined ? { lanes: c.lanes.map((l) => ({ ...l, ...(l.members ? { members: [...l.members].sort() } : {}) })) } : {}),
+    ...(c.lanes !== undefined ? { lanes: c.lanes.map((l) => ({ ...l, ...(l.members ? { members: laneMembers(l.members) } : {}) })) } : {}),
   }));
   const clusters = byId(data.clusters)?.map((c) => ({ ...c, members: [...c.members].sort() }));
   return {

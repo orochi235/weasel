@@ -17,6 +17,15 @@ describe('sortedPage', () => {
     expect(sortedPage(page(['b', 'a'], []))).not.toEqual(sortedPage(page(['a', 'b'], [])));
   });
 
+  it('keeps the order of a kanban column\'s cards, and of no other lane\'s members', () => {
+    const lane = (members: string[], notation?: string): GraphPage => ({
+      kind: 'graph', id: 'p', width: 10, height: 10, ...(notation !== undefined ? { notation } : {}),
+      data: { nodes: [], edges: [], containers: [{ id: 'board', role: 'pool', lanes: [{ id: 'todo', members }] }] },
+    });
+    expect(sortedPage(lane(['b', 'a'], 'kanban'))).not.toEqual(sortedPage(lane(['a', 'b'], 'kanban')));
+    expect(sortedPage(lane(['b', 'a']))).toEqual(sortedPage(lane(['a', 'b'])));
+  });
+
   it('ignores the order clusters and their members were listed in', () => {
     expect(sortedPage(page([], ['g', 'f']))).toEqual(sortedPage(page([], ['f', 'g'])));
     expect(sortedPage(page([], ['g'])).data.clusters![0]!.members).toEqual(['x', 'y']);
