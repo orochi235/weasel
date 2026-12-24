@@ -13,6 +13,16 @@ and 1670 (site demos_10, _13); the other account holds 1657, 1658, and batch `ha
 `hybrid.mjs --open`, which skips held areas; never touch the other's runs or batch. Land ours by hand in our own `batch/<date>-msb`.
 The windease 3 upgrade is landed and pushed (labkit and ui take `^3.0.0`).
 
+## This account's guided rounds (2026-12-24, pw account, from 12:25 EST): 1678 and 1679
+
+Mike: "let's start doing guided fix sessions, making sure we're not stepping on the other account's". This session holds 1678
+(diagram-formats.testing, diagram-formats.mermaid.architecture) and 1679 (path-tools.fillet, path-tools.pen.tool); the msb account's
+session holds 1669, 1672, 1673, 1675, and 1676. `skulkr scour drive ls --json` names each run's holder. `hybrid.mjs --open` now
+offers guide chapters first, which wait for the shared source below, so pick areas by hand with `group.sh`.
+
+Delves are paused (`skulkr scour pause delve`, 12:27 EST): Codex is out of quota, by its own log until 2026-12-26 22:11 UTC. Clear with
+`skulkr scour pause delve --clear` once it is back.
+
 ## Failing tests and guided rounds (2026-12-24, from about 09:45 EST): shared source next, start here
 
 Mike's requests, word for word: "fix the failing tests"; "it also looks like we have some orphaned guided fixes. keep driving guided
