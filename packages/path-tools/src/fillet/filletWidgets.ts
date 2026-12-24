@@ -12,6 +12,7 @@ import {
 import type { DrawCommand } from '@weasel-js/renderer';
 import { CHROME_COLORS, type PathEditExtension } from '@weasel-js/core';
 import { DEFAULT_FILLET_SHAPE } from './editFillet';
+import { uncrowdedSquares } from './hitSquares';
 
 /** Chrome-caps id the fillet widgets are drawn and hit-tested under. On by
  *  default. */
@@ -47,7 +48,8 @@ export interface FilletWidget {
 }
 
 /** The widget of every corner anchor of `path` that shows one. Under a view of `scale`, the widgets that land
- *  within two hit radii of another on screen are left out, every one of a crowded group alike. */
+ *  within two hit radii of another along both screen axes, where their square hit areas overlap, are left out, every
+ *  one of a crowded group alike. */
 export function filletWidgets(path: PolygonPath, scale?: Scale2): FilletWidget[] {
   const middles = new Map<number, Point>();
   for (const cut of cornerCuts(path)) {
@@ -56,34 +58,11 @@ export function filletWidgets(path: PolygonPath, scale?: Scale2): FilletWidget[]
   const all = filletWidgetFrames(path)
     .map((frame) => ({ frame, middle: middles.get(frame.index) ?? { x: frame.x, y: frame.y } }));
   if (!scale) return all;
-  const crowded = crowdedIn(all.map((w) => {
+  const shown = uncrowdedSquares(all.map((w) => {
     const at = filletWidgetAt(w, scale);
     return { x: at.x * scale.x, y: at.y * scale.y };
-  }), 2 * WIDGET_HIT_RADIUS_PX);
-  return all.filter((_w, i) => !crowded.has(i));
-}
-
-/** The indices of `points` within `gap` of another, found by a grid of `gap`-wide cells. */
-function crowdedIn(points: readonly Point[], gap: number): Set<number> {
-  const cells = new Map<string, number[]>();
-  const cellOf = (v: number): number => Math.floor(v / gap);
-  points.forEach((p, i) => {
-    const key = `${cellOf(p.x)},${cellOf(p.y)}`;
-    const cell = cells.get(key);
-    if (cell) cell.push(i);
-    else cells.set(key, [i]);
-  });
-  const out = new Set<number>();
-  points.forEach((p, i) => {
-    for (let dx = -1; dx <= 1; dx++) {
-      for (let dy = -1; dy <= 1; dy++) {
-        for (const j of cells.get(`${cellOf(p.x) + dx},${cellOf(p.y) + dy}`) ?? []) {
-          if (j !== i && Math.hypot(points[j].x - p.x, points[j].y - p.y) < gap) out.add(i);
-        }
-      }
-    }
-  });
-  return out;
+  }), WIDGET_HIT_RADIUS_PX);
+  return all.filter((_w, i) => shown.has(i));
 }
 
 /** The widget's position in world coords under a view of `scale`. */
