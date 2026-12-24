@@ -26,9 +26,9 @@ const BUILTIN_SHAPES: Readonly<Record<NonNullable<Paint['kind']>, (paint: Fields
 
 /** Whether a value is a `Paint` at all: an object naming a kind, or one carrying a color, which is the solid
  *  member with its optional tag left off. A built-in kind must carry the fields it is drawn from, so a gradient
- *  cut short is no paint. What stands between code expecting a paint and a value read from storage or a file,
- *  which may be anything. */
-export function isPaint(value: unknown): value is { kind?: string; color?: string } {
+ *  cut short is no paint; a registered kind's fields are its own, so `color` stays unknown. What stands between
+ *  code expecting a paint and a value read from storage or a file, which may be anything. */
+export function isPaint(value: unknown): value is { kind?: string; color?: unknown } {
   if (typeof value !== 'object' || value === null) return false;
   const paint = value as Fields;
   if (paint.kind === undefined) return colored(paint);

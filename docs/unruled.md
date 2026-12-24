@@ -7468,3 +7468,9 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): in the unit editor, an accepted suffix refused because another row holds it waits on
   screen and is stored as soon as that row is renamed or removed. Leaving it refused until it is typed again was the
   alternative, and would show a valid name that is not stored (`prefs-editor.PrefSchemaEditor.panes~b2` D22).
+
+## Audit scour fix 1444 (2026-12-24): paint's colors, gradients, and tweens
+
+- 2026-12-24 (the fixer's call): `isPaint` narrows to `{ kind?: string; color?: unknown }`. It claimed a string `color`
+  that nothing checks on a registered kind. Refusing a registered paint whose `color` is no string was the alternative
+  (`paint.color` D10).
