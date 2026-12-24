@@ -17,8 +17,8 @@ width: 832
 height: 416
 ```
 
-The edits live in a module of their own, with the group's two from Chapter 5. Each has a function beside it that says
-whether it can be made now:
+The edits live in a module of their own, with the group's two from Chapter 5. Each has a function beside it that
+says whether it can be made now:
 
 ```ts
 --8<-- "stoat/src/steps/06-ops/edits.ts"
@@ -171,12 +171,12 @@ still hear it, once, but undo never restores it: the next recorded edit starts f
 writes left the scene. `applyBatch` throws inside `untracked`, because recording is all it is for.
 
 A write can also be refused. Chapter 5 locked the backdrop's layer, and every edit to a locked node throws
-before anything is written, naming the node and the edit. Inside a batch, that throw takes back the whole
-batch. So Stoat asks first: `canRecolor` and its neighbors in `edits.ts` read `scene.isLocked`, each button is disabled
-by the function its edit checks, and `canDeleteBox` asks about everything in `scene.removalClosure`, because a locked
-label refuses the delete of its box. Code that has to change a locked node wraps the change in `scene.unlocked(fn)`, which lifts the guard
-for `fn` and records as usual. Undo and redo are never refused: they restore a state that was legal when it was
-recorded.
+before anything is written, naming the node and the edit. Inside a batch, that throw takes back the whole batch.
+So Stoat asks first: `canRecolor` and its neighbors in `edits.ts` read `scene.isLocked`, each button is disabled
+by the function its edit checks, and `canDeleteBox` asks about everything in `scene.removalClosure`, because a
+locked label refuses the delete of its box. Code that has to change a locked node wraps the change in
+`scene.unlocked(fn)`, which lifts the guard for `fn` and records as usual. Undo and redo are never refused: they
+restore a state that was legal when it was recorded.
 
 ## An app's own ops
 

@@ -8,19 +8,15 @@ import { createGridLayer } from '@weasel-js/guides';
 import { IconRegistryProvider } from '@weasel-js/icons/react';
 import { Bar } from '@weasel-js/ui/components/Bar';
 import { Button } from '@weasel-js/ui/components/Button';
-import { Field } from '@weasel-js/ui/components/Field';
 import { ResizeHandle } from '@weasel-js/ui/components/ResizeHandle';
 import { Sidebar } from '@weasel-js/ui/components/Sidebar';
 import { SidebarPanel } from '@weasel-js/ui/components/SidebarPanel';
-import { Slider } from '@weasel-js/ui/components/Slider';
 import { kitIcons } from '@weasel-js/ui-canvas/kit-icons';
 import { BOX_PAINTER, LABEL_PAINTER, type StoatData } from './drawBox';
-import {
-  BOX_COLORS, addBox, canAddBox, canDeleteBox, canPose, canRecolor, colorIndexOf, deleteBox, moveGroup, recolor, setBoxColor,
-  turnGroup,
-} from './edits';
+import { addBox, canAddBox, canDeleteBox, canPose, canRecolor, deleteBox, moveGroup, recolor, turnGroup } from './edits';
 import { HistoryPanel } from './HistoryPanel';
 import { PageCaption } from './PageCaption';
+import { StartColor } from './StartColor';
 import { TreePanel } from './TreePanel';
 import './Stoat.css';
 
@@ -114,7 +110,6 @@ function StoatEditor() {
   const body = useRef<HTMLDivElement>(null);
   const sideMax = sideMaxIn(useElementSize(body).width);
   const sideWidth = Math.min(side, sideMax);
-  const color = colorIndexOf(scene, ID.start);
   return (
     <div className="stoat">
       <Bar label="View" wrap>
@@ -134,16 +129,7 @@ function StoatEditor() {
       <Bar label="History" wrap>
         <Button disabled={!scene.canUndo()} onClick={() => scene.undo()}>Undo</Button>
         <Button disabled={!scene.canRedo()} onClick={() => scene.redo()}>Redo</Button>
-        <Field orientation="row" label="Start's color">
-          {/* Each move of a drag folds into one entry; the drag's end seals it, so the next drag starts its own. */}
-          <Slider
-            className="stoat-color"
-            min={0} max={BOX_COLORS.length - 1} step={1}
-            thumbs={[{ value: Math.max(color, 0), valueText: BOX_COLORS[Math.max(color, 0)] }]}
-            onInput={([thumb]) => setBoxColor(scene, ID.start, BOX_COLORS[thumb.value])}
-            onChange={() => scene.history.seal()}
-          />
-        </Field>
+        <StartColor scene={scene} id={ID.start} />
       </Bar>
       {/* --8<-- [end:bar] */}
       <div className="stoat-body" ref={body}>

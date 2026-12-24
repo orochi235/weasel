@@ -12,15 +12,15 @@ width: 832
 height: 480
 ```
 
-The new row, in `Stoat.tsx`, is a third `Bar`. Its slider is the kit's `Slider`, which takes a list of thumbs,
-here one, and a `Field` beside it supplies the label that names it:
+The new row, in `Stoat.tsx`, is a third `Bar`:
 
 ```tsx
 --8<-- "stoat/src/steps/07-history/Stoat.tsx:bar"
 ```
 
-The list is a component of its own, `HistoryPanel`, and the slider's edit joins Chapter 6's in `edits.ts`. The
-rest of the app is Chapter 6's, less its readout, which the list replaces.
+The slider is a component of its own, `StartColor`, shown below, and so is the list, `HistoryPanel`. The
+slider's edit joins Chapter 6's in `edits.ts`. The rest of the app is Chapter 6's, less its readout, which the
+list replaces.
 
 ## A history
 
@@ -114,6 +114,17 @@ edit is pushed as a fresh entry. Every kit control that edits a value continuous
 `onInput` with each value while an edit runs, then `onChange` once when it finishes. A drag is one edit, and so is
 each press of an arrow key, so Stoat seals in the slider's `onChange`.
 
+A drag can also be canceled, with Escape. The control then sends `onInput` the value the drag began at, and
+calls `onCancel` in place of `onChange`. A value is not always enough to go back to: after "Recolor" gives Start
+the gradient, no color on the slider stands for its fill. So Stoat takes the drag's own entry back with
+`undo()`, as long as it is still the newest, then drops it from the redo stack with `dropRedo()`, which leaves
+the history without it. The slider is the kit's `Slider`, which takes a list of thumbs, here one, and a `Field`
+around it supplies the label that names it:
+
+```tsx
+--8<-- "stoat/src/steps/07-history/StartColor.tsx"
+```
+
 Chapter 6's batches are the other way to make one entry from many writes, and the two answer different
 questions. A batch groups writes made at one moment, by one function: "Add box" makes two nodes in one call.
 Coalescing groups edits spread over time, each a separate call made as the user's hand moves. A batch never
@@ -185,9 +196,9 @@ and [History on a scene](reference/03-the-scene/13-history-on-a-scene.md) has wh
 This step is Chapter 6's app with its readout replaced. The new row's "Undo" and "Redo" call `scene.undo()` and
 `scene.redo()`, disabled by `canUndo()` and `canRedo()`. The slider steps Start's fill through six colors, each
 drag one entry named "Color", sealed when it is let go; after "Recolor" hands Start the gradient, the slider
-rests at its first color until it is moved. `HistoryPanel`, in a sidebar panel under the tree's, lists the entries with a row
-for the state before them, jumps to any of them, and shows the last step `observe` reported. The scene keeps
-the newest 20 entries.
+rests below its first color, at a stop that says the fill is outside the palette. A canceled drag leaves no
+entry. `HistoryPanel`, in a sidebar panel under the tree's, lists the entries with a row for the state before
+them, jumps to any of them, and shows the last step `observe` reported. The scene keeps the newest 20 entries.
 
 ## Testing the step
 
