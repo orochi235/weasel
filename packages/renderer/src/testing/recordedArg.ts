@@ -1,4 +1,5 @@
-const tagOf = (value: unknown): string => Object.prototype.toString.call(value);
+/** `value`'s class by its tag, which holds in every realm where `instanceof` does not. */
+export const tagOf = (value: unknown): string => Object.prototype.toString.call(value);
 
 /**
  * A recorded call's argument as it stood at the call: the bytes or list copied, since a caller may refill the

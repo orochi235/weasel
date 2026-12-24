@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { createGLRecorder } from './glRecorder';
-import { pathFromD } from '@weasel-js/geom';
+import { pathFromD, type Path } from '@weasel-js/geom';
 import { cutsOf, edgesOf, offCuts, paint } from './trimClip';
 
 let lost = 0;
@@ -25,6 +25,11 @@ it('releases each context as soon as its pixels have been copied', () => {
   expect(lost).toBe(1);
   paint([], false, true);
   expect(lost).toBe(2);
+});
+
+it('says when the browser gives no context', () => {
+  vi.mocked(HTMLCanvasElement.prototype.getContext).mockReturnValueOnce(null);
+  expect(() => paint([], false, true)).toThrow('no WebGL2 context');
 });
 
 it('rejects a single-sampled drawing buffer for a multisample comparison', () => {
@@ -58,9 +63,25 @@ it('excuses a curved cut outline without hiding missing interior pixels', () => 
   expect(offCuts(actual, expected, [cut], [], 1 / 16)).toEqual(['46.5,50.5']);
 });
 
-it('rejects unequal frame lengths in either order', () => {
-  const row = new Uint8Array(800);
-  const frame = new Uint8Array(1600);
-  expect(() => offCuts(row, frame, [], [], 0)).toThrow(RangeError);
-  expect(() => offCuts(frame, row, [], [], 0)).toThrow(RangeError);
+it('rejects a frame that is not whole, on either side or both', () => {
+  const row = new Uint8Array(200 * 4);
+  const frame = new Uint8Array(200 * 160 * 4);
+  for (const [a, b] of [[row, frame], [frame, row], [row, row]]) {
+    expect(() => offCuts(a, b, [], [], 0)).toThrow(RangeError);
+  }
+});
+
+it('reports a wrong pixel inside a stroke, beside a triangle’s diagonal or a buried join, and excuses one on its outline', () => {
+  const at = (x: number, y: number) => ((159 - y) * 200 + x) * 4;
+  const off = (path: Path, x: number, y: number) => {
+    const actual = new Uint8Array(200 * 160 * 4);
+    actual[at(x, y)] = 255;
+    const edges = edgesOf(path, { width: 20, cap: 'butt', join: 'round', paint: { color: '#fff' } });
+    return offCuts(actual, new Uint8Array(actual.length), [], edges, 0.75);
+  };
+  const line = pathFromD('M0 50 L100 50');
+  expect(off(line, 50, 50)).toEqual(['50.5,50.5']);
+  expect(off(line, 50, 40)).toEqual([]);
+  // The first segment's end edge runs down x = 100 to y = 60, under the second segment.
+  expect(off(pathFromD('M0 50 L100 50 L100 150'), 100, 56)).toEqual(['100.5,56.5']);
 });

@@ -3,7 +3,6 @@ import { registerFont, FIXTURE_FONT } from '@weasel-js/font';
 import { _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
 import { resolveTextStyle, layoutRuns, verticalAlignOffset } from '@weasel-js/text';
 import type { ResolvedRun } from '@weasel-js/text';
-import type { createGLRecorder } from './testing/glRecorder';
 import { dispatch, type DrawContext } from './draw';
 import { createRecorderCtx, stagedVertices } from './testing/recorderCtx';
 
@@ -25,8 +24,8 @@ describe('drawText verticalAlign', () => {
   });
 
   /** Top-left y of the first glyph quad the run staged. */
-  function firstQuadY0(ctx: DrawContext, calls: ReturnType<typeof createGLRecorder>['calls']): number {
-    const verts = stagedVertices(ctx, calls);
+  function firstQuadY0(ctx: DrawContext): number {
+    const verts = stagedVertices(ctx);
     if (verts.length === 0) throw new Error('no text vertex upload recorded');
     return verts[1];
   }
@@ -43,17 +42,17 @@ describe('drawText verticalAlign', () => {
     }];
     const style = {};
 
-    const { ctx: ctxTop, calls: callsTop } = createRecorderCtx();
+    const { ctx: ctxTop } = createRecorderCtx();
     dispatch(ctxTop, { kind: 'text', x: 0, y: 0, runs, maxWidth: Infinity, align: 'left', style });
-    const y0Top = firstQuadY0(ctxTop, callsTop);
+    const y0Top = firstQuadY0(ctxTop);
 
     const boxHeight = 100;
-    const { ctx: ctxCentered, calls: callsCentered } = createRecorderCtx();
+    const { ctx: ctxCentered } = createRecorderCtx();
     dispatch(ctxCentered, {
       kind: 'text', x: 0, y: 0, runs, maxWidth: Infinity, align: 'left', style,
       height: boxHeight, verticalAlign: 'center',
     });
-    const y0Centered = firstQuadY0(ctxCentered, callsCentered);
+    const y0Centered = firstQuadY0(ctxCentered);
 
     const resolved = resolveTextStyle(style);
     const laid = layoutRuns(runs, { maxWidth: Infinity, lineHeight: resolved.lineHeight, align: 'left' });
@@ -74,12 +73,12 @@ describe('drawText verticalAlign', () => {
       underline: false, strikethrough: false, overline: false, baselineShift: 0,
     }];
 
-    const { ctx: ctxA, calls: callsA } = createRecorderCtx();
+    const { ctx: ctxA } = createRecorderCtx();
     dispatch(ctxA, { kind: 'text', x: 0, y: 0, runs, maxWidth: Infinity, align: 'left', style: {} });
 
-    const { ctx: ctxB, calls: callsB } = createRecorderCtx();
+    const { ctx: ctxB } = createRecorderCtx();
     dispatch(ctxB, { kind: 'text', x: 0, y: 0, runs, maxWidth: Infinity, align: 'left', style: {}, verticalAlign: 'top' });
 
-    expect(firstQuadY0(ctxB, callsB)).toBe(firstQuadY0(ctxA, callsA));
+    expect(firstQuadY0(ctxB)).toBe(firstQuadY0(ctxA));
   });
 });

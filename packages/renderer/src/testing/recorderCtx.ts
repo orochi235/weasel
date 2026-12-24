@@ -7,8 +7,8 @@
 import { onTestFinished } from 'vitest';
 import { PATH_M as M, PATH_L as L, PATH_Z as Z } from '@weasel-js/geom';
 import type { PolygonPath } from '@weasel-js/geom';
-import { createGLRecorder } from './glRecorder';
-import { recordedDraw, recordedUpload } from './recordedVertices';
+import { createGLRecorder, type GLCall } from './glRecorder';
+import { recordedDraw } from './recordedVertices';
 import { WeaselRenderer } from '../WeaselRenderer';
 import { flushBatch, type DrawContext } from '../draw';
 import { FLOATS_PER_VERTEX, TEX_SLOT_OFFSET } from '../drawBatch';
@@ -47,17 +47,23 @@ export function createRecorderCtx(): { ctx: DrawContext; calls: ReturnType<typeo
   });
   ctx.gpu.beginFrame();
   recorder.reset();
-  BATCH_BUILDS.set(ctx, batchBuilds);
+  RECORDINGS.set(ctx, { batchBuilds, calls: recorder.calls });
   return { ctx, calls: recorder.calls, gl: recorder.gl };
 }
 
-/** Each recorder context's batch builds. */
-const BATCH_BUILDS = new WeakMap<DrawContext, ReadonlySet<unknown>>();
+/** Each recorder context's batch builds, and its recorder's live log. */
+const RECORDINGS = new WeakMap<DrawContext, { batchBuilds: ReadonlySet<unknown>; calls: readonly GLCall[] }>();
+
+function recordingOf(ctx: DrawContext) {
+  const recording = RECORDINGS.get(ctx);
+  if (!recording) throw new Error('recorderCtx: this context was not built by createRecorderCtx.');
+  return recording;
+}
 
 /** Whether `handle` is a build a batch run draws with: the default, or the
  *  variant a run with several matrices, hulls or small glyphs takes. */
 export function isBatchBuild(ctx: DrawContext, handle: unknown): boolean {
-  return BATCH_BUILDS.get(ctx)?.has(handle) === true;
+  return recordingOf(ctx).batchBuilds.has(handle);
 }
 
 /**
@@ -66,25 +72,14 @@ export function isBatchBuild(ctx: DrawContext, handle: unknown): boolean {
  *
  * `dispatch` alone leaves a run staged — only a flush uploads it — so a test
  * reading geometry has to close the frame the way `render` would. An upload
- * counts when the next draw using its buffer is a batch build's: a flush writes its vertices
- * before it binds its program.
+ * counts when the first draw to read it is a batch build's.
  */
-export function stagedVertices(ctx: DrawContext, calls: readonly { name: string; args: readonly unknown[] }[]): Float32Array {
+export function stagedVertices(ctx: DrawContext): Float32Array {
   flushBatch(ctx);
-  const runs: Float32Array[] = [];
-  let pending: NonNullable<ReturnType<typeof recordedUpload>>[] = [];
-  for (const c of calls) {
-    const upload = recordedUpload(c);
-    if (upload?.buffer && c.name === 'bufferSubData') pending.push(upload);
-    const draw = recordedDraw(c);
-    if (!draw) continue;
-    const batch = isBatchBuild(ctx, draw.program);
-    pending = pending.filter((run) => {
-      if (!run.buffer || !draw.buffers.has(run.buffer)) return true;
-      if (batch) runs.push(run.data);
-      return false;
-    });
-  }
+  const runs = recordingOf(ctx).calls.flatMap((call) => {
+    const draw = recordedDraw(call);
+    return draw && isBatchBuild(ctx, draw.program) ? draw.uploads : [];
+  });
   const total = runs.reduce((n, r) => n + r.length, 0);
   const out = new Float32Array(total);
   let at = 0;
@@ -100,8 +95,8 @@ export function stagedVertices(ctx: DrawContext, calls: readonly { name: string;
  * tessellated glyph outline, a decoration rule — `GLYPH_MODE_MSDF` a glyph off
  * a baked atlas, `GLYPH_MODE_R8` one off the runtime canvas bake.
  */
-export function paintModes(ctx: DrawContext, calls: readonly { name: string; args: readonly unknown[] }[]): Set<number> {
-  const verts = stagedVertices(ctx, calls);
+export function paintModes(ctx: DrawContext): Set<number> {
+  const verts = stagedVertices(ctx);
   const modes = new Set<number>();
   for (let i = 0; i < verts.length; i += FLOATS_PER_VERTEX) {
     modes.add(paintModeOf(verts[i + TEX_SLOT_OFFSET]));
@@ -110,12 +105,8 @@ export function paintModes(ctx: DrawContext, calls: readonly { name: string; arg
 }
 
 /** The `(x, y)` of every staged vertex carrying `mode`, in staging order. */
-export function positionsOfMode(
-  ctx: DrawContext,
-  calls: readonly { name: string; args: readonly unknown[] }[],
-  mode: number,
-): number[] {
-  const verts = stagedVertices(ctx, calls);
+export function positionsOfMode(ctx: DrawContext, mode: number): number[] {
+  const verts = stagedVertices(ctx);
   const out: number[] = [];
   for (let i = 0; i < verts.length; i += FLOATS_PER_VERTEX) {
     if (paintModeOf(verts[i + TEX_SLOT_OFFSET]) === mode) out.push(verts[i], verts[i + 1]);
