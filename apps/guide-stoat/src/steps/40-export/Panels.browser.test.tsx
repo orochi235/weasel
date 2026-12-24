@@ -44,3 +44,17 @@ it.each(['dragged there', 'stored by an earlier visit'])('fits the overview in t
     bars.remove();
   }
 });
+
+it("keeps a row's page in view beside a long name", async () => {
+  const { view } = mount();
+  fireEvent.click(view.getByRole('tab', { name: 'Boxes' }));
+  const group = await view.findByText('Group (Work, Done)');
+  const row = group.closest<HTMLElement>('[role="option"], [role="row"]')!;
+  group.textContent = 'Group (Work, Done, and every other box there is on this page)';
+  const label = within(row).getByText('Page 1').getBoundingClientRect();
+  const cell = row.getBoundingClientRect();
+  expect(label.width).toBeGreaterThan(0);
+  expect(label.left).toBeGreaterThanOrEqual(cell.left);
+  expect(label.right).toBeLessThanOrEqual(cell.right);
+  expect(group.scrollWidth).toBeGreaterThan(group.clientWidth);
+});

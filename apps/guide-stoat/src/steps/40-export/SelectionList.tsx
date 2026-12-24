@@ -67,7 +67,7 @@ export function SelectionList({ scene, selection, pages }: SelectionListProps) {
         id: node.id,
         label: (
           <span className="stoat-list-row">
-            <span>{nameOf(scene, node)}</span>
+            <span className="stoat-list-name">{nameOf(scene, node)}</span>
             <span className="stoat-list-page">{pageOf(scene, pages, node.id)}</span>
           </span>
         ),
