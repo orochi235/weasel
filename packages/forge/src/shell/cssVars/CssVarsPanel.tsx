@@ -17,16 +17,20 @@ import { Button } from '@weasel-js/ui/components/Button';
 import { Checkbox } from '@weasel-js/ui/components/Checkbox';
 import { Icon } from '@weasel-js/ui/components/Icon';
 import { icon } from '../../icons.gen';
-import { type Dispatch, type SetStateAction, useCallback, useContext, useMemo, useRef, useState } from 'react';
+import { type Dispatch, type SetStateAction, useCallback, useContext, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { getOwn } from '@weasel-js/registry';
 import type { StoryGlobals } from '../../protocol/messages';
-import { effectiveGlobals, GLOBALS_KEY } from '../globals';
-import { GlobalDeclarationsContext, StoryGlobalsContext } from '../StoryGlobalsContext';
+import { GLOBALS_KEY, withStoryGlobals } from '../globals';
+import { LoupeTrialsContext } from '../loupe/captureContext';
+import { TrialThemeContext, useTrialGlobals } from '../StoryGlobalsContext';
 import { useTrialFrame, varsReported } from '../trialFrames';
+import { overrideValue } from './overrides';
 import { type ShowToken, useRevealToken } from './reveal';
 import { SectionJump } from './SectionJump';
-import { scalesFor, unsavedScales } from './themeScales';
-import { type ThemeSave, TOKEN_PREFIX, useThemeSave } from './useThemeSave';
+import { scalesFor } from './themeScales';
+import { DEFAULT_THEME, TOKEN_PREFIX, useTrialTheme } from './trialTheme';
+import { type ThemeSave, useThemeSave } from './useThemeSave';
+import { useListedTokens } from './useListedTokens';
 import { useStoryTokens } from './useStoryTokens';
 import { useThemeTokens } from './useThemeTokens';
 import type { VarsHistory } from './varsHistory';
@@ -42,6 +46,8 @@ const TABS: readonly SegmentedBarItem<Tab>[] = [
 export interface CssVarsPanelProps {
   /** The globals the trial renders under, which pick the axis values a save writes into. */
   readonly globals?: StoryGlobals;
+  /** The name of the theme the trial shows, whose definition a save writes. Default `weasel`. */
+  readonly themeName?: string;
   /** Where a save goes. Defaults to the dev server's theme store. */
   readonly themeApi?: ThemeApi;
 }
@@ -67,17 +73,18 @@ interface PanelView {
   readonly setFilter: Dispatch<SetStateAction<string>>;
 }
 
-function TrialVarsPanel({ globals = NO_GLOBALS, themeApi, view }: CssVarsPanelProps & { readonly view: PanelView }) {
+function TrialVarsPanel({ globals = NO_GLOBALS, themeName = DEFAULT_THEME, themeApi, view }: CssVarsPanelProps & { readonly view: PanelView }) {
   const { tab, setTab, filter, setFilter } = view;
   const trialId = useTrialId();
   const frame = useTrialFrame(trialId);
-  const { overrides, edited, history, write, editScale, previewWrite, previewScale, cancelPreview } = useVarsEdits(frame.send);
+  const { overrides, edited, history, write, editScale, previewWrite, previewScale, cancelPreview } = useVarsEdits();
   const [folds, setFolds] = usePersistedState<Partial<Record<TokenCategory, boolean>>>(
     'fg-css-vars-folds',
     {},
     { scope: 'lab' },
   );
 
+  const theme = useTrialTheme(themeName, globals);
   const themeTokens = useThemeTokens(globals, frame.vars);
   const story = useStoryTokens(frame.vars);
   const tokens = tab === 'theme' ? themeTokens : story.tokens;
@@ -107,20 +114,16 @@ function TrialVarsPanel({ globals = NO_GLOBALS, themeApi, view }: CssVarsPanelPr
       }),
     [tokens, overrides],
   );
-  const query = filter.trim().toLowerCase();
-  const shown = useMemo(
-    () => (query ? valued.filter((token) => token.name.toLowerCase().includes(query) || token.value.toLowerCase().includes(query)) : valued),
-    [valued, query],
-  );
+  const listed = useListedTokens(valued, filter, tab);
+  const lists = listed ? valued.some((token) => listed.has(token.name)) : valued.length > 0;
 
-  // From every token, so a filter that lets through some of a scale's steps still shows its base and rule.
   const scales = useMemo(
-    () => (tab === 'theme' ? scalesFor(new Map(valued.map((t) => [t.name, t.value])), overrides, edited) : undefined),
-    [tab, valued, overrides, edited],
+    () => (tab === 'theme' ? scalesFor(new Map(tokens.map((t) => [t.name, overrideValue(overrides, t.name) ?? t.value])), overrides, edited, theme) : undefined),
+    [tab, tokens, overrides, edited, theme],
   );
 
-  const unsaved = useMemo(() => unsavedScales(edited, overrides), [edited, overrides]);
-  const { pending, saving, notice, save } = useThemeSave({ globals, themeApi, scales: unsaved, overrides, history });
+  const state = useMemo(() => ({ overrides, scales: edited }), [overrides, edited]);
+  const { save, ...saveRow } = useThemeSave({ theme, themeApi, state, history });
   const onCollapsedChange = useCallback(
     (category: TokenCategory, collapsed: boolean) => setFolds((prev) => ({ ...prev, [category]: collapsed })),
     [setFolds],
@@ -145,16 +148,17 @@ function TrialVarsPanel({ globals = NO_GLOBALS, themeApi, view }: CssVarsPanelPr
             Show variables the story doesn’t use
           </Checkbox>
         ) : null}
-        {tab === 'theme' ? <SaveRow pending={pending} saving={saving} notice={notice} onSave={() => void save()} /> : null}
+        {tab === 'theme' ? <SaveRow {...saveRow} onSave={() => void save()} /> : null}
       </div>
-      {shown.length === 0 ? (
+      {!lists ? (
         <p className="fg-css-vars__empty">
           {tokens.length > 0 ? 'No variables match.' : tab === 'story' ? story.emptyText : 'The story’s frame has reported no variables.'}
         </p>
       ) : (
         <div ref={listRef} className="fg-css-vars__list">
           <TokenPanel
-            tokens={shown}
+            tokens={valued}
+            shown={listed}
             namePrefix={TOKEN_PREFIX}
             onChange={write}
             onInput={previewWrite}
@@ -213,13 +217,13 @@ function VarsBar({ tab, onTab, filter, onFilter, history }: VarsBarProps) {
   );
 }
 
-interface SaveRowProps extends Pick<ThemeSave, 'pending' | 'saving' | 'notice'> {
+interface SaveRowProps extends Omit<ThemeSave, 'save'> {
   readonly onSave: () => void;
 }
 
-/** The Save to theme button while there is something to save, and what the last save said. */
-function SaveRow({ pending, saving, notice, onSave }: SaveRowProps) {
-  if (!pending && !notice) return null;
+/** The Save to theme button while there is something to save, or why it cannot be, and what the last save said. */
+function SaveRow({ pending, unsavable, saving, notice, onSave }: SaveRowProps) {
+  if (!pending && !unsavable && !notice) return null;
   return (
     <div className="fg-css-vars__save">
       {pending ? (
@@ -227,6 +231,7 @@ function SaveRow({ pending, saving, notice, onSave }: SaveRowProps) {
           Save to theme
         </Button>
       ) : null}
+      {unsavable ? <p className="fg-css-vars__notice">This theme has no file to save to.</p> : null}
       {notice ? (
         <p className={`fg-css-vars__notice fg-css-vars__notice--${notice.outcome}`} role={notice.outcome === 'error' ? 'alert' : 'status'}>
           {notice.text}
@@ -236,20 +241,33 @@ function SaveRow({ pending, saving, notice, onSave }: SaveRowProps) {
   );
 }
 
+const NO_STORY_GLOBALS: ReadonlyMap<string, StoryGlobals> = new Map();
+const noStoryGlobals = () => NO_STORY_GLOBALS;
+const unsubscribed = () => () => {};
+
+/** The globals the story in the trial `trialId` names declares for itself, once the trial has reported them. */
+function useDeclaredGlobals(trialId: string | null): StoryGlobals | undefined {
+  const trials = useContext(LoupeTrialsContext);
+  const read = trials?.storyGlobals ?? noStoryGlobals;
+  const all = useSyncExternalStore(trials?.subscribe ?? unsubscribed, read, read);
+  return trialId === null ? undefined : all.get(trialId);
+}
+
 /** The panel for the lab's focused trial, rendered as though inside that trial. */
 function FocusedCssVars() {
   const { focusedTrialId, trials, instruments } = useLabContext();
-  const labGlobals = useContext(StoryGlobalsContext);
-  const declarations = useContext(GlobalDeclarationsContext);
   const record = trials.find((trial) => trial.id === focusedTrialId);
+  const computed = useTrialGlobals((record?.config as Record<string, unknown> | null | undefined)?.[GLOBALS_KEY]);
+  const declared = useDeclaredGlobals(record?.id ?? null);
+  const globals = useMemo(() => withStoryGlobals(computed, declared), [computed, declared]);
+  const themeOf = useContext(TrialThemeContext);
   if (!record) return null;
-  const pins = (record.config as Record<string, unknown> | null | undefined)?.[GLOBALS_KEY];
   const instrument = instruments.find((i) => i.name === record.instrumentName);
   return (
     <section className="fg-css-vars-focus" aria-label="CSS Vars">
       <p className="fg-css-vars__trial">{record.title ?? instrument?.title ?? record.instrumentName}</p>
       <TrialIdContext.Provider value={record.id}>
-        <CssVarsPanel globals={effectiveGlobals(labGlobals, pins, declarations)} />
+        <CssVarsPanel globals={globals} themeName={themeOf?.(globals)} />
       </TrialIdContext.Provider>
     </section>
   );

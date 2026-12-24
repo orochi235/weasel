@@ -324,3 +324,35 @@ describe('a failed open', () => {
     expect(backing.has(`p.${VERSION_RECORD}`)).toBe(false);
   });
 });
+
+describe('a closed store', () => {
+  const settled = async (promise: Promise<void>): Promise<boolean> => {
+    let done = false;
+    void promise.then(() => (done = true));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    return done;
+  };
+
+  it('says whether storage was read before it closed', async () => {
+    const storage = createMemoryAdapter(new Map<string, unknown>([['p.density', 20]]));
+    const read = openPrefsSync(SCHEMA, { storage, prefix: 'p.' });
+    void read.close();
+    expect(await read.read()).toBe(true);
+    expect(await settled(read.whenRead())).toBe(true);
+
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    let offline = true;
+    const unread = openPrefsSync(SCHEMA, {
+      storage: { ...storage, listSync: (prefix) => {
+        if (offline) throw new Error('offline');
+        return storage.listSync(prefix);
+      } },
+      prefix: 'p.',
+    });
+    void unread.close();
+    offline = false;
+    expect(await unread.read()).toBe(false);
+    expect(await settled(unread.whenRead())).toBe(false);
+    warn.mockRestore();
+  });
+});

@@ -133,3 +133,19 @@ describe('BarMenu', () => {
   });
 });
 
+
+it('opens a pending default when a preference reveals its first row', async () => {
+  const schema: PrefGroup = {
+    ...FILE,
+    children: {
+      open: { kind: 'action', action: 'file.open', name: '', description: '', default: undefined, showIf: { path: 'visible' } },
+    },
+  };
+  const bar = (visible: boolean) => (
+    <ActionsProvider><Command /><BarMenu label="File" schema={schema} values={() => visible} defaultOpen /></ActionsProvider>
+  );
+  const { rerender } = await renderSettled(bar(false));
+  expect(screen.queryByRole('menu')).toBeNull();
+  rerender(bar(true));
+  expect(await screen.findByRole('menuitem', { name: 'Open' })).toBeInTheDocument();
+});

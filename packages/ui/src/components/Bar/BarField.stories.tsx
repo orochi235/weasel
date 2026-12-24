@@ -58,32 +58,29 @@ export const ColorAndPaint: Story = { render: (args) => <Strip args={args} only=
 
 export const Fonts: Story = { render: (args) => <Strip args={args} only={(id) => id.startsWith('font')} /> };
 
+function Matrix({ args }: { args: Story['args'] }) {
+  const fields = useStoryFields();
+  return (
+    <div className={s.matrix}>
+      <span className={s.head}>Kind</span>
+      <span className={s.head}>Row</span>
+      <span className={s.head}>Bar</span>
+      {fields.map(({ id, field }) => (
+        <Fragment key={id}>
+          <span className={s.kind}>{id}</span>
+          <div className={s.row}>
+            <PropertyList>
+              <PropertyField {...field} label={field.name} />
+            </PropertyList>
+          </div>
+          <div className={s.strip}>
+            <BarField {...(args as Shared)} {...field} />
+          </div>
+        </Fragment>
+      ))}
+    </div>
+  );
+}
+
 /** Each kind and control as a row of a panel and as a cell of a bar. */
-export const RowBesideBar: Story = {
-  render: (args) => {
-    function Matrix() {
-      const fields = useStoryFields();
-      return (
-        <div className={s.matrix}>
-          <span className={s.head}>Kind</span>
-          <span className={s.head}>Row</span>
-          <span className={s.head}>Bar</span>
-          {fields.map(({ id, field }) => (
-            <Fragment key={id}>
-              <span className={s.kind}>{id}</span>
-              <div className={s.row}>
-                <PropertyList>
-                  <PropertyField {...field} label={field.name} />
-                </PropertyList>
-              </div>
-              <div className={s.strip}>
-                <BarField {...(args as Shared)} {...field} />
-              </div>
-            </Fragment>
-          ))}
-        </div>
-      );
-    }
-    return <Matrix />;
-  },
-};
+export const RowBesideBar: Story = { render: (args) => <Matrix args={args} /> };

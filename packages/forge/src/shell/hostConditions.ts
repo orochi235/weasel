@@ -4,6 +4,7 @@ import { createOverrides, type Overrides } from '../frame/cssVars';
 import type { FrameSetup } from '../frame/FrameController';
 import { createGlobalsTarget } from '../frame/globalsTarget';
 import type { StoryGlobals } from '../protocol/messages';
+import { changedOverrides } from './cssVars/changedOverrides';
 import type { CssOverrides } from './cssVars/overrides';
 
 /** A selector matching only the element carrying `id`, whatever characters it holds. */
@@ -28,18 +29,26 @@ function applyScopedGlobals(host: HTMLElement, scope: string, globals: StoryGlob
 /**
  * The conditions a host element lives under: its globals target, and its CSS variable overrides rule with the
  * trial's persisted overrides put back and kept in step. Everything is scoped to `hostId`; no registry connection.
- * The returned ref holds the overrides while `host` is set.
+ * The returned ref holds the overrides while `host` is set. `onOverridden`, which must be stable, is told the names
+ * each change of them touched, once they are in force.
  */
 export function useHostConditions(
   host: HTMLElement | null,
-  opts: { hostId: string; globals: StoryGlobals; overrides: CssOverrides; setup: FrameSetup; isolate?: boolean },
+  opts: {
+    hostId: string;
+    globals: StoryGlobals;
+    overrides: CssOverrides;
+    setup: FrameSetup;
+    isolate?: boolean;
+    onOverridden?: (names: readonly string[]) => void;
+  },
 ): RefObject<Overrides | null> {
-  const { hostId, globals, overrides: persisted, setup, isolate = false } = opts;
+  const { hostId, globals, overrides: persisted, setup, isolate = false, onOverridden } = opts;
   const target = isolate ? (host?.ownerDocument.documentElement ?? null) : host;
   const scope = isolate ? ':root' : scopeOf(hostId);
   const { cssVarsScope } = setup;
   const overridesRef = useRef<Overrides | null>(null);
-  const applied = useRef<Record<string, string>>({});
+  const applied = useRef<CssOverrides>({});
 
   useLayoutEffect(() => {
     if (!target) return;
@@ -57,10 +66,11 @@ export function useHostConditions(
   useLayoutEffect(() => {
     const overrides = overridesRef.current;
     if (!overrides) return;
-    for (const name of Object.keys(applied.current)) if (!Object.hasOwn(persisted, name)) overrides.set(name, null);
-    for (const [name, value] of Object.entries(persisted)) overrides.set(name, value);
-    applied.current = { ...persisted };
-  }, [target, scope, isolate, cssVarsScope, persisted]);
+    const changed = changedOverrides(applied.current, persisted);
+    for (const [name, value] of changed) overrides.set(name, value);
+    applied.current = persisted;
+    if (changed.length > 0) onOverridden?.(changed.map(([name]) => name));
+  }, [target, scope, isolate, cssVarsScope, persisted, onOverridden]);
 
   useLayoutEffect(
     () => (target ? applyScopedGlobals(target, scope, globals, setup) : undefined),

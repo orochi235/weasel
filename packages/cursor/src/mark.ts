@@ -1,4 +1,5 @@
-import { tokenizePathData, trimNumber } from '@weasel-js/geom';
+import { trimNumber } from '@weasel-js/geom';
+import { readCursorPath } from './path';
 import type { CursorGlyph, CursorMark, CursorPath } from './types';
 
 /**
@@ -12,11 +13,7 @@ export function placeCursorPath(d: string, k: number, dx: number, dy: number): s
     return trimNumber(v, 2);
   };
   const out: string[] = [];
-  for (const { cmd, args: nums } of tokenizePathData(d)) {
-    const arity = cmd === 'M' || cmd === 'L' ? 2 : cmd === 'A' ? 7 : 0;
-    if (arity > 0 && (nums.length === 0 || nums.length % arity !== 0)) {
-      throw new Error(`cursor path '${cmd}' has ${nums.length} numbers, which placeCursorPath cannot read as whole points: ${d}`);
-    }
+  for (const { cmd, args: nums } of readCursorPath(d)) {
     if (cmd === 'Z') { out.push('Z'); continue; }
     if (cmd === 'M' || cmd === 'L') {
       const pts: string[] = [];
@@ -24,16 +21,14 @@ export function placeCursorPath(d: string, k: number, dx: number, dy: number): s
       out.push(`${cmd} ${pts.join(' ')}`);
       continue;
     }
-    if (cmd === 'A') {
-      const arcs: string[] = [];
-      for (let i = 0; i + 7 <= nums.length; i += 7) {
-        const [rx, ry, rot, large, sweep, x, y] = nums.slice(i, i + 7) as [number, number, number, number, number, number, number];
-        arcs.push(`${r2(rx * k)} ${r2(ry * k)} ${rot} ${large} ${sweep} ${r2(x * k + dx)} ${r2(y * k + dy)}`);
-      }
-      out.push(`A ${arcs.join(' ')}`);
-      continue;
+    // A negative scale is a half turn, which leaves a radius and the sweep as they are.
+    const size = Math.abs(k);
+    const arcs: string[] = [];
+    for (let i = 0; i + 7 <= nums.length; i += 7) {
+      const [rx, ry, rot, large, sweep, x, y] = nums.slice(i, i + 7) as [number, number, number, number, number, number, number];
+      arcs.push(`${r2(rx * size)} ${r2(ry * size)} ${rot} ${large} ${sweep} ${r2(x * k + dx)} ${r2(y * k + dy)}`);
     }
-    throw new Error(`cursor path uses '${cmd}', which placeCursorPath cannot move: ${d}`);
+    out.push(`A ${arcs.join(' ')}`);
   }
   return out.join(' ');
 }

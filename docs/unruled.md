@@ -1973,6 +1973,10 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   browser drop the whole declaration. Since cursor audit 88 (2026-11-25) every fallback is checked: one that is not
   a cursor keyword, optionally after `url(…)` or `image-set(…)` entries with a hotspot, throws too (`image-set` since audit 89); CSS-wide keywords such as `inherit`
   are refused, since a cursor list cannot end in one.
+- 2026-12-23 (the fixer's call, cursor scour fix 1285): that check reads the math in a fallback as CSS types it. A
+  hotspot may be any number-valued expression, and an `image-set` resolution any resolution-valued one; a sum of
+  unlike types, or a function given the wrong arguments, refuses the whole fallback. Rejected: literals only. A
+  product of two units is refused even where a later division would cancel one.
 - 2026-11-25 (my call, cursor audit 86): `resolveCursor` throws that `RangeError` on every tier, a painted spec
   included, so whether a spec is valid does not turn on its size. A painted cursor carries its fallback, which a
   cursor sink with no painted layer shows in place of `none` (cursor audit 88).
@@ -1996,6 +2000,12 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   before the next layer, and a composed mark occupies the last layer.
 - 2026-12-22 (cursor audit 1018): Baked glyphs with fixed chrome line weight get whole-pixel padding when
   their paint extends beyond the box. The image and viewBox grow together to preserve the glyph scale.
+- 2026-12-23 (the fixer's call, cursor scour fix 1285): that padding also holds a hotspot outside the box, as a turn can
+  carry one, so the baked glyph sits under the pointer where the painted one does. A padded image past the 128 px cap
+  throws in `bakeCursor` and is painted by `resolveCursor`. Rejected: refusing the turn.
+- 2026-12-23 (the fixer's call, cursor scour fix 1285): a painted cursor shown again under a resting pointer draws at
+  once, at the pointer, where it had waited for the next move. While nothing is painted the hover pump leaves the
+  store a reader of the last client point (`PaintedCursorState.setPointerFrom`), so it still measures nothing then.
 - 2026-12-22 (cursor audit 1018): Cursor types allow marks only on glyphs with slots and allow either a fixed
   size or a world radius. Runtime resolution still rejects an invalid mark from an untyped caller and gives
   a valid world radius precedence over a fixed size.
@@ -2445,6 +2455,11 @@ Calls the lanes made without a ruling:
   `tool.activate.<tool>`, rather than one per key, so an override of that id replaces every key at once.
 - A clearable pref set to `undefined` is pinned empty, stored as its own record, and reads `undefined` whatever its
   default or Auto; only `reset` returns it to where its schema starts it (2026-12-06).
+- 2026-12-23 (the fixer's call, scour fix 1292): a pref whose default is `undefined` may be pinned empty as a clearable
+  one may, so setting it to `undefined`, or turning off an Auto that gives no value, stores an empty pin and `isSet` is
+  true. Clearing the last value of a scoped pref pins the whole pref empty where holding nothing would read a default,
+  a `defaultScope`, or Auto, so an option that read the plain default then reads `undefined` too. While another option
+  still holds a value, a cleared one reads the plain default, since a scope member cannot be stored empty.
 - Open: negative stroke widths pass through the draw.io, DOT, and Mermaid readers unchanged.
 - A `Slider` key that cannot move its thumb sends neither `onInput` nor `onChange`, as `docs/conventions.md` ("Edit
   callbacks") has `onChange` skip an edit that changed nothing; it still keeps the key from the page (2026-11-20).
@@ -7279,3 +7294,37 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): a sidebar section torn out into the workspace and then hidden, suppressed, or gone from
   its instrument keeps its stored undock record and its tile's extent, so showing it again brings its panel back where
   it was. Docking it as it hides was the alternative, and would have lost that place (`labkit.trial.chrome` D3).
+
+## Audit scour fix 1273 (2026-12-23): forge's CSS Vars panel
+
+- 2026-12-23 (the ruling's direction, built by the fixer): saving refuses to change a scale's rule between factors,
+  ratio, and step when its base differs by an axis, as the font scale's does by density. A definition holds one rule
+  for every density, so the switch would regenerate the others from bases set for the old rule
+  (`forge.shell.cssVars~b1` D32).
+- 2026-12-23 (the ruling's direction, built by the fixer): saving an edited scale removes a pin on any step the scale
+  generated, for the density or other axis values the trial shows, so the theme gives what the trial showed. Writing
+  the generated value as another pin was the alternative, and would detach the step from its scale for good (D21).
+- 2026-12-23 (the ruling's direction, built by the fixer): the CSS Vars panel saves only into the theme its trial shows,
+  which the new `ShellConfig.trialTheme` names from the trial's globals. Only weasel has a definition file, so a trial
+  on another theme offers no save and says why. Its overrides and scale edits still work (D22).
+## Audit round 1081 (2026-12-22): bars
+
+- 2026-12-22 (the fixer's call): curved bars honor flexible spacers, including the spacer from `Bar.Group end`.
+  Drawn spacers share unused run length equally, leaving one gap at the seam of a closed run. Treating the spacers
+  as zero length for placement was the alternative and contradicted their push-to-end contract.
+
+## Audit scour fix 1184 (2026-12-23): Bar
+
+- 2026-12-23 (the fixer's call): a read-only `Bar` refuses a reorder, as a disabled one does, by its own props or a
+  scope around it: it marks no units and names no shortcuts, and a drag under way ends unreported. Leaving the order
+  editable while read-only holds the cells' values was the alternative (ui.components.Bar D19).
+- 2026-12-23 (the fixer's call): `wrap` wins over `overflow="menu"` on a straight `Bar`: its cells take another line and
+  none folds. Filling the lines its host has height for and folding the rest was the alternative, and `wrap` is
+  documented as running on rather than overflowing (ui.components.Bar D20).
+- 2026-12-23 (the fixer's call): `Bar`'s `rootAttrs` and `Bar.Item`'s `attrs` are typed `BarAttrs`, which leaves out
+  `style`, `className`, `role`, and the bar's own `aria-label` and `aria-orientation`. Exposing a typed `style` and
+  composing it with the bar's was the alternative, and `className` covers it (ui.components.Bar D48).
+- 2026-12-23 (the fixer's call): a `Bar` draws its keyed children and its `Bar.Item`s with an `in` in `order`, with or
+  without `onReorder`, by the rule a schema's settings follow: a key the order does not list keeps its place. Children
+  with no key, dividers, and spacers stay put, and a group moves with its dividers. Leaving the order to the caller
+  and saying so in the docs was the alternative (ui.components.Bar D27).

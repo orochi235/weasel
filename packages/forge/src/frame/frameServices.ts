@@ -30,7 +30,7 @@ export function startFrameServices(doc: Document, send: (msg: FromFrame) => void
       switch (msg.type) {
         case 'vars.set':
           overrides.set(msg.name, msg.value);
-          vars.revise(msg.name);
+          vars.revise([msg.name]);
           return true;
         case 'a11y.highlight':
           highlighter.show(msg.targets);

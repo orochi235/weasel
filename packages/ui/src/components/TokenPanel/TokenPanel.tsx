@@ -26,6 +26,9 @@ import {
  *  nothing reaches `onChange` or `onScaleChange`; sections still fold, and a swatch still picks the step it shows. */
 export interface TokenPanelProps extends HoldProps {
   tokens: readonly TokenEntry[];
+  /** The names of the tokens to draw, as a filter leaves them; every token when absent. A group's rule and its reset
+   *  still cover the steps left out. */
+  shown?: ReadonlySet<string>;
   /** An edit's new values, each null to drop that token's override, to apply together as one step. Keep it stable: rows re-render only when it or their token changes. */
   onChange: OnChange;
   /** Sections held closed, by category. Omit to let the panel keep that state itself. */
@@ -121,7 +124,7 @@ function Family({
 }: {
   group: string;
   tokens: readonly TokenEntry[];
-  /** The group's tokens across the panel. */
+  /** The group's tokens across the panel, drawn or not. */
   panelTokens: readonly TokenEntry[];
   prefix: string;
   /** The swatch picked, which its section keeps so a fold does not forget it. */
@@ -214,7 +217,7 @@ function Section({
     });
   }, []);
   return (
-    <section className={s.section} aria-label={title} data-token-category={id}>
+    <section className={s.section} aria-label={title} data-token-category={id} data-spy-section={id}>
       {/* The panel's hold keeps its values, not its layout: a held panel still folds. */}
       <Unheld>
         <DisclosureRow className={s.sectionHead} open={open} onOpenChange={onToggle} label={title}>
@@ -280,6 +283,7 @@ export function TokenPanel(props: TokenPanelProps) {
 
 function HeldTokenPanel({
   tokens,
+  shown,
   onChange,
   collapsed,
   onCollapsedChange,
@@ -295,7 +299,8 @@ function HeldTokenPanel({
 }: TokenPanelProps) {
   const [ownCollapsed, setOwnCollapsed] = useState<Partial<Record<TokenCategory, boolean>>>({});
   const closed = collapsed ?? ownCollapsed;
-  const { sections, kinds, panel } = useStillSections({ tokens, categorize, familySize, scales });
+  const drawn = useMemo(() => (shown ? tokens.filter((token) => shown.has(token.name)) : tokens), [tokens, shown]);
+  const { sections, kinds, panel } = useStillSections({ tokens: drawn, categorize, familySize, scales });
   const byGroup = useMemo(() => {
     const groups = new Map<string, TokenEntry[]>();
     for (const token of tokens) {

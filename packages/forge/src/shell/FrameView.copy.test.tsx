@@ -15,6 +15,9 @@ import { type FrameReady, readyKey } from './readyKey';
 import { StoryGlobalsContext } from './StoryGlobalsContext';
 import { createTrialFrames, type TrialFrames, TrialFramesContext } from './trialFrames';
 
+const persisted = vi.hoisted(() => ({ value: {} as Record<string, string> }));
+vi.mock('./cssVars/overrides', () => ({ useCssOverrides: () => [persisted.value] }));
+
 const entry: IndexEntry = { id: 'test-live--live', title: 'Test/Live', name: 'Live', exportName: 'Live', file: '/x.stories.tsx' };
 const other: IndexEntry = { ...entry, id: 'test-live--other', name: 'Other', exportName: 'Other' };
 const ready: FrameReady = {
@@ -55,6 +58,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  persisted.value = {};
   for (const close of closers.splice(0)) close();
   vi.restoreAllMocks();
 });
@@ -65,16 +69,17 @@ type CopyProp = { readonly id: string; readonly main: HTMLElement; readonly glob
 /** A copy of the trial `t1`'s isolated story, or with `null` the trial's own view, its frame's half of the protocol
  *  played by the test. */
 async function mountCopy(copy: CopyProp | null = COPY): Promise<{
-  frame: Channel<ToFrame, FromFrame>; sent: ToFrame[]; container: HTMLElement; rerender: (copy: CopyProp | null) => void;
+  frame: Channel<ToFrame, FromFrame>; sent: ToFrame[]; container: HTMLElement; rerender: (copy: CopyProp | null, view?: string) => void;
   unmount: () => void;
 }> {
-  const tree = (copy: CopyProp | null) => (
+  const tree = (copy: CopyProp | null, view = 'first') => (
     <LabContext.Provider value={lab}>
       <FramePoolContext.Provider value={pool}>
         <TrialFramesContext.Provider value={frames}>
           <TrialIdContext.Provider value="t1">
             <StoryGlobalsContext.Provider value={{ mode: 'light' }}>
               <FrameView
+                key={view}
                 entry={entry}
                 frameUrl="/frame.html"
                 answers={answers}
@@ -94,7 +99,7 @@ async function mountCopy(copy: CopyProp | null = COPY): Promise<{
   closers.push(() => frame.close());
   frame.send(ready);
   await flush();
-  return { frame, sent: received, container, rerender: (next) => rerender(tree(next)), unmount };
+  return { frame, sent: received, container, rerender: (next, view) => rerender(tree(next, view)), unmount };
 }
 
 describe('FrameView copy', () => {
@@ -230,4 +235,54 @@ it('settles an audit when the first render faults and accepts audits after recov
   expect(request).toBeDefined();
   if (request) frame.send({ type: 'a11y', id: request.id, ok: false, message: 'Audit ran' });
   await expect(second).resolves.toEqual({ ok: false, message: 'Audit ran' });
+});
+
+describe.each([['the trial’s own frame', null], ['a copy’s frame', COPY]] as const)('CSS overrides in %s', (_, copy) => {
+  const setsOf = (sent: readonly ToFrame[]) => sent.flatMap((m) => (m.type === 'vars.set' ? [[m.name, m.value]] : []));
+
+  it('follow the trial’s record, sending only what changed, whoever changed it', async () => {
+    persisted.value = { '--a': 'red', '--b': 'blue' };
+    const { sent, rerender } = await mountCopy(copy);
+    expect(setsOf(sent)).toEqual([['--a', 'red'], ['--b', 'blue']]);
+
+    persisted.value = { '--a': 'red', '--c': 'green' };
+    rerender(copy);
+    await flush();
+    expect(setsOf(sent).slice(2)).toEqual([['--b', null], ['--c', 'green']]);
+
+    persisted.value = { ...persisted.value };
+    rerender(copy);
+    await flush();
+    expect(setsOf(sent)).toHaveLength(4);
+  });
+});
+
+it('keeps a render fault after an override is sent, which is no render input', async () => {
+  const { frame, sent, container, rerender } = await mountCopy(null);
+  frame.send({ type: 'rendered' });
+  await flush();
+  persisted.value = { '--a': 'red' };
+  rerender(null);
+  await flush();
+  expect(sent.at(-1)).toEqual({ type: 'vars.set', name: '--a', value: 'red' });
+  frame.send({ type: 'fault', phase: 'render', message: 'Threw', seq: 1 });
+  await flush();
+  expect(container.querySelector('.fg-fault__message')?.textContent).toBe('Threw');
+});
+
+it('sends a frame taken over from the view before it the overrides changed by then', async () => {
+  const proto = Element.prototype as Element & { moveBefore?: (node: Node, child: Node | null) => void };
+  proto.moveBefore = function (this: Element, node, child) {
+    this.insertBefore(node, child);
+  };
+  closers.push(() => Reflect.deleteProperty(proto, 'moveBefore'));
+  persisted.value = { '--a': 'red', '--b': 'blue' };
+  const { sent, container, rerender } = await mountCopy(null);
+  const iframe = container.querySelector('iframe.fg-frame-view');
+  const before = sent.length;
+  persisted.value = { '--b': 'green' };
+  rerender(null, 'second');
+  await flush();
+  expect(container.querySelector('iframe.fg-frame-view')).toBe(iframe);
+  expect(sent.slice(before)).toEqual([{ type: 'vars.set', name: '--a', value: null }, { type: 'vars.set', name: '--b', value: 'green' }]);
 });

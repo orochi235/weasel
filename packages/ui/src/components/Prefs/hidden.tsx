@@ -26,8 +26,11 @@ export function marksHidden(hidden: ReadonlySet<string> | undefined, path: strin
   return within === '' || !hidden.has(within);
 }
 
+/** Attributes a form puts on the elements it draws, for a style or a query to read. */
+export type DataAttrs = Record<`data-${string}`, string | undefined>;
+
 /** The attribute a marked node's element carries. */
-export function hiddenAttrs(marked: boolean): Record<string, string | undefined> {
+export function hiddenAttrs(marked: boolean): DataAttrs {
   return { [HIDDEN_ATTR]: marked ? '' : undefined };
 }
 

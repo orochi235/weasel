@@ -306,6 +306,89 @@ describe('usePrefsStore', () => {
     expect(seen.live).toBe(0);
   });
 
+  it('lets go of storage after an open that threw, once the store that replaced it unmounts', async () => {
+    // A record that cannot be cloned makes migrating it throw.
+    const { storage, seen } = counted();
+    const { listSync } = storage;
+    storage.listSync = (prefix) => {
+      listSync(prefix);
+      return [['p.density', { f: () => 1 }]];
+    };
+    const migrations = [() => {}];
+    expect(() => renderHook(() => usePrefsStore(SCHEMA, { storage, prefix: 'p.', migrations }))).toThrow();
+    storage.listSync = listSync;
+    const OTHER = { ...SCHEMA, name: 'Other' } satisfies PrefGroup;
+    const { unmount } = renderHook(() => usePrefsStore(OTHER, { storage, prefix: 'p.', migrations }));
+    await settle();
+    expect(seen.live).toBe(1);
+    unmount();
+    await settle();
+    expect(seen.live).toBe(0);
+  });
+
+  it('closes the cache it opened where building the store over it throws', async () => {
+    const { storage, seen } = counted();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => { throw new Error('strict console'); });
+    const WARNS = { name: 'Test', children: { tags: { kind: 'list', name: 'Tags', description: '', default: [] } } } as unknown as PrefGroup;
+    expect(() => renderHook(() => usePrefsStore(WARNS, { storage, prefix: 'p.' }))).toThrow('strict console');
+    warn.mockRestore();
+    expect(seen.opens).toBeGreaterThan(0);
+    await settle();
+    expect(seen.live).toBe(0);
+  });
+
+  it('reads another store\'s write at once, even inside that store\'s own subscriber', async () => {
+    const MODE = { kind: 'enum', name: 'Mode', description: '', default: 'a', options: [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }] } as const;
+    const ONE = { name: 'One', children: { mode: MODE } } as const satisfies PrefGroup;
+    const TWO = { name: 'Two', children: { mode: MODE, gap: { kind: 'number', name: 'Gap', description: '', default: 1, scopes: [{ selector: 'mode' }] } } } as const satisfies PrefGroup;
+    const { storage } = counted();
+    const a = renderHook(() => usePrefsStore(ONE, { storage, prefix: 'p.' }));
+    const b = renderHook(() => usePrefsStore(TWO, { storage, prefix: 'p.' }));
+    const two = b.result.current;
+    act(() => two.set('gap', 7, { at: { mode: 'b' } }));
+    expect(two.get('gap')).toBe(1);
+    expect(two.stored()).not.toHaveProperty('mode');
+    const seen: unknown[] = [];
+    const heard: unknown[] = [];
+    a.result.current.subscribe(() => seen.push(two.get('mode'), two.get('gap'), two.values(), two.stored().mode));
+    two.subscribe((changes) => heard.push(...changes.map((c) => [c.path, c.value])));
+    act(() => a.result.current.set('mode', 'b'));
+    expect(seen).toEqual(['b', 7, { mode: 'b', gap: 7 }, 'b']);
+    expect(heard).toEqual([['mode', 'b'], ['gap', 7]]);
+    a.unmount();
+    b.unmount();
+    await settle();
+  });
+
+  it('answers for storage, not for its own copy, once a component closes the store', async () => {
+    const settled = async (promise: Promise<void>) => {
+      let done = false;
+      void promise.then(() => (done = true));
+      await settle();
+      return done;
+    };
+    const { storage } = counted(new Map([['p.density', 20]]));
+    const read = renderHook(() => usePrefsStore(SCHEMA, { storage, prefix: 'p.' }));
+    await read.result.current.close();
+    expect(await read.result.current.read()).toBe(true);
+    expect(await settled(read.result.current.whenRead())).toBe(true);
+    read.unmount();
+    await settle();
+
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { listSync } = storage;
+    storage.listSync = () => { throw new Error('offline'); };
+    const unread = renderHook(() => usePrefsStore(SCHEMA, { storage, prefix: 'p.' }));
+    const store = unread.result.current;
+    void store.close();
+    storage.listSync = listSync;
+    expect(await store.read()).toBe(false);
+    expect(await settled(store.whenRead())).toBe(false);
+    unread.unmount();
+    await settle();
+    warn.mockRestore();
+  });
+
   it('resolves close as flush does, with whether every queued write landed', async () => {
     const { storage } = counted();
     const { result, unmount } = renderHook(() => usePrefsStore(SCHEMA, { storage, prefix: 'p.' }));

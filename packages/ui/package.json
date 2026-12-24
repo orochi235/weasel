@@ -50,6 +50,14 @@
       "types": "./dist/useRovingTabIndex.d.ts",
       "import": "./dist/useRovingTabIndex.js"
     },
+    "./scroll-spy": {
+      "types": "./dist/useScrollSpy.d.ts",
+      "import": "./dist/useScrollSpy.js"
+    },
+    "./reveal-in-box": {
+      "types": "./dist/revealInBox.d.ts",
+      "import": "./dist/revealInBox.js"
+    },
     "./focus-scope": {
       "types": "./dist/createDomFocusScope.d.ts",
       "import": "./dist/createDomFocusScope.js"

@@ -7,8 +7,8 @@ import type { OwnedRecordCache } from '@weasel-js/storage';
 import { blendPref, type PrefBlend } from './blend';
 import { assignPrefValueAt, setOwnPrefValue, prefOverridesLookup, prefStoredSelectors, repairScope, selectionWeights, weighScope } from '@weasel-js/prefs-schema/internal';
 import { prefScopedDefault, isPrefScope, type PrefScope, type PrefSelection, type PrefWeights, type PrefValidator, repairPrefValue, type PrefLeaf } from '@weasel-js/prefs-schema';
-import { isAutoRecord, isClearable, isEmptyRecord, recordValue } from './stamp';
-import { prefCanAuto, prefStartsAuto } from './autoReset';
+import { leafRecordOf } from './leafRecord';
+import { prefStartsAuto } from './autoReset';
 import { repairedOverridesOf } from './repairedOverrides';
 
 export interface Snapshot {
@@ -82,6 +82,12 @@ export function resolveHeld(source: Partial<Pick<SnapshotSource, 'blends' | 'sel
   return blendPref(leaf, weighScope(held, weights, leaf.default, repairedOverridesOf(leaf, source.validators), order), source.blends);
 }
 
+/** What the leaf at `path`, holding `held`, reads under `selection`. A selector reads the option `selection` settled
+ *  on, never folded again, so that what it reads and what it splits agree where selectors split each other. */
+export function valueUnder(source: SnapshotSource, path: string, leaf: PrefLeaf, held: unknown, selection: PrefSelection, weights: PrefWeights): unknown {
+  return readSelectorsOf(source).has(path) ? getOwn(selection, path) : resolveHeld(source, leaf, held, weights);
+}
+
 /** What a pinned leaf holding nothing holds: its split default, repaired, where it has one; else its default. */
 function pinnedUnsetHeld(source: Pick<SnapshotSource, 'selectors' | 'readSelectors' | 'admitted' | 'validators'>, leaf: PrefLeaf): unknown {
   const scope = prefScopedDefault(leaf);
@@ -99,12 +105,27 @@ export function unsetHeldOf(source: Pick<SnapshotSource, 'selectors' | 'readSele
   return prefStartsAuto(leaf) ? autoHeldOf(source, leaf) : pinnedUnsetHeld(source, leaf);
 }
 
-/** The store's snapshots: `current` builds one when there is none, and `drop` discards it when a record changed. */
-export function createSnapshots(source: SnapshotSource): { current: () => Snapshot; peek: () => Snapshot | null; drop: () => void } {
+/** The record of each leaf that has one. */
+type LeafRecords = ReadonlyMap<string, unknown>;
+
+const sameRecords = (a: LeafRecords, b: LeafRecords): boolean =>
+  a.size === b.size && [...a].every(([path, record]) => b.has(path) && Object.is(b.get(path), record));
+
+/** The store's snapshots. */
+export interface Snapshots {
+  /** The records as they are now: the same snapshot until a leaf's record changes, whether or not the store has heard
+   *  of the change yet. */
+  current(): Snapshot;
+  /** `current`, with the snapshot this last answered, or the first read since where it has answered none. */
+  advance(): { before: Snapshot; now: Snapshot };
+}
+
+export function createSnapshots(source: SnapshotSource): Snapshots {
   const { leaves, cache } = source;
   let snapshot: Snapshot | null = null;
-  let previous: { raw: Map<string, unknown>; held: Map<string, unknown> } | null = null;
-
+  let announced: Snapshot | null = null;
+  let revision = -1;
+  let records: LeafRecords = new Map();
   const unsetScopes = new Map<string, unknown>();
   const unsetHeld = (path: string, leaf: PrefLeaf): unknown => {
     if (!unsetScopes.has(path)) unsetScopes.set(path, pinnedUnsetHeld(source, leaf));
@@ -116,32 +137,26 @@ export function createSnapshots(source: SnapshotSource): { current: () => Snapsh
     return autoValues.get(path);
   };
 
-  const build = (): Snapshot => {
+  /** The snapshot of `next`, keeping what `last`, the snapshot of `previous`, read from the records still the same. */
+  const build = (next: LeafRecords, previous: LeafRecords, last: Snapshot | null): Snapshot => {
     const held = new Map<string, unknown>();
-    const raw = new Map<string, unknown>();
     const unset = new Set<string>();
     const auto = new Set<string>();
     for (const [path, leaf] of leaves) {
-      const record = cache.get(path);
-      const mark = cache.has(path) && isAutoRecord(record);
-      const empty = cache.has(path) && isEmptyRecord(record);
-      // A mark for a leaf that does not opt into auto, or an empty pin for one that is not clearable, is repaired to nothing stored.
-      const has = cache.has(path) && (mark ? prefCanAuto(leaf) : !empty || isClearable(leaf));
-      if (!has) unset.add(path);
-      if (has ? mark : prefStartsAuto(leaf)) {
+      const stored = leafRecordOf(next, path, leaf);
+      if (stored.is === 'unset') unset.add(path);
+      if (stored.is === 'auto' || (stored.is === 'unset' && prefStartsAuto(leaf))) {
         held.set(path, autoHeld(path, leaf));
         auto.add(path);
         continue;
       }
-      if (!has || empty) {
-        held.set(path, has ? undefined : unsetHeld(path, leaf));
+      if (stored.is !== 'value') {
+        held.set(path, stored.is === 'empty' ? undefined : unsetHeld(path, leaf));
         continue;
       }
-      raw.set(path, record);
-      const same = previous?.raw.has(path) && previous.raw.get(path) === record;
-      held.set(path, same ? previous!.held.get(path) : readStored(source, leaf, recordValue(record), () => unsetHeld(path, leaf)));
+      const same = last && previous.has(path) && previous.get(path) === next.get(path);
+      held.set(path, same ? last.held.get(path) : readStored(source, leaf, stored.value, () => unsetHeld(path, leaf)));
     }
-    previous = { raw, held };
 
     const selection = resolveSelection(source, held);
     const weights = selectionWeights(selection);
@@ -153,18 +168,31 @@ export function createSnapshots(source: SnapshotSource): { current: () => Snapsh
       const value = held.get(path);
       if (isPrefScope(value)) scopes.set(path, value);
       for (const selector of prefStoredSelectors(value)) splitUnder.set(selector, [...(splitUnder.get(selector) ?? []), path]);
-      const read = resolveHeld(source, leaf, value, weights);
+      const read = valueUnder(source, path, leaf, value, selection, weights);
       byPath.set(path, read);
       assignPrefValueAt(tree, path, read);
     }
     return { byPath, held, scopes, selection, splitUnder, tree, unset, auto };
   };
 
+  const current = (): Snapshot => {
+    if (snapshot && revision === cache.revision) return snapshot;
+    revision = cache.revision;
+    const next = new Map([...leaves.keys()].filter((path) => cache.has(path)).map((path) => [path, cache.get(path)]));
+    if (!snapshot || !sameRecords(next, records)) {
+      snapshot = build(next, records, snapshot);
+      announced ??= snapshot;
+    }
+    records = next;
+    return snapshot;
+  };
   return {
-    current: () => (snapshot ??= build()),
-    peek: () => snapshot,
-    drop: () => {
-      snapshot = null;
+    current,
+    advance: () => {
+      const now = current();
+      const before = announced ?? now;
+      announced = now;
+      return { before, now };
     },
   };
 }

@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import type { PrefGroup, PrefLeaf } from '@weasel-js/prefs';
 import { afterEach, beforeAll, expect, it } from 'vitest';
 import { PrefsBar } from '@weasel-js/ui/components/PrefsBar';
+import { Bar } from './Bar';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 
 // Which cells a line has room for is layout, and jsdom has none.
@@ -148,4 +149,43 @@ it('in a row sized to its content, takes the length that holds every cell, and o
   el.style.width = '1400px';
   await expect.poll(onLine).toEqual(NAMES);
   expect(more()).toBeNull();
+});
+
+it('keeps straight bar controls on the line when only a trailing spacer would overflow', () => {
+  const host = room(88);
+  host.style.setProperty('--bar-gap', '8px');
+  renderWithIcons(
+    <Bar label="Tools" overflow="menu">
+      <button style={{ width: 40 }}>Undo</button><button style={{ width: 40 }}>Save</button><Bar.Spacer />
+    </Bar>,
+    { container: host },
+  );
+  expect(screen.queryByRole('button', { name: 'More' })).toBeNull();
+});
+
+it.each([true, 'band'] as const)('scrolls the %s frame to its last control in both orientations', (framed) => {
+  for (const orientation of ['horizontal', 'vertical'] as const) {
+    for (const display of ['block', 'flex'] as const) {
+      const host = room(80);
+      Object.assign(host.style, { height: '80px', display, flexDirection: orientation === 'vertical' ? 'column' : 'row' });
+      const view = renderWithIcons(
+        <Bar label="Strip" framed={framed} orientation={orientation}>
+          {[1, 2, 3, 4].map((n) => <button key={n} style={{ width: 32, height: 32 }}>{n}</button>)}
+        </Bar>,
+        { container: host },
+      );
+      const strip = screen.getByRole('toolbar', { name: 'Strip' });
+      const last = within(strip).getByRole('button', { name: '4' });
+      if (orientation === 'vertical') {
+        strip.scrollTop = strip.scrollHeight;
+        expect(strip.scrollTop).toBeGreaterThan(0);
+        expect(last.getBoundingClientRect().bottom).toBeLessThanOrEqual(strip.getBoundingClientRect().bottom);
+      } else {
+        strip.scrollLeft = strip.scrollWidth;
+        expect(strip.scrollLeft).toBeGreaterThan(0);
+        expect(last.getBoundingClientRect().right).toBeLessThanOrEqual(strip.getBoundingClientRect().right);
+      }
+      view.unmount();
+    }
+  }
 });

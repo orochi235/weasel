@@ -6,6 +6,7 @@ import { barNodeChildren, type BarNode } from '../PrefsBar/barNodes';
 import type { ControlForm } from '../ActionButton/controlForm';
 import { GroupTabs, type GroupTab } from './GroupTabs';
 import { tabRunKey } from './tabRun';
+import type { DataAttrs } from './hidden';
 
 /** Where a section sits when a surface is asked to frame it. */
 export interface ObjectSectionAt {
@@ -47,7 +48,7 @@ export interface ObjectLeafParts<Cell> {
   /** Whether the section named `path` (`prefSectionPath`) is disabled, which dims its tab's or its bar's name. Default: never. */
   off?(path: string): boolean;
   /** Attributes for the element a bar draws for the field at `path`. Default: none. */
-  barAttrs?(path: string, leaf: boolean): Record<string, string | undefined>;
+  barAttrs?(path: string, leaf: boolean): DataAttrs;
   /**
    * The control of field `key`, which `section` marks `heading` (`prefHeadingKey`), to draw in the section's heading
    * and not among its rows; undefined keeps it a row, as where the surface has its own renderer for it. Default: a row.

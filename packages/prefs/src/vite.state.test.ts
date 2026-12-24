@@ -24,7 +24,7 @@ const { weaselPrefsCss } = await import('./vite');
 const { pref } = await import('@weasel-js/prefs-schema');
 
 const schemaWith = (gap: number) => ({ SCHEMA: pref.group('Prefs', { gap: pref.number('Gap', gap) }) });
-const configAt = (root: string) => ({ root, resolve: { alias: [], conditions: [] } }) as unknown as ResolvedConfig;
+const configAt = (root: string) => ({ root, mode: 'development', env: { MODE: 'development' }, define: {}, resolve: { alias: [], conditions: [] } }) as unknown as ResolvedConfig;
 const RESOLVED = '\0virtual:weasel-prefs.css';
 
 const loader = (plugin: Plugin) => {

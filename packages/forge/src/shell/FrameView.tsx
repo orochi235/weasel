@@ -147,6 +147,7 @@ export function FrameView(props: FrameViewProps) {
     config: ctx.config,
     state: ctx.state,
     globals,
+    overrides,
     descriptionKey,
   });
 

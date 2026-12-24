@@ -359,6 +359,7 @@ export type {
 } from './state/types';
 export type { UndockedPanel, UndockedPanels } from './state/undock';
 export { dockPanel, panelKey, undockPanel } from './state/undock';
+export { type KeptValues, useKeptValues } from './state/useKeptValues';
 export { type PersistedStateOptions, usePersistedState } from './state/usePersistedState';
 export { useTrialState } from './state/useTrialState';
 export type { ViewTransform3D } from './state/view';

@@ -1,10 +1,11 @@
-import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { ActionsProvider } from '@weasel-js/routing/react';
 import type { Action } from '@weasel-js/routing';
 import type { PrefGroup, PrefLeaf } from '@weasel-js/prefs';
 import { PrefsBar } from '../PrefsBar/PrefsBar';
+import { Bar } from './Bar';
 import { movedOrder } from './barOrder';
 import { RegisterAction } from '@weasel-js/routing/testing/registerAction';
 
@@ -82,4 +83,42 @@ describe('movedOrder', () => {
   it('sets a container with no prior entry, leaving the rest', () => {
     expect(movedOrder(order, 'h', ['x', 'y'], 1, 0)).toEqual({ g: ['p', 'q', 'r'], h: ['y', 'x'] });
   });
+});
+
+describe('a raw Bar given an order', () => {
+  const key = (k: string) => <button key={k} type="button" aria-label={k} />;
+
+  it('draws its keyed children in it, leaving the rest where they are', () => {
+    render(<Bar order={{ '': ['c', 'gone', 'a'] }}>{key('a')}<button type="button" aria-label="loose" />{key('b')}{key('c')}</Bar>);
+    // `b` is not listed, so it keeps its place among the keyed ones, as an unlisted setting does.
+    expect(names()).toEqual(['c', 'loose', 'b', 'a']);
+  });
+
+  it('moves a group whole, its spacer and dividers with it', () => {
+    const { container } = render(
+      <Bar order={{ '': ['g', 'a', 'b'] }}>{key('a')}{key('b')}<Bar.Group key="g">{key('p')}{key('q')}</Bar.Group></Bar>,
+    );
+    expect(names()).toEqual(['p', 'q', 'a', 'b']);
+    expect(Array.from(container.firstElementChild!.children, (el) => el.getAttribute('role'))).toEqual([null, 'separator', null, null]);
+  });
+
+  it('orders the items of a container among themselves, and the container among its siblings', () => {
+    const at = (id: string, container: string) => <Bar.Item key={id} id={id} in={container}><button type="button" aria-label={id} /></Bar.Item>;
+    render(<Bar order={{ '': ['b', 'g'], g: ['q', 'p'] }}>{at('g.p', 'g')}{at('g.q', 'g')}{at('b', '')}<Bar.Item id="fixed"><button type="button" aria-label="fixed" /></Bar.Item></Bar>);
+    expect(names()).toEqual(['b', 'g.q', 'g.p', 'fixed']);
+  });
+
+  it('starts a move from the order it shows, children it does not draw included', () => {
+    const onReorder = vi.fn();
+    render(<Bar order={{ '': ['c', 'b', 'a'] }} keysOf={() => ['a', 'b', 'c']} onReorder={onReorder}>{key('a')}{key('c')}</Bar>);
+    expect(names()).toEqual(['c', 'a']);
+    fireEvent.keyDown(screen.getByRole('button', { name: 'c' }), { key: 'ArrowRight', altKey: true });
+    expect(onReorder).toHaveBeenCalledWith({ '': ['b', 'a', 'c'] });
+  });
+});
+
+it('a PrefsBar holds the place of a child its conditions hide', () => {
+  const hiding: PrefGroup = { name: 'Tools', children: { h: { ...act('H'), showIf: { path: 'on' } } as PrefLeaf, a: act('A'), b: act('B') } };
+  render(<PrefsBar schema={hiding} values={{ on: false }} order={{ '': ['b', 'h'] }} />);
+  expect(names()).toEqual(['B', 'A']);
 });

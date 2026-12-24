@@ -193,6 +193,29 @@ describe('Alt+arrow reordering', () => {
     expect(button('save')).toHaveAttribute('aria-keyshortcuts', 'Meta+S');
   });
 
+  it('tracks changes to the shortcuts on later controls in a group', () => {
+    const bar = (shortcut?: string) => (
+      <Bar onReorder={() => {}}>
+        <Bar.Group key="group"><input /><button type="button" aria-keyshortcuts={shortcut}>save</button></Bar.Group>
+        <button key="other" type="button">other</button>
+      </Bar>
+    );
+    const { rerender } = render(bar('Meta+S'));
+    expect(button('save')).toHaveAttribute('aria-keyshortcuts', 'Meta+S Alt+ArrowLeft Alt+ArrowRight');
+    rerender(bar('Control+S'));
+    expect(button('save')).toHaveAttribute('aria-keyshortcuts', 'Control+S Alt+ArrowLeft Alt+ArrowRight');
+    rerender(bar('Control+S'));
+    expect(button('save')).toHaveAttribute('aria-keyshortcuts', 'Control+S Alt+ArrowLeft Alt+ArrowRight');
+    rerender(bar());
+    expect(button('save')).toHaveAttribute('aria-keyshortcuts', 'Alt+ArrowLeft Alt+ArrowRight');
+  });
+
+  it('announces no move when the host declines it', () => {
+    render(host(<PrefsBar schema={flat} onReorder={() => {}} />));
+    alt(button('a'), 'ArrowRight');
+    expect(document.querySelector('[data-bar-announce]')).toHaveTextContent(/^$/);
+  });
+
   it('keeps the place of a child nothing draws', () => {
     const schema: PrefGroup = { name: 'Tools', children: { a: act('a'), b: { ...act('b'), hidden: true } as PrefLeaf, c: act('c') } };
     const onReorder = vi.fn();

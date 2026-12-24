@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { holdScope, type HoldProps } from '../Disabled';
+import { useRun } from '../Run';
 import s from './barParts.module.css';
 
 /** Props for {@link BarGroup}. `disabled` and `readOnly` hold every control in it. */
@@ -15,9 +16,10 @@ export interface BarGroupProps extends HoldProps {
  *  into the menu whole. */
 export function BarGroup(props: BarGroupProps) {
   const { children, 'aria-label': ariaLabel, className } = props;
+  const { orientation } = useRun();
   return (
     // biome-ignore lint/a11y/useSemanticElements: a group inside role="toolbar" is the APG pattern. <fieldset> means form controls, needs a <legend> to be named, and its UA min-width breaks flex children.
-    <div className={[s.group, className].filter(Boolean).join(' ')} role="group" aria-label={ariaLabel}>
+    <div className={[s.group, className].filter(Boolean).join(' ')} role="group" aria-label={ariaLabel} data-orientation={orientation}>
       {holdScope(props, children)}
     </div>
   );
@@ -34,6 +36,22 @@ export function BarDivider(): null {
   return null;
 }
 
+/** Attributes a bar puts on an element of its own, beside those it sets itself: its class, its role, its name, and the
+ *  styles that lay it out are not among them. */
+export interface BarAttrs {
+  id?: string;
+  title?: string;
+  dir?: string;
+  lang?: string;
+  [data: `data-${string}`]: string | undefined;
+  [aria: `aria-${string}`]: string | undefined;
+  'aria-label'?: undefined;
+  'aria-orientation'?: undefined;
+  className?: undefined;
+  role?: undefined;
+  style?: undefined;
+}
+
 /** Props for {@link BarItem}. */
 export interface BarItemProps {
   /** What the bar keys the item by: the overflow menu, a reorder, and `order` all name it so. A dotted path's last
@@ -44,7 +62,7 @@ export interface BarItemProps {
   /** Draws a rule in the item's place, set across whichever line it lands on. Unlike a divider it keeps its spot. */
   rule?: boolean;
   /** Attributes for the element the bar wraps the item in. */
-  attrs?: Record<string, string | undefined>;
+  attrs?: BarAttrs;
   children?: ReactNode;
 }
 

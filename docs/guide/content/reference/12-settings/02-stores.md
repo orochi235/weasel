@@ -84,7 +84,7 @@ const now = openPrefsSync(schema, { storage: localStorageAdapter, prefix: 'myapp
   reads as its schema starts it.
 - **A record is stamped** with the schema version it was written at: `{ $at, value }`. Two marks hold no value:
   `{ $at, $auto: true }` for a leaf auto where its schema starts it pinned, and `{ $at, $empty: true }` for a
-  clearable leaf pinned at nothing. The store's version is the record `VERSION_RECORD` (`'$version'`).
+  leaf pinned at nothing. The store's version is the record `VERSION_RECORD` (`'$version'`).
 - **A schema `prefLeaves` refuses throws** before storage is opened. Where opening fails after that, the version watch
   and the cache are released before the error is rethrown.
 - **Opening warns, once per problem**, of every condition `checkPrefConditions` finds wrong, every `scopes` problem
@@ -98,11 +98,11 @@ const now = openPrefsSync(schema, { storage: localStorageAdapter, prefix: 'myapp
 |---|---|
 | `schema` | The schema the store was opened over. |
 | `get(path, read?)` | The leaf's value, repaired. Nothing stored reads its default; an auto leaf reads its `auto.value`, `undefined` where it declares none. `read` takes `at` and `weights` ([Scopes and weights](#scopes-and-weights)). |
-| `set(path, value, write?)` | Stores `value`. A path with no leaf warns and is ignored. `undefined` on a clearable leaf that is not split pins it empty. A `PrefScope` given as the value replaces all the leaf holds. |
+| `set(path, value, write?)` | Stores `value`. A path with no leaf warns and is ignored. `undefined` on a leaf that may read nothing, a clearable one or one whose default is `undefined`, pins it empty; on a scoped one it clears the value it names, and clearing the last pins the leaf empty, unless it reads nothing with nothing stored. A `PrefScope` given as the value replaces all the leaf holds. |
 | `batch(write)` | Runs `write`, telling subscribers once, when it ends, of every leaf it changed. Nests. Returns what `write` does. |
 | `values(read?)` | Every leaf's value as a nested tree. The same object until something changes; with `at`, built for the call. |
 | `unset()` | The leaves nothing is stored for. The same set until something changes. |
-| `isSet(path)` | Whether anything is stored for the leaf: a value, an empty pin, or an auto mark. A mark the leaf cannot hold (auto on a leaf without `auto`, empty on one not clearable) counts as nothing. |
+| `isSet(path)` | Whether anything is stored for the leaf: a value, an empty pin, or an auto mark. A mark the leaf cannot hold (auto on a leaf without `auto`, empty on one that is not clearable and has a default) counts as nothing. |
 | `stored()` | Every stored record as a nested tree, unrepaired, records no leaf describes included and marks left out. Where records `a` and `a.b` both exist, the branch wins. |
 | `reset(path?)`, `isAtReset(path?)` | See [Auto and reset](#auto-and-reset). |
 | `auto()`, `isAuto(path)`, `setAuto(path, next)` | See [Auto and reset](#auto-and-reset). |
@@ -110,7 +110,7 @@ const now = openPrefsSync(schema, { storage: localStorageAdapter, prefix: 'myapp
 | `subscribe(listener)` | Hears `PrefChange[]`: `{ path, value, origin }`, `origin` being `'local'` for this store's writes and `'remote'` for another writer's. Returns the unsubscribe. |
 | `writable` | False while the store cannot persist: storage not yet read, written by a newer schema, or the store closed. |
 | `closed` | True once `close` was called. |
-| `read()`, `whenRead()`, `flush()` | The record cache's: try a failed read again now; resolve once storage has been read; send queued writes, resolving true when all landed. |
+| `read()`, `whenRead()`, `flush()` | The record cache's: try a failed read again now; resolve once storage has been read; send queued writes, resolving true when all landed. For a store closed before storage was read, `read()` resolves false and `whenRead()` never does. |
 | `close()` | Sends the writes queued, stops hearing other writers, and resolves as `flush` does. A second call returns the same promise. |
 
 The rules:
@@ -159,9 +159,9 @@ what auto and reset mean once, for a store, a form, and a lab's controls alike.
 |---|---|
 | `auto()` | The leaves now auto. The same set until something changes. |
 | `isAuto(path)` | Whether the leaf is auto now. |
-| `setAuto(path, next)` | `true` unpins; `false` pins at the value it reads now, its default where that is `undefined`, a clearable leaf reading nothing pinned empty. On a leaf that cannot be auto it warns and does nothing. |
-| `reset(path?)` | Stores nothing for every leaf at or under `path` (all, with none): auto where its schema says `auto.on`, else at its default. A path with no leaf under it warns. |
-| `isAtReset(path?)` | Whether every leaf at or under `path` already is as `reset` leaves it, under any selection, every scope member included. |
+| `setAuto(path, next)` | `true` unpins; `false` pins at the value it reads now. Where that is `undefined`, a leaf that is clearable or whose default is `undefined` is pinned empty, and any other is pinned at its default. On a leaf that cannot be auto it warns and does nothing. |
+| `reset(path?)` | Stores nothing for every leaf at or under `path` (all, with none or the root's, `''`): auto where its schema says `auto.on`, else at its default. A path with no leaf under it warns. |
+| `isAtReset(path?)` | Whether every leaf at or under `path` (all, with none or the root's, `''`) already is as `reset` leaves it, under any selection, every scope member included. |
 
 | Function or value | What it answers |
 |---|---|

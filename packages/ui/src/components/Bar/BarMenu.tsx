@@ -12,7 +12,7 @@ import { useBarLead } from './barLeadHandle';
 import { useMenuLeast } from './useMenuLeast';
 import { useMenuWrites, useRedrawOnWrite } from './useRedrawOnWrite';
 import { useRun } from '../Run';
-import { PopFace, popIconAttr } from './popFace';
+import { PopFace, popAttrs } from './popFace';
 import { useControlAccess, useDisabled } from '../Disabled';
 import { useHeldCallbacks } from '../Disabled/heldCallbacks';
 import s from './Bar.module.css';
@@ -79,15 +79,11 @@ export function BarMenu({ label, icon, description, schema, values, onChange, ov
     if (off && open) close();
   }, [off, open, close]);
 
-  // An action registered after this mounts can be what makes the menu non-empty, so a shut default retries on each change.
-  useEffect(() => {
-    if (!pending.current || off) return;
-    const attempt = () => {
-      if (pending.current && showQuiet.current()) pending.current = false;
-    };
-    attempt();
-    return registry?.subscribe(attempt);
-  }, [registry, showQuiet, off]);
+  const retry = useLatest(() => {
+    if (!off && pending.current && showQuiet.current()) pending.current = false;
+  });
+  useEffect(() => retry.current());
+  useEffect(() => registry?.subscribe(() => retry.current()), [registry, retry]);
 
   return (
     <DockBarContext.Provider value={null}>
@@ -99,7 +95,7 @@ export function BarMenu({ label, icon, description, schema, values, onChange, ov
           id={trigger.id}
           type="button"
           className={`${f.frame} ${s.popTrigger}`}
-          {...popIconAttr(icon)}
+          {...popAttrs(icon, orientation)}
           aria-haspopup="menu"
           aria-expanded={trigger.open}
           {...(off ? { 'aria-disabled': true, 'data-disabled': '' } : {})}

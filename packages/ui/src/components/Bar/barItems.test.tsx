@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render } from '@testing-library/react';
-import { lineItems as readLineItems } from './barItems';
+import { dividedItems, lineItems as readLineItems } from './barItems';
 import { BarGroup, BarItem } from './barParts';
 import { Bar } from './Bar';
 
@@ -75,7 +75,22 @@ describe('lineItems', () => {
 
   it('keys a divider by its neighbors, so a child joining ahead of it leaves its key as it was', () => {
     const line = [<i key="x" />, <BarGroup key="g"><b /></BarGroup>, <u key="y" />];
-    const dividers = (children: React.ReactNode[]) => keys(children).filter((key) => key.startsWith('divider'));
+    const dividers = (children: React.ReactNode[]) => lineItems(children, false).filter((item) => item.divider).map((item) => item.key);
     expect(dividers([<s key="new" />, ...line])).toEqual(dividers(line));
   });
+});
+
+it('flattens iterable children into individual cells', () => {
+  expect(keys(new Set([<b key="a" />, <i key="b" />]))).toEqual(['a', 'b']);
+});
+
+it('keeps caller keys, duplicate slots, spacers, and divider identities distinct', () => {
+  const items = lineItems([
+    <BarItem id=".1"><b /></BarItem>, <i />,
+    <b key="x" />, <i key="x" />, <u key="x" />,
+    <BarGroup key="g" end><b /></BarGroup>, <b key="g:end" />,
+    ...['a', 'b:c', 'a:b', 'c', '$bar:', 'data-bar-lead', 'data-bar-more'].map((key) => <b key={key} />),
+  ], false);
+  const all = dividedItems(items).map((item) => item.key);
+  expect(new Set(all).size).toBe(all.length);
 });
