@@ -5,7 +5,7 @@
  * from their root's data, one edit per root, and the rest of the selection as
  * core's delete would.
  */
-import { defineAction, type Action, type ActionDeps, type NodeId, type SelectionApi, type AnyScene } from '@weasel-js/core';
+import { commitOps, defineAction, type Action, type ActionDeps, type NodeId, type SelectionApi, type AnyScene } from '@weasel-js/core';
 import { removeBox, removeParticipant } from './author';
 import { removeMarks, removeStep } from './authorSteps';
 import { sequenceCommitOf, type SequenceEditOptions } from './commit';
@@ -96,7 +96,8 @@ export interface SequenceDeleteOptions extends SequenceEditOptions {
 /**
  * Core's `delete`, for a canvas holding sequences: the selected sequence parts
  * are removed from their roots' data (a head takes its participant and what
- * names it), the rest go to `others`, and the selection is emptied.
+ * names it), the rest go to `others`, and the selection is emptied, all as one
+ * undo entry.
  */
 export function createSequenceDeleteAction(opts: SequenceDeleteOptions = {}): Action {
   const commit = sequenceCommitOf(opts);
@@ -105,10 +106,12 @@ export function createSequenceDeleteAction(opts: SequenceDeleteOptions = {}): Ac
     commit: (ids, deps) => {
       const scene = deps.scene as AnyScene | undefined;
       if (scene === undefined) return;
-      const { edits, rest } = sequenceDeletes(scene, ids);
-      for (const edit of edits) commit({ ...edit, label: 'Delete' }, { deps });
-      if (rest.length > 0) others(rest as NodeId[], deps);
-      else deps.selection?.set([]);
+      scene.batch('Delete', () => {
+        const { edits, rest } = sequenceDeletes(scene, ids);
+        for (const edit of edits) commit({ ...edit, label: 'Delete' }, { deps });
+        if (rest.length > 0) others(rest as NodeId[], deps);
+        else commitOps(deps, [], 'Delete', { select: [] });
+      });
     },
   });
 }

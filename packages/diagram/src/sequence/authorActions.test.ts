@@ -288,4 +288,24 @@ describe('picking and deleting parts', () => {
     expect(scene.get('loose' as never)).toBeUndefined();
     expect(held).toEqual([]);
   });
+
+  it('is one undo entry over several sequences and other nodes, which puts the selection back', () => {
+    const scene = sceneOf();
+    for (const spec of sequenceSpecs(data, { id: 'other', at: { x: 2000, y: 0 } })) scene.add(spec as never);
+    scene.add({ id: 'loose', kind: 'mark', layer: 'main', pose: { x: 0, y: 0, width: 1, height: 1 }, data: {} } as never);
+    const operands = { get: () => scene.getSelection(), set: (ids: readonly never[]) => scene.setSelection(ids), adapterMethods: {} };
+    for (const held of [['seq/msg:m1', 'loose'], ['seq/msg:m1', 'other/msg:m2']]) {
+      scene.setSelection(held as never);
+      const was = scene.historyIndex();
+      run(createSequenceDeleteAction(), { scene, operands }, {});
+      expect(findStep(dataOf(scene).steps, 'm1')).toBeNull();
+      expect(scene.getSelection()).toEqual([]);
+      expect(scene.historyIndex()).toBe(was + 1);
+      scene.undo();
+      expect(findStep(dataOf(scene).steps, 'm1')).not.toBeNull();
+      expect(findStep(dataOf(scene, 'other').steps, 'm2')).not.toBeNull();
+      expect(scene.get('loose' as never)).toBeDefined();
+      expect(scene.getSelection()).toEqual(held);
+    }
+  });
 });
