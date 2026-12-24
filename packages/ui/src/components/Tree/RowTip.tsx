@@ -1,4 +1,4 @@
-import { useLayoutEffect, type ReactNode, type RefObject } from 'react';
+import { useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { Tooltip, TooltipTrigger, type TooltipProps } from '../Tooltip';
 import { useRowTip } from './useRowTip';
 
@@ -13,15 +13,19 @@ export function RowTip({ rowId, why, el, placement = 'right' }: {
 }) {
   const rowTip = useRowTip();
   const says = why !== undefined;
+  const last = useRef<{ rowId: string; at: HTMLElement | null } | null>(null);
   // Before paint, so a tooltip handed from one row to the next moves in the same frame rather than closing for one.
+  // After every commit, since the row's element can be replaced under the same id. Not on a new `why`: an element
+  // built in render is new every render, and would restart the rest each time.
   useLayoutEffect(() => {
     const at = says ? (el?.current ?? document.getElementById(rowId)) : null;
+    if (last.current?.rowId === rowId && last.current.at === at) return;
+    last.current = { rowId, at };
     if (at) rowTip.rest(rowId, at);
     else rowTip.clear();
-    // `rowTip` is new every render. Keyed on which row has something to say, not on `why` itself: an element built in
-    // render is new every render, and would restart the rest each time.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rowId, says]);
+  });
+  // Unmounting drops the rest, so an effect run again after it starts one anew.
+  useLayoutEffect(() => () => { last.current = null; }, []);
   // Drawn while the tip still names the last row, too: the layout effect above moves it before paint, and closing it
   // for that one render would replay its fade.
   if (!rowTip.tip || why === undefined) return null;
