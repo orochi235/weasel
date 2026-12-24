@@ -47,9 +47,9 @@ function fieldEdit(
 }
 
 /**
- * Set one number of the selected anchors (`writeAnchorField`): their X or Y,
- * or a lone anchor's handle X, Y, angle, or length. `params` is
- * {@link SetAnchorFieldParams}.
+ * Set one number of every selected anchor (`writeAnchorField`): its X or Y, or
+ * its handle's X, Y, angle, or length, skipping an anchor without that handle.
+ * `params` is {@link SetAnchorFieldParams}.
  */
 export const setAnchorFieldAction = defineAction({
   id: 'setAnchorField',
