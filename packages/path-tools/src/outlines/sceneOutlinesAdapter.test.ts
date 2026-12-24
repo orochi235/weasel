@@ -3,7 +3,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { solid, solidStroke } from '@weasel-js/paint';
 import { asNodeId, createScene, defaultCommitAdapter, rectPath, type NodeId, type Path, type Scene } from '@weasel-js/core';
-import { pathContainsPoint, pathInWorld, rotateAboutPoint, transformPoint } from '@weasel-js/geom';
+import { boundsOfPath, pathContainsPoint, pathInWorld, rotateAboutPoint, transformPoint } from '@weasel-js/geom';
 import { applyBooleanOp, createSceneBooleansAdapter, type SceneLeafReads } from '@weasel-js/editing';
 import { withTextPainter } from '@weasel-js/text-tools/testing/textPainter';
 import { applyOutlineStroke } from './outlineStroke';
@@ -150,6 +150,15 @@ describe('paths made from text', () => {
     const keys = Object.keys(dataOf(scene, made!));
     expect(keys).toContain('label');
     for (const key of ['text', 'style', 'runs']) expect(keys).not.toContain(key);
+  });
+
+  it('stretches a text\'s stroke with the text', () => {
+    const wide = (transform?: Pose['transform']) => {
+      const { scene, adapter } = setup({ ...TEXT(), fill: null, stroke: solidStroke('#00f', 4) }, undefined, { width: 200, height: 120, ...(transform ? { transform } : {}) });
+      const b = boundsOfPath(drawnBy(scene, idsOf(applyOutlineStroke(adapter))[0]!));
+      return b.width;
+    };
+    expect(wide([2, 0, 0, 1])).toBeCloseTo(2 * wide(), 0);
   });
 
   it('unites text with a path into a path, leaving the note\'s text, frame and minimum size behind', () => {

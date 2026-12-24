@@ -109,8 +109,8 @@ export function createSceneBooleansAdapter(
         : undefined;
     },
     getStrokeFrame: (id) => {
-      const leaf = leafOf(reads, id);
-      return leaf ? poseFrameOf(leaf.drawn.box) : undefined;
+      const source = sourceOf(reads, id);
+      return source ? poseFrameOf(source.drawn.box) : undefined;
     },
     getLocalPath: (id) => {
       const leaf = leafOf(reads, id);
