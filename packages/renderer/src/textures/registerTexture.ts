@@ -50,6 +50,8 @@ export interface TextureIdOwner {
   /** A draw is about to repeat `id` with one tile spanning `size` device
    *  pixels: the owner may want a raster sharp enough for it. */
   drawnAt?(id: string, size: { width: number; height: number }): void;
+  /** Rebuild every id whose last rebuild failed and is due another try. */
+  retry?(): void;
 }
 
 const owners: { prefix: string; owner: TextureIdOwner }[] = [];
@@ -107,6 +109,15 @@ export function getTexture(id: string): TextureEntry | null {
  */
 export function noteTextureDrawnAt(id: string, size: { width: number; height: number }): void {
   if (owners.length > 0) ownerOf(id)?.drawnAt?.(id, size);
+}
+
+/**
+ * Have each owner try again what it could not rebuild. A retained surface drawn without a texture looks none up, and
+ * is drawn again only once the registry's version moves.
+ * @internal
+ */
+export function retryFailedTextures(): void {
+  for (const { owner } of owners) owner.retry?.();
 }
 
 /**
