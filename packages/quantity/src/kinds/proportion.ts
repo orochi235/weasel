@@ -1,5 +1,5 @@
 import { escapeMarkup, intlParts, numberPart, signed, spokenSign, textOf, type DisplayKind, type Part } from '../kind';
-import { finiteOrNaN, latinDigits, MINUS_SIGN, parseNumberIn, unsignedZero } from '../number';
+import { finiteOrNaN, latinDigits, MINUS_SIGN, parseNumberIn } from '../number';
 import { shiftedDecimal } from '../places';
 
 /** A share of one as a percentage: 0.25 shows `25%`. Typed text reads as
@@ -188,7 +188,46 @@ function parseFraction(text: string, locale: string, constant?: NamedConstant): 
   return finiteOrNaN(sign === '-' || sign === MINUS_SIGN ? -magnitude : magnitude);
 }
 
-const escape = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** Where the first spelling of `constant` in `text` is, in any case, the longest at its place; undefined when none is. */
+function constantIn(text: string, constant: NamedConstant): { at: number; length: number } | undefined {
+  const spellings = [constant.symbol, ...(constant.names ?? [])].map((n) => n.toLowerCase()).sort((a, b) => b.length - a.length);
+  const folded = text.toLowerCase();
+  for (let at = 0; at < folded.length; at++) {
+    const hit = spellings.find((n) => n !== '' && folded.startsWith(n, at));
+    if (hit !== undefined) return { at, length: hit.length };
+  }
+  return undefined;
+}
+
+const SIGN = /^[-−+]/;
+
+/**
+ * A fraction counted in `constant`. After an optional sign: the constant alone, a coefficient before it, either of
+ * those over a denominator (`3π/4`, `π/2`), a whole fraction before it (`3/4π`, `1 1/2π` as 1 + π/2), or an unsigned
+ * coefficient after it (`π 2`). Anything else around the constant is NaN, so `π-2` and `1π.5` read as nothing.
+ */
+function parseConstantFraction(text: string, constant: NamedConstant, locale: string): number {
+  const trimmed = text.trim();
+  const sign = SIGN.exec(trimmed)?.[0] ?? '';
+  const body = trimmed.slice(sign.length).trimStart();
+  const found = constantIn(body, constant);
+  if (found === undefined) return parseFraction(text, locale);
+  // An `e` the number reader takes as an exponent belongs to the number: `1.e3` is 1000, while `2e` counts e.
+  const symbol = body.slice(found.at, found.at + found.length).toLowerCase();
+  if (symbol === 'e') {
+    const number = parseNumberIn(text, undefined, locale);
+    if (!Number.isNaN(number)) return number;
+  }
+  const before = body.slice(0, found.at).trim();
+  const after = body.slice(found.at + found.length).trim();
+  const coefficient = (t: string) => (SIGN.test(t) ? Number.NaN : parseNumberIn(t, undefined, locale));
+  const over = /^[/⁄]\s*(\d+)$/.exec(after);
+  let magnitude: number;
+  if (after === '' && before !== '') magnitude = SIGN.test(before) ? Number.NaN : parseFraction(before, locale, constant);
+  else if (after === '' || over) magnitude = ((before === '' ? 1 : coefficient(before)) * constant.value) / Number(over?.[1] ?? 1);
+  else magnitude = before === '' ? coefficient(after) * constant.value : Number.NaN;
+  return finiteOrNaN(sign === '-' || sign === MINUS_SIGN ? -magnitude : magnitude);
+}
 
 /** The built-in `fraction` kind, to spread into a `registerDisplayKind` replacement. */
 export const fractionKind: DisplayKind<FractionDisplay> = {
@@ -236,18 +275,7 @@ export const fractionKind: DisplayKind<FractionDisplay> = {
   parse: (typed, d, ctx) => {
     const text = latinDigits(typed, ctx.locale);
     const constant = constantOf(d);
-    if (!constant) return parseFraction(text, ctx.locale);
-    const spellings = [constant.symbol, ...(constant.names ?? [])].sort((a, b) => b.length - a.length);
-    // Not the `e` of an exponent, between a digit and a signed digit: `1e3` is 1000.
-    const any = spellings.map(escape).join('|');
-    const token = new RegExp(`(?<!\\d)(?:${any})|(?:${any})(?![-−+]?\\d)`, 'i');
-    if (!token.test(text)) return parseFraction(text, ctx.locale);
-    // With the constant taken out, a bare `/2` or nothing at all counts one of it.
-    const rest = text.replace(token, '').trim();
-    const sign = /^[-−+]/.test(rest) ? rest[0]! : '';
-    const body = rest.slice(sign.length).trimStart();
-    const coefficient = body === '' || /^[/⁄]/.test(body) ? `${sign}1${body}` : rest;
-    return parseFraction(coefficient, ctx.locale, constant);
+    return constant ? parseConstantFraction(text, constant, ctx.locale) : parseFraction(text, ctx.locale);
   },
   mathml: (value, d) => {
     if (!Number.isFinite(value)) return undefined;
@@ -333,54 +361,12 @@ export const multiplierKind: DisplayKind<MultiplierDisplay> = {
   ],
   speak: (value, d, ctx) => spokenSign(`${numberPart(value, ctx.locale, multiplierDigits(d)).value} times`, ctx.locale),
   parse: (text, d, ctx) => {
+    // The symbol matches without the spaces around it, which typed and displayed text trim differently.
     const t = text.trimEnd();
-    const own = d.symbol && t.endsWith(d.symbol)
-      ? t.slice(0, t.length - d.symbol.length)
+    const symbol = d.symbol?.trim();
+    const own = symbol && t.endsWith(symbol)
+      ? t.slice(0, t.length - symbol.length)
       : t.replace(/[x×X]$/, '');
     return parseNumberIn(own, undefined, ctx.locale);
-  },
-};
-
-/**
- * A zoom factor. At 2x and below a percentage reads naturally; past it a
- * multiplier is what people say, so 2.5 shows `2.5x`. Past 100x a tenth is
- * noise: `1009.74` shows `1,010x`. Typed text without a sign reads as percent.
- */
-export type ZoomDisplay = {
-  kind: 'zoom';
-};
-
-/** A {@link ZoomDisplay}. */
-export function zoom(): ZoomDisplay {
-  return { kind: 'zoom' };
-}
-
-function zoomParts(z: number, locale: string): Part[] {
-  if (!Number.isFinite(z)) return [{ type: 'number', value: String(z) }];
-  const n = (v: number, grouping = false) =>
-    ({
-      type: 'number',
-      value: signed(unsignedZero(v, (x) => x.toLocaleString(locale, { useGrouping: grouping, maximumFractionDigits: 1 }))),
-    });
-  if (z <= 2) return [n(Math.round(shiftedDecimal(z, 2))), { type: 'percentSign', value: '%' }];
-  if (z >= 100) return [n(Math.round(z), true), { type: 'symbol', value: 'x' }];
-  return [n(Math.round(z * 10) / 10), { type: 'symbol', value: 'x' }];
-}
-
-/** The built-in `zoom` kind, to spread into a `registerDisplayKind` replacement. */
-export const zoomKind: DisplayKind<ZoomDisplay> = {
-  kind: 'zoom',
-  format: (value, _d, ctx) => zoomParts(value, ctx.locale),
-  speak: (value, _d, ctx) =>
-    spokenSign(
-      zoomParts(value, ctx.locale)
-        .map((p) => (p.type === 'percentSign' ? ' percent' : p.type === 'symbol' ? ' times' : p.value))
-        .join(''),
-      ctx.locale,
-    ),
-  parse: (text, _d, ctx) => {
-    const t = text.trim();
-    if (/[x×X]$/.test(t)) return parseNumberIn(t.slice(0, -1), undefined, ctx.locale);
-    return percentKind.parse!(t, { kind: 'percent' }, ctx);
   },
 };

@@ -5,6 +5,7 @@ describe('currency text in a locale reads back', () => {
   it.each([
     ['da-DK', 'DKK'], ['bg-BG', 'BGN'], ['de-DE', 'EUR'], ['fr-FR', 'EUR'], ['de-CH', 'CHF'],
     ['en-US', 'USD'], ['en-IN', 'INR'], ['ar-EG', 'EGP'], ['hi-IN', 'INR'], ['pl-PL', 'PLN'],
+    ['fr-CH', 'CHF'], ['de-AT', 'EUR'], ['en-AU', 'AUD'],
   ])('%s %s', (locale, code) => {
     for (const v of [12.5, 0, 1234.5, -1234.5, 1_234_567]) {
       const shown = present(v, currency(code), { locale }).text;
@@ -15,6 +16,14 @@ describe('currency text in a locale reads back', () => {
   it('reads a currency whose abbreviation ends in a period', () => {
     expect(parseAs('12,50 kr.', currency('DKK'), { locale: 'da-DK' })).toBe(12.5);
     expect(parseAs('12,50 лв.', currency('BGN'), { locale: 'bg-BG' })).toBe(12.5);
+  });
+
+  it('matches the longest marker first, and the ISO code in any case', () => {
+    expect(parseAs('12 A$', currency('AUD'), { locale: 'en-AU' })).toBe(12);
+    expect(parseAs('A$12', currency('AUD'), { locale: 'en-AU' })).toBe(12);
+    expect(parseAs('usd 12.50', currency('USD'))).toBe(12.5);
+    expect(parseAs('usd 12.50', currency('usd'))).toBe(12.5);
+    expect(parseAs('12.50 Usd', currency('USD'))).toBe(12.5);
   });
 
   it('reads a yen amount with no fraction', () => {
@@ -66,6 +75,14 @@ describe('multiplier with its own symbol', () => {
     const shown = present(2.5, display).text;
     expect(shown).toContain('✕');
     expect(parseAs(shown, display)).toBe(2.5);
+  });
+
+  it('reads back a symbol with spaces around it', () => {
+    const display = multiplier({ symbol: ' times ' });
+    const shown = present(2.5, display).text;
+    expect(shown).toBe('2.5 times ');
+    expect(parseAs(shown, display)).toBe(2.5);
+    expect(parseAs('2.5 times', display)).toBe(2.5);
   });
 });
 

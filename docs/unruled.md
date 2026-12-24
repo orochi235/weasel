@@ -7359,6 +7359,18 @@ Calls the lanes made without a ruling:
   `seed: false`.
 
 
+## Audit scour fix 1339 (2026-12-23): quantity's kinds
+
+- 2026-12-23 (the fixer's call, scour fix 1339): `zoom` picks percent or multiplier on the text it shows, so a readout
+  commits back to itself: a factor shows as a percentage up to `205%` and as a multiplier from `2.1x`, and `2x` never
+  shows. The ruling asked for the multiplier rounded to a tenth to decide (2.05 showing `2.1x`), but then 2.049 shows
+  `205%`, which commits 2.05 and shows `2.1x`; whole percents and tenths cannot share a cutoff at 2.05.
+- 2026-12-23 (the fixer's call, scour fix 1339): typed duration text reads days (`2d`, `1d 2h`), since a value may
+  already be tagged `d`, though the display still writes no days. `m` is duration's own shorthand for a minute and
+  never reaches the unit catalog, so `5 meter` is NaN rather than five minutes.
+- 2026-12-23 (the fixer's call, scour fix 1339): every term of typed duration text, not only its seconds, reads a number
+  with one mark and digits after it as a decimal in `.` or the locale's mark: `1.500ms` in `de-DE` is 1.5 ms, where it
+  was 1,500. Reading the seconds term alone that way was the alternative, which would give one text two grammars.
 ## Audit scour fix 1318 (2026-12-23): prefs schema conditions and builders
 
 - 2026-12-23 (the fixer's call): `visiblePrefSubtree` and `filterPrefSubtree` return a `PrefGroup` for a group and

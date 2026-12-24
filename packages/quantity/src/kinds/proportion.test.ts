@@ -57,8 +57,38 @@ describe('multiplier', () => {
   });
 });
 
+describe('fraction counted in a constant reads the constant as a term', () => {
+  const ofPi = fraction({ of: 'π' });
+
+  it('rejects text on both sides of the constant that is not a coefficient over a denominator', () => {
+    expect(parseAs('π-2', ofPi)).toBeNaN();
+    expect(parseAs('1π.5', ofPi)).toBeNaN();
+    expect(parseAs('1/π2', ofPi)).toBeNaN();
+    expect(parseAs('π 2/3', ofPi)).toBeNaN();
+  });
+
+  it('reads every form it writes, and a coefficient after the constant', () => {
+    expect(parseAs('1.5π', ofPi)).toBeCloseTo(1.5 * Math.PI);
+    expect(parseAs('3/4π', ofPi)).toBeCloseTo((3 * Math.PI) / 4);
+    expect(parseAs('1 1/2π', ofPi)).toBeCloseTo(1 + Math.PI / 2);
+    expect(parseAs('³⁄₄π', ofPi)).toBeCloseTo((3 * Math.PI) / 4);
+    expect(parseAs('PI/2', ofPi)).toBeCloseTo(Math.PI / 2);
+    expect(parseAs('π 2', ofPi)).toBeCloseTo(2 * Math.PI);
+  });
+
+  it('lets a custom constant spelled like a magnitude suffix win over the suffix', () => {
+    const ofK = fraction({ of: { symbol: 'k', value: 7, spoken: 'k' } });
+    expect(parseAs('2k', ofK)).toBe(14);
+  });
+});
+
 describe('fraction counted in e', () => {
   const ofE = fraction({ of: 'e' });
+
+  it('reads an exponent the number reader takes, whatever comes before its e', () => {
+    expect(parseAs('1.e3', ofE)).toBe(1000);
+    expect(parseAs('1,e3', ofE, { locale: 'de-DE' })).toBe(1000);
+  });
 
   it('reads exponent notation as a number, not as a count of e', () => {
     expect(parseAs('1e3', ofE)).toBe(1000);
