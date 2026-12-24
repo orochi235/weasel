@@ -46,17 +46,19 @@ export function useSoundEngine(volume: number) {
   }, [engine, volume]);
   const subscribe = useCallback((changed: () => void) => {
     if (!engine) return noSubscribe();
-    engine.context.addEventListener('statechange', changed);
-    return () => engine.context.removeEventListener('statechange', changed);
+    const onChange = () => {
+      if (engine.state() === 'running') setRefused(null);
+      changed();
+    };
+    engine.context.addEventListener('statechange', onChange);
+    return () => engine.context.removeEventListener('statechange', onChange);
   }, [engine]);
   const state = useSyncExternalStore(subscribe, () => engine?.state() ?? null);
-  useEffect(() => {
-    if (state === null || state === 'running') setRefused(null);
-  }, [state]);
   // --8<-- [start:toggle-engine]
   const toggle = () => {
     if (engine) {
       setHeld(NO_ENGINE);
+      setRefused(null);
       return;
     }
     // Made inside the press, so the browser lets its context run; `unlock` resumes it if it opened suspended.
