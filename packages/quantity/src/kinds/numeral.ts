@@ -88,8 +88,18 @@ export const ordinalKind: DisplayKind<OrdinalDisplay> = {
     const n = roundWhole(value);
     const number = numberPart(n, ctx.locale, { maximumFractionDigits: 0 });
     if (!Number.isFinite(n) || new Intl.Locale(ctx.locale).language !== 'en') return [number];
-    const rule = new Intl.PluralRules('en-US', { type: 'ordinal' }).select(n);
-    return [number, { type: 'ordinal', value: SUFFIXES[rule] ?? 'th' }];
+    return [number, { type: 'ordinal', value: englishSuffix(n) }];
   },
-  parse: (text, _d, ctx) => roundWhole(parseNumberIn(text.replace(/(st|nd|rd|th)\s*$/i, ''), undefined, ctx.locale)),
+  parse: (text, _d, ctx) => {
+    const suffix = /(st|nd|rd|th)\s*$/i.exec(text);
+    if (!suffix) return roundWhole(parseNumberIn(text, undefined, ctx.locale));
+    // A suffix names the ordinal of a whole number, so it has to be that number's own: `22nd`, never `22th` or `2.5th`.
+    const n = parseNumberIn(text.slice(0, suffix.index), undefined, ctx.locale);
+    if (!Number.isInteger(n)) return Number.NaN;
+    return suffix[1]!.toLowerCase() === englishSuffix(n) ? n : Number.NaN;
+  },
 };
+
+function englishSuffix(n: number): string {
+  return SUFFIXES[new Intl.PluralRules('en-US', { type: 'ordinal' }).select(n)] ?? 'th';
+}

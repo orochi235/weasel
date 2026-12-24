@@ -19,3 +19,14 @@ describe('roman reads what it could have written', () => {
     expect(parseAs('ⅯⅯⅩⅩⅥ', roman())).toBe(2026);
   });
 });
+
+describe('ordinal reads only the suffix its number takes', () => {
+  it('rejects an ordinal suffix its number does not take', () => {
+    expect(parseAs('22nd', ordinal())).toBe(22);
+    expect(parseAs('11TH', ordinal())).toBe(11);
+    expect(parseAs('22', ordinal())).toBe(22);
+    expect(parseAs('22th', ordinal())).toBeNaN();
+    expect(parseAs('1nd', ordinal())).toBeNaN();
+    expect(parseAs('2.5th', ordinal())).toBeNaN();
+  });
+});
