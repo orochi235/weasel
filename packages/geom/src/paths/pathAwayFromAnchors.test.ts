@@ -3,8 +3,16 @@ import type { PolygonPath } from '../path';
 import { PATH_Z } from '../commands';
 import { pathFromD } from './pathFromD';
 import { pathAwayFromAnchors } from './pathAwayFromAnchors';
+import { cubicPointAt } from './cubicMath';
+import { nearestSegmentT, pathToAnchors, type PenAnchor } from './anchors';
+import { resolveCorners } from './corners';
 
 const coords = (p: PolygonPath) => Array.from(p.coords);
+/** The point at `t` on the span from `a` to `b`, a straight one parameterized along its length as `nearestSegmentT`
+ *  reports it. */
+const pointOn = (a: PenAnchor, b: PenAnchor, t: number) => (a.outHandle || b.inHandle
+  ? cubicPointAt(a, a.outHandle ?? a, b.inHandle ?? b, b, t)
+  : { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
 const cmds = (p: PolygonPath) => Array.from(p.commands);
 
 describe('pathAwayFromAnchors', () => {
@@ -25,31 +33,60 @@ describe('pathAwayFromAnchors', () => {
     expect(coords(r.path)).toEqual([0, 20, 10, 20]);
   });
 
-  it('ends a kept run where the corner at its end cut the edge, not at the raw corner', () => {
-    const round = { shape: 'round', radius: 10 } as const;
-    const square = { ...pathFromD('M0 0 H100 V100 H0 Z'), corners: [round, round, round, round] };
-    const r = pathAwayFromAnchors(square, [0]);
-    expect(coords(r.path)).toEqual([100, 10, 100, 100, 10, 100]);
-    expect(r.path.corners).toEqual([null, round]);
-  });
+  describe('beside a corner', () => {
+    const round = { shape: 'round', radius: 20 } as const;
+    // A(0,0) B(100,0) C(100,100) D(200,100), open.
+    const zig = (corners: (typeof round | null)[]) => ({ ...pathFromD('M0 0 H100 V100 H200'), corners });
 
-  describe('where a corner\'s cut takes a whole edge', () => {
-    const square = pathFromD('M0 0 H100 V100 H0 Z');
-    const big = { shape: 'round', radius: 100 } as const;
-    it('drops that edge at the head of a run', () => {
-      const r = pathAwayFromAnchors({ ...square, corners: [null, big, null, null] }, [0]);
-      expect(coords(r.path)).toEqual([100, 100, 0, 100]);
+    it('drops the edge a corner beside a moving anchor trims, and keeps the edges no corner change reaches', () => {
+      const r = pathAwayFromAnchors(zig([null, round, null, null]), [0]);
+      expect(coords(r.path)).toEqual([100, 100, 200, 100]);
+      expect(r.anchors).toEqual([{ x: 100, y: 0 }, { x: 100, y: 100 }, { x: 200, y: 100 }]);
     });
 
-    it('drops that edge at the tail of a run', () => {
-      const r = pathAwayFromAnchors({ ...square, corners: [null, null, null, big] }, [0]);
-      expect(coords(r.path)).toEqual([100, 0, 100, 100]);
-    });
-
-    it('drops a one-edge run the cut takes whole', () => {
-      const r = pathAwayFromAnchors({ ...square, corners: [null, big, null, null] }, [0, 3]);
+    it('carries the change on through a run of corners sharing edges', () => {
+      const r = pathAwayFromAnchors(zig([null, round, round, null]), [0]);
       expect(coords(r.path)).toEqual([]);
-      expect(r.anchors).toEqual([{ x: 100, y: 0 }, { x: 100, y: 100 }]);
+      expect(r.anchors).toHaveLength(3);
+    });
+
+    it('keeps a corner no change reaches inside a kept run', () => {
+      const square = { ...pathFromD('M0 0 H100 V100 H0 Z'), corners: [null, null, round, null] };
+      const r = pathAwayFromAnchors(square, [0]);
+      expect(coords(r.path)).toEqual([100, 0, 100, 100, 0, 100]);
+      expect(r.path.corners?.[1]).toEqual(round);
+      expect(r.path.corners?.[0] ?? null).toBeNull();
+    });
+
+    it('keeps only runs the drawn path holds before and after the move', () => {
+      const big = { shape: 'round', radius: 60 } as const;
+      const cases: { corners: (typeof round | null)[]; moved: [number, number] }[] = [
+        { corners: [null, round, null, null], moved: [0, -80] },
+        { corners: [null, round, round, null], moved: [-50, 40] },
+        { corners: [null, big, big, null], moved: [60, -10] },
+      ];
+      for (const { corners, moved } of cases) {
+        const before = zig(corners);
+        const after = { ...pathFromD(`M${moved[0]} ${moved[1]} L100 0 V100 H200`), corners };
+        const kept = pathAwayFromAnchors(before, [0]).path;
+        for (const drawn of [before, after]) {
+          const target = pathToAnchors(resolveCorners(drawn));
+          const runs = pathToAnchors(resolveCorners(kept));
+          runs.anchors.forEach((sub) => {
+            for (let i = 0; i + 1 < sub.length; i++) {
+              const a = sub[i]!, b = sub[i + 1]!;
+              for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+                const p = pointOn(a, b, t);
+                const hit = nearestSegmentT(target.anchors, p.x, p.y, target.closed)!;
+                const ends = target.anchors[hit.sub]!;
+                const u = ends[hit.segIdx]!, v = ends[(hit.segIdx + 1) % ends.length]!;
+                const q = pointOn(u, v, hit.t);
+                expect(Math.hypot(p.x - q.x, p.y - q.y)).toBeLessThan(1e-3);
+              }
+            }
+          });
+        }
+      }
     });
   });
 });
