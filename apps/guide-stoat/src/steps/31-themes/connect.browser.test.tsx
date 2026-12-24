@@ -18,10 +18,10 @@ function centersOnly() {
   localStorage.setItem('stoat.prefs.snap.toBoxes', 'false');
 }
 
-/** Clicks a row's checkbox in the tree. */
-async function toggle({ view, tab }: Home, name: string) {
+/** Clicks a row's visibility checkbox or lock button in the tree. */
+async function toggle({ view, tab }: Home, role: 'checkbox' | 'button', name: string) {
   tab('Paint order');
-  fireEvent.click(await view.findByRole('checkbox', { name }));
+  fireEvent.click(await view.findByRole(role, { name }));
 }
 
 /** Drags from a handle to a point near `center`, and answers whether the line's end was pulled onto the center, which
@@ -40,9 +40,9 @@ async function connect(home: Home, handle: At, center: At, near: At) {
 
 it.each<[string, (home: Home) => Promise<void>, boolean]>([
   ['a box in view', async () => {}, true],
-  ['a hidden box', (home) => toggle(home, 'Show work'), false],
-  ['a box in a hidden group', (home) => toggle(home, 'Show group'), false],
-  ['a locked box', (home) => toggle(home, 'Lock work'), false],
+  ['a hidden box', (home) => toggle(home, 'checkbox', 'Show work'), false],
+  ['a box in a hidden group', (home) => toggle(home, 'checkbox', 'Show group'), false],
+  ['a locked box', (home) => toggle(home, 'button', 'Lock work'), false],
 ])('snaps a link to the center of %s only where the release links it', async (_name, change, links) => {
   centersOnly();
   const home = await atHome();

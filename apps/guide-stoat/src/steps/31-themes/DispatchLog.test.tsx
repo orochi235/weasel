@@ -20,14 +20,16 @@ it.each(['development', 'production'])('logs the active canvas alone, with the p
   };
   press(main);
   press(main);
-  const before = log.children.length;
-  expect(before).toBeGreaterThan(1);
+  const rows = () => [...log.children].map((row) => row.textContent);
+  const before = rows();
+  expect(before.length).toBeGreaterThan(1);
   press(overview);
   // The overview's own press, and none of the main canvas's rows.
-  const over = log.children.length;
+  const over = rows().length;
   expect(log.textContent).toContain('clearSelection');
-  expect(over).toBeLessThan(before);
+  expect(over).toBeLessThan(before.length);
   press(main);
   // The main canvas's rows again, with the press that returned to it on top.
-  expect(log.children.length).toBe(before + over);
+  expect(rows()).toHaveLength(Math.min(5, before.length + over));
+  expect(rows().slice(over)).toEqual(before.slice(0, 5 - over));
 });
