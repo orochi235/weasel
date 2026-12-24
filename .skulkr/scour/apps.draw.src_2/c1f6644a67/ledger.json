@@ -3,12 +3,11 @@
  "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
  "files": [
   "apps/draw/src/Workspace.tsx",
-  "apps/draw/src/adapterPublishers.tsx",
   "apps/draw/src/app.css",
   "apps/draw/src/appCommands/actions.tsx",
   "apps/draw/src/appCommands/depSchemaAugmentation.ts",
   "apps/draw/src/appCommands/index.ts",
-  "apps/draw/src/booleansAdapter.ts",
+  "apps/draw/src/clipboardSvg.ts",
   "apps/draw/src/colorMode.tsx",
   "apps/draw/src/constraintKeys.ts",
   "apps/draw/src/docBackground.ts",
@@ -93,6 +92,50 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "ecafe00e0e9eb96be2e8d2c5fc775d49df311454",
    "findings": 1
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3303664,
+   "minutes": 1.2642833333333334,
+   "at": "2026-12-24T05:34:18.033Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3046505,
+   "minutes": 1.0454166666666667,
+   "at": "2026-12-24T05:35:23.876Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.2723373,
+   "minutes": 0.8811166666666667,
+   "at": "2026-12-24T05:36:19.603Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.28750169999999997,
+   "minutes": 0.9379166666666666,
+   "at": "2026-12-24T05:37:17.244Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -203,6 +246,134 @@
      7
     ]
    }
+  },
+  {
+   "id": "D6",
+   "claim": "The eyedropper samples art at full opacity while the workspace displays it dimmed, so the picked color differs from the one on screen",
+   "where": "apps/draw/src/Workspace.tsx:210 (Workspace)",
+   "severity": "medium",
+   "scenario": "Enter a group with a solid shape outside it and hover that shape with the eyedropper → the sampler receives the loupe's paper and undimmed scene, while Workspace paints the shape through the entered-group alpha. The sampled color should match the visible composite.",
+   "fix": [
+    "apps/draw/src/pageLayers.ts",
+    "apps/draw/src/Editor.tsx"
+   ],
+   "size": "design",
+   "cause": "sampling pipeline bypasses workspace opacity",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Tabbing to the canvas gives no visible focus indication",
+   "where": "apps/draw/src/app.css:154 (canvas focus rules)",
+   "severity": "medium",
+   "scenario": "Tab from the surrounding controls onto the focusable Drawing canvas → both the browser focus outline and its keyboard-visible variant are suppressed, leaving the keyboard user without a visible indication that drawing shortcuts now go to the canvas.",
+   "size": "line",
+   "cause": "focus-visible outline suppressed",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "apps/draw/src/app.css"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "Narrow windows clip the right sidebar",
+   "where": "apps/draw/src/app.css:119 (.wd-stage)",
+   "severity": "medium",
+   "scenario": "Open the editor with both sidebars visible in a 390 px window → the 72 px tools, 160 px stage minimum and 200 px inspector minimum already require 432 px before the resize handle. The document hides overflow, so the inspector's right edge and any controls there are unreachable in that layout.",
+   "fix": [
+    "apps/draw/src/Editor.tsx",
+    "apps/draw/src/app.css"
+   ],
+   "size": "design",
+   "cause": "combined minimum widths exceed viewport",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A queued filename save can restore retired background metadata",
+   "where": "apps/draw/src/docPersistence.ts:60 (docEntry)",
+   "severity": "medium",
+   "scenario": "In a restored legacy drawing with a colored background, change the background to white and rename the file while an earlier filename save is still pending. The next filename save can capture the old background field before the white scene save retires it, then write that field back after retirement. On reload before another scene save retires it, loadInitialDoc sees the white scene's absent background key and restores the old color.",
+   "fix": [
+    "apps/draw/src/docBackground.ts",
+    "apps/draw/src/sceneLoading.ts",
+    "apps/draw/src/useDocumentState.ts"
+   ],
+   "size": "design",
+   "cause": "queued legacy metadata copy and absence used for both white and unmigrated",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Mode tint covers other visible document pages",
+   "where": "apps/draw/src/Workspace.tsx:103 (Workspace)",
+   "severity": "medium",
+   "scenario": "Zoom out until two document pages are visible, then enter a tinted editing mode. The paper layer draws both pages, but the tint cutout protects only the shown page. The second page is tinted along with the workspace even though it is also document paper.",
+   "fix": [
+    "packages/core/src/domains/modes/modeLayers.ts"
+   ],
+   "size": "design",
+   "cause": "a single page cutout for a multi-page canvas",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -221,8 +392,29 @@
     "at": "2026-11-25T21:12:22.906Z",
     "findings": 1
    }
-  ]
+  ],
+  "lines": 2868
  },
  "lines": 930,
- "firstArea": "apps.draw.src.part1_2"
+ "firstArea": "apps.draw.src.part1_2",
+ "reviewAt": "01104cc2716f6c2cfc17d6d75c1bf9f9e4176cf8",
+ "fixMoves": [
+  {
+   "run": 448,
+   "after": 7,
+   "from": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+   "to": "2a8bb37eca880dd1b014cdb9f84605cf6af6bc94",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 7,
+   "from": "2a8bb37eca880dd1b014cdb9f84605cf6af6bc94",
+   "to": "01104cc2716f6c2cfc17d6d75c1bf9f9e4176cf8",
+   "kept": 0.994,
+   "gained": 1,
+   "lost": 2
+  }
+ ]
 }
