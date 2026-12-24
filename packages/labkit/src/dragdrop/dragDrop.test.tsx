@@ -2,7 +2,7 @@ import { act, fireEvent, screen } from '@testing-library/react';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
 import { withIcons } from '@weasel-js/ui/testing/withIcons';
 import { useContext } from 'react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useStore } from 'zustand/react';
 import { defineInstrument } from '../instrument/defineInstrument';
 import { Lab } from '../lab/Lab';
@@ -85,6 +85,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   HTMLElement.prototype.getBoundingClientRect = originalGetBoundingClientRect;
 });
 
@@ -405,15 +406,16 @@ describe('DragDrop across trials and buttons', () => {
       },
     });
     await renderLab(undefined, refusing);
+    vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame'] });
     await act(async () => {
       pointerDown(screen.getByRole('button', { name: 'Item A' }), 0, 0);
     });
-    const settle = () => act(() => new Promise((r) => setTimeout(r, 50)));
+    const frame = () => act(async () => void vi.advanceTimersToNextFrame());
     await pointerMove(250, 250);
-    await settle();
+    await frame();
     expect(document.querySelector('.lk-drag-ghost')?.textContent).toBe('Item A');
     await pointerMove(450, 250);
-    await settle();
+    await frame();
     expect(document.querySelector('.lk-drag-ghost__reason')?.textContent).toBe('Slot occupied');
     await pointerUp(450, 250);
   });
