@@ -9,7 +9,7 @@ import { SOURCE, genFiles, readGens } from './gens.ts';
 import { buildLoaders, type PluginBuild } from './loaders.ts';
 import { rewriteIconCalls } from './rewrite.ts';
 import { namespaceIn, packageDirFinder, reachableTables } from './tables.ts';
-import { PREFIX, markedVariant, variantMarker, variantOf, type VariantFilter } from './virtual.ts';
+import { markedVariant, resolvedId, variantMarker, variantOf, type VariantFilter } from './virtual.ts';
 
 export type { VariantFilter } from './virtual.ts';
 export { collectIconRefs } from './collect.ts';
@@ -137,7 +137,7 @@ export const weaselIcons: UnpluginInstance<WeaselIconsOptions, true> = createUnp
       enforce: 'pre',
       transformInclude: (id) => !id.startsWith('\0') && SOURCE.test(id.split('?')[0]!),
       transform,
-      resolveId: (id) => (app && (id === PREFIX || id.startsWith(PREFIX + '/')) ? '\0' + id : null),
+      resolveId: (id) => (app && resolvedId(id)) || null,
       loadInclude: (id) => variantOf(id) !== undefined,
       load(id) {
         const variant = variantOf(id);

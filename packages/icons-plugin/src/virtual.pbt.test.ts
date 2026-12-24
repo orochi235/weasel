@@ -6,12 +6,12 @@
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 import { parseModule } from './parse.ts';
-import { RESOLVED, markedVariant, variantMarker, variantOf } from './virtual.ts';
+import { PREFIX, markedVariant, resolvedId, variantMarker, variantOf } from './virtual.ts';
 import { runs, timeoutFor } from './pbt.fixture.ts';
 
 const name = fc.oneof(
   fc.string({ unit: 'grapheme', maxLength: 8 }),
-  fc.array(fc.constantFrom('a', '"', "'", '`', '\\', '\n', ' ', '%', '%22', '%u0022', '\ud800', 'é', '😀', '$', '{', '}', '/'), { maxLength: 6 }).map((a) => a.join('')),
+  fc.array(fc.constantFrom('a', '"', "'", '`', '\\', '\n', ' ', '%', '%22', '%u0022', '~', '~0022', '?', '#', '.css', '?raw', '\ud800', 'é', '😀', '$', '{', '}', '/'), { maxLength: 6 }).map((a) => a.join('')),
   fc.constantFrom('__proto__', 'constructor', 'toString', 'core', 'shape-tools'),
 );
 
@@ -27,7 +27,9 @@ describe('the virtual module marker', () => {
       const found = [...respelled.matchAll(MARKER)];
       expect(found).toHaveLength(1);
       expect(markedVariant(found[0]!)).toBe(variant);
-      expect(variantOf(`${RESOLVED}/${variant}`)).toBe(variant);
+      const id = resolvedId(`${PREFIX}/${variant}`)!;
+      expect(id).toMatch(/^\0virtual:weasel-icons\/[\w~-]*$/);
+      expect(variantOf(id)).toBe(variant);
     }), runs(300));
   }, timeoutFor(300, 2));
 });

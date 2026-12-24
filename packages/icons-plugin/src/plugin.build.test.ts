@@ -212,6 +212,62 @@ describe('weaselIcons in dev', () => {
   });
 });
 
+describe('a variant whose name a bundler would read as a query, a hash, or a file type', () => {
+  const names = ['a?b', 'a#b', 'x?raw', 'y.css', 'z~003f'];
+  const variants = Object.fromEntries(names.map((n) => [n, { namespaces: ['odd'] }]));
+  const app = () => {
+    const dir = realpathSync(mkdtempSync(join(tmpdir(), 'weasel-icons-names-')));
+    writeFileSync(join(dir, 'icons.gen.js'), `const scopedIcon = (ns) => (n) => ns + ':' + n;\nexport const icon = scopedIcon('odd');\n`);
+    writeFileSync(join(dir, 'icons.table.json'), JSON.stringify({ namespace: 'odd', owner: 'o', icons: { a: { body: 'odd-body', group: 'G', tags: [] } } }));
+    writeFileSync(join(dir, 'main.js'), ["import './icons.gen.js';", ...names.map((n) => `import(${JSON.stringify(`virtual:weasel-icons/${n}`)});`)].join('\n'));
+    return dir;
+  };
+
+  it('builds', async () => {
+    const dir = app();
+    try {
+      const out = await build({
+        root: dir,
+        logLevel: 'silent',
+        configFile: false,
+        plugins: [weaselIcons.vite({ mode: 'app', variants })],
+        build: { write: false, minify: false, rollupOptions: { input: join(dir, 'main.js') } },
+      });
+      const { output } = Array.isArray(out) ? out[0]! : (out as Rollup.RollupOutput);
+      const holding = output.filter((o) => o.type === 'chunk' && !o.isEntry && o.code.includes('odd-body'));
+      expect(holding).toHaveLength(names.length);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('is served to a browser', async () => {
+    const dir = app();
+    const server = await createServer({
+      root: dir,
+      logLevel: 'silent',
+      configFile: false,
+      server: { port: 0, host: '127.0.0.1', hmr: false, ws: false },
+      optimizeDeps: { noDiscovery: true, include: [] },
+      plugins: [weaselIcons.vite({ mode: 'app', variants })],
+    });
+    try {
+      await server.listen();
+      const { port } = server.httpServer!.address() as { port: number };
+      const main = await (await fetch(`http://127.0.0.1:${port}/main.js`)).text();
+      const urls = [...main.matchAll(/import\(["']([^"']+)["']\)/g)].map((m) => m[1]!);
+      expect(urls).toHaveLength(names.length);
+      for (const url of urls) {
+        const code = await (await fetch(new URL(url, `http://127.0.0.1:${port}/`))).text();
+        expect(code, url).toMatch(/^export default JSON\.parse\(.*odd-body/);
+      }
+    } finally {
+      await server.close();
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
 describe('weaselIcons in dev, as tables change', () => {
   const gen = `import { scopedIcon } from '@weasel-js/icons';\nexport const icon = scopedIcon('late');\n`;
   const table = (...names: string[]) =>

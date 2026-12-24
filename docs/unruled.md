@@ -7488,3 +7488,7 @@ Calls the lanes made without a ruling:
   the bundler loads. A search on disk is left for a relative or absolute specifier the bundler does not resolve, and
   for esbuild; a bare specifier under esbuild is not followed. Trying `.ts` first for every relative import was the
   alternative, and named a module whose `icon()` never runs.
+- 2026-12-24 (the ruling's direction): a custom icon variant, or an icon namespace, may be named with a `?`, a `#`, or an
+  extension (`picker?raw`, `y.css`): `virtual:weasel-icons/<name>` resolves to an id holding each character outside
+  `[A-Za-z0-9_-]` as `~` and four hex digits, so no bundler reads one as a query or a file type. Refusing such names
+  when the plugin is created was the alternative.
