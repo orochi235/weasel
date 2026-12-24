@@ -35,24 +35,25 @@ function store(answer: () => PutResult) {
   return { api, puts };
 }
 
-function fakeHistory(overrides: CssOverrides): VarsHistory & { reset: ReturnType<typeof vi.fn> } {
+function fakeHistory(overrides: CssOverrides): VarsHistory & { settle: ReturnType<typeof vi.fn<VarsHistory['settle']>> } {
   let now: VarsState = { overrides, scales: {} };
   return {
     current: () => now,
+    committed: () => now,
     commit: vi.fn(),
     preview: vi.fn(),
     cancel: vi.fn(),
     step: vi.fn(),
     canUndo: false,
     canRedo: false,
-    reset: vi.fn((next: VarsState) => {
-      now = next;
+    settle: vi.fn<VarsHistory['settle']>((_before, clean) => {
+      now = clean(now);
     }),
   };
 }
 
 function mount(api: ThemeApi, overrides: CssOverrides, history = fakeHistory(overrides), theme = DEFAULT_THEME) {
-  const { result } = renderHook(() => useThemeSave({ theme: useTrialTheme(theme, {}), themeApi: api, scales: [], overrides, history }));
+  const { result } = renderHook(() => useThemeSave({ theme: useTrialTheme(theme, {}), themeApi: api, state: { overrides, scales: {} }, history }));
   const save = () => act(() => result.current.save());
   return { result, history, save };
 }
@@ -67,14 +68,14 @@ describe('useThemeSave', () => {
 
     await save();
     expect(result.current.notice).toEqual({ outcome: 'error', text: expect.stringContaining('not regenerated: tsc failed') });
-    expect(history.reset).not.toHaveBeenCalled();
+    expect(history.settle).not.toHaveBeenCalled();
     expect(result.current.pending).toBe(true);
 
     answer = saved();
     await save();
     expect(puts).toHaveLength(2);
     expect(result.current.notice).toEqual({ outcome: 'saved', text: 'Saved to themes/weasel.json.' });
-    expect(history.reset).toHaveBeenCalledOnce();
+    expect(history.settle).toHaveBeenCalledOnce();
   });
 
   it('says the dev server did not answer only when the request never reached it', async () => {
@@ -100,7 +101,7 @@ describe('useThemeSave', () => {
   it('reports a save that wrote the file but could not clear the trial as saved', async () => {
     const { api, puts } = store(saved);
     const history = fakeHistory({ '--wzl-gray-50': '#123456' });
-    history.reset.mockImplementation(() => {
+    history.settle.mockImplementation(() => {
       throw new Error('boom');
     });
     const { result, save } = mount(api, { '--wzl-gray-50': '#123456' }, history);
@@ -119,27 +120,5 @@ describe('useThemeSave', () => {
     const { save } = mount(api, { '--wzl-gray-50': '', '--wzl-surface-sunken': '#101010' });
     await save();
     expect(puts[0]?.pins?.['gray-50']).toEqual(weasel.pins?.['gray-50']);
-  });
-
-  it('keeps an edit made while the save was out as one step back to the saved state', async () => {
-    let now: VarsState = { overrides: { '--wzl-gray-50': '#123456' }, scales: {} };
-    const history = {
-      ...fakeHistory({}),
-      current: () => now,
-      reset: vi.fn((next: VarsState) => {
-        now = next;
-      }),
-    };
-    const { api } = store(() => {
-      now = { overrides: { ...now.overrides, '--wzl-gray-100': '#abcdef' }, scales: {} };
-      return saved();
-    });
-    const { save } = mount(api, { '--wzl-gray-50': '#123456' }, history);
-    await save();
-    expect(history.reset).toHaveBeenCalledWith(
-      { overrides: { '--wzl-gray-100': '#abcdef' }, scales: {} },
-      { overrides: {}, scales: {} },
-    );
-    expect(now).toEqual({ overrides: { '--wzl-gray-100': '#abcdef' }, scales: {} });
   });
 });

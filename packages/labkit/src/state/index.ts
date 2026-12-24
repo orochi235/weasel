@@ -59,5 +59,6 @@ export type {
 } from './types';
 export type { UndockedPanel, UndockedPanels } from './undock';
 export { dockPanel, panelKey, undockPanel } from './undock';
+export { type KeptValues, useKeptValues } from './useKeptValues';
 export { type PersistedStateOptions, usePersistedState } from './usePersistedState';
 export { useTrialState } from './useTrialState';

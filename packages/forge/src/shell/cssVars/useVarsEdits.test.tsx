@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { THEME_SOURCES } from '@weasel-js/theme';
 import { scaleValuesFor } from './themeScales';
 import { useVarsEdits, type VarsEdits } from './useVarsEdits';
+import type { VarsState } from './varsHistory';
 
 const factors = THEME_SOURCES.weasel?.scales?.['font-size']?.factors as number[];
 const fontScale = { tokens: [], base: 20, rule: { kind: 'factors' as const, factors } };
@@ -28,6 +29,33 @@ async function mount(count: number, settings: { history?: { coalesceMs: number }
   render(wrap(Array.from({ length: count }, (_, at) => <Probe key={at} at={at} />)));
   await waitFor(() => expect(edits.length).toBe(count));
   return edits;
+}
+
+/** What a save that wrote `names` takes out of a state. */
+const without = (...names: string[]) => (state: VarsState): VarsState => ({
+  ...state,
+  overrides: Object.fromEntries(Object.entries(state.overrides).filter(([name]) => !names.includes(name))),
+});
+
+/** One view of trial `t1`, which `show` mounts and unmounts. */
+async function mountHidable() {
+  const edits: VarsEdits[] = [];
+  const sent: string[] = [];
+  function Probe({ at }: { at: number }) {
+    edits[at] = useVarsEdits((msg) => {
+      if (msg.type === 'vars.set') sent.push(`${msg.name}=${msg.value}`);
+    });
+    return null;
+  }
+  const storage = createMemoryAdapter();
+  const tree = (at: number | null) => (
+    <Persistence storageKey="vars-test" storage={storage}>
+      <TrialIdContext.Provider value="t1">{at === null ? null : <Probe key={at} at={at} />}</TrialIdContext.Provider>
+    </Persistence>
+  );
+  const { rerender } = render(tree(0));
+  await waitFor(() => expect(edits[0]).toBeDefined());
+  return { edits, sent, show: (at: number | null) => rerender(tree(at)) };
 }
 
 describe('useVarsEdits', () => {
@@ -103,12 +131,82 @@ describe('useVarsEdits', () => {
 
     const now = gone.current();
     expect(now.overrides).toEqual({ '--wzl-a': 'red', '--wzl-b': 'blue' });
-    act(() => gone.reset({ ...now, overrides: { '--wzl-b': 'blue' } }));
+    act(() => gone.settle(now, without('--wzl-a')));
     expect(edits[1]!.overrides).toEqual({ '--wzl-b': 'blue' });
   });
 });
 
+describe('a save landing once its view is gone', () => {
+  it('takes what it wrote out of the trial as it stands, keeping an edit made in a view since hidden too', async () => {
+    const { edits, sent, show } = await mountHidable();
+    act(() => edits[0]!.write([{ name: '--wzl-a', value: 'red' }]));
+    await act(async () => {});
+    const gone = edits[0]!.history;
+    const before = gone.committed();
+    show(null);
+    show(1);
+    act(() => edits[1]!.write([{ name: '--wzl-b', value: 'blue' }]));
+    await act(async () => {});
+    show(null);
+
+    act(() => gone.settle(before, without('--wzl-a')));
+    expect(sent.at(-1)).toBe('--wzl-a=null');
+    show(2);
+    expect(edits[2]!.overrides).toEqual({ '--wzl-b': 'blue' });
+    act(() => edits[2]!.history.step('undo'));
+    expect(edits[2]!.overrides).toEqual({});
+    expect(edits[2]!.history.canUndo).toBe(false);
+  });
+});
+
 describe('useVarsEdits previews', () => {
+  /** Views of one trial with `--wzl-a` saved while `--wzl-b` was being dragged to blue. */
+  async function savedMidDrag() {
+    const edits = await mount(1, { history: { coalesceMs: 0 } });
+    act(() => edits[0]!.write([{ name: '--wzl-a', value: 'red' }]));
+    await act(async () => {});
+    const before = edits[0]!.history.committed();
+    act(() => edits[0]!.previewWrite([{ name: '--wzl-b', value: 'blue' }]));
+    await act(async () => {});
+    act(() => edits[0]!.history.settle(before, without('--wzl-a')));
+    expect(edits[0]!.overrides).toEqual({ '--wzl-b': 'blue' });
+    expect(edits[0]!.history.canUndo).toBe(false);
+    return edits;
+  }
+
+  it('puts back the state a save left when a drag it landed in is canceled', async () => {
+    const edits = await savedMidDrag();
+    // A slider previews its start again before it cancels.
+    act(() => {
+      edits[0]!.previewWrite([{ name: '--wzl-b', value: null }]);
+      edits[0]!.cancelPreview();
+    });
+    expect(edits[0]!.overrides).toEqual({});
+    expect(edits[0]!.history.canUndo).toBe(false);
+  });
+
+  it('makes a drag a save landed in one step from what the save left', async () => {
+    const edits = await savedMidDrag();
+    act(() => edits[0]!.write([{ name: '--wzl-b', value: 'green' }]));
+    expect(edits[0]!.overrides).toEqual({ '--wzl-b': 'green' });
+    act(() => edits[0]!.history.step('undo'));
+    expect(edits[0]!.overrides).toEqual({});
+    expect(edits[0]!.history.canUndo).toBe(false);
+  });
+
+  it('keeps what a cancel goes back to through a redo with nothing to redo', async () => {
+    const edits = await mount(1);
+    act(() => edits[0]!.previewWrite([{ name: '--wzl-a', value: 'blue' }]));
+    await act(async () => {});
+    act(() => edits[0]!.history.step('redo'));
+    act(() => {
+      edits[0]!.previewWrite([{ name: '--wzl-a', value: 'red' }]);
+      edits[0]!.cancelPreview();
+    });
+    expect(edits[0]!.overrides).toEqual({});
+  });
+
+
   it('makes the previews before a commit one step back to where they began', async () => {
     const edits = await mount(1, { history: { coalesceMs: 0 } });
     act(() => edits[0]!.previewWrite([{ name: '--wzl-a', value: 'red' }]));

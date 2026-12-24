@@ -5,7 +5,7 @@ import { useMemo } from 'react';
 import type { ToFrame } from '../../protocol/messages';
 import { type CssOverrides, useCssOverrides } from './overrides';
 import { liveScales, scaleValuesFor } from './themeScales';
-import { useVarsHistory, type VarsHistory, type VarsState } from './varsHistory';
+import { SCALES_VALUE, useVarsHistory, type VarsHistory, type VarsState } from './varsHistory';
 
 /** The CSS variable edits of the trial this is rendered inside, and how to make one. */
 export interface VarsEdits {
@@ -29,7 +29,7 @@ export interface VarsEdits {
  */
 export function useVarsEdits(send: ((msg: ToFrame) => void) | null): VarsEdits {
   const [overrides, setOverrides] = useCssOverrides();
-  const [edited, setEdited] = usePersistedState<Readonly<Record<string, TokenScale>>>('fg-css-vars-scales', {}, { scope: 'trial' });
+  const [edited, setEdited] = usePersistedState<Readonly<Record<string, TokenScale>>>(SCALES_VALUE, {}, { scope: 'trial' });
   const state = useMemo<VarsState>(() => ({ overrides, scales: edited }), [overrides, edited]);
   const opened = useVarsHistory(state, (from, to) => {
     setOverrides(to.overrides);
@@ -43,7 +43,7 @@ export function useVarsEdits(send: ((msg: ToFrame) => void) | null): VarsEdits {
   const history: VarsHistory = {
     ...opened,
     commit: (next, key) => opened.commit(live(next), key),
-    reset: (next, back) => opened.reset(live(next), back === undefined ? undefined : live(back)),
+    settle: (before, clean) => opened.settle(before, (state) => live(clean(state))),
   };
   const written = (changes: readonly TokenChange[]): VarsState => {
     const now = history.current();

@@ -3,9 +3,8 @@ import { THEME_SOURCES, TOKEN_MANIFEST } from '@weasel-js/theme';
 import { scale as generateScale } from '@weasel-js/theme/engine';
 import { getOwn, setOwn } from '@weasel-js/registry';
 import { overrideValue } from './overrides';
-import { scaleAt } from './saveScales';
+import { scaleAt, type ScaleEdit } from './saveScales';
 import { DEFAULT_THEME, TOKEN_PREFIX, type TrialTheme } from './trialTheme';
-import type { UnsavedScale } from './useThemeSave';
 
 const MANIFEST = new Map(TOKEN_MANIFEST.map((token) => [token.name, token]));
 
@@ -131,6 +130,9 @@ export function scalesFor(
   return out;
 }
 
+/** The tokens of `group`'s scale; none when the theme has no such scale. */
+export const scaleTokens = (group: string): readonly string[] => SCALE_SOURCES.find((source) => source.group === group)?.tokens ?? [];
+
 /** `edited` without the edit of a group none of whose steps is overridden any more, which no step shows. */
 export function liveScales(
   edited: Readonly<Record<string, TokenScale>>,
@@ -142,6 +144,17 @@ export function liveScales(
   if (idle.length === 0) return edited;
   const groups = new Set(idle.map((source) => source.group));
   return Object.fromEntries(Object.entries(edited).filter(([group]) => !groups.has(group)));
+}
+
+/** An edited scale, and the steps of it that still hold what its edit generated. */
+export interface UnsavedScale {
+  /** The scale's name in the definition. */
+  readonly name: string;
+  /** The panel's group for it, which its edit is kept under. */
+  readonly group: string;
+  /** The steps the edit writes. A step edited by hand after the scale is saved as a token edit of its own. */
+  readonly tokens: readonly string[];
+  readonly edit: ScaleEdit;
 }
 
 /**

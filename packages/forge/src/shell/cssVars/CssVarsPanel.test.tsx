@@ -405,6 +405,46 @@ describe('CssVarsPanel', () => {
     expect(vars().getByRole('button', { name: 'Save to theme' })).toBeInTheDocument();
   });
 
+  it('leaves a closed trial’s records deleted when its save lands after', async () => {
+    location.hash = '#/x--a';
+    const { calls, release } = stubHeldStore();
+    const storage = createMemoryAdapter();
+    renderWithIcons(<Workshop index={[a, b]} frameUrl="/frame.html" storage={storage} />);
+    await openBoth();
+    await focusTrial('A');
+    await editToken('--wzl-gray-50', '#111111');
+    const kept = () => JSON.stringify(storage.listSync?.('')).includes('fg-css-overrides');
+    await waitFor(() => expect(kept()).toBe(true), { timeout: 5000 });
+    fireEvent.click(vars().getByRole('button', { name: 'Save to theme' }));
+    await waitFor(() => expect(calls.some((c) => c.init?.method === 'PUT')).toBe(true));
+    fireEvent.click(trial('A').getByRole('button', { name: /close/i }));
+    await waitFor(() => expect(kept()).toBe(false), { timeout: 5000 });
+    await release();
+    // Past labkit's wait before it writes.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 500)));
+    expect(kept()).toBe(false);
+  });
+
+  it('keeps every step of a scale edited while a save is in flight, those that round alike at both bases too', async () => {
+    location.hash = '#/x--a';
+    const { calls, release } = stubHeldStore();
+    renderWithIcons(<Workshop index={[a]} frameUrl="/frame.html" storage={createMemoryAdapter()} />);
+    const { received } = await openTrial('A');
+    // 0.77 of either rounds to 12px.
+    await editFontBase('15.2');
+    fireEvent.click(vars().getByRole('button', { name: 'Save to theme' }));
+    await editFontBase('16');
+    await release();
+    expect((setsOf(received) as VarsSet[]).some((m) => m.value === null)).toBe(false);
+
+    fireEvent.click(vars().getByRole('button', { name: 'Save to theme' }));
+    await release();
+    const put = calls.filter((c) => c.init?.method === 'PUT').at(-1);
+    const { definition } = JSON.parse(String(put?.init?.body));
+    expect(definition.seeds['ui-base'].comfortable).toBe(16);
+    expect(Object.keys(definition.pins).filter((name) => fontSteps.some((step) => name === `font-size-${step}`))).toEqual([]);
+  });
+
   it('saves a font base edit into the current density’s seed, then drops the overrides the theme now carries', async () => {
     location.hash = '#/x--a';
     const calls = stubStore({ status: 200, body: { status: 'saved', hash: 'h2', issues: [], regenerated: true, problems: [] } });

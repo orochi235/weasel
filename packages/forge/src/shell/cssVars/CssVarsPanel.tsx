@@ -19,15 +19,15 @@ import { Icon } from '@weasel-js/ui/components/Icon';
 import { icon } from '../../icons.gen';
 import { type Dispatch, type SetStateAction, useCallback, useContext, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { getOwn } from '@weasel-js/registry';
-import type { StoryGlobals } from '../../protocol/messages';
+import type { StoryGlobals, ToFrame } from '../../protocol/messages';
 import { GLOBALS_KEY, withStoryGlobals } from '../globals';
 import { LoupeTrialsContext } from '../loupe/captureContext';
 import { TrialThemeContext, useTrialGlobals } from '../StoryGlobalsContext';
-import { useTrialFrame, varsReported } from '../trialFrames';
+import { TrialFramesContext, useTrialFrame, varsReported } from '../trialFrames';
 import { overrideValue } from './overrides';
 import { type ShowToken, useRevealToken } from './reveal';
 import { SectionJump } from './SectionJump';
-import { scalesFor, unsavedScales } from './themeScales';
+import { scalesFor } from './themeScales';
 import { DEFAULT_THEME, TOKEN_PREFIX, useTrialTheme } from './trialTheme';
 import { type ThemeSave, useThemeSave } from './useThemeSave';
 import { useListedTokens } from './useListedTokens';
@@ -77,7 +77,10 @@ function TrialVarsPanel({ globals = NO_GLOBALS, themeName = DEFAULT_THEME, theme
   const { tab, setTab, filter, setFilter } = view;
   const trialId = useTrialId();
   const frame = useTrialFrame(trialId);
-  const { overrides, edited, history, write, editScale, previewWrite, previewScale, cancelPreview } = useVarsEdits(frame.send);
+  const frames = useContext(TrialFramesContext);
+  // The frame connected when a message goes: a save can land after this view, and the frame it saw, are gone.
+  const send = useCallback((msg: ToFrame) => frames?.get(trialId).send?.(msg), [frames, trialId]);
+  const { overrides, edited, history, write, editScale, previewWrite, previewScale, cancelPreview } = useVarsEdits(send);
   const [folds, setFolds] = usePersistedState<Partial<Record<TokenCategory, boolean>>>(
     'fg-css-vars-folds',
     {},
@@ -122,8 +125,8 @@ function TrialVarsPanel({ globals = NO_GLOBALS, themeName = DEFAULT_THEME, theme
     [tab, tokens, overrides, edited, theme],
   );
 
-  const unsaved = useMemo(() => unsavedScales(edited, overrides), [edited, overrides]);
-  const { save, ...saveRow } = useThemeSave({ theme, themeApi, scales: unsaved, overrides, history });
+  const state = useMemo(() => ({ overrides, scales: edited }), [overrides, edited]);
+  const { save, ...saveRow } = useThemeSave({ theme, themeApi, state, history });
   const onCollapsedChange = useCallback(
     (category: TokenCategory, collapsed: boolean) => setFolds((prev) => ({ ...prev, [category]: collapsed })),
     [setFolds],
