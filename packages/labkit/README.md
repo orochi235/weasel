@@ -297,16 +297,19 @@ quoting it through the leaf's own display:
 
 ```ts
 // In the instrument's component, handed `ctx.reportAuto`, once a build settles:
-useEffect(() => reportAuto('count', built.count), [reportAuto, built.count]);
+const auto = ctx.config.count === undefined;
+useEffect(() => reportAuto('count', auto ? built.count : undefined), [reportAuto, auto, built.count]);
 ```
 
-The instrument's own `config` still reads the path as `undefined`; the report
-is for the panel. A report outranks the path's resolver, since it is what the
+The instrument's own `config` still reads the path as `undefined`; the report is
+for the panel. A report outranks the path's resolver, since it is what the
 instrument actually used. It is never stored: a report for a pinned path is
 ignored, pinning the path drops it, and going auto again shows no number until
 the instrument reports afresh, which a report from an effect of the commit that
-unpinned it counts as. `reportAuto(path, undefined)` or `reportAuto(path, null)`
-withdraws one. A `<ControlPanel>` drawn outside a trial takes the same values as its `reported`
+unpinned it counts as. So the effect above depends on whether the path is auto,
+and reports again on unpinning even when the value has not changed.
+`reportAuto(path, undefined)` or `reportAuto(path, null)` withdraws one. A
+`<ControlPanel>` drawn outside a trial takes the same values as its `reported`
 map.
 
 An auto row's readout is the bare word. A lever whose value is worth seeing at a

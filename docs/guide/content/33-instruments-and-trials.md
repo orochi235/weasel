@@ -188,8 +188,8 @@ moves. The scene instrument puts that in a trial, with `route` as the link's `de
 
 The scene derives a link's path again when a box it depends on moves or when the link's own `data` changes, and not
 when anything else its function reads does. So the settings live on the link: a change of settings is a write to
-each link's `data`, and the scene routes it again. The two functions are registered under `ROUTE_KEY`, as Chapter
-25 registered Stoat's link, because the trial keeps its scene as JSON.
+each link's `data`, whichever links the scene holds by then, and the scene routes it again. The two functions are
+registered under `ROUTE_KEY`, as Chapter 25 registered Stoat's link, because the trial keeps its scene as JSON.
 
 `useTrialScene(ctx, create)` makes the trial's scene, keeps it in `state` as JSON so persistence, Clone, Reset, and
 snapshots carry it, and calls `create` again on Reset. `<TrialSceneCanvas>` mounts it with the kit's providers,
