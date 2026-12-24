@@ -155,6 +155,7 @@ export {
   type BooleanOpOptions, type BooleanStrokes, type BooleanSource, type BooleanOperands, type BooleanCommitPiece,
   type UseBooleansOptions, type UseBooleansReturn,
 } from './booleans';
+export { dataMovedUnder } from './actions/edit/keepInheritedPaint';
 export { useBooleansAdapterDepSource, useSceneLeafReads } from './deps/booleans';
 export {
   createSceneBooleansAdapter, createScenePiece, type SceneLeafReads, type ScenePieceOptions,

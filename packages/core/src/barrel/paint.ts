@@ -107,7 +107,7 @@ export {
   gradientGeometry,
   gradientForBounds,
 } from '@weasel-js/paint';
-export { paintToLocalUnits, paintToBoundsUnits } from '@weasel-js/renderer';
+export { paintToLocalUnits, paintToBoundsUnits, placedPaintThrough } from '@weasel-js/renderer';
 // A node's paint resolved into what a draw command takes.
 export { commandFill, commandPaint, commandStroke } from '@weasel-js/renderer';
 

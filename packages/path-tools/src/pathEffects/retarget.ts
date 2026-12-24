@@ -4,10 +4,11 @@
  * it where the effect hides its sources, and undoes as one step.
  */
 import { type Action, type ActionDeps, ActionDisabledReason, type ImmediateInvoker } from '@weasel-js/routing';
-import { commitOps, hiddenSourcesTakenWith, type NodeId, type Op, pathEffectOf, type AnyNode, sourcesOf, type AnyScene } from '@weasel-js/core';
+import { commitOps, hiddenSourcesTakenWith, reachesLocked, type NodeId, type Op, pathEffectOf, type AnyNode, sourcesOf, type AnyScene } from '@weasel-js/core';
 import { isTextData } from '@weasel-js/text';
 import { PATH_EFFECTS_GROUP, selectedEffects } from './actions';
 import { releasedOps, takenOps } from './hiding';
+import { readsAsSource } from './readable';
 import { hiddenSourceDeleteOps } from '@weasel-js/editing';
 import * as coreOps from '@weasel-js/core/ops';
 
@@ -30,9 +31,10 @@ function pathTarget(deps: ActionDeps | undefined): { effect: AnyNode; path: AnyN
   if (!scene || nodes.length !== 2) return ActionDisabledReason.SelectionRequired;
   const effect = nodes.find(isAlong);
   const path = nodes.find((n) => n !== effect);
-  if (!effect || !path || path.kind !== 'mark' || closesLoop(scene, effect, path)) return ActionDisabledReason.NotApplicable;
+  if (!effect || !path || path.kind !== 'mark' || closesLoop(scene, effect, path) || !readsAsSource(scene, path.id)) return ActionDisabledReason.NotApplicable;
   // Text has no outline of its own to lay text along.
   if (pathEffectOf(effect)?.kind === 'textAlong' && isTextData(path.data)) return ActionDisabledReason.NotApplicable;
+  if (scene.isLocked(effect.id)) return ActionDisabledReason.Locked;
   return { effect, path };
 }
 
@@ -75,11 +77,26 @@ export const setEffectPathAction: Action & { requires: string[] } = {
 
 const RELEASE_LABEL = 'Release';
 
+/** What releasing `effects` does: their sources, the ops showing those they hid, and everything it removes. */
+function releasePlan(scene: AnyScene, effects: readonly AnyNode[]) {
+  const leaving = effects.map((n) => n.id);
+  const sources = new Set(effects.flatMap((e) => sourcesOf(e).filter((id) => scene.get(id) !== undefined)));
+  const show: Op[] = [];
+  const shown = new Set<NodeId>();
+  for (const source of sources) {
+    const ops = releasedOps(scene, source, effects, RELEASE_LABEL);
+    if (ops.length > 0) shown.add(source);
+    show.push(...ops);
+  }
+  const removes = [...leaving, ...hiddenSourcesTakenWith(scene, leaving, shown)];
+  return { leaving, sources, show, shown, removes };
+}
+
 /**
  * Delete each selected path effect and select its sources, shown again where
  * it hid them — unless another effect still hides one.
  * An effect deleted along the way, one reading a released one, takes the
- * sources it hid with it.
+ * sources it hid with it. Disabled while anything it would delete is locked.
  */
 export const releasePathEffectAction: Action & { requires: string[] } = {
   id: 'releasePathEffect',
@@ -92,31 +109,25 @@ export const releasePathEffectAction: Action & { requires: string[] } = {
       const scene = deps.scene as AnyScene | undefined;
       const effects = selectedEffects(deps);
       if (!scene || effects.length === 0) return;
-      const leaving = new Set(effects.map((n) => n.id));
+      const { leaving, sources, show, shown, removes } = releasePlan(scene, effects);
+      if (reachesLocked(scene, removes)) return;
       const taken = new Set<NodeId>();
-      const ops: Op[] = [];
-      const sources = new Set<NodeId>();
-      const shown = new Set<NodeId>();
-      for (const effect of effects) {
-        for (const source of sourcesOf(effect)) {
-          if (scene.get(source) !== undefined) sources.add(source);
-        }
-      }
-      for (const source of sources) {
-        const show = releasedOps(scene, source, effects, RELEASE_LABEL);
-        if (show.length > 0) shown.add(source);
-        ops.push(...show);
-      }
+      const ops: Op[] = [...show];
       for (const effect of effects) {
         if (taken.has(effect.id)) continue;
         for (const id of scene.removalClosure([effect.id])) taken.add(id);
         ops.push(coreOps.deleteNode(scene, effect, RELEASE_LABEL));
       }
-      ops.push(...hiddenSourceDeleteOps(scene, [...leaving], RELEASE_LABEL, shown));
+      ops.push(...hiddenSourceDeleteOps(scene, leaving, RELEASE_LABEL, shown));
       // What the batch removes, worked out before it runs: the effects and the hidden sources they take.
-      const gone = new Set(scene.removalClosure([...leaving, ...hiddenSourcesTakenWith(scene, [...leaving], shown)]));
+      const gone = new Set(scene.removalClosure(removes));
       commitOps(deps, ops, RELEASE_LABEL, { select: [...sources].filter((id) => !gone.has(id)) });
     },
   } satisfies ImmediateInvoker,
-  enabled: (deps) => (selectedEffects(deps).length > 0 ? true : ActionDisabledReason.SelectionRequired),
+  enabled: (deps) => {
+    const effects = selectedEffects(deps);
+    if (effects.length === 0) return ActionDisabledReason.SelectionRequired;
+    const scene = deps!.scene as AnyScene;
+    return reachesLocked(scene, releasePlan(scene, effects).removes) ? ActionDisabledReason.Locked : true;
+  },
 };

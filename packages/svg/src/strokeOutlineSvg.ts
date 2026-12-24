@@ -9,7 +9,7 @@
  * it comes the stroke's outline as a filled path in the stroke's paint, marked
  * so the parser drops it and reads the stroke back off the path instead. The
  * outline draws the marker heads, a head with a paint of its own as elements
- * after it marked the same (`strokeOutlineHeads.ts`), so the path carries its markers in the
+ * after it marked the same (`headParts`), so the path carries its markers in the
  * private namespace, where no viewer draws them a second time. A node with an
  * opacity wraps the two in one group holding it, so they composite as one
  * layer, and a node with an id in one the id names, so what is set on the id
@@ -27,7 +27,7 @@ import { boundsOfPath, pathToD, type Path } from '@weasel-js/geom';
 import { WEASEL_NS, WEASEL_NS_PREFIX } from './gradients';
 import { setsOwn } from './cascade';
 import { corePaint } from './readPaint';
-import { headParts, withoutHeadsApart, type HeadPart } from './strokeOutlineHeads';
+import { headParts, withoutHeadsApart, type HeadPart } from '@weasel-js/stroke';
 import { formatMatrix, trimNumber } from './transform';
 import { instanceParentOf } from './useInstances';
 import type { Matrix, SvgGroupNode, SvgInherits, SvgNode, SvgPaint, SvgStroke } from './types';

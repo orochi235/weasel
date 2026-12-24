@@ -6,8 +6,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { InvocationCtx, OngoingInvoker } from '@weasel-js/routing';
 import { asNodeId } from '@weasel-js/core';
+import { loadFontOutlines } from '@weasel-js/font';
 import { applyCreateOutlines } from '../outlines/createOutlines';
-import { loadTestFont, outlineScene as setup, TEXT, type Data } from '../shared/testing/outlineScene';
+import { loadTestFont, registerTestFont, outlineScene as setup, TEXT, type Data } from '../shared/testing/outlineScene';
 import { kneadAction } from './knead';
 import { withTextPainter } from '@weasel-js/text-tools/testing/textPainter';
 
@@ -145,5 +146,37 @@ describe('kneadAction over text in a group', () => {
     expect(scene.get(asNodeId('t'))?.data.text).toBe('Hi');
     stroke(deps, 530, 560, 520);
     expect(scene.get(asNodeId('t'))).toBeUndefined();
+  });
+});
+
+describe('kneadAction over text whose face is still loading', () => {
+  it('says so when the stroke ends first, and again when a replay does', () => {
+    registerTestFont();
+    const { scene, add, deps, notices } = setup();
+    add('t', TEXT());
+    stroke(deps, 30, 60, 20);
+    expect(scene.get(asNodeId('t'))?.data.text).toBe('Hi');
+    expect(notices.warn).toHaveBeenCalledTimes(1);
+    registerTestFont();
+    const handle = stroke(deps, 1030, 60, 20);
+    expect(notices.warn).toHaveBeenCalledTimes(1);
+    handle.replay?.({ radiusPx: 2000, strength: 1 });
+    expect(notices.warn).toHaveBeenCalledTimes(2);
+  });
+
+  it('says nothing once the face lands mid-stroke and the text is kneaded, nor of text it never reached', async () => {
+    registerTestFont();
+    const { scene, add, deps, notices } = setup();
+    add('t', TEXT());
+    add('far', TEXT('elsewhere'), { pose: { x: 5000, y: 0, width: 200, height: 120 } });
+    const handle = invoker.start(at(deps, 30, 60), PARAMS);
+    handle.onMove?.(at(deps, 30, 50));
+    await loadFontOutlines('sm-inter');
+    await new Promise((r) => setTimeout(r, 0));
+    handle.onMove?.(at(deps, 30, 30));
+    handle.onEnd?.(at(deps, 30, 30), 'commit');
+    expect(scene.get(asNodeId('t'))).toBeUndefined();
+    expect(scene.get(asNodeId('far'))?.data.text).toBe('Hi');
+    expect(notices.warn).not.toHaveBeenCalled();
   });
 });

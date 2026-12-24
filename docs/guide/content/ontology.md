@@ -181,7 +181,8 @@ Written up: [Paint and stroke](reference/02-foundations/02-paint-and-stroke.md).
 - **Color.** The color math in `paint`: `parseColor`, hex, OKLab and OKLCh, mixing, ramps, palettes, and
   contrast.
 - **A stroke as geometry** (`stroke`). `tessellateStroke` (the ribbon), stroke metrics for non-uniform zoom,
-  marker sites and heads, `strokeToPath` (the ink as a fillable path).
+  marker sites and heads, `strokeToPath` (the ink as a fillable path), `headParts` (the heads with paints of their
+  own, which core's `strokePartsOfLocal` answers beside the line).
     - Trim as geometry: `trimmedPath`, and `clipRibbon` with `clipWindow` for a trim a shader clips.
     - `offsetPath` and `nearestStrokeEdge`.
 - **Paint kinds** (`paint-kinds`). The registry that makes `Paint` open.
@@ -639,7 +640,7 @@ Written up: [Draw commands](reference/04-drawing/01-draw-commands.md).
 - **Building commands.** The text builders (`textCommand`, `textCommandFromRuns`, `textCommandFromPose`);
   markers (`markerDrawCommands`); drop shadows (`dropShadowCommand`).
 - **Resolving paint against a box.** `commandPaint`, `commandStroke`, `commandFill`; `paintToLocalUnits`,
-  `paintToBoundsUnits`.
+  `paintToBoundsUnits`, and `placedPaintThrough` to turn a placed paint by a matrix.
 - **Culling and bounds.** `cullDrawCommands` drops what cannot reach a screen rectangle; `commandsBounds`,
   `boundsMissRect`.
 

@@ -14,14 +14,27 @@ export function keepInheritedPaintOps(
   scene: AnyScene, id: NodeId, inheritedAfter: (key: PaintKey) => unknown, label: string,
 ): Op[] {
   const node = scene.get(id)!;
+  const to = dataKeepingPaint(scene, node.data, node.parent ?? null, inheritedAfter);
+  return to === node.data ? [] : [coreOps.setData<unknown>({ id: id as string, from: node.data, to, label })];
+}
+
+function dataKeepingPaint(
+  scene: AnyScene, data: unknown, from: NodeId | null, inheritedAfter: (key: PaintKey) => unknown,
+): unknown {
+  if (!isPlainObject(data)) return data;
   const kept: Partial<Record<PaintKey, unknown>> = {};
   for (const key of PAINT_KEYS) {
-    if (!inherits(scene, id, key)) continue;
-    const now = authoredPaintAbove(scene, node.parent ?? null, key) ?? null;
+    if (getOwn(data, key) !== INHERIT) continue;
+    const now = authoredPaintAbove(scene, from, key) ?? null;
     if (!deepEqual(now, inheritedAfter(key) ?? null, { undefinedAsAbsent: true })) kept[key] = now;
   }
-  if (Object.keys(kept).length === 0) return [];
-  return [coreOps.setData<unknown>({ id: id as string, from: node.data, to: { ...(node.data as object), ...kept }, label })];
+  return Object.keys(kept).length === 0 ? data : { ...data, ...kept };
+}
+
+/** `data` of a node moving from parent `from` to parent `to`, showing the paint it shows now: each `'inherit'` fill or
+ *  stroke that would take another value there holds the value it takes now. The same object when neither would. */
+export function dataMovedUnder(scene: AnyScene, data: unknown, from: NodeId | null, to: NodeId | null): unknown {
+  return dataKeepingPaint(scene, data, from, (key) => authoredPaintAbove(scene, to, key));
 }
 
 /** `data` for a container going under `parent` around `members`, passing on each fill or stroke a member inherits

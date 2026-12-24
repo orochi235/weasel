@@ -10,7 +10,7 @@ export { clamp, clamp01, cross, dot, sub, len2, sign, approxEq, lerp, trimNumber
 export { niceStep, type NiceRounding } from './niceStep';
 export { DEG_TO_RAD, RAD_TO_DEG, wrapAngle, wrapPositive, type HalfTurn } from './angle';
 export { normalizeZoom, viewRectToScreen, viewScreenToWorld, viewWorldToScreen, ZOOM_FLOOR, type View } from './view';
-export { identity, translate, scale, rotate, multiply, invert, transformPoint, rectToRect, extentScale, rotateAboutPoint, type Affine } from './affine';
+export { identity, translate, scale, rotate, multiply, invert, transformPoint, rectToRect, extentScale, rotateAboutPoint, uniformScaleOf, isNonUniform, type Affine } from './affine';
 export {
   boundsOfCoords, unionBox, boxContainsPoint, boxContainsBox, boxesIntersect, rectToContour,
   rectsEqual, rectsOverlap, rectsCross, rectsIntersect, rectContainsPoint, rectContainsPointHalfOpen, rectBetween, growRect, unionRects,
@@ -83,7 +83,7 @@ export { boundsOfPaths } from './paths/boundsOfPaths';
 export { translatePath, fitPathToRect } from './paths/transform';
 export { transformPath, type TransformPathOptions } from './paths/transformPath';
 export { composePath, decomposePath } from './paths/compose';
-export { splitSubpaths } from './paths/splitSubpaths';
+export { splitSubpaths, splitSubpathsTracked } from './paths/splitSubpaths';
 export { hasOpenSubpath, splitByClosure } from './paths/splitByClosure';
 export { pathSignedArea, reversePath } from './paths/winding';
 export { pathFromD, tokenizePathData, type PathDataCommand } from './paths/pathFromD';
@@ -125,7 +125,7 @@ export { easeLength, extensionPieces, type ExtensionPiece } from './paths/pathEn
 export { cubicPointAt, splitCubicPoints, type Point } from './paths/cubicMath';
 export { fitCubicThroughDeletion } from './paths/spanFit';
 export { schneiderFit, fitCubicWithTangents } from './paths/schneiderFit';
-export { simplifyPath, simplifySpan, simplifySubpath, type SimplifyPathOptions } from './paths/simplifyPath';
+export { simplifyPath, simplifyPathTracked, simplifySpan, simplifySubpath, type SimplifyPathOptions } from './paths/simplifyPath';
 export { growRegion, type GrowRegionOptions } from './paths/growRegion';
 export { mergeRegion, type MergeRegionOptions } from './paths/mergeRegion';
 export { simplifyAnchorsAt } from './paths/simplifyAnchors';

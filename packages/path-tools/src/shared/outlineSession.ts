@@ -23,8 +23,8 @@ export interface OutlineSession {
   convert(reaches?: (id: NodeId, scene: AnyScene) => boolean): PathNode[];
   /** Whether text is left that a later {@link convert} may still take, such as text whose face is loading. */
   waiting(): boolean;
-  /** Give up on text still waiting, for a gesture that cannot wait for its face: answers whether
-   *  there was any, and reports it through the `notices` dep as a failed conversion is. */
+  /** Give up on text still waiting, for a gesture that cannot wait for its face: answers whether any of it had
+   *  been reached by {@link convert}, and reports that through the `notices` dep as a failed conversion is. */
   drop(): boolean;
   /** Run `apply`, the gesture's own commit, and land everything as one entry
    *  under `label`. When `apply` throws, the text is put back as by {@link cancel}. */
@@ -45,7 +45,8 @@ export function outlineSession(deps: ActionDeps, texts: readonly NodeId[], label
   const loaded = new Set<NodeId>();
   let journal: Journal | null = null;
   let warned = false;
-  let pendingError: NodeOutlineError | null = null;
+  /** The text reached and not converted yet, each with why. */
+  const pending = new Map<NodeId, NodeOutlineError>();
   // The operands as the first conversion found them, put back on cancel.
   let operandsBefore: readonly NodeId[] | null = null;
 
@@ -63,6 +64,7 @@ export function outlineSession(deps: ActionDeps, texts: readonly NodeId[], label
   function convertOne(id: NodeId): PathNode[] {
     const before = deps.operands?.get();
     const result = applyCreateOutlines(adapter!, [id]);
+    pending.delete(id);
     if (result.kind === 'applied') {
       waiting.delete(id);
       operandsBefore ??= before ?? null;
@@ -72,7 +74,7 @@ export function outlineSession(deps: ActionDeps, texts: readonly NodeId[], label
     if (result.kind === 'failed' && result.error.pending && !loaded.has(id)) {
       // A face is parsed on first use: try again once it has been. A load that
       // settles without it landing leaves the next try to fail for good.
-      pendingError = result.error;
+      pending.set(id, result.error);
       const outline = adapter!.getOutline(id);
       loading.add(id);
       const settle = () => { loading.delete(id); loaded.add(id); };
@@ -92,7 +94,7 @@ export function outlineSession(deps: ActionDeps, texts: readonly NodeId[], label
       const out: PathNode[] = [];
       for (const id of [...waiting]) {
         if (loading.has(id)) continue;
-        if (!scene!.get(id)) { waiting.delete(id); continue; }
+        if (!scene!.get(id)) { waiting.delete(id); pending.delete(id); continue; }
         if (reaches && !reaches(id, scene!)) continue;
         if (!open()) break;
         out.push(...convertOne(id));
@@ -101,12 +103,12 @@ export function outlineSession(deps: ActionDeps, texts: readonly NodeId[], label
     },
     waiting: () => waiting.size > 0,
     drop() {
-      if (waiting.size === 0) return false;
       waiting.clear();
-      if (pendingError && !warned) {
-        warned = true;
-        warnOutlines(deps.notices, label, pendingError);
-      }
+      const [error] = pending.values();
+      pending.clear();
+      if (error === undefined) return false;
+      if (!warned) warnOutlines(deps.notices, label, error);
+      warned = true;
       return true;
     },
     commit(apply, commitLabel) {

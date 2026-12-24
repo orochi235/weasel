@@ -1,18 +1,24 @@
 /**
- * The marker heads an outlined stroke draws apart from its outline: those with a paint of their own, in the frames,
- * paints, and order the renderer draws them (`placedMarkerCommands`).
+ * The marker heads drawn apart from the stroke's outline: those with a paint of their own, in the frames, paints, and
+ * order the renderer draws them (`placedMarkerCommands`).
  */
-import { markerOf, markerPlacementMap, markerPlacements, markerShape, strokeAtScale, widthHasInk, type MarkerEntry } from '@weasel-js/stroke';
-import { strokeToPath, type MarkerPaint, type MarkerRef, type Paint, type Stroke } from '@weasel-js/core';
-import { transformPath, type Path } from '@weasel-js/geom';
-import type { Matrix } from './types';
+import type { MarkerPaint, MarkerRef, Paint, Stroke } from '@weasel-js/paint';
+import { transformPath, type Affine, type Path, type PolygonPath } from '@weasel-js/geom';
+import { markerPlacementMap, markerPlacements, markerShape, type MarkerPlacement } from './markerHeads';
+import { markerOf, type MarkerEntry } from './strokeMarkers';
+import { strokeAtScale } from './strokeAtScale';
+import { strokeToPath, type StrokeToPathOptions } from './strokeToPath';
+import { widthHasInk } from './tessellate/stroke';
 
 /** One fill or outline of a head. */
 export type HeadPart =
   /** In the line's paint and frame: `path` as placed, an outline as the region it covers. */
   | { paint: 'line'; path: Path }
   /** In a paint of the head's own: its shape unplaced, `map` placing it, stroked `ring` wide where it is an outline. */
-  | { paint: Paint; path: Path; map: Matrix; ring?: number };
+  | { paint: Paint; path: PolygonPath; map: Affine; ring?: number };
+
+/** How {@link headParts} builds the heads, as `strokeToPath` takes it. */
+export type HeadPartsOptions = Pick<StrokeToPathOptions, 'scale' | 'flattenTolerance' | 'spaces'>;
 
 const isOwn = (paint: MarkerPaint): boolean => paint !== 'line' && paint !== 'none';
 
@@ -41,24 +47,31 @@ export function withoutHeadsApart(stroke: Stroke): Stroke {
   return out;
 }
 
+/** The region a head's outline `width` wide covers along `path`, built in `space`'s metric where one is given. */
+export function headRing(path: Path, width: number, flattenTolerance?: number, space?: MarkerPlacement['space']): PolygonPath {
+  return strokeToPath(path, { width, cap: 'round', join: 'round' }, {
+    ...(flattenTolerance === undefined ? {} : { flattenTolerance }), ...(space ? { metric: space.metric } : {}),
+  });
+}
+
 /** The parts of every head `stroke` draws apart along `path`, bottom to top; none where the stroke has no width to draw. */
-export function headParts(path: Path, stroke: Stroke): HeadPart[] {
-  const sized = strokeAtScale(stroke, 1);
+export function headParts(path: Path, stroke: Stroke, { scale = 1, flattenTolerance, spaces }: HeadPartsOptions = {}): HeadPart[] {
+  const sized = strokeAtScale(stroke, scale);
   if (!widthHasInk(sized.width)) return [];
   const origin = path.kind === 'polygon' ? path.origin : undefined;
   const out: HeadPart[] = [];
-  for (const at of markerPlacements(path, sized, sized.width, undefined)) {
+  for (const at of markerPlacements(path, sized, sized.width, flattenTolerance, spaces)) {
     if (!drawnApart(at.entry)) continue;
-    const shape = markerShape(at.entry, at.size, sized);
+    const shape = markerShape(at.entry, at.size, sized, flattenTolerance);
     const [a, b, c, d, tx, ty] = markerPlacementMap(at);
-    const map: Matrix = [a, b, c, d, tx + (origin?.x ?? 0), ty + (origin?.y ?? 0)];
+    const map: Affine = [a, b, c, d, tx + (origin?.x ?? 0), ty + (origin?.y ?? 0)];
     const placed = (): Path => transformPath(shape, map, { expandCorners: true });
     const { fill, outline } = paintsOf(at.entry);
     if (fill === 'line') out.push({ paint: fill, path: placed() });
     else if (fill !== 'none') out.push({ paint: fill, path: shape, map });
     if (!at.entry.outline || outline === 'none') continue;
     const ring = at.entry.outline.width * at.size;
-    if (outline === 'line') out.push({ paint: outline, path: strokeToPath(placed(), { width: ring, cap: 'round', join: 'round' }) });
+    if (outline === 'line') out.push({ paint: outline, path: headRing(placed(), ring, flattenTolerance, at.space) });
     else out.push({ paint: outline, path: shape, map, ring });
   }
   return out;

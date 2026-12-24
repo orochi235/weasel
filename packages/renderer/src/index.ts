@@ -116,6 +116,7 @@ export {
   type PaintUnitConversions,
 } from './paintKinds';
 export { paintToLocalUnits, paintToBoundsUnits } from './paintToLocalUnits';
+export { placedPaintThrough } from './placedPaintThrough';
 export { commandFill, commandPaint, commandStroke } from './patterns/commandPaint';
 export { dropShadowCommand, dropShadowLayers, spreadRadius, type DropShadow, type DropShadowLayers } from './dropShadow';
 export { createTilePattern, type TilePatternOptions } from './patterns';

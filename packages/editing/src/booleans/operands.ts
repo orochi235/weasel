@@ -6,7 +6,7 @@ import type { Affine, Path, Scale2 } from '@weasel-js/geom';
 import { pathUnion } from '@weasel-js/geom/booleans';
 import { resolveFill, resolveStroke } from '@weasel-js/paint';
 import type { PathPaint, NodeId, PaintedPath } from '@weasel-js/core';
-import { strokeRegion } from '@weasel-js/core';
+import { strokeRegion, strokeRegionOfLocal } from '@weasel-js/core';
 import type { BooleansReads } from './booleans';
 
 /**
@@ -43,12 +43,14 @@ export interface BooleanOperand {
   paint?: PathPaint;
 }
 
-/** What `source` gives under `strokes`, or `undefined` when `'include'` finds it paints nothing. */
+/** What `source` gives under `strokes`, or `undefined` when `'include'` finds it paints nothing. `local` is its path
+ *  in `frame`, where the adapter gives it. */
 function inkOf(
   source: PaintedPath,
   strokes: BooleanStrokes,
   frame: Affine | null | undefined,
   scale: number | Scale2 | undefined,
+  local?: Path,
 ): BooleanOperand | undefined {
   const { path } = source;
   const fill = resolveFill(source.fill);
@@ -57,7 +59,8 @@ function inkOf(
   // A stroke with no paint draws no line, whatever heads it carries.
   if (!stroke?.paint) return unstroked();
   if (strokes === 'ignore' || (strokes === 'unfilled' && fill !== null)) return { path };
-  const ribbon = strokeRegion(path, stroke, frame, scale === undefined ? {} : { scale });
+  const opts = scale === undefined ? {} : { scale };
+  const ribbon = local ? strokeRegionOfLocal(local, stroke, frame, opts) : strokeRegion(path, stroke, frame, opts);
   if (ribbon.commands.length === 0) return unstroked();
   return { path: fill !== null ? pathUnion(path, ribbon) : ribbon, paint: { fill: fill ?? { paint: stroke.paint } } };
 }
@@ -75,7 +78,7 @@ export function resolveOperand(
   const path = adapter.getWorldPath(id);
   if (path) {
     const paint = strokes === 'ignore' ? undefined : adapter.getPaint?.(id);
-    return paint ? inkOf({ path, ...paint }, strokes, adapter.getStrokeFrame?.(id), scale) : { path };
+    return paint ? inkOf({ path, ...paint }, strokes, adapter.getStrokeFrame?.(id), scale, adapter.getLocalPath?.(id)) : { path };
   }
   const outline = adapter.getOutline?.(id);
   if (!outline) return undefined;

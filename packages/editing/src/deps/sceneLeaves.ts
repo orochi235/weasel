@@ -4,7 +4,7 @@
  * over the same reads.
  */
 import { renderOrderCompare as compareZ, contentKeysOf, sceneInheritedPaintOf, sceneNodeOutline, storesEdits, pathPaintOf, type PathPaint, drawnPose, leafPath, pieceData, storePiece } from '@weasel-js/core';
-import { pathInWorld, poseFrameOf, type Path } from '@weasel-js/geom';
+import { pathInPoseBox, pathInWorld, poseFrameOf, type Path } from '@weasel-js/geom';
 import { AUTO_POSE_DESCRIPTOR, poseDescriptorForNode, type PoseDescriptor, sceneMutators, asNodeId, type Scene, withoutPageStructure, scenePoseFrame } from '@weasel-js/core/engine';
 import type { OperandsDep } from '@weasel-js/core/engine';
 import type { OpsApplier } from '@weasel-js/core';
@@ -83,7 +83,7 @@ export function createScenePiece(reads: SceneLeafReads, path: Path, sourceId: st
  */
 export function createSceneBooleansAdapter(
   reads: SceneLeafReads,
-): BooleansReads & Required<Pick<BooleansReads, 'getOutline' | 'getPaint' | 'getStrokeFrame'>> & OpsApplier {
+): BooleansReads & Required<Pick<BooleansReads, 'getOutline' | 'getPaint' | 'getStrokeFrame' | 'getLocalPath'>> & OpsApplier {
   const tree = () => sceneMutators(reads.scene());
   return {
     getNode: (id) => tree().getNode(id),
@@ -109,8 +109,12 @@ export function createSceneBooleansAdapter(
         : undefined;
     },
     getStrokeFrame: (id) => {
+      const source = sourceOf(reads, id);
+      return source ? poseFrameOf(source.drawn.box) : undefined;
+    },
+    getLocalPath: (id) => {
       const leaf = leafOf(reads, id);
-      return leaf ? poseFrameOf(leaf.drawn.box) : undefined;
+      return leaf ? pathInPoseBox(leaf.path, leaf.drawn.box) : undefined;
     },
     compareZ: (a, b) => compareZ(reads.scene())(a, b),
     createPathNode: (path, _op, sourceId, paint) => createScenePiece(reads, path, sourceId, paint ? { paint } : {}),

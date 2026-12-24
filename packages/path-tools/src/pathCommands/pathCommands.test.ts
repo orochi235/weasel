@@ -23,6 +23,8 @@ function setup(paths: Record<string, PolygonPath | Stored>, selected: string[], 
     overrides: { read: () => undefined },
     get: (id: NodeId) => nodes.get(id),
     childrenOf: () => [],
+    isLocked: () => false,
+    removalClosure: (ids: readonly NodeId[]) => ids,
     get roots() { return [...nodes.keys()].map(asNodeId); },
     mintId: () => asNodeId(`new-${++minted}`),
     applyBatch: vi.fn(),
@@ -141,8 +143,8 @@ describe('snipAtCrossingsAction', () => {
     const { deps, batches } = setup({ a: line(0, 0, 10, 10), b: line(0, 10, 10, 0) }, ['a', 'b']);
     (snipAtCrossingsAction.invoker as ImmediateInvoker).run(deps);
     const ops = batches[0].ops;
-    expect(ops.map((o) => o.name)).toEqual(['delete', 'insert', 'insert', 'delete', 'insert', 'insert', 'setSelection']);
-    expect((ops.at(-1)!.args as { to: readonly string[] }).to).toEqual(['new-3', 'new-4', 'new-1', 'new-2']);
+    expect(ops.map((o) => o.name)).toEqual(['insert', 'insert', 'insert', 'insert', 'delete', 'delete', 'setSelection']);
+    expect((ops.at(-1)!.args as { to: readonly string[] }).to).toEqual(['new-1', 'new-2', 'new-3', 'new-4']);
   });
 
   it('needs two paths', () => {
@@ -227,16 +229,15 @@ describe('per-anchor stroke data on the pieces a command makes', () => {
     expect(widths.flat().filter((w) => !Number.isInteger(w)).sort()).toEqual([2.5, 2.5, 2.5, 2.5]);
   });
 
-  it('gives an offset copy widths and colors only when they line up with its own anchors', () => {
-    const { deps, batches } = setup({ a: tapered(circle(12, 20), new Array(12).fill(1), new Array(48).fill(1)) }, ['a']);
+  it('gives an offset copy no widths or colors, whose anchors are others even where there are as many', () => {
+    const { deps, batches } = setup({ a: tapered(square(20), [1, 2, 3, 4], new Array(16).fill(1)) }, ['a']);
     const handle = (offsetPathAction.invoker as OngoingInvoker).start(ctx(deps, { distance: 3 }), {});
+    const preview = handle.previewData!('a');
     handle.onEnd!(ctx(deps), 'commit');
     const copy = args(batches[0].ops[0]).node!;
-    const anchors = countPathAnchors(copy.pose as PolygonPath);
-    const stroke = strokeOf(copy);
-    expect([undefined, anchors]).toContain((stroke.vertexWidths as unknown[] | undefined)?.length);
-    expect([undefined, anchors * 4]).toContain((stroke.vertexColors as unknown[] | undefined)?.length);
-    expect(stroke.width).toBe(2);
+    expect(countPathAnchors(copy.pose as PolygonPath)).toBe(4);
+    expect(copy.data).toEqual({ stroke: { width: 2 } });
+    expect(preview).toEqual(copy.data);
   });
 
   it('carries widths and colors to the anchors a simplified path keeps, in its preview and its commit', () => {

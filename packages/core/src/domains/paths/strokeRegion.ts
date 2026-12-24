@@ -1,8 +1,8 @@
-import { strokeMetricOf, strokeSpacesOf, strokeToPath, type StrokeSpaces } from '@weasel-js/stroke';
+import { headParts, headRing, strokeMetricOf, strokeSpacesOf, strokeToPath, withoutHeadsApart, type StrokeSpaces } from '@weasel-js/stroke';
 import {
-  DEFAULT_FLATTEN_TOLERANCE, invert, transformPath, type Affine, type Path, type PolygonPath, type Scale2,
+  boundsOfPath, DEFAULT_FLATTEN_TOLERANCE, invert, transformPath, type Affine, type Path, type PolygonPath, type Rect, type Scale2,
 } from '@weasel-js/geom';
-import type { Stroke } from '@weasel-js/paint';
+import type { Paint, Stroke } from '@weasel-js/paint';
 
 /** How Outline Stroke and a Boolean operation counting strokes measure one. */
 export interface StrokeRegionOptions {
@@ -48,6 +48,35 @@ export function strokeRegionOfLocal(
   const stretch = longestStretch(frame);
   if (invert(frame) === null) return strokeToPath(local, { width: 0 });
   return transformPath(strokeToPath(local, stroke, { ...drawn, flattenTolerance: flattenTolerance / stretch }), frame) as PolygonPath;
+}
+
+/** A path a stroke paints, in world, and its paint: the line's, or that of a marker head with a paint of its own,
+ *  which is placed on the head's shape in `box` before `map` turns the two into the node's frame. */
+export type StrokePart =
+  | { paint: 'line'; path: Path }
+  | { paint: Paint; path: Path; box: Rect; map: Affine };
+
+/**
+ * {@link strokeRegionOfLocal} split by paint, back to front as the canvas draws it: the line with every head in its
+ * paint, then each fill and outline of a head that has a paint of its own. A part that covers nothing is left out.
+ */
+export function strokePartsOfLocal(
+  local: Path,
+  stroke: Stroke,
+  frame: Affine | null | undefined,
+  { scale = 1, flattenTolerance = DEFAULT_FLATTEN_TOLERANCE }: StrokeRegionOptions = {},
+): StrokePart[] {
+  if (frame && invert(frame) === null) return [];
+  const line = strokeRegionOfLocal(local, withoutHeadsApart(stroke), frame, { scale, flattenTolerance });
+  const tolerance = frame ? flattenTolerance / longestStretch(frame) : flattenTolerance;
+  const placed = (path: Path): Path => (frame ? transformPath(path, frame, { expandCorners: true }) : path);
+  const heads = headParts(local, stroke, { ...drawnIn(stroke, frame, scale), flattenTolerance: tolerance }).map((part): StrokePart => {
+    if (part.paint === 'line') return { paint: part.paint, path: placed(part.path) };
+    const { paint, path: shape, map, ring } = part;
+    const inked = ring === undefined ? shape : headRing(shape, ring, tolerance);
+    return { paint, path: placed(transformPath(inked, map, { expandCorners: true })), box: boundsOfPath(shape), map };
+  });
+  return [{ paint: 'line' as const, path: line }, ...heads].filter(({ path }) => path.kind === 'rect' || path.commands.length > 0);
 }
 
 /** How far `m` stretches a unit length in the direction it stretches most. */

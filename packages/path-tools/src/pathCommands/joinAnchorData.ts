@@ -1,7 +1,6 @@
 import { countPathAnchors, type PointOrigin, type PolygonPath } from '@weasel-js/geom';
 import { type Fill, type Stroke, tryParseColor, vertexWidthFallbackOf, type VertexWidth } from '@weasel-js/paint';
-import { anchorDataPatch } from '@weasel-js/core';
-import type { PathNode } from '@weasel-js/core';
+import { anchorDataPatch, type AnyScene, inheritedPaintIn, type PathNode, withInheritedPaint } from '@weasel-js/core';
 
 /** Channels per anchor in a `vertexColors` array. */
 const COLOR_STRIDE = 4;
@@ -12,15 +11,15 @@ type Carrier = {
   stroke?: { width?: unknown; paint?: unknown; vertexWidths?: VertexWidth[]; vertexColors?: number[] } | string | null;
 };
 
-const strokeOf = (node: PathNode) => {
-  const s = (node.node.data as Carrier | null)?.stroke;
-  return s && typeof s === 'object' ? s : undefined;
-};
+/** `node`'s data in the paint it shows, its `'inherit'` fill and stroke resolved through `scene`. */
+function shownData(node: PathNode, scene: AnyScene | undefined): Carrier {
+  const data = (node.node.data ?? {}) as Carrier;
+  return withInheritedPaint(data, scene && inheritedPaintIn(scene, node.node)) as Carrier;
+}
 
-const fillPaintOf = (node: PathNode) => {
-  const f = (node.node.data as Carrier | null)?.fill;
-  return f && typeof f === 'object' ? (f as Fill).paint : undefined;
-};
+const strokeOf = ({ stroke }: Carrier) => (stroke && typeof stroke === 'object' ? stroke : undefined);
+
+const fillPaintOf = ({ fill }: Carrier) => (fill && typeof fill === 'object' ? (fill as Fill).paint : undefined);
 
 /** A solid paint's color as RGBA, or null for anything else. */
 function solidRgba(paint: unknown): number[] | null {
@@ -35,20 +34,20 @@ function solidRgba(paint: unknown): number[] | null {
  * with `base` of it; null when neither has one, or a path without one has no base to fill from.
  */
 function joinedArray<T>(
-  sources: readonly { node: PathNode; anchors: number }[],
-  own: (node: PathNode) => readonly T[] | undefined,
-  base: (node: PathNode) => readonly T[] | null,
+  sources: readonly { data: Carrier; anchors: number }[],
+  own: (data: Carrier) => readonly T[] | undefined,
+  base: (data: Carrier) => readonly T[] | null,
   stride: number,
 ): T[] | null {
-  if (!sources.some((s) => own(s.node))) return null;
+  if (!sources.some((s) => own(s.data))) return null;
   const out: T[] = [];
-  for (const { node, anchors } of sources) {
-    const values = own(node);
+  for (const { data, anchors } of sources) {
+    const values = own(data);
     if (values && values.length === anchors * stride) {
       out.push(...values);
       continue;
     }
-    const fill = base(node);
+    const fill = base(data);
     if (!fill) return null;
     for (let i = 0; i < anchors; i++) out.push(...fill);
   }
@@ -59,8 +58,10 @@ function joinedArray<T>(
  * The per-anchor widths and colors of `keep` and `drop` through their join from `before` (the two paths' subpaths,
  * `keep`'s first) to `after`, with `origins` as `editAnchorSetTracked` answered: each anchor takes its own path's
  * value, a reversed one's sides traded, a merged end the anchor that stays. A path without an array fills its anchors
- * with its own width or solid paint; a channel that cannot be joined so is dropped. A patch to lay over `keep`'s data;
- * empty when neither path carries any.
+ * with its own width or solid paint; a channel that cannot be joined so is dropped, as a stroke's is where `keep`
+ * shows no stroke. Paint is read as it shows, inherited through `scene`; an inherited stroke is written out where it
+ * takes a channel, which lives in the stroke's record. A patch to lay over `keep`'s data; empty when neither path
+ * carries any.
  */
 export function joinedAnchorData(
   keep: PathNode,
@@ -68,19 +69,18 @@ export function joinedAnchorData(
   before: PolygonPath,
   after: PolygonPath,
   origins: readonly (PointOrigin | null)[],
+  scene: AnyScene | undefined,
 ): Record<string, unknown> {
-  const sources = [keep, ...(drop ? [drop] : [])].map((node) => ({ node, anchors: countPathAnchors(node.path) }));
-  const data = (keep.node.data ?? {}) as Carrier;
-  const stroke = strokeOf(keep);
+  const sources = [keep, ...(drop ? [drop] : [])]
+    .map((node) => ({ data: shownData(node, scene), anchors: countPathAnchors(node.path) }));
+  const data = sources[0]!.data;
+  const stroke = strokeOf(data);
   const widths = joinedArray<VertexWidth>(
-    sources, (n) => strokeOf(n)?.vertexWidths,
-    (n) => { const s = strokeOf(n); return [s ? vertexWidthFallbackOf(s as Pick<Stroke, 'width'>) : Number.NaN]; }, 1,
+    sources, (d) => strokeOf(d)?.vertexWidths,
+    (d) => { const s = strokeOf(d); return [s ? vertexWidthFallbackOf(s as Pick<Stroke, 'width'>) : Number.NaN]; }, 1,
   );
-  const strokeColors = joinedArray<number>(sources, (n) => strokeOf(n)?.vertexColors, (n) => solidRgba(strokeOf(n)?.paint), COLOR_STRIDE);
-  const fillColors = joinedArray<number>(
-    sources, (n) => (n.node.data as Carrier | null)?.vertexColors,
-    (n) => solidRgba(fillPaintOf(n)), COLOR_STRIDE,
-  );
+  const strokeColors = joinedArray<number>(sources, (d) => strokeOf(d)?.vertexColors, (d) => solidRgba(strokeOf(d)?.paint), COLOR_STRIDE);
+  const fillColors = joinedArray<number>(sources, (d) => d.vertexColors, (d) => solidRgba(fillPaintOf(d)), COLOR_STRIDE);
   if (!fillColors && !(stroke && (widths || strokeColors))) return {};
   const { vertexColors: _keepsFillColors, ...rest } = data;
   const combined: Carrier = { ...rest, ...(fillColors ? { vertexColors: fillColors } : {}) };

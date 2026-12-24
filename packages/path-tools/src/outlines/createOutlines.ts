@@ -6,9 +6,11 @@
  * replacement takes the node's slot, so stacking order is unchanged.
  */
 import type { Affine, Path, Rect } from '@weasel-js/geom';
-import { NodeOutlineError, type NodeId, type NodeOutline, type PaintedPath, type PathPaint } from '@weasel-js/core';
+import { type AnyScene, NodeOutlineError, type NodeId, type NodeOutline, type PaintedPath, type PathPaint } from '@weasel-js/core';
 import type { NodeReplaceCommit } from '@weasel-js/editing';
-import { replaceWithPaths } from './replaceWithPaths';
+import type { ActionDisabledReason } from '@weasel-js/routing';
+import { intoFrameOf, partOnItsBox } from './partPaint';
+import { convertToPaths, planOutlines } from './replaceWithPaths';
 
 /** What a path minted by an outline action must carry — see
  *  {@link CreateOutlinesAdapter.createPathNode}. */
@@ -35,9 +37,16 @@ export interface CreateOutlinesReads {
    * Optional: the frame the node behind `id` draws its stroke in, as the
    * matrix taking that frame to world (`poseFrameOf`); null or absent for a
    * node drawn straight. Outline Stroke skews and stretches a world-width
-   * stroke with it. Without it every stroke is outlined in world.
+   * stroke with it, and a paint in `'bounds'` units is placed on a box in it.
+   * Without it every stroke is outlined in world.
    */
   getStrokeFrame?(id: NodeId): Affine | null | undefined;
+  /**
+   * Optional: the path of `getWorldPath` before `getStrokeFrame`'s frame turns
+   * it, as the node's painter strokes it. Outline Stroke outlines along it, so
+   * an aligned stroke on a turned rect is built as the rect's is drawn.
+   */
+  getLocalPath?(id: NodeId): Path | undefined;
   /**
    * Mint one path node of node `sourceId`'s outlines. `path` is in world
    * space. The node must wear `spec`'s fill and stroke — a text whose runs
@@ -62,6 +71,14 @@ export interface CreateOutlinesReads {
    *  parent's children. */
   getParent(id: string): string | null;
   getChildren(parentId: string | null): string[];
+  /**
+   * Optional: the scene the nodes are in. With it a replaced node's children
+   * stay, lifted out beside its paths, and what derives from it derives from
+   * the one path or container standing in its place; a node where that cannot
+   * be done, or that would take a locked node with it, is left whole. Without
+   * it the replaced node is deleted along with both.
+   */
+  getScene?(): AnyScene;
 }
 
 /** What `applyCreateOutlines` and `applyOutlineStroke` read and write through. */
@@ -85,8 +102,9 @@ export type CreateOutlinesResult =
    *  path, a container, or a run of flat paths each — which is also what is
    *  now selected in their place. */
   | { kind: 'applied'; resultIds: string[] }
-  /** Nothing selected has an outline that inks. */
-  | { kind: 'noop'; reason: 'no-outlines' }
+  /** Nothing selected has an outline that inks, or every node that has one
+   *  is `held`: see {@link CreateOutlinesReads.getScene}. */
+  | { kind: 'noop'; reason: 'no-outlines' | 'held' }
   /** Some selected node's outline could not be built; nothing was changed. */
   | { kind: 'failed'; reason: 'outlines'; error: NodeOutlineError };
 
@@ -99,21 +117,13 @@ export type CreateOutlinesResult =
  * in the result.
  */
 export function applyCreateOutlines(adapter: CreateOutlinesAdapter, ids?: readonly NodeId[]): CreateOutlinesResult {
-  const sel = [...adapter.getSelection()] as NodeId[];
-  const converted: { id: NodeId; paths: PaintedPath[] }[] = [];
-  try {
-    for (const id of ids ?? sel) {
-      const paths = inkedPartsOf(adapter, id);
-      if (paths) converted.push({ id, paths: [...paths] });
-    }
-  } catch (err) {
-    if (err instanceof NodeOutlineError) return { kind: 'failed', reason: 'outlines', error: err };
-    throw err;
-  }
-  if (converted.length === 0) return { kind: 'noop', reason: 'no-outlines' };
-
-  const replaced = replaceWithPaths(adapter, sel, converted, 'Create Outlines');
-  return { kind: 'applied', resultIds: converted.flatMap((c) => replaced.get(c.id)!) };
+  return convertToPaths(adapter, ids, 'Create Outlines', 'no-outlines', (id) => {
+    const parts = inkedPartsOf(adapter, id);
+    const from = parts && adapter.getOutline(id)?.paintBox;
+    if (!from) return parts;
+    const into = intoFrameOf(adapter, id);
+    return parts.map((part) => partOnItsBox(part, from, into));
+  });
 }
 
 /** The parts of node `id`'s outline that ink, or `undefined` when it has none: no outline, or one that inks nothing,
@@ -121,6 +131,12 @@ export function applyCreateOutlines(adapter: CreateOutlinesAdapter, ids?: readon
 function inkedPartsOf(adapter: Pick<CreateOutlinesAdapter, 'getOutline'>, id: NodeId): readonly PaintedPath[] | undefined {
   const parts = adapter.getOutline(id)?.parts();
   return parts && parts.length > 0 ? parts : undefined;
+}
+
+/** Why {@link applyCreateOutlines} would convert none of `ids`, or null where it would convert one. */
+export function outlinesDisabledReason(adapter: CreateOutlinesAdapter, ids: readonly NodeId[]): ActionDisabledReason | null {
+  const found = ids.filter((id) => hasOutlineToConvert(adapter, id));
+  return planOutlines(adapter, found.map((id) => ({ id, count: () => inkedPartsOf(adapter, id)!.length }))).reason;
 }
 
 /** Whether {@link applyCreateOutlines} has anything to convert at `id`: an outline that inks, or one that cannot be

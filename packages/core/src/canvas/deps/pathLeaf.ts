@@ -38,7 +38,11 @@ export function storePiece({ world, g, box }: DrawnPose, piece: Path): { pose: u
   // A singular transform has no way back, so the piece is stored as drawn, under a pose with neither it nor a turn.
   if (box.transform !== undefined && !poseLinearOf(b)) return { pose: g.fromBounds(b, world), path };
   const dst = { x: b.x, y: b.y, width: b.width, height: b.height };
-  const pose = g.remapBounds(world, g.getBounds(world), dst);
+  const src = g.getBounds(world);
+  // No scale takes a flat source, a straight line say, to a piece with an extent across it.
+  const widens = (src.width === 0 && dst.width !== 0) || (src.height === 0 && dst.height !== 0);
+  let pose = widens ? g.fromBounds(dst, world) : g.remapBounds(world, src, dst);
+  if (widens && box.transform !== undefined && g.withTransform) pose = g.withTransform(pose, box.transform);
   return { pose: rotation !== 0 ? g.withRotation!(pose, rotation) : pose, path };
 }
 

@@ -8,7 +8,7 @@ import { EPS } from '../scalar';
 import { fillsOpenSubpaths } from '../openFill';
 import { resolveCorners } from '../paths/corners';
 import { originOf, worldCoords } from '../paths/pathOrigin';
-import { type Contour, evalSeg, derivSeg, reverseContour, sideCoeffs, signChanges } from './contourSegments';
+import { type Contour, type Seg, type SegSource, evalSeg, derivSeg, reverseContour, sideCoeffs, signChanges } from './contourSegments';
 
 /** The contours a fill of `path` covers: an open subpath closes implicitly
  *  where a fill closes it, and is left out where one does not. */
@@ -32,11 +32,12 @@ export interface ParsedSubpath extends Subpath {
 /**
  * Subpaths of `path` with their segments, less any that draws nothing. With `implicitClose` (the default,
  * as a fill sees them) every subpath ends in its closing edge; without it,
- * only a subpath closed by `Z` does, as a stroke sees them.
+ * only a subpath closed by `Z` does, as a stroke sees them. With `sourceOf`, each segment holds the `source` it
+ * answers for the two anchors it runs between, numbered on `path` with its corners cut.
  */
-export function parseSubpaths(given: Path, implicitClose = true): ParsedSubpath[] {
+export function parseSubpaths(given: Path, implicitClose = true, sourceOf?: SegSourceReader): ParsedSubpath[] {
   const path = resolveCorners(given);
-  if (path.kind === 'rect') return rectSubpaths(path);
+  if (path.kind === 'rect') return rectSubpaths(path, sourceOf);
   const out: ParsedSubpath[] = [];
   let cur: Contour = [];
   let index = -1;
@@ -44,13 +45,16 @@ export function parseSubpaths(given: Path, implicitClose = true): ParsedSubpath[
   // A subpath that opens without an `M` starts at the origin, as it is drawn.
   let start: Point = { ...originOf(path) };
   let pen: Point = start;
+  let count = 0, startAt = -1, penAt = -1;
+  const add = (seg: Seg, to: number) => { cur.push(withSource(seg, sourceOf, penAt, to)); };
   const finish = (closed: boolean) => {
     if (cur.length > 0 && (closed || implicitClose) && (pen.x !== start.x || pen.y !== start.y)) {
-      cur.push(closingEdge(pen, start));
+      add(closingEdge(pen, start), startAt);
     }
     if (cur.length > 0) out.push({ segs: cur, closed, index });
     cur = [];
     pen = start;
+    penAt = startAt;
     open = false;
   };
   const c = worldCoords(path);
@@ -63,37 +67,45 @@ export function parseSubpaths(given: Path, implicitClose = true): ParsedSubpath[
     }
     if (cmd === PATH_M) {
       start = pen = { x: c[k], y: c[k + 1] };
+      startAt = count;
       k += 2;
     } else if (cmd === PATH_L) {
       const e = { x: c[k], y: c[k + 1] };
-      if (e.x !== pen.x || e.y !== pen.y) cur.push([pen, e]);
+      if (e.x !== pen.x || e.y !== pen.y) add([pen, e], count);
       pen = e;
       k += 2;
     } else if (cmd === PATH_Q) {
       const e = { x: c[k + 2], y: c[k + 3] };
-      cur.push([pen, { x: c[k], y: c[k + 1] }, e]);
+      add([pen, { x: c[k], y: c[k + 1] }, e], count);
       pen = e;
       k += 4;
     } else if (cmd === PATH_C) {
       const e = { x: c[k + 4], y: c[k + 5] };
-      cur.push([pen, { x: c[k], y: c[k + 1] }, { x: c[k + 2], y: c[k + 3] }, e]);
+      add([pen, { x: c[k], y: c[k + 1] }, { x: c[k + 2], y: c[k + 3] }, e], count);
       pen = e;
       k += 6;
     } else if (cmd === PATH_Z) {
       finish(true);
     }
+    if (cmd !== PATH_Z) penAt = count++;
   }
   finish(false);
   return out;
 }
 
 /** The outline of a rect as the same path written in commands gives it: no edge where a side has no length. */
-function rectSubpaths({ x, y, width: w, height: h }: RectPath): ParsedSubpath[] {
+function rectSubpaths({ x, y, width: w, height: h }: RectPath, sourceOf?: SegSourceReader): ParsedSubpath[] {
   const p = [{ x, y }, { x: x + w, y }, { x: x + w, y: y + h }, { x, y: y + h }];
-  const segs = p.map((q, i) => i === 3 ? closingEdge(q, p[0]) : [q, p[i + 1]])
+  const segs = p.map((q, i) => withSource(i === 3 ? closingEdge(q, p[0]) : [q, p[i + 1]], sourceOf, i, (i + 1) % 4))
     .filter(([a, b]) => a.x !== b.x || a.y !== b.y);
   return segs.length > 0 ? [{ segs, closed: true, index: 0 }] : [];
 }
+
+/** What the segment between anchors `from` and `to` of a parsed path is of its source. */
+export type SegSourceReader = (from: number, to: number) => SegSource | undefined;
+
+const withSource = (seg: Seg, sourceOf: SegSourceReader | undefined, from: number, to: number): Seg =>
+  (sourceOf ? Object.assign(seg, { source: sourceOf(from, to) }) : seg);
 
 function closingEdge(pen: Point, start: Point) {
   return Object.assign([pen, start], { syntheticClose: true as const });

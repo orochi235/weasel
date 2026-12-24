@@ -5,7 +5,8 @@
 import type { PolygonPath } from '../path';
 import { nearestOnCubic, nearestOnSegment, type CurveNearest } from '../nearest';
 import { isAnchorSmooth, isOneAnchorLoop, pathToAnchors, type PenAnchor } from './anchors';
-import { heldBy, pointOn, writeTrackedAnchors, type PointOrigin } from './anchorOrigins';
+import type { PointOrigin } from './anchorOrigins';
+import { AnchorPlacing } from './anchorPlacing';
 import { fitTolerance, keepCorner } from './fitRun';
 import { arcRun, type ArcRun } from './arcRun';
 import { lerp } from '../scalar';
@@ -76,24 +77,9 @@ export function resamplePathTracked(
   allocate(spansBySub, fixedBySub, opts, anchors, closed, segmented);
 
   const out: PenAnchor[][] = [];
-  const sources = heldBy(path, { anchors, closed });
-  const held: (ReturnType<typeof heldBy>[number][number] | undefined)[] = [];
-  const placements: (PointOrigin | null)[] = [];
+  const placing = new AnchorPlacing(path, { anchors, closed });
   anchors.forEach((sub, s) => {
-    const source = sources[s];
-    const point = (index: number, side: 'leaving' | 'arriving') => {
-      const entry = source[index % sub.length];
-      const p = pointOn(entry, side);
-      return p >= 0 ? p : entry.pen ?? -1;
-    };
-    // Only a start before the first command has neither a stored point nor a pen's.
-    const fallback = source.find((entry) => entry.point >= 0)?.point ?? source[0]?.closing ?? -1;
-    const keep = (index: number) => {
-      const entry = source[index % sub.length];
-      held.push(entry);
-      const a = entry.point >= 0 ? entry.point : entry.pen ?? fallback;
-      placements.push(a < 0 ? null : { a, b: a, t: 0, ...(entry.point < 0 ? { made: true } : {}) });
-    };
+    const { keep, between } = placing.subpath(s);
     if (!segmented[s]) {
       sub.forEach((_, index) => keep(index));
       out.push(sub);
@@ -116,21 +102,17 @@ export function resamplePathTracked(
         const from = joints[index - 1] ?? 0;
         const to = joints[index] ?? length;
         if (index > 0 && station === from) {
-          keep(span.start + index);
+          keep((span.start + index) % sub.length);
           return;
         }
-        const left = point(span.start + index, 'leaving');
-        const right = point(span.start + index + 1, 'arriving');
-        const a = left >= 0 ? left : right >= 0 ? right : fallback;
-        const b = right >= 0 ? right : a;
-        held.push(undefined);
-        placements.push(a < 0 ? null : { a, b, t: to > from ? (station - from) / (to - from) : 0, made: true });
+        const at = to > from ? (station - from) / (to - from) : 0;
+        between((span.start + index) % sub.length, (span.start + index + 1) % sub.length, at);
       });
       if (!closing) keepCorner(result[result.length - 1], sub[fixed[k + 1]]);
     });
     out.push(result);
   });
-  return writeTrackedAnchors(path, { anchors: out, closed }, held, placements);
+  return placing.write({ anchors: out, closed });
 }
 
 /** Indices of the anchors of `sub` that stay where they are, ascending: open
