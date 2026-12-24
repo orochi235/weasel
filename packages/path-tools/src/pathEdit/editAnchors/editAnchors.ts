@@ -42,7 +42,7 @@ import type { Action } from '@weasel-js/routing';
 import type { BindingOptions, InvocationCtx, OngoingHandle, OngoingOverlay, WorldPoint } from '@weasel-js/routing';
 import type { EditAnchorsDep, PathEditDrag } from '@weasel-js/core';
 import {
-  type EditAnchorsParams, editingLayer, inPlane, locksOf, pathOperationTags, SNAP_ROLES, snapMods,
+  type EditAnchorsParams, editingLayer, finiteThroughout, inPlane, locksOf, pathOperationTags, SNAP_ROLES, snapMods,
 } from '@weasel-js/core';
 import { isAnchorOrControl, resolveParams, roleMods, roleReader, type ModifierRoles } from '@weasel-js/routing';
 import {
@@ -379,9 +379,12 @@ export const editAnchorsAction: Action & { requires: string[] } = inPlane({
           const all = scratch.guide ? [scratch.guide, ...extra] : extra;
           return all.length > 0 ? all : null;
         },
-        onEnd(_endCtx: InvocationCtx, reason: 'commit' | 'cancel'): void {
+        onEnd(endCtx: InvocationCtx, reason: 'commit' | 'cancel'): void {
           try {
             if (reason === 'cancel') return restoreSelection(scratch, baseSelection);
+            // A release past the last move takes the drag to where it let go, while the snap session is still open;
+            // an end with no drag carries no pointer.
+            if (endCtx.drag && finiteThroughout(endCtx.world)) move(endCtx);
             if (samePolygon(scratch.frame, scratch.originPose)) return;
             scratch.dep.applyEdit(scratch.id, scratch.frame, 'Edit anchors', scratch.origins);
           } finally {

@@ -24,8 +24,11 @@ function drag(dep: EditAnchorsDep, extra: Record<string, unknown> = {}, shift = 
     drag: { start: { x: 0, y: 0 }, current: { x: 0, y: 0 }, delta: { x: 0, y: 0 }, affordance },
   };
   const handle = invoker.start(ctx, undefined);
-  const to = (x: number, y: number) => handle.onMove!({ ...ctx, world: { x, y } });
-  return { to, end: () => handle.onEnd!(ctx, 'commit') };
+  let last = ctx;
+  const to = (x: number, y: number) => handle.onMove!(last = { ...ctx, world: { x, y } });
+  // A release carries the pointer: where the last move left it, unless given.
+  const end = (at?: { x: number; y: number }) => handle.onEnd!(at ? { ...ctx, world: at } : last, 'commit');
+  return { to, end };
 }
 
 describe('editAnchors commit', () => {
@@ -53,6 +56,16 @@ describe('editAnchors commit', () => {
     d.to(20, 20);
     d.end();
     expect(pathToAnchors(committed!).anchors[0][0]).toMatchObject({ x: 20, y: 20 });
+  });
+
+  it('takes a release past the last move as a frame of its own', () => {
+    const path = triangle();
+    let committed: PolygonPath | null = null;
+    const dep = makeDep({ getStorageKind: () => 'pose', getNodeShape: () => null, getEditablePath: () => path, applyEdit: (_id, p) => { committed = p as PolygonPath; } });
+    const d = drag(dep);
+    d.to(10, 10);
+    d.end({ x: 30, y: 5 });
+    expect(pathToAnchors(committed!).anchors[0][0]).toMatchObject({ x: 30, y: 5 });
   });
 
   it('begins no snap session for a Shift-press that drags nothing', () => {

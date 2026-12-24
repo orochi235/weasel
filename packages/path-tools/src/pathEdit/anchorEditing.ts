@@ -41,7 +41,7 @@ import { rectBetween } from '@weasel-js/geom';
 import { selectionAfterAnchorPress } from './editAnchors/editAnchors';
 import { finishPathEditFrame } from './editAnchors/preview';
 import { canDeleteSelectedMark, deleteSelectedMark, markUnder } from './pathEditMarks';
-import { editingLayer, inPlane, pathOperationTags } from '@weasel-js/core';
+import { editingLayer, finiteThroughout, inPlane, pathOperationTags } from '@weasel-js/core';
 import { BETWEEN_GESTURES } from '@weasel-js/routing';
 import type {} from '../actionParamSchema';
 
@@ -123,13 +123,9 @@ export function requiresAnchorSelection(deps?: ActionDeps): true | ActionDisable
  * `pointerdown` only), so this resolves the anchor from the click's world
  * coords.
  *
- * **Non-modal caveat:** `useSelectTool` binds `clearSelection` to
- * `{ click, target: 'empty', mods: {} }` at active scope, which outranks
- * this ambient binding. In path-edit mode that action is filtered out by
- * capability, so anchor clicks win. In a consumer with no mode registry
- * every capability is allowed, so nothing filters it, and clicking an anchor that happens to sit over
- * empty canvas clears the node selection instead of selecting the anchor.
- * Anchors over the path body are unaffected.
+ * **Without a mode registry:** `useSelectTool`'s active-scope `clearSelection`
+ * outranks this ambient binding on a click over empty canvas, but its
+ * `enabled` declines while a path is open, so the click falls through to here.
  */
 export const selectAnchorAction: Action = inPlane(defineAction({
   id: 'selectAnchor',
@@ -297,19 +293,31 @@ export const areaSelectAnchorsAction: Action & { requires: string[] } = inPlane(
 
       const rectFrom = (cx: number, cy: number) => rectBetween(start.x, start.y, cx, cy);
 
+      // Each frame is derived from the press-time state, so a band that swept an anchor and pulled back off it
+      // leaves the selection as it began.
+      const frame = (world: { x: number; y: number }) => {
+        const rect = rectFrom(world.x, world.y);
+        dep.setMarquee(rect);
+        // Live selection preview: the user sees anchors light up as the
+        // band sweeps them, rather than only on release.
+        const hits = anchorsOfPathInRect(worldPath, rect);
+        const next = additive ? new Set([...base, ...hits]) : new Set(hits);
+        dep.setSelectedAnchors(next);
+        // Replacing the selection with what the band holds replaces a mark too, as a bare click away does. An
+        // additive band that holds nothing keeps the mark it started with (setting anchors cleared it).
+        if (!additive) dep.setSelectedMark?.(null);
+        else if (next.size === 0 && baseMark) dep.setSelectedMark?.(baseMark);
+      };
+
       return {
         kind: 'marquee-anchors',
         onMove(moveCtx: InvocationCtx): void {
-          const rect = rectFrom(moveCtx.world.x, moveCtx.world.y);
-          dep.setMarquee(rect);
-          // Live selection preview: the user sees anchors light up as the
-          // band sweeps them, rather than only on release.
-          const hits = anchorsOfPathInRect(worldPath, rect);
-          dep.setSelectedAnchors(additive ? new Set([...base, ...hits]) : hits);
-          // Replacing the selection with what the band holds replaces a mark too, as a bare click away does.
-          if (!additive) dep.setSelectedMark?.(null);
+          if (!finiteThroughout(moveCtx.world)) return;
+          frame(moveCtx.world);
         },
-        onEnd(_endCtx: InvocationCtx, reason: 'commit' | 'cancel'): void {
+        onEnd(endCtx: InvocationCtx, reason: 'commit' | 'cancel'): void {
+          // A release past the last move takes the band to where it let go; an end with no drag carries no pointer.
+          if (reason === 'commit' && endCtx.drag && finiteThroughout(endCtx.world)) frame(endCtx.world);
           dep.setMarquee(null);
           if (reason !== 'cancel') return;
           dep.setSelectedAnchors(base);

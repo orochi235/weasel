@@ -42,10 +42,12 @@ function start(params?: EditAnchorsParams, handleLocks?: HandleLocks) {
   const invoker = editAnchorsAction.invoker;
   if (invoker?.timing !== 'ongoing') throw new Error('expected ongoing');
   const handle: OngoingHandle = invoker.start(ctx, params ? { params } : undefined);
+  // The release carries the pointer and keys the last move left.
+  let last = ctx;
   const move = (world: { x: number; y: number }, modifiers = NO_MODS, roles?: Record<string, boolean>) =>
-    handle.onMove!({ ...ctx, world, modifiers, ...(roles ? { roles } : {}) });
+    handle.onMove!(last = { ...ctx, world, modifiers, ...(roles ? { roles } : {}) });
   const out = () => {
-    handle.onEnd!(ctx, 'commit');
+    handle.onEnd!(last, 'commit');
     return committed.path ? pathToAnchors(committed.path).anchors[0]![0]!.outHandle! : { x: 10, y: 0 };
   };
   return { handle, move, out };

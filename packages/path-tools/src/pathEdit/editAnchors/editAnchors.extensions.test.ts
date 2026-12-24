@@ -46,10 +46,12 @@ function start(path: PolygonPath, part: string, at: { x: number; y: number }, ex
   const invoker = editAnchorsAction.invoker;
   if (invoker?.timing !== 'ongoing') throw new Error('expected ongoing');
   const handle: OngoingHandle = invoker.start(ctx);
-  const move = (world: { x: number; y: number }, modifiers = NO_MODS) => handle.onMove!({ ...ctx, world, modifiers });
+  // The release carries the pointer and keys the last move left.
+  let last = ctx;
+  const move = (world: { x: number; y: number }, modifiers = NO_MODS) => handle.onMove!(last = { ...ctx, world, modifiers });
   const wheel = (deltaY: number) => handle.onWheel?.({ ...ctx, wheel: { deltaX: 0, deltaY, deltaZ: 0 } });
   const end = () => {
-    handle.onEnd!(ctx, 'commit');
+    handle.onEnd!(last, 'commit');
     return pathToAnchors(committed.path!).anchors[0]!;
   };
   return { handle, move, wheel, end };

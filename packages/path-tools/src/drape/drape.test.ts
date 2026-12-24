@@ -33,10 +33,12 @@ function start(options: DrapeOptions | null) {
     drag: { start: at, current: at, delta: { x: 0, y: 0 }, affordance },
   };
   const handle: OngoingHandle = (editAnchorsAction.invoker as OngoingInvoker).start(ctx);
-  const move = (world: { x: number; y: number }) => handle.onMove!({ ...ctx, world });
+  // The release carries the pointer the last move left.
+  let last = ctx;
+  const move = (world: { x: number; y: number }) => handle.onMove!(last = { ...ctx, world });
   const wheel = (deltaY: number) => handle.onWheel?.({ ...ctx, wheel: { deltaX: 0, deltaY, deltaZ: 0 } });
   const end = () => {
-    handle.onEnd!(ctx, 'commit');
+    handle.onEnd!(last, 'commit');
     return pathToAnchors(committed.path!).anchors[0]!;
   };
   return { handle, move, wheel, end };

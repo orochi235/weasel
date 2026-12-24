@@ -62,6 +62,23 @@ describe('bendSegmentAction', () => {
     expect(commits).toHaveLength(0);
   });
 
+  it('takes a release past the last move as a frame of its own', () => {
+    const released = (x: number, y: number) => ({ ...at(deps, x, y), drag: {} as never });
+    let { deps, commits } = setup();
+    let handle = ongoing.start(at(deps, 50, 2), {});
+    handle.onMove!(at(deps, 50, 32));
+    // Released back on the press point: the segment stays straight.
+    handle.onEnd!(released(50, 2), 'commit');
+    expect(commits).toHaveLength(0);
+
+    ({ deps, commits } = setup());
+    handle = ongoing.start(at(deps, 50, 2), {});
+    handle.onMove!(at(deps, 50, 12));
+    handle.onEnd!(released(50, 32), 'commit');
+    const [a, b] = pathToAnchors(commits[0].path).anchors[0];
+    expect(cubicPointAt(a, a.outHandle!, b.inHandle!, b, 0.5).y).toBeCloseTo(30, 3);
+  });
+
   it('bends the segment so the pressed point follows the pointer, in one commit', () => {
     const { deps, commits } = setup();
     const handle = ongoing.start(at(deps, 50, 2), {});
