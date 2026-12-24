@@ -5,11 +5,11 @@
  * back from the scene and handed to the same layout `buildBody` used.
  */
 import {
-  DEFAULT_BODY_ALIGN, DEFAULT_BODY_GAP, DEFAULT_BODY_PADDING, headerOf, layoutBody, rowHeights, stackRows, type BodySpec, type MeasureRowText, type Row, type RowBox, type RowTextStyle,
+  DEFAULT_BODY_ALIGN, DEFAULT_BODY_GAP, DEFAULT_BODY_PADDING, headerOf, layoutBody, rowHeights, type BodySpec, type MeasureRowText, type Row, type RowTextStyle,
 } from './body';
 import { growToFit } from './bodyFit';
+import { dividerRow } from './recordedLayout';
 import { headerPadOf, measureRow } from './bodyMeasure';
-import type { Bounds } from './outline';
 import type { BodyDivider, BodyLayout, BodyRoom, DiagramNode, FixedBody, HeaderBand } from './types';
 import { rectsEqual, type Rect } from '@weasel-js/geom';
 
@@ -19,7 +19,7 @@ export function bodyLayoutOf(spec: BodySpec, trait: DiagramNode, measure?: Measu
   const spacing = { padding: spec.padding ?? DEFAULT_BODY_PADDING, gap: spec.gap ?? DEFAULT_BODY_GAP, verticalAlign: spec.verticalAlign ?? DEFAULT_BODY_ALIGN };
   if (trait.margin !== undefined || !spec.rows.every((r) => r.kind === 'header' || r.kind === 'label' || r.kind === 'field' || r.kind === 'divider')) {
     const rows = spec.rows.flatMap((row, index) => (row.kind === 'ports' || row.kind === 'slot' || row.kind === 'divider' ? [{ index, row }] : []));
-    return { fixed: { ...spacing, rows } };
+    return { fixed: { ...spacing, rows, heights: rowHeights(spec, measure) } };
   }
   const dividers = dividersOf(spec.rows);
   const rooms = roomsOf(spec.rows);
@@ -43,33 +43,8 @@ function textRow(text: string, style: RowTextStyle, label: unknown, room: string
   return { kind: 'field', label: label as string, value: text.slice(prefix.length), style, ...(room !== undefined ? { room } : {}) };
 }
 
-const dividerRow = (d: BodyDivider): Row => (d.inset === undefined ? { kind: 'divider' } : { kind: 'divider', inset: d.inset });
-
 function dividersOf(rows: readonly Row[]): BodyDivider[] {
   return rows.flatMap((r, index) => (r.kind !== 'divider' ? [] : [r.inset === undefined ? { index } : { index, inset: r.inset }]));
-}
-
-/** `trait`'s rows with no text to measure: each divider as itself, a header as an empty one, and
- *  every other row as a slot. Null for a body saved without its heights. */
-function recordedRows(trait: DiagramNode): Row[] | null {
-  const layout = trait.body;
-  if (layout?.heights === undefined) return null;
-  const dividers = new Map((layout.dividers ?? []).map((d) => [d.index, d]));
-  return layout.heights.map((height, i): Row => {
-    if (i === 0 && trait.header !== undefined) return { kind: 'header', text: '', ...(trait.header.aside ? { aside: '' } : {}) };
-    const d = dividers.get(i);
-    return d === undefined ? { kind: 'slot', height } : dividerRow(d);
-  });
-}
-
-/** Where a built body's rows go when it is at `box`, from the row heights its trait records. Null
- *  for a body that records none. */
-export function recordedLayout(trait: DiagramNode, box: Bounds): RowBox[] | null {
-  const layout = trait.body;
-  const rows = recordedRows(trait);
-  if (layout === undefined || rows === null || trait.outline === undefined) return null;
-  const spec = { outline: trait.outline, rows, padding: layout.padding, gap: layout.gap, verticalAlign: layout.verticalAlign };
-  return stackRows(spec, box, layout.heights!, trait.header);
 }
 
 type TextData = {

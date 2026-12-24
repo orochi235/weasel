@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { HEADER_ASIDE_GAP, HEADER_PAD, bodyTrait, canvasMeasure, layoutBody, measureBody, rowHeights, type BodySpec, type MeasureRowText } from './body';
 import { headerPadOf } from './bodyMeasure';
-import { bodyLayoutOf, recordedLayout } from './bodyRelayout';
+import { bodyLayoutOf } from './bodyRelayout';
+import { recordedLayout } from './recordedLayout';
 import { faceCapCenter } from './faceCapCenter';
 import { capCenterFrom } from './rowMeasure';
 import { textFace } from './rowStyle';

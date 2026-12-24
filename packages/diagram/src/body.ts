@@ -12,8 +12,9 @@
  * context, which a geometry module has no business owning.
  */
 import type { Path } from '@weasel-js/core/math';
-import { DEFAULT_BODY_GAP, HEADER_ASIDE_GAP, HEADER_PAD, headerBand, labelSize, measureRow, portSlots } from './bodyMeasure';
-import { boxForContent, contentBox, outlinePath, type Bounds, type Outline } from './outline';
+import { DEFAULT_BODY_GAP, headerBand, labelSize, measureRow, portSlots } from './bodyMeasure';
+import { DEFAULT_BODY_PADDING, rowSlot, splitHeader, stackRows } from './bodyStack';
+import { boxForContent, outlinePath, type Bounds, type Outline } from './outline';
 import { marginOf, portLabelsOf, withLabels } from './portLabels';
 import { DEFAULT_PORTS } from './ports';
 import type { DiagramNode, HeaderBand, PortSpec } from './types';
@@ -112,11 +113,8 @@ export interface RowPortBox extends Bounds {
   index: number;
 }
 
-/** The space between a body's outline and its rows when it names none. */
-export const DEFAULT_BODY_PADDING = 8;
-/** Where a body's rows sit when it is taller than they need and names no place. */
-export const DEFAULT_BODY_ALIGN: NonNullable<BodySpec['verticalAlign']> = 'center';
 export { DEFAULT_BODY_GAP, DIVIDER_HEIGHT, HEADER_ASIDE_GAP, HEADER_PAD, labelSize } from './bodyMeasure';
+export { DEFAULT_BODY_ALIGN, DEFAULT_BODY_PADDING } from './bodyStack';
 export { canvasMeasure } from './rowMeasure';
 
 /** Each row's height as {@link layoutBody} stacks it, top to bottom. */
@@ -159,14 +157,6 @@ export function measureBody(spec: BodySpec, measure?: MeasureRowText): BodyFloor
   return { minWidth: Math.max(box.width, band.width), minHeight: box.height + band.height };
 }
 
-/** `rows` with its header taken off the front. Throws on a header anywhere else. */
-function splitHeader(rows: readonly Row[]): { header?: Extract<Row, { kind: 'header' }>; rows: readonly Row[] } {
-  const late = rows.findIndex((r, i) => i > 0 && r.kind === 'header');
-  if (late !== -1) throw new Error(`body: a 'header' row must be the first row, but row ${late} is one`);
-  const first = rows[0];
-  return first?.kind === 'header' ? { header: first, rows: rows.slice(1) } : { rows };
-}
-
 /**
  * The authored size, grown to fit the body. Never shrinks: a row removed
  * leaves the node the size the author last saw it at.
@@ -189,62 +179,12 @@ export function layoutBody(
   return stackRows(spec, bounds, rowHeights(spec, measure), headerOf(spec, measure));
 }
 
-/** {@link layoutBody} from row heights already measured: `heights[i]` is row `i`'s, and `band`
- *  says where a header's text sits in its band. A header's box is its text's line box. */
-export function stackRows(spec: BodySpec, bounds: Bounds, heights: readonly number[], band?: HeaderBand): RowBox[] {
-  const padding = spec.padding ?? DEFAULT_BODY_PADDING;
-  const gap = spec.gap ?? DEFAULT_BODY_GAP;
-  const { header, rows } = splitHeader(spec.rows);
-  const out: RowBox[] = [];
-  let below = bounds;
-  if (header !== undefined) {
-    const tall = Math.min(heights[0] ?? 0, bounds.height);
-    const pad = header.pad ?? HEADER_PAD;
-    const text = band?.text ?? { y: pad, height: Math.max(tall - pad * 2, 0) };
-    const inner = Math.max(bounds.width - padding * 2, 0);
-    const asideWidth = header.aside === undefined ? undefined : Math.min(band?.aside?.width ?? 0, inner);
-    const aside = asideWidth === undefined ? undefined : {
-      x: bounds.x + bounds.width - padding - asideWidth, y: bounds.y + (band?.aside?.y ?? text.y),
-      width: asideWidth, height: band?.aside?.height ?? text.height,
-    };
-    out.push({
-      row: header, index: 0, x: bounds.x + padding, y: bounds.y + text.y, height: text.height,
-      width: asideWidth === undefined ? inner : Math.max(inner - asideWidth - HEADER_ASIDE_GAP, 0),
-      ...(aside === undefined ? {} : { aside }),
-    });
-    below = { x: bounds.x, y: bounds.y + tall, width: bounds.width, height: bounds.height - tall };
-  }
-  const first = header === undefined ? 0 : 1;
-  const own = heights.slice(first, first + rows.length);
-  const inner = contentBox(spec.outline, below);
-  const width = Math.max(inner.width - padding * 2, 0);
-  const used = own.reduce((sum, h) => sum + h, 0) + gap * Math.max(own.length - 1, 0);
-  const slack = Math.max(inner.height - padding * 2 - used, 0);
-  const share = { top: 0, center: 0.5, bottom: 1 }[spec.verticalAlign ?? DEFAULT_BODY_ALIGN];
-  let y = inner.y + padding + slack * share;
-  for (const [i, row] of rows.entries()) {
-    const index = i + first;
-    const h = own[i]!;
-    out.push(row.kind === 'divider'
-      ? { row, index, x: inner.x + (row.inset ?? 0), y, width: Math.max(inner.width - 2 * (row.inset ?? 0), 0), height: h }
-      : rowBox(row, index, inner.x + padding, width, y, h));
-    y += h + gap;
-  }
-  return out;
-}
-
 /** `spec`'s header band, or `undefined` for a body without one. */
 export function headerOf(spec: BodySpec, measure?: MeasureRowText): HeaderBand | undefined {
   const { header } = splitHeader(spec.rows);
   if (header === undefined) return undefined;
   const { width: _, ...band } = headerBand(header, measure);
   return band;
-}
-
-/** A row other than a divider: the padded width, or a sized slot's width centered in it. */
-function rowBox(row: Row, index: number, x: number, width: number, y: number, height: number): RowBox {
-  const w = row.kind === 'slot' && row.width !== undefined ? Math.min(row.width, width) : width;
-  return { row, index, x: x + (width - w) / 2, y, width: w, height };
 }
 
 /**
@@ -262,7 +202,7 @@ export function layoutRowPorts(
 ): RowPortBox[] {
   const width = (label: string | undefined): number =>
     label === undefined ? 0 : measureRow({ kind: 'label', text: label }, measure).width;
-  const slotHeight = box.height / portSlots(row);
+  const slots = portSlots(row);
   const out: RowPortBox[] = [];
   const side = (ports: readonly RowPort[] | undefined, which: 'left' | 'right'): void => {
     for (const [index, port] of (ports ?? []).entries()) {
@@ -272,9 +212,8 @@ export function layoutRowPorts(
         side: which,
         index,
         x: which === 'left' ? box.x : box.x + box.width - w,
-        y: box.y + index * slotHeight,
         width: w,
-        height: slotHeight,
+        ...rowSlot(box, index, slots),
       });
     }
   };
@@ -289,7 +228,7 @@ export function layoutRowPorts(
  * left or right edge.
  *
  * Anchors are normalized against `bounds`, so they survive the node being
- * resized.
+ * resized. A row port also names its `row`, which holds it level with its label.
  *
  * **A row port on a side takes that side's compass default with it.** Both sit
  * on the same edge, and a row near the vertical middle puts one exactly on top
@@ -313,7 +252,7 @@ export function bodyTrait(spec: BodySpec, bounds: Bounds, measure?: MeasureRowTe
       else hasRight = true;
       const v = (pb.y + pb.height / 2 - bounds.y) / bounds.height;
       rowPorts.push(withType(
-        { id: pb.port.id, at: { u: pb.side === 'left' ? 0 : 1, v } },
+        { id: pb.port.id, at: { u: pb.side === 'left' ? 0 : 1, v }, row: { index: box.index, slot: pb.index, slots: portSlots(box.row) } },
         pb.port.type,
       ));
     }
