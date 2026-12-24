@@ -46,9 +46,11 @@ export function selectedEffects(deps: ActionDeps | undefined, ids?: readonly str
     });
 }
 
-/** Whether the selection holds a path effect, or `ids` name one of `kind`: what editing and expanding work on. */
-function holdsEffect(deps?: ActionDeps, ids?: readonly string[], kind?: unknown): true | ActionDisabledReason {
-  return selectedEffects(deps, ids, kind).length > 0 ? true : ActionDisabledReason.SelectionRequired;
+/** The effects {@link selectedEffects} finds, or why an action writing them cannot: there are none, or one is locked. */
+function writableEffects(deps: ActionDeps | undefined, ids?: readonly string[], kind?: unknown): AnyNode[] | ActionDisabledReason {
+  const effects = selectedEffects(deps, ids, kind);
+  if (effects.length === 0) return ActionDisabledReason.SelectionRequired;
+  return effects.some((n) => deps!.scene!.isLocked(n.id)) ? ActionDisabledReason.Locked : effects;
 }
 
 /** The id of an action making a path effect: its kind's. */
@@ -219,7 +221,7 @@ const EDIT_LABEL = 'Edit Path Effect';
  * selected ones, and of those only the `params.kind` ones when given. Every
  * other param is a setting, laid over each effect's own, and one that would
  * change nothing commits nothing. Its settings form shows what the selection
- * holds. Consecutive edits
+ * holds. Disabled while any of those effects is locked. Consecutive edits
  * of one effect coalesce, so a slider dragged through many values is one
  * undo step where the scene coalesces.
  */
@@ -229,12 +231,17 @@ export const editPathEffectAction = defineAction({
   icon: icon('core:tune'),
   requires: ['operands', 'scene', 'applyOps'],
   settings: pathEffectSettingsForm,
-  enabled: (deps, _at, _carried, p) => holdsEffect(deps, p?.ids, p?.kind),
+  enabled: (deps, _at, _carried, p) => {
+    const effects = writableEffects(deps, p?.ids, p?.kind);
+    return typeof effects === 'string' ? effects : true;
+  },
   invoker: {
     timing: 'immediate',
     run: (deps, p) => {
+      const effects = writableEffects(deps, p?.ids, p?.kind);
+      if (typeof effects === 'string') return;
       const ops: Op[] = [];
-      for (const node of selectedEffects(deps, p?.ids, p?.kind)) {
+      for (const node of effects) {
         const effect = pathEffectOf(node)!;
         const next = withEffectSettings(effect, p);
         if (sameEffect(effect, next)) continue;
@@ -327,5 +334,5 @@ export const expandPathEffectAction: Action & { requires: string[] } = {
       commitOps(deps, ops, EXPAND_LABEL, { select: made });
     },
   } satisfies ImmediateInvoker,
-  enabled: (deps) => holdsEffect(deps),
+  enabled: (deps) => (selectedEffects(deps).length > 0 ? true : ActionDisabledReason.SelectionRequired),
 };
