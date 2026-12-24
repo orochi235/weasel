@@ -6981,6 +6981,9 @@ Calls the lanes made without a ruling:
   but labkit's through `ThemeContext`, with no wrapper element, so `ModeScope` galleries show the selected theme in both
   modes. Any story component that reads `useThemeOptional`, such as `useHud`, now follows the selected theme too
   rather than its built-in fallback.
+- 2026-12-23 (the fixer's call): the theme forge publishes to a story, labkit's included, carries the Font globals'
+  families and keeps the selected theme's name, so `useThemeUiFont` draws the face the page shows. Weight, width, and
+  italic stay in the page's CSS alone, since no theme token holds them.
 
 ## Audit scour fix 1173 (2026-12-23): weasel copies on a canvas that cannot paste
 
@@ -7428,6 +7431,18 @@ Calls the lanes made without a ruling:
   the body's box, not of the padded row.
 - 2026-12-23 (the fixer's call): `applyDiagramEdit` and `applyNodeResizes` with `pin: false` unpin what the edit
   moved, including an item the author had pinned. Leaving an existing pin alone was the alternative.
+
+## Audit scour fix 1392 (2026-12-24): forge's accessibility sweep
+
+- 2026-12-24 (the fixer's call): forge's focus-ring sweep reports a stop it could not compare focused and not, such as
+  one in a trap that lets focus go nowhere else or one that goes when focus leaves it, instead of passing it as
+  ringed. A stop that loses focus for good while compared ends the walk, which the sweep reports too. An entry in
+  `apps/forge/a11y.known.ts` can excuse either. Only a visible difference counts as a ring, never a style change alone.
+- 2026-12-24 (the fixer's call): forge's accessibility sweep follows the story tests' rule for an isolated story: it does
+  not judge one, the test page not being a document of its own, and reports it as a skipped test holding its reason.
+- 2026-12-24 (the fixer's call): the forge workshop's Weight global reaches the text of a labkit story, as Font, Width,
+  and Italic already did. At the global's default of 400 those stories draw at 400, as every other story does, rather
+  than at the light weight labkit gives a real lab. Leaving labkit's weight in place was the alternative.
 
 ## Audit scour fix 1362 (2026-12-23): the schema editor's attributes pane
 

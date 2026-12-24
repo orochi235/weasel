@@ -13,6 +13,15 @@ export const excused = (known: Readonly<Record<string, Known>>, rule: string, st
   return typeof why === 'string' || why.stories.includes(story);
 };
 
+/** What `known`, one file's entry in KNOWN, lists that `seen`, the stories each rule was set aside in, never met: a rule,
+ * or `<rule> (<story>)` for each story named by an entry limited to some. */
+export const stale = (known: Readonly<Record<string, Known>>, seen: ReadonlyMap<string, ReadonlySet<string>>): string[] =>
+  Object.entries(known).flatMap(([rule, why]) => {
+    const met = seen.get(rule);
+    if (typeof why === 'string') return met ? [] : [rule];
+    return why.stories.filter((story) => !met?.has(story)).map((story) => `${rule} (${story})`);
+  });
+
 /**
  * Violations the sweep knows of, by story file under `packages/` and rule, each with why it stands. A known
  * violation is set aside; one that no longer happens fails the sweep, so the list only shrinks.
@@ -73,14 +82,41 @@ export const KNOWN: Readonly<Record<string, Readonly<Record<string, Known>>>> = 
   'ui/src/components/ToggleChips/ToggleChips.stories.tsx': contrast,
 };
 
+/** Stories, by export name, that fault before the sweep can judge them: why, and text the fault's message holds. */
+export interface Unswept {
+  readonly stories: readonly string[];
+  readonly why: string;
+  readonly fault: string;
+}
+
 /**
- * Story files the sweep does not render, by file under `packages/`, each with why. Only for a story that faults before
- * axe can look at it; a violation goes in KNOWN instead.
+ * Stories the sweep does not judge, by file under `packages/`. Only for a story that faults before axe can look at it; a
+ * violation goes in KNOWN instead. The sweep fails once one renders, or faults some other way.
  */
-export const UNSWEPT: Readonly<Record<string, string>> = {
-  'labkit/src/clock/ClockFrames.stories.tsx':
-    'faults in the browser sweep with "usePlayhead: this story declares no timeline" though it declares one; renders under runStory in jsdom (2026-11-20)',
+export const UNSWEPT: Readonly<Record<string, Unswept>> = {
+  'labkit/src/clock/ClockFrames.stories.tsx': {
+    stories: ['Frames'],
+    why: 'faults in the browser sweep though it declares a timeline; renders under runStory in jsdom (2026-11-20)',
+    fault: 'usePlayhead: this story declares no timeline',
+  },
 };
+
+/** What is wrong with `entry` listing `story`, which `render` renders; null while the story still faults as it says. */
+export async function unsweptProblem(
+  entry: Unswept,
+  story: { readonly isolate: string | null } | undefined,
+  render: () => Promise<void>,
+): Promise<string | null> {
+  if (!story) return 'the file has no such story: take it out of UNSWEPT';
+  if (story.isolate !== null) return 'the sweep skips it as isolated: take it out of UNSWEPT';
+  try {
+    await render();
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return message.includes(entry.fault) ? null : `faults another way than UNSWEPT records: ${message}`;
+  }
+  return 'it renders: take it out of UNSWEPT so the sweep judges it';
+}
 
 /** Rules the sweep turns off for every story (`OFF` in `a11y.suite.tsx`) that a story file is still judged on, by file under `packages/`. */
 export const JUDGED: Readonly<Record<string, readonly string[]>> = {

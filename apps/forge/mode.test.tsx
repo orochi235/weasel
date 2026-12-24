@@ -134,6 +134,45 @@ describe('followScheme', () => {
     root.remove();
   });
 
+  it.each([
+    ['another host’s apply', (applyGlobals: ReturnType<typeof followScheme>, other: HTMLElement) => applyGlobals({ mode: 'auto' }, target(other))],
+    ['an OS scheme change', (_: unknown, __: unknown, flip: ReturnType<typeof stubColorScheme>) => flip('dark')],
+  ])('undoes a detached host’s last apply once, at %s, and not again when forge disposes its target', (_, prune) => {
+    const flip = stubColorScheme('light');
+    const undo = vi.fn();
+    const root = document.createElement('div');
+    const other = document.createElement('div');
+    document.body.append(root, other);
+    const applyGlobals = followScheme((_globals, { root: applied }) => (applied === root ? undo : undefined));
+    const t = createGlobalsTarget(root, '#r');
+    applyGlobals({ mode: 'auto' }, t);
+    root.remove();
+    expect(undo).not.toHaveBeenCalled();
+    prune(applyGlobals, other, flip);
+    expect(undo).toHaveBeenCalledTimes(1);
+    t.dispose();
+    expect(undo).toHaveBeenCalledTimes(1);
+    other.remove();
+  });
+
+  it('leaves a host as it is on dispose, and still undoes its last apply once forge disposes its target', () => {
+    const flip = stubColorScheme('light');
+    const undo = vi.fn();
+    const root = document.createElement('div');
+    document.body.append(root);
+    const applyGlobals = followScheme(() => undo);
+    const t = createGlobalsTarget(root, '#r');
+    applyGlobals({ mode: 'auto' }, t);
+    applyGlobals.dispose();
+    expect(undo).not.toHaveBeenCalled();
+    applyGlobals({ mode: 'dark' }, t);
+    expect(flip.listeners.size).toBe(0);
+    t.dispose();
+    t.dispose();
+    expect(undo).toHaveBeenCalledTimes(1);
+    root.remove();
+  });
+
   it('keeps following a root whose disposed target another has replaced', () => {
     const flip = stubColorScheme('light');
     const root = document.createElement('div');

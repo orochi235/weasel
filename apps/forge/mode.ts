@@ -11,16 +11,17 @@ export const resolveMode = (picked: unknown, system: Mode): Mode =>
 interface Followed {
   globals: Globals;
   target: GlobalsTarget;
-  /** What the last `apply` returned, run when forge disposes `target`. */
+  /** What the last `apply` returned, run when the root is forgotten. */
   undo?: (() => void) | undefined;
 }
 
 /**
  * An `applyGlobals` that hands `apply` the resolved mode, and applies each target's last globals again when the OS
  * scheme changes. One target per root: the workshop applies to every open story's host through this one function.
- * A root is forgotten when forge disposes its target, running what `apply` last returned to undo it, or once it has
- * left the document, at the next apply or scheme change. The OS is watched only while a root is followed; `dispose`
- * stops following them all, for a frame config that is about to be replaced.
+ * A root is forgotten, running what `apply` last returned to undo it, when forge disposes its target, or once it has
+ * left the document, at the next apply or scheme change. The OS is watched only while a root is followed.
+ * `dispose` stops following the OS for good, for a frame config that is about to be replaced: each root keeps what it
+ * has until the next config applies, and is still undone when forge disposes its target.
  */
 export function followScheme(
   apply: (globals: Globals, target: GlobalsTarget, mode: Mode) => void | (() => void),
@@ -28,10 +29,14 @@ export function followScheme(
   const last = new Map<HTMLElement, Followed>();
   const watched = new WeakSet<GlobalsTarget>();
   let unwatch: (() => void) | null = null;
-  const dispose = () => {
-    last.clear();
+  let disposed = false;
+  const stopWatching = () => {
     unwatch?.();
     unwatch = null;
+  };
+  const dispose = () => {
+    disposed = true;
+    stopWatching();
   };
   const run = (entry: Followed) => {
     entry.undo = apply(entry.globals, entry.target, resolveMode(entry.globals.mode, systemColorScheme())) ?? undefined;
@@ -40,25 +45,25 @@ export function followScheme(
     const entry = last.get(target.root);
     if (entry?.target !== target) return;
     last.delete(target.root);
+    if (last.size === 0) stopWatching();
     entry.undo?.();
-    if (last.size === 0) dispose();
+  };
+  const forgetDetached = (except?: HTMLElement) => {
+    for (const [root, { target }] of last) if (root !== except && !root.isConnected) forget(target);
   };
   const rerun = () => {
-    for (const [root, entry] of last) {
-      if (root.isConnected) run(entry);
-      else last.delete(root);
-    }
-    if (last.size === 0) dispose();
+    forgetDetached();
+    for (const entry of last.values()) run(entry);
   };
   const applyGlobals = (globals: Globals, target: GlobalsTarget) => {
-    for (const root of last.keys()) if (root !== target.root && !root.isConnected) last.delete(root);
+    forgetDetached(target.root);
     const entry: Followed = { globals, target };
     last.set(target.root, entry);
     if (!watched.has(target)) {
       watched.add(target);
       target.onDispose(() => forget(target));
     }
-    unwatch ??= watchColorScheme(rerun);
+    if (!disposed) unwatch ??= watchColorScheme(rerun);
     run(entry);
   };
   return Object.assign(applyGlobals, { dispose });

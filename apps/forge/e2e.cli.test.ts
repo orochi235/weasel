@@ -20,3 +20,13 @@ describe.each(['smoke.mjs', 'csf.mjs'])('forge e2e %s', (name) => {
     expect(stderr).toMatch(/--expect-persist/);
   });
 });
+
+describe('forge e2e smoke.mjs --expect-persisted', () => {
+  it('refuses to run without the profile that would hold the trial', () => {
+    for (const profile of [[], ['--profile=']]) {
+      const { status, stderr } = run('smoke.mjs', '--expect-persisted', ...profile);
+      expect(status).toBe(2);
+      expect(stderr).toMatch(/needs the --profile/);
+    }
+  });
+});

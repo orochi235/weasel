@@ -1,6 +1,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import type { StoryContext } from '@weasel-js/forge';
 import { useThemeOptional } from '@weasel-js/theme/react';
+import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import setup from './forge.frame';
 
@@ -33,6 +34,21 @@ describe('the trial theme decorator', () => {
     const view = render(<>{decorate(() => <Probe />, ctx)}</>);
     expect(view.container.firstElementChild?.tagName).toBe('P');
     expect(screen.getByText('win9x dark compact')).toBeInTheDocument();
+  });
+});
+
+describe('the theme a story reads from its context', () => {
+  it.each([['ui/Foundations', 'a ui story'], ['labkit/Controls/Thing', 'a labkit story']])('names the Font global’s family under %s, %s', async (title) => {
+    await setup.prepare?.({ title } as never);
+    const globals = { theme: 'win9x', density: 'compact', mode: 'dark', fontFamily: 'inter', fontMono: 'jetbrains' };
+    const ctx = { title, globals } as unknown as StoryContext;
+    function Probe() {
+      const t = useThemeOptional();
+      return <p>{[t?.theme.name, t?.resolved['--wzl-font-ui'], t?.resolved['--wzl-font-mono']].join(' | ')}</p>;
+    }
+    const decorated = setup.decorators!.reduceRight<() => ReactNode>((story, decorate) => () => decorate(story, ctx), () => <Probe />);
+    render(<>{decorated()}</>);
+    expect(screen.getByText(/^win9x \| Inter\b.* \| ['"]?JetBrains Mono/)).toBeInTheDocument();
   });
 });
 
