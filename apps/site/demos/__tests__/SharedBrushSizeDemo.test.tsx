@@ -52,6 +52,25 @@ describe('SharedBrushSizeDemo', () => {
     expect(nodes()).toHaveLength(0);
   });
 
+  it('stamps and erases up to a release well past the last move', () => {
+    const { container } = render(<SharedBrushSizeDemo />);
+    const canvas = container.querySelector('canvas')!;
+    const shortThenLift = () => act(() => {
+      pointer(canvas, 'pointerdown', 40, 100);
+      pointer(canvas, 'pointermove', 60, 100);
+      pointer(canvas, 'pointerup', 200, 100);
+    });
+    shortThenLift();
+    const farthest = Math.max(...nodes().map((n) => {
+      const b = n.pose as { x: number; width: number };
+      return b.x + b.width / 2;
+    }));
+    expect(farthest).toBeGreaterThan(180);
+    fireEvent.click(screen.getByRole('button', { name: /erase/i }));
+    shortThenLift();
+    expect(nodes()).toHaveLength(0);
+  });
+
   it('stamps where crypto.randomUUID is missing, as on a page served over plain http to another machine', () => {
     const real = Object.getOwnPropertyDescriptor(crypto, 'randomUUID');
     Object.defineProperty(crypto, 'randomUUID', { value: undefined, configurable: true });
