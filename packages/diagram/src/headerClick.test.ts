@@ -28,7 +28,7 @@ describe('onHeaderBand', () => {
   it('reads a rotated body\'s band along its own top, as it is drawn', () => {
     const turned = createScene<never, 'main', RectPose>({ systemLayers: [{ id: 'main' }], registry: withDiagramRegistry(), initial: specs as never });
     const pose = turned.get('h' as never)!.pose as RectPose;
-    turned.update('h' as never, { pose: { ...pose, rotation: Math.PI / 2 } } as never);
+    turned.setPose('h' as never, { ...pose, rotation: Math.PI / 2 } as never);
     const frame = targetTransformOf({ ...pose, rotation: Math.PI / 2 });
     const world = (x: number, y: number) => localToWorld(frame, pose.x + x, pose.y + y);
     const mid = pose.width / 2;
