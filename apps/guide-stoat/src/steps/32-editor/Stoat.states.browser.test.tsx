@@ -215,6 +215,20 @@ it('holds a box resized on the overview to the 60 by 40 minimum', async () => {
   expect(pose.height).toBeCloseTo(40, 3);
 });
 
+it('holds a connection to steps of 15 degrees with Shift', async () => {
+  const { canvas, drag, showHandle, entries, saved } = await atHome();
+  await showHandle();
+  const before = entries();
+  // Just under Done, and within 7.5 degrees of level from Start's center: Shift brings the end up onto Done.
+  const under = { x: 515, y: 133 };
+  drag(canvas, ON_HANDLE, under);
+  await new Promise((done) => setTimeout(done, 100));
+  expect(entries()).toEqual(before);
+  drag(canvas, ON_HANDLE, under, { shiftKey: true });
+  await expect.poll(entries).toEqual([...before, 'Connect']);
+  expect((await saved()).find((n) => n.data?.role === 'link')?.dependsOn).toEqual(['start', 'done']);
+});
+
 it("cuts a long name short in the Boxes list, with its page's name still in view", async () => {
   const { view, button, tab, saved, status } = await atHome();
   await saved();
