@@ -1,6 +1,6 @@
 ---
-"@weasel-js/editing": patch
-"@weasel-js/core": patch
+"@weasel-js/editing": minor
+"@weasel-js/core": minor
 ---
 
 Alt-dragging, duplicating, or repeating a duplicate of a node whose pose derives from other nodes, such as a live path effect, lands the copy where it was put, by also copying what it derives from.

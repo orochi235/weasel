@@ -1,7 +1,7 @@
 /** Align and flip act on a selection's independent items, whatever order it was made in: a node selected with a
  *  derived node or group that moves it is part of that one item. */
 import { describe, expect, it } from 'vitest';
-import type { ImmediateInvoker } from '@weasel-js/routing';
+import type { Action, ImmediateInvoker } from '@weasel-js/routing';
 import { ActionDisabledReason } from '@weasel-js/routing';
 import { createScene, unionOfChildren } from '@weasel-js/core/engine';
 import { effectivePose, type DerivedDep, type NodeId, type RectPose } from '@weasel-js/core';
@@ -25,7 +25,7 @@ function effectScene() {
   return { scene, src, effect, free };
 }
 
-const run = (action: typeof flipAction, scene: unknown, ids: NodeId[], params: object = {}) =>
+const run = (action: Action, scene: unknown, ids: NodeId[], params: object = {}) =>
   (action.invoker as ImmediateInvoker).run({ operands: { get: () => ids }, scene } as never, params as never);
 
 describe('align over a derived node and its source', () => {
