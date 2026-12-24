@@ -61,9 +61,9 @@ describe('trianglesToPath', () => {
     for (const angle of [0, 0.7, Math.PI / 2, 2.5]) {
       const [c, s] = [Math.cos(angle), Math.sin(angle)];
       const at = (x: number, y: number): number[] => [x * c - y * s, x * s + y * c];
-      const rings = Array.from({ length: 100 }, (_, i) => [...at(i / 2, -25), ...at(i / 2 + 50, -25), ...at(i / 2 + 50, 25), ...at(i / 2, 25)]);
+      const rings = Array.from({ length: 200 }, (_, i) => [...at(i / 2, -25), ...at(i / 2 + 50, -25), ...at(i / 2 + 50, 25), ...at(i / 2, 25)]);
       const out = ringsToPath(rings);
-      expect(Math.abs(pathSignedArea(out))).toBeCloseTo(99.5 * 50, 1);
+      expect(Math.abs(pathSignedArea(out))).toBeCloseTo(7475, 1);
       expect(out.commands.filter((k) => k === PATH_M)).toHaveLength(1);
     }
   });
