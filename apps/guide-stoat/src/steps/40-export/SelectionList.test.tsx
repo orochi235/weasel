@@ -8,6 +8,12 @@ import { SelectionList, listedOf } from './SelectionList';
 const box = { role: 'box', fill: { paint: { color: '#000' } }, stroke: { paint: { color: '#000' }, width: 1 } } as const;
 const pose = { x: 0, y: 0, width: 10, height: 10 };
 
+function List({ scene, onSelection }: { scene: ReturnType<typeof createBlankScene>; onSelection(ids: readonly NodeId[]): void }) {
+  const selection = useSelection({ scene, mode: 'multiple', order: () => listedOf(scene).map((n) => n.id) });
+  onSelection(selection.get());
+  return <SelectionList scene={scene} selection={selection} pages={[]} />;
+}
+
 /** The list over four boxes, the third locked. */
 function mount() {
   const scene = createBlankScene(['one', 'two', 'locked', 'four'].map((id) => (
@@ -15,12 +21,7 @@ function mount() {
   )));
   scene.setLocked(asNodeId('locked'), true);
   let selected: readonly NodeId[] = [];
-  function List() {
-    const selection = useSelection({ scene, mode: 'multiple', order: () => listedOf(scene).map((n) => n.id) });
-    selected = selection.get();
-    return <SelectionList scene={scene} selection={selection} pages={[]} />;
-  }
-  render(<List />);
+  render(<List scene={scene} onSelection={(ids) => { selected = ids; }} />);
   const shift = (key: string) => fireEvent.keyDown(document.activeElement!, { key, shiftKey: true });
   const click = (name: string) => {
     const row = screen.getByText(name).closest<HTMLElement>('[tabindex]')!;

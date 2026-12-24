@@ -30,13 +30,15 @@ function sceneWith(paint: Paint) {
   return scene;
 }
 
-/** The slider for Start, redrawn as the scene changes, its track 200px wide. */
+/** The slider for Start, redrawn as the scene changes. */
+function Host({ scene }: { scene: StoatScene }) {
+  useSyncExternalStore(scene.subscribe, scene.getVersion);
+  return <BoxColorSlider scene={scene} id={ID.start} />;
+}
+
+/** That slider, its track 200px wide. */
 function mount(scene: StoatScene) {
-  function Host() {
-    useSyncExternalStore(scene.subscribe, scene.getVersion);
-    return <BoxColorSlider scene={scene} id={ID.start} />;
-  }
-  const view = render(<Host />);
+  const view = render(<Host scene={scene} />);
   const thumb = () => view.container.querySelector<HTMLElement>('[role="slider"]')!;
   thumb().parentElement!.getBoundingClientRect = () => new DOMRect(0, 0, 200, 24);
   const at = (clientX: number) => ({ clientX, clientY: 12, pointerId: 1 });
