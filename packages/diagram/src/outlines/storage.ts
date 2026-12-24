@@ -93,8 +93,8 @@ const note: OutlineDef = {
 
 const MAX_TAB = 16;
 const tabOf = (w: number, h: number) => {
-  const t = Math.min(MAX_TAB, h * 0.2, w / 2);
-  return { t, tw: Math.max(Math.min(w * 0.4, w - t * 2), 0) };
+  // The shoulder and as much again past it leave the tab's flat top its 0.4 of the width.
+  return { t: Math.min(MAX_TAB, h * 0.2, w * 0.3), tw: w * 0.4 };
 };
 
 const folder: OutlineDef = {
