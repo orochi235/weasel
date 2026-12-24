@@ -306,6 +306,37 @@ describe('usePrefsStore', () => {
     expect(seen.live).toBe(0);
   });
 
+  it('lets go of storage after an open that threw, once the store that replaced it unmounts', async () => {
+    // A record that cannot be cloned makes migrating it throw.
+    const { storage, seen } = counted();
+    const { listSync } = storage;
+    storage.listSync = (prefix) => {
+      listSync(prefix);
+      return [['p.density', { f: () => 1 }]];
+    };
+    const migrations = [() => {}];
+    expect(() => renderHook(() => usePrefsStore(SCHEMA, { storage, prefix: 'p.', migrations }))).toThrow();
+    storage.listSync = listSync;
+    const OTHER = { ...SCHEMA, name: 'Other' } satisfies PrefGroup;
+    const { unmount } = renderHook(() => usePrefsStore(OTHER, { storage, prefix: 'p.', migrations }));
+    await settle();
+    expect(seen.live).toBe(1);
+    unmount();
+    await settle();
+    expect(seen.live).toBe(0);
+  });
+
+  it('closes the cache it opened where building the store over it throws', async () => {
+    const { storage, seen } = counted();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => { throw new Error('strict console'); });
+    const WARNS = { name: 'Test', children: { tags: { kind: 'list', name: 'Tags', description: '', default: [] } } } as unknown as PrefGroup;
+    expect(() => renderHook(() => usePrefsStore(WARNS, { storage, prefix: 'p.' }))).toThrow('strict console');
+    warn.mockRestore();
+    expect(seen.opens).toBeGreaterThan(0);
+    await settle();
+    expect(seen.live).toBe(0);
+  });
+
   it('reads another store\'s write at once, even inside that store\'s own subscriber', async () => {
     const MODE = { kind: 'enum', name: 'Mode', description: '', default: 'a', options: [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }] } as const;
     const ONE = { name: 'One', children: { mode: MODE } } as const satisfies PrefGroup;

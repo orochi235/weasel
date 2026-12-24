@@ -64,7 +64,9 @@ function closeUnheldSoon(storage: StorageAdapter, prefix: string, schema: PrefGr
     if (!at || !byPrefix) return;
     if (at.bySchema.get(schema) === entry) at.bySchema.delete(schema);
     if (at.bySchema.size > 0) return;
-    void at.open?.cache.flush();
+    // The flush retires the cache once every write has landed.
+    if (at.open) void at.open.cache.flush();
+    else byPrefix.delete(prefix);
   });
 }
 
@@ -83,17 +85,20 @@ function acquire<S extends PrefGroup>(schema: S, options: UsePrefsStoreOptions):
   const entry = heldOf(at, schema);
   // A store a holder closed through its public `close` persists nothing more; the next to ask gets a fresh one.
   if (!entry.store || entry.store.closed) {
-    at.open ??= openPrefsCacheSync(options, () => retireUnheld(storage, prefix, at));
-    entry.store = createPrefsStore(
-      schema,
-      lent(at.open.cache),
-      options.validators,
-      undefined,
-      options.migrations?.length ?? 0,
-      options.blends,
-    ) as unknown as PrefsStore<PrefGroup>;
-    // Opened by a render that may never mount.
-    if (entry.holders === 0) closeUnheldSoon(storage, prefix, schema, entry);
+    try {
+      at.open ??= openPrefsCacheSync(options, () => retireUnheld(storage, prefix, at));
+      entry.store = createPrefsStore(
+        schema,
+        lent(at.open.cache),
+        options.validators,
+        undefined,
+        options.migrations?.length ?? 0,
+        options.blends,
+      ) as unknown as PrefsStore<PrefGroup>;
+    } finally {
+      // Opened by a render that may never mount, as one that throws here never does.
+      if (entry.holders === 0) closeUnheldSoon(storage, prefix, schema, entry);
+    }
   }
   return entry.store as unknown as PrefsStore<S>;
 }
