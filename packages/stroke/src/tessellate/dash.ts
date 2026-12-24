@@ -1,5 +1,5 @@
 import type { Path } from '@weasel-js/geom';
-import { anchorParamsBetween, extractPolylines, type Polyline } from '@weasel-js/geom/tessellate';
+import { anchorParamsBetween, extractPolylines, type Polyline, polylineAnchors } from '@weasel-js/geom/tessellate';
 import { dashPattern, dashPhase } from '@weasel-js/paint';
 import { lerp } from '@weasel-js/geom';
 import type { RibbonPolyline } from './expandPolyline';
@@ -133,9 +133,7 @@ export function splitForDash(pl: MeasuredPolyline, pattern: readonly number[], p
   if (dash === 'non-finite') return [];
   const out: MeasuredPolyline[] = [];
   const ptCount = pl.points.length / 2;
-  const plA = pl.anchorA ?? new Uint32Array(ptCount);
-  const plB = pl.anchorB ?? new Uint32Array(ptCount);
-  const plT = pl.anchorT ?? new Float32Array(ptCount);
+  const { anchorA: plA, anchorB: plB, anchorT: plT } = polylineAnchors(pl);
   const W = pl.widths;
   const O = pl.offsets;
   const L = pl.lengths;

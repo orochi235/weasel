@@ -8,7 +8,7 @@
  */
 
 import { anchorParamsBetween } from './anchorParams';
-import type { Polyline } from './polyline';
+import { type Polyline, polylineAnchors } from './polyline';
 import { lerp } from '../scalar';
 
 interface Sample {
@@ -126,9 +126,7 @@ function cutBetween(pl: Polyline, cum: Float64Array, from: number, to: number, s
   const cutsEnd = to !== Infinity;
   if ((cutsEnd ? to : cum[n - 1]) - from <= slack) return null;
 
-  const A = pl.anchorA ?? new Uint32Array(n);
-  const B = pl.anchorB ?? new Uint32Array(n);
-  const T = pl.anchorT ?? new Float32Array(n);
+  const { anchorA: A, anchorB: B, anchorT: T } = polylineAnchors(pl);
   const W = pl.widths;
   const O = pl.offsets;
 

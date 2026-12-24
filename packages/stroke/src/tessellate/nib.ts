@@ -1,5 +1,5 @@
 import { closingAnchor } from '@weasel-js/geom';
-import type { Polyline } from '@weasel-js/geom/tessellate';
+import { type Polyline, polylineAnchors } from '@weasel-js/geom/tessellate';
 import type { StrokeNib } from '@weasel-js/paint';
 import type { WidthScale } from './vertexWidths';
 
@@ -47,7 +47,8 @@ export function applyNib(pl: Polyline, nib: StrokeNib, base: number): void {
   for (let i = 0; i < segCount; i++) {
     if (Number.isNaN(factors[i])) factors[i] = i > 0 ? factors[i - 1] : (factors.find((f) => !Number.isNaN(f)) ?? 1);
   }
-  const A = pl.anchorA, B = pl.anchorB, T = pl.anchorT, W = pl.widths, O = pl.offsets;
+  const { anchorA: A, anchorB: B, anchorT: T } = polylineAnchors(pl);
+  const W = pl.widths, O = pl.offsets;
   // The closing edge ends at the anchor it reaches, on the closing sample where widths left one.
   const close = closingAnchor(pl);
   const closer = endsOnClose(pl) ? n - 1 : 0;
@@ -55,7 +56,7 @@ export function applyNib(pl: Polyline, nib: StrokeNib, base: number): void {
   const push = (i: number, factor: number, anchor?: number) => {
     pts.push(P[i * 2], P[i * 2 + 1]);
     if (anchor === undefined) {
-      aA.push(A ? A[i] : 0); aB.push(B ? B[i] : 0); aT.push(T ? T[i] : 0);
+      aA.push(A[i]); aB.push(B[i]); aT.push(T[i]);
     } else {
       aA.push(anchor); aB.push(anchor); aT.push(0);
     }

@@ -1,7 +1,9 @@
 import {
   closingAnchor, curveBefore, lerp, pathLengthTable, type CurvePosition, type CurveSpan, type LengthRun, type Path,
 } from '@weasel-js/geom';
-import { anchorParamsBetween, cutPolyline, type Polyline, polylineAtCurve, type PolylinePlace } from '@weasel-js/geom/tessellate';
+import {
+  anchorParamsBetween, cutPolyline, type Polyline, polylineAnchors, polylineAtCurve, type PolylinePlace,
+} from '@weasel-js/geom/tessellate';
 import type { StrokeTrim } from '@weasel-js/paint';
 import { polylinesLength } from '../tessellate/dash';
 import { endsOnClose } from '../tessellate/nib';
@@ -124,8 +126,9 @@ export function shortStretch(
   if (!drawn) return null;
   const from = chordAt(line, a.length), to = chordAt(line, b.length);
   const ends = <T>(read: (at: ChordPlace) => T): [T, T] => [read(from), read(to)];
-  const { anchorA: A, anchorB: B, anchorT: T, widths: W, offsets: O } = line;
-  const params = ends(({ i, f }) => (A && B && T ? anchorParamsBetween(A[i], B[i], T[i], A[i + 1], B[i + 1], T[i + 1], f) : [0, 0, 0]));
+  const { widths: W, offsets: O } = line;
+  const { anchorA: A, anchorB: B, anchorT: T } = polylineAnchors(line);
+  const params = ends(({ i, f }) => anchorParamsBetween(A[i], B[i], T[i], A[i + 1], B[i + 1], T[i + 1], f));
   const along = (xs: Float32Array) => Float32Array.from(ends(({ i, f }) => lerp(xs[i], xs[i + 1], f)));
   return {
     points: [a.x, a.y, b.x, b.y],
@@ -159,8 +162,9 @@ function chordAt(pl: Polyline, length: number): ChordPlace {
  *  there (`endsOnClose`), which carries that anchor's own width. */
 export function opened(pl: Polyline): Polyline {
   const n = pl.points.length / 2;
-  const { anchorA: A, anchorB: B, anchorT: T, widths: W, offsets: O } = pl;
-  const end = closingAnchor(pl) ?? A?.[0] ?? 0;
+  const { widths: W, offsets: O } = pl;
+  const { anchorA: A, anchorB: B, anchorT: T } = polylineAnchors(pl);
+  const end = closingAnchor(pl) ?? A[0] ?? 0;
   const ends = endsOnClose(pl);
   const grow = <F extends Uint32Array | Float32Array>(a: F, v: number): F => {
     if (ends) return a.slice() as F;
@@ -173,9 +177,9 @@ export function opened(pl: Polyline): Polyline {
     points: ends ? pl.points.slice() : [...pl.points, pl.points[0], pl.points[1]],
     ...(pl.origin ? { origin: pl.origin } : {}),
     closed: false,
-    anchorA: grow(A ?? new Uint32Array(n), end),
-    anchorB: grow(B ?? new Uint32Array(n), end),
-    anchorT: grow(T ?? new Float32Array(n), 0),
+    anchorA: grow(A, end),
+    anchorB: grow(B, end),
+    anchorT: grow(T, 0),
     ...(W ? { widths: grow(W, W[0]) } : {}),
     ...(O ? { offsets: grow(O, O[0]) } : {}),
   };

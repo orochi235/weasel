@@ -1,5 +1,7 @@
 import { pathLengthTable, lerp, type CurvePosition, type Path } from '@weasel-js/geom';
-import { anchorParamsBetween, type Mesh, polylineAtCurve, type Polyline, type PolylinePlace, trimPolyline } from '@weasel-js/geom/tessellate';
+import {
+  anchorParamsBetween, type Mesh, polylineAnchors, polylineAtCurve, type Polyline, type PolylinePlace, trimPolyline,
+} from '@weasel-js/geom/tessellate';
 import type { StrokeTrim } from '@weasel-js/paint';
 import type { MeasuredPolyline } from '../tessellate/dash';
 import { expandPolyline, type RibbonOut, type RibbonStyle } from '../tessellate/expandPolyline';
@@ -236,8 +238,8 @@ function stationAt(piece: MeasuredPolyline, s: number, leaving: boolean, width: 
   const f = Math.min(Math.max((s - L[i]) / span, 0), 1);
   const along = (a: ArrayLike<number>) => lerp(a[i], a[i + 1], f);
   const W = piece.widths, O = piece.offsets;
-  const A = piece.anchorA, B = piece.anchorB, T = piece.anchorT;
-  const [a, b, t] = A && B && T ? anchorParamsBetween(A[i], B[i], T[i], A[i + 1], B[i + 1], T[i + 1], f) : [0, 0, 0];
+  const { anchorA: A, anchorB: B, anchorT: T } = polylineAnchors(piece);
+  const [a, b, t] = anchorParamsBetween(A[i], B[i], T[i], A[i + 1], B[i + 1], T[i + 1], f);
   return {
     a, b, t,
     x: lerp(p[i * 2], p[i * 2 + 2], f),
@@ -261,10 +263,11 @@ function endStation(piece: MeasuredPolyline, atEnd: boolean, width: number): Sta
   const x = p[at * 2], y = p[at * 2 + 1];
   const dx = (x - p[j * 2]) * -inward, dy = (y - p[j * 2 + 1]) * -inward;
   const len = Math.hypot(dx, dy);
-  const { widths: W, offsets: O, anchorA: A, anchorB: B, anchorT: T } = piece;
+  const { widths: W, offsets: O } = piece;
+  const { anchorA: A, anchorB: B, anchorT: T } = polylineAnchors(piece);
   return {
     x, y, ux: dx / len, uy: dy / len, w: W ? W[at] : width, o: O ? O[at] : 0,
-    a: A ? A[at] : 0, b: B ? B[at] : 0, t: T ? T[at] : 0,
+    a: A[at], b: B[at], t: T[at],
   };
 }
 
@@ -274,7 +277,7 @@ function sliced(piece: MeasuredPolyline, s0: number, s1: number): MeasuredPolyli
   const L = piece.lengths!;
   const p = piece.points;
   const W = piece.widths, O = piece.offsets, V = piece.bevels;
-  const A = piece.anchorA, B = piece.anchorB, T = piece.anchorT;
+  const { anchorA: A, anchorB: B, anchorT: T } = polylineAnchors(piece);
   const points: number[] = [], lengths: number[] = [], widths: number[] = [], offsets: number[] = [];
   const as: number[] = [], bs: number[] = [], ts: number[] = [], bevels: number[] = [];
   const push = (x: number, y: number, s: number, w: number, o: number, a: number, b: number, t: number, v: number) => {
@@ -286,7 +289,7 @@ function sliced(piece: MeasuredPolyline, s0: number, s1: number): MeasuredPolyli
   push(first.x, first.y, s0, first.w, first.o, first.a, first.b, first.t, 0);
   for (let i = 1; i < n - 1; i++) {
     if ((ownStart || L[i] > s0 + EPS) && (ownEnd || L[i] < s1 - EPS)) {
-      push(p[i * 2], p[i * 2 + 1], L[i], W ? W[i] : 0, O ? O[i] : 0, A ? A[i] : 0, B ? B[i] : 0, T ? T[i] : 0, V ? V[i] : 0);
+      push(p[i * 2], p[i * 2 + 1], L[i], W ? W[i] : 0, O ? O[i] : 0, A[i], B[i], T[i], V ? V[i] : 0);
     }
   }
   const last = ownEnd ? endStation(piece, true, 0)! : stationAt(piece, s1, false, 0)!;

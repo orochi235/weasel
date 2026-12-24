@@ -54,6 +54,25 @@ export interface Polyline {
   offsets?: Float32Array;
 }
 
+/** A polyline's three anchor arrays. */
+export interface PolylineAnchors {
+  anchorA: Uint32Array;
+  anchorB: Uint32Array;
+  anchorT: Float32Array;
+}
+
+/** `pl`'s anchor arrays, each that is absent read as {@link Polyline} says: every point its own anchor, so A and B
+ *  are its index and t is 0. The arrays present are `pl`'s own, not copies. */
+export function polylineAnchors(pl: Polyline): PolylineAnchors {
+  const n = pl.points.length / 2;
+  const own = (): Uint32Array => Uint32Array.from({ length: n }, (_, i) => i);
+  return {
+    anchorA: pl.anchorA ?? own(),
+    anchorB: pl.anchorB ?? own(),
+    anchorT: pl.anchorT ?? new Float32Array(n),
+  };
+}
+
 /** Options for `extractPolylines`. */
 export interface ExtractOptions {
   flattenTolerance?: number;

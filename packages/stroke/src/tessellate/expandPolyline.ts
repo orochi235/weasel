@@ -1,4 +1,4 @@
-import type { Polyline } from '@weasel-js/geom/tessellate';
+import { type Polyline, polylineAnchors } from '@weasel-js/geom/tessellate';
 import type { Stroke } from '@weasel-js/paint';
 import { emitCap, emitJoin, type JoinRim, makeSeg, type Seg, stepAt, taperForcesBevel } from './ribbon';
 import { meetInnerEdges } from './innerJoins';
@@ -62,10 +62,8 @@ export function expandPolyline(
   if (segCount < 1 && !(pl.closed && ptCount === 1)) return;
 
   // Anchor params per polyline point (set by extractPolylines; splitForDash
-  // re-derives them on dash boundaries). Default to A=B=0,t=0 if missing.
-  const plA = pl.anchorA ?? new Uint32Array(ptCount);
-  const plB = pl.anchorB ?? new Uint32Array(ptCount);
-  const plT = pl.anchorT ?? new Float32Array(ptCount);
+  // re-derives them on dash boundaries); absent, every point is its own anchor.
+  const { anchorA: plA, anchorB: plB, anchorT: plT } = polylineAnchors(pl);
   const { segs, segSrcIdx, closerSrcIdx } = segsOf(pl, half);
   if (segs.length === 0) {
     if (style.cap !== 'butt') {
