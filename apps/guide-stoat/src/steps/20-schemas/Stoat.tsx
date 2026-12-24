@@ -16,15 +16,15 @@ import { MenuBar } from '@weasel-js/ui/components/MenuBar';
 import { ResizeHandle } from '@weasel-js/ui/components/ResizeHandle';
 import { Sidebar } from '@weasel-js/ui/components/Sidebar';
 import { SidebarPanel } from '@weasel-js/ui/components/SidebarPanel';
-import { Slider } from '@weasel-js/ui/components/Slider';
 import { ToolPalette } from '@weasel-js/ui/components/ToolPalette';
 import { Rulers } from '@weasel-js/ui-canvas/components/Rulers';
 import { kitIcons } from '@weasel-js/ui-canvas/kit-icons';
 import { ActionButton } from './ActionButton';
 import { ARRANGE } from './arrange';
+import { BoxColorSlider } from './BoxColorSlider';
 import { useCommands } from './commands';
 import { GROUP_BORDER, type StoatData } from './drawBox';
-import { BOX_COLORS, ROW_SLOTS, addBox, addedBoxesOf, colorIndexOf, setBoxColor } from './edits';
+import { ROW_SLOTS, addBox, addedBoxesOf } from './edits';
 import { DispatchLog } from './DispatchLog';
 import { GridField } from './GridField';
 import { HistoryPanel } from './HistoryPanel';
@@ -178,7 +178,6 @@ function StoatEditor() {
   useCommands({ scene, canvas, group: ID.group, report: setFileStatus });
   // The sidebar's width, which the seam beside it sets: a preference, so a reload keeps it.
   const side = useSideWidth(prefs);
-  const color = colorIndexOf(scene, ID.start);
   return (
     <div className="stoat">
       {/* File, Edit, Arrange, and View: every command Stoat has, each row an action's label and its state. */}
@@ -216,14 +215,7 @@ function StoatEditor() {
         </Bar.Group>
         <ColorField aria-label="Paint color" value={paintColor} onChange={setPaintColor} />
         <Field orientation="row" label="Start's color">
-          {/* Each move of a drag folds into one entry; the drag's end seals it, so the next drag starts its own. */}
-          <Slider
-            className="stoat-color"
-            min={0} max={BOX_COLORS.length - 1} step={1}
-            thumbs={[{ value: Math.max(color, 0), valueText: BOX_COLORS[Math.max(color, 0)] }]}
-            onInput={([thumb]) => setBoxColor(scene, ID.start, BOX_COLORS[thumb.value])}
-            onChange={() => scene.history.seal()}
-          />
+          <BoxColorSlider scene={scene} id={ID.start} />
         </Field>
         <GridField spacing={spacing} onSpacing={setSpacing} />
         {/* What the last Open did: last on the toolbar, so its changing words move nothing. */}
