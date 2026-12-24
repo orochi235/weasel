@@ -17,6 +17,7 @@ const LACKING: [lacks: string, leaf: PrefLeaf][] = [
   ['variants', leaf('union', { tag: 'type' })],
   ['group', leaf('actions')],
   ['of', leaf('alias')],
+  ['units', leaf('quantity')],
 ];
 
 describe('a built-in leaf missing a field its kind needs', () => {
