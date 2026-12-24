@@ -23,7 +23,7 @@ import { isWoff, sfntFromWoff } from './woff';
 import { gposPairKerning, legacyPairKerning, type PairKerning } from './gposKerning';
 import { faceMetricsFromTables, type FaceMetricTables } from '../faceMetrics';
 import { hasReadableAvar } from './variation/coordinates';
-import { type FontInstance, openInstance } from './variation/fontInstance';
+import { type FontInstance, isDefaultInstance, openInstance } from './variation/fontInstance';
 import { drawOutline, outlineOf, type PathSink } from './variation/glyphOutline';
 import { withMetricDeltas } from './variation/metricDeltas';
 
@@ -90,10 +90,10 @@ interface Variation {
 type OpenTypeGlyph = ReturnType<OpenTypeFont['glyphs']['get']>;
 
 /**
- * Wrap a parsed opentype.js font, drawn at `instance`'s coordinates when it names one of a variable font's named
- * instances. An instance's outlines, advances, GPOS kerning and font-wide metrics follow its coordinates, and its
- * embedding is the font cut to them. One whose outlines are `CFF2` offers no embedding: the program a document would
- * embed draws the default instance.
+ * Wrap a parsed opentype.js font, drawn at `instance`'s coordinates when it is one of a variable font's named
+ * instances; the one at the font's defaults, whatever name asked for it, is `null`, the font as stored. An instance's
+ * outlines, advances, GPOS kerning, and font-wide metrics follow its coordinates, and its embedding is the font cut to
+ * them. One whose outlines are `CFF2` offers no embedding: the program a document would embed draws the default instance.
  *
  * `charToGlyphIndex` reports 0 — `.notdef` — for a codepoint the font does
  * not cover. That is a real glyph (the tofu box) and it renders, so report
@@ -261,7 +261,8 @@ export function createOpenTypeParser(postScriptName?: string, parsed?: OpenTypeF
     const cmap = tableOf(single, 'cmap');
     if (cmap) checkCmap(cmap);
     const font = parse(single);
-    const instance = coordinates && openInstance(single, coordinates, postScriptName!);
+    const named = coordinates && openInstance(single, coordinates, postScriptName!);
+    const instance = named && isDefaultInstance(named) ? null : named;
     const kern = gposPairKerning(single, instance?.valueDelta, instance?.normalized) ?? legacyPairKerning(font);
     return createOutlineFace(font, kern, single, instance, Path as PathClass);
   };

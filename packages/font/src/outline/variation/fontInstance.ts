@@ -23,6 +23,10 @@ export interface FontInstance {
   readonly metrics: readonly MetricDelta[];
 }
 
+/** Whether `instance` stands at every axis's default, where the font's tables already hold its values as stored. */
+export const isDefaultInstance = ({ normalized }: FontInstance): boolean =>
+  normalized.length > 0 && normalized.every((coord) => coord === 0);
+
 /** `sfnt`, a single variable font, at `coordinates`, the place its instance `postScriptName` stands. */
 export function openInstance(sfnt: ArrayBuffer, coordinates: Coordinates, postScriptName: string): FontInstance {
   const normalized = normalizedCoordinates(sfnt, coordinates) ?? [];

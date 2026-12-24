@@ -188,6 +188,28 @@ describe('an instance of a font with CFF2 outlines', () => {
   });
 });
 
+describe.each([['glyf', 'variable.ttf', 'WeaselFixture'], ['CFF2', 'variable-cff2.otf', 'WeaselFixtureCFF']])(
+  'the default instance of a %s font, asked for by its macOS name', (_kind, file, family) => {
+    const [stored, alias] = [`${family}-Regular`, `${family}-Regular_Regular`];
+    const open = (name: string, bytes = fixture(file)) => createOpenTypeParser(name)(bytes);
+
+    it('embeds the font as stored, under its own name', async () => {
+      const [a, b] = [(await open(alias)).embedding!(), (await open(stored)).embedding!()];
+      expect(a.postScriptName).toBe(stored);
+      expect(new Uint8Array(a.sfnt)).toEqual(new Uint8Array(b.sfnt));
+    });
+
+    it('kerns as the stored font does, past a GDEF region that applies at every coordinate', async () => {
+      const bytes = damaged('GDEF', (t) => {
+        const regions = t.getUint32(14) + t.getUint32(t.getUint32(14) + 2);
+        const stops = t.getUint16(regions) * t.getUint16(regions + 2) * 3;
+        for (let i = 0; i < stops; i++) t.setInt16(regions + 4 + i * 2, 0);
+      }, file);
+      expect(kerningOf(await open(alias, bytes))).toEqual(kerningOf(await open(stored, bytes)));
+      expect(kerningOf(await open(alias, bytes)).AV).toBe(-53);
+    });
+  });
+
 /** The variable font with the bytes of table `tag` edited by `edit`. */
 function damaged(tag: string, edit: (table: DataView) => void, file = 'variable.ttf'): ArrayBuffer {
   const bytes = fixture(file);
