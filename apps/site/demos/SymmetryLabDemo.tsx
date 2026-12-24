@@ -137,7 +137,9 @@ function SymmetryTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
   const { config, showConfig } = ctx;
   const { drawInto } = config;
 
-  useLayoutEffect(() => sym.setActive(drawInto ? group : null), [sym, group, drawInto]);
+  // The group stays active, so its guide and handles show while new shapes go to the top of the tree.
+  useLayoutEffect(() => sym.setActive(group), [sym, group]);
+  useLayoutEffect(() => sym.setDrawsInto(drawInto), [sym, drawInto]);
 
   // The panel and the canvas both edit the group, and each shows the other's changes. A panel write lands on
   // the group inside its own undo step; picking a wallpaper group, or switching to Wallpaper, writes that

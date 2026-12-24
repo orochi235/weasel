@@ -160,8 +160,8 @@ center are kept.
 
 ## The controller
 
-`createSymmetry(scene, opts?)` answers a `SymmetryController`. It holds which group is **active**, the one new
-shapes are drawn into. Every center it reads or takes is a world point, wherever the group's parent puts it.
+`createSymmetry(scene, opts?)` answers a `SymmetryController`. It holds which group is **active**, the one whose
+guide shows, and whether new shapes are drawn into it. Every center it reads or takes is a world point, wherever the group's parent puts it.
 `opts.guide` is the guide's style (below).
 
 | Member | Does |
@@ -169,6 +169,8 @@ shapes are drawn into. Every center it reads or takes is a world point, wherever
 | `scene` | The scene it was made over. |
 | `active()` | The active group, or `null`; `null` once that group is gone, after an undone create say. |
 | `setActive(id)` | Sets it and notifies. |
+| `drawsInto()` | Whether new shapes go into the active group. `true` until set. |
+| `setDrawsInto(on)` | Sets it. Off, a shape lands where it would with no symmetry, and the active group keeps its guide and handles. |
 | `subscribe(listener)` | Hears a change of the active group or of anything about it, undo and redo included. While anyone listens it listens to the scene and its scroll. |
 | `create({ center, symmetry?, layer?, parent? })` | Adds an empty group, one undo step, and makes it active. `layer` defaults to the scene's first layer. `center` is stored under `parent`; under a singular frame it is stored as given. Answers the id. |
 | `read(id)` | `symmetryOf(scene, id)`. |
@@ -194,7 +196,7 @@ and requests a redraw.
 
 | Dep | Answers |
 |---|---|
-| `insertInto` | The active group, else whatever answered below it. Every shape a tool draws, and every dropped image or text, lands in the active group; this wins over an entered group. |
+| `insertInto` | The active group while `drawsInto()` holds, else whatever answered below it. Every shape a tool draws, and every dropped image or text, lands in the active group then; this wins over an entered group. |
 | `pathSymmetry` | For a path inside a symmetry group, `editSymmetries` of the nearest group holding it; for any other path, whatever answered below, or `[]`. |
 
 | Binding id | Gesture | Action |

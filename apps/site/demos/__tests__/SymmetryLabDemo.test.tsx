@@ -98,6 +98,15 @@ describe('SymmetryLabDemo', () => {
     expect(nodes().slice(before).map((n) => n.parent ?? null)).toEqual([null]);
   });
 
+  it("drags the group's center with Draw into the group off", async () => {
+    const canvas = await mount();
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Draw into the group' }));
+    const start = { ...node(GROUP_ID).pose };
+    drag(canvas, [320, 240], [360, 270]);
+    expect(node(GROUP_ID).pose.x - start.x).toBeCloseTo(40, 3);
+    expect(node(GROUP_ID).pose.y - start.y).toBeCloseTo(30, 3);
+  });
+
   it('turns the glide onto rows and back from its checkbox', async () => {
     await mount();
     expect(screen.queryByRole('checkbox', { name: 'Glide rows' })).toBeNull();
