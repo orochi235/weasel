@@ -7225,3 +7225,6 @@ Calls the lanes made without a ruling:
   ratio, and step when its base differs by an axis, as the font scale's does by density. A definition holds one rule
   for every density, so the switch would regenerate the others from bases set for the old rule
   (`forge.shell.cssVars~b1` D32).
+- 2026-12-23 (the ruling's direction, built by the fixer): saving an edited scale removes a pin on any step the scale
+  generated, for the density or other axis values the trial shows, so the theme gives what the trial showed. Writing
+  the generated value as another pin was the alternative, and would detach the step from its scale for good (D21).

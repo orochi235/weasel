@@ -6,7 +6,7 @@ import type { TokenScale } from '@weasel-js/labkit';
 import type { StoryGlobals } from '../../protocol/messages';
 import { type CssOverrides, isUnset } from './overrides';
 import { applyScaleEdits, type ScaleEdit } from './saveScales';
-import { applyTokenEdits, canSave } from './saveTokens';
+import { applyTokenEdits, canSave, unpinTokens } from './saveTokens';
 import { useTrialSelection } from './useTrialSelection';
 import type { VarsHistory, VarsState } from './varsHistory';
 
@@ -112,7 +112,10 @@ export function useThemeSave({ globals, themeApi, scales, overrides, history }: 
         return;
       }
       const scaled = applyScaleEdits(stored.definition, Object.fromEntries(scales.map((s) => [s.name, s.edit])), selection);
-      const next = scaled.ok ? applyTokenEdits(scaled.definition, tokens, selection) : scaled;
+      // A step pinned before the scale was edited would go back to its pin once the save clears its override.
+      const generated = scales.flatMap((scale) => scale.tokens.map((name) => name.slice(TOKEN_PREFIX.length)));
+      const freed = scaled.ok ? unpinTokens(scaled.definition, generated, selection) : scaled;
+      const next = freed.ok ? applyTokenEdits(freed.definition, tokens, selection) : freed;
       if (!next.ok) {
         setNotice({ outcome: 'error', text: next.message });
         return;

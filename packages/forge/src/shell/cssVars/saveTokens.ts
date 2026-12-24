@@ -86,6 +86,62 @@ function pinOver(entry: unknown, axes: readonly string[], selection: AxisChoice,
   };
 }
 
+/**
+ * `entry`, a pin, with what overrides the token taken out wherever the axes the token varies on read as `selection`
+ * does, and kept everywhere else. Undefined when nothing of it is left.
+ */
+function unpinned(entry: unknown, axes: readonly string[], selection: AxisChoice, defs: AxisDefs, where: string): unknown {
+  if (entry === undefined) return undefined;
+  let branches: Holder;
+  let axis: string;
+  if (isByAxis(entry)) {
+    axis = entry.by;
+    branches = entry as unknown as Holder;
+  } else {
+    const next = axes[0];
+    if (next === undefined) return undefined;
+    axis = next;
+    branches = Object.fromEntries(Object.keys(getOwn(defs, axis)?.values ?? {}).map((value) => [value, entry]));
+  }
+  const at = picked(selection, axis, where);
+  const rest = axes.filter((other) => other !== axis);
+  const left = unpinned(ownAt(branches, at), rest, selection, defs, `${where}.${at}`);
+  const kept = Object.entries(branches).flatMap(([key, value]) => {
+    if (key === 'by') return [];
+    if (key !== at) return [[key, value] as const];
+    return left === undefined ? [] : [[key, left] as const];
+  });
+  return kept.length === 0 ? undefined : { by: axis, ...Object.fromEntries(kept) };
+}
+
+/**
+ * `definition` without the pins that override `tokens` at `selection`, so the theme derives each of them there again.
+ * A pin's values for other axis values stay.
+ */
+export function unpinTokens(definition: ThemeDefinition, tokens: readonly string[], selection: AxisChoice): ScaleEditResult {
+  const root = structuredClone(definition);
+  return attempt(root, () => {
+    const pins = root.pins as Holder | undefined;
+    for (const token of tokens) {
+      if (!pins || !Object.hasOwn(pins, token)) continue;
+      const left = unpinned(ownAt(pins, token), dependentAxes(root, token), selection, root.axes ?? {}, `pins.${token}`);
+      if (left === undefined) delete pins[token];
+      else setOwn(pins, token, left);
+    }
+  });
+}
+
+/** `root` once `write` has changed it, or why it could not. */
+function attempt(root: ThemeDefinition, write: () => void): ScaleEditResult {
+  try {
+    write();
+  } catch (e) {
+    if (e instanceof EditError) return { ok: false, message: `Cannot save: ${e.message}.` };
+    throw e;
+  }
+  return { ok: true, definition: root };
+}
+
 /** Writes one edit into `root`, which it mutates. */
 function writeEdit(root: ThemeDefinition, token: string, value: string, selection: AxisChoice): void {
   if (!Object.hasOwn(axisDependencies(root), token)) throw new EditError(`the theme defines no token "${token}"`);
@@ -111,13 +167,9 @@ export function applyTokenEdits(
   selection: AxisChoice,
 ): ScaleEditResult {
   const root = structuredClone(definition);
-  try {
+  return attempt(root, () => {
     for (const [token, value] of Object.entries(edits)) writeEdit(root, token, value, selection);
-  } catch (e) {
-    if (e instanceof EditError) return { ok: false, message: `Cannot save: ${e.message}.` };
-    throw e;
-  }
-  return { ok: true, definition: root };
+  });
 }
 
 /** Whether a save has a place for `token` under `selection`. */
