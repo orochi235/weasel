@@ -3,7 +3,7 @@ import { renderHook } from '@testing-library/react';
 import { createScene } from './scene';
 import { createEditingSession } from './editingSession';
 import { useEditingSession } from './useEditingSession';
-import { GATED_HISTORY_METHODS, GATED_SCENE_METHODS, HISTORY_WRITES, SCENE_WRITES } from './readOnlyGate';
+import { GATED_HISTORY_METHODS, GATED_JOURNAL_METHODS, GATED_SCENE_METHODS, HISTORY_WRITES, JOURNAL_WRITES, SCENE_WRITES } from './readOnlyGate';
 import { effectivePose } from './effectivePose';
 import { createSetPoseOp } from '../ops';
 import { sceneMutators } from './sceneMutators';
@@ -32,14 +32,18 @@ const HISTORY_OPEN = [
   'serialize', 'allForwardOps', 'nextEntryId',
 ];
 
+const JOURNAL_OPEN = ['entries', 'observe', 'getVersion', 'subscribe', 'isActive', 'commit', 'cancel', 'suspend'];
+
 const methodsOf = (o: object): string[] =>
   Object.getOwnPropertyNames(o).filter((k) => typeof (o as Record<string, unknown>)[k] === 'function');
 
 describe('what a read-only session refuses', () => {
-  it('places every scene and history method', () => {
+  it('places every scene, history, and journal method', () => {
     const { scene } = makeScene();
     expect(methodsOf(scene).filter((k) => !GATED_SCENE_METHODS.includes(k) && !SCENE_OPEN.includes(k))).toEqual([]);
     expect(methodsOf(scene.history).filter((k) => !GATED_HISTORY_METHODS.includes(k) && !HISTORY_OPEN.includes(k))).toEqual([]);
+    const journal = scene.history.beginJournal({ label: 'j' });
+    expect(methodsOf(journal).filter((k) => !GATED_JOURNAL_METHODS.includes(k) && !JOURNAL_OPEN.includes(k))).toEqual([]);
   });
 
   it('throws from every edit by name, and leaves the document as it was', () => {
@@ -138,6 +142,43 @@ describe('turning a session read-only', () => {
     expect(() => session.history.beginJournal({ label: 'k' })).toThrow(/read-only/);
     expect(session.history.activeJournal?.()).toBeNull();
     expect(() => journal.cancel()).not.toThrow();
+  });
+
+  it.each(['commit', 'cancel'] as const)('takes no more edits through a journal it handed out, nor one inside it, and lets both %s', (close) => {
+    const { scene, id } = makeScene();
+    const session = createEditingSession(scene);
+    const outer = session.history.beginJournal({ label: 'outer' });
+    session.setPose(id, box(5));
+    const inner = outer.beginJournal({ label: 'inner' });
+    session.setPose(id, box(6));
+    expect(session.history.activeJournal?.()).toBe(inner);
+    expect(session.history.openJournals()).toEqual([outer, inner]);
+    session.setReadOnly(true);
+    for (const journal of [outer, inner]) {
+      for (const key of JOURNAL_WRITES) expect(() => (journal[key] as (...args: unknown[]) => void)([], 'x'), key).toThrow(/read-only/);
+      expect([journal.canUndo(), journal.canRedo()]).toEqual([false, false]);
+      journal.undo();
+      journal.redo();
+    }
+    expect(scene.get(id)!.pose).toEqual(box(6));
+    inner[close]();
+    outer[close]();
+    expect(scene.get(id)!.pose).toEqual(close === 'commit' ? box(6) : box(0));
+  });
+
+  it('edits through a journal again once it is writable, suspended or not', () => {
+    const { scene, id } = makeScene();
+    const session = createEditingSession(scene);
+    const journal = session.history.beginJournal({ label: 'j' });
+    session.setReadOnly(true);
+    journal.suspend();
+    session.setReadOnly(false);
+    session.history.resumeJournal(journal);
+    expect(session.history.activeJournal?.()).toBe(journal);
+    journal.applyOps([createSetPoseOp({ id, from: box(0), to: box(9) })].map((op) => ({ ...op, apply: () => op.apply(sceneMutators(session)) })), 'Move');
+    expect(scene.get(id)!.pose).toEqual(box(9));
+    journal.undo();
+    expect(scene.get(id)!.pose).toEqual(box(0));
   });
 
   it('passes to a session opened from it, unless that one says otherwise', () => {

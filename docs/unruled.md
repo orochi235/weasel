@@ -425,6 +425,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 
 ## Scene, move, and history
 
+- 2026-12-24 (the ruling's direction, scour fix 1471): a journal handed out by an editing session that has turned
+  read-only throws from `applyOps`, `recordEntry`, `dropRedo`, and `beginJournal`, and has nothing to undo or redo.
+  Committing, canceling, and suspending it still work. Leaving it fully writable until closed was how it had been.
 - 2026-12-24 (the ruling's direction, scour fix 1471): a node function or layout the registry does not hold is saved in
   an undo entry as `null` where its key would be. Read back from JSON, the step still runs, leaves the field off, and
   warns. Making the entry unresolvable, so a strict restore throws, was the alternative.
