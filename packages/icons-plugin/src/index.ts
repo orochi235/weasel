@@ -1,12 +1,13 @@
 import { existsSync } from 'node:fs';
-import { extname, isAbsolute } from 'node:path';
+import { isAbsolute } from 'node:path';
 import MagicString from 'magic-string';
-import { createUnplugin, type UnpluginBuildContext, type UnpluginContext, type UnpluginInstance, type UnpluginOptions } from 'unplugin';
+import { createUnplugin, type UnpluginBuildContext, type UnpluginContext, type UnpluginInstance } from 'unplugin';
 import { libraryAnnotations } from './annotate.ts';
 import { assertBundler } from './bundlers.ts';
 import { fail, iconCatalog } from './catalog.ts';
 import { createDevTables, unreadableBy } from './dev.ts';
-import { collectIconRefs } from './collect.ts';
+import { refsIn } from './collect.ts';
+import { buildLoaders, type PluginBuild } from './loaders.ts';
 import { rewriteIconCalls } from './rewrite.ts';
 import { genFile, namespaceIn, packageDirFinder, reachableTables } from './tables.ts';
 import { PREFIX, markedVariant, variantMarker, variantOf, type VariantFilter } from './virtual.ts';
@@ -49,8 +50,6 @@ async function genFiles(ctx: object, code: string, file: string, id: string): Pr
   return out;
 }
 
-type PluginBuild = Parameters<NonNullable<NonNullable<UnpluginOptions['esbuild']>['setup']>>[0];
-
 const MINIFIED = 'esbuild drops the @icon annotation that library mode leaves on each icon ref when it minifies whitespace; set minifyWhitespace to false, or leave minify unset';
 
 /** esbuild has no hook to annotate its output again, so library mode refuses to minify it away. */
@@ -61,26 +60,6 @@ function guardEsbuild(build: PluginBuild): void {
     const format = build.initialOptions.format ?? (bundle && platform === 'browser' ? 'iife' : undefined);
     return minifyWhitespace && !finished(format) ? { errors: [{ text: MINIFIED }] } : undefined;
   });
-}
-
-// esbuild's own loader for each source extension the plugin transforms.
-type Loader = NonNullable<PluginBuild['initialOptions']['loader']>[string];
-const ESBUILD_LOADERS: Record<string, Loader> = { '.jsx': 'jsx', '.ts': 'ts', '.mts': 'ts', '.cts': 'ts', '.tsx': 'tsx' };
-
-/**
- * The loader a build gives a module, for unplugin to hand back with the code: its own default guesses
- * from the extension and would override the build's `loader` option.
- */
-function buildLoaders() {
-  let given: Record<string, Loader> | undefined;
-  return {
-    config: (options: PluginBuild['initialOptions']) => void (given = options.loader),
-    loader: (_code: string, id: string) => {
-      const ext = extname(id.split('?')[0]!).toLowerCase();
-      const own = (map: Record<string, Loader> | undefined) => (map && Object.hasOwn(map, ext) ? map[ext] : undefined);
-      return own(given) ?? own(ESBUILD_LOADERS) ?? 'js';
-    },
-  };
 }
 
 /** An IIFE is a finished script no bundler reads again, so its annotations have no reader to lose. */
@@ -124,6 +103,7 @@ export const weaselIcons: UnpluginInstance<WeaselIconsOptions, true> = createUnp
   const devTables = createDevTables(catalog);
   const library = libraryAnnotations();
   const marker = variantMarker();
+  const loaders = buildLoaders();
   let dev = false;
 
   // Runs after every module is transformed, so `refs` and `tables` are complete.
@@ -148,6 +128,8 @@ export const weaselIcons: UnpluginInstance<WeaselIconsOptions, true> = createUnp
 
   async function transform(this: UnpluginBuildContext & UnpluginContext, code: string, id: string) {
     const file = id.split('?')[0]!;
+    const lang = meta.framework === 'esbuild' ? loaders.langOf(id) : undefined;
+    if (meta.framework === 'esbuild' && !lang) return null;
     const gens: string[] = [];
     const found = await genFiles(this, code, file, id);
     const out = rewriteIconCalls(
@@ -159,11 +141,12 @@ export const weaselIcons: UnpluginInstance<WeaselIconsOptions, true> = createUnp
         return gen && namespaceIn(gen);
       },
       (message) => this.warn(message),
+      lang,
     );
     if (out && out.dynamic > 0) {
       this.warn(`${file}: ${out.dynamic} icon() call(s) with a computed name resolve only from a loaded variant`);
     }
-    const named = collectIconRefs(out?.code ?? code, file);
+    const named = refsIn(out?.code ?? code, file, lang);
     if (!app) {
       library.record(id, named);
     } else {
@@ -213,7 +196,7 @@ export const weaselIcons: UnpluginInstance<WeaselIconsOptions, true> = createUnp
         renderChunk: lastRenderChunk,
         generateBundle,
       },
-      esbuild: { ...buildLoaders(), setup: (build) => (app ? undefined : guardEsbuild(build)) },
+      esbuild: { ...loaders.options, setup: (build) => (app ? undefined : guardEsbuild(build)) },
       rollup: { renderChunk: lastRenderChunk, generateBundle },
       rolldown: { renderChunk: lastRenderChunk, generateBundle },
     },

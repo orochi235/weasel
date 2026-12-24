@@ -1,6 +1,6 @@
 import { parseSync, type ParseResult } from 'oxc-parser';
 
-type Lang = 'js' | 'jsx' | 'ts' | 'tsx';
+export type Lang = 'js' | 'jsx' | 'ts' | 'tsx';
 
 /** The grammar a module id's extension names; anything unrecognized parses as JS. */
 export function langOf(id: string): Lang {

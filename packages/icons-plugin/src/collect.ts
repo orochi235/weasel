@@ -1,6 +1,6 @@
 import type { ParseResult } from 'oxc-parser';
 import { jsxText, literalValue } from './literal.ts';
-import { parseModule } from './parse.ts';
+import { parseModule, type Lang } from './parse.ts';
 import { walk } from './walk.ts';
 
 // Whitespace and comments may stand between the annotation and its literal.
@@ -54,9 +54,12 @@ export function annotatedLiterals(parsed: ParseResult, code: string, literals = 
  * Every qualified ref the module names as a string literal led by an `@icon` block comment.
  * A module that does not parse falls back to a plain scan, which can over-count but never drops one.
  */
-export function collectIconRefs(code: string, id = 'module.js'): string[] {
+export const collectIconRefs = (code: string, id = 'module.js'): string[] => refsIn(code, id);
+
+/** {@link collectIconRefs} for a module the build reads in `lang`. */
+export function refsIn(code: string, id: string, lang?: Lang): string[] {
   if (!code.includes('@icon')) return [];
-  const parsed = parseModule(code, id);
+  const parsed = parseModule(code, id, lang);
   if ('error' in parsed) {
     return [...code.matchAll(ANNOTATED)].flatMap((m) => literalValue(m[1]!, m[2]!) ?? []);
   }

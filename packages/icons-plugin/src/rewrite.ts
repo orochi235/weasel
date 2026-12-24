@@ -3,7 +3,7 @@ import MagicString, { type SourceMap } from 'magic-string';
 import { refFor } from '../../icons/src/names.ts';
 import { annotationAt } from './collect.ts';
 import { jsString } from './literal.ts';
-import { parseModule } from './parse.ts';
+import { parseModule, type Lang } from './parse.ts';
 import { unshadowedUses } from './scope.ts';
 import { walk } from './walk.ts';
 
@@ -42,9 +42,10 @@ export function rewriteIconCalls(
   id: string,
   namespaceOf: (specifier: string) => string | undefined,
   warn?: (message: string) => void,
+  lang?: Lang,
 ): RewriteResult | null {
   if (!code.includes('icons.gen')) return null;
-  const parsed = parseModule(code, id);
+  const parsed = parseModule(code, id, lang);
   if ('error' in parsed) {
     warn?.(`${id}: icon() calls left unrewritten, the module did not parse: ${parsed.error}`);
     return null;

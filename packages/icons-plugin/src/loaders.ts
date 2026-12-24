@@ -1,0 +1,39 @@
+import { basename } from 'node:path';
+import type { UnpluginOptions } from 'unplugin';
+import type { Lang } from './parse.ts';
+
+export type PluginBuild = Parameters<NonNullable<NonNullable<UnpluginOptions['esbuild']>['setup']>>[0];
+type Loader = NonNullable<PluginBuild['initialOptions']['loader']>[string];
+
+// esbuild's own loader for each source extension the plugin transforms.
+const ESBUILD_LOADERS: Record<string, Loader> = { '.jsx': 'jsx', '.ts': 'ts', '.mts': 'ts', '.cts': 'ts', '.tsx': 'tsx' };
+const GRAMMARS: readonly string[] = ['js', 'jsx', 'ts', 'tsx'] satisfies Lang[];
+
+const own = (map: Record<string, Loader> | undefined, ext: string) => (map && Object.hasOwn(map, ext) ? map[ext] : undefined);
+
+/** The loader esbuild gives each module: its build's `loader` option by the longest extension it lists, else its own default. */
+export function buildLoaders() {
+  let given: Record<string, Loader> | undefined;
+  const loaderOf = (id: string): Loader => {
+    const name = basename(id.split('?')[0]!);
+    for (let at = name.indexOf('.'); at >= 0; at = name.indexOf('.', at + 1)) {
+      const ext = name.slice(at).toLowerCase();
+      const hit = own(given, ext);
+      const loader = hit === undefined || hit === 'default' ? own(ESBUILD_LOADERS, ext) : hit;
+      if (loader) return loader;
+    }
+    return 'js';
+  };
+  return {
+    /** unplugin's esbuild options. Its own default loader guesses from the extension and would override the build's `loader` option. */
+    options: {
+      config: (options: PluginBuild['initialOptions']) => void (given = options.loader),
+      loader: (_code: string, id: string) => loaderOf(id),
+    },
+    /** The grammar a module is read in, or `undefined` for one loaded as something other than code, such as text. */
+    langOf: (id: string): Lang | undefined => {
+      const loader = loaderOf(id);
+      return GRAMMARS.includes(loader) ? (loader as Lang) : undefined;
+    },
+  };
+}

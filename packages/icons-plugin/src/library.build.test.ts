@@ -123,4 +123,27 @@ describe('weaselIcons under esbuild', () => {
     });
     expect(out.outputFiles[0]!.text).toContain('createElement("div"');
   });
+
+  it('reads a module in the grammar of the loader the build gives it, and leaves one loaded as text alone', async () => {
+    const d = dir();
+    writeFileSync(join(d, 'icons.gen.js'), `export const icon = scopedIcon('fx');\n`);
+    const head = `import { icon } from './icons.gen.js';\n`;
+    writeFileSync(join(d, 'a.ts'), `${head}export const a = <p>{icon('a')}</p>;\n`);
+    writeFileSync(join(d, 'b.js'), `${head}export const b: string = icon('b');\n`);
+    writeFileSync(join(d, 'c.txt.js'), `${head}icon('c');\n`);
+    writeFileSync(join(d, 'main.js'), `export * from './a.ts';\nexport * from './b.js';\nexport { default as c } from './c.txt.js';\n`);
+    const out = await esbuild({
+      entryPoints: [join(d, 'main.js')],
+      bundle: true,
+      write: false,
+      format: 'esm',
+      logLevel: 'silent',
+      loader: { '.js': 'ts', '.ts': 'tsx', '.txt.js': 'text' },
+      plugins: [weaselIcons.esbuild({ mode: 'library' })],
+    });
+    const text = out.outputFiles[0]!.text;
+    expect(text).toMatch(/@icon \*\/\s*"fx:a"/);
+    expect(text).toMatch(/@icon \*\/\s*"fx:b"/);
+    expect(text).toContain("icon('c')");
+  });
 });
