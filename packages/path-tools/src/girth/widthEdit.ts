@@ -4,8 +4,8 @@
  * between two — and the per-vertex widths a drag leaves behind.
  */
 import {
-  editAnchorSetTracked, insertAnchorOnSegment, nearestSegmentT, pathToAnchors, samePolygon, scaleDelta, type PointOrigin,
-  type PolygonPath, type Point,
+  editAnchorSetTracked, insertAnchorOnSegment, nearestOnSegment, nearestSegmentT, pathToAnchors, samePolygon, scaleDelta,
+  type PointOrigin, type PolygonPath, type Point,
 } from '@weasel-js/geom';
 import {
   type HalfWidths, type Stroke, type VertexWidth, vertexHalfWidths, vertexWidthFromSides,
@@ -210,9 +210,10 @@ export function widthPointNear(target: GirthTarget, x: number, y: number, reach:
     const sides = drawn[i];
     if (!sides) return;
     const n = normals[i];
-    // Along the normal, clamped to the line from the left edge to the right.
-    const along = Math.min(sides.right, Math.max(-sides.left, (x - a.x) * n.x + (y - a.y) * n.y));
-    const d = screenLength(x - (a.x + n.x * along), y - (a.y + n.y * along), reach);
+    // Measured on screen, where an uneven zoom moves which point of the line is nearest.
+    const from = scaleDelta(a.x - n.x * sides.left - x, a.y - n.y * sides.left - y, reach.scale);
+    const to = scaleDelta(a.x + n.x * sides.right - x, a.y + n.y * sides.right - y, reach.scale);
+    const d = nearestOnSegment(0, 0, from.x, from.y, to.x, to.y).distance;
     if (d <= bestD) { bestD = d; best = i; }
   });
   return best;

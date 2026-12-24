@@ -35,6 +35,20 @@ describe('the Girth tool\'s reach', () => {
     expect(grabbed('square', 105, 15)).toBe(true);
   });
 
+  it('clears a width point as far on screen from its slanted line in a view zoomed unevenly', () => {
+    const slanted = polylineFromPoints([{ x: 0, y: 0 }, { x: 100, y: -100 }]);
+    const cleared = (y: number) => {
+      const t = setup(slanted, { paint: { color: '#000' }, width: 4, vertexWidths: [40, NaN] }, { x: 0, y: -100, width: 100, height: 100 });
+      t.setScale({ x: 4, y: 1 });
+      t.altClick(0, y);
+      return t.widths() === undefined;
+    };
+    // The line runs down and right at 45 degrees, 4 across for each 1 down on screen: a point `y` below is 0.97 `y` px off.
+    expect(cleared(5)).toBe(true);
+    expect(cleared(-5)).toBe(true);
+    expect(cleared(7)).toBe(false);
+  });
+
   it('replays a drag with the reach the tool fixes, whatever the panel sets', () => {
     const t = setup(LINE, undefined, undefined, { reachPx: 12 });
     let handle: OngoingHandle | null = null;
