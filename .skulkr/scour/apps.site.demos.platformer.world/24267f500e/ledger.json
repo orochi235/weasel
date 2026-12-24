@@ -32,6 +32,61 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
    "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2889554,
+   "minutes": 0.85665,
+   "at": "2026-12-24T08:21:23.345Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3033904,
+   "minutes": 0.8803666666666667,
+   "at": "2026-12-24T08:22:17.914Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.2896188,
+   "minutes": 1.0997,
+   "at": "2026-12-24T08:23:26.130Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.32910550000000005,
+   "minutes": 1.2011333333333334,
+   "at": "2026-12-24T08:24:41.073Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.32509829999999995,
+   "minutes": 1.1236333333333335,
+   "at": "2026-12-24T08:25:49.826Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -100,6 +155,226 @@
      1
     ]
    }
+  },
+  {
+   "id": "D4",
+   "claim": "Letter controls follow QWERTY key positions on other keyboard layouts",
+   "where": "apps/site/demos/platformer/useInput.ts:5 (usePlatformerInput)",
+   "severity": "low",
+   "scenario": "On French AZERTY, the demo instructs the player to use WASD. Pressing the key labeled A produces KeyQ and fails to move left, while pressing the key labeled W produces KeyZ and fails to jump. The advertised letters should work on the active layout.",
+   "size": "function",
+   "cause": "layout-dependent shortcuts matched by physical key code",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A canceled footstep can permanently inflate the jitter readout",
+   "where": "apps/site/demos/platformer/usePlatformerAudio.ts:145 (usePlatformerAudio)",
+   "severity": "low",
+   "scenario": "A running footstep is booked ahead of time after a late frame, making the booked interval uneven. The player jumps before the step sounds, so the timeline retracts it. The stop callback rolls back the count and prior timestamp but leaves the maximum jitter from the unheard step in the readout for the rest of the run.",
+   "size": "function",
+   "cause": "incomplete rollback of booking statistics",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The ending fade loses the part of the landing frame that remains after touchdown",
+   "where": "apps/site/demos/platformer/world.ts:242 (stepEnding)",
+   "severity": "low",
+   "scenario": "The demo can deliver a 100 ms frame when the player is 1.8 world units from the bottom of the pole. At 90 units per second the slide ends after 20 ms, but ended stays at zero and the remaining 80 ms never contributes to the fade. The ending clock should start at touchdown as documented.",
+   "size": "function",
+   "cause": "slide clamps position without carrying unused frame time into the fade",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "frameWorld reports a simulation step on frames whose accumulated time is below the fixed-step threshold, when no step ran",
+   "where": "apps/site/demos/platformer/world.ts:293 (frameWorld)",
+   "severity": "low",
+   "scenario": "With a fresh accumulator and the game running on a 144 Hz display, the first frame contributes about 6.9 ms, less than the 8.3 ms step. Physics and input never run, but frameWorld returns true despite promising to report whether the simulation stepped. SceneScrollerDemo also uses this result for audio pacing, which needs the running state even between steps.",
+   "fix": [
+    "apps/site/demos/SceneScrollerDemo.tsx"
+   ],
+   "size": "design",
+   "cause": "running state and completed-step status share one boolean",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Footsteps resume at a different phase from the visible run cycle",
+   "where": "apps/site/demos/platformer/usePlatformerAudio.ts:228 (endFrame)",
+   "severity": "medium",
+   "scenario": "With audio enabled, jump while running midway between steps and keep moving through the landing. The pose starts a new run cycle near phase zero on landing, while the audio timeline resumes at the old mid-stride phase. Footfalls then sound out of phase with the visible contacts for the ensuing run.",
+   "size": "function",
+   "cause": "audio playhead retained across pose cycle resets",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The footstep count includes silent bookings that a pause cannot retract",
+   "where": "apps/site/demos/platformer/usePlatformerAudio.ts:135 (step in usePlatformerAudio)",
+   "severity": "low",
+   "scenario": "Run before enabling audio, then pause after the timeline books a footfall ahead of its crossing. The count increments on booking, and the silent branch returns no stop handle, so the unplayed crossing stays in the readout even if the player never runs again.",
+   "size": "function",
+   "cause": "silent bookings increment the count without a retraction handle",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Restart leaves the audio state listener attached to the old context",
+   "where": "apps/site/demos/platformer/usePlatformerAudio.ts:90 (enableAudio)",
+   "severity": "low",
+   "scenario": "Enable audio and click Restart. The hook disposes the engine and closes its context, but its anonymous statechange callback remains registered on that context and captures the old engine and hook state. The identity check only skips the update when the callback runs. Teardown should detach the listener it installed.",
+   "size": "function",
+   "cause": "listener registration has no matching removal",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Keyboard gameplay intercepts browser shortcuts while the stage is focused",
+   "where": "apps/site/demos/platformer/useInput.ts:13 (usePlatformerInput)",
+   "severity": "medium",
+   "scenario": "Focus the stage, then press Ctrl+D on Windows or Command+D on macOS to bookmark the page. The unconditional KeyD ownership cancels the browser action and exposes the shortcut as rightward movement. Gameplay should consume unmodified movement keys and leave browser shortcuts available.",
+   "fix": [
+    "packages/core/src/input/keyState.ts",
+    "packages/core/src/input/useKeyState.ts"
+   ],
+   "size": "function",
+   "cause": "key ownership ignores modifiers",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Resizing the stage by keyboard also sends movement input to the game",
+   "where": "apps/site/demos/platformer/useInput.ts:13 (usePlatformerInput)",
+   "severity": "medium",
+   "scenario": "Start the simulation, Tab to a stage resize handle and hold ArrowRight. The handle resizes the stage, and the native stage listener records the same key for moving the player. The resize control should own the arrow while focused.",
+   "fix": [
+    "apps/site/demos/SceneScrollerDemo.tsx"
+   ],
+   "size": "function",
+   "cause": "gameplay listens on the resize controls' ancestor",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "The ending title clips when the stage is narrowed",
+   "where": "apps/site/demos/platformer/skin.ts:134 (drawEnding)",
+   "severity": "medium",
+   "scenario": "Narrow the resizable stage to its supported 120 px minimum and finish or lose the run. The centered title keeps its 46 or 60 px font and fixed tracking, so its outer characters are clipped by the canvas. The ending text should fit the current stage width.",
+   "size": "function",
+   "cause": "fixed text sizing in a resizable viewport",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -118,8 +393,27 @@
     "at": "2026-11-25T21:13:07.386Z",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 2198
  },
  "lines": 760,
- "firstArea": "apps.site.demos.platformer_3"
+ "firstArea": "apps.site.demos.platformer_3",
+ "reviewAt": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+ "fixMoves": [
+  {
+   "run": 660,
+   "after": 2,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "0e4ebf2d544c111aa969a1f42a7cbc33ba5c3621",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 2,
+   "from": "0e4ebf2d544c111aa969a1f42a7cbc33ba5c3621",
+   "to": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "kept": 1
+  }
+ ]
 }

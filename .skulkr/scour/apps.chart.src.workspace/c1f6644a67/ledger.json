@@ -133,6 +133,61 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "04f4b297dfaacb007340a2ce7a6b3293d76657fa",
    "findings": 1
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.5017563,
+   "minutes": 2.4061166666666667,
+   "at": "2026-12-24T05:53:21.884Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.39603869999999997,
+   "minutes": 1.6222833333333333,
+   "at": "2026-12-24T05:55:01.168Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.46539279999999994,
+   "minutes": 2.1184333333333334,
+   "at": "2026-12-24T05:57:12.637Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.48941200000000007,
+   "minutes": 2.0393166666666667,
+   "at": "2026-12-24T05:59:18.925Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.6379748,
+   "minutes": 2.508983333333333,
+   "at": "2026-12-24T06:01:51.574Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -229,6 +284,301 @@
      11
     ]
    }
+  },
+  {
+   "id": "D5",
+   "claim": "Pool drag previews use the generic container colors",
+   "where": "apps/chart/src/StencilPanel.tsx:37 (GroupPanel)",
+   "severity": "low",
+   "scenario": "Drag a BPMN pool from Shapes in a theme whose lane header differs from its container style. The ghost uses the container fill and stroke, then the dropped pool switches to the lane header style chosen by containerBuild through StencilInsertPublisher. The ghost should preview the pool's landing colors.",
+   "size": "line",
+   "cause": "all container stencils share one ghost style",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     16
+    ]
+   },
+   "fix": [
+    "apps/chart/src/StencilPanel.tsx"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "Auto layout treats shapes on separate pages as a single layout",
+   "where": "apps/chart/src/autoLayout.ts:12 (autoLayout)",
+   "severity": "medium",
+   "scenario": "In a Block chart, put an unconnected shape on page one and another on page two, then run Auto layout. The scene-wide source gives grid both shapes and grid packs them into neighboring cells anchored at the original minimum. For ordinary small shapes that places the second shape over page one, even though its scene parent remains on page two. Each page's content should be laid out within its own page frame.",
+   "size": "design",
+   "cause": "layout source has no page partition",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15,
+     16
+    ]
+   },
+   "fix": [
+    "apps/chart/src/useChartDiagram.tsx",
+    "apps/chart/src/autoLayout.ts"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "Auto layout remains enabled when the command has no work",
+   "where": "apps/chart/src/autoLayout.ts:19 (useAutoLayoutCommand)",
+   "severity": "low",
+   "scenario": "Create a blank Block chart or run Auto layout until the grid settles. Arrange still offers Auto layout as available, but running it writes nothing. The diagram package's layout action checks the actual planned writes before enabling its command.",
+   "size": "function",
+   "cause": "enablement checks only the type's layout field",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Switching modes resets the chart's current page and zoom",
+   "where": "apps/chart/src/App.tsx:39 (Modes)",
+   "severity": "low",
+   "scenario": "Navigate to page two or zoom in, switch to Pipeline, and return to Chart. Modes keeps the scene but unmounts ChartWorkspace, so useFittedView recreates its page and moved-view state from null and fits page one. Returning to the chart should restore the user's working view.",
+   "fix": [
+    "apps/chart/src/ChartWorkspace.tsx",
+    "apps/chart/src/pages/useFittedView.ts"
+   ],
+   "size": "design",
+   "cause": "the current view lives below the mode switch",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    14
+   ],
+   "sources": {
+    "codex": [
+     12,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Shapes on a visible neighboring page snap to the shown page's grid",
+   "where": "apps/chart/src/ChartWorkspace.tsx:112 (ChartWorkspace)",
+   "severity": "medium",
+   "scenario": "Enable Show grid and Snap to grid, choose a spacing for which adjacent page origins differ by a nonmultiple, and zoom out until both pages are visible. Drag or drop on the page away from the view center. Only the shown page supplies a grid and its unbounded snap source still rounds points on the other page relative to the shown page's origin. The neighboring page's snap positions should correspond to its own grid.",
+   "fix": [
+    "apps/chart/src/useChartSnap.ts"
+   ],
+   "size": "design",
+   "cause": "one page origin drives an unbounded snap source",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Redoing a document replacement skips the replacement view reset",
+   "where": "apps/chart/src/ChartWorkspace.tsx:105 (ChartWorkspace)",
+   "severity": "medium",
+   "scenario": "Create a one-page chart from a multipage chart, undo New, navigate to a later page, then redo New. The replacement counter remounts panels, but the moved view stays over the old page's location because only the direct New, Open and Import callbacks reset it. The initial replacement and redo should both leave the new page in view.",
+   "size": "function",
+   "cause": "refit is tied to command callbacks instead of chart replacement",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     16
+    ]
+   },
+   "fix": [
+    "apps/chart/src/ChartWorkspace.tsx"
+   ]
+  },
+  {
+   "id": "D11",
+   "claim": "Fragment picker silently rejects options it offers",
+   "where": "apps/chart/src/SequencePanel.tsx:102 (SequencePanel)",
+   "severity": "low",
+   "scenario": "Select an alt fragment, use Add section, then choose loop in the Fragment picker. Loop is offered as a regular selectable option, but the handler returns without changing the fragment or the insertion option and gives no reason. The picker should disable incompatible options or explain why they are unavailable.",
+   "size": "function",
+   "cause": "compatibility check only runs after selection",
+   "confidence": "sure",
+   "recurs": "D3",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16
+    ]
+   },
+   "fix": [
+    "apps/chart/src/SequencePanel.tsx"
+   ]
+  },
+  {
+   "id": "D12",
+   "claim": "Removing a stencil group can leave its insertion tool active",
+   "where": "apps/chart/src/StencilPanel.tsx:60 (StencilPanel)",
+   "severity": "medium",
+   "scenario": "Activate Pool (rows), hide its group with More shapes, then drag on the canvas. The group disappears but its tool stays registered and active, so the drag can still insert a pool with no active button visible in either palette.",
+   "size": "function",
+   "cause": "hiding a group leaves its active tool selected",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16
+    ]
+   },
+   "fix": [
+    "apps/chart/src/StencilPanel.tsx"
+   ]
+  },
+  {
+   "id": "D13",
+   "claim": "Sequence pickers silently skip selected parts from other sequences",
+   "where": "apps/chart/src/SequencePanel.tsx:62 (SequencePanel)",
+   "severity": "medium",
+   "scenario": "Add two sequence pages, then select a message from each. The Arrow picker shows the first sequence's arrow rather than Mixed when the arrows differ, and changes only the first sequence. Reversing selection order changes which message the same picker edits. The panel should either cover the selected messages or make its single-sequence scope explicit.",
+   "size": "design",
+   "cause": "multi-selection is projected onto its first sequence",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "One Delete command can require several undos",
+   "where": "apps/chart/src/ChartWorkspace.tsx:44 (ACTIONS)",
+   "severity": "medium",
+   "scenario": "Select a sequence message and an ordinary flowchart shape together and press Delete. The installed action calls commitSequence in its own batch, then calls the ordinary delete commit separately. One Undo restores only the ordinary shape. Deleting parts from two sequences also creates separate entries. One Undo should restore the entire selection's deletion, as with ordinary multi-selection Delete.",
+   "fix": [
+    "packages/diagram/src/sequence/select.ts"
+   ],
+   "size": "function",
+   "cause": "separate batches for one command",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Deleting a selected plot mark leaves its data behind",
+   "where": "apps/chart/src/ChartWorkspace.tsx:44 (ACTIONS)",
+   "severity": "medium",
+   "scenario": "Select an individual slice mark in a pie chart and press Delete. The sequence-aware action sends the mark through ordinary scene deletion, so the slice disappears from the scene while its value remains in the plot root and the Data panel. The next data edit recompiles the plot from the same spec and the deleted slice reappears. Delete should either apply a supported data-level edit or decline deletion of a generated mark.",
+   "fix": [
+    "packages/plot/src/editing",
+    "apps/chart/src/ChartWorkspace.tsx"
+   ],
+   "size": "design",
+   "cause": "generated plot children routed through ordinary scene deletion",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Formatting accepted by the text editor disappears from compiled labels",
+   "where": "apps/chart/src/ChartWorkspace.tsx:121 (ChartWorkspace)",
+   "severity": "medium",
+   "scenario": "Double-click a sequence message label, select a word, and press Cmd or Ctrl+B. The editor accepts the formatting and can commit it to the generated text node. Changing the arrow then rebuilds the label from its plain string, losing the bold. If the wording is also changed, the text fold loses the formatting immediately. The editor should offer only formatting the underlying label can keep, or store that formatting in the model.",
+   "fix": [
+    "apps/chart/src/ChartWorkspace.tsx",
+    "packages/text-tools/src/editor/useSceneTextEdit.ts"
+   ],
+   "size": "design",
+   "cause": "the generic rich-text editor writes styles to nodes whose models store plain labels",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -288,11 +638,12 @@
     "at": "2026-11-27T00:27:28.297Z",
     "findings": 0
    }
-  ]
+  ],
+  "lines": 1481
  },
  "lines": 702,
  "firstArea": "apps.chart.src.part1_1",
- "reviewAt": "e453bdb14cd984fecb7eb14a7f0e6fa9aede6e31",
+ "reviewAt": "df956a28cfdabf28e6f20aa964e2e917c25fedd7",
  "fixMoves": [
   {
    "run": 555,
@@ -300,6 +651,21 @@
    "from": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
    "to": "e453bdb14cd984fecb7eb14a7f0e6fa9aede6e31",
    "changed": true
+  },
+  {
+   "run": 585,
+   "after": 11,
+   "from": "e453bdb14cd984fecb7eb14a7f0e6fa9aede6e31",
+   "to": "6c726fa7f3ab0daa88ac16e7b97d2b0c4ec8043f",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 11,
+   "from": "6c726fa7f3ab0daa88ac16e7b97d2b0c4ec8043f",
+   "to": "df956a28cfdabf28e6f20aa964e2e917c25fedd7",
+   "kept": 0.989
   }
  ]
 }

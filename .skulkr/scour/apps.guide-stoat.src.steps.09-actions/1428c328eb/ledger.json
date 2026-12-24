@@ -3,6 +3,7 @@
  "commit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
  "files": [
   "apps/guide-stoat/src/steps/09-actions/ActionButton.tsx",
+  "apps/guide-stoat/src/steps/09-actions/BoxColorSlider.tsx",
   "apps/guide-stoat/src/steps/09-actions/HistoryPanel.tsx",
   "apps/guide-stoat/src/steps/09-actions/PageCaption.tsx",
   "apps/guide-stoat/src/steps/09-actions/SelectionList.tsx",
@@ -46,6 +47,61 @@
    "at": "2026-12-20T06:34:16.952Z",
    "matcher": "claude-opus-5-5",
    "findings": 12
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.33485259999999994,
+   "minutes": 1.2851333333333335,
+   "at": "2026-12-24T08:01:51.595Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.4186913,
+   "minutes": 1.6383666666666665,
+   "at": "2026-12-24T08:03:32.358Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3736482,
+   "minutes": 1.6080666666666668,
+   "at": "2026-12-24T08:05:10.439Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.38373619999999997,
+   "minutes": 1.5984666666666667,
+   "at": "2026-12-24T08:06:47.568Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3401882,
+   "minutes": 1.2958833333333335,
+   "at": "2026-12-24T08:08:06.501Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -390,8 +446,208 @@
      3
     ]
    }
+  },
+  {
+   "id": "D16",
+   "claim": "Canceling a color drag destroys the existing redo history",
+   "where": "apps/guide-stoat/src/steps/09-actions/BoxColorSlider.tsx:40 (BoxColorSlider)",
+   "severity": "medium",
+   "scenario": "Add a box, undo it, drag Start's color, then press Escape. The fill is restored but Add box can no longer be redone. Cancel should restore the history available before the drag. The first live Color batch retires the redo stack, and cancel undoes and drops only the resulting Color entry.",
+   "fix": [
+    "apps/guide-stoat/src/steps/09-actions/edits.ts"
+   ],
+   "size": "design",
+   "cause": "preview recorded as a history edit",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Canceling a color drag can evict an older undo entry",
+   "where": "apps/guide-stoat/src/steps/09-actions/BoxColorSlider.tsx:40 (BoxColorSlider)",
+   "severity": "medium",
+   "scenario": "Fill Stoat's 20-entry undo history with edits, then drag Start's color and press Escape. Recording the drag evicts the oldest entry immediately. Cancel removes Color and leaves only 19 of the original entries, although the canceled drag should leave all 20 available.",
+   "fix": [
+    "apps/guide-stoat/src/steps/09-actions/edits.ts"
+   ],
+   "size": "design",
+   "cause": "preview counted against the undo limit",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Widening the sidebar pushes its controls outside the chapter frame",
+   "where": "apps/guide-stoat/src/steps/09-actions/Stoat.css:59 (.stoat-side)",
+   "severity": "medium",
+   "scenario": "Open Actions in a 900 px wide frame and press End on Resize panels. The sidebar requests 480 px alongside a 560 px canvas, plus the seam and padding. Both columns forbid shrinking, so the sidebar extends beyond the frame and requires horizontal scrolling to reach its right edge. The resize limit should fit the space beside the canvas.",
+   "fix": [
+    "apps/guide-stoat/src/steps/09-actions/Stoat.tsx"
+   ],
+   "size": "design",
+   "cause": "sidebar width limit ignores available space",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Locking Start during a color drag leaves the canceled color applied",
+   "where": "apps/guide-stoat/src/steps/09-actions/BoxColorSlider.tsx:47 (BoxColorSlider)",
+   "severity": "medium",
+   "scenario": "With a touch drag on Start's color past its starting value, use another input to lock Start in Paint order. Slider cancels when held, but the lock is now the newest history entry. The guard rejects the rollback input and skips undo in onCancel, leaving the preview color and its history entry. The lock should remain while the drag's color is reverted.",
+   "fix": [
+    "apps/guide-stoat/src/steps/09-actions/edits.ts"
+   ],
+   "size": "design",
+   "cause": "rollback requires the preview entry to be newest",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "The first palette color cannot be chosen directly from an off-palette fill with the keyboard",
+   "where": "apps/guide-stoat/src/steps/09-actions/BoxColorSlider.tsx:14 (boxColorOf)",
+   "severity": "low",
+   "scenario": "Recolor the opening scene so Start gets Done's gradient, then focus the color thumb. Home and Left at the displayed minimum produce no change, and Right replaces the gradient with the second swatch. The user must first choose a different color to reach the first swatch.",
+   "size": "function",
+   "cause": "off-palette fill and first palette color share the same slider value",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Toolbar zoom can move the view in the opposite direction",
+   "where": "apps/guide-stoat/src/steps/09-actions/commands.ts:27 (commandsOf)",
+   "severity": "medium",
+   "scenario": "Use the canvas's built-in pinch zoom to go below 25%, then click Zoom out. The command clamps the result up to 25%, enlarging the scene. From above 400%, Zoom in similarly shrinks it. The canvas and toolbar should use compatible zoom limits so the buttons preserve their direction.",
+   "fix": [
+    "apps/guide-stoat/src/steps/09-actions/Stoat.tsx"
+   ],
+   "size": "function",
+   "cause": "canvas gestures and custom commands use different zoom clamps",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Panels collapse when wrapped toolbars consume the available height",
+   "where": "apps/guide-stoat/src/steps/09-actions/Stoat.css:51 (.stoat-body)",
+   "severity": "medium",
+   "scenario": "Open Actions in a short browser viewport and narrow it enough for the toolbar groups to wrap until the toolbar and menu consume the available height. The body flex item can shrink to zero because its minimum height is zero. Its canvas still has its fixed height but the stretched sidebar has a zero-height scrollport, so scrolling the enclosing step can expose the canvas without exposing any panel rows.",
+   "size": "line",
+   "cause": "the scrolling sidebar has no usable minimum height",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
   }
  ],
  "target": null,
- "lines": 719
+ "lines": 719,
+ "reviewAt": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+ "fixMoves": [
+  {
+   "run": 837,
+   "after": 3,
+   "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "to": "f4f593d8f97213d732aebcee426e1b340ed199ed",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 3,
+   "from": "f4f593d8f97213d732aebcee426e1b340ed199ed",
+   "to": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "kept": 0.99
+  }
+ ]
 }

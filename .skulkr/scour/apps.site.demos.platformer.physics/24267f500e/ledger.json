@@ -32,6 +32,50 @@
    "at": "2026-12-05T00:36:00.078Z",
    "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
    "findings": 0
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2876556,
+   "minutes": 0.85565,
+   "at": "2026-12-24T07:37:07.072Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.320486,
+   "minutes": 0.9945333333333334,
+   "at": "2026-12-24T07:38:07.866Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.2924035,
+   "minutes": 0.9373833333333333,
+   "at": "2026-12-24T07:39:05.151Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.2709046,
+   "minutes": 0.6616500000000001,
+   "at": "2026-12-24T07:39:46.181Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
   }
  ],
  "defects": [
@@ -57,6 +101,123 @@
      1
     ]
    }
+  },
+  {
+   "id": "D2",
+   "claim": "Spike damage extends into the air above the drawn spike",
+   "where": "apps/site/demos/platformer/physics.ts:201 (spikeOverlap)",
+   "severity": "medium",
+   "scenario": "Descend over a spike until the player's feet enter the first 3.6 world units of the spike tile. The overlap test reports damage immediately, even though sceneWorld starts the spike polygon 3.6 units below the tile top and the player has yet to reach it.",
+   "fix": [
+    "apps/site/demos/platformer/sceneWorld.ts"
+   ],
+   "size": "function",
+   "cause": "hazard collision uses the full tile bounds",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "The goal flag floats beside the pole throughout the slide",
+   "where": "apps/site/demos/platformer/sceneWorld.ts:109 (flagpoleNodes)",
+   "severity": "low",
+   "scenario": "Look at the goal before grabbing it or while the flag descends. The polygon painter inscribes the triangle in a circle with radius half the smaller pose dimension. Its rightmost point is about 3.4 units left of the pole center, while the pole starts 1.5 units left of center. The resulting gap stays visible because syncScene uses the same horizontal placement.",
+   "size": "function",
+   "cause": "the flag placement treats the polygon pose as its painted bounds",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Sound playback accepts options that some or all voices ignore",
+   "where": "apps/site/demos/platformer/sfx.ts:49 (playSound)",
+   "severity": "low",
+   "scenario": "Call playSound with a positive rate and the land cue. The rate retunes the noise voice while the note voice drops it. A loop option is accepted for every cue and dropped for every voice. The declared options and the function comment promise shared options, so callers can request a setting the cue cannot apply consistently.",
+   "size": "design",
+   "cause": "generic playback options reused for mixed one-shot voices",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A jump buffered through touchdown can expire before the launch check",
+   "where": "apps/site/demos/platformer/physics.ts:165 (stepBody)",
+   "severity": "medium",
+   "scenario": "Press jump 14 fixed steps before touching down, with no coyote time left. On the touchdown step about 3.3 ms remain in the 120 ms buffer, but collision sets onGround only after the jump check. On the following step the buffer is decremented to zero before the grounded jump check, so an input that was still buffered at contact gets dropped.",
+   "size": "function",
+   "cause": "buffered jump checks precede landing and run after the next buffer decrement",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Synchronizing a scene moves a custom flag away from its pole",
+   "where": "apps/site/demos/platformer/sceneWorld.ts:192 (syncScene)",
+   "severity": "low",
+   "scenario": "Build a scene using flagpoleNodes(flagpoleAt(customLevel.goal)), following the same construction as SceneScrollerDemo with a different goal column. On the first syncScene call, even with no slide, the flag moves to WORLD's pole while the post and ball stay at the custom goal.",
+   "fix": [
+    "apps/site/demos/SceneScrollerDemo.tsx"
+   ],
+   "size": "design",
+   "cause": "parameterized construction paired with global-coordinate updates",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -75,8 +236,27 @@
     "at": "2026-11-25T21:13:07.386Z",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 2198
  },
  "lines": 721,
- "firstArea": "apps.site.demos.platformer_2"
+ "firstArea": "apps.site.demos.platformer_2",
+ "reviewAt": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+ "fixMoves": [
+  {
+   "run": 659,
+   "after": 2,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "0e4ebf2d544c111aa969a1f42a7cbc33ba5c3621",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 2,
+   "from": "0e4ebf2d544c111aa969a1f42a7cbc33ba5c3621",
+   "to": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "kept": 1
+  }
+ ]
 }

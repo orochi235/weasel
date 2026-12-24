@@ -14,11 +14,10 @@
   "apps/chart/src/pages/AddPageDialog.tsx",
   "apps/chart/src/pages/ChartPageStrip.tsx",
   "apps/chart/src/pages/PageSetupDialog.tsx",
-  "apps/chart/src/pages/pageCommands.ts",
-  "apps/chart/src/pages/pageSizes.ts",
   "apps/chart/src/pages/useChartPages.ts",
   "apps/chart/src/pages/useFittedView.ts",
-  "apps/chart/src/prefs.ts"
+  "apps/chart/src/prefs.ts",
+  "apps/chart/src/reportFailure.ts"
  ],
  "occasions": [
   {
@@ -106,6 +105,50 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "04f4b297dfaacb007340a2ce7a6b3293d76657fa",
    "findings": 2
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3675742,
+   "minutes": 1.5950166666666665,
+   "at": "2026-12-24T04:04:53.605Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.39253049999999995,
+   "minutes": 1.7475166666666668,
+   "at": "2026-12-24T04:06:46.438Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.3561568,
+   "minutes": 1.5744833333333335,
+   "at": "2026-12-24T04:08:29.151Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.42733299999999996,
+   "minutes": 1.76425,
+   "at": "2026-12-24T04:10:28.715Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -195,6 +238,171 @@
      8
     ]
    }
+  },
+  {
+   "id": "D5",
+   "claim": "A pending file load can replace a chart after Undo or Redo has restored a different chart",
+   "where": "apps/chart/src/chartPersistence.ts:86 (loadLatestChart)",
+   "severity": "medium",
+   "scenario": "Create a new chart, start opening or importing a large file, then undo New while the file is still being read. Undo restores the previous chart, but it leaves the selection token current, so the delayed load replaces that restored chart. Direct replacements invalidate pending loads, while history navigation across a replacement leaves them live.",
+   "fix": [
+    "apps/chart/src/useReplacedCount.ts",
+    "apps/chart/src/ChartWorkspace.tsx"
+   ],
+   "size": "function",
+   "cause": "chart replacement through history bypasses load invalidation",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Reordering two pages can switch the canvas to the other page",
+   "where": "apps/chart/src/pages/useChartPages.ts:33 (useChartPages)",
+   "severity": "medium",
+   "scenario": "Create two equal-size pages, click the second tab, then drag that tab ahead of the first. The page run swaps their world positions, but the chart keeps the view coordinates from the tab click. The first page now occupies that position, so the canvas switches away from the page being reordered. The page in view should follow its new position.",
+   "fix": [
+    "apps/chart/src/pages/useFittedView.ts",
+    "packages/editor/src/usePages.ts"
+   ],
+   "size": "function",
+   "cause": "the page visit stores an absolute view that survives a page layout change",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Fitting a large custom page can leave much of it outside the viewport",
+   "where": "apps/chart/src/pages/useFittedView.ts:30 (useFittedView)",
+   "severity": "medium",
+   "scenario": "Set a Custom page to 10,000 by 8,000 chart units, then recenter it in an 800 by 600 workspace. The default minimum zoom of 0.1 produces a 1,000 by 800 screen rectangle. The fit needs a smaller zoom to show the whole page with its padding. Tab navigation inherits the same floor from useChartPages.",
+   "fix": [
+    "apps/chart/src/pages/useChartPages.ts"
+   ],
+   "size": "function",
+   "cause": "default zoom floor used for unrestricted custom paper",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A square custom page can show an orientation that immediately disappears after Apply",
+   "where": "apps/chart/src/pages/PageSetupDialog.tsx:30 (SetupDialog)",
+   "severity": "low",
+   "scenario": "Set a custom page to 800 by 800, choose Landscape, apply, and reopen Page Setup. The dialog initially accepts Landscape even though the dimensions remain square, and reopening displays Portrait because orientationOf classifies square pages as portrait. The orientation control should use a consistent answer for a square page.",
+   "size": "function",
+   "cause": "explicit orientation state disagrees with orientation derived from dimensions",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The export function accepts formats that cannot write",
+   "where": "apps/chart/src/importExport.tsx:47 (exportChart)",
+   "severity": "low",
+   "scenario": "Call the exported function with a DiagramFormat implementing only read. The declared format type explicitly permits a missing writer, and the call typechecks, but invoking the missing writer throws a TypeError. The function's input type should require a writer, with the menu's existing filter narrowing to that type.",
+   "size": "design",
+   "cause": "the parameter type accepts read-only formats",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Undoing a chart replacement leaves the view fitted to the replacement chart",
+   "where": "apps/chart/src/pages/useFittedView.ts:23 (useFittedView)",
+   "severity": "medium",
+   "scenario": "Visit page 2 of a two-page chart, open another chart, then undo Open → Open calls fitTo(null) and clears the old view and page target. Undo restores the two-page chart but leaves the fit pointed at page 1. Redo likewise has no replacement-specific reset if the user pans after Undo, so the replacement can reopen at an unrelated view.",
+   "fix": [
+    "apps/chart/src/ChartWorkspace.tsx",
+    "apps/chart/src/useReplacedCount.ts"
+   ],
+   "size": "design",
+   "cause": "View state resets only on direct replacement callbacks",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Add Page uses the last sheet when the displayed fallback is the first sheet",
+   "where": "apps/chart/src/pages/AddPageDialog.tsx:15 (addChartPage)",
+   "severity": "low",
+   "scenario": "Make three pages with different sizes, navigate to the third, and delete it while the view is centered on it. In a workspace showing no remaining page at that view, usePages falls back to page 1 for shown. Page Setup and current-page export now target page 1. Add Page with a graph template inserts after page 2 and copies its size, although the dialog promises to add after the page in view and copy that page's size.",
+   "fix": [
+    "packages/editor/src/usePages.ts"
+   ],
+   "size": "function",
+   "cause": "Add uses the internal held page while other commands use shown",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -254,8 +462,29 @@
     "at": "2026-11-27T00:27:28.297Z",
     "findings": 0
    }
-  ]
+  ],
+  "lines": 1481
  },
  "lines": 779,
- "firstArea": "apps.chart.src.part1_2"
+ "firstArea": "apps.chart.src.part1_2",
+ "reviewAt": "50392e2b53febe2fda61c91aaaf52d12c1a69e5c",
+ "fixMoves": [
+  {
+   "run": 552,
+   "after": 8,
+   "from": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+   "to": "e453bdb14cd984fecb7eb14a7f0e6fa9aede6e31",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 8,
+   "from": "e453bdb14cd984fecb7eb14a7f0e6fa9aede6e31",
+   "to": "50392e2b53febe2fda61c91aaaf52d12c1a69e5c",
+   "kept": 0.982,
+   "gained": 1,
+   "lost": 2
+  }
+ ]
 }

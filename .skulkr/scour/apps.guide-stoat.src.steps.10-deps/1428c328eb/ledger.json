@@ -47,6 +47,61 @@
    "at": "2026-12-20T06:38:57.650Z",
    "matcher": "claude-opus-5-5",
    "findings": 8
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.4185392,
+   "minutes": 1.6471333333333333,
+   "at": "2026-12-24T07:51:26.344Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.38390519999999995,
+   "minutes": 1.4738666666666667,
+   "at": "2026-12-24T07:52:57.066Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.40510979999999996,
+   "minutes": 1.5648833333333332,
+   "at": "2026-12-24T07:54:32.809Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.5220287,
+   "minutes": 2.0671833333333334,
+   "at": "2026-12-24T07:56:38.140Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3345435,
+   "minutes": 1.1834166666666666,
+   "at": "2026-12-24T07:57:50.579Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -369,8 +424,271 @@
      3
     ]
    }
+  },
+  {
+   "id": "D15",
+   "claim": "The history list offers jumps that it silently refuses during a color edit",
+   "where": "apps/guide-stoat/src/steps/10-deps/HistoryPanel.tsx:23 (HistoryPanel)",
+   "severity": "low",
+   "scenario": "Make an edit, then hold a touch drag on Start's color slider after changing the color. Tap an older history row with another finger while the color journal is open. The row still offers a jump, but scene.jumpToHistoryIndex returns false for every target while a journal is active and the handler discards that result. The rows should communicate that jumping is unavailable during the preview or resolve the preview before jumping.",
+   "fix": [
+    "apps/guide-stoat/src/steps/10-deps/Stoat.tsx"
+   ],
+   "size": "function",
+   "cause": "jump availability ignores the active journal",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Activating a hidden or locked box in the selection list clears the current selection",
+   "where": "apps/guide-stoat/src/steps/10-deps/SelectionList.tsx:40 (SelectionList)",
+   "severity": "medium",
+   "scenario": "Lock Work in Paint order, select Start, then click Work in Boxes. Work still looks and acts like a selectable row. The click policy replaces Start with Work, and the scene then filters out Work, leaving nothing selected. Activating an unavailable row should preserve Start and expose the row's unavailable state.",
+   "size": "function",
+   "cause": "unavailable rows enter the replacement selection policy",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "The color slider can cancel an unrelated Paint command",
+   "where": "apps/guide-stoat/src/steps/10-deps/Stoat.tsx:174 (StartColor)",
+   "severity": "medium",
+   "scenario": "Select Work and hold a touch drag on Start's color slider after changing Start's fill. Use another finger to invoke Paint on Work while that journal is active. Paint's scene batch joins the color journal, so canceling the slider also takes back Work's fill, and committing the slider instead folds both edits into the Color entry. Paint should remain an independent edit or be unavailable while the preview owns the journal.",
+   "fix": [
+    "apps/guide-stoat/src/steps/10-deps/paint.ts",
+    "apps/guide-stoat/src/steps/10-deps/edits.ts"
+   ],
+   "size": "design",
+   "cause": "a scene-wide journal owns unrelated edits",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "The color slider changes its value scale during a drag",
+   "where": "apps/guide-stoat/src/steps/10-deps/Stoat.tsx:190 (StartColor)",
+   "severity": "medium",
+   "scenario": "Run Recolor once so Start inherits Done's gradient. Drag the slider away from the outside-palette position. As soon as the preview writes a palette color, the rendered minimum changes from -1 to 0. The same palette index now occupies a different position on the track, while the slider's drag was opened with the previous scale. The track should keep the same mapping through the edit.",
+   "size": "function",
+   "cause": "previewed value controls the drag domain",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "The sidebar seam moves against the pointer in RTL",
+   "where": "apps/guide-stoat/src/steps/10-deps/Stoat.tsx:244 (StoatBody)",
+   "severity": "medium",
+   "scenario": "Open the editor in an RTL document with enough width to resize the sidebar. The flex row puts the sidebar to the left of the seam. Drag left and the hard-coded invert increases the sidebar width, shifting the seam right. Resize should follow the physical movement of the seam in either direction.",
+   "size": "function",
+   "cause": "fixed resize sign on a direction-dependent layout",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/10-deps/Stoat.css"
+   ]
+  },
+  {
+   "id": "D20",
+   "claim": "The sidebar can consume the entire canvas viewport",
+   "where": "apps/guide-stoat/src/steps/10-deps/Stoat.tsx:219 (StoatBody)",
+   "severity": "medium",
+   "scenario": "Open the guide embed with a body width of 205 CSS pixels. The sidebar is fixed at 200 pixels and the seam takes the remaining five. The stage can shrink to zero because its min-width is zero, so even its horizontal scroll container gives the user no way to see the canvas. A narrow layout needs to reserve space for the canvas or stack the panels.",
+   "fix": [
+    "apps/guide-stoat/src/steps/10-deps/Stoat.css"
+   ],
+   "size": "function",
+   "cause": "sidebar minimum reserves no space for the stage",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Zoomed-in boxes can be unreachable because the canvas has no pan bindings",
+   "where": "apps/guide-stoat/src/steps/10-deps/Stoat.tsx:54 (FEATURES)",
+   "severity": "medium",
+   "scenario": "Press Zoom in several times. Zoom stays centered, so Start and Done leave the visible canvas. Wheel pan and the hand tool cannot bring them back because SceneCanvas only installs those bindings with the view preset. The stage scrolls over the fixed canvas element and cannot reveal world content outside its viewport.",
+   "size": "line",
+   "cause": "missing view preset",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "The guide's Paint toolbar snippet has an unclosed Bar.Group",
+   "where": "apps/guide-stoat/src/steps/10-deps/Stoat.tsx:160 (StoatEditor)",
+   "severity": "low",
+   "scenario": "Copy the toolbar excerpt included by Chapter 10 into a toolbar. Its snippet end appears before the Bar.Group closing tag, so the published example cannot be parsed as JSX.",
+   "size": "line",
+   "cause": "snippet end marker precedes the closing tag",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Painting boxes with the color they already have still adds a history entry, so no-op paints consume undo history",
+   "where": "apps/guide-stoat/src/steps/10-deps/paint.ts:54 (paintAction)",
+   "severity": "low",
+   "scenario": "Select Start and click Paint twice with the same color. The second click still constructs a setData op and submits a Paint batch although the rendered fill is identical. Undo first steps through a visually unchanged state, and repeated clicks can evict actual edits from the 20-entry history.",
+   "size": "function",
+   "cause": "no comparison with existing solid fill before building ops",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Panning the caption past the canvas creates scrollable space beyond the drawing",
+   "where": "apps/guide-stoat/src/steps/10-deps/Stoat.css:29 (.stoat-stage)",
+   "severity": "low",
+   "scenario": "Zoom in and pan until the page's upper-left corner moves past the canvas's right or bottom edge. The transformed absolute caption extends the stage's scrollable area, so the user can scroll past the canvas to blank space and the caption. The caption should be clipped at the drawing edge while the stage still permits horizontal scrolling of the fixed-width canvas on narrow screens.",
+   "fix": [
+    "apps/guide-stoat/src/steps/10-deps/Stoat.tsx"
+   ],
+   "size": "function",
+   "cause": "caption and canvas share the outer scroll container",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Fit page leaves part of the page offscreen in narrow embeds",
+   "where": "apps/guide-stoat/src/steps/10-deps/commands.ts:53 (commandsOf)",
+   "severity": "medium",
+   "scenario": "Open Stoat in a 600 px body. StoatBody gives the sidebar 200 px and the seam 5 px, so the stage exposes only 395 px of the 560 px canvas and scrolls horizontally. Fit page still fits to 560 px, leaving the right side of the page offscreen until the user scrolls. Fit page should fit the page into the visible stage.",
+   "fix": [
+    "apps/guide-stoat/src/steps/10-deps/Stoat.tsx",
+    "apps/guide-stoat/src/steps/10-deps/Stoat.css"
+   ],
+   "size": "design",
+   "cause": "fixed canvas dimensions used for a clipped viewport",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
   }
  ],
  "target": 1000,
- "lines": 789
+ "lines": 789,
+ "reviewAt": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+ "fixMoves": [
+  {
+   "run": 839,
+   "after": 3,
+   "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "to": "0465dac3b6aa33d122d5cbcb483f6183bbcc7ed1",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 3,
+   "from": "0465dac3b6aa33d122d5cbcb483f6183bbcc7ed1",
+   "to": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "kept": 0.991
+  }
+ ]
 }

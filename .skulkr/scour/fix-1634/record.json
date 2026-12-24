@@ -1,0 +1,263 @@
+{
+ "run": 1634,
+ "areas": [
+  {
+   "area": "apps.site.demos.platformer.physics",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 5,
+   "batches": [
+    {
+     "n": 1,
+     "on": "1ff6ec867b6e04edf3d7a85e0c61ef88545752d7",
+     "defects": [
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/platformer/sceneWorld.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/platformer/sceneWorld.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/platformer/physics.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/SceneScrollerDemo.tsx"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/platformer/sfx.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] (scour): fixed 4d03a12aae (guided)",
+       "sha": "4d03a12aae"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] (scour): fixed 4d03a12aae (guided)",
+       "sha": "4d03a12aae"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] (scour): fixed a2b93ec9e6 (guided)",
+       "sha": "a2b93ec9e6"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] (scour): fixed 037f65f982 (guided)",
+       "sha": "037f65f982"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed 6baaa10f17 (guided)",
+       "sha": "6baaa10f17"
+      }
+     ],
+     "commits": 15,
+     "branch": "scour1634-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 24,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2867,
+       "total": 2867
+      },
+      "gui": true,
+      "tip": "8f4d9856444a64d51bae9d2ddcff16fd02ffcc29"
+     },
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 20.304683333333333,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "apps.site.demos.platformer.world",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 9,
+   "batches": [
+    {
+     "n": 1,
+     "on": "1ff6ec867b6e04edf3d7a85e0c61ef88545752d7",
+     "defects": [
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/platformer/usePlatformerAudio.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/platformer/usePlatformerAudio.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/platformer/usePlatformerAudio.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/SceneScrollerDemo.tsx"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/SceneScrollerDemo.tsx"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/platformer/skin.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/platformer/useInput.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/input/keyState.ts",
+        "packages/core/src/input/useKeyState.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": true,
+       "files": [
+        "apps/site/demos/platformer/world.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] (scour): fixed e06770924a (guided)",
+       "sha": "e06770924a"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] (scour): fixed e06770924a (guided)",
+       "sha": "e06770924a"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] (scour): fixed b201aa8bed (guided)",
+       "sha": "b201aa8bed"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] (scour): fixed 8b7a1e6088 (guided)",
+       "sha": "8b7a1e6088"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed 43587005ef (guided)",
+       "sha": "43587005ef"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] (scour): fixed d74bd9649c (guided)",
+       "sha": "d74bd9649c"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed da3cecc5b2 (guided)",
+       "sha": "da3cecc5b2"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] (scour): fixed 80ab61afb3 (guided)",
+       "sha": "80ab61afb3"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] (scour): fixed a5c1731283 (guided)",
+       "sha": "a5c1731283"
+      }
+     ],
+     "commits": 15,
+     "branch": "scour1634-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 24,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2867,
+       "total": 2867
+      },
+      "gui": true,
+      "tip": "8f4d9856444a64d51bae9d2ddcff16fd02ffcc29"
+     },
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 20.305983333333334,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "1ff6ec867b6e04edf3d7a85e0c61ef88545752d7",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-24T13:53:43.083Z",
+ "finished": "2026-12-24T14:20:32.627Z",
+ "stopped": true,
+ "landing": "main merged 9973d836e2 by hand",
+ "landedAt": "2026-12-24T14:23:59.000Z"
+}

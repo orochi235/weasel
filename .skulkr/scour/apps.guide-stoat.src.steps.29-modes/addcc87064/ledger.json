@@ -1,0 +1,172 @@
+{
+ "area": "apps.guide-stoat.src.steps.29-modes",
+ "commit": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+ "files": [
+  "apps/guide-stoat/src/steps/29-modes/ActionButton.tsx",
+  "apps/guide-stoat/src/steps/29-modes/HistoryPanel.tsx",
+  "apps/guide-stoat/src/steps/29-modes/ModeReadout.tsx",
+  "apps/guide-stoat/src/steps/29-modes/Modes.css",
+  "apps/guide-stoat/src/steps/29-modes/Modes.tsx",
+  "apps/guide-stoat/src/steps/29-modes/connect.ts",
+  "apps/guide-stoat/src/steps/29-modes/document.ts",
+  "apps/guide-stoat/src/steps/29-modes/modeDefs.ts",
+  "apps/guide-stoat/src/steps/29-modes/ports.ts",
+  "apps/guide-stoat/src/steps/29-modes/scope.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.1741462,
+   "minutes": 0.9240666666666667,
+   "at": "2026-12-24T09:30:19.973Z",
+   "findings": 3
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.26209509999999997,
+   "minutes": 0.9455,
+   "at": "2026-12-24T09:31:17.863Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.334164,
+   "minutes": 1.1859,
+   "at": "2026-12-24T09:32:30.439Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "History rows offer jumps that the scene refuses during mode editing",
+   "where": "apps/guide-stoat/src/steps/29-modes/HistoryPanel.tsx:16 (HistoryPanel)",
+   "severity": "low",
+   "scenario": "Commit a Connect session, enter Connect again, then click Start of history. The row offers a jump, but the scene refuses it while the current mode journal is open. Rows should be unavailable while a jump is blocked.",
+   "size": "design",
+   "cause": "history row availability ignores the active journal",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/29-modes/Modes.tsx",
+    "packages/ui/src/components/HistoryList/HistoryList.tsx"
+   ]
+  },
+  {
+   "id": "D2",
+   "claim": "Drawing an open path increments the Connectors count",
+   "where": "apps/guide-stoat/src/steps/29-modes/Modes.tsx:92 (ModesEditor)",
+   "severity": "medium",
+   "scenario": "In Normal mode, use Pen to draw an open path away from the existing shapes and finish it with Enter. The insert factory sets fill to null for an open path, so the status goes from one connector to two even though the new path joins no ports. The readout should count the seeded link and links created by the connector action.",
+   "fix": [
+    "apps/guide-stoat/src/steps/29-modes/document.ts",
+    "apps/guide-stoat/src/steps/29-modes/connect.ts"
+   ],
+   "size": "design",
+   "cause": "missing connector identity",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Short viewports collapse the history list",
+   "where": "apps/guide-stoat/src/steps/29-modes/Modes.css:22 (.modes-history)",
+   "severity": "medium",
+   "scenario": "Open the Modes step in a window where the step receives about 300 CSS pixels of height. The 320-pixel canvas cannot shrink, and the toolbar and status strip also take space. The history list shrinks to zero content height inside the fixed-height flex column. Scrolling the outer step can reveal the overflowing canvas but cannot expose the history rows. The history should retain a usable height.",
+   "size": "line",
+   "cause": "zero minimum height in an overfull fixed-height flex column",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "The Allows readout omits navigation in Connect and Path Edit",
+   "where": "apps/guide-stoat/src/steps/29-modes/ModeReadout.tsx:15 (allowsText)",
+   "severity": "low",
+   "scenario": "Enter Connect. The readout lists only stoat:link.create, while the Hand tool remains enabled and can pan the view. The mode matcher adds the implicit *.navigate pattern to the configured allowlist, so the readout should include that permission or label the list as the explicitly configured capabilities.",
+   "size": "function",
+   "cause": "configured allowlist displayed as effective permission",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A selected group can enter Path Edit without a path",
+   "where": "apps/guide-stoat/src/steps/29-modes/modeDefs.ts:41 (entryTargetFor)",
+   "severity": "medium",
+   "scenario": "Select the two starting shapes and group them with Mod+G. The group action selects the new structural group, whose data has no path. Press Enter or click Enter Path Edit. The target resolver accepts the single group ID and enters the mode without a path to edit. The entry action should be unavailable for that selection.",
+   "fix": [
+    "apps/guide-stoat/src/steps/29-modes/Modes.tsx"
+   ],
+   "size": "function",
+   "cause": "target selection checks count without checking editability",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "target": null,
+ "lines": 488
+}
