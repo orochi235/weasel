@@ -4,7 +4,8 @@ import { jsString } from './literal.ts';
 import { parseChunk } from './parse.ts';
 import { walk } from './walk.ts';
 
-const ESCAPE = /\\[ux]/;
+// A literal can spell a ref with a backslash in it, as a bundler writing ASCII-only output does, and a JSX attribute with an entity.
+const RESPELLED = /\\|&#?\w+;/;
 
 interface Bare {
   readonly start: number;
@@ -15,8 +16,7 @@ interface Bare {
 
 /** Each string literal in a chunk that is one of `refs` and has no `@icon` annotation. */
 function unannotated(code: string, id: string, refs: ReadonlySet<string>): Bare[] {
-  // A literal can spell a ref with escapes, as a bundler writing ASCII-only output does.
-  if (!ESCAPE.test(code) && ![...refs].some((r) => code.includes(r))) return [];
+  if (!RESPELLED.test(code) && ![...refs].some((r) => code.includes(r))) return [];
   const parsed = parseChunk(code, id);
   if ('error' in parsed) throw new Error(`${id}: cannot check its @icon annotations, the chunk did not parse: ${parsed.error}`);
   const literals = stringLiterals(parsed);
