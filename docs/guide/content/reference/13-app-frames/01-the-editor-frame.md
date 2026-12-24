@@ -351,7 +351,7 @@ so they never change.
 |---|---|
 | `DEFAULT_PAPER` | `'letter'`. |
 | `Paper<K>`, `PaperKey` | `{ key, label, width, height }`; the union of `PAPERS`' keys. |
-| `papersFor(keys)` | The papers of `keys`, in that order: the list an app offers. Every lookup below takes such a list, `PAPERS` by default. |
+| `papersFor(keys)` | The papers of `keys`, in that order: the list an app offers. Every lookup below takes such a list, or none for `PAPERS`; a list of other keys has to be passed for its keys to type the answer. |
 | `isPaperKey(value, papers?)` | Whether `value` is one of their keys. |
 | `paperSize(key, orientation = 'portrait')` | The paper's size turned. |
 | `Orientation`, `orientationOf(size)`, `withOrientation(size, orientation)` | `'portrait' | 'landscape'`; landscape when wider than tall; `size` with its long side turned that way. |
