@@ -7,6 +7,7 @@ import { clipper } from './clipper';
 import { multiPolygonToPath, ringsAsDrawn, type Pair } from './adapter';
 import { bridge, type MeshEdge } from './meshOutline';
 import { coverageBoundary } from './coverageBoundary';
+import { heldAsFloat32, onEdgeWithin, vertexTree, verticesNear } from './meshJunctions';
 import type { PolygonPath } from '../path';
 
 /**
@@ -18,10 +19,42 @@ import type { PolygonPath } from '../path';
 export function ringsToPath(rings: readonly ArrayLike<number>[]): PolygonPath {
   const edges = ringEdges(rings);
   if (edges.length === 0) return multiPolygonToPath([]);
-  const loops = coverageBoundary(edges);
+  // Edges that run along one another, as the sides of overlapping rectangles in a row do, have a winding that changes
+  // partway without a crossing, so their pieces do not close until each is split where another's end touches it.
+  const loops = coverageBoundary(edges) ?? coverageBoundary(ringEdges(touching(rings)));
   if (loops !== null) return ringsAsDrawn(loops);
   const closed = rings.filter((ring) => ring.length >= 6).map(pairsOf);
   return multiPolygonToPath(closed.length === 0 ? [] : clipper.union([[bridge(closed)]]));
+}
+
+/** `rings` with every vertex that lies on another edge put into it. */
+function touching(rings: readonly ArrayLike<number>[]): number[][] {
+  const flat: number[] = [];
+  for (const ring of rings) for (let k = 0; k < ring.length; k++) flat.push(ring[k]!);
+  const seen = new Set<string>();
+  const ids: number[] = [];
+  for (let i = 0; i * 2 < flat.length; i++) {
+    const key = `${flat[i * 2]},${flat[i * 2 + 1]}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    ids.push(i);
+  }
+  const tree = vertexTree(flat, ids);
+  const f32 = heldAsFloat32(flat);
+  return rings.map((ring) => {
+    const out: number[] = [];
+    const n = ring.length >> 1;
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      const px = ring[i * 2]!, py = ring[i * 2 + 1]!, dx = ring[j * 2]! - px, dy = ring[j * 2 + 1]! - py;
+      out.push(px, py);
+      const hits: { v: number; t: number }[] = [];
+      verticesNear(tree, flat, px, py, dx, dy, onEdgeWithin(px, py, dx, dy, f32), (v, t) => { hits.push({ v, t }); });
+      hits.sort((a, b) => a.t - b.t);
+      for (const { v } of hits) out.push(flat[v * 2]!, flat[v * 2 + 1]!);
+    }
+    return out;
+  });
 }
 
 /** Every ring's edges, an edge and its reverse canceling, counted with their direction. */

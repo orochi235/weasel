@@ -27,13 +27,13 @@ const LEAF = 8;
 
 /** A box of vertices, split in four once it holds more than `LEAF`. A wide stroke's pivots crowd one small spot
  *  that its longest edges all pass, so a uniform grid's cell there holds most of the mesh. */
-interface Node {
+export interface VertexTree {
   x0: number; y0: number; x1: number; y1: number;
   ids: number[] | null;
-  kids: Node[] | null;
+  kids: VertexTree[] | null;
 }
 
-function build(vertices: ArrayLike<number>, ids: number[], x0: number, y0: number, x1: number, y1: number, depth: number): Node {
+function build(vertices: ArrayLike<number>, ids: number[], x0: number, y0: number, x1: number, y1: number, depth: number): VertexTree {
   if (ids.length <= LEAF || depth >= 40) return { x0, y0, x1, y1, ids, kids: null };
   const mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
   const parts: number[][] = [[], [], [], []];
@@ -43,7 +43,7 @@ function build(vertices: ArrayLike<number>, ids: number[], x0: number, y0: numbe
 }
 
 /** Whether the box of `n`, grown by `eps`, meets the segment from `(px, py)` along `(dx, dy)`. */
-function meets(n: Node, px: number, py: number, dx: number, dy: number, len: number, eps: number): boolean {
+function meets(n: VertexTree, px: number, py: number, dx: number, dy: number, len: number, eps: number): boolean {
   const x0 = n.x0 - eps, y0 = n.y0 - eps, x1 = n.x1 + eps, y1 = n.y1 + eps;
   if (Math.max(px, px + dx) < x0 || Math.min(px, px + dx) > x1 || Math.max(py, py + dy) < y0 || Math.min(py, py + dy) > y1) return false;
   // The box's corners on both sides of the segment's line, or within `eps` of it.
@@ -54,6 +54,45 @@ function meets(n: Node, px: number, py: number, dx: number, dy: number, len: num
     if (side <= eps) neg = true;
   }
   return pos && neg;
+}
+
+/** The vertices `ids` name, as a tree `verticesNear` reads. */
+export function vertexTree(vertices: ArrayLike<number>, ids: number[]): VertexTree {
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const i of ids) {
+    const x = vertices[i * 2], y = vertices[i * 2 + 1];
+    minX = Math.min(minX, x); minY = Math.min(minY, y);
+    maxX = Math.max(maxX, x); maxY = Math.max(maxY, y);
+  }
+  return build(vertices, ids, minX, minY, maxX, maxY, 0);
+}
+
+/** How near the segment from `(px, py)` along `(dx, dy)` a vertex counts as on it. */
+export function onEdgeWithin(px: number, py: number, dx: number, dy: number, f32: boolean): number {
+  const m = Math.max(Math.abs(px), Math.abs(py), Math.abs(px + dx), Math.abs(py + dy));
+  return f32 ? ON_EDGE_ULPS * ulp32(m) : m * ON_EDGE_64;
+}
+
+/** Calls `hit` for each vertex of `tree` within `eps` of the segment from `(px, py)` along `(dx, dy)` and more than
+ *  `eps` from its ends, with its parameter along the segment. */
+export function verticesNear(
+  tree: VertexTree, vertices: ArrayLike<number>, px: number, py: number, dx: number, dy: number, eps: number,
+  hit: (i: number, t: number) => void,
+): void {
+  const len2 = dx * dx + dy * dy;
+  if (len2 === 0) return;
+  const len = Math.sqrt(len2);
+  const visit = (node: VertexTree): void => {
+    if (!meets(node, px, py, dx, dy, len, eps)) return;
+    if (node.kids) { for (const kid of node.kids) visit(kid); return; }
+    for (const i of node.ids!) {
+      const vx = vertices[i * 2] - px, vy = vertices[i * 2 + 1] - py;
+      const t = (vx * dx + vy * dy) / len2;
+      if (t * len <= eps || (1 - t) * len <= eps) continue;
+      if (Math.abs(vx * dy - vy * dx) / len <= eps) hit(i, t);
+    }
+  };
+  visit(tree);
 }
 
 /**
@@ -72,14 +111,8 @@ export function junctionRings(vertices: ArrayLike<number>, triangles: readonly n
     }
   }
   const used = [...neighbors.keys()];
-  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-  for (const i of used) {
-    const x = vertices[i * 2], y = vertices[i * 2 + 1];
-    minX = Math.min(minX, x); minY = Math.min(minY, y);
-    maxX = Math.max(maxX, x); maxY = Math.max(maxY, y);
-  }
   const f32 = heldAsFloat32(vertices);
-  const root = build(vertices, used, minX, minY, maxX, maxY, 0);
+  const root = vertexTree(vertices, used);
 
   /** The vertices other than `r` lying on the edge from `p` to `q`, in order along it. */
   const onEdge = (p: number, q: number, r: number): number[] => {
@@ -88,8 +121,7 @@ export function junctionRings(vertices: ArrayLike<number>, triangles: readonly n
     const len2 = dx * dx + dy * dy;
     if (len2 === 0) return [];
     const len = Math.sqrt(len2);
-    const m = Math.max(Math.abs(px), Math.abs(py), Math.abs(px + dx), Math.abs(py + dy));
-    const eps = f32 ? ON_EDGE_ULPS * ulp32(m) : m * ON_EDGE_64;
+    const eps = onEdgeWithin(px, py, dx, dy, f32);
     const sharesEdge = (i: number, t: number): boolean => {
       for (const j of neighbors.get(i)!) {
         const wx = vertices[j * 2] - px, wy = vertices[j * 2 + 1] - py;
@@ -99,18 +131,7 @@ export function junctionRings(vertices: ArrayLike<number>, triangles: readonly n
       return false;
     };
     const hits: { i: number; t: number }[] = [];
-    const visit = (node: Node): void => {
-      if (!meets(node, px, py, dx, dy, len, eps)) return;
-      if (node.kids) { for (const kid of node.kids) visit(kid); return; }
-      for (const i of node.ids!) {
-        if (i === r) continue;
-        const vx = vertices[i * 2] - px, vy = vertices[i * 2 + 1] - py;
-        const t = (vx * dx + vy * dy) / len2;
-        if (t * len <= eps || (1 - t) * len <= eps) continue;
-        if (Math.abs(vx * dy - vy * dx) / len <= eps && sharesEdge(i, t)) hits.push({ i, t });
-      }
-    };
-    visit(root);
+    verticesNear(root, vertices, px, py, dx, dy, eps, (i, t) => { if (i !== r && sharesEdge(i, t)) hits.push({ i, t }); });
     return hits.sort((a, b) => a.t - b.t).map((h) => h.i);
   };
 

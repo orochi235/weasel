@@ -56,6 +56,18 @@ describe('trianglesToPath', () => {
     expect(out.commands.filter((c) => c === PATH_M)).toHaveLength(2);
   });
 
+  it('ringsToPath joins rectangles in a row that share the line of their sides, at any angle', () => {
+    // Each reaches past the next one's start, so their long sides run along one another; at an angle, only nearly.
+    for (const angle of [0, 0.7, Math.PI / 2, 2.5]) {
+      const [c, s] = [Math.cos(angle), Math.sin(angle)];
+      const at = (x: number, y: number): number[] => [x * c - y * s, x * s + y * c];
+      const rings = Array.from({ length: 100 }, (_, i) => [...at(i / 2, -25), ...at(i / 2 + 50, -25), ...at(i / 2 + 50, 25), ...at(i / 2, 25)]);
+      const out = ringsToPath(rings);
+      expect(Math.abs(pathSignedArea(out))).toBeCloseTo(99.5 * 50, 1);
+      expect(out.commands.filter((k) => k === PATH_M)).toHaveLength(1);
+    }
+  });
+
   it('ringsToPath keeps the hole between two rings of opposite winding', () => {
     const path = ringsToPath([[0, 0, 10, 0, 10, 10, 0, 10], [3, 3, 3, 7, 7, 7, 7, 3]]);
     expect(pathContainsPoint(path, 5, 5)).toBe(false);

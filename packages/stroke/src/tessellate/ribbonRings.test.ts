@@ -38,4 +38,35 @@ describe('strokeOutlineRings', () => {
       });
     }
   }
+
+  it('makes one ring of a line\'s dashes where their caps fill the gaps, however fine the dash', () => {
+    const line = pathFromD('M0 0 L60 80');
+    const ringsOf = (over: Partial<Stroke>, path = line) => strokeOutlineRings(path, { width: 50, ...over } as Stroke);
+    for (const dash of [[4], [0.01], [0, 0.01], [3, 1, 0.5]]) {
+      for (const cap of ['square', 'round'] as const) {
+        const rings = ringsOf({ dash, cap });
+        expect(rings).toHaveLength(1);
+        // To the end of the last dash, which can stop a gap short of the line's own.
+        expect(Math.abs(area(ringsToPath(rings)) - area(ringsToPath(ringsOf({ cap }))))).toBeLessThanOrEqual(50 * Math.max(...dash));
+      }
+      expect(ringsOf({ dash, cap: 'butt' }).length).toBe(dash[0] === 0 ? 0 : tessellateStroke(line, { width: 50, dash } as Stroke).vertices.length / 8);
+    }
+    // The dash that hung the outline: a thousand gaps in a line far shorter than it is wide.
+    expect(ringsOf({ dash: [1e-6], cap: 'square' }, pathFromD('M0 0 L0 0.001'))).toHaveLength(1);
+  });
+
+  it('keeps apart dashes a gap longer than their caps reach, and round ones it would show a notch between', () => {
+    const line = pathFromD('M0 0 L100 0');
+    expect(strokeOutlineRings(line, { width: 8, dash: [10], cap: 'square' } as Stroke)).toHaveLength(5);
+    expect(strokeOutlineRings(line, { width: 50, dash: [5], cap: 'round' } as Stroke)).toHaveLength(10);
+  });
+
+  it('keeps a dash\'s cap past a corner it stops short of', () => {
+    // Square caps 10 long: the last dash on each leg pokes out past the turn, where one line through it would miter.
+    const path = pathFromD('M0 0 L40 0 L40 40');
+    const stroke = { width: 20, join: 'bevel', cap: 'square', dash: [2] } as Stroke;
+    const mesh = tessellateStroke(path, stroke);
+    const covered = trianglesToPath(mesh.vertices, mesh.indices);
+    expect(area(pathExclude(covered, ringsToPath(strokeOutlineRings(path, stroke))))).toBeLessThan(0.1);
+  });
 });
