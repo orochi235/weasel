@@ -73,6 +73,10 @@ describe('a clip sampled on a pose target', () => {
     }
   });
 
+  it('starts the fall in the pose the jump ends in', () => {
+    expect(samplePose(CLIPS.fall, 0)).toEqual(samplePose(CLIPS.jump, CLIPS.jump.duration));
+  });
+
   it('swings the legs in opposition through the run cycle', () => {
     const quarter = samplePose(CLIPS.run, CLIPS.run.duration * 0.25);
     expect(Math.sign(quarter.thighL!.rotation!)).toBe(-Math.sign(quarter.thighR!.rotation!));

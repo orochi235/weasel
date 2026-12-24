@@ -65,16 +65,27 @@ export const IDLE = clip(1600, [
   { t: 1600, value: NEUTRAL, easing: 'easeInOutSine' },
 ]);
 
+/** Zero vertical speed: where the jump clip ends and the fall clip begins. */
+const APEX: SkeletonPose = {
+  ...NEUTRAL,
+  hip: { y: -2 },
+  armL: { rotation: -0.9 },
+  armR: { rotation: 0.9 },
+  thighL: { rotation: -0.3 },
+  thighR: { rotation: 0.2 },
+  shinR: { rotation: 0.4 },
+};
+
 /** Seeked by vertical velocity rather than played: t = 0 is the launch, t =
  *  duration is the apex. */
 export const JUMP = clip(300, [
   { t: 0, value: { ...NEUTRAL, hip: { y: 2 }, thighL: { rotation: 0.7 }, shinL: { rotation: -0.9 }, thighR: { rotation: 0.5 }, shinR: { rotation: -0.6 } } },
-  { t: 300, value: { ...NEUTRAL, hip: { y: -2 }, armL: { rotation: -0.9 }, armR: { rotation: 0.9 }, thighL: { rotation: -0.3 }, thighR: { rotation: 0.2 }, shinR: { rotation: 0.4 } }, easing: 'easeInOutSine' },
+  { t: 300, value: APEX, easing: 'easeInOutSine' },
 ]);
 
 /** Also seeked: t = 0 at the apex, t = duration at terminal velocity. */
 export const FALL = clip(300, [
-  { t: 0, value: { ...NEUTRAL, armL: { rotation: -0.9 }, armR: { rotation: 0.9 }, thighL: { rotation: -0.3 }, thighR: { rotation: 0.2 } } },
+  { t: 0, value: APEX },
   { t: 300, value: { ...NEUTRAL, armL: { rotation: -1.6 }, armR: { rotation: 1.6 }, thighL: { rotation: 0.4 }, shinL: { rotation: -0.5 }, thighR: { rotation: -0.2 } }, easing: 'easeInOutSine' },
 ]);
 
