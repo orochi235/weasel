@@ -215,7 +215,8 @@ it('keeps the history list in reach in a short frame', async () => {
   const list = view.container.querySelector<HTMLElement>('.modes-history')!;
   await expect.poll(() => list.clientHeight).toBeGreaterThanOrEqual(96);
   frame.scrollTop = frame.scrollHeight;
-  expect(list.getBoundingClientRect().bottom).toBeLessThanOrEqual(frame.getBoundingClientRect().bottom);
+  // Scrolled to its end, the frame can stop a fraction of a pixel short.
+  expect(list.getBoundingClientRect().bottom).toBeLessThan(frame.getBoundingClientRect().bottom + 1);
 });
 
 it('counts neither an open path nor a group as a connector', async () => {

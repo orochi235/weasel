@@ -48,7 +48,7 @@ export function HistoryEntries(): ReactElement {
       ]}
       current={scene.historyIndex()}
       onJump={(index) => scene.jumpToHistoryIndex(index)}
-      disabled={scene.history.activeJournal() !== null}
+      disabled={scene.history.activeJournal?.() != null}
       disabledReason="Finish the open edit to jump through history"
     />
   );
