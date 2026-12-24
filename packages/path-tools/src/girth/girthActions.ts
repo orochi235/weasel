@@ -7,7 +7,7 @@ import type { VertexWidth } from '@weasel-js/paint';
 import type { StrokeSide } from '@weasel-js/stroke';
 import { commitOps, reshapeTo, type AnyScene } from '@weasel-js/core';
 import {
-  draggedWidth, gripAt, movedSide, setWidthPointAt, storedWith, widthEdgeAt, widthsOf, type GirthGrip, type GirthTarget,
+  draggedWidth, gripAt, gripFollower, movedSide, setWidthPointAt, storedWith, widthEdgeAt, widthsOf, type GirthGrip, type GirthTarget,
 } from './widthEdit';
 
 /** What the Girth tool last touched, which its overlay reads the marks from as the scene and the view stand when it
@@ -19,8 +19,8 @@ export interface GirthFocus {
   /** The world point hovered over the stroke's edge, and the screen px the hover reached: the overlay marks the grab
    *  point for as long as an edge is that near it. */
   hover?: { at: Point; reachPx: number };
-  /** The edit a drag in flight shows in place of the stroke as stored. */
-  drag?: GirthDragShown;
+  /** Reads the edit a drag in flight shows in place of the stroke as stored; null while there is nothing it can edit. */
+  drag?: () => GirthDragShown | null;
 }
 
 /** A drag's edit as the overlay marks it: the stroke's world path and widths with it, and the edge it holds. */
@@ -140,11 +140,18 @@ function planClear(
   return { scene: at.scene, target, widths: widthsOf(target, pathToAnchors(target.path).anchors.flat().length), index };
 }
 
+/** The pointer and what a drag read with it, at a move or the release. */
+interface DragSample {
+  p: Point;
+  alt: boolean;
+  params: Readonly<GirthDragParams> | undefined;
+}
+
 function dragAction(env: GirthEnv): OngoingInvoker<GirthDragParams> {
   return {
     timing: 'ongoing',
-    start: ({ deps, drag, world }, opts) => {
-      const press = drag?.start ?? world;
+    start: ({ deps, drag: pressed, world }, opts) => {
+      const press = pressed?.start ?? world;
       const read = () => resolveParams(opts?.params);
       // A replay reads the scale the press saw, so a zoom since changes no grip.
       const scale = viewScaleOf(deps);
@@ -152,23 +159,41 @@ function dragAction(env: GirthEnv): OngoingInvoker<GirthDragParams> {
       const grip = scene && gripFor(deps, env, press, scale, read());
       if (!grip) return {};
       const resting = { scene, id: grip.target.id };
-      let widths: VertexWidth[] | null = null;
-      let preview: { pose: unknown; data: unknown } | null = null;
-      let last: { p: Point; alt: boolean } | null = null;
+      const current = gripFollower(scene, grip, meanScale(scale));
+      let last: DragSample | null = null;
+      let over = false;
+      let planned: { from: DragSample; grip: GirthGrip; widths: VertexWidth[]; next: ReturnType<typeof storedWith> } | null = null;
+      // The edit as of the last sample, on the stroke as it is now; the same object while neither changes.
+      const plan = () => {
+        const now = last && !over ? current() : null;
+        if (!last || !now) return null;
+        if (planned?.from !== last || planned.grip !== now) {
+          const widths = widthsAt(now, press, last.p, last.alt, last.params);
+          planned = { from: last, grip: now, widths, next: storedWith(now, widths) };
+        }
+        return planned;
+      };
+      const drag = (): GirthDragShown | null => {
+        const now = current();
+        return now && { path: now.path, widths: plan()?.widths ?? now.widths, index: now.index, side: now.side, normal: now.normal };
+      };
       // The focus this drag last showed: one replaced or cleared meanwhile, as deactivation clears it, stays so.
       let shown: GirthFocus | null = null;
-      const show = (shownWidths: readonly VertexWidth[]) => {
-        const { path, index, side, normal } = grip;
-        shown = { ...resting, drag: { path, widths: shownWidths, index, side, normal } };
+      const show = () => {
+        shown = { ...resting, drag };
         env.setFocus(shown);
       };
-      show(grip.widths);
-      const follow = (p: Point, alt: boolean) => {
-        last = { p, alt };
-        widths = widthsAt(grip, press, p, alt, read());
-        preview = storedWith(grip, widths);
-        show(widths);
+      const settle = (next: GirthFocus | null) => {
+        if (shown && env.focus() === shown) env.setFocus(next);
+        shown = null;
       };
+      show();
+      const follow = (p: Point, alt: boolean) => {
+        last = { p, alt, params: read() };
+        if (current()) show();
+        else settle(null);
+      };
+      const preview = (id: string) => (id === grip.target.id ? plan()?.next ?? null : null);
       return {
         kind: GIRTH_DRAG_ID,
         onMove: (move) => follow(move.drag?.current ?? move.world, move.modifiers.alt),
@@ -177,14 +202,13 @@ function dragAction(env: GirthEnv): OngoingInvoker<GirthDragParams> {
           // A release is a sample of its own, its modifiers included, but one that never moved drags nothing.
           const p = end.drag?.current;
           if (reason === 'commit' && p && (last || p.x !== press.x || p.y !== press.y)) follow(p, end.modifiers.alt);
-          const done = widths;
-          widths = null;
-          preview = null;
-          if (reason === 'cancel' || done === null) {
-            if (env.focus() === shown) env.setFocus(resting);
+          const done = reason === 'commit' ? plan() : null;
+          over = true;
+          if (!done) {
+            settle(current() ? resting : null);
             return;
           }
-          commit(deps, grip, done);
+          commit(deps, done.grip, done.widths);
           env.setFocus(resting);
         },
         replay: (params) => {
@@ -193,9 +217,9 @@ function dragAction(env: GirthEnv): OngoingInvoker<GirthDragParams> {
           commit(deps, again, widthsAt(again, press, last.p, last.alt, params));
           env.setFocus({ scene, id: again.target.id });
         },
-        previewIds: () => (preview ? [grip.target.id] : null),
-        previewPose: (id: string) => (preview && id === grip.target.id ? preview.pose : null),
-        previewData: (id: string) => (preview && id === grip.target.id ? preview.data : null),
+        previewIds: () => (plan()?.next ? [grip.target.id] : null),
+        previewPose: (id: string) => preview(id)?.pose ?? null,
+        previewData: (id: string) => preview(id)?.data ?? null,
       };
     },
   };

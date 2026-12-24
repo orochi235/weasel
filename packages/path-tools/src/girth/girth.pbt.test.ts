@@ -102,6 +102,7 @@ class Drag implements fc.Command<Model, H> {
     const press = edgePoint(h, this.k, this.i, this.side, this.off);
     const action = h.actions.find((a) => a.id === GIRTH_DRAG_ID)!;
     let handle: OngoingHandle = {};
+    const shown = h.scene.overrides.hold();
     const id = this.commit ? 'drag' : 'drag:cancel';
     const changed = step(m, h, id, () => {
       handle = (action.invoker as OngoingInvoker).start(ctx(h, press, press, false), { params: this.params });
@@ -116,9 +117,12 @@ class Drag implements fc.Command<Model, H> {
         at = { x: press.x + this.side * n.x * mv.d, y: press.y + this.side * n.y * mv.d };
         alt = mv.alt;
         handle.onMove?.(ctx(h, at, press, alt));
+        // A canvas shows the drag's preview through the scene while it runs.
+        shown.show(Array.from(handle.previewIds?.() ?? [], (n) => [asNodeId(n), { pose: handle.previewPose!(n) as PolygonPath }]));
       }
       // The release lands where the last move did.
       handle.onEnd?.({ ...ctx(h, at, press, alt), deps: {} as never }, this.commit ? 'commit' : 'cancel');
+      shown.drop();
     });
     if (!this.commit) expect(changed, 'a canceled drag changes nothing').toBe(false);
     if (changed && this.replay && handle.replay) {

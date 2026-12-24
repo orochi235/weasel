@@ -4,7 +4,7 @@
  * between two — and the per-vertex widths a drag leaves behind.
  */
 import {
-  editAnchorSetTracked, insertAnchorOnSegment, nearestSegmentT, pathToAnchors, scaleDelta, strokeHitTest, type PointOrigin,
+  editAnchorSetTracked, insertAnchorOnSegment, nearestSegmentT, pathToAnchors, samePolygon, scaleDelta, strokeHitTest, type PointOrigin,
   type PolygonPath, type Point,
 } from '@weasel-js/geom';
 import {
@@ -12,7 +12,7 @@ import {
   resolveScreenLength,
 } from '@weasel-js/paint';
 import { nearestStrokeEdge, strokeEdgesAtAnchors, trimSpan, type StrokeEdgeHit, type StrokeSide } from '@weasel-js/stroke';
-import { anchorDataPatch, pathNodesOf, withPath, type NodeId, type PathNode, type SceneNode, type AnyScene } from '@weasel-js/core';
+import { anchorDataPatch, documentOf, pathNodesOf, withPath, type NodeId, type PathNode, type SceneNode, type AnyScene } from '@weasel-js/core';
 
 
 /** A stroked path node and its centerline in world space. */
@@ -299,4 +299,44 @@ export function storedWith(grip: GirthGrip, widths: readonly VertexWidth[]): { p
   void _old;
   const next: Stroke = widths.some(isWidthSet) ? { ...rest, vertexWidths: [...widths] } : rest;
   return { pose: shaped.pose, data: { ...(shaped.data as object), ...carried, stroke: next } };
+}
+
+/** Reads the stroke `grip` holds as the document stands now, a preview of the drag itself left out: the grip on it, so
+ *  what else changed since the press is kept, or null while its node is gone, locked, or hidden, or its path is no
+ *  longer the one pressed, whose anchors the grip names. The same grip while the node's data is unchanged. */
+export function gripFollower(scene: AnyScene, grip: GirthGrip, scale: number): () => GirthGrip | null {
+  const read = () => girthTargetOf(documentOf(scene), grip.target.id, scale);
+  const pressed = read()?.path;
+  let last = grip;
+  // The scene writes a node in place, so it is the data that says whether the node changed.
+  let data = grip.target.node.data;
+  return () => {
+    const now = read();
+    if (!now || !pressed || !samePolygon(now.path, pressed)) return null;
+    if (now.node.data !== data) {
+      data = now.node.data;
+      last = regripped(grip, now);
+    }
+    return last;
+  };
+}
+
+/** `grip`, taken on the stroke `now` holds: its path where it was pressed, and `now`'s stroke, data, and other widths. */
+function regripped(grip: GirthGrip, now: GirthTarget): GirthGrip {
+  const was = grip.target;
+  const target: GirthTarget = { ...now, path: was.path, shown: { ...now.shown, pose: was.shown.pose }, local: was.local };
+  const widths = widthsOf(target, anchorPoints(was.path).length);
+  if (grip.inserted) widths.splice(grip.index, 0, insertedWidth(grip, target, widths.some(isWidthSet)));
+  return { ...grip, target, widths };
+}
+
+/** The width `target`'s stroke has where `grip` inserted its anchor, unset while no entry of it is (`anySet`). */
+function insertedWidth(grip: GirthGrip, target: GirthTarget, anySet: boolean): VertexWidth {
+  if (!anySet || !grip.origins) return NaN;
+  const { vertexWidths } = target.stroke;
+  const was = grip.target;
+  if (vertexWidths === was.stroke.vertexWidths && target.fallback === was.fallback) return grip.widths[grip.index];
+  const carried = anchorDataPatch({ stroke: { vertexWidths, width: target.fallback } }, was.path, grip.path, grip.origins);
+  const { left, right } = vertexHalfWidths((carried.stroke as Stroke).vertexWidths?.[grip.index], target.fallback);
+  return vertexWidthFromSides(left, right);
 }

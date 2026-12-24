@@ -23,7 +23,10 @@ export function girthMarksOf(focus: GirthFocus, scale: Point): GirthMarks | null
   const mean = meanScale(scale);
   const target = girthTargetOf(focus.scene, focus.id, mean);
   if (!target) return null;
-  if (focus.drag) return dragMarks(target, focus.drag);
+  if (focus.drag) {
+    const shown = focus.drag();
+    return shown && dragMarks(target, shown);
+  }
   const { hover } = focus;
   const hit = hover && widthEdgeOn(target, hover.at.x, hover.at.y, mean, { px: hover.reachPx, scale });
   return { ...marksOn(target, target.path), grab: hit ? { edge: hit.edge.outline, at: hit.at } : null };

@@ -7488,3 +7488,7 @@ Calls the lanes made without a ruling:
   measured fields and refreshing them on a zoom was the alternative (path-tools.girth D21, D26, D34).
 - 2026-12-24 (the fixer's call): a width point at a cut corner is marked, and cleared by an Alt-click, across the ink of
   the cut, where its line used to cross the corner the cut removed (path-tools.girth D38).
+- 2026-12-24 (the ruling's direction): a Girth drag commits its width point onto the stroke as it stands at the
+  release, so another change made meanwhile is kept, and commits nothing when the stroke is gone, locked, hidden, or has
+  another path by then. A stroke unlocked again before the release is edited. Ending the drag at the first such change
+  was the alternative (path-tools.girth D27, D35, D39).
