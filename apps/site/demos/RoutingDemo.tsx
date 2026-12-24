@@ -8,19 +8,18 @@ import {
   createDepRegistry,
   createDispatcher,
   defineTool,
-  openPointerSession,
-  pastDragThreshold,
   resolveParams,
   routesForSpec,
+  startThresholdDrag,
   type Action,
   type DispatcherContext,
   type ImmediateParams,
   type InputEvent,
   type ModifierState,
   type NodeId,
-  type PointerSession,
   type ResolvedCandidate,
   type Rule,
+  type ThresholdDragHandle,
   type Tool,
 } from '@weasel-js/routing';
 import { Button } from '@weasel-js/ui/components/Button';
@@ -256,9 +255,15 @@ export function RoutingDemo() {
   const flagsRef = useRef(flags);
   const [trace, setTrace] = useState<Trace | null>(null);
   const [log, setLog] = useState<string[]>([]);
-  // A press still down at unmount ends with it, even where pointer capture did not hold the pointer here.
-  const press = useRef<PointerSession | null>(null);
-  useEffect(() => () => press.current?.cancel(), []);
+  // Every press still down at unmount ends with it, even where pointer capture did not hold the pointer here.
+  const presses = useRef(new Set<ThresholdDragHandle>());
+  useEffect(() => {
+    const live = presses.current;
+    return () => {
+      for (const handle of [...live]) handle.cancel();
+      live.clear();
+    };
+  }, []);
 
   const commit = (b: Board) => {
     boardRef.current = b;
@@ -338,37 +343,45 @@ export function RoutingDemo() {
     const pointerId = e.pointerId;
     let dragging = false;
     let last = start;
+    let handle: ThresholdDragHandle | undefined;
+    const settle = () => { if (handle) presses.current.delete(handle); };
+    const at = (m: PointerEvent) => {
+      last = toWorld(m.clientX, m.clientY) ?? last;
+      return last;
+    };
 
-    press.current = openPointerSession(svg, e, {
+    handle = startThresholdDrag(e, {
+      origin: svg,
+      onStart: () => {
+        dragging = true;
+        route(
+          { kind: 'pointerdown', ...mods, ...body, x: start.x, y: start.y, clientX: e.clientX, clientY: e.clientY, pointerId },
+          `drag on ${where}${modLabel(mods)}`,
+        );
+      },
       onMove: (m) => {
-        if (!dragging) {
-          if (!pastDragThreshold(e, m)) return;
-          dragging = true;
-          route(
-            { kind: 'pointerdown', ...mods, ...body, x: start.x, y: start.y, clientX: e.clientX, clientY: e.clientY, pointerId },
-            `drag on ${where}${modLabel(mods)}`,
-          );
-        }
-        const p = toWorld(m.clientX, m.clientY);
-        if (!p) return;
-        last = p;
+        const p = at(m);
         pump({ kind: 'pointermove', ...modsOf(m), x: p.x, y: p.y, clientX: m.clientX, clientY: m.clientY, pointerId });
       },
       onEnd: (u) => {
-        const p = toWorld(u.clientX, u.clientY) ?? last;
-        if (dragging) {
-          pump({ kind: 'pointerup', ...modsOf(u), x: p.x, y: p.y, clientX: u.clientX, clientY: u.clientY, pointerId });
-        } else {
-          route(
-            { kind: 'click', ...mods, ...body, x: p.x, y: p.y, pressX: start.x, pressY: start.y, clientX: u.clientX, clientY: u.clientY },
-            `click on ${where}${modLabel(mods)}`,
-          );
-        }
+        settle();
+        const p = at(u);
+        pump({ kind: 'pointerup', ...modsOf(u), x: p.x, y: p.y, clientX: u.clientX, clientY: u.clientY, pointerId });
+      },
+      onClick: (u) => {
+        settle();
+        const p = at(u);
+        route(
+          { kind: 'click', ...mods, ...body, x: p.x, y: p.y, pressX: start.x, pressY: start.y, clientX: u.clientX, clientY: u.clientY },
+          `click on ${where}${modLabel(mods)}`,
+        );
       },
       onCancel: () => {
+        settle();
         if (dragging) pump({ kind: 'pointercancel', ...mods, pointerId });
       },
     });
+    presses.current.add(handle);
   };
 
   const onKeyDown = (e: KeyboardEvent<SVGSVGElement>) => {
