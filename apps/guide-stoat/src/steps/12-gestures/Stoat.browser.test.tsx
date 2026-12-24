@@ -111,6 +111,34 @@ it('fits the whole page in a narrow frame, beside the panels', async () => {
   await expect.poll(onPage).toEqual([true, true, true, true]);
 });
 
+it('keeps the log and the panels in reach in a short frame', async () => {
+  await page.viewport(900, 300);
+  const view = render(<div style={{ height: 300 }}><Stoat /></div>);
+  const app = view.container.querySelector<HTMLElement>('.stoat')!;
+  const main = view.container.querySelector<HTMLElement>('.stoat-main')!;
+  const panels = view.getByRole('complementary', { name: 'Panels' });
+  const log = view.getByRole('list', { name: 'Gestures' });
+  const canvas = view.container.querySelector('canvas')!;
+  for (let i = 0; i < 12; i++) fireEvent.keyDown(canvas, { key: String(i % 10), code: `Digit${i % 10}` });
+  await expect.poll(() => log.querySelectorAll('li').length).toBe(12);
+  expect(log.clientHeight).toBeGreaterThanOrEqual(96);
+  expect(log.scrollHeight).toBeGreaterThan(log.clientHeight);
+  expect(panels.getBoundingClientRect().height).toBe(main.getBoundingClientRect().height);
+  app.scrollTop = app.scrollHeight;
+  expect(log.getBoundingClientRect().bottom).toBeLessThanOrEqual(app.getBoundingClientRect().bottom);
+});
+
+it('scrolls to the panels under the canvas in a very narrow frame', async () => {
+  await page.viewport(340, 500);
+  const view = render(<div style={{ width: 340, height: 500 }}><Stoat /></div>);
+  const app = view.container.querySelector<HTMLElement>('.stoat')!;
+  const panels = view.getByRole('complementary', { name: 'Panels' });
+  await expect.poll(() => panels.getBoundingClientRect().height).toBeGreaterThan(100);
+  app.scrollTop = app.scrollHeight;
+  expect(panels.getBoundingClientRect().bottom).toBeLessThanOrEqual(app.getBoundingClientRect().bottom);
+  expect(view.getByRole('list', { name: 'Gestures' }).clientHeight).toBeGreaterThanOrEqual(96);
+});
+
 it('gives the stage nothing to scroll when the caption is panned past its edge', async () => {
   const { canvas } = await mounted();
   const stage = canvas.closest<HTMLElement>('.stoat-stage')!;

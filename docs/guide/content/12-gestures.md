@@ -9,7 +9,7 @@ as a **route**, a one-line string that names it, newest first. Hovering a row sh
 ```weasel-embed
 chapter: 12
 width: 832
-height: 620
+height: 720
 ```
 
 The log sits under the canvas, in `Stoat.tsx`:
@@ -246,5 +246,5 @@ The tests dispatch pointer and wheel events on the canvas and read the log. A pr
 `pointerDown` and then `click`; one that travels logs `pointerDown` and then `drag`, and no click. Two wheel turns
 share a row, and a held Shift is written into the route. Typed routes mark rows by the strict modifier rule, and
 a route without its phase slot shows the parser's error. The last ones shrink the window and pan the caption past the
-canvas's edge, and find the whole page still in reach. They run in a real browser because the canvas needs
+canvas's edge, and find the whole page, the log, and the panels still in reach. They run in a real browser because the canvas needs
 WebGL, and because the log measures real pointer events against the canvas's real rect.
