@@ -28,7 +28,7 @@ const MODES = {
   postbuild: () => [{
     label: 'post-build steps', kind: 'build', icon: 'hammer', task: 'postbuild', expect: '5m',
     about: "Builds every package as ci.yml does and runs its post-build checks: manifests, tree-shaking, React-free subpaths, both consumer smokes, the site builds.",
-    shell: `${NVM} && nvm use >/dev/null && exec node scripts/ci-run.mjs built`,
+    shell: `${NVM} && nvm use >/dev/null && exec env CI=1 node scripts/ci-run.mjs built`,
   }],
 };
 

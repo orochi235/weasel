@@ -5,7 +5,16 @@
         "@msb235/blits*"
       ],
       "repo": "~/src/blits",
-      "via": "vite"
+      "via": "vite",
+      "subscribe": true
+    },
+    "windease": {
+      "packages": [
+        "windease"
+      ],
+      "repo": "~/src/windease",
+      "via": "vite",
+      "subscribe": true
     }
   }
 }
