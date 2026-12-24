@@ -90,7 +90,7 @@ function NebulaPreview() {
       <div className="lk-theme-doc__nebula" />
       <p className="lk-theme-doc__note">
         <code>--wzl-backdrop</code> — four radial gradients (purple, pink, blue) over a dark void
-        base. Override per-Lab by passing <code>nebula={'{[colors]}'}</code> to the{' '}
+        base. Override per-Lab by passing <code>nebula={'{colors}'}</code> to the{' '}
         <code>&lt;Lab&gt;</code> component.
       </p>
     </div>
