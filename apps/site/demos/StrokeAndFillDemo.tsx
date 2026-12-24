@@ -66,7 +66,10 @@ const TAPER_POINTS = [
   { x: 560, y: 380 },
 ];
 
-const taperWidths = (center: number): number[] => [4, center, center, center, 4];
+/** The ribbon's widths over `anchors` anchors: 4 at each end, `center` at every anchor between. */
+const taperWidths = (anchors: number, center: number): number[] =>
+  Array.from({ length: anchors }, (_, i) => (i === 0 || i === anchors - 1 ? 4 : center));
+
 
 /** A leaf whose pose is its path's bounds — the shape the kit's own tools
  *  produce, so the default painter draws it and `editAnchors` edits it. */
@@ -100,7 +103,7 @@ function StrokeAndFill() {
       leaf(RIBBON, polylineFromPoints(TAPER_POINTS), {
         stroke: {
           ...solidStroke('#7fb069ff', 4),
-          vertexWidths: taperWidths(20),
+          vertexWidths: taperWidths(TAPER_POINTS.length, 20),
           cap: 'round',
           join: 'miter',
         },
@@ -192,13 +195,17 @@ function PaintPanel({
   const data = node?.data;
   const stroke = data?.stroke;
   const width = typeof stroke?.width === 'number' ? stroke.width : 1;
-  // The ribbon's taper only: a pencil stroke's widths are its pressure, one per sample.
-  const taperEntry = node?.id === RIBBON ? stroke?.vertexWidths?.[1] : undefined;
-  const taperSides = taperEntry === undefined ? undefined : vertexHalfWidths(taperEntry, width);
+  // The ribbon's taper: its inner anchors' width, which anchor edits keep one entry each.
+  const ribbonWidths = node?.id === RIBBON ? stroke?.vertexWidths : undefined;
+  const taperSides = ribbonWidths && ribbonWidths.length > 2 ? vertexHalfWidths(ribbonWidths[1], width) : undefined;
   const taper = taperSides && taperSides.left + taperSides.right;
   // A slider drag runs its action from press to release, so it is one undo step however many moves it has.
   const widthEdit = useActionEdit('setStrokeWidth', (w: number) => ({ width: w }), width);
-  const taperEdit = useActionEdit('setStrokeWidth', (t: number) => ({ vertexWidths: taperWidths(t) }), taper ?? 0);
+  const taperEdit = useActionEdit(
+    'setStrokeWidth',
+    (t: number) => ({ vertexWidths: taperWidths(ribbonWidths?.length ?? 0, t), ids: [RIBBON] }),
+    taper ?? 0,
+  );
 
   if (!node || !data) {
     return (
