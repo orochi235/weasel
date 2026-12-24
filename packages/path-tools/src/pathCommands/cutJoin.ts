@@ -4,8 +4,8 @@
  * spans it some other way.
  */
 import {
-  commitOps, pathCopy, type PathNode, pathOperationTags, reshapeOps,
-  operandPathNodes, slotOf,
+  type AnyScene, commitOps, type NodeId, pathCopy, type PathNode, pathOperationTags, reshapeOps,
+  operandPathNodes, scenePoseFrame, withPath,
 } from '@weasel-js/core';
 import type { Action, ActionDeps, ImmediateInvoker } from '@weasel-js/routing';
 import { ActionDisabledReason } from '@weasel-js/routing';
@@ -14,34 +14,33 @@ import {
   type PolygonPath,
 } from '@weasel-js/geom';
 import { snipPathsAtCrossingsTracked, type SnippedPiece } from '@weasel-js/geom/booleans';
-import type { Op } from '@weasel-js/core';
 import { turnedOrigins, turnedSubpathsFor } from './turnedOrigins';
 import { joinedAnchorData } from './joinAnchorData';
 import { icon } from '../icons.gen';
 import { BETWEEN_GESTURES } from '@weasel-js/routing';
 import * as groups from '@weasel-js/core/groups';
-import * as coreOps from '@weasel-js/core/ops';
+import { dataMovedUnder } from '@weasel-js/editing';
+import { landingOf, planReplace, replaceOps, type ReplacePlan } from '../shared/replaceNodes';
 
 const CUT_LABEL = 'Cut at Crossings';
 
-type Cut = { node: PathNode; pieces: SnippedPiece[]; at: number };
-
-/** Each selected path another selected path crosses, with its pieces, back to front; empty when none crosses. */
-function planCut(deps: ActionDeps | undefined): Cut[] {
-  const scene = deps?.scene;
+/** Each selected path another selected path crosses, with its pieces, and which of them can be replaced. */
+function planCut(deps: ActionDeps | undefined): { cut: { node: PathNode; pieces: SnippedPiece[] }[]; plan: ReplacePlan } {
   const nodes = operandPathNodes(deps);
-  if (!scene || nodes.length < 2) return [];
-  const pieces = snipPathsAtCrossingsTracked(nodes.map((n) => n.path));
-  return nodes
-    .map((node, i) => ({ node, pieces: pieces[i], at: slotOf(scene, node.id) }))
-    .filter((c): c is Cut => c.pieces !== null)
-    .sort((a, b) => b.at - a.at);
+  const pieces = nodes.length < 2 ? [] : snipPathsAtCrossingsTracked(nodes.map((n) => n.path));
+  const cut = pieces.flatMap((runs, i) => (runs ? [{ node: nodes[i]!, pieces: runs }] : []));
+  const plan = planReplace(deps?.scene as AnyScene, cut.map(({ node, pieces: runs }) => ({
+    id: node.id, standIn: () => (runs.length === 1 ? 'path' : 'none'),
+  })));
+  return { cut: cut.filter(({ node }) => plan.going.has(node.id)), plan };
 }
 
 /**
  * Cut every selected path wherever another selected path
  * crosses it (`snipPathsAtCrossings`): each cut path is replaced, in its
- * slot, by its pieces, which take its paint, and the pieces are selected.
+ * slot, by its pieces, which take its paint, and the pieces are selected. Its
+ * children stay, lifted out above the pieces. A locked path, or one a live
+ * effect or a constraint still reads, is left whole.
  */
 export const snipAtCrossingsAction: Action & { requires: string[] } = {
   id: 'snipAtCrossings',
@@ -54,26 +53,22 @@ export const snipAtCrossingsAction: Action & { requires: string[] } = {
   invoker: {
     timing: 'immediate',
     run: (deps) => {
-      const scene = deps.scene;
-      const cut = planCut(deps);
-      if (!scene || cut.length === 0) return;
-      const ops: Op[] = [];
-      const made = new Map<string, string[]>();
-      for (const { node, pieces: runs, at } of cut) {
-        ops.push(coreOps.deleteNode(scene, node.node, CUT_LABEL));
-        const copies = runs.flatMap(({ path, origins }) => pathCopy(scene, node, path, origins) ?? []);
-        copies.forEach((copy, k) => {
-          ops.push(coreOps.insertNode(copy, at < 0 ? at : at + k, CUT_LABEL));
-        });
-        made.set(node.id, copies.map((c) => c.id));
-      }
+      const scene = deps.scene as AnyScene | undefined;
+      if (!scene) return;
+      const { cut, plan } = planCut(deps);
+      if (cut.length === 0) return;
+      const made = new Map(cut.map(({ node, pieces }) => [node.id, {
+        nodes: pieces.flatMap(({ path, origins }) => pathCopy(scene, node, path, origins) ?? []),
+      }]));
       const selected = deps.operands?.get() ?? [];
-      commitOps(deps, ops, CUT_LABEL, { select: selected.flatMap((id) => made.get(id) ?? [id]) });
+      commitOps(deps, replaceOps(scene, plan, made, CUT_LABEL), CUT_LABEL, {
+        select: selected.flatMap((id) => made.get(id as NodeId)?.nodes.map((n) => n.id) ?? [id]),
+      });
     },
   } satisfies ImmediateInvoker,
   enabled: (deps) => {
     if (operandPathNodes(deps).length < 2) return ActionDisabledReason.SelectionRequired;
-    return planCut(deps).length > 0 ? true : ActionDisabledReason.NotApplicable;
+    return planCut(deps).plan.reason ?? true;
   },
 };
 
@@ -123,9 +118,36 @@ export function planJoin(nodes: readonly PathNode[], options: JoinOptions = {}):
 }
 
 
+/** The path a join's `drop` gives way to, or why the join cannot be made: it would write or remove a locked node, or
+ *  something reading `drop` cannot read `keep` instead. */
+function replaceDrop(scene: AnyScene, { keep, drop }: JoinPlan): ReplacePlan | ActionDisabledReason {
+  if (scene.isLocked(keep.id)) return ActionDisabledReason.Locked;
+  const plan = planReplace(scene, drop ? [{ id: drop.id, standIn: () => ({ keep: keep.id }) }] : []);
+  return drop && plan.reason !== null ? plan.reason : plan;
+}
+
+/** The ops of a join: `drop` gone with its children lifted out and its readers on `keep`, and `keep` holding the path. */
+function joinOps(scene: AnyScene, { keep, path, anchorData }: JoinPlan, plan: ReplacePlan, label: string) {
+  const home = keep.node.parent ?? null;
+  if (home !== null && plan.going.has(home)) {
+    // Lifted out of `drop`, `keep` stores its new shape in the frame it lands in.
+    const landing = landingOf(scene, plan.going, keep.id);
+    const frame = scenePoseFrame(scene);
+    const data = dataMovedUnder(scene, keep.node.data, home, landing);
+    const lifted: PathNode = {
+      ...keep, node: { ...keep.node, data }, shown: { ...keep.shown, data }, local: (world) => frame.localUnder(landing, world),
+    };
+    return [...replaceOps(scene, plan, new Map(), label, { keep: keep.id }), ...reshapeOps(lifted, path, label, anchorData)];
+  }
+  const shape = withPath(keep, path);
+  const changed = shape ? new Map([[keep.id, shape.pose]]) : undefined;
+  return [...reshapeOps(keep, path, label, anchorData), ...replaceOps(scene, plan, new Map(), label, { keep: keep.id, changed })];
+}
+
 /** A command joining the selected paths by {@link planJoin} as one undo step,
- *  spanning gaps as `options` reads from its params. Disabled in path edit,
- *  where joins act on the selected anchors. */
+ *  spanning gaps as `options` reads from its params. The second path's children
+ *  stay, lifted out of it, and what reads it reads the joined path. Disabled in
+ *  path edit, where joins act on the selected anchors. */
 export function createJoinPathsAction(
   base: Pick<Action, 'id' | 'label' | 'icon' | 'defaultBinding'>,
   options: (params: Readonly<Record<string, unknown>> | undefined) => JoinOptions,
@@ -141,20 +163,23 @@ export function createJoinPathsAction(
     invoker: {
       timing: 'immediate',
       run: (deps, params) => {
-        const scene = deps.scene;
+        const scene = deps.scene as AnyScene | undefined;
         if (deps.editAnchors?.editingId) return;
         const made = plan(deps, params);
         if (!scene || !made) return;
-        const ops = reshapeOps(made.keep, made.path, base.label, made.anchorData);
-        if (made.drop) ops.push(coreOps.deleteNode(scene, made.drop.node, base.label));
-        commitOps(deps, ops, base.label, { select: [made.keep.id] });
+        const replace = replaceDrop(scene, made);
+        if (typeof replace === 'string') return;
+        commitOps(deps, joinOps(scene, made, replace, base.label), base.label, { select: [made.keep.id] });
       },
     } satisfies ImmediateInvoker,
     enabled: (deps?: ActionDeps, _at?: unknown, _carried?: unknown, params?: Readonly<Record<string, unknown>>) => {
       // In path edit these are the selected anchors' commands.
       if (deps?.editAnchors?.editingId) return ActionDisabledReason.NotApplicable;
       if (operandPathNodes(deps).length === 0) return ActionDisabledReason.SelectionRequired;
-      return plan(deps, params) ? true : ActionDisabledReason.NotApplicable;
+      const made = plan(deps, params);
+      if (!made) return ActionDisabledReason.NotApplicable;
+      const replace = replaceDrop(deps!.scene as AnyScene, made);
+      return typeof replace === 'string' ? replace : true;
     },
   };
 }

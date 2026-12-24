@@ -7480,3 +7480,14 @@ Calls the lanes made without a ruling:
   row above each set of radio rows was the alternative (routing.menus D52).
 - 2026-12-24 (the fixer's call): Backspace or Delete on a highlighted clearable number row clears it, in the DOM menu
   as in the HUD's, which has no field to empty. A clear chip in the HUD's row was the alternative (routing.menus D43).
+
+## Audit scour fix 1487 (2026-12-24): commands that replace a node
+
+- 2026-12-24 (the ruling's direction): Cut at Crossings, Join, Release Compound Path, Expand to Paths, Create Outlines,
+  and Outline Stroke never delete an unselected node that derives from one they replace. Where one node stands in for
+  the replaced one, what read it reads that instead. Where none does, the source is left whole, and the command is
+  disabled when that leaves it nothing to do. Deleting the reader with its source was the alternative
+  (path-tools.outlines D24, D25, D31, D33, D34).
+- 2026-12-24 (the fixer's call): a constraint link never moves to a stand-in, since it numbers the anchors of the
+  paths it ties, so a linked path is not cut, joined away, released, or outlined. Nor does a path effect take the group
+  an outline makes, or a Text Along Path a path in place of its text. Dropping the link was the alternative.

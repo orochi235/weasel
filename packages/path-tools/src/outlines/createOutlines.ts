@@ -6,9 +6,10 @@
  * replacement takes the node's slot, so stacking order is unchanged.
  */
 import type { Affine, Path, Rect } from '@weasel-js/geom';
-import { NodeOutlineError, type NodeId, type NodeOutline, type PaintedPath, type PathPaint } from '@weasel-js/core';
+import { type AnyScene, NodeOutlineError, type NodeId, type NodeOutline, type PaintedPath, type PathPaint } from '@weasel-js/core';
 import type { NodeReplaceCommit } from '@weasel-js/editing';
-import { replaceWithPaths } from './replaceWithPaths';
+import type { ActionDisabledReason } from '@weasel-js/routing';
+import { planOutlines, replaceWithPaths } from './replaceWithPaths';
 
 /** What a path minted by an outline action must carry — see
  *  {@link CreateOutlinesAdapter.createPathNode}. */
@@ -62,6 +63,14 @@ export interface CreateOutlinesReads {
    *  parent's children. */
   getParent(id: string): string | null;
   getChildren(parentId: string | null): string[];
+  /**
+   * Optional: the scene the nodes are in. With it a replaced node's children
+   * stay, lifted out beside its paths, and what derives from it derives from
+   * the one path or container standing in its place; a node where that cannot
+   * be done, or that would take a locked node with it, is left whole. Without
+   * it the replaced node is deleted along with both.
+   */
+  getScene?(): AnyScene;
 }
 
 /** What `applyCreateOutlines` and `applyOutlineStroke` read and write through. */
@@ -85,8 +94,9 @@ export type CreateOutlinesResult =
    *  path, a container, or a run of flat paths each — which is also what is
    *  now selected in their place. */
   | { kind: 'applied'; resultIds: string[] }
-  /** Nothing selected has an outline that inks. */
-  | { kind: 'noop'; reason: 'no-outlines' }
+  /** Nothing selected has an outline that inks, or every node that has one
+   *  is `held`: see {@link CreateOutlinesReads.getScene}. */
+  | { kind: 'noop'; reason: 'no-outlines' | 'held' }
   /** Some selected node's outline could not be built; nothing was changed. */
   | { kind: 'failed'; reason: 'outlines'; error: NodeOutlineError };
 
@@ -112,8 +122,11 @@ export function applyCreateOutlines(adapter: CreateOutlinesAdapter, ids?: readon
   }
   if (converted.length === 0) return { kind: 'noop', reason: 'no-outlines' };
 
-  const replaced = replaceWithPaths(adapter, sel, converted, 'Create Outlines');
-  return { kind: 'applied', resultIds: converted.flatMap((c) => replaced.get(c.id)!) };
+  const plan = planOutlines(adapter, converted.map(({ id, paths }) => ({ id, count: () => paths.length })));
+  const free = converted.filter((c) => plan.going.has(c.id));
+  if (free.length === 0) return { kind: 'noop', reason: 'held' };
+  const replaced = replaceWithPaths(adapter, sel, free, plan, 'Create Outlines');
+  return { kind: 'applied', resultIds: free.flatMap((c) => replaced.get(c.id)!) };
 }
 
 /** The parts of node `id`'s outline that ink, or `undefined` when it has none: no outline, or one that inks nothing,
@@ -121,6 +134,12 @@ export function applyCreateOutlines(adapter: CreateOutlinesAdapter, ids?: readon
 function inkedPartsOf(adapter: Pick<CreateOutlinesAdapter, 'getOutline'>, id: NodeId): readonly PaintedPath[] | undefined {
   const parts = adapter.getOutline(id)?.parts();
   return parts && parts.length > 0 ? parts : undefined;
+}
+
+/** Why {@link applyCreateOutlines} would convert none of `ids`, or null where it would convert one. */
+export function outlinesDisabledReason(adapter: CreateOutlinesAdapter, ids: readonly NodeId[]): ActionDisabledReason | null {
+  const found = ids.filter((id) => hasOutlineToConvert(adapter, id));
+  return planOutlines(adapter, found.map((id) => ({ id, count: () => inkedPartsOf(adapter, id)!.length }))).reason;
 }
 
 /** Whether {@link applyCreateOutlines} has anything to convert at `id`: an outline that inks, or one that cannot be

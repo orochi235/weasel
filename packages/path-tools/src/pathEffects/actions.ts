@@ -17,7 +17,7 @@ import { pathEffectSettingsForm } from './settingsForm';
 import { PATH_EFFECT_PARAMS } from './effectForms';
 import type {} from '../actionParamSchema';
 import { getOwn } from '@weasel-js/registry';
-import { hiddenSourceDeleteOps } from '@weasel-js/editing';
+import { planReplace, type ReplacePlan, replaceOps } from '../shared/replaceNodes';
 import * as coreOps from '@weasel-js/core/ops';
 
 /** The `group` every path-effect action is in, for an `<ActionBar>`. */
@@ -294,37 +294,24 @@ function expandedCopies(scene: AnyScene, node: AnyNode, parts: EffectParts): Any
   });
 }
 
-/**
- * The ops replacing each of `effects`, top slot first, with the paths it shows. A delete takes the effects that
- * derive from the deleted one along with it, so an effect an earlier delete took gets no delete of its own, and each
- * insert's slot counts out the siblings below it already taken.
- */
-function expandOps(scene: AnyScene, effects: readonly { node: AnyNode; parts: EffectParts; at: number }[]): { ops: Op[]; made: string[] } {
-  const ops: Op[] = [];
-  const made: string[] = [];
-  const taken = new Set<string>();
-  for (const { node, parts, at } of effects) {
-    const copies = expandedCopies(scene, node, parts);
-    if (!taken.has(node.id)) {
-      ops.push(coreOps.deleteNode(scene, node, EXPAND_LABEL));
-      for (const id of scene.removalClosure([node.id as NodeId])) taken.add(id);
-    }
-    const siblings = node.parent == null ? scene.roots : scene.childrenOf(node.parent as NodeId);
-    const slot = at < 0 ? at : at - siblings.slice(0, at).filter((id) => taken.has(id)).length;
-    copies.forEach((copy, k) => {
-      ops.push(coreOps.insertNode(copy, slot < 0 ? slot : slot + k, EXPAND_LABEL));
-      made.push(copy.id);
-    });
-  }
-  return { ops, made };
+/** The selected effects that show something, and which of them can be replaced. */
+function planExpand(deps: ActionDeps | undefined): { shown: { node: AnyNode; parts: EffectParts }[]; plan: ReplacePlan } {
+  const shown = shownEffects(deps);
+  const plan = planReplace(deps?.scene as AnyScene, shown.map(({ node, parts }) => ({
+    id: node.id, standIn: () => (parts.length === 1 ? 'path' : 'none'),
+  })), { effects: true });
+  return { shown: shown.filter(({ node }) => plan.going.has(node.id)), plan };
 }
 
 /**
  * Turn each selected path effect into the ordinary paths it shows, in its
  * slot and in its paint, and select them. Its sources stay, and the paths no
  * longer follow them — except the sources an effect hid, which go with it
- * unless another effect still reads them. An effect that shows nothing is left
- * as it is.
+ * unless another effect still reads them. Its children stay, above the paths.
+ * Another effect left reading an expanded one reads the path in
+ * its place, where there is just one it can read. Otherwise the expanded
+ * effect is left as it is, as is one that shows nothing. Disabled while
+ * anything this would write or remove is locked.
  */
 export const expandPathEffectAction: Action & { requires: string[] } = {
   id: 'expandPathEffect',
@@ -339,19 +326,16 @@ export const expandPathEffectAction: Action & { requires: string[] } = {
     run: (deps) => {
       const scene = deps.scene as AnyScene | undefined;
       if (!scene) return;
-      // Top slot first, so a delete cannot shift a later one's index.
-      const effects = shownEffects(deps)
-        .map((effect) => ({ ...effect, at: slotOf(scene, effect.node.id) }))
-        .sort((x, y) => y.at - x.at);
-      const { ops, made } = expandOps(scene, effects);
-      if (ops.length === 0) return;
-      // Last, so each delete finds its source's slot after the expansion.
-      ops.push(...hiddenSourceDeleteOps(scene, effects.map((e) => e.node.id), EXPAND_LABEL));
-      commitOps(deps, ops, EXPAND_LABEL, { select: made });
+      const { shown, plan } = planExpand(deps);
+      if (shown.length === 0) return;
+      const made = new Map(shown.map(({ node, parts }) => [node.id, { nodes: expandedCopies(scene, node, parts) }]));
+      commitOps(deps, replaceOps(scene, plan, made, EXPAND_LABEL), EXPAND_LABEL, {
+        select: [...made.values()].flatMap(({ nodes }) => nodes.map((n) => n.id)),
+      });
     },
   } satisfies ImmediateInvoker,
   enabled: (deps) => {
     if (selectedEffects(deps).length === 0) return ActionDisabledReason.SelectionRequired;
-    return shownEffects(deps).length > 0 ? true : ActionDisabledReason.NotApplicable;
+    return planExpand(deps).plan.reason ?? true;
   },
 };

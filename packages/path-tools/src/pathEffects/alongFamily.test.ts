@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { loadTestFont } from '../shared/testing/outlineScene';
 import { registerFontOutlines, type OutlineFace } from '@weasel-js/font';
 import { loadTextOutlines } from '@weasel-js/text';
 import { rectPath } from '@weasel-js/geom';
@@ -27,7 +28,7 @@ const text = (id: string) => ({
   kind: 'mark' as const,
   layer: 'default' as const,
   pose: { x: 0, y: 0, width: 100, height: 20 },
-  data: { text: 'Hi', style: { fontSize: 16 } },
+  data: { text: 'Hi', style: { fontFamily: 'sm-inter', fontSize: 16 } },
 });
 
 const box = (id: string) => ({
@@ -183,7 +184,8 @@ describe('Set Path', () => {
 });
 
 describe('removing an effect that hides its sources', () => {
-  it('Expand to Paths takes hidden sources with it', () => {
+  it('Expand to Paths takes hidden sources with it', async () => {
+    await loadTestFont();
     const { scene, deps, fx } = textAlong();
     run(expandPathEffectAction, deps);
     expect(scene.get(fx as NodeId)).toBeUndefined();
@@ -287,7 +289,8 @@ describe('a source hidden before its effect was made', () => {
     expect(hidden(scene, 'p')).toBe(true);
   });
 
-  it('stays on Expand and Delete', () => {
+  it('stays on Expand and Delete', async () => {
+    await loadTestFont();
     for (const action of [expandPathEffectAction, deleteAction]) {
       const { scene, deps } = onHiddenPath();
       run(action, deps);

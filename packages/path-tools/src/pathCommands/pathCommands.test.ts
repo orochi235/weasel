@@ -23,6 +23,8 @@ function setup(paths: Record<string, PolygonPath | Stored>, selected: string[], 
     overrides: { read: () => undefined },
     get: (id: NodeId) => nodes.get(id),
     childrenOf: () => [],
+    isLocked: () => false,
+    removalClosure: (ids: readonly NodeId[]) => ids,
     get roots() { return [...nodes.keys()].map(asNodeId); },
     mintId: () => asNodeId(`new-${++minted}`),
     applyBatch: vi.fn(),
@@ -141,8 +143,8 @@ describe('snipAtCrossingsAction', () => {
     const { deps, batches } = setup({ a: line(0, 0, 10, 10), b: line(0, 10, 10, 0) }, ['a', 'b']);
     (snipAtCrossingsAction.invoker as ImmediateInvoker).run(deps);
     const ops = batches[0].ops;
-    expect(ops.map((o) => o.name)).toEqual(['delete', 'insert', 'insert', 'delete', 'insert', 'insert', 'setSelection']);
-    expect((ops.at(-1)!.args as { to: readonly string[] }).to).toEqual(['new-3', 'new-4', 'new-1', 'new-2']);
+    expect(ops.map((o) => o.name)).toEqual(['insert', 'insert', 'insert', 'insert', 'delete', 'delete', 'setSelection']);
+    expect((ops.at(-1)!.args as { to: readonly string[] }).to).toEqual(['new-1', 'new-2', 'new-3', 'new-4']);
   });
 
   it('needs two paths', () => {
