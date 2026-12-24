@@ -3,7 +3,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, expect, it } from 'vitest';
 import { tablesFrom } from './catalog';
-import { declaredTables, genFile, namespaceIn, packageDirFinder, reachableTables, readTables, sourceTableFilesUnder, workspacePackageDirs } from './tables';
+import { namespaceIn } from './namespace';
+import { declaredTables, genFile, packageDirFinder, reachableTables, readTables, sourceTableFilesUnder, workspacePackageDirs } from './tables';
 
 const temps: string[] = [];
 afterAll(() => temps.forEach((d) => rmSync(d, { recursive: true, force: true })));
@@ -207,6 +208,22 @@ it('reads the namespace of a compiled icons.gen whatever its compiler named the 
   writeFileSync(join(root, 'icons.gen.js'), `const icon = a('fx');\n`);
   writeFileSync(join(root, 'icons.table.json'), JSON.stringify({ namespace: 'fx', owner: 'pkg', icons: {} }));
   expect(namespaceIn(join(root, 'icons.gen.js')).namespace).toBe('fx');
+});
+
+it('reads the namespace of the call behind the exported icon, past a comment, a string and another call', () => {
+  const root = temp();
+  const file = join(root, 'icons.gen.ts');
+  for (const code of [
+    `// scopedIcon<never>('old')\n/* scopedIcon('old') */\nexport const icon = scopedIcon<never>('fx');\n`,
+    `const doc = "scopedIcon('old')";\nexport const icon = scopedIcon<'a' | '>'>('fx' as const);\n`,
+    `export const other = scopedIcon('old');\nexport const icon = scopedIcon('fx');\n`,
+    `const icon = scopedIcon('old'), i = scopedIcon$1('fx');\nexport { i as icon };\n`,
+    `exports.other = (0, icons_1.scopedIcon)('old');\nexports.icon = (0, icons_1.scopedIcon)('fx');\n`,
+    `const own = scopedIcon('fx');\nexport const icon = (name: string) => own(name);\n`,
+  ]) {
+    writeFileSync(file, code);
+    expect(namespaceIn(file).namespace, code).toBe('fx');
+  }
 });
 
 it('stops its upward walk at the root of the repository holding a project with no workspace', () => {

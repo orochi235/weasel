@@ -8,7 +8,8 @@ import { refsIn } from './collect.ts';
 import { SOURCE, genFiles, readGens } from './gens.ts';
 import { buildLoaders, type PluginBuild } from './loaders.ts';
 import { rewriteIconCalls } from './rewrite.ts';
-import { namespaceIn, packageDirFinder } from './tables.ts';
+import { namespaceIn } from './namespace.ts';
+import { packageDirFinder } from './tables.ts';
 import { markedVariant, resolvedId, variantMarker, variantOf, type VariantFilter } from './virtual.ts';
 
 export type { VariantFilter } from './virtual.ts';

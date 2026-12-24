@@ -1,7 +1,6 @@
 import { existsSync, globSync, lstatSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { basename, dirname, join, parse, resolve } from 'node:path';
 import type { IconTable } from '@weasel-js/icons';
-import { literalValue } from './literal.ts';
 
 /** A JSON file's value, less the byte-order mark some editors write and npm tolerates. */
 export const readJson = (file: string): unknown => JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
@@ -34,18 +33,6 @@ export const tableFileBeside = (genFile: string) => join(dirname(genFile), 'icon
 export function tableBeside(genFile: string, unreadable?: Unreadable): TableFile | undefined {
   const file = tableFileBeside(genFile);
   return existsSync(file) ? read(file, unreadable) : undefined;
-}
-
-/**
- * The namespace a generated icons.gen module binds, read from its scopedIcon call, however a compiler
- * spelled it (`(0, icons_1.scopedIcon)('fx')`, `scopedIcon$1('fx')`), else from the table beside it.
- * `from` is every file that decided it.
- */
-export function namespaceIn(genFile: string): { readonly namespace: string | undefined; readonly from: readonly string[] } {
-  const call = /scopedIcon[\w$]*(?:<[^>]*>)?\)?\(\s*(['"`])((?:\\[^]|(?!\1)[^\\])+)\1\s*\)/.exec(readFileSync(genFile, 'utf8'));
-  const called = call ? literalValue(call[1]!, call[2]!) : undefined;
-  if (called !== undefined) return { namespace: called, from: [genFile] };
-  return { namespace: tableBeside(genFile)?.table.namespace, from: [genFile, tableFileBeside(genFile)] };
 }
 
 /** The tables in `files`, less any that will not read. */
