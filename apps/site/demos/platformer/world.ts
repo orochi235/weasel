@@ -227,13 +227,17 @@ export function stepWorld(g: GameRefs, step: Input, hooks: WorldHooks): void {
 export const POLE: Flagpole = flagpoleAt(WORLD.goal);
 
 /**
- * The run is over; only the flagpole slide still moves. Kept apart from
+ * The run is over; only the flagpole slide and the player's grip on it still move. Kept apart from
  * `stepWorld` because it must keep running after the simulation stops.
  */
 export function stepEnding(g: GameRefs, dt: number, hooks: WorldHooks): void {
   g.clock += dt;
   g.shake = Math.max(0, g.shake - dt);
   g.callouts = stepCallouts(g.callouts, g.clock);
+  if (g.slide) {
+    // The grip goes on settling after the feet are down.
+    g.anim = nextAnimState(g.anim, { onGround: false, vx: 0, vy: 0, hurt: false, onPole: true }, dt);
+  }
   if (!g.slide || g.slide.done) {
     // `ended` drives the ending card's fade, so it starts at the landing rather
     // than at the impact — the slide is the beat, and a card over it hides it.
@@ -247,11 +251,6 @@ export function stepEnding(g: GameRefs, dt: number, hooks: WorldHooks): void {
   g.slide = { y, done: y >= floor };
   if (g.slide.done) g.ended += dt - sliding;
   g.player = { ...g.player, body: { ...g.player.body, y, x: POLE.x } };
-  g.anim = nextAnimState(
-    g.anim,
-    { onGround: false, vx: 0, vy: 0, hurt: false, onPole: true },
-    dt,
-  );
   if (g.slide.done) hooks.sound('goal', 0.9);
 }
 

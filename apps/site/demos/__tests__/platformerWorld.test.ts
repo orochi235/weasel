@@ -213,6 +213,14 @@ describe('stepEnding on the slide', () => {
     }
   });
 
+  it('settles into the grip after a catch at the foot of the pole', () => {
+    const g = sliding(0);
+    for (let i = 0; i < 60; i++) stepEnding(g, 1 / 60, NO_HOOKS);
+    expect(g.anim.current).toBe('pole');
+    expect(g.anim.phase).toBe(CLIPS.pole.duration);
+    expect(g.anim.fade).toBe(1);
+  });
+
   it('holds the ending clock at 0 until the slide lands', () => {
     const g = sliding(60);
     stepEnding(g, 0.1, NO_HOOKS);
