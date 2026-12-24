@@ -30,6 +30,8 @@ export function editorRecordingParts(
   return {
     tool: () => tools?.active ?? null,
     setTool: (id) => {
+      // No tools built yet is already no active tool.
+      if (id === null && !tools) return true;
       if (!tools || (id !== null && !canActivate(tools, id))) return false;
       tools.setActive(id);
       return true;
