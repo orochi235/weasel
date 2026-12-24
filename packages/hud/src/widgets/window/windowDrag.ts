@@ -24,7 +24,8 @@ export interface WindowDragHost {
   dragZone(z: WindowZone | null): WindowZone | null;
   minW: number;
   minH: number;
-  /** `next`, a drag of `zone` from `start`, held to the window's shape. Absent, any box goes. */
+  /** `next`, a drag of `zone` from `start` not yet held to the minimum size, held to the window's shape and to that
+   *  size. Absent, any box goes, and the drag holds each axis to `minW` and `minH`. */
   fit?(start: WidgetBounds, next: WidgetBounds, zone: WindowZone): WidgetBounds;
   /** `b` pulled back onto the host. */
   clampOnHost(b: WidgetBounds): WidgetBounds;
@@ -78,8 +79,12 @@ export function createWindowDrag(host: WindowDragHost): WindowDrag {
   const dragTo = ({ drags, origin, edit }: WindowPress, to: Point): void => {
     if (!edit || !drags) return;
     const start = edit.from;
-    const pulled = applyWindowDrag(start, drags, to.x - origin.x, to.y - origin.y, host.minW, host.minH);
-    const dragged = host.fit ? host.fit(start, pulled, drags) : pulled;
+    const dx = to.x - origin.x, dy = to.y - origin.y;
+    // A shape that fits the drag takes the extents unclamped, so clamping one axis first cannot skew how it combines
+    // them; it applies the minimum itself.
+    const dragged = host.fit
+      ? host.fit(start, applyWindowDrag(start, drags, dx, dy, -Infinity, -Infinity), drags)
+      : applyWindowDrag(start, drags, dx, dy, host.minW, host.minH);
     // Only 'title' translates without resizing (zones.ts), so it is the
     // one drag where pulling the window back cannot fight the gesture.
     edit.input(drags === 'title' ? host.clampOnHost(dragged) : dragged);

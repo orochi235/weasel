@@ -40,14 +40,16 @@ export function roundContentRect(b: WidgetBounds, m: WindowMetrics, passing: boo
 }
 
 /**
- * `next`, a drag of `zone` from `start`, made square again: a side pull sets the side and grows the other axis
- * about the center, a corner pull takes the larger extent, and the edge opposite the pull stays put.
+ * `next`, an unclamped drag of `zone` from `start`, made square again and held to `min` a side: a side pull sets the
+ * side and grows the other axis about the center, and a corner pull puts the pointer on the square's diagonal, the
+ * mean of the two extents, so travel along either axis counts either way. The edge opposite the pull stays put.
  */
-export function squareDrag(start: WidgetBounds, next: WidgetBounds, zone: WindowZone): WidgetBounds {
+export function squareDrag(start: WidgetBounds, next: WidgetBounds, zone: WindowZone, min = 0): WidgetBounds {
   if (zone === 'title' || zone === 'content' || zone === 'close') return next;
-  const side = zone === 'n' || zone === 's' ? next.height
+  const pulled = zone === 'n' || zone === 's' ? next.height
     : zone === 'e' || zone === 'w' ? next.width
-      : Math.max(next.width, next.height);
+      : (next.width + next.height) / 2;
+  const side = Math.max(min, pulled);
   const x = zone.includes('w') ? start.x + start.width - side
     : zone.includes('e') ? start.x
       : start.x + (start.width - side) / 2;

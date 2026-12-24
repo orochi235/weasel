@@ -299,7 +299,7 @@ no keys. `ListWidget` adds `setRows`, `setBounds` (a height given fixes it; one 
 
 | Option | Default | Meaning |
 |---|---|---|
-| `shape` | `'rect'` | `'round'`: a bare circle inscribed in square bounds, resized from its rim, its interior clipped to the circle. |
+| `shape` | `'rect'` | `'round'`: a bare circle inscribed in square bounds, resized from its rim, its interior clipped to the circle. A pull on a diagonal of the rim sizes the circle by the mean of the two axes' travel, so moving in along either axis shrinks it. |
 | `titlebar` | `true` | `false`: bare, and dragging the interior moves it. |
 | `minWidth`, `minHeight` | `80`; titlebar height plus edge plus 40 (a round window: `minWidth`) | Never less than the frame's bands around a 1 px interior, and a titlebar's close box across. A round window's side is the larger of the two when `minHeight` is given. |
 | `metrics` | `DEFAULT_WINDOW_METRICS` | A `Partial<WindowMetrics>` merged over it. A titlebar keeps at least 1 px below the `edge` band, and a bare passing window's `grip` reaches `edge` plus the 6.2 px its dots draw, so it always has a move strip. |

@@ -22,7 +22,7 @@ export interface WindowLayout {
   clampSize(b: WidgetBounds): WidgetBounds;
   zoneAt(b: WidgetBounds, x: number, y: number): WindowZone | null;
   contentRect(b: WidgetBounds): WidgetBounds;
-  /** Holds a drag to the shape: square for a round window, absent otherwise. */
+  /** Holds an unclamped drag to the shape and the smallest size: square for a round window, absent otherwise. */
   fit?: (start: WidgetBounds, next: WidgetBounds, zone: WindowZone) => WidgetBounds;
 }
 
@@ -43,7 +43,7 @@ export function windowLayoutFor(o: WindowLayoutOptions): WindowLayout {
       },
       zoneAt: (b, x, y) => roundZoneAt(b, m, passing, x, y),
       contentRect: (b) => roundContentRect(b, m, passing),
-      fit: squareDrag,
+      fit: (start, next, zone) => squareDrag(start, next, zone, minW),
     };
   }
   return {
