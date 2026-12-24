@@ -145,12 +145,12 @@ describe('cachedPaintRuns', () => {
       expect(cachedPaintRuns(laid, runs, { outlineMinSize: 12 }).groups.map((g) => g.source)).toEqual(['outline']);
     });
 
-    it('distinguishes "no threshold" from a threshold above every run', () => {
-      // They differ for a stroked run, which only a threshold moves to outlines.
+    it('takes no threshold as one above every run', () => {
       const runs = [{ ...run('AB', 16), stroke: { paint: { color: '#f00' }, width: 1 } }];
       const laid = cachedLayoutRuns(runs, OPTS);
-      expect(cachedPaintRuns(laid, runs).groups.map((g) => g.source)).toEqual(['atlas']);
-      expect(cachedPaintRuns(laid, runs, { outlineMinSize: 999 }).groups.map((g) => g.source)).toEqual(['outline']);
+      const none = cachedPaintRuns(laid, runs);
+      expect(none.groups.map((g) => g.source)).toEqual(['outline']);
+      expect(cachedPaintRuns(laid, runs, { outlineMinSize: 999 })).toBe(none);
     });
 
     it('tracks each distinct size in a mixed-size run list', () => {

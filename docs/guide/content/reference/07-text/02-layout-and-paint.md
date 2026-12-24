@@ -204,8 +204,7 @@ only in paint and decorations. Nothing it decides moves a glyph. It returns `Pai
 `{ groups: LaidOutGroup[], decorations: LaidOutDecoration[] }`, relative to the text's top-left as the layout is.
 
 `PaintRunsOptions` has one field, `outlineMinSize`: the world-space `fontSize` at or above which a glyph is drawn
-from its outline when its face has outlines registered. Absent (the default) keeps every glyph on its distance-field
-tier. `NaN` throws a `RangeError`. Three cases ignore the threshold:
+from its outline when its face has outlines registered. Absent (the default) is a threshold no size reaches. `NaN` throws a `RangeError`. Three cases ignore the threshold:
 
 - **A face with no atlas** resolved to the outline tier, where outlines are the only rendering.
 - **A stroked run** goes to the outline tier at any size, since the distance-field tiers have no geometry to
