@@ -20,10 +20,17 @@ export interface MenuDraw {
   /** The schemas a `field` leaf offers the fields of. */
   roots: readonly PrefGroup[];
   access: MenuAccess;
-  /** The rows of one leaf at `key`, inside the list or map entry at `entry` when given. */
-  leaf(leaf: PrefLeaf, key: string, access: MenuAccess, off: boolean, entry?: string): MenuEntry[];
-  /** The rows of an object's fields, whose paths start at `prefix`. */
-  fields(fields: PrefObject['children'], prefix: string, access: MenuAccess, off: boolean): MenuEntry[];
+  /** The leaf drawn takes no input. */
+  off: boolean;
+  /** So for the controls of the leaf itself, as one that adds an entry: disabled too where the leaf is spared a
+   *  condition only on the way to a switch inside it. */
+  ownOff: boolean;
+  /** Whether the field of the leaf at the path `at` takes no input. */
+  fieldOff(at: string): boolean;
+  /** The rows of the list or map entry at `at`, drawn as `item`. */
+  entry(item: PrefLeaf, at: string, access: MenuAccess): MenuEntry[];
+  /** The rows of the leaf's fields, those of the variant it holds for a union. */
+  fields(fields: PrefObject['children'], access: MenuAccess, variant?: PrefObject): MenuEntry[];
 }
 
 const noop = () => {};
@@ -78,10 +85,10 @@ function submenu(key: string, leaf: PrefLeaf, entries: MenuEntry[]): MenuEntry[]
 }
 
 /** An object as a submenu of its fields; each edit writes the object whole. */
-export function objectRows(draw: MenuDraw, leaf: PrefObject, key: string, path: string, off: boolean): MenuEntry[] {
+export function objectRows(draw: MenuDraw, leaf: PrefObject, key: string, path: string): MenuEntry[] {
   const held = () => prefObjectBase(leaf, draw.access.values(path));
   const access = below(draw.access, path, held, () => true);
-  return submenu(key, leaf, draw.fields(leaf.children, path, access, off || leaf.readout === true));
+  return submenu(key, leaf, draw.fields(leaf.children, access));
 }
 
 /** A "Remove <name>" submenu of one row per entry, each labeled as `labels` names it, which `drop` removes. */
@@ -94,24 +101,23 @@ function removeRows(key: string, name: string, labels: readonly string[], off: b
 
 /** A list as a submenu of its entries, each drawn as its item and named for its place, with a row that adds an
  *  entry and a submenu that removes any one, within the list's bounds. */
-export function listRows(draw: MenuDraw, leaf: PrefList, key: string, path: string, off: boolean): MenuEntry[] {
+export function listRows(draw: MenuDraw, leaf: PrefList, key: string, path: string): MenuEntry[] {
   const held = (): readonly unknown[] => {
     const v = draw.access.values(path);
     if (!Array.isArray(v) || (leaf.minItems !== undefined && v.length < leaf.minItems)) return leaf.default;
     return leaf.maxItems !== undefined && v.length > leaf.maxItems ? v.slice(0, leaf.maxItems) : v;
   };
-  const frozen = off || leaf.readout === true;
   const access = below(draw.access, path, held, (i) => Number(i) < held().length);
   const name = leaf.item.name || leaf.name;
   const items = held();
   const rows = items.flatMap((_, i) =>
-    draw.leaf({ ...leaf.item, name: `${name} ${i + 1}` }, `${path}.${i}`, access, frozen, `${path}.${i}`));
+    draw.entry({ ...leaf.item, name: `${name} ${i + 1}` }, `${path}.${i}`, access));
   const { onChange } = draw.access;
   if (onChange && !leaf.readout) {
     const n = items.length;
     rows.push(sep(`${path}/±`), {
       kind: 'item', key: `${path}/+`, label: `Add ${name}`,
-      disabled: frozen || (leaf.maxItems !== undefined && n >= leaf.maxItems),
+      disabled: draw.ownOff || (leaf.maxItems !== undefined && n >= leaf.maxItems),
       // Bounds are asked again of the list as it stands when the row runs, which may have changed since it drew.
       run: () => {
         const now = held();
@@ -120,7 +126,7 @@ export function listRows(draw: MenuDraw, leaf: PrefList, key: string, path: stri
     });
     if (n > 0) {
       rows.push(removeRows(
-        `${path}/-`, name, items.map((_, i) => `${name} ${i + 1}`), frozen || n <= (leaf.minItems ?? 0),
+        `${path}/-`, name, items.map((_, i) => `${name} ${i + 1}`), draw.ownOff || n <= (leaf.minItems ?? 0),
         (i) => {
           const now = held();
           if (i < now.length && now.length > (leaf.minItems ?? 0)) onChange(path, now.filter((_, j) => j !== i));
@@ -133,30 +139,26 @@ export function listRows(draw: MenuDraw, leaf: PrefList, key: string, path: stri
 
 /** A map as a submenu of its entries, each drawn as its item and named for its key, with a text row that adds an
  *  entry under the key typed into it and a submenu that removes any one. A key's `.` is escaped in its path. */
-export function mapRows(draw: MenuDraw, leaf: PrefMap, key: string, path: string, off: boolean): MenuEntry[] {
+export function mapRows(draw: MenuDraw, leaf: PrefMap, key: string, path: string): MenuEntry[] {
   const held = (): Record<string, unknown> => {
     const v = draw.access.values(path);
     return isPlainObject(v) ? v : isPlainObject(leaf.default) ? leaf.default : {};
   };
-  const frozen = off || leaf.readout === true;
   const access = below(draw.access, path, held, (key) => Object.hasOwn(held(), key));
   const keys = Object.keys(held());
-  const rows = keys.flatMap((k) => {
-    const at = `${path}.${pathSegment(k)}`;
-    return draw.leaf({ ...leaf.item, name: k }, at, access, frozen, at);
-  });
+  const rows = keys.flatMap((k) => draw.entry({ ...leaf.item, name: k }, `${path}.${pathSegment(k)}`, access));
   const { onChange } = draw.access;
   if (onChange && !leaf.readout) {
     const name = leaf.item.name || leaf.name;
     rows.push(sep(`${path}/±`), {
-      kind: 'text', key: `${path}/+`, label: `Add ${name}`, value: undefined, ...(frozen ? { disabled: true } : {}),
+      kind: 'text', key: `${path}/+`, label: `Add ${name}`, value: undefined, ...(draw.ownOff ? { disabled: true } : {}),
       set: (k) => {
         const now = held();
         if (k !== '' && !Object.hasOwn(now, k)) onChange(path, { ...now, [k]: leaf.item.default });
       },
     });
     if (keys.length > 0) {
-      rows.push(removeRows(`${path}/-`, name, keys, frozen, (i) => {
+      rows.push(removeRows(`${path}/-`, name, keys, draw.ownOff, (i) => {
         const { [keys[i]!]: _dropped, ...kept } = held();
         onChange(path, kept);
       }));
@@ -167,8 +169,7 @@ export function mapRows(draw: MenuDraw, leaf: PrefMap, key: string, path: string
 
 /** A union as a submenu: its variants as radio rows, then the fields of the variant it holds. Choosing a variant
  *  writes that variant's default; choosing the variant it holds changes nothing. */
-export function unionRows(draw: MenuDraw, leaf: PrefUnion, key: string, path: string, off: boolean): MenuEntry[] {
-  const frozen = off || leaf.readout === true;
+export function unionRows(draw: MenuDraw, leaf: PrefUnion, key: string, path: string): MenuEntry[] {
   // A value holding no variant reads as the union's default, its fields included.
   const holding = (): unknown => {
     const now = draw.access.values(path);
@@ -176,9 +177,10 @@ export function unionRows(draw: MenuDraw, leaf: PrefUnion, key: string, path: st
   };
   const current = prefVariantOf(leaf, holding());
   const { onChange } = draw.access;
+  const choiceOff = draw.fieldOff(`${path}.${leaf.tag}`);
   const choices = Object.entries(leaf.variants).map(([v, variant]): MenuEntry => ({
     kind: 'item', key: `${path}/${v}`, label: variant.name, checked: v === current?.[0], radio: true,
-    disabled: frozen || !onChange,
+    disabled: choiceOff || !onChange,
     run: onChange ? () => {
       if (prefVariantOf(leaf, holding())?.[0] !== v) onChange(path, prefVariantDefault(leaf, v));
     } : noop,
@@ -187,12 +189,12 @@ export function unionRows(draw: MenuDraw, leaf: PrefUnion, key: string, path: st
   const [v, variant] = current;
   const holds = () => prefVariantOf(leaf, holding())?.[0] === v;
   const held = () => (holds() ? holding() : prefVariantDefault(leaf, v));
-  const fields = draw.fields(prefChildrenOf(variant), path, below(draw.access, path, held, holds), frozen);
+  const fields = draw.fields(prefChildrenOf(variant), below(draw.access, path, held, holds), variant);
   return submenu(key, leaf, fields.length ? [...choices, sep(`${path}/|`), ...fields] : choices);
 }
 
 /** A field reference as a submenu of radio rows, one per value-holding leaf of the schema it may name. */
-export function fieldRows(draw: MenuDraw, leaf: PrefField, key: string, path: string, off: boolean): MenuEntry[] {
+export function fieldRows(draw: MenuDraw, leaf: PrefField, key: string, path: string): MenuEntry[] {
   const held = draw.access.values(path);
   const { onChange } = draw.access;
   const rows: MenuEntry[] = [];
@@ -200,7 +202,7 @@ export function fieldRows(draw: MenuDraw, leaf: PrefField, key: string, path: st
     if (p === path || !prefHoldsValue(l) || (leaf.kinds && !leaf.kinds.includes(l.kind))) continue;
     rows.push({
       kind: 'item', key: `${path}/${p}`, label: l.name || p, checked: held === p, radio: true,
-      disabled: off || leaf.readout === true || !onChange,
+      disabled: draw.off || !onChange,
       run: onChange ? () => onChange(path, p) : noop,
     });
   }
@@ -212,7 +214,7 @@ const isSolid = (paint: unknown): paint is { color: string } =>
 
 /** A paint as a color row when it is solid or none, which writes a solid paint keeping its other fields; any other
  *  kind reads as its name and kind. */
-export function paintRows(draw: MenuDraw, leaf: PrefPaint, key: string, path: string, off: boolean): MenuEntry[] {
+export function paintRows(draw: MenuDraw, leaf: PrefPaint, key: string, path: string): MenuEntry[] {
   const held = draw.access.values(path);
   const access = leaf.access ? { access: leaf.access } : {};
   const solid = isSolid(held);
@@ -223,7 +225,7 @@ export function paintRows(draw: MenuDraw, leaf: PrefPaint, key: string, path: st
   const { onChange } = draw.access;
   return [{
     kind: 'color', key, label: leaf.name, ...access,
-    ...(off ? { disabled: true } : {}),
+    ...(draw.off ? { disabled: true } : {}),
     value: solid ? held.color : undefined,
     ...(leaf.alpha ? { alpha: true } : {}),
     ...(leaf.readout || !onChange ? {} : {
