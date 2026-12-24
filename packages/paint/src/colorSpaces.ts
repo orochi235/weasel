@@ -1,10 +1,12 @@
-// sRGB ↔ OKLab conversion. Reference: https://bottosson.github.io/posts/oklab/
-
 import { lerpHueDeg, wrapDeg, type HueInterpolation } from './hue';
 import { clamp01, lerp } from './scalar';
 import { byteHex, hexToRgbBytes } from './hex';
 import { hslToSrgb, srgbToHsl } from './hsl';
+import { clipToGamut } from './gamut';
+import { linearSrgbToOklab } from './oklab';
 import { shortArc } from './shortArc';
+
+export { linearSrgbToOklab, oklabToLinearSrgb } from './oklab';
 
 const SRGB_TO_LINEAR: Float64Array = (() => {
   const lut = new Float64Array(256);
@@ -40,71 +42,6 @@ export function srgbFloatToOklab(r: number, g: number, b: number): [number, numb
  *  LUT: pass integers, or `srgbFloatToOklab` for 0..1 floats. */
 export function srgbU8ToOklab(r: number, g: number, b: number): [number, number, number] {
   return linearSrgbToOklab(SRGB_TO_LINEAR[r & 0xff], SRGB_TO_LINEAR[g & 0xff], SRGB_TO_LINEAR[b & 0xff]);
-}
-
-/** Linear-light sRGB (0..1 floats, unclamped) to OKLab. */
-export function linearSrgbToOklab(rl: number, gl: number, bl: number): [number, number, number] {
-  const l = 0.4122214708 * rl + 0.5363325363 * gl + 0.0514459929 * bl;
-  const m = 0.2119034982 * rl + 0.6806995451 * gl + 0.1073969566 * bl;
-  const s = 0.0883024619 * rl + 0.2817188376 * gl + 0.6299787005 * bl;
-  const lp = Math.cbrt(l);
-  const mp = Math.cbrt(m);
-  const sp = Math.cbrt(s);
-  return [
-    0.2104542553 * lp + 0.7936177850 * mp - 0.0040720468 * sp,
-    1.9779984951 * lp - 2.4285922050 * mp + 0.4505937099 * sp,
-    0.0259040371 * lp + 0.7827717662 * mp - 0.8086757660 * sp,
-  ];
-}
-
-/** OKLab to linear-light sRGB. Not gamut-clipped: out-of-gamut colors come
- *  back with channels outside 0..1. */
-export function oklabToLinearSrgb(L: number, A: number, B: number): [number, number, number] {
-  const lp = L + 0.3963377774 * A + 0.2158037573 * B;
-  const mp = L - 0.1055613458 * A - 0.0638541728 * B;
-  const sp = L - 0.0894841775 * A - 1.2914855480 * B;
-  const l = lp * lp * lp;
-  const m = mp * mp * mp;
-  const s = sp * sp * sp;
-  return [
-    +4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
-    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
-    -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s,
-  ];
-}
-
-function inGamut(rl: number, gl: number, bl: number): boolean {
-  // Small epsilon absorbs float-roundtrip noise on pure-primary colors.
-  const eps = 1e-6;
-  return (
-    rl >= -eps && rl <= 1 + eps &&
-    gl >= -eps && gl <= 1 + eps &&
-    bl >= -eps && bl <= 1 + eps
-  );
-}
-
-/** How far past 0..1 a linear channel may sit and still be clamped rather than chroma-reduced: CSS rounds pure red
- *  to `oklch(62.796% 0.25768 29.2339deg)`, which lands 5e-6 past the edge, and a 3% chroma cut there is visible. */
-const CLAMP_SLACK = 1e-4;
-
-/** How close to the gamut boundary {@link clipToGamut} lands, in OKLCh chroma: far under one sRGB byte. */
-const CLIP_TOLERANCE = 1e-6;
-
-function clipToGamut(L: number, A: number, B: number): [number, number, number] {
-  let [rl, gl, bl] = oklabToLinearSrgb(L, A, B);
-  if (inGamut(rl, gl, bl)) return [rl, gl, bl];
-  if ([rl, gl, bl].every((c) => c >= -CLAMP_SLACK && c <= 1 + CLAMP_SLACK)) return [clamp01(rl), clamp01(gl), clamp01(bl)];
-  let lo = 0;
-  let hi = 1;
-  // The tolerance is in chroma, not a share of the request: one far past the ceiling would land well short of it.
-  const span = Math.hypot(A, B);
-  for (let i = 0; i < 64 && (hi - lo) * span > CLIP_TOLERANCE; i++) {
-    const t = (lo + hi) / 2;
-    [rl, gl, bl] = oklabToLinearSrgb(L, A * t, B * t);
-    if (inGamut(rl, gl, bl)) lo = t; else hi = t;
-  }
-  [rl, gl, bl] = oklabToLinearSrgb(L, A * lo, B * lo);
-  return [rl, gl, bl];
 }
 
 /** Convert OKLab back to an 8-bit sRGB triple, clamped into gamut. */

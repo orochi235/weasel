@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { srgbU8ToOklab, oklabToSrgbU8, lerpColorArray, hexToOklchDeg, oklabToSrgbClipped, oklchToOklab, oklabToOklch, srgbFloatToOklab } from './colorSpaces';
+import { srgbU8ToOklab, oklabToSrgbU8, lerpColorArray, hexToOklchDeg, oklchDegToHex, oklabToSrgbClipped, oklchToOklab, oklabToOklch, srgbFloatToOklab } from './colorSpaces';
 import { mixOklab, mixRgba, mixRgbaWeighted } from './mix';
 
 describe('srgbU8 ↔ Oklab', () => {
@@ -145,6 +145,13 @@ describe('hexToOklchDeg', () => {
 });
 
 describe('oklabToSrgbClipped', () => {
+  it('comes back to a color the gamut holds past a stretch it does not, as at sRGB blue', () => {
+    const blue = hexToOklchDeg('#0000ff');
+    expect(oklchDegToHex(blue.L, 0.32, blue.H)).toBe('#0000ff');
+    // Blue's coordinates as CSS rounds them.
+    expect(oklchDegToHex(0.45201, 4, 264.052)).toBe('#0000ff');
+  });
+
   it('finds the hue’s chroma ceiling however far past it the request is', () => {
     for (const [L, h] of [[0.5, 30], [0.7, 140], [0.4, 264], [0.9, 200]] as const) {
       const chromaOf = (C: number) => {

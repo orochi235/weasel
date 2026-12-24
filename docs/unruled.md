@@ -7477,3 +7477,7 @@ Calls the lanes made without a ruling:
 - 2026-12-24 (the fixer's call): `gradientForBounds` with `units: 'bounds'` ignores the box it is given and answers
   fractions spanning the painted node's box. Scaling the given box's own coordinates was the alternative, and placed
   the ramp outside the node (`paint.color` D9).
+- 2026-12-24 (the fixer's call): a color past sRGB's gamut comes back at the most chroma the gamut holds below the one
+  asked for, even where the ray leaves the gamut and returns, as at blue. The gamut is concave there, so hues beside
+  blue differ from it by more than they did. Stopping where the ray first leaves was the alternative, and could not
+  answer blue for blue's own hue and lightness (`paint.color` D14).
