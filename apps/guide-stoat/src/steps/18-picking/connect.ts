@@ -16,8 +16,10 @@ function centerOf(scene: LinkedScene, id: NodeId): At | null {
   return pose ? { x: pose.x + pose.width / 2, y: pose.y + pose.height / 2 } : null;
 }
 
-/** Adds a link from one center to the other as one undo entry. Index 0 puts it first on its layer, under every box. */
+/** Adds a link from one center to the other as one undo entry. Index 0 puts it first on its layer, under every box. A
+ *  locked layer takes no link. */
 function addLink(scene: LinkedScene, from: NodeId, to: NodeId, a: At, b: At): void {
+  if (scene.layers.find((l) => l.id === 'boxes')?.locked) return;
   scene.batch('Connect', () => scene.add({
     kind: 'mark', layer: 'boxes', index: 0,
     pose: { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), width: Math.abs(b.x - a.x), height: Math.abs(b.y - a.y) },
@@ -45,8 +47,11 @@ export const connectAction = defineAction({
       const scene = ctx.deps.scene as LinkedScene | undefined;
       const nodeAtPoint = ctx.deps.nodeAtPoint;
       const from = (ctx.drag?.affordance?.payload as ConnectScratch | undefined)?.from;
-      const start = scene && from ? centerOf(scene, from) : null;
-      if (!scene || !nodeAtPoint || !from || !start) return {};
+      const pressed = scene && from ? scene.incarnation(from) : undefined;
+      if (!scene || !nodeAtPoint || !from || pressed === undefined) return {};
+      // The source's center as it is now, or `null` once an undo, a delete, or an opened file has taken the box
+      // pressed: `incarnation` tells it from another box that has its id.
+      const sourceCenter = () => (scene.incarnation(from) === pressed ? centerOf(scene, from) : null);
       // Resolve the visible target before rejecting a self-connection.
       const boxAt = (at: At): NodeId | null => {
         const id = nodeAtPoint(at);
@@ -58,9 +63,13 @@ export const connectAction = defineAction({
         onMove(move) {
           if (move.drag) at = move.drag.current;
         },
-        overlay: () => ({ kind: 'polyline', points: [start, at], role: 'connector' }),
+        overlay() {
+          const start = sourceCenter();
+          return start && { kind: 'polyline', points: [start, at], role: 'connector' };
+        },
         onEnd(end, reason) {
-          if (reason === 'cancel') return;
+          const start = sourceCenter();
+          if (reason === 'cancel' || !start) return;
           const to = boxAt(end.drag?.current ?? at);
           const toCenter = to ? centerOf(scene, to) : null;
           if (to && toCenter) addLink(scene, from, to, start, toCenter);
