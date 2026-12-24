@@ -217,8 +217,19 @@ describe('an open BarMenu nothing in it has written', () => {
 
   it('redraws when an action is registered again, enabled', async () => {
     const open = (enabled: boolean): Action => ({ id: 'file.open', label: 'Open', enabled: () => enabled, invoker: { timing: 'immediate', run: () => {} } });
+    const both: PrefGroup = {
+      ...FILE,
+      children: {
+        open: { kind: 'action', action: 'file.open', name: '', description: '', default: undefined },
+        save: { kind: 'action', action: 'file.save', name: '', description: '', default: undefined },
+      },
+    };
     const bar = (enabled: boolean) => (
-      <ActionsProvider><RegisterAction action={open(enabled)} /><BarMenu label="File" schema={FILE} values={() => undefined} defaultOpen /></ActionsProvider>
+      <ActionsProvider>
+        <RegisterAction action={open(enabled)} />
+        <RegisterAction action={{ id: 'file.save', label: 'Save', invoker: { timing: 'immediate', run: () => {} } }} />
+        <BarMenu label="File" schema={both} values={() => undefined} defaultOpen />
+      </ActionsProvider>
     );
     const { rerender } = await renderSettled(bar(false));
     const row = () => screen.getByRole('menuitem', { name: 'Open' });

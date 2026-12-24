@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useReducer, useState } from 'react';
 import { useLatest } from '@weasel-js/react';
 import { useActionsRegistry } from '@weasel-js/routing/react';
 
@@ -17,6 +17,8 @@ export function useMenuWrites(): readonly [writes: number, wrote: () => void] {
 export function useRedrawOnChange(writes: number, values: unknown, redraw: () => void): void {
   const redrawNow = useLatest(redraw);
   const registry = useActionsRegistry();
-  useLayoutEffect(() => redrawNow.current(), [writes, values, redrawNow]);
-  useEffect(() => registry?.subscribe(() => redrawNow.current()), [registry, redrawNow]);
+  // On the next render, not in the registry's notice: an action registered again is briefly gone between the two.
+  const [actions, actionsChanged] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => registry?.subscribe(actionsChanged), [registry]);
+  useLayoutEffect(() => redrawNow.current(), [writes, values, actions, redrawNow]);
 }
