@@ -1,0 +1,309 @@
+{
+ "run": 1708,
+ "areas": [
+  {
+   "area": "apps.guide-stoat.src.steps.34-lab-pages",
+   "ledgerCommit": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "fb64275f1f12a2a0d3e58d2ce09c00319dee6d92",
+     "defects": [
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/34-lab-pages/BoxHandles.tsx",
+        "apps/guide-stoat/src/steps/34-lab-pages/routeInstrument.tsx"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/34-lab-pages/BoxHandles.tsx"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": true,
+       "files": [
+        "apps/guide-stoat/src/steps/34-lab-pages/BoxHandles.tsx"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/34-lab-pages/BoxHandles.tsx"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/34-lab-pages/BoxHandles.tsx"
+       ]
+      },
+      {
+       "id": "D1",
+       "recurrent": true,
+       "files": [
+        "apps/guide-stoat/src/steps/34-lab-pages/route.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/34-lab-pages/route.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/34-lab-pages/routingScene.ts",
+        "apps/guide-stoat/src/steps/34-lab-pages/route.ts",
+        "apps/guide-stoat/src/steps/34-lab-pages/sceneInstrument.tsx"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/34-lab-pages/routingScene.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/34-lab-pages/routeMarks.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D12",
+       "verdict": "not a defect",
+       "line": "[D12] route handles bypass the dispatcher (scour): not a defect (no longer applies). f109ca9c5e runs each handle's drag through `useControlDrags`, in steps 33 and 34.",
+       "sha": null
+      },
+      {
+       "id": "D3",
+       "verdict": "not a defect",
+       "line": "[D3] clicking a box does not focus it (scour): not a defect (no longer applies). f109ca9c5e focuses the handle at the press; `BoxHandles.test.tsx` covers a click then an arrow key, and passes.",
+       "sha": null
+      },
+      {
+       "id": "D2",
+       "verdict": "not a defect",
+       "line": "[D2] two touch drags overwrite each other (scour): not a defect (no longer applies). In f109ca9c5e each drag writes only its own box through an updater; the two-pointer and cancel tests pass.",
+       "sha": null
+      },
+      {
+       "id": "D8",
+       "verdict": "not a defect",
+       "line": "[D8] zooming mid-drag detaches the box (scour): not a defect (no longer applies). f109ca9c5e converts each move and the release through the trial's latest view. I checked this by reading the code; no test zooms or pans mid-drag.",
+       "sha": null
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] returning Leaves by to Auto leaves its value blank (scour): fixed 685bfa8452. Steps 33 and 34 were already fixed by f109ca9c5e; this corrects the labkit README example that taught the same bug.",
+       "sha": "685bfa8452"
+      },
+      {
+       "id": "D1",
+       "verdict": "not a defect",
+       "line": "[D1] auto stub overshoots at small gaps (scour): not a defect (no longer applies). a68fb51ee2 makes the stub half of any positive gap, and its tests pass.",
+       "sha": null
+      },
+      {
+       "id": "D9",
+       "verdict": "not a defect",
+       "line": "[D9] an elbow doubles back through its source (scour): not a defect (no longer applies). a68fb51ee2 routes around both boxes, tested from all four sides, with an over-long stub, and with overlapping boxes.",
+       "sha": null
+      },
+      {
+       "id": "D4",
+       "verdict": "not a defect",
+       "line": "[D4] a turned box leaves its link at the old edge (scour): not a defect (no longer applies). a68fb51ee2 ends the link on the turned box as drawn, tested at 0, 45, and 90 degrees.",
+       "sha": null
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] settings skip duplicated links (scour): fixed 58f85c6064, in steps 33 and 34. Locked links are rerouted too, where writing to one used to throw.",
+       "sha": "58f85c6064"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] unread levers mark a route stale (scour): fixed ece3d9dc9f",
+       "sha": "ece3d9dc9f"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour1708-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 26,
+      "testFiles": {
+       "failed": 0,
+       "passed": 14,
+       "total": 14
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.4938405555555554,
+     "minutes": 14.963425925925923
+    }
+   ]
+  },
+  {
+   "area": "apps.guide-stoat.src.steps.18-picking",
+   "ledgerCommit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "fb64275f1f12a2a0d3e58d2ce09c00319dee6d92",
+     "defects": [
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/18-picking/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/18-picking/Stoat.css"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/18-picking/Stoat.tsx",
+        "apps/guide-stoat/src/steps/18-picking/Stoat.css"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/18-picking/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/18-picking/BoxInsert.tsx"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/18-picking/connect.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/18-picking/commands.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/18-picking/edits.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] History panel keeps the last document's step (scour): fixed 721c4aa308. The color slider is keyed the same way.",
+       "sha": "721c4aa308"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] a narrow frame pushes the panels out (scour): fixed 30b7736ca3",
+       "sha": "30b7736ca3"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] the sidebar shrinks below its overview (scour): fixed 30b7736ca3",
+       "sha": "30b7736ca3"
+      },
+      {
+       "id": "D14",
+       "verdict": "not a defect",
+       "line": "[D14] the overview bypasses the minimum box size (scour): not a defect (no longer applies). c5cb8879ae already passes `DRAG_OPTIONS` to the overview. I added no overview resize test in step 18.",
+       "sha": null
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] a box drawn inside a group lands at the root (scour): fixed 1ddc5fd71a",
+       "sha": "1ddc5fd71a"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] a connection commits a source from the previous document (scour): fixed 2931ae6b6e. A layer locked mid-drag also takes no link.",
+       "sha": "2931ae6b6e"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] a slow earlier Open overwrites a later one (scour): fixed 778f8ca94c",
+       "sha": "778f8ca94c"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] canceling a color drag replaces the fill (scour): fixed e2a462983e",
+       "sha": "e2a462983e"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour1708-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 26,
+      "testFiles": {
+       "failed": 0,
+       "passed": 14,
+       "total": 14
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.1950724444444445,
+     "minutes": 11.970740740740743
+    }
+   ]
+  }
+ ],
+ "commit": "fb64275f1f12a2a0d3e58d2ce09c00319dee6d92",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-24T23:26:52.495Z"
+}
