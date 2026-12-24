@@ -6,9 +6,10 @@ import type { GestureReaders } from '@weasel-js/core';
 import type { InsertPoint } from '@weasel-js/core/engine';
 import type { InsertLiveGesture } from './live';
 import { insertShape } from './shape';
-import { GESTURE_KEY, type InsertFrame, type InsertSession } from './session';
+import { GESTURE_KEY, type InsertFrame, type InsertReach, type InsertSession } from './session';
 
 const samePoint = (a: InsertPoint, b: InsertPoint): boolean => a.x === b.x && a.y === b.y;
+const offset = (from: InsertPoint, to: InsertPoint): InsertPoint => ({ x: to.x - from.x, y: to.y - from.y });
 
 /**
  * Shape the raw pointer into the drag's endpoints: the snap session (with
@@ -23,12 +24,20 @@ function shapeEndpoints(
   readers: GestureReaders,
   raw: Pick<InsertFrame, 'pointer' | 'altHeld' | 'points'>,
   moveCtx: Pick<InvocationCtx, 'modifiers' | 'screen' | 'roles'>,
-  { userRotation }: Pick<InsertLiveGesture, 'userRotation'>,
-): { start: InsertPoint; current: InsertPoint } {
+  userRotation: number,
+  /** The reach a carry keeps, in place of snapping the end to the pointer. */
+  kept: InsertReach | null,
+): Pick<InsertFrame, 'shaped' | 'reach'> {
   const gctx = session.gestureCtx;
   const origin = gctx.origin.get(GESTURE_KEY) as InsertPoint;
   let start = origin;
-  const end = session.snap.end(raw.pointer, snapMods(moveCtx));
+  const endAbout = (about: InsertPoint): { point: InsertPoint; held: boolean } => {
+    if (!kept) return session.snap.end(raw.pointer, snapMods(moveCtx), about);
+    const by = samePoint(about, origin) ? kept.proposed : kept.turned;
+    return { point: { x: origin.x + by.x, y: origin.y + by.y }, held: false };
+  };
+  const end = endAbout(origin);
+  let turned = end.point;
   let current = end.point;
 
   if (session.behaviors.length > 0) {
@@ -54,10 +63,13 @@ function shapeEndpoints(
       }
     }
     // The end the snap placed turns about the start as drawn, the behaviors' included.
-    if (!shapedEnd && !samePoint(start, origin)) current = session.snap.end(raw.pointer, snapMods(moveCtx), start).point;
+    if (!shapedEnd && !samePoint(start, origin)) current = turned = endAbout(start).point;
     gctx.current.set(GESTURE_KEY, current);
   }
-  return { start, current };
+  return {
+    shaped: { start, current },
+    reach: kept ?? { proposed: offset(origin, end.point), turned: offset(origin, turned) },
+  };
 }
 
 /** Move the drag's start point by the pointer's step from `from` to `to`, so
@@ -84,13 +96,14 @@ export function carryStart(
 }
 
 /** One pump event's pointer, modifiers, and trail, and the endpoints they
- *  shape to. Each behavior's `onMove` runs once per call. */
+ *  shape to. Each behavior's `onMove` runs once per call. While the shape is
+ *  being repositioned the end keeps the reach `prev` had, so nothing resizes. */
 export function nextFrame(
   session: InsertSession,
   readers: GestureReaders,
-  prev: Pick<InsertFrame, 'points'>,
+  prev: Pick<InsertFrame, 'points' | 'reach'>,
   moveCtx: InvocationCtx,
-  live: Pick<InsertLiveGesture, 'userRotation'>,
+  live: Pick<InsertLiveGesture, 'userRotation' | 'repositioning'>,
 ): InsertFrame {
   const raw = {
     pointer: { x: moveCtx.world.x, y: moveCtx.world.y },
@@ -103,5 +116,6 @@ export function nextFrame(
     // the latest reference in case the dispatcher swaps it.
     points: moveCtx.drag?.points ? moveCtx.drag.points : prev.points,
   };
-  return { ...raw, shaped: shapeEndpoints(session, readers, raw, moveCtx, live) };
+  const kept = live.repositioning ? prev.reach : null;
+  return { ...raw, ...shapeEndpoints(session, readers, raw, moveCtx, live.userRotation, kept) };
 }

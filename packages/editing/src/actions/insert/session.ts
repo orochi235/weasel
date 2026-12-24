@@ -81,6 +81,15 @@ export interface InsertFrame {
   readonly altHeld: boolean;
   /** The endpoints after the snap session and the behaviors. */
   readonly shaped: { start: InsertPoint; current: InsertPoint };
+  readonly reach: InsertReach;
+}
+
+/** Where a frame's snapped end sat from its unshaped start, for a carry to keep. */
+export interface InsertReach {
+  /** The end the behaviors were handed. */
+  readonly proposed: InsertPoint;
+  /** The end snapped about the start they left. */
+  readonly turned: InsertPoint;
 }
 
 /** Capture an insert at press. Null with no `insert` dep. Clears the
@@ -131,6 +140,7 @@ export function beginInsert(
     points: ctx.drag?.points ?? null,
     altHeld: ctx.modifiers.alt,
     shaped: { start: startPoint, current: startPoint },
+    reach: { proposed: { x: 0, y: 0 }, turned: { x: 0, y: 0 } },
   };
   return { session, readers, frame };
 }

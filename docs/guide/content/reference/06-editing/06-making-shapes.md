@@ -177,7 +177,8 @@ no-ops with no insert in flight.
   and star carry a rotation, so only they turn. The polygon and star tools bind it to Shift+wheel while engaged.
 - **`insert.reposition`**, while held, carries the shape with the pointer instead of resizing it: the start
   moves by the pointer's step, unsnapped, and snaps where it lands, and the container is picked again under the
-  carried site. Letting go resumes resizing from there. `INSERT_REPOSITION_BINDING` binds it to Space held
+  carried site. The end keeps its distance from the start rather than snapping on its own, so the shape keeps its
+  size. Letting go resumes resizing from there. `INSERT_REPOSITION_BINDING` binds it to Space held
   while engaged (id `insert.reposition.held`), so Space between drags is left to the hand tool. Every shape
   tool carries it.
 
