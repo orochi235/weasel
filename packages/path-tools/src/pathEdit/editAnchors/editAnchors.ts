@@ -127,6 +127,9 @@ interface EditAnchorsScratch {
   anchorOrigin: { x: number; y: number };
   /** The anchor and the dragged control handle at the press, for a handle drag. */
   handlePress: HandlePress | null;
+  /** How far the press landed from the point it grabbed, so the point follows the pointer's displacement rather
+   *  than jumping under it. */
+  grab: { x: number; y: number };
   /** The guide the lock in force drew at the last move. */
   guide: OngoingOverlay | null;
   /** The path-edit extensions' shares of this drag. */
@@ -219,12 +222,12 @@ const roleHeld = roleReader(EDIT_ANCHORS_ROLES);
 
 /** Move the dragged handle toward the pointer, under the locks in force, then
  *  wherever the extensions place it. */
-function moveHandle(scratch: EditAnchorsScratch, ctx: InvocationCtx, params: EditAnchorsParams): void {
+function moveHandle(scratch: EditAnchorsScratch, ctx: InvocationCtx, pointer: WorldPoint, params: EditAnchorsParams): void {
   const side = scratch.part === 'controlIn' ? 'in' : 'out';
   // Modifiers and held locks are read live, so either can change mid-drag.
   const held = scratch.dep.handleLocks ?? locksOf(params.handleLock);
   const locks = locksInForce(held, ctx);
-  const locked = scratch.handlePress ? lockHandle(scratch.handlePress, ctx.world, locks) : { to: ctx.world, guide: null };
+  const locked = scratch.handlePress ? lockHandle(scratch.handlePress, pointer, locks) : { to: pointer, guide: null };
   scratch.guide = locked.guide;
   const to = placeHandle(scratch.drags, locked.to, { locks });
   const alt = roleHeld(ctx, 'mirror.break');
@@ -317,6 +320,9 @@ export const editAnchorsAction: Action & { requires: string[] } = inPlane({
 
       const baseSelection = { anchors: new Set(dep.selectedAnchors), mark: dep.selectedMark ?? null };
       const dragging = draggedByPress(dep, anchorInfo, roleHeld(ctx, 'selection.add'));
+      const handlePress = handlePressOf(origin, anchorInfo.part);
+      const grabbed = handlePress?.handle ?? origin;
+      const pressedAt = ctx.drag?.start ?? ctx.world;
 
       const scratch: EditAnchorsScratch = {
         dep,
@@ -325,7 +331,8 @@ export const editAnchorsAction: Action & { requires: string[] } = inPlane({
         part: anchorInfo.part,
         dragging,
         anchorOrigin: { x: origin.x, y: origin.y },
-        handlePress: handlePressOf(origin, anchorInfo.part),
+        handlePress,
+        grab: { x: pressedAt.x - grabbed.x, y: pressedAt.y - grabbed.y },
         guide: null,
         drags: startExtensionDrags(dep.extensions, {
           id: editingId,
@@ -351,8 +358,9 @@ export const editAnchorsAction: Action & { requires: string[] } = inPlane({
 
       const move = (moveCtx: InvocationCtx): void => {
         scratch.lastMove = moveCtx;
-        if (scratch.part !== 'anchor') return moveHandle(scratch, moveCtx, paramsOf(opts));
-        if (scratch.dragging.length > 0) moveAnchors(scratch, snapAnchor.at(moveCtx.world, snapMods(moveCtx)));
+        const pointer = { x: moveCtx.world.x - scratch.grab.x, y: moveCtx.world.y - scratch.grab.y };
+        if (scratch.part !== 'anchor') return moveHandle(scratch, moveCtx, pointer, paramsOf(opts));
+        if (scratch.dragging.length > 0) moveAnchors(scratch, snapAnchor.at(pointer, snapMods(moveCtx)));
       };
 
       const cleanup = () => {

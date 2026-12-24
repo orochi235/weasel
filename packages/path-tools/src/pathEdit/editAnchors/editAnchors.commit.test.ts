@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import type { AffordanceHit, InvocationCtx } from '@weasel-js/routing';
 import type { EditAnchorsDep } from '@weasel-js/core';
 import { createEditAnchorsDepForTests as makeDep, stubDepsForTests as stubDeps } from '@weasel-js/core/test-seams';
-import { PATH_L, PATH_M, PATH_Z, pathToAnchors, translatePath, type PolygonPath } from '@weasel-js/geom';
+import { PATH_C, PATH_L, PATH_M, PATH_Z, pathToAnchors, translatePath, type PolygonPath } from '@weasel-js/geom';
 import { editAnchorsAction } from './editAnchors';
 
 const triangle = (): PolygonPath => ({
@@ -66,6 +66,34 @@ describe('editAnchors commit', () => {
     d.to(10, 10);
     d.end({ x: 30, y: 5 });
     expect(pathToAnchors(committed!).anchors[0][0]).toMatchObject({ x: 30, y: 5 });
+  });
+
+  it('moves a point grabbed off center by the pointer\'s displacement, not to the pointer', () => {
+    const grab = (kind: string, path: PolygonPath, press: { x: number; y: number }, to: { x: number; y: number }) => {
+      let committed: PolygonPath | null = null;
+      const dep = makeDep({ getStorageKind: () => 'pose', getNodeShape: () => null, getEditablePath: () => path, applyEdit: (_id, p) => { committed = p as PolygonPath; } });
+      const invoker = editAnchorsAction.invoker;
+      if (invoker?.timing !== 'ongoing') throw new Error('ongoing');
+      const ctx: InvocationCtx = {
+        world: press, screen: press,
+        modifiers: { alt: false, ctrl: false, meta: false, shift: false },
+        deps: stubDeps({ operands: ['node-a'], editAnchors: dep }),
+        drag: { start: press, current: press, delta: { x: 0, y: 0 }, affordance: { kind, targetIds: ['node-a'] } },
+      };
+      const handle = invoker.start(ctx, undefined);
+      const moved = { ...ctx, world: to };
+      handle.onMove!(moved);
+      handle.onEnd!(moved, 'commit');
+      return pathToAnchors(committed!).anchors[0][0];
+    };
+    // Pressed four units right of the anchor, then dragged straight down.
+    expect(grab('anchor:0', triangle(), { x: 4, y: 0 }, { x: 4, y: 10 })).toMatchObject({ x: 0, y: 10 });
+    const curve: PolygonPath = {
+      kind: 'polygon', commands: new Uint8Array([PATH_M, PATH_C, PATH_Z]),
+      coords: new Float32Array([0, 0, 10, 0, 20, 10, 20, 20]), fillRule: 'nonzero',
+    };
+    // Pressed two units above the handle at (10, 0), then dragged right.
+    expect(grab('controlOut:0', curve, { x: 10, y: -2 }, { x: 15, y: -2 }).outHandle).toEqual({ x: 15, y: 0 });
   });
 
   it('begins no snap session for a Shift-press that drags nothing', () => {
