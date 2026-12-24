@@ -170,7 +170,8 @@ drawing starts no pinch and leaves the pen's long-press running. A second finger
 withholds its own `'press'` copy, and spends every held finger's buffered press, so none of them clicks or opens a
 drag; a finger that already opened a drag keeps it. Lifting a finger from two or more dispatches a `multitouch` with
 `end: 'commit'`, and the fingers still down start a gesture of their own; a canceled finger ends it with
-`'cancel'`. When the hand drops below two fingers, a `multitouchtap` with the peak finger count goes out if the
+`'cancel'`. A hand whose centroid maps to nothing when it forms (`toSurface` answers null) opens its gesture at the
+first finger move where it maps, once. When the hand drops below two fingers, a `multitouchtap` with the peak finger count goes out if the
 episode was brief (under the long-press time, from the first finger's press), no finger moved more than the tap
 distance from where it joined, and no finger had been spent on a drag or a long-press.
 

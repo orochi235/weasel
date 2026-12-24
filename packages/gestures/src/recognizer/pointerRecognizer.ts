@@ -236,11 +236,16 @@ export function createPointerRecognizer(opts: PointerRecognizerOptions): Pointer
   const touches = createMultiTouchEpisode(tapPx);
   const hold = createLongPressHold(clock, (pending) => { observer.holdChanged?.(pending); });
   const fingers = () => fingersOf(held);
-  /** Report a hand of `count` where it is now, if it maps. */
-  const reportHand = (count: number, mods: EventModifiers): void => {
+  /** Report a hand of `count` where it is now, if it maps; whether it did. */
+  const reportHand = (count: number, mods: EventModifiers): boolean => {
     const at = heldGeometry(fingers(), toSurface);
     if (at) sink.dispatch(multiTouchEvent(count, mods, at));
+    return at !== null;
   };
+  /** The current hand's opening event is still owed: its centroid mapped to nothing when it formed. */
+  let openingOwed = false;
+  /** A new hand of `count` formed: open its gesture, or owe the opening to the first move where it maps. */
+  const openHand = (count: number, mods: EventModifiers): void => { openingOwed = !reportHand(count, mods); };
   const happenedAt = sampleTime(clock);
 
   // MULTI-POINTER POLICY: multitouch takes every finger that has not already
@@ -254,7 +259,7 @@ export function createPointerRecognizer(opts: PointerRecognizerOptions): Pointer
     if (fingers().size !== hand.size || [...hand].some(([id, rec]) => !owns(held, id, rec))) return;
     touches.join(episodeFingers(hand));
     spendPresses(hand, clicks);
-    reportHand(hand.size, s);
+    openHand(hand.size, s);
   };
 
   const recognizer: PointerRecognizer = {
@@ -314,8 +319,8 @@ export function createPointerRecognizer(opts: PointerRecognizerOptions): Pointer
         at = world(s);
       }
       const hand = rec?.touch ? fingers().size : 0;
-      if (hand >= 2 && sink.multiTouchInFlight(hand)) {
-        reportHand(hand, s);
+      if (hand >= 2 && (openingOwed || sink.multiTouchInFlight(hand))) {
+        if (reportHand(hand, s)) openingOwed = false;
         at = world(s);
       }
       if (!at) return;
@@ -332,7 +337,8 @@ export function createPointerRecognizer(opts: PointerRecognizerOptions): Pointer
         held.delete(s.pointerId);
         if (rec.touch) liftFinger(before, s, sink, touches, happenedAt(s), longPressMs());
         // The fingers still down go on as a gesture of their own, as one landing starts a new one.
-        if (before > 2) reportHand(before - 1, s);
+        if (before > 2) openHand(before - 1, s);
+        else if (before === 2) openingOwed = false;
       }
       const lifted = endingAt(s, rec);
       if (lifted) sink.dispatch(pointerUpEvent(lifted.s, lifted.world));
@@ -358,7 +364,8 @@ export function createPointerRecognizer(opts: PointerRecognizerOptions): Pointer
       if (rec.button === 'primary') clicks.last = null;
       // A cancel carries no modifiers of its own, so these are the press's.
       if (before >= 2) sink.dispatch(multiTouchEvent(before, rec.down, { end: 'cancel' }));
-      if (before > 2) reportHand(before - 1, rec.down);
+      if (before > 2) openHand(before - 1, rec.down);
+      else if (before === 2) openingOwed = false;
       if (rec.touch) touches.abandon();
       sink.dispatch({ kind: 'pointercancel', pointerId, ...modifiersOf(rec.down) });
     },
@@ -368,6 +375,7 @@ export function createPointerRecognizer(opts: PointerRecognizerOptions): Pointer
     heldCount: () => held.size,
     positionOf: (pointerId) => held.get(pointerId)?.pos,
     reset() {
+      openingOwed = false;
       hold.cancel();
       held.clear();
       touches.abandon();

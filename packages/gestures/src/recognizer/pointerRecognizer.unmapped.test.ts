@@ -104,3 +104,51 @@ describe('a move where the point maps to nothing', () => {
     expect(h.log).toEqual(['pointerup']);
   });
 });
+
+describe('a hand whose centroid maps to nothing when it forms', () => {
+  const openings = (events: readonly InputEvent[]) => events.filter((e) => e.kind === 'multitouch' && !('end' in e && e.end));
+
+  it('opens its gesture at the first move where it maps, and only then', () => {
+    const h = harness();
+    h.flat.surface = true;
+    h.down(1, 0, 'touch');
+    h.down(2, 40, 'touch');
+    h.move(1, 2);
+    expect(openings(h.events)).toEqual([]);
+    h.flat.surface = false;
+    h.move(1, 4);
+    expect(openings(h.events)).toEqual([expect.objectContaining({ fingers: 2, centroid: { x: 22, y: 0 } })]);
+    expect(h.log.slice(-2)).toEqual(['multitouch', 'pointermove']);
+    // Dispatched once, the opening is the sink's to take up: nothing in flight, nothing more is offered.
+    h.move(1, 6);
+    expect(openings(h.events)).toHaveLength(1);
+  });
+
+  it.each([
+    ['lifted', (h: ReturnType<typeof harness>) => { h.release(3, 80); }],
+    ['canceled', (h: ReturnType<typeof harness>) => { h.recognizer.cancel(3); }],
+  ])('left by a third finger %s, opens the two still down at the first move where they map', (_name, leave) => {
+    const h = harness();
+    h.down(1, 0, 'touch');
+    h.down(2, 40, 'touch');
+    h.down(3, 80, 'touch');
+    h.flat.surface = true;
+    leave(h);
+    expect(openings(h.events).map((e) => e.kind === 'multitouch' && e.fingers)).toEqual([2, 3]);
+    h.flat.surface = false;
+    h.move(1, 2);
+    expect(openings(h.events).at(-1)).toMatchObject({ fingers: 2, centroid: { x: 21, y: 0 } });
+  });
+
+  it('owes nothing once the hand drops below two fingers', () => {
+    const h = harness();
+    h.flat.surface = true;
+    h.down(1, 0, 'touch');
+    h.down(2, 40, 'touch');
+    h.release(2, 40);
+    h.flat.surface = false;
+    h.down(3, 60, 'pen');
+    h.move(1, 2);
+    expect(openings(h.events)).toEqual([]);
+  });
+});
