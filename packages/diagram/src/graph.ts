@@ -274,7 +274,12 @@ function outermostRegions(items: readonly { node: GraphNodeLike }[]): Map<string
   const out = new Map<string, string>();
   for (const { node } of items) {
     let found: string | undefined;
-    for (let p = parentOf.get(node.id); p !== undefined; p = parentOf.get(p)) if (regions.has(p)) found = p;
+    // A cycle of parents has no outermost: the walk stops at the first repeat.
+    const seen = new Set<string>([node.id]);
+    for (let p = parentOf.get(node.id); p !== undefined && !seen.has(p); p = parentOf.get(p)) {
+      seen.add(p);
+      if (regions.has(p)) found = p;
+    }
     if (found !== undefined) out.set(node.id, found);
   }
   return out;

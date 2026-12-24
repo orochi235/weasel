@@ -114,3 +114,13 @@ it('keeps authored ports and leaves layout-owned ports for the next layout to ch
   ]));
   expect(graph.edges).toEqual([{ id: 'e1', from: 'a', to: 'b', toPort: 'w' }]);
 });
+
+it('terminates on a cycle of parents, as a source built by hand may hold', () => {
+  const graph = buildGraph(source([
+    { node: { ...participant('a'), parent: 'b' }, pose: box(0, 0) },
+    { node: { ...participant('b'), parent: 'a' }, pose: box(200, 0) },
+    { node: edge('e1', 'a', 'b'), pose: degenerate },
+  ]));
+  expect(graph.nodes.map((n) => n.id)).toEqual(['a', 'b']);
+  expect(graph.edges.map((e) => e.id)).toEqual(['e1']);
+});
