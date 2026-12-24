@@ -38,6 +38,23 @@ export function tileSize(spec: TilePatternSpec): number {
   }
 }
 
+type Drawn<S> = S extends { bg?: string } ? Required<Omit<S, 'bg'>> & { bg?: string } : Required<S>;
+
+/** `spec` with every field it leaves out but `bg` filled in and its size as drawn, so two specs that draw one tile
+ *  agree. */
+export function drawnTileSpec(spec: TilePatternSpec): Drawn<TilePatternSpec> {
+  const size = tileSize(spec);
+  switch (spec.kind) {
+    case 'hatch': return { ...spec, size, lineWidth: spec.lineWidth ?? 1 };
+    case 'crosshatch': return { ...spec, size, lineWidth: spec.lineWidth ?? 0.8 };
+    case 'dots': return { ...spec, size, radius: spec.radius ?? 1 };
+    case 'chunks': return {
+      ...spec, size, density: spec.density ?? 0.35, chunkSize: spec.chunkSize ?? 3, seed: spec.seed ?? 42,
+    };
+    default: return spec;
+  }
+}
+
 /** The most chunks one tile scatters, or translucent copies of a line or dot it stacks, whatever its fields. */
 export const MAX_CHUNKS = 1 << 18;
 
@@ -56,30 +73,28 @@ function mulberry32(seed: number): () => number {
 /** Resolve a pattern spec to the shapes that make up one tile. Consumers that
  *  want to draw a pattern swatch themselves — a picker, an SVG export — read
  *  this rather than rasterizing a texture. A size holding no whole pixel, or an infinite one, has no shapes. */
-export function tileGeometry(spec: TilePatternSpec): TileGeometry {
-  const s = tileSize(spec);
+export function tileGeometry(given: TilePatternSpec): TileGeometry {
+  const s = tileSize(given);
+  const spec = drawnTileSpec(given);
   const { color } = spec;
   if (!(s >= 1 && s < Infinity)) return { size: s, shapes: [] };
 
   switch (spec.kind) {
-    case 'hatch': {
-      const width = spec.lineWidth ?? 1;
-      return { size: s, shapes: diagonals(s, width, color, false) };
-    }
+    case 'hatch':
+      return { size: s, shapes: diagonals(s, spec.lineWidth, color, false) };
     case 'crosshatch': {
-      const width = spec.lineWidth ?? 0.8;
+      const width = spec.lineWidth;
       return {
         size: s,
         shapes: [...diagonals(s, width, color, false), ...diagonals(s, width, color, true)],
       };
     }
     case 'dots':
-      return { size: s, shapes: dots(s, spec.radius ?? 1, color) };
+      return { size: s, shapes: dots(s, spec.radius, color) };
     case 'chunks': {
-      const density = spec.density ?? 0.35;
-      const chunkSize = spec.chunkSize ?? 3;
-      const rand = mulberry32(spec.seed ?? 42);
-      const wanted = Math.round((s * s * density) / (chunkSize * chunkSize));
+      const chunkSize = spec.chunkSize;
+      const rand = mulberry32(spec.seed);
+      const wanted = Math.round((s * s * spec.density) / (chunkSize * chunkSize));
       // No more chunks than the tile has pixels, nor than MAX_CHUNKS: past that a scatter covers nothing more,
       // and only hangs.
       const count = chunkSize > 0 && Number.isFinite(wanted) ? Math.min(wanted, s * s, MAX_CHUNKS) : 0;
@@ -182,36 +197,40 @@ function diagonals(s: number, width: number, color: string, backward: boolean): 
   return shapes;
 }
 
-/** Draw a tile's shapes to a 2D context — the raster half of the pair. */
+/** Draw a tile's shapes to a 2D context — the raster half of the pair. Paints only the tile's `0,0,size,size`
+ *  square, and leaves the context's state and current path as they were. */
 export function drawTileShapes(
   oc: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, geometry: TileGeometry,
 ): void {
+  const { size, shapes } = geometry;
+  if (shapes.length === 0) return;
   oc.save();
   try {
+    // `save` keeps no current path, so nothing here may begin one.
+    const tile = new Path2D();
+    tile.rect(0, 0, size, size);
+    oc.clip(tile);
     oc.setLineDash([]);
     oc.lineCap = 'butt';
-    for (const shape of geometry.shapes) {
-      if (shape.kind === 'line') {
-        oc.strokeStyle = shape.color;
-        oc.lineWidth = shape.width;
-        oc.beginPath();
-        oc.moveTo(shape.x1, shape.y1);
-        oc.lineTo(shape.x2, shape.y2);
-        oc.stroke();
-        continue;
-      }
-      oc.fillStyle = shape.color;
+    for (const shape of shapes) {
       if (shape.kind === 'rect') {
+        oc.fillStyle = shape.color;
         oc.fillRect(shape.x, shape.y, shape.width, shape.height);
         continue;
       }
-      oc.beginPath();
-      if (shape.kind === 'circle') {
-        oc.arc(shape.cx, shape.cy, shape.r, 0, Math.PI * 2);
-      } else {
-        oc.ellipse(shape.cx, shape.cy, shape.rx, shape.ry, shape.rotation, 0, Math.PI * 2);
+      const path = new Path2D();
+      if (shape.kind === 'line') {
+        path.moveTo(shape.x1, shape.y1);
+        path.lineTo(shape.x2, shape.y2);
+        oc.strokeStyle = shape.color;
+        oc.lineWidth = shape.width;
+        oc.stroke(path);
+        continue;
       }
-      oc.fill();
+      if (shape.kind === 'circle') path.arc(shape.cx, shape.cy, shape.r, 0, Math.PI * 2);
+      else path.ellipse(shape.cx, shape.cy, shape.rx, shape.ry, shape.rotation, 0, Math.PI * 2);
+      oc.fillStyle = shape.color;
+      oc.fill(path);
     }
   } finally {
     oc.restore();

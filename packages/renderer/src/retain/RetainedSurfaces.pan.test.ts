@@ -78,6 +78,24 @@ describe('a retained surface through a pan', () => {
     expect(store.reserve('b', W, H, { x: 0, y: 0, width: 100, height: 50 })).not.toBeNull();
   });
 
+  it('gives up a surface too small for where its group panned to once the budget refuses a new one', () => {
+    const bytes = 100 * 50 * 4;
+    const store = new RetainedSurfaces(webglDevice(createGLRecorder().gl), bytes);
+    // All but 100 px of the group is off the left edge; the pan brings it into view and stops.
+    const box = { x0: -700, y0: 100, x1: 100, y1: 150 };
+    drawn(store, box);
+    for (let frame = 0; frame < 2; frame++) {
+      store.beginFrame([]);
+      const found = store.lookup('a', W, H, keyAt(300, 0), true, SCALE);
+      expect(found.kind).toBe('redraw');
+      const { window } = found as { window: typeof BUFFER };
+      expect(store.reserve('a', W, H, { x: 0, y: 100, width: 700, height: 50 }, true,
+        { box: { x0: -100, y0: 100, x1: 700, y1: 150 }, window })).toBeNull();
+      expect(store.reserve('b', W, H, { x: 700, y: 0, width: 100, height: 50 }) !== null).toBe(true);
+      store.endFrame();
+    }
+  });
+
   it('draws a fractional move straight through, and again once it holds a frame', () => {
     const store = new RetainedSurfaces(webglDevice(createGLRecorder().gl), Infinity);
     drawn(store, WIDE, GROWN);

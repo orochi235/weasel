@@ -9,7 +9,8 @@ import { movesWithView } from '../retain/movesWithView';
 import { latestTextRefillIn } from '../textBounds';
 import { holdsRawFragShader } from '../paintedBounds';
 import { deviceScaleFor } from '../deviceScale';
-import { retainedSources, type RetainedDraw, type RetainedPixels, type RetainedSources } from '../retain/RetainedSurfaces';
+import { RetainedSources } from '../retain/RetainedSources';
+import type { RetainedDraw, RetainedPixels } from '../retain/RetainedSurfaces';
 import type { DrawContext } from './drawContext';
 import { compositeOver, insideBuffer, returnToRenderTarget, windowProjection } from './effects';
 import type { GpuTarget } from '../gpu/types';
@@ -98,8 +99,7 @@ export function drawRetainedGroup(
     if (found.kind === 'kept') {
       pixels = found.pixels;
       // Its images are on screen though only the surface is bound.
-      for (const source of found.sources.bitmaps) ctx.imageCache.noteDrawn(source);
-      for (const source of found.sources.registered) ctx.imageCache.noteDrawn(source);
+      found.sources.forEach((source) => ctx.imageCache.noteDrawn(source));
     } else {
       // Inside an effects buffer, what it holds, which may reach past the
       // drawing buffer: a blur there reads what lies just past the edge.
@@ -109,7 +109,7 @@ export function drawRetainedGroup(
       if (!draw) return false;
       // Staged geometry belongs to the buffer underneath.
       flushBatch(ctx);
-      const sources = retainedSources();
+      const sources = new RetainedSources();
       if (draw.target) drawInto(ctx, drawn, clips, draw.target, draw, dispatch, sources);
       pixels = draw.commit(key, sources);
     }

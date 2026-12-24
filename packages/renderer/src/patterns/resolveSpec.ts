@@ -20,7 +20,7 @@ import {
 } from '../textures/registerTexture';
 import { tryRasterizeTile } from './rasterizeTile';
 import { resolveImagePattern } from './resolveImage';
-import { drawTileShapes, tileGeometry, tileSize } from './tileGeometry';
+import { drawTileShapes, drawnTileSpec, tileGeometry, tileSize } from './tileGeometry';
 
 /** How many built-in tiles stay rasterized at once. A scene drawing more
  *  distinct specs than this in one frame rebuilds the overflow every frame. */
@@ -32,10 +32,9 @@ const ID_PREFIX = 'pattern:';
  *  kept here as well as in the registry, which a public `unregisterTexture` can empty under it. */
 const cache = new Map<string, { handle: TextureHandle; bitmap: ImageBitmap }>();
 
-/** The ids that could not rasterize, oldest first, under the `OffscreenCanvas` they were tried with: one
+/** The ids that could not rasterize, oldest first, each `under` the `OffscreenCanvas` it was tried with: one
  *  installed since is tried again. Kept apart from `cache`, so a failure never takes a tile's place. */
-const failed = new Map<string, { retryAt: number; delay: number }>();
-let failedUnder: unknown;
+const failed = new Map<string, { retryAt: number; delay: number; under: unknown }>();
 
 function canvasNow(): unknown {
   return (globalThis as { OffscreenCanvas?: unknown }).OffscreenCanvas;
@@ -44,11 +43,11 @@ function canvasNow(): unknown {
 /** Where a spec's id holds a number JSON cannot: the id is what an evicted tile is rebuilt from. */
 const NON_FINITE = '$number';
 
-/** Made of only the fields that decide how the tile draws, in a fixed order: specs arriving from JSON have no
+/** Made of only the fields that decide how the tile draws, each as it draws, in a fixed order: specs arriving from JSON have no
  *  guaranteed field order, and an application's own fields beside them (a back-reference, a `toJSON`) must
  *  neither split one tile in two, merge two, nor fail the key. */
 function specId(spec: TilePatternSpec): string {
-  const bag = spec as unknown as Record<string, unknown>;
+  const bag = drawnTileSpec(spec) as unknown as Record<string, unknown>;
   const key: Record<string, unknown> = { kind: spec.kind, color: spec.color };
   const fields = isTileKind(spec.kind) ? Object.keys(TILE_SPEC_FIELDS[spec.kind]).sort() : [];
   for (const k of fields) {
@@ -93,11 +92,17 @@ export function resolvePatternSpec(spec: TilePatternSpec): TextureHandle | null 
   return failedHere(id) ? null : build(id, tile);
 }
 
-/** Whether `id` failed to rasterize under the `OffscreenCanvas` installed now. */
+/** Whether `id` failed to rasterize under the `OffscreenCanvas` installed now, and is not yet due another try. */
 function failedHere(id: string): boolean {
-  if (failedUnder !== canvasNow()) failed.clear();
   const failure = failed.get(id);
-  return failure !== undefined && performance.now() < failure.retryAt;
+  return failure !== undefined && failure.under === canvasNow() && performance.now() < failure.retryAt;
+}
+
+/** Try again every tile whose failure is due another try. */
+function retryFailedTiles(): void {
+  if (failed.size === 0) return;
+  // Copied first: a build takes entries out and puts them back.
+  for (const id of [...failed.keys()]) if (!failedHere(id)) revive(id);
 }
 
 function markUsed(id: string): void {
@@ -115,19 +120,19 @@ function build(id: string, spec: TilePatternSpec): TextureHandle | null {
     })
     : null;
   if (bitmap === null || bitmap === 'unavailable') {
-    // Every id in `failed` failed under `failedUnder`.
-    if (failedUnder !== canvasNow()) failed.clear();
+    const under = canvasNow();
     const previous = failed.get(id);
-    const delay = Math.min((previous?.delay ?? 50) * 2, 2000);
+    const delay = Math.min((previous && previous.under === under ? previous.delay : 50) * 2, 2000);
     failed.delete(id);
-    failed.set(id, { delay, retryAt: bitmap === null ? Infinity : performance.now() + delay });
-    failedUnder = canvasNow();
+    failed.set(id, { delay, retryAt: bitmap === null ? Infinity : performance.now() + delay, under });
     if (failed.size > PATTERN_TILE_CACHE_LIMIT) failed.delete(failed.keys().next().value!);
     return null;
   }
   failed.delete(id);
-  const handle = registerTextureAs(id, bitmap);
+  const handle: TextureHandle = { id };
+  // Kept before it is published: a registry subscriber that resolves this spec has to find it.
   cache.set(id, { handle, bitmap });
+  registerTextureAs(id, bitmap);
   while (cache.size > PATTERN_TILE_CACHE_LIMIT) evict(cache.keys().next().value!);
   return handle;
 }
@@ -157,7 +162,7 @@ function revive(id: string): void {
   build(id, spec as TilePatternSpec);
 }
 
-ownTextureIds(ID_PREFIX, { revive, touched: markUsed });
+ownTextureIds(ID_PREFIX, { revive, touched: markUsed, retry: retryFailedTiles });
 
 /**
  * Swap a tile or image paint for the `texture` paint that draws it, placement

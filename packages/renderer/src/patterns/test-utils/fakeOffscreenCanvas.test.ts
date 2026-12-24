@@ -11,6 +11,18 @@ describe('installFakeOffscreenCanvas', () => {
     first.fillRect(0, 0, 1, 1);
     expect(state.calls).toEqual([]);
   });
+
+  it('restores the drawing styles a save kept', () => {
+    installFakeOffscreenCanvas();
+    const ctx = new OffscreenCanvas(4, 4).getContext('2d')!;
+    ctx.fillStyle = 'red';
+    ctx.lineWidth = 2;
+    ctx.save();
+    ctx.fillStyle = 'blue';
+    ctx.lineWidth = 5;
+    ctx.restore();
+    expect([ctx.fillStyle, ctx.lineWidth]).toEqual(['red', 2]);
+  });
 });
 
 describe('uninstallFakeOffscreenCanvas', () => {

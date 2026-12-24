@@ -337,6 +337,13 @@ describe('WebGLDevice mipmapped textures', () => {
     expect(maxLevels(rec)).toEqual([0]);
   });
 
+  it.each([['nearest', 'NEAREST_MIPMAP_LINEAR'], ['linear', 'LINEAR_MIPMAP_LINEAR']] as const)(
+    'filters %s within a level while blending between them', (min, want) => {
+      const { rec, gpu } = setup();
+      gpu.createTexture('rgba8', { ...MIPMAPPED, min }, { width: 4, height: 4, data: new Uint8Array(64) });
+      expect(argsOf(rec, 'texParameteri')).toContainEqual([rec.gl.TEXTURE_2D, rec.gl.TEXTURE_MIN_FILTER, rec.gl[want]]);
+    });
+
   it('keeps the setting a sampling change gives as undefined, in GL and in the record alike', () => {
     const { rec, gpu } = setup();
     const { gl } = rec;

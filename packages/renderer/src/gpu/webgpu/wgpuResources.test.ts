@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { fakeGpuDevice } from '../../testing/fakeGpuDevice';
 import { WebGPUDevice } from './WebGPUDevice';
-import type { WgpuTexture } from './wgpuResources';
+import { Samplers, type WgpuTexture } from './wgpuResources';
 import type { WgpuTarget } from './wgpuTargets';
 
 const SAMPLING = { min: 'nearest', mag: 'nearest', wrapS: 'clamp', wrapT: 'clamp' } as const;
@@ -85,4 +85,13 @@ it('rejects oversized allocation and replacement before creating a GPU texture',
   expect(fake.textures).toHaveLength(count);
   expect(texture).toMatchObject(original);
   expect(texture.gpu).toBe(original.gpu);
+});
+
+describe('a WebGPU sampler', () => {
+  it.each(['nearest', 'linear'] as const)('filters %s within a level while blending between them', (min) => {
+    const { device } = fakeGpuDevice();
+    const make = vi.spyOn(device, 'createSampler');
+    new Samplers(device).get({ min, mag: 'linear', mipmap: true, wrapS: 'clamp', wrapT: 'clamp' });
+    expect(make).toHaveBeenCalledWith(expect.objectContaining({ minFilter: min, mipmapFilter: 'linear' }));
+  });
 });

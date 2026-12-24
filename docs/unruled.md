@@ -11,6 +11,10 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 
 ## Renderer (2026-12-22)
 
+- 2026-12-24 (the fixer's call, scour fix 1410): `PaintDrawKind` and `PaintKindEntry` are type aliases that refuse
+  half of the `toLocalUnits`/`toBoundsUnits` or `stopsOf`/`fromStops` pair, so an interface can no longer extend
+  them. Leaving both slots optional and relying on the throw at registration was the alternative.
+
 - 2026-12-22 (the fixer's call): a cropped render target requires every device-pixel fragment position read to
   directly subtract the matching origin. When the renderer cannot recognize the subtraction, it treats the read
   as raw and uses the full buffer.

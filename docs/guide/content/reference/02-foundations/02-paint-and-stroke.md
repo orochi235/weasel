@@ -510,8 +510,9 @@ use, or at once when `@weasel-js/paint-kinds/mesh` is imported.
 
 ### An entry
 
-A `PaintKindEntry` extends the renderer's `PaintDrawKind` (the draw slots: `id`, `bind`, `toLocalUnits`,
-`toBoundsUnits`, and the shader programs `bind` names) with what an editor and a serializer read:
+A `PaintKindEntry` is the renderer's `PaintDrawKind` (the draw slots: `id`, `bind`, `toLocalUnits`,
+`toBoundsUnits`, and the shader programs `bind` names) and what an editor and a serializer read. An entry with half of a "both or neither" pair does
+not typecheck:
 
 | Slot | Required | Meaning |
 |---|---|---|

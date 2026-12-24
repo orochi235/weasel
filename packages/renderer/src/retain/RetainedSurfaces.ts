@@ -3,20 +3,10 @@ import { keepKey, keyShift, sameKey, sameStamp, type RetainedKey } from './retai
 import type { GpuDevice, GpuTarget, GpuTexture } from '../gpu/types';
 import type { Rect } from '@weasel-js/geom';
 import { RetainScratches } from './retainScratches';
-import { closed } from '../draw/closedBitmap';
+import { RetainedSources } from './RetainedSources';
 import { scaleXOf, scaleYOf, type DeviceScale } from '../deviceScale';
 
 export type { RetainedClip, RetainedKey } from './retainedKey';
-
-/** The image sources a surface was drawn from. */
-export interface RetainedSources {
-  /** Bitmaps drawn as themselves: one closed since draws nothing now, so neither may the surface. */
-  readonly bitmaps: Set<ImageBitmap>;
-  /** Sources of registered textures, whose going the texture registry reports. */
-  readonly registered: Set<object>;
-}
-
-export const retainedSources = (): RetainedSources => ({ bitmaps: new Set(), registered: new Set() });
 
 interface Surface {
   /** Its pixels, one texel per device pixel; `null` while `rect` is empty:
@@ -38,9 +28,9 @@ interface Surface {
   panned: boolean;
   /** The translation its group was last asked for under, CSS pixels. */
   seen: readonly [number, number] | null;
-  /** Its group last moved, and its pixels cannot move with it: drawn straight
-   *  through until the move holds, which draws it again, so they are the first
-   *  to go to make room. */
+  /** Its pixels do not show its group as last asked for, and it is drawn
+   *  straight through: moved, until the move holds, or refused a new surface.
+   *  They are the first to go to make room. */
   adrift: boolean;
   /** Its texture was freed to make room while it was adrift. */
   evicted: boolean;
@@ -173,7 +163,7 @@ export class RetainedSurfaces {
     const buffer = { x: 0, y: 0, width, height };
     const surface = this.surfaces.get(id);
     if (!surface?.key || surface.samples !== (multisample ? this.samples : 0) || !sameStamp(surface.stamp, this.stamp)
-      || anyClosed(surface.sources.bitmaps)) {
+      || surface.sources.stale()) {
       return { kind: 'redraw', window: buffer };
     }
     const at = [key.transform[6], key.transform[7]] as const;
@@ -252,12 +242,14 @@ export class RetainedSurfaces {
     const empty = rect.width === 0 || rect.height === 0;
     const samples = multisample ? this.samples : 0;
     if (!this.fits(rect) || !this.room(id, rect, true)) {
+      // Its old pixels stand in for nothing now: they go before a surface another group could use.
+      if (existing) existing.adrift = true;
       this.declined++;
       return null;
     }
     const surface: Surface = existing ?? {
       target: null, rect, key: null, stamp: [], frame: this.frame, samples, reach: null, panned: false, seen: null,
-      adrift: false, evicted: false, sources: retainedSources(),
+      adrift: false, evicted: false, sources: new RetainedSources(),
     };
     surface.adrift = false;
     surface.evicted = false;
@@ -280,7 +272,7 @@ export class RetainedSurfaces {
         if (!scratch || !surface.target) return;
         this.gpu.resolve(scratch, surface.target, tile.width, tile.height, tile.x - at.x, at.y + at.height - tile.y - tile.height);
       },
-      commit: (key, sources = retainedSources()) => {
+      commit: (key, sources = new RetainedSources()) => {
         surface.key = keepKey(key);
         surface.sources = sources;
         surface.stamp = this.stamp;
@@ -381,11 +373,6 @@ function pixelsOf(surface: Surface, dx: number, dy: number): RetainedPixels {
     texture: surface.target?.color ?? null,
     rect: dx === 0 && dy === 0 ? rect : { ...rect, x: rect.x + dx, y: rect.y + dy },
   };
-}
-
-function anyClosed(bitmaps: Iterable<ImageBitmap>): boolean {
-  for (const bitmap of bitmaps) if (closed(bitmap)) return true;
-  return false;
 }
 
 function rectBytes(rect: Rect): number {

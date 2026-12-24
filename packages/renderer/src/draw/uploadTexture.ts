@@ -5,13 +5,13 @@ import type { DrawContext } from './drawContext';
 
 export function uploadBitmap(ctx: DrawContext, bitmap: ImageBitmap): void {
   ctx.imageCache.upload(bitmap, bitmap);
-  ctx.retainedSources?.bitmaps.add(bitmap);
+  ctx.retainedSources?.addBitmap(bitmap);
 }
 
 /** Upload `source`, registered under `id`, to the texture cache. */
 export function uploadRegistered(ctx: DrawContext, id: string, source: TextureEntry['source'], wrap: TextureWrap): void {
   ctx.textureCache.uploadRegistered(id, source, wrap);
-  ctx.retainedSources?.registered.add(source);
+  ctx.retainedSources?.addRegistered(id, source, ctx.textureCache.shownUnder(id));
 }
 
 /**

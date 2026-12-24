@@ -26,15 +26,21 @@ export function resolveImagePattern(paint: Pick<ImagePatternPaint, 'src'>): Text
   return { id: imagePatternTextureId(paint.src) };
 }
 
+/** Ends the one subscription held on the image cache. */
+let stopListening: (() => void) | undefined;
+
 /** Keep the registry entry for `id` the bitmap the image cache holds now. The
  *  cache owns that bitmap and closes it when it drops it, so an entry left
  *  pointing at the old one would upload a closed bitmap. */
 function sync(id: string): void {
   const src = id.slice(ID_PREFIX.length);
   if (mintedHere(src)) return;
+  if (trackedImagePatterns.size === 0) {
+    // Whatever replaces the cache's emitter empties the tracked set, so the listener follows it.
+    stopListening?.();
+    stopListening = subscribeImageReady(onImageReady);
+  }
   trackedImagePatterns.add(id);
-  // The cache's emitter is replaced on a test reset; subscribing the same listener again is a no-op otherwise.
-  subscribeImageReady(onImageReady);
   place(id, src, getImageBitmap(src));
 }
 

@@ -115,11 +115,13 @@ export { commandFill, commandPaint, commandStroke } from '@weasel-js/renderer';
 export { warmPaintKinds, isPaintKindKnown } from '@weasel-js/renderer';
 export type {
   PaintDrawKind,
+  PaintDrawSlots,
   PaintBindContext,
   PaintBinding,
   PaintResources,
   PaintTexture,
   PaintUniform,
+  PaintUnitConversions,
 } from '@weasel-js/renderer';
 export type { ProgramSource } from '@weasel-js/renderer';
 export type { ShaderProgram } from '@weasel-js/renderer';

@@ -54,7 +54,7 @@ export function PaintKindsDemo() {
       {entry && paint && (
         <dl className={s.facts}>
           <dt>family</dt><dd>{entry.family?.label ?? 'none'}</dd>
-          <dt>gradient</dt><dd>{entry.stopsOf && entry.fromStops ? 'yes' : 'no'}</dd>
+          <dt>gradient</dt><dd>{entry.stopsOf ? 'yes' : 'no'}</dd>
           <dt>colorOf</dt><dd><code>{entry.colorOf(paint) ?? 'undefined'}</code></dd>
         </dl>
       )}

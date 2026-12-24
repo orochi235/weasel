@@ -51,11 +51,13 @@ function supportedSamples(gl: WebGL2RenderingContext, requested: number, stencil
   return closest === Infinity ? largest : closest;
 }
 
-function allocatedSamples(gl: WebGL2RenderingContext, color: WebGLRenderbuffer, requested: number): number {
-  gl.bindRenderbuffer(gl.RENDERBUFFER, color);
+/** The samples `buffer` was given for `requested`, which GL may round up; `requested` where it does not say, as on a
+ *  lost context. */
+function allocatedSamples(gl: WebGL2RenderingContext, buffer: WebGLRenderbuffer, requested: number): number {
+  gl.bindRenderbuffer(gl.RENDERBUFFER, buffer);
   const count: unknown = gl.getRenderbufferParameter?.(gl.RENDERBUFFER, gl.RENDERBUFFER_SAMPLES);
   gl.bindRenderbuffer(gl.RENDERBUFFER, null);
-  return typeof count === 'number' ? count : requested;
+  return typeof count === 'number' && count > 0 ? count : requested;
 }
 
 /** The bytes an RGBA8 texture's levels take. */
@@ -85,6 +87,7 @@ export function createTarget(gl: WebGL2RenderingContext, cache: GlCache, desc: G
   const stencil = desc.stencil ? renderbuffer(gl, gl.DEPTH24_STENCIL8, chosen, storageWidth, storageHeight) : null;
   if (stencil) renderbuffers.push(stencil);
   const samples = colorRb ? allocatedSamples(gl, colorRb, chosen) : 0;
+  const stencilSamples = stencil && chosen > 0 ? allocatedSamples(gl, stencil, chosen) : 1;
 
   const fbo = gl.createFramebuffer()!;
   cache.bindFramebuffer(fbo);
@@ -99,7 +102,7 @@ export function createTarget(gl: WebGL2RenderingContext, cache: GlCache, desc: G
   const status: number | undefined = gl.checkFramebufferStatus?.(gl.FRAMEBUFFER);
   cache.bindFramebuffer(null);
   // The color and ids textures are counted with every mip level they hold.
-  const perPixel = (samples > 0 ? samples * 4 : 0) + Math.max(1, samples) * (stencil ? 4 : 0);
+  const perPixel = samples * 4 + (stencil ? stencilSamples * 4 : 0);
   const target: GlTarget = {
     kind: 'target', width, height, samples, fbo, color, ids, renderbuffers, resolved: null,
     get bytes() { return storageWidth * storageHeight * (perPixel + (this.resolved ? 4 : 0)) + mipChainBytes(color) + mipChainBytes(ids); },
