@@ -1,3 +1,4 @@
+import { hasEditablePath, type SceneNode } from '@weasel-js/core';
 import { NORMAL, PATH_EDIT, registerCapabilityNoun, type CapabilityTag, type ModeDefinition } from '@weasel-js/modes';
 
 // --8<-- [start:connects-ports]
@@ -36,11 +37,14 @@ export const APP_NORMAL: ModeDefinition = { ...NORMAL, allows: { except: ['ancho
 export const MODES: readonly ModeDefinition[] = [APP_NORMAL, PATH_EDIT, CONNECT];
 // --8<-- [end:connects-ports]
 
-/** What mode `id`, entered by its key or its button, acts on, given the selected ids: a node id, `null` for a mode
+/** A selected node, as far as entering a mode reads it. */
+type SelectedNode = Pick<SceneNode<unknown, string>, 'id' | 'kind' | 'pose' | 'data'>;
+
+/** What mode `id`, entered by its key or its button, acts on, given the selected nodes: a node id, `null` for a mode
  *  that takes no target, or `undefined` when it cannot be entered now. */
-export function entryTargetFor(id: string, selected: readonly string[]): string | null | undefined {
+export function entryTargetFor(id: string, selected: readonly SelectedNode[]): string | null | undefined {
   if (id === CONNECT.id) return null;
-  // Path edit opens one path. Every node in this scene holds one, so one selected node is enough.
-  if (id === PATH_EDIT.id) return selected.length === 1 ? selected[0] : undefined;
+  // Path edit opens one path, which a group does not have.
+  if (id === PATH_EDIT.id) return selected.length === 1 && hasEditablePath(selected[0]) ? selected[0].id : undefined;
   return undefined;
 }

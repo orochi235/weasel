@@ -67,8 +67,8 @@ function ModesEditor() {
   // The modes' own keys and the actions behind them: `mode.connect.entry`, `mode.connect.commit`, and the rest.
   const selected = useLatest(selection);
   const keys = useMemo(() => [createModeMachineShortcuts(machine, {
-    target: (id) => entryTargetFor(id, selected.current.get()),
-  })], [machine, selected]);
+    target: (id) => entryTargetFor(id, selected.current.get().flatMap((node) => scene.get(node) ?? [])),
+  })], [machine, scene, selected]);
   // --8<-- [end:mode-keys]
 
   // --8<-- [start:scoping]

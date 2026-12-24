@@ -202,7 +202,7 @@ returns a contribution for `<SceneCanvas ambient>` with one action for each key 
 `mode.<id>.<role>` and labeled for a menu: `mode.connect.entry` is "Enter Connect", and `mode.connect.cancel` is
 "Cancel Connect". Each is live only in the mode it acts on, and an entry key only from normal. `target(id)` says
 what a mode entered by its key acts on: a node id, `null` for a mode that takes no target, or `undefined` when
-the mode cannot be entered now, as path edit cannot without one node selected.
+the mode cannot be entered now, as path edit cannot without one path selected.
 
 ```tsx
 --8<-- "stoat/src/steps/29-modes/Modes.tsx:mode-keys"
