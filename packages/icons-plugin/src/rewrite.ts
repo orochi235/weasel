@@ -1,16 +1,30 @@
 import MagicString, { type SourceMap } from 'magic-string';
+import type { Program } from 'oxc-parser';
 // Relative, and so bundled in, as in catalog.ts: `refFor` is not exported from @weasel-js/icons.
 import { refFor } from '../../icons/src/names.ts';
 import { annotationAt } from './collect.ts';
 import { literalArg, nameOf, readGens, type Node } from './gens.ts';
 import { jsString } from './literal.ts';
-import { unshadowedUses } from './scope.ts';
+import { unshadowedUses, unwrapped } from './scope.ts';
+import { walk } from './walk.ts';
 
 export interface RewriteResult {
   readonly code: string;
   readonly map: SourceMap;
   /** Calls whose argument is not a string literal naming an icon, left as calls. */
   readonly dynamic: number;
+}
+
+/** Each expression that is the whole of a statement, less the wrappers around it. */
+function statementExpressions(program: Program): Set<unknown> {
+  const out = new Set<unknown>();
+  walk(program, {
+    ExpressionStatement(node) {
+      const inner = unwrapped<{ readonly type: string }>(node.expression) as Node;
+      out.add(inner.type === 'ChainExpression' ? unwrapped(inner.expression as Node) : inner);
+    },
+  });
+  return out;
 }
 
 /**
@@ -62,6 +76,7 @@ export function rewriteIconCalls(
   }
   if (locals.size === 0) return null;
   const s = new MagicString(code);
+  const statements = statementExpressions(parsed.program);
   let dynamic = 0;
   let others = 0;
   unshadowedUses(parsed.program, new Set(locals.keys()), (node, callee) => {
@@ -71,7 +86,10 @@ export function rewriteIconCalls(
       dynamic++;
       return;
     }
-    s.overwrite(node.start as number, node.end as number, annotationAt(code, node.start as number) + jsString(ref));
+    const start = node.start as number;
+    const literal = annotationAt(code, start) + jsString(ref);
+    // A string alone in a statement can be a directive, and one in parentheses would join a line before it that has no semicolon.
+    s.overwrite(start, node.end as number, statements.has(node) ? `void ${literal}` : literal);
   }, () => others++);
   if (others > 0) {
     warn?.(`${id}: icon from an icons.gen module is used other than as a direct call in ${others} place(s), which are not rewritten, so their glyphs can miss a trimmed build`);

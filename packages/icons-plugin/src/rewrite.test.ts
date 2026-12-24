@@ -162,6 +162,14 @@ describe('rewriteIconCalls on imports it cannot follow', () => {
     }
   });
 
+  it('leaves a call that is a whole statement an expression, not a directive or part of the line before it', () => {
+    const out = (body: string) => rewriteIconCalls(`import { icon } from './icons.gen';\n${body}\n`, 'd.ts', ns)!.code;
+    expect(out(`function f() { icon('undo'); 'use strict'; return this; }`)).toContain(`{ void /* @icon */ 'core:undo'; 'use strict';`);
+    expect(out(`function f(a = 1) { icon?.('use'); 'use strict'; }`)).toContain(`{ void /* @icon */ 'core:use';`);
+    expect(out(`foo\nicon('undo')`)).toContain(`foo\nvoid /* @icon */ 'core:undo'`);
+    expect(out(`icon('undo') + 1;`)).toContain(`\n/* @icon */ 'core:undo' + 1;`);
+  });
+
   it('says nothing about a type-only re-export', () => {
     expect(warned(`export type { CoreIconName } from './icons.gen';\n`)).toBe('');
   });
