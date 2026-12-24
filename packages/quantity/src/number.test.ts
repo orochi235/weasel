@@ -3,7 +3,8 @@ import { formatCompact, formatNumber, parseNumber } from './localized';
 import { MINUS_SIGN, parseSignedNumber } from './number';
 import { parseAs, present } from './present';
 import { qty } from './view';
-import { bytes, duration, unit } from './kinds/measure';
+import { bytes, unit } from './kinds/measure';
+import { duration } from './kinds/duration';
 import { percent, zoom } from './kinds/proportion';
 
 const formatZoom = (z: number) => qty(z, zoom()).text;

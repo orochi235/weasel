@@ -2,8 +2,7 @@ import { intlParts, numberPart, plural, spokenSign, textOf, type DisplayKind, ty
 import { catalogUnit, unitSymbol } from '../catalog';
 import { roundToPlaces } from '../places';
 import { remembered } from '../memo';
-import { secondsPer } from './time';
-import { decimalOf, escapeClass, finiteOrNaN, latinDigits, MINUS_SIGN, parseNumberIn, type UnitTable } from '../number';
+import { latinDigits, parseNumberIn, type UnitTable } from '../number';
 
 /**
  * `value` in the unit `name` read aloud: through `Intl` where the catalog gives
@@ -153,99 +152,6 @@ export const currencyKind: DisplayKind<CurrencyDisplay> = {
     spokenSign(textOf(intlParts(value, ctx.locale, { ...currencyOptions(d), currencyDisplay: 'name' })), ctx.locale),
   parse: (text, d, ctx) => parseCurrency(text, d, ctx.locale),
 };
-
-/**
- * A span of time, the value in seconds, or in the time unit it is tagged with (`ms`, `min`, `h`). `clock` shows `1:02:03` or `4:05.5`;
- * `units` shows `2h 5m 3s`. Spoken `2 hours, 5 minutes, 3 seconds`. Typed text
- * reads in either form.
- */
-export type DurationDisplay = {
-  kind: 'duration';
-  /** Default `'clock'`. */
-  style?: 'clock' | 'units';
-  /** Decimals on the seconds. Default 0. */
-  places?: number;
-};
-
-/** A {@link DurationDisplay}. */
-export function duration(options: Omit<DurationDisplay, 'kind'> = {}): DurationDisplay {
-  return { kind: 'duration', ...options };
-}
-
-/** Hours, minutes and seconds of `value` after rounding to `places`. */
-function hms(value: number, places: number) {
-  const total = roundToPlaces(Math.abs(value), places);
-  const h = Math.floor(total / 3600);
-  const m = Math.floor((total - h * 3600) / 60);
-  const s = roundToPlaces(total - h * 3600 - m * 60, places);
-  return { negative: value < 0 && total > 0, h, m, s };
-}
-
-function signedSeconds(sign: string, h: string | undefined, m: string | undefined, s: string): number {
-  const total = Number(h ?? 0) * 3600 + Number(m ?? 0) * 60 + Number(s);
-  return finiteOrNaN(sign === '-' || sign === '−' ? -total : total);
-}
-
-const DURATION_UNITS: UnitTable = { h: 3600, m: 60, min: 60, s: 1, ms: 0.001 };
-
-/** The built-in `duration` kind, to spread into a `registerDisplayKind` replacement. */
-export const durationKind: DisplayKind<DurationDisplay> = {
-  kind: 'duration',
-  format: (tagged, d, ctx) => {
-    const value = tagged * secondsPer(ctx.unit);
-    if (!Number.isFinite(value)) return [{ type: 'number', value: String(value) }];
-    const places = d.places ?? 0;
-    const { negative, h, m, s } = hms(value, places);
-    const sec = s.toFixed(places);
-    const parts: Part[] = negative ? [{ type: 'sign', value: '−' }] : [];
-    if (d.style === 'units') {
-      const terms: Part[][] = [];
-      if (h > 0) terms.push([{ type: 'hours', value: String(h) }, { type: 'unit', value: 'h' }]);
-      if (m > 0) terms.push([{ type: 'minutes', value: String(m) }, { type: 'unit', value: 'm' }]);
-      if (s > 0 || terms.length === 0) terms.push([{ type: 'seconds', value: sec }, { type: 'unit', value: 's' }]);
-      terms.forEach((t, i) => parts.push(...(i > 0 ? [{ type: 'literal', value: ' ' }] : []), ...t));
-      return parts;
-    }
-    const pad = (n: string) => (n.split('.')[0]!.length < 2 ? `0${n}` : n);
-    if (h > 0) {
-      parts.push(
-        { type: 'hours', value: String(h) },
-        { type: 'literal', value: ':' },
-        { type: 'minutes', value: pad(String(m)) },
-      );
-    } else {
-      parts.push({ type: 'minutes', value: String(m) });
-    }
-    parts.push({ type: 'literal', value: ':' }, { type: 'seconds', value: pad(sec) });
-    return parts;
-  },
-  speak: (tagged, d, ctx) => {
-    const value = tagged * secondsPer(ctx.unit);
-    if (!Number.isFinite(value)) return String(value);
-    const { negative, h, m, s } = hms(value, d.places ?? 0);
-    const terms: string[] = [];
-    const term = (n: number, name: string) => speakUnit(n, name, ctx.locale, { places: 20 });
-    if (h > 0) terms.push(term(h, 'h'));
-    if (m > 0) terms.push(term(m, 'min'));
-    if (s > 0 || terms.length === 0) terms.push(term(s, 's'));
-    return spokenSign(`${negative ? MINUS_SIGN : ''}${terms.join(', ')}`, ctx.locale);
-  },
-  parse: (text, _d, ctx) => secondsTyped(text, ctx.locale) / secondsPer(ctx.unit),
-};
-
-/** Typed text as seconds, in either of a duration's forms or as a number with a time unit. */
-function secondsTyped(text: string, locale: string): number {
-  const d = escapeClass(decimalOf(locale));
-  // Matched on trimmed text: a `\s*` either side of an optional sign backtracks in time quadratic in a run of spaces.
-  const clock = new RegExp(String.raw`^([-−+]?)\s*(?:(\d+):)?(\d+):(\d+)(?:[.${d}](\d+))?$`);
-  const latin = latinDigits(text, locale).trim();
-  const m = clock.exec(latin);
-  if (m) return signedSeconds(m[1]!, m[2], m[3], `${m[4]}.${m[5] ?? 0}`);
-  // The units form's seconds carry a decimal in either mark, as the clock's do: `0.010s` is never ten seconds.
-  const units = new RegExp(String.raw`^([-−+]?)\s*(?:(\d+)\s*h\s*)?(?:(\d+)\s*m\s*)?(\d+)[.${d}](\d+)\s*s$`, 'i').exec(latin);
-  if (units) return signedSeconds(units[1]!, units[2], units[3], `${units[4]}.${units[5]}`);
-  return parseNumberIn(text, DURATION_UNITS, locale);
-}
 
 const DECIMAL_BYTES = ['B', 'kB', 'MB', 'GB', 'TB', 'PB'] as const;
 const BINARY_BYTES = ['B', 'KiB', 'MiB', 'GiB', 'TiB', 'PiB'] as const;

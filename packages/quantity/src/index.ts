@@ -96,16 +96,14 @@ export {
   bytesKind,
   currency,
   currencyKind,
-  duration,
-  durationKind,
   speakUnit,
   unit,
   unitKind,
   type BytesDisplay,
   type CurrencyDisplay,
-  type DurationDisplay,
   type UnitDisplay,
 } from './kinds/measure';
+export { duration, durationKind, type DurationDisplay } from './kinds/duration';
 export {
   instant,
   instantKind,

@@ -13,8 +13,8 @@ const MILLISECONDS: Readonly<Record<string, number>> = {
   d: 86_400_000, day: 86_400_000,
 };
 
-// Whole milliseconds per unit, so an instant tagged `ms` reaches epoch milliseconds without a trip through a fraction.
-function msPer(unit: Unit | undefined): number {
+/** Whole milliseconds in one `unit`, so an instant tagged `ms` reaches epoch milliseconds without a trip through a fraction. */
+export function msPer(unit: Unit | undefined): number {
   return (unit === undefined ? undefined : getOwn(MILLISECONDS, unit)) ?? 1000;
 }
 
