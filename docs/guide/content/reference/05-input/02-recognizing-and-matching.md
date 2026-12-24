@@ -117,7 +117,7 @@ press only when something handled it. The dispatcher's pointer channel builds on
 | `doubleClickMs`, `doubleClickPx` | `DOUBLE_CLICK_MAX_MS`, `DOUBLE_CLICK_MAX_PX` | Thunks, read at each click. |
 | `tapPx` | `TAP_THRESHOLD_PX` | Thunk: how far a multitouch tap's fingers may travel. |
 | `dragPx` | `DRAG_THRESHOLD_PX` | Thunk, read at each move. |
-| `clicks` | a fresh `{ last: null }` | `ClickMemory`, the click a double click would follow. Pass one the host keeps when the recognizer may be rebuilt between two clicks. |
+| `clicks` | a fresh `{ last: null }` | `ClickMemory`, the click a double click would follow (its time, client point, and `pointerType`). Pass one the host keeps when the recognizer may be rebuilt between two clicks. |
 | `observer` | `{}` | `RecognizerObserver`: `click(world)` after a click is dispatched, `doubleClick(world)` before a double click is, `holdChanged(pending: HeldPress | null)`, and `longPress(pointerType)` when a long-press was handled. |
 
 A thunk answering `undefined` falls back to the constant. The dispatcher reads them from the kit settings
@@ -149,13 +149,16 @@ How a sample sequence becomes events:
 2. **Move.** When a held press with its buffer still full has traveled `>=` the drag threshold from the press,
    in client pixels (`pastDragThreshold(from, to, threshold?)`), the buffered copy is dispatched before the move,
    the long-press is canceled, and a primary press ends the click sequence. Every move then dispatches a
-   `pointermove`.
+   `pointermove`. A move where the point maps to no world point dispatches nothing, but its travel still counts: the
+   held position, a multitouch tap's travel, and the drag threshold are all client-space. A press that crosses the
+   threshold there neither clicks nor long-presses, and its buffered copy goes out at the next move that maps.
 3. **Release.** A `pointerup` goes out. If the buffer is still full, the press never became a drag: a primary press
    makes a click (and maybe a double click), a secondary one dispatches a `contextmenu` at the press, and a middle one
    makes nothing.
 4. **Double click.** A click that follows the last one by less than the double-click time and lands less than the
    double-click distance from it, in client pixels, dispatches a `doubleclick` after its `click`, then clears the
-   memory so a third click composes nothing.
+   memory so a third click composes nothing. Both clicks must come from one pointer type: a pen tap then a mouse
+   click are two first clicks, the second starting the sequence over.
 5. **Long-press.** A hold that lasts dispatches `longpress`; if that is `'unhandled'`, the same press as a
    `contextmenu`, so `contextMenu` bindings work under a finger. If either was handled the press is spent: no click on
    release, no drag on a later move, and no double click with the next click.
@@ -167,8 +170,9 @@ drawing starts no pinch and leaves the pen's long-press running. A second finger
 withholds its own `'press'` copy, and spends every held finger's buffered press, so none of them clicks or opens a
 drag; a finger that already opened a drag keeps it. Lifting a finger from two or more dispatches a `multitouch` with
 `end: 'commit'`, and the fingers still down start a gesture of their own; a canceled finger ends it with
-`'cancel'`. When the hand drops below two fingers, a `multitouchtap` with the peak finger count goes out if the
-episode was brief (under the long-press time, from the first finger's press), no finger moved more than the tap
+`'cancel'`. A hand whose centroid maps to nothing when it forms (`toSurface` answers null) opens its gesture at the
+first finger move where it maps, once. When the hand drops below two fingers, a `multitouchtap` with the peak finger count goes out if the
+episode was brief (under the long-press time read at the first finger's press, timed from that press), no finger moved more than the tap
 distance from where it joined, and no finger had been spent on a drag or a long-press.
 
 ### Thresholds and their parts

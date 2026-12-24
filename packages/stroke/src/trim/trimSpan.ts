@@ -1,4 +1,4 @@
-import { type CurveSpan, type Path, curveSpan, pathLengthTable } from '@weasel-js/geom';
+import { type CurveSpan, type LengthTable, type Path, curveSpan, lengthAtCurve, pathLengthTable } from '@weasel-js/geom';
 import type { StrokeTrim } from '@weasel-js/paint';
 import { resolveTrim } from './resolveTrim';
 
@@ -13,6 +13,34 @@ export function trimSpan(path: Path, trim: StrokeTrim | undefined): CurveSpan | 
   const table = pathLengthTable(path);
   const span = resolveTrim(table, trim);
   return span && curveSpan(table, span);
+}
+
+const EPS = 1e-9;
+
+/**
+ * Where a span sits among the runs of the path it was resolved on, answered from that path's length table: the
+ * questions a reader would otherwise ask of its own flattening, on which a curve doubling back by less than the
+ * tolerance projects its cut to a run's very start or end, and a whole small curve has no length.
+ */
+export interface SpanReach {
+  /** The runs it draws, `[from, to]`, as {@link spanRuns} gives them. */
+  runs: [number, number];
+  /** Whether run `r` has no length. */
+  isDot: (r: number) => boolean;
+  /** Whether it starts at the very start of its first run. */
+  atStart: boolean;
+  /** Whether it ends at the very end of its last run. */
+  atEnd: boolean;
+}
+
+/** {@link SpanReach} for `span` on the path `table` measures. */
+export function spanReach(table: LengthTable, span: CurveSpan): SpanReach {
+  const count = table.runs.length;
+  const isDot = (r: number) => r >= 0 && r < count && table.runStart[r + 1] - table.runStart[r] <= EPS;
+  const first = Math.min(Math.max(span.from.run, 0), count - 1), last = Math.min(Math.max(span.to.run, 0), count - 1);
+  const atStart = lengthAtCurve(table, span.from) - table.runStart[first] <= EPS;
+  const atEnd = table.runStart[last + 1] - lengthAtCurve(table, span.to) <= EPS;
+  return { runs: spanRuns(span.from.run, span.to.run, atStart, atEnd, isDot), isDot, atStart, atEnd };
 }
 
 /**

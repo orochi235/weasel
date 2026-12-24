@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { PATH_C, PATH_L, pathFromD } from '@weasel-js/geom';
-import { extractPolylines, type Polyline } from '@weasel-js/geom/tessellate';
+import { cutPolyline, extractPolylines, type Polyline } from '@weasel-js/geom/tessellate';
 import type { Stroke } from '@weasel-js/paint';
 import { tessellateStroke } from './stroke';
+import { splitForDash } from './dash';
 import { populatePolylineWidths } from './vertexWidths';
 
 const line = (): Polyline => ({
@@ -11,6 +12,19 @@ const line = (): Polyline => ({
 });
 
 describe('populatePolylineWidths', () => {
+  it('reads each point of a polyline without anchor arrays as its own anchor', () => {
+    const pl: Polyline = { points: [0, 0, 100, 0], closed: false };
+    populatePolylineWidths(pl, [4, 12], 1);
+    expect([...pl.widths!]).toEqual([4, 12]);
+  });
+
+  it('keeps those anchors through a cut and a dash', () => {
+    const cut = cutPolyline({ points: [0, 0, 100, 0], closed: false }, 25, 75)!;
+    const [dash] = splitForDash(cut, [10, 10]);
+    populatePolylineWidths(dash, [4, 12], 1);
+    expect([...dash.widths!].map((w) => +w.toFixed(4))).toEqual([6, 6.8]);
+  });
+
   it('drops the sideways offset when the widths it is repopulated with are symmetric', () => {
     const pl = line();
     populatePolylineWidths(pl, [{ left: 1, right: 5 }, { left: 1, right: 5 }], 1);

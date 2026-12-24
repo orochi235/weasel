@@ -9,7 +9,7 @@ import { type InsetLength, trimInSpace } from './insets';
 import { pastMiterLimit } from './ribbon';
 import { windowRibbon } from './ribbonWindow';
 import { windowTrim } from '../trim/windowPolylines';
-import { expandPolyline, type RibbonOut, type RibbonPolyline, type RibbonStyle } from './expandPolyline';
+import { expandPolyline, joinBevels, type RibbonOut, type RibbonPolyline, type RibbonStyle } from './expandPolyline';
 import {
   type StrokeMetric, coordsOutOfMetric, polylineOutOfMetric, rectIntoMetric, worldWidthInMetric,
   worldWidthInMetricAlongWorld,
@@ -52,9 +52,10 @@ const EMPTY_MESH: Mesh = {
  * Supports:
  *   - cap: 'butt' | 'round' | 'square'
  *   - join: 'miter' | 'round' | 'bevel'
- *   - center alignment directly; RectPath inner/outer alignment via a
- *     pre-shifted rect; any other inner/outer alignment (`ribbonAligns` says
- *     which) as a centered ribbon the caller cuts to its side
+ *   - center alignment directly; RectPath inner/outer alignment with mitered
+ *     corners (a miter limit of at least √2) via a pre-shifted rect; any other
+ *     inner/outer alignment (`ribbonAligns` says which) as a centered ribbon
+ *     the caller cuts to its side
  *   - dash splitting
  */
 export function tessellateStroke(
@@ -65,7 +66,7 @@ export function tessellateStroke(
   const style = ribbonStyle(stroke);
   if (!widthHasInk(style.width)) return EMPTY_MESH;
   const out: RibbonOut = { verts: [], idx: [], anchorA: [], anchorB: [], anchorT: [] };
-  for (const sub of ribbonRuns(path, stroke, style.width, opts)) expandPolyline(sub, style, out);
+  for (const sub of ribbonRuns(path, stroke, style, opts)) expandPolyline(sub, style, out);
   const mesh = ribbonMesh(out, path);
   if (opts.metric) coordsOutOfMetric(mesh.vertices, opts.metric);
   return mesh;
@@ -82,7 +83,7 @@ export function strokeOutlineRings(path: Path, stroke: Stroke, opts: StrokeOptio
   if (!widthHasInk(style.width)) return [];
   const rings: number[][] = [];
   const out: RibbonOut = { verts: [], idx: [], anchorA: [], anchorB: [], anchorT: [], rings };
-  for (const sub of ribbonRuns(path, stroke, style.width, opts)) {
+  for (const sub of ribbonRuns(path, stroke, style, opts)) {
     // A run's rings read only the vertices it emitted.
     for (const list of [out.verts, out.idx, out.anchorA, out.anchorB, out.anchorT]) list.length = 0;
     expandPolyline(sub, style, out);
@@ -91,10 +92,15 @@ export function strokeOutlineRings(path: Path, stroke: Stroke, opts: StrokeOptio
   return rings;
 }
 
-/** The pieces of `path` a ribbon `width` wide is drawn along: flattened, trimmed, inset, and dashed. */
-function ribbonRuns(path: Path, stroke: Stroke, width: number, opts: StrokeOptions): RibbonPolyline[] {
+/** The pieces of `path` a ribbon drawn in `style` is drawn along: flattened, trimmed, inset, and dashed. Which joins
+ *  bevel for their taper is read on each whole line first, so a cut that shortens a segment keeps its joins' shape. */
+function ribbonRuns(path: Path, stroke: Stroke, style: RibbonStyle, opts: StrokeOptions): RibbonPolyline[] {
   const metric = opts.metric;
-  const { polylines, rectInMetric } = strokePolylines(path, stroke, width, opts.flattenTolerance, metric);
+  const { polylines, rectInMetric } = strokePolylines(path, stroke, style.width, opts.flattenTolerance, metric);
+  for (const pl of polylines) {
+    const bevels = joinBevels(pl, style);
+    if (bevels) pl.bevels = bevels;
+  }
 
   // Trim before dashing, so the dash pattern fits the visible line rather than
   // running off under a marker head.

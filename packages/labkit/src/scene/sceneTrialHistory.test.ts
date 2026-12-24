@@ -194,6 +194,27 @@ describe('sceneTrialHistory', () => {
     expect(() => sceneTrialHistory(into).restore?.(renamed, () => null)).not.toThrow();
     expect(into.historyEntries()).toHaveLength(2);
   });
+
+  it('keeps its own entries and their stamps when the saved history is in a form it cannot read', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const scene = make();
+    const stamps = new Map<number, number>();
+    const stop = stampSceneEdits(scene, stamps);
+    const source = sceneTrialHistory(scene, stamps);
+    scene.add({ kind: 'mark', layer: 'main', pose: POSE, data: { n: 1 } });
+    const stamp = source.undoStamp?.();
+    const saved = source.serialize?.() as { history: object; stamps: [number, number][] };
+    source.restore?.(
+      {
+        history: { ...saved.history, form: -1 },
+        stamps: saved.stamps.map(([id, at]) => [id, at + 1000]),
+      },
+      () => null,
+    );
+    expect(scene.historyEntries()).toHaveLength(1);
+    expect(source.undoStamp?.()).toBe(stamp);
+    stop();
+  });
 });
 
 describe('guides edited inside a batch', () => {

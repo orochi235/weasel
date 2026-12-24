@@ -1,0 +1,302 @@
+{
+ "run": 1689,
+ "areas": [
+  {
+   "area": "stroke.ribbon",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 7,
+   "batches": [
+    {
+     "n": 1,
+     "on": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+     "defects": [
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/stroke/src/tessellate/ribbon.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/stroke/src/tessellate/ribbon.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/stroke/src/tessellate/ribbon.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/stroke/src/tessellate/ribbon.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": true,
+       "files": [
+        "packages/stroke/src/tessellate/ribbon.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/stroke/src/tessellate/stroke.ts",
+        "packages/stroke/src/tessellate/dash.ts",
+        "packages/stroke/src/trim/windowPolylines.ts",
+        "packages/stroke/src/tessellate/expandPolyline.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/stroke/src/tessellate/stroke.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] (scour): fixed 4198e9dcbf (guided)",
+       "sha": "4198e9dcbf"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] (scour): fixed 2509e937e6 (guided)",
+       "sha": "2509e937e6"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] (scour): fixed 2509e937e6 (guided)",
+       "sha": "2509e937e6"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] (scour): fixed ebdd322728 (guided)",
+       "sha": "ebdd322728"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] (scour): fixed ebdd322728 (guided)",
+       "sha": "ebdd322728"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] (scour): fixed aaef31a18f (guided)",
+       "sha": "aaef31a18f"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] (scour): fixed fef488a56a (guided)",
+       "sha": "fef488a56a"
+      }
+     ],
+     "commits": 13,
+     "branch": "scour1689-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 39,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5843,
+       "total": 5843
+      },
+      "gui": true,
+      "tip": "0d03f974b7561105c96114016699047c4f2f8e3f"
+     },
+     "repairs": 0,
+     "costUsd": 5.12707925882353,
+     "minutes": 45.562866666666665,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "stroke.trim",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 10,
+   "batches": [
+    {
+     "n": 1,
+     "on": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+     "defects": [
+      {
+       "id": "D16",
+       "recurrent": true,
+       "files": [
+        "packages/stroke/src/trim/clipWindow.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/stroke/src/trim/clipWindow.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/stroke/src/trim/clipWindow.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/stroke/src/trim/clipWindow.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/stroke/src/trim/windowPolylines.ts",
+        "packages/stroke/src/trim/clipWindow.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/stroke/src/trim/windowPolylines.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/stroke/src/trim/windowPolylines.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/stroke/src/tessellate/vertexWidths.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/stroke/src/trim/clipRibbon.ts",
+        "packages/geom/src/tessellate/trim.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/stroke/src/tessellate/ribbonWindow.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] (scour): fixed c205533748 (guided)",
+       "sha": "c205533748"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] (scour): fixed c205533748 (guided)",
+       "sha": "c205533748"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] (scour): fixed 01a0c2e1d7 (guided)",
+       "sha": "01a0c2e1d7"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] (scour): fixed cb549872a6 (guided)",
+       "sha": "cb549872a6"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] (scour): fixed cb549872a6 (guided)",
+       "sha": "cb549872a6"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] (scour): fixed cb549872a6 (guided)",
+       "sha": "cb549872a6"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] (scour): fixed 65499adeed (guided)",
+       "sha": "65499adeed"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] (scour): fixed 8c5bd83bbf (guided)",
+       "sha": "8c5bd83bbf"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] (scour): fixed c424694132 (guided)",
+       "sha": "c424694132"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] (scour): fixed 65499adeed (guided)",
+       "sha": "65499adeed"
+      }
+     ],
+     "commits": 13,
+     "branch": "scour1689-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 39,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5843,
+       "total": 5843
+      },
+      "gui": true,
+      "tip": "0d03f974b7561105c96114016699047c4f2f8e3f"
+     },
+     "repairs": 0,
+     "costUsd": 7.3243989411764705,
+     "minutes": 45.56525,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-24T19:33:08.093Z"
+}

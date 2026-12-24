@@ -154,6 +154,21 @@ describe('a double click', () => {
     expect(near.kinds()).toContain('doubleclick');
   });
 
+  // Each touch contact gets a new pointerId, so the type is what two clicks share, not the id.
+  it('needs both clicks from one pointer type, and a click of another starts the sequence over', () => {
+    for (const [first, second] of [['pen', 'mouse'], ['mouse', 'touch'], ['touch', 'pen']] as const) {
+      const h = harness();
+      h.down(1, 0, { pointerType: first });
+      h.recognizer.release(h.at(1, 0));
+      h.down(2, 0, { pointerType: second });
+      h.recognizer.release(h.at(2, 0));
+      expect(h.kinds(), `${first} then ${second}`).not.toContain('doubleclick');
+      h.down(3, 0, { pointerType: second });
+      h.recognizer.release(h.at(3, 0));
+      expect(h.kinds(), `${second} twice`).toContain('doubleclick');
+    }
+  });
+
   it('is broken off by a drag between the clicks', () => {
     const h = harness();
     h.click(0);
@@ -708,6 +723,24 @@ describe('thresholds read through options', () => {
     wide.recognizer.move(wide.at(2, 40 + TAP_THRESHOLD_PX + 1));
     wide.recognizer.release(wide.at(1, -(TAP_THRESHOLD_PX + 1)));
     expect(wide.kinds()).toContain('multitouchtap');
+  });
+});
+
+describe('the long-press time a multitouch tap is held under', () => {
+  // Read at the first finger's press: a setting changed while the fingers are down moves neither way.
+  it.each([
+    ['longer', 500, 200, true],
+    ['shorter', 200, 500, false],
+  ])('stays the first finger\'s when the setting turns %s before the second lands', (_name, atPress, after, taps) => {
+    let ms = atPress;
+    const touch = { pointerType: 'touch' } as const;
+    const h = harness({ more: { longPressMs: () => ms } });
+    h.down(1, 0, touch);
+    ms = after;
+    h.down(2, 40, touch);
+    h.clock.advance(300);
+    h.recognizer.release(h.at(1, 0));
+    expect(h.kinds().includes('multitouchtap')).toBe(taps);
   });
 });
 

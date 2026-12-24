@@ -1,11 +1,11 @@
-# stroke_4: saturation
+# stroke.trim: saturation
 
-Repeated blind reviews of the area `stroke_4` (10 files, 888 lines) at the frozen commit
+Repeated blind reviews of the area `stroke.trim` (10 files, 888 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.84, or 40 occasions have run.
-Stopped: the next occasion's chance of a new finding is under 20% (18.4%). The next defect should cost about $0.16. `skulkr scour report stroke_4` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
+Stopped: D16 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.25. `skulkr scour report stroke.trim` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -20,6 +20,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   3 | codex  |        7 |   1 |        9 |   3 |   5 |        9.6 |    0.6 |     7.0% | $0.31 |    $0.07 |     2.5 |
 |   4 | codex  |       11 |   5 |       14 |   7 |   2 |       23.2 |    9.2 |    21.8% | $0.41 |    $0.07 |     2.8 |
 |   5 | codex  |        9 |   1 |       15 |   7 |   1 |       23.4 |    8.4 |    18.1% | $0.37 |    $0.09 |     2.2 |
+|   6 | codex  |        6 |   6 |       21 |  13 |   1 |       53.5 |   32.5 |    30.0% | $0.35 |    $0.08 |     1.6 |
+|   7 | codex  |        4 |   0 |       21 |   9 |   5 |       27.9 |    6.9 |    16.5% | $0.33 |    $0.10 |     1.4 |
+|   8 | codex  |        6 |   2 |       23 |  10 |   3 |       37.6 |   14.6 |    17.7% | $0.34 |    $0.11 |     1.6 |
+|   9 | codex  |        5 |   2 |       25 |  12 |   2 |       57.0 |   32.0 |    20.2% | $0.41 |    $0.11 |     2.0 |
+|  10 | codex  |        4 |   0 |       25 |  11 |   2 |       52.2 |   27.2 |    17.3% | $0.35 |    $0.13 |     1.6 |
 
 ## Estimates
 
@@ -28,8 +33,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         6 |       15 |       23.8 |    8.8 |    18.4% |       – |
-| all sources | Chao2     |         6 |       15 |        5.0 |    8.8 |    18.4% |       – |
+| codex       | Chao2     |         5 |       10 |       12.4 |    2.4 |    14.2% |       – |
+| all sources | Chao2     |        11 |       25 |       10.0 |   27.5 |    17.4% |       – |
 
 ## Defects
 
@@ -52,3 +57,13 @@ Each source's column counts the occasions that found the defect.
 | D13 | The benchmark's own output prevents subsequent clean-commit attribution                          | packages/stroke/src/wideStrokeUnion.bench.ts:43 (top-level benchmark)      |     4 |     2 | low      |
 | D14 | A snapped start inset shifts the measure of the entire clipped run                               | packages/stroke/src/trim/clipRibbon.ts:138 (clipRibbon)                    |     4 |     1 | low      |
 | D15 | The shader path can hide an untrimmed compound stroke made entirely of dots.                     | packages/stroke/src/trim/clipWindow.ts:40 (clipWindow)                     |     5 |     1 | medium   |
+| D16 | A trim drops zero-length dashes that sit exactly on its cut                                      | packages/stroke/src/trim/clipWindow.ts:177 (drawSpan)                      |     6 |     5 | medium   |
+| D17 | A cut at a dash start loses its round or square cap with the default seam                        | packages/stroke/src/trim/clipWindow.ts:180 (drawSpan)                      |     6 |     3 | medium   |
+| D18 | A curve cut that projects to the first point leaves the exact start uncut                        | packages/stroke/src/trim/windowPolylines.ts:70 (windowPolylines)           |     6 |     3 | medium   |
+| D19 | Revisited coordinates can shift the clipped ribbon's inset measure                               | packages/stroke/src/trim/clipRibbon.ts:186 (runStart)                      |     6 |     4 | medium   |
+| D20 | A nonzero trimmed curve flattened to a point is treated as a dot                                 | packages/stroke/src/trim/windowPolylines.ts:49 (windowPolylines)           |     6 |     4 | medium   |
+| D21 | Width interpolation reads the first width for every unannotated point                            | packages/stroke/src/tessellate/vertexWidths.ts:27 (populatePolylineWidths) |     6 |     1 | medium   |
+| D22 | A cut inside a flattened reversal includes a dot outside the trim                                | packages/stroke/src/trim/windowPolylines.ts:40 (windowPolylines)           |     8 |     1 | medium   |
+| D23 | Moving only a trim's end changes its dash phase at the fixed start                               | packages/stroke/src/trim/windowPolylines.ts:77 (windowPolylines)           |     8 |     2 | medium   |
+| D24 | A short curve trim paints through dash gaps                                                      | packages/stroke/src/trim/clipWindow.ts:207 (drawStretch)                   |     9 |     1 | low      |
+| D25 | A trim can shift every downstream dash when the corrected phase is negative                      | packages/stroke/src/trim/windowPolylines.ts:78 (windowPolylines)           |     9 |     1 | low      |

@@ -1,4 +1,4 @@
-import type { Polyline } from '@weasel-js/geom/tessellate';
+import { type Polyline, polylineAnchors } from '@weasel-js/geom/tessellate';
 import type { Stroke } from '@weasel-js/paint';
 import { emitCap, emitJoin, type JoinRim, makeSeg, type Seg, stepAt, taperForcesBevel } from './ribbon';
 import { meetInnerEdges } from './innerJoins';
@@ -34,9 +34,6 @@ export interface RibbonOut {
 export type RibbonPolyline = Polyline & {
   /** The direction a zero-length dash was cut from, which its square cap faces. */
   tangent?: readonly [number, number];
-  /** Per point, 1 where the join there bevels for its segments' taper, 0 where it does not: decided on
-   *  the line a piece was cut from (`joinBevels`), so cutting a segment shorter keeps the join's shape. */
-  bevels?: ArrayLike<number>;
 };
 
 /**
@@ -62,10 +59,8 @@ export function expandPolyline(
   if (segCount < 1 && !(pl.closed && ptCount === 1)) return;
 
   // Anchor params per polyline point (set by extractPolylines; splitForDash
-  // re-derives them on dash boundaries). Default to A=B=0,t=0 if missing.
-  const plA = pl.anchorA ?? new Uint32Array(ptCount);
-  const plB = pl.anchorB ?? new Uint32Array(ptCount);
-  const plT = pl.anchorT ?? new Float32Array(ptCount);
+  // re-derives them on dash boundaries); absent, every point is its own anchor.
+  const { anchorA: plA, anchorB: plB, anchorT: plT } = polylineAnchors(pl);
   const { segs, segSrcIdx, closerSrcIdx } = segsOf(pl, half);
   if (segs.length === 0) {
     if (style.cap !== 'butt') {
@@ -175,7 +170,8 @@ function segsOf(pl: Polyline, half: number): { segs: Seg[]; segSrcIdx: number[];
 /**
  * Per point of `pl`, 1 where its join bevels for the taper of the segments
  * meeting there, as {@link expandPolyline} draws `pl` under `style`; undefined
- * for a polyline of uniform width, whose joins never do.
+ * for a polyline of uniform width, whose joins never do. Read once on a whole
+ * line, before any inset, trim or dash cuts it, and carried as `pl.bevels`.
  */
 export function joinBevels(pl: Polyline, style: RibbonStyle): Uint8Array | undefined {
   if (!pl.widths && !pl.offsets) return undefined;

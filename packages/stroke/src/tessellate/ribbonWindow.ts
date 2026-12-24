@@ -1,4 +1,4 @@
-import type { CurvePosition, CurveSpan, LengthRun } from '@weasel-js/geom';
+import { type CurvePosition, type CurveSpan, type LengthRun, lengthTable } from '@weasel-js/geom';
 import type { Polyline } from '@weasel-js/geom/tessellate';
 import { type TrimWindow, windowPolylines, type WindowedRun } from '../trim/windowPolylines';
 import { polylinesLength } from './dash';
@@ -37,7 +37,7 @@ export function windowRibbon(
       : polylinesLength(polylines.flatMap((pl) => trimInSpace(withOwnPoints(pl), null, ribbon, startInset, endInset) ?? []));
   // Only the first run can start mid-subpath. In world its phase is the cut's distance from
   // the subpath start, since the start inset moves both by the same; elsewhere it is measured.
-  const phases = windowed.map((run) => (!dashing || run.dashPhase <= 0 || inWorld ? run.dashPhase
+  const phases = windowed.map((run) => (!dashing || !run.cutAtStart || inWorld ? run.dashPhase
     : measuredPhase(polylines, cut!.runs, run, cut!.span.from, ribbon, startInset)));
   const out: Polyline[] = [];
   const kept: number[] = [];
@@ -72,7 +72,7 @@ function measuredPhase(
   const inset = run.fromClosed ? undefined : startInset;
   const whole = trimInSpace(withOwnPoints(pl), null, ribbon, inset, undefined);
   const toEnd: CurveSpan = { from: { ...at, run: 0 }, to: { run: 0, segment: Infinity, t: 1 } };
-  const [rest] = windowPolylines([pl], toEnd, runs && [runs[at.run]]);
+  const [rest] = windowPolylines([pl], toEnd, lengthTable([runs?.[at.run] ?? pl], 2));
   const tail = rest ? trimInSpace(withOwnPoints(rest.polyline), null, ribbon, inset, undefined) : null;
-  return Math.max(0, lengthOf(whole) - lengthOf(tail));
+  return lengthOf(whole) - lengthOf(tail);
 }

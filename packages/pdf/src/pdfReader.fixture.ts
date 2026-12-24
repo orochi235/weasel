@@ -3,6 +3,7 @@
  * content-stream tokens. Strict where the writer should be: anything it cannot read throws. Test-only.
  */
 import { inflateSync } from 'node:zlib';
+import { latin1 } from './latin1';
 
 export class Name {
   constructor(readonly value: string) {}
@@ -45,7 +46,7 @@ export class Lexer {
   private regular(): string {
     const start = this.at;
     while (this.at < this.b.length && !WS.has(this.b[this.at]!) && !DELIM.has(this.b[this.at]!)) this.at++;
-    return String.fromCharCode(...this.b.subarray(start, this.at));
+    return latin1(this.b.subarray(start, this.at));
   }
 
   private name(): Name {
@@ -61,7 +62,7 @@ export class Lexer {
       } else out.push(raw.charCodeAt(i));
     }
     if (out.includes(0)) throw new Error(`name /${raw} holds a NUL`);
-    return new Name(new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(out)));
+    return new Name(new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(Uint8Array.from(out)));
   }
 
   private literal(): Str {
@@ -221,7 +222,8 @@ export function readPdf(bytes: Uint8Array): ParsedPdf {
     const line = String.fromCharCode(...bytes.subarray(lx.at, lx.at + 20));
     const e = /^(\d{10}) (\d{5}) ([nf]) \n$/.exec(line);
     if (!e) throw new Error(`bad xref entry ${JSON.stringify(line)}`);
-    if (i === 0 ? e[3] !== 'f' : e[3] !== 'n') throw new Error(`xref entry ${i} kind ${e[3]}`);
+    const kind = `${e[2]} ${e[3]}`;
+    if (kind !== (i === 0 ? '65535 f' : '00000 n')) throw new Error(`xref entry ${i} is ${kind}`);
     offsets.push(Number(e[1]));
     lx.at += 20;
   }
@@ -268,7 +270,7 @@ export function textOf(s: Str): string {
     for (let i = 2; i + 1 < b.length; i += 2) out += String.fromCharCode((b[i]! << 8) | b[i + 1]!);
     return out;
   }
-  return String.fromCharCode(...b);
+  return latin1(b);
 }
 
 export interface Operation {

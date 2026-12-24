@@ -1,4 +1,4 @@
-import { type Op, type SnapDep, useLatest } from '@weasel-js/core';
+import { type Op, useLatest } from '@weasel-js/core';
 import {
   type Guide,
   type GuideStore,
@@ -35,8 +35,6 @@ export interface TrialGuides {
   /** Whether a camera in the trial offers rulers now. */
   offered: boolean;
   offer: (target: RulersTarget) => () => void;
-  /** The `snap` dep a camera without a scene hands its actions: the guides, while they and snapping are shown. */
-  snapDep: SnapDep;
   /** Whether the guides snap now. */
   snapping: () => boolean;
   /** Apply guide edits as one step of the trial's undo, where its instrument records `guides.change`. */
@@ -102,7 +100,6 @@ export function useTrialGuides(snapshot: TrialSnapshot): TrialGuides {
     const shownNow = (): TrialGuidesShown => live.current;
     return {
       shownNow,
-      snapDep,
       snapping: (): boolean => live.current.snap && live.current.guides,
       toggle: (which: keyof TrialGuidesShown) =>
         write({ ...live.current, [which]: !live.current[which] }),

@@ -6,7 +6,8 @@ export interface LabPage {
   /** The page's own URL, and how the switcher knows which page is open. A
    *  relative one resolves against the open page, as its link does. A
    *  hash route (`#/dev/tools`) names a page on the current document. The
-   *  link drops a trailing `.html` (see `labRoutes` in `@weasel-js/labkit/vite`). */
+   *  link drops a trailing `.html` (see `labRoutes` in `@weasel-js/labkit/vite`),
+   *  except where another is left under it. */
   href: string;
   label: string;
 }
@@ -40,7 +41,8 @@ function locate(url: string): { doc: string; route: string } {
  *  directory's `index.html` dropped whole (`fastmoney.html` → `fastmoney`,
  *  `index.html` → `./`). Its query and hash are kept. An href naming another
  *  origin or scheme is left as given, since its server may not answer the
- *  shorter spelling. */
+ *  shorter spelling, and so is `report.html.html`, whose shorter spelling names
+ *  the file `report.html`. */
 export function extensionlessHref(href: string): string {
   if (/^([a-z][a-z\d+.-]*:|\/\/)/i.test(href)) return href;
   const cut = href.search(/[?#]/);
@@ -49,6 +51,7 @@ export function extensionlessHref(href: string): string {
   if (!path.endsWith('.html')) return href;
   const dir = /(^|\/)index\.html$/.test(path);
   const clean = dir ? path.slice(0, -'index.html'.length) : path.slice(0, -'.html'.length);
+  if (clean.endsWith('.html')) return href;
   return (clean === '' ? './' : clean) + rest;
 }
 

@@ -1,9 +1,10 @@
 import type { SurfaceContribution } from '@weasel-js/core';
-import { createRulers, type Rulers, type RulersYAxis } from '@weasel-js/guides';
+import { createRulers, guideSnapSource, type Rulers, type RulersYAxis } from '@weasel-js/guides';
 import { PIXELS, type UnitScope } from '@weasel-js/quantity';
 import { useStableByContent } from '@weasel-js/react';
 import { deepEqual } from '@weasel-js/registry';
 import { useEffect, useMemo } from 'react';
+import { createPointSnapDep } from './guideSnap';
 import { trialRulersEntry } from './rulersEntry';
 import type { TrialGuides } from './trialGuides';
 import type { RulersOption } from './types';
@@ -50,7 +51,7 @@ export function useOfferedRulers(
 }
 
 /** Rulers for a labkit camera, which has no scene: its contribution also hands the camera's actions the guides as
- *  their `snap` dep while snapping is on, and commits guide edits to the trial's undo. */
+ *  their `snap` dep while snapping is on, within reach in this camera's own view, and commits guide edits to the trial's undo. */
 export function useCameraRulers(
   option: RulersOption | undefined,
   yAxis: RulersYAxis,
@@ -59,14 +60,18 @@ export function useCameraRulers(
   const rulers = useOfferedRulers(option, yAxis, guides);
   const shownNow = guides?.shownNow;
   const snapping = guides?.snapping;
-  const snapDep = guides?.snapDep;
+  const getGuides = guides?.getGuides;
   const commit = guides?.commit;
   return useMemo(() => {
-    if (!rulers || !shownNow || !snapping || !snapDep || !commit) return null;
+    if (!rulers || !shownNow || !snapping || !getGuides || !commit) return null;
+    const snapDep = createPointSnapDep(
+      [guideSnapSource({ getGuides })],
+      () => rulers.get().view ?? null,
+    );
     const contribution = trialRulersEntry(rulers, shownNow, {
       snap: (below) => (snapping() ? snapDep : below()) as typeof snapDep,
       applyOps: () => commit,
     });
     return { rulers, contribution };
-  }, [rulers, shownNow, snapping, snapDep, commit]);
+  }, [rulers, shownNow, snapping, getGuides, commit]);
 }

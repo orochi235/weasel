@@ -45,12 +45,16 @@ interface Episode {
   joinedAt: Map<number, Point>;
   moved: boolean;
   startedAt: number;
+  /** The long-press time of the finger that set `startedAt`, as read at its press: a hold this long is no tap. */
+  maxHoldMs: number;
 }
 
 /** A held finger as an episode reads it on joining. */
 export interface EpisodeFinger {
   pos: Point;
   pressedAt: number;
+  /** The long-press time read at its press. */
+  holdMs: number;
   /** Its press is still unspent: no drag opened from it and no long-press took it. */
   fresh: boolean;
 }
@@ -63,9 +67,9 @@ export interface MultiTouchEpisode {
   lifted(pointerId: number, at: Point): void;
   /**
    * The hand dropped below two fingers. The peak finger count when the
-   * episode was a tap: brief, and no finger moved.
+   * episode was a tap: brief, under the first finger's long-press time from its press, and no finger moved.
    */
-  finish(now: number, maxHoldMs: number): number | null;
+  finish(now: number): number | null;
   /** End the episode with no tap. */
   abandon(): void;
 }
@@ -79,12 +83,15 @@ export function createMultiTouchEpisode(tapPx: () => number = () => TAP_THRESHOL
   };
   return {
     join(hand) {
-      episode ??= { fingers: 0, spent: false, joinedAt: new Map(), moved: false, startedAt: Infinity };
+      episode ??= { fingers: 0, spent: false, joinedAt: new Map(), moved: false, startedAt: Infinity, maxHoldMs: 0 };
       episode.fingers = Math.max(episode.fingers, hand.size);
       for (const [id, f] of hand) {
         if (episode.joinedAt.has(id)) continue;
         episode.joinedAt.set(id, { ...f.pos });
-        episode.startedAt = Math.min(episode.startedAt, f.pressedAt);
+        if (f.pressedAt < episode.startedAt) {
+          episode.startedAt = f.pressedAt;
+          episode.maxHoldMs = f.holdMs;
+        }
         if (!f.fresh) episode.spent = true;
       }
     },
@@ -93,13 +100,13 @@ export function createMultiTouchEpisode(tapPx: () => number = () => TAP_THRESHOL
       moved(pointerId, at);
       episode?.joinedAt.delete(pointerId);
     },
-    finish(now, maxHoldMs) {
+    finish(now) {
       const e = episode;
       episode = null;
       if (!e) return null;
       // A hold as long as a long-press is not a tap, for two fingers as for one,
       // timed from the first finger's press.
-      const brief = now - e.startedAt < maxHoldMs;
+      const brief = now - e.startedAt < e.maxHoldMs;
       return brief && !e.moved && !e.spent ? e.fingers : null;
     },
     abandon() { episode = null; },

@@ -6,6 +6,7 @@ import { useTrialDragDrop } from './useTrialDragDrop';
 const sources = (instrument: Instrument) => ({
   instrument,
   state: {},
+  getState: () => ({}),
   config: {},
   setState: () => {},
   snapshot: () => false,

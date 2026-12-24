@@ -10,6 +10,14 @@ export function foldColor(rgba: readonly [number, number, number, number], m: re
   return m ? applyColorMatrix(m, r, g, b, a) : [r, g, b, a];
 }
 
+/** `foldColor` before it clamps, which is affine in the color: what a color blended before the matrix runs is read off. */
+export function foldUnclamped(rgba: readonly [number, number, number, number], m: readonly number[] | null): Rgba {
+  const [r, g, b, a] = rgba;
+  if (!m) return [r, g, b, a];
+  const row = (i: number) => m[i] * r + m[i + 1] * g + m[i + 2] * b + m[i + 3] * a + m[i + 4];
+  return [row(0), row(5), row(10), row(15)];
+}
+
 /** `inner` applied first, then `outer`: the order the renderer's group stack composes them in. */
 export function composeMatrix(outer: readonly number[] | null, inner: readonly number[] | undefined): number[] | null {
   if (!inner) return outer ? [...outer] : null;
@@ -18,11 +26,35 @@ export function composeMatrix(outer: readonly number[] | null, inner: readonly n
 }
 
 /**
+ * Whether `m` gives the same color applied to several that are then blended as applied to their blend, so the
+ * writer may put it through what PDF blends: overlapping shapes, neighboring texels. Colors blend weighted by
+ * their alpha, so it must leave alpha alone and not read it, and no color may reach a clamp.
+ */
+export function foldsBeforeBlend(m: readonly number[] | null): boolean {
+  if (!m) return true;
+  if (m[15] !== 0 || m[16] !== 0 || m[17] !== 0 || m[18] !== 1 || m[19] !== 0) return false;
+  // Rows meant to sum to 1 can pass it by rounding.
+  const slack = 1e-6;
+  return [0, 5, 10].every((r) => {
+    const [least, most] = [m[r], m[r + 1], m[r + 2]].reduce(([lo, hi], k) => [lo + Math.min(k, 0), hi + Math.max(k, 0)], [m[r + 4], m[r + 4]]);
+    return m[r + 3] === 0 && least >= -slack && most <= 1 + slack;
+  });
+}
+
+/** `m` as an alpha to fade a finished surface by and a matrix `foldsBeforeBlend` passes, or `null` where it is not that. */
+export function splitFade(m: readonly number[] | null): { alpha: number; colorMatrix: number[] | null } | null {
+  if (!m) return { alpha: 1, colorMatrix: null };
+  const alpha = m[18];
+  const colorMatrix = [...m.slice(0, 18), 1, m[19]];
+  return alpha >= 0 && alpha <= 1 && foldsBeforeBlend(colorMatrix) ? { alpha, colorMatrix } : null;
+}
+
+/**
  * Every color the writer emits comes through here, so a color matrix has one place to apply. A paint's
  * `opacity` scales the alpha the matrix reads, as the renderer's paint color carries it.
  */
-export function colorFor(color: string | readonly [number, number, number, number], state: DrawState, opacity = 1): Rgba {
-  const [r, g, b, a] = typeof color === 'string' ? parseColor(color) : color;
+export function colorFor(color: string, state: DrawState, opacity = 1): Rgba {
+  const [r, g, b, a] = parseColor(color);
   return foldColor([r, g, b, a * opacity], state.colorMatrix);
 }
 
@@ -33,14 +65,11 @@ export function solidColor(paint: SolidPaint, state: DrawState): { rgb: [number,
 }
 
 /** Every image pixel comes through here, so a color matrix has one place to apply. Straight RGBA in, straight RGBA out. */
-export function foldPixels(data: Uint8ClampedArray, state: DrawState): Uint8ClampedArray {
-  if (!state.colorMatrix) return data;
+export function foldPixels(data: Uint8ClampedArray, m: readonly number[] | null): Uint8ClampedArray {
+  if (!m) return data;
   const out = new Uint8ClampedArray(data.length);
   for (let i = 0; i + 3 < data.length; i += 4) {
-    const [r, g, b, a] = foldColor(
-      [data[i] / 255, data[i + 1] / 255, data[i + 2] / 255, data[i + 3] / 255],
-      state.colorMatrix,
-    );
+    const [r, g, b, a] = foldColor([data[i] / 255, data[i + 1] / 255, data[i + 2] / 255, data[i + 3] / 255], m);
     out[i] = r * 255;
     out[i + 1] = g * 255;
     out[i + 2] = b * 255;

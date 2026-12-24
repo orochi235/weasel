@@ -37,6 +37,17 @@ describe('currentPage', () => {
     expect(currentPage('/bench', pages)).toBe(-1);
   });
 
+  it('marks a page whose name ends in two .html suffixes, with and without the page it shadows', () => {
+    const twice = { href: 'report.html.html', label: 'Twice' };
+    const once = { href: 'report.html', label: 'Once' };
+    expect(currentPage('/report.html.html', [twice])).toBe(0);
+    expect(currentPage('/report.html.html', [once, twice])).toBe(1);
+    expect(currentPage('/report', [twice, once])).toBe(1);
+    const pages = [once, twice];
+    const linked = pages.map((page) => currentPage(`/${extensionlessHref(page.href)}`, pages));
+    expect(linked).toEqual([0, 1]);
+  });
+
   it('marks the page the path names over one whose path is a suffix of it', () => {
     const pages = [
       { href: '/stats', label: 'Stats' },
@@ -265,6 +276,11 @@ describe('extensionlessHref', () => {
     expect(extensionlessHref('../index.html?x=1')).toBe('../?x=1');
     expect(extensionlessHref('/lab/index.html')).toBe('/lab/');
     expect(extensionlessHref('/reindex.html')).toBe('/reindex');
+  });
+
+  it('keeps the whole href of a page whose shorter spelling names another file', () => {
+    expect(extensionlessHref('report.html.html')).toBe('report.html.html');
+    expect(extensionlessHref('./index.html.html?x=1#top')).toBe('./index.html.html?x=1#top');
   });
 
   it('leaves alone an href with no .html, a hash route, and another origin', () => {

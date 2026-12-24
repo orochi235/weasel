@@ -1,19 +1,17 @@
-import type { History, SerializedHistory } from '@weasel-js/core';
+import type { History, HistoryRestoreReport, SerializedHistory } from '@weasel-js/core';
 import { maxOf } from '@weasel-js/geom';
 import { latestStamp } from '../state/savedUndo';
 import { editStamp, seedEditStamp } from './editStamp';
 
-/** A history, or a journal, which keeps no branches to serialize. */
-type Stamped = Pick<History, 'observe' | 'entries'> & Partial<Pick<History, 'serialize'>>;
+/** A history, or a journal, which keeps no branches: its `entries()` are all it holds. */
+type Stamped = Pick<History, 'observe' | 'entries' | 'heldEntryIds'>;
 
-/** The ids of every entry `history` still holds: its stacks', and those of the branches a branching history kept,
- *  which `switchBranch` can make the redo stack again. */
-function heldIds(history: Omit<Stamped, 'observe'>): Set<number> {
+/** The ids of every entry `history` can still step to, by `switchBranch` too. */
+function heldIds(history: Omit<Stamped, 'observe'>): ReadonlySet<number> {
+  const held = history.heldEntryIds?.();
+  if (held) return held;
   const { undo, redo } = history.entries();
-  const held = new Set([...undo, ...redo].map((e) => e.id));
-  for (const branch of history.serialize?.().branches ?? [])
-    for (const e of branch.entries) held.add(e.id);
-  return held;
+  return new Set([...undo, ...redo].map((e) => e.id));
 }
 
 /**
@@ -45,32 +43,33 @@ export function stampOf(
   return entry && (stamps.get(entry.id) ?? entry.timestamp);
 }
 
-/** Put back the stamps saved beside `saved`, and hand out later ones from now on. */
-export function restoreStamps(
+function replaceStamps(
   stamps: Map<number, number>,
-  saved: readonly [number, number][] | undefined,
-  history: SerializedHistory,
+  next: readonly (readonly [number, number])[],
 ): void {
   stamps.clear();
-  for (const [id, stamp] of saved ?? []) stamps.set(id, stamp);
-  seedEditStamp(Math.max(maxOf(stamps.values()), latestStamp(history)));
+  for (const [id, stamp] of next) stamps.set(id, stamp);
 }
 
-/** Run `restore`, a history's restore from `history`, with the stamps saved beside it already in `stamps`, so a
- *  subscriber its restore notifies reads the restored ones. A restore that throws leaves `stamps` as they were. */
+/** Run `restore`, a history's restore from `history`, with the stamps saved beside it already in `stamps` and later
+ *  ones handed out from now on, so a subscriber its restore notifies reads the restored ones. A restore that throws
+ *  or reports `restored: false` leaves both as they were. */
 export function restoringStamps(
   stamps: Map<number, number>,
   saved: readonly [number, number][] | undefined,
   history: SerializedHistory,
-  restore: () => void,
+  restore: () => HistoryRestoreReport,
 ): void {
   const was = [...stamps];
-  restoreStamps(stamps, saved, history);
+  replaceStamps(stamps, saved ?? []);
+  const unseed = seedEditStamp(Math.max(maxOf(stamps.values()), latestStamp(history)));
+  let restored = false;
   try {
-    restore();
-  } catch (error) {
-    stamps.clear();
-    for (const [id, stamp] of was) stamps.set(id, stamp);
-    throw error;
+    ({ restored } = restore());
+  } finally {
+    if (!restored) {
+      replaceStamps(stamps, was);
+      unseed();
+    }
   }
 }

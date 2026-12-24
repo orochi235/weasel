@@ -8,22 +8,33 @@ import {
   tileExtent,
 } from '@weasel-js/renderer';
 import { createPart } from '@weasel-js/registry';
-import { foldPixels } from './color';
+import { foldPixels, foldsBeforeBlend } from './color';
 import { type DrawState, type PageCtx, pageFlip, skip } from './drawCommands';
 import { affinePlaces, ContentStream } from './content';
+import { num } from './num';
 import { name, type PdfDict, PdfReal, type PdfRef } from './objects';
 import { paintToFrame } from './shading';
 import type { RasterPixels } from './writePdf';
 
+type TextureEntry = NonNullable<ReturnType<typeof getTexture>>;
+
 /** A texture paint as a draw command carries it, its units already resolved. */
 export type TextureFill = Extract<CommandPaint, { kind: 'texture' }>;
+
+/** Rasters are made at this many pixels to a point. */
+export const RASTER_SCALE = 2;
+
+/** What is reported where the renderer would blend an image's texels before the color matrix and PDF blends them after. */
+export const MATRIX_BEFORE_SAMPLING = 'image color matrix applied before its pixels are blended';
 
 type Source = ImageBitmap | HTMLImageElement;
 type Sampling = 'linear' | 'nearest' | undefined;
 
 let nextId = 0;
 const idOf = createPart((_image: Source): number => ++nextId);
-const embeddedIn = createPart((_objects: object) => new Map<string, PdfRef>());
+/** An object embedded once, and for a bitmap, its size in texels. */
+interface Embedded { ref: PdfRef; width: number; height: number }
+const embeddedIn = createPart((_objects: object) => new Map<string, Embedded>());
 
 function sizeOf(image: Source): { width: number; height: number } {
   const w = 'naturalWidth' in image ? image.naturalWidth : image.width;
@@ -46,14 +57,14 @@ export function fitsPixels(px: RasterPixels): boolean {
 }
 
 /** A memo for this document: one entry per key, however many pages ask. */
-function memo(ctx: PageCtx): Map<string, PdfRef> {
+function memo(ctx: PageCtx): Map<string, Embedded> {
   return embeddedIn(ctx.objects);
 }
 
 /** Forgets every image and pattern the memo holds past object `at`, which `PdfObjects.rollback` is taking back. */
 export function forgetImagesPast(ctx: PageCtx, at: number): void {
   const cache = memo(ctx);
-  for (const [key, ref] of cache) if (ref.id > at) cache.delete(key);
+  for (const [key, { ref }] of cache) if (ref.id > at) cache.delete(key);
 }
 
 function imageObject(ctx: PageCtx, dict: PdfDict, data: Uint8Array): PdfRef {
@@ -62,18 +73,29 @@ function imageObject(ctx: PageCtx, dict: PdfDict, data: Uint8Array): PdfRef {
   return ref;
 }
 
+/** `px` with one more texel along each side, the ones a repeat of it puts there. */
+function wrapped(px: RasterPixels): RasterPixels {
+  const { width: w, height: h, data } = px;
+  const out = { width: w + 2, height: h + 2, data: new Uint8ClampedArray((w + 2) * (h + 2) * 4) };
+  for (let y = 0; y < out.height; y++) {
+    const row = ((y - 1 + h) % h) * w;
+    for (let x = 0; x < out.width; x++) {
+      const from = (row + ((x - 1 + w) % w)) * 4;
+      out.data.set(data.subarray(from, from + 4), (y * out.width + x) * 4);
+    }
+  }
+  return out;
+}
+
 /**
- * The image as an XObject, with its alpha as an SMask when any pixel is translucent.
- * Memoized per image, sampling and color matrix across the whole document.
+ * The image as an XObject, with its alpha as an SMask when any pixel is translucent. `wrap` embeds it
+ * `wrapped`, and answers that size. Memoized per image, sampling, wrap, and color matrix across the whole document.
  */
-export function imageXObject(
-  ctx: PageCtx,
-  image: Source,
-  state: DrawState = { transform: mat3.identity(), alpha: 1, colorMatrix: null },
-  sampling: Sampling = 'linear',
-): PdfRef | null {
+function imageXObject(
+  ctx: PageCtx, image: Source, state: DrawState, sampling: Sampling, wrap = false,
+): Embedded | null {
   const interpolate = sampling !== 'nearest';
-  const key = `${idOf(image)} ${interpolate} ${state.colorMatrix?.join(',') ?? ''}`;
+  const key = `${idOf(image)} ${interpolate} ${wrap} ${state.colorMatrix?.join(',') ?? ''}`;
   const cache = memo(ctx);
   const hit = cache.get(key);
   if (hit) return hit;
@@ -89,9 +111,10 @@ export function imageXObject(
     skip(ctx, 'image has the wrong number of pixels');
     return null;
   }
-  const ref = pixelsXObject(ctx, { ...raw, data: foldPixels(raw.data, state) }, interpolate);
-  cache.set(key, ref);
-  return ref;
+  const px = wrap ? wrapped(raw) : raw;
+  const made = { ref: pixelsXObject(ctx, { ...px, data: foldPixels(px.data, state.colorMatrix) }, interpolate), width: px.width, height: px.height };
+  cache.set(key, made);
+  return made;
 }
 
 /** Straight top-down RGBA as an image XObject, with its alpha as an SMask when any pixel is translucent. */
@@ -120,13 +143,13 @@ function pixelsXObject(ctx: PageCtx, raw: RasterPixels, interpolate: boolean): P
 }
 
 /** Draws rasterized pixels over `rect`, given in the page's y-down frame. */
-export function writeRaster(ctx: PageCtx, raw: RasterPixels, rect: Rect, opacity: number): void {
+export function writeRaster(ctx: PageCtx, raw: RasterPixels, rect: Rect): void {
   place(ctx, pixelsXObject(ctx, raw, true), raw.width, raw.height, {
     x: rect.x,
     y: rect.y,
     width: rect.width,
     height: rect.height,
-    opacity,
+    opacity: 1,
   });
 }
 
@@ -201,13 +224,48 @@ function place(ctx: PageCtx, ref: PdfRef, iw: number, ih: number, p: Place): voi
   out.op('Q');
 }
 
-export function writeImage(ctx: PageCtx, cmd: ImageDrawCommand | SpritesDrawCommand, state: DrawState): void {
+/** Draws the command's quads. Answers whether its image could be read. */
+/**
+ * Whether PDF's own blending of `image`'s texels, each `width` by `height` points on the page, shows a color
+ * the renderer does not: it blends them before the color matrix, and a PDF image holds texels already through
+ * it. Not for a texel finer than a raster's pixel, whose raster would hold less than the bitmap does.
+ */
+function blendsWrong(image: Source, state: DrawState, width: number, height: number): boolean {
+  const { width: iw, height: ih } = sizeOf(image);
+  return iw * ih > 1 && Math.max(width, height) * RASTER_SCALE > 1 && !foldsBeforeBlend(state.colorMatrix);
+}
+
+/** Whether an image command is one PDF would color wrong between texels: see `blendsWrong`. */
+export function imageBlendsWrong(cmd: ImageDrawCommand | SpritesDrawCommand, state: DrawState): boolean {
+  if (cmd.sampling === 'nearest') return false;
+  const [a, b, c, d] = mat3.toAffine(state.transform);
+  const wrong = (dw: number, dh: number, sw: number, sh: number) =>
+    blendsWrong(cmd.image, state, Math.abs(dw / sw) * Math.hypot(a, b), Math.abs(dh / sh) * Math.hypot(c, d));
+  if (cmd.kind === 'image') {
+    const { width, height } = cmd.source ?? sizeOf(cmd.image);
+    return wrong(cmd.width, cmd.height, width, height);
+  }
+  const s = cmd.sprites;
+  for (let i = 0; i + SPRITE_STRIDE <= s.length; i += SPRITE_STRIDE) if (wrong(s[i + 2], s[i + 3], s[i + 6], s[i + 7])) return true;
+  return false;
+}
+
+/** Whether a texture fill is one PDF would color wrong between texels: see `blendsWrong`. */
+export function textureBlendsWrong(ctx: PageCtx, paint: TextureFill, state: DrawState): boolean {
+  const entry = getTexture(paint.texture.id);
+  const matrix = entry && tileMatrix(ctx, paint, entry, state);
+  if (!matrix) return false;
+  const { width, height } = sizeOf(entry.source);
+  return blendsWrong(entry.source, state, Math.hypot(matrix[0]!, matrix[1]!) / width, Math.hypot(matrix[2]!, matrix[3]!) / height);
+}
+
+export function writeImage(ctx: PageCtx, cmd: ImageDrawCommand | SpritesDrawCommand, state: DrawState): boolean {
   const { width: iw, height: ih } = sizeOf(cmd.image);
-  const ref = imageXObject(ctx, cmd.image, state, cmd.sampling);
-  if (!ref) return;
+  const ref = imageXObject(ctx, cmd.image, state, cmd.sampling)?.ref;
+  if (!ref) return false;
   if (cmd.kind === 'image') {
     place(ctx, ref, iw, ih, { ...cmd, opacity: (cmd.opacity ?? 1) * state.alpha });
-    return;
+    return true;
   }
   const s = cmd.sprites;
   for (let i = 0; i + SPRITE_STRIDE <= s.length; i += SPRITE_STRIDE) {
@@ -223,15 +281,11 @@ export function writeImage(ctx: PageCtx, cmd: ImageDrawCommand | SpritesDrawComm
       opacity: opacity * state.alpha,
     });
   }
+  return true;
 }
 
-/**
- * The tiling pattern a texture paint names, as a resource name for `scn`; `null` when the
- * texture is not registered or its placement has no inverse, which paints nothing.
- */
-export function texturePattern(ctx: PageCtx, paint: TextureFill, state: DrawState): string | null {
-  const entry = getTexture(paint.texture.id);
-  if (!entry) return null;
+/** The affine from one tile, as the unit square, to the page's own space, or `null` where its placement has no inverse. */
+function tileMatrix(ctx: PageCtx, paint: TextureFill, entry: TextureEntry, state: DrawState): number[] | null {
   const toFrame = paintToFrame(ctx, paint, state);
   if (!toFrame) return null;
   const [a, b, c, d] = paint.transform ?? [1, 0, 0, 1];
@@ -243,15 +297,30 @@ export function texturePattern(ctx: PageCtx, paint: TextureFill, state: DrawStat
   const [w, h] = tileExtent(paint, entry);
   // The tile is the unit square and the matrix scales it, so a tile of any size keeps its precision.
   const [ma, mb, mc, md, me, mf] = mat3.toAffine(m);
-  const matrix = [ma * w, mb * w, mc * h, md * h, me, mf];
+  return [ma * w, mb * w, mc * h, md * h, me, mf];
+}
+
+/**
+ * The tiling pattern a texture paint names, as a resource name for `scn`; `null` when the
+ * texture is not registered or its placement has no inverse, which paints nothing.
+ */
+export function texturePattern(ctx: PageCtx, paint: TextureFill, state: DrawState): string | null {
+  const entry = getTexture(paint.texture.id);
+  if (!entry) return null;
+  const matrix = tileMatrix(ctx, paint, entry, state);
+  if (!matrix) return null;
 
   const key = `pattern ${idOf(entry.source)} ${matrix.join(',')} ${state.colorMatrix?.join(',') ?? ''}`;
   const cache = memo(ctx);
-  let ref = cache.get(key);
+  let ref = cache.get(key)?.ref;
   if (!ref) {
-    const image = imageXObject(ctx, entry.source, state, 'linear');
+    // The renderer filters across the seam between tiles, so each cell holds a texel of its neighbors on every
+    // side, which the cell's box cuts off again.
+    const image = imageXObject(ctx, entry.source, state, 'linear', true);
     if (!image) return null;
     ref = ctx.objects.alloc();
+    const [tw, th] = [image.width - 2, image.height - 2];
+    const placed = [image.width / tw, 0, 0, -image.height / th, -1 / tw, 1 + 1 / th].map((v) => num(v, 10));
     const places = affinePlaces(matrix);
     ctx.objects.streamDeflated(
       ref,
@@ -264,11 +333,11 @@ export function texturePattern(ctx: PageCtx, paint: TextureFill, state: DrawStat
         XStep: 1,
         YStep: 1,
         Matrix: matrix.map((v, i) => new PdfReal(v, places[i]!)),
-        Resources: { XObject: { Im1: image } },
+        Resources: { XObject: { Im1: image.ref } },
       },
-      new ContentStream().op('cm', 1, 0, 0, -1, 0, 1).op('Do', '/Im1').bytes(),
+      new ContentStream().op('cm', ...placed).op('Do', '/Im1').bytes(),
     );
-    cache.set(key, ref);
+    cache.set(key, { ref, width: 1, height: 1 });
   }
   return ctx.resources.pattern(ref);
 }
