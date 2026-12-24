@@ -20,12 +20,17 @@ interface Booked {
   ahead: number;
 }
 
-/** The trial's body: Play, and a readout of the step last booked. A note is booked up to a lookahead before it
- *  sounds, so the readout runs that far ahead of what is heard. */
-function PatternPanel({ tempo }: { tempo: number }) {
-  const { engine, record } = useContext(SoundContext);
+/** The trial's body, made afresh for each engine: its player and its readout say nothing of the engine after. */
+export function PatternPanel({ tempo }: { tempo: number }) {
+  return <EnginePattern key={useContext(SoundContext).life} tempo={tempo} />;
+}
+
+/** Play, and a readout of the step last booked. A note is booked up to a lookahead before it sounds, so the readout
+ *  runs that far ahead of what is heard. */
+function EnginePattern({ tempo }: { tempo: number }) {
+  const { engine, running, record } = useContext(SoundContext);
   const [booked, setBooked] = useState<Booked | null>(null);
-  const pattern = usePattern(engine, tempo, (step, when, ahead) => {
+  const pattern = usePattern(engine, running, tempo, (step, when, ahead) => {
     setBooked({ step, ahead });
     record({ sound: NOTES[step] ?? '', step, when, ahead });
   });

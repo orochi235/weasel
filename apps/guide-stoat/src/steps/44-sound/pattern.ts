@@ -23,44 +23,49 @@ export const PATTERN: readonly PatternNote[] = NOTES.map((pitch, step) => ({
 // --8<-- [end:steps-per-beat]
 
 /**
- * Plays `PATTERN` on `engine` at `tempo`, from a press. `onStep` hears each step as it is booked: its index, the time
- * it sounds, and how far ahead of the audio clock that is. Answers whether it is playing and the press that starts or
- * stops it. The player stops when the component unmounts, and falls silent for good when its engine is disposed.
+ * Plays `PATTERN` on `engine` at `tempo`, from a press: at once, or from its first note when the engine's context
+ * starts `running`. `onStep` hears each step the engine takes as it is booked: its index, the time it sounds, and how
+ * far ahead of the audio clock that is. Answers whether it is playing or waiting to, and the press that starts or
+ * stops it. The player belongs to the one engine, so a component calling this is keyed by it, and stops when that
+ * component unmounts.
  */
 export function usePattern(
   engine: AudioEngine | null,
+  running: boolean,
   tempo: number,
   onStep: (step: number, when: number, ahead: number) => void,
 ) {
   const heard = useLatest(onStep);
-  // The player with the engine it books on: one made on an engine since turned off is no player of this engine's.
-  const [held, setHeld] = useState<{ player: PatternPlayer; engine: AudioEngine } | null>(null);
-  const player = held && held.engine === engine ? held.player : null;
+  const [player, setPlayer] = useState<PatternPlayer | null>(null);
   // A tempo changed while it plays reaches the next step not yet booked.
   useEffect(() => {
     player?.setTempo(tempo);
   }, [player, tempo]);
-  // Disposing an engine already silenced its player for good.
-  useEffect(() => (held ? () => {
-    if (!held.engine.disposed()) held.player.stop();
-  } : undefined), [held]);
-  const playing = player !== null && player.isPlaying();
   // --8<-- [start:toggle-pattern]
+  // Started once the context runs, since the engine drops a note booked before. A player that a suspension
+  // interrupted is still playing, so starting it again does nothing.
+  useEffect(() => {
+    if (running) player?.start();
+  }, [player, running]);
+  // Disposing an engine already silenced its player for good.
+  useEffect(() => (engine && player ? () => {
+    if (!engine.disposed()) player.stop();
+  } : undefined), [engine, player]);
   const toggle = () => {
-    if (playing) {
-      setHeld(null);
+    if (player || !engine) {
+      setPlayer(null);
       return;
     }
-    if (!engine) return;
-    const made = createPatternPlayer(engine, {
+    setPlayer(createPatternPlayer(engine, {
       tempo,
       stepsPerBeat: STEPS_PER_BEAT,
       events: PATTERN,
-      onStep: (step, when) => heard.current(step, when, when - engine.now()),
-    });
-    made.start();
-    setHeld({ player: made, engine });
+      onStep: (step, when) => {
+        // A context suspended mid-pattern drops the step's note.
+        if (engine.state() === 'running') heard.current(step, when, when - engine.now());
+      },
+    }));
   };
   // --8<-- [end:toggle-pattern]
-  return { playing, toggle };
+  return { playing: player !== null, toggle };
 }

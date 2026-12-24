@@ -70,7 +70,11 @@ function SoundApp() {
   const [volume, setVolume] = useState(VOLUME.start);
   const sound = useSoundEngine(volume / 100);
   const log = useBookings();
-  const tools = useMemo(() => ({ engine: sound.engine, record: log.record }), [sound.engine, log.record]);
+  const running = sound.state === 'running';
+  const tools = useMemo(
+    () => ({ engine: sound.engine, life: sound.life, running, record: log.record }),
+    [sound.engine, sound.life, running, log.record],
+  );
   const [height, setHeight] = useState(CANVAS.value);
   const [dragged, setDragged] = useState(LOG.value);
   const { row, width, seam } = useSplit(LOG, dragged);

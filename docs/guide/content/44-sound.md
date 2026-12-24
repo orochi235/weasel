@@ -68,6 +68,10 @@ so the page says plainly why it is silent and how to start it. A browser may ref
 A second press disposes of the engine, which stops
 every voice, ends the timer's Worker, and closes the context it made.
 
+An engine that exists is not yet one that plays: its context may be waiting for a press, or be suspended later with the
+tab. So the example hands on whether the context is running beside the engine, and `bookClick` answers `null`, logging
+nothing, while it is not.
+
 The volume slider sets every bus's fader with `bus(name).setGain(value, rampMs)`, ramped over 50 ms so a drag does
 not crackle. A bus also mutes, solos, and limits how many voices sound on it at once, stealing the oldest or the
 quietest when full. Sound files load with `engine.load(url)` into a **sound handle**, played with
@@ -110,7 +114,10 @@ Each step is one booking on the engine. When it fires, it books that step's note
 books the next step, so nothing is booked further ahead than the lookahead. That is why `setTempo` reaches the next
 step not yet booked, rather than the next pass. A step that fires more than a step late skips ahead to the next
 step still ahead of the clock, keeping time, rather than playing the missed ones in a burst. `onStep` hears each
-step as it is booked, up to a lookahead before it sounds, which is where the log and the lab's readout come from:
+step as it is booked, up to a lookahead before it sounds, which is where the log and the lab's readout come from.
+
+Play makes the player at the press, but starts it only once the context is running, so the first note is heard rather
+than dropped. A step booked while the context is suspended logs nothing:
 
 ```ts
 --8<-- "stoat/src/steps/44-sound/pattern.ts:toggle-pattern"
@@ -195,7 +202,8 @@ step, its painters, preset, theme, and glyphs imported by path, with snapping on
 ```
 
 The canvas and the lab are far apart in the tree, since the lab renders its trial inside its own chrome, so
-`SoundContext` hands the trial the engine and the log's `record`. The lab is a `<Lab>` with one instrument and no
+`SoundContext` hands the trial the engine, whether it is running, and the log's `record`. It also counts the engines
+made, and the trial's panel is keyed by that count, so its player and readout go with the engine they belong to. The lab is a `<Lab>` with one instrument and no
 header, dark as Chapter 33's labs are:
 
 ```tsx
@@ -215,11 +223,12 @@ ahead; a pattern step is booked as it comes within the lookahead, so its figure 
 
 The tests read the Booked log, which shows every booking's time on the engine's clock, so they need neither
 speakers nor a wait on the wall clock. The browser project runs Chromium with a fake audio output, so a real
-`AudioContext` runs its clock. Each of the first five presses Sound with `userEvent`, a real press the browser
+`AudioContext` runs its clock. Each of the first six presses Sound with `userEvent`, a real press the browser
 counts as user activation, and waits for the status to read On. The first drags a box that snaps before pressing
 Sound and finds nothing booked, and the Play button refusing. The second drags Start into line with the group and
 finds one click booked `CLICK_LEAD_MS` ahead. The third unticks Snap first and finds the box moved and nothing
 booked. The fourth plays the pattern and checks that consecutive notes are booked a whole number of steps apart at
 the lab's default tempo, the step's length worked out from that tempo and `STEPS_PER_BEAT`, with the note names in
-the pattern's order. The fifth fills the log, shrinks the canvas, and finds the seam still at the canvas's edge. The
-last sends the log's seam to each end in a narrow frame and finds the canvas and the log inside it. They run in a real browser because the canvas needs WebGL and the engine needs Web Audio.
+the pattern's order. The fifth turns sound off and on after playing, and finds the readout empty and Play unpressed.
+The sixth fills the log, shrinks the canvas, and finds the seam still at the canvas's edge. The last sends the log's
+seam to each end in a narrow frame and finds the canvas and the log inside it. They run in a real browser because the canvas needs WebGL and the engine needs Web Audio.

@@ -98,6 +98,8 @@ async function mount() {
     snapBox: () => within(bar).getByRole('checkbox', { name: 'Snap' }),
     play: () => within(trial).getByRole('button', { name: 'Play' }),
     canvasSeam: () => app.getByRole('separator', { name: 'Resize canvas' }),
+    /** The lab's readout: the step last booked, its note, and how far ahead it was. */
+    lastBooked: () => [...within(trial).getByLabelText('Last booked').querySelectorAll('dd')].map((dd) => dd.textContent),
     /** The log's rows, newest first. The empty log's one row has a single cell. */
     bookings: () => within(log).queryAllByRole('row')
       .map((row) => within(row).queryAllByRole('cell').map((cell) => cell.textContent ?? ''))
@@ -161,6 +163,18 @@ it("books the pattern's notes a step apart at the lab's tempo", async () => {
     // Each time is shown to a tenth of a ms.
     expect(Math.abs(note.at - before.at - steps * stepMs)).toBeLessThan(0.11);
   });
+});
+
+it('forgets the last step booked when sound is turned off and on again', async () => {
+  const app = await mount();
+  await app.soundOn();
+  await userEvent.click(app.play());
+  await expect.poll(app.lastBooked).not.toEqual(['–', '–', '–']);
+  await userEvent.click(app.sound());
+  await expect.poll(app.status).toBe('Off: press Sound to start');
+  await app.soundOn();
+  expect(app.lastBooked()).toEqual(['–', '–', '–']);
+  expect(app.play().getAttribute('aria-pressed')).toBe('false');
 });
 
 it('scrolls a full log inside the height the canvas was dragged to', async () => {

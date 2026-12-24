@@ -27,7 +27,8 @@ export function SnapClick({ engine, record }: SnapClickProps) {
     if (!store || !engine) return;
     let held = store.held();
     return store.subscribe(() => {
-      if (store.held() && !held) record(bookClick(engine));
+      const click = store.held() && !held ? bookClick(engine) : null;
+      if (click) record(click);
       held = store.held();
     });
   }, [store, engine, record]);
