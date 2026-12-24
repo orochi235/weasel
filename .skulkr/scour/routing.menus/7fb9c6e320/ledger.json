@@ -1,0 +1,1686 @@
+{
+ "area": "routing.menus",
+ "commit": "7fb9c6e320441c07dff34a0c2daf81de933b8937",
+ "files": [
+  "packages/routing/src/menus/MenuHostContext.tsx",
+  "packages/routing/src/menus/compoundRows.ts",
+  "packages/routing/src/menus/itemsNamed.ts",
+  "packages/routing/src/menus/menuHost.ts",
+  "packages/routing/src/menus/paths.ts",
+  "packages/routing/src/menus/pickMenu.ts",
+  "packages/routing/src/menus/resolveMenu.ts",
+  "packages/routing/src/menus/separators.ts",
+  "packages/routing/src/menus/types.ts",
+  "packages/routing/src/menus/valueRows.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.36379740000000005,
+   "minutes": 1.7883833333333334,
+   "at": "2026-12-24T00:29:53.158Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3535093,
+   "minutes": 1.6437166666666667,
+   "at": "2026-12-24T00:31:36.239Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.377021,
+   "minutes": 1.78545,
+   "at": "2026-12-24T00:33:31.511Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3525466,
+   "minutes": 1.4534666666666667,
+   "at": "2026-12-24T00:35:03.500Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3137494,
+   "minutes": 1.3591166666666668,
+   "at": "2026-12-24T00:36:27.714Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "The paint color setter spreads the paint captured when the menu resolved, writing back stale opacity and other paint fields",
+   "where": "packages/routing/src/menus/compoundRows.ts:207 (paint color row setter)",
+   "severity": "low",
+   "scenario": "Opacity changes while the paint color row's menu is open; picking a color then restores the old opacity",
+   "fix": [
+    "packages/routing/src/menus/compoundRows.ts"
+   ],
+   "size": "function",
+   "cause": "spreads a captured value instead of reading the current one",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D3",
+    "sightings": [
+     1,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Clicking a union's already-checked variant row resets the union to that variant's default, wiping its fields",
+   "where": "packages/routing/src/menus/compoundRows.ts:162 (unionRows)",
+   "severity": "medium",
+   "scenario": "a menu draws a `union` leaf whose stored value is variant `a` with edited fields (`{ kind: 'a', size: 7 }`). The user opens the submenu and clicks the checked \"A\" radio row (an ordinary thing to do in a menu, e.g. to confirm or close). `run` calls `onChange(path, prefVariantDefault(leaf, 'a'))`, replacing the value with `{ kind: 'a', size: <default> }`. Choosing the variant already held should change nothing; the Prefs form's `UnionPicker` (a select) never fires for re-picking the current key, so the two surfaces answer \"re-choose the current variant\" differently.",
+   "fix": [
+    "packages/routing/src/menus/compoundRows.ts"
+   ],
+   "size": "line",
+   "cause": "run does not skip the current variant",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D4",
+    "sightings": [
+     2,
+     15,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "mergeMenuDefs takes `when` from a later def, though its doc says it comes from the first def",
+   "where": "packages/routing/src/menus/pickMenu.ts:44 (mergeMenuDefs)",
+   "severity": "low",
+   "scenario": "an ambient def `{ id: 'ctx', menu }` with no `when` (opened only by id from chrome) plus a tool's def `{ id: 'ctx', when: { bodyTarget: 'node' }, menu }` → while that tool is active, the merged menu adopts the tool's `when`, so a right-click on a node opens the ambient chrome menu as well. The doc says \"The first def of an id supplies the schema's name and the def's `when`\", so either the code or the doc has the wrong answer to which def decides.",
+   "fix": [
+    "packages/routing/src/menus/pickMenu.ts"
+   ],
+   "size": "line",
+   "cause": "code and doc disagree",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D6",
+    "sightings": [
+     3,
+     6,
+     10,
+     11,
+     12,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Releasing a menu def leaves its open menu on screen showing stale rows",
+   "where": "packages/routing/src/menus/menuHost.ts:96 (hostOver → define / release)",
+   "severity": "low",
+   "scenario": "a component calls `useMenus(defs, toolId)` and the user opens that menu; the component unmounts (or `defs` changes identity) while the menu is open → the release splices the def out of `defs` but neither closes `store.open` nor emits, so the renderer keeps showing entries whose `run` closures trigger actions of a scope that is gone. `define` likewise adds without notifying. Expected: a release whose def produced the open menu closes it (or re-resolves and emits).",
+   "fix": [
+    "packages/routing/src/menus/menuHost.ts"
+   ],
+   "size": "function",
+   "cause": "define/release never touch the open menu or listeners",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D11",
+    "sightings": [
+     6,
+     7,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A multi-variant action leaf and an `actions` leaf drop the leaf's `access` from the rows they build",
+   "where": "packages/routing/src/menus/resolveMenu.ts:156 (actionRows), packages/routing/src/menus/resolveMenu.ts:169 (rowsOf, `actions` case)",
+   "severity": "medium",
+   "scenario": "a `PrefAction` leaf with `access: 'x'` naming an action that has two variants → each variant row is built by `itemOf(ctx, it, …, off)` with no `access`, so neither row carries it; a single-variant action passes `leaf.access` and its row does. Same leaf, different output by variant count. An `actions` leaf with `access` likewise passes none to its rows.",
+   "fix": [
+    "packages/routing/src/menus/resolveMenu.ts"
+   ],
+   "size": "line",
+   "cause": "option passed on one path only",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D12",
+    "sightings": [
+     7,
+     9,
+     13,
+     22,
+     23
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A list row reads the stored list raw and ignores the read rules of `minItems`/`maxItems`",
+   "where": "packages/routing/src/menus/compoundRows.ts:91 (listRows, `held`)",
+   "severity": "low",
+   "scenario": "`PrefList` documents that a stored list shorter than `minItems` reads as the default and one longer than `maxItems` reads cut to it (prefs-schema `repair.ts:122`). `held` returns any stored array as-is, so a stored list of 5 under `maxItems: 3` draws 5 entry rows and a Remove submenu of 5, and Add/Remove write back from the uncut list; a list under `minItems` draws its short entries rather than the default. Holds wherever `values` is not already repaired (e.g. an action's settings form, read through `readActionSettings`).",
+   "size": "function",
+   "cause": "list bounds not applied on read",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D13",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A compound leaf's own path reads the raw stored value, but every path below it reads the defaulted held() value, so the two disagree",
+   "where": "packages/routing/src/menus/compoundRows.ts:45 (below → values)",
+   "severity": "low",
+   "scenario": "an `object` leaf with no stored value, or with a scalar that `fromScalar` lifts, holds a boolean or enum field that has an `encoding`. `objectRows` builds `held = prefObjectBase(leaf, stored)`, which applies defaults and lifts the scalar, and `values('obj.x')` walks through it. `valueRows.siblingsOf` asks for `values('obj')`, the parent path itself. `inside('obj')` is false, so that call goes to `outer.values('obj')` and gets `undefined` or the raw scalar. `siblingsOf` then returns `undefined`, so `encoding.read` and `encoding.write` get no siblings even though the field's own value came from the defaulted object. The same mismatch shows up inside `listRows`, `mapRows` and `unionRows`, whose `held()` also substitutes defaults. `values(path)` should return `held()` when `p === path`.",
+   "fix": [
+    "packages/routing/src/menus/compoundRows.ts"
+   ],
+   "size": "line",
+   "cause": "`inside` excludes the compound's own path",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D14",
+    "sightings": [
+     8,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A readout number row still carries a working set, though every other value row withholds writes from a readout",
+   "where": "packages/routing/src/menus/valueRows.ts:94 (numberRows)",
+   "severity": "low",
+   "scenario": "a `pref.number(..., { readout: true })` leaf drawn in a menu with `values` and `onChange` → the row is `disabled` but its `set` still calls `onChange(path, …)`; any renderer path that calls `set` (typed entry, scrub, a renderer that doesn't gate on `disabled`) writes a readout value. `colorRows`, `stringRows`, `paintRows` and `booleanRows` all drop the write on `readout`; numbers answer the same question the other way.",
+   "fix": [
+    "packages/routing/src/menus/valueRows.ts"
+   ],
+   "size": "line",
+   "cause": "readout not checked before attaching `set`",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D15",
+    "sightings": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "List and map entries ignore conditions declared on their item schema",
+   "where": "packages/routing/src/menus/resolveMenu.ts:241 (drawIn)",
+   "severity": "medium",
+   "scenario": "Give a list or map item an enableIf rule controlled by a setting and set that setting false. The menu still draws the item as editable. The direct draw.leaf path creates a context with the entry but bypasses the condition checks in groupRows. An item-level showIf is also bypassed.",
+   "size": "function",
+   "cause": "item rendering bypasses schema status evaluation",
+   "confidence": "sure",
+   "fix": [
+    "packages/routing/src/menus/resolveMenu.ts",
+    "packages/routing/src/menus/compoundRows.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D20",
+    "sightings": [
+     17,
+     18,
+     19,
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Conditions on the schema root are ignored when a menu is resolved",
+   "where": "packages/routing/src/menus/resolveMenu.ts:310 (resolveSchemaMenu)",
+   "severity": "medium",
+   "scenario": "Resolve a group whose root showIf is false against src.values. The menu still exposes its rows because groupRows starts with the unconditional ROOT owner. A root enableIf is likewise ignored, including in action settings submenus.",
+   "size": "function",
+   "cause": "root owner seeded without root schema status",
+   "confidence": "sure",
+   "fix": [
+    "packages/routing/src/menus/resolveMenu.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D21",
+    "sightings": [
+     17,
+     18,
+     19,
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A menu alias bypasses its target's visibility and enabled conditions",
+   "where": "packages/routing/src/menus/resolveMenu.ts:207 (rowsOf)",
+   "severity": "medium",
+   "scenario": "Alias a writable leaf hidden or disabled by its own condition or by its parent group. The target is hidden or disabled at its normal location, but its alias is editable because alias rendering carries only its own off flag into leafRows. The prefs schema's prefAliasStatus accounts for the target's conditions.",
+   "size": "function",
+   "cause": "target status omitted during alias resolution",
+   "confidence": "sure",
+   "fix": [
+    "packages/routing/src/menus/resolveMenu.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D22",
+    "sightings": [
+     17,
+     18,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Editing a field of a fallback union variant discards the values that came from the union default",
+   "where": "packages/routing/src/menus/compoundRows.ts:173 (unionRows)",
+   "severity": "medium",
+   "scenario": "A union defaults to {type: 'linear', angle: 45, spread: 20}, with a linear variant default of {angle: 0, spread: 10}. With no stored value, the menu selects linear but displays the variant's values. Editing angle then writes spread 10. A missing or invalid stored tag should read as the union default and preserve its spread when editing angle.",
+   "size": "function",
+   "cause": "variant initializer used in place of union fallback",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D23",
+    "sightings": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Action settings write from a stale snapshot and can undo an earlier edit made in the same open submenu",
+   "where": "packages/routing/src/menus/resolveMenu.ts:112 (settingsOf)",
+   "severity": "medium",
+   "scenario": "An action's settings have an object with numeric fields x and y, both zero. Change x to 5 and then y to 7 while the submenu stays open. The object setter replaces the whole compound value using the snapshot taken at open, so the second change passes {x: 0, y: 7}. Both edits should persist.",
+   "size": "function",
+   "cause": "edit-time compound reads use the initial action settings snapshot",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D25",
+    "sightings": [
+     17,
+     19,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A menu opened from a hit can switch to definitions that no longer match that hit",
+   "where": "packages/routing/src/menus/menuHost.ts:131 (hostOver)",
+   "severity": "medium",
+   "scenario": "An ambient id-only menu gains a hit condition from the active tool's definition of the same id. Open it by right-click and unregister the tool definition. Refresh forces an id lookup, leaving the ambient rows open even though that menu no longer matches the hit and has(req) returns false.",
+   "size": "function",
+   "cause": "refresh discards the original hit-based selection",
+   "confidence": "sure",
+   "fix": [
+    "packages/routing/src/menus/menuHost.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D28",
+    "sightings": [
+     17,
+     18,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A separator that mergeMenuDefs generates can shift a real child's value path",
+   "where": "packages/routing/src/menus/pickMenu.ts:38 (mergeMenuDefs)",
+   "severity": "medium",
+   "scenario": "Merge a menu containing ordinary keys with a second contribution whose unique writable child is named ~sep1. The generated separator takes ~sep1 before the children are added, so the control is moved to ~sep1~1 and reads and writes the wrong preference path.",
+   "size": "design",
+   "cause": "synthetic keys allocated before authored keys are reserved",
+   "confidence": "sure",
+   "fix": [
+    "packages/routing/src/menus/pickMenu.ts",
+    "packages/routing/src/menus/resolveMenu.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D29",
+    "sightings": [
+     17,
+     18,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Compound menu fields lose the exemption that keeps a disabling switch usable",
+   "where": "packages/routing/src/menus/resolveMenu.ts:244 (drawIn)",
+   "severity": "medium",
+   "scenario": "Give a group enableIf on options.enabled and make options an object containing enabled and opacity. With enabled false, prefStatusIn spares the options object so the switch can be reached. The menu drops the switch owner when descending into that object, making opacity editable too. Only the switch should remain editable.",
+   "size": "design",
+   "cause": "compound descent discards the ancestor switch constraint",
+   "confidence": "sure",
+   "fix": [
+    "packages/routing/src/menus/compoundRows.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D31",
+    "sightings": [
+     17,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Menu action groups discard their declared ordering",
+   "where": "packages/routing/src/menus/resolveMenu.ts:184 (rowsOf)",
+   "severity": "low",
+   "scenario": "Register two actions A then B in a group and declare order B then A on the action group leaf. The menu still lists A then B. PrefActions.order should control the order, with unlisted actions following.",
+   "fix": [
+    "packages/routing/src/menus/resolveMenu.ts"
+   ],
+   "size": "function",
+   "cause": "action expansion reads only the group field",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D34",
+    "sightings": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Action menu leaves ignore their explicit shortcut labels",
+   "where": "packages/routing/src/menus/resolveMenu.ts:85 (itemOf)",
+   "severity": "low",
+   "scenario": "A pref action names an action and declares a shortcut label for a host-provided binding. The menu displays the action's default shortcut or nothing. It should display the leaf's explicit shortcut, as specified by PrefAction.shortcut.",
+   "fix": [
+    "packages/routing/src/menus/resolveMenu.ts"
+   ],
+   "size": "function",
+   "cause": "row construction reads only the registry shortcut",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D35",
+    "sightings": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Action menu leaves drop their explicit icon",
+   "where": "packages/routing/src/menus/resolveMenu.ts:170 (actionRows)",
+   "severity": "low",
+   "scenario": "An action has a generic registry icon and a menu leaf declares a contextual icon. The row ignores the leaf's icon and uses the registry one, including when the action opens a settings submenu.",
+   "fix": [
+    "packages/routing/src/menus/resolveMenu.ts"
+   ],
+   "size": "function",
+   "cause": "icon override omitted from row construction",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D36",
+    "sightings": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A compound switch can enable unrelated sibling fields",
+   "where": "packages/routing/src/menus/resolveMenu.ts:242 (drawIn)",
+   "severity": "medium",
+   "scenario": "A group is disabled until its config.enabled field is turned on. prefStatusIn spares the config object so its switch can be reached, but the menu then draws all of config's fields as enabled, including config.width. Only the path to the switch should be spared.",
+   "fix": [
+    "packages/routing/src/menus/resolveMenu.ts",
+    "packages/routing/src/menus/compoundRows.ts"
+   ],
+   "size": "design",
+   "cause": "compound drawing loses the conditional owner and its switch path",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D37",
+    "sightings": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Menu action rows ignore their declared pressed-state condition",
+   "where": "packages/routing/src/menus/resolveMenu.ts:88 (itemOf)",
+   "severity": "low",
+   "scenario": "A registered toggle action has no active predicate and the pref action names a true activeIf condition. The menu row has no check mark, even though the schema says the row is pressed. The action predicate should be the fallback when no activeIf is supplied.",
+   "fix": [
+    "packages/routing/src/menus/resolveMenu.ts"
+   ],
+   "size": "function",
+   "cause": "menu checks the action predicate alone",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D42",
+    "sightings": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A duplicate schema key across merged menu defs redirects a value row to a different preference",
+   "where": "packages/routing/src/menus/pickMenu.ts:40 (mergeMenuDefs)",
+   "severity": "medium",
+   "scenario": "Ambient and active tool contributions to the same menu each place a boolean at snap, both intended to read and write the shared snap setting. The tool row becomes snap~1, so it reads unchecked and writes snap~1 while the ambient row continues to use snap.",
+   "fix": [
+    "packages/routing/src/menus/resolveMenu.ts"
+   ],
+   "size": "design",
+   "cause": "collision suffix used for both row identity and preference path",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D43",
+    "sightings": [
+     19,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "An object menu group can disable the very control needed to re-enable it",
+   "where": "packages/routing/src/menus/resolveMenu.ts:265 (groupRows)",
+   "severity": "medium",
+   "scenario": "An object leaf's enableIf reads its own enabled field. Once that field is false, the menu passes a single disabled flag to the object and every child receives it, including the toggle needed to re-enable the object. The prefs status model keeps such a switch usable.",
+   "fix": [
+    "packages/routing/src/menus/compoundRows.ts"
+   ],
+   "size": "design",
+   "cause": "child rendering loses the compound leaf's enable condition and parent status",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D47",
+    "sightings": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Menu collision warnings keep every dynamic name forever, so the set grows without bound",
+   "where": "packages/routing/src/menus/resolveMenu.ts:149 (itemsNamed)",
+   "severity": "low",
+   "scenario": "A development editor generates actions and variants named for document objects. Each time a distinct dynamically named action and variant collide in a menu, their name remains in the module's Set after the schema and actions are released, accumulating through a long session.",
+   "size": "function",
+   "cause": "unbounded module-level warning deduplication",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D48",
+    "sightings": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A nested section rendered as a submenu can share its parent's row key with a neighboring section",
+   "where": "packages/routing/src/menus/resolveMenu.ts:256 (groupRows)",
+   "severity": "medium",
+   "scenario": "Two inline sections each contain a submenu section keyed more, with distinct settings in each. Inline sections pass the same value prefix to their descendants, so both submenus receive the same key more in one row list. They need distinct row identities while keeping their existing value paths.",
+   "size": "function",
+   "cause": "row and value prefixes are conflated across flattened sections",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D49",
+    "sightings": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Expanded enum menu rows lose their authored access letter",
+   "where": "packages/routing/src/menus/valueRows.ts:55 (enumRows)",
+   "severity": "low",
+   "scenario": "A writable enum declares an access letter and is resolved into radio rows. The leaf access letter reaches the readout case, but it is absent from all writable rows, so the menu has no row associated with that authored shortcut.",
+   "size": "design",
+   "cause": "editable enum expansion drops access metadata",
+   "confidence": "sure",
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "carried": {
+    "area": "routing",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D50",
+    "sightings": [
+     21
+    ]
+   },
+   "firstOccasion": 1,
+   "fix": [
+    "packages/routing/src/menus/valueRows.ts"
+   ]
+  },
+  {
+   "id": "D27",
+   "claim": "List menu add/remove operations act on a stale list and can exceed minItems/maxItems after a concurrent edit",
+   "where": "packages/routing/src/menus/compoundRows.ts:110 (listRows)",
+   "severity": "medium",
+   "scenario": "Open Add for a list with one item and maxItems 2. An external update adds the second item before the user clicks. Add remains enabled from the old snapshot and appends to the latest two items, writing three. Similarly, a previously enabled Remove can write below minItems. Each operation should recheck the bound against the list it actually edits.",
+   "size": "function",
+   "cause": "bounds checked at display time only",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D51",
+    "sightings": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Merging contributions to a shared menu loses their root conditions",
+   "where": "packages/routing/src/menus/pickMenu.ts:36 (mergeMenuDefs)",
+   "severity": "medium",
+   "scenario": "An ambient menu contributes general commands and a tool contributes more commands to the same id under a root showIf for a preference. When that preference is false, the tool commands still appear because merging copies just the tool group's children. Conversely, a false condition on the ambient group hides the entire merged menu, including the tool's independent contribution.",
+   "fix": [
+    "packages/routing/src/menus/pickMenu.ts",
+    "packages/routing/src/menus/resolveMenu.ts"
+   ],
+   "size": "design",
+   "cause": "first contribution supplies conditions for all children",
+   "confidence": "sure",
+   "recurs": "D6",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D54",
+    "sightings": [
+     22,
+     23
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Adding a map entry leaves the new entry inaccessible in the open menu",
+   "where": "packages/routing/src/menus/compoundRows.ts:146 (mapRows)",
+   "severity": "medium",
+   "scenario": "Open an initially empty map submenu and enter a key in Add. The text control writes the new entry while the menu stays open, but the map rows were built from the original keys and the standard host only redraws on definition changes. The new value cannot be edited or removed until reopening.",
+   "fix": [
+    "packages/routing/src/menus/compoundRows.ts",
+    "packages/routing/src/menus/menuHost.ts"
+   ],
+   "size": "design",
+   "cause": "structural value changes do not invalidate menu entries",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D55",
+    "sightings": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A stale union field edit can switch the union back to an old variant",
+   "where": "packages/routing/src/menus/compoundRows.ts:181 (unionRows)",
+   "severity": "medium",
+   "scenario": "Open a menu on a union's first variant and start editing a numeric field. While the menu is still open, change the union to its second variant through another control or history. Committing the open field writes the first variant's default plus the edit, replacing the newer variant and losing its values.",
+   "fix": [
+    "packages/routing/src/menus/compoundRows.ts"
+   ],
+   "size": "function",
+   "cause": "stale field setter falls back to a different variant's defaults",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D58",
+    "sightings": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "An action settings editor drops the menu row's declared shortcut",
+   "where": "packages/routing/src/menus/resolveMenu.ts:146 (settingsOf)",
+   "severity": "low",
+   "scenario": "A menu author supplies an explicit shortcut display override on an action leaf. A plain action renders it, but adding a settings form to the same action silently discards the override in the submenu row. A shortcut override should be rendered where supported or rejected for that row shape.",
+   "fix": [
+    "packages/routing/src/menus/resolveMenu.ts",
+    "packages/menu/src/entries.ts"
+   ],
+   "size": "design",
+   "cause": "settings submenu omits shortcut metadata",
+   "confidence": "sure",
+   "recurs": "D35",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D59",
+    "sightings": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Multi-variant action rows drop the leaf's declared checked state and authored presentation",
+   "where": "packages/routing/src/menus/resolveMenu.ts:193 (actionRows)",
+   "severity": "medium",
+   "scenario": "Add a menu action leaf with an icon or activeIf for an action with two variants → each generated row falls back to the action's icon or active predicate. The same leaf applies those authored options when it names a single variant.",
+   "size": "line",
+   "cause": "leaf options omitted when expanding variants",
+   "confidence": "sure",
+   "recurs": "D42",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D62",
+    "sightings": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "An alias to a compound preference loses the exemption that keeps the target's self-enabling field usable",
+   "where": "packages/routing/src/menus/resolveMenu.ts:232 (rowsOf)",
+   "severity": "medium",
+   "scenario": "Alias an object whose enableIf reads a boolean inside that object → with the boolean off, the alias passes the false status down, but the leafOwner still names the alias path. The target's field resolver cannot recover the controlling field, leaving it disabled and preventing the user from turning the object on through the alias.",
+   "size": "function",
+   "cause": "alias target path and field owner path disagree",
+   "confidence": "likely",
+   "recurs": "D31",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D63",
+    "sightings": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A live menu definition that fails while being defined can leave a registration that can never be released",
+   "where": "packages/routing/src/menus/menuHost.ts:126 (hostOver)",
+   "severity": "medium",
+   "scenario": "Open a menu, then define a same-id contribution with a duplicate key → redraw throws the documented merge error after the new entry has been pushed, before define can return its release. With the original mounted, later picks still throw even if the caller caught the failed registration.",
+   "size": "function",
+   "cause": "registration mutates before fallible redraw",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D65",
+    "sightings": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A failed menu registration in useMenus leaves earlier registrations from the same hook installed",
+   "where": "packages/routing/src/menus/MenuHostContext.tsx:18 (useMenus)",
+   "severity": "medium",
+   "scenario": "Mount a component whose first definition registers successfully and whose second duplicates a key in the currently open menu. The second define throws and React never receives the cleanup for the effect. The first definition stays registered after the component is gone. The failed effect should release all definitions it installed.",
+   "fix": [
+    "packages/routing/src/menus/MenuHostContext.tsx"
+   ],
+   "size": "function",
+   "cause": "cleanup installed only after the whole registration batch succeeds",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "One throwing release in useMenus skips the remaining hook teardown",
+   "where": "packages/routing/src/menus/MenuHostContext.tsx:19 (useMenus)",
+   "severity": "low",
+   "scenario": "Register two menus through the hook. While the first menu is open, register two contributions with a duplicate key for a third menu. Those registrations succeed because the third menu is closed. Unmounting the hook now redraws the first menu, where merging the third menu throws, leaving the second menu registered. Teardown should release both registrations.",
+   "fix": [
+    "packages/routing/src/menus/MenuHostContext.tsx"
+   ],
+   "size": "function",
+   "cause": "cleanup loop aborts on release error",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A duplicate in one menu blocks every other menu",
+   "where": "packages/routing/src/menus/menuHost.ts:101 (hostOver)",
+   "severity": "medium",
+   "scenario": "Two tool or ambient contributions share a key in menu Edit while Edit is closed. Opening or probing an unrelated menu Help throws before lookup reaches Help because the host merges the entire registry. The collision should be reported for Edit without breaking Help.",
+   "fix": [
+    "packages/routing/src/menus/pickMenu.ts",
+    "packages/routing/src/menus/menuHost.ts"
+   ],
+   "size": "design",
+   "cause": "global merge validation before menu selection",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A redraw that fails on release leaves removed actions on screen",
+   "where": "packages/routing/src/menus/menuHost.ts:152 (hostOver)",
+   "severity": "medium",
+   "scenario": "While Edit is open, register conflicting contributions for a closed menu, then release Edit's open contribution. The release removes its definition, but the redraw throws while merging the unrelated menu. current() still exposes the removed rows, and retrying the release cannot redraw because drop now returns false. The host should stop exposing the removed rows.",
+   "fix": [
+    "packages/routing/src/menus/menuHost.ts"
+   ],
+   "size": "function",
+   "cause": "removal commits before a fallible refresh of the open snapshot",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Section members can bypass duplicate value-path validation across merged contributions",
+   "where": "packages/routing/src/menus/pickMenu.ts:34 (mergeMenuDefs)",
+   "severity": "medium",
+   "scenario": "An ambient menu has a section named View with a boolean called snap, and a tool adds a top-level snap boolean to the same menu. The collision check sees View and snap, but both rendered rows have the key and write path snap. Separate settings end up editing the same value, and row focus can carry to the wrong control. The conflicting value paths should be rejected.",
+   "fix": [
+    "packages/routing/src/menus/pickMenu.ts",
+    "packages/routing/src/menus/resolveMenu.ts"
+   ],
+   "size": "function",
+   "cause": "comparison uses structural keys before section flattening",
+   "confidence": "sure",
+   "recurs": "D22",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "An alias disappears when its target sits in a section of the same menu",
+   "where": "packages/routing/src/menus/resolveMenu.ts:228 (rowsOf)",
+   "severity": "medium",
+   "scenario": "Put snap inside a section of a menu group and add a sibling alias with of set to snap. The section renders its boolean at snap, but prefLeafAt looks for snap in the group's direct children and the alias disappears. The alias should resolve the same path the menu renders.",
+   "fix": [
+    "packages/prefs-schema/src/helpers.ts",
+    "packages/routing/src/menus/resolveMenu.ts"
+   ],
+   "size": "function",
+   "cause": "alias lookup and menu drawing flatten sections differently",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Removing an entry from action settings can leave it in the triggered params",
+   "where": "packages/routing/src/menus/resolveMenu.ts:148 (settingsOf)",
+   "severity": "medium",
+   "scenario": "A variant supplies a map setting with entries A and B in its params. Open its settings submenu and remove B. The map editor passes the whole remaining map with A, but the deep overlay over the variant params adds B back. The triggered params should contain only A.",
+   "fix": [
+    "packages/routing/src/interactions/actions/actionSettings.ts",
+    "packages/routing/src/menus/resolveMenu.ts"
+   ],
+   "size": "design",
+   "cause": "whole-value edits treated as recursive patches",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Stale list rows can edit or remove a different entry after a deletion",
+   "where": "packages/routing/src/menus/compoundRows.ts:104 (listRows)",
+   "severity": "medium",
+   "scenario": "Resolve a menu for three editable entries, then remove the first through another view of the same values. Set the original second row or use its Remove command. Index 1 still exists, so the original third entry receives the edit or is removed. The stale row should target its original entry or discard the edit.",
+   "fix": [
+    "packages/routing/src/menus/compoundRows.ts"
+   ],
+   "size": "design",
+   "cause": "stale positional identity guarded only by length",
+   "confidence": "sure",
+   "recurs": "D27",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Clearable numbers cannot be cleared from a menu",
+   "where": "packages/routing/src/menus/valueRows.ts:88 (numberRows)",
+   "severity": "medium",
+   "scenario": "Draw a clearable number, such as one declared with the labkit number builder's clearable() option, with a stored value. The menu gives the renderer only a numeric setter and drops the clearable option, so emptying the field cannot write undefined as declared by the schema.",
+   "fix": [
+    "packages/routing/src/menus/valueRows.ts",
+    "packages/menu/src/entries.ts"
+   ],
+   "size": "design",
+   "cause": "menu number entry has no unset operation",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Compound list and map submenus retain stray separators",
+   "where": "packages/routing/src/menus/compoundRows.ts:107 (listRows)",
+   "severity": "low",
+   "scenario": "Open a list submenu containing an enum item, or a map submenu containing two enum entries. Each enum contributes boundary separators, and an editable empty collection also puts a separator before Add. The collection passes these straight to the renderer, so it shows leading separators and can show consecutive separators. Other menu levels normalize these boundaries with tidy.",
+   "size": "line",
+   "cause": "collection submenu entries bypass separator normalization",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "String rows bypass the schema's length limit",
+   "where": "packages/routing/src/menus/valueRows.ts:111 (stringRows)",
+   "severity": "medium",
+   "scenario": "Draw a string preference with maxLength 3 and supply a stored value of \"abcd\", or enter \"abcd\" into its editable row. The row displays or forwards all four characters even though the schema documents that the field accepts at most three and longer stored values read truncated.",
+   "size": "function",
+   "cause": "raw strings bypass the schema's string reader and limit",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A collection gate disables the entry field needed to turn it on",
+   "where": "packages/routing/src/menus/resolveMenu.ts:277 (drawIn)",
+   "severity": "medium",
+   "scenario": "Give a list containing an object entry an enableIf that reads its first entry's boolean, for example rows.0.on, and start with that boolean false. The collection passes its disabled state to the entry as an inherited gate. The entry owner retains only its item's enableIf, so the route to rows.0.on is lost and its boolean stays disabled. The prefs switch rules spare the field read by the collection gate.",
+   "fix": [
+    "packages/routing/src/menus/compoundRows.ts"
+   ],
+   "size": "design",
+   "cause": "entry rendering replaces the collection's switch owner",
+   "confidence": "sure",
+   "recurs": "D16",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A section inside an object blocks the switch it contains",
+   "where": "packages/routing/src/menus/resolveMenu.ts:318 (groupRows)",
+   "severity": "medium",
+   "scenario": "Define an object enabled by settings.on and put its on boolean in an inline section inside the object. When on is false, groupRows gives the section the disabled owner's status without checking whether a member is the switch. The section adds no path segment, so settings.on should stay enabled just as it does when authored directly inside the object.",
+   "size": "function",
+   "cause": "section traversal omits the schema helper that preserves switch ownership through sections",
+   "confidence": "sure",
+   "recurs": "D23",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   },
+   "fix": [
+    "packages/routing/src/menus/resolveMenu.ts"
+   ]
+  },
+  {
+   "id": "D48",
+   "claim": "Removing an already absent map key still writes the entire map",
+   "where": "packages/routing/src/menus/compoundRows.ts:159 (mapRows)",
+   "severity": "low",
+   "scenario": "Retain the Remove row for a map entry, remove the same key through another surface, and invoke the old row. It sends an unchanged copy of the map through onChange. In an action settings menu this can invoke an action for a removal that never happened. An absent target should drop the write, as collection field edits already do.",
+   "size": "line",
+   "cause": "remove callback does not recheck key existence",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Union variant gates are ignored when drawing its fields",
+   "where": "packages/routing/src/menus/compoundRows.ts:190 (unionRows)",
+   "severity": "medium",
+   "scenario": "Give a union's object variant an enableIf tied to a separate lock preference. Select that variant and switch on the lock before opening the menu. The fields remain writable because unionRows hands the renderer the variant's children and the union's disabled flag, without consulting the held variant's own condition.",
+   "fix": [
+    "packages/routing/src/menus/resolveMenu.ts"
+   ],
+   "size": "function",
+   "cause": "rendering the variant's children skips its owner status",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A read-only object can expose a writable switch",
+   "where": "packages/routing/src/menus/resolveMenu.ts:286 (drawIn)",
+   "severity": "medium",
+   "scenario": "An object has readout true and enableIf on its own Enabled field, currently false. The compound passes off=true, which happens to match the disabled condition owner. The field walker then spares Enabled from that condition and draws it writable, even though the readout should prevent all writes. The same status comparison affects union fields and object items.",
+   "fix": [
+    "packages/routing/src/menus/compoundRows.ts"
+   ],
+   "size": "design",
+   "cause": "condition disablement conflated with readout",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Field references ignore an explicitly supplied section schema",
+   "where": "packages/routing/src/menus/resolveMenu.ts:271 (drawIn)",
+   "severity": "medium",
+   "scenario": "Use a menu schema holding only a field reference and supply a PrefSection through over with the selectable numeric fields. The resolver accepts that schema for aliases, but provides the menu roots to fieldRows, so the field submenu is empty. The same fields under a group in over are offered.",
+   "fix": [
+    "packages/routing/src/menus/compoundRows.ts"
+   ],
+   "size": "function",
+   "cause": "field lookup drops section roots",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Enum entries in a list or map lose the labels identifying their entries",
+   "where": "packages/routing/src/menus/compoundRows.ts:107 (listRows)",
+   "severity": "medium",
+   "scenario": "Show a list of two quality enum values or a map with Desktop and Mobile enum values. The submenu shows two identical Low/High radio sets without the position or map key in either set. The list and map give each item its identifying name but the writable enum rows omit it, so the user cannot identify the target by its label.",
+   "fix": [
+    "packages/routing/src/menus/valueRows.ts"
+   ],
+   "size": "function",
+   "cause": "expanded rows discard entry names",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "A field reference can throw when the menu contains a presentation section",
+   "where": "packages/routing/src/menus/compoundRows.ts:199 (fieldRows)",
+   "severity": "medium",
+   "scenario": "Resolve a menu with a numeric field reference and a presentation section containing a number, using the menu as its own schema. fieldRows passes the root to prefLeaves, whose recursion treats every non-leaf child as a group and calls Object.entries on the section's absent children. The menu fails to resolve instead of offering the numeric field from the section's members.",
+   "fix": [
+    "packages/routing/src/menus/resolveMenu.ts",
+    "packages/prefs-schema/src/helpers.ts"
+   ],
+   "size": "function",
+   "cause": "group-only traversal applied to menu schemas",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "A union reached only through its enabling switch still allows changing variants",
+   "where": "packages/routing/src/menus/compoundRows.ts:179 (unionRows)",
+   "severity": "medium",
+   "scenario": "A group's enableIf reads gradient.enabled and that field is false. The walker lets the gradient submenu open so Enabled can be turned on and disables its other fields. Linear and Radial remain enabled because their radio rows only consult the off flag for the whole submenu. Choosing another variant replaces the gradient while the group is disabled, even though only Enabled should be editable.",
+   "fix": [
+    "packages/routing/src/menus/resolveMenu.ts"
+   ],
+   "size": "design",
+   "cause": "variant controls bypass switch-only status",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "A menu action group gives an action and a variant the same row key",
+   "where": "packages/routing/src/menus/resolveMenu.ts:191 (groupItems)",
+   "severity": "medium",
+   "scenario": "An action group contains a New action with an A4 variant keyed `a4` and a separate action with id `new:a4`. An actions leaf expands both under the same menu row key. When a menu value edit redraws the menu, key-based focus carry can move from the second action to the first, so Enter runs the wrong action. Explicit action leaves already recognize this registry collision.",
+   "size": "function",
+   "cause": "expanded row identity uses the ambiguous registry lookup key",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "An alias inside its target object makes menu resolution recurse indefinitely",
+   "where": "packages/routing/src/menus/resolveMenu.ts:239 (rowsOf)",
+   "severity": "medium",
+   "scenario": "An Options object contains a shortcut alias configured with `of: 'options'`. Resolving a menu that draws Options opens the object schema, resolves the child alias to Options, and draws the same child again until a stack overflow. An alias expansion cycle should terminate just as a cycle consisting of aliases does.",
+   "size": "design",
+   "cause": "alias-chain cycle detection ends before recursive compound rendering begins",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "A redraw can restore a menu that a resolver callback closed",
+   "where": "packages/routing/src/menus/menuHost.ts:129 (hostOver, redraw)",
+   "severity": "medium",
+   "scenario": "A custom row resolver closes the host when the last selection disappears. A value write triggers redraw, the resolver calls close, and a static row still resolves. The old menu is restored by the pending redraw with no shown record, leaving a visible menu that no longer updates. A synchronous close during resolution should remain effective.",
+   "size": "function",
+   "cause": "redraw publishes a captured menu after calling user code without rechecking its identity",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  }
+ ],
+ "target": null,
+ "carried": {
+  "area": "routing",
+  "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+  "reviewAt": "9a1ce943b1ea94961ee50097f7e1002c5ade1460",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1777784,
+    "minutes": 0.19578333333333334,
+    "at": "2026-11-26T05:23:33.919Z",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.7970317999999998,
+    "minutes": 3.4746333333333332,
+    "at": "2026-11-29T13:34:06.548Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 0.8973696000000002,
+    "minutes": 2.6725499999999998,
+    "at": "2026-11-29T13:36:47.141Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 1.2355488,
+    "minutes": 4.070316666666667,
+    "at": "2026-11-29T13:40:51.575Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 1.0725342,
+    "minutes": 3.6311333333333335,
+    "at": "2026-11-29T13:44:29.664Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 1.1290208000000002,
+    "minutes": 4.0966000000000005,
+    "at": "2026-11-29T13:48:35.747Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 0.8341916,
+    "minutes": 2.84085,
+    "at": "2026-11-29T13:51:26.443Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 1.0650274,
+    "minutes": 3.918083333333333,
+    "at": "2026-11-29T13:55:21.759Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 0.9043024,
+    "minutes": 3.04465,
+    "at": "2026-11-29T13:58:24.671Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 10,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/10-claude.md",
+    "costUsd": 0.8831898,
+    "minutes": 2.9833,
+    "at": "2026-11-29T14:01:23.875Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 11,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/11-claude.md",
+    "costUsd": 0.7117008,
+    "minutes": 2.5648833333333334,
+    "at": "2026-11-29T14:03:58.083Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 12,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/12-claude.md",
+    "costUsd": 0.7070568,
+    "minutes": 2.6194666666666664,
+    "at": "2026-11-29T14:06:35.488Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 13,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/13-claude.md",
+    "costUsd": 0.8222166,
+    "minutes": 2.6672166666666666,
+    "at": "2026-11-29T14:09:15.753Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 14,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/14-claude.md",
+    "costUsd": 0.8603394000000001,
+    "minutes": 2.8115666666666663,
+    "at": "2026-11-29T14:12:04.729Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 15,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/15-claude.md",
+    "costUsd": 2.1800417999999997,
+    "minutes": 5.0604499999999994,
+    "at": "2026-11-29T14:17:08.803Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 16,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/16-codex.md",
+    "costUsd": 0.22570780000000001,
+    "minutes": 0.4570166666666667,
+    "at": "2026-12-07T17:19:19.901Z",
+    "matcher": "claude-opus-5-5",
+    "reviewed": "af682529623f297042eb61cc5615ced83b3e480e",
+    "findings": 0
+   },
+   {
+    "n": 17,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/17-codex.md",
+    "costUsd": 0.6779046000000001,
+    "minutes": 3.1296166666666667,
+    "at": "2026-12-07T17:22:28.884Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 16
+   },
+   {
+    "n": 18,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/18-codex.md",
+    "costUsd": 0.7416734,
+    "minutes": 2.9901666666666666,
+    "at": "2026-12-07T17:25:29.183Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 18
+   },
+   {
+    "n": 19,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/19-codex.md",
+    "costUsd": 0.6453553999999999,
+    "minutes": 3.7409,
+    "at": "2026-12-07T17:29:15.791Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 13
+   },
+   {
+    "n": 20,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/20-codex.md",
+    "costUsd": 0.7858542000000001,
+    "minutes": 3.7771166666666667,
+    "at": "2026-12-07T17:33:03.432Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 17
+   },
+   {
+    "n": 21,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/21-codex.md",
+    "costUsd": 0.649985,
+    "minutes": 2.36205,
+    "at": "2026-12-07T17:35:25.733Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 16
+   },
+   {
+    "n": 22,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/22-codex.md",
+    "costUsd": 0.4476964,
+    "minutes": 1.81195,
+    "at": "2026-12-22T22:25:46.479Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 10
+   },
+   {
+    "n": 23,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/23-codex.md",
+    "costUsd": 0.3652822,
+    "minutes": 1.2322,
+    "at": "2026-12-22T22:27:05.226Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 8
+   }
+  ],
+  "after": 23,
+  "lines": 3449
+ },
+ "reviewAt": "83d9a7953c115f06a49c46bd3d614814189a771e",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "7fb9c6e320441c07dff34a0c2daf81de933b8937",
+   "to": "83d9a7953c115f06a49c46bd3d614814189a771e",
+   "kept": 1
+  }
+ ],
+ "lines": 1143
+}
