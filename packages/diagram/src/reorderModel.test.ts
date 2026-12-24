@@ -93,6 +93,28 @@ describe('reorderTargetOf a container marked reorder', () => {
     expect(target).toEqual({ parent: 'k', axis: 'x', member: 'm2', members: ['m1', 'm2', 'm3'] });
   });
 
+  it('has nothing to carry for the container\'s own title', () => {
+    expect(scene.get('k/title')).toBeDefined();
+    expect(reorderTargetOf(scene, 'k/title', worldBox)).toBeNull();
+  });
+
+  it('has nothing to carry for an edge that is a child of the container', () => {
+    const edge = { id: 'wire', parent: 'k', data: { diagram: { from: {}, to: {} } } };
+    const wired: ReorderScene = {
+      ...scene,
+      get: (id) => (id === 'wire' ? edge : scene.get(id)),
+      childrenOf: (id) => [...scene.childrenOf!(id), ...(id === 'k' ? ['wire'] : [])],
+    };
+    expect(reorderTargetOf(wired, 'wire', worldBox)).toBeNull();
+  });
+
+  it('carries a nested reorderable container by its title', () => {
+    const outer = { id: 'o', role: 'container' as const, label: 'O', members: ['k', 'out'], reorder: 'x' as const, box: { x: 0, y: 60, width: 700, height: 180 }, pinned: true };
+    const nested = diagramScene({ ...data, containers: [...data.containers!, outer] }, { layout: 'none' });
+    const poses = worldPosesOf(nested, RIGID_POSE_COMPOSITION);
+    expect(reorderTargetOf(sceneOf(nested), 'k/title', (id) => poses.get(id) ?? null)).toMatchObject({ parent: 'o', member: 'k' });
+  });
+
   it('has nothing to carry for a node outside it, or in a container not marked reorder', () => {
     expect(reorderTargetOf(scene, 'out', worldBox)).toBeNull();
     const { reorder: _axis, ...unmarked } = data.containers![0]!;

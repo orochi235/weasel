@@ -70,7 +70,8 @@ const axisOf = (node: { data: unknown }): 'x' | 'y' | undefined =>
 /**
  * The reorderable cluster or container a press on `id` carries a member of: the
  * nearest one above `id` with `reorder` set, and its member on the way up —
- * `id` itself, or the cluster or container holding it. `null` when none above
+ * `id` itself, or the cluster or container holding it. A container's title
+ * stands for the container. `null` when none above
  * it reorders, and when the climb comes back round to a box it has passed.
  */
 export function reorderTargetOf(
@@ -85,12 +86,14 @@ export function reorderTargetOf(
     climbed.add(holder);
     const axis = axisOf(scene.get(holder)!);
     if (axis === undefined) continue;
+    const members = membersOf(scene, holder);
+    // Its title, a label, or an edge: drawn with the holder, and no member of it.
+    if (!members.includes(member)) continue;
     const start = (m: string) => {
       const box = boxOf(m);
       return box === null ? 0 : axis === 'x' ? box.x : box.y;
     };
-    const members = membersOf(scene, holder).sort((a, b) => start(a) - start(b));
-    return { parent: holder, axis, member, members };
+    return { parent: holder, axis, member, members: members.sort((a, b) => start(a) - start(b)) };
   }
   return null;
 }
