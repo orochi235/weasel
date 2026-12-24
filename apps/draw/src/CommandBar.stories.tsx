@@ -108,14 +108,16 @@ function StoryBar(args: CommandBarProps): ReactElement {
 
 const baseArgs: CommandBarProps = {};
 
+// The dep registry outside the actions registry, so the actions read the deps the editor publishes, as they do under
+// the app's canvas.
 const withEditor = (shapes: number) => (Story: ComponentType) => (
-  <ActionsProvider>
-    <DepRegistryProvider>
+  <DepRegistryProvider>
+    <ActionsProvider>
       <StoryEditor shapes={shapes}>
         <Story />
       </StoryEditor>
-    </DepRegistryProvider>
-  </ActionsProvider>
+    </ActionsProvider>
+  </DepRegistryProvider>
 );
 
 const meta: Meta<typeof CommandBar> = {
