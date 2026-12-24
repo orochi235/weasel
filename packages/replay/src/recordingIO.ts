@@ -63,7 +63,7 @@ function eventFault(e: unknown): string | null {
 const isObject = (v: unknown): boolean => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 const isIds = (v: unknown): boolean => Array.isArray(v) && v.every((id) => typeof id === 'string');
-const isOptionsByOwner = (v: unknown): boolean => isObject(v) && Object.values(v).every(isObject);
+const isOptionsByOwner = (v: unknown): boolean => isObject(v) && Object.values(v as object).every(isObject);
 
 /** Whether `s` is a baseline replay can restore: none, or a version 2 snapshot holding a scene and a view, with,
  *  where it names them, a tool's id or `null`, a list of selected ids, and an object of option values per owner. The

@@ -117,7 +117,7 @@ describe('a recording baseline', () => {
     const live = newScene();
     live.add({ kind: 'mark', layer: 'default', id: asNodeId('mine'), pose: { x: 0, y: 0, width: 1, height: 1 }, data: {} });
     let view = { x: 5, y: 6, scale: { x: 1, y: 1 } };
-    let tool = 'pen';
+    let tool: string | null = 'pen';
     const editor = target({
       scene: live, view: () => view, setView: (v) => { view = v; }, tool: () => tool, setTool: (id) => { tool = id; return true; },
     });
