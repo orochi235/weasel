@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   BETWEEN_GESTURES, HOME_VIEW, SceneCanvas, WeaselProvider, adjacentPage, createPagesLayer,
   createToolOptionValues, defaultCommitAdapter, defineAction, fitViewToBounds, isPageStructure, key,
-  pagesBounds, useAction, useDepSource, useYoke, usePlacedPages, useScene,
+  pageNodeOf, pagesBounds, useAction, useDepSource, useYoke, usePlacedPages, useScene,
   type PasteOmission, type RectPose, type SceneCanvasApi, type SceneCanvasIngestion, type SceneCanvasSelectTool,
 } from '@weasel-js/core';
 import { clampMinSize, useSelection } from '@weasel-js/editing';
@@ -29,7 +29,7 @@ import { CommandDialogs } from './CommandDialogs';
 import { useCommands } from './commands';
 import { FIRST_GRID, GRID_KEY, ID, PAGE_SIZE, STOAT_SCENE } from './document';
 import { addBox, canAddBox } from './edits';
-import { DispatchLog } from './DispatchLog';
+import { DispatchLog, WatchTrace } from './DispatchLog';
 import { icon } from '../../icons.gen';
 import { PageCaption } from './PageCaption';
 import { viewForPage } from './pages';
@@ -40,7 +40,7 @@ import { useStoatPrefs } from './prefs';
 import { stoatPreset } from './preset';
 import { useRulers } from './rulers';
 import { listedOf } from './SelectionList';
-import { DOCKS } from './shell';
+import { DOCKS, OVERVIEW } from './shell';
 import { StencilPalette } from './StencilPalette';
 import { stoatTheme } from './theme';
 import { EditBar, FileBar, HistoryBar, ViewBar, toolbar } from './toolbars';
@@ -49,8 +49,6 @@ import './Stoat.css';
 
 /** The canvas's size in CSS pixels. */
 export const CANVAS = { width: 560, height: 320 };
-/** The overview's size in CSS pixels: a second canvas on the same scene, showing every page. */
-const OVERVIEW = { width: 240, height: 130 };
 /** How far past the pages the view may pan, in world units. */
 const PAN_MARGIN = 200;
 /** Where the grid is drawn in a document with no pages: one page's rect at the world origin. */
@@ -187,6 +185,11 @@ function StoatEditor() {
   // The rest of Stoat's commands: saving and opening, zooming, fitting and turning pages, adding one, recoloring,
   // and moving the group, each an action. Open reports what it did to the status line.
   useCommands({ scene, canvas, pages, group: ID.group, report: setFileStatus });
+  // A hidden page's name goes with it.
+  const captioned = pages.filter((page) => {
+    const node = pageNodeOf(scene, page.id);
+    return node === null || !scene.isHidden(node);
+  });
   // The overview shows every page, and fits them again when the pages change.
   const [overview, setOverview] = useState<SceneCanvasApi | null>(null);
   useEffect(() => {
@@ -249,10 +252,11 @@ function StoatEditor() {
               >
                 {/* The kit's list of the open keymap's keys, docked in a corner of this canvas. */}
                 <KeymapHint className="stoat-keymap" />
+                <WatchTrace />
               </SceneCanvas>
               {/* The rulers' chrome, over the canvas's top and left edges; the canvas's entry takes the drags. */}
               {showRulers && <Rulers rulers={rulers} />}
-              {pages.map((page) => <PageCaption key={page.id} canvas={canvas} page={page} />)}
+              {captioned.map((page) => <PageCaption key={page.id} canvas={canvas} page={page} />)}
               {/* The last command run with params, which a change here reruns in place: over a corner of the canvas. */}
               <LastOperationPanel className="stoat-last-operation" />
             </div>
@@ -281,7 +285,9 @@ function StoatEditor() {
                   layers={{ page: { layer: paper, before: 'grid' } }}
                   yoke={yoke}
                   toolOptionValues={toolOptions}
-                />
+                >
+                  <WatchTrace />
+                </SceneCanvas>
               </div>
             )}
           />

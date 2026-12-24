@@ -46,12 +46,18 @@
   outline-offset: calc(-2 * var(--wzl-border-w));
 }
 
-/* The caption lies on the paper, which is white under every theme, so its gray is the paper's and not the theme's. */
+/* The caption lies on the paper, which is white under every theme, so its gray is the paper's and not the theme's.
+   It is cut short where the paper ends, and gone when the paper has no room for it inside the margins. */
 .stoat-page-caption {
   position: absolute;
   top: 0;
   left: 0;
   margin: var(--wzl-space-1) var(--wzl-space-2);
+  max-width: calc(var(--paper-w, 0px) - 2 * var(--wzl-space-2));
+  max-height: calc(var(--paper-h, 0px) - 2 * var(--wzl-space-1));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   transform: translate(var(--at-x, 0), var(--at-y, 0));
   font-size: var(--wzl-font-size-xs);
   color: #666666;
@@ -75,11 +81,17 @@
   height: 100%;
 }
 
-/* The sidebar is as wide as its seam was last dragged, and its panels scroll when they outgrow it. */
+/* The sidebar's panels are as wide as its seam was last dragged, and scroll when they outgrow its height. Its own
+   width is theirs with its border and scrollbar added, and the scrollbar's room is kept while there is none. */
 .stoat-side {
-  width: var(--stoat-side);
   flex-shrink: 0;
   overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+.stoat-side > * {
+  box-sizing: border-box;
+  width: var(--stoat-side);
 }
 
 /* The tabs under the overview. A tab's panel runs edge to edge, so what it holds keeps the sidebar's inset. */
@@ -191,7 +203,16 @@
   justify-content: space-between;
 }
 
+/* A name too long for the row ends in an ellipsis, and leaves the page's name its place. */
+.stoat-list-row > * {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .stoat-list-page {
+  flex: none;
+  max-width: 50%;
   color: var(--wzl-fg-muted);
   font-size: var(--wzl-font-size-xs);
 }

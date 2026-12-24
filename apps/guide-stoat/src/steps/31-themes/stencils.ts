@@ -35,8 +35,8 @@ export function stencilBoundsAt(center: { x: number; y: number }): RectPose {
 }
 
 /** Makes a stencil's box in `bounds` through a canvas's `insert` dep, the one way Stoat makes a box: it comes with
- *  its label, lands on the page under its middle, and is one undo entry that leaves it selected. The stencil's colors
- *  travel as the insert's style, which Stoat's dep reads ahead of the preferences. */
+ *  its label, lands in the entered group or else on the page under its middle, and is one undo entry that leaves it
+ *  selected. The stencil's colors travel as the insert's style, which Stoat's dep reads ahead of the preferences. */
 export function insertStencil(
   insert: InsertDep,
   operands: Pick<OperandsDep, 'get'> | undefined,
@@ -50,7 +50,7 @@ export function insertStencil(
   };
   const corner = { x: bounds.x, y: bounds.y };
   const opposite = { x: bounds.x + bounds.width, y: bounds.y + bounds.height };
-  // The ends of the drag that would have drawn this box, and the point that picks its page: its middle.
+  // The ends of the drag that would have drawn this box, and the point that picks its page when no group is entered: its middle.
   const site = { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };
   return insert.commit(bounds, extras, { start: corner, end: opposite, site }, commitSelectionFrom(operands));
 }
