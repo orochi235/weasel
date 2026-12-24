@@ -165,6 +165,7 @@ export function breakLines(
     if (endsHyphenated(cps, line.end, line.wrapped) && entries[line.end - 1].hyphen !== null) {
       hyphenate(entries[line.end - 1], line.end - 1 === line.start);
     }
+    line.ascent = -Infinity;
     let below = -Infinity;
     let dips = false;
     for (let k = line.start; k < line.end; k++) {
