@@ -349,7 +349,7 @@ Horizontal") and `y` ("Flip Vertical").
 | `FlipParams` field | Default | Meaning |
 |---|---|---|
 | `axis` | `'x'` | `FlipAxis`. `'x'` mirrors left to right, `'y'` top to bottom. |
-| `pivot` | `'each'` | `FlipPivot`. `'each'`: each node mirrors in place about its own box. `'union'`: every node mirrors about the selection's drawn union box, so nodes swap sides as well. A `SpatialReference` (`'pointer'`, a world point or rect, or `{ node }`): about the center of what it names; one that resolves to nothing flips nothing. |
+| `pivot` | `'each'` | `FlipPivot`. `'each'`: each node mirrors in place about its own box. `'union'`: every node mirrors about the selection's drawn union box, so nodes swap sides as well. A `SpatialReference` (`'pointer'`, a world point or rect, or `{ node }`): about the center of what it names; one that resolves to nothing flips nothing. A `{ node }` key stays as it is, and so does any node whose flip would carry it (`movesKey`). |
 | `world` | the `pointer` dep | The point a `'pointer'` pivot resolves to. |
 
 - **A rotation is negated**, and a `transform` mirrored, since a mirror reverses the sense of a turn.

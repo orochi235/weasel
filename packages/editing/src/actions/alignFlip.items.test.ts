@@ -45,6 +45,30 @@ describe('align over a derived node and its source', () => {
   });
 });
 
+describe('a key object stays put', () => {
+  it('align leaves an item whose move would rewrite the key, and aligns the rest to it', () => {
+    const { scene, src, effect, free } = effectScene();
+    run(alignLeftAction, scene, [effect, src, free], { to: { node: src } });
+    expect(scene.get(src)!.pose).toEqual(box(100, 0));
+    expect(scene.get(free)!.pose).toEqual(box(100, 50));
+    const deps = { operands: { get: () => [effect, src] }, scene } as never;
+    expect(alignLeftAction.enabled!(deps, undefined, undefined, { to: { node: src } } as never)).toBe(ActionDisabledReason.NotApplicable);
+  });
+
+  it('flip mirrors the rest about the key and leaves the key, data-held geometry included', () => {
+    const scene = createScene<{ pts?: number[] }, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const key = scene.add({ kind: 'mark', layer: 'main', data: { pts: [0, 1] }, pose: box(30, 0) });
+    const other = scene.add({ kind: 'mark', layer: 'main', data: {}, pose: box(0, 0) });
+    const projection = { transform: (n: { data: unknown }) => ({ pts: [...((n.data as { pts?: number[] }).pts ?? []), 9] }) };
+    (flipAction.invoker as ImmediateInvoker).run(
+      { operands: { get: () => [key, other] }, scene, geometryProjection: projection } as never,
+      { axis: 'x', pivot: { node: key } } as never,
+    );
+    expect(scene.get(key)!.data).toEqual({ pts: [0, 1] });
+    expect(scene.get(other)!.pose).toEqual(box(60, 0));
+  });
+});
+
 describe('flip over an envelope group and one of its children', () => {
   for (const order of ['group first', 'child first'] as const) {
     it(`mirrors the child about the group's box, ${order}`, () => {

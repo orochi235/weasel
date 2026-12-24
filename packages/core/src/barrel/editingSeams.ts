@@ -15,7 +15,7 @@ export { poseDescriptorOf } from '../interactions/actions/poseDescriptorDep';
 export { poseFrame } from '../interactions/actions/poseFrame';
 export { allShapeSources, shapeSources, uncarried } from '../interactions/actions/selectionSubtree';
 export { settleWithinRounding } from '../interactions/actions/settleWithinRounding';
-export { actionReferenceSources } from '../interactions/actions/spatialReference';
+export { actionReferenceSources, movesKey } from '../interactions/actions/spatialReference';
 export { commitTransformOps, createTransformCommit } from '../interactions/actions/transformFinish';
 export { reachableInGroup } from '../canvas/deps/enteredGroup';
 export { hitTestRect } from '../canvas/deps/hitTestArea';

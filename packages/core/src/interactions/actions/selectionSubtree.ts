@@ -108,7 +108,7 @@ export function uncarried<T extends string>(frame: PoseFrame<unknown>, ids: read
 
 /** Every node writing `id` moves besides itself: what it holds, and what it is drawn from where its pose derives
  *  from an id list, through any depth of either. */
-function reachedBy(scene: AnyScene, id: string): Set<string> {
+export function reachedBy(scene: AnyScene, id: string): Set<string> {
   const seen = new Set<string>();
   const stack = [id];
   const step = (next: string): void => {

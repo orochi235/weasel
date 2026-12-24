@@ -4,6 +4,8 @@ import type { PointerContextValue } from '@weasel-js/routing/react';
 import type { PoseFrame } from './poseFrame';
 import type { DrawnBoxes } from './drawnBoxes';
 import type { ImmediateParams } from '@weasel-js/routing';
+import type { AnyScene } from 'core/scene/anyScene';
+import { allShapeSources, reachedBy } from './selectionSubtree';
 
 /**
  * A world-space place a selection transform lines up against — what align
@@ -54,6 +56,20 @@ export function resolveSpatialReference(
   const h = height as number;
   // A rect drawn up or to the left of its origin names the same box.
   return { x: Math.min(x, x + w), y: Math.min(y, y + h), width: Math.abs(w), height: Math.abs(h) };
+}
+
+/**
+ * Whether moving `item` would move the key object `ref` names, which stays put: `item` is the key, holds it, or
+ * writes it or what its pose derives from. False for any reference other than `{ node }`. Align and flip leave
+ * out every item this catches.
+ */
+export function movesKey(scene: AnyScene, ref: SpatialReference | unknown, item: string): boolean {
+  if (typeof ref !== 'object' || ref === null || !('node' in ref)) return false;
+  const key = (ref as { node: NodeId }).node;
+  if (scene.get(key) === undefined) return false;
+  if (item === key) return true;
+  const reached = reachedBy(scene, item);
+  return reached.has(key) || allShapeSources(scene, [key]).some((id) => reached.has(id) || id === item);
 }
 
 /** The sources an immediate action resolves a reference from. A click's

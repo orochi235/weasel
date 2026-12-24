@@ -1,5 +1,5 @@
 import type { NodeId, Scene, OperandsDep, Bounds, Op, PoseDescriptor, RectPose } from '@weasel-js/core';
-import { shapeSources, uncarried, independentItems, withoutPageStructure, poseDescriptorOf, nodeDescriptors, unionAabb, drawnBoxes, type DrawnBoxes, isNoInkExtents, scenePoseFrame, type PoseFrame, actionReferenceSources, resolveSpatialReference, sameValue, finiteThroughout, requiresOperands, type GeometryProjection } from '@weasel-js/core';
+import { shapeSources, uncarried, independentItems, movesKey, withoutPageStructure, poseDescriptorOf, nodeDescriptors, unionAabb, drawnBoxes, type DrawnBoxes, isNoInkExtents, scenePoseFrame, type PoseFrame, actionReferenceSources, resolveSpatialReference, sameValue, finiteThroughout, requiresOperands, type GeometryProjection } from '@weasel-js/core';
 import { invert, multiply, translate, type Affine, type Rect } from '@weasel-js/geom';
 import {
   flipPoseAboutBounds,
@@ -73,7 +73,9 @@ function flipOps(
   boxesOver: (frame: PoseFrame<unknown>) => DrawnBoxes,
 ): Op[] {
   const frame = scenePoseFrame(scene);
-  const selected = independentItems(scene, frame, withoutPageStructure(scene, selection.get()));
+  // A key object stays put: it and any item whose flip would carry it are left as they are.
+  const selected = independentItems(scene, frame, withoutPageStructure(scene, selection.get()))
+    .filter((id) => !movesKey(scene, pivot, id));
   if (selected.length === 0) return [];
   const boxes = boxesOver(frame);
 

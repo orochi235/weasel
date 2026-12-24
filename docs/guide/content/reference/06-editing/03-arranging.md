@@ -199,7 +199,7 @@ Both declare `eligible: { capability: 'selection.transform' }`, and both require
 | `'pointer'` | A zero-size box at the click's `world` point, else the `pointer` dep's latest world point. | 1 |
 | `{ x, y }` | A zero-size box at that world point. | 1 |
 | `{ x, y, width, height }` | That world rect; a negative extent runs up or left from `x, y`. | 1 |
-| `{ node }` | That node's drawn box. | 1 |
+| `{ node }` | That node's drawn box. The key stays put: a member whose move would carry it, or its sources, is left where it is (`movesKey`). | 1 |
 
 - **`alignTargetBounds(bounds, to, src)`** answers the target, or `null` when there is nothing to align: fewer
   than two members against the union, none at all, or a reference that names nothing now (no pointer, a missing
