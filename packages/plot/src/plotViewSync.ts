@@ -1,5 +1,6 @@
 /** How {@link PlotView} keeps its scene's chart in step with its props, and reports the edits made in it. */
 import { useLatest, type NodeId, type RectPose, type Scene } from '@weasel-js/core';
+import { createPart } from '@weasel-js/registry';
 import { useEffect, useMemo, useRef } from 'react';
 import type { PlotMeasure } from './measure';
 import type { PlotData } from './plotData';
@@ -25,16 +26,7 @@ interface DrawnState {
   seen: WeakSet<object>;
 }
 
-const drawnStates = new WeakMap<object, DrawnState>();
-
-function drawnStateOf(scene: object): DrawnState {
-  let state = drawnStates.get(scene);
-  if (state === undefined) {
-    state = { drawnWith: null, fresh: new WeakSet(), seen: new WeakSet() };
-    drawnStates.set(scene, state);
-  }
-  return state;
-}
+const drawnStateOf = createPart((_scene: object): DrawnState => ({ drawnWith: null, fresh: new WeakSet(), seen: new WeakSet() }));
 
 /**
  * Redraws the plot rooted at `rootId` from `data` and `drawing` without an undo entry, and reports each spec an edit,
