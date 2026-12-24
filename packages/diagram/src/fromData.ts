@@ -22,7 +22,7 @@ import { warnUnknownRefs } from './unknownRefs';
 import { asideFillOf, headerFillOf, ownNodeStyle, rowTextColor, withColors } from './dataColors';
 import { dataNodeStyle } from './dataStyles';
 import { scenePageSplits } from './dataPages';
-import { edgeSpecs, wireLabels } from './dataEdges';
+import { dataRouteTraitOf, edgeSpecs, wireLabels } from './dataEdges';
 import {
   DEFAULT_NODE_STYLE, outlineOf,
   type DataEdge, type DataCluster, type DataNode, type DiagramData, type DiagramSceneData, type DiagramSceneOptions, type DiagramSpec,
@@ -30,7 +30,7 @@ import {
 } from './dataTypes';
 import { DEFAULT_FONT, labelSize, labelStyleOf } from './edgeLabel';
 import { grownBy } from './footprint';
-import { graphOf, labelFollowsLayout, type EdgeLabelRoom, type GraphEdge, type GraphCluster, type GraphNode } from './graph';
+import { graphOf, labelFollowsLayout, layoutRoomsLabelOf, routeIsAuthored, type EdgeLabelRoom, type GraphEdge, type GraphCluster, type GraphNode } from './graph';
 import { LABEL_PLACEMENT } from './labelTrait';
 import { MIN_FONT_SIZE, asideFace, rowTextStyle, textFace, type DiagramTextStyle } from './rowStyle';
 import { layoutOf } from './layoutAction';
@@ -58,20 +58,22 @@ export { LABEL_PLACEMENT };
 export { edgeIdOf };
 
 /** The room an edge's label asks layout for: none when the edge puts its
- *  label somewhere layout does not station it, routes itself through
- *  waypoints of its own, or is avoid-routed, which drops layout's waypoints. */
+ *  label somewhere layout does not station it, or when layout will not write
+ *  its route (`layoutRoomsLabelOf`): waypoints of its own, or avoid-routed,
+ *  which drops layout's waypoints. An end ranked against a boxed region drops
+ *  it too, in `layOut`. */
 function labelRoomOf(e: DataEdge, opts: DiagramSceneOptions, font: { fontFamily: string; fontSize: number },
   measure: MeasureRowText): EdgeLabelRoom | null {
-  if (!e.label || e.waypoints !== undefined || (e.router ?? opts.router) === 'avoid') return null;
+  if (!e.label || !layoutRoomsLabelOf(dataRouteTraitOf(e, opts))) return null;
   const { at, offset } = e.labelPlacement ?? opts.labelPlacement ?? LABEL_PLACEMENT;
   if (!labelFollowsLayout(at)) return null;
   const style = labelStyleOf(font);
   return { ...labelSize(e.label, style, measure), ...(offset !== undefined ? { offset } : {}) };
 }
 
-/** A data edge as layout reads it: its ends, the ports it names, and the room
- *  its label asks for. */
-function graphEdgeOf(e: DataEdge, room: EdgeLabelRoom | null): GraphEdge {
+/** A data edge as layout reads it: its ends, the ports it names, whether its
+ *  route is the author's, and the room its label asks for. */
+function graphEdgeOf(e: DataEdge, opts: DiagramSceneOptions, room: EdgeLabelRoom | null): GraphEdge {
   return {
     id: edgeIdOf(e),
     from: e.from,
@@ -79,6 +81,7 @@ function graphEdgeOf(e: DataEdge, room: EdgeLabelRoom | null): GraphEdge {
     ...(e.fromPort ? { fromPort: e.fromPort } : {}),
     ...(e.toPort ? { toPort: e.toPort } : {}),
     ...(room !== null ? { label: room } : {}),
+    ...(routeIsAuthored(dataRouteTraitOf(e, opts)) ? { authored: true } : {}),
   };
 }
 
@@ -207,15 +210,22 @@ function mainSpecs(data: DiagramData, opts: DiagramSceneOptions): DiagramSpec[] 
     return { id: n.id, bounds: pose, pinned: n.pinned === true, ...(ports !== undefined ? { ports } : {}),
       ...(outline !== undefined ? { outline } : {}), ...(margin !== undefined ? { margin } : {}) };
   });
-  const laid = layOut(seeds, edges, clusters, boxes, opts, (e) => labelRoomOf(e, opts, labelFont, measure));
+  const rooms = new Map(edges.map((e) => [e, labelRoomOf(e, opts, labelFont, measure)]));
+  const laid = layOut(seeds, edges, clusters, boxes, opts, (e) => rooms.get(e) ?? null);
 
   const specs: DiagramSpec[] = [];
   const sizes = new Map(data.nodes.map((n, i) => [n.id, { ...seeds[i]!.bounds, ...(n.at ? { at: n.at } : {}),
     ...(seeds[i]!.margin ? { margin: seeds[i]!.margin } : {}) }]));
   const placedAt = new Map([...laid.placed, ...placeContainers(regions, boxes, laid.placed, sizes, pad)]);
   // The author's own ports and waypoints win over the plan's; an edge layout ranked against a region keeps none of the plan's.
+  // A label point only for an edge that asked for room, whatever a custom layout answered for the rest.
+  const drawn = edges.filter((e) => !laid.remapped.has(e));
+  const roomed = new Set(drawn.filter((e) => rooms.get(e) != null).map(edgeIdOf));
   const routes = laid.plan === null ? null
-    : authoredOver(edges.filter((e) => !laid.remapped.has(e)).map((e) => ({ ...e, id: edgeIdOf(e) })), laid.plan);
+    : authoredOver(drawn.map((e) => ({ ...e, id: edgeIdOf(e) })), {
+      ...laid.plan,
+      ...(laid.plan.labels !== undefined ? { labels: new Map([...laid.plan.labels].filter(([id]) => roomed.has(id))) } : {}),
+    });
   const edgeCtx = { idOf: edgeIdOf, font, labelFont, measure, labelPlacement: LABEL_PLACEMENT, routes, opts, ...(theme ? { theme } : {}) };
   const clusterLook = (g: DataCluster) => ({ style: opts.clusterStyle?.(g) ?? theme?.container ?? DEFAULT_CLUSTER_STYLE, text: (s?: RowTextStyle) => styleOf({ ...titleStyle, ...s }) });
   const footprints = new Map([...placedAt, ...seeds.map((s) => [s.id, grownBy(placedAt.get(s.id)!, s.margin)] as const)]);
@@ -292,13 +302,14 @@ function layOut(
   }
   const remapped = new Set<DataEdge>();
   const graphEdges = edges.flatMap((e): GraphEdge[] => {
-    const edge = graphEdgeOf(e, room(e));
+    const edge = graphEdgeOf(e, opts, room(e));
     const from = boxes.endOf(e.from);
     const to = boxes.endOf(e.to);
     if (from === e.from && to === e.to) return [edge];
     remapped.add(e);
     if (from === to) return [];
-    const { fromPort: _f, toPort: _t, ...rest } = edge;
+    // Its plan is dropped (`mainSpecs` keeps none of it), so its label keeps no room either.
+    const { fromPort: _f, toPort: _t, label: _l, ...rest } = edge;
     return [{ ...rest, from, to, ...(from === e.from && e.fromPort ? { fromPort: e.fromPort } : {}),
       ...(to === e.to && e.toPort ? { toPort: e.toPort } : {}) }];
   });

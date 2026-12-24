@@ -11,7 +11,7 @@ import type { Aabb } from '@weasel-js/geom/3d';
 import { DEFAULT_CLUSTER_INSET, insetOf, type ClusterInset } from './cluster';
 import { expandClusterEdges } from './clusterEdges';
 import { diagramContainerOf, isFittedContainer, type DiagramContainer } from './containers/trait';
-import { diagramEdgeOf, layoutOwnsPort, layoutOwnsRoute } from './edgeTrait';
+import { diagramEdgeOf, layoutOwnsPort, layoutOwnsRoute, layoutWritesRoute, type DiagramEdge } from './edgeTrait';
 import { nestClusters } from './clusterTree';
 import { diagramLabelOf, type DiagramLabel } from './labelTrait';
 import { frameFor, type FrameOptions } from './layoutFrame';
@@ -30,8 +30,10 @@ export interface GraphNodeLike extends DiagramNodeLike {
 }
 
 /** Where the graph gets its nodes. The same thunk shape the port affordance
- *  takes, so one source answers both. */
-export type GraphSource<TPose> = () => Iterable<{ node: GraphNodeLike; pose: TPose }>;
+ *  takes, so one source answers both. `hidden` and `locked` are what
+ *  `sceneParticipants` reports of each: a locked edge's route and a locked
+ *  label's place are never written, so layout keeps no room for them. */
+export type GraphSource<TPose> = () => Iterable<{ node: GraphNodeLike; pose: TPose; hidden?: boolean; locked?: boolean }>;
 
 /** One participant. */
 export interface GraphNode {
@@ -162,7 +164,7 @@ export function buildGraph<TPose>(
   const candidates: GraphEdge[] = [];
   const clusterNodes: { id: string; members: readonly string[]; inset: ClusterInset; minWidth?: number; reorders?: boolean }[] = [];
   const routed = new Set<string>();
-  const rooms = new Map<string, { id: string; room: EdgeLabelRoom }>();
+  const wanting = new Map<string, { id: string; at: DiagramLabel['at']; room: EdgeLabelRoom; hidden?: boolean; locked?: boolean }[]>();
   const items = [...source()];
   const outer = outermostRegions(items);
   const childrenOf = new Map<string, string[]>();
@@ -170,7 +172,7 @@ export function buildGraph<TPose>(
     if (typeof node.parent === 'string') childrenOf.set(node.parent, [...(childrenOf.get(node.parent) ?? []), node.id]);
   }
 
-  for (const { node, pose } of items) {
+  for (const { node, pose, hidden, locked } of items) {
     const edge = diagramEdgeOf(node);
     if (edge !== null) {
       const deps = node.dependsOn;
@@ -179,26 +181,30 @@ export function buildGraph<TPose>(
         const from = outer.get(deps[0]!), to = outer.get(deps[1]!);
         // Ends that resolve to one region are inside it, as a node's own loop is not.
         if ((from !== undefined || to !== undefined) && (from ?? deps[0]) === (to ?? deps[1])) continue;
+        const regionEndpoint = from !== undefined || to !== undefined;
         candidates.push({
           id: node.id,
           from: from ?? deps[0]!,
           to: to ?? deps[1]!,
-          ...(from !== undefined || to !== undefined ? { regionEndpoint: true } : {}),
+          ...(regionEndpoint ? { regionEndpoint: true } : {}),
           ...(edge.from.port !== undefined && !layoutOwnsPort(edge.from) && from === undefined ? { fromPort: edge.from.port } : {}),
           ...(edge.to.port !== undefined && !layoutOwnsPort(edge.to) && to === undefined ? { toPort: edge.to.port } : {}),
           ...(edge.waypoints !== undefined && edge.waypoints.length > 0 ? { waypoints: edge.waypoints } : {}),
-          ...(layoutOwnsRoute(edge) ? {} : { authored: true }),
+          ...(routeIsAuthored(edge, locked === true) ? { authored: true } : {}),
         });
-        if (layoutOwnsRoute(edge)) routed.add(node.id);
+        if (layoutRoomsLabelOf(edge, { locked: locked === true, regionEndpoint })) routed.add(node.id);
       }
       continue;
     }
     const label = diagramLabelOf(node);
     if (label !== null) {
       const deps = node.dependsOn;
-      if (Array.isArray(deps) && deps.length === 1 && labelFollowsLayout(label.at) && !rooms.has(deps[0]!)) {
+      if (Array.isArray(deps) && deps.length === 1) {
         const { width, height } = frame.box(pose);
-        rooms.set(deps[0]!, { id: node.id, room: { width, height, ...(label.offset ? { offset: label.offset } : {}) } });
+        const room = { width, height, ...(label.offset ? { offset: label.offset } : {}) };
+        wanting.set(deps[0]!, [...(wanting.get(deps[0]!) ?? []), {
+          id: node.id, at: label.at, room, ...(hidden === true ? { hidden } : {}), ...(locked === true ? { locked } : {}),
+        }]);
       }
       continue;
     }
@@ -250,11 +256,11 @@ export function buildGraph<TPose>(
     };
   });
   const known = (id: string) => byId.has(id) || live.some((g) => g.id === id);
-  // Room beside layout's own route only: an author's waypoints say where the
+  // Room beside a route layout writes only: an author's waypoints say where the
   // wire goes, and the label goes with it.
   const roomed = candidates.map((e) => {
-    const room = rooms.get(e.id);
-    return room !== undefined && routed.has(e.id) ? { ...e, label: room.room, labelId: room.id } : e;
+    const room = routed.has(e.id) ? labelTakingRoom(wanting.get(e.id) ?? []) : undefined;
+    return room !== undefined ? { ...e, label: room.room, labelId: room.id } : e;
   });
   return graphOf(nodes, expandClusterEdges(roomed.filter((e) => known(e.from) && known(e.to)), live), live);
 }
@@ -317,10 +323,46 @@ export function graphOf(nodes: GraphNode[], edges: GraphEdge[], clusters: GraphC
 }
 
 /** Whether layout stations a label stationed at `at`: the default middle, or a
- *  point on its edge, whoever chose it. A label put at an end or a fraction,
- *  as a drag puts one, stays there. */
+ *  point on its edge a layout chose (`laidOut`). A point with no mark is the
+ *  author's, and stays where it is, as a label put at an end or a fraction
+ *  does. */
 export function labelFollowsLayout(at: DiagramLabel['at']): boolean {
-  return at === 'mid' || typeof at === 'object';
+  return at === 'mid' || (typeof at === 'object' && at.laidOut === true);
+}
+
+/** Whether an edge's route is someone's own, which layout leaves and keeps no
+ *  rank room for: waypoints of the author's, or a lock, under which nothing is
+ *  written. */
+export function routeIsAuthored(edge: DiagramEdge, locked = false): boolean {
+  return locked || !layoutOwnsRoute(edge);
+}
+
+/** Whether layout keeps room for a label beside `edge`, which it does exactly
+ *  when it will write the route the room is beside: the route is one layout
+ *  writes (an `avoid` connector's is not), no lock holds it, and neither end
+ *  was ranked against a boxed region, whose plan is dropped. The data path
+ *  (`diagramScene`), the scene's graph (`buildGraph`) and the writer
+ *  (`routeWrites`) all ask this. */
+export function layoutRoomsLabelOf(edge: DiagramEdge, opts: { locked?: boolean; regionEndpoint?: boolean } = {}): boolean {
+  return opts.locked !== true && opts.regionEndpoint !== true && layoutWritesRoute(edge);
+}
+
+/** Which of an edge's labels, in render order, takes the room layout leaves
+ *  beside its wire: the first visible unlocked one stationed where layout may
+ *  choose ({@link labelFollowsLayout}), else the first such hidden one. A
+ *  locked label is never written, so it never takes the room; a hidden one
+ *  takes it only when no visible one wants it, so hiding a lone label leaves
+ *  the diagram as it was. */
+export function labelTakingRoom<T extends { at: DiagramLabel['at']; hidden?: boolean; locked?: boolean }>(
+  labels: readonly T[],
+): T | undefined {
+  let hidden: T | undefined;
+  for (const label of labels) {
+    if (label.locked === true || !labelFollowsLayout(label.at)) continue;
+    if (label.hidden !== true) return label;
+    hidden ??= label;
+  }
+  return hidden;
 }
 
 function push(index: Map<string, GraphEdge[]>, key: string, edge: GraphEdge): void {
