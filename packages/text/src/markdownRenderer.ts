@@ -96,7 +96,7 @@ function clusterPens(
     for (let length = 0; length < cluster.length; g++) {
       const grapheme = graphemes[g]!;
       length += grapheme.length;
-      if (trackedEnd(grapheme, grapheme.length)) n++;
+      if (trackedEnd(grapheme, 0, grapheme.length)) n++;
     }
     return n;
   });

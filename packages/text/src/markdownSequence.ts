@@ -45,7 +45,11 @@ export function sequenceOf(runs: readonly { text: string }[]): RunSequence {
     }
   });
   const closed = new Uint32Array(joined.length + 1);
-  for (const end of graphemeEnds(joined)) if (trackedEnd(joined, end)) closed[end] = 1;
+  let start = 0;
+  for (const end of graphemeEnds(joined)) {
+    if (trackedEnd(joined, start, end)) closed[end] = 1;
+    start = end;
+  }
   for (let i = 1; i < closed.length; i++) closed[i] += closed[i - 1];
   return { cps, runOf, startOf, endOf, runBase, closed };
 }

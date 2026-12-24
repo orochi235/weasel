@@ -7957,3 +7957,11 @@ Calls the lanes made without a ruling:
   its placement counts as the author's, as an unmarked `near` point already does, and Reset label is not offered for it,
   `dodge: false` or not. Treating `dodge: false` as a drag back to `LABEL_PLACEMENT` was the alternative; an author may
   set it too (diagram.labels D6, D11).
+
+## Audit scour fix 1709 (2026-12-24): text measure and glyphs
+
+- 2026-12-24 (the ruling's direction, scour fix 1709): a grapheme cluster made only of default-ignorable code points
+  (a zero-width space, a word joiner, a BOM, a soft hyphen that has not drawn its hyphen) takes no letter spacing in the
+  2D, Markdown, and GL layouts, whichever tier serves it, as CSS letter-spacing skips zero-width formatting characters;
+  a visible cluster ending in one, `A` and a ZWJ, is still tracked. Tracking every cluster but a soft hyphen was the
+  alternative (text.measure D29).

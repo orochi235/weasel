@@ -12,7 +12,7 @@
  * the pair table applies only at a run's edges and beside what shaping left out.
  */
 import {
-  glyphIn, glyphMetricsOf, resolveColorCluster, cachedFontVariant, resolveGlyph, warnNoMetrics,
+  glyphIn, glyphMetricsOf, resolveColorCluster, cachedFontVariant, resolveGlyph, warnNoMetrics, isDefaultIgnorable,
   type BmFont, type BmFontChar, type GlyphMetrics, type ResolvedGlyph, type ResolveResult,
 } from '@weasel-js/font';
 import { graphemeEnds } from '../measure/graphemes';
@@ -135,6 +135,10 @@ function measureInto(
    *  offsets there close a cluster: a run boundary can fall inside one. */
   let drawnBase = 0;
   const joinedEnds = clusterEndsAcross(runs, scratch);
+  /** Whether the cluster being walked has held only default-ignorable code
+   *  points so far: one made only of those draws nothing and is not tracked
+   *  (`trackedEnd`), whichever tier serves it. */
+  let drawsNothing = true;
 
   for (let runIndex = 0; runIndex < runs.length; runIndex++) {
     const run = runs[runIndex];
@@ -176,9 +180,13 @@ function measureInto(
       const runClusterEnd = at + len === clusterEnds[cluster];
       if (runClusterEnd) clusterStart = clusterEnds[cluster++];
       const clusterEnd = joinedEnds === null ? runClusterEnd : joinedEnds[drawnBase + at + len] === 1;
+      drawsNothing &&= cp >= SOFT_HYPHEN && isDefaultIgnorable(cp);
       // World units, deliberately not scaled by fontSize: the same tracking
-      // opens the same gap whatever size the run is set at.
-      const tracking = clusterEnd ? run.letterSpacing : 0;
+      // opens the same gap whatever size the run is set at. A soft hyphen's
+      // is the hyphen's it may draw, so it is kept for that.
+      const hyphenTracking = clusterEnd ? run.letterSpacing : 0;
+      const tracking = drawsNothing ? 0 : hyphenTracking;
+      if (clusterEnd) drawsNothing = true;
       // A transformed run draws characters its source does not have; each
       // takes the source span of the character it was mapped from.
       const srcStart = map ? runBase + map.starts[at] : runBase + at;
@@ -210,7 +218,7 @@ function measureInto(
       } else if (cp === SOFT_HYPHEN) {
         // Invisible and untracked on every tier, whatever glyph a face maps
         // it to, until its line is known; kerning reads through it.
-        blank.hyphen = hyphenFor(run, resolved, fontSize, prev, tracking);
+        blank.hyphen = hyphenFor(run, resolved, fontSize, prev, hyphenTracking);
         entries[n++] = blank;
       } else if (cp === 9 || cp === 32) {
         if (cp === 32) { blank.tracking = tracking; blank.kerningBefore = kerningBefore; }
