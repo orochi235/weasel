@@ -29,7 +29,7 @@ import { CommandDialogs } from './CommandDialogs';
 import { useCommands } from './commands';
 import { FIRST_GRID, GRID_KEY, ID, PAGE_SIZE, PAPER, SESSION, createStoatScene } from './document';
 import { addBox, canAddBox } from './edits';
-import { DispatchLog } from './DispatchLog';
+import { DispatchLog, WatchTrace } from './DispatchLog';
 import { registerStoatExports } from './exporting';
 import { ICONS } from './icons';
 import { MENUS, TITLES } from './menus';
@@ -39,7 +39,7 @@ import { useStoatPrefs, useShellPrefs } from './prefs';
 import { stoatPreset } from './preset';
 import { useRulers } from './rulers';
 import { listedOf } from './SelectionList';
-import { DOCKS } from './shell';
+import { DOCKS, OVERVIEW } from './shell';
 import { FrameReadout, READOUT_DEBUG } from './FrameReadout';
 import { SESSION_NODE_LIMIT } from './large';
 import { StencilPalette } from './StencilPalette';
@@ -50,8 +50,6 @@ import './Stoat.css';
 
 /** The canvas's size in CSS pixels. */
 export const CANVAS = { width: 560, height: 320 };
-/** The overview's size in CSS pixels: a second canvas on the same scene, showing every page. */
-const OVERVIEW = { width: 240, height: 130 };
 /** How far past the pages the view may pan, in world units. */
 const PAN_MARGIN = 200;
 /** Where the grid is drawn in a document with no pages: one page's rect at the world origin. */
@@ -197,7 +195,7 @@ function StoatEditor() {
     ],
     [spacing, accentEvery, snap.toBoxes, run],
   );
-  const { rulers, preset: rulersPreset } = useRulers();
+  const { rulers, preset: rulersPreset, clearGuides } = useRulers();
   const mainFeatures = useMemo(
     () => (showRulers ? [...features, rulersPreset] : features),
     [features, rulersPreset, showRulers],
@@ -227,10 +225,13 @@ function StoatEditor() {
   }, [overview, run]);
   // The rest of Stoat's commands: New, Open, Save, and Export, zooming and fitting, recoloring, and moving the group,
   // each an action. New and Open report what they did to the status line, and a document put in the scene's place
-  // counts, so the view goes to its first page.
+  // counts, so the view goes to its first page, and drops the last one's guides.
   useCommands({
     scene, onView: setView, pages, group: ID.group, report: setFileStatus,
-    onDocument: () => setDocuments((count) => count + 1),
+    onDocument: () => {
+      setDocuments((count) => count + 1);
+      clearGuides();
+    },
   });
   // --8<-- [start:register-exports]
   // The formats the Export commands write that `@weasel-js/export` does not build in, for as long as Stoat is mounted.
@@ -288,6 +289,7 @@ function StoatEditor() {
               >
                 {/* The kit's list of the open keymap's keys, docked in a corner of this canvas. */}
                 <KeymapHint className="stoat-keymap" />
+                <WatchTrace />
               </SceneCanvas>
               {/* The rulers' chrome, over the canvas's top and left edges; the canvas's entry takes the drags. */}
               {showRulers && <Rulers rulers={rulers} />}
@@ -323,7 +325,9 @@ function StoatEditor() {
                   layers={layers}
                   yoke={yoke}
                   toolOptionValues={toolOptions}
-                />
+                >
+                  <WatchTrace />
+                </SceneCanvas>
               </div>
             )}
           />

@@ -1,0 +1,55 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { expect, it } from 'vitest';
+import { asNodeId, type NodeId } from '@weasel-js/core';
+import { useSelection } from '@weasel-js/editing';
+import { createBlankScene } from './document';
+import { SelectionList, listedOf } from './SelectionList';
+
+const box = { role: 'box', fill: { paint: { color: '#000' } }, stroke: { paint: { color: '#000' }, width: 1 } } as const;
+const pose = { x: 0, y: 0, width: 10, height: 10 };
+
+function List({ scene, onSelection }: { scene: ReturnType<typeof createBlankScene>; onSelection(ids: readonly NodeId[]): void }) {
+  const selection = useSelection({ scene, mode: 'multiple', order: () => listedOf(scene).map((n) => n.id) });
+  onSelection(selection.get());
+  return <SelectionList scene={scene} selection={selection} pages={[]} />;
+}
+
+/** The list over four boxes, the third locked. */
+function mount() {
+  const scene = createBlankScene(['one', 'two', 'locked', 'four'].map((id) => (
+    { id: asNodeId(id), kind: 'mark', layer: 'boxes', pose, data: box }
+  )));
+  scene.setLocked(asNodeId('locked'), true);
+  let selected: readonly NodeId[] = [];
+  render(<List scene={scene} onSelection={(ids) => { selected = ids; }} />);
+  const shift = (key: string) => fireEvent.keyDown(document.activeElement!, { key, shiftKey: true });
+  const click = (name: string) => {
+    const row = screen.getByText(name).closest<HTMLElement>('[tabindex]')!;
+    row.focus();
+    fireEvent.click(row);
+  };
+  return { shift, click, selected: () => selected };
+}
+
+it('extends and shrinks the selection with Shift and the arrows, leaving a locked row out', () => {
+  const { shift, click, selected } = mount();
+  click('one');
+  shift('ArrowDown');
+  expect(selected()).toEqual(['one', 'two']);
+  shift('ArrowDown');
+  expect(selected()).toEqual(['one', 'two']);
+  shift('ArrowDown');
+  expect(selected()).toEqual(['one', 'two', 'four']);
+  shift('ArrowUp');
+  shift('ArrowUp');
+  shift('ArrowUp');
+  expect(selected()).toEqual(['one']);
+});
+
+it("leaves the selection alone when a locked box's row is clicked", () => {
+  const { click, selected } = mount();
+  click('one');
+  click('locked');
+  expect(selected()).toEqual(['one']);
+  expect(screen.getByText('locked').closest('[aria-disabled]')?.getAttribute('aria-disabled')).toBe('true');
+});

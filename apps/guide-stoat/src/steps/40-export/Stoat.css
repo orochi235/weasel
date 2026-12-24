@@ -68,11 +68,17 @@
   height: 100%;
 }
 
-/* The sidebar is as wide as its seam was last dragged, and its panels scroll when they outgrow it. */
+/* The sidebar's panels are as wide as its seam was last dragged, and scroll when they outgrow its height. Its own
+   width is theirs with its border and scrollbar added, and the scrollbar's room is kept while there is none. */
 .stoat-side {
-  width: var(--stoat-side);
   flex-shrink: 0;
   overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+.stoat-side > * {
+  box-sizing: border-box;
+  width: var(--stoat-side);
 }
 
 /* The tabs under the overview. A tab's panel runs edge to edge, so what it holds keeps the sidebar's inset. */
@@ -170,7 +176,15 @@
   justify-content: space-between;
 }
 
+/* A name too long for its row is cut short, so the page stays in view. */
+.stoat-list-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .stoat-list-page {
+  flex-shrink: 0;
   color: var(--wzl-fg-muted);
   font-size: var(--wzl-font-size-xs);
 }
