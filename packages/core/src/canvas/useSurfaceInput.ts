@@ -49,7 +49,8 @@ function listen(element: HTMLElement, live: { readonly current: SurfaceInputHand
   const held = heldPointers(element);
   const listeners: Record<string, (event: Event) => void> = {
     pointerdown: () => {
-      if (live.current.focusOnPress) element.focus();
+      // A focus a press gives is a pointer's, so it draws no keyboard focus ring.
+      if (live.current.focusOnPress) element.focus({ focusVisible: false });
     },
     pointermove: (event) => {
       if (held.count() === 0) live.current.onHover(element, event as PointerEvent);

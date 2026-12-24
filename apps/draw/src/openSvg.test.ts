@@ -9,6 +9,7 @@ import { backgroundOf, setBackground } from './docBackground';
 import { drawScene } from './testScenes';
 import { LEGACY_DRAW_NAMESPACES } from './svgLegacy';
 import { documentSvgOf } from './saveSvg';
+import { documentReplacements, svgOpenOrder } from './svgOpenOrder';
 
 function sceneWithOneShape() {
   const legal = { width: 816, height: 1344 };
@@ -284,5 +285,109 @@ describe('a file that is not an SVG document', () => {
     await importSvgFile(t.scene);
     expect(danger).toHaveBeenLastCalledWith('“gone.svg” was not imported', expect.objectContaining({ description: 'The file is gone' }));
     expect(contentRoots(t.scene)).toEqual([asNodeId('old')]);
+  });
+});
+
+describe('reads still pending when the document changes', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  /** Each picker that opens takes the next of `files` in turn; null cancels it. */
+  const picks = (...files: (File | null)[]): void => {
+    vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(function (this: HTMLInputElement) {
+      const file = files.shift() ?? null;
+      Object.defineProperty(this, 'files', { value: file ? [file] : [] });
+      this.dispatchEvent(new Event(file ? 'change' : 'cancel'));
+    });
+  };
+  /** A file whose text arrives only when `resolve` or `reject` is called. */
+  const slow = (name: string, text: string) => {
+    const file = new File([text], name, { type: 'image/svg+xml' });
+    let resolve!: () => void;
+    let reject!: (err: Error) => void;
+    const reading = new Promise<string>((res, rej) => { resolve = () => res(text); reject = rej; });
+    const read = vi.spyOn(file, 'text').mockReturnValue(reading);
+    return { file, resolve, reject, accepted: () => vi.waitFor(() => expect(read).toHaveBeenCalled()) };
+  };
+  const ready = (name: string, text: string) => new File([text], name, { type: 'image/svg+xml' });
+  const target = (scene = sceneWithOneShape()) => ({ scene, setFilename: vi.fn(), showFirstPage: vi.fn(), leaveMode: vi.fn() });
+  /** What New does to the open and import requests. */
+  const replaceAsNew = (scene: ReturnType<typeof sceneWithOneShape>): void => {
+    svgOpenOrder(scene).drop();
+    documentReplacements(scene).advance();
+  };
+  const ONE = '<rect x="1" y="1" width="5" height="5"/>';
+
+  it('opens a first file still reading when a second Open is canceled', async () => {
+    const first = slow('first.svg', svg(TWO));
+    picks(first.file, null);
+    const t = target();
+    const opening = openSvgFile(t);
+    await first.accepted();
+    await openSvgFile(t);
+    first.resolve();
+    await opening;
+    expect(t.setFilename).toHaveBeenCalledWith('first.svg');
+    expect(contentRoots(t.scene)).toHaveLength(2);
+  });
+
+  it('adds nothing, and says nothing, for an import pending across New', async () => {
+    const danger = vi.spyOn(toast, 'danger');
+    const read = slow('art.svg', svg(TWO));
+    const failing = slow('gone.svg', svg(TWO));
+    picks(read.file, failing.file);
+    const scene = sceneWithOneShape();
+    const importing = importSvgFile(scene);
+    await read.accepted();
+    const failingImport = importSvgFile(scene);
+    await failing.accepted();
+    replaceAsNew(scene);
+    read.resolve();
+    failing.reject(new Error('The file is gone'));
+    await Promise.all([importing, failingImport]);
+    expect(contentRoots(scene)).toEqual([asNodeId('old')]);
+    expect(danger).not.toHaveBeenCalled();
+  });
+
+  it('adds nothing for an import pending across an Open that lands', async () => {
+    const read = slow('art.svg', svg(ONE));
+    picks(read.file, ready('doc.svg', svg(TWO)));
+    const t = target();
+    const importing = importSvgFile(t.scene);
+    await read.accepted();
+    await openSvgFile(t);
+    read.resolve();
+    await importing;
+    expect(t.setFilename).toHaveBeenCalledWith('doc.svg');
+    expect(contentRoots(t.scene)).toHaveLength(2);
+  });
+
+  it('lands an import pending across an Open that is canceled or cannot be read', async () => {
+    vi.spyOn(toast, 'danger').mockImplementation(() => '');
+    const read = slow('art.svg', svg(ONE));
+    picks(read.file, null, ready('broken.svg', '<svg xmlns="http://www.w3.org/2000/svg"><rect'));
+    const t = target();
+    const importing = importSvgFile(t.scene);
+    await read.accepted();
+    await openSvgFile(t);
+    await openSvgFile(t);
+    read.resolve();
+    await importing;
+    expect(contentRoots(t.scene)).toHaveLength(2);
+    expect(contentRoots(t.scene)[0]).toBe(asNodeId('old'));
+  });
+
+  it('lands two imports pending at once', async () => {
+    const a = slow('a.svg', svg(ONE));
+    const b = slow('b.svg', svg(ONE));
+    picks(a.file, b.file);
+    const scene = sceneWithOneShape();
+    const first = importSvgFile(scene);
+    await a.accepted();
+    const second = importSvgFile(scene);
+    await b.accepted();
+    b.resolve();
+    a.resolve();
+    await Promise.all([first, second]);
+    expect(contentRoots(scene)).toHaveLength(3);
   });
 });

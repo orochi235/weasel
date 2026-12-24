@@ -1,16 +1,17 @@
 import { trimNumber } from '@weasel-js/geom';
 import type { BaseSampler } from '../bases/types';
+import { stationsOf } from '../outlineStations';
 
 const BEZEL_SAMPLES = 240;
 
 type Pt = { x: number; y: number };
 
-/** Bisection steps that find where a run of upward samples ends between two samples. */
+/** Bisection steps that find where a run of upward stretches ends inside a stretch. */
 const EDGE_STEPS = 16;
 
 /**
  * The arc length, between `up` (whose normal points up) and `down` (whose normal does not), where the
- * normal stops pointing up: a run's true end, which a corner can put anywhere between two samples.
+ * normal stops pointing up: where a smooth curve turns over inside a stretch.
  */
 function upwardEdge(sampler: BaseSampler, up: number, down: number): number {
   let lo = up;
@@ -25,23 +26,28 @@ function upwardEdge(sampler: BaseSampler, up: number, down: number): number {
 
 /**
  * Path data for each contiguous run of the perimeter whose outward normal points up (`ny < 0`):
- * normal-aware rather than bbox-aligned, so a bezel drawn on it works on any silhouette. Each run
- * reaches to where its normal stops pointing up, between samples, and a run crossing s=0 comes back
- * as one path.
+ * normal-aware rather than bbox-aligned, so a bezel drawn on it works on any silhouette. The outline
+ * is walked through its breaks (`stationsOf`), each stretch between two stations judged by the normal
+ * inside it, so a run follows every corner and spike flank it covers. A run that ends on a smooth
+ * curve reaches to where the normal turns over, and a run crossing s=0 comes back as one path.
  */
 export function upwardRunPaths(sampler: BaseSampler): string[] {
   const total = sampler.totalCss;
-  const step = total / BEZEL_SAMPLES;
+  const st = stationsOf(sampler, BEZEL_SAMPLES);
+  const n = st.length;
+  const at = (k: number) => st[((k % n) + n) % n] + Math.floor(k / n) * total;
+  const mid = (k: number) => (at(k) + at(k + 1)) / 2;
+  const breaks = new Set(sampler.breaks);
   const up: boolean[] = [];
-  for (let i = 0; i < BEZEL_SAMPLES; i++) up.push(sampler.perimeterAt(i * step).ny < 0);
-  // Start the scan just after a sample that does not point up, so no run crosses the scan's end.
+  for (let k = 0; k < n; k++) up.push(sampler.perimeterAt(mid(k)).ny < 0);
+  // Start the scan at a stretch that does not point up, so no run crosses the scan's end.
   const first = up.indexOf(false);
   if (first < 0) return [];
   const runs: number[][] = [];
   let cur: number[] | null = null;
-  for (let k = 1; k <= BEZEL_SAMPLES; k++) {
+  for (let k = 1; k <= n; k++) {
     const i = first + k;
-    if (up[i % BEZEL_SAMPLES]) {
+    if (up[i % n]) {
       if (!cur) {
         cur = [];
         runs.push(cur);
@@ -51,14 +57,20 @@ export function upwardRunPaths(sampler: BaseSampler): string[] {
       cur = null;
     }
   }
+  /** Where a run whose end station is `k` really ends, toward the stretch beyond it (`dir`). */
+  const end = (k: number, inside: number, beyond: number) => {
+    const s = at(k);
+    if (breaks.has(st[((k % n) + n) % n])) return s;
+    return sampler.perimeterAt(s).ny < 0 ? upwardEdge(sampler, s, beyond) : upwardEdge(sampler, inside, s);
+  };
   const paths: string[] = [];
   for (const run of runs) {
     const head = run[0];
-    const tail = run[run.length - 1];
+    const tail = run[run.length - 1] + 1;
     const ss = [
-      upwardEdge(sampler, head * step, (head - 1) * step),
-      ...run.map((i) => i * step),
-      upwardEdge(sampler, tail * step, (tail + 1) * step),
+      end(head, mid(head), mid(head - 1)),
+      ...run.slice(1).map((k) => at(k)),
+      end(tail, mid(tail - 1), mid(tail)),
     ];
     const pts: Pt[] = ss.map((s) => sampler.perimeterAt(s));
     let d = `M ${trimNumber(pts[0].x, 3)} ${trimNumber(pts[0].y, 3)}`;

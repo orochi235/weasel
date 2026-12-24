@@ -1,4 +1,5 @@
-import { INHERIT, type Paint } from '@weasel-js/paint';
+import { INHERIT, type Inherit, type Paint } from '@weasel-js/paint';
+import type { PaintInherit } from '../PaintInput';
 import { withDrafts, type ParamsSurface } from './commitPolicy';
 import { prefFieldProps, type PrefFieldState } from './prefField';
 import type { PropertyControlProps } from '../Properties/PropertyField';
@@ -60,19 +61,34 @@ export function nestedPaintValue(ctx: Pick<LeafContext, 'value' | 'mixed'>): Pai
   return ctx.value === undefined || ctx.value === null ? null : ctx.value as Paint;
 }
 
-/** {@link nestedPaintValue} as a control: None removes the field. */
-function nestedPaint(ctx: LeafContext, field: PropertyPaintFieldProps): PropertyPaintFieldProps {
+/** What a paint control shows for a paint that is a field of an object, the enclosing container's paint counted:
+ *  every node inheriting shows Inherit, some inheriting is Mixed even where the rest hold no paint, and none
+ *  inheriting is {@link nestedPaintValue}. `inherit` is present where the leaf can inherit, offering that choice. */
+export interface NestedPaintState {
+  value: Paint | Inherit | null | undefined;
+  mixed: boolean;
+  inherit?: PaintInherit;
+}
+
+/** {@link NestedPaintState} for `ctx`. */
+export function nestedPaintState(ctx: Pick<LeafContext, 'value' | 'mixed' | 'inherit'>): NestedPaintState {
   const { inherit } = ctx;
   const each = inherit?.each ?? [];
   const inheriting = each.filter(Boolean).length;
-  // Some nodes inheriting and some not is Mixed, even where the rest hold no paint.
   const value = inheriting === 0 ? nestedPaintValue(ctx) : inheriting === each.length ? INHERIT : undefined;
   return {
-    ...field,
     value,
     mixed: value === undefined,
-    unset: false,
     ...(inherit ? { inherit: { paint: inherit.paint, onInherit: inherit.set } } : {}),
+  };
+}
+
+/** {@link nestedPaintState} as a control: None removes the field. */
+function nestedPaint(ctx: LeafContext, field: PropertyPaintFieldProps): PropertyPaintFieldProps {
+  return {
+    ...field,
+    ...nestedPaintState(ctx),
+    unset: false,
     onChange: (paint) => ctx.setValue(paint ?? undefined),
   };
 }

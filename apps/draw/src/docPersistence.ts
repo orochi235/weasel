@@ -3,7 +3,11 @@ import { readLocal, sameStored, writeLocal } from '@weasel-js/storage';
 import { PAPER_SIZES, type PaperSizeKey } from './paperSizes';
 import { sessionRecords } from './sessionRecords';
 
+/** The record a drawing saved before its pages and background were the scene's kept them in, beside its filename.
+ *  Only {@link retireLegacyDoc} writes it now. */
 export const DOC_KEY = 'weaseldraw:doc-v1';
+/** The document's filename, autosaved under a record of its own so no filename save carries the legacy fields. */
+export const FILENAME_KEY = 'weaseldraw:filename-v1';
 export const DEFAULT_FILENAME = 'untitled.svg';
 export const DEFAULT_BG_COLOR = '#ffffff';
 
@@ -12,7 +16,7 @@ export function isDefaultBackground(color: string): boolean {
   return /^#?(f{3,4}|f{6}|f{8})$/i.test(color);
 }
 
-/** Document-level state kept beside the scene, under its own key, and out of its history. The pages
+/** Document-level state kept beside the scene, under {@link FILENAME_KEY}, and out of its history. The pages
  *  and the background are the scene's. */
 export interface PersistedDoc {
   filename: string;
@@ -28,8 +32,13 @@ export interface LoadedDoc extends PersistedDoc {
 
 const DEFAULT_DOC: LoadedDoc = { filename: DEFAULT_FILENAME, backgroundColor: DEFAULT_BG_COLOR, paperSize: DEFAULT_PAPER };
 
+/** The document as stored: its filename from {@link FILENAME_KEY}, else from the legacy record, and the paper size and
+ *  background the legacy record still holds. */
 export function loadDoc(): LoadedDoc {
-  return readStored(DOC_KEY, parseDoc, () => DEFAULT_DOC, sessionRecords());
+  const records = sessionRecords();
+  const legacy = readStored(DOC_KEY, parseDoc, () => DEFAULT_DOC, records);
+  const filename = readStored(FILENAME_KEY, (value) => parseDoc(value).filename, () => legacy.filename, records);
+  return { ...legacy, filename };
 }
 
 function parseDoc(value: unknown): LoadedDoc {
@@ -53,14 +62,6 @@ function storedDocWith(change: (stored: DocEntry) => DocEntry): DocEntry | null 
     if (stored === null || typeof stored !== 'object' || Array.isArray(stored)) throw new Error('Not a document entry');
     return change(stored as DocEntry);
   }, () => null, sessionRecords());
-}
-
-/** `doc` as its entry holds it, keeping the fields an older drawing kept beside it until the scene has taken them in
- *  ({@link retireLegacyDoc}): the scene's load reads them. */
-export function docEntry(doc: PersistedDoc): DocEntry {
-  const legacy = (stored: DocEntry) =>
-    Object.fromEntries(LEGACY_FIELDS.flatMap((k) => (Object.hasOwn(stored, k) ? [[k, stored[k]]] : [])));
-  return storedDocWith((stored) => ({ ...legacy(stored), ...doc })) ?? { ...doc };
 }
 
 /** Drop the fields an older drawing kept beside it, once a saved scene holds its pages and background. */

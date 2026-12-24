@@ -1,6 +1,6 @@
 import { openSessionRecords } from '@weasel-js/editor';
 import { createIndexedDbAdapter, type RecordCache } from '@weasel-js/storage';
-import { DOC_KEY } from './docPersistence';
+import { DOC_KEY, FILENAME_KEY } from './docPersistence';
 import { LS_KEY, SCENE_HISTORY_KEY } from './sceneLoading';
 import { holdSessionRecords } from './sessionRecords';
 
@@ -19,7 +19,7 @@ async function open(database: string): Promise<RecordCache | undefined> {
   const records = await openSessionRecords({
     storage: createIndexedDbAdapter({ database }),
     primaryKey: LS_KEY,
-    dependentKeys: [SCENE_HISTORY_KEY, DOC_KEY],
+    dependentKeys: [SCENE_HISTORY_KEY, DOC_KEY, FILENAME_KEY],
   });
   if (records) holdSessionRecords(records);
   return records;

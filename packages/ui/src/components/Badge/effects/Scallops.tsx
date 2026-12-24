@@ -1,7 +1,7 @@
 import type { EffectModule } from '../bases/types';
 import { finiteOr } from '@weasel-js/registry';
-import { bumpRadius, nearestBump } from './bumps';
-import { rangeMask, type BadgeRangeMaskParams } from './rangeMask';
+import { bumpBreaks, bumpRadius, nearestBump } from './bumps';
+import { rangeBreaks, rangeMask, type BadgeRangeMaskParams } from './rangeMask';
 
 /** What an effect of type `scallops` takes as `params`. */
 export interface BadgeScallopsEffectParams extends BadgeRangeMaskParams {
@@ -16,22 +16,32 @@ const DEFAULTS: Required<Omit<BadgeScallopsEffectParams, 'range'>> = {
   irregularity: 0,
 };
 
+/** How many scallops fit round `totalCss`, and how wide each is before irregularity. */
+function scallopLayout(params: BadgeScallopsEffectParams, totalCss: number) {
+  const sr = Math.max(0.5, finiteOr(params.scallopRadius, DEFAULTS.scallopRadius));
+  const ss = Math.max(2 * sr + 0.5, finiteOr(params.scallopSpacing, DEFAULTS.scallopSpacing));
+  return { radius: sr, count: Math.max(2, Math.floor(totalCss / ss)) };
+}
+
 const Scallops: EffectModule<BadgeScallopsEffectParams> = {
   offsetAt: (s, { params, phase, totalCss, perimeterAt }) => {
     const cfg = { ...DEFAULTS, ...params };
     const mask = rangeMask(s, totalCss, cfg.range);
     if (mask === 0) return { dx: 0, dy: 0 };
-    const sr = Math.max(0.5, finiteOr(cfg.scallopRadius, DEFAULTS.scallopRadius));
-    const ss = Math.max(2 * sr + 0.5, finiteOr(cfg.scallopSpacing, DEFAULTS.scallopSpacing));
-    const N = Math.max(2, Math.floor(totalCss / ss));
+    const { radius: sr, count: N } = scallopLayout(cfg, totalCss);
     const { index, offset: ds } = nearestBump(s, totalCss, N, phase);
     const localR = bumpRadius(sr, cfg.irregularity, index, totalCss / N);
     if (Math.abs(ds) > localR) return { dx: 0, dy: 0 };
     // Half-circle outward: peak at ds=0 = localR; zero at ±localR.
-    const t = (ds + localR) / (2 * localR);
-    const disp = localR * Math.sin(Math.PI * t) * mask;
+    const disp = Math.sqrt(Math.max(0, localR * localR - ds * ds)) * mask;
     const pt = perimeterAt(s);
     return { dx: pt.nx * disp, dy: pt.ny * disp };
+  },
+  breaksAt: ({ params, phase, totalCss }) => {
+    const cfg = { ...DEFAULTS, ...params };
+    const { radius, count } = scallopLayout(cfg, totalCss);
+    const step = totalCss / count;
+    return [...bumpBreaks(totalCss, count, phase, (k) => bumpRadius(radius, cfg.irregularity, k, step)), ...rangeBreaks(totalCss, cfg.range)];
   },
   defaults: DEFAULTS,
 };

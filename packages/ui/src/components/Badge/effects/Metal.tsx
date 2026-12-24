@@ -15,7 +15,7 @@ import { mixPercent } from './mixPercent';
  */
 /** What an effect of type `metal` takes as `params`. */
 export interface BadgeMetalEffectParams {
-  /** Base metal color. Defaults to a neutral steel; pass e.g. `'#c8a657'` for brass. */
+  /** Base metal color. Defaults to a neutral steel; pass e.g. `cssColorLiteral('#c8a657')` for brass. */
   accent?: ColorSource;
   /** 0 = matte, 1 = mirror. Multiplies the brightness of the equator, gloss,
    *  bezel, and rim simultaneously. */
@@ -71,16 +71,16 @@ const Metal: EffectModule<BadgeMetalEffectParams> = {
     const equatorColor = `color-mix(in srgb, ${accent} ${equatorWhiteMix}%, white)`;
     const topDarkColor = `color-mix(in srgb, ${accent} ${mixPercent(cfg.topDarkness, 'topDarkness', 'metal')}%, black)`;
     const baseDarkColor = `color-mix(in srgb, ${accent} ${mixPercent(cfg.baseDarkness, 'baseDarkness', 'metal')}%, black)`;
-    // Bright stops on either side of the peak collapse toward the peak as
-    // specularity rises, sharpening the highlight.
+    // The stops either side of the peak brighten with specularity, the upper more than the
+    // lower; their positions come from `equatorSpread` alone.
     const upperBrightMix = 100 - Math.round(spec * 50);
     const lowerBrightMix = 100 - Math.round(spec * 30);
     const upperBrightColor = `color-mix(in srgb, ${accent} ${upperBrightMix}%, white)`;
     const lowerBrightColor = `color-mix(in srgb, ${accent} ${lowerBrightMix}%, white)`;
 
     const glossAlpha = cfg.glossAlphaTop * spec;
-    const bezelAlpha = cfg.bezelAlpha * (0.4 + 0.6 * spec);
-    const rimAlpha = cfg.rimAlpha * (0.6 + 0.4 * spec);
+    const bezelAlpha = cfg.bezelAlpha * spec;
+    const rimAlpha = cfg.rimAlpha * spec;
 
     return (
       <>
@@ -92,7 +92,7 @@ const Metal: EffectModule<BadgeMetalEffectParams> = {
             <stop offset={`${equatorHi}%`} style={{ stopColor: lowerBrightColor }} />
             <stop offset="100%" style={{ stopColor: baseDarkColor }} />
           </linearGradient>
-          <linearGradient id={glossGradId} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={cfg.glossExtent}>
+          <linearGradient id={glossGradId} gradientUnits="userSpaceOnUse" x1="0" y1={region.y} x2="0" y2={cfg.glossExtent}>
             <stop offset="0%" style={{ stopColor: 'white', stopOpacity: glossAlpha }} />
             <stop offset="100%" style={{ stopColor: 'white', stopOpacity: 0 }} />
           </linearGradient>

@@ -9,7 +9,7 @@ import { DEFAULT_BG_COLOR } from './docPersistence';
 import type { DrawScene } from './drawDocument';
 import { reportSvgUnread, reportSvgWarnings } from './fileNotices';
 import { PAPER_SIZES } from './paperSizes';
-import { svgOpenOrder } from './svgOpenOrder';
+import { documentReplacements, svgOpenOrder } from './svgOpenOrder';
 import { LEGACY_DRAW_NAMESPACES, legacyPaperSize, withLegacyDrawMeta } from './svgLegacy';
 
 type OnWarn = (warning: ParseResult['warnings'][number]) => void;
@@ -65,6 +65,7 @@ export function openSvgText(
   const { pasteboard, ...layout } = svgDocumentPageLayout(parsed);
   const pages = listed ? { pages: listed, layout } : onePage(placedPagesOf(scene)[0] ?? paperSize(DEFAULT_PAPER));
   beforeReplace();
+  documentReplacements(scene).advance();
   scene.batch('Open', () => {
     replacePages(scene, pages, pasteboard ? { pasteboard } : {});
     addDrafts(scene, drafts, true, onWarn);
@@ -95,17 +96,24 @@ export interface OpenSvgTarget {
 
 /**
  * Pick an SVG file and hand `read` its text and name. Every way it can fail to be read toasts, as a failed
- * Save does: text that is not an SVG document says so, and anything else gives its own message. The
- * file's name once read, or null when the picker was canceled or the file was not read.
+ * Save does: text that is not an SVG document says so, and anything else gives its own message. `accept` runs once
+ * the picker returns a file, so a canceled picker starts nothing, and returns the check that the request still
+ * stands; once it fails, the read is dropped silently. The file's name and that check once read, or null when the
+ * picker was canceled, the request lapsed, or the file was not read.
  */
-async function pickAndRead(did: 'opened' | 'imported', read: (text: string, name: string) => void, current = () => true): Promise<string | null> {
+async function pickAndRead(
+  did: 'opened' | 'imported',
+  read: (text: string, name: string) => void,
+  accept: () => () => boolean,
+): Promise<{ name: string; current: () => boolean } | null> {
   const file = await pickFile('.svg,image/svg+xml');
-  if (!file || !current()) return null;
+  if (!file) return null;
+  const current = accept();
   try {
     const text = await file.text();
     if (!current()) return null;
     read(text, file.name);
-    return file.name;
+    return { name: file.name, current };
   } catch (err) {
     if (!current()) return null;
     const why = err instanceof Error ? err.message : String(err);
@@ -116,26 +124,34 @@ async function pickAndRead(did: 'opened' | 'imported', read: (text: string, name
 
 /**
  * Pick an SVG file and open it as the document, with a toast for what it
- * could not read. A canceled picker, or a file that was not read, changes nothing.
+ * could not read. A canceled picker, or a file that was not read, changes nothing. Of the files accepted while
+ * others are still reading, the newest opens; New drops them all.
  */
 export async function openSvgFile(target: OpenSvgTarget): Promise<void> {
   const warnings: string[] = [];
-  const current = svgOpenOrder(target.scene).take();
-  const name = await pickAndRead('opened', (text, picked) => {
+  const opened = await pickAndRead('opened', (text, picked) => {
     openSvgText(target.scene, text, picked, (w) => warnings.push(w), () => target.leaveMode());
-  }, current);
-  if (name === null || !current()) return;
+  }, () => svgOpenOrder(target.scene).take());
+  if (opened === null || !opened.current()) return;
   reportSvgWarnings('Opened', warnings);
-  target.setFilename(name);
+  target.setFilename(opened.name);
   target.showFirstPage();
 }
 
 /**
  * Pick an SVG file and add it to the document, with a toast for what it
- * could not read. A canceled picker, or a file that was not read, changes nothing.
+ * could not read. A canceled picker, or a file that was not read, changes nothing. An import belongs to the
+ * document it was chosen for: if New, a landed Open, or a recording's baseline replaces that document while the
+ * file is still reading, it adds nothing and reports nothing. An Open that is canceled or cannot be read leaves
+ * the document in place, and the import lands; so do two imports pending at once.
  */
 export async function importSvgFile(scene: DrawScene): Promise<void> {
   const warnings: string[] = [];
-  if (await pickAndRead('imported', (text) => importSvgText(scene, text, (w) => warnings.push(w))) === null) return;
+  const imported = await pickAndRead(
+    'imported',
+    (text) => importSvgText(scene, text, (w) => warnings.push(w)),
+    () => documentReplacements(scene).capture(),
+  );
+  if (imported === null) return;
   reportSvgWarnings('Imported', warnings);
 }

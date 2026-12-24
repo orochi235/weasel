@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { composeOutline, inwardReach, outlineRegion } from './composeOutline';
 import { polygonSampler } from './bases/polygonSampler';
+import RoundedRect from './bases/RoundedRect';
 
 describe('inwardReach', () => {
   const BOX = { width: 80, height: 24 };
@@ -71,4 +72,68 @@ describe('composeOutline', () => {
     const p = outline.perimeterAt(5);
     expect(Number.isFinite(p.x) && Number.isFinite(p.y)).toBe(true);
   });
+
+  it('draws a crawling spike at its full height wherever it falls against the samples', () => {
+    const box = { width: 150, height: 75 };
+    const square = polygonSampler([[0, 0], [100, 0], [100, 100], [0, 100]], box.width, box.height);
+    const spikes = [{ type: 'spikes' as const, params: { count: 48, baseWidth: 3, length: 10, vertScale: 1 } }];
+    for (let phase = 0; phase < 1; phase += 0.07) {
+      const top = Math.min(...pointsOf(composeOutline(square, spikes, 0, box, phase).bodyPath).map(([, y]) => y));
+      expect(top).toBeCloseTo((-10 * 100) / box.height, 2);
+    }
+  });
 });
+
+describe('a composed outline moved inward', () => {
+  const square = polygonSampler([[0, 0], [100, 0], [100, 100], [0, 100]], 60, 30);
+  const box = { width: 60, height: 30 };
+
+  it('dents a square corner a bite crawls across without crossing itself', () => {
+    for (let phase = 0; phase < 1; phase += 0.05) {
+      const outline = composeOutline(square, [{ type: 'bites', params: { biteRadius: 3, biteSpacing: 8 } }], 0, box, phase);
+      expect(crossings(pointsOf(outline.bodyPath))).toBe(0);
+    }
+  });
+
+  it('shrinks a rectangle without crossing itself at the corners', () => {
+    const outline = composeOutline(square, undefined, -3, box, 0);
+    expect(crossings(pointsOf(outline.bodyPath))).toBe(0);
+    expect(outline.perimeterAt(0)).toMatchObject({ x: expect.closeTo(5, 6), y: expect.closeTo(10, 6) });
+  });
+
+  it('stops a bite deeper than a small circle at its center', () => {
+    const circle = RoundedRect.build({ erosion: 1 }, 20, 20);
+    const radius = (o: { bodyPath: string }) => Math.min(...pointsOf(o.bodyPath).map(([x, y]) => Math.hypot(x - 50, y - 50) / 5));
+    const shallow = composeOutline(circle, [{ type: 'bites', params: { biteRadius: 8 } }], 0, { width: 20, height: 20 }, 0);
+    expect(crossings(pointsOf(shallow.bodyPath))).toBe(0);
+    expect(radius(shallow)).toBeCloseTo(2, 3);
+    const deep = composeOutline(circle, [{ type: 'bites', params: { biteRadius: 12 } }], 0, { width: 20, height: 20 }, 0);
+    expect(crossings(pointsOf(deep.bodyPath))).toBe(0);
+    expect(radius(deep)).toBeCloseTo(0, 3);
+  });
+});
+
+type Pt = [number, number];
+
+function pointsOf(d: string): Pt[] {
+  return [...d.matchAll(/[ML] (\S+) (\S+)/g)].map((m) => [Number(m[1]), Number(m[2])]);
+}
+
+/** How many times the closed polyline `poly` crosses itself. */
+function crossings(poly: readonly Pt[]): number {
+  let count = 0;
+  const n = poly.length;
+  for (let i = 0; i < n; i++) {
+    for (let j = i + 2; j < n; j++) {
+      if (i === 0 && j === n - 1) continue;
+      const [a, b] = [poly[i], poly[(i + 1) % n]];
+      const [c, d] = [poly[j], poly[(j + 1) % n]];
+      const den = (b[0] - a[0]) * (d[1] - c[1]) - (b[1] - a[1]) * (d[0] - c[0]);
+      if (Math.abs(den) < 1e-12) continue;
+      const u = ((c[0] - a[0]) * (d[1] - c[1]) - (c[1] - a[1]) * (d[0] - c[0])) / den;
+      const v = ((c[0] - a[0]) * (b[1] - a[1]) - (c[1] - a[1]) * (b[0] - a[0])) / den;
+      if (u > 1e-9 && u < 1 - 1e-9 && v > 1e-9 && v < 1 - 1e-9) count++;
+    }
+  }
+  return count;
+}

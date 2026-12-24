@@ -86,8 +86,11 @@ export function SurfacesEditor({ ctx }: { ctx: LeafContext }) {
   };
   /** Alt-click on `id`'s box in column `field`: that row's flag on and every other row's off, or every row's back
    *  off when that already held. `soloChanges` counts in shown rows, so the flags go through it inverted. */
+  /** Whether `row` offers `field`: any row can hide, and only one shown as a panel can collapse. */
+  const offers = (field: 'hidden' | 'collapsed', row: ChromeRow): boolean =>
+    field === 'hidden' || (!!row.asset && surfaceOf(row.asset, getOwn(surfaces, row.asset.id)) === 'panel');
   const solo = (field: 'hidden' | 'collapsed', id: string): void => {
-    const rows = CHROME_ROWS.filter((row) => field === 'hidden' || row.asset);
+    const rows = CHROME_ROWS.filter((row) => offers(field, row));
     const shown = new Map(rows.map((row) => [row.id, !getOwn(surfaces, row.id)?.[field]]));
     const changes = soloChanges(shown, new Set(rows.filter((row) => row.id !== id).map((row) => row.id)));
     const next = { ...surfaces };
@@ -99,11 +102,11 @@ export function SurfacesEditor({ ctx }: { ctx: LeafContext }) {
     header,
     sortable: false,
     className: 'wd-prefs-flag',
-    render: ({ id, label, asset }) => field === 'collapsed' && !asset ? null : (
+    render: (row) => !offers(field, row) ? null : (
       <Checkbox
-        isSelected={!!getOwn(surfaces, id)?.[field]}
-        onChange={(v, held) => (held.alt ? solo(field, id) : update(id, { [field]: v }))}
-        aria-label={`${verb} ${label}`}
+        isSelected={!!getOwn(surfaces, row.id)?.[field]}
+        onChange={(v, held) => (held.alt ? solo(field, row.id) : update(row.id, { [field]: v }))}
+        aria-label={`${verb} ${row.label}`}
       />
     ),
   });

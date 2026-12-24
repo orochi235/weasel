@@ -29,4 +29,4 @@ export type { PanelCellScope } from './panelCells';
 export { PanelMarksContext, panelMarkedPaths, type PanelMarks, type PanelVariantAt } from './selection';
 export { panelDraws } from './panelDraws';
 export { boundWrites, leafAcross, type HeldWrite } from './nodeBounds';
-export { nestedPaintValue } from '../Prefs/leafField';
+export { nestedPaintState, nestedPaintValue, type NestedPaintState } from '../Prefs/leafField';

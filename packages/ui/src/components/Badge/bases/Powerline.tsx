@@ -48,14 +48,14 @@ const Powerline: BaseModule<BadgePowerlineBaseParams> = {
     for (let i = left.length - 1; i >= 1; i--) {
       pts.push([left[i].x * sx, left[i].y * sy]);
     }
-    const { perimeterAt, totalCss } = polygonSampler(pts, boxW, boxH);
+    const { perimeterAt, totalCss, breaks } = polygonSampler(pts, boxW, boxH);
 
     const bodyPath = pts.reduce(
       (acc, [x, y], i) => `${acc}${i === 0 ? 'M' : ' L'} ${trimNumber(x, 3)} ${trimNumber(y, 3)}`,
       ''
     ) + ' Z';
 
-    const sampler: BaseSampler = { bodyPath, perimeterAt, totalCss };
+    const sampler: BaseSampler = { bodyPath, perimeterAt, totalCss, breaks };
     return sampler;
   },
   defaults: DEFAULTS,

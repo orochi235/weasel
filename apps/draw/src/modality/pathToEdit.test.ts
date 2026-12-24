@@ -1,8 +1,9 @@
 /** Which node Enter opens in path-edit, from what is selected. */
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
-  asNodeId, createScene, PATH_EFFECT_DERIVATIONS, pathEffectNode, pathFromD, withPathEffectsRegistry,
+  asNodeId, createScene, PATH_EFFECT_DERIVATIONS, pathEffectNode, pathFromD, registerNodeShape, withPathEffectsRegistry,
 } from '@weasel-js/core';
+import { TEXT_PAINTER } from '@weasel-js/text-tools';
 import type { DrawScene } from '../drawDocument';
 import { pathToEdit } from './useCanvasModes';
 
@@ -18,7 +19,33 @@ function scene(hideSources: boolean): DrawScene {
   } as never) as unknown as DrawScene;
 }
 
+// Draw registers the text painter when its document module loads; without it a text mark reads as a plain rect.
+let releaseText: () => void;
+beforeAll(() => { releaseText = registerNodeShape(TEXT_PAINTER); });
+afterAll(() => releaseText());
+
+function shapes(): DrawScene {
+  return createScene({
+    systemLayers: [{ id: 'default' }],
+    initial: [
+      { id: asNodeId('r'), kind: 'mark', layer: 'default', pose: { x: 0, y: 0, width: 40, height: 30 }, data: {} },
+      { id: asNodeId('g'), kind: 'mark', layer: 'default', data: {}, pose: pathFromD('M0 0 L10 0 L5 8 Z') },
+    ],
+  } as never) as unknown as DrawScene;
+}
+
 describe('pathToEdit', () => {
+  it('opens a plain mark drawn from its rect pose, and one with a polygon pose', () => {
+    expect(pathToEdit(shapes(), ['r'])).toBe('r');
+    expect(pathToEdit(shapes(), ['g'])).toBe('g');
+  });
+
+  it('opens nothing for a locked plain mark', () => {
+    const s = shapes();
+    s.setLocked(asNodeId('r'), true);
+    expect(pathToEdit(s, ['r'])).toBeNull();
+  });
+
   it('opens a selected path itself', () => {
     expect(pathToEdit(scene(true), ['p'])).toBe('p');
   });

@@ -44,14 +44,24 @@ export function useEnteredGroupLabel(group: DrawEnteredGroup, scene: DrawScene):
   return useSyncExternalStore(subscribe, read);
 }
 
+/** The lower of the open mode's dim and the entered group's: what the canvas, the loupe, and the eyedropper draw
+ *  each node at. */
+export function scopedAlphaFor(
+  scoping: Pick<NodeScope, 'alphaFor'>,
+  group: Pick<NodeScope, 'alphaFor'>,
+): (id: string) => number {
+  return (id) => Math.min(scoping.alphaFor(id), group.alphaFor(id));
+}
+
 /**
  * Draw's canvas alpha: nothing for the node whose text is being edited, since the editor draws
- * it, and otherwise the lower of the open mode's dim and the entered group's.
+ * it, and otherwise {@link scopedAlphaFor}.
  */
 export function canvasAlphaFor(
   scoping: (id: string) => number,
   group: Pick<NodeScope, 'alphaFor'>,
   editingId: string | null,
 ): (id: string) => number {
-  return (id) => (id === editingId ? 0 : Math.min(scoping(id), group.alphaFor(id)));
+  const scoped = scopedAlphaFor({ alphaFor: scoping }, group);
+  return (id) => (id === editingId ? 0 : scoped(id));
 }

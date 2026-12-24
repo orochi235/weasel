@@ -41,3 +41,16 @@ export function bumpRadius(radius: number, irregularity: number, index: number, 
   const irr = clampParam(finiteOr(irregularity, 0), 0, 1, 0);
   return Math.min(radius * (1 + irr * 0.55 * bumpWobble(index)), step / 2);
 }
+
+/** Where `count` bumps centered at `(index + phase) * step` start, peak, and end, `halfWidth` either side of each center. */
+export function bumpBreaks(totalCss: number, count: number, phase: number, halfWidth: (index: number) => number): number[] {
+  const step = totalCss / count;
+  const shift = wrapPositive(phase, count) * step;
+  const out: number[] = [];
+  for (let k = 0; k < count; k++) {
+    const c = k * step + shift;
+    const h = halfWidth(k);
+    out.push(c - h, c, c + h);
+  }
+  return out;
+}
