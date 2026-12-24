@@ -78,7 +78,7 @@ export {
 export { EDIT_PLOT_VALUE_ACTION_ID, commitPlotToScene, createPlotDragAction, type PlotDragOptions, type PlotEdit } from './editing/dragAction';
 export { EDIT_PLOT_TEXT_AT_ACTION_ID, GRAB_PLOT_HANDLE_ACTION_ID, createPlotEditingContribution } from './editing/createPlotEditingContribution';
 export { plotResizeFollower } from './editing/resizeFollower';
-export { PlotView, type PlotViewProps } from './PlotView';
+export { createPlotScene, PlotView, type CreatePlotSceneOptions, type PlotScene, type PlotViewProps, type PlotViewSource } from './PlotView';
 
 export type {
   PlotColumn, PlotField, PlotSchema, PlotScope, PlotTable, PlotValue, PlotValueType,

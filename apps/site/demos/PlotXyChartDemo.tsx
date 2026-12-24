@@ -22,7 +22,7 @@ export function PlotXyChartDemo() {
     <div className="ckd-demo">
       <div className="ckd-row">bars: {data.series[0]!.values.join(', ')}</div>
       <DemoStage width={640} height={400}>
-        <PlotView theme={theme} data={data} onChange={(next) => setData(next as XyChartData)} width={640} height={400} className="ckd-canvas" />
+        <PlotView theme={theme} data={data} onChange={(next) => setData(next as XyChartData)} className="ckd-canvas" />
       </DemoStage>
     </div>
   );

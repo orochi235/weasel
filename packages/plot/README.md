@@ -68,7 +68,10 @@ describes a spec of any kind as fields and tables of rows, some holding tables
 of their own under each row, every read and write going through those edits,
 so a host builds a form or a grid with no knowledge of kinds.
 `@weasel-js/ui-canvas`'s `PlotDataPanel` is that form. Commit what it proposes with
-`replacePlotData`, one undo entry per edit.
+`replacePlotData`, one undo entry per edit. To share one history between the
+panel and the canvas, build the chart's scene with `createPlotScene` and pass it
+to `PlotView` as `scene`: both commit into it, and it keeps its history while
+the view is unmounted.
 
 Colors come from a `PlotTheme`, by role: `text`, `axis`, `grid`, and `series`,
 which series take in turn. `plotThemeFrom` builds one from a resolved
