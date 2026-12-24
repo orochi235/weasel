@@ -163,6 +163,23 @@ describe('createMenuHost', () => {
     expect(h.open({ menu: 'm', client: { x: 0, y: 0 } })).toBe(true);
   });
 
+  it('opens, redraws, and releases one menu while another has a key declared twice', () => {
+    const h = host();
+    const cut = () => pref.group('', { cut: pref.action('cut') });
+    const at = { client: { x: 0, y: 0 } };
+    h.define({ id: 'bad', when: { bodyTarget: 'empty' }, menu: cut() });
+    h.define({ id: 'bad', menu: cut() });
+    h.define({ id: 'm', when: { bodyTarget: 'selected-body' }, menu: cut() });
+    expect(h.has({ menu: 'm', ...at })).toBe(true);
+    expect(h.open({ hit: { bodyTarget: 'selected-body' }, ...at })).toBe(true);
+    const release = h.define({ id: 'm', menu: pref.group('', { again: pref.action('cut') }) });
+    expect(h.current()!.entries).toHaveLength(3);
+    release();
+    expect(h.current()!.entries).toHaveLength(1);
+    expect(() => h.open({ menu: 'bad', ...at })).toThrow(/menu "bad" has key "cut"/);
+    expect(() => h.open({ hit: { bodyTarget: 'empty' }, ...at })).toThrow(/menu "bad" has key "cut"/);
+  });
+
   describe('a write from a row of the open menu', () => {
     const PADS = { kind: 'map', name: 'Pads', description: '', default: {}, item: pref.number('Pad', 0) } as unknown as PrefLeaf;
     const rowsIn = (h: MenuHost): readonly MenuEntry[] => (h.current()!.entries[0] as MenuSubmenuEntry).entries;

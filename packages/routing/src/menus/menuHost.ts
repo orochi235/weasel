@@ -1,5 +1,5 @@
 import type { MenuEntry, MenuSide, MenuRect } from '@weasel-js/menu';
-import { mergeMenuDefs, pickMenu } from './pickMenu';
+import { mergeAskedMenu, pickMenu } from './pickMenu';
 import { resolveMenu, type MenuSources } from './resolveMenu';
 import type { MenuDef, MenuHit, MergedMenuDef, OwnedMenuDef } from './types';
 import type { Point } from '@weasel-js/geom';
@@ -97,10 +97,7 @@ function hostOver(store: MenuStore, src: HostSources): MenuHost {
     emit();
   };
 
-  const pick = (req: MenuOpenRequest): MergedMenuDef | undefined => {
-    const live = mergeMenuDefs(defs, src.activeTool());
-    return req.menu !== undefined ? live.find((d) => d.id === req.menu) : req.hit ? pickMenu(live, req.hit) : undefined;
-  };
+  const pick = (req: MenuOpenRequest): MergedMenuDef | undefined => mergeAskedMenu(defs, src.activeTool(), req);
   const resolve = (req: MenuOpenRequest): readonly MenuEntry[] => {
     const def = pick(req);
     return def ? resolveMenu(def, src, req.world, req.params) : [];
@@ -117,7 +114,7 @@ function hostOver(store: MenuStore, src: HostSources): MenuHost {
   };
   /** The menu of `id` resolved again for `req`, or none once a menu opened from a hit no longer answers it. */
   const resolveAgain = (id: string, req: MenuOpenRequest, from: MenuSources) => {
-    const def = mergeMenuDefs(defs, src.activeTool()).find((d) => d.id === id);
+    const def = mergeAskedMenu(defs, src.activeTool(), { menu: id });
     if (!def || (req.menu === undefined && req.hit && !pickMenu([def], req.hit))) return undefined;
     return { label: def.name, entries: resolveMenu(def, from, req.world, req.params) };
   };
