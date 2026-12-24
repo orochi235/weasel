@@ -169,31 +169,44 @@ function inRibbonMeasure(sub: ClipSubpath, length: number): number {
 /**
  * Everything the ribbon strokes of `sub` between lengths `a` and `b`, with a cap at
  * each piece's own end inside that span and, where `capA` or `capB`, at a cut
- * at `a` or `b`.
+ * at `a` or `b`. Which pieces that takes is {@link inSpan}'s answer.
  */
 function drawSpan(
   { pieces }: ClipSubpath, style: RibbonStyle, a: number, b: number, capA: boolean, capB: boolean, out: RibbonOut,
 ): void {
   const butt = { ...style, cap: 'butt' as const };
-  for (let k = firstPieceAfter(pieces, a); k < pieces.length; k++) {
+  for (let k = firstPieceReaching(pieces, a); k < pieces.length; k++) {
     const piece = pieces[k];
     const L = piece.lengths!;
     const p0 = L[0], p1 = L[L.length - 1];
-    if (p0 >= b) break;
-    const s0 = Math.max(a, p0), s1 = Math.min(b, p1);
-    if (s1 < s0) continue;
+    if (p0 > b + EPS) break;
+    if (!inSpan(p0, p1, a, b, capA, capB)) continue;
     // A dot has no chord to cut or cap from: it is drawn whole, as the ribbon draws it.
     if (p1 - p0 <= EPS) {
       expandPolyline(piece, style, out);
       continue;
     }
+    const s0 = Math.max(a, p0), s1 = Math.min(b, p1);
     if (s1 - s0 > EPS) expandPolyline(sliced(piece, s0, s1), butt, out);
     if (style.cap === 'butt') continue;
-    if (s0 === p0) capAt(endStation(piece, false, style.width), false, style.cap, out);
+    if (p0 >= a - EPS) capAt(endStation(piece, false, style.width), false, style.cap, out);
     else if (capA) capAt(stationAt(piece, s0, true, style.width), false, style.cap, out);
-    if (s1 === p1) capAt(endStation(piece, true, style.width), true, style.cap, out);
+    if (p1 <= b + EPS) capAt(endStation(piece, true, style.width), true, style.cap, out);
     else if (capB) capAt(stationAt(piece, s1, false, style.width), true, style.cap, out);
   }
+}
+
+/**
+ * Whether a dash piece from length `p0` to `p1` belongs to the stretch from `a` to `b` a cut end rebuilds, lengths
+ * within rounding counting as one, since the dash walk and the cut reach them by different sums. A dot belongs
+ * where it lies in `[a, b]`, ends included. A piece with length belongs where it overlaps `(a, b)`, or starts at a cut
+ * at `a` (`capA`) or ends at one at `b` (`capB`), whose cap it draws; one that only ends at `a` or starts at `b`
+ * stays out, as the trimmed run leaves it out.
+ */
+function inSpan(p0: number, p1: number, a: number, b: number, capA: boolean, capB: boolean): boolean {
+  if (p1 - p0 <= EPS) return p0 >= a - EPS && p1 <= b + EPS;
+  if (p0 < b - EPS && p1 > a + EPS) return true;
+  return (capA && Math.abs(p0 - a) <= EPS) || (capB && Math.abs(p1 - b) <= EPS);
 }
 
 /** Draw `stretch`, a world piece `sub`'s window starts at length `s` for, where the ribbon is not in a dash's gap. */
@@ -210,13 +223,13 @@ function drawStretch(
   if (run && inked) expandPolyline(run, ribbon.style, out);
 }
 
-/** The index of the first piece whose lengths run past `s`. */
-function firstPieceAfter(pieces: readonly MeasuredPolyline[], s: number): number {
+/** The index of the first piece whose lengths reach `s`, within rounding: the first {@link inSpan} can take. */
+function firstPieceReaching(pieces: readonly MeasuredPolyline[], s: number): number {
   let lo = 0, hi = pieces.length;
   while (lo < hi) {
     const mid = (lo + hi) >> 1;
     const L = pieces[mid].lengths!;
-    if (L[L.length - 1] <= s) lo = mid + 1;
+    if (L[L.length - 1] < s - EPS) lo = mid + 1;
     else hi = mid;
   }
   return lo;

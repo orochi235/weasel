@@ -221,6 +221,21 @@ describe('a clipped ribbon draws what the trimmed one does', () => {
     }
   });
 
+  it('keeps the dot or cap a dash puts exactly on a cut', () => {
+    // [0, 10] puts a dot on every tenth unit; [10, 10] starts a dash at 0, 20, … and ends one at 10, 30, ….
+    const line = pathFromD('M0 0 L100 0');
+    const cases: [readonly number[], number, number][] = [
+      [[0, 10], 20, 80], [[0, 10], 20, 95], [[0, 10], 5, 80],
+      [[10, 10], 20, 80], [[10, 10], 10, 70], [[10, 10], 20, 70], [[10, 10], 10, 80],
+    ];
+    for (const cap of ['round', 'square'] as const) {
+      for (const [dash, start, end] of cases) {
+        const trim = { start: { length: start }, end: { length: end } };
+        expect(disagreements(line, { ...BASE, cap, dash: [...dash] }, trim), `${cap} [${dash}] ${start}–${end}`).toEqual([]);
+      }
+    }
+  });
+
   it('rebuilds an end whose last chord is shorter than any length it measures', () => {
     const path = pathFromD('M0 0 L10 0 L10 0.0000000001');
     const stroke: Stroke = { ...BASE, cap: 'round' };
