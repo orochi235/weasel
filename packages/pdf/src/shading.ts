@@ -36,8 +36,12 @@ export function paintShading(ctx: PageCtx, paint: CommandPaint, state: DrawState
   let pieces = rampPieces(paint, state.colorMatrix);
   // Paint space is drawn through `toFrame`, so its numbers are as fine as a coordinate there.
   const places = ctx.out.places(isIdentity(toFrame) ? undefined : mat3.toAffine(toFrame));
-  const geometry = geometryOf(paint, box, places);
-  if (geometry.degenerate) pieces = [{ lo: 0, hi: 1, c0: pieces[0].c0, c1: pieces[0].c0 }];
+  // A zero-length segment paints the ramp's start everywhere, as the renderer does.
+  if (paint.kind === 'linear-gradient' && paint.from.x === paint.to.x && paint.from.y === paint.to.y) {
+    const start = pieces[0].c0;
+    pieces = [{ lo: 0, hi: 1, c0: start, c1: start }];
+  }
+  const geometry = geometryOf(paint, box, places, domainOf(pieces));
 
   let alpha = state.alpha;
   const a0 = pieces[0].c0[3];
@@ -78,6 +82,11 @@ function paintBox(path: Path, toPaint: GlMat3): Box {
   return { x0: minOf(xs) - 1, y0: minOf(ys) - 1, x1: maxOf(xs) + 1, y1: maxOf(ys) + 1 };
 }
 
+/** The stretch of ramp positions `pieces` cover. */
+function domainOf(pieces: readonly RampPiece[]): readonly [number, number] {
+  return [pieces[0].lo, pieces[pieces.length - 1].hi];
+}
+
 function rampFunction(pieces: readonly RampPiece[], channels: (c: Rgba) => number[]): PdfDict {
   const functions = pieces.map(
     (p): PdfDict => ({ FunctionType: 2, Domain: [0, 1], C0: channels(p.c0), C1: channels(p.c1), N: 1 }),
@@ -85,29 +94,31 @@ function rampFunction(pieces: readonly RampPiece[], channels: (c: Rgba) => numbe
   if (functions.length === 1) return functions[0];
   return {
     FunctionType: 3,
-    Domain: [0, 1],
+    Domain: domainOf(pieces),
     Functions: functions,
     Bounds: pieces.slice(0, -1).map((p) => p.hi),
     Encode: pieces.flatMap(() => [0, 1]),
   };
 }
 
-type Geometry = { dict: PdfDict; data?: Uint8Array; degenerate?: boolean };
+type Geometry = { dict: PdfDict; data?: Uint8Array };
 
-function geometryOf(paint: Gradient, box: Box, places: number): Geometry {
+/** The shading's geometry, reaching from ramp position `t0` to `t1`. */
+function geometryOf(paint: Gradient, box: Box, places: number, [t0, t1]: readonly [number, number]): Geometry {
   const fine = (vs: number[]) => vs.map((v) => new PdfReal(v, places));
-  const extend = [true, true];
+  const ends = { Domain: t0 === 0 && t1 === 1 ? undefined : [t0, t1], Extend: [true, true] };
   if (paint.kind === 'linear-gradient') {
     const { from, to } = paint;
-    // A zero-length segment paints the ramp's start everywhere, as the renderer does.
-    const degenerate = from.x === to.x && from.y === to.y;
-    const coords = degenerate ? [from.x, from.y, from.x + 1, from.y] : [from.x, from.y, to.x, to.y];
-    return { dict: { ShadingType: 2, Coords: fine(coords), Extend: extend }, degenerate };
+    const [dx, dy] = [to.x - from.x, to.y - from.y];
+    const at = (t: number) => (t === 1 ? [to.x, to.y] : [from.x + t * dx, from.y + t * dy]);
+    // An axis of no length paints nothing, and a ramp on one is a single color.
+    const end = dx === 0 && dy === 0 ? [from.x + 1, from.y] : at(t1);
+    return { dict: { ShadingType: 2, Coords: fine([...at(t0), ...end]), ...ends } };
   }
   const { center, radius, angle } = gradientGeometry(paint);
   if (paint.kind === 'radial-gradient') {
     const r = Math.max(radius, 1e-4);
-    return { dict: { ShadingType: 3, Coords: fine([center.x, center.y, 0, center.x, center.y, r]), Extend: extend } };
+    return { dict: { ShadingType: 3, Coords: fine([center.x, center.y, 0, center.x, center.y, r * t1]), ...ends } };
   }
   const reach = maxOf([box.x0, box.x1].flatMap((x) => [box.y0, box.y1].map((y) => Math.hypot(x - center.x, y - center.y))));
   return conicMesh(center, angle, reach * 1.01 + 1, places);

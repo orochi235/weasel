@@ -309,4 +309,37 @@ describe('paintShading', () => {
     expect(ramp(s).pieces[0]).toEqual({ c0: [1, 0, 0], c1: [1, 0, 0] });
     expect(s).toContain('/C0 [1] /C1 [0.5]');
   });
+
+  const cliff: GradStop[] = [{ offset: 0, color: '#ff0000' }, { offset: 1, color: '#ff0000' }, { offset: 1, color: '#0000ff' }];
+  const radial = (stops: GradStop[], radius = 4): CommandPaint =>
+    ({ kind: 'radial-gradient', center: { x: 5, y: 5 }, radius, units: 'local', stops });
+
+  it('carries the last of several stops at offset 1 past the end of the ramp', async () => {
+    for (const [paint, coords] of [[linear(cliff), '[0 0 20 0]'], [radial(cliff), '[5 5 0 5 5 8]']] as const) {
+      const { s } = await render([filled(paint)]);
+      expect(s).toContain(`/Coords ${coords} /Domain [0 2]`);
+      expect(s).toContain('/FunctionType 3 /Domain [0 2]');
+      expect(ramp(s)).toEqual({
+        bounds: [1],
+        pieces: [{ c0: [1, 0, 0], c1: [1, 0, 0] }, { c0: [0, 0, 1], c1: [0, 0, 1] }],
+      });
+    }
+  });
+
+  it('clears past a ramp that ends in a hard transparent stop, in the mask on the same geometry', async () => {
+    const stops: GradStop[] = [...cliff.slice(0, 2), { offset: 1, color: 'transparent' }];
+    for (const [paint, coords] of [[linear(stops), '[0 0 20 0]'], [radial(stops), '[5 5 0 5 5 8]']] as const) {
+      const { s } = await render([filled(paint)]);
+      expect(s.split(`/Coords ${coords} /Domain [0 2]`)).toHaveLength(3);
+      expect(s).toMatch(/\/C0 \[1\] \/C1 \[1\] [^\n]*\/C0 \[0\] \/C1 \[0\]/);
+    }
+  });
+
+  it('carries what a color matrix makes of a transparent first stop before the start of a linear ramp', async () => {
+    const bias = [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0.5, 0.5];
+    const fill = filled(linear([{ offset: 0, color: 'transparent' }, { offset: 1, color: '#ff0000' }]));
+    const { s } = await render([{ kind: 'group', colorMatrix: bias, children: [fill] }]);
+    expect(s).toContain('/Coords [-10 0 10 0] /Domain [-1 1]');
+    expect(ramp(s).pieces[0]).toEqual({ c0: [0, 0, 0], c1: [0, 0, 0] });
+  });
 });

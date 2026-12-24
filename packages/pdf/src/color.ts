@@ -29,8 +29,8 @@ export function composeMatrix(outer: readonly number[] | null, inner: readonly n
  * Every color the writer emits comes through here, so a color matrix has one place to apply. A paint's
  * `opacity` scales the alpha the matrix reads, as the renderer's paint color carries it.
  */
-export function colorFor(color: string | readonly [number, number, number, number], state: DrawState, opacity = 1): Rgba {
-  const [r, g, b, a] = typeof color === 'string' ? parseColor(color) : color;
+export function colorFor(color: string, state: DrawState, opacity = 1): Rgba {
+  const [r, g, b, a] = parseColor(color);
   return foldColor([r, g, b, a * opacity], state.colorMatrix);
 }
 

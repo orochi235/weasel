@@ -24,11 +24,30 @@ const ALPHA_SPAN_SAMPLES = 16;
 const lerpRgba = (a: Rgba, b: Rgba, f: number): Rgba => a.map((v, i) => lerp(v, b[i], f)) as Rgba;
 const clampRgba = (c: Rgba): Rgba => c.map((v) => Math.min(1, Math.max(0, v))) as Rgba;
 
-/** The ramp of `paint` over 0..1 under the color matrix `m`: pieces end to end, none of zero width. */
+/**
+ * The ramp of `paint` under the color matrix `m`: pieces end to end, none of zero width, over 0..1. PDF
+ * extends a shading by its color just inside an end, where the renderer takes the color at the end itself,
+ * so where a linear or radial ramp breaks there, a flat piece one unit long carries that color past it.
+ */
 export function rampPieces(paint: Gradient, m: readonly number[] | null): RampPiece[] {
   const opacity = paint.opacity ?? 1;
-  return sourcePieces(resolveGradientStops(paint.stops), paint.interpolate ?? 'rgb')
-    .flatMap((p) => mappedPieces(lendColor(p), opacity, m));
+  const stops = resolveGradientStops(paint.stops);
+  const pieces = sourcePieces(stops, paint.interpolate ?? 'rgb').flatMap((p) => mappedPieces(lendColor(p), opacity, m));
+  if (paint.kind === 'conic-gradient') return pieces;
+  const colorAt = (t: number) => {
+    const [r, g, b, a] = sampleResolvedStops(stops, t, paint.interpolate);
+    return clampRgba(foldUnclamped(a === 0 ? [0, 0, 0, 0] : [r, g, b, a * opacity], m));
+  };
+  const [before, after] = [colorAt(0), colorAt(1)];
+  // Nothing lies before a radial ramp's center.
+  if (paint.kind === 'linear-gradient' && !sameColor(before, pieces[0].c0)) pieces.unshift({ lo: -1, hi: 0, c0: before, c1: before });
+  if (!sameColor(after, pieces[pieces.length - 1].c1)) pieces.push({ lo: 1, hi: 2, c0: after, c1: after });
+  return pieces;
+}
+
+/** Whether two colors paint alike: at no alpha, every color does. */
+function sameColor(a: Rgba, b: Rgba): boolean {
+  return (a[3] === 0 && b[3] === 0) || a.every((v, i) => Math.abs(v - b[i]) < 1e-9);
 }
 
 /** The ramp in its stops' own colors, flat past either end stop. */
