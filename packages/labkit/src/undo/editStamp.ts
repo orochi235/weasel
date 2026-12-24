@@ -19,11 +19,18 @@ export function lastEditStamp(): number {
   return last;
 }
 
-/** Hand out stamps past `stamp` from now on: one a restored history already holds. */
-export function seedEditStamp(stamp: number): void {
-  if (!Number.isFinite(stamp)) return;
+/** Hand out stamps past `stamp` from now on: one a restored history already holds. Returns the undo, for a restore
+ *  that fails after all. Stamps handed out in between stand, so later ones still rise past them. */
+export function seedEditStamp(stamp: number): () => void {
+  if (!Number.isFinite(stamp)) return () => {};
+  const was = { last, seeded };
   last = Math.max(last, stamp);
   seeded = Math.max(seeded, stamp);
+  const now = { last, seeded };
+  return () => {
+    if (last === now.last) last = was.last;
+    if (seeded === now.seeded) seeded = was.seeded;
+  };
 }
 
 /** The latest stamp a restored history has held: a stamp no later than it was read back, not made here, so it

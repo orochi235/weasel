@@ -1,6 +1,7 @@
 import { createHistory, type Op } from '@weasel-js/core';
 import { describe, expect, it } from 'vitest';
-import { stampEdits, stampOf } from './historyStamps';
+import { editStamp, restoredEditStamp } from './editStamp';
+import { restoringStamps, stampEdits, stampOf } from './historyStamps';
 
 const step = (n: number): Op => ({
   name: 'test:step',
@@ -50,5 +51,48 @@ describe('stampEdits', () => {
       return stamp;
     });
     expect(now).toEqual(was);
+  });
+});
+
+describe('restoringStamps', () => {
+  const FAR = 9e15;
+  const saved: [number, number][] = [[1, FAR]];
+  const snapshot = createHistory(null).serialize();
+  const attempt = (stamps: Map<number, number>, restore: () => { restored: boolean }) => () =>
+    restoringStamps(stamps, saved, snapshot, () => ({ ...restore(), unresolved: [] }));
+
+  it.each([
+    ['throws', true],
+    ['reports nothing restored', false],
+  ])('leaves the stamps and the clock as they were when the restore %s', (_, throws) => {
+    const live = editStamp();
+    const stamps = new Map([[1, live]]);
+    const seeded = restoredEditStamp();
+    const during: number[] = [];
+    const run = attempt(stamps, () => {
+      during.push(stamps.get(1) ?? Number.NaN, restoredEditStamp());
+      if (throws) throw new Error('no rebuild');
+      return { restored: false };
+    });
+    if (throws) expect(run).toThrow('no rebuild');
+    else run();
+    expect(during).toEqual([FAR, FAR]);
+    expect([...stamps]).toEqual([[1, live]]);
+    expect(restoredEditStamp()).toBe(seeded);
+    const next = editStamp();
+    expect(next).toBeGreaterThan(live);
+    expect(next).toBeLessThan(FAR);
+  });
+
+  it('keeps stamps rising past one handed out during a restore that fails', () => {
+    const seeded = restoredEditStamp();
+    let made = Number.NaN;
+    attempt(new Map(), () => {
+      made = editStamp();
+      return { restored: false };
+    })();
+    expect(made).toBeGreaterThan(FAR);
+    expect(restoredEditStamp()).toBe(seeded);
+    expect(editStamp()).toBeGreaterThan(made);
   });
 });
