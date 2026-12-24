@@ -221,4 +221,24 @@ describe('frameWorld', () => {
     for (let i = 0; i < 30; i++) frameWorld(g, STEP, true, input, hooks);
     expect(jumps).toBe(0);
   });
+
+  const idle = { left: false, right: false, jumpHeld: false, jumpPressed: false };
+
+  it('answers that the run is live on a frame too short for a step, and not while paused', () => {
+    const g = freshGame();
+    expect(frameWorld(g, STEP / 2, true, () => idle, NO_HOOKS)).toBe(true);
+    expect(g.elapsed).toBe(0);
+    expect(frameWorld(g, STEP / 2, false, () => idle, NO_HOOKS)).toBe(false);
+  });
+
+  it('answers that the run is over on the frame that decides it, reading input once', () => {
+    const g = freshGame();
+    g.lives = 1;
+    const { x, y } = g.player.body;
+    g.enemies = [{ x, y, vx: 0, alive: true, phase: 0 }];
+    let reads = 0;
+    expect(frameWorld(g, STEP, true, () => { reads++; return idle; }, NO_HOOKS)).toBe(false);
+    expect(g.outcome).toBe('lost');
+    expect(reads).toBe(1);
+  });
 });

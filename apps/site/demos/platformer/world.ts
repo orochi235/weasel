@@ -277,8 +277,9 @@ export function advanceWorld(
 
 /**
  * One frame of the run: the ending once it is decided, the simulation while it
- * plays and is `running`. Returns whether the simulation stepped. A frame that
- * does not step still reads the input, so a jump pressed while paused is spent
+ * plays and is `running`. Returns whether the run is live after it: running and
+ * undecided, even on a frame too short to reach a fixed step. A frame that does
+ * not simulate still reads the input, so a jump pressed while paused is spent
  * there rather than fired on the resume.
  */
 export function frameWorld(
@@ -289,8 +290,7 @@ export function frameWorld(
   hooks: WorldHooks,
 ): boolean {
   if (g.outcome !== 'playing') stepEnding(g, frame, hooks);
-  const simulating = running && g.outcome === 'playing';
-  if (simulating) advanceWorld(g, frame, nextInput, hooks);
+  if (running && g.outcome === 'playing') advanceWorld(g, frame, nextInput, hooks);
   else nextInput();
-  return simulating;
+  return running && g.outcome === 'playing';
 }

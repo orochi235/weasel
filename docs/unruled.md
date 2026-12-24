@@ -7619,3 +7619,6 @@ Calls the lanes made without a ruling:
 - 2026-12-24 (the ruling's direction): the platformer's `playSound` takes no `rate` or `loop`, which some or all of a
   sound's voices would ignore. Implementing both for sounds made of several one-shots was the alternative
   (platformer.physics D4).
+- 2026-12-24 (the ruling's direction): the platformer's `frameWorld` answers whether the run is live, true on a frame
+  too short for a fixed step and false on the one that decides the run. Answering whether a step ran was the
+  alternative, and would pause the footsteps between steps on a fast display (platformer.world D7).
