@@ -7,7 +7,7 @@ import {
   prefHoldsValue,
 } from '@weasel-js/prefs';
 import type { Motif } from '@weasel-js/ui/components/MotifFrame';
-import { BaseNode, conditioned } from './baseNode';
+import { BaseNode, conditioned, RowNode, ValuelessNode } from './baseNode';
 import {
   ActionNode,
   AliasNode,
@@ -49,8 +49,10 @@ export {
   MapNode,
   NumberNode,
   ObjectNode,
+  RowNode,
   SeparatorNode,
   UnionNode,
+  ValuelessNode,
 };
 
 /** Whether a schema entry is a branch rather than a leaf. */

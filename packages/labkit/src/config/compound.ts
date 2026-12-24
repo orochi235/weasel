@@ -1,5 +1,5 @@
 import type { PrefLeaf, PrefObject } from '@weasel-js/prefs';
-import { BaseNode } from './baseNode';
+import { BaseNode, ValuelessNode } from './baseNode';
 import { setOwn } from './path';
 import { applyRules, builtinRules } from './rules';
 import type { ConfigActionRun, ConfigNode, ConfigRule, LeafPatch, NodeValue } from './types';
@@ -20,23 +20,23 @@ export class ListNode<T = string> extends BaseNode<T[]> {
 }
 
 /** A button among the rows, built by `f.action`. Holds no value. */
-export class ActionNode extends BaseNode<undefined> {
+export class ActionNode extends ValuelessNode {
   readonly kind = 'action';
 }
 
 /** A second row for another leaf, built by `f.alias`: it draws that leaf's control over that leaf's value, and
  *  holds none of its own. Its own `.showIf` and `.section` place it; `.label` and `.describe` rename it here. */
-export class AliasNode extends BaseNode<undefined> {
+export class AliasNode extends ValuelessNode {
   readonly kind = 'alias';
 }
 
 /** A line of text among the rows, built by `f.label`. Holds no value; `.describe` adds the note under it. */
-export class LabelNode extends BaseNode<undefined> {
+export class LabelNode extends ValuelessNode {
   readonly kind = 'label';
 }
 
 /** A rule between the rows, built by `f.separator`. Holds no value. */
-export class SeparatorNode extends BaseNode<undefined> {
+export class SeparatorNode extends ValuelessNode {
   readonly kind = 'separator';
 }
 

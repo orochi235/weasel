@@ -24,9 +24,11 @@ export {
   MapNode,
   NumberNode,
   ObjectNode,
+  RowNode,
   SeparatorNode,
   StringNode,
   UnionNode,
+  ValuelessNode,
   ValueNode,
 } from './builder';
 export type { Fields, FieldValues, Variants, VariantValues } from './compound';

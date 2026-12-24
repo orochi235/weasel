@@ -100,6 +100,33 @@ describe('builder', () => {
     f.enum('slow', ['fast', 'accurate']);
   });
 
+  it('gives a node holding no value no key in the inferred config, and none of the value-only modifiers', () => {
+    const schema = f.schema({
+      count: f.number(3),
+      reset: f.action(() => {}),
+      also: f.alias('count'),
+      note: f.label('Note'),
+      rule: f.separator(),
+      own: f.custom('swatch', 1),
+    });
+    expectTypeOf(schema.defaults()).toEqualTypeOf<{ count: number; own: number }>();
+    expect(Object.hasOwn(schema.defaults(), 'reset')).toBe(false);
+    const action = f.action(() => {}).label('Reset');
+    expect('auto' in action).toBe(false);
+    // Type checks only: never run.
+    const refused = () => {
+      // @ts-expect-error an action holds no value to be auto
+      action.auto();
+      // @ts-expect-error nor to start auto
+      action.initial(AUTO);
+      // @ts-expect-error nor to quote
+      action.quote();
+      // @ts-expect-error nor to keep per selector
+      action.per('mode');
+    };
+    expect(refused).toBeTypeOf('function');
+  });
+
   it('relabels only the declared choices', () => {
     f.enum('fast', ['fast', 'accurate']).labels([{ value: 'accurate', label: 'Accurate' }]);
     f.enum('fast', ['fast', 'accurate']).labels([
