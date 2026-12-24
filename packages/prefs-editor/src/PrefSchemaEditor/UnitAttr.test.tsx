@@ -120,6 +120,58 @@ describe('the unit attribute', () => {
     type('Accepted suffix 2', 'm2');
     expect(Object.keys(seen.unit!.accepts!)).toEqual(['mm', 'm2']);
   });
+
+  it('stores a suffix as a typed number is read, without the spaces around it, and keeps those inside', () => {
+    const seen: Seen = {};
+    renderWithIcons(<Unit seen={seen} start={{ suffix: 'in', scale: 1, accepts: { mm: 0.1 } }} />);
+    for (const [name, stored] of [['Unit suffix', () => seen.unit!.suffix], ['Accepted suffix 1', () => Object.keys(seen.unit!.accepts!)[0]]] as const) {
+      type(name, 'fl ');
+      expect(box(name)).toHaveValue('fl ');
+      expect(stored()).toBe('fl');
+      type(name, 'fl oz ');
+      expect(stored()).toBe('fl oz');
+      fireEvent.blur(box(name));
+      expect(box(name)).toHaveValue('fl oz');
+      type(name, name);
+    }
+  });
+
+  it('refuses a name another row holds with spaces around it', () => {
+    const seen: Seen = {};
+    renderWithIcons(<Unit seen={seen} start={{ scale: 10, accepts: { mm: 0.1, cm: 1 } }} />);
+    type('Accepted suffix 1', 'cm ');
+    expect(box('Accepted suffix 1')).toHaveAttribute('aria-invalid', 'true');
+    expect(seen.unit!.accepts).toEqual({ mm: 0.1, cm: 1 });
+  });
+
+  it('keeps a refused name on screen while the row takes a scale, and stores it once the other row gives it up', () => {
+    const seen: Seen = {};
+    renderWithIcons(<Unit seen={seen} start={{ scale: 10, accepts: { mm: 0.1, cm: 1 } }} />);
+    type('Accepted suffix 1', 'cm');
+    enter('Accepted suffix 1 scale', '0.5');
+    expect(seen.unit!.accepts).toEqual({ mm: 0.5, cm: 1 });
+    expect(box('Accepted suffix 1')).toHaveValue('cm');
+    expect(box('Accepted suffix 1')).toHaveAttribute('aria-invalid', 'true');
+    type('Accepted suffix 2', 'm');
+    expect(box('Accepted suffix 1')).not.toHaveAttribute('aria-invalid');
+    expect(seen.unit!.accepts).toEqual({ cm: 0.5, m: 1 });
+  });
+
+  it('shows the display suffix’s own row as worth 1, which is how it is read, and leaves what it stores alone', () => {
+    const seen: Seen = {};
+    const accepts = { cm: { factor: 0.1, offset: 2 }, mm: 0.1 };
+    renderWithIcons(<Unit seen={seen} start={{ suffix: 'cm', scale: 10, accepts }} />);
+    expect(box('Accepted suffix 1 scale')).toHaveValue('1');
+    expect(box('Accepted suffix 1 scale')).toHaveAttribute('readonly');
+    expect(box('Accepted suffix 1 offset')).toHaveValue('');
+    expect(box('Accepted suffix 1 offset')).toHaveAttribute('readonly');
+    expect(box('Accepted suffix 1')).not.toHaveAttribute('aria-invalid');
+    expect(box('Accepted suffix 2 scale')).not.toHaveAttribute('readonly');
+    type('Unit suffix', 'c');
+    expect(box('Accepted suffix 1 scale')).toHaveValue('0.1');
+    expect(box('Accepted suffix 1 scale')).not.toHaveAttribute('readonly');
+    expect(seen.unit!.accepts).toEqual(accepts);
+  });
 });
 
 const START: PrefGroup = {

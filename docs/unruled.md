@@ -7409,3 +7409,9 @@ Calls the lanes made without a ruling:
 
 - 2026-12-23 (the fixer's call): double-clicking a connector whose middle label is hidden edits nothing, as for a
   locked one. It opened a text edit on the hidden label (diagram.edges D19).
+
+## Audit scour fix 1362 (2026-12-23): the schema editor's attributes pane
+
+- 2026-12-23 (the fixer's call): in the unit editor, an accepted suffix refused because another row holds it waits on
+  screen and is stored as soon as that row is renamed or removed. Leaving it refused until it is typed again was the
+  alternative, and would show a valid name that is not stored (`prefs-editor.PrefSchemaEditor.panes~b2` D22).
