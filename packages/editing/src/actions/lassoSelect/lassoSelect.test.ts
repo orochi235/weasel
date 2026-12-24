@@ -465,6 +465,23 @@ describe('lassoSelectAction release point', () => {
     const { polygon } = dep.calls.hitTestLasso[0] as { polygon: { x: number; y: number }[] };
     expect(polygon.at(-1)).toEqual({ x: 0, y: 40 });
   });
+
+  it('closes its overlay and cancels its behaviors when the release sample throws', () => {
+    const dep = makeLassoSelectDep(['a']);
+    const seen: string[] = [];
+    let moves = 0;
+    const behavior: LassoSelectBehavior = {
+      onMove: () => { if (++moves > 1) throw new Error('boom'); },
+      onCancel: () => { seen.push('cancel'); },
+      onSettled: (_ctx, committed) => { seen.push(`settled ${committed}`); },
+    };
+    const handle = getOngoingInvoker(lassoSelectAction).start(makeCtx(dep, { x: 0, y: 0 }), { behaviors: [behavior] });
+    handle.onMove!(makeCtx(dep, { x: 40, y: 0 }));
+    const release = { ...makeCtx(dep, { x: 0, y: 40 }), drag: { start: { x: 0, y: 0 }, current: { x: 0, y: 40 }, delta: { x: 0, y: 40 } } };
+    expect(() => handle.onEnd!(release as InvocationCtx, 'commit')).toThrow('boom');
+    expect(handle.overlay!()).toBeNull();
+    expect(seen).toEqual(['cancel', 'settled false']);
+  });
 });
 
 describe('lassoSelectAction closing point', () => {

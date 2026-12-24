@@ -22,6 +22,7 @@ import { defineAction, resolveParams, setScratch } from '@weasel-js/routing';
 import type { InvocationCtx, OngoingHandle, OngoingOverlay, Point2 } from '@weasel-js/routing';
 import type { LassoSelectDep, ViewApi, LassoHitMode, LassoSelectAdapter, GestureContext, LassoSelectBehavior, LassoSelectPose } from '@weasel-js/core/engine';
 import type { Op } from '@weasel-js/core';
+import { cancelQuietly } from '../endRun';
 import { LASSO_VERTICES, isTinyLasso, polygonAabb } from './behaviors/selectFromLasso';
 import type {} from '@weasel-js/core';
 
@@ -170,12 +171,20 @@ export const lassoSelectAction = defineAction({
         },
         onEnd(endCtx: InvocationCtx, reason: 'commit' | 'cancel'): void {
           let committed = false;
+          // Whether the behaviors were told the gesture ended, by onEnd or onCancel.
+          let told = false;
           try {
             // A release past the last move is a sample of its own, so the lasso closes where it let go.
             const moved = endCtx.world.x !== scratch.currentX || endCtx.world.y !== scratch.currentY;
             if (reason === 'commit' && endCtx.drag && moved) sample(endCtx);
+            told = true;
             committed = endLasso(scratch, reason);
+          } catch (err) {
+            // A release whose last sample threw cancels the behaviors, so what they started ends with the gesture.
+            if (!told && scratch.gesture) cancelQuietly(scratch.behaviors, scratch.gesture);
+            throw err;
           } finally {
+            scratch.open = false;
             if (scratch.gesture) runBehaviorSettled(scratch.behaviors, scratch.gesture, committed);
           }
         },
