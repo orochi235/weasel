@@ -47,6 +47,39 @@
    "at": "2026-12-05T00:34:10.804Z",
    "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
    "findings": 0
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.36326780000000003,
+   "minutes": 1.5914833333333334,
+   "at": "2026-12-24T08:13:30.515Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.37136860000000005,
+   "minutes": 1.5817666666666668,
+   "at": "2026-12-24T08:15:09.806Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.36511210000000005,
+   "minutes": 1.4789500000000002,
+   "at": "2026-12-24T08:16:40.633Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -73,6 +106,242 @@
      2
     ]
    }
+  },
+  {
+   "id": "D2",
+   "claim": "A long note expands the storage table past the demo",
+   "where": "apps/site/demos/StorageDemo.module.css:22 (.table)",
+   "severity": "low",
+   "scenario": "Paste a long unbroken token into Note. The cache cell and, after flush, the localStorage cell display it without break opportunities, so the table exceeds the 560px demo width. The values should wrap or scroll within the demo.",
+   "size": "line",
+   "cause": "unbounded intrinsic table cell width",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "The streaming hint promises eviction above a count the demo can sustain",
+   "where": "apps/site/demos/StreamingDemo.tsx:70 (StreamingDemo)",
+   "severity": "low",
+   "scenario": "Zoom out until the viewport and its surrounding ring want more than 64 cells. This stream disallows coarser levels and retains wanted cells past the retention target, so the readout can remain above 64. The hint should explain that wanted cells take priority over the retention target.",
+   "size": "line",
+   "cause": "hint describes a retention target as an eviction threshold",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "The ribbon's Taper control can overwrite another selected shape's anchor widths",
+   "where": "apps/site/demos/StrokeAndFillDemo.tsx:201 (PaintPanel)",
+   "severity": "medium",
+   "scenario": "Select the ribbon first, then Shift-select the gradient swatch. Changing the ribbon's Taper applies the ribbon's five-entry width array to the swatch as well, changing its uniform border. Taper should target only the ribbon whose widths it displays.",
+   "size": "function",
+   "cause": "ribbon-specific edit uses the full selection",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Taper rebuilds widths for the original ribbon after its anchors change",
+   "where": "apps/site/demos/StrokeAndFillDemo.tsx:201 (PaintPanel)",
+   "severity": "medium",
+   "scenario": "Enter anchor editing on the ribbon, insert an anchor before its final endpoint, then change Taper. The slider writes five widths to a path with six anchors. The fifth anchor now gets the endpoint width and the sixth falls back to base width. The taper should follow the current path's anchors.",
+   "size": "function",
+   "cause": "fixed width array tied to seed geometry",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Width does not resize the ribbon's body or the pencil trail",
+   "where": "apps/site/demos/StrokeAndFillDemo.tsx:257 (PaintPanel)",
+   "severity": "medium",
+   "scenario": "Select the seeded ribbon or draw and select a pencil trail, then move Width. The readout changes base width, but the authored width at every anchor overrides it, leaving the stroke body the same thickness. The panel should expose a width edit that affects the stroke or explain that its anchor widths already determine thickness.",
+   "size": "function",
+   "cause": "uniform width control shown for fully specified vertex widths",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "The export sidebar can consume the entire trim canvas column",
+   "where": "apps/site/demos/StrokeTrimLabDemo.module.css:3 (.trial)",
+   "severity": "medium",
+   "scenario": "Open the lab with a trial area 22rem wide or narrower. The sidebar track can take the full width and the canvas track shrinks to zero, making the live half of the comparison unusable. The layout should give the canvas usable space at narrow widths.",
+   "size": "function",
+   "cause": "fixed sidebar maximum paired with a zero-minimum canvas",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Repeated PDF requests can leave an obsolete error beside a successful link",
+   "where": "apps/site/demos/StrokeTrimLabDemo.tsx:132 (PdfExport)",
+   "severity": "low",
+   "scenario": "Click Write PDF twice while the first export is pending. If one request fails and the other succeeds, both can publish their result under the same live flag, leaving an error and a PDF link visible together. Only the current request should publish its result.",
+   "size": "function",
+   "cause": "concurrent exports share result state without request ownership",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The stroke outline stays on the old edge during a Girth drag",
+   "where": "apps/site/demos/StrokeWidthLabDemo.tsx:83 (outlineLayer)",
+   "severity": "medium",
+   "scenario": "Turn on Show strokeToPath outline and drag a stroke edge with Girth. The canvas renders the action's preview data, but the outline reads the committed nodes directly. The magenta hairline shows the old stroke region until release, even though it is presented as the outline of the visible ribbon.",
+   "size": "function",
+   "cause": "outline layer bypasses preview-aware node reads",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "The cell counter can stay one load behind the node counter",
+   "where": "apps/site/demos/StreamingDemo.tsx:52 (StreamingDemo)",
+   "severity": "medium",
+   "scenario": "On initial load or after a pan, the scene notification fires when the last batch of nodes is inserted. The tile stream records the cell as held in a later promise continuation, with no readout notification of its own. A render processed between those steps shows all the nodes but too few cells until another interaction refreshes it. Both counters should describe the same settled load.",
+   "fix": [
+    "packages/core/src/core/stream/useSceneStream.ts",
+    "packages/core/src/core/stream/streamScene.ts",
+    "packages/tiles/src/stream.ts"
+   ],
+   "size": "design",
+   "cause": "cell count sampled on an earlier scene event",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Overlapping PDF writes can leave an object URL unreleased",
+   "where": "apps/site/demos/StrokeTrimLabDemo.tsx:137 (PdfExport)",
+   "severity": "low",
+   "scenario": "Activate Write PDF again while the first export is pending. Both completions can create URLs before React commits either result, leaving only the last URL in state with an associated cleanup. Overlapping writes can also publish a completion or error from the earlier request after the later request has settled. Only the current request should publish a result, and every allocated URL should have a cleanup.",
+   "size": "function",
+   "cause": "concurrent completions share one react state slot",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "The stroke outline uses a grouped mark's local pose as its world pose, so it is drawn in the wrong place",
+   "where": "apps/site/demos/StrokeWidthLabDemo.tsx:88 (outlineLayer)",
+   "severity": "medium",
+   "scenario": "With Select, group two of the example strokes and move the group, then turn on the outline. The visible strokes follow the parent transform, but strokeToPath receives each child's local pose and the overlay is emitted directly in world coordinates. The outlines should follow the same parent transform as the strokes.",
+   "size": "function",
+   "cause": "parent transform omitted from outline geometry",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -91,8 +360,27 @@
     "at": "2026-11-25T21:12:58.974Z",
     "findings": 1
    }
-  ]
+  ],
+  "lines": 4335
  },
  "lines": 1017,
- "firstArea": "apps.site.demos.part5_3"
+ "firstArea": "apps.site.demos.part5_3",
+ "reviewAt": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+ "fixMoves": [
+  {
+   "run": 664,
+   "after": 3,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "71f165f8a025c27a5a139f29d635e0072cb23ef0",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 3,
+   "from": "71f165f8a025c27a5a139f29d635e0072cb23ef0",
+   "to": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "kept": 1
+  }
+ ]
 }

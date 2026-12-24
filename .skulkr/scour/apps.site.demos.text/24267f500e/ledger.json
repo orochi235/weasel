@@ -48,6 +48,61 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
    "findings": 1
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.268293,
+   "minutes": 0.8549333333333333,
+   "at": "2026-12-24T08:17:45.997Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.31049249999999995,
+   "minutes": 1.1168833333333335,
+   "at": "2026-12-24T08:18:54.001Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3125982,
+   "minutes": 1.1801,
+   "at": "2026-12-24T08:20:06.096Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.302574,
+   "minutes": 1.0775000000000001,
+   "at": "2026-12-24T08:21:11.750Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3568983,
+   "minutes": 1.50155,
+   "at": "2026-12-24T08:22:43.396Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -95,6 +150,262 @@
      3
     ]
    }
+  },
+  {
+   "id": "D3",
+   "claim": "The SVG preview ignores the imported viewBox",
+   "where": "apps/site/demos/SvgDemo.tsx:176 (SvgRoundTrip)",
+   "severity": "medium",
+   "scenario": "Paste an SVG with viewBox=\"1000 1000 100 100\" and a rectangle at (1010, 1010). The serializer preserves the viewBox, so the exported SVG shows the rectangle, but the preview uses the canvas's default view and the rectangle is offscreen. The preview should frame the same source viewport as the export.",
+   "size": "function",
+   "cause": "imported viewport used only for export",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "apps/site/demos/SvgDemo.tsx"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "Wallpaper preset selection can disagree with the scene after undo",
+   "where": "apps/site/demos/SymmetryLabDemo.tsx:168 (SymmetryTrial)",
+   "severity": "medium",
+   "scenario": "Enter Wallpaper with p4m, then choose p6m and undo the scene edit. The scene and its mirrored geometry fields revert to p4m values, but the panel's Wallpaper group still says p6m because the scene-to-panel projection omits the preset. Selecting the displayed preset again cannot reliably reapply it because application depends on a change to the field.",
+   "size": "design",
+   "cause": "preset identity exists only in panel config",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "apps/site/demos/SymmetryLabDemo.tsx"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "SVG export drops explicit root dimensions",
+   "where": "apps/site/demos/SvgDemo.tsx:145 (SvgRoundTrip)",
+   "severity": "medium",
+   "scenario": "Paste an SVG with width=\"100\" height=\"50\" and viewBox=\"0 0 100 50\". The output retains the viewBox but drops the explicit dimensions, so embedding it no longer preserves the original intrinsic size. Both dimensions are available in the parsed result.",
+   "size": "function",
+   "cause": "incomplete serializer options",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The outline demo zooms small text offscreen before it can switch tiers",
+   "where": "apps/site/demos/TextOutlinesDemo.tsx:140 (TextOutlinesDemo)",
+   "severity": "medium",
+   "scenario": "Increase Zoom to watch the 13px sample cross the labeled 48px threshold. It needs at least 3.75× on the slider, but its world y of 228 then maps to 855px on a 300px stage. The 28px sample's top also passes the bottom of the default stage at the first slider step where it crosses the threshold. With the camera fixed at the origin and no pan controls, the samples disappear instead of showing the transition.",
+   "size": "function",
+   "cause": "zoom anchored at the scene origin",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "apps/site/demos/TextOutlinesDemo.tsx"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "Committed text can extend beyond the demo's canvas",
+   "where": "apps/site/demos/TextDomDemo.tsx:45 (TextDomDemo)",
+   "severity": "medium",
+   "scenario": "Open the editor, paste a long ordinary sentence, and commit. The editor uses a bounded box, but the canvas command uses neither a wrap width nor a height and the text draws as a single long line past the backing store. The committed preview loses the end of the sentence until the editor reopens. The editor and preview need a shared layout or a way to reveal overflowing text.",
+   "size": "function",
+   "cause": "preview layout omits editor bounds",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Hot reload accumulates registrations of the demo font",
+   "where": "apps/site/demos/TextOutlinesDemo.tsx:36 (loadDemoFace)",
+   "severity": "low",
+   "scenario": "With the outline demo open, repeatedly edit the demo module during development. Each module evaluation resets facePromise, so the next effect registers another FontFace and another canvas-font hold. The old face remains in document.fonts and the hold remains in the font registry. Repeated reloads should reuse or release the previous registration.",
+   "fix": [
+    "apps/site/demos/TextOutlinesDemo.tsx"
+   ],
+   "size": "function",
+   "cause": "module-local promise and discarded registration cleanup",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Turning off drawing into the symmetry group also removes its edit handles",
+   "where": "apps/site/demos/SymmetryLabDemo.tsx:140 (SymmetryTrial)",
+   "severity": "medium",
+   "scenario": "Turn off “Draw into the group” to draw an independent shape and then try to drag the existing group's center or angle. Both handles disappear. The controller uses the active group to resolve both insertion parent and guide, so the insertion option also prevents editing the group via its handles.",
+   "fix": [
+    "apps/site/demos/SymmetryLabDemo.tsx",
+    "packages/symmetry/src/controller.ts"
+   ],
+   "size": "design",
+   "cause": "insertion and handle target share active state",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "The text editor extends past the canvas once the canvas is resized",
+   "where": "apps/site/demos/TextDomDemo.tsx:14 (TextDomDemo)",
+   "severity": "medium",
+   "scenario": "Drag the stage's right edge to make it 200 pixels wide, then click Edit. The editor still occupies a box starting at x=24 and 472 pixels wide, so it accepts and shows text beyond the stage's right edge. On commit, the canvas clips that same text at its right edge.",
+   "size": "function",
+   "cause": "editor bounds use initial stage width",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "SVG import silently removes the locked state",
+   "where": "apps/site/demos/SvgDemo.tsx:84 (lower)",
+   "severity": "medium",
+   "scenario": "Paste Weasel SVG exported with a locked node. The demo lowers it with svgDraftSpecs and adds the specs directly, so the lock never reaches the scene and the round trip loses it. The scene-level import helper applies the locks after insertion.",
+   "size": "function",
+   "cause": "spec-only import skips scene-level metadata",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Editing another symmetry setting can undo a small handle adjustment",
+   "where": "apps/site/demos/SymmetryLabDemo.tsx:156 (SymmetryTrial)",
+   "severity": "low",
+   "scenario": "With Repeat spacing at 120, use its step handle to set the spacing to 120.3. The panel skips the update because the difference is under 0.5. Change Count and the handler spreads all panel fields into the spec, restoring spacing to 120 even though only Count was edited.",
+   "size": "function",
+   "cause": "approximate display comparison combined with whole-spec writeback",
+   "confidence": "sure",
+   "recurs": "D1",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "An SVG imported without a viewBox is exported with the demo's own coordinate window as its viewBox",
+   "where": "apps/site/demos/SvgDemo.tsx:136 (SvgRoundTrip)",
+   "severity": "medium",
+   "scenario": "Paste an SVG with width=\"800\" height=\"600\", no viewBox, and a rectangle at (600, 400). The export uses a 420 by 320 viewBox and clips the originally visible rectangle. The parser exposes the source width and height for deriving the source viewport.",
+   "size": "line",
+   "cause": "fallback ignores parsed root dimensions",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -113,8 +424,27 @@
     "at": "2026-11-25T21:12:58.974Z",
     "findings": 1
    }
-  ]
+  ],
+  "lines": 4335
  },
  "lines": 910,
- "firstArea": "apps.site.demos.part5_4"
+ "firstArea": "apps.site.demos.part5_4",
+ "reviewAt": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+ "fixMoves": [
+  {
+   "run": 665,
+   "after": 3,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "71f165f8a025c27a5a139f29d635e0072cb23ef0",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 3,
+   "from": "71f165f8a025c27a5a139f29d635e0072cb23ef0",
+   "to": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "kept": 1
+  }
+ ]
 }

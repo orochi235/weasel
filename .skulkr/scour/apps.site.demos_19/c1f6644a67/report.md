@@ -4,8 +4,8 @@ Repeated blind reviews of the area `apps.site.demos_19` (18 files, 1386 lines) a
 `c1f6644a67`, with no fixes between them, from `claude`, `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
-Stopped: D9 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $2.31. `skulkr scour report apps.site.demos_19` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
+Stopped: the next defect would cost about $0.35, over the limit of $0.34 (4× the $0.08 going rate). The next defect should cost about $0.35. `skulkr scour report apps.site.demos_19` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -39,6 +39,10 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  22 | codex  |        1 |   0 |       14 |   5 |   3 |       18.0 |    4.0 |    11.8% | $0.15 |    $1.09 |     0.1 |
 |  23 | codex  |        1 |   0 |       14 |   5 |   3 |       18.0 |    4.0 |    11.6% | $0.14 |    $1.10 |     0.1 |
 |  24 | codex  |        0 |   0 |       14 |   5 |   3 |       18.0 |    4.0 |    11.6% | $0.00 |    $1.10 |     0.0 |
+|  25 | codex  |        7 |   7 |       21 |  12 |   3 |       44.0 |   23.0 |    24.5% | $0.37 |    $0.75 |     1.5 |
+|  26 | codex  |        4 |   1 |       22 |  10 |   6 |       30.0 |    8.0 |    18.3% | $0.35 |    $0.73 |     1.3 |
+|  27 | codex  |        4 |   0 |       22 |   8 |   6 |       27.1 |    5.1 |    13.5% | $0.37 |    $0.75 |     1.3 |
+|  28 | codex  |        3 |   1 |       23 |   9 |   6 |       29.5 |    6.5 |    14.5% | $0.31 |    $0.73 |     1.1 |
 
 ## Estimates
 
@@ -47,10 +51,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| claude         | Chao2     |        10 |        6 |        7.4 |    1.4 |    27.3% |       – |
-| codex          | Chao2     |         3 |        2 |        2.7 |    0.7 |    50.0% |       – |
-| all sources    | Chao2     |        25 |       14 |       24.0 |    4.0 |    11.3% |       – |
-| claude × codex | Chapman   |         – |       14 |       14.0 |    0.0 |        – |       2 |
+| codex          | Chao2     |         4 |        9 |       11.0 |    2.0 |    14.8% |       – |
+| all sources    | Chao2     |        29 |       23 |       28.0 |   36.0 |    61.0% |       – |
+| claude × codex | Chapman   |         – |       23 |       59.0 |   36.0 |        – |       2 |
 
 ## Defects
 
@@ -72,3 +75,12 @@ Each source's column counts the occasions that found the defect.
 | D12 | visualOrder re-implements the shaper's right-to-left cluster reversal instead of sharing the shaper's implementation                                               | apps/site/demos/shapedVisualOrder.ts:15 (reverseClusters)                                                                      |    12 |      1 |     0 | low      |
 | D13 | Path-edit lab Reset neither reopens the path nor clears its anchor selection, though the doc promises it does                                                      | apps/site/demos/pathEditLabScene.ts:50 (usePathEditTrial)                                                                      |    15 |      2 |     0 | medium   |
 | D14 | OpeningSteps does not rerun on Reset, so the anchor labs lose their opening selection after a Reset                                                                | apps/site/demos/pathLab/pathLab.tsx:16 (OpeningSteps)                                                                          |    15 |      1 |     0 | low      |
+| D15 | Graph sync publishes partially updated poses on the first simulation tick                                                                                          | apps/site/demos/forceGraph/overrides.ts:23 (syncGraphPoses)                                                                    |    25 |      0 |     1 | medium   |
+| D16 | Turning Mesh Off leaves the turned-over triangle markers drawn on the canvas                                                                                       | apps/site/demos/pinWarpSolverLab/meshLayer.ts:159 (createMeshLayers)                                                           |    25 |      0 |     4 | low      |
+| D17 | The solver panel can cover the pins on a narrow canvas                                                                                                             | apps/site/demos/pinWarpSolverLab/PinWarpSolverLab.module.css:23 (.panel)                                                       |    25 |      0 |     2 | medium   |
+| D18 | A rotated resize committed at zero width cannot be reopened by dragging                                                                                            | apps/site/demos/rotatedResize/math.ts:105 (runResize)                                                                          |    25 |      0 |     1 | low      |
+| D19 | The median panel's size claim no longer holds after consecutive resizes                                                                                            | apps/site/demos/rotatedResize/panels.tsx:220 (MedianPanel)                                                                     |    25 |      0 |     4 | low      |
+| D20 | Bars for adjacent semitones merge in the score roll                                                                                                                | apps/site/demos/score/scoreRoll.ts:46 (scoreRoll)                                                                              |    25 |      0 |     2 | medium   |
+| D21 | The solver panel labels a fallback result as another untangling round                                                                                              | apps/site/demos/pinWarpSolverLab/SolverPanel.tsx:83 (SolverPanel)                                                              |    25 |      0 |     1 | low      |
+| D22 | Reset reopens anchor editing but leaves the path deselected                                                                                                        | apps/site/demos/pathEditLabScene.ts:50 (usePathEditTrial)                                                                      |    26 |      0 |     2 | medium   |
+| D23 | Scrubbing to the last untangling attempt loses its identity after a solver fallback, so the picked step no longer refers to that attempt                           | apps/site/demos/pinWarpSolverLab/meshModel.ts:65 (meshModelOf)                                                                 |    28 |      0 |     1 | low      |
