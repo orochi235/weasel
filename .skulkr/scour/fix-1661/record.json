@@ -1,0 +1,243 @@
+{
+ "run": 1661,
+ "areas": [
+  {
+   "area": "svg.part4_5",
+   "ledgerCommit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "13977b965e9da8d0633275b4500a465a94a04e42",
+     "defects": [
+      {
+       "id": "D57",
+       "recurrent": true,
+       "files": [
+        "packages/svg/src/tspanLines.ts",
+        "packages/svg/src/readRuns.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": true,
+       "files": [
+        "packages/svg/src/tspanLines.ts",
+        "packages/svg/src/hardBreaks.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/tspanLines.ts"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/readRuns.ts"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/tspanLines.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/trimmedStroke.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/trimmedStroke.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/transform.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cssTransformTrack.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/framedWrite.ts"
+       ]
+      },
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/types.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] A long blank span moves the browser pen by only its last chunk (scour): fixed 8b0bcbc81c",
+       "sha": "8b0bcbc81c"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] A CRLF split across styled runs exports as two line steps (scour): fixed 5b51a319fc. The text bounds code split its lines per run too, and now uses the same function.",
+       "sha": "5b51a319fc"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] A no-break space does not set the first baseline (scour): fixed 84d377b4f6",
+       "sha": "84d377b4f6"
+      },
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "[D64] Collapsed white space moves the first visible glyph (scour): fixed 84d377b4f6. A dropped trailing space no longer counts toward the pitch, and dropped white space no longer uses up the text's own `dx` or `dy`.",
+       "sha": "84d377b4f6"
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "[D66] A stated line step that does not move is left out of the mean pitch (scour): fixed 8b0bcbc81c. Where no line moves at all, the stated or default line height stands.",
+       "sha": "8b0bcbc81c"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] A full stroke trim makes a filled path lose its shape animation (scour): fixed 869c446e3c. The check that refuses a `d` track refused any trim, and now asks the same question as the writer.",
+       "sha": "869c446e3c"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] A pixel-width dash phase is measured on the wrong rounded corner under an uneven scale (scour): fixed ee756a8577",
+       "sha": "ee756a8577"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] The `multiply` comment states the order backwards (scour): fixed cf6735b854",
+       "sha": "cf6735b854"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] An id containing `.transform.css:` swallows ordinary animation targets (scour): fixed c59448c4d2",
+       "sha": "c59448c4d2"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] A path node accepts a rotation that framed export discards (scour): fixed 6e36d0f3d8. `SvgPathNode` is now a union type, a breaking change with a `major` changeset.",
+       "sha": "6e36d0f3d8"
+      },
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "[D61] The `verticalAlign` comment leaves out laid-out text (scour): fixed 1b485cb06d",
+       "sha": "1b485cb06d"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour1661-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 42,
+      "testFiles": {
+       "failed": 0,
+       "passed": 820,
+       "total": 820
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 3.961778276923077,
+     "minutes": 26.530632051282055
+    }
+   ]
+  },
+  {
+   "area": "svg.part4_4",
+   "ledgerCommit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "13977b965e9da8d0633275b4500a465a94a04e42",
+     "defects": [
+      {
+       "id": "D95",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/animate/plan.ts",
+        "packages/svg/src/textModes.ts"
+       ]
+      },
+      {
+       "id": "D97",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/propertyText.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D95",
+       "verdict": "fixed",
+       "line": "[D95] Outlining text silently drops its fill animation (scour): fixed 02ff6a25b5. One solid fill now sits on the group and animates there. Per-run, gradient, and framed fills are skipped with a warning, as are the text's other properties except opacity, visibility, and display. `fill-opacity` is also skipped with a warning where a stroke is drawn as a filled shape, since it would fade that stroke too.",
+       "sha": "02ff6a25b5"
+      },
+      {
+       "id": "D97",
+       "verdict": "fixed",
+       "line": "[D97] The two-keyword `white-space` form loses preserved spaces (scour): fixed a49ce2d1c5",
+       "sha": "a49ce2d1c5"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour1661-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 42,
+      "testFiles": {
+       "failed": 0,
+       "passed": 820,
+       "total": 820
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.7203233230769231,
+     "minutes": 4.8237512820512825
+    }
+   ]
+  }
+ ],
+ "commit": "0f4df1b1159f68d3129f9e797ac338e1ee936e21",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-24T15:07:22.386Z"
+}

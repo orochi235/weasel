@@ -698,6 +698,10 @@
       6
      ]
     }
+   },
+   "movedTo": {
+    "area": "svg.part4_5",
+    "id": "D49"
    }
   },
   {
@@ -842,6 +846,10 @@
     "sightings": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "svg.part4_5",
+    "id": "D50"
    }
   },
   {
@@ -951,6 +959,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "svg.part4_5",
+    "id": "D46"
    }
   },
   {
@@ -1685,6 +1697,10 @@
      7,
      8
     ]
+   },
+   "movedTo": {
+    "area": "svg.part4_5",
+    "id": "D47"
    }
   },
   {
@@ -1757,6 +1773,10 @@
     "codex": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "svg.part4_5",
+    "id": "D51"
    }
   },
   {
@@ -1947,6 +1967,10 @@
     "codex": [
      7
     ]
+   },
+   "movedTo": {
+    "area": "svg.part4_5",
+    "id": "D48"
    }
   },
   {
@@ -2008,6 +2032,10 @@
     "codex": [
      7
     ]
+   },
+   "movedTo": {
+    "area": "svg.part4_5",
+    "id": "D52"
    }
   },
   {
@@ -2030,6 +2058,743 @@
    "sources": {
     "codex": [
      8
+    ]
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "A semicolon inside a selector escape causes the parser to discard the start of the rule.",
+   "where": "packages/svg/src/stylesheet.ts:127 (parseRuleList)",
+   "severity": "low",
+   "scenario": "An SVG uses CSS .a\\;b { fill: red } to style a class named a;b. The lexer treats the escaped semicolon as a statement terminator, leaving only b as the selector and the intended shape unstyled.",
+   "size": "function",
+   "cause": "rule prelude scan ignores escapes",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/cssScan.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_3",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D30",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_2",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D1",
+     "sightings": [
+      1,
+      2,
+      3,
+      4
+     ],
+     "from": {
+      "area": "svg.smil",
+      "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+      "id": "D26",
+      "sightings": [
+       2,
+       4,
+       5
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "svg.part4_3",
+    "id": "D97"
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "An invalid selector in an ordinary comma-separated selector list fails to invalidate the entire rule.",
+   "where": "packages/svg/src/stylesheet.ts:169 (parseRuleList)",
+   "severity": "medium",
+   "scenario": "A style rule uses rect, :unknown-pseudo { fill: red }. A browser discards the whole ordinary selector list. The importer makes rect an independent rule, so the rectangle turns red.",
+   "fix": [
+    "packages/svg/src/cascade.ts"
+   ],
+   "size": "function",
+   "cause": "ordinary selector lists are split before validation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_3",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D31",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_2",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D2",
+     "sightings": [
+      1,
+      4
+     ],
+     "from": {
+      "area": "svg.smil",
+      "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+      "id": "D35",
+      "sightings": [
+       2
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "svg.part4_3",
+    "id": "D98"
+   }
+  },
+  {
+   "id": "D77",
+   "claim": "Stylesheet parsing rewrites delimiter-like text inside strings.",
+   "where": "packages/svg/src/stylesheet.ts:92 (parseStylesheet)",
+   "severity": "low",
+   "scenario": "A rule uses [id=\"a<!--b\"] to select an element whose XML ID attribute contains the escaped less-than character. The global cleanup rewrites the selector string before parsing, and the rule no longer selects that element.",
+   "size": "function",
+   "cause": "global delimiter stripping ignores token boundaries",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/cssScan.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_3",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D32",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_2",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D3",
+     "sightings": [
+      1,
+      2,
+      3,
+      4
+     ],
+     "from": {
+      "area": "svg.smil",
+      "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+      "id": "D39",
+      "sightings": [
+       3,
+       5,
+       6
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "svg.part4_3",
+    "id": "D99"
+   }
+  },
+  {
+   "id": "D78",
+   "claim": "Keyframes inside an unmet container query can override active keyframes",
+   "where": "packages/svg/src/stylesheet.ts:156 (parseRuleList)",
+   "severity": "medium",
+   "scenario": "Define `@keyframes fade { to { opacity: .5 } }` followed by `@container (min-width: 10000px) { @keyframes fade { to { opacity: 0 } } }` in a small SVG whose rect uses `animation: fade 1s`. The second definition overwrites the first in the document's keyframe map even though its container condition fails. The rect should animate to .5.",
+   "fix": [
+    "packages/svg/src/cascade.ts",
+    "packages/svg/src/cssAnimation.ts"
+   ],
+   "size": "design",
+   "cause": "keyframe registration drops enclosing container queries",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_3",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D35",
+    "sightings": [
+     4
+    ],
+    "from": {
+     "area": "svg.part4_2",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D8",
+     "sightings": [
+      1
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "svg.part4_3",
+    "id": "D100"
+   }
+  },
+  {
+   "id": "D79",
+   "claim": "Escaped commas in class selectors split the rule",
+   "where": "packages/svg/src/stylesheet.ts:168 (parseRuleList)",
+   "severity": "low",
+   "scenario": "A rect with class `icon,large` and a stylesheet rule `.icon\\,large { fill: red }` should get the red fill. The selector list splitter treats the escaped comma as a separator, so it sends two different selectors to the matcher and the rect receives neither declaration.",
+   "fix": [
+    "packages/svg/src/cssScan.ts"
+   ],
+   "size": "function",
+   "cause": "selector splitting ignores CSS escapes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_3",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D36",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_2",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D9",
+     "sightings": [
+      1,
+      4
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "svg.part4_3",
+    "id": "D101"
+   }
+  },
+  {
+   "id": "D80",
+   "claim": "Escaped @layer identifiers cause their whole blocks to be dropped",
+   "where": "packages/svg/src/stylesheet.ts:105 (layerNames)",
+   "severity": "low",
+   "scenario": "A stylesheet may write @layer th\\65 me { rect { fill: red } } to declare layer theme. The name regex rejects the valid escape, so the parser never visits the rule or registers its layer. Escaped and plain spellings should open the same layer.",
+   "size": "function",
+   "cause": "layer name validation operates on raw identifier spelling",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_3",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D43",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_2",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D22",
+     "sightings": [
+      2,
+      4
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "svg.part4_3",
+    "id": "D102"
+   }
+  },
+  {
+   "id": "D81",
+   "claim": "Valid layer names that start with a double hyphen cause the rules in that layer to be dropped",
+   "where": "packages/svg/src/stylesheet.ts:102 (layerNames)",
+   "severity": "low",
+   "scenario": "Import an SVG containing `@layer --theme { rect { fill:red } }`. CSS accepts the identifier `--theme`, but the layer name regex rejects it and the parser skips the whole block. Escaped layer identifiers are rejected by the same validator.",
+   "size": "function",
+   "cause": "layer regex accepts only a subset of CSS identifiers",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_3",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D47",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_2",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D27",
+     "sightings": [
+      3
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "svg.part4_3",
+    "id": "D103"
+   }
+  },
+  {
+   "id": "D82",
+   "claim": "An escaped dot in a layer name collides with a sublayer",
+   "where": "packages/svg/src/stylesheet.ts:48 (CascadeLayers.declare)",
+   "severity": "low",
+   "scenario": "Declare @layer ui\\.buttons, overrides, ui.buttons, then give the same selector different fills in ui\\.buttons and overrides. The single identifier with a literal dot shares a rank key with the genuine nested layer and its rank is overwritten while walking ui. The escaped layer's fill wins even though overrides was declared later than that top-level layer.",
+   "size": "design",
+   "cause": "ambiguous dotted layer keys",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_3",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D72",
+    "sightings": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   },
+   "movedTo": {
+    "area": "svg.part4_3",
+    "id": "D104"
+   }
+  },
+  {
+   "id": "D83",
+   "claim": "A comment inside a compound selector turns it into a descendant selector",
+   "where": "packages/svg/src/stylesheet.ts:94 (parseStylesheet)",
+   "severity": "low",
+   "scenario": "An SVG contains `rect/**/.accent { fill: red }` and a standalone `<rect class=\"accent\">`. CSS comments between these tokens leave a compound selector, but the stylesheet parser substitutes a space, so matching now requires an accent descendant of a rect and the fill disappears.",
+   "fix": [
+    "packages/svg/src/cssScan.ts"
+   ],
+   "size": "function",
+   "cause": "comments converted to selector whitespace",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_3",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D73",
+    "sightings": [
+     4,
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "svg.part4_3",
+    "id": "D105"
+   }
+  },
+  {
+   "id": "D84",
+   "claim": "A layered keyframes definition can override the unlayered definition",
+   "where": "packages/svg/src/stylesheet.ts:163 (parseRuleList)",
+   "severity": "medium",
+   "scenario": "Put an unlayered `@keyframes pulse` first, then another `pulse` inside `@layer defaults`. CSS gives the unlayered definition precedence. The importer forwards both without their layers and the map picks the second definition, so the target animates through the layered values.",
+   "fix": [
+    "packages/svg/src/cascade.ts",
+    "packages/svg/src/stylesheet.ts"
+   ],
+   "size": "design",
+   "cause": "keyframe registration drops cascade layer",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_3",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D78",
+    "sightings": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   },
+   "movedTo": {
+    "area": "svg.part4_3",
+    "id": "D106"
+   }
+  },
+  {
+   "id": "D85",
+   "claim": "An import URL with a semicolon prevents reporting later imports",
+   "where": "packages/svg/src/stylesheet.ts:133 (parseRuleList)",
+   "severity": "low",
+   "scenario": "Use `@import url(data:text/css;charset=utf-8,rect%7Bfill:red%7D); @import \"theme.css\";` at the top of an SVG stylesheet. The first warning truncates the URL at the inner semicolon, and the leftover URL text sets importsAllowed to false, suppressing the second import warning. Both valid imports should be reported with their full preludes.",
+   "size": "function",
+   "cause": "at-rule delimiters scanned inside function arguments",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_3",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D80",
+    "sightings": [
+     4,
+     7,
+     8
+    ]
+   },
+   "movedTo": {
+    "area": "svg.part4_3",
+    "id": "D107"
+   }
+  },
+  {
+   "id": "D86",
+   "claim": "An escaped keyframes declaration cannot be found by its plain name",
+   "where": "packages/svg/src/stylesheet.ts:192 (unquoted)",
+   "severity": "low",
+   "scenario": "Exported CSS containing `@keyframes f\\61 de { from { opacity: 0 } to { opacity: 1 } }` and `rect { animation: fade 1s }` should animate the rect. The map stores the spelling with the backslash while the animation looks up fade.",
+   "size": "function",
+   "cause": "keyframes name is never CSS-unescaped",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/cssAnimationList.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_3",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D83",
+    "sightings": [
+     5,
+     6,
+     8
+    ]
+   },
+   "movedTo": {
+    "area": "svg.part4_3",
+    "id": "D108"
+   }
+  },
+  {
+   "id": "D87",
+   "claim": "An escaped at-rule name drops its active styles",
+   "where": "packages/svg/src/stylesheet.ts:114 (AT_RULE)",
+   "severity": "low",
+   "scenario": "Import an SVG stylesheet with `@m\\65 dia all { rect { fill: red } }`. CSS decodes the at-keyword as media and the condition applies. The parser sees only m as the keyword, skips the block, and leaves the rect with its default fill.",
+   "size": "function",
+   "cause": "at-keyword recognizer consumes only unescaped word characters",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_3",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D95",
+    "sightings": [
+     8
+    ]
+   },
+   "movedTo": {
+    "area": "svg.part4_3",
+    "id": "D109"
+   }
+  },
+  {
+   "id": "D88",
+   "claim": "Nested positioning lists misindex glyphs across a whitespace-mode override",
+   "where": "packages/svg/src/textWhitespace.ts:33 (KeptChars.take)",
+   "severity": "medium",
+   "scenario": "Import <text><tspan rotate=\"10 20 30 40 50\">A<tspan xml:space=\"preserve\">  B</tspan>C</tspan></text>. The outer positioning counter counts the nested text using the outer collapsing mode, so C gets the fourth rotation even though the preceding A, two preserved spaces and B consume four slots. C should receive the fifth.",
+   "fix": [
+    "packages/svg/src/nestedTspans.ts"
+   ],
+   "size": "design",
+   "cause": "positioning counter uses a fixed whitespace mode across descendants",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_5",
+    "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+    "id": "D46",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_4",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D30",
+     "sightings": [],
+     "from": {
+      "area": "svg.part4_3",
+      "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+      "id": "D13",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D89",
+   "claim": "white-space:initial inherits whitespace preservation from its parent instead of resetting to the initial value",
+   "where": "packages/svg/src/textWhitespace.ts:17 (preservesSpace)",
+   "severity": "medium",
+   "scenario": "Import a group with white-space:pre containing a text element with white-space:initial and content \"a  b\". ownValue discards the CSS-wide keyword, so the walk reaches the group's pre and keeps both spaces. The initial value should collapse them.",
+   "size": "function",
+   "cause": "explicit initial value treated as absent",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_5",
+    "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+    "id": "D47",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_4",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D58",
+     "sightings": [
+      4,
+      5,
+      6,
+      7,
+      8
+     ]
+    }
+   }
+  },
+  {
+   "id": "D90",
+   "claim": "A text instance ignores white-space set on its use element",
+   "where": "packages/svg/src/textWhitespace.ts:16 (preservesSpace)",
+   "severity": "medium",
+   "scenario": "A defs element contains an unstyled text \"A  B\" and a use element references it with style=\"white-space:pre\". The imported instance reads whitespace from the original text's ancestors and collapses the two spaces even though its instance inherits pre.",
+   "size": "line",
+   "cause": "whitespace lookup walks the source tree instead of the use instance tree",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_5",
+    "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+    "id": "D48",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_4",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D70",
+     "sightings": [
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "D91",
+   "claim": "Outlining text removes its exported ID and animation decoration.",
+   "where": "packages/svg/src/textOutlines.ts:29 (svgTextOutlines)",
+   "severity": "medium",
+   "scenario": "Serialize a text node with id=\"caption\", text=\"outline\", and a decorate.attrsOf or childrenOf entry for caption. The outline group's id is unset, so the resulting SVG loses both the identifier and the decorations that name it. The same happens when embed falls back to outlines.",
+   "size": "line",
+   "cause": "id omitted from replacement group",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/textOutlines.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_5",
+    "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+    "id": "D49",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_4",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D21",
+     "sightings": [],
+     "from": {
+      "area": "svg.part4_3",
+      "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+      "id": "D1",
+      "sightings": [
+       1,
+       2,
+       3
+      ],
+      "from": {
+       "area": "svg.smil",
+       "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+       "id": "D23",
+       "sightings": [
+        2,
+        3,
+        4,
+        5,
+        6
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D92",
+   "claim": "Outlining rotated text rotates its document-space gradient",
+   "where": "packages/svg/src/textOutlines.ts:25 (svgTextOutlines)",
+   "severity": "medium",
+   "scenario": "Outline a rotated text node with a world-space gradient running left to right across the page. The glyphs should turn while the gradient stays horizontal, as it does on ordinary path leaves. The exporter maps the gradient endpoints through the text's pose along with its glyphs. It does the same to a document-space stroke paint.",
+   "size": "function",
+   "cause": "local and document-space paints share the same pose mapping",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_5",
+    "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+    "id": "D50",
+    "sightings": [
+     3
+    ],
+    "from": {
+     "area": "svg.part4_4",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D26",
+     "sightings": [],
+     "from": {
+      "area": "svg.part4_3",
+      "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+      "id": "D6",
+      "sightings": [
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D93",
+   "claim": "Outlining text drops the default black fill",
+   "where": "packages/svg/src/textOutlines.ts:25 (svgTextOutlines)",
+   "severity": "medium",
+   "scenario": "Serialize a text node with a loaded outline face and omit its optional fill. Live SVG draws the documented default black. Outline mode passes the omitted fill to textToPathsByPaint, where omission means no glyph fill, so the exported label disappears.",
+   "size": "line",
+   "cause": "SVG and kit text disagree on omitted fill",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_5",
+    "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+    "id": "D51",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_4",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D61",
+     "sightings": [
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D94",
+   "claim": "Outlining stretched text silently changes its radial gradient",
+   "where": "packages/svg/src/textOutlines.ts:28 (svgTextOutlines)",
+   "severity": "medium",
+   "scenario": "A filled text node with loaded glyph outlines, a radial gradient, and transform [2, 0, 0, 1] is exported with text: 'outline'. The glyphs stretch twice as far horizontally, but paintThroughMatrix replaces the stretched gradient with a circle at sqrt(2) times the original radius. The text outline supplies no warning callback and keeps a frame only for strokes, so a fill-only label silently changes appearance compared with live export.",
+   "fix": [
+    "packages/svg/src/framedPath.ts",
+    "packages/svg/src/serialize.ts"
+   ],
+   "size": "design",
+   "cause": "nonuniform paint transform is baked even when the paint model cannot represent it",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_5",
+    "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+    "id": "D52",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_4",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D73",
+     "sightings": [
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "D95",
+   "claim": "Outlining text silently makes its fill animation ineffective",
+   "where": "packages/svg/src/textOutlines.ts:31 (svgTextOutlines)",
+   "severity": "medium",
+   "scenario": "Export an animated text node with a loaded outline face and a `label.fill` track using the outline text mode. The animated serializer plans the track for the text and writes it on the group carrying id `label`. Every glyph path states its own fill, so the group's animated fill never reaches them and the text stays its original color. Export should carry the effect or report the loss through onWarn.",
+   "fix": [
+    "packages/svg/src/animate/plan.ts",
+    "packages/svg/src/textModes.ts"
+   ],
+   "size": "design",
+   "cause": "animation targets resolved before text lowering",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_5",
+    "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+    "id": "D62",
+    "sightings": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D96",
+   "claim": "Outlines of unevenly scaled text trim a screen-width stroke along the stretched glyph",
+   "where": "packages/svg/src/textOutlines.ts:35 (svgTextOutlines)",
+   "severity": "low",
+   "scenario": "Outline a glyph with a solid screen-width stroke, a fractional trim, and a text transform that doubles x and leaves y alone. For a glyph contour with both horizontal and vertical spans, the half-length point after stretching differs from the transformed half-length point of the local contour. The path is already stretched, and `needsFrame` drops its frame for this stroke, so the exporter cuts at the stretched contour's half-length point.",
+   "fix": [
+    "packages/svg/src/framedPath.ts",
+    "packages/svg/src/trimmedStroke.ts"
+   ],
+   "size": "function",
+   "cause": "a screen-width stroke is treated as frame-independent even when its trim uses local geometry",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_5",
+    "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+    "id": "D65",
+    "sightings": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D97",
+   "claim": "The two-keyword form of CSS white-space loses preserved spaces",
+   "where": "packages/svg/src/textWhitespace.ts:22 (preservesSpace)",
+   "severity": "low",
+   "scenario": "Import `<text style=\"white-space: preserve nowrap\">A  B</text>`. These two CSS keywords specify the same whitespace behavior as `pre`. The property reader accepts `pre` but returns no value for the two-keyword form, so the importer falls through to default collapse and produces \"A B\".",
+   "fix": [
+    "packages/svg/src/propertyText.ts"
+   ],
+   "size": "function",
+   "cause": "whitespace shorthand read as a single keyword",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_5",
+    "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+    "id": "D67",
+    "sightings": [
+     5
     ]
    }
   }

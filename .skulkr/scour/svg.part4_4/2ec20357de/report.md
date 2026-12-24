@@ -4,7 +4,7 @@ Repeated blind reviews of the area `svg.part4_4` (10 files, 915 lines) at the fr
 `2ec20357de`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
+finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
 Not stopped yet. The next defect should cost about $0.17. `skulkr scour report svg.part4_4` rewrites this file from the ledger.
 
 ## Yield by occasion
@@ -31,7 +31,7 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| all sources | Chao2     |        14 |       44 |        8.0 |   53.5 |    25.6% |       – |
+| all sources | Chao2     |        14 |       48 |        8.0 |   58.0 |    23.5% |       – |
 
 ## Defects
 
@@ -113,3 +113,26 @@ Each source's column counts the occasions that found the defect.
 | D72 | An @supports guard rejects the marker shorthand that the cascade honors                                                              | packages/svg/src/supports.ts:27 (evaluateSupports)           |     7 |     1 | medium   |
 | D73 | Outlining stretched text silently changes its radial gradient                                                                        | packages/svg/src/textOutlines.ts:28 (svgTextOutlines)        |     7 |     1 | medium   |
 | D74 | A supported revert declaration fails its @supports feature query                                                                     | packages/svg/src/supports.ts:27 (evaluateSupports)           |     8 |     1 | low      |
+| D75 | A semicolon inside a selector escape causes the parser to discard the start of the rule.                                             | packages/svg/src/stylesheet.ts:127 (parseRuleList)           |     – |     0 | low      |
+| D76 | An invalid selector in an ordinary comma-separated selector list fails to invalidate the entire rule.                                | packages/svg/src/stylesheet.ts:169 (parseRuleList)           |     – |     0 | medium   |
+| D77 | Stylesheet parsing rewrites delimiter-like text inside strings.                                                                      | packages/svg/src/stylesheet.ts:92 (parseStylesheet)          |     – |     0 | low      |
+| D78 | Keyframes inside an unmet container query can override active keyframes                                                              | packages/svg/src/stylesheet.ts:156 (parseRuleList)           |     – |     0 | medium   |
+| D79 | Escaped commas in class selectors split the rule                                                                                     | packages/svg/src/stylesheet.ts:168 (parseRuleList)           |     – |     0 | low      |
+| D80 | Escaped @layer identifiers cause their whole blocks to be dropped                                                                    | packages/svg/src/stylesheet.ts:105 (layerNames)              |     – |     0 | low      |
+| D81 | Valid layer names that start with a double hyphen cause the rules in that layer to be dropped                                        | packages/svg/src/stylesheet.ts:102 (layerNames)              |     – |     0 | low      |
+| D82 | An escaped dot in a layer name collides with a sublayer                                                                              | packages/svg/src/stylesheet.ts:48 (CascadeLayers.declare)    |     – |     0 | low      |
+| D83 | A comment inside a compound selector turns it into a descendant selector                                                             | packages/svg/src/stylesheet.ts:94 (parseStylesheet)          |     – |     0 | low      |
+| D84 | A layered keyframes definition can override the unlayered definition                                                                 | packages/svg/src/stylesheet.ts:163 (parseRuleList)           |     – |     0 | medium   |
+| D85 | An import URL with a semicolon prevents reporting later imports                                                                      | packages/svg/src/stylesheet.ts:133 (parseRuleList)           |     – |     0 | low      |
+| D86 | An escaped keyframes declaration cannot be found by its plain name                                                                   | packages/svg/src/stylesheet.ts:192 (unquoted)                |     – |     0 | low      |
+| D87 | An escaped at-rule name drops its active styles                                                                                      | packages/svg/src/stylesheet.ts:114 (AT_RULE)                 |     – |     0 | low      |
+| D88 | Nested positioning lists misindex glyphs across a whitespace-mode override                                                           | packages/svg/src/textWhitespace.ts:33 (KeptChars.take)       |     – |     0 | medium   |
+| D89 | white-space:initial inherits whitespace preservation from its parent instead of resetting to the initial value                       | packages/svg/src/textWhitespace.ts:17 (preservesSpace)       |     – |     0 | medium   |
+| D90 | A text instance ignores white-space set on its use element                                                                           | packages/svg/src/textWhitespace.ts:16 (preservesSpace)       |     – |     0 | medium   |
+| D91 | Outlining text removes its exported ID and animation decoration.                                                                     | packages/svg/src/textOutlines.ts:29 (svgTextOutlines)        |     – |     0 | medium   |
+| D92 | Outlining rotated text rotates its document-space gradient                                                                           | packages/svg/src/textOutlines.ts:25 (svgTextOutlines)        |     – |     0 | medium   |
+| D93 | Outlining text drops the default black fill                                                                                          | packages/svg/src/textOutlines.ts:25 (svgTextOutlines)        |     – |     0 | medium   |
+| D94 | Outlining stretched text silently changes its radial gradient                                                                        | packages/svg/src/textOutlines.ts:28 (svgTextOutlines)        |     – |     0 | medium   |
+| D95 | Outlining text silently makes its fill animation ineffective                                                                         | packages/svg/src/textOutlines.ts:31 (svgTextOutlines)        |     – |     0 | medium   |
+| D96 | Outlines of unevenly scaled text trim a screen-width stroke along the stretched glyph                                                | packages/svg/src/textOutlines.ts:35 (svgTextOutlines)        |     – |     0 | low      |
+| D97 | The two-keyword form of CSS white-space loses preserved spaces                                                                       | packages/svg/src/textWhitespace.ts:22 (preservesSpace)       |     – |     0 | low      |
