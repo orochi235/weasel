@@ -119,7 +119,11 @@ type Geometry = { dict: PdfDict; data?: Uint8Array };
 
 /** The shading's geometry, reaching from ramp position `t0` to `t1`. */
 function geometryOf(paint: Gradient, box: Box, places: number, [t0, t1]: readonly [number, number]): Geometry {
-  const fine = (vs: number[]) => vs.map((v) => new PdfReal(v, places));
+  // At least three digits of `size`, so a ramp finer than a coordinate keeps an extent PDF can draw across.
+  const fine = (vs: number[], size: number) => {
+    const decimals = size > 0 ? Math.max(places, 3 - Math.floor(Math.log10(size))) : places;
+    return vs.map((v) => new PdfReal(v, decimals));
+  };
   const ends = { Domain: t0 === 0 && t1 === 1 ? undefined : [t0, t1], Extend: [true, true] };
   if (paint.kind === 'linear-gradient') {
     const { from, to } = paint;
@@ -127,12 +131,14 @@ function geometryOf(paint: Gradient, box: Box, places: number, [t0, t1]: readonl
     const at = (t: number) => (t === 1 ? [to.x, to.y] : [from.x + t * dx, from.y + t * dy]);
     // An axis of no length paints nothing, and a ramp on one is a single color.
     const end = dx === 0 && dy === 0 ? [from.x + 1, from.y] : at(t1);
-    return { dict: { ShadingType: 2, Coords: fine([...at(t0), ...end]), ...ends } };
+    return { dict: { ShadingType: 2, Coords: fine([...at(t0), ...end], Math.hypot(dx, dy)), ...ends } };
   }
   const { center, radius, angle } = gradientGeometry(paint);
   if (paint.kind === 'radial-gradient') {
-    const r = Math.max(radius, 1e-4);
-    return { dict: { ShadingType: 3, Coords: fine([center.x, center.y, 0, center.x, center.y, r * t1]), ...ends } };
+    num(radius);
+    // The renderer's fallback, and its test.
+    const r = radius > 0 ? radius : 1e-4;
+    return { dict: { ShadingType: 3, Coords: fine([center.x, center.y, 0, center.x, center.y, r * t1], r), ...ends } };
   }
   const reach = maxOf([box.x0, box.x1].flatMap((x) => [box.y0, box.y1].map((y) => Math.hypot(x - center.x, y - center.y))));
   return conicMesh(center, angle, reach * 1.01 + 1, places);

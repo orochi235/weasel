@@ -354,4 +354,20 @@ describe('paintShading', () => {
     const fine = linear([{ offset: 0, color: '#ff0000' }, { offset: 1e-6, color: '#00ff00' }, { offset: 1, color: '#0000ff' }]);
     expect(ramp((await render([filled(fine)])).s).bounds).toEqual([1e-6]);
   });
+
+  it('draws a radial gradient at any positive radius, and at 0.0001 for one that is not', async () => {
+    const written = async (radius: number, scale = 1) => {
+      const { s } = await render([{ kind: 'group', transform: Float64Array.from([scale, 0, 0, 0, scale, 0, 0, 0, 1]), children: [filled(radial(redBlue, radius))] }]);
+      return Number(/\/ShadingType 3 \/Coords \[[^\]]* ([^ \]]+)\]/.exec(s)![1]);
+    };
+    expect(await written(0.00005, 100_000)).toBe(0.00005);
+    expect(await written(0.00001)).toBe(0.00001);
+    expect(await written(0)).toBe(0.0001);
+    expect(await written(-3)).toBe(0.0001);
+  });
+
+  it('keeps the two ends of a very short linear gradient apart', async () => {
+    const { s } = await render([filled(linear(redBlue, { to: { x: 0.00001, y: 0 } }))]);
+    expect(s).toContain('/Coords [0 0 0.00001 0]');
+  });
 });
