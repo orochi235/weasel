@@ -4,32 +4,32 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## In flight: hand-landing again, folded into the windease 3 + dependency sweep batch (2026-12-24)
+## Hand-landing again (2026-12-24): batch landed; two runs and one check left
 
 Mike, word for word (2026-12-24 ~04:45 EST): "are merges all back up again? if so, let's just do them manually again". Earlier
 (12-23 ~21:20): "yes to restart, then do the two filed items", then (~22:55) "let's do a dep upgrade sweep".
 
 - **Why landings stalled:** a stale `.git/index.lock` in the main checkout (mtime 02:16, no holder) blocked every commit to `main` from
-  02:11 to 04:55, and three auto batches had gone red on noise (keiei timeouts, keiei's `no such host` in postbuild) or on the two
-  failures fixed below. Removed the lock.
-- **The drain runs with `--ready` again** (pid 71202, log `~/.local/state/weasel-skulkr/fix-drain-ready.log`): fixes stop at ready and
-  land by hand. The old drain (54420) and its 13 fix runs were killed by PID; runs 1483 girth, 1487 outlines, 1508 Tree, 1512 dither,
-  1519 instrument, and 1531 surface died mid-verify and are the new drain's to redo. List what is ready with
-  `skulkr scour fix ls --config .skulkr/config.mjs` (stage "ready") and `git for-each-ref --no-merged=main refs/heads/scour*`.
-- **Fixed on `main`:** 386e005acd keeps a dashed stroke's pick region per node (it was rebuilt every pick: 5.9 ms a build, 0.008 ms
-  a query; `NodeShape.dash.test.ts` went 8.4 s to 41 ms, and its timeout had failed auto batch 1471). afb20b7ad6 makes
-  `KeyBank.perf.browser.test.tsx` count the fitter's reads per measurement rather than every `getComputedStyle` in the tab; it passed
-  alone on teitou (log `/private/tmp/claude-501/s/213985268066/scratchpad/kb-solo.log`).
-- **Batch `batch/2026-12-23-upstream`** (worktree `.worktrees/batch-upstream`, tip 6e7d866a55) = `upstream-majors` (windease 3, blits 3)
-  + `deps-2026-12-23` + `main` + scour 1444 paint.color, 1449 viewport, 1466 records (auto batch 1444 at 5d9fbb8542), 1411 svg.smil,
-  1435 guides.grid, 1471 scene.history, and 1475 actions (each auto batch's tip less its skulkr record commit, so the batch-level repairs
-  come along), and 1454 diagram. Run 5: `npm run test:batch -- HEAD --node teitou`, log
-  `/private/tmp/claude-501/s/213985268066/scratchpad/batch-upstream-5.log`; read its closing `test-batch:` lines. Its preflight was
-  skipped: `--since` run 4's tip selected 5,533 of 7,524 files, and every part had been seen passing in run 4 or its own auto batch.
-  Green: merge `main` in if it moved (`--since 6e7d866a55` preflight), fast-forward `main`, then run
-  `node ~/src/skulkr/bin/skulkr.mjs scour land --hand --config .skulkr/config.mjs` to record the eight scour runs. Then remove the
-  worktrees (`batch-upstream`, `deps-sweep`, `.claude/worktrees/upstream-majors`, and the five `batch-2026-12-24-scour*`), their branches,
-  and retire the "Ready and waiting on those two" paragraph below. `subscribe-blits` (alpo 0.5) merges right after, never before.
+  02:11 to 04:55, and three auto batches had gone red on keiei noise or on the two failures fixed in 386e005acd (dashed pick region kept)
+  and afb20b7ad6 (KeyBank.perf counts the fitter's reads only).
+- **The drain runs with `--ready`** (pid 71202, log `~/.local/state/weasel-skulkr/fix-drain-ready.log`): fixes stop at ready; land them
+  by hand in batches. Runs 1483 girth, 1487 outlines, 1508 Tree, 1512 dither, 1519 instrument, and 1531 surface died mid-verify when
+  the old drain was killed and are the new drain's to redo.
+- **Landed:** batch `batch/2026-12-23-upstream` (windease 3, blits 3, the deps sweep, and scour 1411, 1435, 1444, 1449, 1454, 1466, 1471,
+  1475) went green in run 5 (48,067 passed, postbuild passed, teitou) and `main` fast-forwarded to it (3bfe81e741). `scour land --hand`
+  recorded six runs (e98f0a8b7f).
+- **Not recorded: 1471 and 1475.** Their capstone repairs rewrote the branches after their auto batches, so `main` holds their content
+  (every commit but one is patch-equivalent: `git cherry main scour1471-core.core.scene.history-b2`) but not their tips. The extra commit on
+  each is redundant: 1471's 77cae8b3d7 duplicates 386e005acd, and 1475's ec7b4e2fbc duplicates 18924be8ac. Record them as landed some
+  other way (skulkr's `land --hand` matches tips only; fix it there, or reset each branch to the batch commit `main` merged:
+  a114fb9a7e^ and 8bcef3e808^), then delete the branches.
+- **In flight:** branch `scale-font-once` (worktree `.worktrees/scale-font-once`, 2b3c3b3c00) puts KeyBank.perf's cap back at two
+  measurements a key now that 18924be8ac fixed the sub-pixel font re-measure. Fleet run log
+  `/private/tmp/claude-501/s/213985268066/scratchpad/scale-font-once.log`; green → fast-forward `main` to it (only that test changed).
+  Red on KeyBank → the cap of 2 is wrong; drop the branch.
+- **Cleanup owed:** worktrees `batch-upstream`, `deps-sweep`, `.claude/worktrees/upstream-majors`, the five `batch-2026-12-24-scour*`;
+  branches `upstream-majors`, `deps-2026-12-23`, `batch/2026-12-23-upstream`, `batch/2026-12-24-scour*`, and the landed `scour*` branches.
+  Then retire the "Ready and waiting on those two" paragraph below, and merge `subscribe-blits` (alpo 0.5), which waited on windease 3.
 - **The 1471 merge** conflicted with 1411 in `core/scene/nodeAsShown.ts`: 1411 added `hidden` overrides, 1471 `nodeAsStored`. Kept both;
   the shown copy's marker is the stored node itself, and `nodeAsStored` restores the stored `hidden` too (new test in nodeAsShown.test.ts).
 - **Pin batch runs off keiei.** It timed out `forge/.../CssVarsPanel.test.tsx` and site demos twice, and its DNS failed a postbuild.
