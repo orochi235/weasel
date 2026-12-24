@@ -68,11 +68,12 @@ function checkFunction(get: Get, fn: Value | undefined, channels: number): void 
 }
 
 function checkShading(pdf: ParsedPdf, get: Get, checked: Set<number>, seen: Seen, ref: Value): void {
-  const id = ref instanceof Ref ? ref.id : -1;
-  if (checked.has(id)) return;
-  checked.add(id);
+  if (ref instanceof Ref) {
+    if (checked.has(ref.id)) return;
+    checked.add(ref.id);
+  }
   seen.shadings++;
-  const o = id > 0 ? pdf.objects.get(id)! : { value: ref, stream: undefined };
+  const o = ref instanceof Ref ? pdf.objects.get(ref.id)! : { value: ref, stream: undefined };
   const sh = o.value as Dict;
   const channels = (sh.ColorSpace as Name).value === 'DeviceRGB' ? 3 : 1;
   const coords = sh.Coords as number[] | undefined;
