@@ -133,7 +133,8 @@ describe('languages', () => {
         let at = 0;
         const flat = list.flatMap((p) => [...p.text].map(() => mark(p.lang)));
         for (const piece of pieces) {
-          for (const _ of piece.text) expect(piece.lang).toBe(flat[at++]);
+          // Runs whose tags differ only in case share one span, tagged as the first spells it.
+          for (const _ of piece.text) expect(piece.lang?.toLowerCase()).toBe(flat[at++]?.toLowerCase());
           langOf.set(piece.text, piece.lang);
         }
         expect(at).toBe(flat.length);

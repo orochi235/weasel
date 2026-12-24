@@ -119,10 +119,10 @@ describe('loadShaper, property', () => {
     t.atLeast('rewritten', 30);
   }, timeoutFor(RUNS, 10));
 
-  it('keeps apart requests whose language and text, or whose features, run together (shrunk)', () => {
+  it('keeps apart requests whose features run together, and refuses a language holding a NUL (shrunk)', () => {
     const bytes = ARABIC.slice(0);
     expect(shaper.shape(bytes, '\u0000\u0645', [], 'sd')).toHaveLength(2);
-    expect(shaper.shape(bytes, '\u0645', [], 'sd\u0000')).toHaveLength(1);
+    expect(() => shaper.shape(bytes, '\u0645', [], 'sd\u0000')).toThrow(/is not a BCP 47 language tag/);
     const latin = LATIN.slice(0);
     shaper.shape(latin, 'b', ['smcp', 'liga']);
     expect(() => shaper.shape(latin, 'b', ['smcp,liga'])).toThrow(/is not an OpenType feature setting/);
