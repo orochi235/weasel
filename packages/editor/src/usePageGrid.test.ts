@@ -37,7 +37,7 @@ describe('usePageGrid', () => {
   describe('over several pages', () => {
     /** Two 100-wide pages, the second from x 105: off the first one's 10-unit lattice. */
     const PAGES = layoutPages([{ id: 'p1', width: 100, height: 80 }, { id: 'p2', width: 100, height: 80 }], { gap: 5 });
-    function moved(page: 'p1' | 'p2', by: { x: number; y: number }, pages: readonly PlacedPage[] | undefined = PAGES) {
+    function moved(page: 'p1' | 'p2', by: { x: number; y: number }, pages: readonly PlacedPage[] | null = PAGES) {
       const scene = createScene<object, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
       createPageRun(scene, [{ id: 'p1', width: 100, height: 80 }, { id: 'p2', width: 100, height: 80 }], { gap: 5 });
       scene.add({ id: asNodeId('a'), kind: 'mark', layer: 'main', parent: asNodeId(page), pose: { x: 60, y: 20, width: 20, height: 20 }, data: {} });
@@ -53,7 +53,7 @@ describe('usePageGrid', () => {
     it('snaps a shape to the grid of the page it is on, whichever page is shown', () => {
       expect(moved('p1', { x: 4, y: 0 })).toBeCloseTo(60, 6);
       expect(moved('p2', { x: 4, y: 0 })).toBeCloseTo(165, 6);
-      expect(moved('p2', { x: 4, y: 0 }, undefined)).not.toBeCloseTo(165, 6);
+      expect(moved('p2', { x: 4, y: 0 }, null)).not.toBeCloseTo(165, 6);
     });
 
     it('snaps one dragged to another page to the grid of the page it would land on', () => {

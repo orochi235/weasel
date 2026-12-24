@@ -4,6 +4,7 @@ import type { PlotEditor } from '../editing/editors';
 import type { PlotDatum } from '../marks/types';
 import { compileTimeline, timelineSlotAt } from './compile';
 import { moveTimelinePeriod, setTimelineEvent, setTimelinePeriodLabel, setTimelineSectionName, timelinePeriodAt } from './edit';
+import { removeTimelineEvent, removeTimelinePeriod, removeTimelineSection } from './structure';
 import type { TimelineData } from './types';
 
 /** The flat period index a period's box stands for, or `null` for any other mark. */
@@ -46,4 +47,16 @@ export const timelineEditor: PlotEditor<TimelineData> = {
     };
   },
   text: setText,
+  remove(data, datum) {
+    const section = numberOf(datum.section);
+    const at = numberOf(datum.period) === null ? null : timelinePeriodAt(data, datum.period as number);
+    if (at !== null) {
+      const event = numberOf(datum.event);
+      if (event === null) return { list: 'period', at: [at.section, at.index], without: (d) => removeTimelinePeriod(d, at.section, at.index) };
+      if (data.sections[at.section]!.periods[at.index]!.events[event] === undefined) return null;
+      return { list: 'event', at: [at.section, at.index, event], without: (d) => removeTimelineEvent(d, at.section, at.index, event) };
+    }
+    if (section === null || data.sections[section] === undefined) return null;
+    return { list: 'section', at: [section], without: (d) => removeTimelineSection(d, section) };
+  },
 };

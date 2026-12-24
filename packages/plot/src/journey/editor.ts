@@ -4,6 +4,7 @@ import type { PlotEditor } from '../editing/editors';
 import type { PlotMarkTrait } from '../marks/types';
 import { compileJourney } from './compile';
 import { journeyScoreAt, setJourneyScore, setJourneySectionName, setJourneyTaskName } from './edit';
+import { removeJourneySection, removeJourneyTask } from './structure';
 import type { JourneyData } from './types';
 
 const stepOf = (data: JourneyData, datum: unknown): { section: number; task: number } | null => {
@@ -37,5 +38,13 @@ export const journeyEditor: PlotEditor<JourneyData> = {
     }
     const step = datum.edit === 'task' ? stepOf(data, datum) : null;
     return step === null || t === '' ? data : setJourneyTaskName(data, step.section, step.task, t);
+  },
+  remove(data, datum) {
+    if (datum.actor !== undefined) return null;
+    const step = stepOf(data, datum);
+    if (step !== null) return { list: 'task', at: [step.section, step.task], without: (d) => removeJourneyTask(d, step.section, step.task) };
+    const { section } = datum;
+    if (datum.task !== undefined || typeof section !== 'number' || data.sections[section] === undefined) return null;
+    return { list: 'section', at: [section], without: (d) => removeJourneySection(d, section) };
   },
 };

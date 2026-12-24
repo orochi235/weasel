@@ -5,7 +5,7 @@ import {
   commitSequence, createSequenceDeleteAction, diagramLabelOf, diagramResizable, diagramTypeOf, foldSequenceText, isSequenceText,
   offPageTagOf, rendererMeasure, SEQUENCE_TOOLS, sequencePartOf, STENCIL_TOOLS,
 } from '@weasel-js/diagram';
-import { foldPlotText, isPlotText, createPlotEditingContribution, plotMarkOf, replacePlotData } from '@weasel-js/plot';
+import { commitPlotDelete, foldPlotText, isPlotText, createPlotEditingContribution, plotMarkOf, replacePlotData } from '@weasel-js/plot';
 import { Sidebar } from '@weasel-js/ui/components/Sidebar';
 import { usePublishEditorTools, usePaperLayer, useSessionPersistence } from '@weasel-js/editor';
 import { useCallback, useMemo, useRef, useState, type ReactElement } from 'react';
@@ -40,8 +40,9 @@ import { KIT_TOOL_GROUPS, useSelection } from '@weasel-js/editing';
 // Module consts: SceneCanvas keys its wiring off these props' identity.
 const FALLBACK_PAGE = { x: 0, y: 0, ...CHART_PAGE };
 // --8<-- [start:delete-and-text]
-/** Delete takes a selected sequence part out of its sequence's data, and anything else out of the scene. */
-const ACTIONS = { delete: createSequenceDeleteAction({ measure: rendererMeasure }) };
+/** Delete takes a selected sequence part out of its sequence's data, a chart's mark out of its chart's, and anything
+ *  else out of the scene. */
+const ACTIONS = { delete: createSequenceDeleteAction({ measure: rendererMeasure, others: (ids, deps) => commitPlotDelete(ids, deps) }) };
 
 /** Text a double-click edits: an off-page tag's is the pass's to write, and a sequence's or a chart's only where its
  *  data holds it. */

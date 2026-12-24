@@ -68,7 +68,8 @@ export {
 
 export { PLOT_AGGREGATE_BELOW_PX, plotShape, registerPlotShape, type PlotShapeOptions, type RegisterPlotShapeOptions } from './plotShape';
 export { binXySeries, type XyBins } from './xychart/bins';
-export { handlesOf, plotEditorOf, type PlotEditor, type PlotHandle } from './editing/editors';
+export { handlesOf, plotEditorOf, type PlotEditor, type PlotHandle, type PlotRemoval } from './editing/editors';
+export { commitPlotDelete, plotDeletes } from './editing/deleteMarks';
 export { foldPlotText, isPlotText, plotTextDatumOf, usePlotTextEdit } from './editing/textEdit';
 export {
   PLOT_HANDLE_AFFORDANCE_KIND, PLOT_HANDLE_LAYER_ID, createPlotFrame, createPlotHandleLayer, plotHandles, plotHandleScratchOf,

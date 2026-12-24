@@ -5,6 +5,7 @@ import { typedAmountOf } from '../editing/schemaKit';
 import { formatFlow } from './compile';
 import { renameSankeyNode, setSankeyValue } from './edit';
 import { sankeyNodes } from './layout';
+import { removeSankeyLink, removeSankeyNode } from './structure';
 import type { SankeyData } from './types';
 
 /** Nothing is dragged; a link's value sets its flow, and a node's label renames it in every link. */
@@ -25,5 +26,11 @@ export const sankeyEditor: PlotEditor<SankeyData> = {
       return name === '' || name === datum.node || sankeyNodes(data).includes(name) ? data : renameSankeyNode(data, datum.node, name);
     }
     return data;
+  },
+  remove(data, { link, node }) {
+    if (typeof link === 'number') return data.links[link] === undefined ? null : { list: 'link', at: [link], without: (d) => removeSankeyLink(d, link) };
+    if (typeof node !== 'string' || !sankeyNodes(data).includes(node)) return null;
+    // Its last link may be gone by the time the node is taken out, and the node with it.
+    return { list: 'node', at: [], name: node, without: (d) => (sankeyNodes(d).includes(node) ? removeSankeyNode(d, node) : d) };
   },
 };

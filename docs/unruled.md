@@ -7632,3 +7632,7 @@ Calls the lanes made without a ruling:
   grid of the page a release there would put it on, a resize or a point edit to its node's own page, and a new shape to
   the page holding the middle of what is drawn so far. A selection spread over pages snaps as one, by its joint box
   (apps.chart.src.workspace D9).
+- 2026-12-24 (the ruling's direction; which part a mark stands for is the fixer's call): deleting a chart's mark removes
+  its data. A bar or a line's point removes its row from every series, a line its series, a radar point its curve, a
+  tag or a title only itself, and a mark of a section its section. An axis line, a tick, an actor, or a git branch's
+  line stays (apps.chart.src.workspace D15).

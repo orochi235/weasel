@@ -3,6 +3,7 @@ import { withTitle } from '../chartTitle';
 import type { PlotEditor } from '../editing/editors';
 import { compileQuadrant, quadrantValueAt } from './compile';
 import { setQuadrantAxisLabel, setQuadrantLabel, setQuadrantPointAt, setQuadrantPointName } from './edit';
+import { removeQuadrantPoint } from './structure';
 import type { QuadrantData } from './types';
 
 const pointOf = (data: QuadrantData, datum: unknown): number | null => {
@@ -37,5 +38,9 @@ export const quadrantEditor: PlotEditor<QuadrantData> = {
       }
       default: return data;
     }
+  },
+  remove(data, datum) {
+    const point = pointOf(data, datum);
+    return point === null ? null : { list: 'point', at: [point], without: (d) => removeQuadrantPoint(d, point) };
   },
 };

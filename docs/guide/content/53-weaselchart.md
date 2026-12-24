@@ -177,7 +177,8 @@ reaches the data. WeaselChart holds that line on its canvas with these:
 The delete action is replaced through the canvas's `actions` prop
 ([Chapter 13](13-bindings-and-the-dispatcher.md)) with `createSequenceDeleteAction`, the diagram package's delete
 built on `createDeleteAction` ([Chapter 22](22-the-editing-presets.md)): a selected part of a sequence comes out
-of its sequence's data, and anything else out of the scene. A double-click opens text only where the data holds it,
+of its sequence's data, a chart's mark out of its spec through the plot package's `commitPlotDelete`, and anything
+else out of the scene. A double-click opens text only where the data holds it,
 so an off-page tag's text, which a pass writes, and a compiled mark's that the spec does not hold stay closed. When
 an edit closes, `endTextEdit` folds it into whichever data owns it, the sequence's through `commitSequence` and the
 plot's through `replacePlotData`. The diagram and plot packages each ship their own fold; one canvas holding both
