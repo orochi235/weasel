@@ -57,3 +57,20 @@ it('keeps a ghost for each finger carrying, and leaves one alone when another fi
   second.up(90);
   expect(ghostFills()).toEqual([]);
 });
+
+it('adds nothing with the release of a carry Escape canceled, and adds again on the next click', async () => {
+  const { cells, ingest } = mount();
+  const mouse = finger(1);
+  mouse.down(cells[0]);
+  mouse.move(80);
+  fireEvent.keyDown(cells[0], { key: 'Escape' });
+  expect(ghostFills()).toEqual([]);
+  // Held a while, then let go back on the row it left.
+  await new Promise((done) => setTimeout(done, 20));
+  mouse.up(10);
+  fireEvent.click(cells[0]);
+  expect(ingest).not.toHaveBeenCalled();
+  await new Promise((done) => setTimeout(done, 0));
+  fireEvent.click(cells[0]);
+  expect(ingest).toHaveBeenCalledTimes(1);
+});

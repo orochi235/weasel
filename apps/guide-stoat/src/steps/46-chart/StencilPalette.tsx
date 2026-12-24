@@ -3,7 +3,7 @@ import {
   DRAG_THRESHOLD_PX, isPrimaryPress, pastDragThreshold, startCarry, type Carry, type SceneCanvasApi,
 } from '@weasel-js/core';
 import { isApplePlatform } from '@weasel-js/gestures';
-import { swallowNextClick } from '@weasel-js/routing';
+import { openPointerSession, swallowNextClick } from '@weasel-js/routing';
 import {
   EMPTY_TYPEAHEAD, rowKey, typeaheadSearching, typeaheadStep, type RowKeysShape,
 } from '@weasel-js/ui-input';
@@ -110,7 +110,13 @@ export function StencilPalette({ canvas }: { canvas: SceneCanvasApi | null }) {
         if (carried) swallowNextClick(window);
       },
       // Escape, a lost pointer, or the window losing focus. Any canvas the carry was over has heard it leave.
-      onCancel: done,
+      onCancel: (reason) => {
+        done();
+        // Escape leaves the pointer down, and its release over the row would still click it.
+        if (reason === 'escape') {
+          openPointerSession(from, e, { onEnd: () => swallowNextClick(window) }, { capture: false, escape: false });
+        }
+      },
     }, { slop: DRAG_THRESHOLD_PX });
     live.current.add(carry);
   };
