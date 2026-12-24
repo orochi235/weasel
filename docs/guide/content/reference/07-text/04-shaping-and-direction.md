@@ -272,6 +272,9 @@ release function and follow one set of rules:
 `registeredShaper()` and `registeredBidi()` return the engine in force, or `null`. An engine passed in layout
 options wins over the registered one for that layout.
 
+Either engine may call `layoutRuns` from inside its own methods: the layout it was called from is unaffected. One that
+throws ends that layout and leaves the next whole.
+
 ## Missing-engine warnings
 
 Each warns once per process through `console.warn`, names the import and the call that fixes it, and is re-armed

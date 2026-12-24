@@ -75,12 +75,20 @@ let sharedSum: number[] = doubles(64);
 let sum = sharedSum;
 /** Indices of the tabs among `cur`, ascending. */
 const tabs: number[] = [];
-/** The lines a call broke, and every line object any call has made, reused by
+/** The lines of one layout, and every line object it has made, reused by
  *  index. Lists here are written by index and cut to length once: `length = 0`
  *  drops an array's backing store, so pushing after it reallocated every call. */
-const broken: Line[] = [];
+export interface BrokenLines {
+  readonly lines: Line[];
+  readonly pool: Line[];
+}
+/** The outermost layout's lines, kept for the next. Its bidi engine runs while
+ *  it reads them, so a layout started there finds them taken and gets its own. */
+const LINES: BrokenLines = { lines: [], pool: [] };
+let linesTaken = false;
+/** Where {@link pushSpan} puts the lines of the call under way. */
+let into = LINES;
 let brokenCount = 0;
-const linePool: Line[] = [];
 /** The most line objects the pool keeps. */
 const LINE_POOL_MAX = 64;
 
@@ -101,14 +109,31 @@ function hyphenWidth(start: number, k: number): number {
 
 function pushSpan(start: number, end: number, wrapped: boolean): void {
   const i = brokenCount++;
-  let line = linePool[i];
+  let line = into.pool[i];
   if (line === undefined) {
     line = { start: 0, entries: [], width: 0.5, reach: 0.5, height: 0.5, ascent: 0.5, wrapped: false, srcEnd: 0, end: 0 };
-    if (i < LINE_POOL_MAX) linePool[i] = line;
+    if (i < LINE_POOL_MAX) into.pool[i] = line;
   }
   line.start = start; line.end = end; line.wrapped = wrapped;
   line.width = 0; line.reach = 0; line.height = 0; line.ascent = 0; line.srcEnd = 0;
-  broken[i] = line;
+  into.lines[i] = line;
+}
+
+/** Lines for one layout to break into, until it hands them to {@link giveLines}. */
+export function takeLines(): BrokenLines {
+  if (linesTaken) return { lines: [], pool: [] };
+  linesTaken = true;
+  return LINES;
+}
+
+/** Give back what {@link takeLines} handed out. `forget` lets go of the lines
+ *  and their entries, as after a text too long to hold on to. */
+export function giveLines(taken: BrokenLines, forget: boolean): void {
+  if (taken !== LINES) return;
+  linesTaken = false;
+  if (!forget) return;
+  for (let i = 0; i < taken.lines.length; i++) taken.lines[i].entries.length = 0;
+  taken.lines.length = 0;
 }
 
 /**
@@ -121,15 +146,17 @@ function pushSpan(start: number, end: number, wrapped: boolean): void {
  *
  * The entry opening each line has its kerning zeroed, each tab its advance
  * set, and a soft hyphen closing a line the wrap ended there its hyphen, in
- * place. The lines and their `entries` arrays are reused by
- * the next call, so they are valid only until then.
+ * place. The lines and their `entries` arrays are `to`'s, reused by
+ * the next call given it, so they are valid only until then.
  */
 export function breakLines(
   entries: readonly Entry[],
   cps: readonly number[],
   opts: LineOptions,
+  to: BrokenLines = LINES,
 ): Line[] {
   const { lineHeight } = opts;
+  const broken = to.lines;
   if (entries.length > LAYOUT_SCRATCH_MAX) sum = doubles(entries.length + 1);
   else if (sharedSum.length < entries.length + 1) sum = sharedSum = doubles(entries.length + 1);
   sum[0] = 0;
@@ -142,8 +169,10 @@ export function breakLines(
   }
   tabs.length = tabCount;
   cur = entries;
+  into = to;
   wrapSpans(cps, opts, tabCount === 0 ? flatWidth : tabbedWidth, pushSpan, hyphenWidth, opts.langAt ?? null);
   cur = NONE;
+  into = LINES;
   sum = sharedSum;
   if (tabCount > LAYOUT_SCRATCH_MAX) tabs.length = 0;
   // A pooled line this call left unused would otherwise hold the last layout's entries for good.
@@ -186,13 +215,6 @@ export function breakLines(
     line.srcEnd = entries[line.end - 1].srcEnd;
   }
   return broken;
-}
-
-/** Let go of the lines the last {@link breakLines} call broke, and their
- *  entries, once its caller is done reading them. */
-export function releaseLines(): void {
-  for (let i = 0; i < broken.length; i++) broken[i].entries.length = 0;
-  broken.length = 0;
 }
 
 /** The widest `entries[start, end)` measures to its ink before each break

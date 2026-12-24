@@ -105,6 +105,20 @@ export interface Hyphen {
 export function measureRuns(
   runs: readonly ResolvedRun[], tabSize: number, pool?: Entry[], into?: Entry[], shaper: TextShaper | null = null,
 ): Entry[] {
+  const ends: ClusterEnds = endsTaken ? { run: [], joined: new Uint8Array(0) } : ENDS;
+  const outermost = ends === ENDS;
+  if (outermost) endsTaken = true;
+  try {
+    return measureInto(ends, runs, tabSize, pool, into, shaper);
+  } finally {
+    if (outermost) endsTaken = false;
+  }
+}
+
+function measureInto(
+  scratch: ClusterEnds, runs: readonly ResolvedRun[], tabSize: number, pool: Entry[] | undefined,
+  into: Entry[] | undefined, shaper: TextShaper | null,
+): Entry[] {
   const entries: Entry[] = into ?? [];
   // Written by index and cut to length once: `length = 0` drops the backing
   // store, so pushing after it reallocated the list every call.
@@ -116,7 +130,7 @@ export function measureRuns(
   /** Where each run's drawn text opens in the runs' texts joined, and which
    *  offsets there close a cluster: a run boundary can fall inside one. */
   let drawnBase = 0;
-  const joinedEnds = clusterEndsAcross(runs);
+  const joinedEnds = clusterEndsAcross(runs, scratch);
 
   for (let runIndex = 0; runIndex < runs.length; runIndex++) {
     const run = runs[runIndex];
@@ -133,7 +147,7 @@ export function measureRuns(
     }
     const runBase = srcIndex;
     const map = run.srcMap;
-    const clusterEnds = graphemeEnds(run.text, CLUSTER_ENDS);
+    const clusterEnds = graphemeEnds(run.text, scratch.run);
     const shaped = shapeRun(run, resolved, shaper);
     let cluster = 0;
     let clusterStart = 0;
@@ -219,16 +233,25 @@ export function measureRuns(
   return entries;
 }
 
-/** Per UTF-16 offset into the texts of `runs` joined, 1 where a grapheme
- *  cluster closes. Refilled for each measure that needs it. */
-let JOINED_ENDS = new Uint8Array(64);
+/** Where a measure under way keeps the grapheme clusters it reads. */
+interface ClusterEnds {
+  /** The cluster ends of the run being measured, refilled for each. */
+  readonly run: number[];
+  /** Per UTF-16 offset into the runs' texts joined, 1 where a cluster closes.
+   *  Refilled for each measure that needs it, and replaced to grow. */
+  joined: Uint8Array;
+}
+/** The outermost measure's, kept for the next. A measure a shaper starts from
+ *  inside another finds them taken and builds its own. */
+const ENDS: ClusterEnds = { run: [], joined: new Uint8Array(64) };
+let endsTaken = false;
 /** UTF-16 units past which a measure builds its own ends rather than growing the shared ones for good. */
 const JOINED_ENDS_MAX = 1 << 16;
 
-/** {@link JOINED_ENDS} for `runs`, or null when no run boundary can fall
+/** `scratch.joined` for `runs`, or null when no run boundary can fall
  *  inside a cluster: one between two units below U+0300, other than a CR,
  *  never does, so each run's own clusters are the answer. */
-function clusterEndsAcross(runs: readonly ResolvedRun[]): Uint8Array | null {
+function clusterEndsAcross(runs: readonly ResolvedRun[], scratch: ClusterEnds): Uint8Array | null {
   let spans = false;
   let last = -1;
   for (let i = 0; i < runs.length && !spans; i++) {
@@ -241,25 +264,24 @@ function clusterEndsAcross(runs: readonly ResolvedRun[]): Uint8Array | null {
   let joined = '';
   for (let i = 0; i < runs.length; i++) joined += runs[i].text;
   const n = joined.length + 1;
-  if (n <= JOINED_ENDS_MAX && JOINED_ENDS.length < n) JOINED_ENDS = new Uint8Array(Math.min(JOINED_ENDS_MAX, Math.max(n, JOINED_ENDS.length * 2)));
-  const out = n <= JOINED_ENDS_MAX ? JOINED_ENDS.fill(0, 0, n) : new Uint8Array(n);
-  const ends = graphemeEnds(joined, CLUSTER_ENDS);
+  if (n <= JOINED_ENDS_MAX && scratch.joined.length < n) {
+    scratch.joined = new Uint8Array(Math.min(JOINED_ENDS_MAX, Math.max(n, scratch.joined.length * 2)));
+  }
+  const out = n <= JOINED_ENDS_MAX ? scratch.joined.fill(0, 0, n) : new Uint8Array(n);
+  const ends = graphemeEnds(joined, scratch.run);
   for (let k = 0; k < ends.length; k++) out[ends[k]] = 1;
   return out;
 }
 
 /** Test helper. Do not call from product code. */
 export function _joinedEndsSizeForTests(): number {
-  return JOINED_ENDS.length;
+  return ENDS.joined.length;
 }
 
 /** No nonspacing mark sits below U+0300, so Latin text builds no string to ask. */
 export function isNonspacingMark(cp: number): boolean {
   return cp >= 0x300 && NONSPACING_MARK.test(String.fromCodePoint(cp));
 }
-
-/** The cluster ends of the run being measured, refilled for each. */
-const CLUSTER_ENDS: number[] = [];
 
 /** What `resolveGlyph` answers into, which `ink` copies out of at once. */
 const HIT: ResolvedGlyph = { resolved: null as unknown as ResolveResult, metrics: null as unknown as GlyphMetrics, advance: 0, font: null, glyph: null };
