@@ -9,7 +9,7 @@ import {
   writeStoreChanges,
   writeUnsaved,
 } from './labRecordWrites';
-import { clearOwnUndo, ownUndoOf } from './ownUndo';
+import { ownUndoOf, retireOwnUndo } from './ownUndo';
 import type { LabStore } from './store';
 import type { LabMode, TrialRecord } from './types';
 import { onUndoSteps } from './watchTrialHistories';
@@ -64,9 +64,7 @@ export function bindLabStore(
     const next = remoteState(prev, hooks, records, heard, orderOf);
     const kept = new Set(prev.trials);
     const replaced = next.trials?.filter((t) => !kept.has(t)) ?? [];
-    for (const t of replaced) {
-      if (t.undo?.own === undefined) clearOwnUndo(store, t.id);
-    }
+    retireOwnUndo(store, replaced);
     const outer = remote;
     remote = { prev, trials: new Set(replaced) };
     try {

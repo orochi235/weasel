@@ -10,6 +10,7 @@ import { hydrateSnapshots, hydrateTrials } from './hydrate';
 import { labPrefix, META_RECORD } from './labRecords';
 import type { PersistedState } from './labRecordWrites';
 import { holdRecords } from './labStorage';
+import { retireOwnUndo } from './ownUndo';
 import { type ReadLab, readLab } from './readLab';
 import { createLabStore, type LabStore } from './store';
 import type { CreateLabStoreOptions, UnreadableRecord } from './types';
@@ -138,14 +139,16 @@ function mergeLate(store: LabStore, late: ReadLab, records: OwnedRecordCache): B
   const failed = (record: UnreadableRecord): void => {
     unreadable.push(record);
   };
+  const stored = hydrateTrials(doc.trials, hooks.serializers, hooks, failed);
   const merged: Partial<PersistedState> = {
-    trials: [...hydrateTrials(doc.trials, hooks.serializers, hooks, failed), ...builtTrials],
+    trials: [...stored, ...builtTrials],
     savedSnapshots: [...hydrateSnapshots(doc.saves, hooks, failed), ...builtSaves],
     unreadable,
     layout: { ...away.layout, ...doc.layout },
     undockedPanels: { ...away.undockedPanels, ...doc.undockedPanels },
     ...(held ? { mode: doc.mode } : {}),
   };
+  retireOwnUndo(store, stored);
   store.setState(merged);
   return {
     orders: late.orders,

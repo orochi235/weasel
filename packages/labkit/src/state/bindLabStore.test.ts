@@ -324,4 +324,58 @@ describe("bindLabStore — another tab's trial with no instrument history", () =
     await a.close();
     await b.close();
   });
+
+  it("drops the history parked here when the other tab's trial brings a newer one", async () => {
+    const { a, b, backing } = await twoTabs();
+    holdOwnUndo(a.store, 't', source())();
+    a.store.getState().updateTrialState('t', { n: 1 });
+    await a.records.flush();
+    await wait(10);
+    b.store.setState((s) => ({
+      trials: s.trials.map((t) => ({ ...t, undo: { own: { steps: 9 } } })),
+    }));
+    await b.records.flush();
+    await wait(10);
+    a.store.getState().setTrialTitle('t', 'named');
+    await a.records.flush();
+    expect(backing.get(P + trialRecord('t'))).toMatchObject({
+      title: 'named',
+      undo: { own: { steps: 9 } },
+    });
+    await a.close();
+    await b.close();
+  });
+
+  it.each(['mounted', 'parked'])(
+    'retires a %s history when a late read replaces its trial',
+    async (where) => {
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const backing = new Map<string, unknown>();
+      const first = await openLabStore({
+        storageKey: 'test',
+        storage: createMemoryAdapter(backing),
+      });
+      first.store.getState().addTrial(trial('t'));
+      await first.close();
+      const memory = createMemoryAdapter(backing);
+      const storage: StorageAdapter = {
+        ...memory,
+        list: vi.fn(memory.list).mockImplementationOnce(async () => {
+          throw new Error('storage is away');
+        }),
+      };
+      const opened = await openLabStore({ storageKey: 'test', storage });
+      opened.store.getState().addTrial(trial('t'));
+      const held = source();
+      const release = holdOwnUndo(opened.store, 't', held);
+      if (where === 'parked') release();
+      await opened.records.read();
+      await wait(10);
+      expect(held.canUndo()).toBe(where === 'parked');
+      expect(ownUndoOf(opened.store, 't')).toEqual(
+        where === 'parked' ? undefined : { data: { steps: 0 } },
+      );
+      await opened.close();
+    },
+  );
 });
