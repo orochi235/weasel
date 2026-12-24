@@ -76,7 +76,8 @@ function phasedForRoot(cut: TrimmedPath, stroke: SvgStroke, local: Path, ctm: Ma
   if (typeof stroke.width !== 'object' || !(stroke.dash?.length)) return cut;
   const m = turn ? multiply(ctm, turnAboutCenter(local, turn)) : ctm;
   if (isIdentity(m)) return cut;
-  const drawn = transformPath(local, m);
+  // SVG stretches the corner curves already written, rather than cutting new ones after the transform.
+  const drawn = transformPath(local, m, { expandCorners: true });
   const there = trimmedPath(drawn, strokeTrimOnPath(stroke, local, drawn).trim);
   return there && there.dashPhases.length === cut.dashPhases.length ? { ...cut, dashPhases: there.dashPhases } : cut;
 }
