@@ -167,7 +167,9 @@ describe('CSS animation import against Chromium', () => {
   it('fills with an animation of no duration', () => {
     const fade = '@keyframes f { from { opacity: 0.1 } to { opacity: 0.9 } } ';
     const body = '<rect id="r" width="10" height="10" opacity="0.5"/>';
-    for (const list of ['f 0s forwards', 'f 0s 500ms both', 'f 0s 500ms backwards', 'f 0s 500ms infinite alternate-reverse forwards', 'f 0s linear 500ms 1.25 alternate forwards']) {
+    // Not an endless alternating run: Chromium takes `fmod(Infinity, 2)` as an even pass, where Web Animations ends one
+    // forward in either direction (cssStack.test.ts holds that).
+    for (const list of ['f 0s forwards', 'f 0s 500ms both', 'f 0s 500ms backwards', 'f 0s 500ms infinite forwards', 'f 0s linear 500ms 1.25 alternate forwards']) {
       compareStackedOpacity(`${fade}#r { animation: ${list} }`, body, [0, 250, 499, 501, 900]);
     }
   });

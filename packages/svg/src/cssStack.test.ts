@@ -76,6 +76,9 @@ describe('a CSS animation of no duration', () => {
     plays('animation: out 0s 500ms forwards', { 250: 0.5, 600: 0.2 });
     plays('animation: in 0s linear 1.25 alternate forwards', { 0: 0.75 });
     plays('animation: in 0s infinite reverse forwards', { 0: 0 });
+    // Web Animations: where the current iteration is infinity, the direction is forwards, alternating or not.
+    plays('animation: in 0s infinite alternate forwards', { 0: 1 });
+    plays('animation: in 0s infinite alternate-reverse forwards', { 0: 1 });
     expect(parseSvg(doc('animation: in 0s')).clip).toBeUndefined();
   });
 
