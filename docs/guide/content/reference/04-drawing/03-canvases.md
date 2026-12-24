@@ -12,7 +12,7 @@ declaration for a second camera on an existing one:
 | Component | What it is |
 |---|---|
 | `<SceneCanvas>` | The canvas an app mounts: a scene, its layers, its behavior, and its view. Interactive. |
-| `<SceneViewCanvas>` | A read-only, pointer-inert render of a scene at a given view, with a GL context of its own. |
+| `<SceneViewCanvas>` | A read-only render of a scene at a given view, on a surface of its own whose context API follows `backend`. It runs no gestures; `input` is for a host that takes the pointer through `canvasRef`. |
 | `<DrawCanvas>` | Paints a draw-command list. No scene, tools, or dispatcher. |
 | `<CanvasView>` | Not a canvas: a second camera over a rect of a `<SceneCanvas>`'s surface. |
 

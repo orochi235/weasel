@@ -8,7 +8,10 @@ import type { SvgIngestOptions } from 'interactions/actions/depSchema';
  *  inline literals rebuild them every render. */
 export interface SceneCanvasIngestion {
   /** Content handlers for this canvas alone, priority 0 by default, above the
-   *  kit's. One for every canvas on the page goes through `registerContentHandler`. */
+   *  kit's. One for every canvas on the page goes through `registerContentHandler`.
+   *  They run only where the canvas has an `ingest` action, which
+   *  `presets.ingest` from `@weasel-js/editing` registers: without it they never
+   *  run (the `edit` preset's paste takes only nodes a kit canvas copied). */
   handlers?: ContentHandlerEntry[];
   /** Which kit handlers it keeps. Default all. */
   kitHandlers?: KitHandlersOption;

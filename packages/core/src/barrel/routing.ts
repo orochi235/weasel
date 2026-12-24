@@ -87,10 +87,8 @@ export type { ClipboardDep, OperandsDep } from '../interactions/actions/depSchem
 export { createOperandList } from '../interactions/actions/operands';
 export { useActionSet, useStandardDeps } from '../interactions/actions/useActionSet';
 export type { StandardDeps } from '../interactions/actions/useActionSet';
-// Scene-backed op applier for the consumer `applyOps` commit hook — applies a
-// default action's committed ops directly to the scene in its native (local)
-// frame. Consumers route their own history integration through `applyOps` and
-// use this to perform the actual mutation (see DepSchema['applyOps']).
+// The scene-backed commit adapter, for a consumer's `applyOps` hook
+// (`DepSchema['applyOps']`) to apply a batch through.
 export { defaultCommitAdapter, operandMethods, type CommitSelectionMethods } from '../interactions/actions/defaultCommitAdapter';
 
 // ─── Invoker / GestureBinding / ActiveToolContext ───

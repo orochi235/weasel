@@ -8,7 +8,8 @@
  * being dragged out.
  *
  * What stays out, as in `resolvePreviews`: no view, no screen projection, no
- * `DrawCommand`, no style, no React, no dispatcher. World coordinates only.
+ * `DrawCommand`, no style, no React, no dispatcher. World coordinates, but for
+ * a brush's `radiusPx`, which is a size on screen.
  */
 
 import type { InsertPreviewGeometry } from '../../canvas/insertPreviewExtent';

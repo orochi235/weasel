@@ -114,8 +114,10 @@ function getRasterizer(): GlyphRasterizer {
   return rasterizer;
 }
 
-/** Mark `family` as canvas-sourced: when no baked atlas covers it,
- *  resolveFontVariant serves it from this dynamic atlas. Returns a function
+/** Mark `family` as canvas-sourced. Decided per requested variant: an exact
+ *  or near baked atlas face for that weight and style wins, and otherwise
+ *  resolveFontVariant serves it from this dynamic atlas, even when the family
+ *  has atlas faces for other variants. Returns a function
  *  that releases this call's hold; the family is taken out, as
  *  {@link unregisterCanvasFont} does, when the last holder releases. */
 export function registerCanvasFont(family: string): () => void {
