@@ -48,7 +48,7 @@ interface Watch {
   observed?: string;
   /** The client size last read, by a measurement or an observation. */
   client?: string;
-  /** Whether a measurement was the first to read `client`, so the observation of that change needs no other. */
+  /** Whether a measurement has read the size the next observation reports, so that observation needs no other. */
   measured: boolean;
   /** The shared scale in force when `client` was last read. */
   scale: number | null;
@@ -256,7 +256,17 @@ export class ScaleStage implements FitScale {
    *  the document says its fonts are done. */
   private readonly fontsLoaded = (): void => {
     const faces = this.loadedFaces();
-    for (const [id, m] of this.members) if (faces === undefined || m.faces !== faces) this.dirty.add(id);
+    for (const [id, m] of this.members) {
+      if (faces !== undefined && m.faces === faces) continue;
+      this.dirty.add(id);
+      // The measurement reads the new face's sizes, a change too small to show in a client size included. Observed
+      // afresh, each element reports once more, so none is left marked to hide a later change.
+      for (const w of m.watched) {
+        w.measured = true;
+        this.resize?.unobserve(w.el);
+        this.resize?.observe(w.el);
+      }
+    }
     this.queue();
   };
 
