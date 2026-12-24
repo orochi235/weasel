@@ -16,7 +16,8 @@ export interface KeyStateAttachOptions {
   skipInEditable?: boolean;
   /** `KeyboardEvent.code`s whose keydown and keyup have their default
    *  prevented — the keys a game owns, so Space and the arrows stop scrolling
-   *  the page. */
+   *  the page. A press made with Ctrl, Alt or Meta held is left to the browser
+   *  (Ctrl+D still bookmarks), and a keyup is prevented only if its press was. */
   preventDefault?: readonly string[];
 }
 
@@ -61,6 +62,12 @@ const MODIFIER_CODES: Record<keyof ModifierState, readonly string[]> = {
   meta: ['MetaLeft', 'MetaRight'],
 };
 const MODIFIER_SET = new Set(Object.values(MODIFIER_CODES).flat());
+
+/** Whether `e` is a chord: Ctrl, Alt or Meta held, other than by the key itself going down. */
+const isChord = (e: KeyboardEvent): boolean =>
+  (e.ctrlKey && !MODIFIER_CODES.ctrl.includes(e.code))
+  || (e.altKey && !MODIFIER_CODES.alt.includes(e.code))
+  || (e.metaKey && !MODIFIER_CODES.meta.includes(e.code));
 
 const fold = (key: string): string => (key.length === 1 ? key.toLowerCase() : key);
 /** A key's entry in what is down: its code, or for a key with none, its key, which no code can equal. */
@@ -135,12 +142,17 @@ export function createKeyState(): KeyState {
     attach: (target, options = {}) => {
       const skipInEditable = options.skipInEditable ?? true;
       const owned = new Set(options.preventDefault ?? []);
+      /** The owned codes whose press was prevented, until their keyup. */
+      const claimed = new Set<string>();
       const apple = isApplePlatform();
 
       const onKeyDown = (event: Event) => {
         const e = event as KeyboardEvent;
+        // A repeat belongs to whoever its press went to, though a modifier has gone down since.
+        if (!e.repeat) claimed.delete(e.code);
         if (skipInEditable && isEditableTarget(e.target)) return;
-        if (owned.has(e.code)) e.preventDefault();
+        if (owned.has(e.code) && !isChord(e)) claimed.add(e.code);
+        if (claimed.has(e.code)) e.preventDefault();
         let changed = reconcile(e, apple);
         const id = idOf(e);
         if (!down.has(id)) {
@@ -157,7 +169,7 @@ export function createKeyState(): KeyState {
 
       const onKeyUp = (event: Event) => {
         const e = event as KeyboardEvent;
-        if (owned.has(e.code)) e.preventDefault();
+        if (claimed.delete(e.code)) e.preventDefault();
         let changed = reconcile(e, apple);
         changed = remove(idOf(e)) || changed;
         if (changed) notify();

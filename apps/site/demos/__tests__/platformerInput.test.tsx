@@ -67,6 +67,25 @@ describe('usePlatformerInput', () => {
     expect(key('keydown', 'ArrowUp').defaultPrevented).toBe(true);
   });
 
+  it('leaves browser shortcuts to the browser, and moves on none of them', () => {
+    const step = mount();
+    for (const mod of ['ctrlKey', 'metaKey'] as const) {
+      expect(key('keydown', 'KeyD', { [mod]: true }).defaultPrevented).toBe(false);
+      expect(step()).toEqual(NONE);
+      key('keyup', 'KeyD', { [mod]: true });
+    }
+    key('keydown', 'KeyW', { ctrlKey: true });
+    expect(step()).toEqual(NONE);
+    key('keyup', 'ControlLeft');
+    expect(step().jumpPressed).toBe(false);
+  });
+
+  it('still moves on a key pressed with Shift held', () => {
+    const step = mount();
+    expect(key('keydown', 'KeyD', { shiftKey: true }).defaultPrevented).toBe(true);
+    expect(step().right).toBe(true);
+  });
+
   it('leaves keys typed outside the stage to the page', () => {
     const step = mount();
     expect(key('keydown', 'Space', {}, document.body).defaultPrevented).toBe(false);

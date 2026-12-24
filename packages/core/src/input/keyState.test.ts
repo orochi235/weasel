@@ -226,6 +226,29 @@ describe('createKeyState', () => {
     expect(fire('keydown', 'KeyA').defaultPrevented).toBe(false);
   });
 
+  it('leaves a press made with Ctrl, Alt or Meta held to the browser, keyup included', () => {
+    const keys = attached(window, { preventDefault: ['KeyD', 'Space'] });
+    for (const mod of ['ctrlKey', 'altKey', 'metaKey'] as const) {
+      expect(fire('keydown', 'KeyD', { [mod]: true }).defaultPrevented, mod).toBe(false);
+      expect(keys.isDown('KeyD'), mod).toBe(true);
+      expect(fire('keyup', 'KeyD').defaultPrevented, mod).toBe(false);
+    }
+    expect(fire('keydown', 'Space', { shiftKey: true }).defaultPrevented).toBe(true);
+    expect(fire('keyup', 'Space', { shiftKey: true }).defaultPrevented).toBe(true);
+  });
+
+  it('keeps preventing a key it claimed when a modifier goes down after it', () => {
+    attached(window, { preventDefault: ['Space'] });
+    fire('keydown', 'Space');
+    expect(fire('keydown', 'Space', { ctrlKey: true, repeat: true }).defaultPrevented).toBe(true);
+    expect(fire('keyup', 'Space', { ctrlKey: true }).defaultPrevented).toBe(true);
+  });
+
+  it('prevents an owned modifier key, whose own press carries its flag', () => {
+    attached(window, { preventDefault: ['AltLeft'] });
+    expect(fire('keydown', 'AltLeft', { altKey: true }).defaultPrevented).toBe(true);
+  });
+
   it('notifies subscribers on every change, and stops listening on detach', () => {
     const keys = createKeyState();
     const detach = keys.attach(window);
