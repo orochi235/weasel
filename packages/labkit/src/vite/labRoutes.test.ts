@@ -25,6 +25,14 @@ describe('pageUrlFor', () => {
     expect(pageUrlFor(doc('/fastmoney', accept), pages)).toBe('/fastmoney.html');
   });
 
+  it('leaves alone a request whose Accept header refuses HTML', () => {
+    for (const accept of ['application/json, text/html;q=0', 'text/html ; Q=0.000, */*'])
+      expect(pageUrlFor(doc('/fastmoney', { accept }), pages)).toBeUndefined();
+    expect(pageUrlFor(doc('/fastmoney', { accept: 'text/html;q=0.05' }), pages)).toBe(
+      '/fastmoney.html',
+    );
+  });
+
   it('leaves a module request alone', () => {
     expect(
       pageUrlFor(doc('/fastmoney', { 'sec-fetch-dest': 'script', accept: '*/*' }), pages),

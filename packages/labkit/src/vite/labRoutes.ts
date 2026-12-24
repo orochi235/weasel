@@ -19,11 +19,18 @@ export interface PageSite {
   isFile: (path: string) => boolean;
 }
 
+/** Whether an `Accept` header names HTML at a quality above zero, which refuses it. A wildcard does not count: a
+ *  module request sends one. */
+const takesHtml = (accept: string): boolean =>
+  accept.split(',').some((range) => {
+    const [type, ...params] = range.split(';').map((part) => part.trim().toLowerCase());
+    return type === 'text/html' && !params.some((param) => /^q\s*=\s*0(\.0*)?$/.test(param));
+  });
+
 const isDocumentRequest = (req: PageRequest): boolean => {
   if (req.method !== 'GET') return false;
   if (req.headers['sec-fetch-dest'] === 'document') return true;
-  const accept = req.headers.accept;
-  return (Array.isArray(accept) ? accept.join(',') : (accept ?? '')).includes('text/html');
+  return takesHtml(req.headers.accept ?? '');
 };
 
 /** The URL a document request for a page's clean path is served from: its
