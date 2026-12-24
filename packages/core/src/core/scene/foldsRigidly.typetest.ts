@@ -8,6 +8,7 @@ const yes: true[] = [
   true as FoldsRigidly<{ x: number; y: number; width: number; height: number }>,
   true as FoldsRigidly<RectPose & { rotation: number }>,
   true as FoldsRigidly<RectPose & { label: string }>,
+  true as FoldsRigidly<{ x: number; y: number; width: number; height: number; transform?: [number, number, number, number] }>,
 ];
 const no: false[] = [
   false as FoldsRigidly<RectPose & { rotation: 0 }>,

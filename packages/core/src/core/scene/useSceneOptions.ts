@@ -1,4 +1,4 @@
-import type { OutputGrid, PoseLinear } from '@weasel-js/geom';
+import type { OutputGrid } from '@weasel-js/geom';
 import type { NodeId, ResizeAnchor } from '@weasel-js/routing';
 import type { PoseComposition } from './composeFrame';
 import type { LayoutFrame } from './layoutTypes';
@@ -19,14 +19,14 @@ export type UseSceneOptions<TData, TLayer extends string, TPose = RectPose> =
  * `true` when the default rigid composition, folding a `TPose` through
  * another, always gives back a `TPose`: it is a {@link RectPose} whose `x` and
  * `y` take any number, whose `rotation` takes any number where it is present,
- * and whose `transform` takes any `PoseLinear` and may be absent, since the
+ * and whose `transform` takes any four numbers and may be absent, since the
  * fold writes all of those and drops a `transform` it leaves plain. Fields of
  * its own, and `width` and `height`, the fold carries from the child as they
  * are.
  */
 export type FoldsRigidly<TPose> = [TPose] extends [RectPose]
   ? [Takes<TPose, 'x', number>, Takes<TPose, 'y', number>, Takes<TPose, 'rotation', number>, MayDrop<TPose, 'transform'>,
-    Takes<TPose, 'transform', PoseLinear>] extends [true, true, true, true, true] ? true : false
+    Takes<TPose, 'transform', [number, number, number, number]>] extends [true, true, true, true, true] ? true : false
   : false;
 
 /** Whether `T`'s `K`, where `T` declares one, takes every `V`. */
