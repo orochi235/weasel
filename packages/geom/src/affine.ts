@@ -108,3 +108,18 @@ export function transformCoords(m: Affine, coords: ArrayLike<number>): Float64Ar
   }
   return out;
 }
+
+/** `sqrt(|det|)`: the factor a length takes under `m`, exact when `m` scales
+ *  both axes alike. */
+export function uniformScaleOf(m: Affine): number {
+  return Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2]));
+}
+
+/** Does `m` scale one axis more than the other, or skew? */
+export function isNonUniform(m: Affine): boolean {
+  const [a, b, c, d] = m;
+  const n = Math.hypot(a, b, c, d);
+  // A similarity's columns are perpendicular and equally long.
+  return Math.abs(a * c + b * d) > 1e-4 * n * n
+    || Math.abs(Math.hypot(a, b) - Math.hypot(c, d)) > 1e-4 * n;
+}

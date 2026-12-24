@@ -9,7 +9,7 @@ import type { Affine, Path, Rect } from '@weasel-js/geom';
 import { type AnyScene, NodeOutlineError, type NodeId, type NodeOutline, type PaintedPath, type PathPaint } from '@weasel-js/core';
 import type { NodeReplaceCommit } from '@weasel-js/editing';
 import type { ActionDisabledReason } from '@weasel-js/routing';
-import { boxInFrameOf, partOnBox } from './partPaint';
+import { intoFrameOf, partOnItsBox } from './partPaint';
 import { convertToPaths, planOutlines } from './replaceWithPaths';
 
 /** What a path minted by an outline action must carry — see
@@ -121,8 +121,8 @@ export function applyCreateOutlines(adapter: CreateOutlinesAdapter, ids?: readon
     const parts = inkedPartsOf(adapter, id);
     const from = parts && adapter.getOutline(id)?.paintBox;
     if (!from) return parts;
-    const boxOf = boxInFrameOf(adapter, id);
-    return parts.map((part) => partOnBox(part, from, boxOf(part.path)));
+    const into = intoFrameOf(adapter, id);
+    return parts.map((part) => partOnItsBox(part, from, into));
   });
 }
 

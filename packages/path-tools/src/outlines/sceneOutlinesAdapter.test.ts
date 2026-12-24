@@ -1,9 +1,9 @@
 /** `createSceneOutlinesAdapter`, and the kit booleans adapter on a text operand: what a path made from a node keeps
  *  of it, and where it is stored. */
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { type Paint, solid, solidStroke } from '@weasel-js/paint';
-import { asNodeId, createScene, defaultCommitAdapter, paintToLocalUnits, rectPath, type NodeId, type Path, type Scene } from '@weasel-js/core';
-import { boundsOfPath, pathContainsPoint, pathInWorld, rotateAboutPoint, transformPoint } from '@weasel-js/geom';
+import { asNodeId, createScene, defaultCommitAdapter, paintToLocalUnits, pathFromD, rectPath, registerMarker, type MarkerEntry, type NodeId, type Path, type Scene } from '@weasel-js/core';
+import { boundsOfPath, pathContainsPoint, pathInWorld, type PolygonPath, rotateAboutPoint, transformPoint } from '@weasel-js/geom';
 import { applyBooleanOp, createSceneBooleansAdapter, type SceneLeafReads } from '@weasel-js/editing';
 import { withTextPainter } from '@weasel-js/text-tools/testing/textPainter';
 import { applyOutlineStroke } from './outlineStroke';
@@ -158,6 +158,50 @@ describe('a paint placed on its box', () => {
       expect(placedOn(fillOf(scene, made!), box)).toEqual(placedOn(paint, pose));
     },
   );
+});
+
+describe('a marker head with paint of its own', () => {
+  let release = () => {};
+  afterEach(() => release());
+  const BLUE = solid('#00f');
+  /** A line down from (0, 0) to (0, 40), 2 wide, ending in a head 6 long and 4 wide, painted as `head` says. */
+  function outlinedLine(head: Pick<MarkerEntry, 'fill' | 'outline'>, rotation = 0) {
+    release = registerMarker({
+      id: 'own-head', reads: [], inset: 0, ...head,
+      path: ({ size }) => pathFromD(`M0 0 L${-3 * size} ${size} L${-3 * size} ${-size} Z`) as PolygonPath,
+    });
+    const { scene, adapter } = setup(
+      { path: pathFromD('M0 0 L0 40'), fill: null, stroke: { paint: BLUE, width: 2, markerEnd: 'own-head' } }, undefined,
+      { width: 0, height: 40, rotation },
+    );
+    const [made] = idsOf(applyOutlineStroke(adapter));
+    const parts = scene.childrenOf(asNodeId(made!));
+    return { scene, ids: parts.length > 0 ? [...parts] : [made!] };
+  }
+
+  it('becomes paths of its own over the line, each in its paint', () => {
+    const { scene, ids } = outlinedLine({ fill: solid('#f00'), outline: { width: 0.5, paint: solid('#0f0') } });
+    expect(ids.map((id) => fillOf(scene, id))).toEqual([BLUE, solid('#f00'), solid('#0f0')]);
+    const [line, fill, ring] = ids.map((id) => boundsOfPath(drawnBy(scene, id)));
+    expect(line!.width).toBeCloseTo(2);
+    expect(fill).toMatchObject({ width: expect.closeTo(4, 3) as number, height: expect.closeTo(6, 3) as number });
+    expect(ring!.width).toBeGreaterThan(4.5);
+  });
+
+  it('joins the line where it is in the line\'s paint', () => {
+    expect(outlinedLine({ fill: 'line' }).ids).toHaveLength(1);
+  });
+
+  it.each([0, 0.7])('keeps a gradient turned with the head, its node turned by %d', (rotation) => {
+    const [, along] = PLACED[0]!;
+    const { scene, ids } = outlinedLine({ fill: { ...along, from: { x: 0, y: 0.5 }, to: { x: 1, y: 0.5 } } as Paint }, rotation);
+    // The head points down in the node's frame, so the gradient along it runs from its base at 34 to its tip at 40.
+    const paint = fillOf(scene, ids[1]!) as { from: { x: number; y: number }; to: { x: number; y: number } };
+    expect(paint).toMatchObject({
+      units: 'bounds', from: { x: expect.closeTo(0.5, 3) as number, y: expect.closeTo(0, 3) as number },
+      to: { x: expect.closeTo(0.5, 3) as number, y: expect.closeTo(1, 3) as number },
+    });
+  });
 });
 
 describe('paths made from text', () => {

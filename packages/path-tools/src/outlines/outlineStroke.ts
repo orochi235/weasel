@@ -2,17 +2,18 @@
  * Outline Stroke: replace each selected stroked path, or stroked outline (a
  * text node's glyphs), with
  * the region its stroke covers, as a path filled in the stroke's paint. A node
- * that is also filled keeps its fill as a path of its own underneath. One
+ * that is also filled keeps its fill as a path of its own underneath, and a
+ * marker head with a paint of its own becomes paths in it on top. One
  * undoable batch; the replacement takes the node's slot.
  */
-import type { Path, Rect } from '@weasel-js/geom';
-import { resolveFill, resolveStroke, type Stroke } from '@weasel-js/paint';
+import { boundsOfPath, type Rect } from '@weasel-js/geom';
+import { resolveFill, resolveStroke } from '@weasel-js/paint';
 import type { NodeId } from '@weasel-js/core';
 import type { CreateOutlinesAdapter } from './createOutlines';
 import type { ActionDisabledReason } from '@weasel-js/routing';
-import { boxInFrameOf, partOnBox } from './partPaint';
+import { intoFrameOf, partOnItsBox, turnedPaintOnBox } from './partPaint';
 import { convertToPaths, planOutlines } from './replaceWithPaths';
-import { hasStroke, NodeOutlineError, strokeRegion, strokeRegionOfLocal, type PaintedPath, type StrokeRegionOptions } from '@weasel-js/core';
+import { hasStroke, NodeOutlineError, strokePartsOfLocal, type PaintedPath, type StrokeRegionOptions } from '@weasel-js/core';
 
 /** Outcome of {@link applyOutlineStroke}. */
 export type OutlineStrokeResult =
@@ -53,20 +54,22 @@ export function hasOutlinableStroke(adapter: CreateOutlinesAdapter, id: NodeId):
 function outlinedPaths(adapter: CreateOutlinesAdapter, id: NodeId, opts: StrokeRegionOptions): PaintedPath[] | null {
   const frame = adapter.getStrokeFrame?.(id);
   const local = adapter.getWorldPath?.(id) && adapter.getLocalPath?.(id);
-  const regionOf = (path: Path, stroke: Stroke) =>
-    (local ? strokeRegionOfLocal(local, stroke, frame, opts) : strokeRegion(path, stroke, frame, opts));
   const { parts, box } = paintedPaths(adapter, id);
-  const boxOf = boxInFrameOf(adapter, id);
+  const into = intoFrameOf(adapter, id);
   const paths: PaintedPath[] = [];
   let outlined = false;
   for (const { path, fill, stroke } of parts) {
     const painted = resolveStroke(stroke);
-    const outline = painted?.paint == null ? null : regionOf(path, painted);
-    const inked = outline !== null && outline.commands.length > 0;
-    outlined ||= inked;
-    const rest: PaintedPath = stroke && !inked ? { path, fill, stroke } : { path, fill };
-    if (!inked || resolveFill(fill) !== null) paths.push(box ? partOnBox(rest, box, boxOf(path)) : rest);
-    if (inked) paths.push(partOnBox({ path: outline, fill: { paint: painted!.paint } }, box ?? boxOf(path), boxOf(outline)));
+    const own = local ?? into(path);
+    const inked = painted?.paint == null ? [] : strokePartsOfLocal(own, painted, frame, opts);
+    outlined ||= inked.length > 0;
+    const rest: PaintedPath = stroke && inked.length === 0 ? { path, fill, stroke } : { path, fill };
+    if (inked.length === 0 || resolveFill(fill) !== null) paths.push(box ? partOnItsBox(rest, box, into) : rest);
+    for (const part of inked) {
+      paths.push(part.paint === 'line'
+        ? partOnItsBox({ path: part.path, fill: { paint: painted!.paint } }, box ?? boundsOfPath(own), into)
+        : { path: part.path, fill: { paint: turnedPaintOnBox(part.paint, part.box, part.map, boundsOfPath(into(part.path))) } });
+    }
   }
   return outlined ? paths : null;
 }
@@ -80,8 +83,8 @@ export function outlineStrokeDisabledReason(adapter: CreateOutlinesAdapter, ids:
 /**
  * Outline the stroke of every stroked path and stroked outline among `ids` (the selection, when not given),
  * as one batch labeled "Outline Stroke". Other selected nodes are left alone
- * and stay selected. Each stroke is outlined in the frame it is drawn in: see
- * {@link strokeRegion}. All or nothing: if a stroked outline cannot be
+ * and stay selected. Each stroke is outlined in the frame it is drawn in, one
+ * path per paint: see {@link strokePartsOfLocal}. All or nothing: if a stroked outline cannot be
  * built the scene is untouched and the error comes back.
  */
 export function applyOutlineStroke(
