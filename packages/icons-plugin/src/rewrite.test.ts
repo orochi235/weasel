@@ -39,6 +39,13 @@ describe('rewriteIconCalls', () => {
     expect(code).toContain(`/* @icon */ 'core:c'`);
   });
 
+  it('rewrites a name or a namespace holding a quote or a backslash, as the runtime takes it', () => {
+    const src = `import { icon } from './icons.gen';\nconst a = icon("o'clock"), b = icon('a\\\\b'), c = icon('a b');\n`;
+    const out = rewriteIconCalls(src, 'h.ts', () => "it's")!;
+    expect(collectIconRefs(out.code, 'h.ts')).toEqual(["it's:o'clock", "it's:a\\b"]);
+    expect(out.dynamic).toBe(1);
+  });
+
   it('maps the rewritten call back to its source line', () => {
     const src = `import { icon } from './icons.gen';\nconst g = icon('undo');\n`;
     const { map } = rewriteIconCalls(src, 'g.ts', ns)!;
@@ -76,6 +83,30 @@ describe('rewriteIconCalls on imports it cannot follow', () => {
   it('says nothing of a require that is shadowed or a call to another function', () => {
     expect(warned(`function f(require) { return require('./icons.gen'); }\n`)).toBe('');
     expect(warned(`load('./icons.gen');\n`)).toBe('');
+    for (const own of [
+      `const require = (s: string) => s;`,
+      `function require(s: string) { return s; }`,
+      `export default function require(s: string) { return s; }`,
+      `if (x) { var require = load; }`,
+      `import { load as require } from './load';`,
+    ]) {
+      expect(warned(`${own}\nrequire('./icons.gen');\n`), own).toBe('');
+    }
+  });
+
+  it('warns on a require that is the CommonJS loader under a binding of its own, or an ambient declaration', () => {
+    for (const loader of [
+      `import { createRequire } from 'node:module';\nconst require = createRequire(import.meta.url);`,
+      `import { createRequire as make } from 'module';\nvar require = make(import.meta.url);`,
+      `import module from 'node:module';\nconst require = module.createRequire(import.meta.url) as NodeRequire;`,
+      `declare const require: (id: string) => unknown;`,
+      `declare function require(id: string): unknown;`,
+      `import type { require } from './types';`,
+    ]) {
+      expect(warned(`${loader}\nrequire('./icons.gen');\n`), loader).toMatch(/w\.ts.*require/);
+    }
+    const nested = `import { createRequire } from 'node:module';\nfunction f() { const require = createRequire(import.meta.url); return require('./icons.gen'); }\n`;
+    expect(warned(nested)).toMatch(/w\.ts.*require/);
   });
 
   it('warns on a re-export of icon, from the module or through a local', () => {
@@ -148,6 +179,21 @@ describe('rewriteIconCalls on imports it cannot follow', () => {
     expect(collectIconRefs(rewriteIconCalls(src, 'n.ts', ns)!.code, 'n.ts').sort()).toEqual(['core:bang', 'core:paren']);
   });
 
+  it('rewrites a call through any type-only wrapper around its callee or its argument', () => {
+    const wrap = (e: string) => [`(${e})`, `${e}!`, `(${e} as any)`, `(${e} satisfies any)`, `(<any>${e})`, `(${e}<'x'>)`];
+    for (const call of [...wrap('icon').map((c) => `${c}('x')`), ...wrap(`'x'`).slice(0, 5).map((a) => `icon(${a})`), `icon('x' as const)`]) {
+      expect(collectIconRefs(rewriteIconCalls(`import { icon } from './icons.gen';\nconst a = ${call};\n`, 'n.ts', ns)!.code, 'n.ts'), call).toEqual(['core:x']);
+    }
+  });
+
+  it('leaves a call that is a whole statement an expression, not a directive or part of the line before it', () => {
+    const out = (body: string) => rewriteIconCalls(`import { icon } from './icons.gen';\n${body}\n`, 'd.ts', ns)!.code;
+    expect(out(`function f() { icon('undo'); 'use strict'; return this; }`)).toContain(`{ void /* @icon */ 'core:undo'; 'use strict';`);
+    expect(out(`function f(a = 1) { icon?.('use'); 'use strict'; }`)).toContain(`{ void /* @icon */ 'core:use';`);
+    expect(out(`foo\nicon('undo')`)).toContain(`foo\nvoid /* @icon */ 'core:undo'`);
+    expect(out(`icon('undo') + 1;`)).toContain(`\n/* @icon */ 'core:undo' + 1;`);
+  });
+
   it('says nothing about a type-only re-export', () => {
     expect(warned(`export type { CoreIconName } from './icons.gen';\n`)).toBe('');
   });
@@ -185,6 +231,11 @@ describe('rewriteIconCalls on syntax a hand lexer misreads', () => {
   it('rewrites calls on either side of a JSX closing tag', () => {
     const src = `${head}export const L = () => <ul><li>{icon('a')}</li><li>{icon('b')}</li></ul>;\n`;
     expect(refs(src, 'l.tsx')).toEqual(['core:a', 'core:b']);
+  });
+
+  it('reads JSX left in a .js source or a compiled component', () => {
+    const src = `${head}export const P = () => <p>{icon('x')}</p>;\n`;
+    for (const id of ['p.js', 'p.vue']) expect(refs(src, id)).toEqual(['core:x']);
   });
 
   it('rewrites a call after an apostrophe in JSX text', () => {

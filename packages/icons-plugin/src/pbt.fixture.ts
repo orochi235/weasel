@@ -40,13 +40,13 @@ export const templated = (s: string): string =>
   `\`${[...s].map((c) => {
     const code = c.codePointAt(0)!;
     if (c === '`' || c === '\\' || c === '$') return `\\${c}`;
+    // Bare, a template reads a carriage return, or one with its line feed, as a line feed.
+    if (c === '\r') return '\\r';
     if (code >= 0xd800 && code <= 0xdfff) return `\\u${code.toString(16)}`;
     return c;
   }).join('')}\``;
 
-/** What `rewriteIconCalls` reads a call's argument as, mirrored: the names it rewrites. */
-export const REWRITABLE = /^[^'"`\s\\]+$/;
-/** A ref `qualify` accepts: one colon between two non-empty halves, neither holding whitespace. */
+/** A ref `qualify` accepts, and so a call `rewriteIconCalls` rewrites: one colon between two non-empty halves, neither holding whitespace. */
 const QUALIFIED = /^[^:\s]+:[^:\s]+$/;
 
 /** One import line, and the local names it binds to a followed `icon` with their namespace. */
@@ -81,7 +81,7 @@ export function piece(local: string, ns: string | undefined): fc.Arbitrary<Piece
   const live = (name: string, arg: string, wrap: (c: string) => string): Piece => {
     if (ns === undefined) return { code: wrap(call(local, arg)), refs: [], dynamic: 0 };
     const ref = name.includes(':') ? name : `${ns}:${name}`;
-    if (!REWRITABLE.test(name) || !QUALIFIED.test(ref)) return { code: wrap(call(local, arg)), refs: [], dynamic: 1 };
+    if (!QUALIFIED.test(ref)) return { code: wrap(call(local, arg)), refs: [], dynamic: 1 };
     return { code: wrap(call(local, arg)), refs: [ref], dynamic: 0 };
   };
   const dead = (code: string): Piece => ({ code, refs: [], dynamic: 0 });

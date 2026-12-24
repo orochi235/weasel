@@ -1,15 +1,16 @@
-import { existsSync } from 'node:fs';
-import { extname, isAbsolute } from 'node:path';
 import MagicString from 'magic-string';
-import { createUnplugin, type UnpluginBuildContext, type UnpluginContext, type UnpluginInstance, type UnpluginOptions } from 'unplugin';
+import { createUnplugin, type UnpluginBuildContext, type UnpluginContext, type UnpluginInstance } from 'unplugin';
 import { libraryAnnotations } from './annotate.ts';
 import { assertBundler } from './bundlers.ts';
 import { fail, iconCatalog } from './catalog.ts';
 import { createDevTables, unreadableBy } from './dev.ts';
-import { collectIconRefs } from './collect.ts';
+import { refsIn } from './collect.ts';
+import { SOURCE, genFiles, readGens } from './gens.ts';
+import { buildLoaders, type PluginBuild } from './loaders.ts';
+import { buildOutputs } from './outputs.ts';
 import { rewriteIconCalls } from './rewrite.ts';
-import { genFile, namespaceIn, packageDirFinder, reachableTables } from './tables.ts';
-import { PREFIX, markedVariant, variantMarker, variantOf, type VariantFilter } from './virtual.ts';
+import { namespaceIn } from './namespace.ts';
+import { markedVariant, resolvedId, variantMarker, variantOf, type VariantFilter } from './virtual.ts';
 
 export type { VariantFilter } from './virtual.ts';
 export { collectIconRefs } from './collect.ts';
@@ -26,31 +27,6 @@ export interface WeaselIconsOptions {
   variants?: Record<string, VariantFilter>;
 }
 
-const SOURCE = /\.[cm]?[jt]sx?$/;
-const GEN_SPECIFIER = /(['"])([^'"\n]*icons\.gen(?:\.[cm]?[jt]sx?)?)\1/g;
-
-/** The icons.gen file each specifier in `code` names: a relative or absolute one from disk, a bare one, such as a path alias, through the bundler. */
-async function genFiles(ctx: object, code: string, file: string, id: string): Promise<Map<string, string | undefined>> {
-  const out = new Map<string, string | undefined>();
-  if (!code.includes('icons.gen')) return out;
-  type Resolve = (spec: string, importer: string) => Promise<{ id: string; external?: unknown } | null>;
-  const resolve = 'resolve' in ctx && typeof ctx.resolve === 'function' ? (ctx.resolve as Resolve) : undefined;
-  for (const m of code.matchAll(GEN_SPECIFIER)) {
-    const spec = m[2]!;
-    if (out.has(spec)) continue;
-    if (!resolve || spec.startsWith('.') || isAbsolute(spec)) {
-      out.set(spec, genFile(spec, file));
-      continue;
-    }
-    const hit = await resolve.call(ctx, spec, id).catch(() => null);
-    const path = hit && !hit.external ? hit.id.split('?')[0]! : undefined;
-    out.set(spec, path && SOURCE.test(path) && existsSync(path) ? path : undefined);
-  }
-  return out;
-}
-
-type PluginBuild = Parameters<NonNullable<NonNullable<UnpluginOptions['esbuild']>['setup']>>[0];
-
 const MINIFIED = 'esbuild drops the @icon annotation that library mode leaves on each icon ref when it minifies whitespace; set minifyWhitespace to false, or leave minify unset';
 
 /** esbuild has no hook to annotate its output again, so library mode refuses to minify it away. */
@@ -63,26 +39,6 @@ function guardEsbuild(build: PluginBuild): void {
   });
 }
 
-// esbuild's own loader for each source extension the plugin transforms.
-type Loader = NonNullable<PluginBuild['initialOptions']['loader']>[string];
-const ESBUILD_LOADERS: Record<string, Loader> = { '.jsx': 'jsx', '.ts': 'ts', '.mts': 'ts', '.cts': 'ts', '.tsx': 'tsx' };
-
-/**
- * The loader a build gives a module, for unplugin to hand back with the code: its own default guesses
- * from the extension and would override the build's `loader` option.
- */
-function buildLoaders() {
-  let given: Record<string, Loader> | undefined;
-  return {
-    config: (options: PluginBuild['initialOptions']) => void (given = options.loader),
-    loader: (_code: string, id: string) => {
-      const ext = extname(id.split('?')[0]!).toLowerCase();
-      const own = (map: Record<string, Loader> | undefined) => (map && Object.hasOwn(map, ext) ? map[ext] : undefined);
-      return own(given) ?? own(ESBUILD_LOADERS) ?? 'js';
-    },
-  };
-}
-
 /** An IIFE is a finished script no bundler reads again, so its annotations have no reader to lose. */
 const finished = (format: string | undefined) => format === 'iife';
 
@@ -90,6 +46,12 @@ const finished = (format: string | undefined) => format === 'iife';
 function liveModules(ctx: object): Set<string> | undefined {
   if (!('getModuleIds' in ctx) || typeof ctx.getModuleIds !== 'function') return undefined;
   return new Set(ctx.getModuleIds() as Iterable<string>);
+}
+
+/** `error` naming the files to watch for its fix, which rollup reads off an error thrown once every module has loaded. */
+function watchedError(ctx: object, error: unknown): unknown {
+  if (!(error instanceof Error) || !('getWatchFiles' in ctx) || typeof ctx.getWatchFiles !== 'function') return error;
+  return Object.assign(error, { watchFiles: ctx.getWatchFiles() as string[] });
 }
 
 type Ctx = UnpluginBuildContext & UnpluginContext;
@@ -120,10 +82,11 @@ export const weaselIcons: UnpluginInstance<WeaselIconsOptions, true> = createUnp
   }
   const app = options.mode === 'app';
   const catalog = iconCatalog(variants);
-  const packageDir = packageDirFinder();
   const devTables = createDevTables(catalog);
   const library = libraryAnnotations();
   const marker = variantMarker();
+  const loaders = buildLoaders();
+  const outputs = buildOutputs();
   let dev = false;
 
   // Runs after every module is transformed, so `refs` and `tables` are complete.
@@ -148,32 +111,31 @@ export const weaselIcons: UnpluginInstance<WeaselIconsOptions, true> = createUnp
 
   async function transform(this: UnpluginBuildContext & UnpluginContext, code: string, id: string) {
     const file = id.split('?')[0]!;
-    const gens: string[] = [];
-    const found = await genFiles(this, code, file, id);
-    const out = rewriteIconCalls(
-      code,
-      file,
-      (spec) => {
-        const gen = found.has(spec) ? found.get(spec) : genFile(spec, file);
-        if (gen) gens.push(gen);
-        return gen && namespaceIn(gen);
-      },
-      (message) => this.warn(message),
-    );
+    const lang = meta.framework === 'esbuild' ? loaders.langOf(id) : undefined;
+    if (meta.framework === 'esbuild' && !lang) return null;
+    const source = readGens(code, file, lang);
+    const found = await genFiles(this, source, file, id);
+    const namespaces = new Map<string, string | undefined>();
+    for (const [spec, gen] of found) {
+      const { namespace, from } = namespaceIn(gen, dev ? () => {} : undefined);
+      namespaces.set(spec, namespace);
+      // The rewrite writes the namespace into this module, so a watch build has to transform it again when it changes.
+      for (const f of from) this.addWatchFile(f);
+    }
+    const out = rewriteIconCalls(code, file, (spec) => namespaces.get(spec), (message) => this.warn(message), source);
     if (out && out.dynamic > 0) {
       this.warn(`${file}: ${out.dynamic} icon() call(s) with a computed name resolve only from a loaded variant`);
     }
-    const named = collectIconRefs(out?.code ?? code, file);
+    const named = refsIn(out?.code ?? code, file, lang);
     if (!app) {
       library.record(id, named);
     } else {
-      const pkg = packageDir(file);
-      if (dev) devTables.take(this, gens, pkg);
-      else catalog.record(id, { file, gens, pkg, refs: named });
+      const gens = [...new Set(found.values())];
+      if (dev) devTables.take(this, gens, file);
+      else catalog.record(id, { file, gens, refs: named });
     }
     return out ? { code: out.code, map: out.map } : null;
   }
-
 
   return [
     {
@@ -181,7 +143,7 @@ export const weaselIcons: UnpluginInstance<WeaselIconsOptions, true> = createUnp
       enforce: 'pre',
       transformInclude: (id) => !id.startsWith('\0') && SOURCE.test(id.split('?')[0]!),
       transform,
-      resolveId: (id) => (app && (id === PREFIX || id.startsWith(PREFIX + '/')) ? '\0' + id : null),
+      resolveId: (id) => (app && resolvedId(id)) || null,
       loadInclude: (id) => variantOf(id) !== undefined,
       load(id) {
         const variant = variantOf(id);
@@ -198,14 +160,23 @@ export const weaselIcons: UnpluginInstance<WeaselIconsOptions, true> = createUnp
           library.keep(live);
         }
         // A watch build reruns when a table changes, though no module in its graph did.
-        if (app) for (const file of catalog.settle(this)) this.addWatchFile(file);
+        if (!app) return;
+        try {
+          catalog.settle(this, (file, pkg) => {
+            this.addWatchFile(file);
+            const dir = pkg && outputs.dirFor(file, pkg);
+            if (dir) this.addWatchFile(dir);
+          });
+        } catch (error) {
+          throw watchedError(this, error);
+        }
       },
       vite: {
+        outputOptions: outputs.outputOptions,
         configResolved(config) {
           dev = config.command === 'serve';
           const unreadable = unreadableBy((message) => config.logger.warn(`weasel-icons: ${message}`));
-          // Farthest first, since a later table of one namespace and owner wins each glyph both hold.
-          if (app && dev) for (const t of reachableTables(config.root, unreadable).reverse()) catalog.add(this, t);
+          if (app && dev) devTables.start(this, config.root, unreadable);
         },
         configureServer(devServer) {
           if (app) devTables.watch(devServer);
@@ -213,9 +184,9 @@ export const weaselIcons: UnpluginInstance<WeaselIconsOptions, true> = createUnp
         renderChunk: lastRenderChunk,
         generateBundle,
       },
-      esbuild: { ...buildLoaders(), setup: (build) => (app ? undefined : guardEsbuild(build)) },
-      rollup: { renderChunk: lastRenderChunk, generateBundle },
-      rolldown: { renderChunk: lastRenderChunk, generateBundle },
+      esbuild: { ...loaders.options, setup: (build) => (app ? undefined : guardEsbuild(build)) },
+      rollup: { options: outputs.options, renderChunk: lastRenderChunk, generateBundle },
+      rolldown: { outputOptions: outputs.outputOptions, renderChunk: lastRenderChunk, generateBundle },
     },
     // Under esbuild no plugin compiles a module to JS first, and a pass here would hand every asset a JS loader.
     ...(meta.framework === 'esbuild' ? [] : [compiledPlugin(transform)]),

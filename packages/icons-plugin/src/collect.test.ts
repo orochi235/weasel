@@ -22,4 +22,20 @@ describe('collectIconRefs', () => {
   it('keeps a ref holding a CRLF line continuation in a module that does not parse', () => {
     expect(collectIconRefs("a(/* @icon */ 'core:a\\\r\nb'); const = ;")).toEqual(['core:ab']);
   });
+
+  it('steps over the comments between an annotation and its literal, parsed or not', () => {
+    const code = [
+      `a(/* @icon */ /* explanation */ 'core:undo');`,
+      `b(/* @icon */ // why, 'core:not'\n  /** more **/ "core:redo");`,
+      `c(/* @icon */ /* a */ x, /* b */ 'core:other');`,
+    ].join('\n');
+    expect(collectIconRefs(code).sort()).toEqual(['core:redo', 'core:undo']);
+    expect(collectIconRefs(`${code} const = ;`).sort()).toEqual(['core:redo', 'core:undo']);
+  });
+
+  it('tells a substitution from an escaped one in a module that does not parse', () => {
+    const code = 'a(/* @icon */ `ui:\\${badge}`); b(/* @icon */ `ui:$\\{badge}`); c(/* @icon */ `ui:\\\\${badge}`);';
+    expect(collectIconRefs(code)).toEqual(['ui:${badge}', 'ui:${badge}']);
+    expect(collectIconRefs(`${code} const = ;`)).toEqual(['ui:${badge}', 'ui:${badge}']);
+  });
 });

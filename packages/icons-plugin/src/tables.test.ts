@@ -3,7 +3,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, expect, it } from 'vitest';
 import { tablesFrom } from './catalog';
-import { declaredTables, genFile, namespaceIn, packageDirFinder, reachableTables, sourceTablesUnder, workspacePackageDirs } from './tables';
+import { namespaceIn } from './namespace';
+import { declaredTables, genFile, packageDirFinder, reachableTables, readTables, sourceTableFilesUnder, workspacePackageDirs } from './tables';
 
 const temps: string[] = [];
 afterAll(() => temps.forEach((d) => rmSync(d, { recursive: true, force: true })));
@@ -13,8 +14,10 @@ const temp = () => {
   return dir;
 };
 
+const declared = (dir: string) => readTables(declaredTables(dir).files).map(({ table }) => table.namespace);
+
 it("leaves the plugin's own test fixtures out of the tables a dev server serves", () => {
-  expect(sourceTablesUnder(import.meta.dirname).map((t) => t.namespace)).toEqual([]);
+  expect(sourceTableFilesUnder(import.meta.dirname)).toEqual([]);
 });
 
 it("finds a table in a consumer's own directory named fixtures", () => {
@@ -22,7 +25,7 @@ it("finds a table in a consumer's own directory named fixtures", () => {
   mkdirSync(join(root, 'fixtures'));
   writeFileSync(join(root, 'fixtures', 'icons.gen.ts'), `export const icon = scopedIcon<never>('fx');\n`);
   writeFileSync(join(root, 'fixtures', 'icons.table.json'), JSON.stringify({ namespace: 'fx', owner: 'app', icons: {} }));
-  expect(sourceTablesUnder(root).map((t) => t.namespace)).toEqual(['fx']);
+  expect(sourceTableFilesUnder(root)).toEqual([join(root, 'fixtures', 'icons.table.json')]);
 });
 
 it("reads an unbuilt package's source table where its declared one is missing", () => {
@@ -31,7 +34,7 @@ it("reads an unbuilt package's source table where its declared one is missing", 
   writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'pkg', weaselIcons: { table: './dist/icons.table.json' } }));
   writeFileSync(join(root, 'src', 'icons.gen.ts'), `export const icon = scopedIcon<'a'>('fx');\n`);
   writeFileSync(join(root, 'src', 'icons.table.json'), JSON.stringify({ namespace: 'fx', owner: 'pkg', icons: {} }));
-  expect(declaredTables(root).map((t) => t.namespace)).toEqual(['fx']);
+  expect(declared(root)).toEqual(['fx']);
 });
 
 it('reads the root source tables of a package that declares weaselIcons with no built table and no src', () => {
@@ -40,7 +43,7 @@ it('reads the root source tables of a package that declares weaselIcons with no 
     writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'pkg', weaselIcons }));
     writeFileSync(join(root, 'icons.gen.ts'), `export const icon = scopedIcon<'a'>('fx');\n`);
     writeFileSync(join(root, 'icons.table.json'), JSON.stringify({ namespace: 'fx', owner: 'pkg', icons: {} }));
-    expect(declaredTables(root).map((t) => t.namespace)).toEqual(['fx']);
+    expect(declared(root)).toEqual(['fx']);
   }
 });
 
@@ -63,8 +66,8 @@ it("serves a linked workspace package's source table over a stale built one", ()
   writeFileSync(join(pkg, 'dist', 'icons.table.json'), JSON.stringify({ namespace: 'fx', owner: 'pkg', icons: {} }));
   mkdirSync(join(root, 'app', 'node_modules'), { recursive: true });
   symlinkSync(pkg, join(root, 'app', 'node_modules', 'pkg'));
-  const fx = reachableTables(join(root, 'app')).filter((t) => t.namespace === 'fx');
-  expect(fx.map((t) => Object.keys(t.icons))).toEqual([['added']]);
+  const fx = reachableTables(join(root, 'app')).tables.filter(({ table: t }) => t.namespace === 'fx');
+  expect(fx.map(({ table: t }) => Object.keys(t.icons))).toEqual([['added']]);
 });
 
 it("serves a worktree's own workspace tables, not the enclosing checkout's", () => {
@@ -86,8 +89,8 @@ it("serves a worktree's own workspace tables, not the enclosing checkout's", () 
   // A worktree nested in it, with no node_modules of its own.
   const inner = join(outer, '.claude', 'worktrees', 'branch');
   workspace(inner, { kept: { body: 'new' }, added: { body: '' } });
-  const fx = reachableTables(join(inner, 'apps', 'app')).filter((t) => t.namespace === 'fx');
-  expect(fx.map((t) => t.icons)).toEqual([{ kept: { body: 'new' }, added: { body: '' } }]);
+  const fx = reachableTables(join(inner, 'apps', 'app')).tables.filter(({ table: t }) => t.namespace === 'fx');
+  expect(fx.map(({ table: t }) => t.icons)).toEqual([{ kept: { body: 'new' }, added: { body: '' } }]);
 });
 
 it('reads every workspace glob, a pnpm workspace file, and negated patterns', () => {
@@ -118,7 +121,7 @@ it('stops its upward walk at a pnpm workspace root', () => {
   mkdirSync(join(root, 'apps', 'app'), { recursive: true });
   writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'repo' }));
   writeFileSync(join(root, 'pnpm-workspace.yaml'), 'packages:\n  - apps/*\n');
-  expect(reachableTables(join(root, 'apps', 'app')).map((t) => t.namespace)).not.toContain('stray');
+  expect(reachableTables(join(root, 'apps', 'app')).tables.map(({ table: t }) => t.namespace)).not.toContain('stray');
 });
 
 it('finds the icons.gen source a .js specifier names, as a TypeScript importer writes it', () => {
@@ -133,7 +136,7 @@ it('reads the namespace of an icons.gen compiled to JavaScript, its type argumen
   const root = temp();
   writeFileSync(join(root, 'icons.gen.js'), `export const icon = scopedIcon('fx');\n`);
   expect(genFile('./icons.gen.js', join(root, 'main.js'))).toBe(join(root, 'icons.gen.js'));
-  expect(namespaceIn(join(root, 'icons.gen.js'))).toBe('fx');
+  expect(namespaceIn(join(root, 'icons.gen.js')).namespace).toBe('fx');
 });
 
 it("reads every source table of an unbuilt package, not the first one found", () => {
@@ -144,7 +147,7 @@ it("reads every source table of an unbuilt package, not the first one found", ()
     writeFileSync(join(root, 'src', ns, 'icons.gen.ts'), `export const icon = scopedIcon<'a'>('${ns}');\n`);
     writeFileSync(join(root, 'src', ns, 'icons.table.json'), JSON.stringify({ namespace: ns, owner: 'pkg', icons: {} }));
   }
-  expect(declaredTables(root).map((t) => t.namespace).sort()).toEqual(['fa', 'fb']);
+  expect(declared(root).sort()).toEqual(['fa', 'fb']);
 });
 
 it("builds a package's source table over its stale built one", () => {
@@ -157,7 +160,7 @@ it("builds a package's source table over its stale built one", () => {
   writeFileSync(join(root, 'src', 'icons.table.json'), JSON.stringify({ namespace: 'fx', owner: 'pkg', icons: { a: glyph('new') } }));
   writeFileSync(join(root, 'dist', 'icons.table.json'), JSON.stringify({ namespace: 'fx', owner: 'pkg', icons: { a: glyph('old'), gone: glyph('x') } }));
   const tables = tablesFrom([join(root, 'src', 'icons.gen.ts')], [root]);
-  expect(tables.map((t) => t.icons)).toEqual([{ a: glyph('new') }]);
+  expect(tables.map(({ table: t }) => t.icons)).toEqual([{ a: glyph('new') }]);
 });
 
 it('follows an extensionless specifier to any icons.gen source extension', () => {
@@ -175,9 +178,9 @@ it('reads a package.json and a table that start with a byte-order mark', () => {
   writeFileSync(join(root, 'package.json'), '\uFEFF' + JSON.stringify({ name: 'pkg', workspaces: [], weaselIcons: {} }));
   writeFileSync(join(root, 'src', 'icons.gen.ts'), `export const icon = scopedIcon<'a'>('fx');\n`);
   writeFileSync(join(root, 'src', 'icons.table.json'), '\uFEFF' + JSON.stringify({ namespace: 'fx', owner: 'pkg', icons: {} }));
-  expect(declaredTables(root).map((t) => t.namespace)).toEqual(['fx']);
+  expect(declared(root)).toEqual(['fx']);
   expect(packageDirFinder()(join(root, 'src', 'a.ts'))).toBe(root);
-  expect(reachableTables(root).map((t) => t.namespace)).toContain('fx');
+  expect(reachableTables(root).tables.map(({ table: t }) => t.namespace)).toContain('fx');
 });
 
 it('reads a pnpm packages list at column 0, around comments, or as a flow sequence', () => {
@@ -196,11 +199,31 @@ it('reads the namespace of a compiled icons.gen whatever its compiler named the 
   const root = temp();
   for (const code of [`exports.icon = (0, icons_1.scopedIcon)('fx');\n`, `const icon = scopedIcon$1('fx');\n`]) {
     writeFileSync(join(root, 'icons.gen.js'), code);
-    expect(namespaceIn(join(root, 'icons.gen.js'))).toBe('fx');
+    expect(namespaceIn(join(root, 'icons.gen.js')).namespace).toBe('fx');
+  }
+  for (const literal of [`"it's"`, `'it\\'s'`, '`it\\u0027s`']) {
+    writeFileSync(join(root, 'icons.gen.js'), `const icon = scopedIcon(${literal});\n`);
+    expect(namespaceIn(join(root, 'icons.gen.js')).namespace).toBe("it's");
   }
   writeFileSync(join(root, 'icons.gen.js'), `const icon = a('fx');\n`);
   writeFileSync(join(root, 'icons.table.json'), JSON.stringify({ namespace: 'fx', owner: 'pkg', icons: {} }));
-  expect(namespaceIn(join(root, 'icons.gen.js'))).toBe('fx');
+  expect(namespaceIn(join(root, 'icons.gen.js')).namespace).toBe('fx');
+});
+
+it('reads the namespace of the call behind the exported icon, past a comment, a string and another call', () => {
+  const root = temp();
+  const file = join(root, 'icons.gen.ts');
+  for (const code of [
+    `// scopedIcon<never>('old')\n/* scopedIcon('old') */\nexport const icon = scopedIcon<never>('fx');\n`,
+    `const doc = "scopedIcon('old')";\nexport const icon = scopedIcon<'a' | '>'>('fx' as const);\n`,
+    `export const other = scopedIcon('old');\nexport const icon = scopedIcon('fx');\n`,
+    `const icon = scopedIcon('old'), i = scopedIcon$1('fx');\nexport { i as icon };\n`,
+    `exports.other = (0, icons_1.scopedIcon)('old');\nexports.icon = (0, icons_1.scopedIcon)('fx');\n`,
+    `const own = scopedIcon('fx');\nexport const icon = (name: string) => own(name);\n`,
+  ]) {
+    writeFileSync(file, code);
+    expect(namespaceIn(file).namespace, code).toBe('fx');
+  }
 });
 
 it('stops its upward walk at the root of the repository holding a project with no workspace', () => {
@@ -213,6 +236,6 @@ it('stops its upward walk at the root of the repository holding a project with n
   mkdirSync(worktree, { recursive: true });
   writeFileSync(join(worktree, '.git'), 'gitdir: ../../.git/worktrees/branch\n');
   writeFileSync(join(worktree, 'package.json'), JSON.stringify({ name: 'app' }));
-  expect(reachableTables(worktree).map((t) => t.namespace)).not.toContain('stray');
-  expect(reachableTables(outer).map((t) => t.namespace)).toContain('stray');
+  expect(reachableTables(worktree).tables.map(({ table: t }) => t.namespace)).not.toContain('stray');
+  expect(reachableTables(outer).tables.map(({ table: t }) => t.namespace)).toContain('stray');
 });

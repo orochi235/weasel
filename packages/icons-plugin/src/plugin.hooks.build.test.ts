@@ -105,7 +105,7 @@ describe('weaselIcons hooks', () => {
       const [main] = weaselIcons.vite({ mode: 'app' }) as unknown as Record<string, unknown>[];
       handler((main!.vite as Record<string, unknown>).configResolved).call({}, { command: 'serve', root: join(root, 'app') });
       const warnings: string[] = [];
-      const ctx = { warn: (m: string) => void warnings.push(m), error: (m: string) => { throw new Error(m); } };
+      const ctx = { addWatchFile: () => {}, warn: (m: string) => void warnings.push(m), error: (m: string) => { throw new Error(m); } };
       const code = `import { icon } from '../lib/icons.gen';\nexport const a = icon('a');\n`;
       await handler(main!.transform).call(ctx, code, join(root, 'app', 'main.ts'));
       expect(warnings.some((w) => w.includes('icons.table.json was not read'))).toBe(true);
@@ -114,6 +114,61 @@ describe('weaselIcons hooks', () => {
       await handler(main!.transform).call(ctx, code, join(root, 'app', 'main.ts'));
       const served = String(handler(main!.load).call({}, '\0virtual:weasel-icons'));
       expect(served).toContain('half');
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('takes a module for the package of a package.json added nearer it, in a rebuild or while serving', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'weasel-icons-hooks-'));
+    try {
+      const file = join(root, 'feature', 'a.ts');
+      mkdirSync(join(root, 'feature'));
+      writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'app' }));
+      const icons = { a: { body: 'feature-body', group: 'G', tags: [] } };
+      writeFileSync(join(root, 'feature', 't.json'), JSON.stringify({ namespace: 'feature', owner: 'feature', icons }));
+      const hooks = rollupHooks();
+      await hooks.transform('export {};', file);
+      hooks.buildEnd(undefined, hooks.ctx([file]));
+      const [dev] = weaselIcons.vite({ mode: 'app' }) as unknown as Record<string, unknown>[];
+      handler((dev!.vite as Record<string, unknown>).configResolved).call({}, { command: 'serve', root: join(root, 'feature') });
+      const serve = () => handler(dev!.transform).call(hooks.ctx(), 'export {};', file);
+      await serve();
+      const manifest = join(root, 'feature', 'package.json');
+      writeFileSync(manifest, JSON.stringify({ name: 'feature', weaselIcons: { table: './t.json' } }));
+      hooks.buildEnd(undefined, hooks.ctx([file]));
+      expect(hooks.watched).toContain(join(root, 'feature', 't.json'));
+      await serve();
+      expect(String(handler(dev!.load).call({}, '\0virtual:weasel-icons'))).toContain('feature-body');
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('skips a package.json caught mid-rewrite at a server start or a dev transform, and fails a build on it', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'weasel-icons-hooks-'));
+    try {
+      const manifest = join(root, 'package.json');
+      const file = join(root, 'src', 'a.ts');
+      mkdirSync(join(root, 'src'));
+      writeFileSync(manifest, '');
+      const icons = { a: { body: 'whole-body', group: 'G', tags: [] } };
+      writeFileSync(join(root, 't.json'), JSON.stringify({ namespace: 'whole', owner: 'whole', icons }));
+      const [dev] = weaselIcons.vite({ mode: 'app' }) as unknown as Record<string, unknown>[];
+      const warnings: string[] = [];
+      const warn = (m: string) => void warnings.push(m);
+      handler((dev!.vite as Record<string, unknown>).configResolved).call({}, { command: 'serve', root: join(root, 'src'), logger: { warn } });
+      const unread = () => warnings.splice(0).filter((w) => w.includes('package.json was not read')).length;
+      expect(unread()).toBe(1);
+      const ctx = { ...rollupHooks().ctx(), warn };
+      await handler(dev!.transform).call(ctx, 'export {};', file);
+      expect(unread()).toBe(1);
+      const hooks = rollupHooks();
+      await hooks.transform('export {};', file);
+      expect(() => hooks.buildEnd(undefined, hooks.ctx([file]))).toThrow(/JSON/);
+      writeFileSync(manifest, JSON.stringify({ name: 'whole', weaselIcons: { table: './t.json' } }));
+      await handler(dev!.transform).call(ctx, 'export {};', file);
+      expect(String(handler(dev!.load).call({}, '\0virtual:weasel-icons'))).toContain('whole-body');
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
@@ -133,7 +188,7 @@ describe('weaselIcons hooks', () => {
       const watcher = Object.assign(new EventEmitter(), { add: () => {} });
       const server = { watcher, environments: {}, config: { logger: { warn: () => {} } } };
       handler(vite.configureServer).call({}, server);
-      const ctx = { warn: () => {}, error: (m: string) => { throw new Error(m); } };
+      const ctx = { addWatchFile: () => {}, warn: () => {}, error: (m: string) => { throw new Error(m); } };
       await handler(main!.transform).call(ctx, `import { icon } from '../seen/icons.gen';\n`, join(root, 'app', 'main.ts'));
       for (const dir of ['other', 'seen']) {
         writeFileSync(join(root, dir, 'icons.table.json'), table(dir));
@@ -142,6 +197,21 @@ describe('weaselIcons hooks', () => {
       const served = String(handler(main!.load).call({}, '\0virtual:weasel-icons'));
       expect(served).toContain('seen');
       expect(served).not.toContain('other');
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('takes in no table for an import that loads only types', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'weasel-icons-hooks-'));
+    try {
+      writeFileSync(join(root, 'icons.gen.ts'), `export const icon = scopedIcon('gone');\n`);
+      writeFileSync(join(root, 'icons.table.json'), JSON.stringify({ namespace: 'gone', owner: 'o', icons: {} }));
+      const hooks = rollupHooks();
+      const id = join(root, 'a.ts');
+      await hooks.transform(`import { type GoneName } from './icons.gen';\nexport { type Other } from './icons.gen';\n`, id);
+      hooks.buildEnd(undefined, hooks.ctx([id]));
+      expect(hooks.watched).not.toContain(join(root, 'icons.table.json'));
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
@@ -170,6 +240,49 @@ describe('weaselIcons hooks', () => {
       const served = String(handler(main!.load).call({}, '\0virtual:weasel-icons'));
       expect(served).toContain('v2');
       expect(served).not.toContain('v1');
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('keeps the glyphs of the nearest copy as copies of a table are regenerated', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'weasel-icons-hooks-'));
+    try {
+      const file = (dir: string) => join(root, dir, 'icons.table.json');
+      const write = (dir: string, icons: Record<string, string>) => {
+        mkdirSync(join(root, dir), { recursive: true });
+        writeFileSync(join(root, dir, 'icons.gen.ts'), `export const icon = scopedIcon('pkg');\n`);
+        const glyphs = Object.entries(icons).map(([n, body]) => [n, { body, group: 'G', tags: [] }]);
+        writeFileSync(file(dir), JSON.stringify({ namespace: 'pkg', owner: 'pkg', icons: Object.fromEntries(glyphs) }));
+      };
+      writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'root', workspaces: ['far'] }));
+      write('app/near', { a: 'near-1', dropped: 'near-dropped' });
+      write('far', { a: 'far-1' });
+      writeFileSync(join(root, 'far', 'package.json'), JSON.stringify({ name: 'pkg' }));
+      write('stray', { a: 'stray-1' });
+      const [main] = weaselIcons.vite({ mode: 'app' }) as unknown as Record<string, unknown>[];
+      const vite = main!.vite as Record<string, unknown>;
+      handler(vite.configResolved).call({}, { command: 'serve', root: join(root, 'app') });
+      const watcher = Object.assign(new EventEmitter(), { add: () => {} });
+      handler(vite.configureServer).call({}, { watcher, environments: {}, config: { logger: { warn: () => {} } } });
+      const served = () => {
+        const code = String(handler(main!.load).call({}, '\0virtual:weasel-icons'));
+        const [table] = new Function(`return ${code.replace(/^export default /, '').replace(/;$/, '')}`)() as { icons: Record<string, { body: string }> }[];
+        return Object.fromEntries(Object.entries(table!.icons).map(([n, g]) => [n, g.body]));
+      };
+      const regenerate = (dir: string, icons: Record<string, string>) => {
+        write(dir, icons);
+        watcher.emit('change', file(dir));
+      };
+      regenerate('far', { a: 'far-2', b: 'far-b' });
+      expect(served()).toEqual({ a: 'near-1', b: 'far-b', dropped: 'near-dropped' });
+      regenerate('stray', { a: 'stray-2', b: 'stray-b', c: 'stray-c' });
+      expect(served()).toEqual({ a: 'near-1', b: 'far-b', c: 'stray-c', dropped: 'near-dropped' });
+      regenerate('app/near', { a: 'near-2' });
+      expect(served()).toEqual({ a: 'near-2', b: 'far-b', c: 'stray-c', dropped: 'near-dropped' });
+      const ctx = { addWatchFile: () => {}, warn: () => {}, error: (m: string) => { throw new Error(m); } };
+      await handler(main!.transform).call(ctx, `import { icon } from '../far/icons.gen';\n`, join(root, 'app', 'main.ts'));
+      expect(served().a).toBe('far-2');
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

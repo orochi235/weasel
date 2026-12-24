@@ -44,7 +44,7 @@ interface Use { id: string; gens: number[]; refs: string[] }
 /** The catalog after recording `uses` in that order and settling: each variant's output, or the error. */
 function build(uses: readonly Use[]): string {
   const catalog = iconCatalog(VARIANTS);
-  for (const u of uses) catalog.record(u.id, { file: u.id, gens: u.gens.map((i) => gens[i]!), pkg: undefined, refs: u.refs });
+  for (const u of uses) catalog.record(u.id, { file: u.id, gens: u.gens.map((i) => gens[i]!), refs: u.refs });
   try {
     catalog.settle({});
   } catch (err) {

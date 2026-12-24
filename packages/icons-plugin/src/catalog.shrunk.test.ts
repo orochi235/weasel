@@ -20,7 +20,7 @@ describe('shrunk counterexamples', () => {
   it('refuses a ref naming an Object.prototype member its table does not hold', () => {
     const gen = genIn('e', { namespace: 'é', owner: '@e', icons: { a: { body: 'a', group: 'G', tags: [] } } });
     const catalog = iconCatalog({});
-    catalog.record('/src/a.ts', { file: '/src/a.ts', gens: [gen], pkg: undefined, refs: ['é:hasOwnProperty'] });
+    catalog.record('/src/a.ts', { file: '/src/a.ts', gens: [gen], refs: ['é:hasOwnProperty'] });
     expect(() => catalog.settle({})).toThrow(/icon "é:hasOwnProperty" is not in @e's table/);
   });
 });
@@ -31,7 +31,7 @@ describe('shrunk counterexamples: record order', () => {
     const e = genIn('e2', { namespace: 'é', owner: '@e', icons: { a: { body: 'a', group: 'G', tags: [] } } });
     const written = (order: [string, string][]) => {
       const catalog = iconCatalog({});
-      for (const [id, gen] of order) catalog.record(id, { file: id, gens: [gen], pkg: undefined, refs: [] });
+      for (const [id, gen] of order) catalog.record(id, { file: id, gens: [gen], refs: [] });
       catalog.settle({});
       return JSON.stringify([catalog.variant({}, 'all', false), catalog.variant({}, USED, false)]);
     };

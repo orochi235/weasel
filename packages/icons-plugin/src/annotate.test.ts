@@ -32,6 +32,26 @@ describe('libraryAnnotations', () => {
     expect(library.stripped({ 'b.js': { type: 'chunk', code: out!.code } })).toBeUndefined();
   });
 
+  it("keeps a JSX attribute's decoded value when it becomes an expression", () => {
+    const library = libraryAnnotations();
+    library.record('a.ts', ['ui:close', 'ui:a\\b']);
+    const out = library.renderChunk(`export const b = <B a="ui&#58;close" b='ui&#x3a;close' c="ui:a\\b" d="ui:close" />;\n`, { fileName: 'b.js' });
+    expect(out?.code).toBe(
+      `export const b = <B a={/* @icon */ "ui:close"} b={/* @icon */ 'ui:close'} c={/* @icon */ "ui:a\\\\b"} d={/* @icon */ "ui:close"} />;\n`,
+    );
+  });
+
+  it('finds a ref however its literal spells it, when the chunk holds no plain spelling', () => {
+    const library = libraryAnnotations();
+    library.record('a.ts', ['ui:close']);
+    for (const literal of ['`ui:\\\nclose`', "'ui\\:close'", '"\\x75i:close"', '<B a="ui&#58;close" />']) {
+      const code = `export const s = ${literal};\n`;
+      expect(library.stripped({ 'b.js': { type: 'chunk', code } }), code).toMatch(/ui:close/);
+      const out = library.renderChunk(code, { fileName: 'b.js' });
+      expect(library.stripped({ 'b.js': { type: 'chunk', code: out!.code } }), code).toBeUndefined();
+    }
+  });
+
   it('reports a literal that lost its annotation while another kept one', () => {
     const library = libraryAnnotations();
     library.record('a.ts', ['lib:star', 'lib:moon']);

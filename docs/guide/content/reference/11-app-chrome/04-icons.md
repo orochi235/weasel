@@ -255,13 +255,16 @@ The plugin transforms every `.js`, `.ts`, `.jsx`, `.tsx` module and their `m` an
 a call to `icon` imported by name from a module whose specifier ends `icons.gen` (with or without an
 extension) becomes an annotated, qualified literal: `icon('undo')` becomes `/* @icon */ 'core:undo'`.
 The namespace is read from that module's `scopedIcon(…)` call, however a compiler spelled it, else
-from the `icons.table.json` beside it. A relative or absolute specifier is resolved on disk (a `.js`
-specifier finds its `.ts` source); a bare one, such as a path alias, through the bundler. A module
-that does not parse is left alone, with a warning.
+from the `icons.table.json` beside it. The bundler resolves each specifier, a relative one and a path
+alias alike, so the namespace is that of the module it loads. A relative or absolute specifier the
+bundler leaves unresolved, and any under esbuild, is looked for on disk (a `.js` specifier finds its
+`.ts` source); a bare one under esbuild is not followed. An import of types alone is passed over. A
+module that does not parse is left alone, with a warning. A `.js` module, or one compiled from another
+kind of file, may hold JSX, and esbuild's `loader` option decides how a module is read there.
 
 | Written as | Result |
 |---|---|
-| `icon('x')`, `` icon(`x`) `` with no substitution | Rewritten. |
+| `icon('x')`, `` icon(`x`) `` with no substitution | Rewritten, through parentheses or a type assertion on either side of the call (`icon('x' as const)`). A call that is a whole statement becomes `void` and the literal, so it cannot be read as a directive. |
 | `icon(name)` with a computed name | Left as a call; the build warns with a count. The glyph resolves only from a loaded variant. |
 | `icon` used other than as a direct call (`names.map(icon)`) | Not rewritten; the build warns. |
 | A namespace import, a default import, a dynamic `import()`, `require`, or a re-export of `icon` from an `icons.gen` module | Not followed; the build warns. |
@@ -298,7 +301,10 @@ owner. At the end of the build it settles, in module-id order, and fails on:
 - a ref that is not `namespace:name`, a namespace no table provides, or a name missing from its
   namespace's table, each naming the module that wrote it.
 
-A watch build watches every table file and `package.json` it read, so a regenerated table reruns it.
+A watch build watches every table file and `package.json` it read, so a regenerated table reruns it, a build that
+failed on a missing glyph included. It also watches for the table a package declares and has not built yet,
+through the nearest directory there is in that package, so until then any change in that directory reruns it. A build that writes its
+output into that directory would start itself again, so there the directory is not watched. A module is transformed again when the namespace its `icons.gen` module declares changes.
 
 | Import | Holds |
 |---|---|
@@ -331,8 +337,12 @@ or at a directory holding `.git`, whichever comes first, since a git worktree ne
 checkout.
 
 A table a transform meets later, or one regenerated while the server runs, invalidates every loaded
-variant and reloads the page. A glyph a regenerated table drops stays until the server restarts. A
-table that will not read, as one caught mid-rewrite, is skipped with a warning.
+variant and reloads the page. That covers the table a package declares in `weaselIcons.table`, built or
+not when the server starts, in every package the server's watcher does not ignore (it ignores
+`node_modules`, though not a package linked into one). Where two copies of a table hold a glyph, one
+beside an `icons.gen` module the app loads wins, then the one nearest the app, whichever was regenerated
+last. A glyph a regenerated table drops stays until the server restarts. A
+table or `package.json` that will not read, as one caught mid-rewrite, is skipped with a warning.
 
 ## Drawing a glyph
 
@@ -367,7 +377,7 @@ in `packages/icons/src/`, `index.ts`, `names.ts`, `spec.ts`, `mark.ts`, `shapes.
 `react.ts`, `react/IconRegistryProvider.tsx`, `react/useIconGlyph.ts`, and `react/useIconVariant.ts`;
 `packages/icons-plugin/package.json`, `README.md`, `virtual.d.ts`, and in its `src/`, `index.ts`,
 `bundlers.ts`, `virtual.ts`, `collect.ts`, `walk.ts`, `parse.ts`, `rewrite.ts`, `annotate.ts`,
-`catalog.ts`, `tables.ts`, `dev.ts`, and `scope.ts` (its head); `packages/registry/src/reflectable.ts`
+`catalog.ts`, `tables.ts`, `dev.ts`, `gens.ts`, `literal.ts`, `loaders.ts`, and `scope.ts` (its head); `packages/registry/src/reflectable.ts`
 (the push and store options); `packages/core/src/WeaselProvider.tsx`;
 `packages/core/src/canvas/SceneCanvas/CanvasKitProviders.tsx`; and `docs/icons.md` (2026-12-13).
 
