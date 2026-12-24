@@ -5,7 +5,8 @@
 import type { PrefGroup, PrefSection } from './groups';
 import { isPrefLeaf, isPrefSection, prefHoldsValue, sectionLeavesUnchecked } from './helpers';
 import { prefChildrenOf, prefLeafLacks } from './lacks';
-import { isBuiltinPref, type PrefLeaf, type PrefObject } from './schema';
+import { isPrefKindKnown, prefKindOf } from './kinds';
+import type { PrefLeaf, PrefObject } from './schema';
 import type { PrefList } from './list';
 import type { PrefMap } from './map';
 import { prefTagLeafOf, type PrefUnion } from './union';
@@ -99,7 +100,7 @@ function insideLeaf(leaf: PrefLeaf, rest: string, at: string): PrefLeavesFound {
     }
     return out.every((each) => each.leaf === UNSEEN_LEAF) ? UNSEEN : out;
   }
-  return !isBuiltinPref(leaf) || leaf.kind === 'paint' ? UNSEEN : undefined;
+  return !isPrefKindKnown(leaf) || prefKindOf(leaf.kind)?.opaque ? UNSEEN : undefined;
 }
 
 /**
@@ -126,10 +127,10 @@ function prefFirstEntrySplit(leaf: PrefLeaf, rest: string): [key: string, inner:
 export function prefEntrySplit(leaf: PrefLeaf, rest: string): [key: string, inner: string | undefined] {
   const first = prefFirstEntrySplit(leaf, rest);
   const { item } = leaf as Partial<PrefList | PrefMap>;
-  if (leaf.kind !== 'map' || item === undefined || !isBuiltinPref(item)) return first;
+  if (leaf.kind !== 'map' || item === undefined || !isPrefKindKnown(item)) return first;
   const [key, inner] = first;
   if (inner === undefined || rest.slice(0, rest.length - inner.length - 1) !== key) return first;
-  if (item.kind === 'list' || item.kind === 'map' || item.kind === 'paint') return first;
+  if (item.kind === 'list' || item.kind === 'map' || prefKindOf(item.kind)?.opaque) return first;
   if (item.kind === 'object' || item.kind === 'union') {
     for (let dot = rest.lastIndexOf('.'); dot > 0; dot = rest.lastIndexOf('.', dot - 1)) {
       if (rest.charAt(dot - 1) === '\\') continue;

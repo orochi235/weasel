@@ -1,0 +1,84 @@
+// The kinds weasel adds to the plain ones, and the types it gives the fields a schema carries.
+
+import type { IconSpec } from '@weasel-js/icons';
+import { isPaint, tryParseColor, type ColorRamp } from '@weasel-js/paint';
+import { PREF_CORE_KINDS, registerPrefKind, type PrefCoreKind, type PrefCoreLeaf, type PrefLeaf, type PrefValueBase } from '@weasel-js/prefs-kernel';
+import type { Display, InfinityText } from '@weasel-js/quantity';
+import { quantityHeld, quantityInBase, type PrefQuantity } from './quantity';
+
+declare module '@weasel-js/prefs-kernel' {
+  interface PrefHostTypes {
+    icon: IconSpec;
+    ramp: ColorRamp;
+    display: Display;
+    infinity: InfinityText;
+  }
+  interface PrefHostKinds {
+    color: PrefColor;
+    paint: PrefPaint;
+    quantity: PrefQuantity;
+  }
+}
+
+/** A single color, stored as a hex string. For a value that may also be a
+ *  gradient or a pattern, use {@link PrefPaint} instead. */
+export interface PrefColor extends PrefValueBase<'color', string> {
+  /** Value is `#rrggbb`, or `#rrggbbaa` when `alpha` is set (UIs then
+   *  offer an opacity control). */
+  alpha?: boolean;
+}
+
+/**
+ * A whole `Paint`, not a color inside one. Use it wherever the value is
+ * the tagged paint union — a solid color, a pattern, a gradient — rather
+ * than a hex string.
+ *
+ * Addressing `…fill.color` instead reads `undefined` off a gradient (so the
+ * control shows its default and claims the text is black) and writes a
+ * hybrid `{ fill: 'gradient', stops, color }` that the renderer's structural
+ * `'color' in paint` checks then paint flat solid. The union has to be
+ * edited as a union.
+ */
+export interface PrefPaint extends PrefValueBase<'paint', unknown> {
+  /** Offer an opacity control alongside the color. */
+  alpha?: boolean;
+}
+
+/** The value types a built-in pref leaf can hold. */
+export type PrefKind = PrefCoreKind | 'color' | 'paint' | 'quantity';
+
+/** One built-in pref leaf. `PrefLeaf` widens this to include
+ *  app-defined kinds. */
+export type BuiltinPref = PrefCoreLeaf | PrefColor | PrefPaint | PrefQuantity;
+
+/** The built-in kinds, as a table: the plain ones and the ones weasel adds. */
+export const PREF_KINDS: Record<PrefKind, true> = { ...PREF_CORE_KINDS, color: true, paint: true, quantity: true };
+
+/**
+ * Narrows a leaf to the built-in union, so a renderer's switch discriminates
+ * on {@link PrefKind} instead of the open `string` that an app-defined leaf
+ * widens `kind` to. An app-defined kind answers false, one it registered
+ * with `registerPrefKind` too, and belongs to the renderer's
+ * custom-renderer path.
+ */
+export function isBuiltinPref(leaf: PrefLeaf): leaf is BuiltinPref {
+  return Object.hasOwn(PREF_KINDS, leaf.kind);
+}
+
+registerPrefKind('color', {
+  check: (stored) => (typeof stored === 'string' && tryParseColor(stored) !== null ? stored : undefined),
+  compares: 'string',
+});
+registerPrefKind('paint', {
+  check: (stored) => (stored === null || isPaint(stored) ? stored : undefined),
+  nullable: true,
+  opaque: true,
+});
+registerPrefKind('quantity', {
+  check: (stored, leaf) => quantityHeld(leaf, stored),
+  needs: { units: (held) => typeof held === 'object' && held !== null },
+  opaque: true,
+  compares: 'number',
+  scalar: (held, leaf) => quantityInBase(leaf, held),
+  several: true,
+});

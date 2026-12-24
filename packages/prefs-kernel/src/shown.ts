@@ -6,6 +6,7 @@ import type { PrefConditionReader } from './condition';
 import type { PrefGroup, PrefSection } from './groups';
 import { prefLeavesHolding, prefLeavesHoldingIn, prefSchemaHolding, type PrefHeld } from './holding';
 import { isPlainObject } from '@weasel-js/registry';
+import { prefKindOf } from './kinds';
 import { prefObjectField, prefObjectOf } from './object';
 import type { PrefBoolean, PrefEnum, PrefLeaf, PrefObject } from './schema';
 
@@ -23,8 +24,17 @@ export function prefDecodedValue(leaf: PrefLeaf, stored: unknown, siblings?: Rec
   return encoding ? (encoding.read as (stored: unknown, siblings: Siblings) => unknown)(stored, siblings) : stored;
 }
 
+/** What a condition compares for `stored`: the `scalar` of a registered kind that has one, else what the control shows. */
+function comparedValue(leaf: PrefLeaf, stored: unknown, siblings?: Record<string, unknown>): unknown {
+  if (stored !== undefined && stored !== null) {
+    const scalar = prefKindOf(leaf.kind)?.scalar;
+    if (scalar) return scalar(stored, leaf);
+  }
+  return prefDecodedValue(leaf, stored, siblings);
+}
+
 /**
- * `read` with each value handed back as {@link prefDecodedValue} gives it, for
+ * `read` with each value handed back as {@link prefDecodedValue} gives it, or as the `scalar` of its registered kind, for
  * the leaf of `schema` at that path, a field of an `object` or a `union` leaf
  * included. A field's siblings are what `read` finds at its leaf's path. A
  * path read from the entry is held to `item`, the leaf describing that entry.
@@ -59,8 +69,8 @@ export function shownReaderOver(
     };
     const held = activeAt(path);
     if (held === undefined) return stored;
-    if (held.within === undefined) return prefDecodedValue(held.leaf, stored);
-    return prefDecodedValue(held.leaf, stored, siblingsOf(context(held.within, from), activeAt(held.within)?.leaf));
+    if (held.within === undefined) return comparedValue(held.leaf, stored);
+    return comparedValue(held.leaf, stored, siblingsOf(context(held.within, from), activeAt(held.within)?.leaf));
   };
 }
 

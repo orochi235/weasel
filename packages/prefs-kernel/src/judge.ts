@@ -10,7 +10,8 @@ import { prefIsClearable, prefValueAbsent } from './leafValue';
 import { prefChildrenOf, prefLeafLacks } from './lacks';
 import { prefListHeld, type PrefList } from './list';
 import type { PrefMap } from './map';
-import { isBuiltinPref, type PrefLeaf, type PrefObject } from './schema';
+import { isPrefKindKnown } from './kinds';
+import type { PrefLeaf, PrefObject } from './schema';
 import { isPrefScope, PREF_NO_MEMBER, prefScopeMember } from './scope';
 import { prefOverridesLookup, prefScopedDefault, prefScopesOf } from './scopeSpec';
 import { shownReaderOver } from './shown';
@@ -198,7 +199,7 @@ function shownValue(leaf: PrefLeaf, held: unknown, read: Read): unknown {
 }
 
 /** Leaves whose own values are plain objects, which may hold `$by` and `$in` as keys of their own. */
-const holdsObjects = (leaf: PrefLeaf): boolean => OBJECT_KINDS.has(leaf.kind) || !isBuiltinPref(leaf);
+const holdsObjects = (leaf: PrefLeaf): boolean => OBJECT_KINDS.has(leaf.kind) || !isPrefKindKnown(leaf);
 const OBJECT_KINDS: ReadonlySet<string> = new Set(['object', 'map', 'union']);
 
 /**

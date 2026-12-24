@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import type { PrefGroup } from './groups';
-import { prefLeaves, prefSectionLeaves, visiblePrefSubtree } from './helpers';
-import { prefLeavesHolding } from './holding';
-import { prefJudge, prefReader } from './judge';
-import { prefLeafLacks } from './lacks';
-import { PREF_KINDS, type PrefLeaf } from './schema';
-import { repairPrefValue } from './repair';
-import { applyPrefConditions, prefStatusAt } from './status';
+import type { PrefGroup } from './index';
+import { prefLeaves, prefSectionLeaves, visiblePrefSubtree } from './index';
+import { prefLeavesHolding } from './internal';
+import { prefJudge, prefReader } from './index';
+import { prefLeafLacks } from './index';
+import { PREF_KINDS, type PrefLeaf } from './index';
+import { repairPrefValue } from './index';
+import { applyPrefConditions, prefStatusAt } from './index';
 
 const leaf = (kind: string, extra: object = {}): PrefLeaf => ({ kind, name: 'L', description: '', default: 'd', ...extra });
 

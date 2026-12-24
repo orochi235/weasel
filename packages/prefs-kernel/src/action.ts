@@ -1,5 +1,4 @@
 import type { PrefCondition } from './condition';
-import type { Grade } from '@weasel-js/registry';
 import type { PrefBase } from './schema';
 
 /** What a {@link PrefAction}'s `run` is told. */
@@ -19,7 +18,7 @@ export interface PrefActionBase extends PrefBase<'action', undefined> {
    *  its tooltip. Unset: a button in a row, an icon in a bar. */
   control?: PrefActionControl;
   /** How serious pressing it is: `'danger'` for one that destroys something, as a "Clear all" does. */
-  grade?: Grade;
+  grade?: 'info' | 'success' | 'warn' | 'danger';
   /** The keys that fire it, as the tooltip and a menu's row show them (`⌘⌫`). Shown only: binding them is the
    *  host's. Unset: the registered action's, for a leaf naming an `action`. */
   shortcut?: string;

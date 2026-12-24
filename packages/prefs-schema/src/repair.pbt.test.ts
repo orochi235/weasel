@@ -1,7 +1,7 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { admits, leaf, runs, sameValue, stored, tally, timeoutFor, valueOf } from './testing/pbt.fixture';
-import { repairPrefValue } from './repair';
+import { repairPrefValue } from './index';
 
 describe('repairPrefValue, properties', () => {
   it('reads anything stored as a value the leaf admits, and reads that value as itself', async () => {

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { ANGLE_RADIANS, decimal, METRIC_MM, type UnitSystem } from '@weasel-js/quantity';
-import { prefDisplayBounds } from './displayBounds';
-import type { PrefNumber } from './schema';
-import { isPrefLinearUnit, prefUnit, prefUnitAccepts, resolvePrefUnit, type PrefFunctionUnit, type PrefLinearUnit, type PrefNumberUnit } from './unit';
+import { prefDisplayBounds } from './index';
+import type { PrefNumber } from './index';
+import { isPrefLinearUnit, prefUnit, prefUnitAccepts, resolvePrefUnit, type PrefFunctionUnit, type PrefLinearUnit, type PrefNumberUnit } from './index';
 
 /** Temperature is the smallest system whose units disagree about zero. */
 const TEMPERATURE_K: UnitSystem = {

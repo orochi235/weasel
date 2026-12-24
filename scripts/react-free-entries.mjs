@@ -70,6 +70,10 @@ export const REACT_FREE_ENTRIES = [
     dom: true,
   },
   {
+    spec: '@weasel-js/prefs-kernel',
+    why: 'a schema for something that is not weasel, which depends on nothing at all',
+  },
+  {
     spec: '@weasel-js/prefs-schema',
     why: 'the declaration half of prefs, read by core and routing for action params, tool options and node properties',
   },

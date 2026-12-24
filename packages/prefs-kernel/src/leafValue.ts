@@ -1,8 +1,9 @@
+import { prefKindOf } from './kinds';
 import type { PrefLeaf } from './schema';
 
-/** Whether `held` is no value at all for `leaf`: `undefined`, or `null` except a paint's, which is "no paint". */
+/** Whether `held` is no value at all for `leaf`: `undefined`, or `null` except where the leaf's kind is `nullable`. */
 export function prefValueAbsent(leaf: PrefLeaf, held: unknown): boolean {
-  return held === undefined || (held === null && leaf.kind !== 'paint');
+  return held === undefined || (held === null && prefKindOf(leaf.kind)?.nullable !== true);
 }
 
 /**

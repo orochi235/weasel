@@ -1,4 +1,4 @@
-import { endlessAllows } from '@weasel-js/quantity';
+import { endlessAllows } from './numbers';
 import type { PrefNumber } from './schema';
 
 /** Reads a value held beside a number leaf, by the path a condition there would name. */

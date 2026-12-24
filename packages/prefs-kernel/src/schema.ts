@@ -3,12 +3,12 @@
 // compose those into one registry, which `PrefsForm` renders and `openPrefs`
 // stores.
 
-import type { ColorRamp } from '@weasel-js/paint';
-import type { IconSpec } from '@weasel-js/icons';
 import type { PrefAction, PrefActions } from './action';
 import type { PrefAlias } from './alias';
 import type { PrefCondition } from './condition';
 import type { PrefSection } from './groups';
+import type { PrefIcon, PrefRamp } from './host';
+import type { PrefHostKinds } from './index';
 import type { PrefLabel, PrefSeparator } from './label';
 import type { PrefList } from './list';
 import type { PrefScope } from './scope';
@@ -19,9 +19,9 @@ import type { PrefNumber } from './number';
 
 export type { PrefNumber, PrefNumberBase, PrefNumberControl, PrefNumberScale } from './number';
 
-/** The value types a built-in pref leaf can hold. */
-export type PrefKind =
-  | 'number' | 'boolean' | 'string' | 'enum' | 'color' | 'paint' | 'object' | 'list' | 'map' | 'union' | 'field' | 'action' | 'actions' | 'alias' | 'label' | 'separator';
+/** The plain kinds, which this package defines. */
+export type PrefCoreKind =
+  | 'number' | 'boolean' | 'string' | 'enum' | 'object' | 'list' | 'map' | 'union' | 'field' | 'action' | 'actions' | 'alias' | 'label' | 'separator';
 
 /** Leaves that share one row in a compact property UI, declared on the first
  *  of them. Purely presentational. */
@@ -81,12 +81,10 @@ export interface PrefBase<K extends string, Value> {
    *  `@weasel-js/ui`'s `PrefsForm` and labkit's `ControlPanel`. A group whose
    *  `enableIf` reads this leaf is switched by it: see `PrefGroup.enableIf`. */
   heading?: boolean;
-  /** Glyph naming this leaf: an `IconSpec` from `@weasel-js/icons`, a
-   *  qualified ref made by its `icon()` or a subject with a corner mark, not a
-   *  bare name. This package draws nothing. Read where a leaf's `name` has nowhere to go — a
+  /** Glyph naming this leaf, as `PrefHostTypes` types one. This package draws nothing. Read where a leaf's `name` has nowhere to go — a
    *  `pair`ed row is labeled by the pair, so its fields have only the glyph
    *  to tell them apart. */
-  icon?: IconSpec;
+  icon?: PrefIcon;
   /** Puts this leaf and the ones it names on one row. */
   pair?: PrefPair;
   /** Shorter forms of `name`, longest first. A surface short of room for
@@ -194,9 +192,9 @@ export interface PrefEnumOption<T extends string = string> {
   value: T;
   label: string;
   short?: readonly string[];
-  icon?: IconSpec;
+  icon?: PrefIcon;
   /** The color ramp the option stands for, drawn as a swatch where an icon would be. An `icon` that resolves is drawn instead. */
-  ramp?: ColorRamp;
+  ramp?: PrefRamp;
   /** Help for the option, read in its tooltip. */
   description?: string;
   disabled?: boolean;
@@ -209,8 +207,8 @@ export interface PrefEnumBase<T extends string = string>
   extends PrefValueBase<'enum', T | undefined> {
   /** `short` holds shorter forms of `label`, longest first, for a segmented
    *  control too narrow for the full one — down to a capital or two. `icon`
-   *  names a glyph, drawn in place of any text form where it resolves: an
-   *  `IconSpec` from `@weasel-js/icons`, as a leaf's `icon` is. This package draws nothing. The full `label` stays the accessible name, so neither the abbreviation nor the glyph becomes the only thing naming
+   *  names a glyph, drawn in place of any text form where it resolves, as a
+   *  leaf's `icon` does. This package draws nothing. The full `label` stays the accessible name, so neither the abbreviation nor the glyph becomes the only thing naming
    *  the option.
    *
    *  `disabled` marks an option a control reports but cannot author — the
@@ -238,36 +236,12 @@ export type PrefEnum<T extends string = string> = PrefEnumBase<T> & (
   | { clearable: true; default: undefined }
 );
 
-/** A single color, stored as a hex string. For a value that may also be a
- *  gradient or a pattern, use {@link PrefPaint} instead. */
-export interface PrefColor extends PrefValueBase<'color', string> {
-  /** Value is `#rrggbb`, or `#rrggbbaa` when `alpha` is set (UIs then
-   *  offer an opacity control). */
-  alpha?: boolean;
-}
-
 /**
  * Open leaf: any node with a `kind` outside the built-ins. Schema-driven
  * UIs dispatch it to an app-supplied renderer. Deliberately NOT
  * index-signatured so concrete app interfaces stay assignable.
  */
 export type PrefCustom = PrefValueBase<string, unknown>;
-
-/**
- * A whole `Paint`, not a color inside one. Use it wherever the value is
- * the tagged paint union — a solid color, a pattern, a gradient — rather
- * than a hex string.
- *
- * Addressing `…fill.color` instead reads `undefined` off a gradient (so the
- * control shows its default and claims the text is black) and writes a
- * hybrid `{ fill: 'gradient', stops, color }` that the renderer's structural
- * `'color' in paint` checks then paint flat solid. The union has to be
- * edited as a union.
- */
-export interface PrefPaint extends PrefValueBase<'paint', unknown> {
-  /** Offer an opacity control alongside the color. */
-  alpha?: boolean;
-}
 
 /**
  * A leaf whose value is one object, with its own fields hanging off it as
@@ -302,15 +276,13 @@ export interface PrefField extends PrefValueBase<'field', string> {
   kinds?: readonly string[];
 }
 
-/** One built-in pref leaf. `PrefLeaf` widens this to include
- *  app-defined kinds. */
-export type BuiltinPref =
+/** One leaf of a plain kind. `PrefLeaf` widens this to include
+ *  the kinds a layer above adds. */
+export type PrefCoreLeaf =
   | PrefNumber
   | PrefBoolean
   | PrefString
   | PrefEnum
-  | PrefColor
-  | PrefPaint
   | PrefObject
   | PrefList
   | PrefMap
@@ -322,27 +294,25 @@ export type BuiltinPref =
   | PrefLabel
   | PrefSeparator;
 
-// Compile-time tie: every built-in leaf kind must appear in PrefKind
+// Compile-time tie: every plain leaf kind must appear in PrefCoreKind
 // and vice versa (PrefBase's K is open for PrefCustom's sake, so
 // the union no longer enforces it).
-type _BuiltinKindsExact = [BuiltinPref['kind']] extends [PrefKind]
-  ? [PrefKind] extends [BuiltinPref['kind']] ? true : never
+type _CoreKindsExact = [PrefCoreLeaf['kind']] extends [PrefCoreKind]
+  ? [PrefCoreKind] extends [PrefCoreLeaf['kind']] ? true : never
   : never;
-const _builtinKindsExact: _BuiltinKindsExact = true;
-void _builtinKindsExact;
+const _coreKindsExact: _CoreKindsExact = true;
+void _coreKindsExact;
 
 /**
- * The built-in kinds, as a table. A kind added to {@link PrefKind} is a
+ * The plain kinds, as a table. A kind added to {@link PrefCoreKind} is a
  * compile error here, and from here it is one in every renderer's `never`
  * guard.
  */
-export const PREF_KINDS: Record<PrefKind, true> = {
+export const PREF_CORE_KINDS: Record<PrefCoreKind, true> = {
   number: true,
   boolean: true,
   string: true,
   enum: true,
-  color: true,
-  paint: true,
   object: true,
   list: true,
   map: true,
@@ -376,14 +346,13 @@ export function prefPairRows(
 }
 
 /**
- * Narrows a leaf to the built-in union, so a renderer's switch discriminates
- * on {@link PrefKind} instead of the open `string` that
- * {@link PrefCustom} widens `kind` to. An app-defined kind answers false
- * and belongs to the renderer's custom-renderer path.
+ * Narrows a leaf to the plain kinds, so a switch discriminates
+ * on {@link PrefCoreKind} instead of the open `string` that
+ * {@link PrefCustom} widens `kind` to.
  */
-export function isBuiltinPref(leaf: PrefLeaf): leaf is BuiltinPref {
-  return Object.hasOwn(PREF_KINDS, leaf.kind);
+export function isPrefCoreLeaf(leaf: PrefLeaf): leaf is PrefCoreLeaf {
+  return Object.hasOwn(PREF_CORE_KINDS, leaf.kind);
 }
 
-/** Built-in or app-defined leaf. */
-export type PrefLeaf = BuiltinPref | PrefCustom;
+/** A leaf of a plain kind, of one a layer above declares in `PrefHostKinds`, or of any other. */
+export type PrefLeaf = PrefCoreLeaf | PrefHostKinds[keyof PrefHostKinds] | PrefCustom;

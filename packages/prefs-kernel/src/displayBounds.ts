@@ -1,6 +1,6 @@
 // A number leaf's bounds, step, and stops as its display unit shows them.
 
-import type { Endless } from '@weasel-js/quantity';
+import type { Endless } from './numbers';
 import type { PrefNumber } from './schema';
 import { isPrefLinearUnit, resolvePrefUnit } from './unit';
 

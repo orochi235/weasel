@@ -23,12 +23,12 @@ export type PrefConditionValue = string | number | boolean | null;
  * `{ path: 'count', atLeast: 1, below: 10 }` is a range.
  *
  * With no operator it holds while the value is set, which by kind is:
- * a `boolean` that is on; a `number` other than 0; a `string`, a `color`, a
- * `field`, or an `enum`'s option that is not the empty string; a `paint`
- * that is not `null`; a `list` with an entry; a `map` with a key; an
- * `object` or a `union` holding a field. Nothing held is never set, and the
- * value of an app-defined kind is set by whichever of those its shape is,
- * else while it is truthy.
+ * a `boolean` that is on; a `number` other than 0; a `string`, a
+ * `field`, or an `enum`'s option that is not the empty string; a `list`
+ * with an entry; a `map` with a key; an `object` or a `union` holding a
+ * field. Nothing held is never set, and the value of any other kind is set
+ * by whichever of those its shape, or its kind's `scalar`, is, else while
+ * it is truthy.
  */
 export interface PrefTest {
   /** A dotted path. Escape dots within a map key as `\.`. */

@@ -1,13 +1,13 @@
-import { isPaint, tryParseColor } from '@weasel-js/paint';
-import { endlessAllows } from '@weasel-js/quantity';
 import { codePointFloor, getOwn, isPlainObject, setOwn } from '@weasel-js/registry';
 import { prefClampNumber } from './bounds';
 import { sectionLeavesUnchecked } from './helpers';
+import { prefKindOf } from './kinds';
 import { prefIsClearable, prefValueAbsent } from './leafValue';
 import { prefLiftScalar, prefObjectField, prefObjectWithField } from './object';
 import { prefChildrenOf, prefLeafLacks } from './lacks';
 import { prefListHeld, type PrefList } from './list';
 import type { PrefMap } from './map';
+import { endlessAllows } from './numbers';
 import { prefTaggedAs, prefVariantOf, type PrefUnion } from './union';
 import type { PrefBoolean, PrefEnum, PrefLeaf, PrefNumber, PrefObject, PrefString } from './schema';
 
@@ -17,7 +17,7 @@ export type PrefValidator = (stored: unknown, leaf: PrefLeaf) => unknown;
 
 /** What `stored` reads as for `leaf`. Never writes anything back: a schema
  *  rolled back finds the original still in storage. A clearable leaf holding
- *  nothing, `null` included, reads as cleared: `undefined`. A `list` or `map` with no `item`, which an app's own
+ *  nothing, `null` included, reads as cleared: `undefined`. A registered kind reads what its `check` answers. A `list` or `map` with no `item`, which an app's own
  *  renderer draws, reads as stored, as an app-defined kind does, and so does a leaf that lacks a field its kind
  *  needs ({@link prefLeafLacks}). */
 export function repairPrefValue(
@@ -50,10 +50,6 @@ export function repairPrefValue(
     }
     case 'field':
       return typeof stored === 'string' ? stored : leaf.default;
-    case 'color':
-      return typeof stored === 'string' && tryParseColor(stored) !== null ? stored : leaf.default;
-    case 'paint':
-      return stored === null || isPaint(stored) ? stored : leaf.default;
     case 'enum': {
       const e = leaf as PrefEnum;
       if (e.encoding) return stored;
@@ -68,8 +64,12 @@ export function repairPrefValue(
       return repairUnion(leaf as PrefUnion, stored, validators);
     case 'list':
       return (leaf as Partial<PrefList>).item === undefined ? stored : repairList(leaf as PrefList, stored, validators);
-    default:
-      return stored;
+    default: {
+      const check = prefKindOf(leaf.kind)?.check;
+      if (check === undefined) return stored;
+      const read = check(stored, leaf);
+      return read === undefined ? leaf.default : read;
+    }
   }
 }
 

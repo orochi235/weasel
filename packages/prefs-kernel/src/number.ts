@@ -1,7 +1,7 @@
 // The number leaf: its bounds, step, stops, scale, unit and display.
 
-import type { Display, InfinityText } from '@weasel-js/quantity';
 import type { PrefBoundAt } from './bounds';
+import type { PrefDisplay, PrefInfinityText } from './host';
 import type { PrefValueBase } from './schema';
 import type { PrefNumberUnit } from './unit';
 
@@ -36,7 +36,7 @@ export interface PrefNumberBase extends PrefValueBase<'number', number | undefin
   placeholder?: string;
   /** How the value shows, speaks and reads back when typed — `compact()`
    *  reads `2.00M`. Presentation only: the stored value stays a number. */
-  display?: Display;
+  display?: PrefDisplay;
   unit?: PrefNumberUnit;
   /** What the number measures. `'length'` is a length stored in world units: a
    *  surface showing a scene node's field gives it the unit of the unit scopes
@@ -57,7 +57,7 @@ export interface PrefNumberBase extends PrefValueBase<'number', number | undefin
   /** Which end of a slider gets a stop for ±Infinity, one step beyond the range. */
   endless?: 'min' | 'max' | 'both';
   /** The word infinity shows as — `'never'`, `'uncapped'`. Default `∞`. */
-  infinity?: InfinityText;
+  infinity?: PrefInfinityText;
 }
 
 /**

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { repairPrefValue } from './repair';
-import type { PrefLeaf } from './schema';
+import { repairPrefValue } from './index';
+import type { PrefLeaf } from './index';
 
 const num = (extra: object = {}): PrefLeaf =>
   ({ kind: 'number', name: 'N', description: '', default: 10, min: 0, max: 100, ...extra }) as PrefLeaf;
