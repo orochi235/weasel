@@ -6,7 +6,9 @@ import { drawPrefs } from './prefs';
 import { useLastTool } from './useLastTool';
 
 function fakeTools(active: string | null, setActive = vi.fn()): ToolsApi {
-  return { active, setActive, has: (id: string) => id !== 'gone' } as unknown as ToolsApi;
+  const registry = { select: {}, rect: {}, ellipse: {}, anchors: {} };
+  // `has` answers true for the ambient `draw.pathOverlays` too, as the canvas's does.
+  return { active, setActive, registry, has: (id: string) => id in registry || id === 'draw.pathOverlays' } as unknown as ToolsApi;
 }
 
 afterEach(() => act(() => drawPrefs().reset('tools.lastTool')));
@@ -29,6 +31,13 @@ describe('useLastTool', () => {
     renderHook(() => useLastTool(fakeTools('select', setActive)));
     expect(setActive).not.toHaveBeenCalled();
     expect(drawPrefs().get('tools.lastTool')).toBe('gone');
+  });
+
+  it('leaves the default tool active when the stored id is an ambient contribution, which no tool slot takes', () => {
+    act(() => drawPrefs().set('tools.lastTool', 'draw.pathOverlays'));
+    const setActive = vi.fn();
+    renderHook(() => useLastTool(fakeTools('select', setActive)));
+    expect(setActive).not.toHaveBeenCalled();
   });
 
   it('keeps the stored tool through StrictMode\'s remount while the restore is landing', () => {

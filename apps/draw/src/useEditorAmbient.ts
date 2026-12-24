@@ -6,6 +6,7 @@ import { type AppCommands, appCommandsContribution } from './appCommands';
 import type { GridCommand } from './useGrid';
 import type { DrawScene } from './drawDocument';
 import { useRecording } from './recording/useRecording';
+import { canActivate } from './useLastTool';
 import { CHROME_ITEMS } from './surfaces/chrome';
 import { useChromeCommands } from './surfaces/surfaceState';
 import { createActivePaintsContribution, PATHFINDER_KEYMAP, useActivePaints, usePaintSelection } from '@weasel-js/editing';
@@ -71,7 +72,7 @@ export function useEditorAmbient(args: EditorAmbientArgs): readonly SurfaceContr
     setView,
     tool: () => tools?.active ?? null,
     setTool: (id) => {
-      if (!tools?.has(id)) return false;
+      if (!tools || !canActivate(tools, id)) return false;
       tools.setActive(id);
       return true;
     },

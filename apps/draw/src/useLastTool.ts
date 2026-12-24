@@ -3,6 +3,10 @@ import type { ReadonlyModeRegistry } from '@weasel-js/modes';
 import { useEffect, useRef } from 'react';
 import { usePref } from './prefs';
 
+/** Whether `tools.setActive(id)` takes `id`: a tool of the registry. `tools.has` also answers true for an ambient
+ *  contribution, which is always on and which `setActive` refuses. */
+export const canActivate = (tools: Pick<ToolsApi, 'registry'>, id: string): boolean => Object.hasOwn(tools.registry, id);
+
 /** Keeps `tools.lastTool` true to its name: activates the stored tool once the
  *  canvas has built its tools, then stores each tool the user switches to.
  *  Given `modes`, a tool picked inside a mode that names a default tool is not
@@ -19,7 +23,7 @@ export function useLastTool(tools: ToolsApi | null, modes?: ReadonlyModeRegistry
     if (!tools) return;
     if (!restored.current) {
       restored.current = true;
-      if (lastTool !== active && tools.has(lastTool)) tools.setActive(lastTool);
+      if (lastTool !== active && canActivate(tools, lastTool)) tools.setActive(lastTool);
       return;
     }
     if (modes?.current().defaultTool !== undefined) return;
