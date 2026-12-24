@@ -231,7 +231,7 @@ export type BytesDisplay = {
   kind: 'bytes';
   /** Default 1000. */
   base?: 1000 | 1024;
-  /** Most decimals. Default 1. */
+  /** Most decimals. Default 1, and whole bytes below a kilobyte. */
   places?: number;
 };
 
@@ -243,7 +243,7 @@ export function bytes(options: Omit<BytesDisplay, 'kind'> = {}): BytesDisplay {
 function byteScale(d: BytesDisplay, value: number): { scaled: number; step: number; places: number } {
   const base = d.base ?? 1000;
   const last = DECIMAL_BYTES.length - 1;
-  const placesAt = (step: number): number => (step === 0 ? 0 : (d.places ?? 1));
+  const placesAt = (step: number): number => d.places ?? (step === 0 ? 0 : 1);
   let step = 0;
   let scaled = value;
   while (Math.abs(scaled) >= base && step < last) {
