@@ -321,7 +321,9 @@ export function bodyTrait(spec: BodySpec, bounds: Bounds, measure?: MeasureRowTe
   const kept = spec.ports !== undefined ? compass : compass.filter((p) =>
     !(p.id === 'w' && hasLeft) && !(p.id === 'e' && hasRight));
   const trait: DiagramNode = { outline, ports: [...kept, ...rowPorts], ...header };
-  const margin = marginOf(bounds, portLabelsOf(trait, bounds, labelSize(measure)).map((l) => l.box));
+  // The margin is measured on the upright box, whatever rotation a pose passed as `bounds` carries.
+  const { x, y, width, height } = bounds;
+  const margin = marginOf(bounds, portLabelsOf(trait, { x, y, width, height }, labelSize(measure)).map((l) => l.box));
   return margin === undefined ? trait : { ...trait, margin };
 }
 

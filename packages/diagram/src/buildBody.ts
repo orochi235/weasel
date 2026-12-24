@@ -5,6 +5,7 @@
 import { bodyTrait, labelSize, layoutBody, layoutRowPorts } from './body';
 import { growToFit } from './bodyFit';
 import { rowText } from './bodyMeasure';
+import { poseFrameOf, transformPoint } from '@weasel-js/geom';
 import type { BodySpec, MeasureRowText, RowBox, RowPortBox } from './body';
 import type { Bounds } from './outline';
 import { portLabelsOf, type PerimeterPortLabelBox } from './portLabels';
@@ -65,7 +66,7 @@ export interface BuildBodyOptions<TData, TLayer extends string, TPose extends Bo
  * body, never shrunk.
  *
  * Every pose is in `at`'s frame, the world, leaves included, though with `id` set each leaf names
- * the body as its `parent`. A scene stores a child in its parent's frame, so pass the specs through
+ * the body as its `parent`, and turns and mirrors with a body that is. A scene stores a child in its parent's frame, so pass the specs through
  * `localizeWorldPoses` before inserting them, as `diagramScene` does.
  */
 export function buildBody<TData, TLayer extends string, TPose extends Bounds>(
@@ -83,11 +84,19 @@ export function buildBody<TData, TLayer extends string, TPose extends Bounds>(
     ...(opts.id === undefined ? {} : { id: opts.id }),
   }];
 
+  // Laid out in the body's upright box; each leaf is then carried through the body's pose.
+  const upright: Bounds = { x: pose.x, y: pose.y, width: pose.width, height: pose.height };
+  const frame = poseFrameOf(pose);
+  const place = ({ x, y, width, height }: Bounds): TPose => {
+    if (frame === null) return { ...pose, x, y, width, height };
+    const [cx, cy] = transformPoint(frame, x + width / 2, y + height / 2);
+    return { ...pose, x: cx - width / 2, y: cy - height / 2, width, height };
+  };
   const leaf = (box: Bounds, data: TData, rowId?: string): void => {
     specs.push({
       kind: 'mark',
       layer: opts.layer,
-      pose: { ...pose, x: box.x, y: box.y, width: box.width, height: box.height },
+      pose: place(box),
       data,
       pickable: false,
       ...(opts.id === undefined ? {} : { parent: opts.id }),
@@ -96,7 +105,7 @@ export function buildBody<TData, TLayer extends string, TPose extends Bounds>(
   };
 
   const portLabel = opts.portLabel;
-  for (const box of layoutBody(spec, pose, opts.measure)) {
+  for (const box of layoutBody(spec, upright, opts.measure)) {
     const data = opts.row(rowText(box.row), box);
     const rowId = 'id' in box.row ? box.row.id : undefined;
     if (data !== null) leaf(box, data, rowId);
@@ -111,7 +120,7 @@ export function buildBody<TData, TLayer extends string, TPose extends Bounds>(
       if (labelData !== null) leaf(pb, labelData);
     }
   }
-  const perimeter = portLabel === undefined ? [] : portLabelsOf(trait, pose, labelSize(opts.measure));
+  const perimeter = portLabel === undefined ? [] : portLabelsOf(trait, upright, labelSize(opts.measure));
   for (const { port, box } of perimeter) {
     const labelData = portLabel!(port.label, { ...box, port: trait.ports!.find((p) => p.id === port.id)!, side: 'outside' });
     if (labelData !== null) leaf(box, labelData);
