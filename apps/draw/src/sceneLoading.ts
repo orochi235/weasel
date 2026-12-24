@@ -11,7 +11,7 @@ import {
   type SavedScene,
   type SerializedDoc,
 } from '@weasel-js/core';
-import { adoptSnapshotPages, docFromSnapshot, paperSize, readStored } from '@weasel-js/editor';
+import { adoptSnapshotPages, docFromSnapshot, paperSize, readStored, savedAtOf } from '@weasel-js/editor';
 import { BACKGROUND_KEY } from './docBackground';
 import { isDefaultBackground, loadDoc } from './docPersistence';
 import { DRAW_LAYERS, DRAW_REGISTRY, type WeaselDrawData, type WeaselDrawLayer, type WeaselDrawPose } from './drawDocument';
@@ -39,21 +39,30 @@ export function loadInitial(): DrawSpec[] {
 }
 
 /** The persisted scene's document values, or `undefined` for none. Its pages are nodes, not among them. A
- *  background saved beside the scene, as one was before it was the scene's, is taken in where the scene
- *  names none. */
+ *  background saved beside the scene, as one was before it was the scene's, is taken in only for a scene saved
+ *  before its saves were stamped (`savedAtOf`) that names none, or with no saved scene at all; a stamped scene has
+ *  already taken it in, and naming none is white. */
 export function loadInitialDoc(): SerializedDoc | undefined {
-  const saved = readStored(LS_KEY, docOf, () => undefined, sessionRecords());
+  const entry = readStored(LS_KEY, entryOf, () => null, sessionRecords());
+  if (entry === 'rejected') return undefined;
+  const saved = entry?.doc;
   const legacy = loadDoc().backgroundColor;
-  if (saved?.[BACKGROUND_KEY] !== undefined || isDefaultBackground(legacy)) return saved;
+  const takesLegacy = entry === null || (!entry.stamped && saved?.[BACKGROUND_KEY] === undefined);
+  if (!takesLegacy || isDefaultBackground(legacy)) return saved;
   return { ...saved, [BACKGROUND_KEY]: legacy };
 }
 
-/** A saved drawing's document values, read only where {@link loadInitial} reads its nodes, so a drawing it
- *  rejects for them dresses the starter scene in none of its values. */
-function docOf(value: unknown): SerializedDoc | undefined {
-  const json = savedScene(value);
-  specsOf(json);
-  return docFromSnapshot(json);
+/** A saved drawing's document values and whether its save was stamped, or `'rejected'` where {@link loadInitial}
+ *  rejects its nodes, so the starter scene is dressed in none of its values. `loadInitial`'s own read keeps an
+ *  unreadable entry aside. */
+function entryOf(value: unknown): { doc: SerializedDoc | undefined; stamped: boolean } | 'rejected' {
+  try {
+    const json = savedScene(value);
+    specsOf(json);
+    return { doc: docFromSnapshot(json), stamped: savedAtOf(value) !== undefined };
+  } catch {
+    return 'rejected';
+  }
 }
 
 /** The pages a drawing saved before draw had pages gets: one of the paper size its document settings kept. */
