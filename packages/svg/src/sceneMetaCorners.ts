@@ -9,11 +9,13 @@ import {
   boundsOfPath,
   countPathAnchors,
   rectToRect,
+  resolveCorners,
   isCornerShape,
   pathFromD,
   pathToD,
   transformPath,
   withoutCorners,
+  worldCoords,
   type CornerShape,
   type CornerSpec,
   type Path,
@@ -48,9 +50,16 @@ function parseCorners(text: string, anchors: number): (CornerSpec | null)[] | nu
 
 const close = (a: number, b: number, size: number): boolean => Math.abs(a - b) <= 1e-3 * Math.max(1, size);
 
+/** Whether `a` and `b` run the same commands through the same points, on a drawing `size` across. */
+function drawsAlike(a: PolygonPath, b: PolygonPath, size: number): boolean {
+  const ac = worldCoords(a), bc = worldCoords(b);
+  return a.commands.length === b.commands.length && ac.length === bc.length
+    && a.commands.every((c, i) => c === b.commands[i]) && ac.every((v, i) => close(v, bc[i]!, size));
+}
+
 /**
  * `drawn`, an imported expanded path, as the bare anchors and corners `attrs` carry, placed where `drawn`
- * sits. `drawn` itself when the attributes are absent or no longer describe it. A rectangle whose corners cut
+ * sits. `drawn` itself when the attributes are absent or would draw anything else there. A rectangle whose corners cut
  * nothing reads back as a rect, so a rect takes its corners as the polygon it draws.
  */
 export function pathWithCorners(drawn: Path, attrs: SceneMetaAttrs | undefined): Path {
@@ -71,8 +80,7 @@ export function pathWithCorners(drawn: Path, attrs: SceneMetaAttrs | undefined):
   };
   const from = boundsOfPath(spec);
   const to = boundsOfPath(drawn);
-  const size = Math.max(to.width, to.height);
-  if (!close(from.width, to.width, size) || !close(from.height, to.height, size)) return drawn;
   const m = rectToRect(from.x, from.y, from.width, from.height, to.x, to.y, to.width, to.height);
-  return transformPath(spec, m);
+  const placed = transformPath(spec, m) as PolygonPath;
+  return drawsAlike(resolveCorners(placed), asPolygonPath(drawn), Math.max(to.width, to.height)) ? placed : drawn;
 }

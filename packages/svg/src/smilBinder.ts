@@ -120,7 +120,7 @@ export function svgClipBinder(
 
   const transformOf = (id: string, type: string): Target<unknown> | undefined => {
     const record = getOwn(parsed.animatedTransforms, id);
-    const draft = tree.bySource(id);
+    const draft = tree.outermost(id);
     if (!record || !draft) return undefined;
     // A clipped group's draft holds its clip's outline and frames what it clips, so it moves in their place.
     const nodes = tree.under(draft.id, (d) => !clipped.has(d.parentId!)).filter((d) => d.kind === 'mark' || clipped.has(d.id)).map((d) => d.id);
@@ -159,13 +159,15 @@ export function svgClipBinder(
 
   const displays = new Map<string, Target<number>>();
   const displayOf = (id: string): Target<unknown> | undefined => {
-    const draft = tree.bySource(id);
-    if (!draft || !scene.get(draft.id as NodeId)) return undefined;
-    let target = displays.get(draft.id);
-    if (!target) {
-      target = createDisplayTarget(scene, draft.id, tree.under(draft.id).filter((d) => d.kind === 'mark').map((d) => d.id));
-      displays.set(draft.id, target);
-    }
+    const known = displays.get(id);
+    if (known) return known as Target<unknown>;
+    const groups = tree.shownBy(id);
+    const source = tree.outermost(id);
+    const nodes = source && !groups.some((g) => tree.under(g).includes(source)) ? [source.id, ...groups] : groups;
+    if (!nodes.some((n) => scene.get(n as NodeId))) return undefined;
+    const leaves = nodes.flatMap((n) => tree.under(n).filter((d) => d.kind === 'mark').map((d) => d.id));
+    const target = createDisplayTarget(scene, nodes, groups, leaves);
+    displays.set(id, target);
     return target as Target<unknown>;
   };
 

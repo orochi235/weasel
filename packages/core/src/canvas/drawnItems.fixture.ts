@@ -11,7 +11,7 @@ import type { LodOptions } from './lod/lodWalk';
 import type { LodState } from './lod/lodState';
 import { LAYERS, clipBox, type LayerId } from './boxScene.fixture';
 import { buildSceneViewCommands } from './sceneViewRender';
-import { GRID_SHIFT, copyAt, drawMarked, nodeOfColor, type DrawnNodeSpec, type DrawnScene, type DrawnSpec, type Part } from './drawnScene.fixture';
+import { GRID_SHIFT, copyAt, drawMarked, hiddenNow, nodeOfColor, type DrawnNodeSpec, type DrawnScene, type DrawnSpec, type Part } from './drawnScene.fixture';
 
 /** One paint: which node's, where it lands and what cuts it. */
 export interface DrawnItem {
@@ -98,8 +98,8 @@ const rungAt = (n: DrawnNodeSpec, pose: Rect, scale: number): Rung => {
  * and so is drawn in each copy. The table of `docs/superpowers/specs/2026-12-15-drawn-walk-design.md`, written apart
  * from the code it checks.
  */
-export function modelParts(n: Pick<DrawnNodeSpec, 'hidden' | 'consumes'>, layerDraws: boolean, rung: Rung = 'full'): { self: boolean; children: boolean; standIn: boolean } {
-  if (n.hidden) return { self: false, children: false, standIn: false };
+export function modelParts(n: Pick<DrawnNodeSpec, 'hidden' | 'hiddenOverride' | 'consumes'>, layerDraws: boolean, rung: Rung = 'full'): { self: boolean; children: boolean; standIn: boolean } {
+  if (hiddenNow(n)) return { self: false, children: false, standIn: false };
   if (!layerDraws) return { self: false, children: !n.consumes, standIn: false };
   if (rung === 'none') return { self: false, children: false, standIn: false };
   if (n.consumes) return { self: true, children: false, standIn: false };

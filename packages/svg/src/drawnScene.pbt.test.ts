@@ -48,7 +48,7 @@ describe('a document export', () => {
     const seen = tally();
     await fc.assert(fc.property(drawnSpec, (spec) => {
       const painted = (s: DrawnSpec) => itemsOf(buildDrawnScene(s), s, { camera: null }).filter((t) => t.part === 'self');
-      const doc = without(spec, 'annotations', 'lod', 'faded', 'poseOverrides', 'dataOverrides', 'grid');
+      const doc = without(spec, 'annotations', 'lod', 'faded', 'poseOverrides', 'dataOverrides', 'hiddenOverrides', 'grid');
       const items = painted(doc);
       const out = written(sceneSvgNodes(buildDrawnScene(spec) as never, { roots: buildDrawnScene(spec).roots }));
       expect(lines(out.filter((t) => !t.hidden))).toEqual(lines(items));
@@ -94,7 +94,7 @@ describe('a region export', () => {
     await fc.assert(fc.property(drawnSpec, q, q, side, side, (spec, x, y, width, height) => {
       const region = { x, y, width, height };
       const inside = (b: Rect) => b.x < x + width && x < b.x + b.width && b.y < y + height && y < b.y + b.height;
-      const doc = without(spec, 'annotations', 'lod', 'faded', 'poseOverrides', 'dataOverrides', 'grid');
+      const doc = without(spec, 'annotations', 'lod', 'faded', 'poseOverrides', 'dataOverrides', 'hiddenOverrides', 'grid');
       const items = itemsOf(buildDrawnScene(doc), doc, { camera: null }).filter((t) => t.part === 'self');
       const out = lines(written(regionSvgNodes(buildDrawnScene(spec) as never, region)).filter((t) => !t.hidden));
       const painted = new Set(lines(items));

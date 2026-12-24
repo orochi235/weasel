@@ -21,7 +21,7 @@ import {
 } from './propertyPaint';
 import {
   badDecoration, badDisplay, badFontVariant, keyword, readDecoration, readDominantBaseline, readFontStyle, readFontVariant,
-  readFontWeight, readTabSize, readTextTransform, readWhiteSpace,
+  readFontWeight, readOverflow, readTabSize, readTextTransform, readWhiteSpace,
 } from './propertyText';
 import { transformListOf } from './cssTransformList';
 import { UNREAD_CSS, UNREAD_INHERITED, UNREAD_OWN, type InheritedRule, type UnreadInherited, type UnreadOwn } from './unreadProperties';
@@ -110,6 +110,7 @@ export const READ_PROPERTIES = {
   'baseline-shift': own(readBaselineShift, (v) => !/^(?:top|center|bottom)$/i.test(v) && plainUnread(readBaselineShift)(v)),
   'vector-effect': own(keyword('none', 'non-scaling-stroke'), 'unread'),
   'clip-path': own(readClipRef, (v) => !v.includes('(') && !GEOMETRY_BOXES.has(v.toLowerCase()) && readClipRef(v) === undefined),
+  'overflow': own(readOverflow, 'unread'),
   'clip-rule': inherited(keyword('nonzero', 'evenodd'), 'unread'),
   'display': own(keyword('none', 'inline'), badDisplay),
   'visibility': inherited(keyword('visible', 'hidden', 'collapse'), 'unread'),
@@ -181,18 +182,15 @@ export function presentationAttribute(el: Element, prop: ReadPropertyName): stri
   return raw == null || isDeclarationInvalid(prop, raw) ? null : raw;
 }
 
-/** The properties that do not inherit whose reader follows an explicit `inherit` to the parent (`ownOf`). */
-const FOLLOWS_INHERIT: ReadonlySet<string> = new Set(['vector-effect', 'clip-path']);
-
 /** The properties whose one reader is handed `currentColor` already resolved against `color` (`readStops`). */
 const RESOLVES_CURRENT_COLOR: ReadonlySet<string> = new Set(['stop-color']);
 
 /**
  * Whether a declaration of `prop: value` would change what this parser
- * produces, exactly as asked. `initial` and `unset` are honored for every
- * property, as the inheritance fold and each reader's initial value take them,
- * and `revert` and `revert-layer` too, which the cascade rolls back;
- * `inherit` for inherited properties and those {@link FOLLOWS_INHERIT} names.
+ * produces, exactly as asked. Every CSS-wide keyword is honored for every
+ * property: `initial` and `unset` as the inheritance fold and each reader's
+ * initial value take them, `inherit` as that fold and `ownOf` follow it to the
+ * parent, and `revert` and `revert-layer` as the cascade rolls them back.
  */
 export function isDeclarationHonored(prop: string, value: string): boolean {
   const name = prop.toLowerCase();
@@ -200,8 +198,7 @@ export function isDeclarationHonored(prop: string, value: string): boolean {
   if (name === 'transform') return CSS_WIDE_KEYWORDS.has(v.toLowerCase()) || transformListOf(v, { width: 1, height: 1 }) !== null;
   if (!hasOwnKey(READ_PROPERTIES, name)) return false;
   const word = v.toLowerCase();
-  if (word === 'inherit') return READ_PROPERTIES[name].inherits || FOLLOWS_INHERIT.has(name);
-  if (word === 'initial' || word === 'unset' || word === 'revert' || word === 'revert-layer') return true;
+  if (CSS_WIDE_KEYWORDS.has(word)) return true;
   if (isCurrentColor(word) && RESOLVES_CURRENT_COLOR.has(name)) return true;
   let warned = false;
   return readProperty(name, v, () => { warned = true; }) !== undefined && !warned;

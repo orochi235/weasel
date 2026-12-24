@@ -60,10 +60,10 @@ const STEP: ClipKey['easing'] = { steps: 1 };
 /** One pass's keys, from 0 to `pass` ms, by `calcMode`, `keyTimes` and `keySplines`. */
 function passKeys(el: Element, values: SmilValue[], pass: number, steps: boolean, warn: Warn): ClipKey[] | null {
   const n = values.length;
-  let mode = tagOf(el) === 'set' ? 'discrete' : (el.getAttribute('calcMode') ?? (tagOf(el) === 'animatemotion' ? 'paced' : 'linear'));
-  if (steps || n === 1) mode = 'discrete';
-  // A paced animation is timed by its values' distances; SMIL ignores its keyTimes.
-  const given = mode === 'paced' ? undefined : el.getAttribute('keyTimes')?.split(';').map((s) => Number(s.trim()));
+  const declared = tagOf(el) === 'set' ? 'discrete' : (el.getAttribute('calcMode') ?? (tagOf(el) === 'animatemotion' ? 'paced' : 'linear'));
+  const mode = steps || n === 1 ? 'discrete' : declared;
+  // SMIL times a paced animation by its values' distances, whatever keyTimes it gives, and a <set> has none.
+  const given = declared === 'paced' || tagOf(el) === 'set' ? undefined : el.getAttribute('keyTimes')?.split(';').map((s) => Number(s.trim()));
   let times = given ?? values.map((_, i) => (mode === 'discrete' ? i / n : i / Math.max(1, n - 1)));
   if (mode === 'paced') {
     const gaps = values.slice(1).map((v, i) => distance(values[i], v));
@@ -85,7 +85,8 @@ function passKeys(el: Element, values: SmilValue[], pass: number, steps: boolean
     warn(`${nameOf(el)} has keyTimes that do not run from 0 in order, to 1 where its values interpolate; it is not imported`);
     return null;
   }
-  const splines = mode === 'spline' ? el.getAttribute('keySplines')?.split(';').map((s) => readNumbers(s) ?? []) : undefined;
+  // One value has no segments to ease.
+  const splines = declared === 'spline' && n > 1 ? (el.getAttribute('keySplines') ?? '').split(';').map((s) => readNumbers(s) ?? []) : undefined;
   if (splines && (splines.length !== n - 1 || splines.some((b) => b.length !== 4))) {
     warn(`${nameOf(el)} has keySplines that do not match its values`);
     return null;
@@ -93,7 +94,7 @@ function passKeys(el: Element, values: SmilValue[], pass: number, steps: boolean
   const keys = values.map((value, i): ClipKey => {
     const key: ClipKey = { t: times[i] * pass, value };
     if (i > 0 && mode === 'discrete') key.easing = STEP;
-    if (i > 0 && splines) key.easing = { bezier: splines[i - 1] as [number, number, number, number] };
+    if (i > 0 && mode === 'spline' && splines) key.easing = { bezier: splines[i - 1] as [number, number, number, number] };
     return key;
   });
   if (mode === 'discrete' || keys[n - 1].t < pass) keys.push({ t: pass, value: values[n - 1], ...(mode === 'discrete' ? { easing: STEP } : {}) });

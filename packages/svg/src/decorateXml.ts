@@ -6,8 +6,7 @@ const TAG = /<(\/?)([\w:]+)((?:"[^"]*"|[^">])*)>/g;
  * `xml` with `attrs` added to its first element and `children` written inside
  * it, before its closing tag. An attribute the element already has is
  * replaced, as an element cannot hold one name twice. That element is the one
- * a node's `id` goes on: an outlined stroke or a stroke group writes more than
- * one, and the rest are left as they are.
+ * a node's `id` goes on.
  */
 export function withDecoration(
   xml: string, attrs: Readonly<Record<string, string>> | undefined, children: string | undefined,

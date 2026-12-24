@@ -87,6 +87,8 @@ function visitGroup<TData>(
     ...(n.clip ? { clip: 'outline' as const } : {}),
     ...(n.hidden ? { hidden: true } : {}),
     ...(n.id !== undefined ? { source: n.id } : {}),
+    ...(n.standsFor !== undefined ? { standsFor: n.standsFor } : {}),
+    ...(n.shownBy !== undefined ? { shownBy: n.shownBy } : {}),
     ...(n.animatedFrom ? { animatedFrom: n.animatedFrom } : {}),
     ...(locked ? { locked } : {}),
     ...(effect ? { effect } : {}),

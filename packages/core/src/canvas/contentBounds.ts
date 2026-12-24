@@ -1,6 +1,7 @@
 import type { Scale2 } from '@weasel-js/geom';
 import { unionAabb } from 'core/geometry/unionBounds';
 import { DRAWS_CHILDREN, DRAWS_SELF, drawnParts, type DrawnParts } from 'core/scene/drawnParts';
+import { flagsAsShown, shownGateSource } from 'core/scene/nodeAsShown';
 import { hiddenLayerIds, partsGate, type GateSource } from 'core/scene/nodeGates';
 import type { Node, NodeId, Scene } from 'core/scene/types';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
@@ -62,9 +63,11 @@ export function sceneContentBounds<TData, TLayer extends string, TPose>(
   opts: ContentBoundsOptions = {},
 ): Bounds | null {
   const draws = opts.layerDraws ?? shownLayers(scene);
-  const partsOf = partsGate(scene, draws);
+  const flagsOf = flagsAsShown(scene.overrides);
+  const gate = partsGate(shownGateSource(scene), draws);
+  const partsOf = (node: Node<TData, TLayer, TPose>): DrawnParts => gate(flagsOf ? flagsOf(node) : node);
   const levels = new ContentLevels(scene, poseOf, opts);
-  const fold = new ContentFold(scene, levels, boxOf, draws, opts);
+  const fold = new ContentFold(scene, levels, boxOf, draws, flagsOf ?? itself, opts);
   const parts: Boxes = [];
 
   if (opts.of === undefined) {
@@ -106,6 +109,8 @@ export function sceneContentBounds<TData, TLayer extends string, TPose>(
 
 type Boxes = (Bounds | null)[];
 
+const itself = <T>(node: T): T => node;
+
 function shownLayers(scene: GateSource): (layer: string) => boolean {
   const hidden = hiddenLayerIds(scene);
   return (layer) => hidden === null || !hidden.has(layer);
@@ -138,6 +143,7 @@ class ContentFold<TData, TLayer extends string, TPose> {
     private readonly levels: ContentLevels<TData, TLayer, TPose>,
     private readonly boxOf: (id: NodeId) => Bounds | null,
     private readonly draws: (layer: string) => boolean,
+    private readonly flagsOf: (node: Node<TData, TLayer, TPose>) => Node<TData, TLayer, TPose>,
     private readonly opts: Pick<ContentBoundsOptions, 'childrenBoxOf' | 'ownBoxOf'>,
   ) {}
 
@@ -155,7 +161,7 @@ class ContentFold<TData, TLayer extends string, TPose> {
     if (node.copiesFromPose || mayClip(node)) this.note(node);
     for (const c of this.scene.childrenOf(node.id)) {
       const child = this.scene.get(c);
-      if (child && (drawnParts(child, true) & DRAWS_CHILDREN) !== 0) this.noteUnder(child);
+      if (child && (drawnParts(this.flagsOf(child), true) & DRAWS_CHILDREN) !== 0) this.noteUnder(child);
     }
   }
 
@@ -196,7 +202,7 @@ class ContentFold<TData, TLayer extends string, TPose> {
   private childBoxes(id: NodeId, cut: boolean, out: Boxes): void {
     for (const c of this.scene.childrenOf(id)) {
       const child = this.scene.get(c);
-      if (child) this.boxes(child, drawnParts(child, this.draws(child.layer)), cut, out);
+      if (child) this.boxes(child, drawnParts(this.flagsOf(child), this.draws(child.layer)), cut, out);
     }
   }
 

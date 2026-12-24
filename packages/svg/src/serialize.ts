@@ -13,24 +13,23 @@ import type {
   SvgGroupNode, SvgInherits,
   SvgNode, SvgPaint, SvgImageNode, SvgPathNode, SvgTextNode,
 } from './types';
-import { paintOnWhole, pathAsSvgDraws, withoutEndMarkers } from './openSubpathFill';
+import { paintOnWhole, withoutEndMarkers } from './openSubpathFill';
 import { formatMatrix, trimNumber } from './transform';
 import { WEASEL_NS, WEASEL_NS_PREFIX } from './gradients';
 import { PaintServerRegistry } from './paintServers';
-import { attrNames, fitLeafXml, groupPaintAttrs } from './groupPaintXml';
+import { attrNames, fitLeafXml, groupPaintAttrs, namedStrokeGroupXml } from './groupPaintXml';
 
 const NOTHING_PAINTED: ReadonlySet<string> = new Set();
 import { boxTransformAttr } from './placeBox';
 import { exportedHref } from './bitmapHref';
 import { svgBoundsOf, pathBounds } from './serializeBounds';
 import { paintAttrs, strokeAttrsFor, strokePaintAsFillAttrs, type Warn } from './strokeAttrs';
-import { withTrimsDrawn } from './trimmedStroke';
-import { frameGroupXml, isFrameGroup, withFramesWrapped } from './framedWrite';
+import { drawsMidApart, drawsOutline, drawsStrokeApart, pathDrawn, strokesAsWritten } from './pathForm';
+import { frameGroupXml, isFrameGroup } from './framedWrite';
 import { alignedPathCopyXml, drawsAlignedCopy } from './alignedPathStroke';
-import { withDashesResolved, withoutInherited } from './resolvedDashes';
-import { headsEatShaft } from './seatCut';
-import { writesOutlineOn, writesOutlines } from './outlinedStroke';
-import { type SeatedPathNode, withSeatedHeads } from './seatedHeads';
+import { withoutInherited } from './resolvedDashes';
+import { writesOutlines } from './outlinedStroke';
+import type { SeatedPathNode } from './seatedHeads';
 import {
   strokeGroupXml, strokeOutlineXml, outlinedStrokeAttrs, privateMidMarker, strokeMarksXml,
 } from './strokeOutlineSvg';
@@ -126,12 +125,6 @@ function stringsIn(value: unknown): string {
   return out.join('\n');
 }
 
-/** `nodes` with their strokes as the writer draws them: each in its frame, each dash resolved, dropping a stroke
- *  one leaves drawing nothing, and each trim drawn. */
-export function strokesAsWritten(nodes: readonly SvgNode[]): SvgNode[] {
-  return withTrimsDrawn(withDashesResolved(withFramesWrapped(nodes)));
-}
-
 export function registerPaintServers(nodes: readonly SvgNode[], registry: PaintServerRegistry): void {
   for (const n of nodes) {
     if (n.kind === 'group') {
@@ -186,7 +179,8 @@ function nodeXml(
     : kind;
   const { id } = node;
   const { scope, decorate } = marks;
-  const named = id === undefined ? leaf : leaf.replace(/^<[\w:]+/, (open) => `${open} id="${escapeAttr(scope + id)}"`);
+  const whole = id !== undefined && drawn?.kind === 'path' && drawsStrokeApart(drawn) ? namedStrokeGroupXml(leaf) : leaf;
+  const named = id === undefined ? leaf : whole.replace(/^<[\w:]+/, (open) => `${open} id="${escapeAttr(scope + id)}"`);
   // Hidden before it is decorated, so a decoration's `display` replaces the hidden one rather than doubling it.
   const shown = node.hidden ? hiddenXml(named) : named;
   if (id === undefined || !decorate) return shown;
@@ -195,16 +189,13 @@ function nodeXml(
     warn(`the decoration of node "${id}" sets its id to "${renamed}"; the id stays, as what refers to the node names it`);
   }
   const children = decorate.childrenOf?.(id);
-  if ((Object.keys(attrs).length > 0 || children) && writesSiblings(shown)) {
-    warn(`the decoration of node "${id}" reaches only its first element; the node is written as more than one`);
-  }
   return withDecoration(shown, attrs, children);
 }
 
-/** `xml` hidden: its first element, and an outlined stroke's outline and heads or a cut shaft's mid markers, which follow its path. */
+/** `xml` hidden: its first element, and, where they follow it as siblings, an outlined stroke's outline and heads or a cut shaft's mid markers. */
 function hiddenXml(xml: string): string {
-  return xml.replace(/^<[\w:]+/, (open) => `${open} display="none"`)
-    .replace(/<path (?=[^>]*:role="stroke-(?:outline|marks)")/g, '<path display="none" ');
+  const hidden = xml.replace(/^<[\w:]+/, (open) => `${open} display="none"`);
+  return !writesSiblings(xml) ? hidden : hidden.replace(/<path (?=[^>]*:role="stroke-(?:outline|marks)")/g, '<path display="none" ');
 }
 
 /** What a leaf takes from its group. A stroke drawn otherwise than the group's
@@ -231,12 +222,6 @@ function kindXml(
   }
   if (node.kind === 'image') return imageXml(node, namespaces, warn);
   return drawnXml(pathDrawn(node), registry, namespaces, warn, text, painted, marks);
-}
-
-/** A path as SVG has to be told to draw it: see `pathAsSvgDraws` and `withSeatedHeads`. */
-function pathDrawn(node: SvgPathNode): SvgPathNode | SvgGroupNode {
-  const asDrawn = pathAsSvgDraws(node);
-  return asDrawn.kind === 'path' ? withSeatedHeads(asDrawn) : asDrawn;
 }
 
 function drawnXml(
@@ -339,8 +324,7 @@ function pathXml(
     attrs.push(`fill-rule="evenodd"`);
   }
   const outlined = drawsOutline(node);
-  // A cut shaft's mid markers are drawn by a path of the line as authored after it (`withSeatedHeads`).
-  const midApart = !outlined && node.seat?.midApart === true && node.stroke !== undefined;
+  const midApart = drawsMidApart(node);
   if (outlined || midApart) registry.usePrivateNamespace();
   if (node.stroke) {
     // An outline is exact on either side of the edge, so SVG's
@@ -378,10 +362,6 @@ function pathXml(
   if (!after) return xml;
   return opacity ? strokeGroupXml(opacity, xml + after) : xml + after;
 }
-
-/** Whether `node`'s stroke is written as its outline: one SVG cannot draw or would draw in parts, or heads that eat the whole line. */
-const drawsOutline = (node: SeatedPathNode): boolean =>
-  writesOutlineOn(node.path, node.stroke) || (!node.seat && headsEatShaft(node.path, node.stroke));
 
 /** `transform="rotate(...)"` about the center of `path`, or null. */
 function rotationAttr(rotation: number | undefined, path: Path): string | null {

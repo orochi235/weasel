@@ -27,7 +27,11 @@ const attributeOf = (e: SmilEntry): string | null => {
  */
 export function inheritedEntries(entries: readonly SmilEntry[]): SmilEntry[] {
   const byTarget = new Map<Element, SmilEntry[]>();
-  for (const e of entries) byTarget.set(e.target, [...(byTarget.get(e.target) ?? []), e]);
+  for (const e of entries) {
+    const list = byTarget.get(e.target);
+    if (list) list.push(e);
+    else byTarget.set(e.target, [e]);
+  }
   const out: SmilEntry[] = [];
   const done = new Set<string>();
   for (const e of entries) {

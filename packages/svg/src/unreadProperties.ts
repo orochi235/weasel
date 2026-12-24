@@ -95,7 +95,7 @@ export const UNREAD_INHERITED = {
 
 /** The properties that do not inherit and no element reads. `OWN` says what is lost of each, on each element. */
 export const UNREAD_OWN = [
-  'filter', 'mask', 'alignment-baseline', 'overflow', 'unicode-bidi', 'flood-color', 'flood-opacity', 'lighting-color', 'mask-type',
+  'filter', 'mask', 'alignment-baseline', 'unicode-bidi', 'flood-color', 'flood-opacity', 'lighting-color', 'mask-type',
   'enable-background', 'solid-color', 'solid-opacity', 'clip', 'text-overflow', 'shape-inside', 'shape-subtract', 'shape-padding', 'shape-margin',
   'shape-image-threshold', 'inline-size',
 ] as const;

@@ -2,7 +2,7 @@
 
 import { escapeAttr, lossesOf } from '@weasel-js/registry';
 import { TEXT_STYLE_COVERAGE } from './coverage';
-import type { FontRequest, Stroke } from '@weasel-js/core';
+import type { FontRequest } from '@weasel-js/core';
 import type { StyledRun, TextPoseLayout } from '@weasel-js/text';
 import { isSolidPaint, resolveScreenLength } from '@weasel-js/core';
 import { halfLeadingFor, numericWeight, resolveRunFace, resolveTextStyle, scriptMetricsFor } from '@weasel-js/text';
@@ -12,7 +12,8 @@ import { trimNumber } from './transform';
 import type { PaintServerRegistry } from './paintServers';
 import { anchorOffset, lineStarts, svgDirection } from './textAnchor';
 import { boxTransformAttr } from './placeBox';
-import { coreStrokeAttrs, opacityAttr, type Warn } from './strokeAttrs';
+import { attrNames, resetAttrs } from './groupPaintXml';
+import { coreStrokeAttrs, NON_SCALING_ATTR, opacityAttr, type Warn } from './strokeAttrs';
 import { ALIGN_ATTR, DIRECTION_ATTR, LINE_HEIGHT_ATTR, linesXml } from './tspanLines';
 import { LAID_ATTR, laidLinesXml, usableLayout } from './laidLines';
 
@@ -126,7 +127,9 @@ export function textXml(
       attrs.push(...opacityAttr('fill-opacity', paint.opacity));
     }
   }
-  for (const a of coreStrokeAttrs(node.stroke, registry, warn)) attrs.push(a);
+  const strokes = coreStrokeAttrs(node.stroke, registry, warn);
+  attrs.push(...strokes);
+  const pin = strokes.includes(NON_SCALING_ATTR) ? [NON_SCALING_ATTR] : [];
   if (node.opacity != null && node.opacity !== 1) {
     attrs.push(`opacity="${trimNumber(node.opacity)}"`);
   }
@@ -134,8 +137,8 @@ export function textXml(
   if (frame) attrs.push(frame);
 
   const pieces = node.runs && node.runs.length > 0
-    ? node.runs.map((r) => ({ text: r.text, attrs: runAttrs(r, style, node.fill?.paint?.opacity, node.stroke, registry, warn, families) }))
-    : [{ text: node.text, attrs: null }];
+    ? node.runs.map((r) => ({ text: r.text, attrs: runAttrs(r, style, node.fill?.paint?.opacity, strokes, registry, warn, families).concat(r.stroke === undefined ? pin : []) }))
+    : [{ text: node.text, attrs: null, tspan: pin }];
   const body = layout
     ? laidLinesXml(pieces, layout, { anchor, rtl: direction === 'rtl' })
     : linesXml(pieces, x, resolved.fontSize * resolved.lineHeight, leading ?? 0, lineStarts(node, direction));
@@ -162,7 +165,7 @@ function runAttrs(
   run: StyledRun,
   style: SvgTextNode['style'],
   nodeFillOpacity: number | undefined,
-  nodeStroke: Stroke | null | undefined,
+  nodeStrokes: readonly string[],
   registry: PaintServerRegistry,
   warn: Warn,
   families: ReadonlyMap<string, string>,
@@ -212,11 +215,11 @@ function runAttrs(
       attrs.push(...(own.length || !writesOpacity(nodeFillOpacity) ? own : ['fill-opacity="1"']));
     }
   }
-  // A run's stroke replaces the node's, so one that paints nothing has to say so.
+  // A run's stroke replaces the node's whole, where a `<tspan>` would inherit each property it leaves unset.
   const strokes = coreStrokeAttrs(run.stroke, registry, warn);
-  if (run.stroke && strokes.length === 0 && nodeStroke) strokes.push('stroke="none"');
-  for (const a of strokes) attrs.push(a);
-  if (run.stroke) attrs.push(...strokeResets(run.stroke, nodeStroke));
+  attrs.push(...strokes);
+  if (run.stroke && strokes.length > 0) attrs.push(...resetAttrs(attrNames(nodeStrokes), strokes));
+  else if (run.stroke && nodeStrokes.length > 0) attrs.push('stroke="none"');
   // `none` included: on a run it overrides a transform the node would pass down.
   if (run.textTransform) attrs.push(`style="text-transform:${run.textTransform}"`);
   // One value turns every glyph of the tspan: a glyph past a list's end takes its last.
@@ -226,20 +229,6 @@ function runAttrs(
 
 /** Whether `opacityAttr` writes `v` out. */
 const writesOpacity = (v: number | undefined): boolean => opacityAttr('', v).length > 0;
-
-/** The initial values of the stroke properties `node` sets and `run` leaves
- *  unset: a run's stroke replaces the node's, where a `<tspan>` would inherit them. */
-function strokeResets(run: Stroke, node: Stroke | null | undefined): string[] {
-  if (!node) return [];
-  const out: string[] = [];
-  if (writesOpacity(node.paint?.opacity) && !writesOpacity(run.paint?.opacity)) out.push('stroke-opacity="1"');
-  if (node.cap && !run.cap) out.push('stroke-linecap="butt"');
-  if (node.join && !run.join) out.push('stroke-linejoin="miter"');
-  if (node.dash?.length && !run.dash?.length) out.push('stroke-dasharray="none"');
-  else if (node.dashOffset && !run.dashOffset) out.push('stroke-dashoffset="0"');
-  if (node.miterLimit != null && run.miterLimit == null) out.push('stroke-miterlimit="4"');
-  return out;
-}
 
 /** The flags as an SVG `text-decoration` value, or `null` when none is set. */
 function textDecorationValue(

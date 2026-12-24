@@ -20,9 +20,8 @@ import { createPlacements, type Placements } from './smilPlacement';
 
 /** The part of a scene `svgClipBinder` reads and writes. A `Scene` of the drafts' poses satisfies it. */
 export interface SvgClipScene extends DataTargetScene<Record<string, unknown>> {
-  get(id: NodeId): { pose: SvgDraftPose; data: Record<string, unknown> } | undefined;
+  get(id: NodeId): { pose: SvgDraftPose; data: Record<string, unknown>; hidden?: boolean } | undefined;
   setPose(id: NodeId, pose: SvgDraftPose): void;
-  isHidden(id: NodeId): boolean;
   setHidden(id: NodeId, hidden: boolean): void;
 }
 

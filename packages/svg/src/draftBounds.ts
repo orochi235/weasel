@@ -25,7 +25,7 @@ function draftScene(drafts: readonly SvgSceneDraft<unknown>[], shapes: NodeShape
   }
   const none: readonly string[] = [];
   return {
-    nodes, layers: LAYERS, shapes, composition: IDENTITY_POSE_COMPOSITION, overrides: { read: () => undefined, getGeneration: () => 0 }, roots: children.get(null) ?? none,
+    nodes, layers: LAYERS, shapes, composition: IDENTITY_POSE_COMPOSITION, overrides: { read: () => undefined, ids: () => none, getGeneration: () => 0 }, roots: children.get(null) ?? none,
     get: (id: string) => nodes.get(id), childrenOf: (id: string) => children.get(id) ?? none,
   } as unknown as Scene<unknown, string, unknown> & { shapes: NodeShapes };
 }

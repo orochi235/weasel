@@ -34,6 +34,7 @@ const ON: Readonly<Record<ElementKind, (set: string) => Swept>> = {
   text: (set) => doc(`<text y="20" stroke="blue"${set}>Hi there</text>`),
   tspan: (set) => doc(`<text y="20" stroke="blue"><tspan${set}>Hi there</tspan></text>`),
   markerPart: (set) => doc(`<marker id="m"><path d="M0 0L1 1L0 2Z"${set}/></marker><line x2="10" stroke="red" marker-end="url(#m)"/>`),
+  marker: (set) => doc(`<marker id="m"${set}><path d="M0 0L9 1L0 2Z"/></marker><line x2="10" stroke="red" marker-end="url(#m)"/>`),
   patternImage: (set) => doc(`<pattern id="p" width="4" height="4" patternUnits="userSpaceOnUse"><image href="a.png" width="4" height="4" preserveAspectRatio="none"${set}/></pattern><rect width="9" height="9" fill="url(#p)"/>`),
   clipPath: (set) => doc(`<clipPath id="c"${set}><rect width="5" height="5"/></clipPath><g clip-path="url(#c)">${RECT}</g>`),
   clipShape: (set) => doc(`<clipPath id="c"><rect width="5" height="5"${set}/></clipPath><g clip-path="url(#c)">${RECT}</g>`),
@@ -73,10 +74,14 @@ const OWN_SAMPLES: Readonly<Record<keyof (typeof OWN)['root'], KeySample>> = {
   'inline-size': { changes: ['50px'], same: ['auto'] }, 'will-change': word('opacity', 'auto'), 'user-select': word('none', 'auto'), 'touch-action': word('none', 'auto'),
 };
 
+/** A marker is the one element that reads `overflow`, and clips where nothing sets it. */
+const samplesOn = (kind: ElementKind): typeof OWN_SAMPLES =>
+  (kind === 'marker' ? { ...OWN_SAMPLES, 'overflow': { changes: ['visible', 'auto', 'initial', 'unset', 'inherit'], same: ['hidden', 'scroll', 'clip', 'revert'] } } : OWN_SAMPLES);
+
 describe('the SVG reader does what OWN says with a property that does not inherit, on', () => {
   it.each(Object.keys(OWN) as ElementKind[])('%s', (kind) => {
     const rules: Readonly<Record<string, KeyRule>> = OWN[kind];
-    const faults = sweepVocabulary({ vocabulary: vocabulary(rules, { unset }), samples: OWN_SAMPLES, read: (pairs) => ON[kind](styled(pairs)) });
+    const faults = sweepVocabulary({ vocabulary: vocabulary(rules, { unset }), samples: samplesOn(kind), read: (pairs) => ON[kind](styled(pairs)) });
     const stray = 'A key the vocabulary does not name is dropped without a word.';
     expect(faults).toEqual(kind === 'stop' ? [stray] : []);
   });
@@ -157,6 +162,7 @@ describe('the SVG reader does what ATTRIBUTES says', () => {
     path: (s) => `<path ${/ d=/.test(s) ? '' : 'd="M0 0H9"'} stroke="red" stroke-dasharray="1"${s}/>`, text: (s) => `<text>Hi<tspan> a</tspan></text><text${s}>Hi</text>`,
     svg: (s) => `<svg${s}>${RECT}</svg>`, use: (s) => `<defs><rect id="r" width="9" height="9"/></defs><use ${/ href=/.test(s) ? '' : 'href="#r"'}${s}/>`,
     image: (s) => `<image href="a.png" width="5" height="5"${s}/>`, gradient: (s) => `<radialGradient id="h"${s}><stop stop-color="red"/></radialGradient><rect width="9" height="9" fill="url(#h)"/>`,
+    marker: (s) => `<marker id="m"${/ markerWidth=/.test(s) ? '' : ' markerWidth="9"'}${/ markerHeight=/.test(s) ? '' : ' markerHeight="9"'}${s}><path d="M0 0L8 1L0 8Z"/></marker><line x2="9" stroke="red" stroke-width="2" marker-end="url(#m)"/>`,
     conic: (s) => `<wzl:conicGradient xmlns:wzl="urn:weasel-js:svg" id="h"${s}><stop stop-color="red"/></wzl:conicGradient><rect width="9" height="9" fill="url(#h)"/>`,
   };
   const tagFor = (name: string | undefined): string => {
@@ -164,6 +170,7 @@ describe('the SVG reader does what ATTRIBUTES says', () => {
     if (/^(?:cx|cy|r)$/.test(name)) return 'circle';
     if (/^[xy][12]$/.test(name)) return 'line';
     if (/^(?:gradient.*|spreadMethod|f[xyr])$/.test(name)) return 'gradient';
+    if (/^(?:marker.*|ref[XY]|orient)$/.test(name)) return 'marker';
     if (/^(?:dx|dy|rotate|lang|textLength|lengthAdjust)$/.test(name)) return 'text';
     return { points: 'polygon', d: 'path', pathLength: 'path', viewBox: 'svg', href: 'use', preserveAspectRatio: 'image', angle: 'conic' }[name] ?? 'rect';
   };
@@ -173,6 +180,7 @@ describe('the SVG reader does what ATTRIBUTES says', () => {
     points: { changes: ['0,0 5,5 5,0'] }, d: { changes: ['M0 0H5V5'] }, id: { changes: ['q'] }, class: { changes: ['c'] }, style: { changes: ['fill:blue'] }, lang: { changes: ['sr'] },
     requiredExtensions: { changes: ['urn:e'] }, systemLanguage: { changes: ['xx'] }, gradientUnits: { changes: ['userSpaceOnUse'], same: ['objectBoundingBox'] },
     gradientTransform: { changes: ['scale(2)'] }, spreadMethod: { changes: ['reflect'], same: ['pad'] }, pathLength: { changes: ['3'] }, textLength: { changes: ['90'], same: ['0'] },
+    markerWidth: NUMBER, markerHeight: NUMBER, markerUnits: { changes: ['userSpaceOnUse'], same: ['strokeWidth'] }, orient: { changes: ['auto', '45'], same: ['0'] },
     y: NUMBER, rotate: { changes: ['20'], same: ['0'] },
   };
 

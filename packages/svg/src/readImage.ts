@@ -98,6 +98,7 @@ export function parseCroppedImage(
   if (!img || !href || !source) return null;
   // Anything the exporter does not write inside the wrapper is drawn by the ordinary reader instead.
   if (!addsNothing(viewport, 'svg') || viewport.hasAttribute('transform') || declaredOf(viewport, 'transform') !== null || !addsNothing(img, 'image')) return null;
+  if (!isUnitSquare(img, onWarn)) return null;
   const flip = transformOf(img, onWarn);
   if (!isWindowMirror(flip, source)) return null;
   const node = imageNodeAt(viewport, g, href, ctm, onWarn);
@@ -124,10 +125,16 @@ function addsNothing(el: Element, kind: 'svg' | 'image'): boolean {
     && visibility !== 'hidden' && visibility !== 'collapse' && (clip == null || clip.trim().toLowerCase() === 'none');
 }
 
+const near = (a: number, b: number): boolean => Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(b));
+
+/** Whether `img` is placed on the unit square, where the exporter puts a cropped image's whole picture. */
+const isUnitSquare = (img: Element, onWarn: (m: string) => void): boolean =>
+  near(readLength(img, 'x', 'x', 0, onWarn), 0) && near(readLength(img, 'y', 'y', 0, onWarn), 0)
+  && near(readLength(img, 'width', 'x', 0, onWarn), 1) && near(readLength(img, 'height', 'y', 0, onWarn), 1);
+
 /** Whether `m` is the identity or a mirror of the window `source` about its center, the only transform the
  *  exporter writes on a cropped image. */
 function isWindowMirror(m: Matrix, source: Rect): boolean {
-  const near = (a: number, b: number): boolean => Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(b));
   return m[1] === 0 && m[2] === 0 && Math.abs(m[0]) === 1 && Math.abs(m[3]) === 1
     && near(m[4], m[0] < 0 ? 2 * source.x + source.width : 0)
     && near(m[5], m[3] < 0 ? 2 * source.y + source.height : 0);

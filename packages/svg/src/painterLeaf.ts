@@ -76,7 +76,7 @@ function lowerCommands(
       if (g) out.push(g);
     } else if (cmd.kind === 'text' || cmd.kind === 'text-layer') {
       for (const text of cmd.kind === 'text' ? [cmd] : cmd.texts) {
-        const leaf = textLeafOf(text, frame.alpha);
+        const leaf = textLeafOf(text, frame.alpha, intoFrame(frame.toDoc, warn));
         if (leaf) out.push(leaf);
       }
     } else if (cmd.kind === 'image' || cmd.kind === 'sprites') {
@@ -141,9 +141,14 @@ function lowerGroup(cmd: GroupDrawCommand, frame: Frame, pose: SvgKitPose, paint
 function paintIn(paint: Paint | undefined, toDoc: Affine, pose: SvgKitPose, warn: PainterWarn): SvgPaint {
   const out = svgPaintFromKit(paint ?? null, pose);
   if (out.kind !== 'gradient' || !inDocumentSpace(out.paint)) return out;
+  return { kind: 'gradient', paint: intoFrame(toDoc, warn)(out.paint) };
+}
+
+/** A paint placed in the document's space, taken back through `toDoc`; any other as it is. */
+function intoFrame(toDoc: Affine, warn: PainterWarn): (paint: Paint) => Paint {
   const back = invert(toDoc);
-  if (!back || isIdentity(back)) return out;
-  return { kind: 'gradient', paint: documentPaintThrough(out.paint, back, (m) => warn(`gradient:${m}`, m)) };
+  if (!back || isIdentity(back)) return (paint) => paint;
+  return (paint) => documentPaintThrough(paint, back, (m) => warn(`gradient:${m}`, m));
 }
 
 function isIdentity(m: Affine): boolean {

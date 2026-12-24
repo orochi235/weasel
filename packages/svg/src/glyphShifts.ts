@@ -13,6 +13,7 @@ import { resolveScreenLength } from '@weasel-js/core';
 import { layoutRuns, resolveRuns, resolveTextStyle, type StyledRun, type TextStyle } from '@weasel-js/text';
 import { resolveLength } from './lengths';
 import { preservesSpace } from './textWhitespace';
+import { leftOutOfText } from './hiddenElement';
 import { tagOf } from './svgTag';
 import { nested } from './nestingLimit';
 
@@ -28,7 +29,7 @@ export const collapses = (el: Element, text?: string): boolean =>
 function collapsesWithin(el: Element): boolean {
   return nested(undefined, () => Array.from(el.childNodes).some((child) =>
     child.nodeType === 1
-      ? collapsesWithin(child as Element)
+      ? !leftOutOfText(child as Element) && collapsesWithin(child as Element)
       : (child.nodeType === 3 || child.nodeType === 4) && COLLAPSIBLE.test(child.textContent ?? '') && !preservesSpace(el))) ?? false;
 }
 

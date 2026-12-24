@@ -60,7 +60,7 @@ function rangeXml(
     first = false;
     out += piece.attrs === null && attrs.length === 0
       ? escapeText(text)
-      : `<tspan${attrs.map((a) => ` ${a}`).join('')}>${escapeText(text)}</tspan>`;
+      : `<tspan${[...(piece.tspan ?? []), ...attrs].map((a) => ` ${a}`).join('')}>${escapeText(text)}</tspan>`;
   });
   return out;
 }

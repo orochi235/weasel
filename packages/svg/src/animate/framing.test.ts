@@ -1,0 +1,111 @@
+import { describe, expect, it } from 'vitest';
+import type { Clip, ClipKey } from '@weasel-js/animator';
+import { pathFromD } from '@weasel-js/core';
+import type { TextPoseLayout } from '@weasel-js/text';
+import type { SvgNode, SvgPathNode, SvgTextNode } from '../types';
+import { serializeSvg } from '../serialize';
+import { serializeCssAnimatedSvg } from './css';
+import { serializeSmilAnimatedSvg } from './smil';
+
+const black = { kind: 'solid', color: '#000000' } as const;
+const none = { kind: 'none' } as const;
+const path = (d: string, extra: Partial<SvgPathNode> = {}): SvgPathNode => ({ kind: 'path', id: 'a', path: pathFromD(d), fill: black, ...extra });
+const text = (extra: Partial<SvgTextNode> = {}): SvgTextNode => ({
+  kind: 'text', id: 'a', x: 0, y: 0, width: 40, height: 20, text: 'Hi', style: { fontSize: 16 }, fill: { paint: black }, ...extra,
+});
+const clipOf = (tracks: Record<string, ClipKey[]>): Clip => ({
+  version: 1, duration: 1000, tracks: Object.entries(tracks).map(([target, keys]) => ({ kind: 'sampled', target, keys })),
+});
+const to = (from: ClipKey['value'], value: ClipKey['value'], easing?: ClipKey['easing']): ClipKey[] => [{ t: 0, value: from }, { t: 1000, value, easing }];
+const boxOf = (svg: string) => {
+  const [x, y, w, h] = /viewBox="([^"]*)"/.exec(svg)![1]!.split(' ').map(Number) as [number, number, number, number];
+  return { left: x, top: y, right: x + w, bottom: y + h };
+};
+/** The frame of `nodes` played by `tracks`, which both writers give alike. */
+function framed(nodes: SvgNode[], tracks: Record<string, ClipKey[]>, opts = {}) {
+  const css = boxOf(serializeCssAnimatedSvg(nodes, clipOf(tracks), opts));
+  expect(boxOf(serializeSmilAnimatedSvg(nodes, clipOf(tracks), opts))).toEqual(css);
+  return css;
+}
+const box = (left: number, top: number, right: number, bottom: number) => ({ left, top, right, bottom });
+const SQUARE = 'M0 0L10 0L10 10L0 10Z';
+const LINE: Partial<SvgPathNode> = { fill: none, stroke: { paint: black, width: 2 } };
+
+describe('the frame of an animated document', () => {
+  it('holds path data at rest and at every key', () => {
+    expect(framed([path(SQUARE)], { 'a.d': [{ t: 0, value: SQUARE }, { t: 500, value: 'M-20 0L10 0L10 10L-20 10Z' }, { t: 1000, value: 'M0 0L10 0L10 50L0 50Z' }] }))
+      .toEqual(box(-20, 0, 10, 50));
+  });
+
+  it('holds what an easing overshoots to', () => {
+    const out = framed([path(SQUARE)], { 'a.d': to(SQUARE, 'M0 0L110 0L110 10L0 10Z', { bezier: [0.5, 0, 0.5, 2] }) });
+    expect(out.right).toBeGreaterThan(115);
+    expect(framed([path(SQUARE)], { 'a.d': to(SQUARE, 'M0 0L110 0L110 10L0 10Z', 'easeInOutCubic') }).right).toBe(110);
+  });
+
+  it('holds an arc between two keys whose own arcs stay inside', () => {
+    const out = framed([path('M0 0A50 5 0 0 1 100 0Z')], { 'a.d': to('M0 0A50 5 0 0 1 100 0Z', 'M0 0A50 5 180 0 1 100 0Z') });
+    expect(out.top).toBeLessThan(-30);
+  });
+
+  it('holds the widest stroke, a sharper join, and a longer cap', () => {
+    expect(framed([path('M0 0L10 0', LINE)], { 'a.stroke-width': to(2, 8) })).toEqual(box(0, -4, 10, 4));
+    expect(framed([path('M0 0L10 0', LINE)], { 'a.stroke-width': to(2, 8), 'a.stroke-linecap': to('butt', 'square') })).toEqual(box(-4, -4, 14, 4));
+    const spike = path('M0 0L20 2L0 4', { fill: none, stroke: { paint: black, width: 2, join: 'bevel', miterLimit: 1 } });
+    const still = framed([spike], { 'a.opacity': to(0, 1) }).right;
+    expect(framed([spike], { 'a.stroke-linejoin': to('bevel', 'miter'), 'a.stroke-miterlimit': to(1, 20) }).right).toBeGreaterThan(still + 5);
+  });
+
+  it('holds a stroke that a track paints, and one its group\'s track widens', () => {
+    expect(framed([path(SQUARE)], { 'a.stroke': to('none', '#ff0000'), 'a.stroke-width': to(1, 4) })).toEqual(box(-2, -2, 12, 12));
+    expect(framed([path(SQUARE)], { 'a.stroke-width': to(1, 4) })).toEqual(box(0, 0, 10, 10));
+    const stroke = { paint: black, width: 2 };
+    const group = (inherits?: SvgPathNode['inherits']): SvgNode => ({ kind: 'group', id: 'g', stroke, children: [path('M0 0L10 0', { ...LINE, inherits })] });
+    expect(framed([group({ stroke: true })], { 'g.stroke-width': to(2, 8) })).toEqual(box(0, -4, 10, 4));
+    expect(framed([group()], { 'g.stroke-width': to(2, 8) })).toEqual(box(0, -1, 10, 1));
+  });
+
+  it('holds a morph in the path\'s own turn and frame, and in its group\'s transform and clip', () => {
+    const long = { 'a.d': to(SQUARE, 'M0 0L30 0L30 10L0 10Z') };
+    const turned = framed([path(SQUARE, { rotation: Math.PI / 2 })], long);
+    expect([turned.left, turned.top, turned.right, turned.bottom].map(Math.round)).toEqual([0, 0, 10, 30]);
+    // Its key is in the frame, which stretches it to twice as wide.
+    const stretched = path('M0 0L20 0L20 10L0 10Z', { frame: [2, 0, 0, 1, 0, 0], fill: none, stroke: { paint: black, width: 2 } });
+    expect(framed([stretched], long).right).toBeCloseTo(60 + Math.SQRT2, 3);
+    const group: SvgNode = { kind: 'group', transform: [2, 0, 0, 2, 5, 0], clip: pathFromD('M0 0L20 0L20 20L0 20Z'), children: [path(SQUARE)] };
+    expect(framed([group], long)).toEqual(box(5, 0, 45, 20));
+  });
+
+  it('holds a hidden node only where a track shows it', () => {
+    const nodes = [path(SQUARE), path('M50 50L60 50L60 60Z', { id: 'b', hidden: true })];
+    expect(framed(nodes, { 'b.display': to('none', 'inline') })).toEqual(box(0, 0, 60, 60));
+    expect(framed(nodes, { 'b.display': to('none', 'none') })).toEqual(box(0, 0, 10, 10));
+    expect(framed(nodes, { 'b.visibility': to('hidden', 'visible') })).toEqual(box(0, 0, 10, 10));
+  });
+
+  it('holds text at its largest, growing from the edge it is anchored to', () => {
+    const grow = { 'a.font-size': to(16, 64) };
+    const left = framed([text()], grow);
+    expect([left.left, left.top]).toEqual([0, 0]);
+    expect(left.right).toBeGreaterThan(50);
+    expect(left.bottom).toBeGreaterThan(60);
+    const right = framed([text({ style: { fontSize: 16, align: 'right' } })], grow);
+    expect(right.right).toBe(40);
+    expect(right.left).toBeLessThan(-10);
+    expect(framed([text()], { 'a.letter-spacing': to(0, 30) }).right).toBeGreaterThan(60);
+  });
+
+  it('holds laid-out text growing from its baseline, and never wrapped again', () => {
+    const cells = [{ srcIndex: 0, x: 0, advance: 10 }, { srcIndex: 1, x: 10, advance: 10 }];
+    const lines = [{ x0: 0, y0: 0, x1: 20, y1: 16, baselineY: 12, cells, srcEnd: 2, justified: false }];
+    const textLayout = () => ({ x: 0, y: 0, laid: { lines, bounds: { width: 20, height: 16 } } }) as unknown as TextPoseLayout;
+    const out = framed([text({ style: { fontSize: 16, wrap: true } })], { 'a.font-size': to(16, 64) }, { textLayout });
+    expect(out).toEqual(box(0, -36, 80, 28));
+  });
+
+  it('is the box at rest where no track moves ink, and the one the caller gives where it gives one', () => {
+    const nodes = [path('M0 0L10 0', LINE)];
+    expect(framed(nodes, { 'a.opacity': to(0, 1) })).toEqual(boxOf(serializeSvg(nodes)));
+    expect(framed(nodes, { 'a.stroke-width': to(2, 8) }, { viewBox: { x: 1, y: 2, width: 3, height: 4 } })).toEqual(box(1, 2, 4, 6));
+  });
+});

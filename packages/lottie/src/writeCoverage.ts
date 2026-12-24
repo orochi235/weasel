@@ -13,6 +13,7 @@ const META = { lost: NO_META, unless: (v: object) => Object.keys(v).length === 0
 const INHERITS = { inert: 'the paint a node inherits is also on the node' } as const;
 const ANIMATED_FROM = { inert: 'a track that moves a paint is reported as one Lottie cannot animate' } as const;
 const READ_BACK = { inert: 'says what the kit reads the group back as, and the group is drawn' } as const;
+const NAMES_MOVED = { inert: 'names what a track moves, and one that moves a group is reported' } as const;
 
 type NodeTables = CoverageByKind<Extract<SvgNode, { kind: 'group' | 'path' }>>;
 
@@ -24,6 +25,7 @@ export const GROUP: NodeTables['group'] = {
   stroke: { inert: 'what its children take, and each holds' },
   inherits: INHERITS, animatedFrom: ANIMATED_FROM, boolean: READ_BACK, textFrame: READ_BACK, groupBox: READ_BACK,
   id: { inert: 'names it for tracks, and one that moves a group is reported' },
+  standsFor: NAMES_MOVED, shownBy: NAMES_MOVED,
   meta: META,
 };
 

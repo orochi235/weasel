@@ -1,8 +1,8 @@
 /** Reading the runs of a `<text>`: its text and its `<tspan>` children. */
 
-import { resolveScreenLength } from '@weasel-js/core';
+import { resolveScreenLength, type Stroke } from '@weasel-js/core';
 import { resolveRunFace, resolveTextStyle, scriptMetricsFor, type StyledRun, type TextStyle } from '@weasel-js/text';
-import { holdsOnlyText, joinLines, LineTracker, statesLines } from './tspanLines';
+import { joinLines, LineTracker, statesLines } from './tspanLines';
 import { breaksOf } from './hardBreaks';
 import { TextTurns, turnRuns, turnsOf } from './glyphTurns';
 import { type Piece, placeTspanRun, readList, TextShifts } from './glyphShifts';
@@ -19,8 +19,8 @@ import { getOwn } from '@weasel-js/registry';
 import { readStroke, isNonScalingStroke, setsOwnFill, setsOwnStroke, coreStroke, coreTextFill } from './readPaint';
 import { hasPrivateMarkers, withOutlinedStroke } from './strokeOutlineSvg';
 import { fadeRun } from './fadePaint';
-import { isCharacterData, shownText, tspanStretches } from './nestedTspans';
-import { drawsRun, undisplayed } from './hiddenElement';
+import { holdsOnlyText, isCharacterData, shownText, textIn, tspanStretches } from './nestedTspans';
+import { drawsRun, leftOutOfText } from './hiddenElement';
 import { tagOf } from './svgTag';
 import { nested } from './nestingLimit';
 
@@ -66,7 +66,7 @@ export function readRuns(
   let lead = 0;
   let firstX: number | undefined;
   if (holdsOnlyText(el) && (el.hasAttribute('dx') || el.hasAttribute('x'))) {
-    const t = el.textContent ?? '';
+    const t = textIn(el, onWarn);
     if (t) {
       lead = placeTspanRun(el, spaced(el, { text: t, ...inheritedShift }), runLines, textStyle, onWarn, undefined, fontSize);
       raise(t, NO_MOVES, moves.take(glyphCount(t)), false);
@@ -83,10 +83,10 @@ export function readRuns(
       return fontSizeOf(styled.style(chain));
     };
     const pieces = (nested(onWarn, () => Array.from(el.childNodes).flatMap((child): (Piece & { hidden: boolean })[] => {
-      if (child.nodeType === 1 && undisplayed(child as Element)) return [];
+      if (child.nodeType === 1 && leftOutOfText(child as Element)) return [];
       if (child.nodeType === 1 && tagOf((child as Element)) === 'tspan') {
         return tspanStretches(child as Element, onWarn, sizeOf).map(({ at, chain, text, flat }) => {
-          const run = styled.run(chain, text);
+          const run = styled.run(chain, text, flat);
           const shifted = chain.some(declaresShift);
           return { tspan: at, run: spaced(flat ?? at, shifted ? run : { ...run, ...inheritedShift }), hidden: hiddenFlat(styled.style(chain), flat) };
         });
@@ -95,7 +95,7 @@ export function readRuns(
       else if (!isCharacterData(child)) return [];
       const t = shownText(child, onWarn);
       const flat = child.nodeType === 1 ? (child as Element) : undefined;
-      return t ? [{ tspan: null, run: spaced(flat ?? el, { text: t, ...inheritedShift }), hidden: hiddenFlat(leafStyle, flat) }] : [];
+      return t ? [{ tspan: null, run: spaced(flat ?? el, { ...(flat ? styled.run([], t, flat) : { text: t }), ...inheritedShift }), hidden: hiddenFlat(leafStyle, flat) }] : [];
     })) ?? []).map(({ tspan, run, hidden }) => ({ tspan, run: hidden ? unpainted(run) : run }));
     const shifts = new TextShifts(el, onWarn, pieces, textStyle, lineOpenings(el, pieces, fontSize));
     for (const { tspan: sp, run } of pieces) {
@@ -191,15 +191,38 @@ class ChainStyle {
   }
 
   /** `text`'s run under `chain`: each tspan's own overrides over the ones around it, painted at their opacity.
-   *  Shifts nest: each tspan's is measured from the baseline the ones around it moved, so two or more add up. */
-  run(chain: readonly Element[], text: string): StyledRun {
+   *  Shifts nest: each tspan's is measured from the baseline the ones around it moved, so two or more add up. `flat` is the element under them the text is taken from,
+   *  where that is none of them. */
+  run(chain: readonly Element[], text: string, flat?: Element): StyledRun {
     const out = this.merged(chain, text);
     const shifting = chain.filter((e) => this.own(chain, e).script != null || this.own(chain, e).baselineShift != null);
     if (shifting.length > 1) out.baselineShift = shifting.reduce((sum, e) => sum + this.rise(chain, chain.indexOf(e)), 0);
     // A shift of zero only stood for a reset of an outer tspan's.
     if (out.baselineShift === 0 && out.script == null) delete out.baselineShift;
     const opacity = chain.reduce((o, e) => o * (ownOf(e, 'tspan', 'opacity') ?? 1), 1);
-    return opacity < 1 ? fadeRun(this.painted(out, chain), opacity) : out;
+    const stroked = this.pinned(out, chain, flat);
+    return opacity < 1 ? fadeRun(this.painted(stroked, chain), opacity) : stroked;
+  }
+
+  /** `run` with its stroke's width in pixels where `vector-effect` on the element holding the letters says to, and in user
+   *  units anywhere else: the property does not inherit, so neither the text's nor an outer tspan's reaches them. */
+  private pinned(run: StyledRun, chain: readonly Element[], flat: Element | undefined): StyledRun {
+    const holder = flat ?? chain.at(-1);
+    const nonScaling = holder !== undefined && isNonScalingStroke(holder, 'tspan');
+    if (run.stroke === undefined) {
+      const stroke = nonScaling === isNonScalingStroke(this.text, 'text') ? undefined : this.textStroke(chain, nonScaling);
+      return stroke ? { ...run, stroke } : run;
+    }
+    const width = run.stroke?.width;
+    if (width === undefined) return run;
+    const n = typeof width === 'object' ? width.px : width;
+    return { ...run, stroke: { ...run.stroke, width: nonScaling ? { px: n } : n } };
+  }
+
+  /** The text's stroke as `chain`, which sets none, inherits it. */
+  private textStroke(chain: readonly Element[], nonScaling: boolean): Stroke | undefined {
+    const stroke = readStroke(this.style(chain), this.gradients, this.onWarn, nonScaling, hasPrivateMarkers(this.text));
+    return coreStroke(withOutlinedStroke(this.text, stroke));
   }
 
   /** The overrides `chain` lays on its text, innermost last, with no shift summed. */
@@ -235,7 +258,8 @@ class ChainStyle {
     const out = { ...run };
     if (out.fill === undefined) out.fill = coreTextFill(style, this.gradients, this.onWarn);
     if (out.stroke === undefined) {
-      const stroke = coreStroke(withOutlinedStroke(this.text, readStroke(style, this.gradients, this.onWarn, isNonScalingStroke(this.text, 'text'), hasPrivateMarkers(this.text))));
+      // `pinned` has settled one whose width the text states otherwise.
+      const stroke = this.textStroke(chain, isNonScalingStroke(this.text, 'text'));
       if (stroke) out.stroke = stroke;
     }
     return out;
@@ -317,11 +341,9 @@ function readTspanRun(
   if (setsOwnFill(el, tspanStyle)) {
     run.fill = coreTextFill(tspanStyle, gradients, onWarn);
   }
-  // Only where it overrides one — see `setsOwnStroke` — or pins the one it inherits to pixels.
-  const ownStroke = setsOwnStroke(el, tspanStyle);
-  const nonScaling = isNonScalingStroke(el, 'tspan');
-  const stroke = ownStroke || nonScaling ? readStroke(tspanStyle, gradients, onWarn, nonScaling, hasPrivateMarkers(el)) : undefined;
-  // A stroke with no paint draws nothing, so it still replaces the node's.
-  if (ownStroke || stroke) run.stroke = coreStroke(withOutlinedStroke(el, stroke)) ?? {};
+  // Only where it overrides one — see `setsOwnStroke`. One with no paint draws nothing, so it still replaces the node's.
+  if (setsOwnStroke(el, tspanStyle)) {
+    run.stroke = coreStroke(withOutlinedStroke(el, readStroke(tspanStyle, gradients, onWarn, isNonScalingStroke(el, 'tspan'), hasPrivateMarkers(el)))) ?? {};
+  }
   return run;
 }

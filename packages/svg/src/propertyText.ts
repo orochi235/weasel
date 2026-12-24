@@ -1,6 +1,7 @@
 /** The keyword and text readers {@link PROPERTIES} reads presentation properties through. */
 
 import type { FontVariantCaps, TextTransform } from '@weasel-js/text';
+import { getOwn } from '@weasel-js/registry';
 import type { Warn } from './propertyLengths';
 import { dimension } from './propertyLengths';
 import { isLengthUnit } from './lengthUnits';
@@ -114,25 +115,51 @@ export function readTabSize(v: string, warn: Warn): number | undefined {
   return 8;
 }
 
-const CAPS_VARIANTS = new Set(['small-caps', 'all-small-caps', 'petite-caps', 'all-petite-caps', 'unicase', 'titling-caps']);
+const CAPS_WORDS = ['small-caps', 'all-small-caps', 'petite-caps', 'all-petite-caps', 'unicase', 'titling-caps'];
 
-/** Whether CSS rejects `v` as a `font-variant` shorthand: `normal` or `none` beside another word, a word twice, or
- *  two caps keywords. A value holding a function is not checked, since its words split it. */
+/** The words of a `font-variant` beside `normal` and `none`, by the choice each makes: one value makes each once. */
+const VARIANT_CHOICE: ReadonlyMap<string, string> = new Map([
+  CAPS_WORDS,
+  ['common-ligatures', 'no-common-ligatures'], ['discretionary-ligatures', 'no-discretionary-ligatures'],
+  ['historical-ligatures', 'no-historical-ligatures'], ['contextual', 'no-contextual'],
+  ['lining-nums', 'oldstyle-nums'], ['proportional-nums', 'tabular-nums'], ['diagonal-fractions', 'stacked-fractions'],
+  ['ordinal'], ['slashed-zero'],
+  ['jis78', 'jis83', 'jis90', 'jis04', 'simplified', 'traditional'], ['full-width', 'proportional-width'], ['ruby'],
+  ['sub', 'super'], ['text', 'emoji', 'unicode'], ['historical-forms'],
+  ['stylistic()'], ['styleset()'], ['character-variant()'], ['swash()'], ['ornaments()'], ['annotation()'],
+].flatMap((words) => words.map((w) => [w, words[0]!] as const)));
+
+/** The words of a `font-variant`, each function of it as its name and `()`. */
+const variantWords = (v: string): string[] => v.trim().toLowerCase().replace(/([a-z-]+)\([^()]*\)/g, ' $1() ').trim().split(/\s+/);
+
+/** Whether CSS rejects `v` as a `font-variant` shorthand: a word it does not have, `normal` or `none` beside another,
+ *  or two words making one choice. A value holding a function that is no variant's, such as `var()`, is not checked. */
 export function badFontVariant(v: string): boolean {
-  if (v.includes('(')) return false;
-  const words = v.toLowerCase().split(/\s+/);
-  if (words.length > 1 && (words.includes('normal') || words.includes('none'))) return true;
-  return new Set(words).size < words.length || words.filter((w) => CAPS_VARIANTS.has(w)).length > 1;
+  const words = variantWords(v);
+  if (words.length === 1 && (words[0] === 'normal' || words[0] === 'none')) return false;
+  if (words.some((w) => w.includes('(') && !VARIANT_CHOICE.has(w))) return false;
+  const choices = words.map((w) => VARIANT_CHOICE.get(w));
+  return choices.includes(undefined) || new Set(choices).size < choices.length;
 }
 
-/** `small-caps` or `normal`, out of what may be a CSS 3 shorthand; any other
- *  variant is one the run model does not carry. */
+/** Whether `v` is one of the words `font-variant-caps` takes, or holds a `var()` that may be. */
+export const isVariantCaps = (v: string): boolean => {
+  const word = v.trim().toLowerCase();
+  return word === 'normal' || CAPS_WORDS.includes(word) || word.includes('var(');
+};
+
+/** `small-caps`, or the `normal` a `font-variant` naming no caps resets to; any other variant is one the run model
+ *  does not carry, and other caps leave the inherited ones. */
 export function readFontVariant(v: string, warn: Warn): FontVariantCaps | undefined {
   if (badFontVariant(v)) return undefined;
-  let out: FontVariantCaps | undefined;
-  for (const t of v.toLowerCase().split(/\s+/)) {
-    if (t === 'small-caps' || t === 'normal') out = t;
-    else if (t) warn(`font-variant "${v}": "${t}" is not modeled; dropped`);
+  let out: FontVariantCaps | undefined = 'normal';
+  for (const t of variantWords(v)) {
+    if (t === 'normal' || t === 'none') continue;
+    if (t === 'small-caps') out = t;
+    else {
+      warn(`font-variant "${v}": "${t}" is not modeled; dropped`);
+      if (CAPS_WORDS.includes(t) || !VARIANT_CHOICE.has(t)) out = undefined;
+    }
   }
   return out;
 }
@@ -190,4 +217,15 @@ export function badDisplay(v: string): boolean {
   if (outside.length > 1 || inside.length > 1 || listItem.length > 1) return true;
   if (outside.length + inside.length + listItem.length < words.length) return true;
   return listItem.length === 1 && inside.length === 1 && inside[0] !== 'flow' && inside[0] !== 'flow-root';
+}
+
+const OVERFLOW: Readonly<Record<string, 'visible' | 'hidden'>> = {
+  visible: 'visible', auto: 'visible', hidden: 'hidden', clip: 'hidden', scroll: 'hidden',
+};
+
+/** `overflow`, for one axis or each, as SVG reads it: `auto` shows what runs past the edges, and `scroll` hides it. */
+export function readOverflow(v: string): 'visible' | 'hidden' | undefined {
+  const axes = v.toLowerCase().split(/\s+/).map((word) => getOwn(OVERFLOW, word));
+  if (axes.length > 2 || axes.includes(undefined)) return undefined;
+  return axes.includes('hidden') ? 'hidden' : 'visible';
 }

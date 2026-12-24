@@ -8,7 +8,7 @@ import {
   type MarkerEntry,
   type MarkerRef,
 } from '@weasel-js/core';
-import { asPolygonPath, joinPaths, pathToD, worldCoords } from '@weasel-js/geom';
+import { asPolygonPath, boundsOfPath, joinPaths, pathToD, transformPath, worldCoords } from '@weasel-js/geom';
 import { markerFromDrawing } from '@weasel-js/stroke';
 import { deepEqual } from '@weasel-js/registry';
 import { atFragment } from './fragment';
@@ -23,10 +23,11 @@ import type { GradientTable } from './readGradients';
 import { deriveStyle, styleValue, type StyleContext } from './cascade';
 import { markerSide } from './lengths';
 import { markerOrient, markerPaint, markerRef } from './markerAttrs';
+import { clipsOverflow, fitMarker, partOutline, partsWithin, type MarkerPart } from './markerViewport';
 import { SUPPORTED_LEAF_TAGS, IGNORED_TAGS, lowerLeaf } from './lowerLeaf';
 import { parseViewBoxAttr } from './viewBox';
 import { shortHash } from './markerDefs';
-import { isHiddenElement } from './hiddenElement';
+import { isHiddenElement, isPassedOver } from './hiddenElement';
 import { userScaleOf } from './userScale';
 import { tagOf, taggedIn } from './svgTag';
 
@@ -176,8 +177,8 @@ function markerInsetAttr(el: Element): number {
  * back under the key it went out with.
  *
  * All parts merge into one path painted with the first part's fill and
- * outline, since a drawing has one of each. `overflow` clipping is not
- * modeled.
+ * outline, since a drawing has one of each. A part reaching past the viewport
+ * is cut there unless `overflow` lets it show.
  */
 function drawnMarkerFrom(
   el: Element,
@@ -193,17 +194,7 @@ function drawnMarkerFrom(
   // A zero-sized viewport draws nothing.
   if (width === 0 || height === 0) return null;
   const vb = parseViewBoxAttr(el.getAttribute('viewBox'));
-  let sx = 1, sy = 1;
-  if (vb && vb.width > 0 && vb.height > 0) {
-    sx = width / vb.width;
-    sy = height / vb.height;
-    const par = el.getAttribute('preserveAspectRatio')?.trim() ?? '';
-    if (!par.startsWith('none')) {
-      const s = par.endsWith('slice') ? Math.max(sx, sy) : Math.min(sx, sy);
-      sx = s;
-      sy = s;
-    }
-  }
+  const { sx, sy, viewport } = fitMarker(el, width, height, vb);
 
   // With no viewBox the marker's viewport is its own coordinate system, so the keywords resolve against it.
   const givenY = markerRef(el.getAttribute('refY'), vb?.y ?? 0, vb?.height ?? height);
@@ -223,12 +214,12 @@ function drawnMarkerFrom(
   const turn = role === 'start' && reverseAtStart ? -1 : 1;
   const base: Matrix = [turn * sx * k, 0, 0, turn * sy * k, -turn * sx * k * refX, -turn * sy * k * refY];
 
-  const parts: { path: PolygonPath; style: StyleContext; m: Matrix; alpha: number }[] = [];
+  const drawn: MarkerPart[] = [];
   const collect = (parent: Element, m: Matrix, style: StyleContext, alpha: number): void => {
     for (let i = 0; i < parent.children.length; i++) {
       const child = parent.children[i];
       const tag = tagOf(child);
-      if (isHiddenElement(child, style)) continue;
+      if (isPassedOver(child) || isHiddenElement(child, style)) continue;
       const cm = multiply(m, transformOf(child, onWarn));
       const cs = deriveStyle(style, child);
       const ca = alpha * (ownOf(child, 'markerPart', 'opacity') ?? 1);
@@ -236,7 +227,7 @@ function drawnMarkerFrom(
       if (tag === 'g') collect(child, cm, cs, ca);
       else if (SUPPORTED_LEAF_TAGS.has(tag)) {
         const path = lowerLeaf(child, tag, cm, onWarn);
-        if (path) parts.push({ path: asPolygonPath(path), style: cs, m: cm, alpha: ca });
+        if (path) drawn.push({ path: asPolygonPath(path), style: cs, m: cm, alpha: ca });
       } else if (!IGNORED_TAGS.has(tag)) {
         onWarn(`<marker id="${id}"> child <${child.tagName}> is not supported; skipped`);
       }
@@ -245,19 +236,20 @@ function drawnMarkerFrom(
   // The content inherits from the marker's own ancestors, never from the
   // element that references it.
   collect(el, base, styleAt(el), 1);
-  if (parts.length === 0) {
+  noteDropped(el, 'marker');
+  if (drawn.length === 0) {
     onWarn(`<marker id="${id}"> draws nothing this kit can read; dropped`);
     return null;
   }
+  const parts = clipsOverflow(el)
+    ? partsWithin(drawn, boundsOfPath(transformPath({ kind: 'rect', ...viewport }, base)), gradients,
+      () => onWarn(`<marker id="${id}"> clips an outlined shape to its viewport, which is not modeled; the shape is drawn whole`))
+    : drawn;
+  if (parts.length === 0) return null;
 
-  const { style: first, m: firstM, alpha } = parts[0];
+  const { style: first, alpha } = parts[0];
   const fill = markerPaint(first, 'fill', gradients, onWarn, alpha);
-  const outlinePaint = markerPaint(first, 'stroke', gradients, onWarn, alpha);
-  // The part's own transforms scale its outline as they do its shape.
-  const outlineWidth = (styleValue(first, 'stroke-width', onWarn) ?? 1) * Math.sqrt(Math.abs(firstM[0] * firstM[3] - firstM[1] * firstM[2]));
-  const outline = outlinePaint !== 'none' && outlineWidth > 0
-    ? { width: outlineWidth, paint: outlinePaint }
-    : false;
+  const outline = partOutline(parts[0], gradients, onWarn);
   if (parts.some((p) => !deepEqual(p.style, first) || p.alpha !== alpha)) {
     onWarn(`<marker id="${id}"> paints its parts differently; all take the first part's paint`);
   }

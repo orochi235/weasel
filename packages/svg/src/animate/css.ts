@@ -7,7 +7,8 @@ import { lerp } from '@weasel-js/geom';
 import type { SerializeOptions } from '../serializeOptions';
 import type { SvgNode } from '../types';
 import { cssTimingOf, exactPointsOf, numText, rounded } from './easing';
-import { frameAt, lerpFor, serializeAnimated, type ClipPlan, type Frame } from './plan';
+import { lerpFor } from './lerpFor';
+import { frameAt, serializeAnimated, type ClipPlan, type Frame } from './plan';
 
 interface Rule { statics: string[]; animations: string[]; ends: string[] }
 

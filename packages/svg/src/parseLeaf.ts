@@ -21,7 +21,7 @@ import { hasPrivateMarkers, withOutlinedStroke } from './strokeOutlineSvg';
 import { parseImageElement } from './readImage';
 import { parseTextElement } from './readText';
 import { inheritsFrom, leafBakeOf, type GroupPaintFrom } from './groupPaint';
-import { animatedFromOf, isAnimated, isTransformAnimated, noteDashScale, noteShape, noteTransform, unbakedOf } from './smilShapes';
+import { animatedFromOf, isAnimated, isTransformAnimated, noteDashScale, noteShape, noteUnbaked, unbakedOf } from './smilShapes';
 import { collectElementMeta } from './readMeta';
 import { needsFrame, stretchesPaint } from './framedPath';
 
@@ -80,7 +80,7 @@ function parseShape(
   // `fill-rule` defaults to `nonzero`; only stamp when explicitly `evenodd`
   // and the lowered geometry is a PolygonPath (RectPath has no fillRule slot).
   const evenodd = styleValue(leafStyle, 'fill-rule') === 'evenodd';
-  noteTransform(el, ctm, localTransform, evenodd && path.kind === 'polygon' ? { ...path, fillRule: 'evenodd' } : path);
+  noteUnbaked(el, evenodd && path.kind === 'polygon' ? { ...path, fillRule: 'evenodd' } : path);
   const nonScaling = isNonScalingStroke(el, 'shape');
   const readOne = withOutlinedStroke(el, readStroke(leafStyle, gradients, onWarn, nonScaling, hasPrivateMarkers(el)));
   const dashScale = dashScaleOf(el, tag, fontSizeOf(leafStyle), readOne, onWarn);
