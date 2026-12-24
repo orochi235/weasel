@@ -1,7 +1,7 @@
 import { useElementSize } from '@weasel-js/routing/react';
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
-  HOME_VIEW, SceneCanvas, WeaselProvider, asNodeId, createPagesLayer, defaultCommitAdapter, defineAction, fitViewToPage, nodeShapesOf,
+  SceneCanvas, WeaselProvider, asNodeId, createPagesLayer, defaultCommitAdapter, defineAction, nodeShapesOf,
   useAction, useDepSource, useScene, type AddNodeSpec, type NodeId, type Paint, type PlacedPage, type SceneCanvasApi,
 } from '@weasel-js/core';
 import { useSelection } from '@weasel-js/editing';
@@ -18,7 +18,7 @@ import { SidebarPanel } from '@weasel-js/ui/components/SidebarPanel';
 import { Slider } from '@weasel-js/ui/components/Slider';
 import { kitIcons } from '@weasel-js/ui-canvas/kit-icons';
 import { ActionButton } from './ActionButton';
-import { useCommands } from './commands';
+import { useCommands, useOpeningFit } from './commands';
 import { BOX_PAINTER, GROUP_BORDER, GROUP_FACTORIES, LABEL_PAINTER, type StoatData } from './drawBox';
 import { BOX_COLORS, addBox, canAddBox, canSetBoxColor, colorIndexOf, setBoxColor } from './edits';
 import { GestureLog } from './GestureLog';
@@ -31,8 +31,6 @@ import { SelectionList, listedOf } from './SelectionList';
 import { TreePanel } from './TreePanel';
 import './Stoat.css';
 
-/** The canvas's size in CSS pixels. */
-export const CANVAS = { width: 560, height: 320 };
 /** The page: a sheet 600 by 300 world units, its top-left corner at the world origin. */
 export const PAGE: PlacedPage = { id: 'page-1', index: 0, x: 0, y: 0, width: 600, height: 300 };
 /** How far the view may pan: the page with 200 world units around it. */
@@ -45,8 +43,6 @@ const DONE_FILL: Paint = {
   stops: [{ offset: 0, color: '#fdd0a2' }, { offset: 1, color: '#fd8d3c' }],
   units: 'bounds',
 };
-/** The view that shows the whole page. */
-const FIT = fitViewToPage(PAGE, CANVAS, HOME_VIEW) ?? HOME_VIEW;
 
 const pageLayer = createPagesLayer([PAGE], { fill: '#ffffff' });
 /** The document value holding the grid's spacing in world units. It saves with the file and undoes with the rest. */
@@ -123,6 +119,9 @@ function StoatEditor() {
   const gridLayer = useMemo(() => createGridLayer({ spacing, accentEvery: 5, bounds: () => PAGE }), [spacing]);
   const setSpacing = (next: number) => scene.batch('Grid', () => scene.doc.set(GRID_KEY, next));
   const [fileStatus, setFileStatus] = useState('');
+  // An Open loads into the same scene, so what follows one document rather than the scene is keyed by this.
+  const [documentRevision, setDocumentRevision] = useState(0);
+  const onLoaded = useCallback(() => setDocumentRevision((revision) => revision + 1), []);
   // The scene's own selection, which undo restores. A range walks the list's rows.
   const selection = useSelection({ scene, mode: 'multiple', order: () => listedOf(scene).map((n) => n.id) });
   // Stoat's own action: declared once, registered for this component's lifetime, refusing with a reason.
@@ -139,9 +138,10 @@ function StoatEditor() {
   useDepSource('stoat.color', () => paintColor);
   useAction(paintAction);
   const [canvas, setCanvas] = useState<SceneCanvasApi | null>(null);
+  useOpeningFit(canvas);
   // The rest of Stoat's commands: saving and opening, zooming, fitting, recoloring, and moving the group, each an
   // action. Open reports what it did to the status line.
-  useCommands({ scene, canvas, group: ID.group, report: setFileStatus });
+  useCommands({ scene, canvas, group: ID.group, report: setFileStatus, onLoaded });
   // The sidebar's width, which the seam beside it sets.
   const body = useRef<HTMLDivElement>(null);
   const { width: bodyWidth } = useElementSize(body);
@@ -149,16 +149,24 @@ function StoatEditor() {
   const sideMax = Math.min(SIDE.max, Math.max(SIDE.min, bodyWidth - MIN_STAGE_WIDTH - SEAM_WIDTH));
   const sideWidth = Math.min(side, sideMax);
   const color = colorIndexOf(scene, ID.start);
+  // A fill outside the palette adds a stop below it. An edit keeps the scale it began with, though its preview is
+  // already in the palette, so the track does not rescale under the pointer.
+  const colorMin = color < 0 ? -1 : 0;
+  const [heldColorMin, setHeldColorMin] = useState<number | null>(null);
   const canColorStart = canSetBoxColor(scene, ID.start);
   const colorEdit = useRef<ReturnType<typeof scene.history.beginJournal> | null>(null);
   const previewColor = (index: number) => {
     if (index < 0 || canSetBoxColor(scene, ID.start) !== true) return;
-    if (!colorEdit.current?.isActive()) colorEdit.current = scene.history.beginJournal({ label: 'Color' });
+    if (!colorEdit.current?.isActive()) {
+      colorEdit.current = scene.history.beginJournal({ label: 'Color' });
+      setHeldColorMin(colorMin);
+    }
     setBoxColor(scene, ID.start, BOX_COLORS[index]);
   };
   const finishColor = (cancel: boolean) => {
     const edit = colorEdit.current;
     colorEdit.current = null;
+    setHeldColorMin(null);
     if (edit?.isActive()) {
       if (cancel) edit.cancel();
       else edit.commit();
@@ -204,7 +212,7 @@ function StoatEditor() {
         <Field orientation="row" label="Start's color">
           <Slider
             className="stoat-color"
-            min={color < 0 ? -1 : 0} max={BOX_COLORS.length - 1} step={1}
+            min={heldColorMin ?? colorMin} max={BOX_COLORS.length - 1} step={1}
             disabled={canColorStart !== true}
             disabledReason={canColorStart === true ? undefined : canColorStart}
             thumbs={[{ value: color, valueText: color < 0 ? 'Outside the palette' : BOX_COLORS[color] }]}
@@ -233,13 +241,10 @@ function StoatEditor() {
             <SceneCanvas
               ref={setCanvas}
               className="stoat-workspace"
-              width={CANVAS.width}
-              height={CANVAS.height}
               scene={scene}
               selection={selection}
               features={FEATURES}
               insertNodeFactories={GROUP_FACTORIES}
-              defaultView={FIT}
               viewBounds={PAN_LIMIT}
               layers={{
                 grid: { layer: gridLayer },
@@ -261,7 +266,7 @@ function StoatEditor() {
             <TreePanel scene={scene} />
           </SidebarPanel>
           <SidebarPanel title="History">
-            <HistoryPanel scene={scene} />
+            <HistoryPanel key={documentRevision} scene={scene} />
           </SidebarPanel>
         </Sidebar>
       </div>

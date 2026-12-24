@@ -7,6 +7,7 @@
   gap: var(--wzl-space-2);
   box-sizing: border-box;
   height: 100%;
+  overflow: auto;
   padding: var(--wzl-space-3);
 }
 
@@ -19,16 +20,15 @@
   color: var(--wzl-fg);
 }
 
-/* The caption is positioned against this box, and clipped with the canvas when the page's corner leaves it. */
+/* The canvas fills this box, 560 by 320 where there is room for it and narrower where there is not. The caption is
+   positioned against it, and clipped with the canvas when the page's corner leaves it: `clip`, so nothing scrolls it. */
 .stoat-stage {
   position: relative;
   flex-shrink: 0;
-  align-self: flex-start;
-  width: max-content;
-  max-width: 100%;
-  /* The room the canvas leaves goes after it, so the sidebar sits at the right edge and its seam moves as it widens. */
-  margin-inline-end: auto;
-  overflow: auto;
+  width: 100%;
+  max-width: 560px;
+  height: 320px;
+  overflow: clip;
 }
 
 /* Stoat has no host around its canvas, so the canvas is the workspace: the theme's stripes where the page is not. */
@@ -49,18 +49,21 @@
   pointer-events: none;
 }
 
-/* The canvas, the seam, and the sidebar, side by side, in the height the toolbars leave. */
+/* The canvas, the seam, and the sidebar, side by side, in the height the toolbars leave. In a short frame it keeps
+   the canvas column's least height, and the app scrolls to reach it. */
 .stoat-body {
   display: flex;
   flex: 1;
   align-items: stretch;
-  min-height: 0;
+  min-height: min-content;
 }
 
-/* The sidebar is as wide as its seam was last dragged, and its panels scroll when they outgrow it. */
+/* The sidebar is as wide as its seam was last dragged, and its panels scroll when they outgrow it. Sized apart from
+   its panels, it takes the body's height rather than setting it. */
 .stoat-side {
   width: var(--stoat-side);
   flex-shrink: 0;
+  contain: size;
   overflow-y: auto;
 }
 
@@ -82,21 +85,21 @@
   padding-inline-start: calc(var(--wzl-space-4) + var(--stoat-depth) * var(--wzl-space-7));
 }
 
-/* The canvas, with the gesture log under it, no wider than the canvas. The log takes the height the canvas leaves. */
+/* The canvas, with the gesture log under it. The log takes the height the canvas leaves. The room the column leaves
+   goes after the canvas, so the sidebar sits at the right edge and its seam moves as it widens. */
 .stoat-main {
   display: flex;
   flex-direction: column;
   gap: var(--wzl-space-2);
   flex: 1;
   min-width: 0;
-  min-height: 0;
+  min-height: min-content;
 }
 
 .stoat-gestures {
   display: flex;
-  flex: 1;
+  flex: 1 0 auto;
   flex-direction: column;
-  min-height: 0;
   font-size: var(--wzl-font-size-xs);
 }
 
@@ -108,10 +111,10 @@
   color: var(--wzl-fg-muted);
 }
 
-/* The log scrolls in its own box. */
+/* The log scrolls in its own box, never shorter than this. */
 .stoat-gestures ol {
-  flex: 1;
-  min-height: 0;
+  flex: 1 1 6rem;
+  min-height: 6rem;
   margin: 0;
   padding: 0;
   overflow-y: auto;
@@ -131,10 +134,11 @@
   background: var(--wzl-accent-soft);
 }
 
+/* In a very narrow frame the panels go under the canvas, and the app scrolls to them. */
 @container (width < 364px) {
   .stoat-body {
     display: block;
-    overflow: auto;
+    flex: none;
   }
 
   .stoat-body .stoat-seam {
@@ -142,6 +146,7 @@
   }
 
   .stoat-body .stoat-side {
+    contain: none;
     width: 100%;
   }
 }
