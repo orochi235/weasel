@@ -457,6 +457,28 @@ describe('two animators and one target', () => {
     expect(() => other.animator.tween({ target: b.target, to: 5, ms: 1000 })).toThrow('another animator');
     expect(b.committed).toBe(100);
   });
+
+  it('answers whether it can move a target, and shows one it let go of only until another takes it', () => {
+    const a = setup();
+    const other = setup();
+    const b = box(0);
+    expect(other.animator.canMove(b.target)).toBe(true);
+    act(() => { a.animator.tween({ target: b.target, to: 100, ms: 1000, easing: linear }); });
+    expect(a.animator.canMove(b.target)).toBe(true);
+    expect(other.animator.canMove(b.target)).toBe(false);
+    a.step(0);
+    a.step(500);
+    act(() => { b.target.stop(); });
+    expect(other.animator.canMove(b.target)).toBe(true);
+    act(() => { other.animator.tween({ target: b.target, to: 0, ms: 1000, easing: linear }); });
+    expect(a.animator.canMove(b.target)).toBe(false);
+    b.shown.length = 0;
+    a.step(16);
+    expect(b.shown).toEqual([]);
+    other.step(0);
+    other.step(500);
+    expect(b.shown.at(-1)).toBeCloseTo(25, 6);
+  });
 });
 
 describe('a cancelKey that does not interrupt', () => {
