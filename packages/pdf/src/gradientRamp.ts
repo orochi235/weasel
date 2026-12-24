@@ -32,7 +32,7 @@ const clampRgba = (c: Rgba): Rgba => c.map((v) => Math.min(1, Math.max(0, v))) a
 export function rampPieces(paint: Gradient, m: readonly number[] | null): RampPiece[] {
   const opacity = paint.opacity ?? 1;
   const stops = resolveGradientStops(paint.stops);
-  const pieces = sourcePieces(stops, paint.interpolate ?? 'rgb').flatMap((p) => mappedPieces(lendColor(p), opacity, m));
+  const pieces = distinctPieces(sourcePieces(stops, paint.interpolate ?? 'rgb').flatMap((p) => mappedPieces(lendColor(p), opacity, m)));
   if (paint.kind === 'conic-gradient') return pieces;
   const colorAt = (t: number) => {
     const [r, g, b, a] = sampleResolvedStops(stops, t, paint.interpolate);
@@ -43,6 +43,17 @@ export function rampPieces(paint: Gradient, m: readonly number[] | null): RampPi
   if (paint.kind === 'linear-gradient' && !sameColor(before, pieces[0].c0)) pieces.unshift({ lo: -1, hi: 0, c0: before, c1: before });
   if (!sameColor(after, pieces[pieces.length - 1].c1)) pieces.push({ lo: 1, hi: 2, c0: after, c1: after });
   return pieces;
+}
+
+/** `pieces` without those whose ends are one number at single precision, which many readers hold a bound at; each leaves a hard break. */
+function distinctPieces(pieces: readonly RampPiece[]): RampPiece[] {
+  const out: RampPiece[] = [];
+  for (const p of pieces) {
+    const lo = out.length ? out[out.length - 1].hi : p.lo;
+    if (Math.fround(p.hi) !== Math.fround(lo)) out.push({ ...p, lo });
+  }
+  if (out.length) out[out.length - 1].hi = pieces[pieces.length - 1].hi;
+  return out;
 }
 
 /** Whether two colors paint alike: at no alpha, every color does. */

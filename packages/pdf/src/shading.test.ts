@@ -342,4 +342,16 @@ describe('paintShading', () => {
     expect(s).toContain('/Coords [-10 0 10 0] /Domain [-1 1]');
     expect(ramp(s).pieces[0]).toEqual({ c0: [0, 0, 0], c1: [0, 0, 0] });
   });
+
+  it('writes the bounds of nearby stops finely enough to stay apart, and of stops too near as a hard break', async () => {
+    const between = (offset: number) => linear([
+      { offset: 0, color: '#ff0000' }, { offset: 0.5, color: '#00ff00' }, { offset, color: '#0000ff' }, { offset: 1, color: '#ffffff' },
+    ]);
+    expect(ramp((await render([filled(between(0.50001))])).s).bounds).toEqual([0.5, 0.50001]);
+    const { bounds, pieces } = ramp((await render([filled(between(0.5 + 1e-12))])).s);
+    expect(bounds).toEqual([0.5]);
+    expect(pieces).toEqual([{ c0: [1, 0, 0], c1: [0, 1, 0] }, { c0: [0, 0, 1], c1: [1, 1, 1] }]);
+    const fine = linear([{ offset: 0, color: '#ff0000' }, { offset: 1e-6, color: '#00ff00' }, { offset: 1, color: '#0000ff' }]);
+    expect(ramp((await render([filled(fine)])).s).bounds).toEqual([1e-6]);
+  });
 });

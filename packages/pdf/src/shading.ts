@@ -87,16 +87,30 @@ function domainOf(pieces: readonly RampPiece[]): readonly [number, number] {
   return [pieces[0].lo, pieces[pieces.length - 1].hi];
 }
 
+/** The fewest decimals, four or more, that keep `edges` rising as written, read at single precision. */
+function boundPlaces(edges: readonly number[]): number {
+  const apart = (places: number) => {
+    const written = edges.map((e) => Math.fround(Number(num(e, places))));
+    return written.every((w, i) => i === 0 || w > written[i - 1]);
+  };
+  let places = 4;
+  while (places < 100 && !apart(places)) places++;
+  return places;
+}
+
 function rampFunction(pieces: readonly RampPiece[], channels: (c: Rgba) => number[]): PdfDict {
   const functions = pieces.map(
     (p): PdfDict => ({ FunctionType: 2, Domain: [0, 1], C0: channels(p.c0), C1: channels(p.c1), N: 1 }),
   );
   if (functions.length === 1) return functions[0];
+  const domain = domainOf(pieces);
+  const bounds = pieces.slice(0, -1).map((p) => p.hi);
+  const places = boundPlaces([domain[0], ...bounds, domain[1]]);
   return {
     FunctionType: 3,
-    Domain: domainOf(pieces),
+    Domain: domain,
     Functions: functions,
-    Bounds: pieces.slice(0, -1).map((p) => p.hi),
+    Bounds: bounds.map((b) => new PdfReal(b, places)),
     Encode: pieces.flatMap(() => [0, 1]),
   };
 }
