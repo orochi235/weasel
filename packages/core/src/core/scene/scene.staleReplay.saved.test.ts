@@ -222,6 +222,37 @@ describe('undoing an add whose node was replaced', () => {
   });
 });
 
+describe('two nodes that held one id in turn, saved while it is vacant', () => {
+  it('undoes the second one\'s removal without the first one\'s add then taking it, in this scene and a reopened one', () => {
+    for (const open of [(s: S) => s, (s: S) => reopened(s)]) {
+      const first = empty();
+      first.add(spec('a', 'one'));
+      replace(first, 'two');
+      first.remove(A);
+      const scene = open(first);
+      scene.undo();
+      expect(label(scene)).toBe('two');
+      scene.undo();
+      expect(label(scene)).toBe('two');
+    }
+  });
+
+  it('saves each under a number of its own when only recorded adds put them there', () => {
+    const scene = empty();
+    scene.add(spec('a', 'one'));
+    scene.untracked(() => scene.remove(A));
+    scene.add(spec('a', 'two'));
+    scene.remove(A);
+    const saved = scene.serializeHistory();
+    const numbers = saved.undoStack.flatMap((e) => e.forwardOps)
+      .filter((op) => op.name === 'kit:add')
+      .map((op) => (op as { state?: { others?: [string, number][] } }).state?.others?.[0]?.[1]);
+    expect(numbers).toHaveLength(2);
+    expect(numbers[0]).toBeDefined();
+    expect(numbers[0]).not.toBe(numbers[1]);
+  });
+});
+
 describe('redoing a removal whose node was replaced', () => {
   it('leaves the replacement, in this scene and a reopened one', () => {
     for (const open of [(s: S) => s, (s: S) => reopened(s)]) {

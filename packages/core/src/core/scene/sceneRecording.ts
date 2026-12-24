@@ -134,7 +134,10 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
     runOp: ops.runRemembered,
     makeOp: ops.op,
     ranOp: ops.ran,
-    unrecorded: (kind) => { if (kind === 'kit:add') lineage.unrecorded(); },
+    unrecorded: (kind, payload) => {
+      if (kind === 'kit:add') lineage.unrecorded();
+      else if (kind === 'kit:remove') lineage.unrecorded((payload as { nodes: readonly { id: NodeId }[] }).nodes);
+    },
     log,
     arrivals,
     passes,

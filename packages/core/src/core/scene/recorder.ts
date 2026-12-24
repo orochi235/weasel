@@ -30,7 +30,7 @@ export interface RecorderEnv {
   makeOp(kind: string, payload: unknown): Op;
   ranOp(ran: OpMemory): Op;
   /** An op ran that no entry will hold. */
-  unrecorded(kind: string): void;
+  unrecorded(kind: string, payload: unknown): void;
   log: AppliedLog;
   arrivals: Pick<ArrivalWindow<unknown>, 'bareLayoutEdit' | 'open' | 'settle' | 'emitReflow' | 'abandon'>;
   passes: Pick<EditPasses, 'any' | 'open' | 'note' | 'run' | 'abandon'>;
@@ -240,7 +240,7 @@ export function createRecorder(env: RecorderEnv): Recorder {
         log.logApplied(ran, false);
         const into = mode.records() ? collecting!.ops : mode.untracked() ? null : captured;
         if (into) into.push(env.ranOp(ran));
-        else env.unrecorded(kind);
+        else env.unrecorded(kind, payload);
       });
     }
     notifier.notify();
