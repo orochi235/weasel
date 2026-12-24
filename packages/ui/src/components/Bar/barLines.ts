@@ -1,5 +1,5 @@
 import type { BarPoint } from './useBarReorder';
-import { BAR_ITEM, BAR_LEAD, BAR_MORE } from './useBarOverflow';
+import { BAR_ITEM, BAR_LEAD, BAR_MORE } from './barMarks';
 
 // Past any screen coordinate, so a later line's every place lies past an earlier one's.
 const LINE = 1e6;

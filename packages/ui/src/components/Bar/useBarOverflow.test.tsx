@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
-import { BAR_ITEM, useBarOverflow } from './useBarOverflow';
+import { BAR_ITEM } from './barMarks';
+import { useBarOverflow } from './useBarOverflow';
 
 afterEach(() => {
   cleanup();
@@ -9,7 +10,7 @@ afterEach(() => {
 
 /** A bar holding `keys`, of which only `drawn` are on its line to be measured. */
 function Line({ keys, drawn, vertical = false, footer = false }: { keys: string[]; drawn: string[]; vertical?: boolean; footer?: boolean }) {
-  const { bar, natural } = useBarOverflow(true, keys, vertical);
+  const { bar, natural } = useBarOverflow(true, keys.map((key) => ({ key })), vertical);
   const Root = footer ? 'footer' : 'div';
   return (
     <Root ref={bar} data-testid="bar" data-natural={natural ?? 'unknown'}>

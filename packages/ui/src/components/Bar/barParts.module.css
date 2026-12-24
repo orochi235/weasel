@@ -10,7 +10,7 @@
   min-width: 0;
 }
 
-[data-orientation='vertical'] > * > .group {
+.group[data-orientation='vertical'] {
   flex-direction: column;
 }
 

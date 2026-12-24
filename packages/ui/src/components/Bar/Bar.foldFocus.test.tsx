@@ -1,0 +1,63 @@
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { useState, type ReactNode } from 'react';
+import { arcShape } from '@weasel-js/geom';
+import type { PrefOrder } from '@weasel-js/prefs';
+import { Along } from '../Along';
+import { Bar } from './Bar';
+
+// jsdom lays nothing out: a separator is 1 px, every other item 40, the More button 20, and a straight bar 145 px of
+// room, which holds three items and the button.
+const realRect = Element.prototype.getBoundingClientRect;
+const real = ['offsetWidth', 'clientWidth'].map((k) => [k, k === 'offsetWidth' ? HTMLElement.prototype : Element.prototype] as const)
+  .map(([k, proto]) => [k, proto, Object.getOwnPropertyDescriptor(proto, k)!] as const);
+const widthOf = (el: Element): number => {
+  if (el.getAttribute('role') === 'separator') return 1;
+  return el.matches('[data-bar-item]') ? 40 : el.matches('[data-bar-more]') ? 20 : 145;
+};
+beforeAll(() => {
+  Element.prototype.getBoundingClientRect = function box(this: Element) {
+    const width = widthOf(this);
+    return { x: 0, y: 0, left: 0, top: 0, right: width, bottom: 20, width, height: 20, toJSON: () => {} } as DOMRect;
+  };
+  for (const [k, proto] of real) Object.defineProperty(proto, k, { configurable: true, get(this: Element) { return widthOf(this); } });
+});
+afterAll(() => {
+  Element.prototype.getBoundingClientRect = realRect;
+  for (const [k, proto, d] of real) Object.defineProperty(proto, k, d);
+});
+afterEach(cleanup);
+
+const button = (name: string) => screen.getByRole('button', { name });
+const item = (id: string) => <Bar.Item key={id} id={id} in={id.includes('.') ? 'g' : ''}><button type="button">{id}</button></Bar.Item>;
+
+/** `a`, then a group of three the line cuts, in a bar that keeps the order it is told of; `drops` leaves `a` out of it. */
+function Held({ drops = false, divided = false }: { drops?: boolean; divided?: boolean }) {
+  const [order, setOrder] = useState<PrefOrder>();
+  const ids = ['a', 'g.p', 'g.q', 'g.r'].filter((id) => !(drops && order && id === 'a'));
+  return <Bar label="Tools" overflow="menu" divided={divided} order={order} onReorder={setOrder}>{ids.map(item)}</Bar>;
+}
+
+const arc = (bar: ReactNode) => <Along shape={arcShape({ center: { x: 100, y: 100 }, radius: 90, start: 315, end: 45 })}>{bar}</Along>;
+
+describe('Alt+Right on a control past a group the line cuts', () => {
+  it.each([
+    ['on a straight bar', <Held key="s" />],
+    ['on a divided bar, whose new dividers are measured first', <Held key="d" divided />],
+    ['on a curved bar', arc(<Held />)],
+  ])('moves focus to the More button that now holds it, %s', (_, bar) => {
+    render(bar);
+    button('a').focus();
+    fireEvent.keyDown(button('a'), { key: 'ArrowRight', altKey: true });
+    expect(screen.queryByRole('button', { name: 'a' })).toBeNull();
+    expect(button('More')).toHaveFocus();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('leaves focus alone when the host takes the control out', () => {
+    render(<Held drops />);
+    button('a').focus();
+    fireEvent.keyDown(button('a'), { key: 'ArrowRight', altKey: true });
+    expect(document.body).toHaveFocus();
+  });
+});

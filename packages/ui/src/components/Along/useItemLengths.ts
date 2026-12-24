@@ -1,8 +1,8 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { watchStyled } from './watchRunStyle';
-import { layoutWidth } from './layoutWidth';
+import { gapPx, layoutWidth } from './layoutWidth';
 import { compositeKey } from '@weasel-js/registry';
-import { cssPx, useLatest, useListenOn, watchResize } from '@weasel-js/react';
+import { useLatest, useListenOn, watchResize } from '@weasel-js/react';
 
 export { watchStyled } from './watchRunStyle';
 
@@ -113,26 +113,4 @@ export function useRunGap(root: RefObject<HTMLElement | null>): number {
     };
   });
   return gap;
-}
-
-/** The px `el`'s `column-gap` comes to: a percentage is of its content box's width, as a straight row resolves it. */
-function gapPx(el: HTMLElement): number {
-  const style = getComputedStyle(el);
-  const gap = style.columnGap;
-  if (gap === '' || gap === 'normal' || gap.endsWith('px')) return cssPx(gap);
-  const content = el.clientWidth - cssPx(style.paddingLeft) - cssPx(style.paddingRight);
-  const doc = el.ownerDocument;
-  const container = doc.createElement('div');
-  const probe = doc.createElement('div');
-  container.style.cssText = 'all: initial; position: fixed; top: 0; left: 0; height: 0; overflow: hidden; visibility: hidden; contain: strict;';
-  container.style.width = `${Math.max(0, content)}px`;
-  probe.style.cssText = 'all: initial; display: block;';
-  probe.style.width = gap;
-  container.append(probe);
-  doc.documentElement.append(container);
-  try {
-    return layoutWidth(probe);
-  } finally {
-    container.remove();
-  }
 }

@@ -7307,3 +7307,24 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the ruling's direction, built by the fixer): the CSS Vars panel saves only into the theme its trial shows,
   which the new `ShellConfig.trialTheme` names from the trial's globals. Only weasel has a definition file, so a trial
   on another theme offers no save and says why. Its overrides and scale edits still work (D22).
+## Audit round 1081 (2026-12-22): bars
+
+- 2026-12-22 (the fixer's call): curved bars honor flexible spacers, including the spacer from `Bar.Group end`.
+  Drawn spacers share unused run length equally, leaving one gap at the seam of a closed run. Treating the spacers
+  as zero length for placement was the alternative and contradicted their push-to-end contract.
+
+## Audit scour fix 1184 (2026-12-23): Bar
+
+- 2026-12-23 (the fixer's call): a read-only `Bar` refuses a reorder, as a disabled one does, by its own props or a
+  scope around it: it marks no units and names no shortcuts, and a drag under way ends unreported. Leaving the order
+  editable while read-only holds the cells' values was the alternative (ui.components.Bar D19).
+- 2026-12-23 (the fixer's call): `wrap` wins over `overflow="menu"` on a straight `Bar`: its cells take another line and
+  none folds. Filling the lines its host has height for and folding the rest was the alternative, and `wrap` is
+  documented as running on rather than overflowing (ui.components.Bar D20).
+- 2026-12-23 (the fixer's call): `Bar`'s `rootAttrs` and `Bar.Item`'s `attrs` are typed `BarAttrs`, which leaves out
+  `style`, `className`, `role`, and the bar's own `aria-label` and `aria-orientation`. Exposing a typed `style` and
+  composing it with the bar's was the alternative, and `className` covers it (ui.components.Bar D48).
+- 2026-12-23 (the fixer's call): a `Bar` draws its keyed children and its `Bar.Item`s with an `in` in `order`, with or
+  without `onReorder`, by the rule a schema's settings follow: a key the order does not list keeps its place. Children
+  with no key, dividers, and spacers stay put, and a group moves with its dividers. Leaving the order to the caller
+  and saying so in the docs was the alternative (ui.components.Bar D27).

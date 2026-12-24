@@ -5,7 +5,7 @@ import { useOverlayPortal, type OverlayPortalProps } from '../../overlays/portal
 import f from '../Field/Field.module.css';
 import { BarMarkContext } from './barOrder';
 import { RunScope, useRun } from '../Run';
-import { PopFace, popIconAttr } from './popFace';
+import { PopFace, popAttrs } from './popFace';
 import s from './Bar.module.css';
 import { holdScope, type HoldProps } from '../Disabled';
 import { useRacHold } from '../Disabled/racHold';
@@ -33,7 +33,7 @@ export function BarPopover(props: BarPopoverProps) {
   const { anchor, provide, ready } = useOverlayPortal(portalContainer);
   const hold = useRacHold(props);
   const off = hold.access.state === 'disabled';
-  const { side } = useRun();
+  const { side, orientation } = useRun();
   // Held open state, so a popover shut by its cell turning off stays shut when the cell turns back on.
   const [open, setOpen] = useState(false);
   if (off && open) setOpen(false);
@@ -45,7 +45,7 @@ export function BarPopover(props: BarPopoverProps) {
         aria-describedby={hold.rac['aria-describedby']}
         {...(off && hold.access.reachable ? { 'data-held': 'disabled' } : {})}
         {...hold.focus}
-        className={[f.frame, s.popTrigger, className].filter(Boolean).join(' ')} {...popIconAttr(icon)}>
+        className={[f.frame, s.popTrigger, className].filter(Boolean).join(' ')} {...popAttrs(icon, orientation)}>
         <PopFace icon={icon} label={label} />
       </RACButton>)}
       {/* `data-weasel-overlay`: see Select — the popover renders in a portal,

@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from '@testing-library/react';
 import { useRef } from 'react';
 import { useMenuLeast } from './useMenuLeast';
@@ -49,10 +49,11 @@ describe('useMenuLeast', () => {
 });
 
 describe('useMenuLeast in a right-to-left row', () => {
-  it('spans the lead drawn to the right of the button', () => {
+  it.each([1, 0.5])('spans the lead drawn to the right of the button at scale %s', (scale) => {
+    const width = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(60);
     const rect = Element.prototype.getBoundingClientRect;
     Element.prototype.getBoundingClientRect = function (this: Element) {
-      const [left, right] = this.tagName === 'BUTTON' ? [100, 160] : [164, 180];
+      const [left, right] = (this.tagName === 'BUTTON' ? [100, 160] : [164, 180]).map((x) => x * scale) as [number, number];
       return { left, right, top: 0, bottom: 20, width: right - left, height: 20, x: left, y: 0, toJSON: () => {} } as DOMRect;
     };
     const reported: (number | undefined)[] = [];
@@ -64,6 +65,7 @@ describe('useMenuLeast in a right-to-left row', () => {
       );
     } finally {
       Element.prototype.getBoundingClientRect = rect;
+      width.mockRestore();
     }
     expect(reported.at(-1)).toBe(80);
   });

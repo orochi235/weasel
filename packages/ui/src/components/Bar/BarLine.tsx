@@ -1,10 +1,11 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { barLead, drawBarItem, inBarMenu, splitBarItems, type LineItem } from './barItems';
-import { BarOverflow } from './BarOverflow';
+import { barLead, drawBarItem, inBarMenu, type LineItem } from './barItems';
+import { BarLane, BarOverflow } from './BarOverflow';
 import { BAR_ROOT } from './barOrder';
 import { useBarReorder } from './useBarReorder';
 import { useBarReorderKeys } from './useBarReorderKeys';
-import { BAR_MORE, useBarOverflow } from './useBarOverflow';
+import { BAR_MORE } from './barMarks';
+import { useBarOverflow } from './useBarOverflow';
 import { useBarLead } from './barLeadHandle';
 import { DockBarContext, useReportDockLeast } from '../ToolbarDock/dockContext';
 import { RunScope } from '../Run';
@@ -38,14 +39,14 @@ export function BarLine(props: BarLineProps) {
   const leading = useBarLead(barLead(props));
 
   const menu = overflow === 'menu';
-  const { bar: barRef, kept, holdMore, natural, least } = useBarOverflow(menu, items.map((item) => item.key), vertical, leading != null, items.find((item) => !item.spacer)?.key);
+  const fold = useBarOverflow(menu, items, vertical, leading != null);
+  const { bar: barRef, line, rest, natural, least } = fold;
   useReportDockLeast(least);
   const rove = useRovingTabIndex<HTMLDivElement>({ orientation, itemSelector: props.rovingItems });
   const roveRef = rove.rootRef;
   const fit = useFitScope(barRef);
-  const { line, rest } = splitBarItems(items, kept);
   useBarReorder({ root: barRef, order: props.order, onReorder: props.onReorder, keysOf: props.keysOf, measure: (el, p) => (props.wrap ? wrappedPosition(el, p, vertical, inlineDirection(el) === 'rtl') : vertical ? p.clientY : p.clientX) });
-  const keys = useBarReorderKeys({ root: barRef, order: props.order, onReorder: props.onReorder, keysOf: props.keysOf, vertical });
+  const keys = useBarReorderKeys({ root: barRef, order: props.order, onReorder: props.onReorder, keysOf: props.keysOf, vertical, fold });
   const root = barRoot({ framed, label });
   const Root = root.status ? 'footer' : 'div';
 
@@ -54,11 +55,12 @@ export function BarLine(props: BarLineProps) {
       {props.onReorder && <span aria-live="polite" aria-atomic="true" data-bar-announce="" className={s.status}>{keys.announcement}</span>}
       {leading && <span className={s.lead} {...leading.attrs}>{leading.content}</span>}
       {line.map((item) => drawBarItem(item, vertical))}
-      {(rest.length > 0 || holdMore) && (
+      {rest.length > 0 && (
         <span className={s.cell} {...{ [BAR_MORE]: '' }}>
-          <BarOverflow label={overflowLabel}>{rest.map((item) => drawBarItem(inBarMenu(item), true))}</BarOverflow>
+          <BarOverflow label={overflowLabel} open={fold.open} onOpenChange={fold.setOpen}>{rest.map((item) => drawBarItem(inBarMenu(item), true))}</BarOverflow>
         </span>
       )}
+      <BarLane items={fold.lane} vertical={vertical} />
     </RunScope>
   );
   return (
@@ -70,7 +72,7 @@ export function BarLine(props: BarLineProps) {
       }}
       onKeyDownCapture={keys.onKeyDownCapture}
       onKeyDown={props.roving ? rove.onKeyDown : undefined}
-      className={[s.bar, frameClass(framed), props.sm && f.sm, props.wrap && f.wrap, className].filter(Boolean).join(' ')}
+      className={[s.bar, frameClass(framed), (framed === true || framed === 'band') && !menu && f.scrollStrip, props.sm && f.sm, props.wrap && f.wrap, className].filter(Boolean).join(' ')}
       {...{ [BAR_ROOT]: props.onReorder && '' }}
       data-orientation={orientation}
       data-overflow={menu ? 'menu' : undefined}

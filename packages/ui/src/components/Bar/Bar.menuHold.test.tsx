@@ -24,3 +24,10 @@ it('keeps its open More menu open when a child it has never measured joins it', 
   rerender(<Bar label="Tools" overflow="menu">{cells(['a', 'b', 'c'])}</Bar>);
   expect(within(screen.getByRole('dialog', { name: 'More' })).getByRole('button', { name: 'c' })).toBeInTheDocument();
 });
+
+it('folds nothing while it wraps', () => {
+  render(<Bar label="Tools" overflow="menu" wrap>{cells(['a', 'b'])}</Bar>);
+  expect(screen.queryByRole('button', { name: 'More' })).toBeNull();
+  expect(screen.getByRole('toolbar')).not.toHaveAttribute('data-overflow');
+  expect(screen.getByRole('button', { name: 'b' })).toBeInTheDocument();
+});

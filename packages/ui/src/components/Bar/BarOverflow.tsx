@@ -7,17 +7,21 @@ import { BarMarkContext } from './barOrder';
 import { FormScope } from '../ActionButton/controlForm';
 import a from '../ActionButton/ActionButton.module.css';
 import type { BarSide } from './barSide';
+import { useDisabled } from '../Disabled';
+import { drawBarItem, inBarMenu, type LineItem } from './barItems';
+import { BAR_LANE } from './barMarks';
 import { RunScope } from '../Run';
 import s from './Bar.module.css';
 import { icon } from '../../icons.gen';
 
 /** The button at the end of a bar that opens the cells its line had no room for, one under another. A curved bar gives it the `side` its popover opens on. */
-export function BarOverflow({ label, children, side }: { label: string; children: ReactNode; side?: BarSide }) {
+export function BarOverflow({ label, open, onOpenChange, children, side }: { label: string; open: boolean; onOpenChange: (open: boolean) => void; children: ReactNode; side?: BarSide }) {
   const { anchor, provide, ready } = useOverlayPortal();
+  const { disabled } = useDisabled();
   return (
-    <DialogTrigger>
+    <DialogTrigger isOpen={open} onOpenChange={onOpenChange}>
       {anchor}
-      <RACButton aria-label={label} className={a.action}>
+      <RACButton isDisabled={disabled} aria-label={label} className={a.action}>
         <Icon name={icon('more')} size={16} />
       </RACButton>
       {ready && provide(
@@ -28,5 +32,15 @@ export function BarOverflow({ label, children, side }: { label: string; children
         </Popover>
       )}
     </DialogTrigger>
+  );
+}
+
+/** The items off a bar's line, drawn as they are on it but out of sight and out of reach, for the bar to measure. */
+export function BarLane({ items, vertical }: { items: readonly LineItem[]; vertical: boolean }): ReactNode {
+  if (items.length === 0) return null;
+  return (
+    <span className={s.lane} aria-hidden="true" inert {...{ [BAR_LANE]: '' }}>
+      <BarMarkContext.Provider value={false}>{items.map((item) => drawBarItem(inBarMenu(item), vertical))}</BarMarkContext.Provider>
+    </span>
   );
 }

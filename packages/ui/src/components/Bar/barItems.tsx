@@ -1,12 +1,14 @@
+import { compositeKey } from '@weasel-js/registry';
 import { Fragment, isValidElement, type CSSProperties, type ReactElement, type ReactNode } from 'react';
 import { resolveIcon } from '../Icon/resolveIcon';
 import { offTitle } from '../Prefs/offTitle';
 import type { BarSide } from './barSide';
 import { RunScope } from '../Run';
 import type { RunSpot } from '@weasel-js/geom';
-import { BAR_IN, BAR_UNIT, barUnitKey } from './barOrder';
-import { BAR_ITEM, BAR_SPACER } from './useBarOverflow';
-import { BarDivider, BarGroup, BarItem, BarSpacer } from './barParts';
+import type { PrefOrder } from '@weasel-js/prefs';
+import { BAR_IN, BAR_UNIT, barUnitKey, orderUnits, type KeysOf, type UnitPlace } from './barOrder';
+import { BAR_ITEM, BAR_SPACER } from './barMarks';
+import { BarDivider, BarGroup, BarItem, BarSpacer, type BarAttrs, type BarGroupProps, type BarItemProps } from './barParts';
 import type { BarProps } from './Bar';
 import s from './Bar.module.css';
 
@@ -22,25 +24,48 @@ export interface LineItem {
   in?: string;
   /** The item's key within `in`: a `Bar.Item` id's last segment, any other child's key whole. Set with `in`. */
   unit?: string;
-  attrs?: Record<string, string | undefined>;
+  attrs?: BarAttrs;
+}
+
+const KEY_PREFIX = '$bar:';
+
+export function barKey(kind: 'caller' | 'slot' | 'divider' | 'end' | 'lead' | 'more', ...parts: string[]): string {
+  const first = parts[0];
+  if (kind === 'caller' && first !== undefined && !first.startsWith(KEY_PREFIX)) return first;
+  return KEY_PREFIX + compositeKey([kind, ...parts]);
 }
 
 type Pending = Omit<LineItem, 'key'> & { key?: string };
 
-/** A bar's child and its slot's path, as React keys it: empty slots counted, scoped by array and fragment. */
+/** What one child puts on the line, and the unit it is, if it is one. */
+interface Drawn {
+  at?: UnitPlace;
+  items: readonly Pending[];
+}
+
+/** A bar's child and its slot's path, with empty slots counted and nested collections scoped. */
 interface Slotted {
   child: ReactNode;
   path: string;
 }
 
-/** The direct children of a bar, fragments and arrays opened, each with its slot's path. */
+function childIterable(child: ReactNode): child is Iterable<ReactNode> {
+  return typeof child === 'object' && child !== null && typeof (child as Partial<Iterable<ReactNode>>)[Symbol.iterator] === 'function';
+}
+
+/** The direct children of a bar, fragments and iterables opened, each with its slot's path. */
 export function flatChildren(children: ReactNode, prefix = '', out: Slotted[] = []): Slotted[] {
-  const list: readonly ReactNode[] = Array.isArray(children) ? children : [children];
+  const list: readonly ReactNode[] = childIterable(children) ? Array.from(children) : [children];
+  const fragments = new Map<string, number>();
   list.forEach((child, i) => {
-    const path = `${prefix}${isValidElement(child) && child.key !== null ? `$${child.key}` : i}`;
-    if (Array.isArray(child)) flatChildren(child as ReactNode[], `${path}:`, out);
-    else if (isValidElement<{ children?: ReactNode }>(child) && child.type === Fragment) flatChildren(child.props.children, `${path}:`, out);
-    else if (child != null && typeof child !== 'boolean') out.push({ child, path: `.${path}` });
+    const path = prefix + compositeKey([i]);
+    if (childIterable(child)) flatChildren(child, path, out);
+    else if (isValidElement<{ children?: ReactNode }>(child) && child.type === Fragment) {
+      const key = child.key;
+      const occurrence = key === null ? 0 : (fragments.get(key) ?? 0);
+      if (key !== null) fragments.set(key, occurrence + 1);
+      flatChildren(child.props.children, key === null ? path : prefix + compositeKey([key, occurrence]), out);
+    } else if (child != null && typeof child !== 'boolean') out.push({ child, path: barKey('slot', path) });
   });
   return out;
 }
@@ -50,44 +75,42 @@ export function flatChildren(children: ReactNode, prefix = '', out: Slotted[] = 
  * has a spacer ahead of it; a `Bar.Item` carries its own key, container, and attributes. `mark` gives every keyed
  * unit a container, so a reorder can move it. A keyless child is keyed by its slot, so a conditional child ahead of it
  * leaves it mounted; a key an earlier child already holds falls back to the slot, and is listed in `repeated`.
+ * Units are drawn in `order`, whether or not they are marked: a group with its spacer and dividers, and every other
+ * child in its place.
  */
-export function lineItems(children: ReactNode, mark: boolean): { items: LineItem[]; repeated: string[] } {
-  const items: Pending[] = [];
+export function lineItems(children: ReactNode, mark: boolean, order?: PrefOrder, keysOf: KeysOf = () => undefined): { items: LineItem[]; repeated: string[] } {
   const taken = new Set<string>();
   const repeated: string[] = [];
   const own = (key: string | null, path: string): string => {
     if (key === null) return path;
     if (!taken.has(key)) {
       taken.add(key);
-      return key;
+      return barKey('caller', key);
     }
     repeated.push(key);
     return path;
   };
   // A key that fell back to the slot names no unit, so a reorder never writes it into an order.
-  const unit = (key: string, wanted: string | null, container: string | undefined, path = false) =>
-    (mark && container !== undefined && key === wanted ? { in: container, unit: path ? barUnitKey(key) : key } : {});
-  flatChildren(children).forEach(({ child, path }) => {
-    if (!isValidElement(child)) {
-      items.push({ key: path, content: child });
-    } else if (child.type === BarDivider) {
-      items.push({ divider: true });
-    } else if (child.type === BarSpacer) {
-      items.push({ key: own(child.key, path), spacer: true });
-    } else if (child.type === BarItem) {
-      const p = child.props as { id: string; in?: string; rule?: boolean; attrs?: Record<string, string | undefined>; children?: ReactNode };
+  const unit = (key: string, wanted: string | null, container: string | undefined, path = false): UnitPlace | undefined =>
+    (container !== undefined && wanted !== null && key === barKey('caller', wanted) ? { in: container, unit: path ? barUnitKey(wanted) : wanted } : undefined);
+  const drawn = flatChildren(children).map(({ child, path }): Drawn => {
+    if (!isValidElement(child)) return { items: [{ key: path, content: child }] };
+    if (child.type === BarDivider) return { items: [{ divider: true }] };
+    if (child.type === BarSpacer) return { items: [{ key: own(child.key, path), spacer: true }] };
+    if (child.type === BarItem) {
+      const p = child.props as BarItemProps;
       const key = own(p.id, path);
-      items.push({ key, content: p.children, ...(p.rule ? { rule: true } : {}), ...(p.attrs ? { attrs: p.attrs } : {}), ...unit(key, p.id, p.in, true) });
-    } else if (child.type === BarGroup) {
-      const key = own(child.key, path);
-      if ((child.props as { end?: boolean }).end) items.push({ key: `${key}:end`, spacer: true });
-      items.push({ divider: true }, { key, content: child, ...unit(key, child.key, '') }, { divider: true });
-    } else {
-      const key = own(child.key, path);
-      items.push({ key, content: child, ...unit(key, child.key, '') });
+      const at = unit(key, p.id, p.in, true);
+      return { at, items: [{ key, content: p.children, ...(p.rule ? { rule: true } : {}), ...(p.attrs ? { attrs: p.attrs } : {}), ...(mark ? at : {}) }] };
     }
+    const key = own(child.key, path);
+    const at = unit(key, child.key, '');
+    const item: Pending = { key, content: child, ...(mark ? at : {}) };
+    if (child.type !== BarGroup) return { at, items: [item] };
+    const end = (child.props as BarGroupProps).end === true;
+    return { at, items: [...(end ? [{ key: barKey('end', key), spacer: true }] : []), { divider: true }, item, { divider: true }] };
   });
-  return { items: tidyDividers(items), repeated };
+  return { items: tidyDividers(orderUnits(drawn, order, keysOf).flatMap(({ items }) => items)), repeated };
 }
 
 /** `items` keyed, with no divider opening or closing the line, next to a spacer, or next to another. A divider is keyed by
@@ -97,7 +120,7 @@ function tidyDividers(items: readonly Pending[]): LineItem[] {
   const shown: LineItem[] = [];
   items.forEach((item, i) => {
     if (item.divider && (gap(shown.at(-1)) || gap(items[i + 1]))) return;
-    shown.push({ ...item, key: item.divider ? `divider:${shown.at(-1)!.key}:${items[i + 1]!.key!}` : item.key! });
+    shown.push({ ...item, key: item.divider ? barKey('divider', shown.at(-1)!.key, items[i + 1]!.key!) : item.key! });
   });
   while (shown.at(-1)?.divider) shown.pop();
   return shown;
@@ -115,8 +138,7 @@ export const inBarMenu = (item: LineItem): LineItem => (item.in === undefined ? 
 export function splitBarItems(items: readonly LineItem[], kept: number): { line: LineItem[]; rest: LineItem[] } {
   const line = items.slice(0, kept);
   while (line.at(-1)?.divider) line.pop();
-  const rest = items.slice(kept);
-  while (rest[0]?.divider) rest.shift();
+  const rest = tidyDividers(items.slice(kept).filter((item) => !item.spacer));
   return { line, rest };
 }
 
