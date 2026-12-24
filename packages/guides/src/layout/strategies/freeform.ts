@@ -16,9 +16,8 @@ function landed<TPose>(drop: LayoutDrop<TPose>, target: DropTarget<TPose> | null
 
 /**
  * Identity layout: each child stays where it's stored, no reflow, no drop
- * targets. `snap` is accepted for API symmetry — overrides take effect only
- * if a caller wires up an external drop-target source, since `getDropTargets`
- * returns empty by default.
+ * targets, so a drop never asks `snap`. It picks for a strategy built over
+ * this one that offers some: `{ ...freeform({ snap }), getDropTargets }`.
  */
 export function freeform<TPose>(opts: FreeformOptions<TPose> = {}): LayoutStrategy<TPose> {
   const snap = opts.snap ?? noSnap<TPose>();

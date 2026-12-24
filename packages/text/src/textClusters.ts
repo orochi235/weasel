@@ -47,7 +47,7 @@ export interface TextClusterRule {
   y1: number;
   /** Its run's fill, which a rule wears alone, as the renderer draws it. */
   fill: Fill | null;
-  /** @deprecated Never set: a rule is filled, never stroked. */
+  /** @deprecated Never set: a rule is filled, never stroked. It goes at the next major. */
   stroke?: Stroke;
 }
 
