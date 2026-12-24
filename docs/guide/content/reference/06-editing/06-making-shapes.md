@@ -79,9 +79,11 @@ thunk or a tool option changed mid-drag reaches both.
 2. **The press clears the selection.** What was selected is put back on cancel and on any release that commits
    nothing; on a commit the clear rides the same undo entry, from the prior selection to nothing. The new node
    is left unselected.
-3. **The container is picked at the press** with `insertParent`: the node the `insertInto` dep names when it
-   exists and admits the insert, else in a paged scene the page for the point (or the nearest page that admits
-   it), else the top of the tree.
+3. **The press picks the container, and it is picked again each time it is read**, with `insertSite`: the node
+   the `insertInto` dep names when it exists and admits the insert, else in a paged scene the page for the press
+   (or the nearest page that admits it), else the top of the tree. So when `insertInto` changes, or the container
+   is deleted or stops taking children mid-drag, the snapping and the preview move to the container the node will
+   land in. A start already placed stays where it was put.
 4. **Both ends snap** through the `snap` dep's `point` sessions, scoped to that container; a pencil trail is
    never snapped. For `kind: 'line'`, `snap.constrain` (Shift) holds the end to the 15° line through the
    snapped start nearest the pointer (`SNAP_ANGLE_STEP`).

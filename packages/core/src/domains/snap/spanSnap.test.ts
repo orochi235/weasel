@@ -32,6 +32,26 @@ describe('createSpanSnap', () => {
   });
 });
 
+describe('createSpanSnap: the container it snaps in', () => {
+  it('reopens the end\'s session when the container changes, and only then', () => {
+    const begun: Array<string | undefined> = [];
+    const dep: SnapDep = {
+      begin: (req) => {
+        begun.push(req.parent);
+        return { at: (p) => ({ point: p, held: false, marks: [] }), angle: (theta) => ({ theta, marks: [] }), end: () => {} };
+      },
+    };
+    let parent: string | undefined = 'g';
+    const span = createSpanSnap(dep, undefined, () => (parent === undefined ? {} : { parent }));
+    span.start({ x: 0, y: 0 }, FREE);
+    span.end({ x: 5, y: 5 }, FREE);
+    span.end({ x: 6, y: 6 }, FREE);
+    parent = undefined;
+    span.end({ x: 7, y: 7 }, FREE);
+    expect(begun).toEqual(['g', 'g', undefined]);
+  });
+});
+
 describe('createSpanSnap.landingAt', () => {
   /** Rounds each point to the integer grid, reporting the point it rounded to as its landing. */
   const grid: SnapDep = {

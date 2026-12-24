@@ -65,7 +65,6 @@ export function carryStart(
   // The site travels with the shape, and the container under it is the one the start snaps in.
   const { place } = session;
   place.site = { x: place.site.x + dx, y: place.site.y + dy };
-  place.parent = place.parentAt(place.site);
   const landed = session.snap.carry(dx, dy, snapMods(moveCtx));
   // A snap target holds the start where it put it; otherwise the start keeps the behaviors' shaping.
   const shift = landed.held ? { x: 0, y: 0 } : session.startShift;

@@ -1,6 +1,6 @@
 import { defineAction, type Action, type ImmediateParams, type ModifierState } from '@weasel-js/routing';
 import { SNAP_ROLES, snapMods } from '@weasel-js/core/engine';
-import { inPlane, insertLayer, insertParent, minSizeOf } from '@weasel-js/core';
+import { inPlane, insertLayer, insertSite, minSizeOf } from '@weasel-js/core';
 import { insertShape, isCommittableExtent } from './shape';
 import { fitRadialExtras } from './extras';
 import { clearedSelection, restoreSelection } from './session';
@@ -64,7 +64,9 @@ export const placeAction: Action = inPlane(defineAction({
       deps.operands?.set([]);
       let committed = false;
       try {
-        const parent = insertParent(deps.scene, deps.insertInto?.get(), deps.canDropInto, { x, y });
+        const parent = deps.scene
+          ? insertSite(deps.scene, { at: { x, y }, into: deps.insertInto?.get(), canDropInto: deps.canDropInto }).parent
+          : null;
         const snap = deps.snap?.begin({ gesture: 'point', press: { x, y }, ...(parent === null ? {} : { parent }) });
         let out;
         try {

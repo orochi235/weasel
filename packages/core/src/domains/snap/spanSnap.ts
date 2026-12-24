@@ -26,10 +26,10 @@ export interface SpanSnap {
 /**
  * A `point` session for each end of a span. The end's session has the
  * snapped start as its `origin`, so a `constrain` step turns about the start
- * as drawn. `constrain` is read whenever the end snaps, and a new value
- * reopens the end's session. With no `snap` dep, or one that runs no
+ * as drawn. `constrain` and `common` are read whenever the end snaps, and a new
+ * value of either reopens the end's session. With no `snap` dep, or one that runs no
  * sessions, only `constrain` applies. `common` goes into every session's
- * request; as a function, it is read each time a session opens.
+ * request.
  */
 export function createSpanSnap(
   dep: SnapDep | undefined,
@@ -55,10 +55,11 @@ export function createSpanSnap(
   const open = (): SnapSession => {
     settle();
     const c = constrain();
-    const key = JSON.stringify(c ?? null);
+    const each = shared();
+    const key = JSON.stringify([c ?? null, each.parent ?? null]);
     if (live?.key === key) return live.session;
     live?.session.end();
-    live = { session: begin({ ...shared(), gesture: 'point', press: start, origin: start, ...(c ? { constrain: c } : {}) }), key };
+    live = { session: begin({ ...each, gesture: 'point', press: start, origin: start, ...(c ? { constrain: c } : {}) }), key };
     return live.session;
   };
   const drop = (): void => {

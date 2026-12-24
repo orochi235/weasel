@@ -4,7 +4,7 @@ import type { OperandsDep, GestureContext, InsertBehavior, InsertPoint, InsertDe
 import { resolveParams } from '@weasel-js/routing';
 import type { InsertParams, Op, NodeId, Scene } from '@weasel-js/core';
 import { runBehaviorStart } from '@weasel-js/core';
-import { createSpanSnap, type SpanSnap, pointerStateOf, gestureReaders, type GestureReaders, insertParent } from '@weasel-js/core';
+import { createSpanSnap, type SpanSnap, pointerStateOf, gestureReaders, type GestureReaders, insertSite } from '@weasel-js/core';
 import { moveGestureAdapter } from '../move/gestureAdapter';
 import { insertKind } from './shape';
 
@@ -45,12 +45,13 @@ export interface InsertSession {
 }
 
 /** The point that picks an insert's container (`InsertEnds.site`), and the
- *  container it picks: null for the top of the tree. */
+ *  container it picks. */
 export interface InsertPlace {
   site: InsertPoint;
-  parent: NodeId | null;
-  /** The container for a site at `p`, as `insertParent` picks it. */
-  readonly parentAt: (p: InsertPoint) => NodeId | null;
+  /** The container a commit now would land the node in, as the `insert` dep
+   *  picks it (`insertSite`): null for the top of the tree. Read whenever it
+   *  is needed, since the container can be left, deleted, or closed mid-drag. */
+  readonly parent: () => NodeId | null;
 }
 
 /** The selection change an insert's commit carries: from what the press
@@ -132,7 +133,7 @@ export function beginInsert(
   return { session, readers, frame };
 }
 
-/** Pick the insert's container, snap its start, and run each behavior's
+/** Snap the insert's start in the container it lands in, and run each behavior's
  *  `onStart`. A throw closes the snap session it opened. */
 function pressStart(
   ctx: InvocationCtx<InsertParams>,
@@ -141,11 +142,15 @@ function pressStart(
 ) {
   const scene = ctx.deps.scene;
   const { insertInto, canDropInto } = ctx.deps;
-  const parentAt = (p: InsertPoint) => insertParent(scene, insertInto?.get(), canDropInto, p);
-  const site = { x: ctx.world.x, y: ctx.world.y };
-  const place: InsertPlace = { site, parent: parentAt(site), parentAt };
+  const place: InsertPlace = {
+    site: { x: ctx.world.x, y: ctx.world.y },
+    parent: () => (scene ? insertSite(scene, { at: place.site, into: insertInto?.get(), canDropInto }).parent : null),
+  };
   const constrain = () => (insertKind(resolveParams(opts?.params)) === 'line' ? { step: SNAP_ANGLE_STEP } : undefined);
-  const snap = createSpanSnap(ctx.deps.snap, constrain, () => (place.parent === null ? {} : { parent: place.parent }));
+  const snap = createSpanSnap(ctx.deps.snap, constrain, () => {
+    const parent = place.parent();
+    return parent === null ? {} : { parent };
+  });
   try {
     const behaviors = (opts?.behaviors ?? []) as InsertBehavior<unknown>[];
     const readers = gestureReaders(ctx.deps);

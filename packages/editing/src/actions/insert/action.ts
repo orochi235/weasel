@@ -95,9 +95,10 @@ export const insertAction: Action = inPlane(defineAction({
             resolved, frame, frame.points, gesture.userRotation, session.snap.landingAt, session.place.site,
           );
           // Where the shape will land decides the copies it will be drawn in, at the poses painted now.
-          const copies = scene ? copiesWithin(scene, session.place.parent, scenePaintedPoseOf(scene)) : [];
+          const parent = session.place.parent();
+          const copies = scene ? copiesWithin(scene, parent, scenePaintedPoseOf(scene)) : [];
           const lands = scene && insertLanding(
-            scene, session.dep, bounds, extras, ends, session.place.parent, poseDescriptorOf(ctx.deps.poseDescriptor),
+            scene, session.dep, bounds, extras, ends, parent, poseDescriptorOf(ctx.deps.poseDescriptor),
           );
           return {
             kind: 'insertPreview',
