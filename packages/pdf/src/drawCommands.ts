@@ -214,7 +214,7 @@ async function writeOne(ctx: PageCtx, cmd: DrawCommand, state: DrawState): Promi
     // The languages only this command's text had leave with it.
     for (const key of [...ctx.langs.keys()].slice(langs)) ctx.langs.delete(key);
     // A face that failed to embed is the document's skip, not this command's: the face is never loaded again.
-    ctx.skipped.splice(skips, Infinity, ...ctx.skipped.slice(skips).filter((s) => s.kind === 'font'));
+    for (const s of ctx.skipped.splice(skips)) if (s.kind === 'font') ctx.skipped.push(s);
     skip(ctx, `${cmd.kind} has a non-finite coordinate`);
   }
 }
