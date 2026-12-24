@@ -5,11 +5,11 @@ import {
   type ReactNode,
   useContext,
   useMemo,
-  useRef,
+  useState,
 } from 'react';
 import { AnnotationsContext } from '../annotations/AnnotationsContext';
 import type { CameraView } from '../canvas/CameraInput';
-import { CameraWheelContext, type CameraWheelSlot } from '../canvas/CameraWheelContext';
+import { CameraWheelContext, createCameraWheels } from '../canvas/CameraWheelContext';
 import {
   CameraPublishContext,
   type CameraPublishOptions,
@@ -43,7 +43,7 @@ export interface TrialContextsProps {
 }
 
 /** What a trial hands everything inside it, its chrome among them: its id and writes, orbit, clock, root element,
- *  marks, and the slot its camera's wheel binds through. */
+ *  marks, and its mounted cameras, for a wheel that lands outside them. */
 export function TrialContexts({
   trialId,
   writes,
@@ -54,14 +54,14 @@ export function TrialContexts({
   annotations,
   children,
 }: TrialContextsProps) {
-  const wheelSlot = useRef<CameraWheelSlot['current']>(null);
+  const [cameraWheels] = useState(createCameraWheels);
   return (
     <TrialIdProvider trialId={trialId} writes={writes}>
       <TrialOrbitProvider orbit={orbit} instrument={instrument} root={root}>
         <TrialClockContext.Provider value={clock}>
           <TrialRootContext.Provider value={root}>
             <AnnotationsContext.Provider value={annotations}>
-              <CameraWheelContext.Provider value={wheelSlot}>
+              <CameraWheelContext.Provider value={cameraWheels}>
                 {children}
               </CameraWheelContext.Provider>
             </AnnotationsContext.Provider>

@@ -44,12 +44,23 @@
     align-items: center;
     gap: var(--wzl-space-2);
     min-width: 0;
+    height: auto;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    cursor: pointer;
+    backdrop-filter: none;
+  }
+
+  &__reason {
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  &__failures { color: var(--wzl-warning); }
+  &__failures { flex: none; color: var(--wzl-warning); }
   &__error { color: var(--wzl-danger); }
 
   &__cancel {
@@ -60,6 +71,32 @@
 
   &--error &__fill { background: var(--wzl-danger); }
   &--done &__fill { background: color-mix(in srgb, var(--wzl-accent) 55%, transparent); }
+}
+
+.lk-job-reasons {
+  z-index: var(--wzl-z-popover);
+  outline: none;
+}
+
+.lk-job-reasons__body {
+  max-inline-size: 360px;
+  max-block-size: inherit;
+  padding: var(--wzl-space-sm);
+  overflow-y: auto;
+  background: var(--wzl-surface-popover);
+  border: var(--wzl-border-w) solid var(--wzl-border-strong);
+  border-radius: var(--wzl-radius-md);
+  box-shadow: 0 8px 24px var(--wzl-shadow);
+  color: var(--wzl-fg);
+  font-size: var(--wzl-font-size-sm);
+  overflow-wrap: anywhere;
+  outline: none;
+
+  > ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
 }
 
 // The translate comes first so it is measured in track widths, and the sweep

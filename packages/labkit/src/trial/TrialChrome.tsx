@@ -2,6 +2,7 @@ import { DevtoolsLabel } from '@weasel-js/core';
 import { type ReactNode, useContext } from 'react';
 import { AnnotationsContext } from '../annotations/AnnotationsContext';
 import { drawsDom } from '../chrome/builtins';
+import { canUndock, isDocked } from '../chrome/regions/docked';
 import { PaletteRegion } from '../chrome/regions/PaletteRegion';
 import { SidebarRegion } from '../chrome/regions/SidebarRegion';
 import { StatusRegion } from '../chrome/regions/StatusRegion';
@@ -22,6 +23,7 @@ import type { Instrument } from '../instrument/types';
 import type { JobHandle } from '../job/types';
 import { useLabCommands } from '../lab/LabContext';
 import { type ChordTarget, LAB_CHORDS, type LabChord, useLabChords } from '../lab/labChords';
+import { usePublishPanels } from '../lab/panelHost';
 import { usePresentedTrial } from '../lab/presentation';
 import { JobProgress } from '../primitives/JobProgress';
 import type { TrialGuidesChrome } from '../rulers/types';
@@ -58,6 +60,13 @@ export interface TrialChromeOptions {
   sidebar?: TrialSidebar;
 }
 
+/** The config writes a `<TrialChrome>`'s settings make. */
+export interface TrialChromeWrites {
+  setConfig: (path: string, value: unknown) => void;
+  /** Writes a value an edit is passing through, as a slider's drag does. Default: `setConfig`. */
+  draftConfig?: (path: string, value: unknown) => void;
+}
+
 /** Props for `<TrialChrome>`. */
 export interface TrialChromeProps extends TrialChromeOptions {
   trialId: string;
@@ -65,11 +74,9 @@ export interface TrialChromeProps extends TrialChromeOptions {
   instrument: Instrument;
   isLastTrial: boolean;
   undoBindings?: UndoBindings;
-  /** The trial's one config write, which `Trial` hands its instrument too.
+  /** The trial's config writes, which `Trial` hands its instrument too.
    *  Omitted, a chrome mounted without a trial makes its own. */
-  setConfig?: (path: string, value: unknown) => void;
-  /** The trial's write of a value an edit is passing through, given with `setConfig`. */
-  draftConfig?: (path: string, value: unknown) => void;
+  writes?: TrialChromeWrites;
   /** What the instrument reported for its auto paths, which the settings panel quotes. */
   reported?: AutoReports;
   /** Supplied when the instrument declares a `job`. */
@@ -99,7 +106,7 @@ const contentClassOf = (instrument: Instrument, presented: boolean): string | un
     .filter(Boolean)
     .join(' ') || undefined;
 
-/** The trial's writes, for chrome mounted without a `setConfig`: its marks end a gesture, as in the trial. */
+/** The trial's writes, for chrome mounted without `writes`: its marks end a gesture, as in the trial. */
 function useChromeWrites(opts: Omit<TrialWritesOptions, 'marks' | 'mounted'>) {
   return useTrialWrites({ ...opts, marks: useContext(AnnotationsContext) });
 }
@@ -128,6 +135,27 @@ function trialChords(
   };
 }
 
+/** A trial's sidebar sections: `docked`, or null with none left in the sidebar; `undocked`, those torn out into the
+ *  workspace, which the trial goes on rendering in one place; and `kept`, the bodies both move around. */
+function useTrialSidebar(
+  shown: readonly TrialContribution[],
+  ctx: TrialChromeContext,
+): { docked: ReactNode; undocked: ReactNode; kept: ReactNode } {
+  const { trialId, undockedPanels } = ctx;
+  const { slotted: sections, kept } = useSectionBodies(shown, undockedPanels);
+  usePublishPanels(
+    trialId,
+    sections.filter(canUndock).map((c) => c.id),
+  );
+  const out = sections.filter((c) => !isDocked(c, undockedPanels));
+  return {
+    docked:
+      out.length < sections.length ? <SidebarRegion contributions={sections} ctx={ctx} /> : null,
+    undocked: <UndockedSections trialId={trialId} sections={out} onDock={ctx.dockPanel} />,
+    kept,
+  };
+}
+
 /** The frame around a running instrument. Builds one chrome context, assembles
  *  the contributions the instrument, the runtime and the lab declare, and hands
  *  each region its slice. Its Undo, Redo and snapshot chords are the lab's
@@ -138,8 +166,7 @@ export function TrialChrome({
   instrument,
   isLastTrial,
   undoBindings,
-  setConfig: setConfigProp,
-  draftConfig: draftConfigProp,
+  writes,
   reported,
   job,
   loupe,
@@ -162,8 +189,7 @@ export function TrialChrome({
   const configSchema = useConfigSchema(instrument, trialId);
   const { config: settled, auto } = useResolvedConfig(configSchema, record.config, record.auto);
   const ownWrites = useChromeWrites({ store, trialId, instrument, schema: configSchema });
-  const setConfig = setConfigProp ?? ownWrites.setConfig;
-  const draftConfig = setConfigProp ? (draftConfigProp ?? setConfigProp) : ownWrites.draftConfig;
+  const { setConfig, draftConfig = setConfig } = writes ?? ownWrites;
 
   const title = record.title ?? instrument.title ?? instrument.name;
   const ctx = useTrialChromeContext({
@@ -201,9 +227,7 @@ export function TrialChrome({
 
   const inRegion = (region: TrialRegion): TrialContribution[] =>
     shown.filter((c) => c.region === region);
-  const { slotted: sections, kept } = useSectionBodies(inRegion('sidebar'), ctx.undockedPanels);
-  const docked = <SidebarRegion key="docked" contributions={sections} ctx={ctx} />;
-  const undocked = <Undocked key="undocked" sections={sections} ctx={ctx} />;
+  const { docked, undocked, kept } = useTrialSidebar(inRegion('sidebar'), ctx);
 
   useLabChords(trialId, trialChords(presented, offered, ctx));
 
@@ -219,8 +243,9 @@ export function TrialChrome({
     >
       <FloatSidebarContext.Provider value={floating ? { title, sections: docked } : null}>
         <TrialTitleBar
-          title={title}
-          titleContent={instrument.renderTitle?.(title, { config: settled })}
+          title={
+            instrument.renderTitle ? instrument.renderTitle(title, { config: settled }) : title
+          }
           lead={<TitleBarRegion placement="lead" contributions={inRegion('titlebar')} ctx={ctx} />}
         >
           <TitleBarRegion contributions={inRegion('titlebar')} ctx={ctx} />
@@ -235,13 +260,13 @@ export function TrialChrome({
           width={record.sidebarWidth}
           onWidthChange={(w) => store.getState().updateTrialSidebarWidth(trialId, w)}
           contentClassName={contentClassOf(instrument, presented)}
-          sidebar={floating || sections.length === 0 ? null : [docked, undocked]}
+          sidebar={floating ? null : docked}
         >
           <TrialTheme mode={drawsDom(instrument) ? (record.colorMode ?? 'auto') : null}>
             <Titled title={title}>{children}</Titled>
           </TrialTheme>
           <ViewportRegion contributions={inRegion('viewport')} ctx={ctx} />
-          {floating ? undocked : null}
+          {undocked}
         </TrialBody>
         {kept}
       </div>
@@ -265,17 +290,6 @@ function TrialStatus({
       {job ? <JobProgress job={job} /> : null}
       <StatusRegion className="lk-trial__readouts" contributions={contributions} ctx={ctx} />
     </div>
-  );
-}
-
-/** The sidebar sections torn out into the workspace, which the trial goes on rendering wherever the rest are. */
-function Undocked({ sections, ctx }: { sections: TrialContribution[]; ctx: TrialChromeContext }) {
-  return (
-    <UndockedSections
-      trialId={ctx.trialId}
-      sections={sections.filter((c) => ctx.undockedPanels.includes(c.id))}
-      onDock={ctx.dockPanel}
-    />
   );
 }
 

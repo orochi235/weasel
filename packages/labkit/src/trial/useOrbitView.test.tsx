@@ -139,7 +139,7 @@ function solid(name: string, orbit?: Orbit, scene = <Scene3d />): Instrument {
     name,
     initialState: () => ({}),
     render: () => scene,
-    ...(orbit !== undefined ? { orbit } : {}),
+    ...(orbit ? { orbit } : { orbit }),
   }) as Instrument;
 }
 

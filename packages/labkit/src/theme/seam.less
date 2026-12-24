@@ -19,3 +19,11 @@
     transition-delay: 150ms;
   }
 }
+
+// A focused seam shows its accent in place of a ring. Forced colors repaint both of its backgrounds alike, so there
+// it keeps the browser's own.
+.seam-focus() {
+  @media not (forced-colors: active) {
+    outline: none;
+  }
+}

@@ -79,7 +79,7 @@ describe('openLabStore — a store that cannot be built', () => {
         };
       },
     };
-    const t: Instrument = { name: 'T', render: () => null } as never;
+    const t: Instrument = { name: 'T', render: () => null } as unknown as Instrument;
     await expect(
       openLabStore({ storageKey: 'test', storage, instruments: [t, { ...t }] }),
     ).rejects.toThrow('two instruments are named "T"');

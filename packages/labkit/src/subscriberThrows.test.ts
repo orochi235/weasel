@@ -5,7 +5,7 @@ import type { CameraView } from './canvas/CameraInput';
 import { createCameraRegistry } from './canvas/cameraRegistry';
 import { transportHoldOf } from './clock/transportHold';
 import { createTrialClock } from './clock/trialClock';
-import { createPanelHostRegistry } from './lab/panelHost';
+import { createPanelHostRegistry, createShownPanels } from './lab/panelHost';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -26,6 +26,11 @@ describe('a subscriber that throws does not stop the ones after it', () => {
   it('in a panel host registry', () => {
     const hosts = createPanelHostRegistry();
     afterAThrow(hosts.subscribe, () => hosts.set('a', document.createElement('div')));
+  });
+
+  it('in the shown panels', () => {
+    const shown = createShownPanels();
+    afterAThrow(shown.subscribe, () => shown.publish(['a']));
   });
 
   it('in a camera registry', () => {

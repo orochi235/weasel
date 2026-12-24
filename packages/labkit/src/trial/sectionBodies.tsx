@@ -37,18 +37,22 @@ export function useSectionBodies(
 } {
   const [hosts] = useState(() => new Map<string, HTMLElement>());
   const [held, setHeld] = useState<ReadonlyMap<string, number>>(() => new Map());
-  // A slot leaving and the next taking the body happen in one commit, so the body never sees itself unheld.
+  // A slot that leaves keeps its body at a count of zero until the next commit is out: docking into a sidebar pane
+  // that was gone mounts the slot taking the body one commit after the old one left.
   const claim = useCallback<Claim>((id) => {
     const by = (n: number) => (was: ReadonlyMap<string, number>) => {
       const next = new Map(was);
       const count = (was.get(id) ?? 0) + n;
-      if (count > 0) next.set(id, count);
-      else next.delete(id);
-      return next;
+      return next.set(id, count);
     };
     setHeld(by(1));
     return () => setHeld(by(-1));
   }, []);
+  useLayoutEffect(() => {
+    if (![...held.values()].includes(0)) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- a body let go must outlast the commit its slot left in
+    setHeld((was) => new Map([...was].filter(([, count]) => count > 0)));
+  }, [held]);
   useLayoutEffect(() => {
     const live = new Set(sections.filter((c) => c.region === 'sidebar' && c.item).map((c) => c.id));
     for (const id of hosts.keys()) {
@@ -75,7 +79,7 @@ export function useSectionBodies(
         : c,
   );
   const kept = sections.flatMap((c) =>
-    c.region === 'sidebar' && c.item && ((held.get(c.id) ?? 0) > 0 || undocked.includes(c.id))
+    c.region === 'sidebar' && c.item && (held.has(c.id) || undocked.includes(c.id))
       ? [createPortal(c.item.body, hostFor(c.id), c.id)]
       : [],
   );

@@ -225,6 +225,12 @@ describe('Split', () => {
     ['null', null],
     ['undefined', undefined],
     ['false, as `open && <Outline/>` gives when closed', false],
+    ['an empty list, as a filtered `map` gives', []],
+    ['a list of nothing', [null, false, []]],
+    // biome-ignore lint/complexity/noUselessFragments: the empty fragment is the case.
+    ['an empty fragment', <></>],
+    // biome-ignore lint/complexity/noUselessFragments: as above.
+    ['a fragment around an empty list', <>{[]}</>],
   ])(
     'renders the content alone, with no sidebar pane or seam, when the sidebar is %s',
     async (_, sidebar) => {

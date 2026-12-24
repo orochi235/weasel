@@ -46,6 +46,7 @@ function StateProbe({ onState }: { onState: (state: DropState) => void }) {
 const centredInstrument = defineInstrument<DropState, Record<string, never>>({
   ...testInstrument,
   name: 'CentredDrop',
+  orbit: false,
   canvas: {
     worldSpec: { origin: { x: 0.5, y: 0.5 }, yAxis: 'up' },
     initialView: { zoom: 1, pan: { x: 0, y: 0 } },
@@ -337,6 +338,8 @@ describe('DragDrop across trials and buttons', () => {
     const refusing = defineInstrument<DropState, Record<string, never>>({
       ...testInstrument,
       name: 'Refusing',
+      canvas: testInstrument.canvas as NonNullable<typeof testInstrument.canvas>,
+      orbit: false,
       dragDrop: {
         ...(testInstrument.dragDrop as NonNullable<typeof testInstrument.dragDrop>),
         onDragOver: () => ({ ok: false, reason: 'full' }),
@@ -357,6 +360,8 @@ describe('DragDrop across trials and buttons', () => {
     const refusing = defineInstrument<DropState, Record<string, never>>({
       ...testInstrument,
       name: 'Refusing',
+      canvas: testInstrument.canvas as NonNullable<typeof testInstrument.canvas>,
+      orbit: false,
       dragDrop: {
         ...(testInstrument.dragDrop as NonNullable<typeof testInstrument.dragDrop>),
         onDragOver: (world) =>

@@ -299,12 +299,14 @@ export {
 } from './controls/labSource';
 export { defaultConfigOf, defineInstrument } from './instrument/defineInstrument';
 export type {
+  CameraDeclaration,
   CanvasCapability,
   CanvasLayer,
   DragDropCapability,
   DragFeedback,
   HitResult,
   Instrument,
+  InstrumentCore,
   InstrumentList,
   LayerCapability,
   LayerDescriptor,

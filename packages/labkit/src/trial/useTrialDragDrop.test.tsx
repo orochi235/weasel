@@ -22,6 +22,7 @@ describe('useTrialDragDrop', () => {
       name: 'picker',
       initialState: () => ({}),
       render: () => null,
+      canvas: { layers: [] },
       dragDrop: { palette: [], onDrop: (_p, _i, s) => s, pickUp: () => null },
     };
     renderHook(() => useTrialDragDrop(sources(instrument)));
@@ -36,6 +37,7 @@ describe('useTrialDragDrop', () => {
       name: 'plain',
       initialState: () => ({}),
       render: () => null,
+      canvas: { layers: [] },
       dragDrop: { palette: [], onDrop: (_p, _i, s) => s },
     };
     renderHook(() => useTrialDragDrop(sources(instrument)));
