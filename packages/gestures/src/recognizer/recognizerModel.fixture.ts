@@ -33,10 +33,16 @@ interface Pointer {
   press: { clientX: number; clientY: number } & EventModifiers;
   pos: Point;
   pressedAt: number;
+  /** The long-press time when it was pressed. */
+  holdMs: number;
   buffered: boolean;
 }
 
-interface Episode { fingers: number; spent: boolean; joinedAt: Map<number, Point>; moved: boolean; startedAt: number }
+interface Episode {
+  fingers: number; spent: boolean; joinedAt: Map<number, Point>; moved: boolean; startedAt: number;
+  /** The first finger's `holdMs`. */
+  maxHoldMs: number;
+}
 
 export interface Model {
   cfg: Config;
@@ -44,7 +50,7 @@ export interface Model {
   /** When the latest stamped sample is read as happening, so stamps never run backward. */
   happened: number;
   held: Map<number, Pointer>;
-  last: { t: number; clientX: number; clientY: number } | null;
+  last: { t: number; clientX: number; clientY: number; pointerType: PointerType } | null;
   hold: { id: number; at: number } | null;
   episode: Episode | null;
 }
@@ -119,23 +125,26 @@ export function press(m: Model, s: SampleIn, pointerType: PointerType): Expected
   const out: Expected[] = cancel(m, s.id);
   const p: Pointer = {
     type: pointerType, press: { clientX: s.x, clientY: s.y, ...modsOf(s) }, pos: { x: s.x, y: s.y },
-    pressedAt: happenedAt(m, s.stamp), buffered: true,
+    pressedAt: happenedAt(m, s.stamp), holdMs: limits(m).longPressMs, buffered: true,
   };
   m.held.set(s.id, p);
   const hand = isTouch(p) ? fingers(m).length : 0;
   if (hand < 2) out.push({ ...pointerDown(s.id, p), stage: 'press' });
   if (pointerType !== 'mouse' && m.held.size === 1) {
     p.holdType = pointerType;
-    m.hold = { id: s.id, at: m.t + limits(m).longPressMs };
+    m.hold = { id: s.id, at: m.t + p.holdMs };
   }
   if (hand >= 2) {
-    m.episode ??= { fingers: 0, spent: false, joinedAt: new Map(), moved: false, startedAt: Infinity };
+    m.episode ??= { fingers: 0, spent: false, joinedAt: new Map(), moved: false, startedAt: Infinity, maxHoldMs: 0 };
     const e = m.episode;
     e.fingers = Math.max(e.fingers, hand);
     for (const [id, p] of fingers(m)) {
       if (e.joinedAt.has(id)) continue;
       e.joinedAt.set(id, { ...p.pos });
-      e.startedAt = Math.min(e.startedAt, p.pressedAt);
+      if (p.pressedAt < e.startedAt) {
+        e.startedAt = p.pressedAt;
+        e.maxHoldMs = p.holdMs;
+      }
       if (!p.buffered) e.spent = true;
     }
     for (const [id, p] of fingers(m)) {
@@ -191,7 +200,7 @@ export function release(m: Model, s: SampleIn): { events: Expected[]; doubleClic
       if (before === 2) {
         const e = m.episode;
         m.episode = null;
-        const brief = e && happenedAt(m, s.stamp) - e.startedAt < limits(m).longPressMs;
+        const brief = e && happenedAt(m, s.stamp) - e.startedAt < e.maxHoldMs;
         if (e && brief && !e.moved && !e.spent) out.push({ kind: 'multitouchtap', fingers: e.fingers, ...modsOf(s) });
       }
     }
@@ -205,8 +214,8 @@ export function release(m: Model, s: SampleIn): { events: Expected[]; doubleClic
   const t = happenedAt(m, s.stamp);
   const { maxMs, maxPx } = limits(m);
   const prev = m.last;
-  if (!(prev && t - prev.t < maxMs && Math.hypot(s.x - prev.clientX, s.y - prev.clientY) < maxPx)) {
-    m.last = { t, clientX: s.x, clientY: s.y };
+  if (!(prev && prev.pointerType === p.type && t - prev.t >= 0 && t - prev.t < maxMs && Math.hypot(s.x - prev.clientX, s.y - prev.clientY) < maxPx)) {
+    m.last = { t, clientX: s.x, clientY: s.y, pointerType: p.type };
     return { events: out };
   }
   m.last = null;

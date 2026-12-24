@@ -1,0 +1,430 @@
+{
+ "area": "gestures.recognizer",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/gestures/src/index.ts",
+  "packages/gestures/src/longPress/pressRing.ts",
+  "packages/gestures/src/longPress/pressState.ts",
+  "packages/gestures/src/pbt.fixture.ts",
+  "packages/gestures/src/recognizer/click.ts",
+  "packages/gestures/src/recognizer/longPressHold.ts",
+  "packages/gestures/src/recognizer/multiTouch.ts",
+  "packages/gestures/src/recognizer/pointerRecognizer.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.1491852,
+   "minutes": 0.1093,
+   "at": "2026-12-24T08:39:09.283Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "41b79be53fe0747c2bb511a86edd4a503f632ad3",
+   "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3006902,
+   "minutes": 1.1827166666666669,
+   "at": "2026-12-24T08:40:21.499Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2645789,
+   "minutes": 0.80115,
+   "at": "2026-12-24T08:41:10.942Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3187715,
+   "minutes": 1.1790333333333334,
+   "at": "2026-12-24T08:42:23.218Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.27645509999999995,
+   "minutes": 0.9384166666666667,
+   "at": "2026-12-24T08:43:20.675Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.2568401,
+   "minutes": 0.87565,
+   "at": "2026-12-24T08:44:14.337Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A release that is the first sample past the drag threshold still dispatches a click (or opens the context menu) from the buffered press",
+   "where": "packages/gestures/src/recognizer/pointerRecognizer.ts:280",
+   "severity": "medium",
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "carried": {
+    "area": "gestures",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   },
+   "firstOccasion": 1,
+   "scenario": "A fast or sparsely sampled motion where the next sample with substantial displacement is the release itself; the press is still buffered and a click binding fires",
+   "cause": "Displacement from the press is checked only on movement samples, not on release"
+  },
+  {
+   "id": "D2",
+   "claim": "routeGestureForSpecKind looks up a plain object, so inherited keys (e.g. `toString`, `constructor`) resolve as spec kinds",
+   "where": "packages/gestures/src/grammar/specKinds.ts:36 (routeGestureForSpecKind)",
+   "severity": "low",
+   "scenario": "a spec read from persisted JSON (keySugar says a spec is stored as plain JSON) whose `kind` is `'constructor'` or `'toString'` makes `SPEC_KIND_TO_GESTURE[kind]` return `Object.prototype`'s function rather than `undefined`. Callers then treat it as a gesture name instead of \"no route gesture\". It should use `getOwn`, as keyLegendFromCode and keySugar already do.",
+   "size": "line",
+   "cause": "prototype-chain lookup on a kind-keyed table",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "gestures",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D4",
+    "sightings": [
+     2
+    ]
+   },
+   "movedTo": {
+    "area": "gestures.grammar",
+    "id": "D18"
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A lifted finger's original position stays in the multi-touch episode's map, so a reused pointer ID is measured from the old finger's position and a stationary replacement finger can invalidate a brief tap",
+   "where": "packages/gestures/src/recognizer/multiTouch.ts (join, moved); packages/gestures/src/recognizer/pointerRecognizer.ts (liftFinger)",
+   "severity": "low",
+   "scenario": "A finger lifts while at least two remain, so the episode stays open, and its pointer ID is reused by a new finger elsewhere; the stationary replacement counts as moved and the tap is rejected",
+   "cause": "A finger's start position is not retired when that finger lifts mid-episode",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "An older input timestamp qualifies as a second click",
+   "where": "packages/gestures/src/recognizer/click.ts:51 (composeClick)",
+   "severity": "low",
+   "scenario": "A host feeds a release without a timestamp, so its click is recorded at handling time. A queued second release at the same location has a valid sample timestamp earlier than that handling time. The negative interval passes the double-click test even if its magnitude exceeds the whole window. Only an interval from zero up to the configured limit should qualify.",
+   "size": "line",
+   "cause": "missing lower bound on elapsed time",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/gestures/src/recognizer/pointerRecognizer.ts"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "Moves without a world point leave the held client position stale",
+   "where": "packages/gestures/src/recognizer/pointerRecognizer.ts:274 (move)",
+   "severity": "medium",
+   "scenario": "Two fingers land on a mappable surface. A transform temporarily flattens the surface, and one finger moves 25 CSS pixels and back before the surface maps again. The early return leaves positionOf reporting the old client point throughout the excursion and skips both travel measurements, so a quick lift can emit a two-finger tap. The latest client position and tap travel remain measurable while world events are suppressed.",
+   "size": "function",
+   "cause": "client bookkeeping gated on world projection",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A pinch whose initial centroid cannot map never starts when it becomes mappable",
+   "where": "packages/gestures/src/recognizer/pointerRecognizer.ts:289 (move)",
+   "severity": "medium",
+   "scenario": "A host accepts both finger presses, but toSurface returns null for their initial centroid. The recognizer spends both buffers and emits no opening multitouch event. After the centroid becomes mappable, moves never retry the opening because multiTouchInFlight is false. The first mappable move should have a chance to open the gesture, just as the initial sample does when it maps.",
+   "size": "design",
+   "cause": "move path only updates an already-open gesture",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Reset during the press callback can leave a long-press timer armed",
+   "where": "packages/gestures/src/recognizer/pointerRecognizer.ts:257 (press)",
+   "severity": "medium",
+   "scenario": "A mouse is already held. A touch press calls the sink, whose press binding resets the recognizer and synchronously starts a different pointer press. The original call resumes with held.size equal to one and arms the old touch's timer from its detached record, publishing hold feedback after reset. Only the surviving press should be eligible to arm a timer.",
+   "size": "line",
+   "cause": "press record used after a synchronous dispatch without checking ownership",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "The hold timer can fire for a replacement press after notifying the observer",
+   "where": "packages/gestures/src/recognizer/longPressHold.ts:58 (createLongPressHold.arm)",
+   "severity": "low",
+   "scenario": "When a hold expires, holdChanged(null) synchronously cancels that pointer and starts a replacement press with the same ID. The timer then calls fire, which reads the replacement record by ID and dispatches its long-press immediately, before its own timer has elapsed. The expired timer should act only on the press that armed it and should respect cancellation during notification.",
+   "fix": [
+    "packages/gestures/src/recognizer/pointerRecognizer.ts",
+    "packages/gestures/src/recognizer/longPressHold.ts"
+   ],
+   "size": "function",
+   "cause": "timer callback resolves a reusable pointer ID after notifying the host",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A native hold can still dispatch after its observer clears the pointer",
+   "where": "packages/gestures/src/recognizer/pointerRecognizer.ts:166 (takeHolds)",
+   "severity": "low",
+   "scenario": "A pen has a pending hold and the host calls takeHold for its native context-menu event. The holdChanged(null) observer synchronously resets the recognizer as its surface closes. takeHolds still fires the saved press after reset, issuing a longpress and potentially a contextmenu on the closed surface. The timer path checks the held map after notifying the same observer.",
+   "size": "line",
+   "cause": "saved press used after synchronous cancellation notification",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A pen tap and a mouse click can compose one double click",
+   "where": "packages/gestures/src/recognizer/click.ts:51 (composeClick)",
+   "severity": "medium",
+   "scenario": "Tap a canvas object with a pen, then click it with a mouse inside the time and distance limits. The second activation dispatches a double click and can open the object's editor even though each device clicked only once.",
+   "fix": [
+    "packages/gestures/src/recognizer/pointerRecognizer.ts"
+   ],
+   "size": "design",
+   "cause": "click history omits the pointer type",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "The multitouch tap hold limit changes after the fingers land",
+   "where": "packages/gestures/src/recognizer/pointerRecognizer.ts:305 (release)",
+   "severity": "low",
+   "scenario": "Begin a two-finger tap with a 500 ms long-press setting, then change the setting to 200 ms while both fingers are down and lift after 300 ms. The tap is rejected under the new limit even though the option promises to read the hold time at press and the original hold was timed for 500 ms.",
+   "fix": [
+    "packages/gestures/src/recognizer/multiTouch.ts"
+   ],
+   "size": "design",
+   "cause": "release samples the current hold duration",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "gestures",
+ "carried": {
+  "area": "gestures",
+  "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1652334,
+    "minutes": 0.13146666666666668,
+    "at": "2026-11-25T21:19:04.796Z",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 2.055786,
+    "minutes": 4.330733333333334,
+    "at": "2026-11-26T17:40:35.210Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 1.8887204,
+    "minutes": 4.188766666666666,
+    "at": "2026-11-26T23:01:00.239Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 1.1587636000000001,
+    "minutes": 5.176550000000001,
+    "at": "2026-11-26T23:06:11.008Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 0.9638312,
+    "minutes": 3.522383333333333,
+    "at": "2026-11-26T23:09:42.510Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   }
+  ],
+  "lines": 4641
+ },
+ "firstArea": "gestures_2",
+ "reviewAt": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+ "fixMoves": [
+  {
+   "run": 686,
+   "after": 0,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "76766867cb994ba5629092d3fd5b3367c7905fa8",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 0,
+   "from": "76766867cb994ba5629092d3fd5b3367c7905fa8",
+   "to": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "kept": 0.912,
+   "lost": 1
+  }
+ ],
+ "lines": 925
+}

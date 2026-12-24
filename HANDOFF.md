@@ -4,6 +4,34 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
+## One ramp under gradients, color ramps, and data scales (2026-12-24, msb account, from ~14:55 EST)
+
+Mike, word for word, in order:
+
+- "are color ramps a first-class entity somewhere in the kit?"
+- "and are they related to gradient stops? they probably should be the same thing underneath, right?"
+- "or do we want a base Ramp class that lets you ramp anything along an arbitrary scale and then make Ramp<Color>?"
+- "looks good" (to a blits primitive, `ColorRamp` and gradients on it in paint, then `rampScale`, with blits as a peer of paint)
+- "also see if this changes how skulkr should store its ramps (e.g. do a ramp by kloc "weight class" that happens to be
+  associated with color instead of directly to color) and add a todo if so"
+- "blits can release but it's going to be a minor. fresh agent per task. also let's hand off first" (his go on the plan)
+
+**Plan:** `docs/superpowers/plans/2026-12-24-ramps.md`, six tasks, with the design decisions in it. Nothing is built, and no
+branch or worktree exists yet.
+
+- **Next:** Task 1, `Ramp<T>` and `sampler` in blits, in a worktree there. Then run the rest with
+  superpowers:subagent-driven-development, a fresh agent per task and a fresh reviewer after each.
+- **Told to Mike and not objected to:** gradient paints keep `stops` and `interpolate` rather than nesting a ramp, and OKLab and
+  OKLCH gradients may shift slightly, since the byte rounding goes.
+- **blits 3.1.0 carries everything on its `main`** (Mike, 2026-12-24: "everything on main", choosing it over a ramp-only branch
+  from `v3.0.0`, and told that main's unreleased breaking changes go out in a minor). So once Task 1 is on blits' `main` and its
+  suite is green: `npm run release -- 3.1.0 --dry`, read it, then the same without `--dry`. blits' `CHANGELOG.md` opens by saying a
+  breaking change bumps the major, so give the 3.1.0 section a line saying it holds breaking changes. Tasks 1 to 5 don't wait on
+  the release; merging weasel does, and weasel has to pass against all of 3.1.0, not only the ramp.
+- **skulkr:** done, a P2 in its `docs/TODO.md` (`ab62cc53`): size classes apart from their colors, which can be done now, and heat
+  schemes as `ColorRamp`s once weasel ships them.
+- kouhai: t-1450 #build-the-ramps is this arc. Settle it when it lands.
+
 ## Shared source for Stoat's guide steps, and subscribe-blits (2026-12-24, msb account, from ~13:05 EST)
 
 Mike, word for word: "start it now in a worktree and reconcile later. if anything you'll have some bugfixes you can apply if
@@ -52,10 +80,26 @@ paths at each vitest start, and `ALPO=npm` left an earlier run's paths in place,
 the gate's typecheck. `.onto/tests` now runs `env CI=1` (33bc7b2a1c), and onto reads `CI=` on a suite's run line as alpo does
 (onto 2943e27). A node's stale library checkout can no longer fail a weasel run, but teitou's is still stale.
 
-**Open guided drives, this account's (held by the session's pid 108):** 1688 (gestures.recognizer, 8) and 1689 (stroke.ribbon and
-stroke.trim, 17), each fixed by a subagent in `.worktrees/audit-scour-guide1688` / `1689`. Land with `skulkr scour drive <area>
---land` (1689: `drive 1689 --land`) after reading the fixers' reports. A `/clear` keeps the hold (pid) but loses this note: read
-`skulkr scour drive ls` first.
+**Guided drives, this account's.** Mike (~15:55 EST): "let's start running guided fixes again". 1688 (gestures.recognizer)
+landed and pushed at 580528db00; its D10 changeset is `patch`, because Mike said "that doesn't need a major bump" and "don't
+change the signature if it's worse that way" (`ClickMemory.last.pointerType` stays required). **1689** (stroke.ribbon and
+stroke.trim, 17 defects) was landing via `skulkr scour drive 1689 --land` at the handoff, log
+`/private/tmp/claude-501/s/926210032702/scratchpad/land-1689.log`: check `skulkr scour drive ls`; not landed means fix
+by the log and `--land` again (a `--land` stopped midway removes the run's worktree; the branch survives, so re-add it).
+Next drives: pick non-guide areas from `skulkr scour fix ls --tenant weasel` that no run holds (`hybrid.mjs --plan`
+offers only guide chapters, still off until `guide-shared` lands), `skulkr scour drive <area>`, one subagent per drive
+(at most two at once), then `drive --land`. A fixer brief: no local vitest/tsc/build/install, one `onto do --kind test`
+call, eslint via `onto do` (gestures, stroke and geom have no `lint` script), no browser, no merge or push.
+
+**Area splits.** Mike: "can we split text.layout either before or after the current batch lands?" and "theme.dtcg also
+should be split into several pieces, no?". Splitting means moving files into topic directories (skulkr's onboard skill,
+step 2). **theme:** branch `theme-topics` (`.worktrees/theme-topics`) moves `packages/theme/src` into `model/`, `values/`,
+`apply/` (2f2a5f6649, its `test:fleet` green) and drops `generated/` from skulkr's partition (da1b579539; the only
+`generated/` under the roots). Areas become theme 2,288, theme.engine 3,526, theme.model 1,200, theme.values 857 lines.
+To do: batch it (merge `main`, `test:fleet -- HEAD --since 2f2a5f6649`, then `test:batch`), fast-forward, then
+`skulkr scour carry` for theme.dtcg's ledger. Not done, Mike's call: `minFiles: 10` folds apply/hooks/prefs into `theme`;
+4 would split them but takes the repo from 327 areas to 516. **text.layout** (4,872 lines) waits for its drain fix run to
+land (kouhai t-1448).
 
 The automatic fix drain runs (pid 19347, 4 lanes, started ~14:16 EST by another session) and pushes what it lands.
 

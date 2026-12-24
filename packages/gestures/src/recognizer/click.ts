@@ -10,7 +10,8 @@ import { DOUBLE_CLICK_MAX_MS, DOUBLE_CLICK_MAX_PX } from './thresholds';
  * between two clicks would otherwise drop the double click.
  */
 export interface ClickMemory {
-  last: { t: number; clientX: number; clientY: number } | null;
+  /** `pointerType` is the `PointerEvent.pointerType` that clicked: only a click of the same type follows it. */
+  last: { t: number; clientX: number; clientY: number; pointerType: string } | null;
 }
 
 /** Told of clicks without competing for them, as a binding would. */
@@ -26,15 +27,18 @@ export interface ReleaseOutcome {
   doubleClick?: 'handled' | 'unhandled';
 }
 
-/** Two clicks make a double click when less than both of these apart. */
+/** Two clicks of one pointer type make a double click when less than both of these apart, the second no earlier than
+ *  the first. */
 export interface DoubleClickLimits {
   maxMs: number;
   maxPx: number;
 }
 
+/** `pointerType` is the press's: a pen tap and a mouse click are one click each, never a double click. */
 export function composeClick(
   down: PressFacts,
   up: ReleaseFacts,
+  pointerType: string,
   clicks: ClickMemory,
   now: () => number,
   dispatch: (ev: InputEvent) => 'handled' | 'unhandled',
@@ -48,11 +52,14 @@ export function composeClick(
 
   const t = now();
   const prev = clicks.last;
+  // A click dated before the one it would follow, as an unstamped release handled late makes the next one look,
+  // follows nothing: only an interval from zero up to the window does.
   const follows = prev !== null
-    && t - prev.t < limits.maxMs
+    && prev.pointerType === pointerType
+    && t - prev.t >= 0 && t - prev.t < limits.maxMs
     && Math.hypot(up.clientX - prev.clientX, up.clientY - prev.clientY) < limits.maxPx;
   if (!follows) {
-    clicks.last = { t, clientX: up.clientX, clientY: up.clientY };
+    clicks.last = { t, clientX: up.clientX, clientY: up.clientY, pointerType };
     return {};
   }
   observer.doubleClick?.(world);

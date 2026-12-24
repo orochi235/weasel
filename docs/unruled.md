@@ -69,6 +69,13 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 
 ## Input, tools, and gestures
 
+- 2026-12-24 (the fixer's call, scour fix 1688, on a ruling's direction): a multitouch hand whose centroid maps to
+  nothing when it forms (a finger landing, or the smaller hand a release or cancel from three or more leaves) opens
+  its gesture at the first finger move where the centroid maps. The opening is offered once: dispatched and unhandled,
+  it is not offered again. Never starting until a finger lifts or lands was the alternative.
+- 2026-12-24 (the fixer's call, scour fix 1688, on a ruling's direction): two clicks make a double click only when one
+  `pointerType` made both; a click of another type becomes the new first click. `ClickMemory.last` carries the
+  `pointerType`. The type is compared rather than `pointerId`, since each touch contact gets a new id.
 - 2026-12-13: crop mode (`CROP`) allows `page.edit` and `path.edit` (slice and shape builder), so delete, group,
   and paste no longer work in crop. Reversible by adding `scene.edit` to `CROP.allows`.
 - Ruled 2026-11-10: a release past the drag threshold from its press still clicks when no move crossed
