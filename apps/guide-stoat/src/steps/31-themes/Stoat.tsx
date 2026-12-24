@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   BETWEEN_GESTURES, HOME_VIEW, SceneCanvas, WeaselProvider, adjacentPage, createPagesLayer,
   createToolOptionValues, defaultCommitAdapter, defineAction, fitViewToBounds, isPageStructure, key,
-  pagesBounds, useAction, useDepSource, useYoke, usePlacedPages, useScene,
+  pageNodeOf, pagesBounds, useAction, useDepSource, useYoke, usePlacedPages, useScene,
   type PasteOmission, type RectPose, type SceneCanvasApi, type SceneCanvasIngestion, type SceneCanvasSelectTool,
 } from '@weasel-js/core';
 import { clampMinSize, useSelection } from '@weasel-js/editing';
@@ -177,6 +177,11 @@ function StoatEditor() {
   // The rest of Stoat's commands: saving and opening, zooming, fitting and turning pages, adding one, recoloring,
   // and moving the group, each an action. Open reports what it did to the status line.
   useCommands({ scene, canvas, pages, group: ID.group, report: setFileStatus });
+  // A hidden page's name goes with it.
+  const captioned = pages.filter((page) => {
+    const node = pageNodeOf(scene, page.id);
+    return node === null || !scene.isHidden(node);
+  });
   // The overview shows every page, and fits them again when the pages change.
   const [overview, setOverview] = useState<SceneCanvasApi | null>(null);
   useEffect(() => {
@@ -243,7 +248,7 @@ function StoatEditor() {
               </SceneCanvas>
               {/* The rulers' chrome, over the canvas's top and left edges; the canvas's entry takes the drags. */}
               {showRulers && <Rulers rulers={rulers} />}
-              {pages.map((page) => <PageCaption key={page.id} canvas={canvas} page={page} />)}
+              {captioned.map((page) => <PageCaption key={page.id} canvas={canvas} page={page} />)}
               {/* The last command run with params, which a change here reruns in place: over a corner of the canvas. */}
               <LastOperationPanel className="stoat-last-operation" />
             </div>
