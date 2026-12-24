@@ -24,8 +24,9 @@ export function saveToFile(scene: StoatScene): void {
 const opensOf = createPart((_scene: StoatScene) => createLatest());
 
 /** Asks for a file, loads it into the scene in place, then puts back the history saved with it. Answers what
- *  happened, for the status line, or `null` when a file chosen later has taken its place. */
-export async function openFromFile(scene: StoatScene): Promise<string | null> {
+ *  happened, for the status line, or `null` when a file chosen later has taken its place. `onLoaded` is told once the
+ *  document and its history are both in place. */
+export async function openFromFile(scene: StoatScene, onLoaded: () => void): Promise<string | null> {
   const file = await pickFile('.json,application/json');
   if (!file) return 'Nothing opened';
   // Taken once a file is chosen, so canceling a second picker leaves the first file loading.
@@ -40,9 +41,12 @@ export async function openFromFile(scene: StoatScene): Promise<string | null> {
     return isLatest() ? `Could not open ${file.name}: ${messageOf(error)}` : null;
   }
   // The document has loaded by now, whatever its history does.
+  let status: string;
   try {
-    return `Opened ${file.name}, history ${restorePairedHistory(scene, saved.history).status}`;
+    status = `Opened ${file.name}, history ${restorePairedHistory(scene, saved.history).status}`;
   } catch (error) {
-    return `Opened ${file.name}, without its history: ${messageOf(error)}`;
+    status = `Opened ${file.name}, without its history: ${messageOf(error)}`;
   }
+  onLoaded();
+  return status;
 }

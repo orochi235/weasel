@@ -36,24 +36,38 @@ const boxCount = (scene: ReturnType<typeof sceneOf>) => scene.renderOrderNodes()
 
 it.each(['read', 'fail'] as const)('keeps the file chosen last when an earlier one finishes later, by %s', async (late) => {
   const scene = sceneOf();
+  const loaded = vi.fn();
   const slow = queueFile('slow.json', 3);
   const quick = queueFile('quick.json', 1);
-  const first = openFromFile(scene);
-  const second = openFromFile(scene);
+  const first = openFromFile(scene, loaded);
+  const second = openFromFile(scene, loaded);
   quick.read();
   expect(await second).toBe('Opened quick.json, history restored');
   slow[late]();
   expect(await first).toBeNull();
   expect(boxCount(scene)).toBe(1);
   expect(scene.canUndo()).toBe(true);
+  expect(loaded).toHaveBeenCalledTimes(1);
 });
 
 it('still loads the first file when a second picker is canceled', async () => {
   const scene = sceneOf();
   const only = queueFile('only.json', 2);
-  const first = openFromFile(scene);
-  expect(await openFromFile(scene)).toBe('Nothing opened');
+  const first = openFromFile(scene, () => {});
+  expect(await openFromFile(scene, () => {})).toBe('Nothing opened');
   only.read();
   expect(await first).toBe('Opened only.json, history restored');
   expect(boxCount(scene)).toBe(2);
+});
+
+it('tells of a load once its history has settled, and of nothing when the file is refused', async () => {
+  const scene = sceneOf(1);
+  scene.undo();
+  const loaded = vi.fn(() => expect(scene.canUndo()).toBe(true));
+  disk.picks.push({ name: 'broken.json', text: () => Promise.resolve('not a document') });
+  expect(await openFromFile(scene, loaded)).toMatch(/^Could not open broken\.json/);
+  expect(loaded).not.toHaveBeenCalled();
+  queueFile('good.json', 1).read();
+  expect(await openFromFile(scene, loaded)).toBe('Opened good.json, history restored');
+  expect(loaded).toHaveBeenCalledTimes(1);
 });
