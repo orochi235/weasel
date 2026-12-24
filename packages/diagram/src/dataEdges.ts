@@ -8,6 +8,8 @@ import { ownEdgeStyle, withColors } from './dataColors';
 import { END_LABEL_PLACEMENT, edgeLabelIdOf, edgeLabelSpec, endLabelIdOf, labelSize, labelStyleOf } from './edgeLabel';
 import { labelCenter } from './label';
 import type { DiagramLabel } from './labelTrait';
+import type { DiagramEdge } from './edgeTrait';
+import { labelFollowsLayout } from './graph';
 import type { LayeredRoute } from './route';
 import { dataEdgeStyle } from './dataStyles';
 import { edgeStrokeOf } from './edgeStroke';
@@ -35,7 +37,9 @@ export interface EdgeSpecContext {
  *  diagram's. */
 function placementOf(e: DataEdge, route: LayeredRoute | undefined, ctx: EdgeSpecContext): DiagramLabel {
   const placement = e.labelPlacement ?? ctx.opts.labelPlacement ?? ctx.labelPlacement;
-  return route?.labelAt === undefined ? placement : { ...placement, at: { near: route.labelAt, laidOut: true } };
+  // A placement layout does not station (an end, a fraction, an author's point) stays, whatever the plan says.
+  return route?.labelAt === undefined || !labelFollowsLayout(placement.at)
+    ? placement : { ...placement, at: { near: route.labelAt, laidOut: true } };
 }
 
 /** Each edge's label as a cluster's box takes it in: where it sits, when layout
@@ -73,12 +77,18 @@ const DATA_ROUTERS: ReadonlySet<string> = new Set<DiagramRouter>(['straight', 'b
 /** Whether `key` is a router a `DataEdge` can name. */
 export const isDiagramRouter = (key: string): key is DiagramRouter => DATA_ROUTERS.has(key);
 
+/** The route half of the edge trait `edgeSpecs` writes for `e`, before layout: its router and the author's
+ *  waypoints. Asked of `layoutRoomsLabelOf` and `routeIsAuthored`, so the data path answers as the scene will. */
+export function dataRouteTraitOf(e: DataEdge, opts: Pick<DiagramSceneOptions, 'router'>): DiagramEdge {
+  return { from: {}, to: {}, router: e.router ?? opts.router ?? DEFAULT_DATA_ROUTER, ...(e.waypoints !== undefined ? { waypoints: e.waypoints } : {}) };
+}
+
 export function edgeSpecs(edges: readonly DataEdge[], ctx: EdgeSpecContext): DiagramSpec[] {
   const specs: DiagramSpec[] = [];
   for (const e of edges) {
     const id = ctx.idOf(e);
     const route = ctx.routes?.get(id);
-    const router = e.router ?? ctx.opts.router ?? DEFAULT_DATA_ROUTER;
+    const { router = DEFAULT_DATA_ROUTER } = dataRouteTraitOf(e, ctx.opts);
     const planned = route ?? {
       fromPort: e.fromPort ?? e.routedPorts?.from,
       toPort: e.toPort ?? e.routedPorts?.to,
@@ -87,8 +97,8 @@ export function edgeSpecs(edges: readonly DataEdge[], ctx: EdgeSpecContext): Dia
     const { fromPort, toPort } = planned;
     // An avoid connector's bends are routed, never stops.
     const waypoints = router === 'avoid' ? e.waypoints : planned.waypoints;
-    // Layout's own route, marked so a later layout of the live scene owns it.
-    const laidOut = e.waypoints === undefined && waypoints !== undefined;
+    // Layout's own route, marked so a later layout of the live scene owns it: anything but the author's own.
+    const laidOut = waypoints !== undefined && waypoints !== e.waypoints;
     const own = ctx.opts.edgeStyle?.(e);
     const style = own !== undefined ? withColors(own, e.colors) : dataEdgeStyle(e, ctx.theme);
     const split = ctx.splits?.get(id);

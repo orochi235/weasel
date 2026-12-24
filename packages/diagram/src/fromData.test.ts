@@ -118,6 +118,23 @@ describe('diagramScene', () => {
     expect(ids).toEqual(['edge:a->b', 'edge:a->b:x']);
   });
 
+  it('keeps two edges between the same ends that differ only in their end labels', () => {
+    const data = {
+      nodes: [{ id: 'a', lines: ['a'] }, { id: 'b', lines: ['b'] }],
+      edges: [{ from: 'a', to: 'b', endLabels: { to: '1' } }, { from: 'a', to: 'b', endLabels: { to: '*' } }],
+    };
+    const ids = diagramScene(data).map((s) => s.id).filter((id) => String(id).startsWith('edge:') && !String(id).includes('/'));
+    expect(ids).toEqual(['edge:a->b:>1', 'edge:a->b:>*']);
+  });
+
+  it('throws on one id given to two edges that differ only in their end labels', () => {
+    const data = {
+      nodes: [{ id: 'a', lines: ['a'] }, { id: 'b', lines: ['b'] }],
+      edges: [{ id: 'e', from: 'a', to: 'b', endLabels: { from: '1' } }, { id: 'e', from: 'a', to: 'b', endLabels: { to: '1' } }],
+    };
+    expect(() => diagramScene(data)).toThrow('diagramScene: edge id "e" names two different edges');
+  });
+
   it('passes outline, ports and pinned into the trait', () => {
     const ports = [{ id: 'in', at: { u: 0, v: 0.5 }, type: 'num' }];
     const specs = diagramScene({

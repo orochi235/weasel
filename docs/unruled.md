@@ -24,6 +24,14 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-22 (the fixer's call): a WebGL shader with an active `u_weaselId` can supply the renderer's pick output
   without source injection. A shader without that uniform needs the draw to enable the pick attachment explicitly.
 
+## Audit scour fix 1701 (2026-12-24): diagram label room
+
+- 2026-12-24 (the ruling's direction, scour fix 1701): of an edge's labels, the one layout leaves room for and stations is
+  the first in render order that is visible, unlocked and at a station layout may choose; failing that, the first such
+  hidden one. A locked label never takes the room, since nothing writes it; a hidden one takes it only when no visible
+  label wants it, so hiding a lone label does not move the diagram. `buildGraph` reads `hidden` and `locked` off its
+  source, and `routeWrites` makes the same choice when handed routes with no `labelIds`.
+
 ## Audit scour fix 1687 (2026-12-24): labkit's undo stamps and palette drags
 
 - 2026-12-24 (the ruling's direction, scour fix 1687): `History.heldEntryIds()` is public, answering the id of every
@@ -7942,3 +7950,10 @@ Calls the lanes made without a ruling:
   zero-specificity `:where(.along) > :where(*)` rule, so an ordinary control in an `Along` is clickable as the doc
   promises, while every curved control's root sets `pointer-events: none` itself and stays click-through. `Tabs`'
   own `.panel` override went with it. Patching each ordinary child was the alternative (ui.components.Along.lab D4).
+
+## Audit scour fix 1701 (2026-12-24): diagram labels, Reset label
+
+- 2026-12-24 (the ruling's direction): a label saved before `DiagramLabel.draggedFrom` existed has no recorded drag, so
+  its placement counts as the author's, as an unmarked `near` point already does, and Reset label is not offered for it,
+  `dodge: false` or not. Treating `dodge: false` as a drag back to `LABEL_PLACEMENT` was the alternative; an author may
+  set it too (diagram.labels D6, D11).
