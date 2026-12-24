@@ -7867,3 +7867,7 @@ Calls the lanes made without a ruling:
   (kept mounted and hidden in `CurvedLabel`, whose widths are measured from its spans). Turning each grapheme a half
   turn where its place is turned was the alternative, and reads the word backwards. A label long enough to cross 3 or
   9 o'clock still tips over toward one end (ui.components.Along.lab D7, D8).
+- 2026-12-24 (the ruling's direction): an `Along`'s direct children take pointer input back from its box through a
+  zero-specificity `:where(.along) > :where(*)` rule, so an ordinary control in an `Along` is clickable as the doc
+  promises, while every curved control's root sets `pointer-events: none` itself and stays click-through. `Tabs`'
+  own `.panel` override went with it. Patching each ordinary child was the alternative (ui.components.Along.lab D4).
