@@ -1,6 +1,7 @@
 import { existsSync, globSync, lstatSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { basename, dirname, join, parse, resolve } from 'node:path';
 import type { IconTable } from '@weasel-js/icons';
+import { literalValue } from './literal.ts';
 
 /** A JSON file's value, less the byte-order mark some editors write and npm tolerates. */
 export const readJson = (file: string): unknown => JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
@@ -34,8 +35,8 @@ export function tableBeside(genFile: string, unreadable?: Unreadable): IconTable
  * spelled it (`(0, icons_1.scopedIcon)('fx')`, `scopedIcon$1('fx')`), else from the table beside it.
  */
 export function namespaceIn(genFile: string): string | undefined {
-  const call = /scopedIcon[\w$]*(?:<[^>]*>)?\)?\(\s*['"]([^'"]+)['"]\s*\)/.exec(readFileSync(genFile, 'utf8'));
-  return call?.[1] ?? tableBeside(genFile)?.namespace;
+  const call = /scopedIcon[\w$]*(?:<[^>]*>)?\)?\(\s*(['"`])((?:\\[^]|(?!\1)[^\\])+)\1\s*\)/.exec(readFileSync(genFile, 'utf8'));
+  return (call && literalValue(call[1]!, call[2]!)) ?? tableBeside(genFile)?.namespace;
 }
 
 const readAll = (files: string[], unreadable?: Unreadable) => files.flatMap((f) => read(f, unreadable) ?? []);

@@ -198,6 +198,10 @@ it('reads the namespace of a compiled icons.gen whatever its compiler named the 
     writeFileSync(join(root, 'icons.gen.js'), code);
     expect(namespaceIn(join(root, 'icons.gen.js'))).toBe('fx');
   }
+  for (const literal of [`"it's"`, `'it\\'s'`, '`it\\u0027s`']) {
+    writeFileSync(join(root, 'icons.gen.js'), `const icon = scopedIcon(${literal});\n`);
+    expect(namespaceIn(join(root, 'icons.gen.js'))).toBe("it's");
+  }
   writeFileSync(join(root, 'icons.gen.js'), `const icon = a('fx');\n`);
   writeFileSync(join(root, 'icons.table.json'), JSON.stringify({ namespace: 'fx', owner: 'pkg', icons: {} }));
   expect(namespaceIn(join(root, 'icons.gen.js'))).toBe('fx');

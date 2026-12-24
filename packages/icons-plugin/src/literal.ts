@@ -12,3 +12,12 @@ export const unescape = (source: string) =>
 /** The string a literal in `quote`s with `source` between them spells, or `undefined` for a template with a substitution. */
 export const literalValue = (quote: string, source: string): string | undefined =>
   quote === '`' && source.replace(/\\[^]/g, ' ').includes('${') ? undefined : unescape(source);
+
+/** `value` as a JavaScript string literal in `quote`s. A lone surrogate is escaped, since written bare it reaches a bundle's UTF-8 as U+FFFD. */
+export const jsString = (value: string, quote: "'" | '"' = "'"): string =>
+  quote +
+  value.replace(/['"\\\p{Cc}\p{Cs}\u2028\u2029]/gu, (c) => {
+    if (c === '\\' || c === quote) return `\\${c}`;
+    return c === "'" || c === '"' ? c : `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`;
+  }) +
+  quote;
