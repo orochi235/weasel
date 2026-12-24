@@ -42,15 +42,16 @@ it('takes a duplicate into its last free slot', () => {
 it('opens a file with five boxes in the lane, and lets one out', () => {
   const scene = laneWith(4);
   const saved = scene.toJSON();
-  const nodes = saved.nodes as { id: NodeId; parent?: NodeId | null; pose: { x: number } }[];
+  const { nodes } = saved;
   // Five across the lane's 560, each centered in a fifth of it, as the row placed them before it had a limit.
   const spot = (i: number) => 112 * (i + 0.5) - 60;
   const four = inLane(scene);
+  const slotOf = (id: string) => four.indexOf(asNodeId(id));
   const fifth = asNodeId('fifth');
   saved.nodes = [
-    ...nodes.map((node) => (four.includes(node.id) ? { ...node, pose: { ...node.pose, x: spot(four.indexOf(node.id)) } } : node)),
+    ...nodes.map((node) => (slotOf(node.id) < 0 ? node : { ...node, pose: { ...node.pose, x: spot(slotOf(node.id)) } })),
     ...nodes.filter((node) => node.id === four[0]).map((node) => ({ ...node, id: fifth, pose: { ...node.pose, x: spot(4) } })),
-  ] as unknown as typeof saved.nodes;
+  ];
   scene.loadState(saved);
   expect(inLane(scene)).toHaveLength(5);
 
