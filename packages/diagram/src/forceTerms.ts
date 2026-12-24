@@ -195,15 +195,22 @@ export function gravity(
 
 /** Push coincident bodies apart, deterministically. Two nodes at exactly the
  *  same point feel no repulsion from each other and stay stacked forever. A
- *  pinned body is counted but never moved — a pin outranks this. The fan stays
+ *  pinned body is counted first and never moved — a pin outranks this. The fan stays
  *  on the bodies' own level, so a flat arrangement stays flat. */
 export function separate(bodies: ForceBody[], three: boolean): void {
   const seen = new Map<string, number>();
-  bodies.forEach((body, i) => {
+  const count = (body: ForceBody): number => {
     const key = three ? `${body.x},${body.y},${body.z}` : `${body.x},${body.y}`;
     const nth = seen.get(key) ?? 0;
     seen.set(key, nth + 1);
-    if (nth === 0 || body.fx != null || body.fy != null) return;
+    return nth;
+  };
+  const held = (body: ForceBody): boolean => body.fx != null || body.fy != null;
+  for (const body of bodies) if (held(body)) count(body);
+  bodies.forEach((body, i) => {
+    if (held(body)) return;
+    const nth = count(body);
+    if (nth === 0) return;
     const angle = GOLDEN * i;
     const radius = NUDGE * nth;
     body.x += Math.cos(angle) * radius;

@@ -79,16 +79,16 @@ export function endAims(
   };
 }
 
-/** The router an edge is drawn with: the one it names, else `straight`. */
+/** The router an edge is drawn with: the one it names, else `routers`' own `straight`, else the shipped one. */
 export function routerOf(edge: { router?: string }, routers: Readonly<Record<string, Router>> = ROUTERS): Router {
   return resolveRouter(edge, routers).router;
 }
 
-/** The effective key and router after accounting for the registry and fallback. */
+/** The effective key and router after accounting for the registry and fallback, as {@link routerOf} picks them. */
 export function resolveRouter(edge: { router?: string }, routers: Readonly<Record<string, Router>> = ROUTERS) {
   const key = edge.router;
   const router = key === undefined ? undefined : getOwn(routers, key);
-  return router === undefined ? { key: 'straight', router: straight as Router } : { key: key!, router };
+  return router === undefined ? { key: 'straight', router: getOwn(routers, 'straight') ?? straight } : { key: key!, router };
 }
 
 /** Options for {@link edgeDerivePath}. */
@@ -148,7 +148,8 @@ export interface ResolvedRoute<P = Vec2> {
   /** What the router was handed between them: the author's waypoints, or a
    *  self-loop's turning point. */
   waypoints: readonly P[];
-  /** The router's answer, `from.point` first and `to.point` last. */
+  /** The router's answer, `from.point` first and `to.point` last. With `stubs`, where no router
+   *  runs, the ends and the `waypoints` between them. */
   points: readonly P[];
   /** Set while the edge is split across pages (`DiagramEdge.offPage`): the
    *  two runs drawn in place of `points`, one out of `from` to its tag's
@@ -220,11 +221,12 @@ export function edgeRouter<TPose>(
 
     const waypoints = loop !== null && authored.length === 0 ? [loop.via] : authored;
     const { key: routerKey, router } = resolveRouter(edge, opts.routers);
-    const points = router({ from, to, waypoints, route: edge.route, fromBox, toBox });
-    const resolved = { from, to, waypoints, points, routerKey, router };
-    if (edge.offPage === undefined) return resolved;
-    const stubs = [[from.point, stubTip(from, to.point)], [stubTip(to, from.point), to.point]] as const;
-    return { ...resolved, stubs };
+    const resolved = { from, to, waypoints, routerKey, router };
+    if (edge.offPage !== undefined) {
+      const stubs = [[from.point, stubTip(from, to.point)], [stubTip(to, from.point), to.point]] as const;
+      return { ...resolved, points: [from.point, ...waypoints, to.point], stubs };
+    }
+    return { ...resolved, points: router({ from, to, waypoints, route: edge.route, fromBox, toBox }) };
   };
 }
 

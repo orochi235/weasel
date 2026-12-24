@@ -11,6 +11,12 @@ describe('diagramTypeEdgeStroke', () => {
     expect(diagramTypeEdgeStroke(paper, FLOWCHART_TYPE)).toEqual(themeEdgeStroke(paper));
   });
 
+  it("keeps the theme's dash for a type that sets none", () => {
+    const dashed = { ...paper, edge: { ...paper.edge, dash: [4, 2] } };
+    expect(diagramTypeEdgeStroke(dashed, FLOWCHART_TYPE).dash).toEqual([4, 2]);
+    expect(diagramTypeEdgeStroke(dashed, { ...FLOWCHART_TYPE, edge: { dash: [1, 1] } }).dash).toEqual([1, 1]);
+  });
+
   it("puts the type's markers over the theme's, and drops one the type sets to null", () => {
     const stroke = diagramTypeEdgeStroke(paper, { ...FLOWCHART_TYPE, edge: { markerStart: 'diamond', markerEnd: null } });
     expect(stroke.markerStart).toBe('diamond');

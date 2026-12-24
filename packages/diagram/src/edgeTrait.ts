@@ -11,8 +11,8 @@ import type { LineField, StyleField } from './theme/styleField';
 /** Where an edge attaches at one end. */
 export interface EdgeEnd {
   /** The port to leave from, when the endpoint declares one. Falls back to
-   *  the nearest port, so an edge drawn before ports were thought about still
-   *  meets the shape. */
+   *  the port facing the route most directly, so an edge drawn before ports
+   *  were thought about still meets the shape. */
   port?: string;
   /** The port layout last named here. While `port` still equals it, or names
    *  none, layout owns the end and names it again on its next run. */

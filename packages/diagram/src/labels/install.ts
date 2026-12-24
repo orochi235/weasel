@@ -15,19 +15,21 @@ import {
   type SceneEditSummary,
   type AnyScene,
 } from '@weasel-js/core';
-import { PATH_M, type Path, type Vec2 } from '@weasel-js/core/math';
+import { PATH_C, PATH_M, type Path, type Vec2 } from '@weasel-js/core/math';
 import type { MeasureRowText } from '../body';
 import { diagramContainerOf } from '../containers/trait';
-import { diagramEdgeOf } from '../edgeTrait';
+import { diagramEdgeOf, samePoints } from '../edgeTrait';
 import { diagramClusterOf } from '../clusterBox';
 import { diagramLabelOf, type DiagramLabel, type LabelSpot } from '../labelTrait';
 import type { Bounds } from '../outline';
+import { afterHistoryStep } from '../historySteps';
 import { DIAGRAM_PASS_ORDER } from '../passOrder';
+import { simplifyStops } from '../polyline';
 import { diagramNodeOf, type DiagramNodeReader } from '../trait';
 import { labelFitOps } from './fit';
 import { placeLabels, type PlaceLabel, type PlaceLabelsOptions, type PlaceRoute } from './place';
 import { labelCenter } from './station';
-import { pathPoint, rectsIntersect, growRect } from '@weasel-js/geom';
+import { pathPoint, rectsEqual, rectsIntersect, growRect } from '@weasel-js/geom';
 import * as coreOps from '@weasel-js/core/ops';
 
 /** Options for {@link installLabelPlacement} and `useLabelPlacement`. */
@@ -48,24 +50,38 @@ export interface LabelPlacement {
 type Size = { width: number; height: number };
 type SceneNode = ReturnType<AnyScene['renderOrderNodes']>[number];
 
+/** A connector's route as placement reads it. */
+interface ReadRoute extends PlaceRoute {
+  path: Path;
+  ends: readonly string[];
+  /** Its runs without line jumps, which are drawn after labels are placed. */
+  bare: readonly (readonly Vec2[])[];
+}
+
 /** The scene as placement reads it. */
 interface Reading {
   shapes: { id: string; box: Bounds }[];
-  routes: Map<string, PlaceRoute & { path: Path; ends: readonly string[] }>;
+  routes: Map<string, ReadRoute>;
   labels: (PlaceLabel & { node: SceneNode })[];
 }
 
 /** The points of each run of a polyline path: one for a whole connector, a
- *  stub at each end for one split across pages. */
-function runsOf(path: Path | null): Vec2[][] {
+ *  stub at each end for one split across pages. `skip` leaves a command's point out. */
+function runsOf(path: Path | null, skip?: (commands: ArrayLike<number>, i: number) => boolean): Vec2[][] {
   if (path === null || path.kind !== 'polygon') return [];
   const runs: Vec2[][] = [];
   for (let i = 0; i < path.commands.length; i++) {
     if (path.commands[i] === PATH_M || runs.length === 0) runs.push([]);
-    runs[runs.length - 1]!.push(pathPoint(path, i));
+    if (skip?.(path.commands, i) !== true) runs[runs.length - 1]!.push(pathPoint(path, i));
   }
   return runs.filter((r) => r.length >= 2);
 }
+
+/** Whether command `i` draws part of a line jump: a curve, or the line up to where one starts. */
+const onHop = (commands: ArrayLike<number>, i: number): boolean => commands[i] === PATH_C || commands[i + 1] === PATH_C;
+
+/** The runs of `path` as routed, bends only, with no line jump bowing off them. */
+const bareRuns = (path: Path, hopped: boolean): Vec2[][] => runsOf(path, hopped ? onHop : undefined).map(simplifyStops);
 
 function read(
   sc: AnyScene, poseDescriptor: PoseDescriptor<unknown>, reader: DiagramNodeReader | undefined, sizes?: ReadonlyMap<string, Size>,
@@ -73,10 +89,11 @@ function read(
   const out: Reading = { shapes: [], routes: new Map(), labels: [] };
   for (const node of sc.renderOrderNodes()) {
     const ends = Array.isArray(node.dependsOn) ? node.dependsOn as readonly string[] : [];
-    if (diagramEdgeOf(node) !== null) {
+    const edge = diagramEdgeOf(node);
+    if (edge !== null) {
       const path = documentDepOf(sc, node.id as NodeId)?.path ?? null;
       const [points, ...more] = runsOf(path);
-      if (path !== null && points !== undefined) out.routes.set(node.id, { id: node.id, points, more, path, ends });
+      if (path !== null && points !== undefined) out.routes.set(node.id, { id: node.id, points, more, path, ends, bare: bareRuns(path, (edge.hops?.length ?? 0) > 0) });
       continue;
     }
     const placement = diagramLabelOf(node);
@@ -103,39 +120,44 @@ function routeMeets(points: readonly Vec2[], box: Bounds): boolean {
   return false;
 }
 
-/** What the last pass saw, so an edit that moves something away from a
- *  label still finds that label. Undo runs no pass, so this may be stale,
- *  which only moves more labels than it must. */
 const runsIn = (r: PlaceRoute): (readonly Vec2[])[] => [r.points, ...(r.more ?? [])];
 
+/** What the last pass saw, so an edit that moves something away from a
+ *  label still finds that label. */
 interface Seen {
   shapes: Map<string, Bounds>;
-  routes: Map<string, readonly (readonly Vec2[])[]>;
+  routes: Map<string, ReadRoute>;
 }
 
-/** The boxes and routes `summary`'s edit changed, as they were and as they are. */
+const seenIn = (r: Reading): Seen => ({ shapes: new Map(r.shapes.map((s) => [s.id, s.box])), routes: r.routes });
+
+const sameRuns = (a: ReadRoute, b: ReadRoute | undefined): boolean =>
+  b !== undefined && a.bare.length === b.bare.length && a.bare.every((run, i) => samePoints(run, b.bare[i]!));
+
+/** The boxes and routes `summary`'s edit changed, as they were and as they are:
+ *  those it names, and those standing elsewhere than `seen` has them, which a
+ *  container's layout moves with nothing in the summary to say so. */
 function changesOf(scene: Reading, summary: SceneEditSummary, seen: Seen) {
   const changed = changedDiagramIds(summary);
   const edges = new Set<string>();
   const routes: (readonly Vec2[])[] = [];
   for (const r of scene.routes.values()) {
-    if (!changed.has(r.id) && !r.ends.some((e) => changed.has(e))) continue;
+    const was = seen.routes.get(r.id);
+    if (!changed.has(r.id) && !r.ends.some((e) => changed.has(e)) && sameRuns(r, was)) continue;
     edges.add(r.id);
     routes.push(...runsIn(r));
-    routes.push(...seen.routes.get(r.id) ?? []);
+    if (was !== undefined) routes.push(...runsIn(was));
   }
   const shapes: Bounds[] = [];
   for (const s of scene.shapes) {
-    if (!changed.has(s.id)) continue;
-    shapes.push(s.box);
     const was = seen.shapes.get(s.id);
+    if (!changed.has(s.id) && was !== undefined && rectsEqual(s.box, was)) continue;
+    shapes.push(s.box);
     if (was !== undefined) shapes.push(was);
   }
-  for (const id of summary.removed) {
-    const shape = seen.shapes.get(id);
-    if (shape !== undefined) shapes.push(shape);
-    routes.push(...seen.routes.get(id) ?? []);
-  }
+  const present = new Set(scene.shapes.map((s) => s.id));
+  for (const [id, box] of seen.shapes) if (!present.has(id)) shapes.push(box);
+  for (const [id, was] of seen.routes) if (!scene.routes.has(id)) routes.push(...runsIn(was));
   return { touched: (id: string) => changed.has(id), edges, routes, shapes };
 }
 
@@ -197,8 +219,7 @@ function placementOps<TPose>(
   const fit = labelFitOps(sc, summary, opts.measure);
   const reading = read(sc, poseDescriptor, opts.read, fit.sizes);
   const moving = movingOf(reading, summary, seen, opts.gap ?? 2);
-  seen.shapes = new Map(reading.shapes.map((s) => [s.id, s.box]));
-  seen.routes = new Map([...reading.routes.values()].map((r) => [r.id, runsIn(r)]));
+  Object.assign(seen, seenIn(reading));
   if (moving.size === 0) return fit.ops;
   // A locked label stays where it stands, and the rest dodge it there.
   const labels = reading.labels.map((l) => ({ ...l, moving: moving.has(l.id) && !sc.isLocked(l.id as never) }));
@@ -227,15 +248,18 @@ export function installLabelPlacement<TPose>(
   opts: LabelPlacementOptions<TPose> = {},
 ): LabelPlacement {
   const sc = scene as unknown as AnyScene;
-  const first = read(sc, (opts.poseDescriptor ?? AUTO_POSE_DESCRIPTOR) as PoseDescriptor<unknown>, opts.read);
-  const seen: Seen = {
-    shapes: new Map(first.shapes.map((s) => [s.id, s.box])),
-    routes: new Map([...first.routes.values()].map((r) => [r.id, runsIn(r)])),
-  };
-  const dispose = scene.addEditPass((summary) => {
+  const look = () => seenIn(read(sc, (opts.poseDescriptor ?? AUTO_POSE_DESCRIPTOR) as PoseDescriptor<unknown>, opts.read));
+  const seen = look();
+  const removePass = scene.addEditPass((summary) => {
     if (!any(summary)) return null;
     const ops = placementOps(scene, summary, opts, seen);
     return ops.length === 0 ? null : ops;
   }, { order: DIAGRAM_PASS_ORDER.labels });
-  return { dispose };
+  const unfollow = afterHistoryStep(sc, () => { Object.assign(seen, look()); });
+  return {
+    dispose: () => {
+      removePass();
+      unfollow();
+    },
+  };
 }

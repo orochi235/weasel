@@ -64,10 +64,9 @@ export interface EditableLabel {
   label: DiagramLabel;
 }
 
-/** Every label in `scene` an edit may touch, in render order: one carrying the
- *  label trait, on exactly one edge, that `labelEditable` passes. With `edges`,
- *  only the labels on those edges. */
-export function* editableLabels(
+/** Every label in `scene`, in render order, locked and hidden ones too: a node carrying the
+ *  label trait on exactly one edge. With `edges`, only the labels on those edges. */
+export function* edgeLabels(
   scene: AnyScene, edges?: ReadonlySet<string>,
 ): Iterable<EditableLabel> {
   for (const node of scene.renderOrderNodes()) {
@@ -77,26 +76,48 @@ export function* editableLabels(
     if (!Array.isArray(deps) || deps.length !== 1) continue;
     const edgeId = deps[0] as NodeId;
     if (edges !== undefined && !edges.has(edgeId)) continue;
-    if (labelEditable(scene, node.id, edgeId)) yield { labelId: node.id, edgeId, label };
+    yield { labelId: node.id, edgeId, label };
+  }
+}
+
+/** The {@link edgeLabels} that `labelEditable` passes. */
+export function* editableLabels(
+  scene: AnyScene, edges?: ReadonlySet<string>,
+): Iterable<EditableLabel> {
+  for (const found of edgeLabels(scene, edges)) {
+    if (labelEditable(scene, found.labelId, found.edgeId)) yield found;
+  }
+}
+
+/** A label as it is drawn, whether or not an edit may touch it. */
+interface ShownLabel extends DraggableLabel {
+  editable: boolean;
+}
+
+/** Every label in `scene` that is not hidden and whose edge derives a path, in render order. */
+function* shownLabels(scene: AnyScene): Iterable<ShownLabel> {
+  for (const { labelId, edgeId } of edgeLabels(scene)) {
+    if (scene.isHidden(labelId)) continue;
+    const path = documentDepOf(scene as never, edgeId)?.path ?? null;
+    if (path === null) continue;
+    const box = AUTO_LAYOUT_FRAME.box(documentPose(scene as never, scene.get(labelId) as never));
+    yield { labelId, edgeId, box, path, editable: labelEditable(scene, labelId, edgeId) };
   }
 }
 
 /** Every editable label in `scene` whose edge derives a path, in render order. */
 export function* draggableLabels(scene: AnyScene): Iterable<DraggableLabel> {
-  for (const { labelId, edgeId } of editableLabels(scene)) {
-    const path = documentDepOf(scene as never, edgeId)?.path ?? null;
-    if (path === null) continue;
-    const box = AUTO_LAYOUT_FRAME.box(documentPose(scene as never, scene.get(labelId) as never));
-    yield { labelId, edgeId, box, path };
+  for (const { editable, ...label } of shownLabels(scene)) {
+    if (editable) yield label;
   }
 }
 
-/** Each scene's draggable labels, boxed. Read at document poses, so the scene's version is the whole key. */
-const labelIndexOf = createPart((scene: AnyScene): () => { labels: DraggableLabel[]; boxes: BoxIndex } | null =>
+/** Each scene's shown labels, boxed. Read at document poses, so the scene's version is the whole key. */
+const labelIndexOf = createPart((scene: AnyScene): () => { labels: ShownLabel[]; boxes: BoxIndex } | null =>
   keyedIndex(
     () => (typeof scene.getVersion === 'function' ? [scene.getVersion()] : undefined),
     () => {
-      const labels = [...draggableLabels(scene)];
+      const labels = [...shownLabels(scene)];
       return {
         labels,
         boxes: boxIndex(labels.map(({ box: b }) => [
@@ -107,22 +128,35 @@ const labelIndexOf = createPart((scene: AnyScene): () => { labels: DraggableLabe
     },
   ));
 
-/** The draggable labels whose box can hold `at`, in render order: every one, without an index. */
-function labelsAt(scene: AnyScene, at: Vec2): Iterable<DraggableLabel> {
+/** The shown labels whose box can hold `at`, in render order: every one, without an index. */
+function labelsAt(scene: AnyScene, at: Vec2): Iterable<ShownLabel> {
   const built = labelIndexOf(scene)();
   const near = built && boxesMeeting(built.boxes, at.x, at.y, at.x, at.y);
-  if (!built || !near) return draggableLabels(scene);
+  if (!built || !near) return shownLabels(scene);
   return near.map((i) => built.labels[i]!);
+}
+
+/** The draggable labels among them. */
+const draggableAt = (scene: AnyScene, at: Vec2): DraggableLabel[] => [...labelsAt(scene, at)].filter((l) => l.editable);
+
+/** The topmost of `labels` whose box holds `at`. */
+function topmost<L extends DraggableLabel>(labels: Iterable<L>, at: Vec2): L | null {
+  let found: L | null = null;
+  for (const label of labels) {
+    if (rectContainsPoint(label.box, at.x, at.y)) found = label;
+  }
+  return found;
 }
 
 /** The topmost draggable label whose box holds `at`, as its press scratch. */
 export function labelUnder(scene: AnyScene, at: Vec2): LabelScratch | null {
-  let found: LabelScratch | null = null;
-  for (const { labelId, edgeId, box } of labelsAt(scene, at)) {
-    if (rectContainsPoint(box, at.x, at.y)) found = { targetId: labelId, labelId, edgeId };
-  }
-  return found;
+  const found = topmost(draggableAt(scene, at), at);
+  return found && { targetId: found.labelId, labelId: found.labelId, edgeId: found.edgeId };
 }
+
+/** The label drawn topmost at `at`, `editable` or not. */
+export const shownLabelAt = (scene: AnyScene, at: Vec2): { labelId: string; edgeId: string; editable: boolean } | null =>
+  topmost(labelsAt(scene, at), at);
 
 function createLabelDragAffordance(scene: AnyScene, cursor: CursorSpec): Affordance {
   const regionsOf = (labels: Iterable<DraggableLabel>): readonly AffordanceRegion[] => {
@@ -143,7 +177,7 @@ function createLabelDragAffordance(scene: AnyScene, cursor: CursorSpec): Afforda
   return {
     id: LABEL_DRAG_LAYER_ID,
     regions: () => regionsOf(draggableLabels(scene)),
-    regionsAt: (_state, wx, wy) => regionsOf(labelsAt(scene, { x: wx, y: wy })),
+    regionsAt: (_state, wx, wy) => regionsOf(draggableAt(scene, { x: wx, y: wy })),
   };
 }
 

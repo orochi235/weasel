@@ -7400,3 +7400,8 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call, scour fix 1319): a page child or pasteboard root whose dragged box lands on another page
   than the pointer's is not reparented at the pointer, and a page or group is asked only about the roots that would land
   in it, with what the release already sends it. A refusal counts only when some root would land there.
+
+## Audit scour fix 1349 (2026-12-23): diagram edges
+
+- 2026-12-23 (the fixer's call): double-clicking a connector whose middle label is hidden edits nothing, as for a
+  locked one. It opened a text edit on the hidden label (diagram.edges D19).

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { at, graphOf, moved } from './layoutFixture';
-import { force } from './force';
+import { createForceRelaxation, force } from './force';
 import { backEdges, layered, longestPathRanks } from './layered';
 import { DEFAULT_NODE_GAP, DEFAULT_RANK_GAP, type LayoutResult } from './layout';
 import { forestOf, tree } from './tree';
@@ -163,6 +163,15 @@ describe('force', () => {
       expect(Number.isFinite(p.x) && Number.isFinite(p.y)).toBe(true);
     }
     expect(new Set(points.map((p) => `${p.x},${p.y}`)).size).toBe(3);
+  });
+
+  it.each([2, 3] as const)('nudges a free node off a pinned one at its point whichever comes first, in %i dimensions', (dimensions) => {
+    for (const pin of ['a', 'b']) {
+      const { byId } = createForceRelaxation(graphOf({ a: [0, 0], b: [0, 0] }, [], [pin]), {}, dimensions);
+      const [held, free] = pin === 'a' ? [byId.get('a')!, byId.get('b')!] : [byId.get('b')!, byId.get('a')!];
+      expect({ x: held.x, y: held.y }).toEqual({ x: held.fx, y: held.fy });
+      expect(Math.hypot(free.x - held.x, free.y - held.y)).toBeCloseTo(0.5);
+    }
   });
 
   it('spaces a coincident pair as it spaces one that starts apart', () => {
