@@ -30,7 +30,11 @@ export interface StrokeEdgeHit {
    *  only, the other being the path itself, at 0. */
   left: number;
   right: number;
-  /** How far the query point lies outside the edge; negative inside the ink. */
+  /** The point of the drawn edge nearest the query point: along the normal
+   *  beside the path, and on the cap past an open end. */
+  outline: { x: number; y: number };
+  /** How far the query point lies outside the edge, which is its distance from
+   *  `outline`; negative inside the ink. */
   gap: number;
   /** What a stored half-width is multiplied by to give the edge's distance
    *  there: the nib's factor, doubled for an inner or outer stroke. */
@@ -68,7 +72,7 @@ export function nearestStrokeEdge(
   if (path.kind === 'polygon' && path.origin) {
     const { origin: { x: ox, y: oy }, ...offsets } = path;
     const hit = nearestStrokeEdge(offsets, stroke, x - ox, y - oy, opts);
-    return hit && { ...hit, x: hit.x + ox, y: hit.y + oy };
+    return hit && { ...hit, x: hit.x + ox, y: hit.y + oy, outline: { x: hit.outline.x + ox, y: hit.outline.y + oy } };
   }
   const { path: outline, vertexWidths: vw, sources } = cornerResolved(path, stroke.vertexWidths);
   const nibScale = stroke.nib ? nibWidthScale(stroke.nib) : null;
@@ -99,14 +103,16 @@ export function nearestStrokeEdge(
       const right = inked === 'left' ? 0 : scale * (w / 2 + o);
       const edge = side === 'right' ? right : left;
       const past = pl.closed ? 0 : pastEnd(x - ax, y - ay, dx, dy, len, i === 0, i === segCount - 1);
-      const gap = past > 0 && cap !== 'round'
-        ? capGap(past, d * (side === 'right' ? 1 : -1) - edge, cap === 'square' ? scale * w / 2 : 0)
-        : radialGap(Math.hypot(x - fx, y - fy), edge, inked !== null && (d >= 0) !== (inked === 'right'));
-      if (best !== null && Math.abs(gap) >= Math.abs(best.gap)) continue;
       const sign = side === 'right' ? 1 : -1;
+      const { gap, ...outline } = edgePointNear(x, y, {
+        fx, fy, nx: rx * sign, ny: ry * sign, edge, acrossInk: inked !== null && (d >= 0) !== (inked === 'right'),
+        past: past > 0 ? { by: past, ux: f > 0 ? dx / len : -dx / len, uy: f > 0 ? dy / len : -dy / len } : null,
+        cap, half: scale * w / 2,
+      });
+      if (best !== null && Math.abs(gap) >= Math.abs(best.gap)) continue;
       const corner = sources ? cornerOf(pl, sources, i, j) : undefined;
       best = {
-        x: fx, y: fy, nx: rx * sign, ny: ry * sign, side, left, right, gap,
+        x: fx, y: fy, nx: rx * sign, ny: ry * sign, side, left, right, outline, gap,
         factor: scale * (nibScale ? nibScale(dx / len, dy / len) : 1),
         ...(corner === undefined ? {} : { corner }),
       };
@@ -147,17 +153,42 @@ function pastEnd(px: number, py: number, dx: number, dy: number, len: number, fi
   return 0;
 }
 
-/** A point's gap to a side's edge, `off` from the path's nearest point: the straight distance, since past a segment's
- *  end the point is off its normal, measured across the ink when the point is on the side an aligned stroke leaves. */
-function radialGap(off: number, edge: number, acrossInk: boolean): number {
-  return acrossInk ? off + edge : off - edge;
+/** One side's edge where a point's nearest place on the path is `(fx, fy)`. */
+interface EdgePlace {
+  fx: number;
+  fy: number;
+  /** The unit normal toward the edge, and how far along it the edge sits. */
+  nx: number;
+  ny: number;
+  edge: number;
+  /** Whether the point is on the side an aligned stroke leaves bare. */
+  acrossInk: boolean;
+  /** How far past an open end the point lies, and the unit direction the path leaves by there. */
+  past: { by: number; ux: number; uy: number } | null;
+  cap: NonNullable<Stroke['cap']>;
+  /** Half the ribbon's width there, both sides counted. */
+  half: number;
 }
 
-/** A point's gap to a side's edge where a butt or square cap ends it, `past` beyond the path's open end and `across`
- *  outside that edge's line: the edge runs `extendsBy` past the end, so a point beside that stretch is measured across
- *  it, and one beyond to its end. */
-function capGap(past: number, across: number, extendsBy: number): number {
-  return past <= extendsBy ? across : Math.hypot(past - extendsBy, across);
+/** The point of the edge at `at` nearest `(x, y)`, and `(x, y)`'s gap to it. */
+function edgePointNear(x: number, y: number, at: EdgePlace): { x: number; y: number; gap: number } {
+  const { fx, fy, nx, ny, edge, past, half } = at;
+  const alongNormal = { x: fx + nx * edge, y: fy + ny * edge };
+  if (past && at.cap !== 'round') {
+    // The edge runs `carried` past the end: a point beside that stretch is measured across it, one beyond to its end.
+    const carried = at.cap === 'square' ? half : 0;
+    const reach = Math.min(past.by, carried);
+    const across = (x - fx) * nx + (y - fy) * ny - edge;
+    const gap = past.by > carried ? Math.hypot(past.by - carried, across) : at.acrossInk ? -across : across;
+    return { x: alongNormal.x + past.ux * reach, y: alongNormal.y + past.uy * reach, gap };
+  }
+  if (at.acrossInk) return { ...alongNormal, gap: Math.hypot(x - alongNormal.x, y - alongNormal.y) };
+  // A round cap is drawn about the middle of its two edges, off the path where they differ.
+  const shift = past ? edge - half : 0;
+  const cx = fx + nx * shift, cy = fy + ny * shift, radius = past ? half : edge;
+  const off = Math.hypot(x - cx, y - cy);
+  if (off === 0) return { x: cx + nx * radius, y: cy + ny * radius, gap: -radius };
+  return { x: cx + ((x - cx) / off) * radius, y: cy + ((y - cy) / off) * radius, gap: off - radius };
 }
 
 /** The side of a flattened subpath an aligned stroke inks: the one inside

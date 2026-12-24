@@ -292,12 +292,7 @@ export function createGirthActions(env: GirthEnv): Action[] {
             dropGrab(env);
             return;
           }
-          const { edge } = hit;
-          const half = edge.side === 'right' ? edge.right : edge.left;
-          env.setFocus({
-            ...restingFocus(hit.target),
-            grab: { edge: { x: edge.x + edge.nx * half, y: edge.y + edge.ny * half }, at: hit.at },
-          });
+          env.setFocus({ ...restingFocus(hit.target), grab: { edge: hit.edge.outline, at: hit.at } });
         },
       },
     }),

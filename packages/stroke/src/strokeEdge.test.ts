@@ -49,6 +49,22 @@ describe('nearestStrokeEdge', () => {
     expect(nearestStrokeEdge(LINE, wide, 123, 24)!.gap).toBeCloseTo(5, 6);
   });
 
+  it('names the point of the outline it measured to, on a cap past an open end', () => {
+    const at = (cap: Stroke['cap'], x: number, y: number, more: Partial<Stroke> = {}) => {
+      const hit = nearestStrokeEdge(LINE, { ...stroke, width: 40, cap, ...more }, x, y)!;
+      expect(Math.hypot(x - hit.outline.x, y - hit.outline.y)).toBeCloseTo(Math.abs(hit.gap), 6);
+      return [hit.outline.x, hit.outline.y].map((v) => Math.round(v * 1e4) / 1e4);
+    };
+    expect(at('butt', 30, 23)).toEqual([30, 20]);
+    expect(at('round', 125, 0)).toEqual([120, 0]);
+    expect(at('round', -15, 20)).toEqual([-12, 16]);
+    expect(at('butt', 120, 1)).toEqual([100, 20]);
+    expect(at('square', 110, 24)).toEqual([110, 20]);
+    expect(at('square', -30, -24)).toEqual([-20, -20]);
+    // A cap between unlike edges is centered between them: here about (100, 4), 6 around.
+    expect(at('round', 110, 4, { vertexWidths: [NaN, { left: 2, right: 10 }] })).toEqual([106, 4]);
+  });
+
   describe('an aligned stroke', () => {
     // Clockwise on screen (y down): the right of each edge is inside.
     const SQUARE = new PathBuilder().moveTo(0, 0).lineTo(100, 0).lineTo(100, 100).lineTo(0, 100).close().build();
@@ -70,6 +86,8 @@ describe('nearestStrokeEdge', () => {
       const hit = nearestStrokeEdge(SQUARE, { ...stroke, align: 'inner' }, 50, -1)!;
       expect(hit.side).toBe('right');
       expect(hit.gap).toBeCloseTo(5, 6);
+      expect(hit.outline.x).toBeCloseTo(50, 6);
+      expect(hit.outline.y).toBeCloseTo(4, 6);
     });
 
     it('measures an outer stroke to the edge it draws outside the fill', () => {

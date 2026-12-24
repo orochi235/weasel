@@ -69,10 +69,6 @@ function screenLength(dx: number, dy: number, reach: GirthReach): number {
   return Math.hypot(s.x, s.y);
 }
 
-/** Whether an edge's gap, measured along its normal, lands within the reach on screen. */
-const gapWithin = (edge: StrokeEdgeHit, gap: number, reach: GirthReach): boolean =>
-  screenLength(edge.nx * gap, edge.ny * gap, reach) <= reach.px;
-
 function anchorPoints(path: PolygonPath): Point[] {
   return pathToAnchors(path).anchors.flat().map((a) => ({ x: a.x, y: a.y }));
 }
@@ -144,7 +140,7 @@ export function setWidthPointAt(
 /** The topmost stroke edge within `reach` of `(x, y)` on screen, and the width point a
  *  press there moves: the corner whose cut it lies on, the anchor within `reach` along the path, or a new one. */
 export function widthEdgeAt(scene: AnyScene, x: number, y: number, scale: number, reach: GirthReach): GirthEdgeHit | null {
-  const found = edgeAt(scene, x, y, scale, (edge) => gapWithin(edge, Math.abs(edge.gap), reach));
+  const found = edgeAt(scene, x, y, scale, (edge) => screenLength(x - edge.outline.x, y - edge.outline.y, reach) <= reach.px);
   if (!found) return null;
   const { edge } = found;
   const anchors = anchorPoints(found.target.path);

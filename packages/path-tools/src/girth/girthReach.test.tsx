@@ -18,6 +18,23 @@ describe('the Girth tool\'s reach', () => {
     expect(t.widths()?.some((w) => !Number.isNaN(w))).toBe(true);
   });
 
+  it('reaches as far on screen past each cap of a view zoomed unevenly', () => {
+    const grabbed = (cap: 'butt' | 'round' | 'square', x: number, y: number) => {
+      const t = setup(LINE, { paint: { color: '#000' }, width: 20, cap });
+      t.setScale({ x: 4, y: 1 });
+      const before = t.marks().length;
+      t.hover(x, y);
+      return t.marks().length > before;
+    };
+    // 1.25 past a cap is 5 px on screen across x, and 5 beside one is 5 px across y; 2 past is 8.
+    for (const [cap, tip] of [['butt', 100], ['round', 110], ['square', 110]] as const) {
+      const y = cap === 'round' ? 0 : 10;
+      expect(grabbed(cap, tip + 1.25, y), cap).toBe(true);
+      expect(grabbed(cap, tip + 2, y), cap).toBe(false);
+    }
+    expect(grabbed('square', 105, 15)).toBe(true);
+  });
+
   it('replays a drag with the reach the tool fixes, whatever the panel sets', () => {
     const t = setup(LINE, undefined, undefined, { reachPx: 12 });
     let handle: OngoingHandle | null = null;
