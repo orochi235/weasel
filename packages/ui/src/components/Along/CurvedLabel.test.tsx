@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { afterAll, afterEach, beforeAll, expect, test, vi } from 'vitest';
 import { act, cleanup, render } from '@testing-library/react';
 import { bidi } from '@weasel-js/bidi';
-import { lineShape } from '@weasel-js/geom';
+import { arcShape, lineShape } from '@weasel-js/geom';
 import { registerBidi } from '@weasel-js/text';
 import { Along } from './Along';
 import { CurvedLabel } from './CurvedLabel';
@@ -134,4 +134,44 @@ test('watches each span by the border box its width is measured across', () => {
   } finally {
     vi.unstubAllGlobals();
   }
+});
+
+const C = { x: 150, y: 150 };
+const y = (el: HTMLElement) => Number.parseFloat(el.style.getPropertyValue('--at-y'));
+const angle = (el: HTMLElement) => Number.parseFloat(el.style.getPropertyValue('--at-angle'));
+const upright = () => spans().every((el) => Math.abs(angle(el)) < 90);
+const onCircle = (r: number) => spans().every((el) => Math.abs(Math.hypot(x(el) - C.x, y(el) - C.y) - r) < 1e-6);
+
+for (const dir of ['ltr', 'rtl'] as const) {
+  for (const align of ['start', 'end'] as const) {
+    test(`${dir}, align ${align} on a 270deg top arc reads upright where the text sits`, () => {
+      // 7:30 clockwise over the top to 4:30: either end lies where the arc's outward normal points down.
+      const arc = arcShape({ center: C, radius: 100, start: 225, end: 135 });
+      render(<div dir={dir}><Along shape={arc} align={align}><CurvedLabel text="abc" /></Along></div>);
+      expect(upright()).toBe(true);
+      expect(spans().every((el) => y(el) > C.y)).toBe(true);
+    });
+  }
+
+  for (const direction of ['cw', 'ccw'] as const) {
+    for (const offset of [80, -80]) {
+      test(`${dir}, a ${direction} full turn keeps text offset ${offset} across the seam on the circle`, () => {
+        const circle = arcShape({ center: C, radius: 100, start: 0, end: 0, direction });
+        expect(circle.closed).toBe(true);
+        render(<div dir={dir}><Along shape={circle} align="start"><CurvedLabel text="abcdef" offset={offset} /></Along></div>);
+        expect(onCircle(100)).toBe(true);
+        expect(upright()).toBe(true);
+      });
+    }
+  }
+}
+
+test('hides a grapheme a whole lap round a closed shape, keeping its span', () => {
+  // A circumference of 20π ≈ 62.8 holds six of the ten 10-wide graphemes.
+  const circle = arcShape({ center: C, radius: 10, start: 0, end: 0 });
+  render(<Along shape={circle}><CurvedLabel text="abcdefghij" /></Along>);
+  expect(spans()).toHaveLength(10);
+  const hidden = spans().filter((el) => el.style.visibility === 'hidden');
+  expect(hidden.map((el) => el.textContent)).toEqual(['g', 'h', 'i', 'j']);
+  expect(onCircle(10)).toBe(true);
 });

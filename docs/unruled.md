@@ -7861,3 +7861,9 @@ Calls the lanes made without a ruling:
   is refused when a fixed row stands between its two ends in the deepest list holding both. An end inside a fixed row
   of that list is exempt, so a layer still moves between pages (fixed rows with children) past another page, and from
   the pasteboard onto a page (ui.components.LayerList D6).
+- 2026-12-24 (the ruling's direction): `CurvedLabel` and the text-along path effect share one placement rule,
+  `placeLineAlong` in `@weasel-js/geom`: which side is up is judged at the text's own middle, a line keeps its stretch
+  when the run turns over, and a closed shape carries the text past its seam, a grapheme a whole lap on not shown
+  (kept mounted and hidden in `CurvedLabel`, whose widths are measured from its spans). Turning each grapheme a half
+  turn where its place is turned was the alternative, and reads the word backwards. A label long enough to cross 3 or
+  9 o'clock still tips over toward one end (ui.components.Along.lab D7, D8).

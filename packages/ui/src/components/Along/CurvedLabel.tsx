@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState, type ReactElement } from 'react';
-import { placeAlongRun, trackRun } from '@weasel-js/geom';
+import { lineCenterAlong, placeLineAlong, runLength } from '@weasel-js/geom';
 import { graphemeEnds, joiningRuns, textEngineGeneration, visualGraphemes } from '@weasel-js/text';
 import { useRun } from '../Run';
 import { layoutWidth } from './layoutWidth';
@@ -27,7 +27,9 @@ const graphemes = (text: string): string[] => {
 /**
  * A line of text laid along the shape of the `Along` it sits in, one span per grapheme, each centered on its place and
  * tipped to the track; letters of a joining script that join share one span, so Arabic is shaped joined.
- * The text reads upright whichever way the shape runs, its spans in the order the bidi algorithm shows them under its
+ * The text reads upright where it sits whichever way the shape runs, judged at the text's own middle, so a label long
+ * enough to cross 3 or 9 o'clock still tips over toward one end, as text on a path does. On a closed shape it carries
+ * on past the seam, and a grapheme a whole lap on is not shown. Its spans are in the order the bidi algorithm shows them under its
  * computed `direction`, which also says which end the `Along`'s `align` starts from. Reordering takes the engine given to
  * `registerBidi` (`@weasel-js/text`); with none, the text shows in logical order left to right. The center of each glyph box sits
  * on the track, so `shift` lifts the text clear of a line drawn along it. It takes its font and color from its
@@ -45,8 +47,7 @@ export function CurvedLabel({ text, offset = 0, shift = 0, className }: CurvedLa
   );
   const [lengths, setLengths] = useState<readonly number[]>([]);
   const { shape, align } = useRun();
-  const run = useMemo(() => (shape ? trackRun(shape, 0, 1, { direction }) : null), [shape, direction]);
-  const laid = run !== null;
+  const laid = shape !== undefined;
 
   useLayoutEffect(() => {
     const spans = [...(root.current?.children ?? [])] as HTMLElement[];
@@ -61,16 +62,21 @@ export function CurvedLabel({ text, offset = 0, shift = 0, className }: CurvedLa
   }, [chars, laid]);
 
   const cls = className ? `${s.label} ${className}` : s.label;
-  if (run === null) {
+  if (shape === undefined) {
     return <div ref={root} className={cls} role="img" aria-label={text}>{text}</div>;
   }
-  const from = align ?? 'center';
-  const at = from === 'start' ? 0 : from === 'end' ? run.length : run.length / 2;
-  const places = placeAlongRun(run, chars.map((_, i) => lengths[i] ?? 0), { align: from, at, offset, shift });
+  const widths = chars.map((_, i) => lengths[i] ?? 0);
+  const center = lineCenterAlong(shape, runLength(widths, 0), align ?? 'center', offset, direction);
+  const { places, drawn } = placeLineAlong(shape, widths, center, { direction, shift });
   return (
     <div ref={root} className={cls} role="img" aria-label={text} data-laid="">
       {chars.map((ch, i) => (
-        <span key={i} className={`${on.onRun} ${s.char}`} aria-hidden="true" style={placeStyle(places[i]!)}>
+        // A grapheme a whole lap round a closed shape is hidden, not dropped, and keeps its box: its width is measured
+        // from its span.
+        <span
+          key={i} className={`${on.onRun} ${s.char}`} aria-hidden="true"
+          style={drawn[i] ? placeStyle(places[i]!) : { ...placeStyle(places[i]!), visibility: 'hidden' }}
+        >
           {ch}
         </span>
       ))}
