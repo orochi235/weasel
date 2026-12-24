@@ -61,7 +61,7 @@ export const GROUP_FACTORIES: InsertNodeFactories = {
 };
 
 /** How far a box's corners round, in world units. */
-const CORNER = 10;
+export const CORNER = 10;
 
 /** The device pixels across from which a box is drawn in full. Below it, a box is drawn as a block. */
 export const FULL_FROM_PX = 12;
