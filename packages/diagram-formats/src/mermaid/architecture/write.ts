@@ -27,7 +27,7 @@ function trimmed(line: string, warn: (m: string) => void): string {
 const oneTitle = (text: string, warn: (m: string) => void): string => trimmed(oneLine(text, 'architecture', warn), warn);
 
 /** A title as Mermaid's brackets hold it: escaped, its closing brackets and no-break spaces spelled as entities, its lines joined by `<br>`. */
-const title = (lines: readonly string[]): string => mermaidEscaped(lines, { also: /[\]\u00a0]/g });
+const title = (lines: readonly string[]): string => mermaidEscaped(lines, { also: /\]/g });
 
 class ArchWriter {
   readonly lines: string[] = [];
