@@ -131,8 +131,12 @@ describe('createParallaxLayer', () => {
 describe('createParallaxPlane', () => {
   const xy = fc.record({ x: fc.integer({ min: -3, max: 3 }), y: fc.integer({ min: -3, max: 3 }) });
   const scalarOrXY = fc.oneof(fc.integer({ min: -3, max: 3 }), xy);
-  const patch = fc.record({ pan: scalarOrXY, zoom: scalarOrXY, anchor: xy }, { requiredKeys: [] });
-  it('reads back every write merged over the last, and notifies exactly when the opts change', async () => {
+  const cleared = fc.constant(undefined);
+  const patch = fc.record({ pan: scalarOrXY, zoom: fc.oneof(scalarOrXY, cleared), anchor: fc.oneof(xy, cleared) }, { requiredKeys: [] });
+  const pair = (v: unknown) => (typeof v === 'number' ? { x: v, y: v } : v);
+  const meaning = (o: Record<string, unknown>) =>
+    JSON.stringify([pair(o.pan), pair(o.zoom ?? 1), o.anchor ?? { x: 0, y: 0 }]);
+  it('reads back every write merged over the last, and notifies exactly when what the opts mean changes', async () => {
     const seen = tally();
     await fc.assert(fc.property(fc.record({ pan: scalarOrXY }), fc.array(fc.oneof(patch, fc.constant('again' as const)), { maxLength: 12 }), (initial, writes) => {
       const plane = createParallaxPlane(initial);
@@ -143,13 +147,13 @@ describe('createParallaxPlane', () => {
         const before = plane.get();
         const w = write === 'again' ? structuredClone(before) : write;
         const next = { ...model, ...structuredClone(w) };
-        const changes = JSON.stringify(next) !== JSON.stringify(model) || Object.keys(next).length !== Object.keys(model).length;
+        const changes = meaning(next) !== meaning(model);
         const was = heard;
         plane.set(w);
         seen.count(changes ? 'change' : 'same');
         expect(heard - was).toBe(changes ? 1 : 0);
         if (!changes) expect(plane.get()).toBe(before);
-        model = next;
+        else model = next;
         expect(plane.get()).toEqual(model);
       }
     }), runs(RUNS));

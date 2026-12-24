@@ -16,6 +16,16 @@ describe('tileRange', () => {
     expect(tileRange(0, 100, 100, 0)).toEqual({ from: 0, to: 1 });
   });
 
+  it('answers no copies when a negative bleed leaves a cell no content', () => {
+    expect(tileRange(20, 80, 100, -60)).toEqual({ from: 0, to: -1 });
+    expect(tileRange(0, 1000, 100, -60)).toEqual({ from: 0, to: -1 });
+    expect(tileRange(0, 1000, 100, -50)).toEqual({ from: 0, to: -1 });
+  });
+
+  it('answers the copy whose shrunk content shows, though the range is narrower than the shrink', () => {
+    expect(tileRange(45, 55, 100, -40)).toEqual({ from: 0, to: 0 });
+  });
+
   it('collapses to a single copy on a non-positive or non-finite period', () => {
     expect(tileRange(0, 500, 0)).toEqual({ from: 0, to: 0 });
     expect(tileRange(0, 500, -10)).toEqual({ from: 0, to: 0 });

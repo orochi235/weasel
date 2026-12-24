@@ -57,6 +57,24 @@ describe('createParallaxLayer over a tiled source', () => {
     expect(r.held.size).toBeLessThan(two);
   });
 
+  it.each([['alone', false], ['beside a tiled source', true]])('keeps the tiles of planes nested in a plane apart, %s', (_name, sibling) => {
+    const r = rig();
+    const asked = new Set<string>();
+    const host = { ...r.host, layerFrame: ((id, ...rest) => { asked.add(id); return r.host.layerFrame(id, ...rest); }) as typeof r.host.layerFrame };
+    const inner = (id: string, pan: number) => createParallaxLayer<null>({ id, label: id, source: [r.layer('hills')], parallax: { pan } });
+    const outer = createParallaxLayer<null>({
+      id: 'outer', label: 'outer', parallax: { pan: 1 },
+      source: [inner('a', 0.1), inner('b', 0.9), ...(sibling ? [r.layer('sky')] : [])],
+    });
+    expect(outer.tilesWithin).toBe(true);
+    const frame = () => drawLayers([outer], null, {}, undefined, at(1000), DIMS, undefined, undefined, undefined, undefined, false, host);
+    for (let i = 0; i < 4; i++) frame();
+    expect(r.draws).not.toContain('hills live');
+    expect(r.draws).toContain('hills bake');
+    expect(r.host.stats().baked).toBe(0);
+    expect(asked.size).toBe(sibling ? 3 : 2);
+  });
+
   it('draws the source live where the canvas keeps no tiles', () => {
     const r = rig();
     const far = createParallaxLayer<null>({ id: 'far', label: 'far', source: [r.layer('hills')], parallax: { pan: 0.25 } });

@@ -123,8 +123,10 @@ function refreshTileLayer(
   return layer;
 }
 
-function bakeWithoutBackdrop(draw: Parameters<TileHost['layerFrame']>[4], inPlane: LayerDims['inPlane']): typeof draw {
+/** `draw` for a bake, calling `drawing` before each one, and throwing where a tile cannot hold what it draws. */
+function bakeWithoutBackdrop(draw: Parameters<TileHost['layerFrame']>[4], inPlane: LayerDims['inPlane'], drawing: () => void): typeof draw {
   return (view, dims) => {
+    drawing();
     const commands = draw(view, inPlane === undefined ? dims : { ...dims, inPlane });
     if (needsBackdrop(commands)) throw NEEDS_BACKDROP;
     return commands;
@@ -180,8 +182,9 @@ export function createTileHost(
   let owes = false;
   let stats: TileHostStats = { baked: 0, bakeMs: 0, standIns: 0, liveDraws: 0, held: 0, bytes: 0 };
   let opened = false;
-  /** Bakes asked for this frame, finished or not, which the tile budget counts. */
-  let asked = 0;
+  /** Bakes asked for this frame, finished or not, which the tile budget counts, and whether one has drawn. Until one
+   *  has, the next may pass the time budget: a tile put off for the part-baked one leaves that its turn. */
+  let asked = 0, drew = false;
   const waiting = new Set<string>();
   let reserved: string | undefined;
   /** Each damage feed's boxes this frame: `since()` drains a feed, so layers sharing one read it once. */
@@ -192,7 +195,7 @@ export function createTileHost(
     if (opened) return;
     opened = true;
     owes = false;
-    asked = 0;
+    [asked, drew] = [0, false];
     reserved = waiting.values().next().value;
     damageRead.clear();
     stats = { baked: 0, bakeMs: 0, standIns: 0, liveDraws: 0, held: 0, bytes: 0 };
@@ -234,16 +237,15 @@ export function createTileHost(
       const pxPerUnit = Math.max(Math.abs(view.scale.x), Math.abs(view.scale.y)) * dims.dpr;
       const t0 = clock();
       const remainingMs = () => share.ms - stats.bakeMs;
-      const bakeDraw = bakeWithoutBackdrop(draw, dims.inPlane);
+      const bakeDraw = bakeWithoutBackdrop(draw, dims.inPlane, () => { drew = true; });
       let layerAsked = 0;
       let unfinished = false;
       const bake = (key: PlaneTileKey) => {
-        const first = asked === 0;
         asked++;
         layerAsked++;
         const b0 = clock();
         try {
-          const tile = l.bakes.bake(key, bakeDraw, b0 + remainingMs(), l.bakeFrame + 1, first);
+          const tile = l.bakes.bake(key, bakeDraw, b0 + remainingMs(), l.bakeFrame + 1, !drew);
           if (tile) stats.baked++;
           else unfinished = true;
           return tile;
