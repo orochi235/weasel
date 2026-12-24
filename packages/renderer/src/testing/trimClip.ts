@@ -28,9 +28,15 @@ const W = 200;
 const H = 160;
 const TOLERANCE = 0.25;
 
-interface Frame { px: Uint8Array; programs: number }
+interface Frame {
+  px: Uint8Array;
+  programs: number;
+  /** How many retained groups the frame composited from the pixels an earlier one left. */
+  reused: number;
+}
 
-export function paint(commands: DrawCommand[], antialias: boolean, clip: boolean): Frame {
+/** `commands` as the last of `frames` renders of them leaves the canvas. */
+export function paint(commands: DrawCommand[], antialias: boolean, clip: boolean, frames = 1): Frame {
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
@@ -46,10 +52,10 @@ export function paint(commands: DrawCommand[], antialias: boolean, clip: boolean
       const select = gl.useProgram.bind(gl);
       const trimmed = [false, true].map((colored) => glProgramHandle(variants.trimmedRibbon(colored)));
       gl.useProgram = (p) => { if (trimmed.includes(p!)) used.add(p); select(p); };
-      r.render(commands);
+      for (let i = 0; i < frames; i++) r.render(commands);
       const px = new Uint8Array(W * H * 4);
       gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px);
-      return { px, programs: used.size };
+      return { px, programs: used.size, reused: r.lastFrameStats().retained.composited };
     } finally {
       r.dispose();
     }
@@ -320,28 +326,32 @@ export function wholeCases(antialias: boolean): void {
 const ROUND_CLIP = pathFromD('M 100 10 C 160 10 190 50 190 80 C 190 120 150 150 100 150 C 40 150 10 120 10 80 C 10 40 50 10 100 10 Z');
 const SECOND_CLIP = pathFromD('M 0 0 L 150 0 C 170 60 170 100 150 160 L 0 160 Z');
 
+/** How a stencil user is checked: pixels it must ink itself, and whether its second frame reuses the first's. */
+interface StencilChecks { probes?: [number, number][]; reuses?: true }
+
 /** Wrappers around a drawing, each one something else in the renderer that holds the stencil. */
-const STENCIL_USERS: [string, (children: DrawCommand[]) => DrawCommand[], probes?: [number, number][]][] = [
+const STENCIL_USERS: [string, (children: DrawCommand[]) => DrawCommand[], StencilChecks?][] = [
   ['a curved clip', (children) => [{ kind: 'group', clip: ROUND_CLIP, children }]],
   ['two nested curved clips', (children) => [{ kind: 'group', clip: ROUND_CLIP, children: [{ kind: 'group', clip: SECOND_CLIP, children }] }]],
   ['an isolated group under a clip', (children) => [{ kind: 'group', clip: ROUND_CLIP, children: [{ kind: 'group', isolate: true, children }] }]],
-  ['a retained group', (children) => [{ kind: 'group', retain: 'trim-stencil', children }]],
+  ['a retained group', (children) => [{ kind: 'group', retain: 'trim-stencil', children }], { reuses: true }],
   ['even-odd fills drawn through the stencil either side', (children) => [
     { kind: 'path', path: stencilledEvenOdd(pathFromD('M 20 20 L 180 20 L 180 70 L 20 70 Z')), fill: { paint: { color: '#20c060', opacity: 0.5 } } },
     ...children,
     { kind: 'path', path: stencilledEvenOdd(pathFromD('M 20 90 L 180 90 L 180 140 L 20 140 Z')), fill: { paint: { color: '#c02060', opacity: 0.5 } } },
-  ], [[30, 30], [30, 130]]],
+  ], { probes: [[30, 30], [30, 130]] }],
 ];
 
 /** A translucent trimmed stroke inside each stencil user, against the stroke painted once inside the same. */
 export function stencilCases(antialias: boolean): void {
-  for (const [name, wrap, probes = []] of STENCIL_USERS) {
+  for (const [name, wrap, { probes = [], reuses } = {}] of STENCIL_USERS) {
     it(`marks and covers inside ${name}${antialias ? ', multisampled' : ''}`, () => {
       for (const trim of TRIMS) {
         const stroke: CommandStroke = { width: 9, cap: 'round', join: 'round', paint: { color: '#ffb000', opacity: 0.5 }, trim };
-        const clipped = paint(wrap(frame(zigzag, stroke)), antialias, true);
+        const clipped = paint(wrap(frame(zigzag, stroke)), antialias, true, reuses ? 2 : 1);
         const once: DrawCommand = { kind: 'group', isolate: true, alpha: 0.5, children: frame(zigzag, { ...stroke, paint: { color: '#ffb000' } }) };
         const rebuilt = paint(wrap([once]), antialias, false);
+        expect(clipped.reused).toBe(reuses ? 1 : 0);
         expect(rebuilt.programs).toBe(0);
         expect(clipped.programs, JSON.stringify(trim)).toBe(1);
         expect(inked(clipped.px)).toBeGreaterThan(0);
