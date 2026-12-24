@@ -1,5 +1,6 @@
 import MagicString from 'magic-string';
 import { annotatedLiterals, annotationAt, stringLiterals } from './collect.ts';
+import { jsString } from './literal.ts';
 import { parseChunk } from './parse.ts';
 import { walk } from './walk.ts';
 
@@ -40,13 +41,12 @@ export function annotateRefs(code: string, id: string, refs: ReadonlySet<string>
   const bare = unannotated(code, id, refs);
   if (bare.length === 0) return null;
   const s = new MagicString(code);
-  for (const { start, attributeEnd } of bare) {
+  for (const { start, ref, attributeEnd } of bare) {
     if (attributeEnd === undefined) {
       s.prependLeft(start, annotationAt(code, start));
       continue;
     }
-    s.prependLeft(start, '{/* @icon */ ');
-    s.appendRight(attributeEnd, '}');
+    s.overwrite(start, attributeEnd, `{/* @icon */ ${jsString(ref, code[start] as "'" | '"')}}`);
   }
   return { code: s.toString(), map: s.generateMap({ hires: true }).toString() };
 }

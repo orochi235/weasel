@@ -21,3 +21,13 @@ export const jsString = (value: string, quote: "'" | '"' = "'"): string =>
     return c === "'" || c === '"' ? c : `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`;
   }) +
   quote;
+
+const XML_ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
+
+/** A JSX attribute's quoted text as the string it spells: backslashes are plain, and a character is spelled with an entity. HTML's other names, `&eacute;` among them, stay as written. */
+export const jsxText = (source: string): string =>
+  source.replace(/&(?:#x([0-9a-fA-F]+)|#(\d+)|(\w+));/g, (all, hex?: string, dec?: string, name?: string) => {
+    if (name !== undefined) return Object.hasOwn(XML_ENTITIES, name) ? XML_ENTITIES[name]! : all;
+    const code = hex === undefined ? Number.parseInt(dec!, 10) : Number.parseInt(hex, 16);
+    return code <= 0x10ffff ? String.fromCodePoint(code) : all;
+  });

@@ -1,5 +1,5 @@
 import type { ParseResult } from 'oxc-parser';
-import { literalValue } from './literal.ts';
+import { jsxText, literalValue } from './literal.ts';
 import { parseModule } from './parse.ts';
 import { walk } from './walk.ts';
 
@@ -14,9 +14,15 @@ export const annotationAt = (code: string, at: number) => (code[at - 1] === '/' 
 /** Every string literal in a parsed module, a template with no substitution included, by start offset. */
 export function stringLiterals(parsed: ParseResult): Map<number, string> {
   const literals = new Map<number, string>();
+  const attributes = new Set<number>();
   walk(parsed.program, {
+    JSXAttribute(node) {
+      if (node.value?.type === 'Literal') attributes.add(node.value.start);
+    },
     Literal(node) {
-      if (typeof node.value === 'string') literals.set(node.start, node.value);
+      if (typeof node.value !== 'string') return;
+      // The parser gives an attribute's text with its entities undecoded.
+      literals.set(node.start, attributes.has(node.start) ? jsxText(node.value) : node.value);
     },
     TemplateLiteral(node) {
       const cooked = node.expressions.length === 0 ? node.quasis[0]?.value.cooked : undefined;
