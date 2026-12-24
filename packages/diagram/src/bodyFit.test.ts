@@ -18,6 +18,20 @@ describe('growToFit', () => {
     },
   );
 
+  it('grows a stadium until its rows fit, whichever way it was authored', () => {
+    for (const need of [{ width: 95, height: 5 }, { width: 60, height: 40 }, { width: 20, height: 60 }]) {
+      for (let width = 10; width <= 200; width += 10) {
+        for (let height = 10; height <= 200; height += 7) {
+          const c = contentBox('stadium', growToFit({ x: 0, y: 0, width, height }, spec('stadium'), () => need));
+          expect(c.width, `${need.width}x${need.height} in ${width}x${height}`).toBeGreaterThanOrEqual(need.width - 1e-5);
+          expect(c.height, `${need.width}x${need.height} in ${width}x${height}`).toBeGreaterThanOrEqual(need.height - 1e-5);
+        }
+      }
+    }
+    const crossing = contentBox('stadium', growToFit({ x: 0, y: 0, width: 100, height: 101 }, spec('stadium'), () => ({ width: 95, height: 5 })));
+    expect(crossing.width).toBeGreaterThanOrEqual(95 - 1e-5);
+  });
+
   it('returns the pose itself when the rows already fit', () => {
     const pose = { x: 0, y: 0, width: 200, height: 80 };
     expect(growToFit(pose, spec('roundRect'), measure)).toBe(pose);
