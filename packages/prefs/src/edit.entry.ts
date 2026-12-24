@@ -50,7 +50,7 @@ export {
 export { moveProblem } from './edit/moveRules';
 export { trackOrigins, type NodeOrigins } from './edit/nodeOrigins';
 export { asAssetSet, catalogIn, LONE_SCHEMA_ID, oneAssetCodec, sameSchema, schemaOf } from './edit/oneAsset';
-export { deadAliases, drawnLeaf, aliasAttributes, aliasTargetIn } from './edit/aliases';
+export { deadAliases, drawnLeaf, aliasAttributes, aliasTargetIn, leafAt } from './edit/aliases';
 export { type PresetDescription } from '@weasel-js/prefs-schema';
 export { type RegisteredAction } from './edit/registeredActionAttrs';
 export { schemaCodec } from './edit/schemaCodec';
@@ -63,6 +63,7 @@ export {
   printValue, STUB, type OriginOf, type SchemaChange,
 } from './edit/schemaExport';
 export { keyClashes, keyFromName, keyProblem, keysTakenAt, takesDottedKey, uniqueKey, uniqueLeafKey } from './edit/schemaKeys';
+export { sharedLeafKeys } from './edit/sharedLeafKeys';
 export {
   branchUnder, childrenOf, entryHolderAt, fitsUnder, isUnder, joinPath, keyOf, keysOf, nodeAt, ownChildrenOf,
   parentPath, pathOf, withinDepth, type ChildMap, type SchemaNode, type SchemaRoot, type SchemaTarget,

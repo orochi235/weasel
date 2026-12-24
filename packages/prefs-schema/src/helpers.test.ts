@@ -6,6 +6,7 @@ import {
   flattenPrefValues,
   nestPrefValues,
   prefDisplayBounds,
+  prefLeafAt,
   prefLeaves,
   prefSectionLeaves,
   prefValueAt,
@@ -395,6 +396,19 @@ describe('prefLeaves', () => {
     expect(() =>
       prefLeaves({ name: 'T', children: { g: { name: 'G', children: { [VERSION_RECORD]: leaf } } } }),
     ).not.toThrow();
+  });
+});
+
+describe('two leaves of one section that share a key', () => {
+  const leaf = (on: boolean): PrefLeaf => ({ kind: 'boolean', name: 'Visible', description: '', default: on });
+  const members = { fill: { name: 'Fill', members: { visible: leaf(true) } }, stroke: { name: 'Stroke', members: { visible: leaf(false) } } };
+  const message = 'share the key "visible"';
+
+  it('throw where the section is flattened or read, and where a store would open on them', () => {
+    expect(() => prefSectionLeaves(members)).toThrow(message);
+    expect(() => prefLeafAt({ name: 'Rect', members }, 'visible')).toThrow(message);
+    const shape = { kind: 'object', name: 'Shape', description: '', default: {}, children: members } as PrefLeaf;
+    expect(() => prefLeaves({ name: 'T', children: { shape } })).toThrow(message);
   });
 });
 

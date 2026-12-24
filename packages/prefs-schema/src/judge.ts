@@ -3,7 +3,7 @@ import { getOwn } from '@weasel-js/registry';
 
 import { prefConditionHolds, prefConditionReadsItem, type PrefCondition, type PrefConditionReader } from './condition';
 import type { PrefGroup, PrefSection } from './groups';
-import { isPrefLeaf, isPrefSection, prefHoldsValue, prefSectionLeaves, prefValueAt } from './helpers';
+import { isPrefLeaf, isPrefSection, prefHoldsValue, sectionLeavesUnchecked, prefValueAt } from './helpers';
 import { fieldHolding, prefEntrySplits, prefSchemaHolding } from './holding';
 import { prefObjectField, prefObjectOf } from './object';
 import { prefIsClearable, prefValueAbsent } from './leafValue';
@@ -139,7 +139,7 @@ const STORED_FORM = new WeakSet<Read>();
 /** The leaf of `schema` at `path`, or the one whose value `path` names a part of, with that leaf's own path. */
 function leafHolding(schema: PrefGroup | PrefSection, path: string): [key: string, leaf: PrefLeaf] | undefined {
   if (isPrefSection(schema)) {
-    return fieldHolding(prefSectionLeaves(schema.members), path);
+    return fieldHolding(sectionLeavesUnchecked(schema.members), path);
   }
   const steps = path.split('.');
   let node: PrefGroup = schema;
@@ -167,7 +167,7 @@ function fieldValue(leaf: PrefLeaf, value: unknown, rest: string, read: Read): u
   if (leaf.kind !== 'object') return prefValueAt(value, rest);
   const held = prefObjectOf(leaf as PrefObject, value);
   if (held === undefined && !prefValueAbsent(leaf, value)) return undefined;
-  const found = fieldHolding(prefSectionLeaves(prefChildrenOf(leaf as PrefObject)), rest);
+  const found = fieldHolding(sectionLeavesUnchecked(prefChildrenOf(leaf as PrefObject)), rest);
   if (found === undefined) return prefValueAt(held, rest);
   const [key, field] = found;
   const own = prefObjectField(held, key);

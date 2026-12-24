@@ -7355,3 +7355,7 @@ Calls the lanes made without a ruling:
   `visiblePrefSubtree` a `PrefLeaf` for a leaf, not the type they were given, since pruning removes keys that type
   names. A result type with every key optional was the alternative, and cannot describe nested object fields
   (`prefs-schema.conditions~b1` D33).
+- 2026-12-23 (the fixer's call): `prefSectionLeaves`, `prefLeafAt`, and `prefLeaves` throw for two leaves sharing a key
+  under one section root or in one object, in whichever sections they sit. The readers that answer a condition or a
+  status do not check again and take the first. `PrefSchemaEditor` still opens such a schema, marks both rows, and says
+  why it draws no preview. Letting the last leaf win was the alternative (`prefs-schema.conditions~b1` D22).

@@ -145,10 +145,26 @@ export function isPrefSection(node: PrefLeaf | PrefGroup | PrefSection): node is
 /**
  * Every leaf under a section's `members` or an object leaf's `children`, in
  * schema order, by its own key: the sections between contribute nothing.
+ * That key is the leaf's whole address, so two leaves sharing one throw, in
+ * whichever sections they sit.
  */
 export function prefSectionLeaves(members: PrefSection['members']): [key: string, leaf: PrefLeaf][] {
+  const leaves = sectionLeavesUnchecked(members);
+  const keys = new Set<string>();
+  for (const [key] of leaves) {
+    if (keys.has(key)) {
+      throw new Error(`[prefs] two leaves under one section share the key "${key}", which is all of a section member's path; rename one, or make it an alias of the other`);
+    }
+    keys.add(key);
+  }
+  return leaves;
+}
+
+/** {@link prefSectionLeaves} without the check for a shared key: what a schema editor reads, which opens a schema with
+ *  one in order to repair it. */
+export function sectionLeavesUnchecked(members: PrefSection['members']): [key: string, leaf: PrefLeaf][] {
   return Object.entries(members).flatMap(([key, child]): [string, PrefLeaf][] => {
-    if (!isPrefLeaf(child)) return prefSectionLeaves(child.members);
+    if (!isPrefLeaf(child)) return sectionLeavesUnchecked(child.members);
     refuseSectionMark(key);
     return [[key, child]];
   });
@@ -180,6 +196,12 @@ function refuseMarkedFields(leaf: PrefLeaf): void {
  */
 export function prefLeafAt(schema: PrefGroup | PrefSection, path: string): PrefLeaf | undefined {
   if (isPrefSection(schema)) return prefSectionLeaves(schema.members).find(([key]) => key === path)?.[1];
+  return leafAtUnchecked(schema, path);
+}
+
+/** {@link prefLeafAt}, the first of any leaves sharing the key where {@link sectionLeavesUnchecked} would list them. */
+export function leafAtUnchecked(schema: PrefGroup | PrefSection, path: string): PrefLeaf | undefined {
+  if (isPrefSection(schema)) return sectionLeavesUnchecked(schema.members).find(([key]) => key === path)?.[1];
   let node: PrefLeaf | PrefGroup = schema;
   for (const seg of path.split('.')) {
     if (isPrefLeaf(node) || !Object.hasOwn(node.children, seg)) return undefined;
