@@ -611,6 +611,8 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 - 2026-11-22 (the fixer's call, audit round 74): the quantize pass leaves a locked node's stored pose and data as
   they are, as diagram's passes leave a locked connector's route: a grid change snaps every other node and no longer
   throws, and a write made inside `scene.unlocked` is not snapped either. The node snaps on its next edit once unlocked.
+  Constructing or loading a document leaves a locked node as saved too, locked by its own flag, an ancestor's, or its
+  layer's, so a save and reload after a grid change keeps it where it was (2026-12-24, core.core.scene.pathEffects D5).
 - 2026-11-22 (the fixer's call, audit round 70): Group is disabled with `Locked` while a member, the container it
   would land in, or a node it would move as a follower is locked, as Ungroup is. It used to throw from the scene.
 - Ruled 2026-11-10 (my call, overnight sweep): a reorder that would shift a locked node's place in the stack

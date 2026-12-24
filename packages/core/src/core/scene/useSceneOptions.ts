@@ -97,7 +97,8 @@ export interface SceneOptions<TData, TLayer extends string, TPose = RectPose> {
  * - `stored` answers the values the document holds on the grid, or null when
  *   none change. The scene runs it on every committed write (after every edit
  *   pass, in the same undo entry), over every node when the grid changes, on a
- *   document it constructs or loads, and on a resize's or a move's live
+ *   document it constructs or loads, never on a locked node (by its own flag,
+ *   an ancestor's, or its layer's), and on a resize's or a move's live
  *   preview, so the release commits the pose the preview showed. It is handed
  *   the node's stored pose, and for a resize the side the drag holds
  *   (`anchor`; absent, the top-left). It must be idempotent: run on its own
