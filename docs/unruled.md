@@ -7848,3 +7848,10 @@ Calls the lanes made without a ruling:
   they deform as one shape. A tween over a source in several parts tweens its joined outline in the node's own paint,
   since two such sources have no defined pairing of parts. Roughening the joined outline in one paint was the
   alternative (core.core.scene.pathEffects D10).
+## Audit scour fix 1692 (2026-12-24): plot's xychart, radar, timeline, and sankey
+
+- 2026-12-24 (the ruling's direction): a setter for one explicit end of a chart's axis throws a RangeError when the
+  value equals the other explicit end, through one shared check: `setXyValueBound`, `setXyRangeBound`, and
+  `setRadarOption`'s `min` and `max`. `setXyXKind` turns a chart with no rows into a range from 0 to 1. Equal ends
+  arriving in a file or from a host still compile: an xychart's range axis widens to [min, min + 1], as its value axis
+  does, and a radar keeps the rim asked for and widens inward to [max − 1, max] (plot.xychart D29, D27; plot.pie D14).

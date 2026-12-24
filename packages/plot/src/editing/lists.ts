@@ -38,3 +38,10 @@ export function withOptional<T extends object, K extends keyof T>(obj: T, key: K
   const { [key]: _, ...rest } = obj;
   return (value === undefined ? rest : { ...rest, [key]: value }) as T;
 }
+
+/** Throws a RangeError when `value`, set as one explicit end of an axis, equals `other`, its other explicit end. Equal
+ *  ends span nothing, so a chart drawn from them would make up a domain its fields do not show. The message names the
+ *  axis as `axis` and is written for a person, since an editor shows it. */
+export function checkDistinctEnds(value: number | undefined, other: number | undefined, axis: string): void {
+  if (value !== undefined && value === other) throw new RangeError(`The two explicit ${axis} bounds must be different.`);
+}

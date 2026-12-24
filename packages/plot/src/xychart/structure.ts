@@ -2,7 +2,7 @@
  * Edits to an xychart's rows, series, and axes, as plain data in and out. A row is one category (or one step along a
  * range axis) and holds a value of every series.
  */
-import { freshName, insertAt, moveAt, removeAt, updateAt, withOptional } from '../editing/lists';
+import { checkDistinctEnds, freshName, insertAt, moveAt, removeAt, updateAt, withOptional } from '../editing/lists';
 import { xyRows } from './edit';
 import type { XyBandAxis, XyChartData, XyRangeAxis, XySeries, XyValueAxis } from './types';
 
@@ -104,12 +104,12 @@ export const setXyOrientation = (data: XyChartData, orientation: 'vertical' | 'h
   ((data.orientation ?? 'vertical') === orientation ? data : withOptional(data, 'orientation', orientation === 'horizontal' ? orientation : undefined));
 
 /** `data` running along categories (each row labeled, numbered ones kept as written) or a numeric range from 0 to the
- *  row count. The axis keeps its title. */
+ *  row count, or to 1 with no rows, so its ends differ. The axis keeps its title. */
 export function setXyXKind(data: XyChartData, kind: 'band' | 'range'): XyChartData {
   if ((data.x?.kind ?? 'band') === kind) return data;
   const title = data.x?.title;
   const n = xyRows(data);
-  const x = kind === 'range' ? { kind, min: 0, max: n } as const : { kind, categories: labels([], n) } as const;
+  const x = kind === 'range' ? { kind, min: 0, max: Math.max(1, n) } as const : { kind, categories: labels([], n) } as const;
   return { ...data, x: title === undefined ? x : { ...x, title } };
 }
 
@@ -130,15 +130,15 @@ const withAxis = (data: XyChartData, y: XyValueAxis): XyChartData => withOptiona
 
 /** `data` with the value axis's end `end` at `value`; `undefined` lets it fit the values. Throws if both explicit ends would be equal. */
 export function setXyValueBound(data: XyChartData, end: 'min' | 'max', value: number | undefined): XyChartData {
-  if (value !== undefined && value === data.y?.[end === 'min' ? 'max' : 'min']) {
-    throw new RangeError('The two explicit Y bounds must be different.');
-  }
+  checkDistinctEnds(value, data.y?.[end === 'min' ? 'max' : 'min'], 'Y');
   if (data.y?.[end] === value) return data;
   return withAxis(data, withOptional(data.y ?? {}, end, value));
 }
 
-/** `data` with the range axis's end `end` at `value`. Throws on a chart not running along a range. */
+/** `data` with the range axis's end `end` at `value`. Throws on a chart not running along a range, and a RangeError when
+ *  `value` is the other end. */
 export function setXyRangeBound(data: XyChartData, end: 'min' | 'max', value: number): XyChartData {
   if (data.x?.kind !== 'range') throw new Error('setXyRangeBound: the chart runs along categories, not a range');
+  checkDistinctEnds(value, data.x[end === 'min' ? 'max' : 'min'], 'X');
   return data.x[end] === value ? data : { ...data, x: { ...data.x, [end]: value } };
 }
