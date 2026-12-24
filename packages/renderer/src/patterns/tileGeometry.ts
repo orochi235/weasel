@@ -182,36 +182,40 @@ function diagonals(s: number, width: number, color: string, backward: boolean): 
   return shapes;
 }
 
-/** Draw a tile's shapes to a 2D context — the raster half of the pair. */
+/** Draw a tile's shapes to a 2D context — the raster half of the pair. Paints only the tile's `0,0,size,size`
+ *  square, and leaves the context's state and current path as they were. */
 export function drawTileShapes(
   oc: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, geometry: TileGeometry,
 ): void {
+  const { size, shapes } = geometry;
+  if (shapes.length === 0) return;
   oc.save();
   try {
+    // `save` keeps no current path, so nothing here may begin one.
+    const tile = new Path2D();
+    tile.rect(0, 0, size, size);
+    oc.clip(tile);
     oc.setLineDash([]);
     oc.lineCap = 'butt';
-    for (const shape of geometry.shapes) {
-      if (shape.kind === 'line') {
-        oc.strokeStyle = shape.color;
-        oc.lineWidth = shape.width;
-        oc.beginPath();
-        oc.moveTo(shape.x1, shape.y1);
-        oc.lineTo(shape.x2, shape.y2);
-        oc.stroke();
-        continue;
-      }
-      oc.fillStyle = shape.color;
+    for (const shape of shapes) {
       if (shape.kind === 'rect') {
+        oc.fillStyle = shape.color;
         oc.fillRect(shape.x, shape.y, shape.width, shape.height);
         continue;
       }
-      oc.beginPath();
-      if (shape.kind === 'circle') {
-        oc.arc(shape.cx, shape.cy, shape.r, 0, Math.PI * 2);
-      } else {
-        oc.ellipse(shape.cx, shape.cy, shape.rx, shape.ry, shape.rotation, 0, Math.PI * 2);
+      const path = new Path2D();
+      if (shape.kind === 'line') {
+        path.moveTo(shape.x1, shape.y1);
+        path.lineTo(shape.x2, shape.y2);
+        oc.strokeStyle = shape.color;
+        oc.lineWidth = shape.width;
+        oc.stroke(path);
+        continue;
       }
-      oc.fill();
+      if (shape.kind === 'circle') path.arc(shape.cx, shape.cy, shape.r, 0, Math.PI * 2);
+      else path.ellipse(shape.cx, shape.cy, shape.rx, shape.ry, shape.rotation, 0, Math.PI * 2);
+      oc.fillStyle = shape.color;
+      oc.fill(path);
     }
   } finally {
     oc.restore();
