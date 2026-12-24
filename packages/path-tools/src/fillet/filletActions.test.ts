@@ -89,6 +89,13 @@ describe('editFilletAction', () => {
     expect(cornerAt(edits[0], 0)).toBeNull();
   });
 
+  it('sets the other selected corners too when the pressed one is selected by the end of a line closing onto it', () => {
+    const { dep, edits } = editing(pathFromD('M 0 0 L 100 0 L 100 100 L 0 100 L 0 0 Z') as PolygonPath, [4, 2]);
+    const { handle, ctx } = start(dep, 'fillet:0', { x: 10, y: 10 });
+    handle.onEnd!({ ...ctx, world: { x: 20, y: 20 } }, 'commit');
+    expect(trims(edits[0])).toEqual([20, 0, 20, 0]);
+  });
+
   it('replays the drag giving a sharp corner the shape its params name, and a shaped corner keeps its own', () => {
     const { dep, edits } = editing(withCorner(square(), 2, { shape: 'scoop', radius: 5 }), [1, 2]);
     const { handle, ctx } = start(dep, 'fillet:1', { x: 90, y: 10 });
