@@ -1,0 +1,311 @@
+{
+ "run": 1583,
+ "areas": [
+  {
+   "area": "apps.guide-stoat.src.steps.40-export_1",
+   "ledgerCommit": "afb20b7ad65c28d6eb288d80da352019dcf950d0",
+   "size": 10,
+   "batches": [
+    {
+     "n": 1,
+     "on": "13bd726e43530f5cddf0c71bda42407dd77f0d67",
+     "defects": [
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/40-export/StencilPalette.tsx"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": true,
+       "files": [
+        "apps/guide-stoat/src/steps/40-export/StencilPalette.tsx"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": true,
+       "files": [
+        "apps/guide-stoat/src/steps/40-export/StencilPalette.tsx"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/40-export/DispatchLog.tsx"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/40-export/FrameReadout.tsx"
+       ]
+      },
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/40-export/GridField.tsx"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/40-export/HistoryPanel.tsx"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/40-export/SelectionList.tsx"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/40-export/prefs.ts",
+        "apps/guide-stoat/src/steps/40-export/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/40-export/Stoat.css"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] (scour): fixed 2d8f4f9af6 (guided)",
+       "sha": "2d8f4f9af6"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] (scour): fixed 59c8a2a60e (guided)",
+       "sha": "59c8a2a60e"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed 127ca9b9ec (guided)",
+       "sha": "127ca9b9ec"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] (scour): fixed b197ec9afe (guided)",
+       "sha": "b197ec9afe"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] (scour): fixed 12cd3f4ae4 (guided)",
+       "sha": "12cd3f4ae4"
+      },
+      {
+       "id": "D1",
+       "verdict": "fixed",
+       "line": "[D1] (scour): fixed 0952a129fc (guided)",
+       "sha": "0952a129fc"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] (scour): fixed 159257945d (guided)",
+       "sha": "159257945d"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] (scour): fixed 2f0cd581c3 (guided)",
+       "sha": "2f0cd581c3"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed 2434e1ac23 (guided)",
+       "sha": "2434e1ac23"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] (scour): fixed 586df66aae (guided)",
+       "sha": "586df66aae"
+      }
+     ],
+     "commits": 19,
+     "branch": "scour1583-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 31,
+      "testFiles": {
+       "failed": 0,
+       "passed": 21,
+       "total": 21
+      },
+      "gui": true,
+      "tip": "fe4a10747b449feb484fee710bbec228778328c7"
+     },
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 16.597416666666668,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "apps.guide-stoat.src.steps.40-export_3",
+   "ledgerCommit": "6f8b5f3241d5c515927841d4fc8e33cf979516a9",
+   "size": 8,
+   "batches": [
+    {
+     "n": 1,
+     "on": "13bd726e43530f5cddf0c71bda42407dd77f0d67",
+     "defects": [
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/40-export/toolbars.tsx"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/40-export/toolbars.tsx"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/40-export/toolbars.tsx"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/40-export/commands.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/40-export/handle.ts"
+       ]
+      },
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/40-export/link.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/40-export/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/40-export/edits.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] (scour): fixed 271f3c3195 (guided)",
+       "sha": "271f3c3195"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] (scour): fixed 271f3c3195 (guided)",
+       "sha": "271f3c3195"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] (scour): fixed 271f3c3195 (guided)",
+       "sha": "271f3c3195"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] (scour): fixed 34ef18e670 (guided)",
+       "sha": "34ef18e670"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] (scour): fixed e67b423c21 (guided)",
+       "sha": "e67b423c21"
+      },
+      {
+       "id": "D1",
+       "verdict": "fixed",
+       "line": "[D1] (scour): fixed 11f6695469 (guided)",
+       "sha": "11f6695469"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed c3056f4ae4 (guided)",
+       "sha": "c3056f4ae4"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed 271f3c3195 (guided)",
+       "sha": "271f3c3195"
+      }
+     ],
+     "commits": 19,
+     "branch": "scour1583-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 31,
+      "testFiles": {
+       "failed": 0,
+       "passed": 21,
+       "total": 21
+      },
+      "gui": true,
+      "tip": "fe4a10747b449feb484fee710bbec228778328c7"
+     },
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 16.598666666666666,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "13bd726e43530f5cddf0c71bda42407dd77f0d67",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-24T13:12:02.960Z"
+}

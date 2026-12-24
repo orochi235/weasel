@@ -1,0 +1,357 @@
+{
+ "area": "apps.guide-stoat.src.steps.40-export_1",
+ "commit": "afb20b7ad65c28d6eb288d80da352019dcf950d0",
+ "files": [
+  "apps/guide-stoat/src/steps/40-export/ActionButton.tsx",
+  "apps/guide-stoat/src/steps/40-export/BoxInsert.tsx",
+  "apps/guide-stoat/src/steps/40-export/CommandDialogs.tsx",
+  "apps/guide-stoat/src/steps/40-export/DispatchLog.tsx",
+  "apps/guide-stoat/src/steps/40-export/FrameReadout.tsx",
+  "apps/guide-stoat/src/steps/40-export/GridField.tsx",
+  "apps/guide-stoat/src/steps/40-export/HistoryPanel.tsx",
+  "apps/guide-stoat/src/steps/40-export/Inspector.css",
+  "apps/guide-stoat/src/steps/40-export/Inspector.tsx",
+  "apps/guide-stoat/src/steps/40-export/Panels.tsx",
+  "apps/guide-stoat/src/steps/40-export/SelectionList.tsx",
+  "apps/guide-stoat/src/steps/40-export/StencilPalette.tsx",
+  "apps/guide-stoat/src/steps/40-export/Stoat.css"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2673271,
+   "minutes": 1.9534166666666666,
+   "at": "2026-12-24T10:04:13.281Z",
+   "findings": 7
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3393654,
+   "minutes": 1.2283666666666666,
+   "at": "2026-12-24T10:05:30.537Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.4512202,
+   "minutes": 1.9573,
+   "at": "2026-12-24T10:07:31.168Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.2951209,
+   "minutes": 1.1748833333333333,
+   "at": "2026-12-24T10:08:43.197Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.420778,
+   "minutes": 1.6539166666666667,
+   "at": "2026-12-24T10:10:23.511Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Grid spacing documentation promises relative CSS units the field rejects",
+   "where": "apps/guide-stoat/src/steps/40-export/GridField.tsx:4 (SPACING_DISPLAY)",
+   "severity": "low",
+   "scenario": "Enter a CSS length such as 2rem as the comment permits → the field cannot parse it as a length and drops the edit. The configured table covers absolute CSS lengths only, so the comment should describe that limit.",
+   "size": "line",
+   "cause": "absolute unit table documented as all CSS lengths",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "The frame readout counts nodes before final draw-command culling",
+   "where": "apps/guide-stoat/src/steps/40-export/FrameReadout.tsx:25 (FrameReadout)",
+   "severity": "low",
+   "scenario": "Enable the frame readout and zoom in until a box straddles the workspace edge but its short centered label is off screen. A label whose node bounds still intersect the view can reach the painter and leave an origin even though final draw-command culling discards its text. The readout counts it as painted. The origin count measures nodes submitted to the painter, so the readout should describe that measure or count nodes with surviving draw commands.",
+   "fix": [
+    "packages/core/src/canvas/buildSceneLayer.ts"
+   ],
+   "size": "design",
+   "cause": "origin records precede final command culling",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Ending a second touch hides the ghost of a stencil still being carried",
+   "where": "apps/guide-stoat/src/steps/40-export/StencilPalette.tsx:84 (press)",
+   "severity": "low",
+   "scenario": "On a touchscreen, drag Note onto the canvas and keep holding it, then tap Step with another finger. A finger passes isPrimaryPress regardless of whether it is the primary pointer. When the Step carry ends below the drag threshold, its cleanup clears the Note ghost even though Note remains in flight and can still be dropped. The ghost should remain visible for its owning carry.",
+   "size": "function",
+   "cause": "independent pointer sessions clear shared ghost state",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/40-export/StencilPalette.tsx"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "An Escape-canceled stencil drag can still insert through the row's click handler",
+   "where": "apps/guide-stoat/src/steps/40-export/StencilPalette.tsx:100 (press)",
+   "severity": "medium",
+   "scenario": "Drag a stencil past the threshold, press Escape while holding the mouse button, then return to the pressed stencil and release. Cancellation ends the carry and releases capture. A click on the original row can still follow the release and insert a box at the view center. An aborted drag should produce no insertion.",
+   "size": "function",
+   "cause": "click suppression is installed only on completed carries",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/40-export/StencilPalette.tsx"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "Shift-arrow moves focus without extending the Boxes selection",
+   "where": "apps/guide-stoat/src/steps/40-export/SelectionList.tsx:64 (SelectionList)",
+   "severity": "low",
+   "scenario": "Select a row on the Boxes tab and press Shift+Down to extend to the next row. ItemList only enables range movement when onSelectRange is supplied. Focus moves but the scene selection still contains only the first row, while Shift-click selects the range.",
+   "size": "line",
+   "cause": "missing range callback on a multiple-selection list",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Long box or group names hide the row's page name",
+   "where": "apps/guide-stoat/src/steps/40-export/Stoat.css:166 (.stoat-list-row)",
+   "severity": "medium",
+   "scenario": "Group several named boxes on Page 2 and open the Boxes tab at the default sidebar width. The first flex child keeps its automatic minimum width under ItemList's inherited nowrap. Once the group name uses the row's width, the page label is pushed into the clipped part of the cell. Truncating or wrapping the node name should leave the page name visible.",
+   "size": "line",
+   "cause": "name flex child cannot shrink below its unwrapped text",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/40-export/Stoat.css"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "Resizing the sidebar to its supported minimum clips the overview",
+   "where": "apps/guide-stoat/src/steps/40-export/Stoat.css:72 (.stoat-side)",
+   "severity": "low",
+   "scenario": "Drag the sidebar seam to its supported 200px minimum. The fixed 240px overview canvas plus panel inset exceeds the available width. The sidebar's vertical scrolling makes horizontal overflow scrollable too, leaving part of the overview out of view and making the user pan the sidebar to see it. The overview should fit within the supported pane width.",
+   "fix": [
+    "apps/guide-stoat/src/steps/40-export/prefs.ts",
+    "apps/guide-stoat/src/steps/40-export/Stoat.tsx"
+   ],
+   "size": "function",
+   "cause": "minimum pane width is smaller than its fixed canvas",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "New document keeps the previous document's last history step on screen",
+   "where": "apps/guide-stoat/src/steps/40-export/HistoryPanel.tsx:17 (HistoryPanel)",
+   "severity": "low",
+   "scenario": "Draw a box, undo it, then choose New. The scene loads a new document in place and clears its history. The panel reads the cleared entries, but its state still renders “Last step: undo: Draw box” beside the fresh history. The last-step readout should reset when the document changes.",
+   "fix": [
+    "apps/guide-stoat/src/steps/40-export/Panels.tsx",
+    "apps/guide-stoat/src/steps/40-export/Stoat.tsx",
+    "apps/guide-stoat/src/steps/40-export/HistoryPanel.tsx"
+   ],
+   "size": "function",
+   "cause": "last-step lifetime follows component rather than document",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Clearing history renders an empty entry label",
+   "where": "apps/guide-stoat/src/steps/40-export/HistoryPanel.tsx:10 (describe)",
+   "severity": "low",
+   "scenario": "Add a box, then choose New. The history engine emits a clear step with no entries, so the readout becomes “Last step: clear: ”. A step without entries needs a standalone description.",
+   "size": "line",
+   "cause": "unconditional label separator",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Switching canvas scopes skips dispatches at the handoff",
+   "where": "apps/guide-stoat/src/steps/40-export/DispatchLog.tsx:79 (DispatchLog)",
+   "severity": "medium",
+   "scenario": "With the main canvas active, press in the overview on a binding that resolves on that input. The root dep changes to the overview trace, but the React effect starts its cursor at the trace's current end. Any overview record already pushed by that input is skipped, even if the trace was recording in a dev build. Old main-canvas rows remain on screen.",
+   "size": "function",
+   "cause": "cursor starts after unread entries on trace changes",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "The frame readout can miss the frame that enabled it",
+   "where": "apps/guide-stoat/src/steps/40-export/FrameReadout.tsx:25 (FrameReadout)",
+   "severity": "low",
+   "scenario": "Enable the readout on an idle canvas. If the redraw for the debug prop lands before this passive effect subscribes, the canvas already has a debug snapshot but the output stays at “Waiting for a frame” until another redraw. The subscription only hears future paints and does not schedule one.",
+   "size": "line",
+   "cause": "no initial snapshot read",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "The stencil palette moves focus opposite the arrow in RTL",
+   "where": "apps/guide-stoat/src/steps/40-export/StencilPalette.tsx:19 (KEYS)",
+   "severity": "low",
+   "scenario": "Embed Stoat under an element with dir=\"rtl\". The flex strip lays out its stencils from right to left, but the horizontal roving key handler receives no direction, so Right advances toward the stencil on the left. The navigation direction should follow the rendered strip.",
+   "size": "function",
+   "cause": "horizontal key policy ignores inherited direction",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "apps.guide-stoat.src.steps.40-export",
+ "lines": 905
+}
