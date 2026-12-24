@@ -1,0 +1,324 @@
+{
+ "run": 1350,
+ "areas": [
+  {
+   "area": "diagram.body",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ed9b0f4d71b1452f7eafd4246c31422d4295926c",
+     "defects": [
+      {
+       "id": "D14",
+       "recurrent": true,
+       "files": [
+        "packages/diagram/src/body.ts",
+        "packages/diagram/src/bodyRelayout.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": true,
+       "files": [
+        "packages/diagram/src/body.ts",
+        "packages/diagram/src/buildBody.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/body.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/ports.ts",
+        "packages/diagram/src/buildBody.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/bodyFollower.ts",
+        "packages/diagram/src/bodyRelayout.ts",
+        "packages/diagram/src/fromData.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/bodyFollower.ts",
+        "packages/diagram/src/bodyRelayout.ts",
+        "packages/diagram/src/body.ts",
+        "packages/diagram/src/types.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": true,
+       "files": [
+        "packages/diagram/src/bodyRelayout.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": true,
+       "files": [
+        "packages/diagram/src/bodyRelayout.ts",
+        "packages/diagram/src/bodyRules.ts",
+        "packages/diagram/src/types.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/buildBody.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/buildBody.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": true,
+       "files": [
+        "packages/diagram/src/applyEdit.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/applyEdit.ts",
+        "packages/diagram/src/regionEditing.ts",
+        "packages/diagram/src/regionSync.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/applyEdit.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/batchedEdits.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/batchedEdits.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/DiagramView.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "- [D14] multiline header aside fitted only to the title's height (scour): fixed ae8790059f",
+       "sha": "ae8790059f"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "- [D13] field with a multiline label and value too short (scour): fixed d1a4bd0500",
+       "sha": "d1a4bd0500"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "- [D18] port rows keep 16 px slots under multiline labels (scour): fixed 56c931ad53",
+       "sha": "56c931ad53"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "- [D17] row port labels on a diamond don't line up with their ports (scour): fixed 476436b3fe. A port with no outline at its height, as in a label strip, stays at the edge of the body's box (recorded in `docs/unruled.md`).",
+       "sha": "476436b3fe"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "- [D20] resizing a body with ports leaves its text and slots behind (scour): fixed faf706105b",
+       "sha": "faf706105b"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "- [D23] port rows and labels drift from a fresh layout on resize (scour): fixed faf706105b",
+       "sha": "faf706105b"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "- [D15] relayout forgets an empty header that has an aside (scour): fixed fd0ac1c3fc",
+       "sha": "fd0ac1c3fc"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "- [D11] bodies with a slot or port row lose their dividers (scour): fixed faf706105b. Bodies saved before this record no row heights, so they still draw no rules until rebuilt.",
+       "sha": "faf706105b"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "- [D28] rotated body gives its rows unrotated centers (scour): fixed 5f65110f01, mirrored poses included",
+       "sha": "5f65110f01"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "- [D30] generated aside id collides with an authored row id (scour): fixed d5888aee58",
+       "sha": "d5888aee58"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "- [D10] `pin: false` leaves previously pinned items pinned (scour): fixed 5dafd7479a. It now also unpins an item the author had pinned (recorded in `docs/unruled.md`).",
+       "sha": "5dafd7479a"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "- [D25] releasing a container teleports members placed by layout (scour): fixed 2a244d80b8, recorded in `docs/unruled.md`",
+       "sha": "2a244d80b8"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "- [D12] released lane's members persisted behind its pool (scour): fixed 45de01a2bc",
+       "sha": "45de01a2bc"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "- [D29] synchronous callback redirects a queued edit to the wrong handler (scour): fixed afea80c162",
+       "sha": "afea80c162"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "- [D21] synchronous unmount from a callback schedules a batch after cleanup (scour): fixed afea80c162",
+       "sha": "afea80c162"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "- [D22] `DiagramView` resizes the outline live while the rows keep their old layout (scour): fixed 2c338e74c2",
+       "sha": "2c338e74c2"
+      }
+     ],
+     "commits": 14,
+     "branch": "scour1350-diagram.body-b1",
+     "verify": {
+      "ok": true,
+      "files": 66,
+      "testFiles": {
+       "failed": 0,
+       "passed": 446,
+       "total": 446
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 4.447682400000001,
+     "minutes": 18.220233333333333
+    },
+    {
+     "n": 2,
+     "on": "44c47295f4884df4b602fea826750dfc5271fee7",
+     "defects": [
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/chain.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/chain.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/StencilGhost.tsx",
+        "packages/diagram/src/stencil.ts",
+        "packages/diagram/src/containers/containerStencils.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] chain adds side-track clearance with no side tracks (scour): fixed 3464008a0e. The gap beside the line now widens only when a side edge turns.",
+       "sha": "3464008a0e"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] chain's second pass moves nodes pinned through an iterator (scour): fixed 3cdc289f73. `withPinSet` in `layout.ts` is applied in `chainPlan`, `layeredPlan`, `tree`, and `untilSettled` (so `radial` too). The new test compares iterator and array pins for every built-in layout and for a consumer's layout under `untilSettled`.",
+       "sha": "3cdc289f73"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] palette ghost understates a stencil that grows on insertion (scour): fixed 31ba9597f1. The insert and the ghost both take their size from `stencilBody` in `stencil.ts`. `StencilGhost` gains optional `font` and `measure`, which the chart app passes. Container stencils keep `stencil.size`, as the ruling says, so the pool half of the scenario is not fixed; it is the first question below.",
+       "sha": "31ba9597f1"
+      }
+     ],
+     "commits": 4,
+     "branch": "scour1350-diagram.body-b2",
+     "verify": {
+      "ok": true,
+      "files": 66,
+      "testFiles": {
+       "failed": 0,
+       "passed": 446,
+       "total": 446
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 1.2990846,
+     "minutes": 7.92645
+    }
+   ]
+  }
+ ],
+ "commit": "ed9b0f4d71b1452f7eafd4246c31422d4295926c",
+ "on": "main",
+ "started": "2026-12-24T03:26:15.989Z"
+}
