@@ -7,7 +7,8 @@
  * boxes the same way.
  *
  * The line's order is the signal's order, so a cluster whose line members a
- * non-member splits keeps its box over that non-member.
+ * non-member splits keeps its box over that non-member, though not over what
+ * hangs on it.
  */
 import { maxOf, minOf } from '@weasel-js/geom';
 import type { Hanging } from './chainRoutes';
@@ -39,8 +40,8 @@ const deepestFirst = (clusters: readonly GraphCluster[]): GraphCluster[] => {
  * member of its own cluster (or the nearest enclosing one that has any) nearest
  * along the line to where it first hung. A cluster with no line member hangs
  * all its members on the owner most of them had, ties going to the earliest
- * on the line. A non-member hung in a column a cluster holds moves out past
- * that cluster's deepest member, keeping its order.
+ * on the line. A non-member hung in a column a cluster's box spans moves out
+ * past that cluster's deepest member, keeping its order.
  */
 export function clusterHanging(graph: Graph, line: readonly GraphNode[], hanging: Hanging): Hanging {
   const clusters = graph.clusters ?? [];
@@ -89,10 +90,12 @@ function nearest(members: readonly string[], from: number, index: ReadonlyMap<st
   return best;
 }
 
-/** Move the non-members of each cluster in a column out past its deepest
- *  member there. Clusters that hold the column's line node go last, and the
- *  others leave those clusters' members where they are, since a box that
- *  starts at the line has to come first. */
+/** Move what hangs under each cluster's box, and is not in it, out past its
+ *  deepest member. The box is one rectangle over every column from its first
+ *  member's to its last. Clusters with a line member go last, since a box that
+ *  starts at the line has to come first, and nothing moves the members of one
+ *  but a cluster inside it: two such boxes over one column overlap whatever
+ *  hangs where. */
 function clearColumns(
   graph: Graph,
   ordered: readonly GraphCluster[],
@@ -101,30 +104,42 @@ function clearColumns(
   start: ReadonlyMap<string, number>,
 ): Map<string, number> {
   const level = new Map(start);
-  const columns = new Map<string, string[]>();
-  for (const node of graph.nodes) {
-    if (index.has(node.id)) continue;
-    const id = owner.get(node.id)!;
-    columns.set(id, [...(columns.get(id) ?? []), node.id]);
-  }
-  for (const [lineId, hung] of columns) {
-    const holding = ordered.filter((g) => g.members.some((m) => m === lineId || hung.includes(m)));
-    const atLine = holding.filter((g) => g.members.includes(lineId));
-    const kept = new Set(atLine.flatMap((g) => g.members));
-    const clear = (g: GraphCluster, fixed: ReadonlySet<string>) => {
-      const members = new Set(g.members);
-      const own = hung.filter((id) => members.has(id)).map((id) => level.get(id)!);
-      const low = members.has(lineId) ? 0 : minOf(own);
-      const deep = Math.max(0, maxOf(own));
-      const movers = hung.filter((id) => !members.has(id) && !fixed.has(id) && level.get(id)! >= low);
-      if (!movers.some((id) => level.get(id)! <= deep)) return;
-      const steps = [...new Set(movers.map((id) => level.get(id)!))].sort((p, q) => p - q);
-      for (const id of movers) level.set(id, deep + 1 + steps.indexOf(level.get(id)!));
-    };
-    for (const g of holding) if (!atLine.includes(g)) clear(g, kept);
-    for (const g of atLine) clear(g, new Set());
+  const columns: string[][] = Array.from(index, () => []);
+  const columnOf = (id: string): number => index.get(owner.get(id)!)!;
+  for (const node of graph.nodes) if (!index.has(node.id)) columns[columnOf(node.id)]!.push(node.id);
+
+  const atLine = ordered.filter((g) => g.members.some((m) => index.has(m)));
+  const offLine = ordered.filter((g) => !atLine.includes(g));
+  const enclosing = enclosingIds(ordered);
+  for (const g of [...offLine, ...atLine]) {
+    const placed = g.members.filter((m) => owner.has(m));
+    if (placed.length === 0) continue;
+    const members = new Set(g.members);
+    const fixed = new Set(atLine.filter((h) => h !== g && !enclosing(g).has(h.id)).flatMap((h) => h.members));
+    const low = minOf(placed, (m) => level.get(m)!);
+    const deep = maxOf(placed, (m) => level.get(m)!);
+    for (const hung of columns.slice(minOf(placed, columnOf), maxOf(placed, columnOf) + 1)) {
+      clearColumn(hung.filter((id) => !members.has(id) && !fixed.has(id) && level.get(id)! >= low), deep, level);
+    }
   }
   return level;
+}
+
+/** Move `movers` out past level `deep`, keeping their order, when any of them hangs no deeper than it. */
+function clearColumn(movers: readonly string[], deep: number, level: Map<string, number>): void {
+  if (!movers.some((id) => level.get(id)! <= deep)) return;
+  const steps = [...new Set(movers.map((id) => level.get(id)!))].sort((p, q) => p - q);
+  for (const id of movers) level.set(id, deep + 1 + steps.indexOf(level.get(id)!));
+}
+
+/** Answers the ids of the clusters a cluster is nested in, all the way up. */
+function enclosingIds(clusters: readonly GraphCluster[]): (g: GraphCluster) => ReadonlySet<string> {
+  const byId = new Map(clusters.map((g) => [g.id, g]));
+  return (g) => {
+    const out = new Set<string>();
+    for (let at = g.parent; at !== undefined && !out.has(at); at = byId.get(at)?.parent) out.add(at);
+    return out;
+  };
 }
 
 /** The gap after each line node but the last, widened for cluster boxes as
