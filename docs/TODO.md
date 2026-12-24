@@ -1342,3 +1342,15 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   apps.guide-stoat.src.steps.34-lab-pages D13).** So the guide's route picture crops a box dragged past it. Let a target
   name an export extent apart from its mark frame, which may depend on state. Closes when PNG and SVG exports of the
   route with a box moved off each edge show both boxes and the whole route, and earlier marks keep their world positions.
+
+- **(P3) [agent] C4 relationship technology and boundary type are parsed back out of a label string (scour
+  diagram-formats.mermaid.c4Class D9, D10).** The reader flattens `label [technology]` and `title [type]` into one
+  string and the writer guesses them apart. Give `DataEdge` and `DataContainer` a structured caption, drawn after the
+  label and carried by the scene, Diagram JSON, and draw XML. Closes when `Rel(a, b, "[x]")` and
+  `Boundary(b, "Payments [system]")` both round-trip through Mermaid unchanged.
+
+- **(P3) [agent] A mirrored character with no mirror code point draws unflipped in right-to-left text (scour bidi D12).**
+  U+221A and U+222B, for example: `BidiEngine.mirror` can only answer a substitute code point. Carry `Bidi_Mirrored`
+  through the bidi seam, and flip the glyph about its advance where neither a substitute nor the face's `rtlm` supplies
+  one. Closes when U+221A in a Hebrew run draws flipped on the atlas and outline tiers, shaped and unshaped, and in
+  `textToPath`, and text with a substitute code point is unchanged.
