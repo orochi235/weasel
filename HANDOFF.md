@@ -64,20 +64,32 @@ the merge-base, run twice): plain kinds unchanged. Color 31 and 32 before, 113 a
 fix. Paint 29 and 28, then 92, then 43. An app's own kind 21, then 32, then 32. A list of 100 colors 7590, then 16784, then
 10524. The minified bundle went from 115,985 to 118,687 bytes. The second lookup fix (`ed03c3a5dc`) is being measured.
 
-Two fleet jobs were sent from `ecdd125617` and had not reported when this was written. Scripts and logs are in
-`/private/tmp/claude-501/s/063966275243/scratchpad/`: `job4` (task `prefs-kernel-prove`: lint, typecheck, package checks,
-needs, treeshake, unnameable, outside consumers, jsdom tests, `paramsTextSize` in a browser) and `bench1` (task
-`prefs-kernel-bench`; `bench0.log` is the first run). `run.sh <script> <task> <expect> <kind> --about "<why>"` sends one
-again. `commit.sh <message-file> <path>...` commits past the short-lived index locks something polling this worktree takes.
+**Proved on the fleet since:** the touched jsdom tests all pass (`job6`, from `ac2a5070df`; an earlier run's 11
+`prefs-editor` timeouts were an overloaded node). From `ecdd125617`: typecheck, the package checks, `check:needs`,
+`check:treeshake`, and `paramsTextSize` in a browser. `prefs-schema` now re-exports the kernel by name (its
+`index.test.ts` holds the values to the kernel's), because `export *` fails lint.
+
+**Open question to Mike, asked in chat:** `smoke-consumer-install.mjs` stops at `gem-extension`, because `@weasel-js/font`'s
+published types import `opentype.js`, which ships none (`parsed` in `outlineRegistry.ts`). This branch does not touch
+`font`; whether `main` fails too was not checked. Offered: `@types/opentype.js` as a dependency of `font`, or a type of our
+own for that option. Not to be fixed here without his word. `--only prefs-kernel-app` runs this branch's consumer alone.
+
+Two jobs from `ac2a5070df` had not reported when this was written. Scripts and logs are in
+`/private/tmp/claude-501/s/063966275243/scratchpad/`: `job5` (lint, typecheck, package checks, treeshake, unnameable, the
+kernel's consumer) and `bench2` (the benchmark on studio; `after` there is `ed03c3a5dc`). `bench0.log` is the first
+benchmark run; `bench-keiei-noisy.log` ran on an overloaded node and is not to be used.
+`run.sh <script> <task> <expect> <kind> --about "<why>"` sends a job; `commit.sh <message-file> <path>...` commits past the
+short-lived index locks something polling this worktree takes.
 
 **Next, in order:**
 
-1. Read `job4.log` (`VERDICT`, then `part-fail`), fix every failure, and rerun until green.
-2. Read `bench1.log`. Save the rows of both logs (the lines after `ROWS`) to `scripts/bench-repair-pref.runs.jsonl` and
-   commit them. If color or paint is still slower than before past the noise, remove it or argue it in the report.
-3. Look at the story `ui/Properties/QuantityField` in forge (`emilia up dev:forge` needs an install in this worktree, which
-   has none; `npm run dev:fleet` serves it from a node).
-4. Run `npm run typecheck:packages` on the fleet for the touched packages, and `check:size` once for new files over the limit.
+1. Read `job5.log` (`VERDICT`, then `part-fail`), fix every failure, and rerun until green.
+2. Read `bench2.log`. Save the rows of it and `bench0.log` (the lines after `ROWS`) to
+   `scripts/bench-repair-pref.runs.jsonl` and commit them. If color or paint is still slower than before past the noise,
+   remove it or argue it in the report.
+3. Send `job7` (already written: `typecheck:packages` for the touched packages), with kind `test`.
+4. Look at the story `ui/Properties/QuantityField` in forge. This worktree has no install, so serve it from a node with
+   `npm run dev:fleet`.
 5. Report the branch ready for the batch, with the calls above, the benchmark, and the reminder that Mike does
    `prefs-kernel`'s first npm publish before the next weasel release.
 
