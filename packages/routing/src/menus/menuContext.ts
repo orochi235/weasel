@@ -19,7 +19,7 @@ export interface MenuSources {
   trigger(id: string, params?: Record<string, unknown>): boolean;
   /** Opens an ongoing action as the registry's `begin` does, which `trigger` never runs: a change in such an action's
    *  settings submenu opens it here and commits at once. Absent, that change goes to `trigger`. */
-  begin?(id: string, params?: Record<string, unknown>): UiOngoingControl | null;
+  begin?(id: string, params?: Record<string, unknown>): Pick<UiOngoingControl, 'end'> | null;
   /** The value at a leaf's dotted path. Booleans, enums, and numbers are left
    *  out of a menu without both this and `onChange`; colors, strings, objects,
    *  lists, maps, unions, fields and paints without this; and `showIf`/`enableIf`

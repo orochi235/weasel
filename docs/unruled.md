@@ -7487,3 +7487,11 @@ Calls the lanes made without a ruling:
   run would take, an action's tunings included, as `enabled` already was. `trigger`, `begin`, `preview`, the last
   operation's rerun, buttons, palette rows, and menu rows all read it so. A tuning's thunk that throws names no view
   (ui.components.actions~b1 D24).
+- 2026-12-24 (the ruling's direction): one edit of a `useActionEdit` control drives at most one run of its action. A
+  change of actions registry cancels the run, as a change of `actionId` does. A run ended by anything else (Escape, a
+  tool switch, another control beginning the action) ends the control's edit, and `shown` returns to `value` at once. A
+  refused first preview refuses the edit to its end, even if the action could run by then. `useOngoingAction` still
+  reopens on the next input for its other callers (ui.components.actions~b1 D28, D29, D35).
+- 2026-12-24 (the fixer's call, minor changeset): `useOngoingAction` takes `onEnded`, and `UiOngoingControl` has an
+  `onEnded(listener)`, the first told only of an ending its caller did not make, the second of any. `MenuSources.begin` asks only for `end` of
+  what it is handed (ui.components.actions~b1 D29).

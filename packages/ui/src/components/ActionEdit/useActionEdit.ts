@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useLatest } from '@weasel-js/react';
-import { useOngoingAction } from '@weasel-js/routing/react';
+import { useActionsRegistry, useOngoingAction } from '@weasel-js/routing/react';
 import type { InvokeParams } from '@weasel-js/routing';
 import type { EditCallbacks } from '@weasel-js/ui-input';
 import { useControlEdits } from '../../useControlEdits';
@@ -20,28 +20,37 @@ export type ActionEdit<V> = Required<EditCallbacks<V>> & {
  * `onInput` begins the action on an edit's first preview and moves it on each one after, `onChange` ends it, and
  * `onCancel` ends it unkept, so one drag is one run of the action and one undo step, with no coalescing window.
  * A key step, which the protocol reports as a preview and its commit, is a run and an undo step of its own, as a
- * nudge is. An edit still running when the hook unmounts or takes another action ends unkept, and the rest of the
- * control's drag does nothing.
+ * nudge is.
  *
- * With no action reachable, or one that refuses the edit, all three do nothing and `shown` stays `value`, as
- * `useOngoingAction`'s handle does.
+ * One edit of the control's drives at most one run. A run still going when the hook unmounts, takes another action, or
+ * finds another actions registry in scope ends unkept. Once the run has ended, by that or by the dispatcher (Escape, a
+ * tool switch, another control beginning the action), `shown` is `value` again and the rest of the drag does nothing.
+ *
+ * With no action reachable, or one that refuses the edit's first preview, the whole edit does nothing and `shown` stays
+ * `value`, though the action could run before the edit ends.
  */
 export function useActionEdit<Id extends string, V>(
   actionId: Id,
   toParams: (value: V) => InvokeParams<Id>,
   value: NoInfer<V>,
 ): ActionEdit<V> {
-  const edit = useOngoingAction(actionId);
+  const registry = useActionsRegistry();
+  const owner = useMemo(() => ({ actionId, registry }), [actionId, registry]);
+  const edit = useOngoingAction(actionId, { onEnded: () => edits.end() });
   const map = useLatest(toParams);
   const { shown, edits } = useControlEdits<V>(
-    value, { onChange: (v) => edit.commit(map.current(v)), onCancel: () => edit.cancel() }, { owner: actionId },
+    value, { onChange: (v) => edit.commit(map.current(v)), onCancel: () => edit.cancel() }, { owner },
   );
   const callbacks = useMemo(() => {
     // `mixed`: the control has settled whether its value changed, and `value` may be one of several it stands for.
-    const control = edits.nested<V>(edits, () => edits.begin(undefined, { mixed: true }));
+    let refused = false;
+    const control = edits.nested<V>(edits, () => (refused ? null : edits.begin(undefined, { mixed: true })));
     return {
       onInput: (v: V) => {
-        if (!control.over && edit.input(map.current(v))) control.onInput(v);
+        if (control.over) return;
+        refused = !edit.input(map.current(v));
+        control.onInput(v);
+        refused = false;
       },
       onChange: control.onChange,
       onCancel: control.onCancel,

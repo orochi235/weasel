@@ -50,7 +50,7 @@ export function createUiOngoing(
     notify();
   }
 
-  function control(actionId: string, gestureId: string, handle: OngoingHandle, deps: ActionDeps): UiOngoingControl {
+  function control(actionId: string, gestureId: string, handle: OngoingHandle, deps: ActionDeps, left: Set<() => void>): UiOngoingControl {
     let ended = false;
     // The dispatcher can end this handle without the control knowing —
     // `cancelAll` on tool switch, Escape, or unmount. Absence from the
@@ -78,6 +78,7 @@ export function createUiOngoing(
         }
         notify();
       },
+      onEnded(listener) { if (live()) left.add(listener); },
     };
   }
 
@@ -124,9 +125,10 @@ export function createUiOngoing(
         return null;
       }
 
+      const left = new Set<() => void>();
       let open: boolean;
       try {
-        open = inFlight.open(gestureId, handle, null, { action, params: () => params });
+        open = inFlight.open(gestureId, handle, null, { action, params: () => params, left: () => { for (const tell of left) tell(); } });
       } catch (e) {
         console.error(`weasel dispatcher: action "${actionId}" threw on subscribe`, e);
         release(actionId, gestureId);
@@ -136,7 +138,7 @@ export function createUiOngoing(
       // A listener its subscription told at once canceled it or began the action again, and ended it.
       if (!open) return null;
       notify();
-      return control(actionId, gestureId, handle, deps);
+      return control(actionId, gestureId, handle, deps, left);
     },
     clear: () => { byAction.clear(); },
   };

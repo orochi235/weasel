@@ -28,7 +28,7 @@ export { InputScope, useYoke, Yoke } from './interactions/actions/inputScope';
 export type { InputScopeProps, YokeProps } from './interactions/actions/inputScope';
 export { useOngoingAction } from './interactions/actions/useOngoingAction';
 export { useOpenKeymap } from './keymaps/useOpenKeymap';
-export type { OngoingAction } from './interactions/actions/useOngoingAction';
+export type { OngoingAction, OngoingActionOptions } from './interactions/actions/useOngoingAction';
 export {
   DepRank, DepRegistryProvider, DepRegistryScope, useDepRegistry, useOptionalDepRegistry, useDepSource,
 } from './interactions/actions/depRegistry';
