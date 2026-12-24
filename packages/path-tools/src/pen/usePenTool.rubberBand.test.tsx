@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { act } from '@testing-library/react';
 import { createPointerStore } from '@weasel-js/routing/react';
-import { createSnapOutcomeStore, pathSnapSource } from '@weasel-js/core';
+import { createSnapOutcomeStore, pathSnapSource, type SnapDep } from '@weasel-js/core';
 import { pathFromD, type PolygonPath } from '@weasel-js/geom';
 import {
   gridSnapSourceForTests as gridSource, sceneOfPathsForTests as sceneOfPaths, snapSessionDepForTests as sessionDep,
@@ -66,6 +66,40 @@ describe('usePenTool', () => {
       p.click(6, 0);
       expect(p.adapter.added.map((a) => a.closed)).toEqual([true]);
       expect(p.inserted).toEqual([]);
+    });
+
+    it('snaps at the zoom of the view the pointer is in, whichever the pen was last pressed in', () => {
+      const pointer = createPointerStore();
+      // Interior anchors 5 from where the pointer rests: within the 8px reach at 1x, past it at 4x.
+      const targets = sceneOfPaths([pathFromD('M 100 -50 L 100 0 L 100 50 M 200 -50 L 200 0 L 200 50') as PolygonPath]);
+      const sources = [pathSnapSource({ only: ['anchor'] })];
+      const zoomed = { get: () => ({ x: 0, y: 0, scale: { x: 4, y: 4 } }), set: () => {} };
+      const root = { get: () => ({ x: 0, y: 0, scale: { x: 1, y: 1 } }), set: () => {} };
+      const dep: SnapDep = { begin: (req) => sessionDep(targets, sources, req.viewId === 'inset' ? 4 : 1).begin(req) };
+      const viewFor = (id: string | null) => (id === 'inset' ? zoomed : root);
+      const p = setup({ deps: { pointer, snap: dep, rootView: { viewFor } } });
+      const place = p.actionOf('pen.placeAnchor').invoker;
+      if (place?.timing !== 'immediate') throw new Error('pen.placeAnchor is not immediate');
+      const clickIn = (viewId: 'inset' | null, x: number, y: number) => act(() => {
+        // A view hands its gestures a snap dep naming itself, as `<CanvasView>` does.
+        const snap: SnapDep = viewId === null ? dep : { begin: (req) => dep.begin(req.viewId !== undefined ? req : { ...req, viewId }) };
+        place.run({ ...p.deps, view: viewFor(viewId), snap } as never, { press: { x, y } } as never);
+      });
+      const hover = (viewId: 'inset' | null, x: number, y: number) => {
+        act(() => { pointer.set({ world: { x, y }, viewId }); });
+        return { ...p.scratch.cursor! };
+      };
+      const placed = () => p.scratch.current!.anchors.at(-1);
+
+      clickIn(null, 0, 0);
+      expect(hover('inset', 105, 0)).toEqual({ x: 105, y: 0 });
+      expect(hover(null, 105, 0)).toEqual({ x: 100, y: 0 });
+      clickIn('inset', 105, 0);
+      expect(placed()).toEqual({ x: 105, y: 0 });
+      expect(hover(null, 205, 0)).toEqual({ x: 200, y: 0 });
+      expect(hover('inset', 205, 0)).toEqual({ x: 205, y: 0 });
+      clickIn(null, 205, 0);
+      expect(placed()).toEqual({ x: 200, y: 0 });
     });
 
     it('a handle drag keeps the snap marks of its first move', () => {

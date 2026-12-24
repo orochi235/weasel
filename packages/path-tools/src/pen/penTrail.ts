@@ -41,7 +41,7 @@ export function createPenTrail(s: PenScratch, snaps: PointSnap, closePx: () => n
     const landing = at && s.draggingHandleAt === null
       ? placeAt(s, deps ?? {}, at.world.x, at.world.y, closePx(), (p) => {
         snapped = true;
-        return snaps.trail(followed?.snap, p, s.current?.anchors.at(-1), snapMods({ modifiers: keys }));
+        return snaps.trail(followed?.snap, p, at.viewId, s.current?.anchors.at(-1), snapMods({ modifiers: keys }));
       })
       : null;
     if (!snapped) snaps.stop();
