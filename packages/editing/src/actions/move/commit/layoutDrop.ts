@@ -43,7 +43,8 @@ export function layoutDropOps(session: MoveSession, pass: LayoutPass, delta: { d
   const destLayer = dest.layer;
   const landed = new Map<string, string | null>();
   for (const m of lp.drop.members) {
-    if (!session.scene.get(asNodeId(m.id)) || m.sourceContainerId === destId) continue;
+    const node = session.scene.get(asNodeId(m.id));
+    if (node === undefined || node.parent === destId) continue;
     landed.set(m.id, page);
     reparentOps.push(...landOps(session, asNodeId(m.id), asNodeId(destId), undefined, destLayer));
   }

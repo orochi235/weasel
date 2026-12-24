@@ -24,6 +24,7 @@ export function layoutDrop(move: MoveGesture): MoveBehavior<unknown> & {
 } {
   // The pass the last onMove made, the try it made it in, and the frame that try started from.
   let drop: DropPass | null = null;
+  let dropAt = { x: 0, y: 0 };
   let dropTry = -1;
   let basis: MoveFrame | null = null;
   // The pass while its frame runs, or once that frame was accepted and nothing has been tried since:
@@ -54,11 +55,8 @@ export function layoutDrop(move: MoveGesture): MoveBehavior<unknown> & {
         if (reflow) stepGlide(reflow, gliding, new Map());
         return undefined;
       }
-      drop = runDropPass(
-        session,
-        { dx: proposed.dx, dy: proposed.dy },
-        { x: ctx.pointer.worldX, y: ctx.pointer.worldY },
-      );
+      dropAt = { x: ctx.pointer.worldX, y: ctx.pointer.worldY };
+      drop = runDropPass(session, { dx: proposed.dx, dy: proposed.dy }, dropAt);
       const opaque = drop?.pass?.reflowIds;
       const overlays = drop?.refused ? refusalOverlays(drop.refused, { x: ctx.pointer.worldX, y: ctx.pointer.worldY }) : undefined;
       if (!reflow) return { poses: drop?.reflow, opaque, overlays };
@@ -80,9 +78,13 @@ export function layoutDrop(move: MoveGesture): MoveBehavior<unknown> & {
       // commits nothing: the translate must not run in its place.
       const orAbort = (ops: Op[] | null): Op[] | null => (ops !== null && ops.length > 0 ? ops : null);
       // Layout drop commit — takes precedence over reparent-on-drop when a
-      // layout container accepted the drag this gesture. One placement per
-      // dragged child, replayed in the order the preview resolved them.
-      if (resolved?.pass) return orAbort(layoutDropOps(session, resolved.pass, delta));
+      // layout container accepted the drag this gesture. The scene may have
+      // changed since that frame, so the container is asked again as it is now;
+      // one that no longer takes the drop sends the drag home.
+      if (resolved?.pass) {
+        const now = runDropPass(session, delta, dropAt)?.pass ?? null;
+        return now?.container.id === resolved.pass.container.id ? orAbort(layoutDropOps(session, now, delta)) : null;
+      }
       const release = layoutReleaseOps(session, delta, resolved?.dropCenter ?? null, end.pointer);
       return release === undefined ? undefined : orAbort(release);
     },
