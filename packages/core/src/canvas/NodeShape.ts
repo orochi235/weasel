@@ -14,7 +14,7 @@
  * where the caller draws or picks for a scene, and `defaultNodeShapes` where it passes none.
  */
 import { boundsOfPath, pathThroughPoseFrame, poseFrameOf, type Path } from '@weasel-js/geom';
-import { strokeTrimKey, type StrokeTrim } from '@weasel-js/paint';
+import { strokeTrimKey, type Stroke, type StrokeTrim } from '@weasel-js/paint';
 import { nodeMemo } from 'core/scene/nodeMemo';
 import { setDepOutlineReader } from 'core/scene/booleanOfChildren';
 import type { Node } from 'core/scene/types';
@@ -23,7 +23,9 @@ import type { Bounds } from 'core/viewport/fitViewToBounds';
 import type { PickSlop } from 'core/viewport/screenSlop';
 import { derivedPartsOf } from 'core/scene/derivedParts';
 import { DERIVED_PAINTER, partsCover } from './nodeShapes/derivedPainter';
-import { dashedInkCovers, inkCovers, trimmedOutline, type TrimmedOutline } from './nodeShapes/pickOutline';
+import {
+  dashedInkCovers, dashedRegion, dashScaleOf, inkCovers, sameDashScale, trimmedOutline, type DashScale, type TrimmedOutline,
+} from './nodeShapes/pickOutline';
 import { IMAGE_PAINTER } from './nodeShapes/imagePainter';
 import { derivesPath } from './nodeShapes/memo';
 import { PATH_PAINTER } from './nodeShapes/pathPainter';
@@ -85,6 +87,8 @@ const VARYING_SILHOUETTE_SLOT = 'shape:silhouette:varying';
 interface VaryingSilhouette { generation: number; key: number; path: Path | null }
 const TRIM_PICK_SLOT = 'shape:trim-pick';
 interface TrimmedPick { sil: Path; outline: TrimmedOutline }
+const DASH_PICK_SLOT = 'shape:dash-pick';
+interface DashedPick { sil: Path; scale: DashScale; region: Path }
 
 /** Memo slot names for `shapes`'s lookups; the default registry keeps the bare names. */
 const slotFor = (slot: string, shapes: NodeShapes): string => {
@@ -275,7 +279,10 @@ export function shapeCoversPoint<TData, TPose>(
   const stroke = ink.stroke;
   if (stroke?.paint != null && stroke.dash?.length) {
     const local = localSilhouette(node, pose, { derivedPath: opts.derivedPath, scale: opts.scale, shapes });
-    if (local !== null) return dashedInkCovers(local, pose, sil, ink, stroke, x, y, opts);
+    if (local !== null) {
+      const region = () => dashedRegionOf(node, pose, sil, local, stroke, dashScaleOf(opts), opts, shapes ?? defaultNodeShapes);
+      return dashedInkCovers(region, sil, ink, x, y, opts);
+    }
   }
   const trim = stroke?.trim;
   const trimmed = trim === undefined ? undefined : trimmedOutlineOf(node, pose, sil, trim, opts.derivedPath, shapes ?? defaultNodeShapes, opts.scale);
@@ -300,6 +307,23 @@ function trimmedOutlineOf<TData, TPose>(
     (): TrimmedPick => ({ sil, outline: build() }), strokeTrimKey(trim));
   if (held.sil !== sil) { held.sil = sil; held.outline = build(); }
   return held.outline;
+}
+
+/**
+ * The world region `node`'s dashed stroke paints, memoized as its silhouette is: building it walks every dash, and
+ * a hover picks once per pointer move. The stroke and outline follow from `data`, the pose and the inherited paint,
+ * which key the memo; the scale and the silhouette (which a varying painter rebuilds) are checked beside it.
+ */
+function dashedRegionOf<TData, TPose>(
+  node: Node<TData, string, TPose>, pose: TPose, sil: Path, local: Path, stroke: Stroke, scale: DashScale,
+  opts: ShapeCoversPointOptions, shapes: NodeShapes,
+): Path {
+  const build = () => dashedRegion(local, pose, stroke, scale);
+  if (opts.derivedPath != null) return build();
+  const held = nodeMemo(node as { data?: unknown }, slotFor(DASH_PICK_SLOT, shapes), pose,
+    (): DashedPick => ({ sil, scale, region: build() }), opts.inherited);
+  if (held.sil !== sil || !sameDashScale(held.scale, scale)) Object.assign(held, { sil, scale, region: build() });
+  return held.region;
 }
 
 /** The painters `shapes` resolves, in evaluation order: `'high'` painters (nearest registry

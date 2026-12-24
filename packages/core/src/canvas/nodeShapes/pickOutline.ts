@@ -4,7 +4,7 @@
  */
 import {
   asPolygonPath, pathContainsPoint, pathThroughPoseFrame, poseFrameOf, strokeHitTest,
-  type CurveSpan, type Path,
+  type CurveSpan, type Path, type Scale2,
 } from '@weasel-js/geom';
 import { resolveScreenLength, type Stroke, type StrokeTrim } from '@weasel-js/paint';
 import { markerPlacements, paintedMarkerParts, trimSpan } from '@weasel-js/stroke';
@@ -69,12 +69,28 @@ function reaches(ink: NodeInk): boolean {
 
 /** The painted dash region, with pick slop around its boundary and any fill. */
 export function dashedInkCovers(
-  local: Path, pose: unknown, fill: Path, ink: NodeInk, stroke: Stroke, x: number, y: number, opts: PickReach,
+  region: () => Path, fill: Path, ink: NodeInk, x: number, y: number, opts: PickReach,
 ): boolean {
   if (ink.filled && (pathContainsPoint(fill, x, y) || outlineWithin(fill, x, y, 0, opts.tolerance))) return true;
-  const scale = typeof opts.tolerance === 'object' ? opts.tolerance.scale : opts.scale;
-  const region = strokeRegionOfLocal(local, stroke, poseFrameOf(pose), { scale });
-  return pathContainsPoint(region, x, y) || outlineWithin(region, x, y, 0, opts.tolerance);
+  const drawn = region();
+  return pathContainsPoint(drawn, x, y) || outlineWithin(drawn, x, y, 0, opts.tolerance);
+}
+
+/** The view scale a dashed region is built at: a screen tolerance's own, else `opts.scale`. */
+export function dashScaleOf(opts: PickReach): DashScale {
+  return typeof opts.tolerance === 'object' ? opts.tolerance.scale : opts.scale;
+}
+export type DashScale = number | Scale2 | undefined;
+
+/** Whether two dash scales build the same region. */
+export function sameDashScale(a: DashScale, b: DashScale): boolean {
+  if (typeof a === 'object' && typeof b === 'object') return a.x === b.x && a.y === b.y;
+  return a === b;
+}
+
+/** The world region `stroke` paints along `local` under `pose`'s frame, at the view scale `scale`. */
+export function dashedRegion(local: Path, pose: unknown, stroke: Stroke, scale: DashScale): Path {
+  return strokeRegionOfLocal(local, stroke, poseFrameOf(pose), { scale });
 }
 
 function outlineWithin(
