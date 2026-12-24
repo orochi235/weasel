@@ -2,28 +2,29 @@
  * What makes an edge label grabbable, so a drag can move it along and beside
  * its edge (`moveLabelAction`).
  *
- * Built the way the route handles are: rect regions with a `null` `targetId`
- * and no paint, composed into a layer whose id is the kind a press reports.
+ * Built the way the route handles are: rect regions with no paint, composed
+ * into a layer whose id is the kind a press reports. A region is in world, with
+ * a `null` `targetId`, unless the label's parents turn or scale it; then it
+ * names the label, so the frame the canvas draws the label in turns it too.
  */
 import {
+  axisAlignedBounds,
   composeAffordanceLayer,
-  documentDepOf,
-  documentPose,
   type Affordance,
   type AffordanceRegion,
   type CursorSpec,
   type NodeId,
   type RenderLayer,
   type AnyScene,
+  type Bounds,
 } from '@weasel-js/core';
 import type { Path, Vec2 } from '@weasel-js/core/math';
 import { createPart } from '@weasel-js/registry';
 import { boxIndex, boxesMeeting, keyedIndex, type BoxIndex } from './keyedIndex';
-import { AUTO_LAYOUT_FRAME } from './layoutFrame';
 import { diagramLabelOf, type DiagramLabel } from './labelTrait';
-import type { Bounds } from './outline';
+import { carried, labelPlaceOf } from './labelPlace';
 import { payloadOf } from './payload';
-import { rectContainsPoint } from '@weasel-js/geom';
+import { poseFrameInverseOf, rectContainsPoint } from '@weasel-js/geom';
 
 /** The layer id the label regions are composed into. */
 export const LABEL_DRAG_LAYER_ID = 'diagram-edge-labels';
@@ -45,10 +46,12 @@ export function labelScratchOf(hit: unknown): LabelScratch | null {
     ? payload : null;
 }
 
-/** A label a press can pick up: its box as the document places it, and its edge's route. */
+/** A label a press can pick up: its box and its edge's route as the document places them, in world. */
 export interface DraggableLabel {
   labelId: string;
   edgeId: string;
+  /** Where the label is drawn: its world box before any turn its parents give it, and that turn as `rotation` and
+   *  `transform` about the box's center. */
   box: Bounds;
   path: Path;
 }
@@ -98,10 +101,9 @@ interface ShownLabel extends DraggableLabel {
 function* shownLabels(scene: AnyScene): Iterable<ShownLabel> {
   for (const { labelId, edgeId } of edgeLabels(scene)) {
     if (scene.isHidden(labelId)) continue;
-    const path = documentDepOf(scene as never, edgeId)?.path ?? null;
-    if (path === null) continue;
-    const box = AUTO_LAYOUT_FRAME.box(documentPose(scene as never, scene.get(labelId) as never));
-    yield { labelId, edgeId, box, path, editable: labelEditable(scene, labelId, edgeId) };
+    const place = labelPlaceOf(scene, labelId, edgeId);
+    if (place === null) continue;
+    yield { labelId, edgeId, box: place.worldBox, path: place.worldPath, editable: labelEditable(scene, labelId, edgeId) };
   }
 }
 
@@ -120,10 +122,13 @@ const labelIndexOf = createPart((scene: AnyScene): () => { labels: ShownLabel[];
       const labels = [...shownLabels(scene)];
       return {
         labels,
-        boxes: boxIndex(labels.map(({ box: b }) => [
-          Math.min(b.x, b.x + b.width), Math.min(b.y, b.y + b.height),
-          Math.max(b.x, b.x + b.width), Math.max(b.y, b.y + b.height),
-        ] as const)),
+        boxes: boxIndex(labels.map(({ box }) => {
+          const b = axisAlignedBounds(box);
+          return [
+            Math.min(b.x, b.x + b.width), Math.min(b.y, b.y + b.height),
+            Math.max(b.x, b.x + b.width), Math.max(b.y, b.y + b.height),
+          ] as const;
+        })),
       };
     },
   ));
@@ -139,11 +144,19 @@ function labelsAt(scene: AnyScene, at: Vec2): Iterable<ShownLabel> {
 /** The draggable labels among them. */
 const draggableAt = (scene: AnyScene, at: Vec2): DraggableLabel[] => [...labelsAt(scene, at)].filter((l) => l.editable);
 
+/** Whether the label drawn at `box` covers world point `at`. */
+function holds(box: Bounds, at: Vec2): boolean {
+  const unturned = box.rotation || box.transform ? poseFrameInverseOf(box) : null;
+  if ((box.rotation || box.transform) && unturned === null) return false;
+  const p = carried(unturned, at);
+  return rectContainsPoint(box, p.x, p.y);
+}
+
 /** The topmost of `labels` whose box holds `at`. */
 function topmost<L extends DraggableLabel>(labels: Iterable<L>, at: Vec2): L | null {
   let found: L | null = null;
   for (const label of labels) {
-    if (rectContainsPoint(label.box, at.x, at.y)) found = label;
+    if (holds(label.box, at)) found = label;
   }
   return found;
 }
@@ -164,7 +177,8 @@ function createLabelDragAffordance(scene: AnyScene, cursor: CursorSpec): Afforda
     for (const { labelId, edgeId, box } of labels) {
       out.push({
         id: labelId,
-        targetId: null,
+        // The canvas's bounds of the label carry the turn; a rect in world can't.
+        targetId: box.rotation || box.transform ? labelId : null,
         shape: { kind: 'rect', x: box.x, y: box.y, width: box.width, height: box.height },
         cursor,
         strength: 'exclusive',
