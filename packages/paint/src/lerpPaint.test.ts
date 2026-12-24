@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { lerpFill, lerpPaint, lerpStroke } from './lerpPaint';
-import type { Stroke } from './paint';
+import type { Paint, Stroke } from './paint';
 
 describe('lerpPaint', () => {
   it('holds a color it cannot read until halfway, rather than throwing', () => {
     const a = { color: 'var(--accent)' }, b = { color: 'red' };
     expect(lerpPaint(a, b, 0.3)).toBe(a);
     expect(lerpPaint(a, b, 0.7)).toBe(b);
-    expect(lerpPaint(a, undefined, 0.3)).toBe(a);
     const ramp = (color: string) => ({
       kind: 'linear-gradient' as const, from: { x: 0, y: 0 }, to: { x: 1, y: 0 },
       stops: [{ offset: 0, color: '#000' }, { offset: 1, color }],
@@ -45,6 +44,17 @@ describe('lerpPaint', () => {
     expect(lerpPaint(clearRed, clearRed, 0)).toEqual({ color: '#ff0000', opacity: 0 });
     expect(lerpPaint(undefined, { color: '#ff0000' }, 0)).toEqual({ color: '#ff0000', opacity: 0 });
     expect(lerpPaint({ color: '#ff0000' }, undefined, 1)).toEqual({ color: '#ff0000', opacity: 0 });
+  });
+
+  it('fades a paint of any kind against a missing side, and is it exactly at its own end', () => {
+    const ramp: Paint = { kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: 1, y: 0 }, stops: [{ offset: 0, color: '#000' }, { offset: 1, color: '#fff' }], opacity: 0.5 };
+    for (const paint of [ramp, { kind: 'hatch', color: '#000' }, { color: 'var(--accent)' }, { kind: 'thermal' } as unknown as Paint] satisfies Paint[]) {
+      const alpha = paint.opacity ?? 1;
+      expect(lerpPaint(undefined, paint, 0.25)).toEqual({ ...paint, opacity: alpha * 0.25 });
+      expect(lerpPaint(paint, undefined, 0.25)).toEqual({ ...paint, opacity: alpha * 0.75 });
+      expect(lerpPaint(undefined, paint, 1)).toBe(paint);
+      expect(lerpPaint(paint, undefined, 0)).toBe(paint);
+    }
   });
 
   it('fades a missing side in as transparent', () => {
@@ -93,6 +103,22 @@ describe('lerpFill and lerpStroke', () => {
     expect(lerpStroke(null, { width: 4, paint: { color: '#000000' } }, 0.5)).toMatchObject({ width: 2 });
   });
 
+  it('thins every width of a stroke against a missing side', () => {
+    const drawing = { d: 'M0 0L-1 1L-1 -1Z', fill: { color: 'red' } };
+    const stroke: Stroke = {
+      paint: { color: '#000000' }, width: 8, vertexWidths: [4, { left: 2, right: 4 }], dash: [4, 4], dashOffset: 2,
+      markerStart: 'arrow', markerMid: { key: 'dot', size: { px: 4 } }, markerEnd: { key: 'tip', size: 10, drawing },
+    };
+    const quarter = {
+      ...stroke, paint: { color: '#000000', opacity: 0.25 }, width: 2, vertexWidths: [1, { left: 0.5, right: 1 }],
+      markerMid: { key: 'dot', size: { px: 1 } }, markerEnd: { key: 'tip', size: 2.5, drawing },
+    };
+    expect(lerpStroke(null, stroke, 0.25)).toEqual(quarter);
+    expect(lerpStroke(stroke, undefined, 0.75)).toEqual(quarter);
+    expect(lerpStroke(null, stroke, 1)).toEqual(stroke);
+    expect(lerpStroke(stroke, null, 0)).toEqual(stroke);
+  });
+
   it('slides a dash offset, from none as zero', () => {
     expect(lerpStroke({ width: 1, dash: [4, 4], dashOffset: 2 }, { width: 1, dash: [4, 4], dashOffset: 6 }, 0.25))
       .toEqual({ width: 1, dash: [4, 4], dashOffset: 3 });
@@ -127,6 +153,5 @@ describe('lerpStroke per-anchor arrays', () => {
   it("takes the nearer side's array when the lengths differ", () => {
     expect(lerpStroke(s([1, 2]), s([3, 4, 5]), 0.25)!.vertexWidths).toEqual([1, 2]);
     expect(lerpStroke(s([1, 2]), s(undefined), 0.75)!.vertexWidths).toBeUndefined();
-    expect(lerpStroke(null, s([3, 4]), 0.25)!.vertexWidths).toEqual([3, 4]);
   });
 });

@@ -815,7 +815,8 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   longer reports more. `lerpPaint` and `lerpStroke` answer `b`'s numbers exactly at `t = 1`.
 - 2026-11-20: `lerpStroke` interpolates `vertexWidths` and `vertexColors` entry by entry when both strokes hold an
   array of one length, reading a missing width entry as that stroke's width; otherwise it keeps the nearer side's
-  array as written, as it keeps every other field.
+  array as written, as it keeps every other field. Against a missing stroke (2026-12-24) it scales the one there is:
+  its width, every `vertexWidths` entry, and each marker's `size` go to zero together.
 - 2026-11-22 (the fixer's call, audit round 72): on a `{ px }` stroke, whose width in world units only the view
   knows, a missing `vertexWidths` entry or side is not blended: `lerpStroke` keeps the nearer stroke's as it stands,
   missing or not, rather than reading it as a world width.
@@ -7481,3 +7482,6 @@ Calls the lanes made without a ruling:
   asked for, even where the ray leaves the gamut and returns, as at blue. The gamut is concave there, so hues beside
   blue differ from it by more than they did. Stopping where the ray first leaves was the alternative, and could not
   answer blue for blue's own hue and lightness (`paint.color` D14).
+- 2026-12-24 (the fixer's call): `lerpStroke` against a missing stroke keeps the present one's `dashOffset`, as it
+  keeps every field but the widths and the paint. It slid the offset from zero, which still holds between two strokes
+  (`paint.color` D12).

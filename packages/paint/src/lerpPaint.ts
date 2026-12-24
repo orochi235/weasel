@@ -8,9 +8,11 @@ import { rgbaToHex, tryParseColor } from './color';
 import { isSolidPaint } from './commandPaint';
 import { mixOklab } from './mix';
 import { isGradientPaint } from './gradient';
+import { paintAlpha, paintWithAlpha } from './paintDefaults';
 import { lerp } from './scalar';
 import { shortArc } from './shortArc';
-import { vertexHalfWidths, vertexWidthFallbackOf, vertexWidthFromSides, type VertexWidth } from './vertexWidth';
+import { scaleVertexWidth, vertexHalfWidths, vertexWidthFallbackOf, vertexWidthFromSides, type VertexWidth } from './vertexWidth';
+import type { MarkerRef } from './markerRef';
 import type { Fill, GradStop, GradientPaint, Paint, ScreenLength, Stroke } from './paint';
 
 type Rgba = [number, number, number, number];
@@ -41,24 +43,25 @@ function solidRgba(paint: Paint): Rgba | null {
   return isSolidPaint(paint) ? rgbaOf(paint.color, paint.opacity) : null;
 }
 
+/** `paint` at `share` of its opacity, `0..1`: itself at 1, or fully transparent, still in its own colors, at 0. */
+function fadedPaint(paint: Paint, share: number): Paint {
+  const rgba = solidRgba(paint);
+  if (rgba !== null) return solidOf([rgba[0], rgba[1], rgba[2], rgba[3] * share]);
+  return share === 1 ? paint : paintWithAlpha(paint, paintAlpha(paint) * share);
+}
+
 /**
  * The paint `t` of the way from `a` to `b`.
  *
- * Two solids mix through OKLab; a missing side is the other's color fully
- * transparent, so a paint fades in or out. Two gradients of one kind with as
- * many stops interpolate their geometry and every stop. Anything else — a
- * pattern, two unlike gradients, a color `parseColor` cannot read — holds `a`
- * until halfway and `b` after.
+ * A missing side is the other's paint fully transparent, so a paint of any
+ * kind fades in or out. Two solids mix through OKLab. Two gradients of one
+ * kind with as many stops interpolate their geometry and every stop. Any other
+ * pair — a pattern, two unlike gradients, a color `parseColor` cannot read —
+ * holds `a` until halfway and `b` after.
  */
 export function lerpPaint(a: Paint | undefined, b: Paint | undefined, t: number): Paint | undefined {
-  if (a === undefined && b === undefined) return undefined;
-  if (a === undefined || b === undefined) {
-    const only = (a ?? b)!;
-    const rgba = solidRgba(only);
-    if (rgba === null) return t < 0.5 ? a : b;
-    const clear: Rgba = [rgba[0], rgba[1], rgba[2], 0];
-    return solidOf(a === undefined ? mixColor(clear, rgba, t) : mixColor(rgba, clear, t));
-  }
+  if (a === undefined) return b && fadedPaint(b, t);
+  if (b === undefined) return fadedPaint(a, 1 - t);
   const sa = solidRgba(a);
   const sb = solidRgba(b);
   if (sa !== null && sb !== null) return solidOf(mixColor(sa, sb, t));
@@ -159,31 +162,53 @@ function lerpVertexWidths(a: Stroke, b: Stroke, t: number): VertexWidth[] {
 
 /** A per-anchor array of `t` of the way between the two sides' when both hold one of one length; the nearer side's otherwise. */
 function lerpPerAnchor<T>(
-  a: Stroke | null | undefined, b: Stroke | null | undefined, near: Stroke,
+  a: Stroke, b: Stroke, near: Stroke,
   read: (s: Stroke) => readonly unknown[] | undefined, mix: (a: Stroke, b: Stroke) => T[],
 ): T[] | undefined {
-  const from = a ? read(a) : undefined, to = b ? read(b) : undefined;
-  if (from && to && from.length === to.length) return mix(a!, b!);
+  const from = read(a), to = read(b);
+  if (from && to && from.length === to.length) return mix(a, b);
   return read(near) as T[] | undefined;
+}
+
+const scaledLength = (length: ScreenLength, k: number): ScreenLength =>
+  typeof length === 'object' ? { px: length.px * k } : length * k;
+
+/** `ref` at `k` times its own size. One with none is sized by the stroke's width, and follows that. */
+function scaledMarker(ref: MarkerRef, k: number): MarkerRef {
+  return typeof ref === 'string' || ref.size === undefined ? ref : { ...ref, size: scaledLength(ref.size, k) };
+}
+
+/** `stroke` at `share` of its opacity and of every width in it, `0..1`: at 0, the stroke a missing side is. */
+function thinnedStroke(stroke: Stroke, share: number): Stroke {
+  const { paint, vertexWidths, markerStart, markerMid, markerEnd } = stroke;
+  return {
+    ...stroke,
+    width: scaledLength(stroke.width ?? 1, share),
+    ...(paint && { paint: fadedPaint(paint, share) }),
+    ...(vertexWidths && { vertexWidths: vertexWidths.map((entry) => scaleVertexWidth(entry, share)) }),
+    ...(markerStart && { markerStart: scaledMarker(markerStart, share) }),
+    ...(markerMid && { markerMid: scaledMarker(markerMid, share) }),
+    ...(markerEnd && { markerEnd: scaledMarker(markerEnd, share) }),
+  };
 }
 
 /**
  * The stroke `t` of the way from `a` to `b`: width, paint, and per-anchor
  * widths and colors of one length on both sides interpolate, and every other
- * field is the nearer side's. A `null` or missing side is a
- * stroke of no width in the other's color made transparent, so a stroke
- * thins and fades in or out.
+ * field is the nearer side's. A `null` or missing side is the other stroke
+ * with no width, no per-anchor width, no marker size, and its paint made
+ * transparent, so a stroke thins and fades in or out whole.
  */
 export function lerpStroke(a: Stroke | null | undefined, b: Stroke | null | undefined, t: number): Stroke | null | undefined {
-  if (a == null && b == null) return t < 0.5 ? a : b;
-  const near = (t < 0.5 ? a : b) ?? (a ?? b)!;
-  const paint = lerpPaint(a?.paint, b?.paint, t);
-  const zero = (s: Stroke): ScreenLength => (typeof s.width === 'object' ? { px: 0 } : 0);
-  const width = lerpWidth(a == null ? zero(b!) : a.width, b == null ? zero(a!) : b.width, t);
+  if (a == null) return b == null ? (t < 0.5 ? a : b) : thinnedStroke(b, t);
+  if (b == null) return thinnedStroke(a, 1 - t);
+  const near = t < 0.5 ? a : b;
+  const paint = lerpPaint(a.paint, b.paint, t);
+  const width = lerpWidth(a.width, b.width, t);
   const { paint: _p, width: _w, vertexColors: _vc, vertexWidths: _vw, dashOffset: _o, ...rest } = near;
   void _p; void _w; void _vc; void _vw; void _o;
   // An offset slides the pattern, so it moves smoothly where the dash itself snaps.
-  const from = a?.dashOffset, to = b?.dashOffset;
+  const from = a.dashOffset, to = b.dashOffset;
   const dashOffset = from === undefined && to === undefined ? undefined : lerp(from ?? 0, to ?? 0, t);
   const vertexWidths = lerpPerAnchor(a, b, near, (s) => s.vertexWidths, (p, q) => lerpVertexWidths(p, q, t));
   const vertexColors = lerpPerAnchor(a, b, near, (s) => s.vertexColors, (p, q) => p.vertexColors!.map((c, i) => lerp(c, q.vertexColors![i]!, t)));
