@@ -1075,9 +1075,10 @@ destruction onto a lifeline. Pass them as `tools` to `DiagramView` or
 `<SceneCanvas>`. What each adds (a participant or an actor, the message's arrow,
 the fragment's type, the mark) is its tool option, kept in the `toolOptionValues`
 dep: `<DiagramView toolOptionValues>` takes one, and `SEQUENCE_MESSAGE_OPTIONS`
-and its siblings are the schema an options row draws. `sequenceSelectionOf(scene, ids)` reads a selection as one
-sequence's participants, messages, notes, fragments, and boxes, for a panel
-that offers the edits fitting it. A click
+and its siblings are the schema an options row draws. `sequenceSelectionsOf(scene, ids)` reads a selection as the
+participants, messages, notes, fragments, and boxes selected in each sequence it
+reaches, for a panel that offers the edits fitting it, and
+`sequenceSelectionOf` as the first one's. A click
 on a sequence's part selects it, and `createSequenceDeleteAction` (which
 `DiagramView` installs with `onEditSequence`) makes Delete remove it from the
 data.

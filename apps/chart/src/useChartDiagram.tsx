@@ -4,7 +4,7 @@ import {
 import {
   STENCIL_GROUPS, bodyFollower, createDiagramSequenceContribution, diagramCanDropInto, diagramTypeEdgeStroke, isContainerStencil, createDiagramContainersContribution, createDiagramEdgeEndsContribution,
   createDiagramLabelsContribution, createDiagramOffPageContribution, createDiagramPortsContribution, createDiagramWaypointsContribution, createEditEdgeLabelAction, editEdgeLabelBinding,
-  registerDiagramShape, roleStyle, sceneParticipants, themeFont,
+  registerDiagramShape, sceneParticipants,
   themeLabelStyle, useAvoidRouting, useFaceRemeasure, useHops, useLabelPlacement, rendererMeasure, useDiagramTools, useOffPageMarkers,
   useStencilInsert, waypointFollower, type DiagramStencil, type DiagramTheme, type DiagramType,
 } from '@weasel-js/diagram';
@@ -14,6 +14,7 @@ import { useAutoLayoutCommand } from './autoLayout';
 import type { ChartPose, ChartScene } from './chartDocument';
 import { PAGE_FIT } from './pages/useChartPages';
 import { stencilDrop } from './stencilDrop';
+import { stencilLook } from './stencilLook';
 import { CHART_DEFAULT_THEME } from './theme/themeCommands';
 
 /** New connectors route around shapes unless the chart's type names a router; saved ones keep the router they have. */
@@ -99,10 +100,7 @@ export function useChartDiagram(
  */
 export function StencilInsertPublisher({ theme }: { theme: DiagramTheme }): null {
   const opts = useMemo(
-    () => ({
-      style: roleStyle(theme), theme, font: themeFont(theme), measure: rendererMeasure,
-      containers: CONTAINER_STENCILS, containerStyle: theme.container, laneStyles: theme.lane,
-    }),
+    () => ({ ...stencilLook(theme), containers: CONTAINER_STENCILS }),
     [theme],
   );
   useStencilInsert(SHAPE_STENCILS, opts);

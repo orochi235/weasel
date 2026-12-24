@@ -61,6 +61,7 @@ export {
 } from './diagramTools';
 export type { StencilInsertOptions } from './stencilTool';
 export { StencilGhost, type StencilGhostProps } from './StencilGhost';
+export { stencilStyleOf, type StencilLook } from './stencilStyle';
 export * from './containers';
 export {
   GRAB_LABEL_ACTION_ID, GRAB_WAYPOINT_ACTION_ID, SELECT_LABEL_EDGE_ACTION_ID,

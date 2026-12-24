@@ -7,12 +7,11 @@ import { commitOps, defineTool, insertLayerOf, createCommitSelectionOps, insertS
 import type { MeasureRowText } from './body';
 import { diagramDropParentAt, type DropParentScene } from './containers/canDropInto';
 import { containerBuild, type ContainerStencil } from './containers/containerStencils';
-import type { NodeStyle } from './dataTypes';
 import { stencilInsertOps, stencilIdOf, stencilKind, type DiagramStencil } from './stencil';
 import { firstSight } from './firstSight';
-import { diagramThemeOf, roleStyle } from './theme/resolve';
+import { stencilStyleOf, type StencilLook } from './stencilStyle';
+import { diagramThemeOf } from './theme/resolve';
 import { isDev } from '@weasel-js/registry';
-import type { DiagramTheme } from './theme/types';
 import { INSERT_DRAG_MODS, INSERT_REPOSITION_BINDING } from '@weasel-js/editing';
 import type { Rect } from '@weasel-js/geom';
 
@@ -39,22 +38,14 @@ export function useStencilTool(stencil: Pick<DiagramStencil, 'id' | 'label' | 'd
 }
 
 /** Options for {@link useStencilInsert}. */
-export interface StencilInsertOptions {
+export interface StencilInsertOptions extends StencilLook {
   /** The layer bodies are inserted on. Default: the one a top-level insert goes on (`insertLayerOf`). */
   layer?: string;
   measure?: MeasureRowText;
-  /** The body's fill, stroke and text colors. Default `diagramScene`'s node style. */
-  style?: NodeStyle;
   /** The face the body's text rows fall back on. Default 12px sans-serif. */
   font?: { fontFamily: string; fontSize: number };
   /** Container stencils to draw beside the shapes (`CONTAINER_STENCILS`). */
   containers?: readonly ContainerStencil[];
-  /** Container stencils' box and title colors. Default `style`. */
-  containerStyle?: NodeStyle;
-  /** A new pool's header colors and its lanes' bodies in turn. Default `containerStyle`. */
-  laneStyles?: { header: NodeStyle; bodies: readonly NodeStyle[] };
-  /** Resolves the role a stencil names (`DiagramStencil.themeRole`); one naming a role is drawn in `style` without it. */
-  theme?: DiagramTheme;
 }
 
 const unwarned = firstSight();
@@ -113,10 +104,9 @@ export function useStencilInsert(stencils: readonly DiagramStencil[], opts: Sten
           ...common, ...(boxStyle ? { style: boxStyle } : {}), ...(laneStyles ? { laneStyles } : {}),
         });
       }
-      const shapeStyle = stencil.themeRole !== undefined && theme !== undefined ? roleStyle(theme, stencil.themeRole) : style;
       return stencilInsertOps(stencil, bounds, {
         ...common, themeFontSize: (theme ?? diagramThemeOf(scene)).font.size,
-        ...(shapeStyle ? { style: shapeStyle } : {}), ...(measure ? { measure } : {}), ...(font ? { font } : {}),
+        style: stencilStyleOf(stencil, optsRef.current), ...(measure ? { measure } : {}), ...(font ? { font } : {}),
       });
     };
     const build: NonNullable<InsertDep['build']> = (bounds, extras, ends) => {
