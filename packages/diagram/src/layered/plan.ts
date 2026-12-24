@@ -16,6 +16,7 @@ import {
   pinnedSet,
   movesFrom,
   untilSettled,
+  withPinSet,
   worldOf,
   type LayoutOptions,
   type LayoutPorts,
@@ -66,7 +67,8 @@ const LABEL_GAP = 0.75;
 /** How much of `rankGap` a gap keeps when it shrinks to reach a pin. */
 const MIN_GAP = 0.25;
 /** The layered layout, with the ranks and edge routes it settled on. */
-export function layeredPlan(graph: Graph, opts: LayoutOptions = {}): LayeredPlan {
+export function layeredPlan(graph: Graph, options: LayoutOptions = {}): LayeredPlan {
+  const opts = withPinSet(options);
   // A pass can leave nodes in an order the next seeded run reads differently: an
   // outsider moved out of a cluster's column, or a node beside a second pin off its
   // slot. Barycenter ordering reorders on every run, so it has no arrangement to
