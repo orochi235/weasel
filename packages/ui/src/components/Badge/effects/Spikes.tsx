@@ -11,15 +11,19 @@ export interface BadgeSpikesEffectParams extends BadgeRangeMaskParams {
   length?: number;
   /** Each spike's width at the outline, in CSS px; 0 or less draws none. Drawn no narrower than the outline can show. */
   baseWidth?: number;
+  /** How much longer a spike is whose normal points up or down; blends toward `diagonalScale` between. */
   vertScale?: number;
+  /** How much longer a spike is whose normal points left or right; blends toward `diagonalScale` between. */
   horzScale?: number;
+  /** How much longer a spike is whose normal points at 45°; blends toward the axis scales between. */
   diagonalScale?: number;
   /** 0..1 how far each spike's length wobbles, by up to half; held to that range. */
   irregularity?: number;
   /**
    * 0..1 strength of curvature-based shortening on corners. At 1 we fully cancel the tip-arc
    * expansion `(1 + κL)` so neighbouring spike tips stay roughly evenly spaced even on tight
-   * corner arcs; at 0 spikes are constant length and visibly fan outward around corners.
+   * corner arcs; at 0 curvature does not shorten a spike, so spikes fan outward around corners,
+   * while the direction scales and `irregularity` still vary their length.
    */
   cornerCompensation?: number;
 }
