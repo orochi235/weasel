@@ -70,7 +70,7 @@ export interface MultiTouchEpisode {
   abandon(): void;
 }
 
-/** `tapPx` is how far a finger or the centroid may travel and still tap, read as each is measured. */
+/** `tapPx` is the farthest any one finger may travel from where it joined and still tap, read at each measurement. */
 export function createMultiTouchEpisode(tapPx: () => number = () => TAP_THRESHOLD_PX): MultiTouchEpisode {
   let episode: Episode | null = null;
   const moved = (pointerId: number, to: Point): void => {
