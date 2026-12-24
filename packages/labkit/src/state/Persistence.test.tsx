@@ -1,10 +1,10 @@
 import { act, render, screen } from '@testing-library/react';
 import { createMemoryAdapter } from '@weasel-js/storage';
 import { describe, expect, it } from 'vitest';
+import { valueRecord } from './labRecords';
 import { openLabStore } from './openLabStore';
 import { Persistence } from './Persistence';
 import { usePersistedState } from './usePersistedState';
-import { valueRecord } from './labRecords';
 
 function Tab() {
   const [tab, setTab] = usePersistedState('tab', 'shape');

@@ -120,7 +120,8 @@ describe('two labs on one adapter and key', () => {
     const a = await openLabStore({ storageKey: 'k', storage });
     const b = await openLabStore({ storageKey: 'k', storage });
     b.store.subscribe((s) => {
-      for (const t of s.trials) if (!t.title) b.store.getState().setTrialTitle(t.id, `${t.id} seen`);
+      for (const t of s.trials)
+        if (!t.title) b.store.getState().setTrialTitle(t.id, `${t.id} seen`);
     });
     a.store.setState({ trials: [trial('x'), trial('y')] });
     await tick();
@@ -142,5 +143,26 @@ describe('two labs on one adapter and key', () => {
     expect(own(b)).not.toBe(own(a));
     await a.close();
     await b.close();
+  });
+});
+
+describe('a cache reopened while its last close is still sending', () => {
+  it('reads the edit that close was sending', async () => {
+    const memory = createMemoryAdapter();
+    const slow: StorageAdapter = {
+      ...memory,
+      set: async (key, value) => {
+        await new Promise((r) => setTimeout(r, 20));
+        await memory.set(key, value);
+      },
+    };
+    const first = await openLabStore({ storageKey: 'k', storage: slow });
+    first.store.getState().addTrial(trial('t'));
+    const closing = first.close();
+    const second = await openLabStore({ storageKey: 'k', storage: slow });
+    expect(second.store.getState().trials.map((t) => t.id)).toEqual(['t']);
+    expect(await closing).toBe(true);
+    expect(second.records.writable).toBe(true);
+    await second.close();
   });
 });
