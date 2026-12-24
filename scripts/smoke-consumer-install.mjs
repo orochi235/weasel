@@ -45,6 +45,14 @@ export const CONSUMERS = [
     env: null,
     entries: 'no-dom',
   },
+  {
+    dir: 'tests/consumers/prefs-kernel-app',
+    about: 'a prefs schema with a kind and an icon type of its own, on the kernel alone',
+    build: ['npm', 'run', '--silent', 'build'],
+    run: ['npm', 'run', '--silent', 'start'],
+    env: null,
+    entries: 'no-dom',
+  },
 ];
 
 /** The entries `consumer` imports from the weasel packages installed in `dir`, each with the optional peers of
