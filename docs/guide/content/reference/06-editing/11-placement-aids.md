@@ -416,7 +416,7 @@ options and behavior are [§3.9](../03-the-scene/09-layout.md#strategies-in-guid
 ## Read from
 
 `packages/guides/package.json`, `README.md`, and `src/index.ts`; `packages/guides/src/grid/`: `README.md`,
-`index.ts`, `preset.ts`, `axes.ts`, `lattice.ts`, `layer.ts`, `reading.ts`, `regions.ts`, `cellHighlight.ts`,
+`index.ts`, `preset.ts`, `axes.ts`, `clip.ts`, `lattice.ts`, `layer.ts`, `reading.ts`, `regions.ts`, `cellHighlight.ts`,
 `pointToGridCell.ts`, `useGridCellHover.ts`, `roundToCell.ts`, and `fit.ts`; `src/rulers/`: `index.ts`,
 `createRulers.ts`, `actions.ts`, `hit.ts`, `layout.ts`, `ticks.ts`, `reading.ts`, and `settings.ts`;
 `src/guides/`: `README.md`, `index.ts`, `types.ts`, `ops.ts`, `sameGuide.ts`, `useGuides.ts`, and `layer.ts`;

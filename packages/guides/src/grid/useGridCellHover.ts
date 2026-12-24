@@ -77,7 +77,9 @@ function outlinesEqual(a: readonly (readonly Point[])[], b: readonly (readonly P
 /** Track which grid cell the pointer is over; pairs with `createCellHighlightLayer`.
  *  The cell follows the pointer, and is read again from where it last was
  *  each render (new `spacing`, `regions`…) and each `getCell()` call (a
- *  paint after a pan or zoom), and holds while a transform flattens the element. Listeners follow `ref.current` as it stands
+ *  paint after a pan or zoom), and holds while a transform flattens the element.
+ *  It is `null` while that point is off the element: dragged out under capture,
+ *  or left behind by a scroll. Listeners follow `ref.current` as it stands
  *  after each render, so a remounted element is bound once this component
  *  renders. */
 export function useGridCellHover(opts: UseGridCellHoverOptions): UseGridCellHoverReturn {
@@ -103,6 +105,11 @@ export function useGridCellHover(opts: UseGridCellHoverOptions): UseGridCellHove
     const o = optsRef.current;
     const local = clientToCanvas(el, at.x, at.y);
     if (!local) return;
+    // Capture delivers moves from outside, and the element can scroll out from under a still pointer.
+    if (!holds(el.getBoundingClientRect(), at)) {
+      update(null);
+      return;
+    }
     const [wx, wy] = screenToWorld(local[0], local[1], o.view());
     const scoped = { ...(o.scopes ? { scopes: o.scopes } : {}), ...(o.regions ? { regions: o.regions() } : {}) };
     update(pointToGridCell({ x: wx, y: wy }, o.spacing, o.unitSystem, o.origin, scoped));
@@ -140,6 +147,10 @@ export function useGridCellHover(opts: UseGridCellHoverOptions): UseGridCellHove
   }, []);
 
   return { cell, getCell };
+}
+
+function holds(r: DOMRect, p: Point): boolean {
+  return p.x >= r.left && p.x < r.right && p.y >= r.top && p.y < r.bottom;
 }
 
 /** Hear `el`'s pointer moving over it and leaving it; the returned call

@@ -170,6 +170,30 @@ describe('useGridCellHover — a still pointer', () => {
     expect(result.current.cell).toMatchObject({ col: 5, row: 1 });
   });
 
+  it('has no cell while a captured pointer is outside the element', () => {
+    const el = makeEl(makeRect(0, 0, 100, 100));
+    const ref = createRef<HTMLElement>();
+    (ref as { current: HTMLElement }).current = el;
+    const { result } = renderHook(() => useGridCellHover({ ref, view: () => identityView, spacing: 10 }));
+    act(() => { fire(el, 'pointermove', { clientX: 25, clientY: 7 }); });
+    act(() => { fire(el, 'pointermove', { clientX: 125, clientY: 7 }); });
+    expect(result.current.cell).toBeNull();
+    act(() => { fire(el, 'pointermove', { clientX: 35, clientY: 7 }); });
+    expect(result.current.cell).toMatchObject({ col: 3, row: 0 });
+  });
+
+  it('has no cell while the element is scrolled out from under it', () => {
+    const el = makeEl(makeRect(0, 0, 100, 100));
+    const ref = createRef<HTMLElement>();
+    (ref as { current: HTMLElement }).current = el;
+    const { result } = renderHook(() => useGridCellHover({ ref, view: () => identityView, spacing: 10 }));
+    act(() => { fire(el, 'pointermove', { clientX: 25, clientY: 7 }); });
+    el.getBoundingClientRect = () => makeRect(0, -200, 100, 100);
+    act(() => { expect(result.current.getCell()).toBeNull(); });
+    el.getBoundingClientRect = () => makeRect(0, -20, 100, 100);
+    act(() => { expect(result.current.getCell()).toMatchObject({ col: 2, row: 2 }); });
+  });
+
   it('reports a region moving over part of an unchanged cell', () => {
     const el = makeEl();
     const ref = createRef<HTMLElement>();
