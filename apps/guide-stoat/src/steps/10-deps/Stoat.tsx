@@ -14,18 +14,18 @@ import { MenuBar } from '@weasel-js/ui/components/MenuBar';
 import { ResizeHandle } from '@weasel-js/ui/components/ResizeHandle';
 import { Sidebar } from '@weasel-js/ui/components/Sidebar';
 import { SidebarPanel } from '@weasel-js/ui/components/SidebarPanel';
-import { Slider } from '@weasel-js/ui/components/Slider';
 import { kitIcons } from '@weasel-js/ui-canvas/kit-icons';
 import { ActionButton } from './ActionButton';
 import { useCommands } from './commands';
 import { BOX_PAINTER, GROUP_BORDER, GROUP_FACTORIES, LABEL_PAINTER, type StoatData } from './drawBox';
-import { BOX_COLORS, addBox, canAddBox, canSetBoxColor, colorIndexOf, setBoxColor } from './edits';
+import { addBox, canAddBox } from './edits';
 import { HistoryPanel } from './HistoryPanel';
 import { icon } from '../../icons.gen';
 import { MENU_BAR } from './menus';
 import { PageCaption } from './PageCaption';
 import { paintAction } from './paint';
 import { SelectionList, listedOf } from './SelectionList';
+import { StartColor } from './StartColor';
 import { TreePanel } from './TreePanel';
 import './Stoat.css';
 
@@ -158,44 +158,10 @@ function StoatEditor() {
         </Bar.Group>
         <ColorField aria-label="Paint color" value={paintColor} onChange={setPaintColor} />
         {/* --8<-- [end:bar-group] */}
-        <StartColor scene={scene} />
+        <StartColor scene={scene} id={ID.start} />
       </Bar>
       <StoatBody scene={scene} selection={selection} canvas={canvas} setCanvas={setCanvas} />
     </div>
-  );
-}
-
-function StartColor({ scene }: { scene: Scene<StoatData, StoatLayer> }) {
-  const color = colorIndexOf(scene, ID.start);
-  const canColorStart = canSetBoxColor(scene, ID.start);
-  const colorEdit = useRef<ReturnType<typeof scene.history.beginJournal> | null>(null);
-  const previewColor = (index: number) => {
-    if (index < 0 || canSetBoxColor(scene, ID.start) !== true) return;
-    if (!colorEdit.current?.isActive()) colorEdit.current = scene.history.beginJournal({ label: 'Color' });
-    setBoxColor(scene, ID.start, BOX_COLORS[index]);
-  };
-  const finishColor = (cancel: boolean) => {
-    const edit = colorEdit.current;
-    colorEdit.current = null;
-    if (edit?.isActive()) {
-      if (cancel) edit.cancel();
-      else edit.commit();
-    }
-    scene.history.seal();
-  };
-  return (
-    <Field orientation="row" label="Start's color">
-      <Slider
-        className="stoat-color"
-        min={color < 0 ? -1 : 0} max={BOX_COLORS.length - 1} step={1}
-        disabled={canColorStart !== true}
-        disabledReason={canColorStart === true ? undefined : canColorStart}
-        thumbs={[{ value: color, valueText: color < 0 ? 'Outside the palette' : BOX_COLORS[color] }]}
-        onInput={([thumb]) => previewColor(thumb.value)}
-        onChange={() => finishColor(false)}
-        onCancel={() => finishColor(true)}
-      />
-    </Field>
   );
 }
 

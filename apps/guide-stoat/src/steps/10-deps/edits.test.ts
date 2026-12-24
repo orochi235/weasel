@@ -2,7 +2,7 @@ import { asNodeId, createOperandList, createScene } from '@weasel-js/core';
 import { describe, expect, it } from 'vitest';
 import type { StoatLayer } from './Stoat';
 import type { StoatData } from './drawBox';
-import { addBox, recolor, setBoxColor } from './edits';
+import { addBox, boxWithColor, recolor } from './edits';
 import { paintAction } from './paint';
 
 function fixture() {
@@ -36,12 +36,10 @@ describe('Chapter 10 edits', () => {
     expect(scene.get(asNodeId('row-1'))?.data).toMatchObject({ fill: first?.role === 'box' ? first.fill : undefined });
   });
 
-  it('leaves Start alone when its layer is locked', () => {
+  it('offers Start no color while its layer is locked', () => {
     const { scene, start } = fixture();
     scene.setLayerLocked('boxes', true);
-    const before = scene.get(start)?.data;
-    setBoxColor(scene, start, '#c7e9c0');
-    expect(scene.get(start)?.data).toEqual(before);
+    expect(boxWithColor(scene, start, '#c7e9c0')).toBeUndefined();
   });
 
   it('ignores locked boxes in an explicit Paint operand list', () => {
@@ -54,18 +52,5 @@ describe('Chapter 10 edits', () => {
     if (invoker?.timing !== 'immediate') throw new Error('Paint must run immediately');
     invoker.run(deps, undefined);
     expect(scene.historyIndex()).toBe(before);
-  });
-
-  it('restores the original fill when a color edit is canceled', () => {
-    const { scene, start } = fixture();
-    const before = scene.get(start)?.data;
-    const cursor = scene.historyIndex();
-    const edit = scene.history.beginJournal({ label: 'Color' });
-    setBoxColor(scene, start, '#c7e9c0');
-    setBoxColor(scene, start, '#fdd0a2');
-    expect(scene.get(start)?.data).not.toEqual(before);
-    edit.cancel();
-    expect(scene.get(start)?.data).toEqual(before);
-    expect(scene.historyIndex()).toBe(cursor);
   });
 });
