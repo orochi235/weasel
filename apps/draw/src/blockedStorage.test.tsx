@@ -3,6 +3,7 @@
  * and its first-run notice shows, all the same. One without IndexedDB, as some private windows are, keeps draw's
  * session in `localStorage`.
  */
+import 'fake-indexeddb/auto';
 import { act, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createMemoryAdapter } from '@weasel-js/storage';

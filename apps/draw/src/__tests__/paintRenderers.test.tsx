@@ -109,12 +109,12 @@ describe("WeaselDraw's paint renderers across selections", () => {
         <Recording seen={seen} ends={ends}>{WD_RENDERERS['data.fill.paint'](ctxWith(red, 'a'))}</Recording>
       </ActionsProvider>,
     );
-    const slider = screen.getByRole<HTMLInputElement>('slider', { name: /^opacity$/i });
+    const slider = screen.getByRole<HTMLInputElement>('slider', { name: /opacity$/i });
     fireEvent.pointerDown(slider);
     fireEvent.input(slider, { target: { value: '40' } });
     expect(seen).toHaveLength(1);
     fireEvent.keyDown(slider, { key: 'Escape' });
     expect(ends).toEqual(['cancel']);
-    expect(screen.getByRole<HTMLInputElement>('slider', { name: /^opacity$/i }).value).toBe('100');
+    expect(screen.getByRole<HTMLInputElement>('slider', { name: /opacity$/i }).value).toBe('100');
   });
 });

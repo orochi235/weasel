@@ -32,20 +32,20 @@ describe('useDocumentState', () => {
     vi.useRealTimers();
   });
 
-  it('saves the filename under its own record, never rewriting the fields an older drawing kept', () => {
+  it('saves the filename under its own record, never rewriting the fields an older drawing kept', async () => {
     vi.useFakeTimers();
     const legacy = { filename: 'a.svg', paperSize: 'a4', backgroundColor: '#ff0000' };
     localStorage.setItem(DOC_KEY, JSON.stringify(legacy));
     const { result } = renderHook(() => useDocumentState(drawScene(), pagesShowing(0), false));
     expect(result.current.filename).toBe('a.svg');
     act(() => result.current.setFilename('b.svg'));
-    act(() => { vi.advanceTimersByTime(300); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(300); });
     expect(JSON.parse(localStorage.getItem(DOC_KEY)!)).toEqual(legacy);
     expect(JSON.parse(localStorage.getItem(FILENAME_KEY)!)).toEqual({ filename: 'b.svg' });
     // A filename save still pending when a scene save retires the legacy fields brings none of them back.
     act(() => result.current.setFilename('c.svg'));
     retireLegacyDoc();
-    act(() => { vi.advanceTimersByTime(300); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(300); });
     expect(loadDoc()).toEqual({ filename: 'c.svg', paperSize: 'letter', backgroundColor: '#ffffff' });
     vi.useRealTimers();
   });
