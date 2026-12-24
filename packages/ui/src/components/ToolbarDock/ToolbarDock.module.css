@@ -192,6 +192,11 @@
   display: none;
 }
 
+/* Nor does a dock every bar of which draws nothing, unless a drag marks a new row in it. */
+.dock:not(:has(> .row > .slot > .host:not(:empty), > .row > .slot > .hold, > .newRow)) {
+  display: none;
+}
+
 /* A bar a drag has lifted. */
 .slot[data-dock-dragging] {
   opacity: 0.5;
