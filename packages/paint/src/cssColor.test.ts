@@ -30,6 +30,24 @@ describe('parsesAsColor', () => {
     }
   });
 
+  it('without CSS.supports, holds every other color function to its own channels', () => {
+    for (const value of [
+      'hwb(red)', 'hwb(120 10%)', 'hwb(120, 10%, 20%)', 'hwb(10% 120deg 0%)', 'lab(50% 20)', 'lab(50 20 30deg)', 'lch(50% 30 10%)',
+      'lch(50% 30 40 / x)', 'color(display-p3 1 0)', 'color(nowhere 1 0 0)', 'color(1 0 0)', 'color-mix(red, blue)',
+      'color-mix(in srgb, red, bleu)', 'color-mix(in srgb, red)', 'color-mix(in nowhere, red, blue)', 'color-mix(in srgb, red 120%, blue)',
+      'color-mix(in srgb, red 0%, blue 0%)', 'color-mix(in srgb, hwb(red), blue)', 'color-mix(in srgb longer hue, red, blue)',
+    ]) {
+      expect(parsesAsColor(value, null), value).toBe(false);
+    }
+    for (const value of [
+      'hwb(120deg 10% 20%)', 'HWB(120 10 20 / 50%)', 'lab(50 -20 30 / none)', 'lch(none 30 0.5turn)', 'color(rec2020 10% 0 none / .5)',
+      'color-mix(in oklch longer hue, red 20%, 30% #00f)', 'color-mix(in lab, color-mix(in srgb, red, blue) 0%, currentColor)',
+      'color-mix(in srgb, rgb(from red r g b) calc(1% * 3), blue)', 'hwb(calc(1) 2 3)',
+    ]) {
+      expect(parsesAsColor(value, null), value).toBe(true);
+    }
+  });
+
   it('defaults to CSS.supports for color where the DOM has it', () => {
     const supports = vi.fn((property: string, value: string) => property === 'color' && value === 'papayawhip');
     vi.stubGlobal('CSS', { supports });

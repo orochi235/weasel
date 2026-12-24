@@ -171,7 +171,7 @@ function unwrapFn(s: string, name: string): string | null {
  * Returns null if the token count is wrong. `legacy` says the commas were there,
  * which allows fewer mixes of units.
  */
-function splitChannels(body: string): { rgb: [string, string, string]; alpha: string | null; legacy: boolean } | null {
+export function splitChannels(body: string): { rgb: [string, string, string]; alpha: string | null; legacy: boolean } | null {
   if (body.includes(',')) {
     const parts = body.split(',').map((p) => p.trim());
     // CSS's missing component, `none`, has no legacy comma form.
@@ -209,10 +209,10 @@ function okComponent(tok: string): number | null {
   return n === null ? null : (n / 100) * 0.4;
 }
 
-const isPercent = (tok: string): boolean => tok.endsWith('%');
+export const isPercent = (tok: string): boolean => tok.endsWith('%');
 
 /** Parse a channel value: integer, float, percent, or `none`. Returns 0..1 (with `max` as the integer scale). */
-function parseChannel(tok: string, max: number): number | null {
+export function parseChannel(tok: string, max: number): number | null {
   if (tok === 'none') return 0;
   const percent = isPercent(tok);
   const n = cssNumber(percent ? tok.slice(0, -1) : tok);
@@ -220,7 +220,7 @@ function parseChannel(tok: string, max: number): number | null {
 }
 
 /** Alpha may be a number 0..1 or a percent; absent is opaque. */
-function parseAlpha(tok: string | null): number | null {
+export function parseAlpha(tok: string | null): number | null {
   return tok === null ? 1 : parseChannel(tok, 1);
 }
 
@@ -290,7 +290,7 @@ function parseOkFunction(s: string): [number, number, number, number] | null {
 }
 
 /** Parse a hue token:`<number>`, `<number>deg`, `<number>rad`, `<number>grad`, `<number>turn`. Returns degrees 0..360 (modulo). */
-function parseHue(tok: string): number | null {
+export function parseHue(tok: string): number | null {
   if (tok === 'none') return 0;
   const unit = /(deg|grad|rad|turn)$/.exec(tok)?.[1];
   const n = cssNumber(unit === undefined ? tok : tok.slice(0, -unit.length));
