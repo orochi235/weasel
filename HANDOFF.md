@@ -97,9 +97,11 @@ stale `~/src/blits` (both fast-forwarded to cdd9122fd on 2026-12-24).
 **Guided drives, this account's.** Mike (~15:55 EST): "let's start running guided fixes again". 1688 (gestures.recognizer)
 landed and pushed at 580528db00; its D10 changeset is `patch`, because Mike said "that doesn't need a major bump" and "don't
 change the signature if it's worse that way" (`ClickMemory.last.pointerType` stays required). **1689** (stroke.ribbon and
-stroke.trim, 17 defects) landed and pushed at a3f68d221a. Open drives (subagents of the session after the handoff, each
-landing its own): `plot.xychart` (may have widened to plot siblings) and `ui.components.LayerList`; check
-`skulkr scour drive ls`. Not landed means take the area up again with `skulkr scour drive <area>` and `--land`.
+stroke.trim, 17 defects) landed and pushed at a3f68d221a. 1692 (plot.xychart with radar, timeline and sankey, 9 defects) landed and pushed at a8d73a2957; its
+D24/D31 binning is slower on a line that leaves the plot at every sample (100k samples: 31.9 → 57.9 ms, teitou,
+runs in `/private/tmp/claude-501/s/914385021829/scratchpad/bench1692/`), the price of not joining pieces, stated in
+its commit. 1693 (ui.components.LayerList with Along.lab, 18 defects) was landing again at the handoff after its
+first verify went red on stale node blits; check `skulkr scour drive ls`. Not landed means take the area up again with `skulkr scour drive <area>` and `--land`.
 `fix/stroke-tiny-dash` is unblocked now that 1689 landed (reapply the stroke half of 1917df7704 on a new branch);
 asked Mike whether this account takes it or leaves it for the pw account.
 Next drives: pick non-guide areas from `skulkr scour fix ls --tenant weasel` that no run holds (`hybrid.mjs --plan`
