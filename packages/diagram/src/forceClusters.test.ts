@@ -38,6 +38,38 @@ describe('separateClusters with a cluster inside a cluster', () => {
   });
 });
 
+describe('separateClusters with a minimum width', () => {
+  const push = (at: number, clusters: GraphCluster[]) => {
+    const bodies = [body('m', 0), body('o', at)];
+    separateClusters(clusters, bodies, new Map(bodies.map((b) => [b.id, b])), 0)(1);
+    return Math.hypot(bodies[1]!.vx!, bodies[1]!.vy!);
+  };
+
+  it('pushes an outsider out of the width a cluster is drawn at', () => {
+    const g: GraphCluster = { id: 'G', members: ['m'], inset: insetOf(0) };
+    expect(push(150, [g])).toBe(0);
+    expect(push(150, [{ ...g, minWidth: 400 }])).toBeGreaterThan(0);
+  });
+
+  it("takes a nested cluster's drawn width into its parent's box", () => {
+    // Outside G, whose box reaches 200, and inside P, which reaches 50 past it.
+    const nest = (minWidth?: number): GraphCluster[] => [
+      { id: 'P', members: ['m'], inset: insetOf(50) }, { id: 'G', members: ['m'], inset: insetOf(0), parent: 'P', ...(minWidth ? { minWidth } : {}) },
+    ];
+    expect(push(230, nest())).toBe(0);
+    expect(push(230, nest(400))).toBeGreaterThan(0);
+  });
+});
+
+describe('separateClusters on two sibling clusters', () => {
+  it('gives each the pair push alone, not one per member as well', () => {
+    const bodies = [body('a', 0), body('b', 15)];
+    const clusters: GraphCluster[] = [{ id: 'A', members: ['a'], inset: insetOf(0) }, { id: 'B', members: ['b'], inset: insetOf(0) }];
+    separateClusters(clusters, bodies, new Map(bodies.map((x) => [x.id, x])), 0)(1);
+    expect(bodies.map((x) => [x.vx, x.vy])).toEqual([[-2.5, 0], [2.5, 0]]);
+  });
+});
+
 describe('separateClusters in depth', () => {
   const deep = (id: string, z: number, hd: number): ForceBody => ({ ...body(id, 0), z, hd, vz: 0 });
 

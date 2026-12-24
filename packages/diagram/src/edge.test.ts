@@ -1,5 +1,8 @@
-import { describe, it, expect } from 'vitest';
-import { createScene, asNodeId, PATH_L, PATH_M, type DerivedDep, type RectPose } from '@weasel-js/core';
+import { describe, it, expect, vi } from 'vitest';
+import {
+  createScene, asNodeId, overlaysOf, PATH_L, PATH_M, type DerivedDep, type InvocationCtx, type OngoingHandle, type RectPose,
+} from '@weasel-js/core';
+import { createConnectAction } from './connect';
 import {
   DIAGRAM_EDGE,
   OFF_PAGE_STUB,
@@ -149,6 +152,26 @@ describe('routerOf', () => {
     const mine = () => [];
     expect(routerOf({ router: 'mine' }, { mine })).toBe(mine);
   });
+
+  it("falls back to the table's own straight, then the shipped one, as the connect preview does", () => {
+    const own: Router = ({ from, to }) => [from.point, { x: 7, y: 7 }, to.point];
+    for (const [routers, drawn] of [[{ straight: own }, own], [{ orthogonal }, straight]] as const) {
+      expect(routerOf({ router: 'nope' }, routers)).toBe(drawn);
+      const a = { node: { id: 'a', kind: 'mark' as const, data: { diagram: {} } }, pose: { x: 0, y: 0, width: 40, height: 40 } };
+      const b = { node: { id: 'b', kind: 'mark' as const, data: { diagram: {} } }, pose: { x: 200, y: 60, width: 40, height: 40 } };
+      const edge = { data: { diagram: { from: { port: 'e' }, to: { port: 'w' }, router: 'nope' } } };
+      const committed = edgeRouter<RectPose>({ routers })(edge, [a, b] as never)!;
+      const { invoker } = createConnectAction<RectPose>({ participants: () => [a, b], routers, router: 'nope', commit: () => {} });
+      if (invoker?.timing !== 'ongoing') throw new Error('expected an ongoing invoker');
+      const ctx = {
+        world: committed.to.point, deps: {},
+        drag: { affordance: { kind: 'layer:diagram-ports', payload: { targetId: 'a', nodeId: 'a', portId: 'e', port: committed.from } } },
+      } as unknown as InvocationCtx;
+      const handle = invoker.start(ctx) as OngoingHandle;
+      handle.onMove!(ctx);
+      expect(overlaysOf(handle)[0]).toMatchObject({ kind: 'polyline', points: committed.points });
+    }
+  });
 });
 
 describe('diagramEdgeOf', () => {
@@ -287,6 +310,17 @@ describe('edgeDerivePath', () => {
       [{ x: 200 - OFF_PAGE_STUB, y: 20 }, { x: 200, y: 20 }],
     ]);
     expect(edgeRouter<RectPose>()(edgeNode({ from: {}, to: {} }), [dep(box(0, 0)), dep(box(200, 0))])!.stubs).toBeUndefined();
+  });
+
+  it('draws a split edge without running its router', () => {
+    const mine = vi.fn<Router>(() => { throw new Error('crosses a page'); });
+    const split = edgeNode({ from: {}, to: {}, router: 'mine', waypoints: [{ x: 90, y: 50 }], offPage: { ref: 'A', from: 'p1', to: 'p2' } });
+    const deps = [dep(box(0, 0)), dep(box(200, 0))];
+    const route = edgeRouter<RectPose>({ routers: { mine } })(split, deps)!;
+    expect(route).toMatchObject({ routerKey: 'mine', router: mine });
+    expect(route.points).toEqual([route.from.point, { x: 90, y: 50 }, route.to.point]);
+    expect(edgeDerivePath<RectPose>({ routers: { mine } })(split, deps)).not.toBeNull();
+    expect(mine).not.toHaveBeenCalled();
   });
 });
 

@@ -17,6 +17,7 @@ import {
 } from '@weasel-js/core';
 import type { Vec2 } from '@weasel-js/core/math';
 import { diagramEdgeOf, samePoints, type DiagramEdge } from '../edgeTrait';
+import { afterHistoryStep } from '../historySteps';
 import { DIAGRAM_PASS_ORDER } from '../passOrder';
 import { createAvoidRouter, type AvoidRouter, type AvoidRoutes } from './router';
 import { avoidSceneInput, type AvoidSceneOptions } from './sceneInput';
@@ -151,23 +152,13 @@ export function installAvoidRouting<TPose>(
     const ops = routeDataOps(sc, routes);
     return ops.length === 0 ? null : ops;
   }, { order: DIAGRAM_PASS_ORDER.avoid });
-  // Undo, redo and a history jump run no pass, so the router takes what they leave as routed, once the scene has settled.
-  let stepped = false;
-  const unobserve = scene.history.observe((step) => {
-    if (step.kind === 'undo' || step.kind === 'redo' || step.kind === 'goto') stepped = true;
-  });
-  const unsubscribe = scene.subscribe(() => {
-    if (!stepped) return;
-    stepped = false;
-    router.seed(avoidSceneInput(scene, opts));
-  });
+  const unfollow = afterHistoryStep(sc, () => router.seed(avoidSceneInput(scene, opts)));
   return {
     router,
     follower: avoidFollower(scene, router, opts),
     dispose: () => {
       dispose();
-      unobserve();
-      unsubscribe();
+      unfollow();
     },
   };
 }

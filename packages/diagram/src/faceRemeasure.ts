@@ -87,8 +87,9 @@ export function installFaceRemeasure<TPose>(scene: Scene<unknown, string, TPose>
     queued = false;
     if (!live || (faceGeneration() === seen && !freed())) return;
     seen = faceGeneration();
-    remeasureText(scene, opts);
+    // Read before the write below: a subscriber it notifies may unlock one, and that needs another run.
     held = lockedText(sc);
+    remeasureText(scene, opts);
   };
   const queue = (): void => {
     queued = true;

@@ -1,0 +1,323 @@
+{
+ "run": 1349,
+ "areas": [
+  {
+   "area": "diagram.edges",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ed9b0f4d71b1452f7eafd4246c31422d4295926c",
+     "defects": [
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/diagramTypes/doc.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/diagramTypes/doc.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/diagramEditing.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/diagramEditing.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/edge.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/edge.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/edgeLabel.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/edgeLabel.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/entryMemo.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/entryMemo.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": true,
+       "files": [
+        "packages/diagram/src/forceClusters.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/forceClusters.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/diagramTypes/types.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/edgeEndLayer.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/edgeId.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/labelDragLayer.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "- [D22] Empty type catalog loses saved stencil groups (scour): fixed af6f190663",
+       "sha": "af6f190663"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "- [D12] A type with no notations can't read back its own notation (scour): fixed 3948026f3a. An empty `notations: []` reads the same as unset, since the writer already treats it that way.",
+       "sha": "3948026f3a"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "- [D24] `DiagramView` accepts router names it can't report (scour): fixed b4e84c6634. This narrows a published type, so its changeset is `major` and tagged `breaking`.",
+       "sha": "b4e84c6634"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "- [D9] Double-click on a label clear of its line never edits (scour): fixed 9fb84816a5",
+       "sha": "9fb84816a5"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "- [D10] Connect preview and committed edge disagree on the fallback router (scour): fixed 16e2239387",
+       "sha": "16e2239387"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "- [D16] Off-page stubs depend on the router (scour): fixed e6b4609f00",
+       "sha": "e6b4609f00"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "- [D19] Double-click labels a locked connector (scour): fixed 00e180af07. A hidden middle label is declined like a locked one; that was my call, recorded in `docs/unruled.md` (committed with f92b6a3505).",
+       "sha": "00e180af07"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "- [D27] New middle label ignores the connector's theme role (scour): fixed 7aca4e11f8",
+       "sha": "7aca4e11f8"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "- [D18] Throwing memo builder leaves its tuple held (scour): fixed 0d01970dd6. No changeset, since it is internal.",
+       "sha": "0d01970dd6"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "- [D17] Released memo tuple is kept alive by a longer one (scour): fixed 0d01970dd6. No changeset, since it is internal.",
+       "sha": "0d01970dd6"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "- [D14] Force layout ignores a cluster's minimum width (scour): fixed 603801539a",
+       "sha": "603801539a"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "- [D15] Sibling clusters are pushed apart again through their members (scour): fixed 287eb3d312",
+       "sha": "287eb3d312"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "- [D13] Comment on an unset dash contradicts the code (scour): fixed aa104d3962. Comment and test only, no changeset.",
+       "sha": "aa104d3962"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "- [D21] Explicit pose descriptor loses to the path's frame (scour): fixed 38e887c0fa",
+       "sha": "38e887c0fa"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "- [D23] Connector id collides with a generated label id (scour): fixed f92b6a3505. The id scheme is unchanged: labels are now found by the connector they sit on.",
+       "sha": "f92b6a3505"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "- [D25] Click on a locked end label edits the middle label (scour): fixed 00e180af07",
+       "sha": "00e180af07"
+      }
+     ],
+     "commits": 15,
+     "branch": "scour1349-diagram.edges-b1",
+     "verify": {
+      "ok": true,
+      "files": 49,
+      "testFiles": {
+       "failed": 0,
+       "passed": 413,
+       "total": 413
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 2.3911577999999993,
+     "minutes": 11.889033333333334
+    },
+    {
+     "n": 2,
+     "on": "f9af076c60743060c6db0cfdf1d0f17ec606d4a2",
+     "defects": [
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/edgeTrait.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/editSummary.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/faceRemeasure.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/forceTerms.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "- `[D11]` missing named port documented as choosing the nearest attachment (scour): fixed fc22c5f4ec. `EdgeEnd.port` now says the end falls back to the port facing the route most directly. This is documentation only; routing is unchanged.",
+       "sha": "fc22c5f4ec"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "- `[D26]` sibling reorders move obstacles without refreshing routes (scour): fixed 9b925961e5. The edit summary's ids now include reordered nodes. Label placement also takes in any shape or route standing somewhere other than where its last pass saw it, ignoring line jumps, which are drawn after labels.",
+       "sha": "9b925961e5"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "- `[D28]` an unlock during the remeasure notification is missed (scour): fixed 48fd48990f. Locked text is recorded before the remeasure publishes anything, so the unlock queues another run. It is tested for a body and a label, and the second run settles. This is D6's rule again (text a lock skipped is measured once unlocked), and the one place that records skipped text now covers both cases.",
+       "sha": "48fd48990f"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "- `[D20]` a later pinned body does not trigger the nudge of its coincident neighbor (scour): fixed ecb8cc9af0. Pinned bodies are counted before free ones. It is tested in both orders, in two and three dimensions; the calculation for a graph with no pins is unchanged.",
+       "sha": "ecb8cc9af0"
+      }
+     ],
+     "commits": 4,
+     "branch": "scour1349-diagram.edges-b2",
+     "verify": {
+      "ok": true,
+      "files": 49,
+      "testFiles": {
+       "failed": 0,
+       "passed": 413,
+       "total": 413
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 1.5221554000000002,
+     "minutes": 7.769283333333333
+    }
+   ]
+  }
+ ],
+ "commit": "ed9b0f4d71b1452f7eafd4246c31422d4295926c",
+ "on": "main",
+ "started": "2026-12-24T03:25:15.830Z"
+}

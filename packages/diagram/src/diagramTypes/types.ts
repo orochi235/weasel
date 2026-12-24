@@ -19,7 +19,7 @@ export interface DiagramTypeEdge {
   router?: RouterName;
   markerStart?: MarkerRef | null;
   markerEnd?: MarkerRef | null;
-  /** A dash pattern, as `Stroke.dash`: a requirement's dashed relationship. Unset, solid. */
+  /** A dash pattern, as `Stroke.dash`: a requirement's dashed relationship. Unset, the theme's. */
   dash?: readonly number[];
 }
 

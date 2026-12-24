@@ -58,11 +58,15 @@ describe('scientific', () => {
     [`${MINUS}2 × 10³`, -2000],
     ['42', 42],
     ['10⁶', 1_000_000],
+    [`${MINUS}10³`, -1000],
+    [`10^${MINUS}3`, 0.001],
+    ['1. × 10³', 1000],
+    ['.5 × 10^3', 500],
   ])('reads %s back', (typed, value) => {
     expect(parseAs(typed, scientific())).toBeCloseTo(value, 12);
   });
 
-  it.each(['nonsense', '× 10³', '1.2 × 11³'])('reads %s as NaN', (typed) => {
+  it.each(['nonsense', '× 10³', '1.2 × 11³', '210³', '2 10³', '1 × × 10³', '1 × 10⁻⁻³', '1 × 10³x'])('reads %s as NaN', (typed) => {
     expect(parseAs(typed, scientific())).toBeNaN();
   });
 
@@ -86,6 +90,7 @@ describe('scientific', () => {
 
   it("reads a mantissa in the locale's form", () => {
     expect(parseAs('2,5 × 10³', scientific(), { locale: 'de-DE' })).toBe(2500);
+    expect(parseAs('1, × 10³', scientific(), { locale: 'de-DE' })).toBe(1000);
   });
 });
 

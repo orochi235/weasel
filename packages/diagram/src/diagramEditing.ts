@@ -173,11 +173,13 @@ export function useDiagramEditing(
   const regionEdits = props.onEditContainer !== undefined;
   const sequences = props.onEditSequence !== undefined;
 
+  // A host without types can still name a router no `DataEdge` can; it counts as none named.
+  const router = portOptions?.router !== undefined && isDiagramRouter(portOptions.router) ? portOptions.router : undefined;
   const ports = useMemo(() => mode === 'connect'
     ? createDiagramPortsContribution<RectPose>({
         ...portOptions,
         // Unset, the preview draws the router `diagramScene` gives an edge that names none.
-        router: portOptions?.router ?? DEFAULT_DATA_ROUTER,
+        router: router ?? DEFAULT_DATA_ROUTER,
         participants: source,
         bodies: connectBodies === true,
         ...(canConnect ? { canConnect } : {}),
@@ -186,10 +188,10 @@ export function useDiagramEditing(
           ...(isBodyEnd(from) ? {} : { fromPort: from.id }),
           to: to.nodeId,
           ...(isBodyEnd(to) ? {} : { toPort: to.id }),
-          ...(portOptions?.router !== undefined && isDiagramRouter(portOptions.router) ? { router: portOptions.router } : {}),
+          ...(router !== undefined ? { router } : {}),
         }),
       })
-    : null, [mode, source, canConnect, portOptions, connectBodies, report]);
+    : null, [mode, source, canConnect, portOptions, router, connectBodies, report]);
   // A registered layer with no `hitTest` is painted and claims no press.
   const shown = useMemo((): SurfaceContribution | null => {
     if (mode !== 'show') return null;

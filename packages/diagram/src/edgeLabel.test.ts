@@ -126,6 +126,22 @@ describe('createEditEdgeLabelAction', () => {
     expect(data.fill.paint.color).toBe(roleEdgeStyle(blueprint).label);
   });
 
+  it("colors a new label by its connector's role, as one labeled in the data is", () => {
+    const theme = DIAGRAM_THEMES.blueprint!;
+    const role = Object.keys(theme.roles).find((r) => roleEdgeStyle(theme, r).label !== roleEdgeStyle(theme).label)!;
+    const fillOf = (label?: string) => {
+      const specs = diagramScene({
+        nodes: [{ id: 'a' }, { id: 'b' }], edges: [{ id: 'e1', from: 'a', to: 'b', style: role, ...(label ? { label } : {}) }],
+      }, { theme });
+      const scene = createScene<unknown, 'main', Rect>({ systemLayers: [{ id: 'main' }], initial: specs as never });
+      scene.doc.set(DIAGRAM_THEME_KEY, 'blueprint');
+      if (label === undefined) runOn(createEditEdgeLabelAction(), depsOf(scene, { textEdit: { startEdit: vi.fn() } }), { x: -500, y: -500 });
+      return (scene.get('e1/label' as never)!.data as { fill: { paint: { color: string } } }).fill.paint.color;
+    };
+    expect(fillOf()).toBe(fillOf('w'));
+    expect(fillOf()).toBe(roleEdgeStyle(theme, role).label);
+  });
+
   it('adds nothing to a labeled edge and begins on the existing label', () => {
     const scene = sceneWithEdge(true);
     const before = scene.renderOrderNodes().length;
@@ -175,6 +191,75 @@ describe('createEditEdgeLabelAction', () => {
     const action = createEditEdgeLabelAction();
     expect(action.enabled?.(depsOf(scene, {}, 'a'), { x: 10, y: 10 })).not.toBe(true);
     expect(action.enabled?.(depsOf(scene), { x: 150, y: 20 })).toBe(true);
+  });
+});
+
+describe('createEditEdgeLabelAction beside a connector named as the label would be', () => {
+  it('adds and then edits a label of its own, leaving the other connector alone', () => {
+    const scene = sceneWithEdge();
+    scene.add({
+      id: 'e1/label' as never, kind: 'mark', layer: 'main', pose: { x: 0, y: 0, width: 0, height: 0 },
+      data: { diagram: { from: {}, to: {}, router: 'straight' } },
+      dependsOn: ['a' as never, 'b' as never], derivePath: EDGE_DERIVE_PATH as never,
+    });
+    const startEdit = vi.fn();
+    const deps = depsOf(scene, { textEdit: { startEdit } });
+    const before = scene.renderOrderNodes().length;
+    runOn(createEditEdgeLabelAction(), deps, { x: 110, y: 20 });
+    runOn(createEditEdgeLabelAction(), deps, { x: 110, y: 20 });
+    expect(scene.renderOrderNodes()).toHaveLength(before + 1);
+    const [[first], [second]] = startEdit.mock.calls as [string][];
+    expect(second).toBe(first);
+    expect(first).not.toBe('e1/label');
+    expect(scene.get(first as never)).toMatchObject({ dependsOn: ['e1'], data: { diagram: { label: { at: 'mid' } } } });
+  });
+});
+
+describe('createEditEdgeLabelAction on something locked', () => {
+  const END = endLabelIdOf('e1', 'to');
+  /** What double-clicking the middle of `at` (a label), else the bare route, does for each kind of commit. */
+  function attempt(scene: Sc, at?: string) {
+    const box = at === undefined ? { x: 110, y: 20, width: 0, height: 0 } : AUTO_POSE_DESCRIPTOR.getBounds(effectivePose(scene as never, scene.get(at as never)! as never));
+    const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    const before = scene.renderOrderNodes().length;
+    const startEdit = vi.fn();
+    const commit = vi.fn();
+    const deps = depsOf(scene, { textEdit: { startEdit } });
+    runOn(createEditEdgeLabelAction(), deps, point);
+    runOn(createEditEdgeLabelAction({ commit }), deps, point);
+    const enabled = createEditEdgeLabelAction().enabled!(deps, point) === true;
+    return { enabled, edits: startEdit.mock.calls.length, commits: commit.mock.calls.length, added: scene.renderOrderNodes().length - before };
+  }
+  const DECLINED = { enabled: false, edits: 0, commits: 0, added: 0 };
+
+  it('adds no label to a locked connector', () => {
+    const scene = sceneWithEdge();
+    scene.setLocked('e1' as never, true);
+    expect(attempt(scene)).toEqual(DECLINED);
+    scene.setLocked('e1' as never, false);
+    expect(attempt(scene)).toEqual({ enabled: true, edits: 1, commits: 1, added: 1 });
+  });
+
+  it('leaves the middle label alone for a click on a locked end label over the route', () => {
+    const scene = sceneWithEdge(true);
+    scene.add(edgeLabelSpec('e1', '0..*', { layer: 'main', id: END, label: { at: 'end', inset: 4 } }) as never);
+    scene.setLocked(END as never, true);
+    expect(attempt(scene, END)).toEqual(DECLINED);
+    scene.setHidden(END as never, true);
+    expect(attempt(scene, END)).toMatchObject({ enabled: true, edits: 1 });
+  });
+
+  it('declines a locked middle label, clicked on it or on its connector', () => {
+    const scene = sceneWithEdge(true);
+    scene.setLocked('e1/label' as never, true);
+    expect(attempt(scene, 'e1/label')).toEqual(DECLINED);
+    expect(attempt(scene)).toEqual(DECLINED);
+  });
+
+  it('declines a label on a locked connector', () => {
+    const scene = sceneWithEdge(true);
+    scene.setLocked('e1' as never, true);
+    expect(attempt(scene, 'e1/label')).toEqual(DECLINED);
   });
 });
 

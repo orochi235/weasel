@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
-import { insetOf } from './cluster';
+import { boxAround, insetOf } from './cluster';
 import type { ForceBody } from './force';
 import { clusterCohesion, separateClusters } from './forceClusters';
 import type { GraphCluster } from './graph';
@@ -32,8 +32,9 @@ const insetArb = fc.oneof(fc.constant(12), fc.integer({ min: 0, max: 20 }), fc.r
 const clustersArb: fc.Arbitrary<GraphCluster[]> = fc.tuple(
   fc.tuple(...CLUSTER_IDS.map(() => fc.subarray([...IDS, ...CLUSTER_IDS], { maxLength: 4 }))),
   fc.tuple(...CLUSTER_IDS.map(() => insetArb)),
-).map(([members, insets]) => nestClusters(CLUSTER_IDS.map((id, i) => ({ id, members: members[i]! })), (id) => IDS.includes(id))
-  .map((g): GraphCluster => ({ id: g.id, members: g.members, inset: insetOf(insets[CLUSTER_IDS.indexOf(g.id)]), ...(g.parent ? { parent: g.parent } : {}) })));
+  fc.tuple(...CLUSTER_IDS.map(() => fc.option(fc.integer({ min: 0, max: 200 }), { nil: undefined, freq: 1 }))),
+).map(([members, insets, widths]) => nestClusters(CLUSTER_IDS.map((id, i) => ({ id, members: members[i]! })), (id) => IDS.includes(id))
+  .map((g): GraphCluster => ({ id: g.id, members: g.members, inset: insetOf(insets[CLUSTER_IDS.indexOf(g.id)]), minWidth: widths[CLUSTER_IDS.indexOf(g.id)], ...(g.parent ? { parent: g.parent } : {}) })));
 
 const byIdOf = (bodies: readonly ForceBody[]) => new Map(bodies.map((b) => [b.id, b]));
 
@@ -48,7 +49,8 @@ function boxOf(g: GraphCluster, byId: ReadonlyMap<string, ForceBody>, clusters: 
     const b = boxOf(child, byId, clusters);
     x0 = Math.min(x0, b.x0); y0 = Math.min(y0, b.y0); x1 = Math.max(x1, b.x1); y1 = Math.max(y1, b.y1);
   }
-  return { x0: x0 - g.inset.left, y0: y0 - g.inset.top, x1: x1 + g.inset.right, y1: y1 + g.inset.bottom };
+  const box = boxAround({ x: x0, y: y0, width: x1 - x0, height: y1 - y0 }, g);
+  return { x0: box.x, y0: box.y, x1: box.x + box.width, y1: box.y + box.height };
 }
 const bodyBox = (b: ForceBody): Box => ({ x0: b.x - b.hw, y0: b.y - b.hh, x1: b.x + b.hw, y1: b.y + b.hh });
 /** Whether `a` and `b` stand at least `padding` apart on some axis, within rounding. */
