@@ -68,15 +68,16 @@ describe('useSpiroTool', () => {
     expect(committed).toHaveLength(1);
   });
 
-  it('snaps its cursor with the modifiers held, again when one changes', () => {
+  it('snaps its cursor in the view the pointer is in, with the modifiers held, again when one changes', () => {
     let mods = { alt: false, ctrl: false, meta: false, shift: false };
     const heard = new Set<() => void>();
     const asked: unknown[] = [];
+    const views: unknown[] = [];
     const deps = {
       insert: { commit: () => 'n' },
-      pointer: { get: () => ({ world: { x: 40, y: 10 } }), subscribe: () => () => {} },
+      pointer: { get: () => ({ world: { x: 40, y: 10 }, viewId: 'inset' }), subscribe: () => () => {} },
       heldModifiers: { get: () => mods, subscribe: (fn: () => void) => { heard.add(fn); return () => { heard.delete(fn); }; } },
-      snap: { begin: () => ({ at: (p: { x: number; y: number }, m: unknown) => { asked.push(m); return { point: p }; }, end: () => {} }) },
+      snap: { begin: (req: { viewId?: unknown }) => { views.push(req.viewId); return { at: (p: { x: number; y: number }, m: unknown) => { asked.push(m); return { point: p }; }, end: () => {} }; } },
       operands: { get: () => [], set: () => {} },
       view: { get: () => ({ x: 0, y: 0, scale: { x: 1, y: 1 } }) },
     } as unknown as ActionDeps;
@@ -84,6 +85,7 @@ describe('useSpiroTool', () => {
     const place = result.current.actions!.find((a) => a.id === 'spiro.placePoint')!;
     act(() => { (place.invoker as ImmediateInvoker).run(deps, { press: { x: 0, y: 0 } }); });
     expect(asked.at(-1)).toEqual({ suspend: false, constrain: false });
+    expect(views.at(-1)).toBe('inset');
     mods = { ...mods, shift: true, ctrl: true };
     act(() => { heard.forEach((fn) => { fn(); }); });
     expect(asked.at(-1)).toEqual({ suspend: true, constrain: true });

@@ -215,7 +215,7 @@ function extensionParts(
     if (!node || !pose || (pose as { kind?: string }).kind !== 'polygon') return [];
     const target = {
       id: editingId, node, path: pose as PolygonPath, anchors: pathToAnchors(pose as PolygonPath) as AnchorSet,
-      scale,
+      scale, anchorHitPx: hitRadius,
     };
     return extensions.flatMap((ext) => ext.parts!(target).map((part): AffordanceRegion => ({
       id: `${editingId}:${part.hitKind}`,

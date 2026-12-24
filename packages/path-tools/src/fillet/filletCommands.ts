@@ -6,7 +6,6 @@ import { type ActionDeps, ActionDisabledReason, defineAction } from '@weasel-js/
 import {
   cornerFrames,
   isCornerShape,
-  withCorners,
   nextCornerShape,
   type CornerFrame,
   type CornerShape,
@@ -16,7 +15,7 @@ import { pref } from '@weasel-js/prefs-schema';
 import { pathOperationTags, type EditAnchorsDep } from '@weasel-js/core';
 import { openPathEditOf, requiresAnchorSelection } from '../pathEdit/anchorEditing';
 import { DEFAULT_FILLET_SHAPE, editedPath } from './editFillet';
-import { isFrameSelected, sameCorners, withCornerRadii } from './cornerRadii';
+import { isFrameSelected, withCornerRadii } from './cornerRadii';
 import { icon } from '../icons.gen';
 import type { SetFilletsParams } from '../actionParamSchema';
 import { isFiniteNumber } from '@weasel-js/registry';
@@ -60,25 +59,18 @@ interface CornerChange {
 }
 
 /**
- * `path` with `change` made to every corner in `frames`, each radius clamped
- * to the room its corner has. A shape change alone keeps every corner's
+ * `path` with `change` made to every corner in `frames`, a radius clamped to
+ * the room its corner has. A shape change alone keeps every cut corner's
  * drawn radius, and gives a sharp corner `change.share` of the room it has
- * beside the others changed: every shape looks alike at no radius.
+ * beside the others changed, as far as their cuts leave it: every shape looks
+ * alike at no radius.
  */
 function changeCorners(path: PolygonPath, frames: readonly CornerFrame[], change: CornerChange): PolygonPath {
-  const { shape } = change;
-  if (change.radius === undefined && shape !== undefined) {
-    // Only a shape changes, and no corner is sharp: every cut stays as drawn.
-    if (frames.every((f) => f.trim > 0)) {
-      return withCorners(path, frames.map((f) => ({ index: f.index, spec: { shape, radius: f.spec!.radius } })));
-    }
-    const share = change.share ?? DEFAULT_FILLET_TRIM_SHARE;
-    return withCornerRadii(path, frames.map((f) => ({
-      index: f.index, shape, radius: f.trim > 0 ? f.trim : { share },
-    })), DEFAULT_FILLET_SHAPE);
-  }
+  const { shape, radius, share = DEFAULT_FILLET_TRIM_SHARE } = change;
   return withCornerRadii(path, frames.map((f) => ({
-    index: f.index, ...(shape !== undefined ? { shape } : {}), radius: Math.max(0, change.radius ?? f.trim),
+    index: f.index,
+    ...(shape !== undefined ? { shape } : {}),
+    radius: radius !== undefined ? Math.max(0, radius) : f.trim > 0 || shape === undefined ? 'keep' : { share },
   })), DEFAULT_FILLET_SHAPE);
 }
 
@@ -142,7 +134,7 @@ function setFilletsEdit(
   const frames = selectedCorners(dep, path);
   if (frames.length === 0) return null;
   const next = changeCorners(path, frames, { ...(shape !== undefined ? { shape } : {}), ...(radius !== undefined ? { radius } : {}) });
-  return sameCorners(path, next) ? null : { dep, path: next };
+  return next === path ? null : { dep, path: next };
 }
 
 /**

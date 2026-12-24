@@ -60,7 +60,7 @@ function spiroActions(host: SpiroActionsHost): { actions: Action[]; discard(): v
     if (scratch.points.length === 0) follower.unfollow();
     const at = scratch.points.length > 0 ? follower.pointer()?.get() ?? null : null;
     if (!at) snaps.stop();
-    const p = at ? snaps.trail(followed?.snap, at.world, scratch.points.at(-1), snapMods({ modifiers: follower.held()?.get() ?? NO_KEYS })) : null;
+    const p = at ? snaps.trail(followed?.snap, at.world, at.viewId, scratch.points.at(-1), snapMods({ modifiers: follower.held()?.get() ?? NO_KEYS })) : null;
     scratch.cursor = p ? { ...p, kind: 'smooth' } : null;
     scratch.closeHint = p !== null && nearFirst(p.x, p.y);
     host.repaint();

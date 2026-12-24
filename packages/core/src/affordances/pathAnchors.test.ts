@@ -43,6 +43,15 @@ describe('extension parts', () => {
     warn.mockRestore();
   });
 
+  it('tells the parts how far the anchors above them take a press', () => {
+    const parts = vi.fn(() => []);
+    const [, affordance] = createPathAnchorAffordances(() => ({
+      editingId: 'p', getPose: () => LINE, getNode: () => ({ pose: LINE, data: {} }), extensions: [{ id: 'probe', parts }],
+    }), { hitRadius: 14 });
+    affordance!.regions({ selection: [] } as unknown as ChromeState, AT_ONE);
+    expect(parts).toHaveBeenCalledWith(expect.objectContaining({ anchorHitPx: 14, scale: AT_ONE.scale }));
+  });
+
   it('offers the parts once getNode is given', () => {
     const [, parts] = createPathAnchorAffordances(() => ({
       editingId: 'p', getPose: () => LINE, getNode: () => ({ pose: LINE, data: {} }), extensions: [ext],

@@ -19,8 +19,8 @@ export interface PenPlacement {
 /** Where a press at `(x, y)` lands, for the press itself and for the close hint
  *  that predicts it: on the first anchor when the press is within `closePx`
  *  screen pixels of it and the subpath can close, else on an open subpath's end
- *  within `closePx`, which `hit` names, else wherever `snap` puts it, closing
- *  when that point is in the first anchor's zone. */
+ *  within `closePx`, which `hit` names, else wherever `snap` puts it, or on the
+ *  first anchor when that point is in its zone. */
 export function placeAt(
   s: PenScratch,
   deps: ActionDeps,
@@ -29,22 +29,25 @@ export function placeAt(
   closePx: number,
   snap: (p: Point) => Point,
 ): PenPlacement {
-  const first = closableFirst(s, deps, closePx);
-  if (first && withinCloseRadius(deps, first.x, first.y, x, y, closePx)) return { x: first.x, y: first.y, hit: null, closes: true };
+  const first = closableFirst(s);
+  const closing = (p: Point): PenPlacement | null =>
+    (first && withinCloseRadius(deps, first.x, first.y, p.x, p.y, closePx) ? { x: first.x, y: first.y, hit: null, closes: true } : null);
+  const pressed = closing({ x, y });
+  if (pressed) return pressed;
   const hit = openEndNear(deps, x, y, closePx);
   if (hit) return { x: hit.x, y: hit.y, hit, closes: false };
   const p = snap({ x, y });
-  return { x: p.x, y: p.y, hit: null, closes: first !== null && withinCloseRadius(deps, first.x, first.y, p.x, p.y, closePx) };
+  return closing(p) ?? { x: p.x, y: p.y, hit: null, closes: false };
 }
 
 /** The current subpath's first anchor when a press there would close it: it
- *  has three anchors or more, and its last is not on the first, where a close
- *  would only add a zero-length segment. */
-function closableFirst(s: PenScratch, deps: ActionDeps, closePx: number): Point | null {
+ *  has three anchors or more, and its last is not at the very point of the
+ *  first, where a close would only add a zero-length segment. */
+function closableFirst(s: PenScratch): Point | null {
   const anchors = s.current?.anchors;
   if (!anchors || anchors.length < 3) return null;
   const first = anchors[0], last = anchors[anchors.length - 1];
-  return withinCloseRadius(deps, first.x, first.y, last.x, last.y, closePx) ? null : first;
+  return first.x === last.x && first.y === last.y ? null : first;
 }
 
 /** Is a world point within `px` screen pixels of `(ax, ay)`? Measured as a

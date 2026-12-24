@@ -1093,6 +1093,16 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 
 ## SVG and paths
 
+- 2026-12-24 (the ruling's direction, scour fix 1679): setting one fillet's radius holds every other corner at the cut
+  it draws. A neighbor that stores more than it draws, and would grow into the room given up, has its stored radius
+  lowered to that cut; one whose cut would not change keeps the larger radius. Letting the neighbor grow, as a stored
+  path draws it, was the alternative.
+- 2026-12-24 (the ruling's direction, scour fix 1679): a fillet widget wholly under the hit squares of the path's anchors
+  and handles is neither drawn nor pressed, until zooming in uncovers it. Pressing widgets ahead of anchors was the
+  alternative, and would have taken anchors out of reach instead.
+- 2026-12-24 (the ruling's direction, scour fix 1679): a sharp corner given a shape beside a cut one also selected takes
+  only the room that cut leaves, and the two split their edge only where it leaves none, rather than leave the sharp
+  corner sharp.
 - 2026-12-23 (the fixer's call, scour fix 1316): an animated trim is written to SVG through its stroke's dash alone.
   While it is empty the dash has no length and lies off the path, where a `visibility` track had hidden the whole
   element, its fill included. A stroke with markers, which a dash does not hide, has its trim skipped with a warning.

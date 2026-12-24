@@ -26,6 +26,8 @@ function keys() {
 }
 
 describe('the pen trail under held modifiers', () => {
+  afterEach(() => { vi.restoreAllMocks(); });
+
   it('lands where a click would, and follows a modifier under a still pointer', () => {
     const pointer = createPointerStore(), held = keys();
     const p = setup({ deps: { pointer, heldModifiers: held.dep }, snap: [gridSource(10)] });
@@ -49,6 +51,28 @@ describe('the pen trail under held modifiers', () => {
     if (place?.timing !== 'immediate') throw new Error('pen.placeAnchor is not immediate');
     act(() => { place.run(p.deps, { press: { x: 52, y: 13 }, mods: { ...NO_MODS, ...mods } } as never); });
     expect(p.scratch.current!.anchors.at(-1)).toMatchObject(shown);
+  });
+
+  it.each([
+    { platform: 'MacIntel', mod: { meta: true }, other: { ctrl: true } },
+    { platform: 'Win32', mod: { ctrl: true }, other: { meta: true } },
+  ])('hints no close on $platform while the key held makes a click finish the path open', ({ platform, mod, other }) => {
+    vi.spyOn(navigator, 'platform', 'get').mockReturnValue(platform);
+    const pointer = createPointerStore(), held = keys();
+    const p = setup({ deps: { pointer, heldModifiers: held.dep } });
+    p.click(0, 0); p.click(100, 0); p.click(100, 100);
+    act(() => { pointer.set({ world: { x: 2, y: 2 }, viewId: null }); });
+    expect(p.scratch.closeHintActive).toBe(true);
+    held.hold(mod);
+    expect(p.scratch.closeHintActive).toBe(false);
+    expect(p.scratch.cursor).toEqual({ x: 0, y: 0 });
+    held.hold(other);
+    expect(p.scratch.closeHintActive).toBe(true);
+    held.hold({});
+    expect(p.scratch.closeHintActive).toBe(true);
+    held.hold(mod);
+    expect(p.modClick(2, 2)).toBe(true);
+    expect(p.adapter.added.map((a) => a.closed)).toEqual([false]);
   });
 
   it('lets go of the modifiers with the path', () => {
