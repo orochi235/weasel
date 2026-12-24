@@ -1,5 +1,5 @@
 import { localizedWall, type InstantReading } from './instantLocalized';
-import { isValid, msInZone, utcMs, type WallTime } from './instantZone';
+import { instantsFrom, instantsInZone, isValid, utcMs, wallOf, type WallTime } from './instantZone';
 
 const ISO =
   /^([+-]\d{6}|\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:[.,](\d{1,9}))?)?)?\s*(Z|[+-]\d{2}(?::?\d{2})?)?$/i;
@@ -13,7 +13,8 @@ const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', '
 /**
  * The epoch milliseconds `text` names when read as `reading` writes it: ISO 8601 (`2026-11-26 14:32`, `T` or a
  * space, an offset or `Z` optional) or the fields its locale's `Intl.DateTimeFormat` writes, in their order and
- * names. A wall time with no offset is read in the display's zone. NaN for anything else.
+ * names. A wall time with no offset is read in the display's zone. NaN for anything else, a time the zone's clock
+ * skips included.
  */
 export function instantMsOf(text: string, reading: InstantReading, locale: string): number {
   const t = text.trim();
@@ -23,7 +24,7 @@ export function instantMsOf(text: string, reading: InstantReading, locale: strin
   const dated = DATE_STRING.exec(t);
   if (dated) return dateStringMs(dated);
   const wall = localizedWall(t, reading, locale);
-  return wall === undefined ? Number.NaN : msInZone(wall, reading.timeZone);
+  return wall === undefined ? Number.NaN : instantsInZone(wall, reading.timeZone)[0] ?? Number.NaN;
 }
 
 function isoMs(m: RegExpExecArray, reading: InstantReading): number {
@@ -34,9 +35,20 @@ function isoMs(m: RegExpExecArray, reading: InstantReading): number {
   };
   if (!isValid(wall)) return Number.NaN;
   const zone = m[8];
-  if (zone === undefined) return msInZone(wall, reading.timeZone);
+  if (zone === undefined) return isoMsInZone(wall, m[4] !== undefined, m[6] !== undefined, reading.timeZone);
   if (zone.toUpperCase() === 'Z') return utcMs(wall);
   return utcMs(wall) - offsetMs(zone);
+}
+
+/** The instant ISO text with no offset names in `timeZone`: a date alone names its first instant there. */
+function isoMsInZone(wall: WallTime, timed: boolean, toSecond: boolean, timeZone: string): number {
+  if (toSecond) return instantsInZone(wall, timeZone)[0] ?? Number.NaN;
+  const all = instantsFrom(wall, timeZone);
+  if (!timed) return all.length > 0 ? Math.min(...all) : Number.NaN;
+  return all.find((ms) => {
+    const back = wallOf(ms, timeZone)!;
+    return back.hour === wall.hour && back.minute === wall.minute;
+  }) ?? Number.NaN;
 }
 
 function dateStringMs(m: RegExpExecArray): number {

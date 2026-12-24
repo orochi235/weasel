@@ -54,12 +54,47 @@ export function wallOf(ms: number, timeZone: string): WallTime | undefined {
   };
 }
 
-/** Epoch milliseconds of `wall` in `timeZone`. */
-export function msInZone(wall: WallTime, timeZone: string): number {
+const DAY_MS = 86_400_000;
+
+/**
+ * Every instant that reads as `wall` in `timeZone`: none where a clock change skips it, two where one repeats it.
+ * Of two, the one the offset in force around it points to is first.
+ */
+export function instantsInZone(wall: WallTime, timeZone: string): number[] {
   const asUtc = utcMs(wall);
-  const first = asUtc - offsetAt(asUtc, timeZone);
-  const ms = asUtc - offsetAt(first, timeZone);
-  return Math.abs(ms) <= MAX_DATE_MS ? ms : Number.NaN;
+  const near = offsetAt(asUtc, timeZone);
+  const offsets = new Set([
+    offsetAt(asUtc - near, timeZone), near, offsetAt(asUtc - DAY_MS, timeZone), offsetAt(asUtc + DAY_MS, timeZone),
+  ]);
+  return [...offsets].map((offset) => asUtc - offset)
+    .filter((ms) => Math.abs(ms) <= MAX_DATE_MS && asUtc - ms === offsetAt(ms, timeZone));
+}
+
+/**
+ * Where a time known only to the day, hour or minute may stand for any instant inside it: `wall`'s own instants, then
+ * the clock change on its date, the first instant there when the change skips `wall`.
+ */
+export function instantsFrom(wall: WallTime, timeZone: string): number[] {
+  const own = instantsInZone(wall, timeZone);
+  const asUtc = Math.floor(utcMs(wall) / 1000) * 1000;
+  const turn = turnBetween(asUtc - DAY_MS, asUtc + 2 * DAY_MS, timeZone);
+  const at = turn === undefined ? undefined : wallOf(turn, timeZone);
+  const sameDate = at !== undefined && at.year === wall.year && at.month === wall.month && at.day === wall.day;
+  return sameDate ? [...own, turn!] : own;
+}
+
+/** The instant between two whole seconds at which `timeZone`'s offset changes, undefined where both share one. */
+function turnBetween(from: number, to: number, timeZone: string): number | undefined {
+  const before = offsetAt(from, timeZone);
+  if (offsetAt(to, timeZone) === before) return undefined;
+  let lo = from;
+  let hi = to;
+  while (hi - lo > 1000) {
+    const mid = lo + Math.floor((hi - lo) / 2000) * 1000;
+    if (offsetAt(mid, timeZone) === before) lo = mid;
+    else hi = mid;
+  }
+  return hi;
 }
 
 /** How far `timeZone`'s clock is ahead of UTC at `ms`, in milliseconds. */

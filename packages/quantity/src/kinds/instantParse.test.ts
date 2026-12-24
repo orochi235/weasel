@@ -68,6 +68,17 @@ describe('instant text read back', () => {
     expect(parseAs('14:32', d)).toBe(14 * 3600 + 32 * 60);
   });
 
+  it('refuses a time the zone\'s clock skips, and starts a date at its first instant', () => {
+    const minute = (timeZone: string) => instant({ iso: 'minute', timeZone });
+    expect(parseAs('2026-03-08 02:30', minute('America/New_York'))).toBeNaN();
+    expect(parseAs('2026-03-08 03:30', minute('America/New_York'))).toBe(Date.UTC(2026, 2, 8, 7, 30) / 1000);
+    expect(parseAs('2026-11-01 01:30', minute('America/New_York'))).toBe(Date.UTC(2026, 10, 1, 5, 30) / 1000);
+    // São Paulo went from midnight straight to 01:00, and Samoa skipped the whole of 30 December.
+    expect(parseAs('2018-11-04', minute('America/Sao_Paulo'))).toBe(Date.UTC(2018, 10, 4, 3) / 1000);
+    expect(parseAs('2018-11-04 00:30', minute('America/Sao_Paulo'))).toBeNaN();
+    expect(parseAs('2011-12-30', minute('Pacific/Apia'))).toBeNaN();
+  });
+
   it('refuses an offset, or a named date, that does not exist', () => {
     const d = instant({ timeZone: 'UTC' });
     for (const text of [
