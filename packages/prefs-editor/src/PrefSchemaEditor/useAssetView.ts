@@ -25,7 +25,7 @@ export interface AssetView {
 }
 
 /**
- * The view of `assetSet`, starting on the asset `startOn` names, or on its first. `opened` is the draft the editor mounts on, when it found
+ * The view of `assetSet`, which holds an asset to show, starting on the asset `startOn` names, or on its first. `opened` is the draft the editor mounts on, when it found
  * one, and `draftKey` the name each asset's folded rows are kept beside; with none they are kept while the editor is up.
  */
 export function useAssetView(assetSet: AssetSet, opened: AssetSet | undefined, draftKey: string | undefined, startOn?: string): AssetView {

@@ -49,7 +49,8 @@ export function AssetList({ assets, elsewhere = NONE, order, selected, changed, 
   assets: readonly ShownAsset[];
   elsewhere?: readonly ListedAsset[];
   order?: readonly string[];
-  selected: string;
+  /** The id of the asset shown, `null` with none. */
+  selected: string | null;
   /** The ids of the assets that differ from the baseline. */
   changed: ReadonlySet<string>;
   onSelect(id: string): void;
@@ -72,7 +73,7 @@ export function AssetList({ assets, elsewhere = NONE, order, selected, changed, 
   return (
     <>
       <PaneHeader title="Assets" />
-      <RailListBox aria-label="Assets" className={s.list} selectionMode="single" disallowEmptySelection selectedKeys={[selected]}
+      <RailListBox aria-label="Assets" className={s.list} selectionMode="single" disallowEmptySelection selectedKeys={selected === null ? [] : [selected]}
         onSelectionChange={(keys) => {
           if (keys === 'all') return;
           const [id] = keys;
