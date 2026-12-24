@@ -7,8 +7,9 @@ import type { Clip, ClipKey, ClipSampledTrack, ClipTrack } from '@weasel-js/anim
 import { serializeSvg } from '../serialize';
 import type { SerializeOptions } from '../serializeOptions';
 import { smilKind } from '../smilValues';
+import { framedContentOf } from '../framedPath';
 import { pathFormOf } from '../pathForm';
-import { withTrimsDrawn } from '../trimmedStroke';
+import { trimCuts, withTrimsDrawn } from '../trimmedStroke';
 import { writesStrokeGroup } from '../alignedTextStroke';
 import type { SvgNode, SvgPathNode, SvgStroke } from '../types';
 import { transformSplit } from '../transformTarget';
@@ -302,7 +303,8 @@ function withTrimsAsDashes(nodes: readonly SvgNode[], clip: Clip, warn: Warn): {
 function morphRefusal(id: string, node: SvgPathNode): string | null {
   const head = `#${id}'s d is animated on one <path>, but`;
   if (!writesOnePath(node)) return `${head} the node is written as an outline or as more than one element; its d track is skipped`;
-  if (node.stroke?.trim !== undefined) return `${head} its stroke's trim is drawn into that path's geometry; its d track is skipped`;
+  const { path, stroke } = framedContentOf(node) ?? node;
+  if (stroke && trimCuts(path, stroke)) return `${head} its stroke's trim is drawn into that path's geometry; its d track is skipped`;
   return null;
 }
 

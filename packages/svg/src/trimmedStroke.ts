@@ -6,26 +6,41 @@
 import {
   lengthAtCurve, pathLengthTable, rotateAboutPoint, transformPath, type Path,
 } from '@weasel-js/geom';
-import { trimSpan, trimmedPath, type TrimmedPath } from '@weasel-js/stroke';
+import { resolveTrim, trimSpan, trimmedPath, type TrimmedPath } from '@weasel-js/stroke';
 import { drawsAsGroup, paintOnWhole, withoutEndMarkers } from './openSubpathFill';
 import { IDENTITY_MATRIX, type Matrix, type SvgGroupNode, type SvgNode, type SvgPathNode, type SvgStroke } from './types';
 import { isIdentity, multiply } from './transform';
 import { pathBounds } from './serializeBounds';
 import { strokeRunsOf, writesOutlineOn } from './outlinedStroke';
+import { withoutInherited } from './resolvedDashes';
 
 const NONE = { kind: 'none' } as const;
 
+/** Whether `stroke`'s trim leaves part of `path` unstroked. */
+export function trimCuts(path: Path, stroke: SvgStroke): boolean {
+  if (stroke.trim === undefined) return false;
+  const table = pathLengthTable(path);
+  const span = resolveTrim(table, stroke.trim);
+  const slack = 1e-9 * Math.max(1, table.total);
+  return !span || span.from > slack || span.to < table.total - slack;
+}
+
 /**
  * `node`, under `ctm` from the root, with its stroke's `trim` drawn into the geometry. Untrimmed, and
- * written as an outline, which the trim cuts itself, it is `node` as it is;
- * `null` when it then draws nothing at all. The result states its paint
+ * written as an outline, which the trim cuts itself, it is `node` as it is, and under a trim that covers
+ * the whole path it is `node` without the trim;
+ * `null` when it then draws nothing at all. A cut stroke's result states its paint
  * outright rather than inheriting it, so the fill and the cut stroke each
  * keep their own.
  */
 export function withTrimDrawn(node: SvgPathNode, ctm: Matrix = IDENTITY_MATRIX): SvgPathNode | SvgGroupNode | null {
-  const { stroke, inherits: _inherits, ...rest } = node;
+  const { stroke, inherits, ...rest } = node;
   if (!stroke || stroke.trim === undefined || writesOutlineOn(node.path, stroke)) return node;
   const { trim, ...own } = stroke;
+  if (!trimCuts(node.path, stroke)) {
+    const kept = withoutInherited(inherits, 'stroke');
+    return { ...rest, stroke: own, ...(kept ? { inherits: kept } : {}) };
+  }
   // A run's own box is not the node's: a box-relative paint is placed on the whole path first.
   const bare = { ...own, paint: paintOnWhole(own.paint, node.path) };
   const cut = trimmedPath(node.path, trim);
