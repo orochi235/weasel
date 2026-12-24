@@ -1,7 +1,8 @@
 import { editRun, swallowNextClick, type ControlDragRun, type ControlPress } from '@weasel-js/routing';
 import { boundedReach, pairBounds, regionLimits, regionReach, shiftedPair, type PairSpan, type RegionPair } from './regionPlace';
 import type { SliderPress } from './sliderDrags';
-import { stopShifted } from './thumbDragValues';
+import { dragSpanOf } from './thumbDrags';
+import { staysOrdered, stopShifted } from './thumbDragValues';
 import { thumbsPart } from './thumbParts';
 import type { Thumb } from './types';
 
@@ -16,7 +17,8 @@ export function regionRun<T extends Thumb>(press: ControlPress, at: SliderPress<
   const edit = at.edits.begin(thumbsPart(thumbs, [index - 1, index]));
   if (!edit) return null;
   const f = thumbs.map(t => valueToFraction(t.value));
-  const limits = regionLimits(thumbs, index, f, valueToFraction, min, max, props.constraint === 'ordered' ? { step: props.step } : null);
+  const dragSpan = dragSpanOf(at);
+  const limits = regionLimits(thumbs, index, f, valueToFraction, dragSpan);
   const pair = [index - 1, index] as const;
   const span: PairSpan = { min, max, toFraction: valueToFraction, toValue: fractionToValue };
   const bounded = thumbs[pair[0]].bounds !== undefined || thumbs[pair[1]].bounds !== undefined;
@@ -27,8 +29,10 @@ export function regionRun<T extends Thumb>(press: ControlPress, at: SliderPress<
   // `pull`: how near a magnetic stop pulls, as a track fraction; 0 when the pointer passes stops by.
   const placed = (to: number, pull: number): number[] => {
     if (snap.strict) {
+      const from = pair.map(i => thumbs[i].value);
       // Each thumb inside its own limits: stops unevenly spaced move the two by different track distances.
       const fits = (vs: readonly number[]) => {
+        if (dragSpan.ordered && !staysOrdered(from, vs)) return false;
         const own = bounded ? pairBounds(thumbs, pair, vs, span) : null;
         return vs.every((v, j) => {
           const place = valueToFraction(v);
@@ -36,7 +40,7 @@ export function regionRun<T extends Thumb>(press: ControlPress, at: SliderPress<
           return place >= Math.max(limits[j]![0], blo) - 1e-9 && place <= Math.min(limits[j]![1], bhi) + 1e-9;
         });
       };
-      return stopShifted(pair.map(i => thumbs[i].value), start.gRaw, to, snap.stops, valueToFraction, fits);
+      return stopShifted(from, start.gRaw, to, snap.stops, valueToFraction, fits);
     }
     const region: RegionPair = {
       values: [thumbs[pair[0]].value, thumbs[pair[1]].value], f: fPair, lo, hi,

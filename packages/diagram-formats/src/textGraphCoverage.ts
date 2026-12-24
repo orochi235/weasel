@@ -70,7 +70,7 @@ export const textGraphRows = (format: string) => {
     label: { style, id },
     field: { style, id, room: { lost: spacing(format), unless: (v: string) => v === '' } },
     ports: { left: { lost: shapes, unless: none }, right: { lost: shapes, unless: none }, height: { lost: spacing(format) } },
-    slot: { height: { lost: shapes }, width: { lost: shapes }, id, image: { lost: shapes } },
+    slot: { height: { lost: shapes, unless: (v: number) => v === 0 }, width: { lost: shapes }, id, image: { lost: shapes } },
     divider: { inset: { inert: 'a divider holds no text and is left out, however long it is' } },
   } satisfies { [K in Row['kind']]: SharedLosses<Omit<Extract<Row, { kind: K }>, 'kind'>> };
 };
@@ -99,6 +99,9 @@ export const textGraphContainer = (format: string) => ({
   pinned: { lost: editing(format), unless: off },
   reorder: { lost: editing(format) },
 }) satisfies SharedLosses<DataContainer>;
+
+/** The axis of a pool, in a format that says it holds none. */
+export const POOL_AXIS = { inert: 'runs a pool, whose loss its role reports' } as const;
 
 export const textGraphLane = (format: string) => ({
   size: { lost: boxes(format), unless: (v, l) => l.laidOut === v },

@@ -34,6 +34,8 @@ const rounded = {
   samples: { outline: { changes: NODE_SAMPLES.outline.changes.filter((o) => o !== 'roundRect') } },
 } as const;
 
+/** A connector with no color, for a kind that holds none. */
+const BARE = { base: {} } as const;
 /** A group's and a container's title that is its id, as a namespace's is. */
 const K = { id: 'k', role: 'container', label: 'k', members: ['a'] } as const;
 
@@ -44,13 +46,13 @@ describe('each Mermaid graph writer does what its tables say', () => {
 
   it('class diagram', () => {
     expect(sweepGraph(CLASS_COVERAGE, writeClassDiagram, {
-      node: { base: NODE }, container: { base: K }, lane: { base: { ...BASE_LANE, label: 'l' } }, cluster: { base: { id: 'g', label: 'g', members: ['a'] } },
+      node: { base: NODE }, container: { base: K }, lane: { base: { ...BASE_LANE, label: 'l' } }, cluster: { base: { id: 'g', label: 'g', members: ['a'] } }, edgeStyle: BARE,
     })).toEqual([]);
   });
 
   it('state diagram', () => {
     expect(sweepGraph(STATE_COVERAGE, writeStateDiagram, {
-      node: rounded, container: { samples: { role: { changes: ['pool'], given: { lanes: [BASE_LANE] } } } },
+      node: rounded, container: { samples: { role: { changes: ['pool'], given: { lanes: [BASE_LANE] } } } }, lane: { base: { id: 'l', members: ['a'] } }, edgeStyle: BARE,
     })).toEqual([]);
   });
 
@@ -92,7 +94,7 @@ describe('each Mermaid graph writer does what its tables say', () => {
 
   it('architecture diagram', () => {
     expect(sweepGraph(ARCHITECTURE_COVERAGE, writeArchitecture, {
-      node: rounded, page: { samples: { direction: { changes: ['up', 'down', 'left'], same: ['right'] } } },
+      node: rounded, edgeStyle: BARE, page: { samples: { direction: { changes: ['up', 'down', 'left'], same: ['right'] } } },
       edge: { samples: {
         fromPort: { changes: ['n', 'custom'], same: ['e'] }, toPort: { changes: ['s', 'custom'], same: ['w'] }, routedPorts: { changes: [{ from: 'n' }] },
         label: { changes: ['go'], same: [''] },
@@ -103,7 +105,7 @@ describe('each Mermaid graph writer does what its tables say', () => {
   it('block diagram', () => {
     expect(sweepGraph(BLOCK_COVERAGE, writeBlockDiagram, {
       node: { base: NODE }, container: { base: { id: 'k', role: 'container', members: ['a'] } },
-      lane: { base: { id: 'l', members: ['a'] } }, cluster: { base: { id: 'g', members: ['a'] } },
+      lane: { base: { id: 'l', members: ['a'] } }, cluster: { base: { id: 'g', members: ['a'] } }, edgeStyle: BARE,
     })).toEqual([]);
   });
 

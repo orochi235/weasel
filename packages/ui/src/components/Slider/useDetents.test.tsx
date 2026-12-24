@@ -29,6 +29,12 @@ function renderRate(props: Partial<Options<number>> = {}) {
   return { ...view, thumb, track, onInput, onChange };
 }
 
+/** {@link useDetents} over a value it holds itself, the first item to start. */
+function useDetentsOf({ items, onInput, ...rest }: Omit<DetentsOptions<number>, 'value' | 'items'> & { items: readonly number[] }) {
+  const [value, setValue] = useState(items[0]!);
+  return useDetents({ items, value, ...rest, onInput: (v, i) => { onInput?.(v, i); setValue(v); } });
+}
+
 const ticks = (c: HTMLElement) => Array.from(c.querySelectorAll<HTMLElement>('[data-slider-tick]'));
 const labels = (c: HTMLElement) => Array.from(c.querySelectorAll<HTMLElement>('[data-slider-stop-label]'));
 
@@ -316,6 +322,76 @@ describe('useDetents with a thumb list it cannot decode', () => {
   });
 });
 
+describe('useDetents whose items change under a drag', () => {
+  /** Drags from the first item to the last, renders `next` in place of `items`, and releases there. */
+  function released(items: string[], next: string[], previews: boolean) {
+    const [onInput, onChange, onCancel] = [vi.fn(), vi.fn(), vi.fn()];
+    function Rate({ list }: { list: string[] }) {
+      const [value, setValue] = useState(items[0]!);
+      return <Detents items={list} value={value} onInput={previews ? (v, i) => { onInput(v, i); setValue(v); } : undefined} onChange={onChange} onCancel={onCancel} />;
+    }
+    const view = render(<Rate list={items} />);
+    const thumb = view.container.querySelector('[role="slider"]') as HTMLElement;
+    stubRect(thumb.parentElement!, { width: 200 });
+    fireEvent.pointerDown(thumb, { clientX: 0, clientY: 12, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 200, clientY: 12 });
+    onInput.mockClear();
+    view.rerender(<Rate list={next} />);
+    const drawn = thumb.getAttribute('aria-valuetext');
+    fireEvent.pointerUp(document, { clientX: 200, clientY: 12 });
+    view.unmount();
+    return { drawn, input: onInput.mock.calls, change: onChange.mock.calls, canceled: onCancel.mock.calls.length };
+  }
+
+  it.each([true, false])('cancels a release on a detent another has replaced (previewing: %s)', (previews) => {
+    const got = released(['low', 'medium', 'high'], ['low', 'medium', 'auto'], previews);
+    expect(got).toEqual({ drawn: 'low', input: previews ? [['low', 0]] : [], change: [], canceled: 1 });
+  });
+
+  it.each([true, false])('commits the detent it previewed at the index that one has moved to (previewing: %s)', (previews) => {
+    const got = released(['low', 'medium', 'high'], ['high', 'low', 'medium'], previews);
+    expect(got).toEqual({ drawn: 'high', input: [], change: [['high', 0]], canceled: 0 });
+  });
+});
+
+describe('useDetents with a repeated value', () => {
+  function Repeats({ items, onInput }: { items: number[]; onInput: (v: number, i: number) => void }) {
+    return <Slider aria-label="Rate" {...useDetentsOf({ items, onInput })} />;
+  }
+
+  it('steps by key past two that share a value, each drawn and announced as itself', () => {
+    const onInput = vi.fn();
+    const { container } = render(<Repeats items={[1, 1, 2]} onInput={onInput} />);
+    const thumb = container.querySelector('[role="slider"]') as HTMLElement;
+    for (const now of ['1', '2']) {
+      fireEvent.keyDown(thumb, { key: 'ArrowRight' });
+      expect(thumb.getAttribute('aria-valuenow')).toBe(now);
+    }
+    expect(onInput.mock.calls).toEqual([[1, 1], [2, 2]]);
+  });
+
+  it('stays where a drag left it, and goes back to the one it began on when canceled', () => {
+    const onInput = vi.fn();
+    const { container } = render(<Repeats items={[1, 2, 1]} onInput={onInput} />);
+    const thumb = container.querySelector('[role="slider"]') as HTMLElement;
+    stubRect(thumb.parentElement!, { width: 200 });
+    const now = () => thumb.getAttribute('aria-valuenow');
+    const drag = () => {
+      fireEvent.pointerDown(thumb, { clientX: 0, clientY: 12, button: 0 });
+      fireEvent.pointerMove(document, { clientX: 200, clientY: 12 });
+      expect(now()).toBe('2');
+    };
+    drag();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(now()).toBe('0');
+    expect(onInput).toHaveBeenLastCalledWith(1, 0);
+    fireEvent.pointerUp(document, { clientX: 200, clientY: 12 });
+    drag();
+    fireEvent.pointerUp(document, { clientX: 200, clientY: 12 });
+    expect(now()).toBe('2');
+  });
+});
+
 describe('useDetents for a commit-only caller', () => {
   it('speaks the detent a drag previews, and the value again once the drag is canceled', () => {
     const onChange = vi.fn();
@@ -350,7 +426,36 @@ describe('useDetents cancel', () => {
     fireEvent.pointerDown(thumb, { clientX: 100, clientY: 12, button: 0 });
     fireEvent.pointerMove(document, { clientX: 200, clientY: 12 });
     fireEvent.keyDown(document, { key: 'Escape' });
-    expect(heard).toEqual([3, 2, 1.6]);
+    expect(heard).toEqual([3, 1.6]);
     expect(view.container.querySelector('output')!.textContent).toBe('1.6');
+  });
+
+  it('hears each detent moved back through, and the start alone from a cancel or a hold', () => {
+    const onInput = vi.fn();
+    const onCancel = vi.fn();
+    const Rate = ({ disabled }: { disabled?: boolean }) => (
+      <Slider aria-label="Rate" disabled={disabled} {...useDetentsOf({ items: [10, 20, 30, 40], onInput, onCancel })} />
+    );
+    const view = render(<Rate />);
+    const thumb = view.container.querySelector('[role="slider"]') as HTMLElement;
+    stubRect(thumb.parentElement!, { width: 300 });
+    const heard = () => onInput.mock.calls.splice(0).map(([v]) => v);
+    const drag = (...xs: number[]) => {
+      fireEvent.pointerDown(thumb, { clientX: 0, clientY: 12, button: 0 });
+      for (const clientX of xs) fireEvent.pointerMove(document, { clientX, clientY: 12 });
+    };
+    drag(300, 0);
+    expect(heard()).toEqual([20, 30, 40, 30, 20, 10]);
+    fireEvent.pointerMove(document, { clientX: 300, clientY: 12 });
+    heard();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(heard()).toEqual([10]);
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    fireEvent.pointerUp(document, { clientX: 300, clientY: 12 });
+    drag(300);
+    heard();
+    view.rerender(<Rate disabled />);
+    expect(heard()).toEqual([10]);
+    expect(onCancel).toHaveBeenCalledTimes(2);
   });
 });

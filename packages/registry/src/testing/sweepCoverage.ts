@@ -23,6 +23,9 @@ export type Samples<T extends object> = { readonly [K in keyof T]-?: Sample<Excl
 export interface Swept {
   readonly out: unknown;
   readonly warnings: readonly string[];
+  /** Set where a loss made the codec write another way than the one its table describes, such as filling a stroke's
+   *  outline, so `out` says nothing of whether the field was dropped. */
+  readonly fallback?: true;
 }
 
 /** Every member of a string union, checked to leave none out and name no other. */
@@ -44,10 +47,12 @@ function probe({ name, rule, sample, run }: Probe): string[] {
   const warns = (s: Swept) => !deepEqual(s.warnings, base.warnings);
   let written = 0;
   let said = 0;
+  let warned = 0;
   if (sample.changes.length === 0) faults.push(`${name}: no value to try.`);
   for (const value of sample.changes) {
     const swept = run({ set: value });
     const at = `${name} = ${show(value)}`;
+    if (warns(swept)) warned++;
     if (rule === 'kept' || rule === 'warned' || rule === 'read') {
       if (outputs(swept)) written++;
       else if (!warns(swept)) faults.push(`${at} is lost without a word.`);
@@ -55,12 +60,18 @@ function probe({ name, rule, sample, run }: Probe): string[] {
       if (outputs(swept) || warns(swept)) faults.push(`${at} is declared inert, and changed the ${outputs(swept) ? 'output' : 'warnings'}.`);
     } else {
       const sentence = rule.lost!(value);
-      if (sentence !== undefined) said++;
-      if (sentence !== undefined && !swept.warnings.includes(sentence)) faults.push(`${at} is declared lost, and nothing said so.`);
-      if (sentence === undefined && warns(swept)) faults.push(`${at} is excused, and warned.`);
+      if (sentence === undefined) {
+        if (warns(swept)) faults.push(`${at} is excused, and warned.`);
+        continue;
+      }
+      said++;
+      if (!swept.warnings.includes(sentence)) faults.push(`${at} is declared lost, and nothing said so.`);
+      else if (base.warnings.includes(sentence)) faults.push(`${at} cannot be checked: the item it is set on already gives its warning.`);
+      if (outputs(swept) && !swept.fallback) faults.push(`${at} is declared lost, and changed the output.`);
     }
   }
   if (rule === 'kept' && written === 0 && sample.changes.length > 0) faults.push(`${name} is declared kept, and no value changed the output.`);
+  if (rule === 'warned' && warned === 0 && sample.changes.length > 0) faults.push(`${name} is declared warned, and no value warned.`);
   if (typeof rule === 'object' && said === 0 && sample.changes.length > 0) faults.push(`${name} is declared lost, and every value tried is excused.`);
   for (const value of sample.same ?? []) {
     const swept = run({ set: value });
@@ -79,7 +90,7 @@ export function sweepCoverage<T extends object>(o: {
     const item = { ...o.base, ...sample.given };
     return probe({
       name: String(field),
-      rule: typeof rule === 'string' ? rule : 'inert' in rule ? 'inert' : {
+      rule: typeof rule === 'string' ? rule : rule.inert !== undefined ? 'inert' : {
         lost: (value) => {
           if (rule.unless?.(value, { ...item, [field]: value }) === true) return undefined;
           return typeof rule.lost === 'string' ? rule.lost : rule.lost(value);
@@ -122,7 +133,7 @@ export function sweepVocabulary<R extends Readonly<Record<string, KeyRule>>>(o: 
     for (const given of Object.keys(pairs)) occupied.add(given);
     return probe({
       name: key,
-      rule: rule === 'read' ? 'read' : 'inert' in rule ? 'inert' : {
+      rule: rule === 'read' ? 'read' : rule.inert !== undefined ? 'inert' : {
         lost: (value) => {
           const trial = new Map(Object.entries(pairs));
           trial.set(key, value as string);

@@ -1,23 +1,23 @@
 import { clamp } from '@weasel-js/geom';
 import { snapToStep } from '@weasel-js/quantity';
-import { clampOrdered } from '@weasel-js/ui-input';
 import { resolveBounds } from './stops';
+import { gridValue, reachOf, type DragSpan, type TogetherSnap } from './thumbDragValues';
 import type { Thumb } from './types';
 
 /** Where, as track fractions, each of the two thumbs bounding region `index` can go when they travel together, before
- *  their `bounds` (see {@link boundedReach}). `ordered` keeps them as far from their outer neighbors as a thumb drag
- *  would (`step` apart). */
-export function regionLimits<T extends Thumb>(thumbs: readonly T[], index: number, f: readonly number[], toFraction: (v: number) => number, min: number, max: number, ordered: { step: number | undefined } | null): [[number, number], [number, number]] {
+ *  their `bounds` (see {@link boundedReach}). Ordered, they keep off their outer neighbors as a dragged thumb does. */
+export function regionLimits(thumbs: readonly Thumb[], index: number, f: readonly number[], toFraction: (v: number) => number, span: DragSpan): [[number, number], [number, number]] {
   const [a, b] = [index - 1, index];
-  // The two move together, so neither stops the other: each thumb's neighbor limit is read with its partner left out.
-  const without = (i: number) => thumbs.filter((_, j) => j !== i);
-  // Never past where a thumb already sits, so a pair already closer than that is not pushed away.
-  const below = ordered
-    ? Math.min(f[a]!, toFraction(clampOrdered(min, without(b), a, min, max, ordered.step)))
-    : index >= 2 ? f[index - 2]! : 0;
-  const above = ordered
-    ? Math.max(f[b]!, toFraction(clampOrdered(max, without(a), a, min, max, ordered.step)))
-    : index + 1 < thumbs.length ? f[index + 1]! : 1;
+  const { min, max } = span;
+  let below = index >= 2 ? f[index - 2]! : 0;
+  let above = index + 1 < thumbs.length ? f[index + 1]! : 1;
+  if (span.ordered) {
+    // The two move together, so neither stops the other: each thumb's neighbor limit is read with its partner left out.
+    const without = (i: number) => thumbs.filter((_, j) => j !== i).map(({ value }) => ({ value }));
+    // Never past where a thumb already sits, so a pair already closer than that is not pushed away.
+    below = Math.min(f[a]!, toFraction(reachOf(without(b), a, span)[0]));
+    above = Math.max(f[b]!, toFraction(reachOf(without(a), a, span)[1]));
+  }
   return [[Math.max(below, toFraction(min)), toFraction(max)], [toFraction(min), Math.min(above, toFraction(max))]];
 }
 
@@ -81,45 +81,65 @@ export interface RegionPair {
   toValue: (f: number) => number;
 }
 
-/** Where the step grid and the stops let a region's thumbs land. */
-export interface RegionSnap {
-  step: number | undefined;
-  origin: number;
-  stops: readonly number[];
+/** Where the endless ends, the stops, and the step grid let a region's thumbs land. */
+export interface RegionSnap extends Pick<TogetherSnap, 'step' | 'range' | 'stops' | 'endAt'> {
   /** How near a stop pulls a thumb, as a track fraction. 0 passes the stops by. */
   pull: number;
 }
 
-/** The shift nearest `d`, within `pull` of it, that lands one of the pair on a stop, and which one and where. */
-function magnetShift(pair: RegionPair, d: number, snap: RegionSnap): { d: number; j: number; stop: number } | null {
-  let best: { d: number; j: number; stop: number } | null = null;
-  for (const [j, f] of pair.f.entries()) {
-    for (const stop of snap.stops) {
-      const to = pair.toFraction(stop) - f;
-      if (to < pair.lo || to > pair.hi || Math.abs(to - d) > snap.pull) continue;
-      if (!best || Math.abs(to - d) < Math.abs(best.d - d)) best = { d: to, j, stop };
-    }
-  }
-  return best;
+/** A shift of the pair that puts thumb `j` on `value`. */
+interface Landing {
+  d: number;
+  j: number;
+  value: number;
 }
 
-const onGrid = (v: number, snap: RegionSnap): boolean => Math.abs(snapToStep(v, snap.step, snap.origin) - v) < 1e-9;
+const nearest = (landings: readonly Landing[], d: number): Landing | null =>
+  landings.reduce<Landing | null>((best, l) => (!best || Math.abs(l.d - d) < Math.abs(best.d - d) ? l : best), null);
+
+/** The landing nearest `d` of the thumbs it puts at or past an endless end. */
+const endLanding = (pair: RegionPair, d: number, snap: RegionSnap): Landing | null =>
+  nearest(pair.f.flatMap((f, j) => {
+    const value = snap.endAt(f + d);
+    return value === null ? [] : [{ d: pair.toFraction(value) - f, j, value }];
+  }), d);
+
+/** The landing nearest `d`, within `pull` of it, of one of the pair on a stop. */
+const magnetLanding = (pair: RegionPair, d: number, snap: RegionSnap): Landing | null =>
+  nearest(pair.f.flatMap((f, j) => snap.stops
+    .map((value) => ({ d: pair.toFraction(value) - f, j, value }))
+    .filter((l) => l.d >= pair.lo && l.d <= pair.hi && Math.abs(l.d - d) <= snap.pull)), d);
+
+const onGrid = (v: number, snap: RegionSnap): boolean => Math.abs(snapToStep(v, snap.step, snap.range[0]) - v) < 1e-9;
+
+/** The step the grid takes at `d`: by the first thumb, unless only the second starts on it. */
+function gridLanding(pair: RegionPair, d: number, snap: RegionSnap): Landing | null {
+  if (snap.step === undefined || snap.step <= 0) return null;
+  const j = !onGrid(pair.values[0], snap) && onGrid(pair.values[1], snap) ? 1 : 0;
+  const value = gridValue(pair.toValue(pair.f[j] + d), snap);
+  return { d: pair.toFraction(value) - pair.f[j], j, value };
+}
+
+/** `pair` kept inside the finite range, for a move whose unrounded place is inside it. */
+function inRange(pair: RegionPair, { range }: RegionSnap): RegionPair {
+  const [low, high] = range.map(pair.toFraction) as [number, number];
+  return { ...pair, lo: Math.max(pair.lo, low - Math.min(...pair.f)), hi: Math.min(pair.hi, high - Math.max(...pair.f)) };
+}
 
 /**
- * The pair's values once moved together by track distance `shift`, held inside their reach. Either thumb a stop pulls
- * lands on it, as a dragged thumb would; otherwise the move snaps one thumb onto the step grid. The other is carried
- * the same track distance, so the region keeps its span. The grid takes the first thumb, unless only the second
- * starts on it (the first sat on an off-grid stop).
+ * The pair's values once moved together by track distance `shift`, held inside their reach. A thumb at or past an
+ * endless end lands on that end or its stop, else either thumb a stop pulls lands on it, both as a dragged thumb would;
+ * otherwise the move snaps one thumb onto the step grid. The other is carried the same track distance, so the region
+ * keeps its span. The grid takes the first thumb, unless only the second starts on it (the first sat on an off-grid
+ * stop).
  */
 export function shiftedPair(pair: RegionPair, shift: number, snap: RegionSnap): number[] {
   const d = clamp(shift, pair.lo, pair.hi);
   if (d === 0) return [...pair.values];
-  const magnet = snap.pull > 0 ? magnetShift(pair, d, snap) : null;
-  if (magnet) return pair.f.map((f, i) => (i === magnet.j ? magnet.stop : pair.toValue(f + magnet.d)));
-  if (snap.step === undefined || snap.step <= 0) return pair.f.map(f => pair.toValue(f + d));
-  const j = !onGrid(pair.values[0], snap) && onGrid(pair.values[1], snap) ? 1 : 0;
-  const v = snapToStep(pair.toValue(pair.f[j] + d), snap.step, snap.origin);
-  const exact = pair.toFraction(v) - pair.f[j];
-  const snapped = clamp(exact, pair.lo, pair.hi);
-  return pair.f.map((f, i) => (i === j && snapped === exact ? v : pair.toValue(f + snapped)));
+  const end = endLanding(pair, d, snap);
+  const reach = end ? pair : inRange(pair, snap);
+  const landing = end ?? (snap.pull > 0 ? magnetLanding(reach, d, snap) : null) ?? gridLanding(reach, d, snap);
+  const by = clamp(landing?.d ?? d, reach.lo, reach.hi);
+  if (by === 0) return [...pair.values];
+  return pair.f.map((f, i) => (landing && i === landing.j && by === landing.d ? landing.value : snap.endAt(f + by) ?? pair.toValue(f + by)));
 }

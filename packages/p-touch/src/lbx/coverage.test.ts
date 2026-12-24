@@ -17,7 +17,7 @@ const ink = { color: '#000000' };
 async function write(table: object, command: DrawCommand): Promise<Swept> {
   const { config, skipped } = await writeLbx({ length: 144, tape, commands: [command] });
   const reasons = Object.values(table).flatMap((rule: { lost?: string }) => (rule.lost === undefined ? [] : [rule.lost]));
-  return { out: config.objects, warnings: skipped.length > 0 ? reasons : [] };
+  return skipped.length > 0 ? { out: config.objects, warnings: reasons, fallback: true } : { out: config.objects, warnings: [] };
 }
 
 const HEAD = { changes: ['arrow', { key: 'circle', size: 4 }] };

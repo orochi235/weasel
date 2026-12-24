@@ -8,6 +8,10 @@ describe('cssString', () => {
     expect(written).toBe('"Designer\'s \\"Dark\\" \\\\ copy\\a \\d \\c "');
     expect(cssUnescape(written.slice(1, -1))).toBe(text);
   });
+
+  it('writes U+0000 as the U+FFFD that CSS reads it as', () => {
+    expect(cssString('a\0b')).toBe('"a\ufffdb"');
+  });
 });
 
 describe('cssUnescape', () => {

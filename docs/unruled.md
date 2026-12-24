@@ -998,8 +998,8 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   fails to load whole, since opentype.js throws a `TypeError` while naming its glyphs; text in it falls back to the
   SDF tier. Browsers' font sanitizer refuses such a face too. Whether the outline tier should instead drop the stray
   mappings and load the rest is a call about how forgiving the tier is.
-- Open (2026-11-11, font property tests): a family name holding U+0000 cannot be written as a CSS string, which reads
-  any NUL, escaped or not, as U+FFFD; `cssFamilyName` writes it raw, and CSS names another family.
+- 2026-12-23 (the fixer's call): `cssString`, and so `cssFamilyName`, writes U+0000 as U+FFFD, which is what CSS reads
+  any NUL as, escaped or not. Throwing was the alternative, which would fail a draw over a name CSS cannot match.
 - Open (2026-11-10, property tests): text set in italic, or in a weight, that has no outline face of its own
   while the upright face does lays out no glyphs at all on the outline tier, so neither the renderer nor the PDF
   writer draws it; the atlas tier fakes the style instead. Whether the outline tier should fall back to the
@@ -4746,6 +4746,10 @@ Calls the lanes made without a ruling:
   the id to is held through the parent, with no copy of its own: it follows the parent's replacement (and stops
   holding the id, as a displaced registration does), and the child takes the id over only if the parent drops it.
   Taking an own copy at once, which then shadows the parent's later replacement, was the alternative.
+- 2026-12-23 (the fixer's call): a child that took over an id its parent dropped answers with the parent's value as soon
+  as the parent registers the id again in that tick, and gives its copy up then, before any later listener reads it.
+  Handing it back at the end of the tick, as before, was the alternative. A parent that is not `createExtensionRegistry`'s
+  own cannot say a value was replaced and then put back between two looks, so a hold through one survives that.
 ## Audit round eighty-five (2026-11-24): routing's interactions
 
 - 2026-11-24 (the fixer's call): a release the document never saw (a move reporting no button held) cancels a carry,
@@ -6097,6 +6101,16 @@ Calls the lanes made without a ruling:
 - 2026-12-16 (the builder's call): a level-of-detail rung on a container above a ghost's root is left out, as a clip and
   a boolean group above it are.
 
+## Format coverage, the sweep (2026-12-23)
+
+- 2026-12-23 (the fixer's call): the coverage sweep faults a `lost` field that changes the output, and one whose sentence the
+  item gives without it. A writer that uses a loss to draw another way (PDF's filled outlines, P-touch's rasterizing) says so with
+  `fallback` on what it gives the sweep, not in its table. A new kind of rule for such a field was the alternative.
+- 2026-12-23 (the fixer's call): the sweep asks that one value of a `'warned'` field warn, not each that changes the output, since
+  it cannot tell a value written whole from one written near.
+- 2026-12-23 (the fixer's call): a text format says nothing of a slot row 0 high, which holds no space, and the DOT and flowchart
+  tables call a container's role `'warned'`, since a pool is written in a pool's colors.
+
 ## Format coverage, stages 6 and 7 (2026-12-16)
 
 - 2026-12-16 (the builder's call): `writeLottie` writes a stroke's dashes, where the spec kept them among its losses, since
@@ -6167,7 +6181,8 @@ Calls the lanes made without a ruling:
   entry on draw's measurements leaves what a file says of layers to the maintainer.
 - 2026-12-16 (the builder's call): a file shrunk to fit on drop loses its containers' layouts, and says so to the `ingest` debug channel, since a
   registered layout's gaps cannot be shrunk with it. `units` are left as they are: they hold ratios, and no length.
-- 2026-12-16 (the builder's call): a page node's own lock, hiding, `units`, `lod` and layout are reported (`NODE_LOSSES.page`), not written. A
+- 2026-12-16 (the builder's call): a page node's own lock, `units`, `lod` and layout are reported (`NODE_LOSSES.page`), not written, and its hiding is
+  handed to what is on it (`NODE_LOSSES.hiddenPage`). A
   `Page` holds none of them, and a reopened page node is made by `createPageRun` from the page list, not from a draft, so carrying them
   needs a reader of page fields beside `svgDocumentPages` and a caller applying it: new API, left for a ruling.
 
@@ -7149,6 +7164,15 @@ Calls the lanes made without a ruling:
   `LensCapture` that leaves out the new `drawn` is taken as drawn at `factor`, as forge's captures are
   (`labkit.loupe.lite~b1` D26).
 
+## Audit scour fix 1230 (2026-12-23): the selection outline and its mask
+
+- 2026-12-23 (the fixer's call): a shape-following outline goes round the ink a node paints, so a stroke with no fill is
+  outlined inside as well as outside, and a hollow shape in front masks only where its stroke, as dashed and trimmed,
+  paints. A shape with neither is outlined by its silhouette and masks nothing. Outlining the silhouette's outside alone
+  was the alternative (`editing.chrome~b1` D18).
+- 2026-12-23 (the fixer's call): with `outline.mask`, selected nodes still share one outline, so a selected node's ink
+  also removes the faint copy `mask.hidden` draws of another's outline beneath it, as an unmasked selection does.
+  Showing the faint copy through a selected node in front was the alternative (`editing.chrome~b1` D14).
 ## Audit scour fix 1204 (2026-12-23): text on a canvas
 
 - 2026-12-23 (the fixer's call): `startEdit` on the node already being edited moves the caret where `caret` says and
@@ -7187,6 +7211,21 @@ Calls the lanes made without a ruling:
   every change of the trace, one made in another chart included; the pair is no longer documented as the way to share.
 - 2026-12-23 (the fixer's call): `IsoTile`'s props refuse `onClick` without a `name` or a `title`, a breaking type change
   (D23). A generic fallback name was the alternative, and would have hidden the omission.
+## Audit scour fix 1247 (2026-12-23): sliders
+
+- 2026-12-23 (the fixer's call): a slider painter's `ctx.fractionToPosition` is an offset from the painted box's left
+  edge in both directions, matching `ctx.shape`. An offset from the reading start was the alternative, and would have
+  left a painter's `left:` wrong right to left (`ui.components.Slider.hooks~b1` D47).
+- 2026-12-23 (the fixer's call): under `snap: 'strict'` an ordered slider thumb reaches any stop strictly between its
+  neighbors, with no gap kept, and Home, End, and its aria limits name the outermost of those inside its bounds. A
+  `keyStep` result takes the one nearest along the track. A drag of several ordered thumbs that would bring two onto
+  one stop is cut back (D38, D41).
+- 2026-12-23 (the fixer's call): `useDetents` items may repeat a value. The thumb stays on the item it last reported while
+  `value` equals that item's, so an owner that turns down a move between two equal values cannot be told from one that
+  took it. Requiring unique values was the alternative (D33).
+- 2026-12-23 (the fixer's call): a `useDetents` drag released on the detent it last previewed commits that detent's value
+  though the list changed under it, at its index now, and cancels where the value has left the list. A move to another
+  detent reads the list as it is (D32).
 ## Audit scour fix 1227 (2026-12-23): canvas picking and raster sessions
 
 - 2026-12-23 (the fixer's call): a raster session owns the canvas its `createCanvas` returns and loses that canvas's

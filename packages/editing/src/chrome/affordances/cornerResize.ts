@@ -128,19 +128,29 @@ export function createCornerResizeAffordance(
  *  diagonal of its box picked by fixed-corner parity: a matched-axis anchor
  *  (min-min / max-max fixed) drags along local (1, 1), mixed axes along
  *  (1, -1). The keyword is the fallback rather than the answer: CSS has four
- *  of them, which cannot express a target rotated to anything but a multiple
- *  of 45°. */
+ *  of them, so it is the one nearest the drawn axis. */
 function resizeCursor(c: ResizeHandleAnchor, xf: TargetTransform): (at: unknown, view: View) => CursorSpec {
-  const matched = c.anchor.x === c.anchor.y;
-  const [lx, ly, fallback]: [number, number, string] = c.anchor.y === 'free'
-    ? [1, 0, 'ew-resize']
+  const [lx, ly]: [number, number] = c.anchor.y === 'free'
+    ? [1, 0]
     : c.anchor.x === 'free'
-      ? [0, 1, 'ns-resize']
-      : [1, matched ? 1 : -1, matched ? 'nwse-resize' : 'nesw-resize'];
+      ? [0, 1]
+      : [1, c.anchor.x === c.anchor.y ? 1 : -1];
   const [a, b, cc, d] = xf.toWorld;
   const wx = a * lx + cc * ly;
   const wy = b * lx + d * ly;
-  return (_at, view) => ({ glyph: 'resize', angle: Math.atan2(wy * view.scale.y, wx * view.scale.x), fallback });
+  return (_at, view) => {
+    const angle = Math.atan2(wy * view.scale.y, wx * view.scale.x);
+    return { glyph: 'resize', angle, fallback: resizeKeywordAt(angle) };
+  };
+}
+
+/** The CSS resize keywords by eighths of a turn from horizontal, screen y down. */
+const RESIZE_KEYWORDS = ['ew-resize', 'nwse-resize', 'ns-resize', 'nesw-resize'] as const;
+
+/** The CSS keyword nearest a drag axis at `angle` on screen, which points both ways. */
+function resizeKeywordAt(angle: number): string {
+  const eighths = Math.round(angle / (Math.PI / 4));
+  return RESIZE_KEYWORDS[((eighths % 4) + 4) % 4]!;
 }
 
 function pickRenderTarget(state: ChromeState): { id: string; bounds: Bounds } | null {

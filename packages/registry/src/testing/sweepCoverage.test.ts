@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bagOf, vocabulary, type Coverage } from '../coverage';
 import { Warnings } from '../warnings';
-import { sweepCoverage, sweepVocabulary, type Samples, type Swept } from './sweepCoverage';
+import { sweepCoverage, sweepCoverageAsync, sweepVocabulary, type Samples, type Swept } from './sweepCoverage';
 
 interface Item { name: string; color?: string; pad?: number; note?: string }
 
@@ -34,6 +34,34 @@ describe('sweepCoverage', () => {
     expect(sweep((i) => ({ ...good(i), warnings: i.pad !== undefined ? ['Padding was dropped.'] : [] })))
       .toEqual(['pad = 8 means unset, and changed the warnings.']);
     expect(sweep(good, TABLE, { ...SAMPLES, pad: { changes: [8] } })).toEqual(['pad is declared lost, and every value tried is excused.']);
+  });
+
+  it('catches a lost field that is written, unless the writer says it wrote another way', () => {
+    const written = (i: Item): Swept => ({ ...good(i), out: `${good(i).out as string} ${i.pad === 4 ? 4 : ''}`.trimEnd() });
+    expect(sweep(written)).toEqual(['pad = 4 is declared lost, and changed the output.']);
+    expect(sweep((i) => (i.pad === 4 ? { ...written(i), fallback: true } : written(i)))).toEqual([]);
+  });
+
+  it('catches a warning the item gives without the field, so a writer dropping it in silence would pass', () => {
+    const given = { ...SAMPLES, pad: { changes: [4], given: { color: 'red' } } } satisfies Samples<Item>;
+    const write = (i: Item): Swept => ({ ...good(i), warnings: i.color === 'red' ? ['Padding was dropped.'] : [] });
+    expect(sweep(write, TABLE, given)).toEqual(['pad = 4 cannot be checked: the item it is set on already gives its warning.']);
+  });
+
+  it('catches a warned field no value of which warns', () => {
+    const table: Coverage<Item> = { ...TABLE, color: 'warned' };
+    expect(sweep(good, table)).toEqual(['color is declared warned, and no value warned.']);
+    expect(sweep((i) => ({ ...good(i), warnings: i.color === 'blue' ? ['No blue.'] : good(i).warnings }), table)).toEqual([]);
+  });
+
+  it('holds a writer that takes its time to the same rules', async () => {
+    const written = (i: Item): Swept => ({ ...good(i), out: [i.name, i.color, i.pad] });
+    const later = (write: (item: Item) => Swept) =>
+      sweepCoverageAsync({ base: { name: 'a' }, table: TABLE, samples: { ...SAMPLES, pad: { changes: [4] } }, write: async (i) => write(i) });
+    expect(await later(written)).toEqual(['pad = 4 is declared lost, and changed the output.']);
+    expect(await later((i) => ({ ...written(i), ...(i.pad === 4 ? { fallback: true } : {}) }))).toEqual([]);
+    expect(await later((i) => ({ ...good(i), warnings: ['Padding was dropped.'] })))
+      .toEqual(['pad = 4 cannot be checked: the item it is set on already gives its warning.']);
   });
 
   it('catches an inert field that changes the output', () => {

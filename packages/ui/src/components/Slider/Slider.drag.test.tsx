@@ -206,6 +206,12 @@ describe('Slider allowShiftAll snapping', () => {
     expect(shiftDrag(strict, 92)).toEqual([50, 100]);
   });
 
+  it('brings no two ordered thumbs onto one strict stop', () => {
+    const between = { snap: 'strict' as const, stops: [0, 50, 100], thumbs: [{ value: 40 }, { value: 60 }] };
+    expect(shiftDrag({ ...between, constraint: 'ordered' }, 150)).toBeUndefined();
+    expect(shiftDrag(between, 150)).toEqual([100, 100]);
+  });
+
   it('lands every thumb on the step grid under a scale', () => {
     const values = shiftDrag({ min: 1, max: 1000, step: 1, scale: logScale, thumbs: [{ value: 10 }, { value: 100 }] }, 57);
     expect(values).toHaveLength(2);

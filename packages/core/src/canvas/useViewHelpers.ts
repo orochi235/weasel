@@ -163,6 +163,8 @@ export interface UseViewHelpersOptions<TPose> {
   /** Whether a scene layer reaches the screen in this view. Absent means
    *  every layer the scene shows does. */
   layerIsPainted?: ((layerId: string) => boolean) | undefined;
+  /** See `ChromeState.layerRank`. Held by identity: pass a stable function. */
+  layerRank?: ((layerId: string) => number | undefined) | undefined;
   /** See `ChromeState.drawnNow`. */
   drawnNow?: ChromeState['drawnNow'];
   /** See `ChromeState.chromeColor`. Held by identity: pass a stable function. */
@@ -189,7 +191,7 @@ export function useViewHelpers<TPose>(
 ): ViewHelpersBundle<TPose> {
   const {
     adapter, geometry, boundsOf, boundsOfPose, nodes, getScale, selection, gestureSource,
-    previewPoseExtra, getIsVisible, layerIsPainted, chromeColor,
+    previewPoseExtra, getIsVisible, layerIsPainted, layerRank, chromeColor,
   } = opts;
   const drawnNowRef = useLatest(opts.drawnNow);
   const readsDrawn = opts.drawnNow !== undefined;
@@ -270,11 +272,12 @@ export function useViewHelpers<TPose>(
         return geometry.supportsRotation(pose);
       },
       ...(layerIsPainted ? { layerIsPainted } : {}),
+      ...(layerRank ? { layerRank } : {}),
       ...(readsDrawn ? { drawnNow: () => drawnNowRef.current?.() ?? (() => 'full') } : {}),
       ...(chromeColor ? { chromeColor } : {}),
       ...(adapter?.getNode ? { layerOf: (id: string) => adapter.getNode?.(id)?.layer } : {}),
     }),
-    [selectionRef, boundsWithPreview, geometry, committedPoseOf, layerIsPainted, adapter, readsDrawn, drawnNowRef, chromeColor],
+    [selectionRef, boundsWithPreview, geometry, committedPoseOf, layerIsPainted, layerRank, adapter, readsDrawn, drawnNowRef, chromeColor],
   );
 
   const helpers: CanvasViewHelpers<TPose> = {

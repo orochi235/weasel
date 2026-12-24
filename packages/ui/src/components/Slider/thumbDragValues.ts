@@ -1,6 +1,6 @@
 import { snapToStep } from '@weasel-js/quantity';
 import { clamp, maxOf, minOf } from '@weasel-js/geom';
-import { clampOrdered } from '@weasel-js/ui-input';
+import { attract, clampOrdered, reachableStops } from '@weasel-js/ui-input';
 import { resolveBounds } from './stops';
 import type { Thumb } from './types';
 
@@ -13,37 +13,49 @@ export interface DragSpan {
   strict?: { stops: readonly number[]; toFraction: (v: number) => number };
 }
 
+const boundsOf = (thumbs: readonly Thumb[], index: number, { min, max }: DragSpan): [number, number] =>
+  resolveBounds(thumbs[index]!, { thumbs, index }, min, max);
+
+function stopsInReach(thumbs: readonly Thumb[], index: number, stops: readonly number[], span: DragSpan): number[] {
+  const [min, max] = boundsOf(thumbs, index, span);
+  return reachableStops(stops, thumbs, index, { min, max, ordered: span.ordered });
+}
+
 /** The value thumb `index` takes when dragged to `v`: held within its bounds, and between its neighbors when ordered.
  *  Under `strict` it is the stop nearest `v` along the track that it can reach, or where it is when it reaches none. */
-export function draggedValue<T extends Thumb>(thumbs: readonly T[], index: number, v: number, span: DragSpan): number {
-  const [lo, hi] = resolveBounds(thumbs[index], { thumbs, index }, span.min, span.max);
-  const held = clamp(v, lo, hi);
-  const placed = span.ordered ? clampOrdered(held, thumbs, index, lo, hi, span.step) : held;
-  if (!span.strict) return placed;
-  const [from, to] = reachOf(thumbs, index, span);
-  const { stops, toFraction } = span.strict;
-  const f = toFraction(v);
-  let best: number | undefined;
-  for (const stop of stops) {
-    if (stop < from - 1e-9 || stop > to + 1e-9) continue;
-    if (best === undefined || Math.abs(toFraction(stop) - f) < Math.abs(toFraction(best) - f)) best = stop;
+export function draggedValue(thumbs: readonly Thumb[], index: number, v: number, span: DragSpan): number {
+  if (span.strict) {
+    const reach = stopsInReach(thumbs, index, span.strict.stops, span);
+    return reach.length > 0 ? attract(v, reach, Infinity, span.strict.toFraction) : thumbs[index]!.value;
   }
-  return best ?? thumbs[index]!.value;
+  const [lo, hi] = boundsOf(thumbs, index, span);
+  const held = clamp(v, lo, hi);
+  return span.ordered ? clampOrdered(held, thumbs, index, lo, hi, span.step) : held;
 }
 
-/** How far thumb `index` can go, low and high, stops aside: what its aria-valuemin and aria-valuemax say. */
-export function reachOf<T extends Thumb>(thumbs: readonly T[], index: number, span: DragSpan): [number, number] {
-  const free = { ...span, strict: undefined };
-  return [draggedValue(thumbs, index, -Infinity, free), draggedValue(thumbs, index, Infinity, free)];
+/** How far thumb `index` can go, low and high: what its aria-valuemin and aria-valuemax say. Under `strict`, its
+ *  outermost stops, or where it is when it reaches none. */
+export function reachOf(thumbs: readonly Thumb[], index: number, span: DragSpan): [number, number] {
+  if (!span.strict) return [draggedValue(thumbs, index, -Infinity, span), draggedValue(thumbs, index, Infinity, span)];
+  const { value } = thumbs[index]!;
+  const reach = stopsInReach(thumbs, index, span.strict.stops, span);
+  return [reach[0] ?? value, reach.at(-1) ?? value];
 }
 
-/** Where thumbs dragged together may land: a stop under `strict`, otherwise the `step` grid from `origin`. */
+/** Where thumbs dragged together may land: a stop under `strict`, otherwise an end `endAt` picks, or in the finite `range`
+ *  on the `step` grid from its start. */
 export interface TogetherSnap {
   strict: boolean;
   stops: readonly number[];
   step: number | undefined;
-  origin: number;
+  range: readonly [number, number];
+  /** The endless end, or its stop, that a track fraction at or past the range picks; null inside it. */
+  endAt: (f: number) => number | null;
 }
+
+/** `v` on the step grid, inside the finite range. */
+export const gridValue = (v: number, { step, range }: Pick<TogetherSnap, 'step' | 'range'>): number =>
+  clamp(snapToStep(v, step, range[0]), range[0], range[1]);
 
 /** The index of the stop nearest track fraction `f`. */
 function nearestStop(stops: readonly number[], f: number, toFraction: (v: number) => number): number {
@@ -77,6 +89,10 @@ export function stopShifted(
   return [...startValues];
 }
 
+/** Whether thumbs in order at `from` are still apart at `to`: two between stops can share their nearest one. */
+export const staysOrdered = (from: readonly number[], to: readonly number[]): boolean =>
+  to.every((v, i) => i === 0 || v > to[i - 1]! || from[i] === from[i - 1]);
+
 /** How many halvings a move that would crowd ordered thumbs is cut back by, looking for the longest that does not. */
 const CUT_BACK_STEPS = 24;
 
@@ -101,11 +117,14 @@ export function shiftedValues(
   },
 ): number[] {
   const { min, max, snap } = scale;
-  if (snap.strict) return stopShifted(startValues, anchor, at, snap.stops, scale.valueToFraction);
+  if (snap.strict) {
+    const fits = (values: readonly number[]) => !scale.ordered || staysOrdered(startValues, values);
+    return stopShifted(startValues, anchor, at, snap.stops, scale.valueToFraction, fits);
+  }
   // Per-thumb bounds are not enforced: the thumbs translate together as a band.
   const starts = startValues.map(scale.valueToFraction);
   const df = clamp(at - anchor, -minOf(starts), 1 - maxOf(starts));
-  const movedBy = (d: number) => starts.map((f) => clamp(snapToStep(scale.fractionToValue(f + d), snap.step, snap.origin), min, max));
+  const movedBy = (d: number) => starts.map((f) => snap.endAt(f + d) ?? gridValue(scale.fractionToValue(f + d), snap));
   const values = movedBy(df);
   if (!scale.ordered || keepsApart(startValues, values, snap.step, min, max)) return values;
   let [fits, fails] = [0, df];

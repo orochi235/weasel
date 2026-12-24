@@ -96,7 +96,7 @@ export function sliderAt(f: number, shape: SliderAtShape): number {
   const pulls = stops.length > 0 && !shape.free;
   // Measured from the pointer first: rounding to the step can carry a value away from the stop the pointer is on.
   const under = pulls ? attract(v, stops, shape.pull ?? 0, shape.toFraction) : v;
-  if (under !== v || stops.includes(v)) return clamp(under, min, max);
+  if (pulls && (under !== v || stops.includes(v))) return clamp(under, min, max);
   const origin = shape.origin ?? (Number.isFinite(min) ? min : Number.isFinite(max) ? max : 0);
   // Pulled before it is clamped: a pointer past an end reaches no stop near that end it is not within reach of.
   const q = snapToStep(v, shape.step, origin);
@@ -149,6 +149,27 @@ export function clampOrdered(
   return lo <= hi ? clamp(v, lo, hi) : clamp(v, min, max);
 }
 
+/** What limits a thumb that rests only on stops. */
+export interface StopReach {
+  /** The thumb's own limits. */
+  min: number;
+  max: number;
+  /** Keep the thumb between its neighbors. */
+  ordered?: boolean;
+}
+
+/** The stops thumb `index` can rest on under strict snapping: those from `min` to `max`, and when ordered, strictly
+ *  between its neighbors, however close to them. */
+export function reachableStops(
+  stops: readonly number[], thumbs: readonly { value: number }[], index: number, { min, max, ordered }: StopReach,
+): number[] {
+  // A bound worked out in floats can miss the stop it names.
+  const slack = 1e-9 * Math.max(1, Math.abs(min), Math.abs(max));
+  const below = ordered ? thumbs[index - 1]?.value ?? -Infinity : -Infinity;
+  const above = ordered ? thumbs[index + 1]?.value ?? Infinity : Infinity;
+  return stops.filter((stop) => stop >= min - slack && stop <= max + slack && stop > below && stop < above);
+}
+
 /**
  * Where a keystroke of `delta` takes a thumb at `from` when the move meets an
  * end of the slider's finite `range`, or `null` when it stays inside. An
@@ -183,6 +204,11 @@ export interface SliderKeyShape {
   step?: number;
   /** Usable stops, ascending. With any, a keystroke moves by whole stops rather than by value. */
   stops?: readonly number[];
+  /** The thumb rests only on a stop: a key takes it to one it can reach ({@link reachableStops}), or leaves it where it
+   *  is. With no stops, the step grid decides. */
+  strict?: boolean;
+  /** A value's place along the track, which says the stop nearest a `keyStep` result. Default the value itself. */
+  toFraction?(v: number): number;
   /** Keep the thumb between its neighbors. */
   ordered?: boolean;
   /** The finite range, where the track runs past it to an endless end's stop. Default the track. */
@@ -193,6 +219,15 @@ export interface SliderKeyShape {
   bounds?(): readonly [number, number];
   /** Where the thumb lands `steps` presses away, for a track whose values aren't what the user counts in. */
   keyStep?(steps: number): number;
+}
+
+/** As {@link sliderKey}, for a thumb that rests only on one of `reach`. */
+function strictKey(move: number | 'home' | 'end', from: number, reach: readonly number[], { keyStep, toFraction }: SliderKeyShape): number {
+  if (reach.length === 0) return from;
+  if (move === 'home') return reach[0]!;
+  if (move === 'end') return reach[reach.length - 1]!;
+  if (keyStep) return attract(keyStep(move), reach, Infinity, toFraction);
+  return stepStops(reach, from, move > 0 ? 1 : -1, Math.abs(move));
 }
 
 /** The value one key moves thumb `index` to: arrows by a step (ten with Shift), the Page keys by ten,
@@ -206,6 +241,9 @@ export function sliderKey(key: string, shift: boolean, shape: SliderKeyShape): n
   const lo = Math.max(min, bLo);
   const hi = Math.min(max, bHi);
   const stops = shape.stops ?? [];
+  if (shape.strict && stops.length > 0) {
+    return strictKey(move, from, reachableStops(stops, thumbs, index, { min: lo, max: hi, ordered: shape.ordered }), shape);
+  }
   let v: number;
   if (move === 'home') v = lo;
   else if (move === 'end') v = hi;

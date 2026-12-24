@@ -1,6 +1,7 @@
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
-import { sliderKey, type ControlEdits } from '@weasel-js/ui-input';
+import { rangeKey, sliderKey, type ControlEdits } from '@weasel-js/ui-input';
 import { resolveBounds } from './stops';
+import { isThumbEvent } from './thumbEvent';
 import { thumbPart } from './thumbParts';
 import type { SliderProps, Thumb } from './types';
 
@@ -8,6 +9,9 @@ import type { SliderProps, Thumb } from './types';
 export interface ThumbKeyArgs<T extends Thumb> {
   thumbs: readonly T[];
   stops: number[];
+  /** The thumb rests only on a stop. */
+  strict: boolean;
+  valueToFraction: (v: number) => number;
   min: number;
   max: number;
   step: number | undefined;
@@ -25,6 +29,11 @@ export interface ThumbKeyArgs<T extends Thumb> {
 export function onThumbKeyDown<T extends Thumb>(a: ThumbKeyArgs<T>) {
   const { thumbs, min, max, keyStep } = a;
   return (index: number) => (e: ReactKeyboardEvent) => {
+    if (!isThumbEvent(e)) return;
+    if (a.edits.active) {
+      if (rangeKey(e.key, e.shiftKey, a.direction) !== null) e.preventDefault();
+      return;
+    }
     const thumb = thumbs[index]!;
     const v = sliderKey(e.key, e.shiftKey, {
       thumbs,
@@ -33,6 +42,8 @@ export function onThumbKeyDown<T extends Thumb>(a: ThumbKeyArgs<T>) {
       max,
       step: a.step,
       stops: a.stops,
+      strict: a.strict,
+      toFraction: a.valueToFraction,
       ordered: a.constraint === 'ordered',
       range: a.range,
       dir: a.direction,

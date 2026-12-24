@@ -67,7 +67,7 @@ const WORDS: ReadonlySet<string> = new Set([
 function cellVocabulary<const R extends Readonly<Record<string, KeyRule>>>(rules: R): CellVocabulary<R> {
   const opts = { unset: (v: string) => v === '' };
   const wordless = Object.fromEntries(Object.entries(rules).map(([key, rule]) =>
-    [key, WORDS.has(key) && typeof rule === 'object' && 'lost' in rule ? { inert: 'sets text the cell does not have' } : rule]));
+    [key, WORDS.has(key) && typeof rule === 'object' && rule.lost !== undefined ? { inert: 'sets text the cell does not have' } : rule]));
   // Reads the same keys, so a reader may ask either for them.
   return { ...vocabulary(rules, opts), wordless: vocabulary(wordless as unknown as R, opts) };
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bagOf, lossReporter, lossesOf, readsKey, vocabulary, type Coverage, type CoverageByKind, type SharedLosses } from './coverage';
+import { bagOf, lossReporter, lossesOf, readsKey, vocabulary, type Coverage, type CoverageByKind, type KeyRule, type SharedLosses } from './coverage';
 import { Warnings } from './warnings';
 
 interface Box { id: string; pad?: number; tags?: readonly string[] }
@@ -62,6 +62,14 @@ describe('a Coverage', () => {
   });
 });
 
+it('typechecks a field or key rule as inert or lost, never both', () => {
+  // @ts-expect-error — a field that carries nothing has nothing to lose.
+  const field: Coverage<{ pad: number }> = { pad: { inert: 'never drawn', lost: 'Padding.' } };
+  // @ts-expect-error — nor has a key.
+  const key: KeyRule = { inert: 'never drawn', lost: 'Padding.' };
+  expect([field, key]).toHaveLength(2);
+});
+
 describe('bagOf', () => {
   const KEYS = vocabulary({
     color: 'read', html: { inert: 'editor state' }, shadow: { lost: 'Shadows were dropped.', unless: (v) => v === '0' },
@@ -95,6 +103,8 @@ describe('bagOf', () => {
     bag.get('glow');
     // @ts-expect-error — declared, and not as read.
     expect(bag.has('shadow')).toBe(false);
+    const numbered = bagOf(vocabulary({ 1: 'read' }), [['1', 'one']], (v) => v, new Warnings(), 'Not held');
+    expect(numbered.get('1')).toBe('one');
     expect([readsKey(KEYS, 'color'), readsKey(KEYS, 'shadow'), readsKey(KEYS, 'toString')]).toEqual([true, false, false]);
   });
 });
