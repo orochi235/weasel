@@ -230,7 +230,7 @@ export function applyConfigWrite<TC>(
 ): { config: TC; autoPaths: readonly string[] } {
   const sentinels: string[] = [];
   const held = configValueAt(config as Record<string, unknown>, path);
-  const stored = withoutAuto(value, path, held, sentinels);
+  const stored = withoutAuto(value, path, held, sentinels, new Set());
   const autoLeaves = schema && autoLeavesOf(schema);
   const canAuto = (p: string): boolean => !autoLeaves || autoLeaves.has(p);
   const left = sentinels.filter((p) => !canAuto(p));
@@ -276,13 +276,21 @@ function seededAt<TC>(
   return reads === undefined ? config : withConfigValueAt(config, at, reads);
 }
 
-/** `value` with each `AUTO` sentinel in it replaced by what `held` has there, its path added to `sentinels`. */
-function withoutAuto(value: unknown, at: string, held: unknown, sentinels: string[]): unknown {
+/** `value` with each `AUTO` sentinel in it replaced by what `held` has there, its path added to `sentinels`. A record
+ *  met again inside itself is left as it is, so a cyclic value is written rather than walked without end. */
+function withoutAuto(
+  value: unknown,
+  at: string,
+  held: unknown,
+  sentinels: string[],
+  walking: Set<object>,
+): unknown {
   if (isAuto(value)) {
     sentinels.push(at);
     return held;
   }
-  if (!isRecord(value)) return value;
+  if (!isRecord(value) || walking.has(value)) return value;
+  walking.add(value);
   let out: Record<string, unknown> | undefined;
   for (const [key, child] of Object.entries(value)) {
     const next = withoutAuto(
@@ -290,10 +298,12 @@ function withoutAuto(value: unknown, at: string, held: unknown, sentinels: strin
       configPathJoin(at, key),
       isRecord(held) ? ownAt(held, key) : undefined,
       sentinels,
+      walking,
     );
     if (next === child) continue;
     out ??= { ...value };
     setOwn(out, key, next);
   }
+  walking.delete(value);
   return out ?? value;
 }

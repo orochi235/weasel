@@ -323,5 +323,12 @@ describe('applyConfigWrite', () => {
     expect(next.autoPaths).toEqual([]);
     expect(next.config).toEqual({ at: { x: 12 } });
   });
+
+  it('writes a cyclic record rather than walking it without end', () => {
+    const ring: Record<string, unknown> = { n: 1 };
+    ring.self = ring;
+    const next = applyConfigWrite(undefined, {}, [], 'ring', ring);
+    expect((next.config as { ring: unknown }).ring).toBe(ring);
+  });
 });
 
