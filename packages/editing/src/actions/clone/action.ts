@@ -172,8 +172,23 @@ function previewDataOf(scratch: CloneScratch, id: NodeId): unknown {
   return scratch.previewData.get(id);
 }
 
+/** Whether every copied root sits on a layer the view scales as it does the first: a drag moves each copy by
+ *  one world offset only then. */
+function oneWorldScale(scratch: CloneScratch): boolean {
+  let first: { x: number; y: number } | undefined;
+  for (const id of scratch.ids) {
+    const node = scratch.scene.get(id);
+    if (!node) continue;
+    const scale = planeOf(scratch.view, node.layer)?.scale ?? { x: 1, y: 1 };
+    if (first === undefined) first = scale;
+    else if (scale.x !== first.x || scale.y !== first.y) return false;
+  }
+  return true;
+}
+
 /** How far the copies a `placement` lands sit from their sources, when every root moved alike; else null. */
 function placedOffset(scratch: CloneScratch, placement: Placement | undefined): CopyRepeat | null {
+  if (!oneWorldScale(scratch)) return null;
   const { dx, dy } = scratch.currentDelta;
   const first = scratch.ids.find((id) => scratch.originPoses.has(id));
   const to = first && (placement?.poses.get(first) ?? landedWorld(scratch, first, dx, dy));
