@@ -221,7 +221,7 @@ export interface InsertAdapter<TNode extends { id: string }> {
  * parallax planes where it is there.
  */
 export interface LayerEnumerableAdapter<TLayer extends string = string> {
-  getLayers?(): readonly { id: TLayer; visible: boolean; parallax?: ParallaxOptions }[];
+  getLayers?(): readonly { id: TLayer; visible: boolean; locked?: boolean; parallax?: ParallaxOptions }[];
   /** Call `listener` whenever the list `getLayers` answers may have changed.
    *  A canvas reads the list at mount and again on each call, so an adapter
    *  whose list never changes leaves this out. */
