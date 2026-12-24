@@ -8,8 +8,9 @@
  *
  * One planner answers what a click would insert, for `enabled` and `run`
  * alike: a click off every segment, on an anchor, with no point, or whose
- * split an extension refuses reports not-applicable (an edit that would change
- * nothing is disabled, ruled 2026-11-10), so the dispatcher falls through to
+ * split an extension refuses or the node would not store, reports
+ * not-applicable (an edit that would change nothing is disabled, ruled
+ * 2026-11-10), so the dispatcher falls through to
  * whatever else the click could mean, and the hover pump shows `cursor` only
  * where a click would insert. A path drawn through a representation is
  * planned by it against the drawn curve (`PathRepresentation.insertAt`), not
@@ -24,7 +25,7 @@ import {
   editingLayer, inPlane, pathOperationTags, representationOf, segmentUnder, type EditAnchorsDep,
 } from '@weasel-js/core';
 import { commitAnchorFrame, openPathEditOf } from './anchorEditing';
-import { finishPathEditFrame } from './editAnchors/preview';
+import { finishedChange } from './editAnchors/preview';
 import type {} from '../actionParamSchema';
 
 const INSERT_CURSOR: CursorSpec = { glyph: 'pen', mark: 'add', fallback: 'crosshair' };
@@ -56,7 +57,7 @@ function planInsert(deps: ActionDeps | undefined, at: { x: number; y: number } |
     });
     if (next) plan = { dep, path: next.path, origins: next.origins, anchor };
   }
-  return plan && finishPathEditFrame(dep, dep.editingId, plan.path, plan.origins) ? plan : null;
+  return plan && finishedChange(dep, dep.editingId, plan.path, plan.origins) ? plan : null;
 }
 
 export const insertPathAnchorAction: Action = inPlane(defineAction({

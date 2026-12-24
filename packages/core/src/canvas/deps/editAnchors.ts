@@ -223,11 +223,12 @@ function pathAccess(
     quantized: (_id, stored) => quantizedShape(sc, stored),
     applyEdit(id, worldPath, label, origins, select, anchors) {
       const ops = editOps(id, worldPath, label, origins);
-      if (ops.length === 0) return;
+      if (ops.length === 0) return false;
       const live = anchorSelection();
       const from = live.getEditingId() === id ? [...live.getSelectedAnchors()] : [];
       const selectAnchors = createSetAnchorSelectionOp(anchorSelection, id, from, anchors ? [...anchors] : from, label);
       ad.applyOps([...ops, ...createCommitSelectionOps(select, id, label), selectAnchors], label);
+      return true;
     },
     editOps,
     finishEdit(id: string, worldPath: unknown, origins?: readonly (PointOrigin | null)[]) {
@@ -236,7 +237,7 @@ function pathAccess(
       const done = finishEdit(extensions, node, worldPath as PolygonPath, origins, finishCtx(sc, id, extensions));
       if (!done) return null;
       const others = [...done.others.values()].flatMap((o) => (o.path && !o.remove ? [{ id: o.id, path: o.path }] : []));
-      return { path: done.path, others };
+      return { path: done.path, others, ...(done.data ? { data: done.data } : {}) };
     },
     store(id, worldPath, label, data) {
       const ops = reshapeOps(sc, id, worldPath as PolygonPath, label, data ?? null, extensions);

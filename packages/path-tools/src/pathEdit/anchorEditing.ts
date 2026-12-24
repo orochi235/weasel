@@ -43,7 +43,7 @@ import {
 import { pathToAnchors, type PointOrigin, type PolygonPath } from '@weasel-js/geom';
 import { rectBetween } from '@weasel-js/geom';
 import { selectionAfterAnchorPress } from './editAnchors/editAnchors';
-import { finishPathEditFrame } from './editAnchors/preview';
+import { finishedChange } from './editAnchors/preview';
 import { canDeleteSelectedMark, deleteSelectedMark, markUnder } from './pathEditMarks';
 import { editingLayer, finiteThroughout, inPlane, pathOperationTags } from '@weasel-js/core';
 import { BETWEEN_GESTURES } from '@weasel-js/routing';
@@ -68,8 +68,9 @@ function worldPathOf(dep: EditAnchorsDep): PolygonPath | null {
  * leaving `anchors` selected where given: an edit that adds or removes anchors
  * passes the selection that numbers what it leaves, and the entry carries the
  * change, so undo puts back the selection from before it.
- * Returns false when it commits nothing: no edit, or one an extension
- * cannot finish.
+ * Returns false when it commits nothing: no edit, one an extension cannot
+ * finish, one that would leave what the node stores as it is
+ * ({@link finishedChange}), or one the dep declines.
  */
 export function commitAnchorFrame(
   dep: EditAnchorsDep,
@@ -77,9 +78,8 @@ export function commitAnchorFrame(
   next: { path: PolygonPath; origins: readonly (PointOrigin | null)[] } | null,
   anchors?: Iterable<number>,
 ): boolean {
-  if (!next || !finishPathEditFrame(dep, dep.editingId, next.path, next.origins)) return false;
-  dep.applyEdit(dep.editingId, next.path, label, next.origins, undefined, anchors);
-  return true;
+  if (!next || !finishedChange(dep, dep.editingId, next.path, next.origins)) return false;
+  return dep.applyEdit(dep.editingId, next.path, label, next.origins, undefined, anchors) !== false;
 }
 
 /** Decode → mutate → encode → commit, in one history entry
@@ -96,12 +96,21 @@ export function commitAnchorEdit(
   return next !== null && commitAnchorFrame(dep, label, next, anchors?.());
 }
 
-/** Whether `edit` would change the edited path, tried on a scratch decode, and its extensions could finish it. */
+/** Whether `edit` would change the edited path, tried on a scratch decode, and committing it would change what the
+ *  node stores ({@link anchorFrameWouldChange}). */
 export function anchorEditWouldChange(deps: ActionDeps | undefined, edit: (set: AnchorSet) => boolean | void): boolean {
   const dep = openPathEditOf(deps);
   const path = dep ? worldPathOf(dep) : null;
-  const next = path ? editAnchorSetTracked(path, edit) : null;
-  return next !== null && finishPathEditFrame(dep!, dep!.editingId, next.path, next.origins) !== null;
+  return anchorFrameWouldChange(dep, path ? editAnchorSetTracked(path, edit) : null);
+}
+
+/** Whether committing `next`, an edit of the open path, would change what the node stores: the same question
+ *  {@link commitAnchorFrame} asks before it commits, so an action's `enabled` and its run agree. */
+export function anchorFrameWouldChange(
+  dep: EditAnchorsDep | null,
+  next: { path: PolygonPath; origins: readonly (PointOrigin | null)[] } | null,
+): boolean {
+  return dep !== null && next !== null && finishedChange(dep, dep.editingId, next.path, next.origins) !== null;
 }
 
 /** Enabled while a path is open. */

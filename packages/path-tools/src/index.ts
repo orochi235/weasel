@@ -26,19 +26,19 @@ export { ANCHORS_TOOL_ID, anchorsTool } from './pathEdit/anchorsTool';
 export { editAnchorsAction } from './pathEdit/editAnchors/editAnchors';
 export { hitAnchor, type AnchorHit } from './pathEdit/editAnchors/handles';
 export {
-  finishPathEditFrame, createPathEditPreview, pressedPathHolds, type PathEditFrame, type PathEditPreview, type PathStorageKind,
+  finishPathEditFrame, finishedChange, createPathEditPreview, pressedPathHolds, type PathEditFrame, type PathEditPreview, type PathStorageKind,
 } from './pathEdit/editAnchors/preview';
 export { editedPathSymmetries } from './pathEdit/editAnchors/symmetry';
 export { HANDLE_LOCK_ROLES, locksInForce } from './pathEdit/editAnchors/handleDrag';
 export {
-  anchorEditWouldChange, commitAnchorEdit, deleteAnchorsAction, openPathEditOf, requiresAnchorSelection,
-  selectAnchorAction,
+  anchorEditWouldChange, anchorFrameWouldChange, commitAnchorEdit, commitAnchorFrame, deleteAnchorsAction,
+  openPathEditOf, requiresAnchorSelection, selectAnchorAction,
 } from './pathEdit/anchorEditing';
 export {
   nudgeAnchorsDownAction, nudgeAnchorsLeftAction, nudgeAnchorsRightAction, nudgeAnchorsUpAction,
 } from './pathEdit/anchorNudge';
 export { createHandleEditAction, type HandleEdit, type HandleScope } from './pathEdit/anchorHandles';
-export { joinSelectedAnchors, type AnchorEdit } from './pathEdit/anchorJoin';
+export { anchorJoinFrame, joinSelectedAnchors, type AnchorEdit } from './pathEdit/anchorJoin';
 export { deleteSelectedMark, editTargetOf, markUnder } from './pathEdit/pathEditMarks';
 
 // ─── Path commands and outlines ────────────────────────────────────────────

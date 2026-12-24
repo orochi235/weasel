@@ -2,6 +2,7 @@ import type { OngoingHandle } from '@weasel-js/routing';
 import type { EditAnchorsDep, FinishedEditFrame } from '@weasel-js/core';
 import { samePolygon, type PointOrigin, type PolygonPath } from '@weasel-js/geom';
 import { storeEditablePath, type EditableShape } from '@weasel-js/core';
+import { deepEqual } from '@weasel-js/registry';
 
 /** Where the edited polygon lives on its node: the pose itself, or `data.path`
  *  under a rect pose. */
@@ -36,6 +37,49 @@ export function finishPathEditFrame(
 ): FinishedEditFrame | null {
   return dep.finishEdit ? dep.finishEdit(id, path, origins) : { path, others: [] };
 }
+
+/**
+ * `path`, an edit of `id`, finished as committing it would be, when committing it would change what the node
+ * stores: its own path or form, data an extension sets, or another node the edit moves. Null when an extension
+ * cannot finish it, the node cannot store it, or storing it leaves the node as it is, as when a representation that
+ * solves only through anchor positions drops an edit that only adds or changes handles. With no node shape from the
+ * dep to judge against, the finished frame counts as a change.
+ */
+export function finishedChange(
+  dep: EditAnchorsDep,
+  id: string,
+  path: PolygonPath,
+  origins?: readonly (PointOrigin | null)[],
+): FinishedEditFrame | null {
+  const done = finishPathEditFrame(dep, id, path, origins);
+  if (!done) return null;
+  const node = dep.getNodeShape(id);
+  if (!node || done.others.length > 0) return done;
+  const data = node.data as Record<string, unknown> | null | undefined;
+  if (done.data && Object.entries(done.data).some(([k, v]) => !sameValue(v, data?.[k]))) return done;
+  const stored = storeEditablePath(node, done.path as PolygonPath, dep.extensions);
+  if (!stored) return null;
+  return sameShape(stored, node) ? null : done;
+}
+
+/** Whether two stored shapes are alike: their poses, and each key of their data, compared as {@link sameValue}. */
+function sameShape(a: EditableShape, b: EditableShape): boolean {
+  if (!sameValue(a.pose, b.pose)) return false;
+  if (a.data === b.data) return true;
+  const da = (a.data ?? {}) as Record<string, unknown>, db = (b.data ?? {}) as Record<string, unknown>;
+  const keys = new Set([...Object.keys(da), ...Object.keys(db)]);
+  for (const k of keys) if (!sameValue(da[k], db[k])) return false;
+  return true;
+}
+
+/** Polygons by their geometry, anything else structurally. A typed array outside a polygon compares by identity, so
+ *  a form holding one reads as changed: the safe side. */
+function sameValue(a: unknown, b: unknown): boolean {
+  if (isPolygon(a) && isPolygon(b)) return samePolygon(a, b);
+  return deepEqual(a, b);
+}
+
+const isPolygon = (v: unknown): v is PolygonPath => (v as { kind?: unknown } | null | undefined)?.kind === 'polygon';
 
 /**
  * Preview ghosts for a drag that reshapes the path in edit mode. `current`

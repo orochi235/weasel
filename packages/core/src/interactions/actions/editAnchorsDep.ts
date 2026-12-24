@@ -8,6 +8,8 @@ import type { HandleLocks } from './edit-anchors/params';
 export interface FinishedEditFrame {
   path: unknown;
   others: readonly { id: string; path: unknown }[];
+  /** What the extensions set on the edited node's data beside the path, when they set any. */
+  data?: Readonly<Record<string, unknown>> | null;
 }
 
 /**
@@ -62,11 +64,13 @@ export interface EditAnchorsDep {
    *  commits nothing changes no selection. The entry also carries the anchor
    *  selection: given `anchors`, it changes to them from the one held now,
    *  and undo puts the one held now back; an edit that adds or removes anchors
-   *  passes the selection that numbers the anchors it leaves. */
+   *  passes the selection that numbers the anchors it leaves. Answers false
+   *  when it committed nothing; a dep that answers nothing is read as having
+   *  committed. */
   applyEdit(
     id: string, worldPath: unknown, label: string, origins?: readonly (PointOrigin | null)[], select?: CommitSelection,
     anchors?: Iterable<number>,
-  ): void;
+  ): boolean | void;
   /** The ops `applyEdit` would commit for the same arguments, unapplied, so
    *  a caller can make the edit part of a larger batch — the pen joining
    *  two paths edits one node and deletes the other in one undo step.

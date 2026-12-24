@@ -5,9 +5,9 @@
  */
 import { type Action, ActionDisabledReason, BETWEEN_GESTURES, defineAction } from '@weasel-js/routing';
 import { pathOperationTags, representationOf, type EditAnchorsDep } from '@weasel-js/core';
-import { anchorEditWouldChange, openPathEditOf } from '../pathEdit/anchorEditing';
+import { anchorFrameWouldChange, openPathEditOf } from '../pathEdit/anchorEditing';
 import { createJoinPathsAction } from '../pathCommands/cutJoin';
-import { commitAnchorJoin, joinSelectedAnchors } from '../pathEdit/anchorJoin';
+import { anchorJoinFrame, commitAnchorJoin } from '../pathEdit/anchorJoin';
 import { pref } from '@weasel-js/prefs-schema';
 import { icon } from '../icons.gen';
 import type {} from '../actionParamSchema';
@@ -90,8 +90,7 @@ export const bridgeAnchorsAction = defineAction({
     if (!dep || dep.selectedAnchors.size !== 2) return ActionDisabledReason.SelectionRequired;
     const tension = bridgeTensionOf(params);
     if (dropsBridgeHandles(dep, tension)) return ActionDisabledReason.NotApplicable;
-    const selected = [...dep.selectedAnchors];
-    const bridge = joinSelectedAnchors({ tension });
-    return anchorEditWouldChange(deps, (set) => bridge(set, selected)) ? true : ActionDisabledReason.NotApplicable;
+    return anchorFrameWouldChange(dep, anchorJoinFrame(dep, [...dep.selectedAnchors], { tension }))
+      ? true : ActionDisabledReason.NotApplicable;
   },
 });
