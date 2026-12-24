@@ -59,9 +59,10 @@ function checkFunction(get: Get, fn: Value | undefined, channels: number): void 
   if (f.FunctionType !== 3 || bounds.length !== fns.length - 1 || (f.Encode as Value[]).length !== 2 * fns.length) {
     throw new Error('bad stitching function');
   }
-  let lo = 0;
+  const [d0, d1] = f.Domain as number[];
+  let lo = d0!;
   for (const b of bounds) {
-    if (!(b >= lo && b <= 1)) throw new Error(`stitching bounds out of order: ${bounds.join(' ')}`);
+    if (!(b > lo && b < d1!)) throw new Error(`stitching bounds out of order: ${bounds.join(' ')}`);
     lo = b;
   }
   fns.forEach((g) => checkFunction(get, g, channels));

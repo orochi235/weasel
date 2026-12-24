@@ -23,6 +23,16 @@ describe('checkPdf shadings', () => {
     expect(checkPdf(page('', { Shading: { Sh1: axial(), Sh2: axial() } })).seen.shadings).toBe(2);
     expect(() => checkPdf(page('', { Shading: { Sh1: axial(), Sh2: axial({ Coords: undefined }) } }))).toThrow('axial shading coords');
   });
+
+  it('holds stitching bounds to rising strictly inside the function domain', () => {
+    const stitched = (bounds: number[], domain = [0, 2]) => page('', { Shading: { Sh1: axial({
+      Domain: domain,
+      Function: { FunctionType: 3, Domain: domain, Functions: [FLAT, FLAT, FLAT], Bounds: bounds, Encode: [0, 1, 0, 1, 0, 1] },
+    }) } });
+    expect(() => checkPdf(stitched([0.5, 1.5]))).not.toThrow();
+    for (const bad of [[0.5, 0.5], [0, 0.5], [0.5, 2]]) expect(() => checkPdf(stitched(bad))).toThrow('stitching bounds out of order');
+    expect(() => checkPdf(stitched([0.5, 1.5], [0, 1]))).toThrow('stitching bounds out of order');
+  });
 });
 
 describe('checkPdf text', () => {
