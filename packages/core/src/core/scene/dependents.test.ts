@@ -111,3 +111,17 @@ describe('Scene.removalClosure', () => {
   });
 });
 
+describe('undoing an add whose node depends on itself', () => {
+  const box = { x: 0, y: 0, width: 10, height: 10 };
+
+  it('takes the node away and redo puts it back', () => {
+    const s = createScene<object, 'main', RectPose>({ systemLayers: [{ id: 'main' as const }] });
+    const self = asNodeId('self');
+    s.add({ kind: 'mark', id: self, layer: 'main', pose: box, data: {}, dependsOn: [self] });
+    s.undo();
+    expect(s.get(self)).toBeUndefined();
+    s.redo();
+    expect(s.get(self)?.dependsOn).toEqual([self]);
+  });
+});
+
