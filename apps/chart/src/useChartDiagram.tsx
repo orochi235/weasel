@@ -12,7 +12,7 @@ import { registerPlotShape } from '@weasel-js/plot';
 import { useCallback, useEffect, useMemo } from 'react';
 import { useAutoLayoutCommand } from './autoLayout';
 import type { ChartPose, ChartScene } from './chartDocument';
-import { PAGE_FIT_PADDING } from './pages/useChartPages';
+import { PAGE_FIT } from './pages/useChartPages';
 import { stencilDrop } from './stencilDrop';
 import { CHART_DEFAULT_THEME } from './theme/themeCommands';
 
@@ -28,7 +28,7 @@ const edgeLabel = (theme: DiagramTheme): Contribution => ({
 });
 
 /** Double-click an off-page tag to go to the other page. */
-const OFF_PAGE = createDiagramOffPageContribution({ padding: PAGE_FIT_PADDING });
+const OFF_PAGE = createDiagramOffPageContribution(PAGE_FIT);
 
 /** Labels sized by the renderer's own text metrics, as stencil rows are, and everything measured again when a face lands. */
 const LABEL_PLACEMENT = { measure: rendererMeasure };
