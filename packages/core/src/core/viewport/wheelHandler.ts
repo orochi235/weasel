@@ -10,7 +10,8 @@
  * ## Coordinates
  * `View.x` / `View.y` are world-space, so a pan delta — screen pixels, as the
  * DOM reports them — is divided by `View.scale` before it lands. The zoom
- * anchor is canvas-local: client coords minus the canvas's bounding rect.
+ * anchor is a point in the canvas's content-box CSS pixels, as
+ * `clientToCanvas(canvas, clientX, clientY)` answers.
  */
 
 import type { View } from './view';
@@ -23,7 +24,7 @@ export const WHEEL_ZOOM_STEP = 1.1;
 export interface WheelInput {
   deltaX: number;
   deltaY: number;
-  /** Zoom anchor, canvas-local: client coords minus the canvas's rect. */
+  /** Zoom anchor, in the canvas's content-box CSS pixels: `clientToCanvas(canvas, clientX, clientY)`. */
   x: number;
   y: number;
   shiftKey?: boolean;

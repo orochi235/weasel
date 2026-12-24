@@ -134,10 +134,17 @@ describe('fitViewToBounds', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const dims = { width: 200, height: 200 };
     expect(fitOrNull({ x: 5, y: 5, width: 0, height: 0 }, dims, CURRENT)).toBeNull();
-    expect(fitOrNull({ x: 5, y: 5, width: -3, height: -4 }, dims, CURRENT)).toBeNull();
     expect(fitOrNull({ x: NaN, y: 5, width: 10, height: 10 }, dims, CURRENT)).toBeNull();
     expect(fitOrNull({ x: 0, y: 0, width: Infinity, height: 10 }, dims, CURRENT)).toBeNull();
     expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('fits a backward rect as the box it spans', () => {
+    const dims = { width: 200, height: 200 };
+    expect(fitViewToBounds({ x: 5, y: 5, width: -3, height: -4 }, dims, CURRENT))
+      .toEqual(fitViewToBounds({ x: 2, y: 1, width: 3, height: 4 }, dims, CURRENT));
+    expect(fitViewToBounds({ x: 5, y: 5, width: -3, height: 0 }, dims, CURRENT))
+      .toEqual(fitViewToBounds({ x: 2, y: 5, width: 3, height: 0 }, dims, CURRENT));
   });
 
   it('returns currentView and warns for zero-area viewport', () => {
@@ -228,6 +235,17 @@ describe('fitViewToBounds — zoom', () => {
     expect(fits.scale).toEqual({ x: 3, y: 3 });
     const over = fitViewToBounds(big, { width: 200, height: 200 }, at3, { padding: 0, zoom: 'out' });
     expect(over.scale).toEqual({ x: 0.5, y: 0.5 });
+  });
+
+  it("'out' keeps both of a view's scales where the bounds fit at them, and fits as 'contain' where they do not", () => {
+    const out = (x: number, y: number) => fitViewToBounds(
+      { x: 0, y: 0, width: 100, height: 50 }, { width: 200, height: 200 }, { x: 0, y: 0, scale: { x, y } },
+      { padding: 0, zoom: 'out' },
+    ).scale;
+    expect(out(1, 3)).toEqual({ x: 1, y: 3 });
+    expect(out(1, -3)).toEqual({ x: 1, y: -3 });
+    expect(out(4, 3)).toEqual({ x: 2, y: 2 });
+    expect(out(3, 3)).toEqual({ x: 2, y: 2 });
   });
 });
 

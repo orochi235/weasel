@@ -7502,3 +7502,14 @@ Calls the lanes made without a ruling:
 - 2026-12-24 (the fixer's call): an inner or outer stroke on a rect with a round, bevel, or limited miter join is cut
   from a centered ribbon twice as wide, as on any other path, so an outer round corner is an arc of the full width about
   the rect's own corner. Shifting the rect, which rounded a corner of its own, was the alternative (`paint.color` D16).
+
+## Audit scour fix 1449 (2026-12-24): core's viewport
+
+- 2026-12-24 (the ruling's direction): `fitViewToBounds` fits a rect with a negative width or height as the box it
+  spans, as region hits and path bounds read one. Answering `null`, as for bounds with no extent, was the alternative.
+- 2026-12-24 (the ruling's direction): a camera move started after `useViewAnimationOn` is given another animator stops
+  whatever the old one was still adding to `viewTarget`, where it stands. Running the move on the old animator was the
+  alternative, and tied the camera to a clock that may be paused.
+- 2026-12-24 (the ruling's direction): a coast started from the `onEnd` of one a new `start` canceled replaces that new
+  one, and one started from an unmount's `onEnd` never begins. Two coasts that each restart on `'cancel'` therefore
+  replace each other without end. Letting the outer `start` win was the alternative.

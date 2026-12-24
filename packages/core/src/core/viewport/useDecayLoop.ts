@@ -54,7 +54,9 @@ export interface DecayLoopOptions {
   position?: () => { x: number; y: number };
   onTick: (dx: number, dy: number) => void;
   /** Called once when the coast ends: `'end'` when it comes to rest, `'cancel'`
-   *  when `cancel`, a new `start`, or an unmount cuts it short. */
+   *  when `cancel`, a new `start`, or an unmount cuts it short. A new `start` reports once its
+   *  own coast is running, so a coast started from here replaces that one: two that each start
+   *  another on `'cancel'` would replace each other without end. */
   onEnd?: (reason: 'end' | 'cancel') => void;
 }
 
@@ -130,6 +132,7 @@ function recue(c: Coast, live: { x: number; y: number }, now: number): void {
  *  scrolling. */
 export function useDecayLoop() {
   const coastRef = useRef<Coast | null>(null);
+  const unmountedRef = useRef(false);
 
   const end = useCallback((frameLoop: VisibleRaf) => {
     const c = coastRef.current;
@@ -182,19 +185,24 @@ export function useDecayLoop() {
   const cancel = useCallback(() => { end(frameLoop)?.onEnd?.('cancel'); }, [end, frameLoop]);
 
   const start = useCallback((config: DecayLoopOptions) => {
+    // From the `onEnd` of the coast the unmount cut short: nothing is left to stop another.
+    if (unmountedRef.current) return;
     checkInertia('useDecayLoop', config);
     if (config.viewBounds && config.boundary && !config.position && !config.initialPosition) {
       throw new TypeError('useDecayLoop: viewBounds with a boundary needs a position or an initialPosition to check them from');
     }
-    cancel();
     const { velocity, friction = 0.92, minSpeed = 0.01, position, initialPosition, onTick, onEnd } = config;
     const k = { x: Math.abs(config.speedScale?.x ?? 1), y: Math.abs(config.speedScale?.y ?? 1) };
     const speed = Math.hypot(velocity.vx * k.x, velocity.vy * k.y);
     // A non-finite velocity is a bad measurement, not a fling: friction never brings it down.
-    if (!Number.isFinite(speed) || speed < minSpeed) { onEnd?.('end'); return; }
+    if (!Number.isFinite(speed) || speed < minSpeed) {
+      end(frameLoop)?.onEnd?.('cancel');
+      onEnd?.('end');
+      return;
+    }
     const at = position?.() ?? initialPosition ?? { x: 0, y: 0 };
     const from = [at.x, at.y];
-    coastRef.current = {
+    const coast: Coast = {
       mix: mix<object, Pan>(PAN, PAN_MIX),
       glide: glideFor(config, friction, from),
       at: from,
@@ -207,10 +215,17 @@ export function useDecayLoop() {
       onTick,
       onEnd,
     };
+    const old = end(frameLoop);
+    coastRef.current = coast;
     frameLoop.request();
-  }, [cancel, frameLoop]);
+    // Last, since it may start or cancel a coast of its own.
+    old?.onEnd?.('cancel');
+  }, [end, frameLoop]);
 
-  useEffect(() => () => { cancel(); }, [cancel]);
+  useEffect(() => {
+    unmountedRef.current = false;
+    return () => { unmountedRef.current = true; cancel(); };
+  }, [cancel]);
 
   return { start, cancel };
 }

@@ -7,11 +7,10 @@ import { clientToCanvasRect } from '@weasel-js/routing';
  * @param clientX  - `event.clientX`
  * @param clientY  - `event.clientY`
  * @param origin   - client-space origin of the surface `view` is a camera on.
- *   For a whole canvas that is its bounding rect. For a viewport node it is
- *   the canvas rect offset by the viewport's own rect, so the same call maps
- *   into that viewport's inner world. Give it a `scale` — `contentBoxOf(canvas)`
- *   carries one — and a surface an ancestor transform shows larger or smaller
- *   than its CSS size maps right too.
+ *   For a whole canvas that is `contentBoxOf(canvas)`, whose `scale` is what an
+ *   ancestor transform shows it at. For a viewport node at `rect` in canvas
+ *   pixels, it is that `box` with the offset scaled before it is added:
+ *   `{ left: box.left + rect.x * box.scale.x, top: box.top + rect.y * box.scale.y, scale: box.scale }`.
  * @param view     - current viewport transform
  * @returns the world point, or null while a transform flattens the surface, as `clientToCanvas` answers.
  */

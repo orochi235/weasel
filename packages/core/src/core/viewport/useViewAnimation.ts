@@ -3,7 +3,7 @@ import { useKitSetting, useLatest, usePrefersReducedMotion } from '@weasel-js/re
 import { useAnimator } from '@weasel-js/animator/react';
 import { easeOutCubic } from '@weasel-js/geom';
 import type { Animator, EasingSpec, InterpolatorFactory } from '@weasel-js/animator';
-import { createTarget, type Target, type TargetAxes } from '@weasel-js/animator';
+import { checkTargetTween, createTarget, type Target, type TargetAxes } from '@weasel-js/animator';
 import { interpolateView } from './interpolateView';
 import { fitViewToBounds } from './fitViewToBounds';
 import type { Bounds, FitViewToBoundsOptions, ViewportDims } from './fitViewToBounds';
@@ -63,7 +63,8 @@ export interface ViewAnimationApi {
    * or a nudge adds to a camera animation in flight, and neither cancels the
    * other. Move it with the animator this runner was given, and without this
    * runner's cancel key. `stop` and an outside write leave such an animation
-   * running.
+   * running. A camera move started after the runner is given another animator
+   * ends it where it is, since one animator at a time moves a target.
    */
   readonly viewTarget: Target<View>;
 }
@@ -120,16 +121,8 @@ export function useViewAnimationOn(view: ViewChannel, animator: Animator): ViewA
   return api;
 }
 
-/** The runner behind {@link useViewAnimationOn}. */
-function createViewAnimation(
-  key: string,
-  viewRef: { readonly current: ViewChannel },
-  animatorRef: { readonly current: Animator },
-  targetRef: { current: View | null },
-  writingRef: { current: boolean },
-  /** The duration a move takes when its own options name none. */
-  msRef: { readonly current: number },
-): ViewAnimationApi {
+/** The view as a target, and the committed view its animations add to. */
+function createLiveView(viewRef: { readonly current: ViewChannel }, write: (v: View) => void) {
   // The value the target's animations add to. While any is in flight it is kept here, apart
   // from the channel, which holds the folded view; null says to work it out from the channel.
   let committed: View | null = null;
@@ -140,16 +133,12 @@ function createViewAnimation(
     const live = viewRef.current.get();
     return offset ? viewAxes.from(viewAxes.to(live).map((n, i) => n - offset![i]!)) : live;
   };
-  const write = (v: View): void => {
-    writingRef.current = true;
-    try { viewRef.current.set(normalizeView(v)); } finally { writingRef.current = false; }
-  };
-  const viewTarget: Target<View> = createTarget<View>({
+  const target: Target<View> = createTarget<View>({
     axes: viewAxes,
     get: base,
     set: (v) => { committed = v; offset = null; },
     show: (v) => {
-      if (viewTarget.active) {
+      if (target.active) {
         if (!committed) { committed = base(); offset = null; }
         write(v);
         return;
@@ -160,6 +149,42 @@ function createViewAnimation(
       if (landed) write(landed);
     },
   });
+  return {
+    target,
+    /** The view under what is still in flight. */
+    base,
+    /** Drops the committed view once nothing is in flight, leaving the channel's. */
+    settle: (): void => { if (!target.active) committed = offset = null; },
+    /** Takes the channel's view as written from outside. Its writer read the folded view, so what
+     *  is still in flight stays on top of the write. */
+    rebase: (): void => {
+      if (target.active) {
+        const shown = viewAxes.to(target.read());
+        const under = viewAxes.to(base());
+        offset = shown.map((n, i) => n - under[i]!);
+      } else {
+        offset = null;
+      }
+      committed = null;
+    },
+  };
+}
+
+/** The runner behind {@link useViewAnimationOn}. */
+function createViewAnimation(
+  key: string,
+  viewRef: { readonly current: ViewChannel },
+  animatorRef: { readonly current: Animator },
+  targetRef: { current: View | null },
+  writingRef: { current: boolean },
+  /** The duration a move takes when its own options name none. */
+  msRef: { readonly current: number },
+): ViewAnimationApi {
+  const write = (v: View): void => {
+    writingRef.current = true;
+    try { viewRef.current.set(normalizeView(v)); } finally { writingRef.current = false; }
+  };
+  const { target: viewTarget, base, settle, rebase } = createLiveView(viewRef, write);
 
   /** The animator this runner's own animation was started on, which a later render may have replaced. */
   let runningOn: Animator | null = null;
@@ -173,15 +198,13 @@ function createViewAnimation(
   };
   const stop = () => {
     cancel();
-    if (!viewTarget.active) committed = offset = null;
+    settle();
   };
 
   const animate: ViewAnimationApi['animate'] = (to, opts = {}) => {
     const resolved = normalizeView(typeof to === 'function' ? to(target() ?? base()) : to);
-    if (runningOn !== animatorRef.current) cancel();
-    runningOn = animatorRef.current;
-    targetRef.current = resolved;
-    runningOn.tween<View>({
+    const animator = animatorRef.current;
+    const move = {
       target: viewTarget,
       to: resolved,
       ms: opts.ms ?? msRef.current,
@@ -192,10 +215,34 @@ function createViewAnimation(
         targetRef.current = null;
         // Ahead of the frame's own write, so `onDone` reads the view it finished on.
         write(viewTarget.read());
-        if (!viewTarget.active) committed = offset = null;
+        settle();
         opts.onDone?.();
       },
-    });
+    };
+    // The animator refuses a move ahead of interrupting its own; one another animator holds the view from is
+    // checked here, before that is given up. Its path starts from the view on screen, where giving up leaves it.
+    const handedOver = !animator.canMove(viewTarget);
+    if (handedOver) {
+      const from = viewTarget.read();
+      const path = move.interpolator(from, resolved);
+      move.interpolator = () => path;
+      checkTargetTween(viewTarget, { ...move, from });
+    }
+    if (runningOn !== animator) cancel();
+    if (handedOver) viewTarget.stop();
+    const before = { runningOn, target: targetRef.current };
+    runningOn = animator;
+    targetRef.current = resolved;
+    try {
+      animator.tween<View>(move);
+    } catch (error) {
+      // Unless a callback during the start began another move, which these are now about.
+      if (targetRef.current === resolved) {
+        runningOn = before.runningOn;
+        targetRef.current = before.target;
+      }
+      throw error;
+    }
   };
 
   return {
@@ -219,15 +266,7 @@ function createViewAnimation(
     stopIfExternal: () => {
       if (writingRef.current) return;
       cancel();
-      // The writer read the folded view, so what is still in flight stays on top of its write.
-      if (viewTarget.active) {
-        const shown = viewAxes.to(viewTarget.read());
-        const under = viewAxes.to(base());
-        offset = shown.map((n, i) => n - under[i]!);
-      } else {
-        offset = null;
-      }
-      committed = null;
+      rebase();
     },
     viewTarget,
   };
