@@ -8,7 +8,7 @@ import {
   DEFAULT_BODY_ALIGN, DEFAULT_BODY_GAP, DEFAULT_BODY_PADDING, headerOf, layoutBody, rowHeights, stackRows, type BodySpec, type MeasureRowText, type Row, type RowBox, type RowTextStyle,
 } from './body';
 import { growToFit } from './bodyFit';
-import { headerPadOf } from './bodyMeasure';
+import { headerPadOf, measureRow } from './bodyMeasure';
 import type { Bounds } from './outline';
 import type { BodyDivider, BodyLayout, BodyRoom, DiagramNode, FixedBody, HeaderBand } from './types';
 import { rectsEqual, type Rect } from '@weasel-js/geom';
@@ -95,6 +95,22 @@ const rowStyle = (s: TextData['style']): RowTextStyle => ({
   ...(s?.letterSpacing ? { tracking: s.letterSpacing / (s.fontSize ?? 16) } : {}),
 });
 
+/** What a body's text node says of its row. */
+interface TextNode { text: string; style: RowTextStyle; field: unknown }
+
+function textNodeOf(data: unknown): TextNode {
+  const d = data as TextData | null | undefined;
+  return { text: typeof d?.text === 'string' ? d.text : '', style: rowStyle(d?.style), field: d?.bodyField };
+}
+
+/** The header row `band` was built from, as its texts are now. An empty title has no node, so its face is the
+ *  aside's; with neither, the row is padded out to the band's height. */
+function headerRowOf(band: HeaderBand, title: TextNode | undefined, aside: TextNode | undefined, measure?: MeasureRowText): Row {
+  const face = title ?? aside;
+  if (face === undefined) return { kind: 'header', text: '', pad: (band.height - measureRow({ kind: 'header', text: '', pad: 0 }, measure).height) / 2 };
+  return { kind: 'header', text: title?.text ?? '', style: face.style, pad: headerPadOf(band), ...(aside === undefined ? {} : { aside: aside.text }) };
+}
+
 const sameBand = (a: HeaderBand | undefined, b: HeaderBand): boolean =>
   a !== undefined && a.height === b.height && a.text.y === b.text.y && a.text.height === b.text.height
   && a.aside?.width === b.aside?.width && a.aside?.y === b.aside?.y && a.aside?.height === b.aside?.height;
@@ -139,29 +155,22 @@ export function relayoutBodies(scene: RelayoutScene, ids: Iterable<string>, meas
     const texts = bodyTextsOf(scene, id);
     if (textsLocked(scene, id, texts)) continue;
     const { rows: rowNodes, aside: asideNode } = texts;
-    const textOf = (child: string | undefined): string => {
-      const t = (scene.get(child as never)?.data as TextData | undefined)?.text;
-      return typeof t === 'string' ? t : '';
-    };
+    const textAt = (child: string | undefined) => (child === undefined ? undefined : textNodeOf(scene.get(child as never)?.data));
     const dividers = new Map((layout.dividers ?? []).map((d) => [d.index, d]));
     const rooms = new Map((layout.rooms ?? []).map((r) => [r.index, r.room]));
     const rows: Row[] = Array.from({ length: layout.rows }, (_, i): Row => {
       const divider = dividers.get(i);
       if (divider !== undefined) return dividerRow(divider);
+      if (i === 0 && trait.header !== undefined) return headerRowOf(trait.header, textAt(rowNodes.get(0)), textAt(asideNode), measure);
       // A row built with no node can't be read back, so it keeps the height it was built at.
       const recorded = layout.heights?.[i];
       if (!rowNodes.has(i) && recorded !== undefined) return { kind: 'slot', height: recorded };
-      const data = scene.get(rowNodes.get(i) as never)?.data as TextData | undefined;
-      const text = textOf(rowNodes.get(i));
-      const style = rowStyle(data?.style);
-      const band = i === 0 ? trait.header : undefined;
-      if (band === undefined) return textRow(text, style, data?.bodyField, rooms.get(i));
-      const aside = asideNode === undefined ? {} : { aside: textOf(asideNode) };
-      return { kind: 'header', text, style, pad: headerPadOf(band), ...aside };
+      const { text = '', style, field } = textAt(rowNodes.get(i)) ?? {};
+      return textRow(text, style ?? {}, field, rooms.get(i));
     });
     const spec: BodySpec = { outline: trait.outline, rows, padding: layout.padding, gap: layout.gap, verticalAlign: layout.verticalAlign };
     const heights = rowHeights(spec, measure);
-    const band = headerOf(spec, measure);
+    const band = rowNodes.has(0) || asideNode !== undefined ? headerOf(spec, measure) : trait.header;
     const moved = band !== undefined && !sameBand(trait.header, band);
     if (layout.heights === undefined || moved || heights.some((h, i) => h !== layout.heights![i])) {
       const data = node.data as { diagram: DiagramNode };
