@@ -1,5 +1,6 @@
 // apps/site/demos/platformer/physics.ts
-import { blocksMotion, ONEWAY, QUESTION, SPIKE, TILE, tileAt, toCol, toRow, type Level, type Vec2 } from './level';
+import { pathIntersectsRect } from '@weasel-js/geom';
+import { blocksMotion, ONEWAY, QUESTION, SPIKE, SPIKE_PATH, TILE, tileAt, toCol, toRow, type Level, type Vec2 } from './level';
 
 /** Fixed simulation step, in seconds. The render loop accumulates into it. */
 export const STEP = 1 / 120;
@@ -198,10 +199,15 @@ export function stepBody(s: BodyState, level: Level, input: Input, dt: number): 
   };
 }
 
+/** Whether the body meets a spike as drawn; the air beside its slopes is safe. */
 export function spikeOverlap(b: Body, level: Level): boolean {
   for (let cy = toRow(top(b)); cy <= toRow(bottom(b) - 0.001); cy++) {
     for (let cx = toCol(left(b)); cx <= toCol(right(b) - 0.001); cx++) {
-      if (tileAt(level, cx, cy) === SPIKE) return true;
+      if (tileAt(level, cx, cy) !== SPIKE) continue;
+      const box = {
+        x: left(b) - cx * TILE, y: top(b) - cy * TILE, width: b.width - 0.001, height: b.height - 0.001,
+      };
+      if (pathIntersectsRect(SPIKE_PATH, box)) return true;
     }
   }
   return false;

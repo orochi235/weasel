@@ -1,7 +1,7 @@
 // apps/site/demos/__tests__/platformerPhysics.test.ts
 import { describe, it, expect } from 'vitest';
 import { parseLevel, TILE } from '../platformer/level';
-import { BODY_H, COYOTE, JUMP_BUFFER, STEP, applyImpulse, createBodyState, spikeOverlap, stepBody, type BodyState, type Input } from '../platformer/physics';
+import { BODY_H, BODY_W, COYOTE, JUMP_BUFFER, STEP, applyImpulse, createBodyState, spikeOverlap, stepBody, type BodyState, type Input } from '../platformer/physics';
 
 /** A geometry fixture: no spawn or goal needed. */
 const fixture = (rows: string[]) => parseLevel(rows, { markers: 'optional' });
@@ -234,6 +234,19 @@ describe('spikeOverlap', () => {
     const off = createBodyState({ x: 0.5 * TILE, y: 1.5 * TILE });
     expect(spikeOverlap(on.body, SPIKY)).toBe(true);
     expect(spikeOverlap(off.body, SPIKY)).toBe(false);
+  });
+
+  it('spares a body in the air above the drawn spike or beside its slopes', () => {
+    const SPIKY = fixture(['.....', '..^..', '#####']);
+    /** A body with its feet `feet` below the spike tile's top. */
+    const at = (x: number, feet: number) => createBodyState({ x, y: TILE + feet - BODY_H / 2 }).body;
+    // The tip is 3.6 below the tile's top.
+    expect(spikeOverlap(at(2.5 * TILE, 3), SPIKY)).toBe(false);
+    expect(spikeOverlap(at(2.5 * TILE, 5), SPIKY)).toBe(true);
+    // Reaching 3 units into the tile, over the foot of the slope.
+    const beside = 2 * TILE + 3 - BODY_W / 2;
+    expect(spikeOverlap(at(beside, 12), SPIKY)).toBe(false);
+    expect(spikeOverlap(at(beside, TILE), SPIKY)).toBe(true);
   });
 });
 

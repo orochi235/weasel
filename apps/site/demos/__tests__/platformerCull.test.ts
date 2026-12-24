@@ -3,6 +3,7 @@ import {
   createScene, defaultDrawOne, nodeShapeEntries, RIGID_POSE_COMPOSITION, sceneToAdapter,
   type DrawCommand, type RectPose, type View,
 } from '@weasel-js/core';
+import { boundsOfPath, type Path } from '@weasel-js/geom';
 import { buildSceneLayer } from 'canvas/buildSceneLayer';
 import { mergeLayersWithDefaults } from 'canvas/SceneCanvas';
 import { WORLD } from '../platformer/worldLevel';
@@ -64,6 +65,18 @@ describe('the side-scroller with view culling', () => {
     const on = paintCalls(true, view);
     expect(on.calls).toBeGreaterThan(0);
     expect(on.calls).toBeLessThan(off.calls);
+  });
+});
+
+describe('the spike and the flag', () => {
+  it('are drawn across the whole of their pose boxes', () => {
+    const nodes = [...tileNodes(WORLD), ...flagpoleNodes(POLE)].filter((n) => 'path' in n.data);
+    expect(nodes.map((n) => n.id)).toEqual(expect.arrayContaining(['tile:20:14', 'flag']));
+    for (const node of nodes) {
+      const painter = nodeShapeEntries().find((p) => p.matches(node as never))!;
+      const drawn = boundsOfPath(painter.silhouette!(node as never, node.pose) as Path);
+      for (const k of ['x', 'y', 'width', 'height'] as const) expect(drawn[k], `${node.id} ${k}`).toBeCloseTo(node.pose[k], 3);
+    }
   });
 });
 

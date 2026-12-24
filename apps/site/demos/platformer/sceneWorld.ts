@@ -1,4 +1,5 @@
 // apps/site/demos/platformer/sceneWorld.ts
+import { polygonFromPoints, type Path } from '@weasel-js/geom';
 import { solid } from '@weasel-js/paint';
 import { asNodeId } from '@weasel-js/core';
 import type { NodeId, RectPose, Scene, Fill } from '@weasel-js/core';
@@ -7,7 +8,7 @@ import type { SkeletonPose } from '@weasel-js/animator';
 import { boneLocalPoses } from './boneRig';
 import { COIN_R, ENEMY_H, ENEMY_W, type Coin, type Enemy } from './entities';
 import { BALL_R, flagY, POLE_WIDTH, type Flagpole } from './flagpole';
-import { ONEWAY, QUESTION, SOLID, SPIKE, TILE, tileAt, type Level } from './level';
+import { ONEWAY, QUESTION, SOLID, SPIKE, SPIKE_PATH, TILE, tileAt, type Level } from './level';
 import { BONE_LENGTH, BONE_WIDTH, PLAYER_SKELETON } from './skeleton';
 import { COLORS } from './skin';
 import { POLE, type GameRefs } from './world';
@@ -16,7 +17,7 @@ import { POLE, type GameRefs } from './world';
  *  painters already know how to draw. */
 export type WorldData =
   | { shape: 'rect' | 'ellipse'; fill: Fill }
-  | { shape: 'polygon'; fill: Fill; sides: number }
+  | { path: Path; fill: Fill }
   | { text: string; style: TextStyle; fill: Fill; verticalAlign?: TextVerticalAlign };
 
 export type WorldLayer = 'tiles' | 'entities' | 'player';
@@ -88,13 +89,18 @@ export function tileNodes(level: Level): WorldNodeSpec[] {
       } else if (t === SPIKE) {
         out.push(leaf(id, 'tiles',
           { x, y: y + TILE * 0.15, width: TILE, height: TILE * 0.85 },
-          { shape: 'polygon', fill: { paint: solid(COLORS.spike) }, sides: 3 },
+          { path: SPIKE_PATH, fill: { paint: solid(COLORS.spike) } },
         ));
       }
     }
   }
   return out;
 }
+
+const FLAG_W = TILE * 0.9;
+const FLAG_H = TILE * 0.62;
+/** The pennant, its upright edge on the right, where the pole is. */
+const FLAG_PATH = polygonFromPoints([{ x: FLAG_W, y: 0 }, { x: 0, y: FLAG_H / 2 }, { x: FLAG_W, y: FLAG_H }]);
 
 /** Post, ball and flag. The flag's pose is rewritten as the player slides. */
 export function flagpoleNodes(pole: Flagpole): WorldNodeSpec[] {
@@ -107,8 +113,8 @@ export function flagpoleNodes(pole: Flagpole): WorldNodeSpec[] {
       { x: pole.x - BALL_R, y: pole.topY - BALL_R * 1.4, width: BALL_R * 2, height: BALL_R * 2 },
       { shape: 'ellipse', fill: { paint: solid(COLORS.poleBall) } }),
     leaf('flag', 'entities',
-      { x: pole.x - TILE * 0.9, y: top, width: TILE * 0.9, height: TILE * 0.62 },
-      { shape: 'polygon', fill: { paint: solid(COLORS.goal) }, sides: 3 }),
+      { x: pole.x - FLAG_W, y: top, width: FLAG_W, height: FLAG_H },
+      { path: FLAG_PATH, fill: { paint: solid(COLORS.goal) } }),
   ];
 }
 
@@ -190,7 +196,7 @@ export function syncScene(scene: Scene<WorldData, WorldLayer, RectPose>, g: Game
 
   if (scene.get(FLAG_ID)) {
     const y = flagY(POLE, g.slide?.y ?? null);
-    scene.setPose(FLAG_ID, { x: POLE.x - TILE * 0.9, y, width: TILE * 0.9, height: TILE * 0.62 });
+    scene.setPose(FLAG_ID, { x: POLE.x - FLAG_W, y, width: FLAG_W, height: FLAG_H });
   }
 
   const locals = boneLocalPoses(
