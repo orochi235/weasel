@@ -96,4 +96,54 @@ describe('useViewAnimation lifecycle', () => {
     act(() => { clock.advance(400); });
     expect(current()).toEqual(HOME);
   });
+
+  /** A runner on animator A, handed B by `swap`; each animator on a clock of its own. */
+  function swappable() {
+    const clocks = { a: makeClock(), b: makeClock() };
+    const { channel, current } = makeChannel(HOME);
+    let a!: ReturnType<typeof useAnimator>;
+    const { result, rerender } = renderHook(({ second }: { second: boolean }) => {
+      a = useAnimator(clocks.a);
+      const b = useAnimator(clocks.b);
+      return useViewAnimationOn(channel, second ? b : a);
+    }, { initialProps: { second: false } });
+    return { clocks, current, runner: result.current, a, swap: () => rerender({ second: true }) };
+  }
+
+  it('starts a move on the new animator while the old one is still adding to the view, from where that stands', () => {
+    const { clocks, current, runner, a, swap } = swappable();
+    const shake: View = { x: 40, y: 0, scale: { x: 1, y: 1 } };
+    act(() => { a.tween({ target: runner.viewTarget, to: HOME, from: shake, ms: 200, easing: linear }); });
+    act(() => { clocks.a.advance(0); });
+    act(() => { clocks.a.advance(100); });
+    expect(current().x).toBeCloseTo(20);
+    swap();
+    act(() => { runner.animate({ ...HOME, x: 120 }, { ms: 200, easing: linear }); });
+    expect(current().x).toBeCloseTo(20);
+    // The old animator's next frame has nothing of the view's left to show.
+    act(() => { clocks.a.advance(50); });
+    expect(current().x).toBeCloseTo(20);
+    act(() => { clocks.b.advance(0); });
+    act(() => { clocks.b.advance(100); });
+    expect(current().x).toBeCloseTo(70);
+    act(() => { clocks.b.advance(100); });
+    expect(current().x).toBeCloseTo(120);
+  });
+
+  it('leaves the move in flight and its target alone when the next one is refused', () => {
+    const { clocks, current, runner, swap } = swappable();
+    const refuse = () => { throw new Error('no path'); };
+    act(() => { runner.animate(RIGHT, { ms: 200, easing: linear }); });
+    act(() => { clocks.a.advance(0); });
+    act(() => { clocks.a.advance(100); });
+    const refused = () => act(() => { runner.animate({ ...HOME, x: 200 }, { ms: 200, interpolator: refuse }); });
+    expect(refused).toThrow('no path');
+    expect(runner.target()).toEqual(RIGHT);
+    swap();
+    expect(refused).toThrow('no path');
+    expect(runner.isAnimating()).toBe(true);
+    expect(runner.target()).toEqual(RIGHT);
+    act(() => { clocks.a.advance(100); });
+    expect(current().x).toBeCloseTo(100);
+  });
 });
