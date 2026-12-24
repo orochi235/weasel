@@ -1,6 +1,6 @@
-import { setOwn, isPlainObject } from '@weasel-js/registry';
+import { getOwn, setOwn, isPlainObject } from '@weasel-js/registry';
 import {
-  isPrefLeaf, prefChildrenOf, prefVariantsOf, prefClampNumber, prefBoundedNumber, prefObjectField, prefObjectWithField, prefSectionLeaves, prefVariantOf,
+  isPrefLeaf, prefChildrenOf, prefVariantsOf, prefClampNumber, prefBoundedNumber, prefObjectField, prefObjectOf, prefObjectWithField, prefSectionLeaves, prefVariantOf,
   type PrefLeaf, type PrefList, type PrefMap, type PrefNumber, type PrefObject, type PrefSection, type PrefUnion,
 } from '@weasel-js/prefs';
 import type { PanelRecord } from './model';
@@ -10,87 +10,136 @@ export function leafAt(leaf: PrefLeaf, record: PanelRecord): PrefLeaf {
   return leaf.kind === 'number' ? prefBoundedNumber(leaf as PrefNumber, (path) => record.valueAt(path)) : leaf;
 }
 
-/** `record` as a bound read reads it once `value` is written at `path`: a field bounded by its neighbor in the same
- *  write is held to what that write stores there. */
-export function recordAfter(record: PanelRecord, path: string, value: unknown): PanelRecord {
-  return {
-    valueAt: (at) => {
-      if (at === path) return value;
-      return at.startsWith(`${path}.`) ? prefObjectField(value as Record<string, unknown>, at.slice(path.length + 1)) : record.valueAt(at);
-    },
-  };
+/** One of several writes made together into a record: the value given at `path`, and what the record held there. */
+export interface HeldWrite {
+  path: string;
+  leaf: PrefLeaf;
+  value: unknown;
+  held: unknown;
 }
+
+/** How one settling of writes reads the record as it stands so far, and how many bounded fields it has met. */
+interface Settling {
+  read: (path: string) => unknown;
+  bounded: number;
+  changed: boolean;
+}
+
+type Put = (stored: unknown) => void;
 
 /**
- * What a write of `value` stores into `record` at `leaf`: a number held to that
- * record's bounds, and an object with each field the write changed from `held`
- * held to its own, a union's as its variant's, and a list's or a map's entries the
- * write changed each as its item. Bounds read `record`, so it reads as the record will once the
- * write is made: a field bounded by a neighbor the same write changes reads the new one.
+ * What each of `writes`, made together into `record`, stores there: each number held to its bounds, read against
+ * what the others store. Fields are held one at a time in declared order, each from the value it was given and
+ * against what the fields before it now store, and swept again until nothing changes. An object's, a union's, a
+ * list's, or a map's field the write left as `held` stays as held.
  */
-export function boundAt(leaf: PrefLeaf, record: PanelRecord, value: unknown, held?: unknown): unknown {
+export function boundWrites(record: PanelRecord, writes: readonly HeldWrite[]): unknown[] {
+  const stored = writes.map((w) => w.value);
+  const read = (at: string): unknown => {
+    for (let i = writes.length - 1; i >= 0; i--) {
+      const { path } = writes[i]!;
+      if (at === path) return stored[i];
+      if (at.startsWith(`${path}.`)) return valueWithin(stored[i], at.slice(path.length + 1));
+    }
+    return record.valueAt(at);
+  };
+  const settling: Settling = { read, bounded: 0, changed: false };
+  let cap = 0;
+  for (let pass = 0; pass === 0 || (settling.changed && pass <= cap); pass++) {
+    settling.changed = false;
+    settling.bounded = 0;
+    writes.forEach((w, i) => holdAt(settling, w.leaf, w.value, w.held, stored[i], (v) => { stored[i] = v; }));
+    if (pass === 0) cap = settling.bounded;
+  }
+  return stored;
+}
+
+/** The value at the dotted `path` inside `value`, through the own keys of any object, a list's indices among them. */
+function valueWithin(value: unknown, path: string): unknown {
+  let cursor = value;
+  for (const step of path.split('.')) {
+    if (cursor === null || typeof cursor !== 'object' || !Object.hasOwn(cursor, step)) return undefined;
+    cursor = getOwn(cursor as Record<string, unknown>, step);
+  }
+  return cursor;
+}
+
+/** Holds `given` at `leaf` to its bounds, passing `put` what it stores wherever that differs from `current`. */
+function holdAt(settling: Settling, leaf: PrefLeaf, given: unknown, held: unknown, current: unknown, put: Put): void {
+  const store: Put = (v) => {
+    settling.changed = true;
+    put(v);
+  };
   switch (leaf.kind) {
     case 'object':
-      return objectAt(leaf as PrefObject, record, value, held);
+      return objectAt(settling, leaf as PrefObject, given, held, current, store);
     case 'union': {
-      const variant = prefVariantOf(leaf as PrefUnion, value);
-      if (variant === undefined) return value;
+      const variant = prefVariantOf(leaf as PrefUnion, given);
+      if (variant === undefined) return;
       const same = prefVariantOf(leaf as PrefUnion, held)?.[0] === variant[0];
-      return objectAt(variant[1], record, value, same ? held : undefined);
+      return objectAt(settling, variant[1], given, same ? held : undefined, current, store);
     }
     case 'list':
-      return listAt(leaf as PrefList, record, value, held);
+      return listAt(settling, leaf as PrefList, given, held, current, store);
     case 'map':
-      return mapAt(leaf as PrefMap, record, value, held);
+      return mapAt(settling, leaf as PrefMap, given, held, current, store);
     case 'number':
-      return typeof value === 'number' ? prefClampNumber(leafAt(leaf, record) as PrefNumber, value) : value;
+      return numberAt(settling, leaf as PrefNumber, given, current, store);
     default:
-      return value;
   }
 }
 
-function listAt(leaf: PrefList, record: PanelRecord, value: unknown, held: unknown): unknown {
-  if (!Array.isArray(value) || leaf.item === undefined) return value;
+function numberAt(settling: Settling, leaf: PrefNumber, given: unknown, current: unknown, put: Put): void {
+  if (typeof given !== 'number') return;
+  if (leaf.minAt !== undefined || leaf.maxAt !== undefined) settling.bounded++;
+  const bound = prefClampNumber(prefBoundedNumber(leaf, settling.read), given);
+  if (!Object.is(bound, current)) put(bound);
+}
+
+function listAt(settling: Settling, leaf: PrefList, given: unknown, held: unknown, current: unknown, put: Put): void {
+  if (!Array.isArray(given) || leaf.item === undefined) return;
   const before = Array.isArray(held) ? held : undefined;
-  let out: unknown[] = value;
-  value.forEach((given: unknown, i) => {
+  let out: unknown[] = Array.isArray(current) ? current : given;
+  given.forEach((value: unknown, i) => {
     const was = before?.[i];
-    if (before !== undefined && i < before.length && given === was) return;
-    const bound = boundAt(leaf.item, record, given, was);
-    if (bound === given) return;
-    if (out === value) out = [...value];
-    out[i] = bound;
+    if (before !== undefined && i < before.length && value === was) return;
+    holdAt(settling, leaf.item, value, was, out[i], (v) => {
+      out = [...out];
+      out[i] = v;
+      put(out);
+    });
   });
-  return out;
 }
 
-function mapAt(leaf: PrefMap, record: PanelRecord, value: unknown, held: unknown): unknown {
-  if (!isPlainObject(value) || leaf.item === undefined) return value;
+function mapAt(settling: Settling, leaf: PrefMap, given: unknown, held: unknown, current: unknown, put: Put): void {
+  if (!isPlainObject(given) || leaf.item === undefined) return;
   const before = isPlainObject(held) ? held : undefined;
-  let out: Record<string, unknown> = value;
-  for (const [key, given] of Object.entries(value)) {
-    const was = before === undefined ? undefined : prefObjectField(before, key);
-    if (before !== undefined && Object.hasOwn(before, key) && given === was) continue;
-    const bound = boundAt(leaf.item, record, given, was);
-    if (bound === given) continue;
-    if (out === value) out = { ...value };
-    setOwn(out, key, bound);
+  let out: Record<string, unknown> = isPlainObject(current) ? current : given;
+  for (const [key, value] of Object.entries(given)) {
+    const was = before === undefined ? undefined : getOwn(before, key);
+    if (before !== undefined && Object.hasOwn(before, key) && value === was) continue;
+    holdAt(settling, leaf.item, value, was, getOwn(out, key), (v) => {
+      out = { ...out };
+      setOwn(out, key, v);
+      put(out);
+    });
   }
-  return out;
 }
 
-function objectAt(leaf: PrefObject, record: PanelRecord, value: unknown, held: unknown): unknown {
-  if (!isPlainObject(value)) return value;
-  const before = isPlainObject(held) ? held : undefined;
-  let out: Record<string, unknown> = value;
+function objectAt(settling: Settling, leaf: PrefObject, given: unknown, held: unknown, current: unknown, put: Put): void {
+  if (!isPlainObject(given)) return;
+  // A field edit starts from the held scalar as `fromScalar` lifts it, so its fields are compared as lifted.
+  const before = prefObjectOf(leaf, held);
+  let out: Record<string, unknown> = isPlainObject(current) ? current : given;
   for (const [key, field] of prefSectionLeaves(prefChildrenOf(leaf))) {
-    const given = prefObjectField(value, key);
+    const value = prefObjectField(given, key);
     const was = before === undefined ? undefined : prefObjectField(before, key);
-    if (before !== undefined && given === was) continue;
-    const bound = boundAt(field, record, given, was);
-    if (bound !== given) out = prefObjectWithField(leaf, out, key, bound);
+    if (before !== undefined && value === was) continue;
+    holdAt(settling, field, value, was, prefObjectField(out, key), (v) => {
+      out = prefObjectWithField(leaf, out, key, v);
+      put(out);
+    });
   }
-  return out;
 }
 
 /** `children` with each leaf replaced by what `fn` makes of it, sections kept; the same object when none changed. */

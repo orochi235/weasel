@@ -1,9 +1,10 @@
-import { type ReactElement, type ReactNode, useId, useMemo } from 'react';
+import { Fragment, type ReactElement, type ReactNode, useId, useMemo } from 'react';
 import { holdScope, useDisabled, type DisableableProps } from '../Disabled';
 import { ReasonTold } from '../Disabled/Disabled';
 import { HiddenBadge } from '../Prefs/hidden';
 import { ResetControl } from '../Properties/ResetControl';
 import { InsideRow, useRowState } from '../Properties/rowScope';
+import type { RenderedCell } from './cells';
 import s from './PanelCells.module.css';
 
 /** Props for {@link LabeledRow}. Its reset comes from the `<RowScope>` around it. */
@@ -38,4 +39,13 @@ export function LabeledRow(props: LabeledRowProps): ReactElement {
       {why && <span id={whyId} hidden>{why}</span>}
     </div>
   );
+}
+
+/**
+ * A row's cells as the controls of a {@link LabeledRow} that holds none itself (`holds={false}`): each in the row's
+ * disabled scope, but a cell whose controls each say whether they are disabled, which a disabled row would wrongly
+ * disable whole.
+ */
+export function heldControls(cells: ReadonlyArray<Pick<RenderedCell, 'key' | 'content' | 'selfHeld'>>, row: DisableableProps): ReactNode[] {
+  return cells.map(({ key, content, selfHeld }) => <Fragment key={key}>{selfHeld === true ? content : holdScope(row, content)}</Fragment>);
 }

@@ -15,6 +15,11 @@ export interface PanelMarks extends PrefMarks {
   asked?: string | null;
 }
 
+/** What a tab strip of a panel compares to see a mark arrive: the mark as asked as well as the row it resolves to,
+ *  since both fields of a pair resolve to the one row. */
+export const panelMarkArrival = ({ lead, asked }: PanelMarks): string | null =>
+  (lead == null && asked == null ? null : `${lead ?? ''}\0${asked ?? ''}`);
+
 /** The marks of the panel a leaf is drawn in, for a leaf that draws rows of its own. */
 export const PanelMarksContext = createContext<PanelMarks>({});
 
@@ -40,19 +45,39 @@ function drawnFields(leaf: PrefLeaf, path: string, variantAt: PanelVariantAt | u
 export function panelShownPath(
   rows: Iterable<readonly [path: string, leaf: PrefLeaf, fields?: string]>, path: string, variantAt?: PanelVariantAt,
 ): string | null {
-  let best: { at: string; leaf: PrefLeaf; fields: string; by: string; rank: number } | undefined;
+  let best: { shown: string; rank: number } | undefined;
   for (const [at, leaf, fields = at] of rows) {
-    const by = pathWithin(at, path) ? at : pathWithin(fields, path) ? fields : undefined;
-    // A longer match wins, and of two as long, the row drawn at that path over an alias of it.
-    const rank = by === undefined ? -1 : by.length * 2 + (by === at ? 1 : 0);
-    if (by !== undefined && (best === undefined || rank > best.rank)) best = { at, leaf, fields, by, rank };
+    const shown = rowShown(at, leaf, fields, path, variantAt);
+    if (shown !== undefined && (best === undefined || shown.rank > best.rank)) best = shown;
   }
-  if (best === undefined) return null;
-  const { at, leaf, fields, by } = best;
-  const inner = by === path ? undefined : drawnFields(leaf, fields, variantAt);
-  if (inner === undefined) return at;
+  return best?.shown ?? null;
+}
+
+/**
+ * What the row at `at` shows for `path`, ranked by the prefix it was reached through: a longer one wins, and of two
+ * as long, the row drawn at that path over an alias of it. Its own path is tried first and kept where it reaches a
+ * field; its target's is tried next; and the row itself answers where neither reaches one.
+ */
+function rowShown(at: string, leaf: PrefLeaf, fields: string, path: string, variantAt: PanelVariantAt | undefined): { shown: string; rank: number } | undefined {
+  const tries = fields === at ? [at] : [at, fields];
+  const within = tries.filter((by) => pathWithin(by, path));
+  if (within.length === 0) return undefined;
+  const rankOf = (by: string): number => by.length * 2 + (by === at ? 1 : 0);
+  for (const by of within) {
+    const shown = fieldShown(at, leaf, fields, by, path, variantAt);
+    if (shown !== null) return { shown, rank: rankOf(by) };
+  }
+  return { shown: at, rank: rankOf(within[0]!) };
+}
+
+/** The field row of the row at `at` that `path` names through `by`, its own path or its target's: the row itself
+ *  where `by` is `path`, and null where `path` reaches none of its fields. */
+function fieldShown(at: string, leaf: PrefLeaf, fields: string, by: string, path: string, variantAt: PanelVariantAt | undefined): string | null {
+  if (by === path) return at;
+  const inner = drawnFields(leaf, fields, variantAt);
+  if (inner === undefined) return null;
   const rowsIn = prefSectionLeaves(prefChildrenOf(inner)).map(([key, field]) => [`${at}.${key}`, field, `${fields}.${key}`] as const);
-  return panelShownPath(rowsIn, at + path.slice(by.length), variantAt) ?? at;
+  return panelShownPath(rowsIn, at + path.slice(by.length), variantAt);
 }
 
 /** A run of `items` sharing one pair, as a bar draws it: each flag after the first of a run of them is drawn in the
@@ -162,6 +187,7 @@ function everySection(sections: readonly PanelSection[], inBar = false): Array<{
  */
 export function panelMarkedPaths(
   sections: readonly PanelSection[], selected: readonly string[], renderers?: Record<string, LeafRenderer>, variantAt?: PanelVariantAt,
+  draws?: (path: string) => boolean,
 ): string[] {
   const all = everySection(sections);
   const rowsIn = (bar: boolean): PanelRow[] => all.filter((at) => at.inBar === bar).flatMap((at) => panelOwnRows(at.section));
@@ -170,13 +196,53 @@ export function panelMarkedPaths(
   const shared = sharedRows(rowsIn(false), renderers, variantAt);
   const fused = fusedFlags(rowsIn(true), renderers, variantAt);
   const keys = new Set(all.filter((at) => !at.inBar && sectionNamed(at.section)).map((at) => at.section.key));
+  const rowOf = (at: string): string => shared.get(at) ?? fused.get(at) ?? at;
+  const drawnAt = drawnRow(drawn, rowOf, membersOf(shared, fused), draws, variantAt);
   const out = selected.flatMap((path) => {
     const at = panelShownPath(drawn, path, variantAt);
-    if (at !== null) return [shared.get(at) ?? fused.get(at) ?? at];
+    if (at !== null) {
+      const row = drawnAt(at);
+      return row === null ? [] : [rowOf(row)];
+    }
     return keys.has(path) ? [path] : [];
   });
   // A row marked twice keeps its last place, so the last mark's row stays the lead.
   return out.filter((path, i) => out.lastIndexOf(path) === i);
+}
+
+/** The leaves of each row or cell several share, by the leaf it is drawn for, that one first. */
+function membersOf(...maps: ReadonlyArray<ReadonlyMap<string, string>>): Map<string, string[]> {
+  const out = new Map<string, string[]>();
+  for (const map of maps) {
+    for (const [key, first] of map) {
+      const members = out.get(first) ?? [first];
+      if (!members.includes(key)) members.push(key);
+      out.set(first, members);
+    }
+  }
+  return out;
+}
+
+/**
+ * The path a resolved mark lands on once what draws nothing is passed over: `at` where its row draws (a row several
+ * leaves share draws while any of them does), else the row of the object field or leaf it lies inside, and null
+ * where none draws. Everything draws without `draws`.
+ */
+function drawnRow(
+  rows: ReadonlyArray<readonly [string, PrefLeaf, string]>, rowOf: (at: string) => string, members: ReadonlyMap<string, readonly string[]>,
+  draws: ((path: string) => boolean) | undefined, variantAt: PanelVariantAt | undefined,
+): (at: string) => string | null {
+  if (draws === undefined) return (at) => at;
+  return (start) => {
+    let at: string | null = start;
+    while (at !== null) {
+      if (draws(at) || (members.get(rowOf(at)) ?? []).some(draws)) return at;
+      const dot = at.lastIndexOf('.');
+      const up: string | null = dot === -1 ? null : panelShownPath(rows, at.slice(0, dot), variantAt);
+      at = up !== null && up.length < at.length ? up : null;
+    }
+    return null;
+  };
 }
 
 /** Whether `section` holds `lead`: as its own key, a nested section's, a leaf inside it, or a field of one. */
@@ -191,8 +257,8 @@ export interface PanelTab extends GroupTab {
   holds: boolean;
 }
 
-/** A run of tab sections that opens the one holding the panel's lead mark. */
-export function PanelTabs({ tabs, lead, className }: { tabs: readonly PanelTab[]; lead: string | null | undefined; className?: string }) {
-  const [open, pick] = useHeldTab(tabs.map((t) => t.id), tabs.find((t) => t.holds)?.id, lead);
+/** A run of tab sections that opens the one holding the panel's lead mark, each time a mark arrives. */
+export function PanelTabs({ tabs, marks, className }: { tabs: readonly PanelTab[]; marks: PanelMarks; className?: string }) {
+  const [open, pick] = useHeldTab(tabs.map((t) => t.id), tabs.find((t) => t.holds)?.id, panelMarkArrival(marks));
   return <GroupTabs className={className} tabs={tabs} picked={open} onPick={pick} />;
 }
