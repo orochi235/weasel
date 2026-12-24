@@ -69,7 +69,9 @@ export interface ShaderSource {
  * A WGSL `frag` supplies `fn fragment(in: Varyings) -> vec4f`, and `vert`,
  * where set, `fn vertex(v: KitVertex) -> Varyings`; the kit's prelude
  * declares both types and the entry points (`gpu/webgpu/wgsl/customPrelude.ts`).
- * A `frag` declaring entry points of its own is compiled as it is.
+ * A `frag` containing a whole module with both `@vertex` and `@fragment`
+ * entry points is compiled as is, and `vert` is ignored. Other sources must
+ * provide `fn fragment`.
  */
 export type ProgramSource =
   | { glsl: ShaderSource; wgsl?: ShaderSource }
@@ -87,6 +89,14 @@ export function sameProgramSource(a: ProgramSource, b: ProgramSource): boolean {
 export type ProgramSourceRegistry = ExtensionRegistry<ProgramSource>;
 
 const registry = createExtensionRegistry<ProgramSource>({ kind: 'shader program', same: sameProgramSource });
+const registerSource = registry.register;
+registry.register = (id, source, options) => {
+  const { glsl, wgsl } = source;
+  const snapshot = glsl
+    ? { glsl: Object.freeze({ ...glsl }), ...(wgsl && { wgsl: Object.freeze({ ...wgsl }) }) }
+    : { wgsl: Object.freeze({ ...source.wgsl! }) };
+  return registerSource(id, Object.freeze(snapshot), options);
+};
 
 /** Every registered program's source, keyed by program id. `register` on it returns the release
  *  `registerProgram` does not. */

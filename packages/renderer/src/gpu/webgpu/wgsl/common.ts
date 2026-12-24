@@ -82,6 +82,7 @@ fn shadeMapped(src: vec4f) -> vec4f {
 /** The color of a premultiplied image texel, straight, as `STRAIGHT_RGB_GLSL`. */
 export const STRAIGHT_RGB_WGSL = /* wgsl */ `
 fn straightRgb(premultiplied: vec4f) -> vec3f {
-  return premultiplied.rgb / max(premultiplied.a, 0.0001);
+  if (premultiplied.a > 0.0) { return premultiplied.rgb / premultiplied.a; }
+  return vec3f(0.0);
 }
 `;
