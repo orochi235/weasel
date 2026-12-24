@@ -4,7 +4,7 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## The prefs schema on its own, and a quantity kind (2026-12-24, msb account, from 15:56 EST): in flight
+## The prefs schema on its own, and a quantity kind (2026-12-24, msb account, from 15:56 EST): ready for the batch
 
 Worktree `.claude/worktrees/prefs-kernel`, branch `worktree-prefs-kernel`. `git log --oneline main..worktree-prefs-kernel`
 lists its commits. Nothing is pushed. Delete this section when the branch merges.
@@ -54,44 +54,33 @@ entries, 114 reaching the kernel, and every one of those reaching `prefs-schema`
 non-public `prefs-schema/internal`. So the approved stop does not apply, and the 14 packages whose types import the kernel
 (`prefs-schema` among them) declare it. Nothing in CI repeats the walk.
 
-**State.** Written and committed: all of the above; `check:react-free` failing if the kernel depends on anything
-(`alone: true` in `scripts/react-free-entries.mjs`); the outside consumer; `scripts/bench-repair-pref.mjs`; the guide pages,
-READMEs, and three changesets; each kind's lookup kept in one plain map (`KNOWN` in `kinds.ts`). The old `packages/ui`
-typecheck errors came from running it without `CI=1` on a node.
+**State: the work is written and committed; the next step is the batch.** Mike has not been asked to merge or push.
 
-**Benchmark so far** (measured on studio, 15 rounds, fleet job `fe8bd899`; median ns per `repairPrefValue` call; "before" is
-the merge-base, run twice): plain kinds unchanged. Color 31 and 32 before, 113 after the split, 51 with the first lookup
-fix. Paint 29 and 28, then 92, then 43. An app's own kind 21, then 32, then 32. A list of 100 colors 7590, then 16784, then
-10524. The minified bundle went from 115,985 to 118,687 bytes. The second lookup fix (`ed03c3a5dc`) is being measured.
+**Benchmark** (studio, 15 rounds, fleet job `82d1651d`; median ns per `repairPrefValue` call; "before" is the merge-base,
+run twice; rows in `scripts/bench-repair-pref.runs.jsonl`). Plain kinds are unchanged.
 
-**Proved on the fleet since:** the touched jsdom tests all pass (`job6`, from `ac2a5070df`; an earlier run's 11
-`prefs-editor` timeouts were an overloaded node). From `ecdd125617`: typecheck, the package checks, `check:needs`,
-`check:treeshake`, and `paramsTextSize` in a browser. `prefs-schema` now re-exports the kernel by name (its
-`index.test.ts` holds the values to the kernel's), because `export *` fails lint.
+| | before | right after the split | now |
+|---|---|---|---|
+| color | 34, 31 | 117 | 34 |
+| paint | 29, 28 | 93 | 30 |
+| an app's own kind | 21, 21 | 34 | 17 |
+| list of 100 colors | 7711, 7478 | 16723 | 8312 |
+| minified bundle, bytes | 115,985 | 118,552 | 118,754 |
+
+The list is about 11% slower and the bundle 2.8 KB larger, the quantity kind included. Accepted by me, not ruled on.
+
+**Found in the last pass and fixed:** the quantity field cut its unit short ("mm" read "m") when its row was tight, and has
+a story at four widths and `QuantityControl.browser.test.tsx`; `check:reexported-deps` told `labkit` and `text-tools` to
+import the kernel instead of `prefs-schema`, which would lose the kinds and types it adds, so it is an exception there.
 
 **Open question to Mike, asked in chat:** `smoke-consumer-install.mjs` stops at `gem-extension`, because `@weasel-js/font`'s
-published types import `opentype.js`, which ships none (`parsed` in `outlineRegistry.ts`). This branch does not touch
-`font`; whether `main` fails too was not checked. Offered: `@types/opentype.js` as a dependency of `font`, or a type of our
-own for that option. Not to be fixed here without his word. `--only prefs-kernel-app` runs this branch's consumer alone.
+published types import `opentype.js`, which ships none (`parsed` in `outlineRegistry.ts`). This branch changes nothing in
+`font`, and the check was not run on `main`. Offered: `@types/opentype.js` as a dependency of `font`, or a type of our own
+for that option. Not to be fixed here without his word. `--only prefs-kernel-app` runs this branch's consumer alone.
 
-Two jobs from `ac2a5070df` had not reported when this was written. Scripts and logs are in
-`/private/tmp/claude-501/s/063966275243/scratchpad/`: `job5` (lint, typecheck, package checks, treeshake, unnameable, the
-kernel's consumer) and `bench2` (the benchmark on studio; `after` there is `ed03c3a5dc`). `bench0.log` is the first
-benchmark run; `bench-keiei-noisy.log` ran on an overloaded node and is not to be used.
-`run.sh <script> <task> <expect> <kind> --about "<why>"` sends a job; `commit.sh <message-file> <path>...` commits past the
-short-lived index locks something polling this worktree takes.
-
-**Next, in order:**
-
-1. Read `job5.log` (`VERDICT`, then `part-fail`), fix every failure, and rerun until green.
-2. Read `bench2.log`. Save the rows of it and `bench0.log` (the lines after `ROWS`) to
-   `scripts/bench-repair-pref.runs.jsonl` and commit them. If color or paint is still slower than before past the noise,
-   remove it or argue it in the report.
-3. Send `job7` (already written: `typecheck:packages` for the touched packages), with kind `test`.
-4. Look at the story `ui/Properties/QuantityField` in forge. This worktree has no install, so serve it from a node with
-   `npm run dev:fleet`.
-5. Report the branch ready for the batch, with the calls above, the benchmark, and the reminder that Mike does
-   `prefs-kernel`'s first npm publish before the next weasel release.
+**Next:** fold the branch into a batch. Mike does `@weasel-js/prefs-kernel`'s first npm publish before the next weasel release.
+The root `tsconfig.json` does not include `packages/editor` or `packages/select`, so only `typecheck:packages` checks them;
+a typecheck sent to a node by hand needs the note in `docs/fleet.md` about a node's own `~/src/weasel`.
 
 **Overlaps:** the ramp arc below changes `prefs-schema/src/build.ts`, and
 `docs/superpowers/specs/2026-12-24-prefs-lineage-design.md` (unbuilt, waiting on Mike's review) covers the same packages.
