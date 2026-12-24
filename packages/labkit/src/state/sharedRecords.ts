@@ -14,6 +14,19 @@ interface Holder {
   landed: (() => void) | null;
 }
 
+/** What a holder has among those sharing its cache, until it leaves. */
+interface Seat {
+  /** Run `make`, whose writes to the cache are this holder's. */
+  write(make: () => void): void;
+  subscribe: OwnedRecordCache['subscribe'];
+  onOverruled: OwnedRecordCache['onOverruled'];
+  /** Whether the cache has been read. */
+  read(): boolean;
+  /** Call `landed` once it is, unless the holder has left. */
+  onRead(landed: () => void): void;
+  leave(): void;
+}
+
 /** `value` as another writer's change would bring it: a copy, so no two holders keep one object. A value only a
  *  JSON-backed adapter can store has no clone, and is handed over as it is. */
 export function ownCopy(value: unknown): unknown {
@@ -32,6 +45,12 @@ export function ownCopy(value: unknown): unknown {
  * and must not be answered halfway through. What they hear is what the cache holds by then.
  */
 export function shareRecords(cache: OwnedRecordCache): SharedRecords {
+  const join = seatsAt(cache);
+  return { cache, hold: (sent) => heldThrough(cache, join(), sent) };
+}
+
+/** The seats holders of `cache` take, told of each other's writes and of the cache's own changes. */
+function seatsAt(cache: OwnedRecordCache): () => Seat {
   const live = new Set<Holder>();
   const changed = createKeyedEmitter<Holder, [RecordChange[]]>();
   const overruled = createKeyedEmitter<Holder, [[string, unknown][]]>();
@@ -89,78 +108,96 @@ export function shareRecords(cache: OwnedRecordCache): SharedRecords {
     });
   }
 
-  const hold = (sent: () => Promise<boolean>): OwnedRecordCache => {
+  return () => {
     const me: Holder = { landed: null };
     live.add(me);
-    let whenRead: Promise<void> | null = null;
-    let closed: Promise<boolean> | null = null;
-    let wasRead = false;
-    let refused = false;
-
-    const write = (make: () => void): void => {
-      if (closed) {
-        refused = true;
-        return;
-      }
-      const outer = writing;
-      writing = me;
-      try {
-        make();
-      } finally {
-        writing = outer;
-      }
-    };
-    const release = (): Promise<boolean> => {
-      let finish = (_sent: Promise<boolean>): void => {};
-      // Set before `sent` runs an adapter, which may write here or close this again.
-      closed = new Promise((resolve) => {
-        finish = resolve;
-      });
-      wasRead = read;
-      live.delete(me);
-      changed.clear(me);
-      overruled.clear(me);
-      me.landed = null;
-      finish(sent());
-      return closed;
-    };
-    const close = async (): Promise<boolean> => (await (closed ?? release())) && !refused;
-
     return {
-      prefix: cache.prefix,
-      get revision() {
-        return cache.revision;
+      write: (make) => {
+        const outer = writing;
+        writing = me;
+        try {
+          make();
+        } finally {
+          writing = outer;
+        }
       },
-      get writable() {
-        return !closed && cache.writable;
+      subscribe: (listener) => changed.subscribe(me, listener),
+      onOverruled: (listener) => overruled.subscribe(me, listener),
+      read: () => read,
+      onRead: (landed) => {
+        me.landed = landed;
       },
-      has: cache.has,
-      get: cache.get,
-      entries: cache.entries,
-      sameStored: cache.sameStored,
-      pending: cache.pending,
-      detached: cache.detached,
-      set: (name, value) => write(() => cache.set(name, value)),
-      delete: (name) => write(() => cache.delete(name)),
-      seed: (entries) => {
-        if (!closed) cache.seed(entries);
+      leave: () => {
+        live.delete(me);
+        changed.clear(me);
+        overruled.clear(me);
+        me.landed = null;
       },
-      stopWriting: () => {
-        if (!closed) cache.stopWriting();
-      },
-      subscribe: (listener) => (closed ? () => {} : changed.subscribe(me, listener)),
-      onOverruled: (listener) => (closed ? () => {} : overruled.subscribe(me, listener)),
-      flush: () => (closed ? close() : cache.flush()),
-      read: () => (closed ? Promise.resolve(wasRead) : cache.read()),
-      whenRead: () => {
-        if (closed ? wasRead : read) return Promise.resolve();
-        whenRead ??= new Promise((resolve) => {
-          if (!closed) me.landed = resolve;
-        });
-        return whenRead;
-      },
-      close,
     };
   };
-  return { cache, hold };
+}
+
+/** `cache` as the holder in `seat` sees it. Closed, it reads on and does nothing else. */
+function heldThrough(
+  cache: OwnedRecordCache,
+  seat: Seat,
+  sent: () => Promise<boolean>,
+): OwnedRecordCache {
+  let whenRead: Promise<void> | null = null;
+  let closed: Promise<boolean> | null = null;
+  let wasRead = false;
+  let refused = false;
+
+  const write = (make: () => void): void => {
+    if (closed) refused = true;
+    else seat.write(make);
+  };
+  const release = (): Promise<boolean> => {
+    let finish = (_sent: Promise<boolean>): void => {};
+    // Set before `sent` runs an adapter, which may write here or close this again.
+    closed = new Promise((resolve) => {
+      finish = resolve;
+    });
+    wasRead = seat.read();
+    seat.leave();
+    finish(sent());
+    return closed;
+  };
+  const close = async (): Promise<boolean> => (await (closed ?? release())) && !refused;
+
+  return {
+    prefix: cache.prefix,
+    get revision() {
+      return cache.revision;
+    },
+    get writable() {
+      return !closed && cache.writable;
+    },
+    has: cache.has,
+    get: cache.get,
+    entries: cache.entries,
+    sameStored: cache.sameStored,
+    pending: cache.pending,
+    detached: cache.detached,
+    set: (name, value) => write(() => cache.set(name, value)),
+    delete: (name) => write(() => cache.delete(name)),
+    seed: (entries) => {
+      if (!closed) cache.seed(entries);
+    },
+    stopWriting: () => {
+      if (!closed) cache.stopWriting();
+    },
+    subscribe: (listener) => (closed ? () => {} : seat.subscribe(listener)),
+    onOverruled: (listener) => (closed ? () => {} : seat.onOverruled(listener)),
+    flush: () => (closed ? close() : cache.flush()),
+    read: () => (closed ? Promise.resolve(wasRead) : cache.read()),
+    whenRead: () => {
+      if (closed ? wasRead : seat.read()) return Promise.resolve();
+      whenRead ??= new Promise((resolve) => {
+        if (!closed) seat.onRead(resolve);
+      });
+      return whenRead;
+    },
+    close,
+  };
 }
