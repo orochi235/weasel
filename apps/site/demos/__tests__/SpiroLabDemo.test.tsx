@@ -116,4 +116,18 @@ describe('SpiroLabDemo', () => {
     expect((drawn.data as SpiroData).representation.kinds).toEqual(['smooth', 'smooth', 'smooth']);
     expect(points(drawn)).toEqual([[100, 420], [200, 360], [300, 430]]);
   });
+
+  it('reopens the wave selected and in path edit on a Reset, as a fresh trial opens', async () => {
+    const canvas = await mount();
+    // Select the loop, and move it so the trial holds a scene for Reset to throw away.
+    click(canvas, 640, 150);
+    drag(canvas, [640, 150], [640, 170]);
+    expect(window.__weaselTest!.getSelection()).toEqual(['loop']);
+    await userEvent.click(screen.getByRole('button', { name: 'Reset trial' }));
+    expect(window.__weaselTest!.getSelection()).toEqual([SEEDED_SPIRO]);
+    // In path edit, a drag on a spiro point moves that point rather than the curve.
+    drag(canvas, [160, 170], [160, 110]);
+    expect(points(wave())[1]).toEqual([160, 110]);
+    expect(points(wave())[0]).toEqual([60, 300]);
+  });
 });

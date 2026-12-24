@@ -66,4 +66,14 @@ describe('SpacingHintsLabDemo', () => {
     drag(canvas, [300, 300], [462, 120]);
     expect(stray().pose).toMatchObject({ x: 422, y: 80 });
   });
+
+  it('reopens with the stray box selected on a Reset, as a fresh trial opens', async () => {
+    const canvas = await mount();
+    expect(window.__weaselTest!.getSelection()).toEqual([STRAY_ID]);
+    // Select the green box, and move it so the trial holds a scene for Reset to throw away.
+    drag(canvas, [100, 120], [100, 140]);
+    expect(window.__weaselTest!.getSelection()).toEqual(['a']);
+    await userEvent.click(screen.getByRole('button', { name: 'Reset trial' }));
+    expect(window.__weaselTest!.getSelection()).toEqual([STRAY_ID]);
+  });
 });
