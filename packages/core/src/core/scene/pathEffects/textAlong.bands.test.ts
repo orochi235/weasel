@@ -87,4 +87,11 @@ describe('textAlongParts bands', () => {
     expect(Math.max(...vs.map((p) => p.y))).toBeGreaterThan(15);
     expect(Math.max(...vs.map((p) => p.x))).toBeGreaterThan(15);
   });
+
+  it('a ribbon joined across fit spacing that overlaps items spans every item it joins, in either order', () => {
+    const sized = (length: number): EffectItem => ({ ...item([under({ x1: length })]), length, middle: length / 2 });
+    const SHORT = pathFromD('M0 0 L15 0');
+    expect(lay({ overflow: 'fit' }, [sized(20), sized(2)], SHORT).map(box)).toEqual([near(0, 2, 20, 3)]);
+    expect(lay({ overflow: 'fit' }, [sized(2), sized(20)], SHORT).map(box)).toEqual([near(-5, 2, 15, 3)]);
+  });
 });

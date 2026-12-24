@@ -41,8 +41,12 @@ export function bandParts(laid: readonly (LaidItem | null)[], run: TrackRun, shi
       const y0 = band.y0 + at!.lift;
       const y1 = band.y1 + at!.lift;
       const k = band.x0 <= hair ? live.findIndex((r) => r.open && alike(r, band, y0, y1)) : -1;
-      const ribbon = k < 0 ? { band, y0, y1, from: at!.start + band.x0, to: 0, open: false } : live.splice(k, 1)[0]!;
-      ribbon.to = at!.start + band.x1;
+      const from = at!.start + band.x0;
+      const to = at!.start + band.x1;
+      // Fit spacing keeps items' centers in order but not their ends, so a join can reach either way.
+      const ribbon = k < 0 ? { band, y0, y1, from, to, open: false } : live.splice(k, 1)[0]!;
+      ribbon.from = Math.min(ribbon.from, from);
+      ribbon.to = Math.max(ribbon.to, to);
       ribbon.open = band.x1 >= at!.item.length - hair;
       next.push(ribbon);
     }
