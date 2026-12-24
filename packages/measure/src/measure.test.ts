@@ -164,6 +164,22 @@ describe('picking and the current measurement', () => {
     expect(rig.ids()).toHaveLength(2);
   });
 
+  it('deletes the measurement an id names, hidden or not, and refuses an id that names none', () => {
+    const rig = setup();
+    rig.measure({ x: 0, y: 0 }, { x: 10, y: 0 });
+    rig.measure({ x: 0, y: 0 }, { x: 0, y: 20 });
+    const [a, b] = rig.ids();
+    rig.ms.picked.set(a!);
+    rig.scene.setHidden(a!, true);
+    expect(rig.enabled(MEASURE_ACTION_IDS.delete, { id: a })).toMatchObject({ enabled: true });
+    rig.run(MEASURE_ACTION_IDS.delete, { id: a });
+    expect(rig.ids()).toEqual([b]);
+    expect(rig.ms.picked.get()).toBeNull();
+    expect(rig.enabled(MEASURE_ACTION_IDS.delete, { id: rig.box })).toMatchObject({ enabled: false, reason: ActionDisabledReason.NotApplicable });
+    rig.run(MEASURE_ACTION_IDS.delete, { id: rig.box });
+    expect(rig.ids()).toEqual([b]);
+  });
+
   it('passes over a picked node moved off the measurements layer, for the current one', () => {
     const rig = setup();
     rig.measure({ x: 0, y: 0 }, { x: 10, y: 0 });

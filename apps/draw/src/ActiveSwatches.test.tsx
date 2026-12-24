@@ -3,12 +3,13 @@ import { fireEvent, screen, within } from '@testing-library/react';
 
 const commits = vi.hoisted(() => [] as { id: string; params: unknown; batch: string | null }[]);
 const batching = vi.hoisted(() => ({ label: null as string | null }));
+const cancels = vi.hoisted(() => [] as string[]);
 vi.mock('@weasel-js/core', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@weasel-js/core')>()),
   useOngoingAction: (id: string) => ({
     input: () => {},
     commit: (params: unknown) => { commits.push({ id, params, batch: batching.label }); },
-    cancel: () => {},
+    cancel: () => { cancels.push(id); },
   }),
   useActionsRegistry: () => ({
     begin: (id: string, params: unknown) => ({ end: () => { commits.push({ id, params, batch: batching.label }); } }),
@@ -26,7 +27,7 @@ const scene = {
   },
 };
 
-beforeEach(() => { commits.length = 0; });
+beforeEach(() => { commits.length = 0; cancels.length = 0; });
 
 function mount() {
   renderWithIcons(
@@ -100,5 +101,20 @@ describe('ActiveSwatches', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Swap' }));
     expect(commits.map((c) => [c.id, c.batch])).toEqual([['setFill', 'Swap fill and stroke'], ['setStroke', 'Swap fill and stroke']]);
     expect(commits[0]!.params).toMatchObject({ paint: { color: expect.stringMatching(/^#000000/) } });
+  });
+
+  it("ends a canceled edit's action unkept, with the active paint back at its start", () => {
+    mount();
+    for (const [name, id] of [['Fill', 'setFill'], ['Stroke', 'setStroke']] as const) {
+      const slider = within(open(name)).getByRole('slider', { name: `${name} opacity` }) as HTMLInputElement;
+      fireEvent.pointerDown(slider);
+      fireEvent.input(slider, { target: { value: '40' } });
+      fireEvent.keyDown(slider, { key: 'Escape' });
+      expect(cancels.at(-1)).toBe(id);
+      expect(slider.value).toBe('100');
+      fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+    }
+    expect(cancels).toEqual(['setFill', 'setStroke']);
+    expect(commits).toEqual([]);
   });
 });

@@ -1,8 +1,12 @@
 import { describe, expect, it, beforeAll, beforeEach } from 'vitest';
-import { fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { solid } from '@weasel-js/paint';
-import { asNodeId, createScene, rectPath } from '@weasel-js/core';
-import { createMeasurements, measureNode } from '@weasel-js/measure';
+import { ActionsProvider, asNodeId, createScene, rectPath, type Action, type SelectionApi } from '@weasel-js/core';
+import { createMeasurements, MEASURE_ACTION_IDS, measureNode, type Measurements } from '@weasel-js/measure';
+import { useMenus } from '@weasel-js/routing/react';
+import { RegisterActions } from '@weasel-js/routing/testing/registerAction';
+import { ContextMenuHost } from '@weasel-js/ui/components/Menu';
+import { DRAW_MENUS } from './menus';
 import { ANNOTATION_LAYER, DRAW_LAYERS, type WeaselDrawData, type WeaselDrawLayer, type WeaselDrawPose } from './drawDocument';
 import { useState } from 'react';
 import { backgroundRowIdIn, LayersContent, layerSwatch } from './LayersPanel';
@@ -190,5 +194,118 @@ describe('backgroundRowIdIn', () => {
       data: { path: rectPath(0, 0, 10, 10) },
     });
     expect(backgroundRowIdIn(scene)).toBe('__background__1');
+  });
+});
+
+describe('LayersPanel — Background row', () => {
+  beforeEach(() => {
+    drawPrefs().reset();
+    window.localStorage.clear();
+  });
+
+  function DocHost({ scene, measurements }: { scene: ReturnType<typeof makeScene>; measurements: Measurements }) {
+    const selection = useSelection({ mode: 'multiple', scene });
+    const [docSelected, setDocSelected] = useState(false);
+    return (
+      <LayersContent
+        scene={scene}
+        selection={selection}
+        measurements={measurements}
+        backgroundColor="#ffffff"
+        docSelected={docSelected}
+        setDocSelected={setDocSelected}
+      />
+    );
+  }
+
+  it('drops a picked measurement when Background is selected', () => {
+    drawPrefs().set('ui.showAnnotations', true);
+    const measurements = createMeasurements({ layer: ANNOTATION_LAYER });
+    renderWithIcons(<DocHost scene={makeScene()} measurements={measurements} />);
+    fireEvent.click(screen.getByText('Measurement 50.0'));
+    expect(measurements.picked.get()).toBe('m1');
+    fireEvent.click(screen.getByText('Background'));
+    expect(measurements.picked.get()).toBeNull();
+    const row = (label: string) => screen.getByText(label).closest('[role="row"], [role="treeitem"]');
+    expect(row('Background')).toHaveAttribute('aria-selected', 'true');
+    expect(row('Measurement 50.0')).toHaveAttribute('aria-selected', 'false');
+  });
+});
+
+describe('LayersPanel — row menus', () => {
+  beforeEach(() => {
+    drawPrefs().reset();
+    window.localStorage.clear();
+    drawPrefs().set('ui.showAnnotations', true);
+  });
+
+  const ran: unknown[] = [];
+  const stub = (id: string, label: string): Action =>
+    ({ id, label, invoker: { timing: 'immediate', run: (_deps, params) => { ran.push({ id, params }); } } });
+  const ACTIONS = [stub(MEASURE_ACTION_IDS.delete, 'Delete Measurement'), stub('delete', 'Delete'), stub('clipboard.copy', 'Copy')];
+
+  function MenuHost({ scene, selected }: { scene: ReturnType<typeof makeScene>; selected: SelectionApi[] }) {
+    const selection = useSelection({ mode: 'multiple', scene });
+    selected[0] = selection;
+    const [measurements] = useState(() => createMeasurements({ layer: ANNOTATION_LAYER }));
+    useMenus(DRAW_MENUS);
+    return (
+      <>
+        <RegisterActions actions={ACTIONS} />
+        <LayersContent
+          scene={scene}
+          selection={selection}
+          measurements={measurements}
+          backgroundColor="#ffffff"
+          docSelected={false}
+          setDocSelected={() => {}}
+        />
+        <ContextMenuHost />
+      </>
+    );
+  }
+
+  function mount(scene = makeScene()) {
+    const selected: SelectionApi[] = [];
+    renderWithIcons(<ActionsProvider><MenuHost scene={scene} selected={selected} /></ActionsProvider>);
+    act(() => selected[0]!.set([asNodeId('box')]));
+    return selected[0]!;
+  }
+
+  const items = () => screen.queryAllByRole('menuitem').map((el) => el.textContent);
+
+  it("opens a measurement row's own menu, acting on that measurement and leaving the selection alone", () => {
+    ran.length = 0;
+    const selection = mount();
+    act(() => { fireEvent.contextMenu(screen.getByText('Measurement 50.0')); });
+    expect(items()).toEqual(['Delete Measurement']);
+    act(() => { fireEvent.click(screen.getByRole('menuitem', { name: 'Delete Measurement' })); });
+    expect(ran).toEqual([{ id: MEASURE_ACTION_IDS.delete, params: expect.objectContaining({ id: 'm1' }) }]);
+    expect(selection.get()).toEqual(['box']);
+  });
+
+  it('names a hidden measurement for its row menu, not the newest shown one', () => {
+    ran.length = 0;
+    const scene = makeScene();
+    scene.add(measureNode(asNodeId('m2'), ANNOTATION_LAYER, { x: 0, y: 0 }, { x: 60, y: 80 }) as never);
+    scene.setHidden(asNodeId('m1'), true);
+    mount(scene);
+    act(() => { fireEvent.contextMenu(screen.getByText('Measurement 50.0')); });
+    act(() => { fireEvent.click(screen.getByRole('menuitem', { name: 'Delete Measurement' })); });
+    expect(ran).toEqual([{ id: MEASURE_ACTION_IDS.delete, params: expect.objectContaining({ id: 'm1' }) }]);
+  });
+
+  it("gives the Measurements layer's row no menu and leaves the selection alone", () => {
+    const selection = mount();
+    act(() => { fireEvent.contextMenu(screen.getByText('Measurements')); });
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(selection.get()).toEqual(['box']);
+  });
+
+  it("still opens the selection's menu on a content row", () => {
+    mount();
+    act(() => { fireEvent.contextMenu(screen.getByText('Box')); });
+    expect(items()).toContain('Copy');
+    expect(items()).not.toContain('Delete Measurement');
   });
 });

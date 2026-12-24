@@ -6,22 +6,23 @@ import { inlineDirection } from '../../useRovingTabIndex';
 import { useMenuHost } from '@weasel-js/routing/react';
 
 /** Attach `ref` to the trigger or an ancestor in its window. The `onContextMenu` handler opens `menu` at the pointer, with `params` passed to
- *  every item; one raised by Shift+F10 or the ContextMenu key opens with its first row highlighted. A gesture an element
+ *  every item, and over them the `params` a call names, for a menu opened on one of several targets; one raised by Shift+F10 or the ContextMenu key opens with its first row highlighted. A gesture an element
  *  inside already handled, its default prevented, opens nothing. Selecting what was clicked stays the caller's job. The handler changes identity
  *  with `params`, so memoize an object built inline. */
 export function useContextMenu(
   menu: string,
   opts: { params?: Record<string, unknown> } = {},
-): { ref: RefCallback<Element>; onContextMenu: (e: MouseEvent) => void } {
+): { ref: RefCallback<Element>; onContextMenu: (e: MouseEvent, params?: Record<string, unknown>) => void } {
   const host = useMenuHost();
   const { params } = opts;
   const ref = useCallback<RefCallback<Element>>((el) => {
     return el ? watchMenuKeys(viewOf(el)) : undefined;
   }, []);
-  const onContextMenu = useCallback((e: MouseEvent) => {
+  const onContextMenu = useCallback((e: MouseEvent, own?: Record<string, unknown>) => {
     if (!host || e.defaultPrevented) return;
     const source = fromKeyboard(e.nativeEvent) ? 'keyboard' : 'pointer';
-    if (host.open({ menu, client: { x: e.clientX, y: e.clientY }, params, source, dir: inlineDirection(e.currentTarget) })) e.preventDefault();
+    const all = own === undefined ? params : { ...params, ...own };
+    if (host.open({ menu, client: { x: e.clientX, y: e.clientY }, params: all, source, dir: inlineDirection(e.currentTarget) })) e.preventDefault();
   }, [host, menu, params]);
   return { ref, onContextMenu };
 }

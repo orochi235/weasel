@@ -2,16 +2,14 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { useState } from 'react';
 import { ActionsProvider, createScene, type Action } from '@weasel-js/core';
-import { createMeasurements } from '@weasel-js/measure';
-import { FILLET_CONTROLS_PROMPT, type FilletControlsSelection } from '@weasel-js/path-tools';
+import { FILLET_CONTROLS_PROMPT } from '@weasel-js/path-tools';
 import { RegisterActions } from '@weasel-js/routing/testing/registerAction';
-import { ContextMenuHost } from '@weasel-js/ui/components/Menu';
 import { CommandBar } from '../CommandBar';
-import { ANNOTATION_LAYER, DRAW_LAYERS, type WeaselDrawData, type WeaselDrawLayer, type WeaselDrawPose } from '../drawDocument';
+import { DRAW_LAYERS, type WeaselDrawData, type WeaselDrawLayer, type WeaselDrawPose } from '../drawDocument';
 import { drawPrefs } from '../prefs';
 import { RightSidebar } from '../RightSidebar';
 import { renderWithIcons } from '../testIcons';
-import { SurfaceHostContext } from './hostContext';
+import { SurfaceFixture, useFixtureSurfaceHost } from './surfaceHost.fixture';
 import { StripDock } from './StripSurfaces';
 import type { SidebarHost } from './types';
 import { ActivePaintsProvider, useSelection } from '@weasel-js/editing';
@@ -39,27 +37,20 @@ const ACTIONS: Action[] = [
 const setFilename = vi.fn();
 const setPaperSize = vi.fn();
 
-const NO_FILLETS: FilletControlsSelection = { editingId: () => null, selectedAnchors: () => new Set(), subscribe: () => () => {} };
-
 function App({ docSelected = false, paperSize = 'a4' }: { docSelected?: boolean; paperSize?: SidebarHost['paperSize'] }) {
   const [scene] = useState(() => createScene<WeaselDrawData, WeaselDrawLayer, WeaselDrawPose>({ systemLayers: DRAW_LAYERS }));
   const selection = useSelection({ mode: 'multiple', scene });
-  const [measurements] = useState(() => createMeasurements({ layer: ANNOTATION_LAYER }));
-  const [simplifyTolerance, setSimplifyTolerance] = useState(1);
-  const host: SidebarHost = {
-    scene, selection, measurements, filename: 'drawing', setFilename, backgroundColor: '#ffffff',
-    setBackgroundColor: () => {}, paperSize, setPaperSize, docSelected, setDocSelected: () => {},
-    filletSelection: NO_FILLETS, simplifyTolerance, setSimplifyTolerance,
-  };
+  const host = useFixtureSurfaceHost(scene, selection, {
+    filename: 'drawing', setFilename, paperSize, setPaperSize, docSelected, setDocSelected: () => {},
+  });
   return (
     <ActionsProvider>
       <ActivePaintsProvider>
-        <SurfaceHostContext.Provider value={host}>
+        <SurfaceFixture host={host}>
           <RegisterActions actions={ACTIONS} />
           <div data-testid="strip"><CommandBar /><StripDock /></div>
           <div data-testid="sidebar"><RightSidebar /></div>
-          <ContextMenuHost />
-        </SurfaceHostContext.Provider>
+        </SurfaceFixture>
       </ActivePaintsProvider>
     </ActionsProvider>
   );

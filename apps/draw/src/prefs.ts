@@ -38,7 +38,9 @@ import { pathEditAidsSchema } from '@weasel-js/path-tools';
 import { symmetrySchema } from '@weasel-js/symmetry';
 import { isPlainObject } from '@weasel-js/registry';
 import type { SurfacesValue } from './surfaces/types';
-import { ELLIPSE_TOOL_OPTIONS, LINE_TOOL_OPTIONS, POLYGON_TOOL_OPTIONS, RECT_TOOL_OPTIONS, STAR_TOOL_OPTIONS } from '@weasel-js/editing';
+import {
+  ELLIPSE_TOOL_OPTIONS, LASSO_TOOL_OPTIONS, LINE_TOOL_OPTIONS, POLYGON_TOOL_OPTIONS, RECT_TOOL_OPTIONS, STAR_TOOL_OPTIONS,
+} from '@weasel-js/editing';
 
 // ──────────────────────────────────────────────────────────────────────────
 // Types
@@ -70,9 +72,15 @@ export const DRAW_OPTIONED_TOOLS: readonly OptionedTool[] = [
   { id: 'sticky', options: STICKY_TOOL_OPTIONS },
   { id: 'knead', options: KNEAD_TOOL_OPTIONS },
   { id: 'sand', options: SAND_TOOL_OPTIONS },
+  { id: 'lasso', options: LASSO_TOOL_OPTIONS },
 ];
 
 const TOOL_OPTION_PREFS = toolOptionsPrefs(DRAW_OPTIONED_TOOLS, { base: 'tools', shared: { fill: INITIAL_FILL, stroke: INITIAL_STROKE } });
+
+/** Each owner of a tool option draw keeps, every optioned tool and the shared group, with the keys it holds. */
+export const DRAW_TOOL_OPTION_KEYS: ReadonlyMap<string, ReadonlySet<string>> = new Map(
+  Object.entries(TOOL_OPTION_PREFS.children).map(([owner, node]) => [owner, new Set('children' in node ? Object.keys(node.children) : [])]),
+);
 
 // Declared apart: inline, the schema's open `kind: string` leaf widens the literal
 // `kind` (dropping the path from `DrawPrefPath`) and rejects `source`.
@@ -200,7 +208,9 @@ export const PREFS = {
           { value: 'full', label: 'All of it' },
           { value: 'events-only', label: 'None' },
         ], {
-          description: 'Which pointer moves a recording keeps. Presses, releases, wheel, and keys are always kept.',
+          description: 'Which plain pointer moves a recording keeps. Button presses and releases are always kept, '
+            + 'one made mid-drag included, and so is the wheel. Keys are kept when they act on the canvas or the app, not '
+            + 'when typed into a field.',
         }),
         afterPlay: pref.enum<AfterPlay>('When a replay ends', 'restore', [
           { value: 'restore', label: 'Put my drawing back' },
@@ -263,13 +273,16 @@ export function drawPrefs(): PrefsStore<typeof PREFS> {
 /** Fold the pre-store blob into the store once, and delete it once the new
  *  records are on disk. A leaf the store already holds wins. A store that
  *  cannot persist, or a blob of another version, leaves the blob alone; one
- *  still waiting on its first read imports when that read lands. */
+ *  still waiting on its first read imports when that read lands. `storage` defaults to the page's, as it is then. */
 export function importLegacyPrefs(
   target: PrefsStore<typeof PREFS>,
-  storage: Pick<Storage, 'getItem' | 'removeItem'> | undefined = pageLocalStorage(),
+  storage?: Pick<Storage, 'getItem' | 'removeItem'>,
 ): void {
-  if (!storage) return;
-  whenWritable(target, () => foldLegacyPrefs(target, storage));
+  // The page's storage is looked up when the fold runs: it may be away now and back by the store's first read.
+  whenWritable(target, () => {
+    const from = storage ?? pageLocalStorage();
+    if (from) foldLegacyPrefs(target, from);
+  });
 }
 
 /** Run `fold` once `target` can persist: now, or when a first read that

@@ -1,27 +1,36 @@
-import { useEffect, useState, type ComponentType, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useReducer, useState, type ComponentType, type ReactElement, type ReactNode } from 'react';
 import type { Meta, StoryObj } from '@weasel-js/forge';
-import { ActionsProvider, DepRegistryProvider, asNodeId, createScene, useActionsRegistry, useCommand, useDepSource } from '@weasel-js/core';
-import { CommandBar, type CommandBarProps } from './CommandBar';
+import {
+  ActionsProvider, DepRegistryProvider, asNodeId, createScene, placedPagesOf, rectPath, useActionsRegistry, useCommand,
+  useDepSource, type SelectionApi,
+} from '@weasel-js/core';
+import { solid } from '@weasel-js/paint';
+import type { CommandBarProps } from './CommandBar';
+import { CommandBar } from './CommandBar';
 import { StripDock } from './surfaces/StripSurfaces';
 import { EDITOR_ACTIONS, EDITOR_PREFS_KEY } from '@weasel-js/editor';
 import { appActions, DRAW_PREFERENCES_COMMAND, type AppCommands } from './appCommands/actions';
-import type { WeaselDrawData, WeaselDrawLayer, WeaselDrawPose } from './drawDocument';
-import { useDebugCommands } from './dev/devRoutes';
-import { useFileCommands } from './fileCommands';
+import { DRAW_LAYERS, type DrawScene, type WeaselDrawData, type WeaselDrawLayer, type WeaselDrawPose } from './drawDocument';
+import { SurfaceFixture, useFixtureSurfaceHost } from './surfaces/surfaceHost.fixture';
+import { Toolbar } from './Toolbar';
 import './app.css';
 import { useStandardActions, useSelection } from '@weasel-js/editing';
 
-// Every strip is drawn from the action registry,
-// so the story registers the kit actions and the app's own itself, the way
-// `<SceneCanvas>` does in the app. Only a selection is published for the kit's:
-// enough to light up the selection-gated buttons; undo, paste and ungroup read
-// deps a story has no document for, and stay off.
-function Actions({ selected, children }: { selected: number; children: ReactNode }) {
-  const selection = useSelection({
-    mode: 'multiple',
-    initial: Array.from({ length: selected }, (_, i) => asNodeId(`n${i}`)),
-  });
-  useStandardActions({ selection });
+const noop = () => {};
+
+/** A document of `shapes` squares, each story mount its own. */
+function storyScene(shapes: number): DrawScene {
+  const scene = createScene<WeaselDrawData, WeaselDrawLayer, WeaselDrawPose>({ systemLayers: DRAW_LAYERS });
+  for (let i = 0; i < shapes; i++) {
+    scene.add({
+      id: asNodeId(`n${i}`), kind: 'mark', layer: 'default', pose: { x: i * 40, y: 0, width: 30, height: 30 },
+      data: { path: rectPath(0, 0, 30, 30), fill: { paint: solid('#4080ff') } },
+    });
+  }
+  return scene;
+}
+
+function useAppCommands(): void {
   const [gridVisible, setGrid] = useState(false);
   const [snapToGrid, setSnap] = useState(false);
   const [symmetryOn, setSymmetry] = useState(false);
@@ -50,28 +59,65 @@ function Actions({ selected, children }: { selected: number; children: ReactNode
   }, [registry]);
   const { label, ...preferences } = DRAW_PREFERENCES_COMMAND;
   useCommand(EDITOR_ACTIONS.preferences, label, noop, { ...preferences, keys: EDITOR_PREFS_KEY });
-  useDebugCommands();
-  useFileCommands({
-    scene: storyScene, filename: 'story', paperSize: 'letter',
-    setFilename: noop, showFirstPage: noop, leaveMode: noop, page: null,
-  });
-  return <>{children}</>;
 }
 
-const noop = () => {};
+const StoryDocument = createContext<{ scene: DrawScene; selection: SelectionApi } | null>(null);
 
-const storyScene = createScene<WeaselDrawData, WeaselDrawLayer, WeaselDrawPose>({ systemLayers: [{ id: 'default' }] });
+// The editor around the bar, as `Editor` builds it: a document of its own, with `shapes` squares selected, the kit
+// actions and the app's own over it, the surface host its assets read, and the menu host their menus open in. No
+// canvas is mounted, so what reads a view or a pointer (paste at the pointer, zoom) has none.
+function StoryEditor({ shapes, children }: { shapes: number; children: ReactNode }): ReactElement {
+  const [scene] = useState(() => storyScene(shapes));
+  const selection = useSelection({ mode: 'multiple', scene, initial: Array.from({ length: shapes }, (_, i) => asNodeId(`n${i}`)) });
+  useStandardActions({ selection, scene });
+  useAppCommands();
+  const host = useFixtureSurfaceHost(scene, selection);
+  return (
+    <StoryDocument.Provider value={{ scene, selection }}>
+      <SurfaceFixture host={host}>{children}</SurfaceFixture>
+    </StoryDocument.Provider>
+  );
+}
+
+/** The command bar as the editor draws it: through `Toolbar`, which publishes the clipboard and the file commands
+ *  over the story's document, with the shown page read from the document on each change, then the toolbar dock. */
+function StoryBar(args: CommandBarProps): ReactElement {
+  const doc = useContext(StoryDocument);
+  if (!doc) throw new Error('StoryBar: no story document above it');
+  const { scene, selection } = doc;
+  const [, changed] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => scene.subscribe(changed), [scene]);
+  const [filename, setFilename] = useState('story');
+  return (
+    <>
+      <Toolbar
+        {...args}
+        scene={scene}
+        selection={selection}
+        paperSize="letter"
+        showFirstPage={noop}
+        leaveMode={noop}
+        page={placedPagesOf(scene)[0] ?? null}
+        filename={filename}
+        setFilename={setFilename}
+      />
+      <StripDock />
+    </>
+  );
+}
 
 const baseArgs: CommandBarProps = {};
 
-const withActions = (selected: number) => (Story: ComponentType) => (
-  <ActionsProvider>
-    <DepRegistryProvider>
-      <Actions selected={selected}>
+// The dep registry outside the actions registry, so the actions read the deps the editor publishes, as they do under
+// the app's canvas.
+const withEditor = (shapes: number) => (Story: ComponentType) => (
+  <DepRegistryProvider>
+    <ActionsProvider>
+      <StoryEditor shapes={shapes}>
         <Story />
-      </Actions>
-    </DepRegistryProvider>
-  </ActionsProvider>
+      </StoryEditor>
+    </ActionsProvider>
+  </DepRegistryProvider>
 );
 
 const meta: Meta<typeof CommandBar> = {
@@ -79,12 +125,7 @@ const meta: Meta<typeof CommandBar> = {
   component: CommandBar,
   parameters: { layout: 'fullscreen' },
   // The strip's toolbars sit in their own dock row under the command bar, as in the app.
-  render: (args) => (
-    <>
-      <CommandBar {...args} />
-      <StripDock />
-    </>
-  ),
+  render: (args) => <StoryBar {...args} />,
 };
 export default meta;
 
@@ -93,10 +134,10 @@ type Story = StoryObj<typeof CommandBar>;
 // Grid and snap toggle in every story: their state lives in the decorator.
 export const EmptyDocument: Story = {
   args: baseArgs,
-  decorators: [withActions(0)],
+  decorators: [withEditor(0)],
 };
 
 export const WithSelection: Story = {
   args: baseArgs,
-  decorators: [withActions(3)],
+  decorators: [withEditor(3)],
 };

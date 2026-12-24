@@ -233,6 +233,33 @@ describe('importLegacyPrefs', () => {
     expect(store.isSet('view.grid.spacing')).toBe(false);
   });
 
+  it('imports the blob when the page storage is denied at the call and back by the first read', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    window.localStorage.setItem(LEGACY_PREFS_KEY, JSON.stringify({ version: 2, view: { gridDensity: 40 } }));
+    const memory = createMemoryAdapter();
+    let readable = false;
+    const store = openDrawPrefs({
+      ...memory,
+      listSync: (prefix) => {
+        if (!readable) throw new Error('storage away');
+        return memory.listSync(prefix);
+      },
+      list: async (prefix) => memory.listSync(prefix),
+    });
+    const page = storageAway();
+    try {
+      importLegacyPrefs(store);
+      page.back();
+      readable = true;
+      await store.read();
+      await waitFor(() => expect(store.get('view.grid.spacing')).toBe(40));
+    } finally {
+      page.restore();
+    }
+    await store.close();
+    warn.mockRestore();
+  });
+
   it('imports the blob when storage that was away at open comes back', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     window.localStorage.setItem(LEGACY_PREFS_KEY, JSON.stringify({ version: 2, view: { gridDensity: 40 } }));
@@ -311,3 +338,24 @@ describe('usePref', () => {
     expect(result.current[0]).toBe(true);
   });
 });
+
+/** Makes the page's `localStorage` getter throw until the returned `back` is called; `restore` puts the getter back. */
+function storageAway(): { back: () => void; restore: () => void } {
+  const page = window.localStorage;
+  const own = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  let away = true;
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    get: () => {
+      if (away) throw new DOMException('denied', 'SecurityError');
+      return page;
+    },
+  });
+  return {
+    back: () => { away = false; },
+    restore: () => {
+      if (own) Object.defineProperty(globalThis, 'localStorage', own);
+      else delete (globalThis as { localStorage?: Storage }).localStorage;
+    },
+  };
+}

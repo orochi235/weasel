@@ -107,3 +107,24 @@ it('recognizes a keyboard context menu from an iframe trigger with the host in t
     frame.remove();
   }
 });
+
+it('runs an item with the params a call names, over the hook\'s own', () => {
+  const runs: unknown[] = [];
+  const named = { id: 'named', label: 'Named', invoker: { timing: 'immediate' as const, run: (_d: unknown, p: unknown) => { runs.push(p); } } };
+  const menus = [{ id: 'named', menu: pref.group('', { named: pref.action('named') }) }];
+  function Rows() {
+    useAction(named);
+    useMenus(menus);
+    const { ref, onContextMenu } = useContextMenu('named', { params: { from: 'list', nodeId: 'none' } });
+    return (
+      <div ref={ref}>
+        <div onContextMenu={(e) => onContextMenu(e, { nodeId: 'a' })}>a</div>
+        <div onContextMenu={(e) => onContextMenu(e, { nodeId: 'b' })}>b</div>
+      </div>
+    );
+  }
+  render(<ActionsProvider><Rows /><ContextMenuHost /></ActionsProvider>);
+  fireEvent.contextMenu(screen.getByText('b'), { clientX: 20, clientY: 30 });
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Named' }));
+  expect(runs).toEqual([expect.objectContaining({ from: 'list', nodeId: 'b' })]);
+});
