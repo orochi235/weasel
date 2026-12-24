@@ -72,12 +72,13 @@ function settle<N extends Conditioned>(node: N, holds: PrefConditionJudge): N {
   const { showIf, enableIf, activeIf, ...rest } = node;
   const shown = settled(showIf, 'showIf', holds);
   const enabled = settled(enableIf, 'enableIf', holds);
-  const active = activeIf && answered(activeIf, 'activeIf', holds);
+  // On any other kind an `activeIf` is its renderer's own data.
+  const active = (node as { kind?: unknown }).kind === 'action' ? activeIf && answered(activeIf, 'activeIf', holds) : activeIf;
   return {
     ...rest,
     ...(shown && { showIf: shown }),
     ...(enabled && { enableIf: enabled }),
-    ...(active && { activeIf: active }),
+    ...(active !== undefined && { activeIf: active }),
   } as N;
 }
 
