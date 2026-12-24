@@ -101,7 +101,8 @@ the boxes are. So the instrument says what each came to, with `reportAuto`, from
 
 `.quote()` has the row read `auto · 75`. An auto row keeps its control live at that value, and any edit pins it;
 the dot beside the label, named "Pin Stub", or Shift-clicking the label hands it back. A report is never stored,
-and one for a pinned path is ignored.
+one for a pinned path is ignored, and pinning a path ends the report it had. So each effect depends on whether its
+lever is auto, and reports again when the lever is handed back, even at the value it reported before.
 
 ## Capabilities
 
@@ -147,7 +148,11 @@ the edit ends where it began. A handle's drag is the case it exists for:
 --8<-- "stoat/src/steps/33-routing-lab/BoxHandles.tsx:handle-drag"
 ```
 
-A canceled drag settles too, on the state it began with, which records nothing.
+`useControlDrags` puts Chapter 13's dispatcher on the handle with one drag action, and ends the drag on a release, a
+lost pointer, Escape, or an unmount. Two fingers can drag both boxes at once, so each write moves one box and leaves
+the other where the state has it, and the last drag to end settles them both as one step. A canceled drag puts back
+only its own box, and settling where the drag began records nothing. An arrow key does nothing while either box is
+being dragged: a nudge would settle the drag's drafts early, and the drag's next move would undo it.
 
 State kept outside the trial, a weasel scene or a store of the app's own, is handed over with
 `useTrialHistory(source)`. The trial's Undo, Redo, and keys then step that history, a settings write is recorded
@@ -223,8 +228,9 @@ The camera runs on weasel's dispatcher (Chapter 13), and leaves alone a press on
 anything with a control's role. That is how the route instrument moves a box. Its `render` output sits in an
 overlay above the layers, unzoomed, and each box has a handle there with the role of a button, placed with
 `labWorldToScreen` from the trial's view. A press on a handle is the instrument's, and a press anywhere else pans.
-The handle is built by hand because a tap only says where a press landed: `canvas.onTap` hears it at its world
-point, but a drag on the picture is the camera's, so a box that moves needs a press the camera leaves alone. In the
+The overlay needs an element there because a tap only says where a press landed: `canvas.onTap` hears it at its world
+point, but a drag on the picture is the camera's, so a box that moves needs a press the camera leaves alone. The
+handles go when Boxes is unchecked in the Layers list, which `trial.visibleLayers` says, and the camera pans there. In the
 scene trial the scene's own dispatcher takes the input, and its select tool moves the boxes.
 
 ## The example

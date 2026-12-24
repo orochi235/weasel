@@ -7793,3 +7793,7 @@ Calls the lanes made without a ruling:
   its bounding box, were the alternatives (D7).
 - 2026-12-24 (the ruling's direction): the routing lab's Stub has a minimum of 0 and no maximum, so it is a typed field
   rather than a slider, and every stub the route picks can be pinned. Capping the automatic stub was the alternative (D6).
+- 2026-12-24 (the ruling's direction): an arrow key on a box handle does nothing while either box is being dragged.
+  Adding the nudge to the drag was the alternative (D13).
+- 2026-12-24 (the fixer's call): two boxes dragged at once by two pointers make one undo step, settled when the last
+  pointer lets go. A step per pointer was the alternative, and would leave an undo stopping at a half-dragged box (D3).

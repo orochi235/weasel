@@ -1,9 +1,10 @@
-import { openPointerSession } from '@weasel-js/core';
-import { as2DView, DEFAULT_VIEW, labWorldToScreen, type RenderContext } from '@weasel-js/labkit';
-import { useEffect, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
+import { useLatest } from '@weasel-js/core';
+import { as2DView, DEFAULT_VIEW, labScreenToWorld, labWorldToScreen, type RenderContext } from '@weasel-js/labkit';
+import { useControlDrags } from '@weasel-js/routing/react';
+import { useEffect, useRef, type CSSProperties, type KeyboardEvent, type RefObject } from 'react';
 import type { RoutingConfig } from './config';
 import type { RouteState } from './layers';
-import { route } from './route';
+import { route, type Point, type Rect } from './route';
 
 type Ctx = RenderContext<RouteState, RoutingConfig>;
 type Which = keyof RouteState;
@@ -15,64 +16,95 @@ const ARROWS: Record<string, [number, number]> = {
   ArrowLeft: [-NUDGE, 0], ArrowRight: [NUDGE, 0], ArrowUp: [0, -NUDGE], ArrowDown: [0, NUDGE],
 };
 
-/** `state` with one box moved by `dx`, `dy`. */
-function moved(state: RouteState, which: Which, dx: number, dy: number): RouteState {
-  const box = state[which];
-  return { ...state, [which]: { ...box, x: box.x + dx, y: box.y + dy } };
+/** The drags in progress over both boxes, which make one undo step between them. */
+interface Drags {
+  live: Set<Which>;
+  /** Whether any of them has drafted a state that is still to be settled. */
+  drafted: boolean;
 }
+
+const viewOf = (ctx: Ctx) => as2DView(ctx.trial.view) ?? DEFAULT_VIEW;
+/** A write that puts one box at `box` and leaves the other where the state has it by then. */
+const placing = (which: Which, box: Rect) => (state: RouteState): RouteState => ({ ...state, [which]: box });
 
 /** A handle over one box: a drag moves the box as one undo step, and so does each arrow key. A press on a control
  *  is one the trial's camera leaves alone, so the camera still pans from anywhere else. */
-function BoxHandle({ ctx, which }: { ctx: Ctx; which: Which }) {
-  const view = as2DView(ctx.trial.view) ?? DEFAULT_VIEW;
+function BoxHandle({ ctx, which, drags }: { ctx: Ctx; which: Which; drags: RefObject<Drags> }) {
+  const view = viewOf(ctx);
   const box = ctx.state[which];
   const at = labWorldToScreen(box, view);
   const place = {
     '--routing-x': `${at.x}px`, '--routing-y': `${at.y}px`,
     '--routing-w': `${box.width * view.zoom}px`, '--routing-h': `${box.height * view.zoom}px`,
   } as CSSProperties;
+  const handle = useRef<HTMLDivElement>(null);
+  const latest = useLatest({ ctx, at });
 
   // --8<-- [start:handle-drag]
-  const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
-    if (e.button !== 0) return;
-    e.preventDefault();
-    const began = ctx.state;
-    const press = { x: e.clientX, y: e.clientY };
-    const to = (ev: globalThis.PointerEvent) =>
-      moved(began, which, (ev.clientX - press.x) / view.zoom, (ev.clientY - press.y) / view.zoom);
-    let dragged = false;
-    openPointerSession(e.currentTarget, e, {
-      // Each move is a draft; the release settles them into one step.
-      onMove: (ev) => {
-        dragged = true;
-        ctx.draftState(to(ev));
-      },
-      onEnd: (ev) => {
-        if (dragged) ctx.setState(to(ev));
-      },
-      // Settled where it began, which records no step at all.
-      onCancel: () => {
-        if (dragged) ctx.setState(began);
-      },
-    });
-  };
+  useControlDrags(handle, [{
+    id: `routing.move.${which}`,
+    label: NAMES[which],
+    opens: 'press',
+    begin({ element, at: press, event }) {
+      const { live } = drags.current;
+      if (live.has(which)) return null;
+      live.add(which);
+      event.preventDefault();
+      handle.current?.focus({ preventScroll: true });
+      const start = latest.current.ctx.state[which];
+      // The page's point where the camera's screen starts, and the pointer's place in the world, read through the
+      // camera as it is now, so a zoom partway through a drag keeps the box under the pointer.
+      const corner = element.getBoundingClientRect();
+      const origin = { x: corner.left - latest.current.at.x, y: corner.top - latest.current.at.y };
+      const worldAt = (p: Point) =>
+        labScreenToWorld({ x: p.x - origin.x, y: p.y - origin.y }, viewOf(latest.current.ctx));
+      const grip = worldAt(press);
+      let last = start;
+      const draft = (p: Point) => {
+        const now = worldAt(p);
+        last = { ...start, x: start.x + now.x - grip.x, y: start.y + now.y - grip.y };
+        drags.current.drafted = true;
+        latest.current.ctx.draftState(placing(which, last));
+      };
+      return {
+        move: draft,
+        end(how, release, why) {
+          live.delete(which);
+          if (how === 'cancel') last = start;
+          else if (why === 'release' && release?.moved) draft(release.at);
+          if (!drags.current.drafted) return;
+          // Each move is a draft, and the last drag to end settles them all into one step. Settled where they
+          // began, they record no step at all.
+          const { draftState, setState } = latest.current.ctx;
+          if (live.size > 0) return draftState(placing(which, last));
+          drags.current.drafted = false;
+          setState(placing(which, last));
+        },
+      };
+    },
+  }]);
   // --8<-- [end:handle-drag]
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const step = Object.hasOwn(ARROWS, e.key) ? ARROWS[e.key] : undefined;
     if (!step) return;
     e.preventDefault();
-    ctx.setState(moved(ctx.state, which, step[0], step[1]));
+    // The pointer has the edit until it lets go: a nudge now would settle its drafts, and its next move undo the nudge.
+    if (drags.current.live.size > 0) return;
+    ctx.setState((state) => {
+      const from = state[which];
+      return placing(which, { ...from, x: from.x + step[0], y: from.y + step[1] })(state);
+    });
   };
 
   return (
     <div
+      ref={handle}
       role="button"
       tabIndex={0}
       aria-label={NAMES[which]}
       className="routing-handle"
       style={place}
-      onPointerDown={onPointerDown}
       onKeyDown={onKeyDown}
     />
   );
@@ -83,14 +115,18 @@ function BoxHandle({ ctx, which }: { ctx: Ctx; which: Which }) {
 export function BoxHandles({ ctx }: { ctx: Ctx }) {
   const { side, stub } = route(ctx.state.from, ctx.state.to, ctx.config);
   const { reportAuto } = ctx;
-  useEffect(() => {
-    reportAuto('side', side);
-    reportAuto('stub', stub);
-  }, [reportAuto, side, stub]);
+  // Pinning a lever ends its report, so handing it back has to report again, even at the same value.
+  const autoSide = ctx.config.side === undefined;
+  const autoStub = ctx.config.stub === undefined;
+  useEffect(() => reportAuto('side', autoSide ? side : undefined), [reportAuto, autoSide, side]);
+  useEffect(() => reportAuto('stub', autoStub ? stub : undefined), [reportAuto, autoStub, stub]);
+  const drags = useRef<Drags>({ live: new Set(), drafted: false });
+  // Boxes that are not drawn have no handles. Hiding them during a drag cancels it, as its handle goes.
+  if (!ctx.trial.visibleLayers.includes('boxes')) return null;
   return (
     <>
-      <BoxHandle ctx={ctx} which="from" />
-      <BoxHandle ctx={ctx} which="to" />
+      <BoxHandle ctx={ctx} which="from" drags={drags} />
+      <BoxHandle ctx={ctx} which="to" drags={drags} />
     </>
   );
 }
