@@ -224,7 +224,7 @@ describe('TileStream.onChange', () => {
     const seen: { count: number; inFlight: number }[] = [];
     let n = 0;
     const stream: TileStream<PlaneTileKey, PlaneTileView, string> = new TileStream({
-      scheme, level: 0, maxConcurrent: 16,
+      scheme, level: 0, maxConcurrent: 64,
       // Every other tile fails.
       load: (k) => (n++ % 2 === 0 ? Promise.resolve(scheme.idOf(k)) : Promise.reject(new Error('gone'))),
       release: () => {},

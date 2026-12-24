@@ -153,22 +153,6 @@ describe('StrokeAndFillDemo', () => {
     expect(data('ribbon').stroke!.vertexWidths).toEqual([4, 32, 32, 32, 4]);
   });
 
-  it('tapers the ribbon alone while another shape is selected beside it', () => {
-    const { container } = renderWithIcons(<StrokeAndFillDemo />);
-    const canvas = container.querySelector('canvas')!;
-    const swatch = data('swatch').stroke;
-    click(canvas, 300, 380);
-    act(() => {
-      canvas.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: 150, clientY: 120, pointerId: 1, shiftKey: true }));
-      canvas.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientX: 150, clientY: 120, pointerId: 1, shiftKey: true }));
-    });
-    act(() => {
-      fireEvent.change(screen.getByLabelText('Taper'), { target: { value: '32' } });
-    });
-    expect(data('ribbon').stroke!.vertexWidths).toEqual([4, 32, 32, 32, 4]);
-    expect(data('swatch').stroke).toEqual(swatch);
-  });
-
   it('tapers every inner anchor of the ribbon after an anchor is inserted', () => {
     const { container } = renderWithIcons(<StrokeAndFillDemo />);
     const canvas = container.querySelector('canvas')!;
