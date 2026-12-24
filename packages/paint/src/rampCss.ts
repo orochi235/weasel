@@ -4,13 +4,10 @@ import { isColorSpace, isPolar, type ColorSpace } from './colorSpaces';
 import type { HueInterpolation } from './hue';
 import { blendRgba } from './mix';
 import { colorSampler, rampStops, type ColorRamp } from './ramp';
-import { segmentSamples } from './rampSamples';
+import { percent, segmentSamples } from './rampSamples';
 import { clamp01, lerp } from './scalar';
 
 type Placed = RampStop<{ readonly color: string }> & { readonly at: number };
-
-/** A fraction as a CSS percentage, without the last digits a product by 100 leaves. */
-const percent = (v: number): string => `${Number((v * 100).toPrecision(12))}%`;
 
 /** A space {@link colorSampler} does not know blends through OKLab there, so that is what CSS is told. */
 const cssSpace = (space: ColorSpace): string => (space === 'rgb' ? 'srgb' : isColorSpace(space) ? space : 'oklab');

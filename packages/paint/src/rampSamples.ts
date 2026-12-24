@@ -3,6 +3,9 @@ import { penner, placeStops, type Ease, type LinearPoint } from '@msb235/blits';
 /** How many steps stand in for a ramp in another space as plain sRGB stops: enough that a hue arc reads as a curve. */
 export const RAMP_SAMPLES = 24;
 
+/** A fraction as a CSS percentage, without the last digits a product by 100 leaves. */
+export const percent = (v: number): string => `${Number((v * 100).toPrecision(12))}%`;
+
 /** One point a sampled ramp reads its color at: `before` approaching from below, `after` leaving above. */
 export interface RampSample {
   t: number;

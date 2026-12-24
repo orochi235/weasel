@@ -3,6 +3,8 @@ import { sampleGradientStops } from './gradient';
 import { solid } from './paintDefaults';
 import { paintChipColor, paintPreviewCss, sampledCssStops } from './paintPreview';
 import type { GradStop, Paint } from './paint';
+import { maxDiff } from './pbt.fixture';
+import { colorSampler } from './ramp';
 
 const STOPS = [
   { offset: 0, color: '#ff0000ff' },
@@ -21,7 +23,7 @@ describe('paintPreviewCss', () => {
       kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: 1, y: 0 },
       stops: STOPS, units: 'bounds', opacity: 0.25,
     });
-    expect(css).toMatch(/^linear-gradient\(90\.0deg, color-mix\(in srgb, #ff0000 25%, transparent\) 0\.0%, /);
+    expect(css).toMatch(/^linear-gradient\(90\.0deg, color-mix\(in srgb, #ff0000 25%, transparent\) 0%, /);
   });
 
   it('has nothing to show for absence or for a pattern', () => {
@@ -91,9 +93,9 @@ describe('paintPreviewCss', () => {
     const preview = (extra: object, stop: object = {}) => paintPreviewCss({
       kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: 1, y: 0 }, units: 'bounds', interpolate: 'hsl', stops: [STOPS[0], { ...STOPS[1], ...stop }], ...extra,
     } as Paint)!;
-    expect(preview({})).toContain('#ff00ff 50.0%');
-    expect(preview({ hue: 'longer' })).toContain('#00ff00 50.0%');
-    expect(preview({ interpolate: 'rgb' }, { ease: { steps: 5 } })).toMatch(/#ff0000 20\.0%, #cc0033 20\.0%/);
+    expect(preview({})).toContain('#ff00ff 50%');
+    expect(preview({ hue: 'longer' })).toContain('#00ff00 50%');
+    expect(preview({ interpolate: 'rgb' }, { ease: { steps: 5 } })).toMatch(/#ff0000 20%, #cc0033 20%/);
   });
 
   it('keeps a step hard at either end of the strip', () => {
@@ -101,8 +103,8 @@ describe('paintPreviewCss', () => {
       kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: 1, y: 0 }, units: 'bounds',
       stops: [{ offset: 0, color: '#000000' }, { offset: 1, color: '#ffffff', ease }],
     })!;
-    expect(preview({ steps: 2 })).toMatch(/^linear-gradient\(90\.0deg, #000000 0\.0%, .*, #808080 95\.8%, #808080 100\.0%, #ffffff 100\.0%\)$/);
-    expect(preview({ steps: 2, jump: 'start' })).toMatch(/^linear-gradient\(90\.0deg, #000000 0\.0%, #808080 0\.0%, #808080 4\.2%, .*, #ffffff 100\.0%\)$/);
+    expect(preview({ steps: 2 })).toMatch(/^linear-gradient\(90\.0deg, #000000 0%, .*, #808080 95\.8333333333%, #808080 100%, #ffffff 100%\)$/);
+    expect(preview({ steps: 2, jump: 'start' })).toMatch(/^linear-gradient\(90\.0deg, #000000 0%, #808080 0%, #808080 4\.16666666667%, .*, #ffffff 100%\)$/);
   });
 
   it('follows an easing with more corners than it takes even samples', () => {
@@ -111,7 +113,15 @@ describe('paintPreviewCss', () => {
       kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: 1, y: 0 }, units: 'bounds',
       stops: [{ offset: 0, color: '#000000' }, { offset: 1, color: '#ffffff', ease: { linear: Array.from({ length: 51 }, (_, i) => i % 2) } }],
     })!;
-    expect([at(css, '2\\.0'), at(css, '4\\.0'), at(css, '6\\.0'), at(css, '98\\.0')]).toEqual(['ff', '00', 'ff', 'ff']);
+    expect([at(css, '2'), at(css, '4'), at(css, '6'), at(css, '98')]).toEqual(['ff', '00', 'ff', 'ff']);
+  });
+
+  it('places its stops finely enough for an easing that turns 126 times', () => {
+    const stops = [{ offset: 0, color: '#000000' }, { offset: 1, color: '#ffffff', ease: { linear: Array.from({ length: 128 }, (_, i) => i % 2) } }];
+    const css = paintPreviewCss({ kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: 1, y: 0 }, units: 'bounds', stops })!;
+    const drawn = [...css.matchAll(/(#\w{6}) ([\d.e-]+)%/g)].map(([, color, place]) => ({ offset: Number(place) / 100, color: color! }));
+    const [want, got] = [colorSampler({ stops }), colorSampler({ stops: drawn })];
+    for (let i = 0; i <= 2000; i++) expect(maxDiff(got(i / 2000), want(i / 2000)), `at ${i / 2000}`).toBeLessThan(1 / 255);
   });
 
   it('bakes the blend space into the stops rather than leaving it to CSS', () => {
@@ -126,10 +136,10 @@ describe('paintPreviewCss', () => {
     expect(lch).not.toBe(rgb);
     // Both ends agree; the middle is where the spaces part.
     for (const css of [lch, rgb]) {
-      expect(css).toContain('#ff0000 0.0%');
-      expect(css).toContain('#0000ff 100.0%');
+      expect(css).toContain('#ff0000 0%');
+      expect(css).toContain('#0000ff 100%');
     }
-    expect(lch).toContain('50.0%');
+    expect(lch).toContain(' 50%');
   });
 });
 
@@ -142,7 +152,7 @@ describe('a gradient preview\'s hard transitions', () => {
         { offset: 0.5, color: '#0000ffff' }, { offset: 1, color: '#0000ffff' },
       ],
     });
-    expect(css).toMatch(/#ff0000\w* 50\.0%, #0000ff\w* 50\.0%/);
+    expect(css).toMatch(/#ff0000\w* 50%, #0000ff\w* 50%/);
   });
 });
 

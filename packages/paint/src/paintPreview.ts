@@ -15,7 +15,7 @@ import type { GradientPaint, Paint } from './paint';
 import { solidColorOf } from './paintValue';
 import { isTilePaint } from './patternPaint';
 import { colorSampler, rampStops, sampleColorRamp } from './ramp';
-import { easeBreaks, RAMP_SAMPLES, rampSamples } from './rampSamples';
+import { easeBreaks, percent, RAMP_SAMPLES, rampSamples } from './rampSamples';
 import { lerp } from './scalar';
 
 const RAD_TO_DEG = 180 / Math.PI;
@@ -78,7 +78,7 @@ function sampledStops(paint: GradientPaint): string | undefined {
   if (paint.stops.some((stop) => tryParseColor(stop.color) === null)) return undefined;
   const alpha = paintAlpha(paint);
   const read = colorSampler(paint);
-  return sampledCssStops((t) => faded(rgbaToHex(read(t)), alpha), RAMP_SAMPLES, (t) => `${(t * 100).toFixed(1)}%`, rampBreaks(paint.stops));
+  return sampledCssStops((t) => faded(rgbaToHex(read(t)), alpha), RAMP_SAMPLES, percent, rampBreaks(paint.stops));
 }
 
 /** Where a radial or conic gradient centers in the chip: a `'bounds'` center is a fraction of the box, and a

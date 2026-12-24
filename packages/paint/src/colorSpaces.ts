@@ -111,11 +111,11 @@ export type ColorSpace = 'rgb' | 'srgb-linear' | 'hsl' | 'oklab' | 'oklch';
 
 const POLAR: Readonly<Record<ColorSpace, boolean>> = { rgb: false, 'srgb-linear': false, hsl: true, oklab: false, oklch: true };
 
-/** Whether a space has a hue, which {@link HueInterpolation} steers. */
-export const isPolar = (space: ColorSpace): boolean => POLAR[space];
-
 /** Whether `value` names a space a blend can run in. Untyped data can hold one that does not, which blends through OKLab. */
 export const isColorSpace = (value: unknown): value is ColorSpace => typeof value === 'string' && Object.hasOwn(POLAR, value);
+
+/** Whether a space has a hue, which {@link HueInterpolation} steers. */
+export const isPolar = (space: ColorSpace): boolean => isColorSpace(space) && POLAR[space];
 
 /** Lerp a flat RGBA color array `from` toward `to`, both 0..1 floats, the
  *  renderer's color space, and so is the result. Alpha is always linearly

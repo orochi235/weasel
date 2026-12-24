@@ -33,6 +33,12 @@ describe('colorRampCss', () => {
       .toBe('linear-gradient(in srgb to right, red, lime 7%, blue, var(--a) 90%)');
   });
 
+  it('blends through OKLab, with no hue to go around, for a space there is none of', () => {
+    for (const interpolate of ['toString', 'constructor', 'lab']) {
+      expect(colorRampCss({ stops: ['#f00', '#00f'], interpolate: interpolate as ColorSpace, hue: 'longer' })).toBe('linear-gradient(in oklab to right, #f00, #00f)');
+    }
+  });
+
   it('leaves out an easing there is none of, as colorSampler does', () => {
     for (const ease of ['bouncy', { steps: 0 }]) {
       expect(colorRampCss({ stops: ['var(--a)', { offset: 1, color: '#00f', ease: ease as Ease }] })).toBe('linear-gradient(in srgb to right, var(--a), #00f 100%)');
