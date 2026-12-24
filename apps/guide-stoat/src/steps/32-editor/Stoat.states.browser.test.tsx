@@ -229,6 +229,18 @@ it('holds a connection to steps of 15 degrees with Shift', async () => {
   expect((await saved()).find((n) => n.data?.role === 'link')?.dependsOn).toEqual(['start', 'done']);
 });
 
+it.each<[string, Mods]>([['Shift', { shiftKey: true }], ['Alt', { altKey: true }]])('takes a %s-click on a connection handle, and links nothing', async (_key, mods) => {
+  const warn = vi.spyOn(console, 'warn');
+  const { view, canvas, click, showHandle, entries } = await atHome();
+  await showHandle();
+  const before = entries();
+  click(canvas, ON_HANDLE, mods);
+  const log = view.getByRole('list', { name: 'Dispatches from the active canvas' });
+  await expect.poll(() => log.textContent).toContain('stoat.connect.grab');
+  expect(entries()).toEqual(before);
+  expect(warn.mock.calls.flat().filter((text) => String(text).includes('exclusive claim'))).toEqual([]);
+});
+
 it("cuts a long name short in the Boxes list, with its page's name still in view", async () => {
   const { view, button, tab, saved, status } = await atHome();
   await saved();
