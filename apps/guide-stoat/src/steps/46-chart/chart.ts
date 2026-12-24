@@ -1,5 +1,5 @@
 import {
-  type AddNodeSpec, type FeaturePreset, type Fill, type NodeId, type PlacedPage, type Scene, type Stroke,
+  pageNodeOf, type AddNodeSpec, type FeaturePreset, type Fill, type NodeId, type PlacedPage, type Scene, type Stroke,
 } from '@weasel-js/core';
 import {
   createPlotEditingContribution, plotRootOf, plotSpecs, plotThemeFrom,
@@ -58,14 +58,18 @@ function stoatSpecOf(spec: PlotSpec<StoatLayer>): AddNodeSpec<StoatData, StoatLa
 
 // --8<-- [start:add-chart]
 /**
- * Adds a chart to the middle of `page`, as one undo entry, and answers its root's id. `plotSpecs` compiles the spec
+ * Adds a chart to the middle of `page`, as one undo entry, and answers its root's id, or `null` when the scene has no
+ * such page. `plotSpecs` compiles the spec
  * into the nodes a chart is: a group holding the spec, then a mark for each part, under it in its frame. The group
  * goes under the page, in its frame, with a panel in the paper's color so the boxes it covers do not show through.
  */
-export function addChart(scene: StoatScene, page: PlacedPage): NodeId {
+export function addChart(scene: StoatScene, page: PlacedPage): NodeId | null {
+  // The page's node, whose id is not the page's when another node already held that one.
+  const parent = pageNodeOf(scene, page.id);
+  if (parent === null) return null;
   const id = scene.mintId();
   const [root, ...marks] = plotSpecs<StoatLayer>(FIRST_CHART, {
-    id, box: chartBoxFor(page), parent: page.id, layer: 'boxes', theme: CHART_THEME,
+    id, box: chartBoxFor(page), parent, layer: 'boxes', theme: CHART_THEME,
   });
   const rootData: ChartRootData = {
     plot: plotRootOf(root)!,
