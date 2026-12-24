@@ -126,6 +126,22 @@ describe('createEditEdgeLabelAction', () => {
     expect(data.fill.paint.color).toBe(roleEdgeStyle(blueprint).label);
   });
 
+  it("colors a new label by its connector's role, as one labeled in the data is", () => {
+    const theme = DIAGRAM_THEMES.blueprint!;
+    const role = Object.keys(theme.roles).find((r) => roleEdgeStyle(theme, r).label !== roleEdgeStyle(theme).label)!;
+    const fillOf = (label?: string) => {
+      const specs = diagramScene({
+        nodes: [{ id: 'a' }, { id: 'b' }], edges: [{ id: 'e1', from: 'a', to: 'b', style: role, ...(label ? { label } : {}) }],
+      }, { theme });
+      const scene = createScene<unknown, 'main', Rect>({ systemLayers: [{ id: 'main' }], initial: specs as never });
+      scene.doc.set(DIAGRAM_THEME_KEY, 'blueprint');
+      if (label === undefined) runOn(createEditEdgeLabelAction(), depsOf(scene, { textEdit: { startEdit: vi.fn() } }), { x: -500, y: -500 });
+      return (scene.get('e1/label' as never)!.data as { fill: { paint: { color: string } } }).fill.paint.color;
+    };
+    expect(fillOf()).toBe(fillOf('w'));
+    expect(fillOf()).toBe(roleEdgeStyle(theme, role).label);
+  });
+
   it('adds nothing to a labeled edge and begins on the existing label', () => {
     const scene = sceneWithEdge(true);
     const before = scene.renderOrderNodes().length;

@@ -130,7 +130,7 @@ function beginEditing(
       layer: edge.layer,
       style: look.style ?? themeLabelStyle(theme),
       themeFontSize: themeLabelStyle(theme).fontSize,
-      fill: look.fill ?? roleEdgeStyle(theme).label ?? theme.label.fill,
+      fill: look.fill ?? roleEdgeStyle(theme, diagramEdgeOf(edge)?.style).label ?? theme.label.fill,
     });
     // In a paged scene, on its edge's page, else in the page run, as a connect places the edge.
     scene.batch('Add label', () => scene.add({ ...spec, parent: followerHome(scene, spec) } as never), textEditJoin(labelId));
