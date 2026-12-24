@@ -4,6 +4,34 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
+## One ramp under gradients, color ramps, and data scales (2026-12-24, msb account, from ~14:55 EST)
+
+Mike, word for word, in order:
+
+- "are color ramps a first-class entity somewhere in the kit?"
+- "and are they related to gradient stops? they probably should be the same thing underneath, right?"
+- "or do we want a base Ramp class that lets you ramp anything along an arbitrary scale and then make Ramp<Color>?"
+- "looks good" (to a blits primitive, `ColorRamp` and gradients on it in paint, then `rampScale`, with blits as a peer of paint)
+- "also see if this changes how skulkr should store its ramps (e.g. do a ramp by kloc "weight class" that happens to be
+  associated with color instead of directly to color) and add a todo if so"
+- "blits can release but it's going to be a minor. fresh agent per task. also let's hand off first" (his go on the plan)
+
+**Plan:** `docs/superpowers/plans/2026-12-24-ramps.md`, six tasks, with the design decisions in it. Nothing is built, and no
+branch or worktree exists yet.
+
+- **Next:** Task 1, `Ramp<T>` and `sampler` in blits, in a worktree there. Then run the rest with
+  superpowers:subagent-driven-development, a fresh agent per task and a fresh reviewer after each.
+- **Told to Mike and not objected to:** gradient paints keep `stops` and `interpolate` rather than nesting a ramp, and OKLab and
+  OKLCH gradients may shift slightly, since the byte rounding goes.
+- **blits 3.1.0 carries everything on its `main`** (Mike, 2026-12-24: "everything on main", choosing it over a ramp-only branch
+  from `v3.0.0`, and told that main's unreleased breaking changes go out in a minor). So once Task 1 is on blits' `main` and its
+  suite is green: `npm run release -- 3.1.0 --dry`, read it, then the same without `--dry`. blits' `CHANGELOG.md` opens by saying a
+  breaking change bumps the major, so give the 3.1.0 section a line saying it holds breaking changes. Tasks 1 to 5 don't wait on
+  the release; merging weasel does, and weasel has to pass against all of 3.1.0, not only the ramp.
+- **skulkr:** done, a P2 in its `docs/TODO.md` (`ab62cc53`): size classes apart from their colors, which can be done now, and heat
+  schemes as `ColorRamp`s once weasel ships them.
+- kouhai: t-1450 #build-the-ramps is this arc. Settle it when it lands.
+
 ## Shared source for Stoat's guide steps, and subscribe-blits (2026-12-24, msb account, from ~13:05 EST)
 
 Mike, word for word: "start it now in a worktree and reconcile later. if anything you'll have some bugfixes you can apply if
