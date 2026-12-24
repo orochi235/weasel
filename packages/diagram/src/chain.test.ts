@@ -54,6 +54,12 @@ describe('chain', () => {
     expect(at(r, 'osc').y).toBeGreaterThan(at(r, 'blur').y + 40);
   });
 
+  it('hangs a node no edge turns to reach at the node gap, however small', () => {
+    const r = chain(graphOf(['a', 'b', 'loose'], [['a', 'b']], {}), { direction: 'right', chain: ['a', 'b'], nodeGap: 8 });
+    const y = (id: string, was: number) => r.get(id)?.y ?? was;
+    expect(y('loose', 2) - y('b', 1)).toBe(40 + 8);
+  });
+
   it('answers an empty graph with nothing', () => {
     expect(chain(graphOf([], [], {}), OPTS).size).toBe(0);
   });
