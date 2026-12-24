@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import { asNodeId, createScene, type PathEffect } from '@weasel-js/core';
 import { createMeasurements } from '@weasel-js/measure';
-import { useState } from 'react';
+import { useState, type ReactElement } from 'react';
 import { ANNOTATION_LAYER, DRAW_LAYERS, type WeaselDrawData, type WeaselDrawLayer, type WeaselDrawPose } from './drawDocument';
-import { backgroundHex, SelectionProperties } from './sidebarPanels';
+import { backgroundHex, HistoryEntries, SelectionProperties } from './sidebarPanels';
 import { SurfaceHostContext } from './surfaces/hostContext';
 import type { SidebarHost } from './surfaces/types';
 import { renderWithIcons } from './testIcons';
@@ -29,8 +29,7 @@ function makeScene(kind: PathEffect['kind']) {
   return scene;
 }
 
-function Host({ kind }: { kind: PathEffect['kind'] }) {
-  const scene = useState(() => makeScene(kind))[0];
+function Host({ scene, children }: { scene: ReturnType<typeof makeScene>; children: ReactElement }) {
   const selection = useSelection({ mode: 'multiple', scene, initial: [asNodeId('fx')] });
   const host: SidebarHost = {
     scene, selection, measurements: useState(() => createMeasurements({ layer: ANNOTATION_LAYER }))[0],
@@ -39,14 +38,31 @@ function Host({ kind }: { kind: PathEffect['kind'] }) {
     filletSelection: { editingId: () => null, selectedAnchors: () => new Set(), subscribe: () => () => {} },
     simplifyTolerance: 1, setSimplifyTolerance: () => {},
   };
-  return <SurfaceHostContext.Provider value={host}><SelectionProperties /></SurfaceHostContext.Provider>;
+  return <SurfaceHostContext.Provider value={host}>{children}</SurfaceHostContext.Provider>;
 }
 
 describe('SelectionProperties on a path-effect node', () => {
   it.each(EFFECTS)('titles a %s node by its effect', (kind, title) => {
-    renderWithIcons(<Host kind={kind} />);
+    renderWithIcons(<Host scene={makeScene(kind)}><SelectionProperties /></Host>);
     expect(screen.getByText(title)).toBeTruthy();
     expect(screen.queryByText('Unknown')).toBeNull();
+  });
+});
+
+describe('HistoryEntries', () => {
+  it('holds its rows while a journal is open, and frees them when it closes', () => {
+    const scene = makeScene('tween');
+    renderWithIcons(<Host scene={scene}><HistoryEntries /></Host>);
+    const held = () => screen.getByRole('option', { name: 'Initial' }).getAttribute('aria-disabled');
+    expect(held()).toBeNull();
+    let journal!: ReturnType<typeof scene.history.beginJournal>;
+    act(() => { journal = scene.history.beginJournal({ label: 'Mode' }); });
+    expect(held()).toBe('true');
+    act(() => journal.cancel());
+    expect(held()).toBeNull();
+    act(() => { journal = scene.history.beginJournal({ label: 'Mode' }); });
+    act(() => journal.commit());
+    expect(held()).toBeNull();
   });
 });
 

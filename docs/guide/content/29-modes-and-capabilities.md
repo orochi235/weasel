@@ -114,7 +114,7 @@ history, and the scene sends every edit to it until the mode is left:
 | A soft mode, on a machine made with `journalSoftModes: () => false` | Each edit is its own entry on the history. | The entries stay. | The history is put back where it stood at entry. |
 
 A session with no edits leaves no entry, so entering a mode and leaving it is never an undo step by itself. With a
-journal open, `scene.historyEntries()` lists only the entries under it, and `scene.jumpToHistoryIndex` refuses.
+journal open, `scene.historyEntries()` lists only the entries under it, and `scene.jumpToHistoryIndex` refuses, so the example disables its history list.
 
 In React, `useModeMachine(scene, { modes })` from `@weasel-js/modes/react` makes a machine on the scene's
 history, and `useModeId(machine)` re-renders on a change of mode:

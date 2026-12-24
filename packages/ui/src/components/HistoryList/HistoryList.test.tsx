@@ -52,6 +52,26 @@ describe('HistoryList', () => {
     expect(onJump).toHaveBeenCalledWith(1);
   });
 
+  it('jumps nowhere while disabled, and says why', () => {
+    const onJump = vi.fn();
+    const list = (disabled: boolean) => (
+      <HistoryList entries={ENTRIES} current={2} onJump={onJump} disabled={disabled} disabledReason="Finish the edit first" />
+    );
+    const view = render(list(true));
+    const draw = screen.getByRole('option', { name: 'Draw rect' });
+    expect(draw).toHaveAttribute('aria-disabled', 'true');
+    expect(draw).toHaveAccessibleDescription('Finish the edit first');
+    fireEvent.click(draw);
+    act(() => draw.focus());
+    fireEvent.keyDown(draw, { key: 'Enter' });
+    expect(onJump).not.toHaveBeenCalled();
+
+    view.rerender(list(false));
+    expect(draw).not.toHaveAttribute('aria-disabled');
+    fireEvent.click(draw);
+    expect(onJump.mock.calls).toEqual([[1]]);
+  });
+
   it('dims the redoable entries', () => {
     render(<HistoryList entries={ENTRIES} current={0} onJump={() => {}} />);
     expect(screen.getByRole('option', { name: 'Fill' }).className).toMatch(/muted/);

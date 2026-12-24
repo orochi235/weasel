@@ -88,7 +88,14 @@ async function mount() {
   const status = (name: string) => view.getByRole('status', { name }).textContent;
   const history = within(view.getByRole('listbox', { name: 'History' }));
   const entries = () => history.getAllByRole('option').map((option) => option.textContent);
-  return { color, click, drag, press, current, barred, status, entries };
+  /** Whether every history row, or none, refuses a pick. */
+  const historyHeld = () => {
+    const held = new Set(history.getAllByRole('option').map((option) => option.getAttribute('aria-disabled') === 'true'));
+    expect(held.size).toBe(1);
+    return held.has(true);
+  };
+  const jump = (name: string) => fireEvent.click(history.getByRole('option', { name }));
+  return { color, click, drag, press, current, barred, status, entries, historyHeld, jump, canvas, view };
 }
 
 it('opens a path into path edit, where the palette bars the select tool and the resize handles give way', async () => {
@@ -178,4 +185,26 @@ it('cancels connect mode, which leaves the document and the history as they were
   await expect.poll(() => status('Mode')).toBe('Normal');
   await expect.poll(() => status('Connectors')).toBe('1');
   expect(entries()).toEqual(['Start of history']);
+});
+
+it('disables the history rows while a mode is open, and enables them after a commit and a cancel', async () => {
+  const { drag, press, current, status, entries, historyHeld, jump } = await mount();
+  expect(historyHeld()).toBe(false);
+  await press('Enter Connect');
+  await expect.poll(() => current('Connector')).toBe(true);
+  expect(historyHeld()).toBe(true);
+  drag(BOX_BOTTOM, END_TOP);
+  await expect.poll(() => status('Connectors')).toBe('2');
+  await press('Commit Connect');
+  await expect.poll(entries).toEqual(['Start of history', 'Connect']);
+  await expect.poll(historyHeld).toBe(false);
+
+  await press('Enter Connect');
+  await expect.poll(historyHeld).toBe(true);
+  jump('Start of history');
+  expect(status('Connectors')).toBe('2');
+  await press('Cancel Connect');
+  await expect.poll(historyHeld).toBe(false);
+  jump('Start of history');
+  await expect.poll(() => status('Connectors')).toBe('1');
 });

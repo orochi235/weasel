@@ -7,7 +7,7 @@
 
 /* The row box itself is `ItemList`'s. Every row jumps to its state. */
 .row {
-  cursor: pointer;
+  cursor: var(--_held-cursor, pointer);
 }
 
 /* The current row rules a line under itself, so the boundary between what is
