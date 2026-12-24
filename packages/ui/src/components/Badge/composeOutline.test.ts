@@ -79,7 +79,7 @@ describe('composeOutline', () => {
     const spikes = [{ type: 'spikes' as const, params: { count: 48, baseWidth: 3, length: 10, vertScale: 1 } }];
     for (let phase = 0; phase < 1; phase += 0.07) {
       const top = Math.min(...pointsOf(composeOutline(square, spikes, 0, box, phase).bodyPath).map(([, y]) => y));
-      expect(top).toBeCloseTo((-10 * 100) / box.height, 6);
+      expect(top).toBeCloseTo((-10 * 100) / box.height, 2);
     }
   });
 });

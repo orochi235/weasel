@@ -2,7 +2,7 @@ import { trimNumber, wrapPositive } from '@weasel-js/geom';
 import type { BaseSampler, PerimeterPoint } from './bases/types';
 import { findCornerLoops, inLoop } from './cornerLoops';
 import { EFFECTS, effectParams, type BadgeEffectSpec } from './effects';
-import { insetLimit, lastAtOrBefore, sortedBreaks, stationsOf, tangentSpan } from './outlineStations';
+import { BREAK_SIDE, insetLimit, lastAtOrBefore, sortedBreaks, stationsOf, tangentSpan } from './outlineStations';
 import { registryEntry } from './registryEntry';
 
 /** How many points a composed outline is drawn with, evenly spaced along its length, beside its breaks. */
@@ -15,13 +15,14 @@ type Pt = { x: number; y: number };
 /** A rectangle inside a box, in CSS px from the box's top left. */
 export interface Held { left: number; top: number; right: number; bottom: number }
 
-function closedPath(at: (sCss: number) => Pt, stations: readonly number[]): string {
+function pathThrough(pts: readonly Pt[]): string {
   let d = '';
-  for (let i = 0; i < stations.length; i++) {
-    const p = at(stations[i]);
-    d += `${i === 0 ? 'M' : ' L'} ${trimNumber(p.x, 3)} ${trimNumber(p.y, 3)}`;
-  }
+  for (let i = 0; i < pts.length; i++) d += `${i === 0 ? 'M' : ' L'} ${trimNumber(pts[i].x, 3)} ${trimNumber(pts[i].y, 3)}`;
   return `${d} Z`;
+}
+
+function closedPath(at: (sCss: number) => Pt, stations: readonly number[]): string {
+  return pathThrough(stations.map(at));
 }
 
 /** Each base's `insetLimit` at its stations, by the box it was drawn for: a base is rebuilt only when its box changes. */
@@ -183,14 +184,33 @@ export function composeOutline(
   return { bodyPath, perimeterAt, totalCss, breaks };
 }
 
-/** `outline` pushed `offsetCss` px outward along its normals: the path a focus ring follows. */
+/** The most a focus ring's round join at a corner turns between two of its points, in radians. */
+const JOIN_STEP = Math.PI / 12;
+
+/**
+ * `outline` pushed `offsetCss` px outward along its normals: the path a focus ring follows. Round a
+ * corner that turns outward the ring sweeps from one side's normal to the other's, as an outline
+ * stroke's round join does, so it keeps its distance from the tip.
+ */
 export function offsetOutline(outline: BaseSampler, offsetCss: number, box: Box): string {
   const sx = 100 / box.width;
   const sy = 100 / box.height;
-  return closedPath((s) => {
-    const pt = outline.perimeterAt(s);
-    return { x: pt.x + pt.nx * offsetCss * sx, y: pt.y + pt.ny * offsetCss * sy };
-  }, stationsOf(outline, SAMPLES));
+  const stations = stationsOf(outline, SAMPLES);
+  const at = stations.map((s) => outline.perimeterAt(s));
+  const pts: Pt[] = [];
+  const pushed = (p: PerimeterPoint, nx: number, ny: number) => pts.push({ x: p.x + nx * offsetCss * sx, y: p.y + ny * offsetCss * sy });
+  at.forEach((pt, i) => {
+    const prev = at[(i - 1 + at.length) % at.length];
+    // The station just past a break: the corner's leaving side.
+    if (wrapPositive(stations[i] - stations[(i - 1 + at.length) % at.length], outline.totalCss) <= BREAK_SIDE * 1.01) {
+      const turn = Math.atan2(prev.nx * pt.ny - prev.ny * pt.nx, prev.nx * pt.nx + prev.ny * pt.ny);
+      const from = Math.atan2(prev.ny, prev.nx);
+      const steps = turn > 0 ? Math.ceil(turn / JOIN_STEP) : 0;
+      for (let k = 1; k < steps; k++) pushed(pt, Math.cos(from + (turn * k) / steps), Math.sin(from + (turn * k) / steps));
+    }
+    pushed(pt, pt.nx, pt.ny);
+  });
+  return pathThrough(pts);
 }
 
 /** A box around `outline`, in its own viewBox units, grown by `margin` on every side and never smaller than the viewBox's. */
