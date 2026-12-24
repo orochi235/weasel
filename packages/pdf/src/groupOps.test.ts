@@ -363,4 +363,43 @@ describe('writeGroup', () => {
       expect(rasterize).not.toHaveBeenCalled();
     });
   });
+
+  describe('leaves what a failed raster left out of the page out of a later composite\'s backdrop', () => {
+    const under: DrawCommand = { kind: 'group', composite: 'destination-over', children: [red] };
+    const kindFill = { kind: 'path', path: rect, fill: { paint: { kind: 'pdf-test-kind' } } } as unknown as DrawCommand;
+
+    /** The backdrop `under` is handed, less itself, after `cmds` with the hook failing on its first call. */
+    async function backdrop(cmds: DrawCommand[], opts: Partial<WritePdfOptions> = {}) {
+      const rasterize = vi.fn(async () => pixels());
+      rasterize.mockRejectedValueOnce(new Error('no gl'));
+      await render([...cmds, under], { rasterize, ...opts });
+      const [last] = rasterize.mock.calls.at(-1) as unknown as [DrawCommand[]];
+      expect(last.at(-1)).toBe(under);
+      return last.slice(0, -1);
+    }
+
+    it('for a shader, a group, and the first of one command drawn twice', async () => {
+      const shader = shaderOver({ x: 10, y: 20, width: 30, height: 40 });
+      expect(await backdrop([red, shader])).toEqual([red]);
+      expect(await backdrop([shader, red, shader])).toEqual([red, shader]);
+      expect(await backdrop([{ kind: 'group', effects: blur({ radius: 1 }), children: [red] }])).toEqual([]);
+      expect(await backdrop([red, { kind: 'group', alpha: 0.5, children: [{ kind: 'group', composite: 'xor', children: [red] }] }]))
+        .toEqual([red, { kind: 'group', alpha: 0.5, children: [] }]);
+    });
+
+    it('for a fill, keeping its stroke, and for a stroke, keeping its fill', async () => {
+      const stroke = { paint: { color: '#0000ff' }, width: 2 };
+      expect(await backdrop([{ ...kindFill, stroke } as DrawCommand])).toEqual([{ kind: 'path', path: rect, stroke }]);
+      const odd = { ...red, stroke: { paint: { kind: 'pdf-test-kind' }, width: 2 } } as unknown as DrawCommand;
+      expect(await backdrop([odd])).toEqual([red]);
+    });
+
+    it('for an image that could not be read', async () => {
+      const rasterize = vi.fn(async () => pixels());
+      const image = { kind: 'image', image: { width: 2, height: 2 }, x: 0, y: 0, width: 9, height: 9 } as unknown as DrawCommand;
+      const readPixels = () => { throw new Error('closed'); };
+      await render([image, under], { rasterize, readPixels });
+      expect((rasterize.mock.calls[0] as unknown[])[0]).toEqual([under]);
+    });
+  });
 });

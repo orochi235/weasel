@@ -9,6 +9,7 @@ import { forgetImagesPast, type TextureFill, texturePattern, writeImage } from '
 import type { PdfObjects } from './objects';
 import { NonFiniteNumber } from './num';
 import { fillPathOps, fillsAnything } from './pathOps';
+import { asOne, drop, type Dropped, leftOfParts, type TrailStep } from './replay';
 import type { PageResources } from './resources';
 import { paintShading } from './shading';
 import { writeStroke } from './strokeOps';
@@ -47,42 +48,8 @@ export interface PageCtx {
   /** The language of each run the document writes as text, across every page, as first spelled, keyed by its
    *  lowercase: BCP 47 tags ignore case. Undefined for a run with none. */
   langs: Map<string | undefined, string | undefined>;
-  /** The commands left out of the stream, which a raster of the page so far leaves out too. */
-  dropped: Set<DrawCommand>;
-}
-
-/** One list on the way down to the command being written; `group` holds it, except for the page's own. */
-export interface TrailStep {
-  cmds: readonly DrawCommand[];
-  at: number;
-  group?: GroupDrawCommand;
-}
-
-/**
- * The page cut off after the command being written: everything before it, inside the groups it sits in,
- * less what `dropped` holds.
- */
-export function pageThrough(trail: readonly TrailStep[], dropped: ReadonlySet<DrawCommand>): DrawCommand[] {
-  let tail: DrawCommand[] = [];
-  for (let i = trail.length - 1; i >= 0; i--) {
-    const { cmds, at, group } = trail[i]!;
-    const list = [...kept(cmds.slice(0, at), dropped), ...(tail.length ? tail : [cmds[at]!])];
-    tail = group ? [{ ...group, children: list }] : list;
-  }
-  return tail;
-}
-
-/** `cmds` without the commands `dropped` holds, at any depth. */
-function kept(cmds: readonly DrawCommand[], dropped: ReadonlySet<DrawCommand>): DrawCommand[] {
-  if (dropped.size === 0) return [...cmds];
-  const out: DrawCommand[] = [];
-  for (const cmd of cmds) {
-    if (dropped.has(cmd)) continue;
-    if (cmd.kind === 'group') out.push({ ...cmd, children: kept(cmd.children, dropped) });
-    else if (cmd.kind === 'text-layer') out.push({ ...cmd, texts: cmd.texts.filter((t) => !dropped.has(t)) });
-    else out.push(cmd);
-  }
-  return out;
+  /** What was left out of the stream, which a raster of the page so far leaves out too. */
+  dropped: Dropped;
 }
 
 export function skip(ctx: PageCtx, detail: string): void {
@@ -112,11 +79,11 @@ function writeShadedFill(ctx: PageCtx, cmd: PathDrawCommand, state: DrawState, p
   out.op('Q');
 }
 
-function writeTextureFill(ctx: PageCtx, cmd: PathDrawCommand, state: DrawState, paint: TextureFill): void {
+function writeTextureFill(ctx: PageCtx, cmd: PathDrawCommand, state: DrawState, paint: TextureFill): boolean {
   const pattern = texturePattern(ctx, paint, state);
   if (!pattern) {
     skip(ctx, `texture ${paint.texture.id} cannot be drawn`);
-    return;
+    return false;
   }
   const alpha = (paint.opacity ?? 1) * state.alpha;
   const { out } = ctx;
@@ -126,17 +93,20 @@ function writeTextureFill(ctx: PageCtx, cmd: PathDrawCommand, state: DrawState, 
   out.op('scn', `/${pattern}`);
   out.op(fillPathOps(out, cmd.path) ? 'f*' : 'f');
   out.op('Q');
+  return true;
 }
 
-async function writeFill(ctx: PageCtx, cmd: PathDrawCommand, state: DrawState): Promise<void> {
+/** Whether the fill is in the stream, as far as it draws anything. */
+async function writeFill(ctx: PageCtx, cmd: PathDrawCommand, state: DrawState): Promise<boolean> {
   const paint = cmd.fill?.paint;
-  if (!paint || !fillsAnything(cmd.path)) return;
+  if (!paint || !fillsAnything(cmd.path)) return true;
   const approximated = (by: string) => {
     if (cmd.vertexColors?.length) skip(ctx, `fill vertexColors approximated by ${by}`);
   };
   if (isGradientPaint(paint)) {
     approximated('the gradient');
-    return writeShadedFill(ctx, cmd, state, paint);
+    writeShadedFill(ctx, cmd, state, paint);
+    return true;
   }
   if (paint.kind === 'texture') {
     approximated('the texture');
@@ -152,11 +122,15 @@ async function writeFill(ctx: PageCtx, cmd: PathDrawCommand, state: DrawState): 
   out.op('rg', ...rgb);
   out.op(fillPathOps(out, cmd.path) ? 'f*' : 'f');
   out.op('Q');
+  return true;
 }
 
 async function writePath(ctx: PageCtx, cmd: PathDrawCommand, state: DrawState): Promise<void> {
-  await writeFill(ctx, cmd, state);
-  if (cmd.stroke) await writeStroke(ctx, cmd.path, cmd.stroke, state);
+  const filled = await writeFill(ctx, cmd, state);
+  const strokeLeft = cmd.stroke ? await writeStroke(ctx, cmd.path, cmd.stroke, state) : null;
+  if (filled && !strokeLeft) return;
+  const stroke: DrawCommand[] = cmd.stroke ? [{ kind: 'path', path: cmd.path, stroke: cmd.stroke }] : [];
+  drop(ctx, asOne([...(filled && cmd.fill ? [{ ...cmd, stroke: undefined }] : []), ...(strokeLeft ?? stroke)]));
 }
 
 type Leaf = Extract<DrawCommand, { kind: 'path' | 'image' | 'sprites' | 'text' }>;
@@ -164,7 +138,7 @@ type Leaf = Extract<DrawCommand, { kind: 'path' | 'image' | 'sprites' | 'text' }
 async function writeLeaf(ctx: PageCtx, cmd: Leaf, state: DrawState): Promise<void> {
   if (cmd.kind === 'path') await writePath(ctx, cmd, state);
   else if (cmd.kind === 'text') await writeText(ctx, cmd, state);
-  else writeImage(ctx, cmd, state);
+  else if (!writeImage(ctx, cmd, state)) drop(ctx);
 }
 
 async function writeCommand(ctx: PageCtx, cmd: DrawCommand, state: DrawState): Promise<void> {
@@ -202,6 +176,13 @@ export async function writeCommands(
   }
 }
 
+/** Writes `parts`, made to draw some of the command being written. Answers what the stream holds of them, or `null` for all. */
+export async function writeParts(ctx: PageCtx, parts: readonly DrawCommand[], state: DrawState): Promise<DrawCommand[] | null> {
+  leftOfParts(ctx, []);
+  await writeCommands(ctx, parts, state);
+  return leftOfParts(ctx, parts);
+}
+
 /** Whether every number of `path` is finite; geometry run on one that is not can throw before `num` sees it. */
 function finitePath(path: Path): boolean {
   if (path.kind === 'rect') return [path.x, path.y, path.width, path.height].every(Number.isFinite);
@@ -217,7 +198,7 @@ async function writeOne(ctx: PageCtx, cmd: DrawCommand, state: DrawState): Promi
   const skips = ctx.skipped.length;
   const langs = ctx.langs.size;
   if (cmd.kind === 'group' && ctx.trail.length > NESTING_LIMIT) {
-    ctx.dropped.add(cmd);
+    drop(ctx);
     return skip(ctx, `groups nest more than ${NESTING_LIMIT} deep; what is deeper is not drawn`);
   }
   try {
@@ -232,7 +213,7 @@ async function writeOne(ctx: PageCtx, cmd: DrawCommand, state: DrawState): Promi
     ctx.resources.rollback(names);
     forgetImagesPast(ctx, object);
     ctx.fonts.rollback(faces);
-    ctx.dropped.add(cmd);
+    drop(ctx);
     // The languages only this command's text had leave with it.
     for (const key of [...ctx.langs.keys()].slice(langs)) ctx.langs.delete(key);
     // A face that failed to embed is the document's skip, not this command's: the face is never loaded again.

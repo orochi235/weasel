@@ -3,13 +3,13 @@ import {
   type CommandPaint, type CommandStroke, dashPattern, hasMarker, dashPhase, isSolidPaint, type Stroke,
 } from '@weasel-js/paint';
 import { lossesOf } from '@weasel-js/registry';
-import { placedMarkerCommands, resolveStrokeLengths, type ResolvedCommandStroke } from '@weasel-js/renderer';
+import { type DrawCommand, placedMarkerCommands, resolveStrokeLengths, type ResolvedCommandStroke } from '@weasel-js/renderer';
 import {
   dashRunLength, type StrokeSpaces, trimPathEnds, strokeInsets, strokeToPath, trimmedPath, trimmedRuns,
 } from '@weasel-js/stroke';
 import { solidColor } from './color';
 import { NATIVE_STROKE, VERTEX_COLORS } from './coverage';
-import { type DrawState, type PageCtx, skip, writeCommands } from './drawCommands';
+import { type DrawState, type PageCtx, skip, writeParts } from './drawCommands';
 import { NonFiniteNumber, num } from './num';
 import { pathOps } from './pathOps';
 
@@ -109,28 +109,32 @@ function shaftOf(path: Path, start: number, end: number): Path | null {
  * Strokes `path`: natively where PDF draws it as the renderer does, otherwise by
  * filling the stroke's outline, which also carries gradient paints. Marker heads
  * follow as their own commands; under an outline, which holds every head part in
- * the line's paint, only the parts in their own paint.
+ * the line's paint, only the parts in their own paint. Answers what the stream holds of it, or `null` for all.
  */
-export async function writeStroke(ctx: PageCtx, path: Path, rawStroke: CommandStroke, state: DrawState): Promise<void> {
+export async function writeStroke(
+  ctx: PageCtx, path: Path, rawStroke: CommandStroke, state: DrawState,
+): Promise<DrawCommand[] | null> {
   if (!rawStroke.paint) {
     // SVG draws a stroke's heads whatever its line paints.
-    if (!hasMarker(rawStroke)) return;
+    if (!hasMarker(rawStroke)) return null;
     const { stroke, width, spaces } = resolveStroke(path, rawStroke, state);
     const heads = width > 0 ? placedMarkerCommands(path, stroke, width, undefined, spaces) : [];
-    if (heads.length) await writeCommands(ctx, heads, state);
-    return;
+    return writeParts(ctx, heads, state);
   }
   const { stroke, width, spaces } = resolveStroke(path, { ...rawStroke, paint: rawStroke.paint as CommandPaint }, state);
-  if (!(width > 0)) return;
+  if (!(width > 0)) return null;
   const squarePoint = stroke.cap === 'square' && path.kind === 'polygon' && splitSubpaths(path).some((sub) => dashRunLength(sub) === 0);
   const native = isNative(stroke) && isSolidPaint(stroke.paint) && !squarePoint
     && !spaces.ribbon && !spaces.start && !spaces.end;
   const heads = hasMarker(stroke) ? placedMarkerCommands(path, stroke, width, undefined, spaces, native ? 'all' : 'own') : [];
+  const outline = (): DrawCommand[] =>
+    [{ kind: 'path', path: strokeToPath(path, stroke as Stroke, { markers: 'line', spaces }), fill: { paint: stroke.paint } }];
+  let lineLeft: DrawCommand[] | null = null;
   if (native) writeNative(ctx, path, stroke, state, width);
   else {
     if (stroke.vertexColors?.length) skip(ctx, VERTEX_COLORS);
-    const outline = strokeToPath(path, stroke as Stroke, { markers: 'line', spaces });
-    await writeCommands(ctx, [{ kind: 'path', path: outline, fill: { paint: stroke.paint } }], state);
+    lineLeft = await writeParts(ctx, outline(), state);
   }
-  if (heads.length) await writeCommands(ctx, heads, state);
+  const headsLeft = await writeParts(ctx, heads, state);
+  return lineLeft || headsLeft ? [...(lineLeft ?? outline()), ...(headsLeft ?? heads)] : null;
 }

@@ -12,11 +12,12 @@ import {
 } from '@weasel-js/renderer';
 import { composeMatrix } from './color';
 import { ContentStream } from './content';
-import { type DrawState, fromFrame, type PageCtx, pageFlip, pageThrough, skip, writeCommands } from './drawCommands';
+import { type DrawState, fromFrame, type PageCtx, pageFlip, skip, writeCommands } from './drawCommands';
 import { fitsPixels, writeRaster } from './images';
 import { num } from './num';
 import { name } from './objects';
 import { fillPathOps } from './pathOps';
+import { drop, pageThrough } from './replay';
 import { PageResources } from './resources';
 import type { RasterPixels } from './writePdf';
 
@@ -36,7 +37,8 @@ function compositeName(op: NonNullable<GroupDrawCommand['composite']>): string {
 /**
  * Hands `commands` (already in the page's frame) to the raster hook and draws what comes back over `box`.
  * `unhooked` is the skip reported when there is no hook. `paper` paints the box white first, for a raster
- * that replaces what was drawn there rather than joining it.
+ * that replaces what was drawn there rather than joining it. Answers whether the stream holds all there is to
+ * draw: one that does not has said so.
  */
 async function drawRaster(
   ctx: PageCtx,
@@ -46,19 +48,23 @@ async function drawRaster(
   reason: string,
   unhooked = reason,
   paper = false,
-): Promise<void> {
+): Promise<boolean> {
+  const lost = (detail: string) => {
+    skip(ctx, detail);
+    return false;
+  };
   const hook = ctx.opts.rasterize;
-  if (!hook) return skip(ctx, unhooked);
+  if (!hook) return lost(unhooked);
   // Only a leaf's own frame has no inverse, and nothing in one covers any area.
   const inverse = mat3.invert(state.frame);
-  if (!inverse || box.width <= 0 || box.height <= 0) return;
+  if (!inverse || box.width <= 0 || box.height <= 0) return true;
   let px: RasterPixels;
   try {
     px = await hook(commands, box, RASTER_SCALE, ctx.view);
   } catch (err) {
-    return skip(ctx, `${reason} raster failed: ${err instanceof Error ? err.message : String(err)}`);
+    return lost(`${reason} raster failed: ${err instanceof Error ? err.message : String(err)}`);
   }
-  if (!fitsPixels(px)) return skip(ctx, `${reason} raster has the wrong number of pixels`);
+  if (!fitsPixels(px)) return lost(`${reason} raster has the wrong number of pixels`);
   const { out } = ctx;
   out.op('q');
   out.op('cm', ...mat3.toAffine(inverse));
@@ -69,6 +75,7 @@ async function drawRaster(
   }
   writeRaster(ctx, px, box);
   out.op('Q');
+  return true;
 }
 
 /**
@@ -82,30 +89,30 @@ function underGroups(cmd: DrawCommand, state: DrawState): GroupDrawCommand {
   return { kind: 'group', transform, alpha, ...(colorMatrix ? { colorMatrix } : {}), children: [cmd] };
 }
 
-/** Draws `cmd` through the raster hook, over all it can paint. */
-function rasterCommand(ctx: PageCtx, cmd: DrawCommand, state: DrawState, reason: string, unhooked = reason): Promise<void> {
+/** Draws `cmd` through the raster hook, over all it can paint. Answers whether it did. */
+function rasterCommand(ctx: PageCtx, cmd: DrawCommand, state: DrawState, reason: string, unhooked = reason): Promise<boolean> {
   const whole = underGroups(cmd, state);
   return drawRaster(ctx, [whole], commandsBounds([whole], mat3.identity(), ctx, RASTER_SCALE), state, reason, unhooked);
 }
 
-export function writeShader(ctx: PageCtx, cmd: ShaderDrawCommand, state: DrawState): Promise<void> {
-  return rasterCommand(ctx, cmd, state, 'shader');
+export async function writeShader(ctx: PageCtx, cmd: ShaderDrawCommand, state: DrawState): Promise<void> {
+  if (!await rasterCommand(ctx, cmd, state, 'shader')) drop(ctx);
 }
 
 /** A fill in a paint kind only the renderer can draw, rasterized on its own. */
-export function rasterFill(ctx: PageCtx, cmd: PathDrawCommand, state: DrawState, kind: string): Promise<void> {
+export function rasterFill(ctx: PageCtx, cmd: PathDrawCommand, state: DrawState, kind: string): Promise<boolean> {
   return rasterCommand(ctx, { ...cmd, stroke: undefined }, state, `paint kind ${kind}`, `paint kind ${kind} needs a raster`);
 }
 
 /** A text command, drawn by the renderer and placed as an image: cut to `clip`, in the command's own frame,
  *  when one is given. */
-export function rasterText(ctx: PageCtx, cmd: TextDrawCommand, clip: Path | undefined, state: DrawState): Promise<void> {
+export function rasterText(ctx: PageCtx, cmd: TextDrawCommand, clip: Path | undefined, state: DrawState): Promise<boolean> {
   return rasterCommand(ctx, clip ? { kind: 'group', clip, children: [cmd] } : cmd, state, 'text');
 }
 
 /** A group, drawn whole by the renderer. */
-function rasterGroup(ctx: PageCtx, cmd: GroupDrawCommand, state: DrawState, reason: string): Promise<void> {
-  return rasterCommand(ctx, cmd, state, reason);
+async function rasterGroup(ctx: PageCtx, cmd: GroupDrawCommand, state: DrawState, reason: string): Promise<void> {
+  if (!await rasterCommand(ctx, cmd, state, reason)) drop(ctx);
 }
 
 /**
@@ -113,13 +120,13 @@ function rasterGroup(ctx: PageCtx, cmd: GroupDrawCommand, state: DrawState, reas
  * what it changes: the group's bounds, or the whole page for an operator that clears what the group
  * leaves empty. The page so far is under every enclosing group, so the raster is placed as it comes.
  */
-function compositeGroup(ctx: PageCtx, cmd: GroupDrawCommand, state: DrawState): Promise<void> {
+async function compositeGroup(ctx: PageCtx, cmd: GroupDrawCommand, state: DrawState): Promise<void> {
   const composite = cmd.composite!;
   const box = leavesUncovered(composite)
     ? commandsBounds([underGroups(cmd, state)], mat3.identity(), ctx, RASTER_SCALE)
     : { x: 0, y: 0, width: ctx.width, height: ctx.height };
   const reason = `composite ${compositeName(composite)}`;
-  return drawRaster(ctx, pageThrough(ctx.trail, ctx.dropped), box, state, reason, reason, true);
+  if (!await drawRaster(ctx, pageThrough(ctx.trail, ctx.dropped), box, state, reason, reason, true)) drop(ctx);
 }
 
 /**

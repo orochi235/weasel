@@ -216,13 +216,14 @@ function place(ctx: PageCtx, ref: PdfRef, iw: number, ih: number, p: Place): voi
   out.op('Q');
 }
 
-export function writeImage(ctx: PageCtx, cmd: ImageDrawCommand | SpritesDrawCommand, state: DrawState): void {
+/** Draws the command's quads. Answers whether its image could be read. */
+export function writeImage(ctx: PageCtx, cmd: ImageDrawCommand | SpritesDrawCommand, state: DrawState): boolean {
   const { width: iw, height: ih } = sizeOf(cmd.image);
   const ref = imageXObject(ctx, cmd.image, state, cmd.sampling)?.ref;
-  if (!ref) return;
+  if (!ref) return false;
   if (cmd.kind === 'image') {
     place(ctx, ref, iw, ih, { ...cmd, opacity: (cmd.opacity ?? 1) * state.alpha });
-    return;
+    return true;
   }
   const s = cmd.sprites;
   for (let i = 0; i + SPRITE_STRIDE <= s.length; i += SPRITE_STRIDE) {
@@ -238,6 +239,7 @@ export function writeImage(ctx: PageCtx, cmd: ImageDrawCommand | SpritesDrawComm
       opacity: opacity * state.alpha,
     });
   }
+  return true;
 }
 
 /**
