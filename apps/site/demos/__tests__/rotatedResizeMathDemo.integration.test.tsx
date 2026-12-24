@@ -10,7 +10,39 @@ function captionCoords(panel: Element): { x: number; y: number } {
   return { x: parseFloat(m[1]), y: parseFloat(m[2]) };
 }
 
+/** The demo's first panel (green), with its canvas given a real 320x240 box. */
+function renderGreen() {
+  const view = render(<RotatedResizeMathDemo />);
+  const green = view.container.querySelector('.rrmd-panel')!;
+  green.querySelector('canvas')!.getBoundingClientRect = () => ({
+    left: 0, top: 0, x: 0, y: 0, width: 320, height: 240,
+    right: 320, bottom: 240, toJSON: () => ({}),
+  }) as DOMRect;
+  return { ...view, green };
+}
+
 describe('RotatedResizeMathDemo', () => {
+  it('commits the release point when it differs from the last move', () => {
+    const { green } = renderGreen();
+    const before = captionCoords(green);
+    fireEvent.pointerDown(green, { clientX: 160, clientY: 120, pointerId: 1, buttons: 1 });
+    fireEvent.pointerMove(green, { clientX: 180, clientY: 130, pointerId: 1, buttons: 1 });
+    fireEvent.pointerUp(green, { clientX: 210, clientY: 150, pointerId: 1 });
+    const after = captionCoords(green);
+    expect(after.x).toBeCloseTo(before.x + 50, 1);
+    expect(after.y).toBeCloseTo(before.y + 30, 1);
+  });
+
+  it('commits a release at a new point with no move before it', () => {
+    const { green } = renderGreen();
+    const before = captionCoords(green);
+    fireEvent.pointerDown(green, { clientX: 160, clientY: 120, pointerId: 1, buttons: 1 });
+    fireEvent.pointerUp(green, { clientX: 210, clientY: 150, pointerId: 1 });
+    const after = captionCoords(green);
+    expect(after.x).toBeCloseTo(before.x + 50, 1);
+    expect(after.y).toBeCloseTo(before.y + 30, 1);
+  });
+
   it('commits the drag to the scene on pointerup (pose survives gesture end)', () => {
     const { container } = render(<RotatedResizeMathDemo />);
     const green = container.querySelector('.rrmd-panel')!;

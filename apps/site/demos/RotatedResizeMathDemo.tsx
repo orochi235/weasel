@@ -30,6 +30,20 @@ interface DragState {
   startPoses: Record<PanelId, Rect>;
 }
 
+/** Every panel's pose with the pointer at `pt`: the preview and the commit both read this. */
+function posesAt(drag: DragState, pt: HandleDragPoint): Record<PanelId, Rect> {
+  const dx = pt.x - drag.startPt.x;
+  const dy = pt.y - drag.startPt.y;
+  const next = { ...drag.startPoses };
+  for (const panel of PANEL_IDS) {
+    const p = drag.startPoses[panel];
+    next[panel] = drag.anchor
+      ? runResize(PROJECTIONS[panel], p, drag.anchor, dx, dy)
+      : { ...p, x: p.x + dx, y: p.y + dy };
+  }
+  return next;
+}
+
 export function RotatedResizeMathDemo() {
   const greenScene = useScene<Rect>({ items: [INITIAL_GREEN] });
   const orangeScene = useScene<Rect>({ items: [INITIAL_ORANGE] });
@@ -44,14 +58,8 @@ export function RotatedResizeMathDemo() {
   // the current value rather than the render they were created in.
   const dragRef = useRef<DragState | null>(null);
 
-  // In React state so panels + overlays re-render on each move, and mirrored into a ref so the
-  // commit reads the CURRENT value.
+  // The preview of the gesture in flight; the commit recomputes from the release point instead.
   const [live, setLive] = useState<Record<PanelId, Rect> | null>(null);
-  const liveRef = useRef<Record<PanelId, Rect> | null>(null);
-  const updateLive = useCallback((v: Record<PanelId, Rect> | null) => {
-    liveRef.current = v;
-    setLive(v);
-  }, []);
   const [activePanel, setActivePanel] = useState<PanelId | null>(null);
   const [originFixed, setOriginFixed] = useState<{ x: number; y: number } | null>(null);
   const [activeAnchor, setActiveAnchor] = useState<ResizeAnchor | null>(null);
@@ -85,41 +93,25 @@ export function RotatedResizeMathDemo() {
 
   const handleMove = useCallback((pt: HandleDragPoint) => {
     const drag = dragRef.current;
-    if (!drag) return;
-    const dx = pt.x - drag.startPt.x;
-    const dy = pt.y - drag.startPt.y;
-    const next: Record<PanelId, Rect> = { ...drag.startPoses };
-    if (drag.anchor) {
-      for (const panel of PANEL_IDS) {
-        next[panel] = runResize(PROJECTIONS[panel], drag.startPoses[panel], drag.anchor, dx, dy);
-      }
-    } else {
-      for (const panel of PANEL_IDS) {
-        const p = drag.startPoses[panel];
-        next[panel] = { ...p, x: p.x + dx, y: p.y + dy };
-      }
-    }
-    updateLive(next);
-  }, [updateLive]);
+    if (drag) setLive(posesAt(drag, pt));
+  }, []);
 
   const clearDrag = useCallback(() => {
     dragRef.current = null;
     setActivePanel(null);
     setOriginFixed(null);
     setActiveAnchor(null);
-    updateLive(null);
-  }, [updateLive]);
+    setLive(null);
+  }, []);
 
-  const handleEnd = useCallback(({ moved }: HandleDragEnd) => {
-    // Read through the ref, not the `live` state: this closure predates every move of the
-    // gesture.
-    const finalPoses = liveRef.current;
-    if (moved && finalPoses) {
+  const handleEnd = useCallback(({ moved, point }: HandleDragEnd) => {
+    const drag = dragRef.current;
+    if (moved && drag) {
+      const finalPoses = posesAt(drag, point);
       for (const panel of PANEL_IDS) {
         const scene = scenes[panel];
-        const finalPose = finalPoses[panel];
         scene.batch('Resize', () => {
-          scene.setPose(asNodeId('a'), finalPose);
+          scene.setPose(asNodeId('a'), finalPoses[panel]);
         });
       }
     }
@@ -185,11 +177,11 @@ export function RotatedResizeMathDemo() {
       if (hitAnchor) setActiveAnchor(hitAnchor);
       if (hitAnchor) setLedgerAnchor(hitAnchor);
       if (hitAnchor) setOriginFixed(fixedCornerWorld(refPose, hitAnchor));
-      updateLive(startPoses);
+      setLive(startPoses);
     };
     handleDrag.onPointerDown(e);
     begin.current = null;
-  }, [greenScene, orangeScene, purpleScene, tealScene, handleDrag, updateLive]);
+  }, [greenScene, orangeScene, purpleScene, tealScene, handleDrag]);
 
   const livePose = (panel: PanelId): Rect | null => live?.[panel] ?? null;
   const displayedPose = (panel: PanelId): Rect => live?.[panel]
