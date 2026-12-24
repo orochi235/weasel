@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { catalogUnit, catalogUnits, registerUnit, unitRegistry, unitSpellings, unitSymbol } from './catalog';
+import { CSS_LENGTH_UNITS } from './cssUnits';
 import { speakUnit, unit } from './kinds/measure';
 import { parseNumber } from './localized';
 import { present } from './present';
@@ -12,7 +13,7 @@ describe('unit catalog lookup', () => {
   });
 
   it('names the CSS unit of every absolute length CSS has', () => {
-    expect(['mm', 'cm', 'in', 'pt', 'px'].map((text) => catalogUnit(text)?.css)).toEqual(['mm', 'cm', 'in', 'pt', 'px']);
+    for (const text of Object.keys(CSS_LENGTH_UNITS)) expect(catalogUnit(text)?.css?.toLowerCase(), text).toBe(text);
   });
 
   it('tells case apart', () => {

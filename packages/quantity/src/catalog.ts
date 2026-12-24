@@ -76,6 +76,8 @@ const BUILTIN: readonly UnitDefinition[] = [
   { name: 'mile', symbol: 'mi', intl: 'mile' },
   { name: 'point', symbol: 'pt', spoken: ['point', 'points'], css: 'pt' },
   { name: 'pixel', symbol: 'px', spoken: ['pixel', 'pixels'], css: 'px' },
+  { name: 'pica', symbol: 'pc', spoken: ['pica', 'picas'], css: 'pc' },
+  { name: 'quarter-millimeter', symbol: { text: 'Q', aliases: ['q'] }, spoken: ['quarter-millimeter', 'quarter-millimeters'], css: 'Q' },
   { name: 'em', symbol: 'em', css: 'em' },
   { name: 'rem', symbol: 'rem', css: 'rem' },
   { name: 'ch', symbol: 'ch', css: 'ch' },
