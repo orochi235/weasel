@@ -2,7 +2,8 @@ import type { Action, ActionDeps, InvocationCtx, OngoingHandle } from '@weasel-j
 import type { NodeId } from '@weasel-js/core';
 import { createTransformPreview, runBehaviorCancel, runBehaviorEnd, inPlane, selectionLayer, recordTransform, forgetTransform } from '@weasel-js/core';
 import type { Bounds, PoseHold } from '@weasel-js/core';
-import { abandonStart, acceptFrame, cancelQuietly, closeSnappedRun, releaseMoved } from '../endRun';
+import { cancelQuietly } from '../../cancelQuietly';
+import { abandonStart, acceptFrame, closeSnappedRun, releaseMoved } from '../endRun';
 import { commitResize } from './commit';
 import { nextFrame } from './frame';
 import { beginResize, type ResizeFrame, type ResizeSession } from './session';

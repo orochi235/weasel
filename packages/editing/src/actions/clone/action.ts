@@ -13,7 +13,8 @@ import { defaultCommitAdapter, operandMethods, translatePoseViaDescriptor, type 
 import { runBehaviorCancel, runBehaviorSettled, copyOps, inPlane, planeOf, selectionLayer, recordTransform, forgetTransform, quantizedPreview } from '@weasel-js/core';
 import { captureClone, landed, landedInPlane, landedWorld, rootOf, type CloneScratch } from './scratch';
 import { startCloneBehaviors, type CloneBehaviors } from './behaviors';
-import { acceptFrame, cancelQuietly, releaseMoved } from '../endRun';
+import { cancelQuietly } from '../../cancelQuietly';
+import { acceptFrame, releaseMoved } from '../endRun';
 import { snappedDelta } from '../move/dragSnap';
 import { copiesLocked } from '../lockedWrites';
 import { createEmitter } from '@weasel-js/registry';

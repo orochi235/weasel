@@ -2,8 +2,7 @@ import type { InvocationCtx } from '@weasel-js/routing';
 import type { SnapSession } from '@weasel-js/core/engine';
 import { closeRun, finiteFrame, runBehaviorCancel, runBehaviorSettled } from '@weasel-js/core';
 import type { ClosingRun } from '@weasel-js/core';
-
-type Cancelable<TCtx> = readonly { onCancel?(ctx: TCtx): void; onSettled?(ctx: TCtx, committed: boolean): void }[];
+import type { Cancelable } from '../cancelQuietly';
 
 /** Whether a release at `end` differs from the frame `last` sampled: by its point, or, once a move has
  *  `sampled` one, by its modifiers. Such a release gets a frame of its own, so the run lands where and as it
@@ -28,13 +27,6 @@ export function acceptFrame<F, TCurrent>(
   const frame = finiteFrame(prev, moveCtx, next, shows);
   if (frame === prev) gctx.current = accepted;
   return frame;
-}
-
-/** Cancels the behaviors while another error is already on its way out, which wins over theirs. */
-export function cancelQuietly<TCtx>(behaviors: Cancelable<TCtx>, ctx: TCtx): void {
-  try {
-    runBehaviorCancel(behaviors, ctx);
-  } catch { /* the error that closed the gesture is the one reported */ }
 }
 
 /** {@link closeRun} after the snap session ends, whether or not its end throws. */
