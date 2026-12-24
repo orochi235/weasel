@@ -224,7 +224,7 @@ what is pending. An app with a write cache of its own registers one too.
 ## The example
 
 The spacing is still `stoat:grid`, saved with the file and undone with the rest; only its control changed, from a
-select of three spacings to a field that reads any length. The preferences live beside the document, never in it:
+select of three spacings to a field that reads any absolute length. The preferences live beside the document, never in it:
 "Save" writes none of them, and undo does not reach them. `preset.ts` is unchanged from Chapter 19. The controls in
 `PrefsBar.tsx` are the kit's, each bound to its leaf by hand; Chapter 21 draws the same schema as a preferences
 dialog, with no controls written by hand.

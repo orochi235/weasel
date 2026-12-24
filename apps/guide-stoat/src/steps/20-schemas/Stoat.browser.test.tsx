@@ -65,7 +65,7 @@ async function atHome() {
   return { view, ...ui };
 }
 
-it('reads a spacing typed in any CSS length into the document as one "Grid" entry, and snaps to it', async () => {
+it('reads a spacing typed in an absolute CSS length into the document as one "Grid" entry, and snaps to it', async () => {
   const { view, drag, color, entries } = await atHome();
   const field = view.getByRole('spinbutton', { name: 'Grid' }) as HTMLInputElement;
   expect(field.value).toBe('20px');
