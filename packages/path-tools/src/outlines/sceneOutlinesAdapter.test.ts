@@ -1,8 +1,8 @@
 /** `createSceneOutlinesAdapter`, and the kit booleans adapter on a text operand: what a path made from a node keeps
  *  of it, and where it is stored. */
 import { beforeEach, describe, expect, it } from 'vitest';
-import { solid, solidStroke } from '@weasel-js/paint';
-import { asNodeId, createScene, defaultCommitAdapter, rectPath, type NodeId, type Path, type Scene } from '@weasel-js/core';
+import { type Paint, solid, solidStroke } from '@weasel-js/paint';
+import { asNodeId, createScene, defaultCommitAdapter, paintToLocalUnits, rectPath, type NodeId, type Path, type Scene } from '@weasel-js/core';
 import { boundsOfPath, pathContainsPoint, pathInWorld, rotateAboutPoint, transformPoint } from '@weasel-js/geom';
 import { applyBooleanOp, createSceneBooleansAdapter, type SceneLeafReads } from '@weasel-js/editing';
 import { withTextPainter } from '@weasel-js/text-tools/testing/textPainter';
@@ -134,6 +134,32 @@ describe('an aligned, dashed stroke on a turned rect', () => {
   });
 });
 
+/** A paint of each kind that has a place, in fractions of the box it is drawn on. */
+const PLACED: [string, Paint][] = [
+  ['linear', { kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: 1, y: 0.5 }, stops: [{ offset: 0, color: '#f00' }, { offset: 1, color: '#00f' }], units: 'bounds' }],
+  ['radial', { kind: 'radial-gradient', center: { x: 0.25, y: 0.5 }, radius: 0.5, stops: [{ offset: 0, color: '#f00' }, { offset: 1, color: '#00f' }], units: 'bounds' }],
+  ['pattern', { kind: 'dots', color: '#f00', size: 4, origin: { x: 1, y: 2 }, units: 'bounds' }],
+];
+
+/** `paint` as node `id` places it on its box: numbers rounded, so a trip through another box compares equal. */
+const placedOn = (paint: Paint, box: Pose) =>
+  JSON.parse(JSON.stringify(paintToLocalUnits(paint, box)), (_k, v: unknown) => (typeof v === 'number' ? Math.round(v * 1000) / 1000 + 0 : v));
+
+const fillOf = (scene: S, id: string) => (dataOf(scene, id).fill as { paint: Paint }).paint;
+
+describe('a paint placed on its box', () => {
+  it.each(PLACED.flatMap(([name, paint]) => [0, 0.6].map((rotation) => ({ name, paint, rotation }))))(
+    'stays where the stroke drew it: $name, turned by $rotation', ({ paint, rotation }) => {
+      const pose = { x: 0, y: 0, width: 40, height: 20, rotation };
+      const { scene, adapter } = setup({ path: rectPath(0, 0, 40, 20), fill: null, stroke: { paint, width: 10 } }, undefined, pose);
+      const [made] = idsOf(applyOutlineStroke(adapter));
+      const box = scene.get(asNodeId(made!))!.pose;
+      expect(box).toMatchObject({ width: expect.closeTo(50, 3) as number });
+      expect(placedOn(fillOf(scene, made!), box)).toEqual(placedOn(paint, pose));
+    },
+  );
+});
+
 describe('paths made from text', () => {
   beforeEach(loadTestFont);
   withTextPainter();
@@ -159,6 +185,17 @@ describe('paths made from text', () => {
       return b.width;
     };
     expect(wide([2, 0, 0, 1])).toBeCloseTo(2 * wide(), 0);
+  });
+
+  it('keeps a paint placed on the text\'s box, for its glyphs and for their stroke', () => {
+    const [, paint] = PLACED[0]!;
+    const pose = { x: 0, y: 0, width: 200, height: 120 };
+    const text = setup({ ...TEXT(), fill: { paint } }, undefined, pose);
+    const [glyphs] = idsOf(applyCreateOutlines(text.adapter));
+    expect(placedOn(fillOf(text.scene, glyphs!), text.scene.get(asNodeId(glyphs!))!.pose)).toEqual(placedOn(paint, pose));
+    const stroked = setup({ ...TEXT(), fill: null, stroke: { paint, width: 4 } }, undefined, pose);
+    const [line] = idsOf(applyOutlineStroke(stroked.adapter));
+    expect(placedOn(fillOf(stroked.scene, line!), stroked.scene.get(asNodeId(line!))!.pose)).toEqual(placedOn(paint, pose));
   });
 
   it('unites text with a path into a path, leaving the note\'s text, frame and minimum size behind', () => {

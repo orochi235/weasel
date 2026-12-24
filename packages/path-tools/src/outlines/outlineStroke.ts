@@ -5,11 +5,12 @@
  * that is also filled keeps its fill as a path of its own underneath. One
  * undoable batch; the replacement takes the node's slot.
  */
-import type { Path } from '@weasel-js/geom';
+import type { Path, Rect } from '@weasel-js/geom';
 import { resolveFill, resolveStroke, type Stroke } from '@weasel-js/paint';
 import type { NodeId } from '@weasel-js/core';
 import type { CreateOutlinesAdapter } from './createOutlines';
 import type { ActionDisabledReason } from '@weasel-js/routing';
+import { boxInFrameOf, partOnBox } from './partPaint';
 import { convertToPaths, planOutlines } from './replaceWithPaths';
 import { hasStroke, NodeOutlineError, strokeRegion, strokeRegionOfLocal, type PaintedPath, type StrokeRegionOptions } from '@weasel-js/core';
 
@@ -26,18 +27,19 @@ export type OutlineStrokeResult =
   | { kind: 'failed'; reason: 'outlines'; error: NodeOutlineError };
 
 /** What the adapter knows of `id` as painted world paths: a path node's one,
- *  or a stroked outline's parts. Throws as `NodeOutline.parts` does. */
-function paintedPaths(adapter: CreateOutlinesAdapter, id: NodeId): PaintedPath[] {
+ *  or a stroked outline's parts. `box` is what their paints are placed on,
+ *  absent for each path's own. Throws as `NodeOutline.parts` does. */
+function paintedPaths(adapter: CreateOutlinesAdapter, id: NodeId): { parts: readonly PaintedPath[]; box?: Rect } {
   const path = adapter.getWorldPath?.(id);
   if (path) {
     const paint = adapter.getPaint?.(id);
-    return paint ? [{ path, ...paint }] : [];
+    return { parts: paint ? [{ path, ...paint }] : [] };
   }
   const outline = adapter.getOutline(id);
   // An unstroked node stays as it is: its outline is not built, so a text
   // face without outlines fails only the text this would convert.
-  if (!outline?.stroked) return [];
-  return [...outline.parts()];
+  if (!outline?.stroked) return { parts: [] };
+  return { parts: outline.parts(), box: outline.paintBox };
 }
 
 /** Whether Outline Stroke has a stroke of `id`'s to outline, read as {@link applyOutlineStroke} reads it but without
@@ -53,18 +55,18 @@ function outlinedPaths(adapter: CreateOutlinesAdapter, id: NodeId, opts: StrokeR
   const local = adapter.getWorldPath?.(id) && adapter.getLocalPath?.(id);
   const regionOf = (path: Path, stroke: Stroke) =>
     (local ? strokeRegionOfLocal(local, stroke, frame, opts) : strokeRegion(path, stroke, frame, opts));
+  const { parts, box } = paintedPaths(adapter, id);
+  const boxOf = boxInFrameOf(adapter, id);
   const paths: PaintedPath[] = [];
   let outlined = false;
-  for (const { path, fill, stroke } of paintedPaths(adapter, id)) {
+  for (const { path, fill, stroke } of parts) {
     const painted = resolveStroke(stroke);
     const outline = painted?.paint == null ? null : regionOf(path, painted);
-    if (!outline || outline.commands.length === 0) {
-      paths.push(stroke ? { path, fill, stroke } : { path, fill });
-      continue;
-    }
-    outlined = true;
-    if (resolveFill(fill) !== null) paths.push({ path, fill });
-    paths.push({ path: outline, fill: { paint: painted!.paint } });
+    const inked = outline !== null && outline.commands.length > 0;
+    outlined ||= inked;
+    const rest: PaintedPath = stroke && !inked ? { path, fill, stroke } : { path, fill };
+    if (!inked || resolveFill(fill) !== null) paths.push(box ? partOnBox(rest, box, boxOf(path)) : rest);
+    if (inked) paths.push(partOnBox({ path: outline, fill: { paint: painted!.paint } }, box ?? boxOf(path), boxOf(outline)));
   }
   return outlined ? paths : null;
 }

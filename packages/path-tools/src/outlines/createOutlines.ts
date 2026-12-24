@@ -9,6 +9,7 @@ import type { Affine, Path, Rect } from '@weasel-js/geom';
 import { type AnyScene, NodeOutlineError, type NodeId, type NodeOutline, type PaintedPath, type PathPaint } from '@weasel-js/core';
 import type { NodeReplaceCommit } from '@weasel-js/editing';
 import type { ActionDisabledReason } from '@weasel-js/routing';
+import { boxInFrameOf, partOnBox } from './partPaint';
 import { convertToPaths, planOutlines } from './replaceWithPaths';
 
 /** What a path minted by an outline action must carry — see
@@ -36,7 +37,8 @@ export interface CreateOutlinesReads {
    * Optional: the frame the node behind `id` draws its stroke in, as the
    * matrix taking that frame to world (`poseFrameOf`); null or absent for a
    * node drawn straight. Outline Stroke skews and stretches a world-width
-   * stroke with it. Without it every stroke is outlined in world.
+   * stroke with it, and a paint in `'bounds'` units is placed on a box in it.
+   * Without it every stroke is outlined in world.
    */
   getStrokeFrame?(id: NodeId): Affine | null | undefined;
   /**
@@ -115,7 +117,13 @@ export type CreateOutlinesResult =
  * in the result.
  */
 export function applyCreateOutlines(adapter: CreateOutlinesAdapter, ids?: readonly NodeId[]): CreateOutlinesResult {
-  return convertToPaths(adapter, ids, 'Create Outlines', 'no-outlines', (id) => inkedPartsOf(adapter, id));
+  return convertToPaths(adapter, ids, 'Create Outlines', 'no-outlines', (id) => {
+    const parts = inkedPartsOf(adapter, id);
+    const from = parts && adapter.getOutline(id)?.paintBox;
+    if (!from) return parts;
+    const boxOf = boxInFrameOf(adapter, id);
+    return parts.map((part) => partOnBox(part, from, boxOf(part.path)));
+  });
 }
 
 /** The parts of node `id`'s outline that ink, or `undefined` when it has none: no outline, or one that inks nothing,
