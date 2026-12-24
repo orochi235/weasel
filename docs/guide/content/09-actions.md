@@ -260,5 +260,6 @@ reason, which is what the `reason` helper reads. Each button is disabled with th
 run. Deleting Start clears its pixels, and "Undo" brings it back selected; "Duplicate" adds a copy, selected,
 painted 12 units to the right and down. "Group" makes one undo entry on Work and Done, and also accepts Start and
 Work, which have different parents, leaving Work painted where it was. "Nudge right 10" moves Start ten units
-right, and "Add box" refuses with its own reason once the row is full. They run in a real browser because jsdom has
+right, and "Add box" refuses with its own reason once the row is full. The last two pin the panels inside
+the frame and as tall as the canvas. They run in a real browser because jsdom has
 no WebGL, and `expect.poll` waits for the frame that paints after each change.

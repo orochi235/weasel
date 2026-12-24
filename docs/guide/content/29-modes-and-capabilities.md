@@ -267,6 +267,8 @@ The first test pins a shipped mode: a double-click on the connector puts the mac
 bars Select, Pen, and Connector, the box dims, and the pixel a resize handle covered is bare until the mode is
 left, which adds no history entry. The second pins the example's mode: the ports are painted, the connector dims
 while the box stays lit, two drags add two connectors with the undo stack unchanged, a commit lands one entry
-named "Connect", and one undo takes both back. The third pins the cancel. The tests read the mode, the count, and
+named "Connect", and one undo takes both back. The third pins the cancel. The rest pin the
+history list, disabled while a mode is open and in reach in a short frame, and the count, which neither an open pen
+path nor a group changes. The tests read the mode, the count, and
 the history from the page, and pixels only for what is only painted. They run in a real browser because the
 canvas needs WebGL and the dispatcher measures real pointer events.
