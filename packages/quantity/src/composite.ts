@@ -1,7 +1,9 @@
+import { catalogUnit, type CatalogUnit } from './catalog';
 import { textOf, type Part } from './kind';
 import { partsHtml, partsOf, partsToHtml, present, type PresentOptions, type Presentation } from './present';
 import { toneOf } from './tones';
 import { amount, displayOf, unitOf, type Display, type Quantity } from './quantity';
+import type { Unit } from './units';
 
 /** Options for presenting a range. */
 export interface RangeOptions extends PresentOptions {
@@ -36,9 +38,16 @@ function measureTail(parts: readonly Part[]): Part[] {
   return tail.some((p) => MEASURE.has(p.type)) ? tail : [];
 }
 
+/** The unit a value shows: its display's own, else its tag's, as the catalog's entry where the catalog knows it. */
+function shownUnit(q: Quantity, fallback?: Display): CatalogUnit | Unit | undefined {
+  const own = displayOf(q, fallback)?.unit;
+  const name = typeof own === 'string' ? own : unitOf(q);
+  return name === undefined ? undefined : catalogUnit(name) ?? name;
+}
+
 /** Whether two values measure the same thing, so a unit written alike on both means the same on both. */
 function sameMeasure(from: Quantity, to: Quantity, fallback?: Display): boolean {
-  return displayOf(from, fallback)?.kind === displayOf(to, fallback)?.kind && unitOf(from) === unitOf(to);
+  return displayOf(from, fallback)?.kind === displayOf(to, fallback)?.kind && shownUnit(from, fallback) === shownUnit(to, fallback);
 }
 
 /** Each end's own parts, with a measure both ends close on left off the first. */

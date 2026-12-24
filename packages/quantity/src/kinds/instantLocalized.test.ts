@@ -1,0 +1,103 @@
+import { describe, expect, it } from 'vitest';
+import { instant, parseAs, present, tag, type InstantDisplay } from '../index';
+
+const en = { locale: 'en-US', unit: 'ms' };
+const NY = 'America/New_York';
+
+type Fields = NonNullable<InstantDisplay['fields']>;
+
+/** The instant `text` reads as in `en-US`, as ISO text, or NaN. */
+function read(text: string, fields: Fields, timeZone = 'UTC', origin = 0): string | number {
+  const ms = parseAs(text, instant({ fields, timeZone, origin }), en) + origin;
+  return Number.isNaN(ms) ? ms : new Date(ms).toISOString().replace(':00.000Z', 'Z');
+}
+
+const medium: Fields = { dateStyle: 'medium', timeStyle: 'short' };
+const clock24 = (hourCycle: 'h23' | 'h24'): Fields =>
+  ({ year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle });
+
+describe('an instant read in its locale\'s own form', () => {
+  it('is the repeated hour the zone\'s name picks, and the earlier one in New York where none shows', () => {
+    const zoned: Fields = { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' };
+    expect(read('Nov 1, 2026, 1:30 AM EDT', zoned, NY)).toBe('2026-11-01T05:30Z');
+    expect(read('Nov 1, 2026, 1:30 AM EST', zoned, NY)).toBe('2026-11-01T06:30Z');
+    expect(read('Nov 1, 2026, 1:30 AM PST', zoned, NY)).toBeNaN();
+    expect(read('Nov 1, 2026, 1:30 AM', medium, NY)).toBe('2026-11-01T05:30Z');
+    expect(read('Mar 8, 2026, 2:30 AM', medium, NY)).toBeNaN();
+  });
+
+  it('holds only an hour the clock has', () => {
+    expect(read('Nov 26, 2026, 02:32 pm', medium)).toBe('2026-11-26T14:32Z');
+    expect(read('Nov 26, 2026, 12:32 AM', medium)).toBe('2026-11-26T00:32Z');
+    for (const time of ['25:32 PM', '13:32 PM', '0:32 AM', '2:60 PM']) expect(read(`Nov 26, 2026, ${time}`, medium), time).toBeNaN();
+    expect(read('11/26/2026, 24:30', clock24('h23'))).toBeNaN();
+    expect(read('11/26/2026, 24:30', clock24('h24'))).toBe('2026-11-26T00:30Z');
+  });
+
+  it('reads every flexible day period', () => {
+    const long: Fields = { hour: 'numeric', minute: '2-digit', hour12: true, dayPeriod: 'long' };
+    expect(read('9:30 in the morning', long)).toBe('1970-01-01T09:30Z');
+    expect(read('12:00 noon', long)).toBe('1970-01-01T12:00Z');
+    expect(read('9:30 at night', long)).toBe('1970-01-01T21:30Z');
+  });
+
+  it('refuses a narrow month that several share, unless the rest of the date settles it', () => {
+    const narrow: Fields = { year: 'numeric', month: 'narrow', day: 'numeric' };
+    expect(read('M 15, 2026', narrow)).toBeNaN();
+    expect(read('D 15, 2026', narrow)).toBe('2026-12-15T00:00Z');
+    expect(read('Thursday, J 15, 2026', { ...narrow, weekday: 'long' })).toBe('2026-01-15T00:00Z');
+  });
+
+  it('reads the digits its fields ask for, and Latin ones', () => {
+    const arab: Fields = { year: 'numeric', month: 'numeric', day: 'numeric', numberingSystem: 'arab' };
+    expect(read('١١/٢٦/٢٠٢٦', arab)).toBe('2026-11-26T00:00Z');
+    expect(read('11/26/2026', arab)).toBe('2026-11-26T00:00Z');
+  });
+
+  it('refuses a weekday the date does not fall on', () => {
+    expect(read('Thursday, November 26, 2026', { dateStyle: 'full' })).toBe('2026-11-26T00:00Z');
+    expect(read('Friday, November 26, 2026', { dateStyle: 'full' })).toBeNaN();
+  });
+
+  it('takes a field it does not show from the origin, or the nearest place after it that agrees', () => {
+    const jan31 = Date.UTC(2026, 0, 31);
+    expect(read('February 2026', { month: 'long', year: 'numeric' }, 'UTC', jan31)).toBe('2026-02-28T00:00Z');
+    expect(read('Saturday', { weekday: 'long' }, 'UTC', jan31)).toBe('2026-01-31T00:00Z');
+    expect(read('Tuesday', { weekday: 'long' }, 'UTC', jan31)).toBe('2026-02-03T00:00Z');
+    expect(read('Fri, Nov 26', { weekday: 'short', month: 'short', day: 'numeric' }, 'UTC', jan31)).toBe('2027-11-26T00:00Z');
+    expect(read('Nov 4, 2018', { dateStyle: 'medium' }, 'America/Sao_Paulo')).toBe('2018-11-04T03:00Z');
+  });
+
+  it('finds a zone name the zone had taken up only long after the origin', () => {
+    expect(read('10:07:13 AM GMT+5:45', { timeStyle: 'long' }, 'Asia/Kathmandu')).toMatch(/T04:22:13/);
+  });
+});
+
+describe('an instant\'s own text', () => {
+  const zones = [NY, 'Europe/Berlin', 'Australia/Lord_Howe'];
+  const locales = ['en-US', 'de-DE', 'ja-JP', 'ar-EG', 'he-IL'];
+  // Either side of each zone's clock changes, and an ordinary afternoon.
+  const instants = [
+    Date.UTC(2026, 2, 8, 6, 45), Date.UTC(2026, 2, 8, 7, 15), Date.UTC(2026, 10, 1, 5, 45), Date.UTC(2026, 10, 1, 6, 15),
+    Date.UTC(2026, 9, 25, 0, 45), Date.UTC(2026, 9, 25, 1, 15), Date.UTC(2026, 3, 4, 15, 15),
+    Date.UTC(2026, 10, 26, 14, 32),
+  ];
+  const names = ['narrow', 'short', 'long'] as const;
+  const displays: Fields[] = [
+    ...names.map((name): Fields => ({ weekday: name, month: name === 'narrow' ? 'short' : name, day: 'numeric', hour: 'numeric', minute: '2-digit' })),
+    ...names.map((dayPeriod): Fields => ({ hour: 'numeric', minute: '2-digit', hourCycle: 'h12', dayPeriod })),
+    ...(['h11', 'h12', 'h23', 'h24'] as const).map((hourCycle): Fields => ({ dateStyle: 'medium', timeStyle: 'long', hourCycle })),
+    { year: 'numeric', month: 'long' },
+    { weekday: 'long' },
+    { year: '2-digit', month: 'numeric', day: 'numeric', timeZoneName: 'short' },
+  ];
+
+  it.each(locales)('reads back as an instant that shows the same, in %s', (locale) => {
+    for (const timeZone of zones) for (const fields of displays) for (const at of instants) {
+      const display = instant({ fields, timeZone, origin: Date.UTC(2026, 0, 31) });
+      const shown = (ms: number) => present(tag(ms, display, 'ms'), undefined, { locale }).text;
+      const text = shown(at - display.origin!);
+      expect(shown(parseAs(text, display, { locale, unit: 'ms' })), `${timeZone} ${JSON.stringify(fields)}`).toBe(text);
+    }
+  });
+});

@@ -1,6 +1,6 @@
 import type { Display } from './quantity';
 import type { Unit } from './units';
-import { LEADING_MINUS, MINUS_SIGN, numberTextIn, signed, unsignedZero } from './number';
+import { intlPartText, LEADING_MINUS, numberTextIn, signed, unsignedZero } from './number';
 
 export { signed };
 
@@ -91,7 +91,7 @@ export function intlParts(value: number, locale: string, options: Intl.NumberFor
   const shown = value <= 0 && nf.format(value) === nf.format(-0) ? 0 : value;
   for (const p of nf.formatToParts(shown)) {
     const type = DIGIT_RUNS.has(p.type) ? 'number' : p.type;
-    const v = p.type === 'minusSign' ? MINUS_SIGN : p.value;
+    const v = intlPartText(p);
     const last = out[out.length - 1];
     if (type === 'number' && last?.type === 'number') last.value += v;
     else out.push({ type, value: v });

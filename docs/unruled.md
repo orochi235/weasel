@@ -29,6 +29,14 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   configured currency. The marker may appear on either side and can be its ISO code or its symbol in the
   current locale or en-US. Pasted expressions and unrelated text are invalid.
 
+- 2026-12-23 (the ruling's direction, scour fix 1376): `catalogUnits` lists a unit registered again after every
+  registration of its name was released at the end, since a name's place goes with its last release. Keeping the
+  place would hold every name ever registered for the life of the page.
+
+- 2026-12-23 (the ruling's direction, scour fix 1376): a unit whose symbol another registration has taken is written
+  as its other form, else its canonical name, else the text it was asked for by, the last two unattached. The text
+  always reads back as the same unit, where writing the taken symbol would name the other one.
+
 ## Geometry (2026-12-22)
 
 - 2026-12-23 (the fixer's call, scour fix 1132): under symmetries, an anchor or handle that is the image of several
@@ -5258,6 +5266,16 @@ Calls the lanes made without a ruling:
   takes the missing fields from its `origin` in its `timeZone`, so its own text reads back; a two-digit year reads as
   the year ending in those digits nearest the current one. A locale whose calendar is not the Gregorian (`th-TH`'s
   Buddhist) reads only ISO text, and its own form is NaN.
+- 2026-12-23 (the fixer's call, scour fix 1376): localized `instant` text reads as an instant its display writes with
+  every field the text shows, and is NaN where none is: a time the zone skips, a weekday or zone name the date does not
+  have, hour 25. A date field the display never shows comes from the origin, a missing day clamped to the shown month
+  (`February 2026` from an origin on the 31st is February 28). Where that date disagrees with the rest, the nearest later
+  one that agrees is taken, then the nearest earlier: `Tuesday` alone is the first Tuesday on or after the origin.
+- 2026-12-23 (the fixer's call, scour fix 1376): a narrow month or lone narrow weekday that several share (`J 2026`)
+  is NaN unless the rest of the text settles it, so a display writing only that cannot be edited in place. Taking the
+  one nearest the origin was the alternative.
+- 2026-12-23 (the fixer's call, scour fix 1376): a repeated hour with no zone name shown keeps the instant it already
+  read as, the first in New York and the second in Berlin. A date alone starts at its first instant.
 ## Audit scour fix 253 (2026-12-06): geom's snapping and port curves
 
 - 2026-12-06 (the fixer's call): `portCurvePoints` throws a `RangeError` for `samples` that is not a non-negative safe

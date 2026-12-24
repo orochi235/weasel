@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 import { runs, tally, timeoutFor, uniform } from './pbt.fixture';
-import { bandBounds, bandIndexAt, edgeReach, mergeBand, normalizeBands, scaleEdges, splitBands, toggleLock, type Band } from './bands';
+import { bandBounds, bandIndexAt, edgeReach, mergeBand, normalizeBands, scaleEdges, splitBands, toggleLock, withSeams, type Band } from './bands';
 
 const RUNS = 300;
 
@@ -80,7 +80,7 @@ describe('band edits', () => {
   it('normalize the first start onto min and keep a partition tiled', async () => {
     await fc.assert(fc.property(partition, uniform(-5, 5), ({ min, max, bands }, off) => {
       const moved = bands.map((b, i) => (i === 0 ? { ...b, from: b.from + off } : b));
-      const out = normalizeBands(moved, min);
+      const out = normalizeBands(moved, min, max);
       expect(out[0]!.from).toBe(min);
       tiles(out, min, max);
       const edges = unitEdges(out, min, max);
@@ -89,6 +89,25 @@ describe('band edits', () => {
       expect(edges.at(-1)).toBe(1);
       for (let i = 1; i < edges.length; i++) expect(edges[i]!).toBeGreaterThanOrEqual(edges[i - 1]!);
     }), runs(RUNS));
+  }, timeoutFor(RUNS, 2));
+
+  it('keep a partition through any seam list and any change of range, and refuse a list for another layout', async () => {
+    const t = tally();
+    const seamList = fc.array(fc.oneof({ weight: 12, arbitrary: uniform(-0.5, 1.5) }, fc.constantFrom(0, 1, NaN)), { maxLength: 6 });
+    await fc.assert(fc.property(partition, seamList, fc.boolean(), uniform(-0.5, 0.9), ({ min, max, bands }, list, fit, f) => {
+      const seams = (fit ? list.slice(0, bands.length - 1) : list).map((u) => min + u * (max - min));
+      const out = withSeams(bands, seams, min, max);
+      if (seams.length !== bands.length - 1 || seams.some(Number.isNaN)) { t.count('refused'); expect(out).toBe(bands); }
+      else { t.count('moved'); tiles(out, min, max); }
+      expect(out.map((b) => [b.data, b.locked])).toEqual(bands.map((b) => [b.data, b.locked]));
+      expect(withSeams(out, out.slice(1).map((b) => b.from), min, max)).toBe(out);
+      const raised = min + f * (max - min);
+      tiles(normalizeBands(bands, raised, max), raised, max);
+      const lowered = max - f * (max - min);
+      tiles(normalizeBands(bands, min, lowered), min, lowered);
+    }), runs(RUNS));
+    t.atLeast('refused', 50);
+    t.atLeast('moved', 50);
   }, timeoutFor(RUNS, 2));
 });
 
@@ -173,6 +192,21 @@ describe('scaleEdges', () => {
       const at = edge === 'min' ? edges[0]! : edges.at(-1)!;
       expect(scaleEdges(edges, locked, edge, at)).toBe(edges);
     }), runs(RUNS));
+  }, timeoutFor(RUNS, 1));
+});
+
+describe('edgeReach', () => {
+  it('goes no further out than the limit, or than where an edge past it stands', async () => {
+    const t = tally();
+    const limits = fc.tuple(uniform(-0.5, 1), uniform(0, 1.5));
+    await fc.assert(fc.property(track, limits, uniform(0, 2), ({ tr: { edges, locked }, edge }, [min, max], minSpan) => {
+      const [lo, hi] = edgeReach(edges, locked, edge, [min, max], minSpan);
+      expect(lo).toBeLessThanOrEqual(hi);
+      if (edge === 'min') expect(lo).toBeGreaterThanOrEqual(Math.min(min, edges[0]!));
+      else expect(hi).toBeLessThanOrEqual(Math.max(max, edges.at(-1)!));
+      if (minSpan > edges.at(-1)! - edges[0]!) t.count('span longer than the range');
+    }), runs(RUNS));
+    t.atLeast('span longer than the range', 50);
   }, timeoutFor(RUNS, 1));
 });
 

@@ -1,23 +1,29 @@
-import { localizedWall, type InstantReading } from './instantLocalized';
-import { isValid, msInZone, utcMs, type WallTime } from './instantZone';
+import { localizedMs, type InstantReading } from './instantLocalized';
+import { instantsFrom, instantsInZone, isValid, utcMs, wallOf, type WallTime } from './instantZone';
 
 const ISO =
   /^([+-]\d{6}|\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:[.,](\d{1,9}))?)?)?\s*(Z|[+-]\d{2}(?::?\d{2})?)?$/i;
 
+/** The form `Date#toString` writes, which names its own offset. */
+const DATE_STRING =
+  /^(?:([a-z]{3}) )?([a-z]{3}) (\d{2}) (-?\d{4,6}) (\d{2}):(\d{2}):(\d{2}) GMT([+-]\d{4})(?: \(.*\))?$/i;
+const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+
 /**
  * The epoch milliseconds `text` names when read as `reading` writes it: ISO 8601 (`2026-11-26 14:32`, `T` or a
  * space, an offset or `Z` optional) or the fields its locale's `Intl.DateTimeFormat` writes, in their order and
- * names. A wall time with no offset is read in the display's zone. NaN for anything else.
+ * names. A wall time with no offset is read in the display's zone. NaN for anything else, a time the zone's clock
+ * skips included.
  */
 export function instantMsOf(text: string, reading: InstantReading, locale: string): number {
   const t = text.trim();
   const iso = ISO.exec(t);
   if (iso) return isoMs(iso, reading);
   if (reading.iso) return Number.NaN;
-  // The form `Date#toString` writes names its own offset.
-  if (/GMT[+-]\d{4}/.test(t)) return Date.parse(t);
-  const wall = localizedWall(t, reading, locale);
-  return wall === undefined ? Number.NaN : msInZone(wall, reading.timeZone);
+  const dated = DATE_STRING.exec(t);
+  if (dated) return dateStringMs(dated);
+  return localizedMs(t, reading, locale);
 }
 
 function isoMs(m: RegExpExecArray, reading: InstantReading): number {
@@ -28,9 +34,38 @@ function isoMs(m: RegExpExecArray, reading: InstantReading): number {
   };
   if (!isValid(wall)) return Number.NaN;
   const zone = m[8];
-  if (zone === undefined) return msInZone(wall, reading.timeZone);
+  if (zone === undefined) return isoMsInZone(wall, m[4] !== undefined, m[6] !== undefined, reading.timeZone);
   if (zone.toUpperCase() === 'Z') return utcMs(wall);
-  const digits = zone.replace(':', '');
-  const offset = Number(digits.slice(1, 3)) * 60 + Number(digits.slice(3, 5) || 0);
-  return utcMs(wall) - (zone[0] === '-' ? -offset : offset) * 60_000;
+  return utcMs(wall) - offsetMs(zone);
+}
+
+/** The instant ISO text with no offset names in `timeZone`: a date alone names its first instant there. */
+function isoMsInZone(wall: WallTime, timed: boolean, toSecond: boolean, timeZone: string): number {
+  if (toSecond) return instantsInZone(wall, timeZone)[0] ?? Number.NaN;
+  const all = instantsFrom(wall, timeZone);
+  if (!timed) return all.length > 0 ? Math.min(...all) : Number.NaN;
+  return all.find((ms) => {
+    const back = wallOf(ms, timeZone)!;
+    return back.hour === wall.hour && back.minute === wall.minute;
+  }) ?? Number.NaN;
+}
+
+function dateStringMs(m: RegExpExecArray): number {
+  const wall: WallTime = {
+    year: Number(m[4]), month: MONTHS.indexOf(m[2]!.toLowerCase()) + 1, day: Number(m[3]),
+    hour: Number(m[5]), minute: Number(m[6]), second: Number(m[7]), ms: 0,
+  };
+  if (!isValid(wall)) return Number.NaN;
+  const utc = utcMs(wall);
+  if (m[1] !== undefined && WEEKDAYS[new Date(utc).getUTCDay()] !== m[1].toLowerCase()) return Number.NaN;
+  return utc - offsetMs(m[8]!);
+}
+
+/** An offset written `+hh`, `+hhmm` or `+hh:mm`, in milliseconds. NaN past `23:59`. */
+function offsetMs(offset: string): number {
+  const digits = offset.replace(':', '');
+  const hours = Number(digits.slice(1, 3));
+  const minutes = Number(digits.slice(3, 5) || 0);
+  if (hours > 23 || minutes > 59) return Number.NaN;
+  return (digits[0] === '-' ? -1 : 1) * (hours * 60 + minutes) * 60_000;
 }
