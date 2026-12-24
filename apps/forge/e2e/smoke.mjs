@@ -1,6 +1,6 @@
 import { chromium } from '@playwright/test';
 import ports from '../../../scripts/dev-ports.json' with { type: 'json' };
-import { readArgs } from './cli.mjs';
+import { readArgs, refuse } from './cli.mjs';
 import { smokeStory } from './stories.mjs';
 import { pollUntil, readTrialSaved } from './trialSaved.mjs';
 
@@ -15,6 +15,7 @@ const { values, positionals } = readArgs(process.argv.slice(2), USAGE, {
 const [url = `http://[::1]:${ports.forge}/#/${smokeStory}`, shot = 'forge-smoke.png'] = positionals;
 const { profile } = values;
 const persisted = values['expect-persisted'] === true;
+if (persisted && !profile) refuse('--expect-persisted needs the --profile the first run saved its trial in', USAGE);
 const viewport = { width: 1280, height: 800 };
 
 const browser = profile ? null : await chromium.launch({ headless: true });
