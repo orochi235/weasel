@@ -119,3 +119,29 @@ it.each([
   expect(places()).toEqual(before);
   expect(startOn(overview)).toEqual(start);
 });
+
+it('holds a box resized on the overview to the 60 by 40 minimum', async () => {
+  const { overview, button, drag, selectStart, entries } = await atHome();
+  await selectStart();
+  // Zoom the overview about Start until its handles are clear of one another.
+  for (let i = 0; i < 40; i++) {
+    const start = startOn(overview);
+    if (start && start.right - start.left > 80) break;
+    const rect = overview.getBoundingClientRect();
+    overview.dispatchEvent(new WheelEvent('wheel', {
+      bubbles: true, cancelable: true, ctrlKey: true, deltaY: -60,
+      clientX: rect.left + (start?.left ?? 20), clientY: rect.top + (start?.top ?? 60),
+    }));
+    await new Promise((done) => setTimeout(done, 50));
+  }
+  const start = startOn(overview)!;
+  expect(start.right - start.left).toBeGreaterThan(80);
+  const before = entries();
+  drag(overview, { x: start.right + 1, y: start.bottom + 1 }, { x: start.left + 10, y: start.top + 5 }, { ctrlKey: true });
+  await expect.poll(() => entries().length).toBe(before.length + 1);
+  fireEvent.click(button('Save'));
+  const { scene } = JSON.parse(await disk.file!.text()) as { scene: { nodes: SavedNode[] } };
+  const { pose } = scene.nodes.find((node) => node.id === 'start')!;
+  expect(pose.width).toBeCloseTo(60, 3);
+  expect(pose.height).toBeCloseTo(40, 3);
+});
