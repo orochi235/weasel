@@ -58,8 +58,8 @@ export const GROUP_FACTORIES: InsertNodeFactories = {
   group: () => ({ data: { role: 'group', border: GROUP_BORDER } satisfies GroupData }),
 };
 
-/** How far a box's corners round, in world units. */
-const CORNER = 10;
+/** How far a box's corners round, in world units. A link's end meets the same rounded outline. */
+export const CORNER = 10;
 
 /** The device pixels across from which a box is drawn in full. Below it, a box is drawn as a block. */
 export const FULL_FROM_PX = 12;
