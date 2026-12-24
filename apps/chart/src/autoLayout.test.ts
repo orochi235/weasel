@@ -4,8 +4,8 @@ import {
   EDGE_DERIVE_PATH, FLOWCHART_STENCILS, FLOWCHART_TYPE, MIND_MAP_STENCILS, MIND_MAP_TYPE, ORG_CHART_TYPE, ORG_STENCILS,
   sceneParticipants, stencilInsertOps, type DiagramStencil, type DiagramType,
 } from '@weasel-js/diagram';
-import { autoLayout } from './autoLayout';
-import { CHART_LAYERS, CHART_REGISTRY, type ChartData, type ChartLayer, type ChartPose } from './chartDocument';
+import { autoLayoutAction } from './autoLayout';
+import { CHART_LAYERS, CHART_REGISTRY, type ChartData, type ChartLayer, type ChartPose, type ChartScene } from './chartDocument';
 
 const TREE: DiagramType = { id: 'tree-test', label: 'Tree', groups: ['flowchart'], layout: 'tree' };
 
@@ -47,14 +47,28 @@ function sketch(shapes: Record<string, DiagramStencil>, edges: readonly (readonl
   return { scene, box, participants: sceneParticipants<ChartPose>(scene) };
 }
 
-describe('autoLayout', () => {
+type Participants = ReturnType<typeof joined>['participants'];
+
+/** Whether Auto layout is on for `scene`. */
+const on = (scene: ChartScene, type: DiagramType, participants: Participants): boolean =>
+  autoLayoutAction(type, participants).enabled!({ scene } as unknown as ActionDeps) === true;
+
+/** Runs Auto layout, which is on. */
+function layOut(scene: ChartScene, type: DiagramType, participants: Participants): void {
+  expect(on(scene, type, participants)).toBe(true);
+  const { invoker } = autoLayoutAction(type, participants);
+  if (invoker?.timing !== 'immediate') throw new Error('expected an immediate invoker');
+  void invoker.run({ scene } as unknown as ActionDeps, undefined);
+}
+
+describe('autoLayoutAction', () => {
   it('stacks an org chart top-down, each manager above the people reporting to them', () => {
     const person = stencil(ORG_STENCILS, 'person');
     const { scene, box, participants } = sketch(
       { ceo: stencil(ORG_STENCILS, 'executive'), cto: person, cfo: person, dev: person },
       [['ceo', 'cto'], ['ceo', 'cfo'], ['cto', 'dev']],
     );
-    expect(autoLayout(scene, ORG_CHART_TYPE, participants)).toBeGreaterThan(0);
+    layOut(scene, ORG_CHART_TYPE, participants);
     const bottom = (name: string) => box(name).y + box(name).height;
     expect(box('cto').y).toBeGreaterThan(bottom('ceo'));
     expect(box('cfo').y).toBeGreaterThan(bottom('ceo'));
@@ -67,7 +81,7 @@ describe('autoLayout', () => {
       { hub: stencil(MIND_MAP_STENCILS, 'central-topic'), a: main, b: main, c: main, d: main },
       [['hub', 'a'], ['hub', 'b'], ['hub', 'c'], ['hub', 'd']],
     );
-    expect(autoLayout(scene, MIND_MAP_TYPE, participants)).toBeGreaterThan(0);
+    layOut(scene, MIND_MAP_TYPE, participants);
     const hub = box('hub');
     const right = ['a', 'b', 'c', 'd'].filter((n) => box(n).x >= hub.x + hub.width);
     const left = ['a', 'b', 'c', 'd'].filter((n) => box(n).x + box(n).width <= hub.x);
@@ -79,17 +93,21 @@ describe('autoLayout', () => {
     const { scene, ids, participants } = joined();
     const before = ids.map((id) => scene.get(id as never)!.pose);
     const depth = scene.historyIndex();
-    expect(autoLayout(scene, TREE, participants)).toBeGreaterThan(0);
+    layOut(scene, TREE, participants);
     expect(ids.map((id) => scene.get(id as never)!.pose)).not.toEqual(before);
     expect(scene.historyIndex()).toBe(depth + 1);
     scene.undo();
     expect(ids.map((id) => scene.get(id as never)!.pose)).toEqual(before);
   });
 
-  it('does nothing for a type with no layout', () => {
+  it('is off with nothing to lay out: an empty chart, one laid out already, and a type with no layout', () => {
+    const empty = createScene<ChartData, ChartLayer, ChartPose>({ systemLayers: CHART_LAYERS, registry: CHART_REGISTRY });
+    expect(on(empty, TREE, sceneParticipants<ChartPose>(empty))).toBe(false);
     const { scene, participants } = joined();
-    const depth = scene.historyIndex();
-    expect(autoLayout(scene, FLOWCHART_TYPE, participants)).toBe(0);
-    expect(scene.historyIndex()).toBe(depth);
+    expect(on(scene, FLOWCHART_TYPE, participants)).toBe(false);
+    layOut(scene, TREE, participants);
+    expect(on(scene, TREE, participants)).toBe(false);
+    scene.undo();
+    expect(on(scene, TREE, participants)).toBe(true);
   });
 });

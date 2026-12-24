@@ -64,7 +64,7 @@ export function useChartDiagram(
   const selected = useCallback(() => selection.get() as readonly string[], [selection]);
   const edgeStroke = useMemo(() => diagramTypeEdgeStroke(theme, type), [theme, type]);
   const router = type.edge?.router ?? ROUTER;
-  useAutoLayoutCommand(scene, type, participants);
+  useAutoLayoutCommand(type, participants);
   // --8<-- [start:ports]
   const ports = useMemo(
     // Chart has always drawn no port marks: its ports are hit targets only.
