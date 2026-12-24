@@ -13,11 +13,13 @@ export function useUntabbedControls(grid: boolean, tree: RefObject<HTMLElement |
 /**
  * A key pressed inside a treegrid row's control cell, with the row as `currentTarget`. Up and Down still move
  * between rows, by `go`; Left, Right and Escape walk the controls, and step back to the row past the first.
- * Returns whether the key came from the cell: every other key there is the control's own, and not the tree's.
+ * Returns whether the key came from the cell: every other key there, and one a control has already prevented the
+ * default of, is the control's own, and not the tree's.
  */
 export function controlCellKey(e: KeyboardEvent<HTMLElement>, go: (delta: -1 | 1, extend: boolean) => void): boolean {
   const cell = (e.target as Element).closest<HTMLElement>(`[${CONTROLS_ATTR}]`);
   if (!cell || !e.currentTarget.contains(cell)) return false;
+  if (e.defaultPrevented) return true;
   if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
     e.preventDefault();
     go(e.key === 'ArrowDown' ? 1 : -1, e.shiftKey);
