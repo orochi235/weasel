@@ -6549,6 +6549,11 @@ Calls the lanes made without a ruling:
 - A drag bound on a read-only canvas still previews, then goes back when let go. Leaving out the editing presets
   avoids it.
 - A journal open when a session turns read-only may finish, since its edits are already in the document.
+- A session `useEditingSession` makes from another session, with no `readOnly` option, follows that session's switch
+  live, with no host render. `createEditingSession` still takes the source's value only when it opens. A host's own
+  `setReadOnly` on the held session stands until the source turns or the option changes.
+- The hook turns its session's switch before any layout effect of the commit that changes it, a child's included, and
+  tells the session's subscribers in its own layout effect afterward.
 
 ## Minimap markers, resize behaviors, and drops beside connectors (2026-12-19)
 
