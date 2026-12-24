@@ -132,6 +132,52 @@ describe('usePages', () => {
     expect(result.current.current).toBe('page-2');
   });
 
+  it('works from the page that took the place of a deleted one while the view shows no page', () => {
+    const scene = continuous();
+    createPageRun(scene, [{ id: 'a', width: 100, height: 100 }, { id: 'b', width: 200, height: 100 }, { id: 'c', width: 300, height: 100 }]);
+    let view = VIEW;
+    const small = { width: 200, height: 100 };
+    const { result, rerender } = renderHook(() => usePages(scene, view, small, (v: View) => { view = v; }, { padding: 0 }));
+    act(() => result.current.goTo('c'));
+    rerender();
+    act(() => result.current.remove('c'));
+    rerender();
+    expect(result.current.current).toBeNull();
+    expect(result.current.shown?.id).toBe('b');
+    act(() => { scene.undo(); });
+    rerender();
+    expect(result.current.shown?.id).toBe('c');
+    act(() => { scene.redo(); });
+    rerender();
+    act(() => result.current.add());
+    expect(pagesOf(scene)!.pages.map((p) => [p.id, p.width])).toEqual([['a', 100], ['b', 200], ['page-3', 200]]);
+  });
+
+  it('keeps the view on the page it was on when the pages are laid out again', () => {
+    const scene = continuous();
+    const size = { width: 800, height: 600 };
+    createPageRun(scene, [{ id: 'a', ...size }, { id: 'b', ...size }]);
+    const sink = { set: vi.fn((v: View) => { view = v; }), animate: vi.fn((v: View) => { view = v; }) };
+    let view = VIEW;
+    const { result, rerender } = renderHook(() => usePages(scene, view, DIMS, sink));
+    act(() => result.current.goTo('b'));
+    rerender();
+    // Panned a little within the page, so the page is held by the view alone.
+    view = { ...view, x: view.x + 10 };
+    rerender();
+    const offset = () => view.x - result.current.placed.find((p) => p.id === 'b')!.x;
+    const was = offset();
+    sink.animate.mockClear();
+    for (const edit of [() => result.current.move('b', 0), () => scene.undo(), () => result.current.resize('a', { width: 100, height: 600 })]) {
+      act(() => { edit(); });
+      rerender();
+      expect(result.current.current).toBe('b');
+      expect(offset()).toBeCloseTo(was, 9);
+    }
+    expect(sink.set).toHaveBeenCalledTimes(3);
+    expect(sink.animate).not.toHaveBeenCalled();
+  });
+
   it('steps to the first page, either way, from a view never yet on a page', () => {
     const scene = continuous();
     const far: View = { ...VIEW, x: VIEW.x + 1e6 };
