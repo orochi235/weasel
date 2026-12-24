@@ -110,3 +110,14 @@ it.each(['dragged there', 'stored by an earlier visit'])('fits the overview in t
   expect(panels.clientWidth).toBeGreaterThanOrEqual(240);
   expect(panels.scrollWidth).toBe(panels.clientWidth);
 });
+
+it.each(['ltr', 'rtl'] as const)('moves the seam the way it is arrowed in a %s layout', async (dir) => {
+  await page.viewport(1200, 900);
+  const view = render(<div dir={dir} style={{ height: 900 }}><Stoat /></div>);
+  const seam = view.getByRole('separator', { name: 'Resize panels' });
+  const left = () => seam.getBoundingClientRect().left;
+  const from = left();
+  expect(view.getByRole('complementary', { name: 'Sidebar' }).getBoundingClientRect().left < from).toBe(dir === 'rtl');
+  fireEvent.keyDown(seam, { key: 'ArrowRight' });
+  await expect.poll(left).toBeGreaterThan(from);
+});
