@@ -3,10 +3,11 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useStore } from 'zustand/react';
 import { LabStoreProvider, TrialIdProvider } from './context';
 import { defaultStorage } from './labStorage';
-import { openLabStore } from './openLabStore';
+import { openLab } from './openLabStore';
 import { PersistenceContext } from './Persistence';
 import type { LabStore } from './store';
 import { useOpenOnce, useWarnIgnoredChange } from './useOpenOnce';
+import { useRead } from './useRead';
 
 const SINGLETON_INSTRUMENT = '__singleton__';
 
@@ -20,7 +21,8 @@ export interface SingletonExperimentProviderProps<TS, TC> {
   storageKey: string;
   /** Default: IndexedDB, or localStorage where IndexedDB will not open. */
   storage?: StorageAdapter;
-  /** Rendered until the stored experiment has loaded. Default: nothing. */
+  /** Rendered until the stored experiment has loaded, which waits for storage that cannot be read yet.
+   *  Default: nothing. */
   fallback?: ReactNode;
   children: ReactNode;
 }
@@ -54,11 +56,12 @@ export function SingletonExperimentProvider<TS, TC>({
     });
   });
   const opened = useOpenOnce(async () => {
-    const lab = await openLabStore({ storageKey, storage: storage ?? (await defaultStorage()) });
+    const lab = await openLab({ storageKey, storage: storage ?? (await defaultStorage()) });
     seed(lab.store);
     return lab;
   });
-  if (!opened) return <>{fallback}</>;
+  const read = useRead(opened, opened?.readAtOpen ?? false);
+  if (!opened || !read) return <>{fallback}</>;
   return (
     <LabStoreProvider store={opened.store}>
       <PersistenceContext.Provider value={opened.records}>
