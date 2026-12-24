@@ -3,6 +3,7 @@
   flex-direction: column;
   gap: var(--wzl-space-6);
   width: 640px;
+  max-width: 100%;
 }
 
 .controls {
@@ -24,6 +25,10 @@
   min-width: 3ch;
   text-align: end;
   color: var(--wzl-fg);
+}
+
+.tableScroll {
+  overflow-x: auto;
 }
 
 .table {
