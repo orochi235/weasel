@@ -95,7 +95,7 @@ read it, on every pointer move while hovering.
 **rungs**, coarse to fine, each shown from a size in device pixels up: the longest side of the pose times the
 view's device pixels per world unit. A rung named `'full'` with no `paint` of its own draws with the painter's
 `paint`. Below 12 device pixels a Stoat box shows little but its outline's color, so it is one plain rect in that
-color, with no corners to round and no stroke to build:
+color, or in its fill's when it draws no outline, with no corners to round and no stroke to build:
 
 ```ts
 --8<-- "stoat/src/steps/36-large/drawBox.ts:ladder"
