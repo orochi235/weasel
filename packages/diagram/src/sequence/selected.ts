@@ -25,34 +25,40 @@ const LIST_OF = {
 } as const;
 
 /**
- * The sequence `ids` select in: the root of the first sequence part among
- * them, or a selected root, else the scene's only sequence (with nothing
- * selected in it), else `null`. Parts of any other root are left out.
+ * What `ids` select in each sequence they reach, one selection per root, in
+ * the order `ids` first reach it by a part or by the root itself. With none
+ * reached, the scene's only sequence with nothing selected in it, else none.
  */
-export function sequenceSelectionOf(scene: AnyScene, ids: readonly string[]): SequenceSelection | null {
-  let root: string | null = null;
+export function sequenceSelectionsOf(scene: AnyScene, ids: readonly string[]): SequenceSelection[] {
+  const byRoot = new Map<string, SequenceSelection | null>();
+  const selectionIn = (root: string): SequenceSelection | null => {
+    if (!byRoot.has(root)) {
+      const node = scene.get(root as never);
+      const held = node === undefined ? null : sequenceRootOf(node);
+      byRoot.set(root, held && { root, data: held.sequence, participants: [], messages: [], notes: [], fragments: [], boxes: [] });
+    }
+    return byRoot.get(root)!;
+  };
   for (const id of ids) {
     const node = scene.get(id as never);
     if (node === undefined) continue;
     const part = sequencePartOf(node);
-    if (part !== null) root = part.root;
-    else if (sequenceRootOf(node) !== null) root = id;
-    if (root !== null) break;
-  }
-  if (root === null) {
-    const all = scene.renderOrderNodes().filter((n) => sequenceRootOf(n) !== null);
-    if (all.length !== 1) return null;
-    root = all[0]!.id;
-  }
-  const held = sequenceRootOf(scene.get(root as never)!);
-  if (held === null) return null;
-  const out: SequenceSelection = { root, data: held.sequence, participants: [], messages: [], notes: [], fragments: [], boxes: [] };
-  for (const id of ids) {
-    const node = scene.get(id as never);
-    const part = node === undefined ? null : sequencePartOf(node);
-    if (part === null || part.root !== root || part.id === undefined) continue;
+    if (part === null) {
+      if (sequenceRootOf(node) !== null) selectionIn(id);
+      continue;
+    }
+    const at = selectionIn(part.root);
     const list = LIST_OF[part.part as keyof typeof LIST_OF];
-    if (list !== undefined && !out[list].includes(part.id)) out[list].push(part.id);
+    if (at !== null && part.id !== undefined && list !== undefined && !at[list].includes(part.id)) at[list].push(part.id);
   }
-  return out;
+  const reached = [...byRoot.values()].filter((s) => s !== null);
+  if (reached.length > 0) return reached;
+  const all = scene.renderOrderNodes().filter((n) => sequenceRootOf(n) !== null);
+  const only = all.length === 1 ? selectionIn(all[0]!.id) : null;
+  return only === null ? [] : [only];
 }
+
+/** The first of {@link sequenceSelectionsOf}, for a host that edits one sequence at a time; `null` for none. Parts of
+ *  any other root are left out. */
+export const sequenceSelectionOf = (scene: AnyScene, ids: readonly string[]): SequenceSelection | null =>
+  sequenceSelectionsOf(scene, ids)[0] ?? null;

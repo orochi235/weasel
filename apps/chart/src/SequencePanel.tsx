@@ -2,8 +2,8 @@ import { useToolOptionParams } from '@weasel-js/routing/react';
 import { setToolOption, toolSetHas, type Tool, type ToolOptionsSpec, type ToolOptionValues, type ToolsApi } from '@weasel-js/core';
 import {
   SEQUENCE_FRAGMENT_OPTIONS, SEQUENCE_MARK_OPTIONS, SEQUENCE_MESSAGE_OPTIONS, SEQUENCE_PARTICIPANT_OPTIONS, SEQUENCE_TOOLS,
-  findStep, SEQ_MULTI_SECTION, sequenceRootOf, sequenceSelectionOf, setFragmentType, setMessageArrow, setParticipantOutline,
-  type SeqArrowName, type SeqFragment, type SeqMark, type SeqParticipantKind,
+  findStep, fragmentTakesType, sequenceRootOf, sequenceSelectionsOf, setFragmentType, setMessageArrow, setParticipantOutline,
+  type SeqArrowName, type SeqFragment, type SeqMark, type SeqParticipantKind, type SequenceData,
 } from '@weasel-js/diagram';
 import type { PrefEnumOption } from '@weasel-js/prefs';
 import { Select } from '@weasel-js/ui/components/Select';
@@ -11,7 +11,7 @@ import { SidebarPanel } from '@weasel-js/ui/components/SidebarPanel';
 import { ToolPalette } from '@weasel-js/ui/components/ToolPalette';
 import { useState, type ReactElement } from 'react';
 import type { ChartScene } from './chartDocument';
-import { arrowNameOf, commitSelected, foldEach, SequenceEdits, shownOf } from './SequenceEdits';
+import { arrowNameOf, commitSelected, foldEach, selectedFragments, SequenceEdits, shownOf } from './SequenceEdits';
 import { getOwn } from '@weasel-js/registry';
 
 /** A sequence tool, which the Sequence panel holds rather than the main palette. */
@@ -29,6 +29,9 @@ const MESSAGE: Choice = { tool: 'diagram.sequence.message', options: SEQUENCE_ME
 const FRAGMENT: Choice = { tool: 'diagram.sequence.fragment', options: SEQUENCE_FRAGMENT_OPTIONS, option: 'type' };
 const MARK: Choice = { tool: 'diagram.sequence.mark', options: SEQUENCE_MARK_OPTIONS, option: 'mark' };
 
+/** The lists of selected parts a picker changes. */
+type Listed = 'participants' | 'messages' | 'fragments';
+
 /** The picker's choices, as the option's schema lists them. */
 function choicesOf<T extends string>(c: Choice): readonly { value: T; label: string }[] {
   const leaf = getOwn(c.options.prefs.children, c.option);
@@ -45,7 +48,8 @@ function useChoice<T extends string>(c: Choice, values: ToolOptionValues): [T, (
 /**
  * The Sequence panel: the tools that add lifelines, messages, notes, fragments, and lifeline marks, and what each adds.
  * A picker also changes what is selected of its kind: the arrow picker a selected message's arrow, the fragment picker a
- * selected fragment's type, the participant picker a selected head's figure. Below them, the edits for the selection
+ * selected fragment's type, the participant picker a selected head's figure, in every sequence the selection reaches.
+ * Below them, the edits for the selection
  * (`SequenceEdits`). Open from the start when the chart already holds a sequence.
  */
 export function SequencePanel({ tools, scene, selected, values }: {
@@ -60,58 +64,61 @@ export function SequencePanel({ tools, scene, selected, values }: {
   const [fragment, setFragment] = useChoice<SeqFragment['type']>(FRAGMENT, values);
   const [mark, setMark] = useChoice<SeqMark['kind']>(MARK, values);
   const [collapsed, setCollapsed] = useState(() => !scene.renderOrderNodes().some((n) => sequenceRootOf(n) !== null));
-  const sel = sequenceSelectionOf(scene as never, selected);
-  const apply = (fn: (data: NonNullable<typeof sel>['data']) => NonNullable<typeof sel>['data'], label: string) => {
-    if (sel !== null) commitSelected(scene, sel, fn(sel.data), label);
-  };
+  const sels = sequenceSelectionsOf(scene as never, selected);
+  const fragments = sels.flatMap(selectedFragments);
+  /** Applies `fn` to every selected item in `list`, in its own sequence. */
+  const apply = (list: Listed, fn: (data: SequenceData, id: string) => SequenceData, label: string) =>
+    commitSelected(scene, sels, (sel) => foldEach(sel.data, sel[list], fn), label);
   // Each picker shows what the selected items of its kind share, nothing for a figure or arrow it doesn't name, and Mixed
   // when they differ, so any choice applies to all of them; with none selected, what its tool adds.
-  const shown = <T,>(ids: readonly string[] | undefined, own: T, of: (id: string) => T | null) =>
-    ids === undefined || ids.length === 0 ? { selectedKey: own, mixed: false } : shownOf(ids.map(of));
-  const headKind = (id: string): SeqParticipantKind | null => {
-    const outline = sel!.data.participants.find((p) => p.id === id)?.outline;
+  const shown = <T,>(list: Listed, own: T, of: (data: SequenceData, id: string) => T | null) => {
+    const values = sels.flatMap((sel) => sel[list].map((id) => of(sel.data, id)));
+    return values.length === 0 ? { selectedKey: own, mixed: false } : shownOf(values);
+  };
+  const headKind = (data: SequenceData, id: string): SeqParticipantKind | null => {
+    const outline = data.participants.find((p) => p.id === id)?.outline;
     return outline === 'actor' ? 'actor' : outline === undefined || outline === 'rect' ? 'participant' : null;
   };
-  const fragType = (id: string): SeqFragment['type'] | null => {
-    const f = findStep(sel!.data.steps, id);
+  const fragType = (data: SequenceData, id: string): SeqFragment['type'] | null => {
+    const f = findStep(data.steps, id);
     return f?.kind === 'fragment' ? f.type : null;
   };
+  const fragmentChoices = choicesOf<SeqFragment['type']>(FRAGMENT).map((choice) => (
+    fragments.every((f) => fragmentTakesType(f, choice.value)) ? choice
+      : { ...choice, disabled: true, disabledReason: 'Remove the extra sections first' }
+  ));
   return (
     <SidebarPanel title="Sequence" collapsed={collapsed} onCollapsedChange={setCollapsed}>
       <ToolPalette tools={tools} include={isSequenceTool} columns={5} aria-label="Sequence tools" />
       <Select
         label="Adds" orientation="row" width="fit" options={choicesOf<SeqParticipantKind>(PARTICIPANT)}
-        {...shown(sel?.participants, participant, headKind)}
+        {...shown('participants', participant, headKind)}
         onSelectionChange={(kind) => {
           setParticipant(kind);
-          apply((d) => foldEach(d, sel!.participants, (e, id) => setParticipantOutline(e, id, kind === 'actor' ? 'actor' : undefined)), 'Change participant');
+          apply('participants', (d, id) => setParticipantOutline(d, id, kind === 'actor' ? 'actor' : undefined), 'Change participant');
         }}
       />
       <Select
         label="Arrow" orientation="row" width="fit" options={choicesOf<SeqArrowName>(MESSAGE)}
-        {...shown(sel?.messages, arrowChoice, (id) => arrowNameOf(sel!.data, id))}
+        {...shown('messages', arrowChoice, arrowNameOf)}
         onSelectionChange={(name) => {
           setArrow(name);
-          apply((d) => foldEach(d, sel!.messages, (e, id) => setMessageArrow(e, id, name)), 'Change arrow');
+          apply('messages', (d, id) => setMessageArrow(d, id, name), 'Change arrow');
         }}
       />
       <Select
-        label="Fragment" orientation="row" width="fit" options={choicesOf<SeqFragment['type']>(FRAGMENT)}
-        {...shown(sel?.fragments, fragment, fragType)}
+        label="Fragment" orientation="row" width="fit" options={fragmentChoices}
+        {...shown('fragments', fragment, fragType)}
         onSelectionChange={(type) => {
-          if (!SEQ_MULTI_SECTION.has(type) && sel?.fragments.some((id) => {
-            const step = findStep(sel.data.steps, id);
-            return step?.kind === 'fragment' && step.sections.length > 1;
-          })) return;
           setFragment(type);
-          apply((d) => foldEach(d, sel!.fragments, (e, id) => setFragmentType(e, id, type)), 'Change fragment type');
+          apply('fragments', (d, id) => setFragmentType(d, id, type), 'Change fragment type');
         }}
       />
       <Select
         label="Mark" orientation="row" width="fit" options={choicesOf<SeqMark['kind']>(MARK)}
         selectedKey={mark} onSelectionChange={setMark}
       />
-      {sel !== null && <SequenceEdits scene={scene} sel={sel} />}
+      {sels.length > 0 && <SequenceEdits scene={scene} sels={sels} />}
     </SidebarPanel>
   );
 }
