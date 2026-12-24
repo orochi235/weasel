@@ -141,6 +141,17 @@ describe('spikes', () => {
     }
   });
 
+  it('keeps a straight flank where corner compensation shortens it', () => {
+    const r = 6;
+    const totalCss = 2 * Math.PI * r;
+    const params = { count: 3, baseWidth: 4, length: 8 };
+    const reach = (s: number) => {
+      const { dx, dy } = Spikes.offsetAt!(s, { params, phase: 0, totalCss, perimeterAt: circle(r) });
+      return Math.hypot(dx, dy);
+    };
+    expect(reach(1)).toBeCloseTo(reach(0) / 2);
+  });
+
   it('holds irregularity to 0..1, so every spike points outward', () => {
     const totalCss = 400;
     for (let s = 0; s < totalCss; s += 0.5) {

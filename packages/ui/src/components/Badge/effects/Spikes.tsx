@@ -91,9 +91,9 @@ const Spikes: EffectModule<BadgeSpikesEffectParams> = {
       kappa += Math.hypot(pB.nx - pA.nx, pB.ny - pA.ny) / (sB - sA);
     }
     kappa /= SAMPLES;
-    const baseLen = Math.max(0, cfg.length * scale * irrMult * t);
-    const comp = cfg.cornerCompensation;
-    const lenCss = (baseLen / (1 + comp * kappa * baseLen)) * mask;
+    // Compensate the peak, then ramp it, so the flanks stay straight.
+    const peak = Math.max(0, cfg.length * scale * irrMult);
+    const lenCss = (peak / (1 + cfg.cornerCompensation * kappa * peak)) * t * mask;
     return { dx: dirX * lenCss, dy: dirY * lenCss };
   },
   defaults: DEFAULTS,
