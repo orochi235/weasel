@@ -44,8 +44,8 @@ function releaseFrom(
     node: srcNode,
     sceneKey: sceneKeyOf(session.scene),
   };
-  // What the container is left holding — grown back as each
-  // release puts one of its own home again.
+  // What the container is left holding, as the answers so far leave it: each
+  // release puts one of its own home again and may shift the rest.
   let srcChildren: LayoutChild<unknown>[] =
     session.scene.childrenOf(asNodeId(srcId))
       .filter((cid) => !leaving.has(cid))
@@ -68,15 +68,16 @@ function releaseFrom(
     const ops = srcLayout.releaseDrop!(srcContainer, srcChildren, dragged);
     if (ops === null) continue;
     released.push(id);
-    let landed: unknown = dragged.originPose;
+    const posed = new Map<string, unknown>([[id as string, dragged.originPose]]);
     for (const op of ops) {
-      const a = op.args as { id?: string; to?: unknown };
-      if (op.name === 'transform' && a.id === (id as string)) landed = a.to;
+      const a = op.args as { id: string; to: unknown };
+      if (op.name === 'transform') posed.set(a.id, a.to);
       const stored = rebaseReleased(op);
       if (stored === null) return null;
       releasedOps.push(stored);
     }
-    srcChildren = [...srcChildren, { id: id as string, pose: landed, node: session.scene.get(id) }];
+    srcChildren = [...srcChildren, { id: id as string, pose: posed.get(id as string), node: session.scene.get(id) }]
+      .map((c) => (posed.has(c.id) ? { ...c, pose: posed.get(c.id) } : c));
   }
   return { ops: releasedOps, released };
 }
