@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { cornerResizeHandles } from '@weasel-js/core';
 import {
-  fixedCornerWorld, INITIAL_GREEN, medianPose, PANEL_IDS, PROJECTIONS, runResize,
+  fixedCornerWorld, HANDLE, hitCornerAnchor, INITIAL_GREEN, medianPose, PANEL_IDS, PROJECTIONS, runResize,
 } from '../rotatedResize/math';
 
 const anchor = { x: 'min', y: 'min' } as const;
@@ -34,5 +35,13 @@ describe('rotated resize math', () => {
     }
     // Orange and purple both skip the correction, so they outvote teal on x and y.
     expect(Math.hypot(median.x - green.x, median.y - green.y)).toBeGreaterThan(1);
+  });
+
+  it('grabs the pressed corner when two hit areas overlap', () => {
+    // Narrower than a handle: each center lies in the other's hit area.
+    const pose = { x: 0, y: 0, width: HANDLE * 0.75, height: 100 };
+    for (const h of cornerResizeHandles(pose)) {
+      expect(hitCornerAnchor(pose, { x: h.cx, y: h.cy })).toEqual(h.anchor);
+    }
   });
 });

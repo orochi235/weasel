@@ -12,13 +12,11 @@ import {
   rotatedRectContainsPoint,
   rotatePoint,
   useScene,
-  cornerResizeHandles,
-  hitCornerHandle,
   asNodeId,
 } from '@weasel-js/core';
 import type { ResizeAnchor } from '@weasel-js/core';
 import {
-  fixedCornerWorld, HANDLE, INITIAL_GREEN, INITIAL_ORANGE, INITIAL_PURPLE, INITIAL_TEAL,
+  fixedCornerWorld, hitCornerAnchor, INITIAL_GREEN, INITIAL_ORANGE, INITIAL_PURPLE, INITIAL_TEAL,
   PANEL_IDS, PROJECTIONS, runResize, type PanelId, type Rect,
 } from './rotatedResize/math';
 import { MedianPanel, Panel, StackedOverlayPanel } from './rotatedResize/panels';
@@ -146,14 +144,7 @@ export function RotatedResizeMathDemo() {
     e.stopPropagation();
     e.preventDefault();
 
-    const handles = cornerResizeHandles(refPose);
-    let hitAnchor: ResizeAnchor | null = null;
-    for (const h of handles) {
-      if (hitCornerHandle(h, local.x, local.y, HANDLE)) {
-        hitAnchor = h.anchor;
-        break;
-      }
-    }
+    const hitAnchor = hitCornerAnchor(refPose, local);
 
     const startPoses: Record<PanelId, Rect> = {
       green: greenScene.get(asNodeId('a'))!.pose as Rect,

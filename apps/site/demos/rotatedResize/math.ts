@@ -4,6 +4,8 @@ import {
   rotatePoint,
   fixedCornerOf,
   movedEdges,
+  cornerResizeHandles,
+  hitCornerHandle,
 } from '@weasel-js/core';
 import type { PoseDescriptor, RotatedPose, ResizeAnchor, Bounds } from '@weasel-js/core';
 
@@ -80,6 +82,21 @@ export function computeProposedBounds(
     dy = dyL;
   }
   return movedEdges(ob, anchor, dx, dy);
+}
+
+/**
+ * The corner handle a press at `local` (in the rect's unrotated frame) grabs, or null. Hit areas reach a whole
+ * handle width past each center, so on a small rect they overlap; the nearest center wins rather than list order.
+ */
+export function hitCornerAnchor(pose: Bounds, local: { x: number; y: number }): ResizeAnchor | null {
+  let best: ResizeAnchor | null = null;
+  let bestDist = Infinity;
+  for (const h of cornerResizeHandles(pose)) {
+    if (!hitCornerHandle(h, local.x, local.y, HANDLE)) continue;
+    const d = Math.hypot(local.x - h.cx, local.y - h.cy);
+    if (d < bestDist) { best = h.anchor; bestDist = d; }
+  }
+  return best;
 }
 
 /** World-space fixed corner of a rotated rect for the given anchor. */
