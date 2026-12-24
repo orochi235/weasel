@@ -31,12 +31,15 @@ export function strokeNode(id: string, path: Path | string, { color = '#3b4252',
   });
 }
 
-/** A scene holding {@link LAB_PATH_ID}: the path `d`, or a built one. */
+/** A scene holding {@link LAB_PATH_ID}, selected: the path `d`, or a built one. */
 export function createPathLabScene(d: string | Path, style?: LabPathStyle) {
-  return createScene<unknown, 'default', RectPose>({
+  const scene = createScene<unknown, 'default', RectPose>({
     systemLayers: [{ id: 'default' }],
     initial: [strokeNode(LAB_PATH_ID, d, style)],
   });
+  // Selected here, not seeded by the hook, so a Reset selects the path it reopens.
+  scene.setSelection([LAB_PATH_ID]);
+  return scene;
 }
 
 /**
@@ -47,7 +50,7 @@ export function createPathLabScene(d: string | Path, style?: LabPathStyle) {
  */
 export function usePathEditTrial<TC>(ctx: RenderContext<PathLabState, TC>, d: string | Path, style?: LabPathStyle) {
   const scene = useTrialScene(ctx, () => createPathLabScene(d, style));
-  const selection = useSelection({ scene, initial: [LAB_PATH_ID] });
+  const selection = useSelection({ scene });
   const [pathEdit] = useState(() => createPathEditHost({ id: LAB_PATH_ID }));
   useTrialSceneReset(scene, () => {
     pathEdit.setEditingId(LAB_PATH_ID);

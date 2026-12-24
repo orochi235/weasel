@@ -16,9 +16,6 @@ import { createTextPreset, TEXT_PAINTER } from '@weasel-js/text-tools';
 const W = 480, H = 340;
 const TEXT = createTextPreset({ editor: false });
 
-// Arial has no baked atlas, so its text draws through the dynamic canvas-SDF tier.
-registerCanvasFont('Arial');
-
 interface NodeData {
   fill?: Fill;
   text?: string;
@@ -67,10 +64,14 @@ export function RenderToPixelsDemo() {
       alphaFor: ALPHA_FOR,
     } as const;
     let live = true;
+    // Arial has no baked atlas, so its text draws through the dynamic canvas-SDF tier. The enrollment is
+    // process-wide, so it is released on the way out.
+    const releaseArial = registerCanvasFont('Arial');
     // The headless render paints through the scene's own registry, not the canvas's presets.
     const unregister = nodeShapesOf(scene).register(TEXT_PAINTER);
-    // The render is synchronous, so a font or paint kind still loading would draw nothing.
-    void warmRender({ render: opts }).catch(() => {}).then(() => {
+    // The render is synchronous, so a font or paint kind still loading would draw nothing. A load that fails is
+    // reported rather than rendered without.
+    void warmRender({ render: opts }).then(() => {
       if (!live) return;
       const first = renderSceneToPixels(opts);
       const second = renderSceneToPixels(opts);
@@ -89,7 +90,7 @@ export function RenderToPixelsDemo() {
     }).catch((err: unknown) => {
       if (live) setReadout(`render failed: ${err instanceof Error ? err.message : String(err)}`);
     });
-    return () => { live = false; unregister(); };
+    return () => { live = false; unregister(); releaseArial(); };
   }, [scene]);
 
   return (

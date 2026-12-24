@@ -55,35 +55,37 @@ export function RegistryDemo() {
         <Button size="sm" variant="ghost" disabled={entries.length === 0} onClick={cursors.clear}>clear</Button>
         <span className={s.version}>version <span className={s.count}>{version}</span></span>
       </div>
-      <table className={s.table}>
-        <thead>
-          <tr>
-            <th scope="col">key</th>
-            <th scope="col">live value</th>
-            <th scope="col">source</th>
-            <th scope="col">shadowed, oldest first</th>
-          </tr>
-        </thead>
-        <tbody>
-          {entries.map((e) => (
-            <tr key={e.key}>
-              <th scope="row">{e.key}</th>
-              <td><Entry cursors={cursors} id={e.key} registrant={e.live} /></td>
-              <td>{sourceOf(e.live)}</td>
-              <td>
-                <span className={s.stack}>
-                  {e.shadowed.map((r, i) => <Entry key={i} cursors={cursors} id={e.key} registrant={r} source />)}
-                </span>
-              </td>
-            </tr>
-          ))}
-          {entries.length === 0 && (
+      <div className={s.tableScroll}>
+        <table className={s.table}>
+          <thead>
             <tr>
-              <td colSpan={4} className={s.empty}>Nothing registered.</td>
+              <th scope="col">key</th>
+              <th scope="col">live value</th>
+              <th scope="col">source</th>
+              <th scope="col">shadowed, oldest first</th>
             </tr>
-          )}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {entries.map((e) => (
+              <tr key={e.key}>
+                <th scope="row">{e.key}</th>
+                <td><Entry cursors={cursors} id={e.key} registrant={e.live} /></td>
+                <td>{sourceOf(e.live)}</td>
+                <td>
+                  <span className={s.stack}>
+                    {e.shadowed.map((r, i) => <Entry key={i} cursors={cursors} id={e.key} registrant={r} source />)}
+                  </span>
+                </td>
+              </tr>
+            ))}
+            {entries.length === 0 && (
+              <tr>
+                <td colSpan={4} className={s.empty}>Nothing registered.</td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

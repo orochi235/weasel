@@ -1,5 +1,5 @@
 import { solid } from '@weasel-js/paint';
-import { asNodeId, type ActionTunings, createScene, type RectPose, pathNode } from '@weasel-js/core';
+import { type ActionTunings, asNodeId, createScene, type RectPose, pathNode } from '@weasel-js/core';
 import * as pathTools from '@weasel-js/path-tools/presets';
 import {
   type ConfigOf,
@@ -39,6 +39,7 @@ const createLabScene = () => {
     systemLayers: [{ id: 'default' }],
     initial: [pathNode('tab', TAB, { fill: { paint: solid('#9cc5e8') }, stroke: { paint: solid('#2d5f8a'), width: 2 } })],
   });
+  // Selected here, not seeded by the hook, so a Reset selects the tab that path edit reopens.
   scene.setSelection([asNodeId('tab')]);
   return scene;
 };

@@ -1,5 +1,7 @@
 import { useActionsRegistry } from '@weasel-js/core';
+import { resamplePathAction } from '@weasel-js/path-tools';
 import * as pathTools from '@weasel-js/path-tools/presets';
+import { actionItems } from '@weasel-js/routing';
 import {
   type ConfigOf,
   defineInstrument,
@@ -8,6 +10,7 @@ import {
   type RenderContext,
   TrialSceneCanvas,
 } from '@weasel-js/labkit';
+import { reasonLabel, useActionStates } from '@weasel-js/ui/components/ActionBar';
 import { Button } from '@weasel-js/ui/components/Button';
 import { LastOperationPanel } from '@weasel-js/ui-canvas/components/LastOperationPanel';
 import { type PathLabState, usePathEditTrial } from './pathEditLabScene';
@@ -27,12 +30,31 @@ const WAVE = 'M 80 300 C 120 120 160 120 200 220 C 220 270 300 300 320 180 L 380
 
 const features = [draw, pathTools.paths, pathTools.resample] as const;
 
+const RESAMPLE = actionItems(resamplePathAction);
+
+/** Runs Resample, grayed out, with the action's reason, whenever the action says it cannot run. */
+function ResampleButton() {
+  const actions = useActionsRegistry();
+  const [state] = useActionStates(RESAMPLE);
+  const reason = state?.disabledReason;
+  return (
+    <Button
+      stance="confirm"
+      size="sm"
+      disabled={state?.disabled ?? true}
+      disabledReason={reason === undefined ? undefined : reasonLabel(reason)}
+      onClick={() => actions?.trigger(resamplePathAction.id)}
+    >
+      Resample
+    </Button>
+  );
+}
+
 function ResampleTrial({ ctx }: { ctx: RenderContext<PathLabState, Config> }) {
   const { scene, selection, pathEdit } = usePathEditTrial(ctx, WAVE);
-  const actions = useActionsRegistry();
   const bar = (
     <>
-      <Button stance="confirm" size="sm" onClick={() => actions?.trigger('resamplePath')}>Resample</Button>
+      <ResampleButton />
       <LastOperationPanel />
     </>
   );

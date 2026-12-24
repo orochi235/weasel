@@ -1,7 +1,7 @@
 import { useRef } from 'react';
-import { SceneCanvas, useScene } from '@weasel-js/core';
+import { rotatedRectCorners, SceneCanvas, useScene } from '@weasel-js/core';
 import { createGridLayer } from '@weasel-js/guides';
-import type { CanvasHelpers, Dims, Fill, RenderLayer } from '@weasel-js/core';
+import type { Bounds, CanvasHelpers, Dims, Fill, RenderLayer } from '@weasel-js/core';
 import type { DrawCommand } from '@weasel-js/core/renderer';
 import { DemoStage } from './DemoStage';
 import { move, pick, transform } from '@weasel-js/editing/presets';
@@ -28,16 +28,24 @@ interface QuadNode { x: number; y: number; width: number; height: number; depth:
 
 const MAX_DEPTH = 5;
 
-function aabbIntersects(n: QuadNode, r: { x: number; y: number; width: number; height: number }): boolean {
-  return rectsOverlap(r, n);
+/** The axis-aligned box around `b` as it is drawn: its corners turned through its rotation and transform. */
+function drawnAabb(b: Bounds): Bounds {
+  if (!b.rotation && !b.transform) return b;
+  const corners = rotatedRectCorners({ ...b, rotation: b.rotation ?? 0 });
+  const xs = corners.map((c) => c.x);
+  const ys = corners.map((c) => c.y);
+  const x = Math.min(...xs), y = Math.min(...ys);
+  return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y };
 }
 
-function buildTree(bounds: { x: number; y: number; width: number; height: number }, rects: Rect[]): QuadNode {
-  const root: QuadNode = { ...bounds, depth: 0, children: null };
+/** The quadtree over `boxes`, each tested where it is drawn: a cell splits while more than one overlaps it. */
+export function buildTree(bounds: Bounds, boxes: readonly Bounds[]): QuadNode {
+  const root: QuadNode = { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height, depth: 0, children: null };
+  const drawn = boxes.map(drawnAabb);
   function visit(node: QuadNode) {
     if (node.depth >= MAX_DEPTH) return;
     let count = 0;
-    for (const r of rects) if (aabbIntersects(node, r)) { count++; if (count > 1) break; }
+    for (const r of drawn) if (rectsOverlap(r, node)) { count++; if (count > 1) break; }
     if (count <= 1) return;
     const hw = node.width / 2;
     const hh = node.height / 2;
@@ -60,11 +68,8 @@ function createQuadtreeLayer(
 ): RenderLayer<unknown> {
   const buildLiveTree = (dims: Dims) => {
     const live = helpersRef.current;
-    const rects = getRects().map((r) => {
-      const b = live?.getEffectiveBounds(r.id);
-      return b ? { id: r.id, x: b.x, y: b.y, width: b.width, height: b.height, fill: r.fill } : r;
-    });
-    return buildTree({ x: 0, y: 0, ...dims }, rects);
+    const boxes = getRects().map((r) => live?.getEffectiveBounds(r.id) ?? r);
+    return buildTree({ x: 0, y: 0, ...dims }, boxes);
   };
   return {
     id: 'quadtree',

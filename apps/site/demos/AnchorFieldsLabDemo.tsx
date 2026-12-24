@@ -39,6 +39,7 @@ const createLabScene = () => {
     systemLayers: [{ id: 'default' }],
     initial: [pathNode('leaf', LEAF, { fill: { paint: solid('#a8d5a2') }, stroke: { paint: solid('#3f7a3a'), width: 2 } })],
   });
+  // Selected here, not seeded by the hook, so a Reset selects the leaf that path edit reopens.
   scene.setSelection([asNodeId('leaf')]);
   return scene;
 };

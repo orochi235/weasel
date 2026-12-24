@@ -1,5 +1,5 @@
 import { solid } from '@weasel-js/paint';
-import { asNodeId, always, createScene, never, type RectPose, pathNode } from '@weasel-js/core';
+import { always, asNodeId, createScene, never, type RectPose, pathNode } from '@weasel-js/core';
 import { PATH_DIRECTION_CHROME_ID } from '@weasel-js/path-tools';
 import * as pathTools from '@weasel-js/path-tools/presets';
 import {
@@ -51,6 +51,7 @@ const createLabScene = () => {
       pathNode('wave', WAVE, { fill: null, stroke: { paint: solid('#3a3a3a'), width: 3 } }),
     ],
   });
+  // Selected here, not seeded by the hook, so a Reset selects the ring that path edit reopens.
   scene.setSelection([asNodeId('ring')]);
   return scene;
 };

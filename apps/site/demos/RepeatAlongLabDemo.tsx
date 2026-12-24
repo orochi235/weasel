@@ -55,6 +55,7 @@ function createLabScene(cfg: Config) {
     registry: withPathEffectsRegistry(),
     initial: [tile, track, copies],
   });
+  // Selected here, not seeded by the hook, so a Reset selects the track that path edit reopens.
   scene.setSelection([TRACK]);
   return scene;
 }

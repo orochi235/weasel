@@ -1,8 +1,11 @@
 import { act, cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { countPathAnchors, type Path } from '@weasel-js/core';
+import { giveKeys } from '@weasel-js/react/testing/giveKeys';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { RectPathEditLabDemo } from '../RectPathEditLabDemo';
+import { doubleClick, press } from './pathEditLabHarness';
 import { withIcons } from '../../testIcons';
 
 // windease lays a lab's tiles out only once something measures them, and
@@ -100,6 +103,41 @@ describe('RectPathEditLabDemo', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Reset trial' }));
     expect(window.__weaselTest!.getSelection()).toEqual(['rect-1']);
     expect(readout().getByText('rect-1 (editing)')).toBeTruthy();
+  });
+
+  it('reopens rect-1 on a Reset after Done, with no edit stored', async () => {
+    await renderSettled(<RectPathEditLabDemo />, { wrapper: withIcons });
+    await userEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(readout().getByText('rect-1')).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Reset trial' }));
+    expect(readout().getByText('rect-1 (editing)')).toBeTruthy();
+  });
+
+  it('leaves no anchor selected after a Reset', async () => {
+    const { container } = await renderSettled(<RectPathEditLabDemo />, { wrapper: withIcons });
+    const canvas = container.querySelector('.lk-trial-scene canvas');
+    if (!canvas) throw new Error('no scene canvas in the trial');
+    // Dragging a corner selects it as it moves it.
+    drag(canvas, [60, 60], [30, 40]);
+    await userEvent.click(screen.getByRole('button', { name: 'Reset trial' }));
+    expect(readout().getByText('rect-1 (editing)')).toBeTruthy();
+    giveKeys(canvas);
+    press('Delete', 'Delete');
+    // With an anchor still selected, Delete would take one of the four corners.
+    const after = first();
+    expect(after === undefined || countPathAnchors(after.data.path as unknown as Path) === 4).toBe(true);
+  });
+
+  it('opens an unselected rectangle double-clicked under the Rectangle tool', async () => {
+    const { container } = await renderSettled(<RectPathEditLabDemo />, { wrapper: withIcons });
+    const canvas = container.querySelector('.lk-trial-scene canvas');
+    if (!canvas) throw new Error('no scene canvas in the trial');
+    await userEvent.click(screen.getByRole('button', { name: 'Rectangle' }));
+    doubleClick(canvas, 315, 135);
+    expect(window.__weaselTest!.getSelection()).toEqual(['rect-2']);
+    expect(readout().getByText('rect-2 (editing)')).toBeTruthy();
+    // A disabled kit button stays focusable, so it says so through aria-disabled.
+    expect(screen.getByRole('button', { name: 'Done' }).getAttribute('aria-disabled')).not.toBe('true');
   });
 });
 

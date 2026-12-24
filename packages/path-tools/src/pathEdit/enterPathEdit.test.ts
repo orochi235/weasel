@@ -6,15 +6,26 @@ import {
 } from '@weasel-js/core';
 import { enterPathEditAction } from './enterPathEdit';
 
-function run(opts: { selected: string[]; editable: string[]; under: string | null }) {
+/** A selection dep over a plain array; `refuse` names ids the selection policy will not take. */
+function selectionOf(ids: string[], refuse: string[] = []) {
+  let current = [...ids];
+  return {
+    get: () => current,
+    applyClick: vi.fn((id: string) => { if (!refuse.includes(id)) current = [id]; }),
+  };
+}
+
+function run(opts: { selected: string[]; editable: string[]; under: string | null; refuse?: string[] }) {
   const setEditingId = vi.fn();
+  const selection = selectionOf(opts.selected, opts.refuse);
   const deps = {
     editAnchors: { getEditablePath: (id: string) => (opts.editable.includes(id) ? {} : null), setEditingId },
     operands: { get: () => opts.selected },
+    selection,
     nodeAtPoint: () => opts.under,
   };
   (enterPathEditAction.invoker as ImmediateInvoker).run(deps as never, { world: { x: 5, y: 5 } });
-  return setEditingId;
+  return Object.assign(setEditingId, { selection });
 }
 
 describe('enterPathEdit', () => {
@@ -25,6 +36,18 @@ describe('enterPathEdit', () => {
   it('falls back to the first selected editable path when none is under the pointer', () => {
     expect(run({ selected: ['r', 'a'], editable: ['a'], under: null })).toHaveBeenCalledWith('a');
     expect(run({ selected: ['r', 'a'], editable: ['a'], under: 'r' })).toHaveBeenCalledWith('a');
+  });
+
+  it('selects an unselected path under the pointer before opening it', () => {
+    const opened = run({ selected: ['a'], editable: ['a', 'b'], under: 'b' });
+    expect(opened.selection.get()).toEqual(['b']);
+    expect(opened).toHaveBeenCalledWith('b');
+  });
+
+  it('opens nothing when the selection refuses the path under the pointer', () => {
+    const opened = run({ selected: ['a'], editable: ['a', 'b'], under: 'b', refuse: ['b'] });
+    expect(opened.selection.get()).toEqual(['a']);
+    expect(opened).not.toHaveBeenCalled();
   });
 
   it('leaves a double-click on an unselected body with no editable path to that body', () => {
@@ -73,6 +96,7 @@ describe('enterPathEdit', () => {
       const deps = {
         editAnchors: { getEditablePath: (id: string) => (id === 'p' ? {} : null), setEditingId },
         operands: { get: () => ['fx'] },
+        selection: selectionOf(['fx']),
         nodeAtPoint: () => under,
         scene,
       };

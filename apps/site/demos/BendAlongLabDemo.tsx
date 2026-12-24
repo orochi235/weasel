@@ -51,6 +51,7 @@ export function createLabScene(cfg: Config) {
     registry: withPathEffectsRegistry(),
     initial: [ribbon, spine, bent],
   });
+  // Selected here, not seeded by the hook, so a Reset selects the spine that path edit reopens.
   scene.setSelection([SPINE]);
   return scene;
 }

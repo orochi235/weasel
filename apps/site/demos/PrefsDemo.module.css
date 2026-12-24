@@ -3,6 +3,7 @@
   grid-template-columns: 300px 1fr;
   gap: 24px;
   width: 720px;
+  max-width: 100%;
   align-items: start;
 }
 

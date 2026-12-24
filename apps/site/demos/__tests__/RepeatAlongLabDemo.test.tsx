@@ -1,9 +1,12 @@
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { giveKeys } from '@weasel-js/react/testing/giveKeys';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
 import { StrictMode } from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { RepeatAlongLabDemo } from '../RepeatAlongLabDemo';
 import type { PathEffectProbe } from '../pathEffectLab';
+import { click, press } from './pathEditLabHarness';
 import { withIcons } from '../../testIcons';
 
 // windease lays a lab's tiles out only once something measures them, and
@@ -83,5 +86,21 @@ describe('RepeatAlongLabDemo', () => {
     expect(slider()).toHaveValue('9');
     expect(copyCenters()).toHaveLength(9);
     expect(screen.getByRole('button', { name: 'Undo' })).toBeDisabled();
+  });
+
+  it('selects the track and reopens it in path edit on a Reset after the tile was selected', async () => {
+    const { container } = await renderSettled(<StrictMode><RepeatAlongLabDemo /></StrictMode>, { wrapper: withIcons });
+    const canvas = container.querySelector('.lk-trial-scene canvas');
+    if (!canvas) throw new Error('no scene canvas in the trial');
+    giveKeys(canvas);
+    press('Escape', 'Escape');
+    click(canvas, 60, 56);
+    expect(window.__weaselTest!.getSelection()).toEqual(['tile']);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Reset trial' }));
+    expect(window.__weaselTest!.getSelection()).toEqual(['track']);
+    // The track's end anchor drags only while the track is in path edit.
+    drag(canvas, [660, 320], [600, 420]);
+    expect(Math.hypot(copyCenters()[8]!.x - 600, copyCenters()[8]!.y - 420)).toBeLessThan(36);
   });
 });

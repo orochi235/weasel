@@ -1,12 +1,13 @@
 import { cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { pathToAnchors, type PolygonPath } from '@weasel-js/core';
+import { giveKeys } from '@weasel-js/react/testing/giveKeys';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
 import { StrictMode } from 'react';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { ResampleLabDemo } from '../ResampleLabDemo';
 import { LAB_PATH_ID } from '../pathEditLabScene';
-import { stubResizeObserver } from './pathEditLabHarness';
+import { click, press, sceneCanvas, stubResizeObserver } from './pathEditLabHarness';
 import { withIcons } from '../../testIcons';
 
 beforeAll(() => {
@@ -42,5 +43,21 @@ describe('ResampleLabDemo', () => {
     await userEvent.clear(count);
     await userEvent.type(count, '12{Enter}');
     expect(anchors()).toBe(twelve);
+  });
+
+  it('grays out Resample while no path is selected', async () => {
+    const { container } = await renderSettled(<StrictMode><ResampleLabDemo /></StrictMode>, { wrapper: withIcons });
+    const canvas = sceneCanvas(container);
+    // A disabled kit button stays focusable, so it says so through aria-disabled.
+    const disabled = () => screen.getByRole('button', { name: 'Resample' }).getAttribute('aria-disabled') === 'true';
+    expect(disabled()).toBe(false);
+    giveKeys(canvas);
+    press('Escape', 'Escape');
+    click(canvas, 720, 40);
+    expect(window.__weaselTest!.getSelection()).toEqual([]);
+    expect(disabled()).toBe(true);
+    click(canvas, 660, 200);
+    expect(window.__weaselTest!.getSelection()).toEqual([LAB_PATH_ID]);
+    expect(disabled()).toBe(false);
   });
 });

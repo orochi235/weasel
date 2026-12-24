@@ -285,16 +285,18 @@ A text mark whose datum names an `edit` (`'title'`, `'label'`, `'section'`, `'va
 
 | Prop | Default | Meaning |
 |---|---|---|
-| `data` | required | The chart. A new value redraws it with no undo entry. |
+| `data` | `data` or `scene` | The chart. A new value redraws it with no undo entry; the history is the view's own and goes with it. |
+| `scene` | `data` or `scene` | A host's chart scene, from `createPlotScene(data, opts?)`. Its spec is the chart, and its history holds the view's edits and the host's own `replacePlotData` commits, kept while the view unmounts. |
 | `onChange` | none | Hears the spec each drag, text edit, undo, and redo leaves. |
-| `width`, `height` | required | The canvas, and the chart's box. |
+| `width`, `height` | fill | The canvas, and the chart's box. An axis left out fills the parent and lays the chart out at the measured size, which is drawn once there is one. |
 | `theme` | `PLOT_THEME` | |
 | `measure` | `textMeasure` | |
 | `background` | none | The canvas's background paint. |
 | `className`, `aria-label` | none | |
 
 Its features are `pick`, `escape`, and the text preset only: delete, nudge, group, and paste would change nodes the
-spec owns. An undo or redo that brings back marks drawn for an older size, theme, or measure redraws them. Text
+spec owns. An undo or redo that brings back marks drawn for an older size, theme, or measure redraws them, and so
+does a view mounted again on a `scene` whose marks were drawn for another. Text
 paints only in a registered font family, so register the theme's (`registerCanvasFont`).
 
 ## Themes

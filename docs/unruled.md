@@ -24,6 +24,15 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-22 (the fixer's call): a WebGL shader with an active `u_weaselId` can supply the renderer's pick output
   without source injection. A shader without that uniform needs the draw to enable the pick attachment explicitly.
 
+## Plot (2026-12-24)
+
+- 2026-12-24 (the fixer's call, scour fix 1673, on a ruling's direction): `PlotView` takes its chart as either
+  `data` (a scene of its own, its history going with the view) or `scene`, a host's scene from `createPlotScene`
+  whose history holds the view's edits and the host's `replacePlotData` commits and outlives the view. What marks a
+  scene's chart was drawn for is kept per scene, so a view mounted again at another size, theme, or measure redraws
+  it. A `scene` view finds its chart as the scene's first plot root. `createPlotScene` lays the chart out at 300 × 150,
+  the HTML canvas's default, until a view lays it out at its own size.
+
 ## Quantity (2026-12-22)
 
 - 2026-12-22 (the fixer's call): unit scope conversion ignores the outermost scope's scale. A nested scope
