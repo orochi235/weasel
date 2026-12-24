@@ -18,13 +18,15 @@
   color: var(--wzl-fg);
 }
 
-/* The caption is positioned against this box, and clipped with the canvas when the page's corner leaves it. */
+/* The canvas fills this box, 560 by 320 where there is room for it and narrower where there is not. The caption is
+   positioned against it, and clipped with the canvas when the page's corner leaves it: `clip`, so nothing scrolls it. */
 .stoat-stage {
   position: relative;
   flex-shrink: 0;
-  align-self: flex-start;
-  width: fit-content;
-  overflow: hidden;
+  width: 100%;
+  max-width: 560px;
+  height: 320px;
+  overflow: clip;
 }
 
 /* Stoat has no host around its canvas, so the canvas is the workspace: the theme's stripes where the page is not. */
@@ -39,12 +41,18 @@
   outline-offset: calc(-2 * var(--wzl-border-w));
 }
 
-/* The caption lies on the paper, which is white under every theme, so its gray is the paper's and not the theme's. */
+/* The caption lies on the paper, which is white under every theme, so its gray is the paper's and not the theme's.
+   It is cut short where the paper ends, and gone when the paper has no room for it inside the margins. */
 .stoat-page-caption {
   position: absolute;
   top: 0;
   left: 0;
+  max-width: calc(var(--paper-w, 0px) - 2 * var(--wzl-space-2));
+  max-height: calc(var(--paper-h, 0px) - 2 * var(--wzl-space-1));
   margin: var(--wzl-space-1) var(--wzl-space-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   transform: translate(var(--at-x, 0), var(--at-y, 0));
   font-size: var(--wzl-font-size-xs);
   color: #666666;
@@ -64,11 +72,32 @@
   height: 100%;
 }
 
-/* The sidebar is as wide as its seam was last dragged, and its panels scroll when they outgrow it. */
+/* The sidebar's panels are as wide as its seam was last dragged, and scroll when they outgrow its height. Its own
+   width is theirs with its border and scrollbar added, and the scrollbar's room is kept while there is none. */
 .stoat-side {
-  width: var(--stoat-side);
   flex-shrink: 0;
   overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+.stoat-side > * {
+  box-sizing: border-box;
+  width: var(--stoat-side);
+}
+
+/* When the frame is too narrow for the least canvas, the seam, and the narrowest sidebar, the panels go under the
+   canvas. The dock gives its workspace a fixed height, so the two scroll in it as one column. */
+.stoat-body[data-stacked] {
+  display: block;
+  overflow-y: auto;
+}
+
+.stoat-body[data-stacked] .stoat-seam {
+  display: none;
+}
+
+.stoat-body[data-stacked] .stoat-side > * {
+  width: 100%;
 }
 
 /* The tabs under the overview. A tab's panel runs edge to edge, so what it holds keeps the sidebar's inset. */
@@ -94,15 +123,20 @@
   padding-inline-start: calc(var(--wzl-space-4) + var(--stoat-depth) * var(--wzl-space-7));
 }
 
-/* The canvas, with the dispatch log under it, no wider than the canvas. The log takes the height the canvas leaves.
-   The room the column leaves goes after it, so the sidebar sits at the right edge and its seam moves as it widens. */
+/* The canvas, with the dispatch log under it, in the width the sidebar leaves. The log takes the height the canvas
+   leaves. */
 .stoat-main {
   display: flex;
   flex-direction: column;
   gap: var(--wzl-space-2);
-  width: min-content;
-  margin-inline-end: auto;
+  flex: 1;
+  min-width: 0;
   min-height: 0;
+}
+
+/* Beside wide panels the tools take a second row rather than run under them, as the stencils do. */
+.stoat-tools {
+  flex-wrap: wrap;
 }
 
 /* The log scrolls in its own box, newest record first. Contained, its grids never widen the column past the canvas. */
@@ -180,7 +214,15 @@
   justify-content: space-between;
 }
 
+/* A name too long for its row is cut short, so the page stays in view. */
+.stoat-list-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .stoat-list-page {
+  flex-shrink: 0;
   color: var(--wzl-fg-muted);
   font-size: var(--wzl-font-size-xs);
 }
@@ -194,6 +236,7 @@
    of rows, each a picture and a name. */
 .stoat-stencils {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--wzl-space-2);
 }
 

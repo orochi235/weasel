@@ -135,7 +135,9 @@ A panel can also float over the workspace in a `FloatingPanel`, which a drag mov
 has it.
 
 **Every seam is resizable.** The `ResizeHandle` between the canvas and the sidebar has been there since
-Chapter 5, clamped to a least and a greatest width, and its width has been a preference since Chapter 20.
+Chapter 5, clamped to a least and a greatest width, and its width has been a preference since Chapter 20. The
+least is the overview's width, and `useSideFit`, in `sideFit.ts`, holds the greatest to what the frame leaves
+beside the canvas. In a frame too narrow for both, the panels go under the canvas and the seam goes away.
 
 ## Lists and trees
 
@@ -164,7 +166,8 @@ keyboard focus as one interface, which `createDomFocusScope` answers for element
 The stencil palette is the one control this step builds by hand, and it calls the functions the way the kit's
 lists do. Its roles come from `listMode`, which says what a list is to assistive tech from what its rows can do.
 `rowKey` reads one key on one row and answers a move, an activation, or a letter to search for, given `KEYS`, the
-keys these rows answer: the arrows along the strip, Enter and Space, and typed text. `typeaheadStep` turns that
+keys these rows answer: the arrows along the strip, Enter and Space, and typed text. `dir` is the strip's own
+direction, so in a right-to-left layout the Left arrow is the one that moves forward. `typeaheadStep` turns the
 letter, with the letters typed before it, into the row they find:
 
 ```tsx
@@ -215,6 +218,8 @@ nothing. This step mounts neither. [The loupe](reference/11-app-chrome/08-the-lo
 | `shell.ts` | New. The docks, the toolbars' and tabs' names, and the hidden preferences, which `prefs.ts` mounts. |
 | `toolbars.tsx` | New. Chapter 28's toolbar split into the View, Edit, History, and File bars, each a component taking what it reads, and `toolbar`, which makes one a dock's bar. |
 | `Panels.tsx` | New. The seam, the sidebar, the overview above the tabs, the tabs, and the history under them. |
+| `sideFit.ts` | New. Fits the sidebar into the frame, under the canvas where there is no room beside it. |
+| `useRtl.ts` | New. Whether the row runs right to left, which decides the way the seam's drag widens the sidebar. |
 | `StencilPalette.tsx` | Rebuilt on `rowKey`, `typeaheadStep`, and `listMode`. The carry and the click are Chapter 27's. |
 | `ActionButton.tsx` | Asks `useActionStates`, and words a reason with `reasonLabel`. |
 | `Stoat.tsx` | Mounts `ToastRegion` and the dock, and passes the bars and panels what they read. |

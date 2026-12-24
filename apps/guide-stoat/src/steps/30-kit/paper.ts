@@ -3,9 +3,9 @@ import { nodeGates, pageNodeOf, type PlacedPage, type Scene } from '@weasel-js/c
 import type { StoatData } from './drawBox';
 import type { StoatLayer } from './Stoat';
 
-/** The pages to draw paper under: those whose node is shown. A page node draws nothing, so its paper has to be left
- *  out with it when it is hidden. The array is the same one until a page changes or is hidden or shown, because the
- *  paper's layer caches what it draws on it. */
+/** The pages to draw paper under and to caption: those whose node is shown. A page node draws nothing, so its paper
+ *  and caption have to be left out with it when it is hidden. The array is the same one until a page changes or is
+ *  hidden or shown, because the paper's layer caches what it draws on it. */
 export function useShownPages(scene: Scene<StoatData, StoatLayer>, pages: readonly PlacedPage[]): readonly PlacedPage[] {
   const gates = nodeGates(scene);
   const hidden = JSON.stringify(pages.map((page) => page.id).filter((id) => {

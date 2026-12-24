@@ -1,8 +1,8 @@
 import {
-  ActionDisabledReason, SNAP_ROLES, SNAP_ROLE_MODS, defineAction, followerHome, gesturing, not, snapMods, worldPoseOf,
+  ANY_MODS, ActionDisabledReason, SNAP_ROLES, defineAction, followerHome, gesturing, not, snapMods, worldPoseOf,
   type FeaturePreset, type InvocationCtx, type NodeId, type RectPose, type Scene, type SurfaceContribution,
 } from '@weasel-js/core';
-import { BOX_CENTERS } from './centers';
+import { boxCenters } from './centers';
 import type { StoatData } from './drawBox';
 import { CONNECT_CURSOR, CONNECT_HANDLE, createConnectLayer, type ConnectScratch } from './handle';
 import { LINK_STROKE, linkPath, linkPose } from './link';
@@ -33,8 +33,8 @@ function addLink(scene: LinkedScene, from: NodeId, to: NodeId): void {
 }
 
 /** Drags a line from a box's handle and, let go over another box, links the two. While the drag runs, the handle
- *  shows the line as an overlay, its end snapped onto a box's center when one is near; nothing is written until the
- *  end. */
+ *  shows the line as an overlay, its end snapped onto a box's center when one it could link is near; nothing is
+ *  written until the end. */
 export const connectAction = defineAction({
   id: 'stoat.connect',
   label: 'Connect',
@@ -53,18 +53,22 @@ export const connectAction = defineAction({
       const from = (ctx.drag?.affordance?.payload as ConnectScratch | undefined)?.from;
       const start = scene && from ? centerOf(scene, from) : null;
       if (!scene || !nodeAtPoint || !from || !start) return {};
-      // The topmost box under a point, the source left out: a pick, so it lands on what is drawn there. Links paint
-      // over the boxes, so they are left out too, and a line crossing a box does not hide it from the drop.
+      // The topmost box under a point, the source left out: a pick, so it lands on what is drawn there. Anything else
+      // drawn over a box, such as a link or a picture, is passed through.
       const boxAt = (at: At): NodeId | null => {
-        const links = scene.renderOrderNodes().flatMap((n) => (n.data?.role === 'link' ? [n.id] : []));
-        const id = nodeAtPoint(at, [from, ...links]);
-        return id && scene.get(id)?.data?.role === 'box' ? id : null;
+        const passed = [from];
+        let id = nodeAtPoint(at, passed);
+        while (id && scene.get(id)?.data?.role !== 'box') {
+          passed.push(id);
+          id = nodeAtPoint(at, passed);
+        }
+        return id;
       };
       // A point gesture drawn from the source box's center, which offers no target. It asks the canvas's sources
-      // and the box centers, but not the grid.
+      // and the centers of the boxes a release would link, but not the grid.
       const snap = ctx.deps.snap?.begin({
         gesture: 'point', press: ctx.drag?.start ?? ctx.world, origin: start, exclude: [from],
-        sources: [BOX_CENTERS], omit: ['grid'],
+        sources: [boxCenters(boxAt)], omit: ['grid'],
       }) ?? null;
       let at = ctx.world;
       // Where the line's end lands for the pointer now, with the snap modifiers held now.
@@ -111,9 +115,9 @@ function connectContribution(sceneOf: () => Scene<unknown, string, unknown>): Su
     layers: [createConnectLayer(sceneOf)],
     actions: [connectAction, grabHandleAction],
     bindings: [
-      // The snap modifiers may be held from the press. A spec naming no mods matches only an unmodified press.
-      { spec: { kind: 'drag', target, mods: SNAP_ROLE_MODS }, actionId: 'stoat.connect', opts: { id: 'stoat.connect.drag' } },
-      { spec: { kind: 'click', target }, actionId: 'stoat.connect.grab', opts: { id: 'stoat.connect.click' } },
+      // The handle claims a press whatever is held with it, and a spec naming no mods matches only an unmodified one.
+      { spec: { kind: 'drag', target, mods: ANY_MODS }, actionId: 'stoat.connect', opts: { id: 'stoat.connect.drag' } },
+      { spec: { kind: 'click', target, mods: ANY_MODS }, actionId: 'stoat.connect.grab', opts: { id: 'stoat.connect.click' } },
     ],
   };
 }
