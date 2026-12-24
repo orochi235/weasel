@@ -141,7 +141,7 @@ function BarPreview({ schema, renderers, selected, onSelect, onDefaults, stageRe
           showHidden showEmpty markHidden drop={drop} selected={marked} over={over}
           onSelect={onSelect && ((path, how) => onSelect(path === '' ? null : pathOf(path.split('.')), rangeIn(how, (at) => pathOf(at.split('.')))))}
           onChange={(path, v) => onDefaults([[path.split('.'), v]])} />
-        <PreviewDragGhost ghost={ghost} stageRef={stageRef} drop={drop} renderers={renderers} over={over} />
+        <PreviewDragGhost ghost={ghost} stageRef={stageRef} drop={drop} renderers={renderers} over={over ?? schema} />
       </div>
     </section>
   );
@@ -196,7 +196,7 @@ function GroupPreview({ schema, renderers, selected, onSelect, onDefaults, stage
         onSelect={onSelect && ((path, how) => onSelect(path === '' ? null : pathOf(path.split('.')), rangeIn(how, (at) => pathOf(at.split('.')))))}
         onChange={(path, v) => onDefaults([[path.split('.'), v]])} />
       <ResizeHandle {...size} min={360} max={900} aria-label="Resize preview" />
-      <PreviewDragGhost ghost={ghost} stageRef={stageRef} drop={drop} renderers={renderers} over={over} />
+      <PreviewDragGhost ghost={ghost} stageRef={stageRef} drop={drop} renderers={renderers} over={over ?? schema} />
       </div>
     </section>
   );

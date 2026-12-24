@@ -186,7 +186,7 @@ export function StructurePane({ schema, onChange, selected, lead, onPick, onSele
           if (!node) return null;
           const topLevel = parentPath(ids[0]!) === null;
           return {
-            content: <DraggedNodes node={node} topLevel={topLevel} count={ids.length} renderers={renderers} over={over} />,
+            content: <DraggedNodes node={node} topLevel={topLevel} count={ids.length} renderers={renderers} over={over ?? schema} />,
             width: GHOST_WIDTH[nodeIsPage(node, topLevel) ? 'page' : 'node'],
           };
         }}

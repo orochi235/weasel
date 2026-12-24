@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { isPrefLeaf, isPrefSection, type PrefGroup } from '@weasel-js/prefs';
 import { Badge, type LeafRenderer, PrefsForm } from '@weasel-js/ui';
 import { sharedLeafKeys, type SchemaNode, type SchemaRoot } from '@weasel-js/prefs/edit';
@@ -26,6 +27,8 @@ export function NodeGhost({ node, topLevel = false, renderers, over, value }: {
   over?: SchemaRoot;
   value?: unknown;
 }) {
+  // A schema with two leaves on one key throws where it is read, and is open here to be repaired.
+  const readable = useMemo(() => (over && sharedLeafKeys(over).size === 0 ? over : undefined), [over]);
   if (nodeIsPage(node, topLevel) || (isPrefLeaf(node) && sharedLeafKeys(node).size > 0)) return <div className={s.ghostPage}>{node.name}</div>;
   const drawn = isPrefLeaf(node)
     ? node
@@ -34,7 +37,7 @@ export function NodeGhost({ node, topLevel = false, renderers, over, value }: {
   return (
     <div className={s.ghostNode}>
       <PrefsForm layout="list" schema={{ name: '', children: { ghost: drawn } }} values={value === undefined ? {} : { ghost: value }} onChange={ignore}
-        renderers={renderers} showEmpty showHidden over={over} />
+        renderers={renderers} showEmpty showHidden over={readable} />
     </div>
   );
 }
