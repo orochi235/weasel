@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
-import { type ActionsRegistry, createScene, type MenuHost, SceneCanvas, type ToolsApi, useActionsRegistry, useCommand, useMenuHost } from '@weasel-js/core';
+import { type ActionsRegistry, createScene, type MenuHost, SceneCanvas, type ToolsApi, type ToolSet, useActionsRegistry, useCommand, useMenuHost } from '@weasel-js/core';
 import { memo, StrictMode, useState } from 'react';
 import { pref, type PrefAlias, type PrefsStore } from '@weasel-js/prefs';
 import { createMemoryAdapter } from '@weasel-js/storage';
@@ -172,6 +172,53 @@ describe('EditorShell', () => {
     expect(shown()).toEqual(['B']);
     rerender(<InlineSetsShell tick={1} />);
     expect(shown()).toEqual(['B']);
+  });
+
+  it('keeps each publisher in its place while its registry changes, goes, and comes back', () => {
+    const api = (name: string) => ({ registry: { [name]: { id: name, name } } }) as unknown as ToolsApi;
+    const sets = (label: string, name: string): ToolSet[] => [{ id: label, label, members: [name] }];
+    const SETS = { A: sets('A', 'one'), B: sets('B', 'two') };
+    function Publisher({ label, tools }: { label: 'A' | 'B'; tools: ToolsApi | null }) {
+      usePublishEditorTools(tools, SETS[label]);
+      return null;
+    }
+    const shell = (a: ToolsApi | null, b?: ToolsApi | null) => (
+      <EditorShell>
+        <Publisher key="a" label="A" tools={a} />
+        {b !== undefined && <Publisher key="b" label="B" tools={b} />}
+      </EditorShell>
+    );
+    const shown = () => {
+      key({ key: '?', code: 'Slash', shiftKey: true });
+      const sheet = screen.getByRole('dialog', { name: 'Keyboard shortcuts' });
+      const names = ['A', 'B'].filter((n) => within(sheet).queryByRole('region', { name: n }) !== null);
+      fireEvent.keyDown(sheet, { key: 'Escape' });
+      return names;
+    };
+    const two = api('two');
+    const { rerender } = render(shell(api('one'), two));
+    expect(shown()).toEqual(['B']);
+    rerender(shell(api('one'), two));
+    expect(shown()).toEqual(['B']);
+    rerender(shell(null, two));
+    rerender(shell(api('one'), two));
+    expect(shown()).toEqual(['B']);
+    rerender(shell(api('one'), null));
+    expect(shown()).toEqual(['A']);
+    rerender(shell(api('one'), two));
+    rerender(shell(api('one')));
+    expect(shown()).toEqual(['A']);
+  });
+
+  it('keeps an open shortcut sheet open for new `shortcuts` options, and drops it for `null`', () => {
+    const { rerender } = render(<EditorShell shortcuts={{}}><Probe /></EditorShell>);
+    key({ key: '?', code: 'Slash', shiftKey: true });
+    rerender(<EditorShell shortcuts={{ label: 'Keys' }}><Probe /></EditorShell>);
+    expect(screen.queryByRole('dialog')).not.toBeNull();
+    rerender(<EditorShell shortcuts={null}><Probe /></EditorShell>);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    rerender(<EditorShell shortcuts={{}}><Probe /></EditorShell>);
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('registers no shortcut sheet for `shortcuts={null}`', () => {

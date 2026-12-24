@@ -86,7 +86,7 @@ The sheet is `ShortcutSheet` from `@weasel-js/ui`. It lists the tools a canvas p
 
 | Name | Meaning |
 |---|---|
-| `usePublishEditorTools(tools, toolSets?)` | Tells the shell above which tools its canvas holds (`ToolsApi | null`), grouped by `toolSets`. Does nothing outside a shell. The newest caller still mounted wins; unmounting withdraws only its own, so the sheet goes back to the one before. A new `toolSets` array updates the publication in place. |
+| `usePublishEditorTools(tools, toolSets?)` | Tells the shell above which tools its canvas holds (`ToolsApi | null`), grouped by `toolSets`. Does nothing outside a shell. The newest caller still mounted that has tools wins; unmounting withdraws only its own, so the sheet goes back to the one before. New `tools` or `toolSets` update the publication in place. |
 | `PublishEditorTools` | The same as an element (`{ tools, toolSets? }`), for a host holding its `ToolsApi` above the shell. |
 
 ## Command keys before any canvas is pressed
