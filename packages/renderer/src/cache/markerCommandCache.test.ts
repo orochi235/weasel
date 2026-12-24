@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import type { CommandStroke } from '@weasel-js/paint';
 import { PATH_M, PATH_L, PATH_C, PATH_Z, type PolygonPath } from '@weasel-js/geom';
-import { registerMarker, getMarker, type MarkerEntry } from '@weasel-js/stroke';
+import { registerMarker, getMarker, markerReach, type MarkerEntry } from '@weasel-js/stroke';
 import { cachedMarkerHeads, _markerShapesBuiltForTests, _resetMarkerCommandCacheForTests, type PlacedHead } from './markerCommandCache';
 import { installFakeOffscreenCanvas, uninstallFakeOffscreenCanvas } from '../patterns/test-utils/fakeOffscreenCanvas';
 
@@ -133,6 +133,27 @@ describe('cachedMarkerHeads', () => {
       expect(cachedMarkerCommands(LINE, { ...s1 }, { ...s1 }, 2, undefined)[0]).toBe(a);
       const s2 = { ...s1, miterLimit: 4 };
       expect(cachedMarkerCommands(LINE, s2, s2, 2, undefined)[0]).not.toBe(a);
+    } finally {
+      dispose();
+    }
+  });
+
+  it('draws and measures a head reading a paint that carries data JSON refuses', () => {
+    const dispose = registerMarker(lengthHead(['paint', 'miterLimit']));
+    try {
+      const plain: CommandStroke = { ...STROKE, markerEnd: 'app-grow' };
+      const [head] = cachedMarkerCommands(LINE, plain, plain, 2, undefined);
+      expect(cachedMarkerCommands(LINE, { ...plain }, { ...plain }, 2, undefined)[0]).toBe(head);
+      const model: Record<string, unknown> = {};
+      const cyclic = { color: '#000', model };
+      model.paint = cyclic;
+      for (const paint of [cyclic, { color: '#000', id: 1n }]) {
+        const s: CommandStroke = { ...plain, paint };
+        const [own] = cachedMarkerCommands(LINE, s, s, 2, undefined);
+        expect(own[0].cmd.path).toEqual(head[0].cmd.path);
+        expect(cachedMarkerCommands(LINE, s, s, 2, undefined)[0]).toBe(own);
+        expect(markerReach(s)).toEqual(markerReach(plain));
+      }
     } finally {
       dispose();
     }

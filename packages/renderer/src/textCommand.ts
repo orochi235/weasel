@@ -23,6 +23,8 @@ import type { StyledRun } from '@weasel-js/text';
 import type { TextVerticalAlign, ResolvedTextStyle } from '@weasel-js/text';
 import { noteTextRefill } from './textBounds';
 import { layoutOptsOf } from './textLayout';
+import { rememberAuthoredRuns } from './textRuns';
+import { outlineGeneration } from './cache/outlineGeneration';
 import { paintsResolved, rememberTextPaints } from './textPaints';
 
 /** The style each command resolves into: read while its runs resolve, and
@@ -43,12 +45,15 @@ export function textCommandFromRuns(
   width?: number,
   scale = 1,
 ): TextDrawCommand {
+  const generation = outlineGeneration();
   const resolved = resolveTextStyleInto(resolvedStyle, style, paint, scale);
+  const own = resolveRuns(runs, resolved, scale);
+  rememberAuthoredRuns(own, runs, resolved, scale, generation);
   return resolveRunPaints({
     kind: 'text',
     x,
     y,
-    runs: resolveRuns(runs, resolved, scale),
+    runs: own,
     align: resolved.align,
     direction: resolved.direction,
     justify: resolved.align === 'justify',
@@ -79,10 +84,12 @@ export function textCommandFromRunsInto(
   width?: number,
   scale = 1,
 ): TextDrawCommand {
+  const generation = outlineGeneration();
   const resolved = resolveTextStyleInto(resolvedStyle, style, paint, scale);
   cmd.x = x;
   cmd.y = y;
   cmd.runs = resolveRunsInto(cmd.runs, runs, resolved, scale);
+  rememberAuthoredRuns(cmd.runs, runs, resolved, scale, generation);
   cmd.align = resolved.align;
   cmd.direction = resolved.direction;
   cmd.justify = resolved.align === 'justify';

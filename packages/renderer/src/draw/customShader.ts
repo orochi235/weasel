@@ -163,9 +163,12 @@ export function resetOmittedUniforms(
 ): void {
   const previous = uniformDefaults(program);
   for (const [name, zero] of previous) {
-    if (uniforms && getOwn(uniforms, name) !== undefined) continue;
+    const next = uniforms && getOwn(uniforms, name);
     const array = program.array(name);
-    if (array && zero !== null && isArrayValue(zero)) {
+    const numeric = array !== undefined && isUniformType(array.type);
+    // A lone value reaches only an array's first slot, so the rest is cleared for it too.
+    if (next !== undefined && (!numeric || isArrayValue(next))) continue;
+    if (numeric) {
       setUniformArray(program, '', name, array, [], false);
     } else if (zero === null) {
       program.setTexture(name, null);

@@ -3,7 +3,7 @@ import {
   type CommandPaint, type CommandStroke, dashPattern, hasMarker, dashPhase, isSolidPaint, type Stroke,
 } from '@weasel-js/paint';
 import { lossesOf } from '@weasel-js/registry';
-import { placedMarkerCommands, resolveStrokeLengths } from '@weasel-js/renderer';
+import { placedMarkerCommands, resolveStrokeLengths, type ResolvedCommandStroke } from '@weasel-js/renderer';
 import {
   dashRunLength, type StrokeSpaces, trimPathEnds, strokeInsets, strokeToPath, trimmedPath, trimmedRuns,
 } from '@weasel-js/stroke';
@@ -60,7 +60,7 @@ export function resolveStroke<S extends CommandStroke>(
   path: Path,
   raw: S,
   state: DrawState,
-): { stroke: S; width: number; spaces: StrokeSpaces } {
+): { stroke: ResolvedCommandStroke<S>; width: number; spaces: StrokeSpaces } {
   const { cmd, spaces } = resolveStrokeLengths(state.transform, { kind: 'path', path, stroke: raw }, { quantize: false });
   const width = typeof cmd.stroke.width === 'number' ? cmd.stroke.width : 1;
   // Dropped and reported with its command, as any other number PDF cannot write.

@@ -1,6 +1,6 @@
 import type { GlMat3 } from '@weasel-js/geom';
-import { describe, expect, it } from 'vitest';
-import type { StrokedPathCommand } from './strokeLengths';
+import { describe, expect, expectTypeOf, it } from 'vitest';
+import type { StrokeCommand, StrokedPathCommand } from './strokeLengths';
 import { resolveStrokeLengths } from './strokeLengths';
 
 const scale075: GlMat3 = Float64Array.from([0.75, 0, 0, 0, 0.75, 0, 0, 0, 1]);
@@ -29,5 +29,21 @@ describe('resolveStrokeLengths', () => {
   it("resolves a { px } stroke's dash offset with its dash", () => {
     const offset = { ...cmd, stroke: { ...cmd.stroke, dashOffset: 1.5 } };
     expect(resolveStrokeLengths(scale075, offset, { quantize: false }).cmd.stroke.dashOffset).toBeCloseTo(1.5 / 0.75, 12);
+  });
+
+  it('types each length it rewrote as a number, whatever narrower type it was given', () => {
+    const narrow = {
+      ...cmd,
+      stroke: { paint: { color: '#000' }, width: { px: 2 }, dash: [3, 3] as [3, 3], markerStart: 'arrow', markerEnd: { key: 'arrow', size: { px: 6 } } },
+    } as const satisfies StrokeCommand;
+    const { cmd: got } = resolveStrokeLengths(scale075, narrow, { quantize: false });
+    expectTypeOf(got.stroke.width).toEqualTypeOf<number>();
+    expectTypeOf(got.stroke.markerEnd.size).toEqualTypeOf<number>();
+    expectTypeOf(got.stroke.markerStart).toEqualTypeOf<'arrow'>();
+    expectTypeOf(got.stroke.dash).toEqualTypeOf<number[]>();
+    expectTypeOf(got).toExtend<StrokedPathCommand>();
+    expectTypeOf(resolveStrokeLengths(scale075, cmd).cmd).toExtend<StrokedPathCommand>();
+    expectTypeOf(resolveStrokeLengths(scale075, cmd).cmd.stroke.width).toEqualTypeOf<number | undefined>();
+    expect(got.stroke.markerEnd.size).toBeCloseTo(6 / 0.75, 12);
   });
 });

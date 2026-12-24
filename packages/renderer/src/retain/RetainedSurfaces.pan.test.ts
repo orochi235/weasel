@@ -50,7 +50,7 @@ describe('a retained surface through a pan', () => {
     store.beginFrame([]);
     // 3.5 CSS px at 2x is 7 device px.
     const found = store.lookup('a', W, H, keyAt(3.5, -10), true, SCALE);
-    expect(found).toEqual({ kind: 'kept', pixels: { texture: expect.anything(), rect: { x: 107, y: 80, width: 100, height: 50 } } });
+    expect(found).toMatchObject({ kind: 'kept', pixels: { texture: expect.anything(), rect: { x: 107, y: 80, width: 100, height: 50 } } });
     expect(store.composited).toBe(1);
   });
 

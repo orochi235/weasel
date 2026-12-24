@@ -185,7 +185,12 @@ function headRuns(
 export function markerReadsKey(entry: MarkerEntry, stroke: Stroke): string | null {
   if (entry.reads === undefined) return null;
   let key = '';
-  for (const field of entry.reads) key += `${JSON.stringify(stroke[field]) ?? ''}|`;
+  try {
+    for (const field of entry.reads) key += `${JSON.stringify(stroke[field]) ?? ''}|`;
+  } catch {
+    // A paint can carry an application's own data, which JSON may refuse: a cycle, a BigInt.
+    return null;
+  }
   return key;
 }
 

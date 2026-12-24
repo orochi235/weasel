@@ -11,7 +11,7 @@ import { flushBatch } from './flushBatch';
 import { stageImage } from './batch';
 import { openRun, runTakes, slotForAtlas, takeHulls, takeMatrix } from './batchRun';
 import { gradientSpaceInverse } from './gradient';
-import { uploadBitmap } from './uploadTexture';
+import { uploadBitmap, uploadRegistered } from './uploadTexture';
 import { texturedUnder } from './foldColor';
 
 /** A pattern a run can carry: its tile coordinate, in tiles, affine in the
@@ -110,7 +110,7 @@ function stagePattern(
     flushBatch(ctx);
   }
   if (ctx.drawBatch.wouldOverflow(vertices)) flushBatch(ctx);
-  ctx.textureCache.uploadRegistered(paint.id, paint.source, 'repeat');
+  uploadRegistered(ctx, paint.id, paint.source, 'repeat');
   const staged = openRun(ctx);
   let slot = slotForAtlas(staged, paint.id);
   if (slot > staged.textures.length) {

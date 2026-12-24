@@ -281,6 +281,17 @@ describe('a cache never disposed', () => {
   });
 });
 
+it('forgets what it drew before a disposal once it uploads again', () => {
+  const cache = new GLImageCache(webglDevice(createGLRecorder().gl));
+  const [before, after] = [{}, {}];
+  cache.beginFrame();
+  cache.upload(before, fakeImgData);
+  cache.dispose();
+  cache.upload(after, fakeImgData);
+  expect([before, after].map(imageSourceInLatestFrame)).toEqual([false, true]);
+  cache.dispose();
+});
+
 it('tracks and releases a registered-only draw after disposal', () => {
   const { gl } = createGLRecorder();
   const cache = new GLImageCache(webglDevice(gl));

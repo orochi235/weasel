@@ -7257,3 +7257,14 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the ruling's direction, built by the fixer): a value handed to a `stubMatchMedia` setter from inside a
   `change` listener takes effect once every list has heard the running change, as a browser reports it in a later update
   (D58, D65).
+## Audit scour fix 1251 (2026-12-23): renderer text
+
+- 2026-12-23 (the fixer's call): a text command built while its face loads takes the face's own small capitals and script
+  metrics when it is next laid out, its runs rewritten in place. Asking callers to rebuild it was the alternative
+  (`renderer.text` D26).
+- 2026-12-23 (the fixer's call): a text's bounds are read from each glyph's outline and each decoration rule's own
+  metrics, with the fixed margins kept as a floor for a face still loading. Wider margins were the alternative. A
+  glyph's box is cached by its outline data, so nothing has to be dropped when a face loads (`renderer.text` D20, D23).
+- 2026-12-23 (the fixer's call): `resolveStrokeLengths` returns a command typed with the numbers it wrote, not as the type
+  it was given. That breaks a caller who declared the result as their own narrower type, whose `.px` read was already
+  `undefined` (`renderer.text` D19).

@@ -3,6 +3,7 @@ import { createGLRecorder } from './testing/glRecorder';
 import { WeaselRenderer } from './WeaselRenderer';
 import { imageSourceInLatestFrame, maxImageTextureSide } from './cache/GLImageCache';
 import { registerProgram, _resetProgramRegistryForTests } from './shaders/registerProgram';
+import { registerTexture, unregisterTexture } from './textures/registerTexture';
 import { mat3 } from '@weasel-js/geom';
 import type { DrawCommand } from './DrawCommand';
 import { stencilledEvenOdd } from './testing/stencilledEvenOdd';
@@ -194,6 +195,29 @@ describe('WeaselRenderer context loss', () => {
     r.dispose();
     r.resize({ width: 100, height: 200, dpr: 1 });
     expect([canvas.width, canvas.height]).toEqual([20, 40]);
+  });
+
+  it('counts the images of a retained group as drawn while its surface stands in for it', () => {
+    const r = new WeaselRenderer({ gl: recorder.gl, width: 10, height: 10, dpr: 1 });
+    const image = { width: 2, height: 2 } as ImageBitmap;
+    const tile = { width: 2, height: 2 } as ImageBitmap;
+    const texture = registerTexture(tile);
+    const group: DrawCommand = {
+      kind: 'group', retain: 'g', children: [
+        { kind: 'image', image, x: 0, y: 0, width: 2, height: 2 },
+        { kind: 'path', path: { kind: 'rect', x: 2, y: 2, width: 6, height: 6 }, fill: { paint: { kind: 'texture', texture } } },
+      ],
+    };
+    const drawn = () => [image, tile].map(imageSourceInLatestFrame);
+    r.render([group]);
+    expect(r.lastFrameStats().retained.redrawn).toBe(1);
+    r.render([group]);
+    expect(r.lastFrameStats().retained).toMatchObject({ composited: 1, redrawn: 0 });
+    expect(drawn()).toEqual([true, true]);
+    r.render([]);
+    expect(drawn()).toEqual([false, false]);
+    r.dispose();
+    unregisterTexture(texture);
   });
 
   it('keeps the latest canvas image usage through an ID frame', () => {

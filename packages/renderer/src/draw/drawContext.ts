@@ -11,7 +11,7 @@ import type { Hull, HullSet } from '../batchHull';
 import { DrawBatch } from '../drawBatch';
 import type { ClipBox } from '../batchClip';
 import type { EffectTargets } from '../effects/EffectTargets';
-import type { RetainedSurfaces } from '../retain/RetainedSurfaces';
+import type { RetainedSources, RetainedSurfaces } from '../retain/RetainedSurfaces';
 import type { TileTexture } from '../retain/TileTextures';
 import type { PaintScratch } from '../paintScratch';
 import type { StagedBatchState } from './batchRun';
@@ -131,8 +131,8 @@ export interface DrawContext {
    *  without a renderer behind the context, and then they draw straight
    *  through. */
   retained?: RetainedSurfaces;
-  /** While a retained surface draws: the bitmaps its images and sprites sample, which it is stale without. */
-  retainedBitmaps?: Set<ImageBitmap>;
+  /** While a retained surface draws: the image sources it samples. */
+  retainedSources?: RetainedSources;
   /** The renderer's baked tiles, which a `TileDrawCommand` samples. */
   tiles?: { textureOf(tile: TileTexture): GpuTexture | null };
   /** Device-pixel size of the drawing buffer. */
