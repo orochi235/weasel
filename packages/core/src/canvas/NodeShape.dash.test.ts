@@ -48,3 +48,29 @@ describe('picking an aligned dashed stroke', () => {
     }
   });
 });
+
+describe('the dashed pick region a node keeps', () => {
+  const at = (dash: number[], over: Partial<Stroke> = {}): Stroke => ({ ...solidStroke('#000', 20), dash, align: 'outer', ...over });
+  const freshHits = (data: Record<string, unknown>, opts?: { scale: number }) =>
+    GRID.map(([x, y]) => shapeCoversPoint(nodeOf(data, POSE), POSE, x, y, opts));
+
+  it('follows new data on the same node', () => {
+    const node = nodeOf({ shape: 'rect', stroke: at([10, 30]) }, POSE);
+    const before = GRID.map(([x, y]) => shapeCoversPoint(node, POSE, x, y));
+    expect(before).toEqual(freshHits({ shape: 'rect', stroke: at([10, 30]) }));
+    (node as { data: unknown }).data = { fill: null, shape: 'rect', stroke: at([30, 10]) };
+    const after = GRID.map(([x, y]) => shapeCoversPoint(node, POSE, x, y));
+    expect(after).toEqual(freshHits({ shape: 'rect', stroke: at([30, 10]) }));
+    expect(after).not.toEqual(before);
+  });
+
+  it('follows the view scale a { px } width resolves at', () => {
+    const data = { shape: 'rect', stroke: at([10, 30], { width: { px: 20 } }) };
+    const node = nodeOf(data, POSE);
+    const near = GRID.map(([x, y]) => shapeCoversPoint(node, POSE, x, y, { scale: 1 }));
+    const far = GRID.map(([x, y]) => shapeCoversPoint(node, POSE, x, y, { scale: 4 }));
+    expect(near).toEqual(freshHits(data, { scale: 1 }));
+    expect(far).toEqual(freshHits(data, { scale: 4 }));
+    expect(far).not.toEqual(near);
+  });
+});
