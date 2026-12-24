@@ -166,6 +166,8 @@ function rowsSection(section: PanelSection, scope: PanelCellScope, marks: PanelM
   const allHidden = parts.filter(partDraws).every(partHidden) && headControl?.hidden !== false;
   const whole = !hush && (headed || section.as === 'tab') && allHidden;
   if (whole) parts = partsOf(true);
+  // A tab carries a whole section's mark on its panel, so its heading carries none.
+  const badged = whole && section.as !== 'tab';
   const quiet = hush || whole;
   const rowMarks: PanelMarks = quiet ? { ...marks, hidden: undefined } : marks;
   const marked = (controls: readonly RenderedCell[]): boolean => !quiet && controls.every((cell) => cell.hidden);
@@ -190,11 +192,11 @@ function rowsSection(section: PanelSection, scope: PanelCellScope, marks: PanelM
   const Heading = depth === 0 ? 'h3' : 'h5';
   const content = (
     <>
-      {headed && !control && <Heading className={s.sectionTitle}>{title}{whole && <HiddenBadge />}</Heading>}
+      {headed && !control && <Heading className={s.sectionTitle}>{title}{badged && <HiddenBadge />}</Heading>}
       {control && (
         // The title dims itself, so the control sits beside it rather than in it, where it would dim too.
         <div className={s.sectionHead}>
-          <Heading className={s.sectionTitle}>{title}{whole && <HiddenBadge />}</Heading>
+          <Heading className={s.sectionTitle}>{title}{badged && <HiddenBadge />}</Heading>
           {control}
         </div>
       )}
