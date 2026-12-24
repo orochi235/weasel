@@ -18,6 +18,10 @@
  *     actually being edited with anchors selected, and the dispatcher
  *     moves on to the node-level twin. That needs the keyboard actions
  *     registered ahead of their twins, which `useStandardActions` does.
+ *     The twins (`deleteAction`, `nudge.*`) in turn stand aside while
+ *     anchors or a mark are selected in an open path, so a delete or nudge
+ *     the path refuses does nothing rather than act on the whole node. With
+ *     a path open and nothing selected in it, the key is the node's.
  *
  * Relying on eligibility alone would break every non-modal consumer;
  * relying on `enabled` alone would let a node-level action fire inside
