@@ -9,7 +9,7 @@ import type { ImportResult } from '../../document';
 import { Membership, graphPage } from '../../graphRead';
 import { readPageName } from '../common/lines';
 import { MERMAID_DASH, StyleSheet, dashOf, mermaidColor, strokeWidthOf, styleBag } from '../common/styles';
-import { textLines } from '../common/text';
+import { labelLines, textLines } from '../common/text';
 import type { LinkHead, MermaidShape } from './lex';
 import { parseFlowchart, type MermaidLink, type MermaidNodeRef, type MermaidStmt, type StyleProps } from './parse';
 import { bagOf, freshId, getOwn, vocabulary, Warnings } from '@weasel-js/registry';
@@ -259,13 +259,4 @@ export function readFlowchart(text: string): ImportResult {
     nodes, edges, containers,
   });
   return { document: { pages: [page] }, warnings: r.warnings.all() };
-}
-
-/** A label's lines with the blank ones at its ends dropped and those between its text kept, as breaks it was given. */
-function labelLines(text: string): string[] {
-  const lines = textLines(text);
-  let [first, last] = [0, lines.length];
-  while (first < last && lines[first] === '') first++;
-  while (last > first && lines[last - 1] === '') last--;
-  return lines.slice(first, last);
 }

@@ -1,4 +1,5 @@
 /** A Mermaid kanban board's grammar: columns, and the cards indented under each, with each one's line. */
+import { trimmedLine } from '../../graphRead';
 import { lineError } from '../../lineError';
 import { statementsOf, type MermaidSource } from '../common/lines';
 import { metaEnd, metaOf } from '../common/meta';
@@ -36,7 +37,7 @@ function itemOf(text: string, line: number): KanbanItem {
   if (m === null || (m[1] === undefined && m[2] === undefined)) throw lineError('Mermaid', line, `cannot read "${text}" as a column or a card`);
   const [, id, label] = m as unknown as (string | undefined)[];
   const meta = open < 0 ? [] : metaOf(text.slice(open, -1), line, 'card metadata');
-  return { ...(id !== undefined ? { id } : {}), text: (label ?? id!).trim(), meta, line };
+  return { ...(id !== undefined ? { id } : {}), text: trimmedLine(label ?? id!), meta, line };
 }
 
 /** Parses a Mermaid kanban board: a line at the shallowest indent is a column, a deeper one a card in it. Throws,

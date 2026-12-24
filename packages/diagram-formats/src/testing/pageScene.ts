@@ -39,7 +39,7 @@ export function pageScene(): { scene: PageScene; pages: readonly PlacedPage[] } 
     body('a', { x: 20, y: 20, width: 60, height: 40 }, 'diamond', RED),
     {
       id: 'a/row' as never, kind: 'mark', layer: 'main', parent: 'a' as never,
-      pose: { x: 30, y: 30, width: 40, height: 20 },
+      pose: { x: 10, y: 10, width: 40, height: 20 },
       data: { text: 'Start', style: { fontFamily: 'sans-serif', fontSize: 10 }, fill: { paint: { color: INK } } },
     },
     body('b', { x: 100, y: 65, width: 40, height: 30 }, 'rect', GREEN),

@@ -12,11 +12,11 @@ import { CLASS_COVERAGE, UNSTYLED } from './coverage';
 
 const HEADER: Readonly<Record<LayoutDirection, string>> = { down: 'TB', up: 'BT', right: 'LR', left: 'RL' };
 
-/** Text as a class diagram's strings hold it: a `#`, a double quote, line ends, and what `also` matches spelled as the
+/** Text as a class diagram's strings hold it: a `#`, a double quote, a no-break space, line ends, and what `also` matches spelled as the
  *  entities its reader reads. */
 function spelled(text: string, also?: RegExp): string {
-  if (also === undefined && !/[#"&\r\n]/.test(text)) return text;
-  const quoted = text.replace(/#/g, '#35;').replace(/"/g, '#quot;');
+  if (also === undefined && !/[#"&\r\n\u00a0]/.test(text)) return text;
+  const quoted = text.replace(/#/g, '#35;').replace(/"/g, '#quot;').replace(/\u00a0/g, '#160;');
   return spelledBreaks(also === undefined ? quoted : quoted.replace(also, (c) => `#${c.codePointAt(0)};`));
 }
 

@@ -42,14 +42,17 @@ export function typeOf(outline: Outline | undefined): string | null {
 /** Mermaid's text as plain text: `<br>` a line break, entities read. */
 export const plainText = (text: string): string => markupLines(text.trim(), true).join('\n');
 
-const ENTITIES: Readonly<Record<'#' | ';' | '<' | '>' | '&', string>> = { '#': '#35;', ';': '#59;', '<': '#lt;', '>': '#gt;', '&': '#38;' };
+const ENTITIES: Readonly<Record<'#' | ';' | '<' | '>' | '&' | '\u00a0', string>> = {
+  '#': '#35;', ';': '#59;', '<': '#lt;', '>': '#gt;', '&': '#38;', '\u00a0': '#160;',
+};
 
-/** Text as Mermaid writes it in a sequence: line breaks, `\r` among them, as `<br>`, and what it reads as syntax as entities. An `&` is
- *  one only before a `#`, a `;`, or an `&` that is one, whose `#35;`, `#59;`, or `#38;` would otherwise make an HTML
+/** Text as Mermaid writes it in a sequence: line breaks, `\r` among them, as `<br>`, and what it reads as syntax, and a no-break
+ *  space, which it trims, as entities. An `&` is one only before a `#`, a `;`, a
+ *  no-break space, or an `&` that is one, whose `#35;`, `#59;`, `#160;`, or `#38;` would otherwise make an HTML
  *  reference of it. */
 export function mermaidSeqText(text: string): string {
-  if (!/[#;<>&\r\n]/.test(text)) return text;
-  return text.split(/\r\n?|\n/).map((l) => l.replace(/[#;<>]|&(?=&*[#;])/g, (c) => ENTITIES[c as keyof typeof ENTITIES])).join('<br>');
+  if (!/[#;<>&\r\n\u00a0]/.test(text)) return text;
+  return text.split(/\r\n?|\n/).map((l) => l.replace(/[#;<>\u00a0]|&(?=&*[#;\u00a0])/g, (c) => ENTITIES[c as keyof typeof ENTITIES])).join('<br>');
 }
 
 /** The color a box's or a rect's text opens with, or `undefined`: a function or hex color, or a bare word only where it

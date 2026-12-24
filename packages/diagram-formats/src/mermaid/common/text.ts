@@ -10,11 +10,20 @@ export function textLines(text: string): string[] {
   return lines.every((l) => l === '') ? [] : lines;
 }
 
-/** `text` broken at spaces into lines of at most `width` characters, a longer word on a line of its own: how a
+/** A label's lines with the blank ones at its ends dropped and those between its text kept, as breaks it was given. */
+export function labelLines(text: string): string[] {
+  const lines = textLines(text);
+  let [first, last] = [0, lines.length];
+  while (first < last && lines[first] === '') first++;
+  while (last > first && lines[last - 1] === '') last--;
+  return lines.slice(first, last);
+}
+
+/** `text` broken at spaces, but not at a no-break one, into lines of at most `width` characters, a longer word on a line of its own: how a
  *  kind whose renderer wraps its text reads it into rows. */
 export function wrapped(text: string, width = 32): string[] {
   const out: string[] = [];
-  for (const word of text.split(/\s+/).filter((w) => w !== '')) {
+  for (const word of text.split(/[^\S\u00a0]+/).filter((w) => w !== '')) {
     const last = out.at(-1);
     if (last !== undefined && last.length + 1 + word.length <= width) out[out.length - 1] = `${last} ${word}`;
     else out.push(word);
@@ -39,9 +48,9 @@ export function fieldName(label: string, other: RegExp, kind: string, warn: (mes
 }
 
 /** Text a kind that splits its lines on `:` and ends its text at `#` or `;` writes, as a gantt and a timeline do: on one
- *  line, with each of those spelled `#n;`, which {@link numberedText} reads back. */
+ *  line, with each of those and a no-break space, which the reader trims, spelled `#n;`, which {@link numberedText} reads back. */
 export const spelledLine = (text: string, kind: string, warn: (message: string) => void): string =>
-  oneLine(text, kind, warn).replace(/[#:;]/g, (c) => `#${c.codePointAt(0)};`);
+  oneLine(text, kind, warn).replace(/[#:;\u00a0]/g, (c) => `#${c.codePointAt(0)};`);
 
 /** Text {@link spelledLine} wrote, trimmed, its numbered references `#n;` read back as their characters. */
 export const numberedText = (s: string): string =>
@@ -96,13 +105,14 @@ export const spelledBreaks = (text: string): string => text
   .replace(/[\r\n]/g, (c) => `#${c.codePointAt(0)};`)
   .replace(/&(?=&*(?:#x[\da-f]+|#\d+|[a-z]+);)/gi, '#38;');
 
-/** Text with the characters Mermaid reads as syntax spelled as entities, line ends within a line among them, lines
+/** Text with the characters Mermaid reads as syntax spelled as entities, line ends within a line among them, and a no-break
+ *  space, which a reader trims off the ends of a label where it stands as itself, lines
  *  joined by `<br>`: an `&` only where
  *  it opens an entity, counting one the `&` after it opens once spelled, and a backtick only where the text opens and
  *  closes with one, as a markdown string does. `also` matches more characters for a kind to spell as entities. */
 export function mermaidEscaped(lines: readonly string[], { also }: { also?: RegExp } = {}): string {
   const text = lines.map((l) => l
-    .replace(/#/g, '#35;').replace(also ?? /(?!)/g, (c) => `#${c.codePointAt(0)};`)
+    .replace(/#/g, '#35;').replace(/\u00a0/g, '#160;').replace(also ?? /(?!)/g, (c) => `#${c.codePointAt(0)};`)
     .replace(/[\r\n]/g, (c) => `#${c.codePointAt(0)};`)
     .replace(/&(?=&*(?:#x[\da-f]+|#\d+|[a-z]+);)/gi, '#38;')
     .replace(/"/g, '#quot;').replace(/</g, '#lt;').replace(/>/g, '#gt;')).join('<br>');

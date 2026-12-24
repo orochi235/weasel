@@ -130,3 +130,15 @@ describe('writing a mind map node whose id is a statement word', () => {
     }
   });
 });
+
+describe('no-break spaces at the ends of a mind map label', () => {
+  it('are read, as entities anywhere and as themselves in brackets, where Mermaid takes the text as it stands', () => {
+    expect(page('mindmap\n  r[&nbsp;Root&nbsp;]\n    #160;leaf#160;').data.nodes.map((n) => n.lines)).toEqual([['\u00a0Root\u00a0'], ['\u00a0leaf\u00a0']]);
+    expect(page('mindmap\n  r[ \u00a0Root\u00a0 ]').data.nodes[0]!.lines).toEqual(['\u00a0Root\u00a0']);
+  });
+
+  it('are written so that they read back, in brackets and plain', () => {
+    const first = page('mindmap\n  r[&nbsp;Root&nbsp;]\n    #160;leaf#160;');
+    expect(page(writeMindmap({ pages: [first] }).text).data.nodes.map((n) => n.lines)).toEqual([['\u00a0Root\u00a0'], ['\u00a0leaf\u00a0']]);
+  });
+});

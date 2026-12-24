@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { dataEdgeStyle, diagramThemeFrom, type DataNode, type DiagramData } from '@weasel-js/diagram';
+import { dataEdgeStyle, diagramThemeFrom, type DataNode, type DiagramData, type Row, type RowTextStyle } from '@weasel-js/diagram';
 import { laidOutPage } from '../../pageLayout';
 import { onlyPage, sortedPage } from '../../testing/samePage';
 import { parseC4 } from './parse';
@@ -273,5 +273,26 @@ describe('a relationship with a technology and no label', () => {
     const written = writeC4(readC4(text).document).text;
     expect(written).toContain('Rel(a, b, "", "HTTPS")');
     expect(onlyPage(readC4(written).document).data.edges[0]!.label).toBe('[HTTPS]');
+  });
+});
+
+describe('the faces of an element\'s rows', () => {
+  const FACE = 'Mermaid writes a shape\'s text in one face; rows\' own fonts, sizes and weights were dropped.';
+  const label = (text: string, style?: RowTextStyle): Row => ({ kind: 'label', text, ...(style ? { style } : {}) });
+  const warned = (...rows: Row[]) => writeC4({ pages: [{ kind: 'graph', id: 'p', width: 100, height: 100, data: { nodes: [{ id: 'a', rows }], edges: [] } }] }).warnings.includes(FACE);
+  const [SMALL, BOLD] = [{ fontSize: 10 }, { bold: true }];
+
+  it('are warned of on a row whose part does not read back in them', () => {
+    expect(warned(label('Api', BOLD), label('does things', BOLD))).toBe(true);
+    expect(warned(label('Api', SMALL))).toBe(true);
+    expect(warned(label('<<system>>', BOLD), label('Api'))).toBe(true);
+    expect(warned(label('<<container>>'), label('Api'), label('[Go]', SMALL), label('does things', SMALL))).toBe(true);
+    expect(warned(label('<<system>>'), label('Api'), label('[Go]', SMALL))).toBe(true);
+  });
+
+  it('are not where they do, or say nothing', () => {
+    expect(warned(label('Api', BOLD), label('does things', { bold: undefined }))).toBe(false);
+    expect(warned(label('<<container>>', SMALL), label('Api', BOLD), label('[Go]', SMALL), label('does things'))).toBe(false);
+    expect(writeC4(readC4('C4Container\n  Container(a, "Api", "Go", "does things")').document).warnings).toEqual([]);
   });
 });

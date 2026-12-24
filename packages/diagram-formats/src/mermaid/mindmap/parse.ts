@@ -1,4 +1,5 @@
 /** A Mermaid mind map's grammar: an indented tree of nodes, read with each one's line. */
+import { trimmedLine } from '../../graphRead';
 import { lineError } from '../../lineError';
 import { statementsOf, type MermaidSource } from '../common/lines';
 
@@ -35,7 +36,7 @@ function nodeOf(text: string, line: number): MindmapNode {
     const rest = text.slice(at);
     const shape = SHAPES.find(([open, close]) => rest.startsWith(open) && rest.endsWith(close) && rest.length >= open.length + close.length);
     if (shape !== undefined && /^[\w-]*$/.test(id)) {
-      const inner = rest.slice(shape[0].length, rest.length - shape[1].length).trim();
+      const inner = trimmedLine(rest.slice(shape[0].length, rest.length - shape[1].length));
       return { ...(id !== '' ? { id } : {}), text: /^".*"$/s.test(inner) ? inner.slice(1, -1) : inner, shape: shape[2], children: [], line };
     }
     if (shape === undefined && /^[\w-]*$/.test(id) && id !== '') throw lineError('Mermaid', line, `the shape around "${rest}" is never closed`);

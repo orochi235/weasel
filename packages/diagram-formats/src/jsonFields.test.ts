@@ -4,7 +4,7 @@ import type { DataNode, Outline } from '@weasel-js/diagram';
 import type { DiagramDocument, ImportResult } from './document';
 import { JSON_COVERAGE } from './jsonFields';
 import { DIAGRAM_JSON } from './jsonFormat';
-import { EDGE_SAMPLES, NODE_SAMPLES, PAGE_SAMPLES, samplePage } from './testing/graphSamples';
+import { EDGE_SAMPLES, NODE_COLOR_SAMPLES, NODE_SAMPLES, PAGE_SAMPLES, samplePage } from './testing/graphSamples';
 import { sweepGraph } from './testing/sweepGraph';
 
 const back = (doc: DiagramDocument) => DIAGRAM_JSON.read!(DIAGRAM_JSON.write!(doc).text) as ImportResult;
@@ -12,7 +12,9 @@ const withNode = (node: Partial<DataNode>): DiagramDocument => ({ pages: [sample
 
 describe('Diagram JSON', () => {
   it('writes every field, and reads it without a word', () => {
-    const faults = sweepGraph(JSON_COVERAGE, (doc) => ({ text: DIAGRAM_JSON.write!(doc).text, warnings: back(doc).warnings }));
+    const faults = sweepGraph(JSON_COVERAGE, (doc) => ({ text: DIAGRAM_JSON.write!(doc).text, warnings: back(doc).warnings }), {
+      regionColors: { samples: { dash: { changes: [...NODE_COLOR_SAMPLES.dash.changes, []] } } },
+    });
     // A field at its default is written as it was given.
     expect(faults.filter((f) => !f.includes('means unset'))).toEqual([]);
   });
