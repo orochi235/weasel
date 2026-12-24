@@ -16,7 +16,7 @@ const edge: fc.Arbitrary<DataEdge> = fc.record({ from: text, to: text, fromPort:
   .map((e) => defined(e) as unknown as DataEdge);
 
 const key = (e: DataEdge) => JSON.stringify([e.from, e.fromPort ?? null, e.to, e.toPort ?? null, e.label ?? null,
-  e.endLabels?.from ?? null, e.endLabels?.to ?? null]);
+  e.endLabels?.from || null, e.endLabels?.to || null]);
 
 describe('edgeIdOf', () => {
   it('gives id-less edges the same id exactly when they agree', async () => {
