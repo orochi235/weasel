@@ -447,8 +447,8 @@ nothing.
 | Field | What it holds |
 |---|---|
 | `item` | the value `dragItemProps` was given |
-| `target` | the shape or the container it was dropped on, or `null` for the bare canvas |
-| `container` | the container or lane that would hold it: the target when that is one, else the one around the pointer; `null` at the top level |
+| `target` | the shape or the container it was dropped on, a container's header included, or `null` for the bare canvas |
+| `container` | the container or lane that would hold it: the innermost whose body, below any header, holds the pointer; so over a header, the one around the target; `null` at the top level |
 | `index` | its place among `container`'s members, along the container's `reorder` axis, else in reading order (top to bottom, then left to right); `null` with no container |
 | `at` | the pointer, in world units |
 
