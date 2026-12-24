@@ -164,7 +164,8 @@ keyboard focus as one interface, which `createDomFocusScope` answers for element
 The stencil palette is the one control this step builds by hand, and it calls the functions the way the kit's
 lists do. Its roles come from `listMode`, which says what a list is to assistive tech from what its rows can do.
 `rowKey` reads one key on one row and answers a move, an activation, or a letter to search for, given `KEYS`, the
-keys these rows answer: the arrows along the strip, Enter and Space, and typed text. `typeaheadStep` turns that
+keys these rows answer: the arrows along the strip, Enter and Space, and typed text. `dir` is the strip's own
+direction, so in a right-to-left layout the Left arrow is the one that moves forward. `typeaheadStep` turns the
 letter, with the letters typed before it, into the row they find:
 
 ```tsx
