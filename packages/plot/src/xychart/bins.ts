@@ -28,43 +28,39 @@ export interface XyReach {
   readonly slots: readonly number[];
 }
 
-interface Bin { min: number; max: number; mean: number; count: number; reach: number; reachCount: number }
+/** What a bin gathers of the values and the reach that fall in it. */
+interface Gathered { min: number; max: number; mean: number; count: number; reach: number; reachCount: number }
+
+const gathered = (value: number): Gathered => ({ min: value, max: value, mean: 0, count: 0, reach: 0, reachCount: 0 });
+
+/** `bin` with `value` in it: counted and averaged when `counted`, else only reach. */
+function gather(bin: Gathered, value: number, counted: boolean): void {
+  if (value < bin.min) bin.min = value;
+  if (value > bin.max) bin.max = value;
+  // Running means, which a sum of huge values would overflow.
+  if (counted) bin.mean += (value - bin.mean) / ++bin.count;
+  else bin.reach += (value - bin.reach) / ++bin.reachCount;
+}
+
+/** A bin's mean: its values', or with none, its reach's; held to its least and greatest, since a mean rounded a step
+ *  past them would draw outside them. */
+const meanOf = (bin: Gathered): number => Math.min(bin.max, Math.max(bin.min, bin.count > 0 ? bin.mean : bin.reach));
 
 /** The finite values of a series binned `size` apart along the category axis `slots` places them on, in either order,
  *  with `reach` extending the bins it falls in, and adding a bin of its own where no value does. */
 export function binXySeries(values: readonly number[], slots: XyScales['slots'], size: number, reach?: XyReach): XyBins {
-  const occupied = new Map<number, Bin>();
-  const n = Math.min(values.length, slots.length);
-  for (let i = 0; i < n; i++) {
-    const value = values[i]!;
-    const index = Math.floor(slots[i]! / size);
-    if (!Number.isFinite(value) || !Number.isFinite(index)) continue;
-    const bin = occupied.get(index);
-    if (!bin) {
-      occupied.set(index, { min: value, max: value, mean: value, count: 1, reach: 0, reachCount: 0 });
-      continue;
-    }
-    if (value < bin.min) bin.min = value;
-    if (value > bin.max) bin.max = value;
-    bin.count++;
-    // A running mean, which a sum of huge values would overflow.
-    bin.mean += (value - bin.mean) / bin.count;
-  }
-  const r = reach === undefined ? 0 : Math.min(reach.values.length, reach.slots.length);
-  for (let i = 0; i < r; i++) {
-    const value = reach!.values[i]!;
-    const index = Math.floor(reach!.slots[i]! / size);
-    if (!Number.isFinite(value) || !Number.isFinite(index)) continue;
+  const occupied = new Map<number, Gathered>();
+  const add = (value: number, slot: number, counted: boolean) => {
+    const index = Math.floor(slot / size);
+    if (!Number.isFinite(value) || !Number.isFinite(index)) return;
     let bin = occupied.get(index);
-    if (!bin) {
-      bin = { min: value, max: value, mean: Number.NaN, count: 0, reach: 0, reachCount: 0 };
-      occupied.set(index, bin);
-    }
-    if (value < bin.min) bin.min = value;
-    if (value > bin.max) bin.max = value;
-    bin.reachCount++;
-    bin.reach += (value - bin.reach) / bin.reachCount;
-  }
+    if (!bin) occupied.set(index, bin = gathered(value));
+    gather(bin, value, counted);
+  };
+  const n = Math.min(values.length, slots.length);
+  for (let i = 0; i < n; i++) add(values[i]!, slots[i]!, true);
+  const r = reach === undefined ? 0 : Math.min(reach.values.length, reach.slots.length);
+  for (let i = 0; i < r; i++) add(reach!.values[i]!, reach!.slots[i]!, false);
   const indices = [...occupied.keys()].sort((a, b) => a - b);
   const start = new Float64Array(occupied.size);
   const min = new Float64Array(occupied.size);
@@ -76,9 +72,48 @@ export function binXySeries(values: readonly number[], slots: XyScales['slots'],
     start[i] = index * size;
     min[i] = bin.min;
     max[i] = bin.max;
-    // A mean rounded a step past its own values would draw outside them.
-    mean[i] = Math.min(bin.max, Math.max(bin.min, bin.count > 0 ? bin.mean : bin.reach));
+    mean[i] = meanOf(bin);
     count[i] = bin.count;
   }
   return { size, start, min, max, mean, count };
+}
+
+/**
+ * Bins gathered from values that arrive in order along the category axis, as {@link binXySeries} gathers them, written
+ * into plain growable columns: one bin is open at a time, so a long run of short pieces, each binned on its own, costs
+ * no more than one pass. {@link XyBinStream.cut} closes a piece, so no bin spans two.
+ */
+export class XyBinStream {
+  readonly start: number[] = [];
+  readonly min: number[] = [];
+  readonly max: number[] = [];
+  readonly mean: number[] = [];
+  readonly count: number[] = [];
+  private open: Gathered | undefined;
+  private index = 0;
+
+  constructor(readonly size: number) {}
+
+  /** `value` at bin `index`, which is never behind the last one taken since the last cut: counted and averaged when
+   *  `counted`, else only reach. */
+  take(index: number, value: number, counted: boolean): void {
+    if (this.open === undefined || index !== this.index) {
+      this.cut();
+      this.open = gathered(value);
+      this.index = index;
+    }
+    gather(this.open, value, counted);
+  }
+
+  /** Closes the open bin, so the next value starts another even in the same place. */
+  cut(): void {
+    const bin = this.open;
+    if (bin === undefined) return;
+    this.start.push(this.index * this.size);
+    this.min.push(bin.min);
+    this.max.push(bin.max);
+    this.mean.push(meanOf(bin));
+    this.count.push(bin.count);
+    this.open = undefined;
+  }
 }
