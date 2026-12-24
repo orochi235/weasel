@@ -6,8 +6,10 @@ import type { StoatLayer } from './Stoat';
 
 type StoatScene = Scene<StoatData, StoatLayer>;
 
-/** What a history step did, as "undo: Recolor". */
-const describe = (step: HistoryStep) => `${step.kind}: ${step.entries.map((e) => e.label).join(', ')}`;
+/** What a history step did, as "undo: Recolor", or its kind alone when it carries no entries, as a clear does. */
+const describe = ({ kind, entries }: HistoryStep) => (
+  entries.length === 0 ? kind : `${kind}: ${entries.map((e) => e.label).join(', ')}`
+);
 
 /** The scene's undo history, as the kit's history list: applied entries, then redoable ones. Picking an entry steps
  *  to just after it. */
