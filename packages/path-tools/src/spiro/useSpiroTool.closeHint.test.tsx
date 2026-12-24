@@ -61,4 +61,14 @@ describe('the spiro close hint', () => {
     s.run('spiro.finish');
     expect(s.closed).toEqual([false]);
   });
+
+  it('follows a change to the close reach under a still pointer', () => {
+    const s = drawn({ targets: { penCloseHitPx: 8 } });
+    s.hover(10, 0);
+    expect(s.hinted()).toBe(false);
+    s.setSettings({ targets: { penCloseHitPx: 12 } });
+    expect(s.hinted()).toBe(true);
+    s.place(10, 0);
+    expect(s.closed).toEqual([true]);
+  });
 });

@@ -1,10 +1,11 @@
 import { describe, it, expect, vi } from 'vitest';
-import { act, render, renderHook } from '@testing-library/react';
-import { useState, type ReactNode } from 'react';
-import { KitSettingsProvider, type KitSettingsOverrides } from '@weasel-js/react';
+import { act, renderHook } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { KitSettingsProvider } from '@weasel-js/react';
 import { createPointerStore } from '@weasel-js/routing/react';
 import { createPenPreviewLayer, PEN_CLOSE_HIT_PX } from './penPreviewLayer';
 import { usePenTool } from './usePenTool';
+import { kitSettingsHost } from '../shared/testing/kitSettingsHost';
 import { setup } from './testing/penHarness';
 
 vi.mock('./penPreviewLayer', async (importOriginal) => {
@@ -38,21 +39,10 @@ describe('usePenTool preview dots', () => {
 describe('usePenTool under settings that change', () => {
   it('renders again, repainting its draft, when a dot radius changes and nothing around it does', () => {
     let renders = 0;
-    let change!: (next: KitSettingsOverrides) => void;
-    function Pen(): null {
-      renders++;
-      usePenTool();
-      return null;
-    }
-    const pen = <Pen />;
-    function Host() {
-      const [value, setValue] = useState<KitSettingsOverrides>({ targets: { penAnchorRadiusPx: 4 } });
-      change = setValue;
-      return <KitSettingsProvider value={value}>{pen}</KitSettingsProvider>;
-    }
-    render(<Host />);
+    const host = kitSettingsHost({ targets: { penAnchorRadiusPx: 4 } });
+    renderHook(() => { renders++; return usePenTool(); }, { wrapper: host.wrapper });
     const before = renders;
-    act(() => { change({ targets: { penAnchorRadiusPx: 9 } }); });
+    host.set({ targets: { penAnchorRadiusPx: 9 } });
     expect(renders).toBeGreaterThan(before);
   });
 

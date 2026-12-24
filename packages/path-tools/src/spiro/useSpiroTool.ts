@@ -1,10 +1,11 @@
-import { useMemo, useReducer, useRef, useState } from 'react';
-import { useKitSettings, useLatest } from '@weasel-js/react';
+import { useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { useLatest } from '@weasel-js/react';
 import type { Action, ActionDeps, ModifierState } from '@weasel-js/routing';
 import { ActionDisabledReason, defineAction } from '@weasel-js/routing';
 import { cursorFor } from '@weasel-js/cursor';
 import { boundsOfPath, isSpiroKind, withinPxRadius, type SpiroKind, type SpiroPoint } from '@weasel-js/geom';
 import { defineTool, pointSnap, commitSelectionFrom, snapMods, type Tool } from '@weasel-js/core';
+import { useCloseReachPx } from '../pen/closeReach';
 import { PEN_CLOSE_HIT_PX } from '../pen/penPreviewLayer';
 import { icon } from '../icons.gen';
 import { keysMatch } from '../shared/keysMatch';
@@ -34,7 +35,7 @@ interface SpiroActionsHost {
   scratch(): SpiroScratch;
   /** Drop every point placed. */
   reset(): void;
-  options(): { autoSelect: boolean; closeHitRadius: number };
+  options(): { autoSelect: boolean };
   repaint(): void;
 }
 
@@ -43,11 +44,13 @@ const NO_KEYS: ModifierState = { alt: false, ctrl: false, meta: false, shift: fa
 /** What the click that finishes the curve open is held with. */
 const FINISH_CLICK_MODS = { mod: true, shift: 'optional' } as const;
 
-/** The spiro tool's actions, and `discard`, which drops every point placed and
- *  ends the cursor's pointer follow and snap session. Each point placed, and the
+/** The spiro tool's actions; `discard`, which drops every point placed and
+ *  ends the cursor's pointer follow and snap session; and `reach`, which sets how near the first point, in screen px, a
+ *  click closes the curve, aiming the hint of one in progress again. Each point placed, and the
  *  cursor, snaps through the `snap` dep's `point` sessions about the point placed before. */
-function spiroActions(host: SpiroActionsHost): { actions: Action[]; discard(): void } {
+function spiroActions(host: SpiroActionsHost): { actions: Action[]; discard(): void; reach(px: number): void } {
   const s = host.scratch;
+  let closePx = PEN_CLOSE_HIT_PX;
   // The deps last followed through, whose camera and snap the cursor reads.
   let followed: ActionDeps | undefined;
   const snaps = pointSnap();
@@ -55,7 +58,7 @@ function spiroActions(host: SpiroActionsHost): { actions: Action[]; discard(): v
     const { points } = s();
     if (points.length < 3) return false;
     const scale = followed?.view?.get().scale ?? { x: 1, y: 1 };
-    return withinPxRadius(points[0].x - x, points[0].y - y, host.options().closeHitRadius, scale);
+    return withinPxRadius(points[0].x - x, points[0].y - y, closePx, scale);
   };
   // The cursor the preview solves through, following the pointer while points are placed.
   const follower = createPointerFollower(() => track());
@@ -82,6 +85,10 @@ function spiroActions(host: SpiroActionsHost): { actions: Action[]; discard(): v
   };
   const placing = () => (s().points.length > 0 ? true : ActionDisabledReason.NotApplicable);
   const discard = (): void => { host.reset(); track(); };
+  const reach = (px: number): void => {
+    closePx = px;
+    if (s().points.length > 0) track();
+  };
 
   const actions: Action[] = [
     defineAction<'spiro.placePoint'>({
@@ -136,7 +143,7 @@ function spiroActions(host: SpiroActionsHost): { actions: Action[]; discard(): v
       invoker: { timing: 'immediate', run: discard },
     },
   ];
-  return { actions, discard };
+  return { actions, discard, reach };
 }
 
 /**
@@ -155,22 +162,20 @@ function spiroActions(host: SpiroActionsHost): { actions: Action[]; discard(): v
  */
 export function useSpiroTool(options: UseSpiroToolOptions = {}): Tool {
   const { autoSelect = true } = options;
-  const kitSettings = useKitSettings();
-  const opts = useLatest({ autoSelect, closeHitRadius: options.closeHitRadius });
+  const closePx = useCloseReachPx(options.closeHitRadius);
+  const opts = useLatest({ autoSelect });
   const scratchRef = useRef<SpiroScratch | null>(null);
   if (scratchRef.current === null) scratchRef.current = fresh();
   const [, forceRender] = useReducer((n: number) => n + 1, 0);
   const [overlay] = useState(() => createSpiroPreviewLayer({ state: () => scratchRef.current! }));
 
-  const { actions, discard } = useMemo(() => spiroActions({
+  const { actions, discard, reach } = useMemo(() => spiroActions({
     scratch: () => scratchRef.current!,
     reset: () => { scratchRef.current = fresh(); },
-    options: () => ({
-      autoSelect: opts.current.autoSelect,
-      closeHitRadius: opts.current.closeHitRadius ?? kitSettings.get('targets.penCloseHitPx') ?? PEN_CLOSE_HIT_PX,
-    }),
+    options: () => opts.current,
     repaint: forceRender,
-  }), [opts, kitSettings]);
+  }), [opts]);
+  useLayoutEffect(() => { reach(closePx); }, [reach, closePx]);
 
   return useMemo(() => defineTool({
     id: 'spiro',

@@ -1,9 +1,9 @@
 import { vi } from 'vitest';
-import { createElement, useState, type ReactNode } from 'react';
-import { KitSettingsProvider, type KitSettingsOverrides } from '@weasel-js/react';
+import type { KitSettingsOverrides } from '@weasel-js/react';
 import { renderHook, act } from '@testing-library/react';
 import { usePenTool, type UsePenToolOptions } from '../usePenTool';
 import { createPenPreviewLayer } from '../penPreviewLayer';
+import { kitSettingsHost } from '../../shared/testing/kitSettingsHost';
 import type { PolygonPath, Rect } from '@weasel-js/geom';
 import type { Action, ActionDeps, InvocationCtx, OngoingHandle } from '@weasel-js/routing';
 import { asNodeId, hitTestRect, type CommitSelection, type InsertExtras, type ModifierState, type Op, type SnapSource } from '@weasel-js/core';
@@ -126,19 +126,11 @@ function sceneDeps(scene: AnyScene, setSelection: (ids: string[]) => void) {
 
 /** Mount the pen, under a provider of `kitSettings` when given, whose settings `setKitSettings` then changes. */
 function renderPen(options: UsePenToolOptions, kitSettings: KitSettingsOverrides | undefined) {
-  let change: ((next: KitSettingsOverrides) => void) | undefined;
-  // Holds the settings itself, so a change to them renders the provider and what reads it, not the pen's host.
-  const wrapper = kitSettings
-    ? ({ children }: { children: ReactNode }) => {
-      const [value, setValue] = useState(kitSettings);
-      change = setValue;
-      return createElement(KitSettingsProvider, { value }, children);
-    }
-    : undefined;
-  const { result } = renderHook(() => usePenTool(options), wrapper ? { wrapper } : undefined);
+  const host = kitSettings && kitSettingsHost(kitSettings);
+  const { result } = renderHook(() => usePenTool(options), host ? { wrapper: host.wrapper } : undefined);
   const setKitSettings = (next: KitSettingsOverrides): void => {
-    if (!change) throw new Error('setup was given no kitSettings');
-    act(() => { change!(next); });
+    if (!host) throw new Error('setup was given no kitSettings');
+    host.set(next);
   };
   return { result, setKitSettings };
 }

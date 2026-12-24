@@ -8,7 +8,8 @@ import { cursorFor } from '@weasel-js/cursor';
 import { icon } from '../icons.gen';
 import { createPenActions } from './penActions';
 import { penToolOptions } from './penOptions';
-import { createPenPreviewLayer, penReachOf } from './penPreviewLayer';
+import { useCloseReachPx } from './closeReach';
+import { createPenPreviewLayer } from './penPreviewLayer';
 import { FINISH_CLICK_MODS, freshScratch, resetScratch } from './penScratch';
 import { createPenTrail } from './penTrail';
 
@@ -129,13 +130,13 @@ export function usePenTool(
   const [scratch] = useState(freshScratch);
 
   const kitSettings = useKitSettings();
-  // The trail and the overlay read these from the store as they run. Reading them here renders the pen again when one
-  // changes, which is what re-aims the close hint and repaints a draft under a still pointer.
-  const closeSettingPx = useKitSetting('targets.penCloseHitPx');
+  const closePx = useCloseReachPx(closeHitRadius);
+  // The overlay reads these from the store as it draws. Reading them here renders the pen again when one changes, which
+  // is what repaints a draft under a still pointer.
   useKitSetting('targets.penAnchorRadiusPx');
   useKitSetting('targets.penHandleDotRadiusPx');
   useKitSetting('targets.penCloseHintRadiusPx');
-  const optsRef = useLatest({ autoSelect, toolOptions, closeHitRadius, kitSettings });
+  const optsRef = useLatest({ autoSelect, toolOptions, kitSettings });
   const [snaps] = useState(pointSnap);
 
   // Scratch mutations alone don't trigger React re-renders, so the preview
@@ -144,8 +145,8 @@ export function usePenTool(
   const [overlay] = useState(() => createPenPreviewLayer({ state: scratch, kitSettings: () => optsRef.current.kitSettings }));
 
   const trail = useMemo(
-    () => createPenTrail(scratch, snaps, () => penReachOf(optsRef.current).close, forceRender),
-    [scratch, snaps, optsRef],
+    () => createPenTrail(scratch, snaps, forceRender),
+    [scratch, snaps],
   );
 
   const actions = useMemo(
@@ -153,9 +154,7 @@ export function usePenTool(
     [scratch, snaps, trail, optsRef],
   );
 
-  useLayoutEffect(() => {
-    if (scratch.current) trail.refresh();
-  }, [trail, scratch, closeSettingPx, closeHitRadius]);
+  useLayoutEffect(() => { trail.reach(closePx); }, [trail, closePx]);
   const onDeactivate = useCallback(() => {
     // Anything still in scratch is incomplete. Switching tools discards it.
     resetScratch(scratch);
