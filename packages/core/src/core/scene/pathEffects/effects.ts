@@ -5,7 +5,7 @@
  * or puckered and bloated.
  */
 import {
-  bendAlongPath, puckerBloatPath, repeatAlongPath, roughenPath, zigzagPath, type BendAlongPathOptions,
+  boundsOfPath, type Path, bendAlongPath, puckerBloatPath, repeatAlongPath, roughenPath, zigzagPath, type BendAlongPathOptions,
   type PuckerBloatPathOptions, type RepeatAlongPathOptions, type RoughenPathOptions, type ZigzagPathOptions,
 } from '@weasel-js/geom';
 import { getOwn } from '@weasel-js/registry';
@@ -17,12 +17,12 @@ import { textAlongParts, wholeItem, type TextAlongEffect } from './textAlong';
 export type { TweenEffect, PathEffectOptions, TextAlongEffect };
 
 /** A shape bent along a spine. Its sources are `[shape, spine]`. */
-export interface BendAlongEffect extends BendAlongPathOptions, PathEffectOptions {
+export interface BendAlongEffect extends Omit<BendAlongPathOptions, 'frame'>, PathEffectOptions {
   kind: 'bendAlong';
 }
 
 /** Copies of a shape along a path. Its sources are `[shape, path]`. */
-export interface RepeatAlongEffect extends Omit<RepeatAlongPathOptions, 'flattenTolerance'>, PathEffectOptions {
+export interface RepeatAlongEffect extends Omit<RepeatAlongPathOptions, 'flattenTolerance' | 'frame'>, PathEffectOptions {
   kind: 'repeatAlong';
 }
 
@@ -38,7 +38,7 @@ export interface ZigzagEffect extends ZigzagPathOptions, PathEffectOptions {
 
 /** A shape with its anchors pulled toward its middle and its handles pushed
  *  away, or the reverse. Its source is `[shape]`. */
-export interface PuckerBloatEffect extends PuckerBloatPathOptions, PathEffectOptions {
+export interface PuckerBloatEffect extends Omit<PuckerBloatPathOptions, 'center'>, PathEffectOptions {
   kind: 'puckerBloat';
 }
 
@@ -64,17 +64,29 @@ export const isPathEffectKind = (kind: string): kind is PathEffect['kind'] => Ob
 
 /** The parts `effect` paints from `sources`, in its sources' order, or
  *  `null` when a source it needs is missing — a tween's spine among them,
- *  where it names one — or its kind is not one this build knows. */
+ *  where it names one — or its kind is not one this build knows. An effect
+ *  that takes its paint from its first source runs over each painted part of
+ *  one that has them, every part in the frame of the whole, so they deform as
+ *  one shape and each keeps its paint. */
 export function effectParts(effect: PathEffect, sources: readonly (EffectSource | null)[]): DerivedPart[] | null {
   const [a, b] = sources;
   if (!a) return null;
+  const pieces: readonly DerivedPart[] = a.parts ?? [{ path: a.world, fill: a.fill, stroke: a.stroke }];
+  const frame = a.parts === undefined ? undefined : boundsOfPath(a.world);
+  const each = (fn: (path: Path) => Path | Path[] | null): DerivedPart[] =>
+    pieces.flatMap((part) => {
+      const out = fn(part.path);
+      return out === null ? [] : (Array.isArray(out) ? out : [out]).map((path) => ({ ...part, path }));
+    });
   switch (effect.kind) {
     case 'roughen':
-      return [{ path: roughenPath(a.world, effect), fill: a.fill, stroke: a.stroke }];
+      return each((path) => roughenPath(path, effect));
     case 'zigzag':
-      return [{ path: zigzagPath(a.world, effect), fill: a.fill, stroke: a.stroke }];
-    case 'puckerBloat':
-      return [{ path: puckerBloatPath(a.world, effect), fill: a.fill, stroke: a.stroke }];
+      return each((path) => zigzagPath(path, effect));
+    case 'puckerBloat': {
+      const center = frame && { x: frame.x + frame.width / 2, y: frame.y + frame.height / 2 };
+      return each((path) => puckerBloatPath(path, center ? { ...effect, center } : effect));
+    }
   }
   if (!b) return null;
   switch (effect.kind) {
@@ -84,11 +96,11 @@ export function effectParts(effect: PathEffect, sources: readonly (EffectSource 
       return spine ? tweenParts(effect, a, b, spine.world) : null;
     }
     case 'bendAlong': {
-      const path = bendAlongPath(a.world, b.world, effect);
-      return path === null ? null : [{ path, fill: a.fill, stroke: a.stroke }];
+      const parts = each((path) => bendAlongPath(path, b.world, frame ? { ...effect, frame } : effect));
+      return parts.length === 0 ? null : parts;
     }
     case 'repeatAlong':
-      return repeatAlongPath(a.world, b.world, effect).map((path) => ({ path, fill: a.fill, stroke: a.stroke }));
+      return each((path) => repeatAlongPath(path, b.world, frame ? { ...effect, frame } : effect));
     case 'textAlong':
       return textAlongParts(effect, a.items?.() ?? [wholeItem(a)], b.world);
   }

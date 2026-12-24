@@ -73,7 +73,7 @@ export { DRAWS_CHILDREN, DRAWS_NOTHING, DRAWS_SELF, DRAWS_STAND_IN, drawnParts, 
 export type { DrawnParts, PartsNode } from '../core/scene/drawnParts';
 export { createEditingSession, isEditingSession } from '../core/scene/editingSession';
 export type { EditingSession, EditingSessionOptions } from '../core/scene/editingSession';
-export type { SceneEditPass, SceneEditPassOptions, SceneEditPasses, SceneEditSummary } from '../core/scene/editPass';
+export type { SceneEditPass, SceneEditPassOptions, SceneEditPasses, SceneEditSummary, SetPoseOptions } from '../core/scene/editPass';
 export { definesFrame, derivedDepOf, derivedPose, documentDepOf, documentPose, effectivePose, isEnvelope } from '../core/scene/effectivePose';
 export type { PoseSource, PosedNode } from '../core/scene/effectivePose';
 export { SCENE_HISTORY_FORM } from '../core/scene/historyForm';
@@ -139,7 +139,7 @@ export type { DefaultLayer, UseSceneTrivialOptions } from '../core/scene/trivial
 export { asNodeId } from '../core/scene/types';
 export type { Scene, SceneHistory } from '../core/scene/types';
 export { useEditingSession } from '../core/scene/useEditingSession';
-export type { QuantizeRule, SceneOptions, SceneQuantize, UseSceneOptions } from '../core/scene/useSceneOptions';
+export type { FoldsRigidly, QuantizeRule, SceneOptions, SceneQuantize, UseSceneOptions } from '../core/scene/useSceneOptions';
 export { localizeInScene, localizeWorldPoses, worldPosesOf } from '../core/scene/worldSave';
 export type { PlacedSpec } from '../core/scene/worldSave';
 export type { SelectionFactory, SelectionOptions, SelectionStore } from '../core/selection/selectionContract';

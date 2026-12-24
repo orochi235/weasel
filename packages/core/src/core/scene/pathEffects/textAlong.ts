@@ -77,15 +77,9 @@ export function textAlongParts(effect: TextAlongEffect, items: readonly EffectIt
 /** `source`'s whole outline as one item: its bounds' left at x = 0 and their vertical middle on the anchor line. */
 export function wholeItem(source: EffectSource): EffectItem {
   const b = boundsOfPath(source.world);
-  return {
-    length: b.width,
-    middle: 0,
-    parts: [{
-      path: transformPath(source.world, translate(-b.x, -(b.y + b.height / 2))),
-      fill: source.fill,
-      stroke: source.stroke,
-    }],
-  };
+  const toItem = translate(-b.x, -(b.y + b.height / 2));
+  const parts = source.parts ?? [{ path: source.world, fill: source.fill, stroke: source.stroke }];
+  return { length: b.width, middle: 0, parts: parts.map((part) => ({ ...part, path: transformPath(part.path, toItem) })) };
 }
 
 /** SVG `textPath`'s rule: an item is not drawn once its middle is past an open path's ends, or on a closed path a whole

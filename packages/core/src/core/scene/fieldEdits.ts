@@ -52,7 +52,7 @@ export function createFieldEdits<TData, TLayer extends string, TPose>(
       record('kit:setData', { id, from: node.data, to: patch.data }, 'update');
     },
 
-    setPose(id, pose) {
+    setPose(id, pose, options) {
       const node = requireNode(id);
       refuse(id, 'set the pose of');
       if (sameValue(node.pose, pose)) return;
@@ -66,7 +66,8 @@ export function createFieldEdits<TData, TLayer extends string, TPose>(
       edit('setPose', resizes || arranger !== null, () => {
         if (resizes) noteChange(id);
         noteChange(arranger);
-        record('kit:setPose', { id, from: node.pose, to: pose }, 'setPose');
+        const anchor = options?.anchor;
+        record('kit:setPose', { id, from: node.pose, to: pose, ...(anchor === undefined ? {} : { anchor }) }, 'setPose');
       });
     },
 

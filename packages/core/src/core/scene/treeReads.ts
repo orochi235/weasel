@@ -1,4 +1,5 @@
 /** The scene's reads of one node and its place in the tree. */
+import { childListOf } from './childList';
 import type { Node, NodeId, Scene } from './types';
 
 export function createTreeReads<TData, TLayer extends string, TPose>(
@@ -25,7 +26,7 @@ export function createTreeReads<TData, TLayer extends string, TPose>(
 
     childrenOf(id) {
       const n = nodes.get(id);
-      return n?.children ?? [];
+      return n === undefined ? [] : childListOf(n);
     },
 
     ancestorsOf(id) {

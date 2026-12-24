@@ -11,6 +11,7 @@ import { shownCopyOf } from './nodeAsShown';
 import { dropPoseKeyedMemoSlots } from './nodeMemo';
 import { restoreFn, type FnBearingNode, type NodeFn, type NodeFnField, type RecordedFn } from './nodeFnFields';
 import { SceneMembershipError } from './staleReplay';
+import { adoptChildList } from './childList';
 import { slotIndex } from './treeOrder';
 import type { AddNodeSpec, Node, NodeId } from './types';
 import type { MutableNode } from './nodeTypes';
@@ -48,9 +49,7 @@ function createTreeLinks<TData, TLayer extends string, TPose>(
 
   function siblingsOf(parent: NodeId | null): NodeId[] {
     if (parent === null) return state.roots;
-    const p = requireNode(parent);
-    p.children ??= [];
-    return p.children;
+    return adoptChildList(requireNode(parent));
   }
 
   function detach(id: NodeId): { parent: NodeId | null; index: number } {
@@ -222,6 +221,8 @@ function createDerivationIndex<TData, TLayer extends string, TPose>(
     }
     for (const root of rootIds) take(root);
     for (let i = 0; i < ids.length; i++) {
+      // The reverse index holds ids not yet in the scene; one of those takes nothing with it.
+      if (!state.nodes.has(ids[i])) continue;
       for (const dep of dependents.transitiveDependentsOf(ids[i])) take(dep);
     }
     return { ids, removing };

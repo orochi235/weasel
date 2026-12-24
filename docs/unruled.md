@@ -622,6 +622,8 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 - 2026-11-22 (the fixer's call, audit round 74): the quantize pass leaves a locked node's stored pose and data as
   they are, as diagram's passes leave a locked connector's route: a grid change snaps every other node and no longer
   throws, and a write made inside `scene.unlocked` is not snapped either. The node snaps on its next edit once unlocked.
+  Constructing or loading a document leaves a locked node as saved too, locked by its own flag, an ancestor's, or its
+  layer's, so a save and reload after a grid change keeps it where it was (2026-12-24, core.core.scene.pathEffects D5).
 - 2026-11-22 (the fixer's call, audit round 70): Group is disabled with `Locked` while a member, the container it
   would land in, or a node it would move as a follower is locked, as Ungroup is. It used to throw from the scene.
 - Ruled 2026-11-10 (my call, overnight sweep): a reorder that would shift a locked node's place in the stack
@@ -6572,6 +6574,11 @@ Calls the lanes made without a ruling:
 - A drag bound on a read-only canvas still previews, then goes back when let go. Leaving out the editing presets
   avoids it.
 - A journal open when a session turns read-only may finish, since its edits are already in the document.
+- A session `useEditingSession` makes from another session, with no `readOnly` option, follows that session's switch
+  live, with no host render. `createEditingSession` still takes the source's value only when it opens. A host's own
+  `setReadOnly` on the held session stands until the source turns or the option changes.
+- The hook turns its session's switch before any layout effect of the commit that changes it, a child's included, and
+  tells the session's subscribers in its own layout effect afterward.
 
 ## Minimap markers, resize behaviors, and drops beside connectors (2026-12-19)
 
@@ -7820,3 +7827,17 @@ Calls the lanes made without a ruling:
   Adding the nudge to the drag was the alternative (D13).
 - 2026-12-24 (the fixer's call): two boxes dragged at once by two pointers make one undo step, settled when the last
   pointer lets go. A step per pointer was the alternative, and would leave an undo stopping at a half-dragged box (D3).
+## Audit scour fix 1683 (2026-12-24): the scene's tree, poses, and path effects
+
+- 2026-12-24 (the ruling's direction): `useScene` waives `composition` only for a pose the rigid fold gives back as its
+  own type (`FoldsRigidly`): `x`, `y`, and a present `rotation` take any number, and `transform` takes any four numbers
+  and may be absent. A `RectPose` subtype that narrows one of those, such as `rotation: 0` or a required `transform`,
+  names its composition. Documenting the hole was the alternative. `loadScene`, `<SceneCanvas>`'s `composition`, and
+  `specsFromSerialized` still take it as optional for every pose, since a pose the default cannot fold is refused there
+  when a save loads (core.core.scene.tree D14).
+- 2026-12-24 (the ruling's direction): an effect that paints in its source's paint (roughen, zigzag, pucker and bloat,
+  bend along, repeat along, and text along's whole-shape item) runs over each painted part of a source drawn in
+  several, such as a tween, each output keeping its part's paint, and every part in the frame of the whole source, so
+  they deform as one shape. A tween over a source in several parts tweens its joined outline in the node's own paint,
+  since two such sources have no defined pairing of parts. Roughening the joined outline in one paint was the
+  alternative (core.core.scene.pathEffects D10).

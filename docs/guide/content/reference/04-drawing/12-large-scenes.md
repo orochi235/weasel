@@ -44,7 +44,7 @@ Nothing in a reach tree is 2D. A box is `[min…, max…]` in `source.dim` dimen
 |---|---|
 | `dim` | Dimensions of every box. |
 | `changesSince(token?)` | The scene's touched-ids feed (`SceneTouches`). `ids: 'unknown'` builds the tree again from the whole scene. |
-| `childrenOf(id)` | Children in paint order; `null` is the roots. |
+| `childrenOf(id)` | Children in sibling order; `null` is the roots. |
 | `parentOf(id)` | The parent, `null` for a root, `undefined` for a node not in the scene (which drops its record). |
 | `ownBox(id, out, at)` | Write the node's box at `out[at…]` and answer a `BoxKind`. |
 | `tagsOf(id)` | The node's tag bits. |
