@@ -86,6 +86,26 @@ function withRehydratedUndo(
   return undo === undefined || cloneEqualNow(undo, held.undo) ? trial : { ...trial, undo };
 }
 
+/** `trial` with the config Reset opens it on moved as its own config is. Moved only: a default filled in would read
+ *  as a setting the trial was opened on. A seed the migration throws on is kept as stored, with a warning. `trial`
+ *  itself where that changes nothing. */
+function withMovedSeed<T extends { id: string; instrumentName: string; configSeed?: unknown }>(
+  trial: T,
+  hydration: ConfigHydration,
+): T {
+  if (trial.configSeed === undefined) return trial;
+  try {
+    const configSeed = migratedConfig(hydration, trial.instrumentName, trial.configSeed);
+    return cloneEqualNow(configSeed, trial.configSeed) ? trial : { ...trial, configSeed };
+  } catch (error) {
+    console.warn(
+      `[labkit] trial "${trial.id}" (${trial.instrumentName}): the config Reset opens it on could not be brought up to date; keeping it as stored`,
+      error,
+    );
+    return trial;
+  }
+}
+
 /** `entries` without those that are not records with an id, which cannot be named or reported,
  *  warning of each. */
 export function storedEntries<T>(what: string, entries: readonly T[]): T[] {
@@ -96,7 +116,7 @@ export function storedEntries<T>(what: string, entries: readonly T[]): T[] {
   });
 }
 
-/** Rebuild stored trials: migrate each config, fill its gaps from its
+/** Rebuild stored trials: migrate each config and its seed, fill the config's gaps from its
  *  instrument's defaults and repair its values against its schema, then run the deserializer against the result. A
  *  trial either step throws on is left out, with a warning, and reported to
  *  `onUnreadable`. */
@@ -114,7 +134,7 @@ export function hydrateTrials(
         deserializeTrials(
           [
             {
-              ...t,
+              ...withMovedSeed(t, hydration),
               config: hydratedConfig(hydration, t.instrumentName, t.config),
               ...hydratedUndo(hydration, t),
             },
@@ -208,7 +228,7 @@ export function rehydratedTrial(
 ): TrialRecord {
   const current = broughtUpToDate('trial', held, after);
   if (!current) return held;
-  const configured = withRehydratedUndo(current, held, after);
+  const configured = withMovedSeed(withRehydratedUndo(current, held, after), after);
   const was = ownAt(before, held.instrumentName);
   const now = ownAt(after.serializers, held.instrumentName);
   if (!was?.serialize && !now?.deserialize) return configured;

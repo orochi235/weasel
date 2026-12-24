@@ -512,6 +512,36 @@ describe('setInstruments', () => {
     warn.mockRestore();
   });
 
+  describe('a trial opened on a setting its instrument has since renamed', () => {
+    const renamed: Instrument = {
+      ...small,
+      defaultConfig: () => ({ width: 10, gap: 1 }),
+      migrateConfig: (stored) => {
+        const { size, ...rest } = stored as { size?: number };
+        return size === undefined ? rest : { ...rest, width: size };
+      },
+    };
+    const opened = () => ({ ...trial('a', 'Grid', { size: 40 }), configSeed: { size: 40 } });
+    const resets = (store: ReturnType<typeof createLabStore>) => {
+      expect(store.getState().trials[0]?.configSeed).toEqual({ width: 40 });
+      store.getState().resetTrial('a', [renamed]);
+      return store.getState().trials[0]?.config;
+    };
+
+    it('resets to it after a cold open', () => {
+      const initial = { ...emptyDocument('auto'), trials: [opened()] };
+      const store = createLabStore({ initial, instruments: [renamed] });
+      expect(resets(store)).toEqual({ width: 40, gap: 1 });
+    });
+
+    it('resets to it after the instrument is replaced', () => {
+      const store = createLabStore({ instruments: [small] });
+      store.getState().addTrial(opened());
+      store.getState().setInstruments([renamed]);
+      expect(resets(store)).toEqual({ width: 40, gap: 1 });
+    });
+  });
+
   it('keeps a migration that changes only an entry of a Map in the config', () => {
     const keyed: Instrument = {
       ...small,

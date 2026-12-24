@@ -7488,3 +7488,7 @@ Calls the lanes made without a ruling:
   still reads, as a closed cache's own late write does, since that holder would show a value that is never stored.
 - 2026-12-24 (the fixer's call): two labs on one key in a page hear each other's writes in a microtask, as copies, the
   way two tabs do. Edits both make to one trial in the same task do not merge: the last one written stands in both.
+- 2026-12-24 (the ruling's direction): where an instrument's `migrateConfig` throws on the config a trial was opened on
+  but not on its current one, the trial loads and keeps that opening config as stored, with a warning. Leaving the
+  trial out, as for its own config, was the alternative. Nothing is filled into it from the defaults, which would pin
+  fields that open on auto.
