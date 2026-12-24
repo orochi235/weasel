@@ -6,6 +6,23 @@
 import type { BeginJournalOptions, Journal } from '@weasel-js/history';
 import type { SceneHistoryEnv } from './historyFacade';
 
+/** Each journal handle that stands in for another → the one it stands in for: a scene's over the engine's own, an
+ *  editing session's over its scene's. One map for every scene and session, so any of them resumes what another gave out. */
+const STANDS_FOR = new WeakMap<Journal, Journal>();
+
+/** Note that `handle` stands in for `journal`, and answer `handle`. */
+export function standingFor(handle: Journal, journal: Journal): Journal {
+  STANDS_FOR.set(handle, journal);
+  return handle;
+}
+
+/** The engine's own journal under `handle`, which it knows journals by. */
+function engineJournal(handle: Journal): Journal {
+  let at = handle;
+  for (let next = STANDS_FOR.get(at); next !== undefined; next = STANDS_FOR.get(at)) at = next;
+  return at;
+}
+
 interface OpenJournals {
   /** Track `raw` as opened inside `parent`, the wrapper it was opened from. */
   wrap(raw: Journal, parent?: Journal): Journal;
@@ -102,9 +119,6 @@ export interface SceneJournals {
 }
 
 export function createSceneJournals(env: SceneHistoryEnv): SceneJournals {
-  /** Wrapped journal → the engine's own: the engine keys resumability off
-   *  journal identity, which a wrapper would not match. */
-  const raws = new WeakMap<Journal, Journal>();
   const opened: Journal[] = [];
   const parents = new WeakMap<Journal, Journal>();
   const within = (j: Journal, ancestor: Journal): boolean => {
@@ -115,8 +129,7 @@ export function createSceneJournals(env: SceneHistoryEnv): SceneJournals {
   const unwatch = new WeakMap<Journal, () => void>();
   const open: OpenJournals = {
     wrap(raw, parent) {
-      const wrapped = wrapJournal(raw, env, open);
-      raws.set(wrapped, raw);
+      const wrapped = standingFor(wrapJournal(raw, env, open), raw);
       if (parent) parents.set(wrapped, parent);
       opened.push(wrapped);
       // The raw journal can close without the wrapper: cancelled with a journal it was opened in that was not opened here.
@@ -145,12 +158,12 @@ export function createSceneJournals(env: SceneHistoryEnv): SceneJournals {
   return {
     begin(opts) {
       const parent = env.activeJournal();
-      const begun = open.wrap(parent ? (raws.get(parent) ?? parent).beginJournal(opts) : env.engine.beginJournal(opts), parent ?? undefined);
+      const begun = open.wrap(parent ? engineJournal(parent).beginJournal(opts) : env.engine.beginJournal(opts), parent ?? undefined);
       env.notify();
       return begun;
     },
     resume(journal) {
-      env.engine.resumeJournal(raws.get(journal) ?? journal);
+      env.engine.resumeJournal(engineJournal(journal));
       env.notify();
     },
     innermost() {
@@ -164,7 +177,7 @@ export function createSceneJournals(env: SceneHistoryEnv): SceneJournals {
     },
     target() {
       const j = env.activeJournal();
-      return j === null ? null : (raws.get(j) ?? j);
+      return j === null ? null : engineJournal(j);
     },
   };
 }
