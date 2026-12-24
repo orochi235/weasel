@@ -35,6 +35,7 @@ import { resolveParams, type ActionTunings } from '@weasel-js/routing';
 import type { Op } from 'core/ops/types';
 import { quantizedShape } from 'core/scene/outputGrid';
 import { deriveParallaxView } from 'core/viewport/parallax';
+import { heldMark, identifiedMark } from 'domains/paths/selectedMark';
 import type { View } from 'core/viewport/view';
 import type {} from '../../interactions/actions/actionParamSchema';
 
@@ -127,12 +128,15 @@ export function useEditAnchorsDepSource(
         if (set.size > 0) live.setSelectedMark(null);
         live.setSelectedAnchors(set);
       },
-      selectedMark: effectiveId ? state.getSelectedMark() : null,
+      // Asked when read, since the list a mark numbers can change while the dep is held.
+      get selectedMark() {
+        return effectiveId ? heldMark(state.getSelectedMark(), state.getExtensions(), shownNodeOf(sc, effectiveId)) : null;
+      },
       setSelectedMark(mark) {
         const live = stateRef.current;
         if (!ownsEdit(live, mark === null)) return;
         if (mark !== null) live.setSelectedAnchors(EMPTY_ANCHOR_SELECTION);
-        live.setSelectedMark(mark);
+        live.setSelectedMark(mark && identifiedMark(mark, live.getExtensions(), shownNodeOf(sc, live.getEditingId())));
       },
       extensions: state.getExtensions(),
       marquee,

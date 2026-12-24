@@ -32,6 +32,10 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   previews and draws nothing from then until release, and does not put back the press's anchor selection. Rebasing
   the drag onto the new path was the alternative; it is not well defined, since the drag's indices, origins,
   symmetries and snap targets number the pressed path.
+- 2026-12-24 (the ruling's direction, scour fix 1706): a selected extension mark (a constraint, say) whose list
+  changed under it, by an undo, a redo or another writer, is dropped rather than followed: it keeps what its owner's
+  `markIdentity` answered when it was selected, and once the value at its index no longer equals that, it reads as no
+  mark, so Delete acts on nothing. An extension that gives no identity keeps the index alone.
 
 ## Audit scour fix 1701 (2026-12-24): diagram label room
 
