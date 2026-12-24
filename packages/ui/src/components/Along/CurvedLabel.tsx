@@ -55,8 +55,9 @@ export function CurvedLabel({ text, offset = 0, shift = 0, className }: CurvedLa
       setLengths((prev) => (prev.length === widths.length && prev.every((w, i) => w === widths[i]) ? prev : widths));
     };
     measure();
-    // A web font landing after mount, or any other change to a span's size, changes its width.
-    return watchResize(spans, measure);
+    // A web font landing after mount, or any other change to a span's size, changes its width; watched by the border
+    // box it is measured across, so padding or a border alone measures again.
+    return watchResize(spans, measure, { box: 'border-box' });
   }, [chars, laid]);
 
   const cls = className ? `${s.label} ${className}` : s.label;

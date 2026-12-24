@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { afterAll, afterEach, beforeAll, expect, test } from 'vitest';
+import { afterAll, afterEach, beforeAll, expect, test, vi } from 'vitest';
 import { act, cleanup, render } from '@testing-library/react';
 import { bidi } from '@weasel-js/bidi';
 import { lineShape } from '@weasel-js/geom';
@@ -117,4 +117,21 @@ test('updates the run when an ancestor class changes label direction', async () 
     container.firstElementChild!.classList.add('reverse-direction');
   });
   expect(Math.max(...spans().map(x))).toBeCloseTo(195);
+});
+
+test('watches each span by the border box its width is measured across', () => {
+  const boxes: (string | undefined)[] = [];
+  vi.stubGlobal('ResizeObserver', class {
+    observe(_el: Element, options?: ResizeObserverOptions) { boxes.push(options?.box); }
+    unobserve() {}
+    disconnect() {}
+  });
+  try {
+    render(<Along shape={shape}><CurvedLabel text="abc" /></Along>);
+    const spanBoxes = boxes.filter((b) => b !== undefined);
+    expect(spanBoxes.length).toBeGreaterThan(0);
+    expect(new Set(spanBoxes)).toEqual(new Set(['border-box']));
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });
