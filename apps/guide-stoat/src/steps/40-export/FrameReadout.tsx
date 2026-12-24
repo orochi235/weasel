@@ -22,7 +22,10 @@ export function FrameReadout({ canvas, total }: FrameReadoutProps) {
   useEffect(() => {
     if (!canvas) return undefined;
     // Read after every paint. A frame that paints the same count sets the same state, which renders nothing.
-    return canvas.subscribeFrame(() => setPainted(canvas.getDebug()?.snapshot().origins.length ?? null));
+    const stop = canvas.subscribeFrame(() => setPainted(canvas.getDebug()?.snapshot().origins.length ?? null));
+    // The frame that drew the debug sink may have come before this, and an idle canvas paints no other.
+    canvas.requestRedraw();
+    return stop;
   }, [canvas]);
   return (
     <output aria-label="Frame readout" className={`stoat-readout ${numeric.numeric}`}>
