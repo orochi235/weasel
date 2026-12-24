@@ -32,6 +32,7 @@ const entries: Record<string, string> = {
   kitSettings: resolve(import.meta.dirname, 'src/kitSettings.ts'),
   useRovingTabIndex: resolve(import.meta.dirname, 'src/useRovingTabIndex.ts'),
   useScrollSpy: resolve(import.meta.dirname, 'src/useScrollSpy.ts'),
+  revealInBox: resolve(import.meta.dirname, 'src/revealInBox.ts'),
   createDomFocusScope: resolve(import.meta.dirname, 'src/createDomFocusScope.ts'),
   ...componentEntries(import.meta.dirname),
 };

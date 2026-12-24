@@ -217,6 +217,7 @@
       "@weasel-js/ui/kit-settings": ["../ui/src/kitSettings.ts"],
       "@weasel-js/ui/roving-tab-index": ["../ui/src/useRovingTabIndex.ts"],
       "@weasel-js/ui/scroll-spy": ["../ui/src/useScrollSpy.ts"],
+      "@weasel-js/ui/reveal-in-box": ["../ui/src/revealInBox.ts"],
       "@weasel-js/ui/focus-scope": ["../ui/src/createDomFocusScope.ts"],
       "@weasel-js/ui/testing/*": ["../ui/src/testing/*"],
       "@weasel-js/ui-canvas": ["../ui-canvas/src/index.ts"],
