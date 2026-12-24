@@ -119,4 +119,21 @@ describe('Stoat gesture watch', () => {
       stop();
     }
   });
+
+  it('forgets a hold when the window loses focus', () => {
+    vi.useFakeTimers();
+    const { canvas, stop, pointer, kinds } = watch();
+    try {
+      pointer('pointerdown', canvas, 1, 0);
+      window.dispatchEvent(new Event('blur'));
+      vi.advanceTimersByTime(1000);
+      pointer('pointermove', canvas, 1, 100);
+      expect(kinds()).toEqual(['pointerdown']);
+      pointer('pointerdown', canvas, 2, 0);
+      vi.advanceTimersByTime(1000);
+      expect(kinds()).toEqual(['pointerdown', 'pointerdown', 'longpress', 'contextmenu']);
+    } finally {
+      stop();
+    }
+  });
 });

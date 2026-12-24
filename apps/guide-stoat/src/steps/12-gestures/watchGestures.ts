@@ -112,8 +112,16 @@ export function watchGestures(
       heard({ kind: 'contextmenu', target: e.target, ...at, clientX: e.clientX, clientY: e.clientY, ...modifiersOf(e) });
     }),
   ];
+  // The canvas cancels its held pointers when its window loses focus, since their releases may never arrive.
+  const win = doc.defaultView;
+  const letGo = () => {
+    pressed.clear();
+    recognizer.reset();
+  };
+  win?.addEventListener('blur', letGo);
   return () => {
     for (const stop of stops) stop();
+    win?.removeEventListener('blur', letGo);
     recognizer.reset();
   };
 }
