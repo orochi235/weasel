@@ -136,7 +136,8 @@ describe('RectPathEditLabDemo', () => {
     doubleClick(canvas, 315, 135);
     expect(window.__weaselTest!.getSelection()).toEqual(['rect-2']);
     expect(readout().getByText('rect-2 (editing)')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Done' })).toBeEnabled();
+    // A disabled kit button stays focusable, so it says so through aria-disabled.
+    expect(screen.getByRole('button', { name: 'Done' }).getAttribute('aria-disabled')).not.toBe('true');
   });
 });
 
