@@ -44,6 +44,61 @@
    "at": "2026-12-05T00:33:12.573Z",
    "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
    "findings": 0
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3837954,
+   "minutes": 1.5037333333333334,
+   "at": "2026-12-24T08:14:59.317Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.35727699999999996,
+   "minutes": 1.4637166666666666,
+   "at": "2026-12-24T08:16:28.862Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.29323520000000003,
+   "minutes": 0.9967833333333334,
+   "at": "2026-12-24T08:17:29.669Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3660686,
+   "minutes": 1.5978833333333333,
+   "at": "2026-12-24T08:19:06.709Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3754966,
+   "minutes": 1.4362833333333334,
+   "at": "2026-12-24T08:20:33.900Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -70,6 +125,273 @@
      2
     ]
    }
+  },
+  {
+   "id": "D2",
+   "claim": "Restarting the track briefly shows the previous run's blend",
+   "where": "apps/site/demos/RigDemo.tsx:262 (RigDemo)",
+   "severity": "low",
+   "scenario": "Stop near pose B and immediately press play again. Stopping puts the rig at A and zeroes trackBlend.current, but the render for playing switches back to the old shownTrackBlend until an animator tick. The readout should start at zero with the rig.",
+   "size": "line",
+   "cause": "stop resets the ref only",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "apps/site/demos/RigDemo.tsx"
+   ]
+  },
+  {
+   "id": "D3",
+   "claim": "Dropping a resize can discard the pointer's final displacement",
+   "where": "apps/site/demos/RotatedResizeMathDemo.tsx:113 (handleEnd)",
+   "severity": "medium",
+   "scenario": "Release a corner or the green rectangle's body at a different coordinate from the last delivered pointermove. useHandleDrag supplies the release point and marks the drag moved, but the demo commits the last preview. If release is the first event with a different coordinate it even commits the starting poses. The final poses should reflect the release.",
+   "size": "function",
+   "cause": "release point ignored",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "apps/site/demos/RotatedResizeMathDemo.tsx"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "Cancelling a resize changes which corner the idle ledger reports",
+   "where": "apps/site/demos/RotatedResizeMathDemo.tsx:186 (handlePointerDown)",
+   "severity": "low",
+   "scenario": "Complete a bottom-right resize, then start dragging the top-left handle and press Escape. The committed rectangle reverts to the previous resize's result, but the idle ledger continues reporting the corner from the cancelled resize. A handle click without movement also changes the idle ledger. The ledger should retain the last completed resize's anchor.",
+   "size": "function",
+   "cause": "committed ledger anchor updated at press",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "apps/site/demos/RotatedResizeMathDemo.tsx"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "Drag previews can paint across neighboring comparison panels",
+   "where": "apps/site/demos/RotatedResizeMathDemo.css:2 (.rrmd-ghost)",
+   "severity": "low",
+   "scenario": "Drag the green rectangle's body rightward across the next column. The captured drag keeps updating the poses, and the orange ghost is painted beyond its SVG viewport and over the following panel. The independent canvas previews should stay within their own stages.",
+   "size": "line",
+   "cause": "visible overflow on the per-canvas SVG overlay",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The rotated resize can strand visible handles outside its pressable area",
+   "where": "apps/site/demos/RotatedResizeMathDemo.tsx:144 (handlePointerDown)",
+   "severity": "medium",
+   "scenario": "Grab a green corner and enlarge the rectangle past the canvas edge. Pointer capture permits the resize, and the overflow-visible handle SVG still draws the corner outside the canvas. Clicking that visible handle in the grid gap cannot start a resize because the press must be inside the canvas content box. A visible handle should remain usable.",
+   "fix": [
+    "apps/site/demos/RotatedResizeMathDemo.tsx",
+    "apps/site/demos/RotatedResizeMathDemo.css",
+    "apps/site/demos/rotatedResize/panels.tsx"
+   ],
+   "size": "function",
+   "cause": "visible handle bounds exceed the pointer surface",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "The median panel stops recovering the correct size on successive drags",
+   "where": "apps/site/demos/RotatedResizeMathDemo.tsx:93 (handleMove)",
+   "severity": "low",
+   "scenario": "Drag the bottom-right handle 40 px horizontally and release, then drag it another 40 px horizontally. The first drag makes teal rotate slightly and orange grow by 40 px with no height change. The second drag projects into teal's now different rotation and starts from orange's different size. The median height then takes teal's value, which differs from green's, despite the panel stating it recovers size. For a demonstration of the median recovering size, the three alternatives need to evaluate each resize from a common start pose.",
+   "fix": [
+    "apps/site/demos/RotatedResizeMathDemo.tsx",
+    "apps/site/demos/rotatedResize/panels.tsx"
+   ],
+   "size": "design",
+   "cause": "repeated projections compound from divergent poses",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Bend rotates any root joint added after the first root",
+   "where": "apps/site/demos/RigToolsDemo.tsx:70 (RigTools)",
+   "severity": "medium",
+   "scenario": "Clear the active joint in the bone tool, draw a second root chain, then move the bend slider. The first joint in the skeleton keeps its bind rotation, but the new root rotates by the bend amount and swings its entire chain. Root joints should be treated consistently when applying the bend.",
+   "fix": [
+    "apps/site/demos/RigToolsDemo.tsx"
+   ],
+   "size": "line",
+   "cause": "root identified by array position",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Read-only resize comparison panels block touch scrolling",
+   "where": "apps/site/demos/RotatedResizeMathDemo.css:1 (.rrmd-panel)",
+   "severity": "low",
+   "scenario": "On a touch screen, swipe vertically starting on the Live overlay or Median panel. Their SVGs pass pointer input through to the wrapper, whose touch-action disables native scrolling even though the wrapper has no drag handler. Swiping over these read-only panels should scroll the page.",
+   "fix": [
+    "apps/site/demos/RotatedResizeMathDemo.css",
+    "apps/site/demos/rotatedResize/panels.tsx"
+   ],
+   "size": "line",
+   "cause": "touch suppression shared by interactive and read-only panels",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "The handle hit region can select a different visible corner than the one pressed",
+   "where": "apps/site/demos/RotatedResizeMathDemo.tsx:159 (handlePointerDown)",
+   "severity": "medium",
+   "scenario": "Resize the green rectangle until its width is between one-half and one full handle size. The two handle centers on an edge still lie outside each other's painted squares, but each lies inside the other's hit region. Press the center of the later-listed handle and the loop selects the earlier one, pinning the wrong corner.",
+   "fix": [
+    "apps/site/demos/RotatedResizeMathDemo.tsx"
+   ],
+   "size": "function",
+   "cause": "full handle width passed as hit radius",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Three fixed panel columns push the comparison off narrow screens",
+   "where": "apps/site/demos/RotatedResizeMathDemo.css:12 (.rrmd-grid)",
+   "severity": "medium",
+   "scenario": "Open the demo with a 600px content pane. Three 320px panels plus two gaps are forced into each row, pushing the third panel beyond the pane. The page requires horizontal scrolling to see the comparison even though each panel fits individually.",
+   "fix": [
+    "apps/site/demos/RotatedResizeMathDemo.css"
+   ],
+   "size": "line",
+   "cause": "unconditional three-column grid",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Routing controls keep a 620px layout when the pane is narrower",
+   "where": "apps/site/demos/RoutingDemo.module.css:5 (.demo)",
+   "severity": "low",
+   "scenario": "Open the routing demo in a pane with 500px of content width. The 380px stage fits, but the controls wrap against a 620px parent and the demo creates horizontal overflow even when the current trace fits. The controls should wrap within the available width.",
+   "fix": [
+    "apps/site/demos/RoutingDemo.module.css"
+   ],
+   "size": "line",
+   "cause": "fixed outer width",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -88,8 +410,27 @@
     "at": "2026-11-25T21:12:57.550Z",
     "findings": 1
    }
-  ]
+  ],
+  "lines": 4245
  },
  "lines": 828,
- "firstArea": "apps.site.demos.part4_4"
+ "firstArea": "apps.site.demos.part4_4",
+ "reviewAt": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+ "fixMoves": [
+  {
+   "run": 648,
+   "after": 3,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "885bb9e1daaeed51b40dbe7b8bc83270d1af6efd",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 3,
+   "from": "885bb9e1daaeed51b40dbe7b8bc83270d1af6efd",
+   "to": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "kept": 0.99
+  }
+ ]
 }

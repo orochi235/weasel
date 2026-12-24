@@ -1,0 +1,317 @@
+{
+ "run": 1668,
+ "areas": [
+  {
+   "area": "apps.draw.src.recording",
+   "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+   "size": 10,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ae86feb9d33d6f80e759341ae4ace9e430cb5d4c",
+     "defects": [
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "apps/draw/src/useEditorAmbient.ts",
+        "apps/draw/src/recording/useRecording.ts",
+        "packages/replay/src/recording.ts",
+        "packages/replay/src/recordingIO.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "apps/draw/src/useEditorAmbient.ts",
+        "apps/draw/src/recording/useRecording.ts",
+        "packages/replay/src/recording.ts",
+        "packages/replay/src/recordingIO.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "apps/draw/src/Editor.tsx",
+        "apps/draw/src/recording/useRecording.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "apps/draw/src/recording/useRecording.ts",
+        "apps/draw/src/useEditorAmbient.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "apps/draw/src/useEditorAmbient.ts",
+        "apps/draw/src/recording/useRecording.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "apps/draw/src/useEditorAmbient.ts",
+        "apps/draw/src/recording/useRecording.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "apps/draw/src/prefs.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": true,
+       "files": [
+        "apps/draw/src/prefs.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "apps/draw/src/prefs.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "apps/draw/src/prefs.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] (scour): fixed 0cfb7b2460 (guided)",
+       "sha": "0cfb7b2460"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] (scour): fixed 0cfb7b2460 (guided)",
+       "sha": "0cfb7b2460"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] (scour): fixed 0cfb7b2460 (guided)",
+       "sha": "0cfb7b2460"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] (scour): fixed 0cfb7b2460 (guided)",
+       "sha": "0cfb7b2460"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] (scour): fixed 0cfb7b2460 (guided)",
+       "sha": "0cfb7b2460"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] (scour): fixed 0cfb7b2460 (guided)",
+       "sha": "0cfb7b2460"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] (scour): fixed 80ff87059c (guided)",
+       "sha": "80ff87059c"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] (scour): fixed bcdcaefb1c (guided)",
+       "sha": "bcdcaefb1c"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] (scour): fixed bcdcaefb1c (guided)",
+       "sha": "bcdcaefb1c"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] (scour): fixed 1831e80ff1 (guided)",
+       "sha": "1831e80ff1"
+      }
+     ],
+     "commits": 14,
+     "branch": "scour1668-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": 13.795449600000005,
+     "minutes": 64.674,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "apps.draw.src.shell",
+   "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+   "size": 9,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ae86feb9d33d6f80e759341ae4ace9e430cb5d4c",
+     "defects": [
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "apps/draw/src/CommandBar.stories.tsx"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "apps/draw/src/CommandBar.stories.tsx"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "apps/draw/src/CommandBar.stories.tsx"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "apps/draw/src/CommandBar.stories.tsx"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "apps/draw/src/CommandBar.stories.tsx"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": true,
+       "files": [
+        "apps/draw/src/LayersPanel.tsx"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": true,
+       "files": [
+        "apps/draw/src/LayersPanel.tsx",
+        "apps/draw/src/menus.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "apps/draw/src/ActiveSwatches.tsx"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "apps/draw/src/surfaces/assets.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] (scour): fixed 82626c6219 (guided)",
+       "sha": "82626c6219"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] (scour): fixed 82626c6219 (guided)",
+       "sha": "82626c6219"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] (scour): fixed 82626c6219 (guided)",
+       "sha": "82626c6219"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] (scour): fixed 82626c6219 (guided)",
+       "sha": "82626c6219"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] (scour): fixed 82626c6219 (guided)",
+       "sha": "82626c6219"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] (scour): fixed 7822d47621 (guided)",
+       "sha": "7822d47621"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed 44c348648c (guided)",
+       "sha": "44c348648c"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] (scour): fixed 81ef172353 (guided)",
+       "sha": "81ef172353"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed 0cb71ecdc5 (guided)",
+       "sha": "0cb71ecdc5"
+      }
+     ],
+     "commits": 14,
+     "branch": "scour1668-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": 13.795449600000005,
+     "minutes": 64.67726666666667,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "ae86feb9d33d6f80e759341ae4ace9e430cb5d4c",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-24T15:50:31.414Z",
+ "finished": "2026-12-24T16:55:12.051Z",
+ "landing": "main merged 339b3ffbbf by hand",
+ "landedAt": "2026-12-24T16:44:32.000Z"
+}

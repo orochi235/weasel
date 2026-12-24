@@ -10,6 +10,7 @@
   "apps/draw/src/EditorStatusBar.tsx",
   "apps/draw/src/LayersPanel.tsx",
   "apps/draw/src/LoupeProvider.tsx",
+  "apps/draw/src/NoticesPublisher.tsx",
   "apps/draw/src/RightSidebar.tsx",
   "apps/draw/src/Toolbar.tsx"
  ],
@@ -87,6 +88,61 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "ecafe00e0e9eb96be2e8d2c5fc775d49df311454",
    "findings": 1
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.4322396,
+   "minutes": 1.8412166666666667,
+   "at": "2026-12-24T05:29:32.908Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.288077,
+   "minutes": 0.9808166666666667,
+   "at": "2026-12-24T05:30:33.488Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.4014017,
+   "minutes": 1.5267166666666667,
+   "at": "2026-12-24T05:32:06.953Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.33713570000000004,
+   "minutes": 1.2165000000000001,
+   "at": "2026-12-24T05:33:22.146Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.3634997,
+   "minutes": 1.6004833333333333,
+   "at": "2026-12-24T05:35:02.960Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -136,6 +192,220 @@
      7
     ]
    }
+  },
+  {
+   "id": "D3",
+   "claim": "Selecting Background leaves a measurement picked",
+   "where": "apps/draw/src/LayersPanel.tsx:102 (LayersContent.onSelect)",
+   "severity": "medium",
+   "scenario": "With annotations shown, pick a measurement and click Background. The document row becomes the only highlighted row, but the picked measurement remains active on the canvas. Clicking a regular content row uses the base selection handler and clears the measurement pick.",
+   "size": "line",
+   "cause": "Background bypasses annotation selection handling",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   },
+   "fix": [
+    "apps/draw/src/LayersPanel.tsx"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "A measurement row opens selection commands for unrelated artwork",
+   "where": "apps/draw/src/LayersPanel.tsx:115 (LayersContent.onRowContextMenu)",
+   "severity": "medium",
+   "scenario": "Select a rectangle, then right-click a measurement in Layers. Picking the measurement preserves the rectangle selection, and the row menu still opens the ordinary artwork selection menu. Choosing an enabled command such as Delete acts on the rectangle rather than the row that opened the menu.",
+   "size": "function",
+   "cause": "annotation picks and artwork selections share a context menu",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   },
+   "fix": [
+    "apps/draw/src/LayersPanel.tsx",
+    "apps/draw/src/menus.ts"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "Canceling a swatch edit leaves the selection's paint action open",
+   "where": "apps/draw/src/ActiveSwatches.tsx:36 (ActiveSwatches)",
+   "severity": "medium",
+   "scenario": "Select red and blue shapes, drag a fill control in the active swatch, then cancel. The swatch sends its original active paint through onInput and signals onCancel. The app handles only onInput, so the live setFill action keeps previewing one common fill over both shapes. A later commit or swatch unmount can keep that fill, where cancel should end the preview and restore each shape's original paint.",
+   "size": "function",
+   "cause": "missing onCancel wiring",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     12
+    ]
+   },
+   "fix": [
+    "apps/draw/src/ActiveSwatches.tsx"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "With Selection story cannot exercise Copy or Cut",
+   "where": "apps/draw/src/CommandBar.stories.tsx:24 (Actions)",
+   "severity": "low",
+   "scenario": "Open With Selection to see the selection-gated commands. Its three IDs have no corresponding scene nodes, and the decorator publishes no clipboard dep, so Copy and Cut stay disabled with the same missing prerequisite as in Empty Document. A selected fixture with clipboard wiring would exercise the selected state.",
+   "size": "function",
+   "cause": "selection fixture omits command dependencies",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "The command bar's compound slot never renders",
+   "where": "apps/draw/src/CommandBar.tsx:42 (CommandBar)",
+   "severity": "low",
+   "scenario": "Select a compound path and look for the command bar's Release Compound Path control. The compound slot looks for an asset ID absent from COMMAND_ASSETS, so it always returns null. The action belongs to the Path group and can appear in the separate Path surface.",
+   "fix": [
+    "apps/draw/src/surfaces/assets.tsx"
+   ],
+   "size": "line",
+   "cause": "stale command slot after action grouping",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Single-page exports stay disabled in the CommandBar story after creating a page",
+   "where": "apps/draw/src/CommandBar.stories.tsx:56 (Actions)",
+   "severity": "low",
+   "scenario": "In the EmptyDocument story, invoke New and then try a single-page export. New creates a page in the story scene, but the command target still supplies page: null, so the export resolves to zero pages even after a re-render.",
+   "fix": [
+    "apps/draw/src/CommandBar.stories.tsx"
+   ],
+   "size": "function",
+   "cause": "static current page on a mutable document",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "File commands share a mutable document across CommandBar stories",
+   "where": "apps/draw/src/CommandBar.stories.tsx:63 (Actions)",
+   "severity": "low",
+   "scenario": "Open or import a drawing in one CommandBar story, then switch to the other and click Save. The second story saves the first story's document because both File command registries target the same module-level scene. Each story mount should start with its own document.",
+   "size": "line",
+   "cause": "module-level scene shared by decorators",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "apps/draw/src/CommandBar.stories.tsx"
+   ]
+  },
+  {
+   "id": "D10",
+   "claim": "Simplify and Fillet open empty popovers in the CommandBar stories",
+   "where": "apps/draw/src/CommandBar.stories.tsx:68 (withActions)",
+   "severity": "low",
+   "scenario": "Open either CommandBar story with default surfaces and click Simplify or Fillet. The story renders the triggers but never provides SurfaceHostContext, so both popover bodies return null. The story should supply the state those controls need or omit their triggers.",
+   "size": "function",
+   "cause": "story omits the editor surface host",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Command bar stories cannot open surface context menus",
+   "where": "apps/draw/src/CommandBar.stories.tsx:67 (withActions)",
+   "severity": "low",
+   "scenario": "Open either story and right-click a movable command strip such as the history strip. The asset requests its surface switch menu, but the decorator mounts only action and dep providers, so there is no menu host and the browser opens its own context menu.",
+   "size": "line",
+   "cause": "story decorator omits the menu host",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -154,8 +424,28 @@
     "at": "2026-11-25T21:12:22.906Z",
     "findings": 1
    }
-  ]
+  ],
+  "lines": 2868
  },
  "lines": 993,
- "firstArea": "apps.draw.src.part1_1"
+ "firstArea": "apps.draw.src.part1_1",
+ "reviewAt": "6d5d11aa4e8c14fd863679fd2ffa583fc71d0188",
+ "fixMoves": [
+  {
+   "run": 588,
+   "after": 7,
+   "from": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+   "to": "6c726fa7f3ab0daa88ac16e7b97d2b0c4ec8043f",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 7,
+   "from": "6c726fa7f3ab0daa88ac16e7b97d2b0c4ec8043f",
+   "to": "6d5d11aa4e8c14fd863679fd2ffa583fc71d0188",
+   "kept": 0.98,
+   "gained": 1
+  }
+ ]
 }

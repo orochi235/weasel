@@ -1,0 +1,297 @@
+{
+ "run": 1670,
+ "areas": [
+  {
+   "area": "apps.site.demos_10",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 11,
+   "batches": [
+    {
+     "n": 1,
+     "on": "fae980ac149b37e7b857cc7f23b9259470264ff8",
+     "defects": [
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/RotatedResizeMathDemo.css",
+        "apps/site/demos/rotatedResize/panels.tsx"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/RotatedResizeMathDemo.css"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/RotatedResizeMathDemo.css"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/RotatedResizeMathDemo.tsx",
+        "apps/site/demos/rotatedResize/panels.tsx"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": true,
+       "files": [
+        "apps/site/demos/RotatedResizeMathDemo.tsx"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/RotatedResizeMathDemo.tsx",
+        "apps/site/demos/RotatedResizeMathDemo.css",
+        "apps/site/demos/rotatedResize/panels.tsx"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/RotatedResizeMathDemo.tsx"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/RotatedResizeMathDemo.tsx"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/RigDemo.tsx"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/RigToolsDemo.tsx"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/RoutingDemo.module.css"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] (scour): fixed 134e2b8482 (guided)",
+       "sha": "134e2b8482"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] (scour): fixed 5cda251407 (guided)",
+       "sha": "5cda251407"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] (scour): fixed 75d5994b9f (guided)",
+       "sha": "75d5994b9f"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed 875ec5dcc4 (guided)",
+       "sha": "875ec5dcc4"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] (scour): fixed 3c3ae5a37f (guided)",
+       "sha": "3c3ae5a37f"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] (scour): fixed 5cda251407 (guided)",
+       "sha": "5cda251407"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] (scour): fixed 125c66f349 (guided)",
+       "sha": "125c66f349"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed 3f1d704f0c (guided)",
+       "sha": "3f1d704f0c"
+      },
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] (scour): fixed 993011052a (guided)",
+       "sha": "993011052a"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] (scour): fixed a69e9911d8 (guided)",
+       "sha": "a69e9911d8"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] (scour): fixed a2ea20a634 (guided)",
+       "sha": "a2ea20a634"
+      }
+     ],
+     "commits": 16,
+     "branch": "scour1670-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": 5.8435146,
+     "minutes": 33.508383333333335,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "apps.site.demos_13",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 7,
+   "batches": [
+    {
+     "n": 1,
+     "on": "fae980ac149b37e7b857cc7f23b9259470264ff8",
+     "defects": [
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/SlideNavigationDemo.tsx"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/SlideNavigationDemo.tsx"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/SequenceDiagramDemo.tsx"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/SharedBrushSizeDemo.tsx"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/SmallCapsDemo.tsx"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/SpacingHintsLabDemo.tsx"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/SpiroLabDemo.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] (scour): fixed e3d16fdf2b (guided)",
+       "sha": "e3d16fdf2b"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] (scour): fixed e3d16fdf2b (guided)",
+       "sha": "e3d16fdf2b"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed 5546924332 (guided)",
+       "sha": "5546924332"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] (scour): fixed 9cb3577a9b (guided)",
+       "sha": "9cb3577a9b"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] (scour): fixed 25005ec767 (guided)",
+       "sha": "25005ec767"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed f1a01ea099 (guided)",
+       "sha": "f1a01ea099"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] (scour): fixed f1a01ea099 (guided)",
+       "sha": "f1a01ea099"
+      }
+     ],
+     "commits": 16,
+     "branch": "scour1670-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": 5.8435146,
+     "minutes": 33.512683333333335,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "fae980ac149b37e7b857cc7f23b9259470264ff8",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-24T16:21:41.963Z",
+ "finished": "2026-12-24T16:55:12.724Z",
+ "landing": "main merged 3f35549a98 by hand",
+ "landedAt": "2026-12-24T16:44:33.000Z"
+}

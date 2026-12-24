@@ -50,6 +50,50 @@
    "at": "2026-12-05T00:33:51.724Z",
    "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
    "findings": 0
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.49777990000000005,
+   "minutes": 2.1981166666666665,
+   "at": "2026-12-24T07:55:40.959Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.42715310000000006,
+   "minutes": 1.6676166666666665,
+   "at": "2026-12-24T07:57:22.236Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3688415,
+   "minutes": 1.33715,
+   "at": "2026-12-24T07:58:44.202Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3787574,
+   "minutes": 1.51325,
+   "at": "2026-12-24T08:00:16.796Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -95,6 +139,169 @@
      2
     ]
    }
+  },
+  {
+   "id": "D3",
+   "claim": "Both brushes discard the final segment of an established drag",
+   "where": "apps/site/demos/SharedBrushSizeDemo.tsx:43 (brushTool)",
+   "severity": "medium",
+   "scenario": "After a move has started the brush action, release with the pointer beyond its last move sample. The dispatcher sends that position to onEnd and does not replay it as a move for an already-started drag. The eraser can leave dots near the release, and the drawing brush can miss stamps along the final segment.",
+   "size": "line",
+   "cause": "release point omitted from committed trail",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "apps/site/demos/SharedBrushSizeDemo.tsx"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "Reset can reopen the spacing trial with the wrong box selected",
+   "where": "apps/site/demos/SpacingHintsLabDemo.tsx:57 (SpacingTrial)",
+   "severity": "medium",
+   "scenario": "Select the green box and reset the trial. The factory creates the original boxes with an empty selection, so the reset loader preserves the green box's selection because its ID still exists. The selection hook seeds the purple box only once per live scene. The reset should restore the purple box selected on first open.",
+   "size": "function",
+   "cause": "initial selection belongs to the hook instead of the resettable scene factory",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "apps/site/demos/SpacingHintsLabDemo.tsx"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "The slide demo does not enable the pan its description calls for",
+   "where": "apps/site/demos/SlideNavigationDemo.tsx:62 (SlideNavigationDemo)",
+   "severity": "medium",
+   "scenario": "Try the documented pan between slide steps with the wheel or Space-drag. The canvas enables only the text feature, so the standard viewport actions are disabled by the view feature gate. The presentation keys still work because their contribution uses the view dependency directly.",
+   "size": "line",
+   "cause": "missing view preset",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Resizing the slide stage crops the current slide until another navigation action fits a page",
+   "where": "apps/site/demos/SlideNavigationDemo.tsx:54 (SlideNavigationDemo)",
+   "severity": "medium",
+   "scenario": "Drag the stage's right resize handle inward on Slide 1. Its 320-unit width remains scaled for the original 640-pixel canvas, so the right side is clipped even though the readout still shows Slide 1. The camera should refit the displayed slide when the stage size changes.",
+   "size": "function",
+   "cause": "one-time fit uses nominal stage dimensions",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "apps/site/demos/SlideNavigationDemo.tsx"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "The checkout sequence sends a confirmation after a declined card",
+   "where": "apps/site/demos/SequenceDiagramDemo.tsx:28 (DATA)",
+   "severity": "low",
+   "scenario": "Follow the declined section of the card alternative. The API returns 402 and skips the order insert, yet the common continuation sends Confirmation to the shopper. The decline branch should report failure, with order confirmation reachable only on acceptance.",
+   "size": "line",
+   "cause": "success response outside the accepted branch",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Reset can open the seeded Spiro curve with a different node selected",
+   "where": "apps/site/demos/SpiroLabDemo.tsx:89 (SpiroTrial)",
+   "severity": "low",
+   "scenario": "Select the closed loop, then reset the trial. The trial reopens path edit on the wave through defaultPathEdit, while the scene reset preserves the still-valid selection of the loop. The one-time canvas selection seed cannot restore the wave selection that a fresh trial starts with.",
+   "size": "function",
+   "cause": "path edit is reset but the opening selection lives outside the scene factory",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     7
+    ]
+   },
+   "fix": [
+    "apps/site/demos/SpiroLabDemo.tsx"
+   ]
+  },
+  {
+   "id": "D9",
+   "claim": "The small-caps readout labels the fallback as a measured font ratio",
+   "where": "apps/site/demos/SmallCapsDemo.tsx:58 (SmallCapsDemo)",
+   "severity": "low",
+   "scenario": "Open the demo before the default face's atlas loads. The helper returns its 70% synthesis fallback while metrics are unavailable, but the readout claims that 70% came from the face's OS/2 table. If the face lacks either height, that claim persists after loading.",
+   "size": "function",
+   "cause": "fallback and measured scale share an unconditional label",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -113,8 +320,27 @@
     "at": "2026-11-25T21:12:58.974Z",
     "findings": 1
    }
-  ]
+  ],
+  "lines": 4335
  },
  "lines": 944,
- "firstArea": "apps.site.demos.part5_2"
+ "firstArea": "apps.site.demos.part5_2",
+ "reviewAt": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+ "fixMoves": [
+  {
+   "run": 650,
+   "after": 3,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "885bb9e1daaeed51b40dbe7b8bc83270d1af6efd",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 3,
+   "from": "885bb9e1daaeed51b40dbe7b8bc83270d1af6efd",
+   "to": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "kept": 0.997
+  }
+ ]
 }
