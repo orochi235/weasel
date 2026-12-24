@@ -59,7 +59,8 @@ export function SceneScrollerDemo() {
 
 function SceneScrollerDemoInner({ onRestart }: { onRestart: () => void }) {
   const animator = useAnimator();
-  // The game's keys are live only while focus is on the stage, so the page scrolls and the toolbar's buttons work.
+  // The game's keys are live only while focus is on the canvas, so the page scrolls, and the toolbar's buttons and
+  // the stage's resize handle keep their own.
   const stage = useRef<HTMLDivElement>(null);
   const input = usePlatformerInput(stage);
   const [initialGame] = useState(freshGame);
@@ -285,8 +286,8 @@ function SceneScrollerDemoInner({ onRestart }: { onRestart: () => void }) {
         <Button onClick={onRestart}>restart</Button>
         <span className={`ckd-readout ${num.numeric}`}>zoom {CAM_SCALE}x</span>
       </div>
-      <div ref={stage}>
-        <DemoStage width={W} height={H}>
+      <DemoStage width={W} height={H}>
+        <div ref={stage} className={css.game}>
           <SceneCanvas
             className="ckd-canvas"
             scene={scene}
@@ -310,8 +311,8 @@ function SceneScrollerDemoInner({ onRestart }: { onRestart: () => void }) {
               selectionOverlay: null,
             }}
           />
-        </DemoStage>
-      </div>
+        </div>
+      </DemoStage>
       <div className="ckd-toolbar">
         <Checkbox isSelected={showBoxes} onChange={setShowBoxes}>collision boxes</Checkbox>
         <Button onClick={swarm}>swarm +40</Button>

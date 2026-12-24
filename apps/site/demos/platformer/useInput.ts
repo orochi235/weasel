@@ -10,7 +10,7 @@ const OWNED = [...LEFT, ...RIGHT, ...JUMP];
 const NONE: Input = { left: false, right: false, jumpHeld: false, jumpPressed: false };
 
 /** Reads one simulation step's input from keys typed while focus is inside `target`, so the page still scrolls
- *  with focus anywhere else. Call it once per step: the jump press is taken by the step that reads it. A key held in a
+ *  with focus anywhere else. `target` holds the canvas and no other control, whose keys it would take. Call it once per step: the jump press is taken by the step that reads it. A key held in a
  *  chord with Ctrl, Alt or Meta is a shortcut, and moves nothing. */
 export function usePlatformerInput(target: RefObject<HTMLElement | null>): () => Input {
   const keys = useKeyState({ target, preventDefault: OWNED });

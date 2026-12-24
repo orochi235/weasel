@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { DemoFrame } from './DemoFrame';
 import { PanZoomDemo } from './demos/PanZoomDemo';
+import { SceneScrollerDemo } from './demos/SceneScrollerDemo';
 import { DemoStage, DemoStageGroup } from './demos/DemoStage';
 
 // A stage holds a filling canvas at the demo's natural size, which is what the
@@ -57,6 +58,31 @@ test('a staged demo opens at its natural size and follows a drag of the corner',
   await act(async () => { corner.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); });
   await settle();
   expect([canvas.width, canvas.height]).toEqual(backing(400, 300));
+});
+
+test('the side-scroller fills its stage through the box that scopes its keys', async () => {
+  host = document.createElement('div');
+  host.className = 'ckd-canvas-wrap';
+  document.body.append(host);
+  await act(async () => {
+    root = createRoot(host!);
+    root.render(<DemoFrame><SceneScrollerDemo /></DemoFrame>);
+  });
+  await settle();
+  const size = () => {
+    const { width, height } = host!.querySelector('canvas')!.getBoundingClientRect();
+    return [width, height];
+  };
+  expect(size()).toEqual([720, 405]);
+  const corner = host.querySelector('.ckd-demo-resize[data-axis="both"]')!;
+  const { left, top } = corner.getBoundingClientRect();
+  await act(async () => {
+    fire(corner, 'pointerdown', left + 5, top + 5);
+    fire(corner, 'pointermove', left - 95, top + 45);
+    fire(corner, 'pointerup', left - 95, top + 45);
+  });
+  await settle();
+  expect(size()).toEqual([620, 445]);
 });
 
 test('the corner handle sits on the stage, not on a wider row beside it, and grows the stage', async () => {
