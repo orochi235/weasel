@@ -1,0 +1,225 @@
+{
+ "run": 1285,
+ "areas": [
+  {
+   "area": "cursor",
+   "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "4c18fb57d6ccdd0338f4e2d45f1ce8694c998ae3",
+     "defects": [
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/cursor/src/types.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/cursor/src/mark.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/cursor/src/mark.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/cursor/src/types.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/cursor/src/types.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/cursor/src/fallback.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/cursor/src/fallback.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/cursor/src/fallback.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/cursor/src/fallback.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/cursor/src/fallback.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/cursor/src/cursorSink.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/cursor/src/cursorSink.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/cursor/src/bake.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] turning a glyph can carry its hotspot outside the baked image (scour): fixed 9cb458aaad. The image is padded to hold the turned hotspot; recorded in `docs/unruled.md`.",
+       "sha": "9cb458aaad"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] placement draws path segments SVG never drew (scour): fixed 1fd7e1ce0e. One validating reader in `path.ts` now serves placing, fitting and every bake.",
+       "sha": "1fd7e1ce0e"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] a negative scale writes negative arc radii (scour): fixed af6adde56e",
+       "sha": "af6adde56e"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] fit checks read past the point where SVG stops drawing (scour): fixed 1fd7e1ce0e",
+       "sha": "1fd7e1ce0e"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] a move that draws nothing fails the fit check (scour): fixed b14b1ab0a3",
+       "sha": "b14b1ab0a3"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] CRLF after a hex escape is not read as one whitespace (scour): fixed abf15308fa. All newlines and nulls are normalized before scanning, as CSS does.",
+       "sha": "abf15308fa"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] uppercase hex escapes invalidate a URL fallback (scour): fixed abf15308fa. The earlier D13 fix admitted escapes but left the URL regex case-sensitive.",
+       "sha": "abf15308fa"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] `image-set()` accepts an invalid resolution expression (scour): fixed 702eaf8121. A typed reader for CSS math replaces the syntax-only check; recorded in `docs/unruled.md`.",
+       "sha": "702eaf8121"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] a failed resolution parse is treated as a missing one (scour): fixed 702eaf8121",
+       "sha": "702eaf8121"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] hotspots written as CSS math are rejected (scour): fixed 702eaf8121",
+       "sha": "702eaf8121"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] retargeting the sink during detachment leaves an old painted state active (scour): fixed 1ad76c2195",
+       "sha": "1ad76c2195"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] acquiring the base after a target change clears slots the sink never wrote (scour): fixed 1ad76c2195",
+       "sha": "1ad76c2195"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] a padded bake can exceed the native size cap (scour): fixed 9cb458aaad. The cap is checked on the padded image, and `resolveCursor` paints such a glyph instead of throwing. The `resolveCursor` branch has no test of its own: no built-in glyph can reach it.",
+       "sha": "9cb458aaad"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] a painted cursor disappears when an override clears under a resting pointer (scour): fixed d049944357. This adds a required method, `setPointerFrom(read)`, to the published `PaintedCursorState` type, so anyone implementing that type must add it. The changeset is `minor` and says so; recorded in `docs/unruled.md`.",
+       "sha": "d049944357"
+      }
+     ],
+     "commits": 8,
+     "branch": "scour1285-cursor-b1",
+     "verify": {
+      "ok": true,
+      "files": 33,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4303,
+       "total": 4303
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 2.692066,
+     "minutes": 39.270383333333335
+    }
+   ]
+  }
+ ],
+ "commit": "4c18fb57d6ccdd0338f4e2d45f1ce8694c998ae3",
+ "on": "main",
+ "started": "2026-12-24T00:40:59.230Z",
+ "ready": "scour1285-cursor-b1",
+ "finished": "2026-12-24T01:20:20.891Z",
+ "landing": "main merged c2d3fa1c0b by hand",
+ "landedAt": "2026-12-24T01:20:17.000Z"
+}

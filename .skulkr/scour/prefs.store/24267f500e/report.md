@@ -4,8 +4,8 @@ Repeated blind reviews of the area `prefs.store` (24 files, 1614 lines) at the f
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
-Stopped: D58 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.17. `skulkr scour report prefs.store` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.30, or 40 occasions have run.
+Stopped: the next defect would cost about $0.32, over the limit of $0.30 (4× the $0.08 going rate). The next defect should cost about $0.32. `skulkr scour report prefs.store` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -28,7 +28,13 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  11 | codex  |        8 |   4 |       63 |  34 |  13 |      103.4 |   40.4 |    24.9% | $0.41 |    $0.08 |     1.4 |
 |  12 | codex  |       10 |   3 |       66 |  32 |  15 |       97.3 |   31.3 |    21.4% | $0.46 |    $0.08 |     1.9 |
 |  13 | codex  |        9 |   4 |       70 |  35 |  13 |      113.5 |   43.5 |    22.4% | $0.44 |    $0.08 |     1.7 |
-|  14 | codex  |        8 |   2 |       72 |  36 |  10 |      132.2 |   60.2 |    22.1% | $0.47 |    $0.09 |     1.9 |
+|  14 | codex  |        8 |   2 |       71 |  35 |  10 |      127.9 |   56.9 |    21.6% | $0.47 |    $0.09 |     1.9 |
+|  15 | codex  |        6 |   6 |       77 |  41 |  10 |      155.4 |   78.4 |    24.6% | $0.52 |    $0.09 |     2.4 |
+|  16 | codex  |        6 |   5 |       82 |  45 |  11 |      168.3 |   86.3 |    26.1% | $0.52 |    $0.09 |     2.7 |
+|  17 | codex  |        4 |   3 |       85 |  47 |  12 |      171.6 |   86.6 |    26.6% | $0.53 |    $0.09 |     2.3 |
+|  18 | codex  |        5 |   2 |       87 |  48 |  12 |      177.7 |   90.7 |    26.6% | $0.45 |    $0.10 |     1.7 |
+|  19 | codex  |        4 |   2 |       89 |  49 |  13 |      176.5 |   87.5 |    26.7% | $0.56 |    $0.10 |     2.3 |
+|  20 | codex  |        5 |   0 |       89 |  48 |  12 |      180.2 |   91.2 |    25.7% | $0.43 |    $0.11 |     1.7 |
 
 ## Estimates
 
@@ -37,8 +43,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |       21 |       39.0 |   18.0 |    21.2% |       – |
-| all sources | Chao2     |        15 |       72 |       14.0 |   60.5 |    22.2% |       – |
+| codex       | Chao2     |         6 |       18 |       53.2 |   35.2 |    45.4% |       – |
+| all sources | Chao2     |        21 |       89 |       20.0 |   91.4 |    25.7% |       – |
 
 ## Defects
 
@@ -117,5 +123,23 @@ Each source's column counts the occasions that found the defect.
 | D69 | The first write to a multi-axis pref can overwrite an entire outer option                                 | packages/prefs/src/storeWrites.ts:120 (prefWrites)                                                                                                            |    13 |     1 | medium   |
 | D70 | Closing a store hides pending persistence from a subsequent flush                                         | packages/prefs/src/store.ts:279 (createPrefsStore)                                                                                                            |    13 |     1 | medium   |
 | D71 | Record-source updates omit the siblings supplied by other source implementations                          | packages/prefs/src/sources/valuesSource.ts:117 (createRecordSource)                                                                                           |    13 |     1 | low      |
-| D72 | A reset skips local alias chains when an overlay schema is present                                        | packages/prefs/src/sources/policy.ts:27 (sourceResetPlan)                                                                                                     |    14 |     1 | medium   |
+| D72 | A reset skips local alias chains when an overlay schema is present                                        | packages/prefs/src/sources/policy.ts:27 (sourceResetPlan)                                                                                                     |    14 |     4 | medium   |
 | D73 | An absent record entry can report reset while displaying a different value                                | packages/prefs/src/sources/valuesSource.ts:120 (createRecordSource)                                                                                           |    14 |     1 | low      |
+| D74 | A scope cycle can display a different selector option from the one the store uses                         | packages/prefs/src/snapshot.ts:156 (createSnapshots)                                                                                                          |    15 |     4 | medium   |
+| D75 | Breaking one link in a pair chain also breaks the intact pair after it                                    | packages/prefs/src/pair.ts:27 (pairRuns)                                                                                                                      |    15 |     1 | medium   |
+| D76 | A clearable enum encoding can turn a stored empty pin back into a visible selection                       | packages/prefs/src/prefBindings.ts:53 (useShown)                                                                                                              |    15 |     1 | medium   |
+| D77 | An offset in a unit scope changes the inspector's displayed widths and heights                            | packages/prefs/src/scopedUnit.ts:43 (prefLeafInUnitScopes)                                                                                                    |    15 |     1 | medium   |
+| D78 | An empty auto value falls through to the pinned scope when the user edits one option                      | packages/prefs/src/storeWrites.ts:113 (prefWrites.set)                                                                                                        |    15 |     1 | medium   |
+| D79 | Retiring an unread React store can leave its cache retrying indefinitely                                  | packages/prefs/src/usePrefsStore.ts:63 (closeUnheldSoon)                                                                                                      |    15 |     3 | medium   |
+| D80 | Stored order cannot move numeric group keys                                                               | packages/prefs/src/order.ts:30 (orderPrefGroup)                                                                                                               |    16 |     1 | low      |
+| D81 | A repeated partner can cut off the rest of a paired row                                                   | packages/prefs/src/pair.ts:32 (pairRuns)                                                                                                                      |    16 |     3 | low      |
+| D82 | An enum starting Auto can get stuck in Auto when pinned                                                   | packages/prefs/src/storeWrites.ts:126 (prefWrites.pin)                                                                                                        |    16 |     1 | medium   |
+| D83 | Shared stores can return stale reads inside a local change subscriber                                     | packages/prefs/src/store.ts:196 (createPrefsStore)                                                                                                            |    16 |     1 | medium   |
+| D84 | The first scoped edit loses default alternatives after a schema stops allowing empty pins                 | packages/prefs/src/storeWrites.ts:115 (prefWrites.set)                                                                                                        |    16 |     2 | medium   |
+| D85 | A failed migration can permanently retain a later shared store cache                                      | packages/prefs/src/usePrefsStore.ts:84 (acquire)                                                                                                              |    17 |     2 | medium   |
+| D86 | The store treats the root path as an empty subtree                                                        | packages/prefs/src/store.ts:350 (leavesUnder)                                                                                                                 |    17 |     1 | medium   |
+| D87 | An encoded toggle can discard a change that encodes to an absent field                                    | packages/prefs/src/prefBindings.ts:69 (usePrefToggle)                                                                                                         |    17 |     1 | medium   |
+| D88 | Clearing the last stored scope member restores a nonempty scoped default                                  | packages/prefs/src/storeWrites.ts:121 (prefWrites)                                                                                                            |    18 |     1 | medium   |
+| D89 | Vite builds the defaults stylesheet under the runner's mode instead of the application's mode             | packages/prefs/src/vite.ts:100 (buildSheet)                                                                                                                   |    18 |     1 | medium   |
+| D90 | A closed store reports a still-pending initial storage read as complete                                   | packages/prefs/src/store.ts:263 (createPrefsStore)                                                                                                            |    19 |     1 | low      |
+| D91 | Overlapping pair declarations leave the last adjacent partner out of the paired row                       | packages/prefs/src/pair.ts:30 (pairRuns)                                                                                                                      |    19 |     1 | low      |

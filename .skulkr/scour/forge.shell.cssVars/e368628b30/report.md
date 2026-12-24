@@ -4,8 +4,8 @@ Repeated blind reviews of the area `forge.shell.cssVars` (15 files, 1350 lines) 
 `e368628b30`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.38. `skulkr scour report forge.shell.cssVars` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.30, or 40 occasions have run.
+Stopped: D21 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.17. `skulkr scour report forge.shell.cssVars` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -25,6 +25,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   8 | claude |        5 |   4 |       14 |  12 |   0 |       71.8 |   57.8 |    61.6% | $0.91 |    $0.54 |     3.1 |
 |   9 | claude |        4 |   2 |       16 |  13 |   1 |       50.7 |   34.7 |    55.5% | $1.02 |    $0.53 |     3.1 |
 |  10 | codex  |        1 |   1 |       17 |  14 |   1 |       57.9 |   40.9 |    57.4% | $0.15 |    $0.51 |     0.2 |
+|  11 | codex  |        8 |   8 |       25 |  22 |   1 |      130.0 |  105.0 |    68.1% | $0.48 |    $0.37 |     2.5 |
+|  12 | codex  |        6 |   2 |       27 |  20 |   5 |       63.7 |   36.7 |    50.3% | $0.41 |    $0.35 |     1.9 |
+|  13 | codex  |        9 |   3 |       30 |  20 |   5 |       66.9 |   36.9 |    40.9% | $0.46 |    $0.33 |     2.1 |
+|  14 | codex  |        7 |   3 |       33 |  22 |   5 |       77.9 |   44.9 |    39.4% | $0.42 |    $0.32 |     2.1 |
+|  15 | codex  |        7 |   2 |       35 |  23 |   5 |       84.4 |   49.4 |    36.6% | $0.38 |    $0.31 |     1.8 |
 
 ## Estimates
 
@@ -33,9 +38,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         1 |        1 |          – |      – |        – |       – |
-| all sources    | Chao2     |        10 |       17 |       10.0 |   42.0 |    71.2% |       – |
-| codex × claude | Chapman   |         – |       17 |       59.0 |   42.0 |        – |       0 |
+| codex          | Chao2     |         5 |       18 |       26.1 |    8.1 |    19.9% |       – |
+| all sources    | Chao2     |        15 |       35 |       15.0 |  294.0 |    89.4% |       – |
+| codex × claude | Chapman   |         – |       35 |      329.0 |  294.0 |        – |       0 |
 
 ## Defects
 
@@ -60,3 +65,21 @@ Each source's column counts the occasions that found the defect.
 | D15 | Clicking the already-lit section in the jump bar does nothing, so it cannot scroll back to that section's start                                     | packages/forge/src/shell/cssVars/SectionJump.tsx:96 (SectionJump, onChange={jump} with value={current}) |     9 |     0 |      1 | medium   |
 | D16 | Revealing a variable the story reports but does not use drops it while "Show variables the story doesn't use" is off                                | packages/forge/src/shell/cssVars/reveal.ts:53 (useRevealToken subscriber)                               |     9 |     0 |      1 | low      |
 | D17 | A successful theme save resets the whole undo history, dropping undo entries for edits made while the save was pending (no remount needed)          | packages/forge/src/shell/cssVars/useThemeSave.ts:147 (save); varsHistory.ts:121                         |    10 |     1 |      0 | medium   |
+| D18 | Scrolling outside the variable list can change the selected jump category                                                                           | packages/forge/src/shell/cssVars/SectionJump.tsx:94 (SectionJump)                                       |    11 |     2 |      0 | low      |
+| D19 | The visible category can go stale when the variables panel is resized                                                                               | packages/forge/src/shell/cssVars/SectionJump.tsx:91 (SectionJump)                                       |    11 |     2 |      0 | low      |
+| D20 | Filtering a scale makes its group reset leave hidden step overrides behind                                                                          | packages/forge/src/shell/cssVars/CssVarsPanel.tsx:157 (TrialVarsPanel)                                  |    11 |     1 |      0 | medium   |
+| D21 | Saving a scale can silently restore a step's old theme pin                                                                                          | packages/forge/src/shell/cssVars/useThemeSave.ts:89 (useThemeSave)                                      |    11 |     5 |      0 | medium   |
+| D22 | Saving from a Win9x trial writes the Weasel theme file                                                                                              | packages/forge/src/shell/cssVars/useThemeSave.ts:84 (useThemeSave)                                      |    11 |     2 |      0 | high     |
+| D23 | A save that finishes during a slider drag can keep a canceled preview                                                                               | packages/forge/src/shell/cssVars/useThemeSave.ts:152 (useThemeSave)                                     |    11 |     4 |      0 | medium   |
+| D24 | A history shortcut with no available step can strand an active preview                                                                              | packages/forge/src/shell/cssVars/varsHistory.ts:128 (useVarsHistory)                                    |    11 |     5 |      0 | medium   |
+| D25 | Cross-tab variable edits can leave an already connected iframe stale                                                                                | packages/forge/src/shell/cssVars/useVarsEdits.ts:34 (useVarsEdits)                                      |    11 |     1 |      0 | medium   |
+| D26 | Saving a scale changes steps that the trial left unset                                                                                              | packages/forge/src/shell/cssVars/themeScales.ts:127 (unsavedScales)                                     |    12 |     3 |      0 | medium   |
+| D27 | Finishing a save after its trial closes recreates deleted trial records                                                                             | packages/forge/src/shell/cssVars/varsHistory.ts:161 (useVarsHistory)                                    |    12 |     3 |      0 | medium   |
+| D28 | Section jump keeps a stale selection when manual input does not scroll                                                                              | packages/forge/src/shell/cssVars/SectionJump.tsx:86 (SectionJump)                                       |    13 |     2 |      0 | low      |
+| D29 | The focused panel saves to the lab's axis branch when a story overrides globals                                                                     | packages/forge/src/shell/cssVars/CssVarsPanel.tsx:252 (FocusedCssVars)                                  |    13 |     1 |      0 | high     |
+| D30 | A value filter can cancel the drag editing the value it matches                                                                                     | packages/forge/src/shell/cssVars/CssVarsPanel.tsx:111 (TrialVarsPanel)                                  |    13 |     1 |      0 | medium   |
+| D31 | Revealing a token can scroll the lab outside the CSS Vars list                                                                                      | packages/forge/src/shell/cssVars/reveal.ts:73 (useRevealToken)                                          |    14 |     1 |      0 | low      |
+| D32 | Changing a font scale rule writes it into every density                                                                                             | packages/forge/src/shell/cssVars/saveScales.ts:136 (applyScaleEdits)                                    |    14 |     1 |      0 | medium   |
+| D33 | An in-flight save can turn the next scale edit into token pins                                                                                      | packages/forge/src/shell/cssVars/useThemeSave.ts:148 (useThemeSave)                                     |    14 |     1 |      0 | medium   |
+| D34 | A save that finishes while its panel is hidden can overwrite edits made in the meantime                                                             | packages/forge/src/shell/cssVars/varsHistory.ts:160 (useVarsHistory)                                    |    15 |     1 |      0 | medium   |
+| D35 | A pinned font base step makes the scale control display the wrong base                                                                              | packages/forge/src/shell/cssVars/themeScales.ts:77 (standingScale)                                      |    15 |     1 |      0 | medium   |

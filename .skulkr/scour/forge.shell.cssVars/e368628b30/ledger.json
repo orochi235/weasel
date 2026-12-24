@@ -128,6 +128,61 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
    "findings": 1
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.4818926,
+   "minutes": 2.4692499999999997,
+   "at": "2026-12-22T20:33:27.436Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.410642,
+   "minutes": 1.8898166666666667,
+   "at": "2026-12-22T20:35:22.733Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.4560244,
+   "minutes": 2.145083333333333,
+   "at": "2026-12-22T20:37:32.312Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.41782620000000004,
+   "minutes": 2.10455,
+   "at": "2026-12-22T20:39:40.889Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.3826777,
+   "minutes": 1.7737333333333334,
+   "at": "2026-12-22T20:41:28.365Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -490,6 +545,441 @@
      10
     ]
    }
+  },
+  {
+   "id": "D18",
+   "claim": "Scrolling outside the variable list can change the selected jump category",
+   "where": "packages/forge/src/shell/cssVars/SectionJump.tsx:94 (SectionJump)",
+   "severity": "low",
+   "scenario": "Jump to the last category in a list where its heading cannot reach the top, then wheel over another scrollable pane. The document listener releases the hold and the captured scroll reads an earlier category even though the variable list stayed at the chosen position.",
+   "size": "function",
+   "cause": "manual scroll detection is scoped to the entire document",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "The visible category can go stale when the variables panel is resized",
+   "where": "packages/forge/src/shell/cssVars/SectionJump.tsx:91 (SectionJump)",
+   "severity": "low",
+   "scenario": "Resize a torn-out CSS Vars tile until labels or controls wrap and a different section crosses the list's top line. A resize without a child-list mutation or a scroll event leaves the old category selected until another observed event occurs.",
+   "size": "function",
+   "cause": "the scroll indicator never observes layout size changes",
+   "confidence": "likely",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     15
+    ]
+   },
+   "fix": [
+    "packages/forge/src/shell/cssVars/SectionJump.tsx"
+   ]
+  },
+  {
+   "id": "D20",
+   "claim": "Filtering a scale makes its group reset leave hidden step overrides behind",
+   "where": "packages/forge/src/shell/cssVars/CssVarsPanel.tsx:157 (TrialVarsPanel)",
+   "severity": "medium",
+   "scenario": "Change the font scale's base, filter to font-size-md, then click Reset font. The scale receives only the matching token, so the group reset drops only that step's override. Clearing the filter shows the other steps still overridden.",
+   "fix": [
+    "packages/ui/src/components/TokenPanel/TokenPanel.tsx",
+    "packages/ui/src/components/TokenPanel/Scale.tsx"
+   ],
+   "size": "function",
+   "cause": "the group reset operates on display-filtered membership",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Saving a scale can silently restore a step's old theme pin",
+   "where": "packages/forge/src/shell/cssVars/useThemeSave.ts:89 (useThemeSave)",
+   "severity": "medium",
+   "scenario": "Save a hand edit to font-size-2xs so it gains a density-specific pin. After reload, change the font scale's base in that density and save. The preview overrides every step, but the generated-step exclusion keeps the existing pin out of the token edits. The save clears the preview, and the pinned step returns to its old value while its neighbors keep their new values.",
+   "fix": [
+    "packages/forge/src/shell/cssVars/saveTokens.ts",
+    "packages/forge/src/shell/cssVars/saveScales.ts",
+    "packages/forge/src/shell/cssVars/useThemeSave.ts"
+   ],
+   "size": "design",
+   "cause": "save assumes generated steps have no higher-priority pin",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Saving from a Win9x trial writes the Weasel theme file",
+   "where": "packages/forge/src/shell/cssVars/useThemeSave.ts:84 (useThemeSave)",
+   "severity": "high",
+   "scenario": "Select Win9x in the Forge app's Theme global, edit a token the Theme tab displays from the trial report, and click Save to theme. The panel writes themes/weasel.json and removes the trial override. The selected theme's definition never receives the edit.",
+   "fix": [
+    "packages/forge/src/shell/cssVars/useThemeTokens.ts",
+    "packages/forge/src/shell/cssVars/themeScales.ts",
+    "packages/forge/src/shell/cssVars/CssVarsPanel.tsx"
+   ],
+   "size": "design",
+   "cause": "theme saving and scale lookup are hard-coded while the trial theme is selectable",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13
+   ],
+   "sources": {
+    "codex": [
+     11,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A save that finishes during a slider drag can keep a canceled preview",
+   "where": "packages/forge/src/shell/cssVars/useThemeSave.ts:152 (useThemeSave)",
+   "severity": "medium",
+   "scenario": "Start a save for one token, drag a different scale's slider before the response arrives, and press Escape after the response. Success reads the live preview and retains it as an edit, then resets history and drops the pre-drag snapshot. The slider's cancellation can no longer restore the original pre-drag state.",
+   "fix": [
+    "packages/forge/src/shell/cssVars/varsHistory.ts",
+    "packages/forge/src/shell/cssVars/useVarsEdits.ts",
+    "packages/forge/src/shell/cssVars/useThemeSave.ts"
+   ],
+   "size": "design",
+   "cause": "save completion rebases committed history using provisional slider values",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A history shortcut with no available step can strand an active preview",
+   "where": "packages/forge/src/shell/cssVars/varsHistory.ts:128 (useVarsHistory)",
+   "severity": "medium",
+   "scenario": "Drag a scale slider and press the panel's redo shortcut with no redo entry before canceling the drag. The shortcut discards the preview's rollback snapshot even though history cannot move. When the slider previews its start again on cancellation, it takes a new snapshot of the dragged value, which cancel then restores without a committed undo step.",
+   "size": "function",
+   "cause": "an unavailable history step consumes the preview rollback snapshot",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14,
+     15
+    ]
+   },
+   "fix": [
+    "packages/forge/src/shell/cssVars/CssVarsPanel.tsx",
+    "packages/forge/src/shell/cssVars/varsHistory.ts"
+   ]
+  },
+  {
+   "id": "D25",
+   "claim": "Cross-tab variable edits can leave an already connected iframe stale",
+   "where": "packages/forge/src/shell/cssVars/useVarsEdits.ts:34 (useVarsEdits)",
+   "severity": "medium",
+   "scenario": "Open the same iframe-backed trial in two workshop tabs with shared persistence and edit a variable in one. Persisted state updates the other panel, but its iframe gets no vars.set message because only a local history operation sends the diff. FrameView reapplies persisted overrides in the connection handshake, so the remote panel and story disagree until the frame reconnects.",
+   "fix": [
+    "packages/forge/src/shell/FrameView.tsx",
+    "packages/forge/src/shell/frameLink.ts"
+   ],
+   "size": "function",
+   "cause": "persistence updates bypass live frame synchronization",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Saving a scale changes steps that the trial left unset",
+   "where": "packages/forge/src/shell/cssVars/themeScales.ts:127 (unsavedScales)",
+   "severity": "medium",
+   "scenario": "Change the spacing scale's base, then empty a step's value field. The empty override lets that step fall back to the theme in the trial. Save to theme still writes the entire changed scale, including the emptied step, because its empty string passes the presence check. The token save also skips the empty string, so nothing preserves the prior theme value for that step.",
+   "size": "line",
+   "cause": "empty overrides count as active scale steps",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     15
+    ]
+   },
+   "fix": [
+    "packages/forge/src/shell/cssVars/themeScales.ts"
+   ]
+  },
+  {
+   "id": "D27",
+   "claim": "Finishing a save after its trial closes recreates deleted trial records",
+   "where": "packages/forge/src/shell/cssVars/varsHistory.ts:161 (useVarsHistory)",
+   "severity": "medium",
+   "scenario": "With two trials open, start saving a token edit and close its trial before the server responds. Labkit deletes that trial's records. With no mounted view for the closed trial, the save's reset falls back to the old view and uses its persisted setters, recreating the overrides, scales, and history records for a trial that no longer exists.",
+   "fix": [
+    "packages/forge/src/shell/cssVars/useThemeSave.ts",
+    "packages/labkit/src/state/usePersistedState.ts"
+   ],
+   "size": "design",
+   "cause": "deferred reset treats a closed trial as an unmounted view of a live trial",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Section jump keeps a stale selection when manual input does not scroll",
+   "where": "packages/forge/src/shell/cssVars/SectionJump.tsx:86 (SectionJump)",
+   "severity": "low",
+   "scenario": "Jump to a bottom section whose heading cannot reach the top, then wheel down at the bottom of the list. The wheel clears the hold, but the unchanged scroll position emits no scroll event, leaving the jumped section highlighted instead of the section at the top after manual scrolling resumes.",
+   "size": "function",
+   "cause": "releasing the hold does not reread the list",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "The focused panel saves to the lab's axis branch when a story overrides globals",
+   "where": "packages/forge/src/shell/cssVars/CssVarsPanel.tsx:252 (FocusedCssVars)",
+   "severity": "high",
+   "scenario": "Use a CSF story with globals fixing dark mode while the lab is light, as supported by the loader and exercised in loadCsfModule.test.tsx. The trial applies the story's globals over the lab and trial settings, and the panel shows the trial's reported value. Saving an edit to a mode-dependent token targets light because the panel passes only lab globals and trial pins.",
+   "fix": [
+    "packages/forge/src/shell/TrialHost.tsx",
+    "packages/forge/src/shell/trialFrames.ts"
+   ],
+   "size": "design",
+   "cause": "the save selection omits the story's effective globals",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A value filter can cancel the drag editing the value it matches",
+   "where": "packages/forge/src/shell/cssVars/CssVarsPanel.tsx:111 (TrialVarsPanel)",
+   "severity": "medium",
+   "scenario": "Filter the theme panel by an exact-sized value such as 16px, with multiple visible spacing steps after adjusting the scale or its steps to that value. Drag a visible step until its value differs. The preview changes the data used by the filter, so the dragged step vanishes or the whole slider unmounts mid-gesture. The slider loses its edited target and cancels the gesture before release.",
+   "fix": [
+    "packages/forge/src/shell/cssVars/useVarsEdits.ts"
+   ],
+   "size": "function",
+   "cause": "list membership tracks preview values during the editing gesture",
+   "confidence": "likely",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Revealing a token can scroll the lab outside the CSS Vars list",
+   "where": "packages/forge/src/shell/cssVars/reveal.ts:73 (useRevealToken)",
+   "severity": "low",
+   "scenario": "Reveal a token while its sidebar sits partly outside an outer scroll viewport → scrollIntoView moves any outer scrollable ancestor needed to expose the row, shifting the lab along with the list. SectionJump confines the equivalent navigation to the list.",
+   "size": "line",
+   "cause": "unrestricted ancestor scrolling",
+   "confidence": "likely",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Changing a font scale rule writes it into every density",
+   "where": "packages/forge/src/shell/cssVars/saveScales.ts:136 (applyScaleEdits)",
+   "severity": "medium",
+   "scenario": "In the comfortable density, switch the font scale from factors to step and save → the base write follows the comfortable seed branch, but the rule replacement changes the shared scale definition. Compact and roomy then generate different sizes even though the trial preview and save selection covered comfortable.",
+   "size": "design",
+   "cause": "rule replacement loses axis scope",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "An in-flight save can turn the next scale edit into token pins",
+   "where": "packages/forge/src/shell/cssVars/useThemeSave.ts:148 (useThemeSave)",
+   "severity": "medium",
+   "scenario": "Start saving the font scale at base 15, then set it to 16 before the response. The xs step rounds to 12px at both bases. Cleanup drops that override because its string was saved, but keeps the new scale edit because its base differs. On the next save, unsavedScales rejects the scale because one step lacks an override, so the remaining changes become token pins and the base stays 15.",
+   "fix": [
+    "packages/forge/src/shell/cssVars/themeScales.ts"
+   ],
+   "size": "function",
+   "cause": "cleanup equates unchanged generated strings with saved edit ownership",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A save that finishes while its panel is hidden can overwrite edits made in the meantime",
+   "where": "packages/forge/src/shell/cssVars/varsHistory.ts:160 (useVarsHistory)",
+   "severity": "medium",
+   "scenario": "Begin saving in trial A, switch to B, return to A and edit another token, then switch back to B before the save finishes. At completion A has no mounted view, so the original save reads the original view's stale snapshot and resets A's persisted overrides and history from that snapshot, losing the second edit.",
+   "fix": [
+    "packages/forge/src/shell/cssVars/varsHistory.ts",
+    "packages/forge/src/shell/cssVars/useThemeSave.ts"
+   ],
+   "size": "design",
+   "cause": "async save falls back to a stale unmounted view",
+   "confidence": "sure",
+   "recurs": "D1",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A pinned font base step makes the scale control display the wrong base",
+   "where": "packages/forge/src/shell/cssVars/themeScales.ts:77 (standingScale)",
+   "severity": "medium",
+   "scenario": "Keep the comfortable font scale's base at 15 and save a manual edit of its ×1 step, font-size-md, to 20px. On reopening after regeneration, the Base field shows 20 even though the stored base is 15 and the other steps still come from 15. Editing a factor or rule from this state can regenerate the whole scale from 20.",
+   "fix": [
+    "packages/forge/src/shell/cssVars/themeScales.ts"
+   ],
+   "size": "design",
+   "cause": "the reconstruction treats an independently pinned token as the scale parameter",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
   }
  ],
  "lines": 1350,
@@ -503,5 +993,22 @@
    "to": "4df71516b1dc0a35b03c6d8a8f3e93b53cb25687"
   }
  ],
- "reviewAt": "4df71516b1dc0a35b03c6d8a8f3e93b53cb25687"
+ "reviewAt": "1fe32b9661ca4f17df1c6a74c21972c0a6d8b2c4",
+ "fixMoves": [
+  {
+   "run": 644,
+   "after": 10,
+   "from": "4df71516b1dc0a35b03c6d8a8f3e93b53cb25687",
+   "to": "799578004598d49b24ccc11bdebefee74bc6b74d",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 10,
+   "from": "799578004598d49b24ccc11bdebefee74bc6b74d",
+   "to": "1fe32b9661ca4f17df1c6a74c21972c0a6d8b2c4",
+   "kept": 1
+  }
+ ]
 }

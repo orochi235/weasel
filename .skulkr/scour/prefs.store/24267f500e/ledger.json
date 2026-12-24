@@ -182,6 +182,72 @@
    "at": "2026-12-22T16:30:49.285Z",
    "matcher": "claude-opus-5-6",
    "findings": 8
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.5202367,
+   "minutes": 2.36535,
+   "at": "2026-12-23T04:29:38.987Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.522003,
+   "minutes": 2.71415,
+   "at": "2026-12-23T04:32:45.297Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.5286003,
+   "minutes": 2.254966666666667,
+   "at": "2026-12-23T04:35:05.691Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.4505825,
+   "minutes": 1.6942666666666666,
+   "at": "2026-12-23T04:36:51.508Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.564127,
+   "minutes": 2.269566666666667,
+   "at": "2026-12-23T04:39:10.415Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.4304197,
+   "minutes": 1.7272166666666666,
+   "at": "2026-12-23T04:41:03.066Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -1895,13 +1961,22 @@
    "confidence": "sure",
    "firstOccasion": 14,
    "sightings": [
-    14
+    14,
+    18,
+    19,
+    20
    ],
    "sources": {
     "codex": [
-     14
+     14,
+     18,
+     19,
+     20
     ]
-   }
+   },
+   "fix": [
+    "packages/prefs/src/sources/policy.ts"
+   ]
   },
   {
    "id": "D73",
@@ -1919,6 +1994,399 @@
    "sources": {
     "codex": [
      14
+    ]
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "A scope cycle can display a different selector option from the one the store uses",
+   "where": "packages/prefs/src/snapshot.ts:156 (createSnapshots)",
+   "severity": "medium",
+   "scenario": "Define two enums A and B, both with options light and dark and default light. Use the documented whole-scope setter to store A split by B and B split by A, with each scope mapping light to dark and dark to light. With A visited first, cycle resolution fixes A to light and B to dark. Change A's dark branch to dark as well. The store still uses light for A internally, but its ordinary get folds the A scope again under B=dark and returns dark. A dependent preference split by A reads its light branch, and get(A, { at: {} }) reads light too.",
+   "fix": [
+    "packages/prefs/src/store.ts",
+    "packages/prefs/src/snapshot.ts"
+   ],
+   "size": "function",
+   "cause": "snapshot folds selectors again after choosing a cycle fallback",
+   "confidence": "sure",
+   "recurs": "D45",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    17,
+    18,
+    20
+   ],
+   "sources": {
+    "codex": [
+     15,
+     17,
+     18,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "Breaking one link in a pair chain also breaks the intact pair after it",
+   "where": "packages/prefs/src/pair.ts:27 (pairRuns)",
+   "severity": "medium",
+   "scenario": "A pairs with B, B pairs with C, and a user reorders the rows to A, an unrelated row, B, C. The run starting at A correctly ends at the unrelated row, but the precomputed row key for B still points to A. B therefore cannot start a row with C even though B declares the pair and C immediately follows it.",
+   "size": "function",
+   "cause": "row membership is assigned before adjacency splits runs",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "A clearable enum encoding can turn a stored empty pin back into a visible selection",
+   "where": "packages/prefs/src/prefBindings.ts:53 (useShown)",
+   "severity": "medium",
+   "scenario": "A clearable enum uses an encoding whose read maps an absent stored value to its regular option, for example to support an omitted field in the object's stored shape. Bind the same leaf to a choice control and deselect. The hook writes undefined and the store correctly pins the leaf empty, but the hook sends that undefined through the decoder and immediately displays the regular option again instead of null.",
+   "size": "function",
+   "cause": "empty pins are decoded as ordinary stored values",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D77",
+   "claim": "An offset in a unit scope changes the inspector's displayed widths and heights",
+   "where": "packages/prefs/src/scopedUnit.ts:43 (prefLeafInUnitScopes)",
+   "severity": "medium",
+   "scenario": "Put a node inside a unit scope whose boundary scale is { factor: 2, offset: 10 }. The inspector's measure: 'length' width field uses that same affine conversion as its position fields, so typing a width of 3 stores a world width of 16. A span of 3 local units is 6 world units, regardless of the local origin. The built-in pose width and height and the text node's padding all use this path.",
+   "fix": [
+    "packages/prefs-schema/src/number.ts",
+    "packages/core/src/canvas/SceneCanvas/defaultNodeProperties.ts"
+   ],
+   "size": "design",
+   "cause": "the schema and conversion use one measure for positions and lengths",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D78",
+   "claim": "An empty auto value falls through to the pinned scope when the user edits one option",
+   "where": "packages/prefs/src/storeWrites.ts:113 (prefWrites.set)",
+   "severity": "medium",
+   "scenario": "Make a clearable numeric preference start auto with no auto.value, and give it a pinned defaultScope with different light and dark values. Both options read undefined while auto. Set only the dark value. The first write takes the pinned defaultScope as its starting point and brings back the light value, even though the light option was empty before the edit. An auto scope holding actual values preserves its other options on this same path.",
+   "size": "function",
+   "cause": "undefined auto values and absent auto state share the write fallback",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D79",
+   "claim": "Retiring an unread React store can leave its cache retrying indefinitely",
+   "where": "packages/prefs/src/usePrefsStore.ts:63 (closeUnheldSoon)",
+   "severity": "medium",
+   "scenario": "The synchronous adapter fails its initial read, a mounted component edits a preference while unread, then the last holder unmounts while storage remains unavailable. The lent store only flushes, the shared cache cannot send the queued write until the first read lands, and retirement requires an empty queue. An abandoned prefix therefore keeps its cache and read retry timer indefinitely, even though no holder can use the store anymore.",
+   "size": "design",
+   "cause": "retirement waits for writes that depend on an unread cache",
+   "confidence": "sure",
+   "recurs": "D58",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16,
+    20
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16,
+     20
+    ]
+   },
+   "fix": [
+    "packages/prefs/src/usePrefsStore.ts"
+   ]
+  },
+  {
+   "id": "D80",
+   "claim": "Stored order cannot move numeric group keys",
+   "where": "packages/prefs/src/order.ts:30 (orderPrefGroup)",
+   "severity": "low",
+   "scenario": "A schema uses child keys \"1\" and \"2\" for numbered entries and the stored order is [\"2\", \"1\"]. The function inserts the children in that order, but enumerating the returned children still yields \"1\", \"2\" because object enumeration sorts integer keys.",
+   "size": "design",
+   "cause": "object enumeration cannot represent the requested order",
+   "confidence": "sure",
+   "recurs": "D3",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D81",
+   "claim": "A repeated partner can cut off the rest of a paired row",
+   "where": "packages/prefs/src/pair.ts:32 (pairRuns)",
+   "severity": "low",
+   "scenario": "Four adjacent controls are ordered a, b, c, d. The first declares b and c as partners, and b also declares c and d. All four resolve to a's row, but expanding b queues c a second time. After consuming c once the walk expects c again and puts d on its own row.",
+   "size": "function",
+   "cause": "repeated partners remain in the pending order",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    18,
+    20
+   ],
+   "sources": {
+    "codex": [
+     16,
+     18,
+     20
+    ]
+   },
+   "fix": [
+    "packages/prefs/src/pair.ts"
+   ]
+  },
+  {
+   "id": "D82",
+   "claim": "An enum starting Auto can get stuck in Auto when pinned",
+   "where": "packages/prefs/src/storeWrites.ts:126 (prefWrites.pin)",
+   "severity": "medium",
+   "scenario": "Use an enum that starts Auto with no auto.value, has default undefined, and omits clearable. This is a valid plain enum with no default selection. Calling setAuto(path, false) falls back to that undefined default and deletes the already absent record. isAuto stays true after the explicit pin.",
+   "fix": [
+    "packages/prefs/src/snapshot.ts",
+    "packages/prefs/src/store.ts"
+   ],
+   "size": "design",
+   "cause": "storage cannot represent this pinned default distinctly from unset",
+   "confidence": "sure",
+   "recurs": "D8",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D83",
+   "claim": "Shared stores can return stale reads inside a local change subscriber",
+   "where": "packages/prefs/src/store.ts:196 (createPrefsStore)",
+   "severity": "medium",
+   "scenario": "Mount two different schemas over one usePrefsStore prefix, with both describing density. Mount A first, read density from B to cache its snapshot, and read B again inside A's change subscriber after writing density through A. A's cache callback immediately calls its subscribers while B's cache callback has yet to invalidate B's snapshot. The read sees the old density even though the shared record has changed.",
+   "fix": [
+    "packages/prefs/src/usePrefsStore.ts"
+   ],
+   "size": "design",
+   "cause": "snapshot invalidation and user notification occur in the same per-store callback",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D84",
+   "claim": "The first scoped edit loses default alternatives after a schema stops allowing empty pins",
+   "where": "packages/prefs/src/storeWrites.ts:115 (prefWrites.set)",
+   "severity": "medium",
+   "scenario": "A clearable number was explicitly cleared and persisted as an empty pin. A later schema makes it nonclearable and gives it a light/dark defaultScope with distinct values, such as 4 and 8. The store initially shows those defaults because the empty pin is invalid for the new leaf. Editing just the light value starts from recordValue(emptyPin), which is undefined, so the dark value falls back to the plain default instead of retaining its scoped default of 8.",
+   "size": "function",
+   "cause": "scoped write base accepts an empty pin that snapshot reads ignore",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    20
+   ],
+   "sources": {
+    "codex": [
+     16,
+     20
+    ]
+   },
+   "fix": [
+    "packages/prefs/src/storeWrites.ts"
+   ]
+  },
+  {
+   "id": "D85",
+   "claim": "A failed migration can permanently retain a later shared store cache",
+   "where": "packages/prefs/src/usePrefsStore.ts:84 (acquire)",
+   "severity": "medium",
+   "scenario": "A migration throws while a component opens schema A. An error boundary recovers by rendering schema B with the same storage and prefix and a migration that succeeds. A's zero-holder entry was installed before the throw and never scheduled for cleanup. When B unmounts, the stale A entry keeps bySchema nonempty, preventing cache retirement and keeping its listeners attached.",
+   "size": "function",
+   "cause": "schema entry published before fallible open",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    19
+   ],
+   "sources": {
+    "codex": [
+     17,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D86",
+   "claim": "The store treats the root path as an empty subtree",
+   "where": "packages/prefs/src/store.ts:350 (leavesUnder)",
+   "severity": "medium",
+   "scenario": "Change view.grid and call store.isAtReset('') and store.reset(''), using the schema's empty string root path. The check answers true and the reset warns and leaves the edit intact. The same path means the whole schema to the shared source reset planner.",
+   "size": "line",
+   "cause": "subtree matching handles only an omitted root path",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D87",
+   "claim": "An encoded toggle can discard a change that encodes to an absent field",
+   "where": "packages/prefs/src/prefBindings.ts:69 (usePrefToggle)",
+   "severity": "medium",
+   "scenario": "Bind a boolean that defaults to true and uses the documented encoding convention where write(false) returns undefined. Have its decoder treat true as on and undefined as off. Turning it off passes undefined to store.set, which removes the non-clearable leaf's record. The store reads the default true immediately and after reopening, so the control cannot stay off.",
+   "fix": [
+    "packages/prefs/src/storeWrites.ts",
+    "packages/prefs/src/snapshot.ts",
+    "packages/prefs/src/prefBindings.ts"
+   ],
+   "size": "design",
+   "cause": "encoded absence and resetting to default share one storage representation",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D88",
+   "claim": "Clearing the last stored scope member restores a nonempty scoped default",
+   "where": "packages/prefs/src/storeWrites.ts:121 (prefWrites)",
+   "severity": "medium",
+   "scenario": "Give a clearable preference an open scope on the selected mode, an undefined plain default, and a defaultScope with a value only for dark. Setting the preference to undefined in dark drops its sole member and deletes the record. The store immediately reads dark's defaultScope value again, so the clear operation cannot leave that option empty.",
+   "size": "function",
+   "cause": "empty edited scope collapses to an unset record",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D89",
+   "claim": "Vite builds the defaults stylesheet under the runner's mode instead of the application's mode",
+   "where": "packages/prefs/src/vite.ts:100 (buildSheet)",
+   "severity": "medium",
+   "scenario": "A schema module sets a default from import.meta.env.MODE, for example using one value for staging and another for development. A Vite build run with --mode staging transforms the app's import of the schema for staging, but the separate runner import used to generate CSS receives no mode and uses its own default. The built stylesheet and the app then start with different defaults.",
+   "size": "line",
+   "cause": "resolved Vite mode is omitted from the runner configuration",
+   "confidence": "likely",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D90",
+   "claim": "A closed store reports a still-pending initial storage read as complete",
+   "where": "packages/prefs/src/store.ts:263 (createPrefsStore)",
+   "severity": "low",
+   "scenario": "Open a store while its adapter cannot read and confirm read() returns false. Close it before the adapter recovers, then call read() or whenRead(). Both use the detached memory cache, whose initial records are only a copy of whatever the unread store held. The calls report successful initialization even though the preference records were never loaded from storage.",
+   "size": "function",
+   "cause": "read readiness follows the detached value cache",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D91",
+   "claim": "Overlapping pair declarations leave the last adjacent partner out of the paired row",
+   "where": "packages/prefs/src/pair.ts:30 (pairRuns)",
+   "severity": "low",
+   "scenario": "Render adjacent controls A, B, C, D. A declares partners B and C, and B declares partners C and D. Both lists follow the sibling order and prefPairRows assigns all four controls to A's row. pairRuns appends C and D after the original B and C, so after consuming C it expects C a second time and leaves D on its own row.",
+   "size": "function",
+   "cause": "partner expansion queues an existing member twice",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
     ]
    }
   }
@@ -2024,9 +2492,18 @@
    "from": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
    "to": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
    "changed": false
+  },
+  {
+   "id": "D58",
+   "run": null,
+   "verdict": "fixed",
+   "after": 14,
+   "from": "4bb7ff6d69d901c064bf6fa4dfc6bce8dd5ee6ed",
+   "to": "4bb7ff6d69d901c064bf6fa4dfc6bce8dd5ee6ed",
+   "changed": false
   }
  ],
- "reviewAt": "c14eec591b72de12bc804a6949612a5b26e7c3a1",
+ "reviewAt": "6c2811db3e0a09ff6fd28d13863896d8084d1f1d",
  "firstArea": "prefs_2",
  "fixMoves": [
   {
@@ -2034,6 +2511,13 @@
    "after": 9,
    "from": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
    "to": "b41d0593672dee42afbe2e065c350266ce2167ab",
+   "changed": true
+  },
+  {
+   "run": 1050,
+   "after": 14,
+   "from": "c14eec591b72de12bc804a6949612a5b26e7c3a1",
+   "to": "4bb7ff6d69d901c064bf6fa4dfc6bce8dd5ee6ed",
    "changed": true
   }
  ],
@@ -2044,6 +2528,12 @@
    "to": "c14eec591b72de12bc804a6949612a5b26e7c3a1",
    "kept": 0.95,
    "gained": 2
+  },
+  {
+   "after": 14,
+   "from": "4bb7ff6d69d901c064bf6fa4dfc6bce8dd5ee6ed",
+   "to": "6c2811db3e0a09ff6fd28d13863896d8084d1f1d",
+   "kept": 0.999
   }
  ]
 }
