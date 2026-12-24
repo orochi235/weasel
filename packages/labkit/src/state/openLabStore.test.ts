@@ -461,6 +461,41 @@ describe('openLabStore — trial order', () => {
   });
 });
 
+describe('openLabStore — trial records with no order', () => {
+  const ids = (lab: { store: { getState(): { trials: TrialRecord[] } } }) =>
+    lab.store.getState().trials.map((t) => t.id);
+
+  it.each([
+    ['an update to a trial', ['a']],
+    ['two trials, in the order of their ids', ['x', 'y']],
+    ['two trials, against the order of their ids', ['y', 'x']],
+  ])('lists %s where a fresh open does', async (_what, written) => {
+    const backing = new Map<string, unknown>();
+    storeLab(backing, { trials: [trial('a'), trial('b')] });
+    const live = await open(backing);
+    const other = createMemoryAdapter(backing);
+    for (const id of written) await other.set(P + trialRecord(id), trial(id));
+    await tick();
+    const fresh = await open(backing);
+    expect(ids(live)).toEqual(ids(fresh));
+    expect(new Set(ids(live))).toEqual(new Set(['a', 'b', ...written]));
+    await live.close();
+    await fresh.close();
+  });
+
+  it('keeps them in place on reload once a trial beside them is stored with one', async () => {
+    const backing = new Map<string, unknown>();
+    storeLab(backing, {});
+    for (const id of ['a', 'b']) backing.set(P + trialRecord(id), trial(id));
+    const live = await open(backing);
+    live.store.getState().addTrial(trial('c'));
+    await live.close();
+    const again = await open(backing);
+    expect(ids(again)).toEqual(['a', 'b', 'c']);
+    await again.close();
+  });
+});
+
 describe('openLabStore — two tabs', () => {
   it('keeps a trial each tab added at the same time, in the same order everywhere', async () => {
     const backing = new Map<string, unknown>();

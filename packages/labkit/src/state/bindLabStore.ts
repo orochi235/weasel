@@ -1,7 +1,7 @@
 import type { OwnedRecordCache, RecordCache, RecordChange } from '@weasel-js/storage';
 import { serializeTrials } from './helpers';
 import { remoteState, stoppedByNewerLab } from './labRecordReads';
-import { META_RECORD, trialRecord } from './labRecords';
+import { META_RECORD, storedOrder, trialRecord } from './labRecords';
 import {
   nextOrderIn,
   type PersistedState,
@@ -41,11 +41,19 @@ export function bindLabStore(
   // notification of that one change is theirs; an edit a subscriber makes in answer is this tab's.
   let remote: { prev: LabState; trials: ReadonlySet<TrialRecord> } | null = null;
 
-  const writeTrial = (trial: TrialRecord): void => {
+  const writeOne = (trial: TrialRecord): void => {
     const [serialized] = serializeTrials([trial], hooks().serializers, (id) =>
       ownUndoOf(store, id),
     );
     records.set(trialRecord(trial.id), { ...serialized, order: orderOf.get(trial.id) });
+  };
+  // A record with no order is placed after every one that has it, so the first order written settles the rest.
+  const writeTrial = (trial: TrialRecord): void => {
+    writeOne(trial);
+    for (const t of store.getState().trials) {
+      const stored = records.get(trialRecord(t.id));
+      if (stored !== undefined && storedOrder(stored) === undefined) writeOne(t);
+    }
   };
   // Once the records stop writing for good, nothing more is put in them: it could never be sent.
   const offSteps = onUndoSteps(store, (trial) => {
