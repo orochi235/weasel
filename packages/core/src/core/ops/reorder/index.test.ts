@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createReorderOp, createMoveToIndexOp } from './index';
+import { createReorderOp, createMoveToIndexOp, type ReorderDirection } from './index';
 
 interface FakeAdapter {
   parents: Record<string, string | null>;
@@ -179,5 +179,27 @@ describe('inverting an inverse', () => {
     expect(a.children.ROOT).toEqual(['c', 'a', 'b']);
     again.invert().apply(a);
     expect(a.children.ROOT).toEqual(['a', 'b', 'c']);
+  });
+});
+
+describe('createReorderOp across layers', () => {
+  // `a`, `c` and `e` sit on the lower layer, `b` and `d` on the upper one, which paints above them all.
+  const LAYER: Record<string, string> = { a: 'lower', b: 'upper', c: 'lower', d: 'upper', e: 'lower' };
+  const cases: Array<[ReorderDirection, string, string[]]> = [
+    ['forward', 'a', ['c', 'b', 'a', 'd', 'e']],
+    ['backward', 'e', ['a', 'b', 'e', 'd', 'c']],
+    ['front', 'a', ['c', 'b', 'e', 'd', 'a']],
+    ['back', 'e', ['e', 'b', 'a', 'd', 'c']],
+  ];
+  it.each(cases)('%s steps %s among its own layer, the other layer keeping its slots', (direction, id, expected) => {
+    const a = {
+      ...makeAdapter({ parents: {}, children: { ROOT: ['a', 'b', 'c', 'd', 'e'] } }),
+      getNode: (n: string) => ({ layer: LAYER[n] }),
+    };
+    const op = createReorderOp({ ids: [id], direction });
+    op.apply(a);
+    expect(a.children.ROOT).toEqual(expected);
+    op.invert().apply(a);
+    expect(a.children.ROOT).toEqual(['a', 'b', 'c', 'd', 'e']);
   });
 });
