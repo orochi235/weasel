@@ -4,6 +4,14 @@ import { renderSettled } from '@weasel-js/react/testing/renderSettled';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { GROUP_ID, PETAL_ID, SymmetryLabDemo } from '../SymmetryLabDemo';
 import { withIcons } from '../../testIcons';
+import type { SymmetryController } from '@weasel-js/symmetry';
+
+// The lab's controller, to edit its group as a canvas handle does.
+const made = vi.hoisted(() => ({ ctrl: null as SymmetryController | null }));
+vi.mock('@weasel-js/symmetry', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@weasel-js/symmetry')>();
+  return { ...real, createSymmetry: (...args: Parameters<typeof real.createSymmetry>) => (made.ctrl = real.createSymmetry(...args)) };
+});
 
 // windease lays a lab's tiles out only once something measures them, and
 // jsdom ships no ResizeObserver.
@@ -166,11 +174,8 @@ describe('SymmetryLabDemo', () => {
     await mount();
     act(() => { fireEvent.click(screen.getByRole('button', { name: /Kind$/ })); });
     act(() => { fireEvent.click(screen.getByRole('option', { name: 'Wallpaper' })); });
-    const scene = window.__weaselTest!.getScene()!;
-    const group = scene.get(GROUP_ID as never)!;
     const fine = { spacing: 120.3, rowSpacing: 119.7, rowAngle: (90.3 * Math.PI) / 180 };
-    const symmetry = (group.data as { symmetry: object }).symmetry;
-    act(() => { scene.update(GROUP_ID as never, { data: { ...(group.data as object), symmetry: { ...symmetry, ...fine } } }); });
+    act(() => { made.ctrl!.update(GROUP_ID as never, { spec: fine }); });
     const count = screen.getByRole('spinbutton', { name: /Count/ });
     const next = Number((count as HTMLInputElement).value) + 1;
     fireEvent.change(count, { target: { value: String(next) } });
