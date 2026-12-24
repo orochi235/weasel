@@ -4,6 +4,7 @@ import { SOLID, TILE, tileAt, toCol, toRow } from '../platformer/level';
 import { WORLD } from '../platformer/worldLevel';
 import { advanceWorld, frameWorld, freshGame, NO_HOOKS, POLE, stepEnding, stepWorld, type GameRefs } from '../platformer/world';
 import { BODY_H, STEP } from '../platformer/physics';
+import { CLIPS } from '../platformer/clips';
 
 describe('WORLD', () => {
   it('is 80 by 16 tiles', () => {
@@ -44,6 +45,20 @@ describe('stepWorld — damage', () => {
     stepWorld(g, idle, NO_HOOKS);
     expect(g.lives).toBe(lives - 1);
     expect(ows(g)).toHaveLength(1);
+  });
+
+  it('plays the whole hurt clip after a hit', () => {
+    const g = freshGame();
+    const { x, y } = g.player.body;
+    g.enemies = [{ x, y, vx: 0, alive: true, phase: 0 }];
+    stepWorld(g, idle, NO_HOOKS);
+    let reached = 0;
+    for (let i = 0; i < 120 && g.anim.current === 'hurt'; i++) {
+      reached = g.anim.phase;
+      stepWorld(g, idle, NO_HOOKS);
+    }
+    expect(g.anim.current).not.toBe('hurt');
+    expect(reached).toBeCloseTo(CLIPS.hurt.duration, 6);
   });
 
   it('costs one life when two enemies touch the player in one step', () => {

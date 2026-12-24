@@ -16,6 +16,7 @@ import {
   applyImpulse, createBodyState, spikeOverlap, stepBody, BODY_H, STEP, type BodyState, type Input,
 } from './physics';
 import { createAnimState, nextAnimState, type AnimState } from './animState';
+import { CLIPS } from './clips';
 import type { SoundName } from './sfx';
 import { WORLD } from './worldLevel';
 
@@ -26,6 +27,8 @@ const HEALTHCARE_CALLOUT_TTL = 1.6;
 /** An enemy hit's push away from the enemy: its speed, and how long it holds. */
 const KNOCKBACK_SPEED = 120;
 const KNOCKBACK_CARRY = 0.2;
+/** Seconds the player stays in the hurt pose: the whole clip, recovery included. */
+const HURT_HOLD = CLIPS.hurt.duration / 1000;
 /** Seconds of screen shake after a first or second bonk. */
 export const SHAKE_DURATION = 0.25;
 /** World units of camera jitter at the shake's peak. */
@@ -214,7 +217,7 @@ export function stepWorld(g: GameRefs, step: Input, hooks: WorldHooks): void {
       onGround: g.player.body.onGround,
       vx: g.player.body.vx,
       vy: g.player.body.vy,
-      hurt: g.invuln > INVULN - 0.2,
+      hurt: g.invuln > INVULN - HURT_HOLD,
       onPole: g.slide !== null,
     },
     STEP,
