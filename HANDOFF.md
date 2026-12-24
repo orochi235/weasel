@@ -104,6 +104,11 @@ its commit. 1693 (ui.components.LayerList with Along.lab, 18 defects) was landin
 first verify went red on stale node blits; check `skulkr scour drive ls`. Not landed means take the area up again with `skulkr scour drive <area>` and `--land`.
 `fix/stroke-tiny-dash` is unblocked now that 1689 landed (reapply the stroke half of 1917df7704 on a new branch);
 asked Mike whether this account takes it or leaves it for the pw account.
+**Standing order (Mike, 2026-12-24 evening): "we should be running multiple parallel guided fix rounds and passing the
+baton until the queue is empty".** Keep three or four drives going, refill each slot as one lands, and pass the baton
+when context runs high. Open at this writing: 1693 (landing, third verify), core.barrel, hud.widgets.window, and
+diagram.labels. The fixer brief is `/private/tmp/claude-501/s/914385021829/scratchpad/fixer-brief.md` (copy it
+forward; it carries the `env CI=1` rule for fleet test runs and the `check:unnameable` export trap).
 Next drives: pick non-guide areas from `skulkr scour fix ls --tenant weasel` that no run holds (`hybrid.mjs --plan`
 offers only guide chapters, still off until `guide-shared` lands), `skulkr scour drive <area>`, one subagent per drive
 (at most two at once), then `drive --land`. A fixer brief: no local vitest/tsc/build/install, one `onto do --kind test`
