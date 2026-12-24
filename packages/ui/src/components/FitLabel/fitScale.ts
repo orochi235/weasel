@@ -48,7 +48,7 @@ interface Watch {
   observed?: string;
   /** The client size last read, by a measurement or an observation. */
   client?: string;
-  /** Whether a measurement was the first to read `client`, so the observation of that change needs no other. */
+  /** Whether a measurement has read `client` ahead of an observation sure to come, which then needs no other. */
   measured: boolean;
   /** The shared scale in force when `client` was last read. */
   scale: number | null;
@@ -256,7 +256,17 @@ export class ScaleStage implements FitScale {
    *  the document says its fonts are done. */
   private readonly fontsLoaded = (): void => {
     const faces = this.loadedFaces();
-    for (const [id, m] of this.members) if (faces === undefined || m.faces !== faces) this.dirty.add(id);
+    for (const [id, m] of this.members) {
+      if (faces !== undefined && m.faces === faces) continue;
+      this.dirty.add(id);
+      // A face can move a box by less than the whole pixels a measurement reads. Observing it again makes sure of
+      // an observation after this measurement, which then needs no other. Chromium ignores a second `observe` alone.
+      for (const w of m.watched) {
+        this.resize?.unobserve(w.el);
+        this.resize?.observe(w.el);
+        w.measured = true;
+      }
+    }
     this.queue();
   };
 
