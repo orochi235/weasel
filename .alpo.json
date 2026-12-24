@@ -7,6 +7,14 @@
       "repo": "~/src/blits",
       "via": "vite",
       "subscribe": true
+    },
+    "windease": {
+      "packages": [
+        "windease"
+      ],
+      "repo": "~/src/windease",
+      "via": "vite",
+      "subscribe": true
     }
   }
 }
