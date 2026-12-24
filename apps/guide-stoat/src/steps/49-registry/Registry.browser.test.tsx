@@ -63,7 +63,10 @@ function mount() {
   const toggle = (name: string) => fireEvent.click(
     within(app.getByRole('toolbar', { name: 'Registrations' })).getByRole('checkbox', { name }),
   );
-  return { engine, open, names, row, notes, toggle };
+  const pick = (tool: string) => fireEvent.click(
+    within(app.getByRole('toolbar', { name: 'Tools' })).getByRole('button', { name: tool }),
+  );
+  return { engine, open, names, row, notes, toggle, pick };
 }
 
 it('lists every action the registry answers, and an action registered while it runs', async () => {
@@ -118,11 +121,11 @@ it('lists the tools the canvas publishes, and drops the hand and its bindings wh
   app.open('Tools');
   await expect.poll(() => firstDifference(app.names('Tools'), mounted())).toBeNull();
   app.open('Bindings');
-  await expect.poll(() => app.notes('Bindings')).toContain('hand');
+  await expect.poll(() => app.notes('Bindings')).toContain('hand, inactive');
 
   app.toggle('Hand tool');
   await expect.poll(mounted).not.toContain('hand');
-  await expect.poll(() => app.notes('Bindings')).not.toContain('hand');
+  await expect.poll(() => app.notes('Bindings')).not.toContain('hand, inactive');
   app.open('Tools');
   await expect.poll(() => firstDifference(app.names('Tools'), mounted())).toBeNull();
   expect(app.names('Tools')).not.toContain('hand');
@@ -130,6 +133,19 @@ it('lists the tools the canvas publishes, and drops the hand and its bindings wh
   app.toggle('Hand tool');
   await expect.poll(() => app.names('Tools')).toContain('hand');
   expect(firstDifference(app.names('Tools'), mounted())).toBeNull();
+});
+
+it('marks the bindings of every tool but the active one inactive', async () => {
+  const app = mount();
+  await expect.poll(() => app.engine.tools?.active).toBe('select');
+  app.open('Bindings');
+  await expect.poll(() => app.notes('Bindings')).toContain('hand, inactive');
+  expect(app.notes('Bindings')).toContain('select');
+
+  app.pick('Hand');
+  await expect.poll(() => app.notes('Bindings')).toContain('select, inactive');
+  expect(app.notes('Bindings')).toContain('hand');
+  expect(app.notes('Bindings')).not.toContain('hand, inactive');
 });
 
 it('keeps the canvas and the inspector inside a narrow frame, wherever the seam goes', async () => {
