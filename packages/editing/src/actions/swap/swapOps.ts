@@ -4,7 +4,8 @@ import {
   documentOf, followerOpsFor, isEnvelope, moveEachOps, nodeDescriptors, poseDescriptorOf, sameValue, scenePoseFrame,
   translatePoseViaDescriptor, type PoseFrame,
 } from '@weasel-js/core';
-import { pageIdOf } from '@weasel-js/core/engine';
+import { pageIdOf, type GeometryProjection, type PoseDescriptor } from '@weasel-js/core/engine';
+import { landedData } from '../move/commit/geometryData';
 import * as coreOps from '@weasel-js/core/ops';
 
 
@@ -55,6 +56,7 @@ function reframed(
   worldOf: (id: NodeId) => unknown,
   from: (id: NodeId) => unknown,
   label: string,
+  landed: Map<NodeId, unknown>,
 ): Op[] | null {
   const ops: Op[] = [];
   const keep = (at: NodeId): boolean => {
@@ -64,12 +66,31 @@ function reframed(
     if (node.derivePose === undefined) {
       const to = frame.localUnder(parent, worldOf(at));
       if (to === null) return false;
+      landed.set(at, to);
       const was = from(at);
       if (!sameValue(was, to)) ops.push(coreOps.setPose<unknown>({ id: at, from: was, to, label }));
     }
     return !isEnvelope(node) || scene.childrenOf(at).every(keep);
   };
   return keep(id) ? ops : null;
+}
+
+/** The data-held geometry ops taking each node in `landed` from its pose in `doc` to the stored pose it lands at. */
+function reframedDataOps(
+  doc: Scene<unknown, string, unknown>,
+  landed: ReadonlyMap<NodeId, unknown>,
+  descriptorOf: (id: NodeId) => PoseDescriptor<unknown>,
+  projection: GeometryProjection | undefined,
+  label: string,
+): Op[] {
+  const ops: Op[] = [];
+  for (const [id, to] of landed) {
+    const node = doc.get(id);
+    if (!node) continue;
+    const data = landedData(projection, descriptorOf(id), node, to);
+    if (data !== undefined) ops.push(coreOps.setData({ id, from: node.data, to: data, label, coalesceKey: `setData:${id}` }));
+  }
+  return ops;
 }
 
 /**
@@ -117,7 +138,8 @@ export function swapOps(
     return ops;
   }
 
-  ops.push(...landOps(ia, pa, pb, label), ...landOps(ib, pb, pa, label));
+  const relanded: Op[] = [...landOps(ia, pa, pb, label), ...landOps(ib, pb, pa, label)];
+  const landed = new Map<NodeId, unknown>();
   // Each node, and an envelope's children, keeps its new world place in its new parent's frame.
   const stored = new Map(moved.filter((op) => op.name === 'transform')
     .map((op) => [(op.args as { id: string }).id, (op.args as { to: unknown }).to]));
@@ -126,13 +148,19 @@ export function swapOps(
   for (const [root, parent] of [[ia, pb.parent], [ib, pa.parent]] as const) {
     const d = offsetOf(root);
     const worldOf = (id: NodeId) => translatePoseViaDescriptor(frame.world(id), d.dx, d.dy, descriptorOf(id));
-    const kept = reframed(doc, frame, root, parent, worldOf, storedOf, label);
+    const kept = reframed(doc, frame, root, parent, worldOf, storedOf, label, landed);
     if (kept === null) return null;
-    ops.push(...kept);
+    relanded.push(...kept);
   }
+  // A node stored in its new parent's frame has its geometry worked out once, from the document to that frame.
+  const out: Op[] = [
+    ...moved.filter((op) => op.name !== 'setData' || !landed.has((op.args as { id: NodeId }).id)),
+    ...relanded,
+    ...reframedDataOps(doc, landed, descriptorOf, deps.geometryProjection, label),
+  ];
   const pageOf = (parent: NodeId | null) => (parent === null ? null : pageIdOf(doc, parent));
   const followers = followerOpsFor(doc, new Map([[a, pageOf(pb.parent)], [b, pageOf(pa.parent)]]), label);
   if (followers === null) return null;
-  ops.push(...followers);
-  return ops;
+  out.push(...followers);
+  return out;
 }
