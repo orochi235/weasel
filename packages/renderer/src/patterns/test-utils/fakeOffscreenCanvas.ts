@@ -95,19 +95,22 @@ export function installFakeOffscreenCanvas(): FakeOffscreenState {
     }
   }
 
-  const g = globalThis as Record<string, unknown>;
-  const fakes: Record<string, unknown> = { OffscreenCanvas: FakeOffscreenCanvas, Path2D: FakePath2D };
-  displaced.push(Object.keys(fakes).map((name) => ({ name, had: Object.hasOwn(g, name), value: g[name] })));
+  const g = globalThis as FakedGlobals;
+  const fakes = { OffscreenCanvas: FakeOffscreenCanvas, Path2D: FakePath2D };
+  displaced.push(FAKED.map((name) => ({ name, had: Object.hasOwn(g, name), value: g[name] })));
   Object.assign(g, fakes);
   return state;
 }
 
+const FAKED = ['OffscreenCanvas', 'Path2D'] as const;
+type FakedGlobals = { [K in (typeof FAKED)[number]]?: unknown };
+
 /** What each install displaced, latest last. */
-const displaced: { name: string; had: boolean; value: unknown }[][] = [];
+const displaced: { name: (typeof FAKED)[number]; had: boolean; value: unknown }[][] = [];
 
 /** Put back the globals the latest install displaced, real ones included. Nothing with no install left. */
 export function uninstallFakeOffscreenCanvas(): void {
-  const g = globalThis as Record<string, unknown>;
+  const g = globalThis as FakedGlobals;
   for (const { name, had, value } of displaced.pop() ?? []) {
     if (had) g[name] = value;
     else delete g[name];
