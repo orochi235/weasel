@@ -208,6 +208,25 @@ describe('LayerList rename', () => {
     expect(onRename.mock.calls).toEqual([['a', 'Alpha']]);
   });
 
+  it('keeps a label changed from outside while an untouched field is open, and reports an edit made after', () => {
+    for (const end of ['enter', 'blur'] as const) {
+      const finish = (field: HTMLElement) =>
+        end === 'enter' ? fireEvent.keyDown(field, { key: 'Enter' }) : fireEvent.blur(field);
+      const onRename = vi.fn();
+      const { rerender, unmount } = list({ items: [{ id: 'a', label: 'Alpha' }], onRename });
+      fireEvent.doubleClick(screen.getByText('Alpha'));
+      rerender(<LayerList items={[{ id: 'a', label: 'Beta' }]} onRename={onRename} />);
+      finish(screen.getByRole('textbox'));
+      expect(onRename, end).not.toHaveBeenCalled();
+      fireEvent.doubleClick(screen.getByText('Beta'));
+      rerender(<LayerList items={[{ id: 'a', label: 'Gamma' }]} onRename={onRename} />);
+      fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Delta' } });
+      finish(screen.getByRole('textbox'));
+      expect(onRename.mock.calls, end).toEqual([['a', 'Delta']]);
+      unmount();
+    }
+  });
+
   it('offers no rename on a fixed, locked, or unrenamable row, or without onRename', () => {
     const onRename = vi.fn();
     const { rerender } = list();

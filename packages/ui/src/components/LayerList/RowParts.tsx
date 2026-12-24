@@ -46,6 +46,8 @@ export function RowLabel({
 
 function RenameField({ item, props, close }: { item: LayerListItem; props: LayerListProps; close: () => void }) {
   const [draft, setDraft] = useState(item.label);
+  // An untouched draft is the label the field opened with, even after the label changes from outside.
+  const [opened] = useState(item.label);
   // Enter and Escape close the field, and its removal can blur it again after.
   const closed = useRef(false);
   const finish = (commit: boolean, row: HTMLElement | null) => {
@@ -53,7 +55,7 @@ function RenameField({ item, props, close }: { item: LayerListItem; props: Layer
     closed.current = true;
     close();
     const name = draft.trim();
-    if (commit && draft !== item.label && name !== '' && name !== item.label) props.onRename?.(item.id, name);
+    if (commit && draft !== opened && name !== '' && name !== item.label) props.onRename?.(item.id, name);
     row?.focus();
   };
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
