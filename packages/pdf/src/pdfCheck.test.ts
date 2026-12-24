@@ -24,3 +24,16 @@ describe('checkPdf shadings', () => {
     expect(() => checkPdf(page('', { Shading: { Sh1: axial(), Sh2: axial({ Coords: undefined }) } }))).toThrow('axial shading coords');
   });
 });
+
+describe('checkPdf text', () => {
+  const fonts = { Font: { F1: { Type: name('Font') } } };
+
+  it('refuses text shown with no font set', () => {
+    expect(() => checkPdf(page('BT\n[(a)] TJ\nET\n', fonts))).toThrow('no font is set');
+    expect(() => checkPdf(page('q\nBT\n/F1 9 Tf\nET\nQ\nBT\n[(a)] TJ\nET\n', fonts))).toThrow('no font is set');
+  });
+
+  it('keeps a font across text objects and through a saved state', () => {
+    expect(() => checkPdf(page('BT\n/F1 9 Tf\nET\nq\nBT\n[(a)] TJ\nET\nQ\nBT\n[(a)] TJ\nET\n', fonts))).not.toThrow();
+  });
+});
