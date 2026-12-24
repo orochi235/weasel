@@ -1021,6 +1021,13 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   label follow its box, either a label that paints in its parent's bounds or a resize behavior that carries a filling
   child, in every step from 15 on. Closes when resizing a box in each of those steps recenters its label. Also filed
   from apps.guide-stoat.src.steps.16-tools D8; apps.guide-stoat.src.steps.17-presets D10.
+- **(P3) [agent] A Badge outline still crosses itself under extreme effect mixes.** After guided fix 1665, 8 of 450 random
+  base, effect, bloat, and phase mixes still self-cross: bloat −5 with bites on a 24 px tall powerline or polygon, and
+  radius-6 bites on a 40 px ribbon. A many-sided polygon "circle" with bites deeper than about 70% of its radius also
+  saws across its vertices, since its normals are flat per edge. Fixing them means merging corner loops across
+  neighboring corners (`Badge/cornerLoops.ts`), more than that batch held. Closes when a property test over random
+  mixes finds no self-crossing outline.
+
 - **(P3) [agent] ui-lab's badge sliders use static ranges while Badge geometry clamps params against each other
   (puzzle tab size against adjacent sockets, quatrefoil valley against spike and lobe radii, hexagon truncation, house
   peak, perforation pitch, puffs width, bites/scallops/perforations spacing floors), so the panel shows and exports
