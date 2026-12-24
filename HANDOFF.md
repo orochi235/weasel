@@ -7,8 +7,9 @@ For the session picking this up: what is in flight and what has no other home. O
 ## Second session's guided rounds (2026-12-24, msb account): 1665 and 1666
 
 Mike, word for word: "push. start running guided fix rounds. note that the other account is also running them; make sure you
-don't overlap". Pushed `main` at c8b3a17fdb. This session (the msb account) holds guided 1665 (ui.components.Badge.effects_1, _2) and
-1666 (apps.draw.src_2, .document, .pages); the other account holds 1657 and 1658 and the batch in section 3 below. Pick with
+don't overlap". Pushed `main` at c8b3a17fdb. 1665 and 1666 landed by hand (batch `msb1`, fleet green, recorded at
+fae980ac14). This session (the msb account) holds 1668 (draw recording, shell: fixed, ready), 1669 (draw replay, surfaces),
+and 1670 (site demos_10, _13); the other account holds 1657, 1658, and batch `hand2`. Pick with
 `hybrid.mjs --open`, which skips held areas; never touch the other's runs or batch. Land ours by hand in our own `batch/<date>-msb`.
 The windease 3 upgrade is landed and pushed (labkit and ui take `^3.0.0`).
 
