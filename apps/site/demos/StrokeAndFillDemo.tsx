@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { solid, solidStroke } from '@weasel-js/paint';
-import { SceneCanvas, WeaselProvider, asNodeId, boundsOfPath, hexToRgba, pathFromD, polylineFromPoints, pressureToWidth, regularPolygonPath, rgbaToHex, useActionsRegistry, vertexHalfWidths, useScene, type InsertNodeFactories, type InvokeParams, type Paint, type GradientPaint, type Path, type Scene, type Stroke, type View, type Fill, pathNode } from '@weasel-js/core';
+import { SceneCanvas, WeaselProvider, asNodeId, boundsOfPath, hexToRgba, pathFromD, pathToAnchors, polylineFromPoints, pressureToWidth, regularPolygonPath, rgbaToHex, useActionsRegistry, vertexHalfWidths, useScene, type InsertNodeFactories, type InvokeParams, type Paint, type GradientPaint, type Path, type Scene, type Stroke, type View, type Fill, pathNode } from '@weasel-js/core';
 import { usePencilTool } from '@weasel-js/path-tools';
 import * as pathTools from '@weasel-js/path-tools/presets';
 import { ColorField } from '@weasel-js/ui/components/ColorField';
@@ -70,6 +70,15 @@ const TAPER_POINTS = [
 const taperWidths = (anchors: number, center: number): number[] =>
   Array.from({ length: anchors }, (_, i) => (i === 0 || i === anchors - 1 ? 4 : center));
 
+/** Whether any anchor of `stroke` takes its width, or one side of it, from the stroke's own `width`. */
+const followsWidth = (stroke: Stroke, anchors: number): boolean => {
+  const widths = stroke.vertexWidths;
+  if (!widths || widths.length < anchors) return true;
+  return widths.some((w) => {
+    const own = vertexHalfWidths(w, Number.NaN);
+    return Number.isNaN(own.left) || Number.isNaN(own.right);
+  });
+};
 
 /** A leaf whose pose is its path's bounds — the shape the kit's own tools
  *  produce, so the default painter draws it and `editAnchors` edits it. */
@@ -195,6 +204,9 @@ function PaintPanel({
   const data = node?.data;
   const stroke = data?.stroke;
   const width = typeof stroke?.width === 'number' ? stroke.width : 1;
+  const anchors = data ? pathToAnchors(data.path).anchors.reduce((n, sub) => n + sub.length, 0) : 0;
+  // Width moves only what follows the stroke's own width; the ribbon's and a pencil stroke's anchors all set theirs.
+  const showWidth = stroke ? followsWidth(stroke, anchors) : false;
   // The ribbon's taper: its inner anchors' width, which anchor edits keep one entry each.
   const ribbonWidths = node?.id === RIBBON ? stroke?.vertexWidths : undefined;
   const taperSides = ribbonWidths && ribbonWidths.length > 2 ? vertexHalfWidths(ribbonWidths[1], width) : undefined;
@@ -260,7 +272,7 @@ function PaintPanel({
           </div>
         )}
 
-        {data.stroke && (
+        {showWidth && (
           <Field orientation="row" className="ckd-field" label="Width" output={widthEdit.shown.toFixed(0)}>
             <InlineRange
               value={widthEdit.shown}
@@ -292,6 +304,7 @@ function PaintPanel({
         Double-click a shape to drag its anchors. Each chip of the fill and
         stroke pair opens its paint editor, and a gradient in the slot you last
         touched gets handles on the artwork.
+        {stroke && !showWidth && node.id !== RIBBON && ' A pencil stroke\'s widths come from the pen\'s pressure, one per sample.'}
       </p>
     </div>
   );

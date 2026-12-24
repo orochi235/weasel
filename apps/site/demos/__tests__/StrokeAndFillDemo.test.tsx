@@ -184,4 +184,13 @@ describe('StrokeAndFillDemo', () => {
     });
     expect(data('ribbon').stroke!.vertexWidths).toEqual([4, 32, 32, 32, 32, 4]);
   });
+
+  it('offers Width only for a stroke whose anchors follow it', () => {
+    const { container } = renderWithIcons(<StrokeAndFillDemo />);
+    const canvas = container.querySelector('canvas')!;
+    expect(screen.queryByLabelText('Width')).not.toBeNull();
+    click(canvas, 300, 380);
+    expect(screen.queryByLabelText('Width')).toBeNull();
+    expect(screen.queryByLabelText('Taper')).not.toBeNull();
+  });
 });
