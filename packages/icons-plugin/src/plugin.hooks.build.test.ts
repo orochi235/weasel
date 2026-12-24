@@ -147,6 +147,21 @@ describe('weaselIcons hooks', () => {
     }
   });
 
+  it('takes in no table for an import that loads only types', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'weasel-icons-hooks-'));
+    try {
+      writeFileSync(join(root, 'icons.gen.ts'), `export const icon = scopedIcon('gone');\n`);
+      writeFileSync(join(root, 'icons.table.json'), JSON.stringify({ namespace: 'gone', owner: 'o', icons: {} }));
+      const hooks = rollupHooks();
+      const id = join(root, 'a.ts');
+      await hooks.transform(`import { type GoneName } from './icons.gen';\nexport { type Other } from './icons.gen';\n`, id);
+      hooks.buildEnd(undefined, hooks.ctx([id]));
+      expect(hooks.watched).not.toContain(join(root, 'icons.table.json'));
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it('watches every table a build read, so a watch build reruns when one changes', async () => {
     const hooks = rollupHooks();
     const id = `${src}/hooks-a.ts`;

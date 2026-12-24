@@ -1,5 +1,3 @@
-import { existsSync } from 'node:fs';
-import { isAbsolute } from 'node:path';
 import MagicString from 'magic-string';
 import { createUnplugin, type UnpluginBuildContext, type UnpluginContext, type UnpluginInstance } from 'unplugin';
 import { libraryAnnotations } from './annotate.ts';
@@ -7,9 +5,10 @@ import { assertBundler } from './bundlers.ts';
 import { fail, iconCatalog } from './catalog.ts';
 import { createDevTables, unreadableBy } from './dev.ts';
 import { refsIn } from './collect.ts';
+import { SOURCE, genFiles, readGens } from './gens.ts';
 import { buildLoaders, type PluginBuild } from './loaders.ts';
 import { rewriteIconCalls } from './rewrite.ts';
-import { genFile, namespaceIn, packageDirFinder, reachableTables } from './tables.ts';
+import { namespaceIn, packageDirFinder, reachableTables } from './tables.ts';
 import { PREFIX, markedVariant, variantMarker, variantOf, type VariantFilter } from './virtual.ts';
 
 export type { VariantFilter } from './virtual.ts';
@@ -25,29 +24,6 @@ export interface WeaselIconsOptions {
   mode: 'library' | 'app';
   /** Extra variants, each loadable as `virtual:weasel-icons/<name>`. */
   variants?: Record<string, VariantFilter>;
-}
-
-const SOURCE = /\.[cm]?[jt]sx?$/;
-const GEN_SPECIFIER = /(['"])([^'"\n]*icons\.gen(?:\.[cm]?[jt]sx?)?)\1/g;
-
-/** The icons.gen file each specifier in `code` names: a relative or absolute one from disk, a bare one, such as a path alias, through the bundler. */
-async function genFiles(ctx: object, code: string, file: string, id: string): Promise<Map<string, string | undefined>> {
-  const out = new Map<string, string | undefined>();
-  if (!code.includes('icons.gen')) return out;
-  type Resolve = (spec: string, importer: string) => Promise<{ id: string; external?: unknown } | null>;
-  const resolve = 'resolve' in ctx && typeof ctx.resolve === 'function' ? (ctx.resolve as Resolve) : undefined;
-  for (const m of code.matchAll(GEN_SPECIFIER)) {
-    const spec = m[2]!;
-    if (out.has(spec)) continue;
-    if (!resolve || spec.startsWith('.') || isAbsolute(spec)) {
-      out.set(spec, genFile(spec, file));
-      continue;
-    }
-    const hit = await resolve.call(ctx, spec, id).catch(() => null);
-    const path = hit && !hit.external ? hit.id.split('?')[0]! : undefined;
-    out.set(spec, path && SOURCE.test(path) && existsSync(path) ? path : undefined);
-  }
-  return out;
 }
 
 const MINIFIED = 'esbuild drops the @icon annotation that library mode leaves on each icon ref when it minifies whitespace; set minifyWhitespace to false, or leave minify unset';
@@ -130,19 +106,10 @@ export const weaselIcons: UnpluginInstance<WeaselIconsOptions, true> = createUnp
     const file = id.split('?')[0]!;
     const lang = meta.framework === 'esbuild' ? loaders.langOf(id) : undefined;
     if (meta.framework === 'esbuild' && !lang) return null;
-    const gens: string[] = [];
-    const found = await genFiles(this, code, file, id);
-    const out = rewriteIconCalls(
-      code,
-      file,
-      (spec) => {
-        const gen = found.has(spec) ? found.get(spec) : genFile(spec, file);
-        if (gen) gens.push(gen);
-        return gen && namespaceIn(gen);
-      },
-      (message) => this.warn(message),
-      lang,
-    );
+    const source = readGens(code, file, lang);
+    const found = await genFiles(this, source, file, id);
+    const namespaces = new Map([...found].map(([spec, gen]) => [spec, namespaceIn(gen)]));
+    const out = rewriteIconCalls(code, file, (spec) => namespaces.get(spec), (message) => this.warn(message), source);
     if (out && out.dynamic > 0) {
       this.warn(`${file}: ${out.dynamic} icon() call(s) with a computed name resolve only from a loaded variant`);
     }
@@ -151,12 +118,12 @@ export const weaselIcons: UnpluginInstance<WeaselIconsOptions, true> = createUnp
       library.record(id, named);
     } else {
       const pkg = packageDir(file);
+      const gens = [...new Set(found.values())];
       if (dev) devTables.take(this, gens, pkg);
       else catalog.record(id, { file, gens, pkg, refs: named });
     }
     return out ? { code: out.code, map: out.map } : null;
   }
-
 
   return [
     {

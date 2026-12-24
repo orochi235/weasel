@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -85,12 +85,57 @@ describe('weaselIcons on a root that draws nothing', () => {
   });
 });
 
+const dir = () => {
+  const d = realpathSync(mkdtempSync(join(tmpdir(), 'weasel-icons-build-')));
+  outDirs.push(d);
+  return d;
+};
+const gen = (ns: string) => `const scopedIcon = (ns) => (n) => ns + ':' + n;\nexport const icon = scopedIcon('${ns}');\n`;
+
+describe('the icons.gen module an import names', () => {
+  it('is the one the bundler resolves, however the specifier is spelled', async () => {
+    const d = dir();
+    mkdirSync(join(d, 'gen'));
+    writeFileSync(join(d, 'icons.gen.js'), gen('js'));
+    writeFileSync(join(d, 'icons.gen.ts'), gen('ts'));
+    writeFileSync(join(d, 'gen', 'icons.gen.ts'), gen('aliased'));
+    writeFileSync(
+      join(d, 'main.js'),
+      `import { icon } from './icons.gen';\nimport { icon as b } from '@\\u0061pp/icons\\x2egen';\nexport const names = [icon('a'), b('b')];\n`,
+    );
+    const out = await build({
+      root: d,
+      logLevel: 'silent',
+      configFile: false,
+      resolve: { alias: { '@app': join(d, 'gen') } },
+      plugins: [weaselIcons.vite({ mode: 'library' })],
+      build: { write: false, minify: false, lib: { entry: join(d, 'main.js'), formats: ['es'] }, rollupOptions: { output: { minify: false } } },
+    });
+    const { code } = (Array.isArray(out) ? out[0]! : (out as Rollup.RollupOutput)).output[0];
+    expect(code).toMatch(/@icon \*\/\s*["']js:a["']/);
+    expect(code).toMatch(/@icon \*\/\s*["']aliased:b["']/);
+  });
+});
+
 describe('weaselIcons under esbuild', () => {
-  const dir = () => {
-    const d = mkdtempSync(join(tmpdir(), 'weasel-icons-esbuild-'));
-    outDirs.push(d);
-    return d;
-  };
+  it('leaves a bare specifier, which it has no resolver for, unread rather than taking a path beside the importer', async () => {
+    const d = dir();
+    for (const [at, ns] of [['@ui', 'near'], ['ui', 'aliased']] as const) {
+      mkdirSync(join(d, at));
+      writeFileSync(join(d, at, 'icons.gen.js'), gen(ns));
+    }
+    writeFileSync(join(d, 'main.js'), `import { icon } from '@ui/icons.gen';\nexport const a = icon('a');\n`);
+    const out = await esbuild({
+      entryPoints: [join(d, 'main.js')],
+      bundle: true,
+      write: false,
+      format: 'esm',
+      logLevel: 'silent',
+      alias: { '@ui': join(d, 'ui') },
+      plugins: [weaselIcons.esbuild({ mode: 'library' })],
+    });
+    expect(out.outputFiles[0]!.text).not.toContain('near:a');
+  });
 
   it('leaves an imported asset to the loader the build gives it', async () => {
     const d = dir();

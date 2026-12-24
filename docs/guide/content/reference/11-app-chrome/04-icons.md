@@ -255,9 +255,12 @@ The plugin transforms every `.js`, `.ts`, `.jsx`, `.tsx` module and their `m` an
 a call to `icon` imported by name from a module whose specifier ends `icons.gen` (with or without an
 extension) becomes an annotated, qualified literal: `icon('undo')` becomes `/* @icon */ 'core:undo'`.
 The namespace is read from that module's `scopedIcon(…)` call, however a compiler spelled it, else
-from the `icons.table.json` beside it. A relative or absolute specifier is resolved on disk (a `.js`
-specifier finds its `.ts` source); a bare one, such as a path alias, through the bundler. A module
-that does not parse is left alone, with a warning.
+from the `icons.table.json` beside it. The bundler resolves each specifier, a relative one and a path
+alias alike, so the namespace is that of the module it loads. A relative or absolute specifier the
+bundler leaves unresolved, and any under esbuild, is looked for on disk (a `.js` specifier finds its
+`.ts` source); a bare one under esbuild is not followed. An import of types alone is passed over. A
+module that does not parse is left alone, with a warning. A `.js` module, or one compiled from another
+kind of file, may hold JSX, and esbuild's `loader` option decides how a module is read there.
 
 | Written as | Result |
 |---|---|

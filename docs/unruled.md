@@ -7480,3 +7480,11 @@ Calls the lanes made without a ruling:
   row above each set of radio rows was the alternative (routing.menus D52).
 - 2026-12-24 (the fixer's call): Backspace or Delete on a highlighted clearable number row clears it, in the DOM menu
   as in the HUD's, which has no field to empty. A clear chip in the HUD's row was the alternative (routing.menus D43).
+
+## Audit scour fix 1558 (2026-12-24): icons-plugin
+
+- 2026-12-24 (the ruling's direction): icons-plugin takes the bundler's resolution of an `icons.gen` import, relative
+  ones included, so where an `icons.gen.js` and an `icons.gen.ts` sit side by side the namespace is that of the file
+  the bundler loads. A search on disk is left for a relative or absolute specifier the bundler does not resolve, and
+  for esbuild; a bare specifier under esbuild is not followed. Trying `.ts` first for every relative import was the
+  alternative, and named a module whose `icon()` never runs.
