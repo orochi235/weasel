@@ -1,7 +1,7 @@
-import { isNamedColor, tryParseColor } from './color';
+import { isNamedColor, isPercent, parseAlpha, parseChannel, parseHue, splitChannels, tryParseColor } from './color';
 import { parseHexBytes } from './hex';
 
-const COLOR_FUNCTION = /^(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|color-mix)\(/i;
+const COLOR_FUNCTION = /^(rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|color-mix)\(/i;
 const KEYWORDS = new Set(['transparent', 'currentcolor']);
 
 const CSS_WIDE = new Set(['inherit', 'initial', 'unset', 'revert', 'revert-layer']);
@@ -13,14 +13,23 @@ function browserSupports(): ((value: string) => boolean) | null {
   return typeof supports === 'function' ? (value) => supports.call(css, 'color', value) : null;
 }
 
+/** A function CSS substitutes before it reads the value, in any case: `var()`, `env()`, `attr()` and their kin, and a
+ *  dashed custom function. `CSS.supports` accepts a value holding one for any property. */
+const SUBSTITUTION = /(?<![\w-])(?:var|env|attr|if|inherit|--[\w-]+)\(/i;
+
 /** Whether `value` is a CSS color — the browser's answer where it has `CSS.supports`, a small parser's otherwise. */
 export function parsesAsColor(value: string, supports: ((value: string) => boolean) | null = browserSupports()): boolean {
   const v = value.trim();
-  // `CSS.supports` accepts any `var()`, and any CSS-wide keyword, for any property.
-  if (!v || v.includes('var(') || CSS_WIDE.has(v.toLowerCase())) return false;
+  // `CSS.supports` accepts any CSS-wide keyword for any property.
+  if (!v || SUBSTITUTION.test(v) || CSS_WIDE.has(v.toLowerCase())) return false;
   // jsdom's CSS.supports recurses per nesting level and overflows the stack on long runs of brackets.
   if (!couldBeColor(v)) return false;
   if (supports) return supports(v);
+  return isColor(v);
+}
+
+/** The parser's own answer, for a browser's absence. */
+function isColor(v: string): boolean {
   return parseHexBytes(v) !== null || isColorFunction(v) || KEYWORDS.has(v.toLowerCase()) || isNamedColor(v);
 }
 
@@ -42,16 +51,83 @@ function couldBeColor(v: string): boolean {
   return true;
 }
 
+/** The end of the parenthesis opening at `open`, or -1 where it never closes. */
+function closeOf(v: string, open: number): number {
+  let depth = 0;
+  for (let i = open; i < v.length; i++) {
+    if (v[i] === '(') depth++;
+    else if (v[i] === ')' && --depth === 0) return i;
+  }
+  return -1;
+}
+
 /** A color function whose own parenthesis closes at the end of `v`, so nothing follows it. One `parseColor` reads
- *  in full is a color only where it parses, so the two never disagree. */
+ *  in full is a color only where it parses, so the two never disagree; relative syntax and a nested function such as
+ *  `calc()` are taken by that shape alone. */
 function isColorFunction(v: string): boolean {
   if (PARSED_FUNCTION.test(v)) return tryParseColor(v) !== null;
   const open = COLOR_FUNCTION.exec(v);
-  if (!open || /[{};]/.test(v)) return false;
-  let depth = 0;
-  for (let i = open[0].length - 1; i < v.length; i++) {
-    if (v[i] === '(') depth++;
-    else if (v[i] === ')' && --depth === 0) return i === v.length - 1 && i > open[0].length;
+  if (!open || closeOf(v, open[0].length - 1) !== v.length - 1) return false;
+  const name = open[1]!.toLowerCase();
+  const body = v.slice(open[0].length, -1).trim().toLowerCase();
+  if (name === 'color-mix') return isColorMix(body);
+  if (body.includes('(') || /^from\s/.test(body)) return true;
+  return hasChannels(name, body);
+}
+
+const PREDEFINED_SPACE = /^(?:srgb(?:-linear)?|display-p3(?:-linear)?|a98-rgb|prophoto-rgb|rec2020|xyz(?:-d50|-d65)?)\s+/;
+
+const isNumeric = (tok: string): boolean => parseChannel(tok, 1) !== null;
+const isHue = (tok: string): boolean => parseHue(tok) !== null;
+
+/** Whether `body` holds the channels `name` takes and at most a slash alpha after them, for a function
+ *  `parseColor` does not read. None of these has a comma form. */
+function hasChannels(name: string, body: string): boolean {
+  const space = name === 'color' ? PREDEFINED_SPACE.exec(body) : null;
+  if (name === 'color' && !space) return false;
+  const channels = splitChannels(space ? body.slice(space[0].length) : body);
+  if (!channels || channels.legacy || parseAlpha(channels.alpha) === null) return false;
+  const [first, second, third] = channels.rgb;
+  return (name === 'hwb' ? isHue(first) : isNumeric(first)) && isNumeric(second) && (name === 'lch' ? isHue(third) : isNumeric(third));
+}
+
+const MIX_METHOD = /^in\s+(?:srgb(?:-linear)?|display-p3(?:-linear)?|a98-rgb|prophoto-rgb|rec2020|lab|oklab|xyz(?:-d50|-d65)?|(?:hsl|hwb|lch|oklch)(?:\s+(?:shorter|longer|increasing|decreasing)\s+hue)?)$/;
+
+/** Whether `body` is an interpolation method and two colors, each with at most a percentage beside it. */
+function isColorMix(body: string): boolean {
+  const parts = splitTopLevel(body, /,/);
+  if (parts.length !== 3 || !MIX_METHOD.test(parts[0]!)) return false;
+  const p = mixShare(parts[1]!), q = mixShare(parts[2]!);
+  // Two shares of nothing have no mix, and CSS refuses them.
+  return p !== null && q !== null && p + q !== 0;
+}
+
+/** A `color-mix()` component's percentage, NaN where it names none or computes it, or null where the component is not
+ *  one color with at most a percentage of 0 to 100 on either side of it. */
+function mixShare(component: string): number | null {
+  const tokens = splitTopLevel(component, /\s/).filter((t) => t !== '');
+  if (tokens.length === 1) return isColor(tokens[0]!) ? Number.NaN : null;
+  if (tokens.length !== 2) return null;
+  const [share, color] = isPercent(tokens[0]!) || tokens[0]!.startsWith('calc(') ? tokens : [tokens[1]!, tokens[0]!];
+  if (!isColor(color!)) return null;
+  if (share!.startsWith('calc(')) return Number.NaN;
+  const percent = isPercent(share!) ? Number(share!.slice(0, -1)) : Number.NaN;
+  return isNumeric(share!) && percent >= 0 && percent <= 100 ? percent : null;
+}
+
+/** `text` cut at each character `at` matches outside every parenthesis, each piece trimmed. */
+function splitTopLevel(text: string, at: RegExp): string[] {
+  const out: string[] = [];
+  let depth = 0, start = 0;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i]!;
+    if (c === '(') depth++;
+    else if (c === ')') depth--;
+    else if (depth === 0 && at.test(c)) {
+      out.push(text.slice(start, i).trim());
+      start = i + 1;
+    }
   }
-  return false;
+  out.push(text.slice(start).trim());
+  return out;
 }

@@ -163,6 +163,22 @@ describe('strokeToPath', () => {
     expect(pathContainsPoint(out, 100, 80)).toBe(true);
   });
 
+  it.each([['round', undefined], ['bevel', undefined], ['miter', 1], ['miter', 1.5]] as const)('draws the corners of an aligned rect with a %s join as the same rectangle drawn as a polygon', (join, miterLimit) => {
+    const rect: Path = { kind: 'rect', x: 0, y: 0, width: 40, height: 30 };
+    const polygon = new PathBuilder().moveTo(0, 0).lineTo(40, 0).lineTo(40, 30).lineTo(0, 30).close().build();
+    for (const align of ['inner', 'outer'] as const) {
+      const stroke = { paint: PAINT, width: 8, align, join, miterLimit };
+      const drawn = strokeToPath(rect, stroke), want = strokeToPath(polygon, stroke);
+      expect(area(drawn), align).toBeCloseTo(area(want), 3);
+      for (let x = -7.95; x < 8; x += 0.5) {
+        for (let y = -7.95; y < 8; y += 0.5) {
+          expect(pathContainsPoint(drawn, x, y), `${align} ${x},${y}`).toBe(pathContainsPoint(want, x, y));
+        }
+      }
+    }
+    expect(pathContainsPoint(strokeToPath(rect, { paint: PAINT, width: 8, align: 'inner', join, miterLimit }), 0.1, 0.1)).toBe(true);
+  });
+
   it('outlines a vertexWidths pair at each edge\'s own distance, aligned or not', () => {
     const sided = { paint: PAINT, width: 4, vertexWidths: [{ left: 1, right: 5 }, { left: 1, right: 5 }] };
     expect(boundsOfPath(strokeToPath(line(0, 0, 100, 0), sided))).toMatchObject({ y: -1, height: 6 });

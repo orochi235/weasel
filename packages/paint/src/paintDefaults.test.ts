@@ -4,6 +4,7 @@ import { paintWithAlpha, paintWithColor, solid, solidFill } from './paintDefault
 describe('solid', () => {
   it('moves a short hex alpha channel to opacity', () => {
     expect(solid('#f008')).toEqual({ color: '#ff0000', opacity: 0x88 / 255 });
+    expect(solid('#f008 ')).toEqual({ color: '#ff0000', opacity: 0x88 / 255 });
   });
 
   it('moves a long hex alpha channel to opacity, and leaves an opaque color alone', () => {

@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { lerpFill, lerpPaint, lerpStroke } from './lerpPaint';
-import type { Stroke } from './paint';
+import { parseColor } from './color';
+import { sampleGradientStops } from './gradient';
+import type { GradientPaint, Paint, Stroke } from './paint';
 
 describe('lerpPaint', () => {
   it('holds a color it cannot read until halfway, rather than throwing', () => {
     const a = { color: 'var(--accent)' }, b = { color: 'red' };
     expect(lerpPaint(a, b, 0.3)).toBe(a);
     expect(lerpPaint(a, b, 0.7)).toBe(b);
-    expect(lerpPaint(a, undefined, 0.3)).toBe(a);
     const ramp = (color: string) => ({
       kind: 'linear-gradient' as const, from: { x: 0, y: 0 }, to: { x: 1, y: 0 },
       stops: [{ offset: 0, color: '#000' }, { offset: 1, color }],
@@ -47,6 +48,17 @@ describe('lerpPaint', () => {
     expect(lerpPaint({ color: '#ff0000' }, undefined, 1)).toEqual({ color: '#ff0000', opacity: 0 });
   });
 
+  it('fades a paint of any kind against a missing side, and is it exactly at its own end', () => {
+    const ramp: Paint = { kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: 1, y: 0 }, stops: [{ offset: 0, color: '#000' }, { offset: 1, color: '#fff' }], opacity: 0.5 };
+    for (const paint of [ramp, { kind: 'hatch', color: '#000' }, { color: 'var(--accent)' }, { kind: 'thermal' } as unknown as Paint] satisfies Paint[]) {
+      const alpha = paint.opacity ?? 1;
+      expect(lerpPaint(undefined, paint, 0.25)).toEqual({ ...paint, opacity: alpha * 0.25 });
+      expect(lerpPaint(paint, undefined, 0.25)).toEqual({ ...paint, opacity: alpha * 0.75 });
+      expect(lerpPaint(undefined, paint, 1)).toBe(paint);
+      expect(lerpPaint(paint, undefined, 0)).toBe(paint);
+    }
+  });
+
   it('fades a missing side in as transparent', () => {
     expect(lerpPaint(undefined, { color: '#0000ff' }, 0.5)).toEqual({ color: '#0000ff', opacity: 0.5 });
   });
@@ -70,6 +82,28 @@ describe('lerpPaint', () => {
     expect(mid.stops[0]!.color).not.toBe('#000000');
   });
 
+  it('moves smoothly between gradients that blend in different spaces', () => {
+    const ramp = (interpolate: GradientPaint['interpolate'], end: string): GradientPaint => ({
+      kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: 1, y: 0 }, interpolate,
+      stops: [{ offset: 0, color: '#ff0000' }, { offset: 0.4, color: '#00ff00' }, { offset: 0.4, color: '#000000' }, { offset: 1, color: end }],
+    });
+    const farthest = (p: GradientPaint, q: GradientPaint): number => Math.max(...Array.from({ length: 101 }, (_, i) => {
+      const [x, y] = [p, q].map((g) => parseColor(sampleGradientStops(g.stops, i / 100, g.interpolate)));
+      return Math.max(...x!.map((v, c) => Math.abs(v - y![c]!)));
+    }));
+    for (const [from, to] of [['rgb', 'oklab'], [undefined, 'oklch'], ['oklch', 'oklab']] as const) {
+      const a = ramp(from, '#ffffff'), b = ramp(to, '#0000ff80');
+      const at = (t: number) => lerpPaint(a, b, t) as GradientPaint;
+      expect(farthest(at(0.4999), at(0.5001))).toBeLessThan(0.01);
+      // A channel leaves 0 steeply, so the first straight step beside a pure color sits off the curve.
+      expect(farthest(a, at(1e-4))).toBeLessThan(0.1);
+      expect(farthest(at(1 - 1e-4), b)).toBeLessThan(0.1);
+      expect(at(0)).toEqual(a);
+      expect(at(1)).toEqual(b);
+    }
+    expect((lerpPaint(ramp(undefined, '#fff'), ramp('rgb', '#000'), 0.5) as GradientPaint).stops).toHaveLength(4);
+  });
+
   it('pairs stops by offset, whatever order each list holds them in', () => {
     const a = { kind: 'linear-gradient' as const, from: { x: 0, y: 0 }, to: { x: 1, y: 0 }, stops: [{ offset: 0, color: '#ff0000' }, { offset: 1, color: '#0000ff' }] };
     const b = { ...a, stops: [a.stops[1], a.stops[0]] };
@@ -91,6 +125,22 @@ describe('lerpFill and lerpStroke', () => {
   it('interpolates stroke width, and thins a missing stroke from zero', () => {
     expect(lerpStroke({ width: 2, cap: 'round' }, { width: 6 }, 0.25)).toEqual({ width: 3, cap: 'round' });
     expect(lerpStroke(null, { width: 4, paint: { color: '#000000' } }, 0.5)).toMatchObject({ width: 2 });
+  });
+
+  it('thins every width of a stroke against a missing side', () => {
+    const drawing = { d: 'M0 0L-1 1L-1 -1Z', fill: { color: 'red' } };
+    const stroke: Stroke = {
+      paint: { color: '#000000' }, width: 8, vertexWidths: [4, { left: 2, right: 4 }], dash: [4, 4], dashOffset: 2,
+      markerStart: 'arrow', markerMid: { key: 'dot', size: { px: 4 } }, markerEnd: { key: 'tip', size: 10, drawing },
+    };
+    const quarter = {
+      ...stroke, paint: { color: '#000000', opacity: 0.25 }, width: 2, vertexWidths: [1, { left: 0.5, right: 1 }],
+      markerMid: { key: 'dot', size: { px: 1 } }, markerEnd: { key: 'tip', size: 2.5, drawing },
+    };
+    expect(lerpStroke(null, stroke, 0.25)).toEqual(quarter);
+    expect(lerpStroke(stroke, undefined, 0.75)).toEqual(quarter);
+    expect(lerpStroke(null, stroke, 1)).toEqual(stroke);
+    expect(lerpStroke(stroke, null, 0)).toEqual(stroke);
   });
 
   it('slides a dash offset, from none as zero', () => {
@@ -127,6 +177,5 @@ describe('lerpStroke per-anchor arrays', () => {
   it("takes the nearer side's array when the lengths differ", () => {
     expect(lerpStroke(s([1, 2]), s([3, 4, 5]), 0.25)!.vertexWidths).toEqual([1, 2]);
     expect(lerpStroke(s([1, 2]), s(undefined), 0.75)!.vertexWidths).toBeUndefined();
-    expect(lerpStroke(null, s([3, 4]), 0.25)!.vertexWidths).toEqual([3, 4]);
   });
 });

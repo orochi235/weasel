@@ -1,7 +1,7 @@
 import type { StrokeAlign } from './paint';
 
 /**
- * Whether {@link alignedStrokeRect} draws `align` on `rect`: always, but for an
+ * Whether {@link alignedStrokeRect} draws `align` on `rect` with mitered corners: always, but for an
  * inner stroke at least as wide as the rect's narrower side, which covers the
  * whole rect where the shifted rect would turn inside out and draw outside it.
  */
@@ -16,8 +16,10 @@ export function alignedStrokeRectHolds(
 /**
  * Inflate (positive) or deflate (negative) a rect to honor `align` when
  * stroking it: the returned rect's center-aligned stroke coincides with the
- * requested inner/outer-aligned stroke of the original. `width` is the
- * stroke width (defaults to 1 to match canvas).
+ * requested inner/outer-aligned stroke of the original, where its corners are
+ * square: a round, bevel, or limited miter join cuts the shifted rect's corners
+ * rather than the original's. `width` is the stroke width (defaults to 1 to
+ * match canvas).
  */
 export function alignedStrokeRect(
   rect: { x: number; y: number; width: number; height: number },

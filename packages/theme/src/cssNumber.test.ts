@@ -21,6 +21,8 @@ describe('readCssNumber', () => {
   it('refuses text that is not one number', () => {
     expect(readCssNumber('calc(1px + 2px)')).toBeUndefined();
     expect(readCssNumber('+-1px')).toBeUndefined();
+    expect(readCssNumber('1.px')).toBeUndefined();
+    expect(readCssNumber('1.e2')).toBeUndefined();
     expect(readCssNumber('1px 2px')).toBeUndefined();
   });
 });

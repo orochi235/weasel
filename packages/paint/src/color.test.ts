@@ -197,6 +197,22 @@ describe('parseColor', () => {
     expect(parseColor('rgb(+.5e2 1e1% 0 / 5e-1)')).toEqual([50 / 255, 0.1, 0, 0.5]);
   });
 
+  it('holds the legacy comma syntax to its own units', () => {
+    for (const s of ['rgb(100%, 0, 0)', 'rgba(1, 2%, 3, 0.5)', 'hsl(0, 100, 50)', 'hsla(0, 100%, 50, 1)']) {
+      expect(() => parseColor(s), s).toThrow();
+    }
+    expect(parseColor('rgb(100%, 0%, 0%, 0.5)')).toEqual([1, 0, 0, 0.5]);
+    expect(parseColor('rgba(255, 0, 0, 50%)')).toEqual([1, 0, 0, 0.5]);
+    expect(parseColor('rgb(100% 0 0)')).toEqual([1, 0, 0, 1]);
+  });
+
+  it('reads a number as CSS does: a decimal point needs a digit after it', () => {
+    for (const s of ['rgb(255. 0 0)', 'rgb(50.% 0% 0%)', 'hsl(120.deg 50% 50%)', 'rgb(1.e2 0 0)', 'rgb(0 0 0 / 1.)']) {
+      expect(() => parseColor(s), s).toThrow();
+    }
+    expect(parseColor('rgb(.5 +.5e2 0)')[1]).toBeCloseTo(50 / 255);
+  });
+
   it('caches results: identical input returns identical reference', () => {
     const a = parseColor('#abcdef');
     const b = parseColor('#abcdef');
