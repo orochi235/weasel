@@ -116,11 +116,13 @@ coordinates**: the group carries a clip but no transform, so a painter treating 
 nothing.
 
 - **A widget's commands are cached by its `deps`.** Declared, the HUD reuses its last commands while every entry
-  is `Object.is`-equal to the last call's and its bounds, focus, theme, colors, font, and canvas size are unchanged,
+  is `Object.is`-equal to the last call's and its bounds, focus, theme, colors, font, direction, canvas size, loaded
+  faces, and installed shaper and bidi engine are unchanged (so text cut by an estimate is cut again once its face loads),
   the same contract as `RenderLayer.deps`. The commands must then be treated as immutable. Absent, `draw` runs on
   every repaint. Every kit widget declares `deps` as a change counter its setters move.
 - **The layer's `deps` hold while every widget would draw what it drew**: the same widgets in the same order, with
-  the same `hidden`, bounds, and `deps`, under the same focus, theme, colors, and canvas size. A showing widget with
+  the same `hidden`, bounds, and `deps`, under the same focus, theme, colors, direction, canvas size, faces, and text
+  engines. A showing widget with
   no `deps`, or with `content`, changes the layer every frame.
 
 ### Hits ahead of the tool
