@@ -246,11 +246,12 @@ export const cutPathAtAnchorAction: Action = inPlane(defineAction({
       commitAnchorEdit(dep, 'Cut path', (set) => openSubpathAt(set, nearest), () => []);
     },
   },
-  // An edit that would change nothing is disabled (ruled 2026-11-10): a click off every anchor, or on an open subpath.
+  // An edit that would change nothing is disabled (ruled 2026-11-10): a click off every anchor, or on an open subpath,
+  // or with no point at all, since the run needs one.
   enabled: (deps, at) => {
     const dep = openPathEditOf(deps);
     if (!dep) return ActionDisabledReason.SelectionRequired;
-    if (!at) return true;
+    if (!at) return ActionDisabledReason.NotApplicable;
     const nearest = dep.anchorUnder(at);
     return nearest !== -1 && anchorEditWouldChange(deps, (set) => openSubpathAt(set, nearest))
       ? true : ActionDisabledReason.NotApplicable;

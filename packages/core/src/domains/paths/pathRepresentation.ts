@@ -8,7 +8,7 @@
  * edit edits the drawn path, and the edit drops the form.
  */
 import type { ActionDeps, OngoingHandle, WorldPoint } from '@weasel-js/routing';
-import type { PolygonPath, Point } from '@weasel-js/geom';
+import type { PointOrigin, PolygonPath, Point } from '@weasel-js/geom';
 import type { PathEditExtension } from './pathEditExtension';
 
 /** What `data.representation` holds: a form named by `kind`, with whatever
@@ -49,6 +49,25 @@ export interface PathRepresentation {
    * Bend segment.
    */
   segmentPress?(deps: ActionDeps, at: WorldPoint): (() => OngoingHandle) | null;
+  /**
+   * The anchor an insertion at world point `at` adds to the node in path edit,
+   * planned against the drawn curve rather than the edit path's segments: the
+   * edit path it makes, where each of its points came from when known, and the
+   * new anchor's flat index. Null when `at` is off the curve or on one of its
+   * points. A representation without it takes no inserted anchors (Insert
+   * anchor is disabled on its paths).
+   */
+  insertAt?(deps: ActionDeps, at: WorldPoint): PathInsertion | null;
+}
+
+/** What {@link PathRepresentation.insertAt} answers. */
+export interface PathInsertion {
+  /** The edit path with the anchor inserted. */
+  path: PolygonPath;
+  /** Where each of `path`'s points came from in the edit path before, when known. */
+  origins?: readonly (PointOrigin | null)[];
+  /** The inserted anchor's flat index in `path`. */
+  anchor: number;
 }
 
 /** The form `data` holds, or null. */

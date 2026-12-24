@@ -329,10 +329,11 @@ describe('enabled gates (the non-modal fall-through)', () => {
     expect(deleteAnchorsAction.enabled?.(dep2(over({ deleteMark }, {})))).toBe(true);
   });
 
-  it('cutPathAtAnchor only needs an edit target, not a selection', () => {
+  it('cutPathAtAnchor needs an edit target and a point, not a selection', () => {
     const { dep } = depOverPath(triangle(), []);
-    expect(cutPathAtAnchorAction.enabled?.(dep2(dep))).toBe(true);
-    expect(cutPathAtAnchorAction.enabled?.(dep2(makeEditAnchorsDep({ editingId: '' })))).not.toBe(true);
+    expect(cutPathAtAnchorAction.enabled?.(dep2(dep), { x: 10, y: 0 })).toBe(true);
+    expect(cutPathAtAnchorAction.enabled?.(dep2(dep))).toBe(ActionDisabledReason.NotApplicable);
+    expect(cutPathAtAnchorAction.enabled?.(dep2(makeEditAnchorsDep({ editingId: '' })), { x: 10, y: 0 })).not.toBe(true);
   });
 
   it('cutPathAtAnchor is off where its click would cut nothing', () => {

@@ -6,22 +6,58 @@
  * (select an anchor, or clear the anchor selection on a miss), and
  * Alt+Shift+click to `cutPathAtAnchorAction`.
  *
- * The segment test lives in `enabled`, which the dispatcher hands the
- * event's world point: a click off every segment (or on an anchor) reports
- * not-applicable, so the dispatcher falls through to whatever else the
- * click could mean, and the hover pump shows `cursor` only where a click
- * would insert.
+ * One planner answers what a click would insert, for `enabled` and `run`
+ * alike: a click off every segment, on an anchor, with no point, or whose
+ * split an extension refuses reports not-applicable (an edit that would change
+ * nothing is disabled, ruled 2026-11-10), so the dispatcher falls through to
+ * whatever else the click could mean, and the hover pump shows `cursor` only
+ * where a click would insert. A path drawn through a representation is
+ * planned by it against the drawn curve (`PathRepresentation.insertAt`), not
+ * on the edit path's segments; one without it takes no inserted anchors.
  */
 
-import type { Action } from '@weasel-js/routing';
+import type { Action, ActionDeps } from '@weasel-js/routing';
 import { ActionDisabledReason, defineAction } from '@weasel-js/routing';
 import type { CursorSpec } from '@weasel-js/cursor';
-import { editAnchorSetTracked, insertAnchorOnSegment } from '@weasel-js/geom';
-import { editingLayer, inPlane, pathOperationTags, segmentUnder } from '@weasel-js/core';
-import { commitAnchorFrame } from './anchorEditing';
+import { editAnchorSetTracked, insertAnchorOnSegment, type PointOrigin, type PolygonPath } from '@weasel-js/geom';
+import {
+  editingLayer, inPlane, pathOperationTags, representationOf, segmentUnder, type EditAnchorsDep,
+} from '@weasel-js/core';
+import { commitAnchorFrame, openPathEditOf } from './anchorEditing';
+import { finishPathEditFrame } from './editAnchors/preview';
 import type {} from '../actionParamSchema';
 
 const INSERT_CURSOR: CursorSpec = { glyph: 'pen', mark: 'add', fallback: 'crosshair' };
+
+/** What a click inserts: the edited path, where its points came from, and the new anchor's flat index. */
+interface InsertPlan {
+  dep: EditAnchorsDep;
+  path: PolygonPath;
+  origins: readonly (PointOrigin | null)[];
+  anchor: number;
+}
+
+/** The insertion a click at `at` would commit, or null when it would insert nothing. */
+function planInsert(deps: ActionDeps | undefined, at: { x: number; y: number } | undefined): InsertPlan | null {
+  const dep = openPathEditOf(deps);
+  if (!dep || !at) return null;
+  const represented = representationOf(dep.extensions, dep.getNodeShape(dep.editingId)?.data);
+  let plan: InsertPlan | null = null;
+  if (represented) {
+    const inserted = represented.representation.insertAt?.(deps!, at);
+    if (inserted) plan = { dep, path: inserted.path, origins: inserted.origins ?? [], anchor: inserted.anchor };
+  } else {
+    const under = segmentUnder(deps, at.x, at.y);
+    if (!under) return null;
+    let anchor = -1;
+    const next = editAnchorSetTracked(under.path, (set) => {
+      anchor = insertAnchorOnSegment(set, under.hit);
+      return anchor !== -1;
+    });
+    if (next) plan = { dep, path: next.path, origins: next.origins, anchor };
+  }
+  return plan && finishPathEditFrame(dep, dep.editingId, plan.path, plan.origins) ? plan : null;
+}
 
 export const insertPathAnchorAction: Action = inPlane(defineAction({
   id: 'insertPathAnchor',
@@ -34,24 +70,9 @@ export const insertPathAnchorAction: Action = inPlane(defineAction({
   invoker: {
     timing: 'immediate',
     run(deps, params) {
-      const world = params?.world;
-      if (!world) return;
-      const { x: wx, y: wy } = world;
-      const under = segmentUnder(deps, wx, wy);
-      if (!under) return;
-      const { dep, path, hit } = under;
-      let inserted = -1;
-      const next = editAnchorSetTracked(path, (set) => {
-        inserted = insertAnchorOnSegment(set, hit);
-        return inserted !== -1;
-      });
-      commitAnchorFrame(dep, 'Insert anchor', next, [inserted]);
+      const plan = planInsert(deps, params?.world);
+      if (plan) commitAnchorFrame(plan.dep, 'Insert anchor', plan, [plan.anchor]);
     },
   },
-  enabled: (deps, at) => {
-    const dep = deps?.editAnchors;
-    if (!dep?.editingId) return ActionDisabledReason.NotApplicable;
-    if (at && !segmentUnder(deps, at.x, at.y)) return ActionDisabledReason.NotApplicable;
-    return true;
-  },
+  enabled: (deps, at) => (planInsert(deps, at) ? true : ActionDisabledReason.NotApplicable),
 }), editingLayer);
