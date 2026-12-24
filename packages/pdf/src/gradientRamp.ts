@@ -49,7 +49,7 @@ export function rampPieces(paint: Gradient, m: readonly number[] | null): RampPi
 function distinctPieces(pieces: readonly RampPiece[]): RampPiece[] {
   const out: RampPiece[] = [];
   for (const p of pieces) {
-    const lo = out.length ? out[out.length - 1].hi : p.lo;
+    const lo = out.length ? out[out.length - 1].hi : pieces[0].lo;
     if (Math.fround(p.hi) !== Math.fround(lo)) out.push({ ...p, lo });
   }
   if (out.length) out[out.length - 1].hi = pieces[pieces.length - 1].hi;
