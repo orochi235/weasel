@@ -278,9 +278,11 @@ describe('WeaselDraw layout', () => {
     const ring = (): string => getComputedStyle(canvas).outlineStyle;
     const drawings = page.getByLabelText('Drawing');
     await userEvent.click(drawings.nth(drawings.elements().indexOf(canvas)), { position: { x: 4, y: 4 } });
+    expect(document.activeElement, 'focused by the click').toBe(canvas);
+    expect(ring(), 'after the click').toBe('none');
     await userEvent.keyboard('v');
     expect(document.activeElement).toBe(canvas);
-    expect(ring()).toBe('none');
+    expect(ring(), 'after a shortcut key').toBe('none');
     canvas.blur();
     document.querySelector<HTMLElement>('.wd-sidebar.left button')!.focus();
     for (let i = 0; i < 200 && document.activeElement !== canvas; i++) await userEvent.tab();
