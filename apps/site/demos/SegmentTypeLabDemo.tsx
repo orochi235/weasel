@@ -1,5 +1,5 @@
 import { solid } from '@weasel-js/paint';
-import { type ActionTunings, createScene, type RectPose, pathNode } from '@weasel-js/core';
+import { type ActionTunings, asNodeId, createScene, type RectPose, pathNode } from '@weasel-js/core';
 import * as pathTools from '@weasel-js/path-tools/presets';
 import {
   type ConfigOf,
@@ -34,10 +34,15 @@ type State = SceneTrialState<unknown, 'default', RectPose>;
 /** Two straight sides, a curved shoulder, and a straight closing base. */
 const TAB = 'M80 240 L80 100 L220 100 C290 100 330 160 330 240 Z';
 
-const createLabScene = () => createScene<unknown, 'default', RectPose>({
-  systemLayers: [{ id: 'default' }],
-  initial: [pathNode('tab', TAB, { fill: { paint: solid('#9cc5e8') }, stroke: { paint: solid('#2d5f8a'), width: 2 } })],
-});
+const createLabScene = () => {
+  const scene = createScene<unknown, 'default', RectPose>({
+    systemLayers: [{ id: 'default' }],
+    initial: [pathNode('tab', TAB, { fill: { paint: solid('#9cc5e8') }, stroke: { paint: solid('#2d5f8a'), width: 2 } })],
+  });
+  // Selected here, not seeded by the hook, so a Reset selects the tab that path edit reopens.
+  scene.setSelection([asNodeId('tab')]);
+  return scene;
+};
 
 const FEATURES = [pick, move, pathTools.paths, pathTools.segmentType] as const;
 
@@ -46,7 +51,7 @@ const OPENING = { id: 'tab', anchors: [1, 2] };
 
 function SegmentTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
   const scene = useTrialScene(ctx, createLabScene);
-  const selection = useSelection({ mode: 'multiple', scene, initial: ['tab'] });
+  const selection = useSelection({ mode: 'multiple', scene });
   const { shiftC } = ctx.config;
   const tune = useMemo<ActionTunings>(
     () => ({ convertSegments: { params: shiftC === 'flip' ? {} : { to: shiftC } } }),

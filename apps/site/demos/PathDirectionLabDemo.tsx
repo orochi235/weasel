@@ -1,5 +1,5 @@
 import { solid } from '@weasel-js/paint';
-import { always, createScene, never, type RectPose, pathNode } from '@weasel-js/core';
+import { always, asNodeId, createScene, never, type RectPose, pathNode } from '@weasel-js/core';
 import { PATH_DIRECTION_CHROME_ID } from '@weasel-js/path-tools';
 import * as pathTools from '@weasel-js/path-tools/presets';
 import {
@@ -43,14 +43,18 @@ const RING_COLORS = [
 ];
 const WAVE = 'M360 220 C390 140 420 140 450 200 C470 240 500 240 520 180';
 
-const createLabScene = () =>
-  createScene<unknown, 'default', RectPose>({
+const createLabScene = () => {
+  const scene = createScene<unknown, 'default', RectPose>({
     systemLayers: [{ id: 'default' }],
     initial: [
       pathNode('ring', RING, { fill: { paint: solid('#ffffff') }, vertexColors: RING_COLORS }),
       pathNode('wave', WAVE, { fill: null, stroke: { paint: solid('#3a3a3a'), width: 3 } }),
     ],
   });
+  // Selected here, not seeded by the hook, so a Reset selects the ring that path edit reopens.
+  scene.setSelection([asNodeId('ring')]);
+  return scene;
+};
 
 const FEATURES = [pick, move, pathTools.paths, pathTools.pathStructure] as const;
 
@@ -59,7 +63,7 @@ const OPENING = { id: 'ring', anchors: [2] };
 
 function DirectionTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
   const scene = useTrialScene(ctx, createLabScene);
-  const selection = useSelection({ mode: 'multiple', scene, initial: ['ring'] });
+  const selection = useSelection({ mode: 'multiple', scene });
   const { arrows } = ctx.config;
   const chromeVisibility = useMemo(() => ({ [PATH_DIRECTION_CHROME_ID]: arrows ? always : never }), [arrows]);
   return (
