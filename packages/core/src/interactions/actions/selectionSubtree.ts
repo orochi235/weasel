@@ -58,6 +58,28 @@ export function moveSources(scene: AnyScene, ids: readonly string[]): string[] {
 }
 
 /**
+ * The nodes outside `ids`' subtrees that a copy of them copies too: everything a copied pose deriving from an id list
+ * is drawn from, through any depth, so the copy follows copies and lands where it is put. A node reached that way
+ * which derives only its path is left out, as {@link moveSources} leaves it, and is followed where it is.
+ */
+export function derivedSources(scene: AnyScene, ids: readonly string[]): NodeId[] {
+  const copied = new Set<string>();
+  for (const root of rootsAmong(scene, ids)) for (const id of subtreeIds(scene, root)) copied.add(id);
+  const out = new Set<string>();
+  const walked = new Set<string>();
+  const visit = (id: string, reached: boolean): void => {
+    if (walked.has(id) || (reached && derivesPathOnly(scene, id))) return;
+    walked.add(id);
+    const node = scene.get(asNodeId(id));
+    if (node === undefined) return;
+    if (reached && !copied.has(id)) out.add(id);
+    if (node.derivePose !== undefined && Array.isArray(node.dependsOn)) for (const dep of node.dependsOn) visit(dep, true);
+  };
+  for (const id of copied) visit(id, false);
+  return [...out].map((id) => asNodeId(id));
+}
+
+/**
  * The nodes that shape `ids`, whether or not one is stored in another's
  * frame: for an edit that holds a written frame's contents where they draw,
  * as a resize does, and so writes each of them itself. A

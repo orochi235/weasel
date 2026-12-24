@@ -10,7 +10,7 @@ import type { Action, BindingOptions, InvocationCtx, OngoingHandle } from '@weas
 import type { OperandsDep, CloneEnd } from '@weasel-js/core/engine';
 import type { Scene, NodeId, Op } from '@weasel-js/core';
 import { defaultCommitAdapter, operandMethods, nodeDescriptors, poseDescriptorForGesture, poseDescriptorOf, translatePoseViaDescriptor, type GeometryProjection, type PoseDescriptor, type TranslateLead, scenePoseFrame, type PoseFrame, SNAP_ROLES } from '@weasel-js/core/engine';
-import { runBehaviorCancel, runBehaviorSettled, copyOps, rootsAmong, translateTargets, carryPose, invertPlane, inPlane, planeOf, selectionLayer, recordTransform, forgetTransform, quantizedPreview } from '@weasel-js/core';
+import { runBehaviorCancel, runBehaviorSettled, copyOps, derivedSources, moveSources, rootsAmong, subtreeIds, translateTargets, carryPose, invertPlane, inPlane, planeOf, selectionLayer, recordTransform, forgetTransform, quantizedPreview } from '@weasel-js/core';
 import { startCloneBehaviors, type CloneBehaviors } from './behaviors';
 import { acceptFrame, cancelQuietly, releaseMoved } from '../endRun';
 import { beginDragSnap, snapLanding, snappedDelta, type DragSnap } from '../move/dragSnap';
@@ -34,6 +34,11 @@ interface CloneScratch {
    *  Holds every node the copy moves itself: a node stored in a copied frame
    *  is absent, because the copy of that frame carries it. */
   originPoses: Map<NodeId, unknown>;
+  /** Moved nodes whose copy is not shown moved: a pose derived from nothing the copy moves, as a label on a wire
+   *  left behind is, stays with its originals. */
+  unmoved: ReadonlySet<NodeId>;
+  /** The copied root each node copied because a copy derives from it was copied for. */
+  sourceRoots: ReadonlyMap<NodeId, NodeId>;
   /** The view the invocation started with, read for `planeOf`. */
   view: unknown;
   /** The drag's snapping, whose landing the first copy takes exactly. */
@@ -50,6 +55,27 @@ interface CloneScratch {
   /** Optional consumer commit hook captured at gesture start. When present,
    *  the insert ops route through it instead of `scene.applyBatch`. */
   applyOps?: (ops: Op[], label: string) => void;
+}
+
+/** The ids of `origins` whose pose derives from an id list holding nothing a copy moves. */
+function unmovedCopies(scene: Scene<unknown, string, unknown>, origins: ReadonlyMap<NodeId, unknown>): Set<NodeId> {
+  const out = new Set<NodeId>();
+  for (const id of origins.keys()) {
+    const node = scene.get(id);
+    if (node?.derivePose !== undefined && Array.isArray(node.dependsOn) && !moveSources(scene, [id]).some((s) => origins.has(s as NodeId))) out.add(id);
+  }
+  return out;
+}
+
+/** For each node copied because a copy under one of `roots` derives from it, and what it holds, that root. */
+function sourceRootsOf(scene: Scene<unknown, string, unknown>, roots: readonly NodeId[]): Map<NodeId, NodeId> {
+  const out = new Map<NodeId, NodeId>();
+  for (const root of roots) {
+    for (const source of derivedSources(scene, [root])) {
+      for (const id of subtreeIds(scene, source)) if (!out.has(id)) out.set(id, root);
+    }
+  }
+  return out;
 }
 
 /** How a drag of `(dx, dy)` moves the first copy, in the edited plane: what every other copy is moved by, as in a move. */
@@ -131,9 +157,16 @@ function placedCopyOps(scratch: CloneScratch, selection: OperandsDep, placement?
     refused = true;
     return fallback;
   };
-  const poseOf = (id: NodeId, node: { pose: unknown }, isRoot: boolean): unknown => {
+  const poseOf = (id: NodeId, node: { pose: unknown }, isRoot: boolean, source: boolean): unknown => {
     if (placement === undefined) {
       return scratch.originPoses.has(id) ? kept(landed(scratch, id, dx, dy), node.pose) : node.pose;
+    }
+    // What a copy derives from keeps its own parent, and moves as far as the copy it serves.
+    if (source) {
+      const world = scratch.originPoses.has(id) ? landedWorld(scratch, id, dx, dy) : undefined;
+      if (world === undefined) return node.pose;
+      const shift = placementShift(scratch, scratch.sourceRoots.get(id) ?? id, placement, dx, dy);
+      return kept(scratch.frame.local(id, translatePoseViaDescriptor(world, shift.dx, shift.dy, scratch.descriptorOf(id), shift.lead)), node.pose);
     }
     if (isRoot) {
       const world = placement.poses.get(id) ?? landedWorld(scratch, id, dx, dy) ?? node.pose;
@@ -150,8 +183,8 @@ function placedCopyOps(scratch: CloneScratch, selection: OperandsDep, placement?
   const { ops, copies } = copyOps(
     scratch.scene,
     scratch.ids,
-    (id, node, isRoot) => {
-      const pose = poseOf(id, node, isRoot);
+    (id, node, isRoot, source) => {
+      const pose = poseOf(id, node, isRoot, source);
       return { pose, data: landedData(scratch.geometryProjection, scratch.descriptorOf(id), node, pose) };
     },
     'Clone',
@@ -269,7 +302,9 @@ export const cloneAction: Action & { requires: string[] } = inPlane({
         const frame = scenePoseFrame(scene);
         const originPoses = new Map<NodeId, unknown>();
         const descriptorOf = nodeDescriptors(scene, poseDescriptorForGesture(poseDescriptorOf(ctx.deps.poseDescriptor)));
-        for (const id of translateTargets(scene, frame, ids)) {
+        const roots = rootsAmong(scene, ids);
+        // What a copy derives from is copied and moved with it, so the copy lands where the drag leaves it.
+        for (const id of translateTargets(scene, frame, [...ids, ...derivedSources(scene, ids)])) {
           const node = scene.get(id);
           if (node === undefined) continue;
           const toEdited = invertPlane(planeOf(ctx.deps.view, node.layer));
@@ -278,7 +313,6 @@ export const cloneAction: Action & { requires: string[] } = inPlane({
 
         if (originPoses.size === 0) return null;
 
-        const roots = rootsAmong(scene, ids);
         // The source stays put, so it is something the copy can line up with.
         const snap = beginDragSnap(ctx, roots, []);
         const scratch: CloneScratch = {
@@ -287,6 +321,8 @@ export const cloneAction: Action & { requires: string[] } = inPlane({
           descriptorOf,
           frame,
           originPoses,
+          unmoved: unmovedCopies(scene, originPoses),
+          sourceRoots: sourceRootsOf(scene, roots),
           view: ctx.deps.view,
           snap,
           led: null,
@@ -305,6 +341,7 @@ export const cloneAction: Action & { requires: string[] } = inPlane({
             if (delta.dx === 0 && delta.dy === 0) return { delta, previews };
             // As the scene's quantize rule will store the copy, which shares its source's data.
             for (const id of scratch.originPoses.keys()) {
+              if (scratch.unmoved.has(id)) continue;
               const stored = landed(scratch, id, delta.dx, delta.dy);
               // A copy in a singular frame has no stored pose, and the commit refuses it.
               if (stored === null || stored === undefined) continue;
