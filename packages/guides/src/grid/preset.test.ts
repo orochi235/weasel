@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createScene, type AnyScene, type PathDrawCommand } from '@weasel-js/core';
+import { createScene, type AnyScene, type GroupDrawCommand, type PathDrawCommand } from '@weasel-js/core';
 import { createGridPreset } from './preset';
 import { expectNear, moveBy } from '../sources/testing/session';
 
@@ -37,7 +37,8 @@ describe('createGridPreset', () => {
   it('draws its lines where it snaps, whatever corner its bounds start at', () => {
     const preset = createGridPreset({ spacing: 10, bounds: () => ({ x: 3, y: 3, width: 100, height: 100 }) });
     const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
-    const paths = preset.layers!.grid!.layer.draw(undefined, view, { width: 200, height: 200, dpr: 1 }) as PathDrawCommand[];
+    const [clipped] = preset.layers!.grid!.layer.draw(undefined, view, { width: 200, height: 200, dpr: 1 });
+    const paths = (clipped as GroupDrawCommand).children as PathDrawCommand[];
     const xs = paths.map(lineXs).filter((x): x is number => x !== null);
     expect(xs.length).toBeGreaterThan(0);
     expect(xs.every((x) => x % 10 === 0)).toBe(true);

@@ -7,8 +7,10 @@ import {
   type UnitScope,
   type AnyScene,
 } from '@weasel-js/core';
-import { transformPoint, polygonContainsPoint, type Affine, type Point } from '@weasel-js/geom';
+import { transformPoint, pathContainsPolygon, polygonContainsPoint, type Affine, type Point, type Rect } from '@weasel-js/geom';
 import type { GridSpacing } from './axes';
+import { clipOf } from './clip';
+import { hasArea, intersect, outlineBox } from './lattice';
 
 /** Which of a scene's containers run a grid of their own. */
 export interface GridOwners {
@@ -28,7 +30,8 @@ export interface GridRegion {
   /** The container's outline in world units, as a closed polygon. */
   outline: readonly Point[];
   /** The scopes its lattice is read in, outermost first, rooted at
-   *  `GridOwners.root`, the container's own scope last. Absent without one. */
+   *  `GridOwners.root`, the container's own scope last. Absent or empty,
+   *  they are read in the root's alone. */
   chain?: readonly UnitScope[];
   /** Its own grid, from `gridOf`: `null` for none. Absent, it runs the grid's
    *  `spacing`, or its scope's (`GridScopes.spacing`). */
@@ -105,14 +108,57 @@ export function gridOwner(scene: ScopedScene, id: NodeId, owners: GridOwners, in
   return null;
 }
 
-/** The region whose lattice paints on top at `point`, or `null` outside them all: the innermost holding it, the
- *  later of overlapping siblings, and a region where it overhangs its parent. */
-export function regionAt(regions: readonly GridRegion[] | undefined, point: Point): GridRegion | null {
-  for (const r of [...(regions ?? [])].reverse()) {
-    const inner = regionAt(r.regions, point);
-    if (inner) return inner;
-    const flat = r.outline.flatMap((p) => [p.x, p.y]);
-    if (polygonContainsPoint(flat, point.x, point.y)) return r;
+/** A region in paint order. */
+export interface PaintedRegion {
+  region: GridRegion;
+  /** The box around its outline. */
+  box: Rect;
+  /** Where the region it is nested in sits in the order, `-1` for none. */
+  parent: number;
+  /** Whether that region's outline holds all of this one's. */
+  inParent: () => boolean;
+}
+
+/** `regions` and every region inside them in the order their lattices paint, so the last holding a point is on top: a
+ *  region, the ones inside it, then its later siblings. Given `area`, those whose box misses it are left out. */
+export function paintOrder(regions: readonly GridRegion[] | undefined, area?: Rect): PaintedRegion[] {
+  const out: PaintedRegion[] = [];
+  const visit = (region: GridRegion, around: GridRegion | null, parent: number): void => {
+    const box = outlineBox(region.outline);
+    let at = -1;
+    if (!area || hasArea(intersect(box, area))) {
+      let held: boolean | undefined;
+      const inParent = () => (held ??= around !== null
+        && pathContainsPolygon(clipOf([around.outline]), region.outline));
+      at = out.push({ region, box, parent, inParent }) - 1;
+    }
+    for (const inner of region.regions ?? []) visit(inner, region, at);
+  };
+  for (const r of regions ?? []) visit(r, null, -1);
+  return out;
+}
+
+/** What is cut out of the lattice at `i` in `order` (`-1` for the root's) over `area`: the outline of each region
+ *  painting after it there, less those inside one already cut. */
+export function holesOver(order: readonly PaintedRegion[], i: number, area: Rect): (readonly Point[])[] {
+  return order.slice(i + 1)
+    .filter((r) => hasArea(intersect(r.box, area)) && !(r.parent > i && r.inParent()))
+    .map((r) => r.region.outline);
+}
+
+/** Where the region painting on top at `point` sits in `order`, or `-1` outside them all. */
+export function topAt(order: readonly PaintedRegion[], point: Point): number {
+  for (let i = order.length - 1; i >= 0; i--) {
+    const flat = order[i]!.region.outline.flatMap((p) => [p.x, p.y]);
+    if (polygonContainsPoint(flat, point.x, point.y)) return i;
   }
-  return null;
+  return -1;
+}
+
+/** The region whose lattice paints on top at `point`, or `null` outside them all: the innermost holding it, the
+ *  later of overlapping siblings, and a region where it overhangs its parent. The grid layer and the highlighted
+ *  cell are cut to the same answer. */
+export function regionAt(regions: readonly GridRegion[] | undefined, point: Point): GridRegion | null {
+  const order = paintOrder(regions);
+  return order[topAt(order, point)]?.region ?? null;
 }

@@ -7480,3 +7480,21 @@ Calls the lanes made without a ruling:
   row above each set of radio rows was the alternative (routing.menus D52).
 - 2026-12-24 (the fixer's call): Backspace or Delete on a highlighted clearable number row clears it, in the DOM menu
   as in the HUD's, which has no field to empty. A clear chip in the HUD's row was the alternative (routing.menus D43).
+## Audit scour fix 1435 (2026-12-24): the grid's layer, cells, and hover
+
+- 2026-12-24 (the fixer's call): an empty scope `chain` on a `GridRegion`, or handed to `gridLines` or `containerLines`,
+  reads as an absent one, the root alone, where it threw on every paint. Narrowing the type to a non-empty tuple was the
+  alternative; `sceneUnitScopes` returns a plain array, so every caller would need a cast (`guides.grid~b1` D17).
+- 2026-12-24 (the fixer's call): a grid axis with `from` equal to `to` draws the other axis's lines whole, as `{ at: [p] }`
+  does, where they had no length and did not draw. Snapping to those lines is unchanged; dropping them from it was the
+  alternative, but their crossings with the one line are real positions (`guides.grid~b1` D16).
+- 2026-12-24 (the fixer's call): a grid's `accentEvery` and `subdivisions` are counts: a fraction rounds down, and an accent
+  count under 1, a subdivision count under 2, or one not finite draws none. They were used raw as pitch ratios, which drew
+  accents between cell lines. Rounding down matches `gridSlots` and `tileGrid` (`guides.grid~b1` D18).
+- 2026-12-24 (the fixer's call): a grid layer clips everything it draws to `bounds`, so a line on their edge shows its inner
+  half with or without regions. It overhung by half its width where there were no regions, and was cut where there were;
+  letting it overhang in both was the alternative (`guides.grid~b1` D10, D15).
+- 2026-12-24 (the fixer's call): where sibling grid regions overlap, only the later one's lattice draws, and none does where
+  it has no grid, since `regionAt` answers that region. Drawing both grids over each other was the alternative.
+  `GridCell` gained `outline` and `holes`, in world units, so a highlighted cell is cut as its lattice is, on the root
+  too (`guides.grid~b1` D8, D11, D12).

@@ -6,6 +6,7 @@
 
 import { type DrawCommand, type RenderLayer, type CommandFill, chromeColorFrom, viewportWorldRect } from '@weasel-js/core';
 import { mat3 } from '@weasel-js/geom';
+import { rectOutline, withHoles } from './clip';
 import { GRID_COLORS } from './gridColors';
 import { hasArea, intersect } from './lattice';
 import type { GridCell } from './pointToGridCell';
@@ -13,7 +14,8 @@ import type { GridCell } from './pointToGridCell';
 /** Options for `createCellHighlightLayer`. */
 export interface CellHighlightLayerOptions {
   /** Cell to highlight, or `null` to skip drawing: its `box`, in its
-   *  `frame` where it has one (`pointToGridCell`, `useGridCellHover`). */
+   *  `frame` where it has one, cut to its `outline` and around its `holes`
+   *  (`pointToGridCell`, `useGridCellHover`). */
   getCell: () => GridCell | null;
   /** Fill for the highlighted cell. Default the theme's `canvas-grid-cell`, a soft green. */
   fill?: CommandFill;
@@ -33,7 +35,9 @@ export function createCellHighlightLayer(opts: CellHighlightLayerOptions): Rende
       const fill = opts.fill ?? { paint: { kind: 'solid' as const, color: chromeColorFrom(data, GRID_COLORS.cell) } };
       const children: DrawCommand[] = [{ kind: 'path', path: { kind: 'rect', ...box }, fill }];
       // World-space commands; drawLayers wraps in viewToMat3 automatically.
-      return cell.frame ? [{ kind: 'group', transform: mat3.fromAffine(cell.frame), children }] : children;
+      const framed: DrawCommand[] = cell.frame ? [{ kind: 'group', transform: mat3.fromAffine(cell.frame), children }] : children;
+      const { outline, holes = [] } = cell;
+      return outline || holes.length ? [withHoles(outline ?? rectOutline(box, cell.frame), holes, framed)] : framed;
     },
   };
 }

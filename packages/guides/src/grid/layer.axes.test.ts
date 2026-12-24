@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createScene, type Bounds, type DrawCommand, type GroupDrawCommand, type NodeId, type PathDrawCommand } from '@weasel-js/core';
+import type { GridAxis } from './axes';
 import { createGridLayer } from './layer';
 import { sceneGridRegions } from './regions';
 
@@ -31,6 +32,13 @@ describe('createGridLayer — a rule per axis', () => {
     expect(verticals(tree).map((c) => c[0])).toEqual([10, 40, 55]);
   });
 
+  it('keeps the same explicit lines when thinning them wherever the view is panned', () => {
+    const layer = createGridLayer({ spacing: { x: { at: [0, 3, 6, 9] } } });
+    const kept = (x: number) => verticals(layer.draw(undefined, { ...VIEW, x }, DIMS)).map((c) => c[0]);
+    expect(kept(0)).toEqual([0, 6]);
+    expect(kept(2)).toEqual([6]);
+  });
+
   it('limits a pitch to its range, and the lines across it to that range', () => {
     const tree = createGridLayer({ spacing: { x: { pitch: 10, offset: 5, from: 25, to: 45 }, y: 50 }, bounds: BOUNDS })
       .draw(undefined, VIEW, DIMS);
@@ -39,12 +47,20 @@ describe('createGridLayer — a rule per axis', () => {
     expect(horizontals(tree).map((c) => [c[0], c[2]])).toEqual([[25, 45], [25, 45], [25, 45]]);
   });
 
+  it('draws a range of no length as the one explicit line it is, with whole lines across it', () => {
+    const draw = (x: GridAxis) => segments(createGridLayer({ spacing: { x, y: 50 }, bounds: BOUNDS }).draw(undefined, VIEW, DIMS));
+    const drawn = draw({ pitch: 20, from: 40, to: 40 });
+    expect(drawn).toContainEqual([0, 50, 100, 50]);
+    const sorted = (s: number[][]) => s.map(String).sort();
+    expect(sorted(drawn)).toEqual(sorted(draw({ at: [40] })));
+  });
+
   it('accents only an axis with a pitch', () => {
     const accent = { paint: { kind: 'solid' as const, color: 'red' }, width: 1 };
     const tree = createGridLayer({
       spacing: { x: { at: [10, 40] }, y: 10 }, accentEvery: 5, bounds: BOUNDS, style: { accent },
-    }).draw(undefined, VIEW, DIMS) as PathDrawCommand[];
-    const red = tree.filter((c) => c.stroke === undefined ? false : (c.stroke.paint as { color?: string }).color === 'red');
+    }).draw(undefined, VIEW, DIMS);
+    const red = ((tree[0] as GroupDrawCommand).children as PathDrawCommand[]).filter((c) => c.stroke === undefined ? false : (c.stroke.paint as { color?: string }).color === 'red');
     expect(red.every((c) => c.path.kind === 'polygon' && worldCoords(c.path)[1] === worldCoords(c.path)[3])).toBe(true);
     expect(red.map((c) => worldCoords(c.path)[1])).toEqual([0, 50, 100]);
   });
@@ -68,7 +84,8 @@ describe('createGridLayer — containers with grids of their own', () => {
 
   it('draws a container\'s own grid in its frame, and none in a container whose grid is null', () => {
     const { regions } = scene();
-    const [root, holes, ...rest] = createGridLayer({ spacing: 20, regions: () => regions, bounds: BOUNDS }).draw(undefined, VIEW, DIMS);
+    const [clipped] = createGridLayer({ spacing: 20, regions: () => regions, bounds: BOUNDS }).draw(undefined, VIEW, DIMS);
+    const [root, holes, ...rest] = (clipped as GroupDrawCommand).children;
     expect((root as GroupDrawCommand).clip).toBeDefined();
     // Drawn in the container's frame, from its corner: lines at 0, 15 and 30 of it, x only.
     expect(verticals([holes!]).map((c) => c[0])).toEqual([0, 15, 30]);
