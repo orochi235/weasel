@@ -82,7 +82,7 @@ export function ObjectLeaf({
     barAttrs: (at, leaf) => (leaf ? selectionAttrs(at, marks, true) : {}),
     tabs: (run) => (
       <PanelTabs
-        lead={marks.lead}
+        marks={marks}
         tabs={run.map((tab) => ({
           ...tab,
           holds: prefSectionLeaves(tab.section.members).some(([key]) => pathWithin(`${mark}.${key}`, marks.lead)),

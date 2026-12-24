@@ -15,6 +15,11 @@ export interface PanelMarks extends PrefMarks {
   asked?: string | null;
 }
 
+/** What a tab strip of a panel compares to see a mark arrive: the mark as asked as well as the row it resolves to,
+ *  since both fields of a pair resolve to the one row. */
+export const panelMarkArrival = ({ lead, asked }: PanelMarks): string | null =>
+  (lead == null && asked == null ? null : `${lead ?? ''}\0${asked ?? ''}`);
+
 /** The marks of the panel a leaf is drawn in, for a leaf that draws rows of its own. */
 export const PanelMarksContext = createContext<PanelMarks>({});
 
@@ -191,8 +196,8 @@ export interface PanelTab extends GroupTab {
   holds: boolean;
 }
 
-/** A run of tab sections that opens the one holding the panel's lead mark. */
-export function PanelTabs({ tabs, lead, className }: { tabs: readonly PanelTab[]; lead: string | null | undefined; className?: string }) {
-  const [open, pick] = useHeldTab(tabs.map((t) => t.id), tabs.find((t) => t.holds)?.id, lead);
+/** A run of tab sections that opens the one holding the panel's lead mark, each time a mark arrives. */
+export function PanelTabs({ tabs, marks, className }: { tabs: readonly PanelTab[]; marks: PanelMarks; className?: string }) {
+  const [open, pick] = useHeldTab(tabs.map((t) => t.id), tabs.find((t) => t.holds)?.id, panelMarkArrival(marks));
   return <GroupTabs className={className} tabs={tabs} picked={open} onPick={pick} />;
 }

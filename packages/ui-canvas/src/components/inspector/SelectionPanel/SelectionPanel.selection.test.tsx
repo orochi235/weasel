@@ -164,3 +164,26 @@ describe('onSelect', () => {
     expect(onSelect).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('SelectionPanel tabs and a paired row', () => {
+  const PAIRED: PrefSection = {
+    name: 'Thing',
+    members: {
+      one: { name: 'One', as: 'tab', members: { 'data.a': { ...text('Alpha'), pair: { with: 'data.a2' } } as PrefLeaf, 'data.a2': text('Alpha 2') } },
+      two: { name: 'Two', as: 'tab', members: { 'data.b': text('Beta') } },
+    },
+  };
+
+  it("opens the pair's tab when its other field is asked for after the reader picked another tab", () => {
+    const scene = sceneOf();
+    const view = (now?: readonly string[]) => (
+      <SelectionPanel scene={scene} selection={selection} properties={[{ name: 'thing', schema: PAIRED }]} routing={routing} marked={now} />
+    );
+    const { rerender } = render(view(['data.a']));
+    fireEvent.click(screen.getByRole('tab', { name: 'Two' }));
+    rerender(view(['data.a']));
+    expect(screen.getByText('Beta')).toBeInTheDocument();
+    rerender(view(['data.a2']));
+    expect(screen.queryByText('Beta')).toBeNull();
+  });
+});

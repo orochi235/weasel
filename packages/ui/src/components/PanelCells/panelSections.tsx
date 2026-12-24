@@ -252,7 +252,7 @@ function placed(items: ReadonlyArray<DrawnSection | DrawnRow | Undrawn>, marks: 
         const shown = hidden ? <><HiddenBadge lead />{content}</> : content;
         return { id: at.key, name: at.name, content: shown, holds: sectionHolds(at, by), attrs, panelAttrs, disabled: off };
       });
-      out.push(<PanelTabs key={`tabs:${step.first.section!.run ?? step.first.section!.key}`} className={depth === 0 ? s.section : undefined} tabs={run} lead={lead} />);
+      out.push(<PanelTabs key={`tabs:${step.first.section!.run ?? step.first.section!.key}`} className={depth === 0 ? s.section : undefined} tabs={run} marks={marks} />);
       continue;
     }
     if (step.item.section === undefined) {
