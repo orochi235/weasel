@@ -110,26 +110,30 @@ describe('compileSankey', () => {
 
   it('sets a node label or value too wide for the room beside its node smaller until it fits inside the padding', () => {
     const sized = (text: string, font: PlotFont) => ({ width: Math.ceil(text.length * font.fontSize * 0.6), height: Math.ceil(font.fontSize * 1.2) });
-    // At the theme's size the source's name is wider than the whole chart, and so is the target's.
-    const long = 'A source whose name runs on very long';
+    const long = 'A node whose name runs on and on and on';
+    // At the theme's size the name is wider than the whole chart.
     expect(sized(long, PLOT_THEME.font).width).toBeGreaterThan(240);
-    const data: SankeyData = { kind: 'sankey', links: [{ source: long, target: 'A target with a long name too', value: 1234567 }] };
-    const { marks } = compileSankey(data, { width: 240, height: 200 }, PLOT_THEME, sized);
-    const get = (key: string) => marks.find((m) => m.key === key);
-    // The source grows right, the target left: each stays inside the chart's padding.
-    const right = get('node:0:label')!;
-    expect(right.data.text).toBe(long);
-    expect(right.data.style?.fontSize).toBeLessThan(PLOT_THEME.font.fontSize);
-    expect(right.pose.x + right.pose.width).toBeLessThanOrEqual(240 - CHART_PAD + 1e-9);
-    const left = get('node:1:label')!;
-    expect(left.data.style?.fontSize).toBeLessThan(PLOT_THEME.font.fontSize);
-    expect(left.pose.x).toBeGreaterThanOrEqual(CHART_PAD - 1e-9);
-    for (const value of ['node:0:value', 'node:1:value']) {
-      const mark = get(value);
-      if (mark === undefined) continue;
-      expect(mark.pose.x).toBeGreaterThanOrEqual(CHART_PAD - 1e-9);
-      expect(mark.pose.x + mark.pose.width).toBeLessThanOrEqual(240 - CHART_PAD + 1e-9);
-    }
+    const draw = (links: SankeyData['links']) => {
+      const { marks } = compileSankey({ kind: 'sankey', links }, { width: 240, height: 200 }, PLOT_THEME, sized);
+      return (key: string) => marks.find((m) => m.key === key);
+    };
+    const inside = (mark: ReturnType<ReturnType<typeof draw>>) => {
+      expect(mark!.data.text).toBeDefined();
+      expect(mark!.pose.x).toBeGreaterThanOrEqual(CHART_PAD - 1e-9);
+      expect(mark!.pose.x + mark!.pose.width).toBeLessThanOrEqual(240 - CHART_PAD + 1e-9);
+    };
+    // A source's name grows right, toward the chart's right padding.
+    const right = draw([{ source: long, target: 'b', value: 1234567 }]);
+    expect(right('node:0:label')!.data.text).toBe(long);
+    expect(right('node:0:label')!.data.style?.fontSize).toBeLessThan(PLOT_THEME.font.fontSize);
+    inside(right('node:0:label'));
+    inside(right('node:0:value'));
+    // A target's grows left, toward the left padding, clear of its two sources' labels above and below.
+    const left = draw([{ source: 'a', target: long, value: 1 }, { source: 'b', target: long, value: 1 }]);
+    const target = [...Array(3).keys()].map((k) => left(`node:${k}:label`)).find((m) => m?.data.text === long);
+    expect(target).toBeDefined();
+    expect(target!.data.style?.fontSize).toBeLessThan(PLOT_THEME.font.fontSize);
+    inside(target);
   });
 
   it('does not throw on an empty chart or a tiny box', () => {
