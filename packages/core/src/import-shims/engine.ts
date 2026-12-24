@@ -180,7 +180,7 @@ export type { AimOutline, AimPoint, AimRect, AimSpace, RectAim, ViewAim } from '
 export type { CoreIconName } from '../icons.gen';
 export { childVerdict } from '../interactions/actions/admitsChild';
 export type { ChildReader } from '../interactions/actions/admitsChild';
-export { swappable, swapLocked } from '../interactions/actions/canSwap';
+export { swapLocked, swappable } from '../interactions/actions/canSwap';
 export type { CanSwapDep } from '../interactions/actions/canSwap';
 export { commitOps, commitSelectionFrom, createCommitSelectionOps, defaultCommitAdapter, operandMethods } from '../interactions/actions/defaultCommitAdapter';
 export type { CommitSelection, CommitSelectionMethods } from '../interactions/actions/defaultCommitAdapter';
@@ -204,6 +204,7 @@ export { resolveOverlays } from '../interactions/actions/resolveOverlays';
 export type { OverlayVisibilityId, ResolvedOverlay } from '../interactions/actions/resolveOverlays';
 export { closeRun, commitRunOps, readRunLifecycle, reduceBehaviorEnd, runBehaviorCancel, runBehaviorEnd, runBehaviorSettled, runBehaviorStart, runLifecycleParams } from '../interactions/actions/runLifecycle';
 export type { ClosingRun, OwnEndFields, RunLifecycle, RunLifecycleOptions } from '../interactions/actions/runLifecycle';
+export { allShapeSources, derivedSources, independentItems, moveSources, rootsAmong, shapeSources, storedDelta, subtreeIds, translateTargets, uncarried } from '../interactions/actions/selectionSubtree';
 export type { SnapBegin, SnapConstrain, SnapDep, SnapGeometry, SnapMods, SnapOutcome, SnapResizeBox, SnapSession } from '../interactions/actions/snapDep';
 export { commitTransformOps, createTransformCommit, createTransformPreview, finishTransformOps, transformFinisher } from '../interactions/actions/transformFinish';
 export type { TransformFinisher, TransformFollower, TransformPreview, TransformPreviewNode } from '../interactions/actions/transformFinish';
