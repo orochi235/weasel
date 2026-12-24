@@ -46,7 +46,11 @@ export interface DragState {
 /** Inputs to `useDragDrop`: the capability, and the trial state a drop rewrites. */
 export interface UseDragDropArgs<TS, TC> {
   capability: DragDropCapability<TS, TC>;
+  /** The state as last rendered. A change to it asks `onDragOver` again under a drag held still. */
   state: TS;
+  /** The state with every write already made, including those not yet rendered: what `setState` would hand an
+   *  updater now. `onDragOver` answers for it. */
+  getState: () => TS;
   config: TC;
   setState: (next: TS | ((prev: TS) => TS)) => void;
   emit: (event: string) => void;
@@ -87,6 +91,7 @@ interface DropSink {
 export function useDragDrop<TS, TC>({
   capability,
   state,
+  getState,
   config,
   setState,
   emit,
@@ -100,13 +105,9 @@ export function useDragDrop<TS, TC>({
   /** What the live carry holds as its value: a copy of the item, so two drags of one item are never taken for each
    *  other. */
   const carriedRef = useRef<PaletteItem | null>(null);
-  const liveRef = useLatest({ capability, state, config, setState, emit });
+  const liveRef = useLatest({ capability, getState, config, setState, emit });
   /** The world point at the center of the view, set by the mounted `target`. */
   const centerRef = useRef<(() => Point | null) | null>(null);
-
-  /** The state this hook's last drop produced, and the state it was made from: what a drop made since the last render
-   *  checks against, since `state` has not caught up with it yet. */
-  const droppedRef = useRef<{ from: TS; to: TS } | null>(null);
 
   const update = useCallback((next: DragState | null) => {
     dragRef.current = next;
@@ -119,7 +120,7 @@ export function useDragDrop<TS, TC>({
     if (!active || !world) return;
     const live = liveRef.current;
     const feedback =
-      live.capability.onDragOver?.(world, active.item, live.state, live.config) ?? null;
+      live.capability.onDragOver?.(world, active.item, live.getState(), live.config) ?? null;
     update({ ...active, feedback });
   });
 
@@ -138,20 +139,11 @@ export function useDragDrop<TS, TC>({
         if (active?.feedback) update({ ...active, feedback: null });
       },
       drop: (world, item) => {
-        const live = liveRef.current;
-        const { capability, config } = live;
-        const refuses = (state: TS) =>
-          capability.onDragOver?.(world, item, state, config)?.ok === false;
-        const dropped = droppedRef.current;
+        const { capability, getState, config, setState, emit } = liveRef.current;
         // Asked again where it lands: the last frame's answer may be for another spot.
-        if (refuses(dropped?.from === live.state ? dropped.to : live.state)) return;
-        live.emit('canvas.itemAdded');
-        live.setState((prev) => {
-          if (refuses(prev)) return prev;
-          const to = capability.onDrop(world, item, prev, config);
-          droppedRef.current = { from: live.state, to };
-          return to;
-        });
+        if (capability.onDragOver?.(world, item, getState(), config)?.ok === false) return;
+        emit('canvas.itemAdded');
+        setState((prev) => capability.onDrop(world, item, prev, config));
       },
     }),
     [frameLoop, liveRef, update],

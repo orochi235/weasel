@@ -29,6 +29,9 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-24 (the ruling's direction, scour fix 1687): `History.heldEntryIds()` is public, answering the id of every
   entry on either stack or in any kept branch. It is optional, as `dropBranch` is, so a caller's own `History` that never
   branches need not answer. Having `serialize` keep the entries it drops was the alternative.
+- 2026-12-24 (the ruling's direction, scour fix 1687): `useDragDrop` requires `getState`, the state with every write
+  already made, and `onDragOver` answers for that at a hover and at the release. An optional argument, with a guess from
+  the last render without it, was the alternative.
 
 ## Plot (2026-12-24)
 

@@ -8,6 +8,8 @@ import { useTrialDragDrop } from './useTrialDragDrop';
 /** What a trial's body is drawn from: its content's sources, less the drag and drop this makes. */
 export interface TrialBodySources extends Omit<TrialContentSources, 'layers' | 'dragDrop'> {
   state: unknown;
+  /** The trial's state as the store holds it now, ahead of the render. */
+  getState: () => unknown;
   config: unknown;
   setState: (next: unknown) => void;
   snapshot: (event: string) => boolean;
@@ -19,6 +21,7 @@ export interface TrialBodySources extends Omit<TrialContentSources, 'layers' | '
  *  adds for it, the palette and the layer list. */
 export function useTrialBody({
   state,
+  getState,
   config,
   setState,
   snapshot,
@@ -28,6 +31,7 @@ export function useTrialBody({
   const { dragDrop, layers, palette } = useTrialDragDrop({
     instrument: content.instrument,
     state,
+    getState,
     config,
     setState,
     snapshot,

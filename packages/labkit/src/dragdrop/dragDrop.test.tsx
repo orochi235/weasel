@@ -164,6 +164,42 @@ describe('DragDrop integration', () => {
     expect(latest.items.map((i) => i.id)).toEqual(['queued', 'a']);
   });
 
+  it('announces nothing when another write filled the spot before the render', async () => {
+    let store: { getState: () => unknown } | undefined;
+    function StoreProbe() {
+      store = useContext(LabStoreContext)?.store;
+      return null;
+    }
+    const single = defineInstrument<DropState, Record<string, never>>({
+      ...testInstrument,
+      name: 'Single',
+      canvas: testInstrument.canvas as NonNullable<typeof testInstrument.canvas>,
+      orbit: false,
+      dragDrop: {
+        ...(testInstrument.dragDrop as NonNullable<typeof testInstrument.dragDrop>),
+        onDragOver: (_world, _item, state) => ({ ok: state.items.length === 0 }),
+      },
+    });
+    let latest: DropState = { items: [] };
+    await renderSettled(
+      <Lab instruments={[single]}>
+        <StateProbe onState={(s) => (latest = s)} />
+        <StoreProbe />
+      </Lab>,
+      { wrapper: withIcons },
+    );
+    await act(async () => {
+      const s = store?.getState() as {
+        trials: { id: string }[];
+        updateTrialState: (id: string, next: DropState) => void;
+      };
+      s.updateTrialState(requireAt(s.trials, 0).id, { items: [{ id: 'other', x: 0, y: 0 }] });
+      fireEvent.click(screen.getByRole('button', { name: 'Item A' }), { detail: 0 });
+    });
+    expect(latest.items.map((i) => i.id)).toEqual(['other']);
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeDisabled();
+  });
+
   it('places an item at the center of the view when its button is pressed from the keyboard', async () => {
     let latest: DropState = { items: [] };
     await renderLab((s) => {
