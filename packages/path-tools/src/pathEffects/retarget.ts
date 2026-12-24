@@ -8,6 +8,7 @@ import { commitOps, hiddenSourcesTakenWith, reachesLocked, type NodeId, type Op,
 import { isTextData } from '@weasel-js/text';
 import { PATH_EFFECTS_GROUP, selectedEffects } from './actions';
 import { releasedOps, takenOps } from './hiding';
+import { readsAsSource } from './readable';
 import { hiddenSourceDeleteOps } from '@weasel-js/editing';
 import * as coreOps from '@weasel-js/core/ops';
 
@@ -30,7 +31,7 @@ function pathTarget(deps: ActionDeps | undefined): { effect: AnyNode; path: AnyN
   if (!scene || nodes.length !== 2) return ActionDisabledReason.SelectionRequired;
   const effect = nodes.find(isAlong);
   const path = nodes.find((n) => n !== effect);
-  if (!effect || !path || path.kind !== 'mark' || closesLoop(scene, effect, path)) return ActionDisabledReason.NotApplicable;
+  if (!effect || !path || path.kind !== 'mark' || closesLoop(scene, effect, path) || !readsAsSource(scene, path.id)) return ActionDisabledReason.NotApplicable;
   // Text has no outline of its own to lay text along.
   if (pathEffectOf(effect)?.kind === 'textAlong' && isTextData(path.data)) return ActionDisabledReason.NotApplicable;
   if (scene.isLocked(effect.id)) return ActionDisabledReason.Locked;

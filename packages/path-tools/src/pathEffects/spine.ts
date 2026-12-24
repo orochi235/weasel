@@ -17,6 +17,7 @@ import {
 } from '@weasel-js/core';
 import { PATH_EFFECTS_GROUP } from './actions';
 import { releasedOps, takenOps } from './hiding';
+import { readsAsSource } from './readable';
 import { closesLoop } from './retarget';
 import { icon } from '../icons.gen';
 import * as coreOps from '@weasel-js/core/ops';
@@ -32,7 +33,7 @@ function spineTarget(deps: ActionDeps | undefined): { tween: AnyNode; spine: Any
   if (!scene || nodes.length !== 2) return ActionDisabledReason.SelectionRequired;
   const tween = nodes.find(isTween);
   const spine = nodes.find((n) => n !== tween);
-  if (!tween || !spine || spine.kind !== 'mark' || closesLoop(scene, tween, spine)) return ActionDisabledReason.NotApplicable;
+  if (!tween || !spine || spine.kind !== 'mark' || closesLoop(scene, tween, spine) || !readsAsSource(scene, spine.id)) return ActionDisabledReason.NotApplicable;
   return scene.isLocked(tween.id) ? ActionDisabledReason.Locked : { tween, spine };
 }
 

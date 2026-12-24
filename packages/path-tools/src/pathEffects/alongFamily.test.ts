@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { registerFontOutlines, type OutlineFace } from '@weasel-js/font';
 import { loadTextOutlines } from '@weasel-js/text';
 import { rectPath } from '@weasel-js/geom';
-import type { ImmediateInvoker, InvocationCtx } from '@weasel-js/routing';
+import { ActionDisabledReason, type ImmediateInvoker, type InvocationCtx } from '@weasel-js/routing';
 import { createScene, type NodeId, pathEffectOf, type RectPose, type Scene, withPathEffectsRegistry } from '@weasel-js/core';
 import { bendAlongAction, editPathEffectAction, expandPathEffectAction, repeatAlongAction, textAlongAction } from './actions';
 import { releasePathEffectAction, setEffectPathAction } from './retarget';
@@ -248,6 +248,26 @@ describe('hideSources on create', () => {
     const { scene, deps, fx } = textAlong();
     run(editPathEffectAction, deps, { hideSources: false });
     expect(pathEffectOf(scene.get(fx as NodeId)!)).toMatchObject({ hideSources: true });
+  });
+});
+
+describe('an empty text as the path', () => {
+  it('makes no bend or repeat, and is no path to set', () => {
+    const { scene, deps, select, selected } = setup(['r', 't2']);
+    scene.update('t2' as NodeId, { data: { text: '', style: { fontSize: 16 } } });
+    const count = scene.roots.length;
+    for (const action of [bendAlongAction, repeatAlongAction]) {
+      expect(action.enabled!(deps)).toBe(ActionDisabledReason.NotApplicable);
+      run(action, deps);
+    }
+    expect(scene.roots).toHaveLength(count);
+    select(['r', 't']);
+    run(bendAlongAction, deps);
+    const [fx] = selected();
+    select([fx!, 't2']);
+    expect(setEffectPathAction.enabled!(deps)).toBe(ActionDisabledReason.NotApplicable);
+    select([fx!, 'q']);
+    expect(setEffectPathAction.enabled!(deps)).toBe(true);
   });
 });
 

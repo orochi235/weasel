@@ -11,6 +11,7 @@ import { commitOps, derivedDepOf, documentOf, type NodeId, type Op, type PathEff
 import { isTextData } from '@weasel-js/text';
 import { newEffect, withEffectSettings } from './params';
 import { hiddenOnItsOwn, hiddenOps } from './hiding';
+import { readsAsSource } from './readable';
 import { icon } from '../icons.gen';
 import { pathEffectSettingsForm } from './settingsForm';
 import { PATH_EFFECT_PARAMS } from './effectForms';
@@ -75,10 +76,15 @@ interface CreateSpec<Id extends CreateId = CreateId> {
   order?(leaves: readonly AnyNode[]): AnyNode[] | null;
 }
 
-/** The sources `spec` makes from the selection, or `null` when it cannot. */
-function sourcesFor(spec: CreateSpec, deps: ActionDeps | undefined): AnyNode[] | null {
+/** The sources of each effect `spec` makes from the selection, or `null` when it can make none: a source with no
+ *  outline to read would leave its effect showing nothing. */
+function sourcesFor(spec: CreateSpec, deps: ActionDeps | undefined): AnyNode[][] | null {
   const leaves = selectedLeaves(deps, spec.each ? 1 : 2);
-  return leaves && spec.order ? spec.order(leaves) : leaves;
+  const ordered = leaves && spec.order ? spec.order(leaves) : leaves;
+  if (!ordered) return null;
+  const groups = spec.each ? ordered.map((n) => [n]) : [ordered.slice(0, spec.third ? 3 : 2)];
+  const readable = groups.filter((group) => group.every((n) => readsAsSource(deps!.scene as AnyScene, n.id)));
+  return readable.length > 0 ? readable : null;
 }
 
 function createEffectAction<const Id extends CreateId>(spec: CreateSpec<Id>) {
@@ -99,14 +105,11 @@ function createEffectAction<const Id extends CreateId>(spec: CreateSpec<Id>) {
       timing: 'immediate',
       run: (deps, params) => {
         const scene = deps.scene as AnyScene | undefined;
-        const leaves = sourcesFor(spec, deps);
-        if (!scene || !leaves) return;
+        const found = sourcesFor(spec, deps);
+        if (!scene || !found) return;
         const derivations = registeredPathEffects(scene.registry)!;
-        const [a, b, c] = leaves as [AnyNode, AnyNode, AnyNode?];
         // Top slot first, so an insert cannot shift a later one's index.
-        const groups = spec.each
-          ? leaves.map((n) => [n]).sort(([x], [y]) => slotOf(scene, y!.id) - slotOf(scene, x!.id))
-          : [spec.third && c ? [a, b, c] : [a, b]];
+        const groups = found.sort(([x], [y]) => slotOf(scene, y!.id) - slotOf(scene, x!.id));
         const settled = newEffect(spec.kind, params);
         const ops: Op[] = [];
         const made: NodeId[] = [];
