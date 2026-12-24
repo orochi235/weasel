@@ -16,6 +16,9 @@ import { withoutInherited } from './resolvedDashes';
 
 const NONE = { kind: 'none' } as const;
 
+/** One element a trimmed node is drawn in. */
+type StrokedPart = Pick<SvgPathNode, 'kind' | 'path' | 'fill' | 'stroke'>;
+
 /** Whether `stroke`'s trim leaves part of `path` unstroked. */
 export function trimCuts(path: Path, stroke: SvgStroke): boolean {
   if (stroke.trim === undefined) return false;
@@ -44,7 +47,7 @@ export function withTrimDrawn(node: SvgPathNode, ctm: Matrix = IDENTITY_MATRIX):
   // A run's own box is not the node's: a box-relative paint is placed on the whole path first.
   const bare = { ...own, paint: paintOnWhole(own.paint, node.path) };
   const cut = trimmedPath(node.path, trim);
-  const children: SvgPathNode[] = [
+  const children: StrokedPart[] = [
     ...(node.fill.kind === 'none' ? [] : [{ kind: 'path', path: node.path, fill: node.fill } as const]),
     ...(cut ? strokeRuns(phasedForRoot(cut, stroke, node.path, ctm, node.rotation), bare) : []),
   ];
@@ -84,7 +87,7 @@ function phasedForRoot(cut: TrimmedPath, stroke: SvgStroke, local: Path, ctm: Ma
 
 /** The elements `cut` is stroked in: one, unless its runs differ in dash phase
  *  or in taking end markers, which SVG states per element. */
-function strokeRuns(cut: TrimmedPath, stroke: SvgStroke): SvgPathNode[] {
+function strokeRuns(cut: TrimmedPath, stroke: SvgStroke): StrokedPart[] {
   const dashed = (stroke.dash?.length ?? 0) > 0;
   return strokeRunsOf(cut, stroke).map(({ path, dashPhase, fromClosed }) => {
     const s = fromClosed ? withoutEndMarkers(stroke) : stroke;

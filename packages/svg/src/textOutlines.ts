@@ -28,11 +28,12 @@ export function svgTextOutlines(node: SvgTextNode): SvgGroupNode {
   const children: SvgPathNode[] = textToPathsByPaint(source, pose).map((part) => {
     const fill = svgPaintFromKit(part.fill?.paint ?? null, box);
     const stroke = svgStrokeFromKit(part.stroke, box);
-    const path: SvgPathNode = { kind: 'path', path: part.path, fill: frame ? paintThroughMatrix(fill, frame) : fill };
-    if (stroke) path.stroke = frame ? strokeThroughMatrix(stroke, frame) : stroke;
-    // A skewed or unevenly scaled text strokes and paints its glyphs in its frame, as live text is written.
-    if (frame && needsFrame({ fill, stroke }, frame)) path.frame = frame;
-    return path;
+    return {
+      kind: 'path', path: part.path, fill: frame ? paintThroughMatrix(fill, frame) : fill,
+      ...(stroke ? { stroke: frame ? strokeThroughMatrix(stroke, frame) : stroke } : {}),
+      // A skewed or unevenly scaled text strokes and paints its glyphs in its frame, as live text is written.
+      ...(frame && needsFrame({ fill, stroke }, frame) ? { frame } : {}),
+    };
   });
   const out: SvgGroupNode = { kind: 'group', children };
   if (node.id !== undefined) out.id = node.id;
