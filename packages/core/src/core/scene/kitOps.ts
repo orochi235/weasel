@@ -289,7 +289,7 @@ function registerSetLayout<TData, TLayer extends string, TPose>(
   env: KitOpsEnv<TData, TLayer, TPose>,
 ): WeakMap<object, { from: LayoutStrategy<TPose> | null; to: LayoutStrategy<TPose> | null }> {
   const { fnFields } = env;
-  const { requireNode } = env.store;
+  const { requireNode, invalidateDependents } = env.store;
   const layoutRefs = new WeakMap<object, { from: LayoutStrategy<TPose> | null; to: LayoutStrategy<TPose> | null }>();
   function placeLayout(p: SetLayoutPayload, side: 'from' | 'to'): void {
     const node = requireNode(p.id) as unknown as FnBearingNode;
@@ -306,8 +306,8 @@ function registerSetLayout<TData, TLayer extends string, TPose>(
     else field.write(node, layout);
   }
   kitOpRegistrar(env)<SetLayoutPayload>('kit:setLayout', {
-    apply: (p) => { placeLayout(p, 'to'); },
-    revert: (p) => { placeLayout(p, 'from'); },
+    apply: (p) => { placeLayout(p, 'to'); invalidateDependents(p.id); },
+    revert: (p) => { placeLayout(p, 'from'); invalidateDependents(p.id); },
   });
   return layoutRefs;
 }

@@ -100,12 +100,17 @@ function createDerivationIndex<TData, TLayer extends string, TPose>(
    *  the hot path. */
   const childDerived = new Set<NodeId>();
 
-  /** Walks `id`'s whole subtree: under a composing pose strategy a container's
+  /** Drop what derives from `id`, which every op that writes a field of the node calls: a derivation is handed whole
+   *  nodes, the deriving one's included, so `id`'s own goes too.
+   *
+   *  Walks `id`'s whole subtree: under a composing pose strategy a container's
    *  move carries every descendant, and whatever derives from one. */
   function invalidateDependents(id: NodeId): void {
     if (childDerived.size === 0 && dependents.isEmpty()) return;
     const walk = dropWalk();
-    walk.climb(state.nodes.get(id)?.parent ?? null);
+    const node = state.nodes.get(id);
+    if (node?.dependsOn !== undefined) walk.drop(id);
+    else walk.climb(node?.parent ?? null);
     if (dependents.isEmpty()) return;
     const subtree: NodeId[] = [id];
     descendants(id, subtree);
@@ -158,10 +163,7 @@ function createDerivationIndex<TData, TLayer extends string, TPose>(
 
   /** Point `id` at a different set of dependencies, keeping both indices and
    *  every memo that reads them in step. Shared by `kit:setDependsOn`'s two
-   *  directions, which differ only in which value they install.
-   *
-   *  `id`'s own memo is dropped as well as its dependents': its derivation now
-   *  reads different sources, and nothing else would clear it. */
+   *  directions, which differ only in which value they install. */
   function retarget(id: NodeId, dependsOn: Node<TData, TLayer, TPose>['dependsOn']): void {
     const node = requireNode(id) as { dependsOn?: readonly NodeId[] | 'children' };
     if (dependsOn === undefined) delete node.dependsOn;
