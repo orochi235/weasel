@@ -74,7 +74,7 @@ export function quantizePass<TData, TPose>(
     for (const id of ids) {
       const node = scene.get(id);
       if (!node || scene.isLocked(id)) continue;
-      const next = storedOf(rule, node, grid);
+      const next = storedOf(rule, node, grid, summary.poseAnchors.get(id));
       if (!next) continue;
       if (next.pose !== node.pose) ops.push(createSetPoseOp({ id, from: node.pose, to: next.pose, coalesceKey: `quantize:${id}` }));
       if (next.data !== node.data) ops.push(createSetDataOp({ id, from: node.data, to: next.data }));

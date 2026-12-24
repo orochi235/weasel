@@ -14,7 +14,7 @@ import { layoutWriterOf } from './layoutWriters';
 import { requireDocumentPose } from './scenePoseAdapter';
 import { fnFieldsOfNode } from './nodeFnFields';
 import { statedFields } from './statedFields';
-import { asNodeId, type Node, type Scene } from './types';
+import { asNodeId, type Node, type Scene, type SetPoseOptions } from './types';
 
 /** The calls an op commits through: the scene's tree, read, and each field an op writes. */
 export interface SceneMutators<TData, TLayer extends string, TPose> {
@@ -24,7 +24,7 @@ export interface SceneMutators<TData, TLayer extends string, TPose> {
   getChildren(parentId: string | null): string[];
   /** Every id removing `ids` takes: their subtrees and their dependents. */
   getRemovalClosure(ids: readonly string[]): string[];
-  setPose(id: string, pose: TPose): void;
+  setPose(id: string, pose: TPose, options?: SetPoseOptions): void;
   /** What an arrange op writes through: `setPose`, reported as a layout write. */
   setLayoutPose(id: string, pose: TPose): void;
   setParent(id: string, parentId: string | null): void;
@@ -59,7 +59,7 @@ export function sceneMutators<TData, TLayer extends string, TPose>(
     getParent: (id) => scene.get(asNodeId(id))?.parent ?? null,
     getChildren,
     getRemovalClosure: (ids) => [...scene.removalClosure(ids.map(asNodeId))],
-    setPose: (id, pose) => scene.setPose(asNodeId(id), pose),
+    setPose: (id, pose, options) => scene.setPose(asNodeId(id), pose, options),
     setLayoutPose: (id, pose) => layoutWriterOf(scene)(id, pose),
     setParent: (id, parentId) => scene.move(asNodeId(id), parentId == null ? null : asNodeId(parentId)),
     setChildOrder: (parentId, ids) => {

@@ -15,14 +15,14 @@ import type {
 import type { FoldsRigidly, SceneOptions, SceneQuantize, UseSceneOptions } from './useSceneOptions';
 import type { SceneDocValues } from './docValues';
 import type { SceneDeclaredFieldSetters } from './declaredFieldSetters';
-import type { SceneEditPasses } from './editPass';
+import type { SceneEditPasses, SetPoseOptions } from './editPass';
 import type { SceneScroll } from './scrollOffsets';
 import type { SceneArrivalHandler } from './arrivalTypes';
 import type { RegisteredOp } from './registeredOp';
 import type { SpecsFromSerializedOptions } from './serialization';
 import type { RectPose } from '../geometry/rectPose';
 import type { NodeUpgrade, SavedNode, SceneRegistry } from './sceneRegistry';
-export type { FoldsRigidly, RectPose, RegisteredOp, SceneArrivalHandler, SceneOptions, UseSceneOptions };
+export type { FoldsRigidly, RectPose, RegisteredOp, SceneArrivalHandler, SceneOptions, SetPoseOptions, UseSceneOptions };
 export type { AddLayerSpec, LayerRecord, SystemLayerRecord, SystemLayerSpec, UserLayerRecord };
 export type { PoseRemoval, PoseWrite, PoseWriteOrigin, RemovedNode, ScenePoseReports };
 export type { LayoutFrame, LayoutMove, PoseHold, PoseOverride, PoseOverrides, ShownOverride, SerializedLayer, SerializedNode, SerializedNodeV1, SerializedScene, SerializedSceneV1, SerializedSceneV2, SavedScene };
@@ -172,8 +172,10 @@ export interface Scene<TData, TLayer extends string, TPose = RectPose>
   /** Write `id`'s pose, as one undoable step. Throws on a locked node; the
    *  pose it already holds records nothing. A container with a layout
    *  re-arranges in the same step, whether the write moves one of its
-   *  children or resizes the container. */
-  setPose(id: NodeId, pose: TPose): void;
+   *  children or resizes the container. `options.anchor` names the side a
+   *  resize holds, which the edit summary's `poseAnchors` carries to a
+   *  quantize rule. */
+  setPose(id: NodeId, pose: TPose, options?: SetPoseOptions): void;
   /** Retag `id` to `layer`. On a **container this cascades**: every descendant
    *  is moved to the same layer, recorded as a **single** undo step.
    *

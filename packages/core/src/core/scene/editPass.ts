@@ -13,6 +13,7 @@ import type { Op } from 'core/ops/types';
 import { unwind } from './boundOps';
 import { DECLARED_FIELD_KINDS } from './declaredFieldSetters';
 import { NODE_FLAG_KINDS } from './nodeFlags';
+import type { ResizeAnchor } from '@weasel-js/routing';
 import type { NodeId } from './types';
 
 /** What one live edit did to the scene's nodes, by id. */
@@ -20,6 +21,8 @@ export interface SceneEditSummary {
   added: ReadonlySet<NodeId>;
   removed: ReadonlySet<NodeId>;
   posed: ReadonlySet<NodeId>;
+  /** The side a resize held, for each posed node whose last pose write in the edit named one (`SetPoseOptions`). */
+  poseAnchors: ReadonlyMap<NodeId, ResizeAnchor>;
   /** Nodes that changed parent. A reorder among siblings is not here. */
   reparented: ReadonlySet<NodeId>;
   /** Nodes moved among their siblings, keeping their parent. */
@@ -30,6 +33,12 @@ export interface SceneEditSummary {
   fieldsChanged: ReadonlySet<NodeId>;
   /** The document-value keys (`scene.doc`) set. */
   docChanged: ReadonlySet<string>;
+}
+
+/** How `Scene.setPose` writes. */
+export interface SetPoseOptions {
+  /** The side a resize holds, which the edit summary keeps for a quantize rule. Absent, the top-left. */
+  anchor?: ResizeAnchor;
 }
 
 /** Where a pass runs among the others. */
@@ -100,6 +109,7 @@ interface Collecting {
   added: Set<NodeId>;
   removed: Set<NodeId>;
   posed: Set<NodeId>;
+  poseAnchors: Map<NodeId, ResizeAnchor>;
   reparented: Set<NodeId>;
   reordered: Set<NodeId>;
   dataChanged: Set<NodeId>;
@@ -108,7 +118,7 @@ interface Collecting {
 }
 
 const emptyCollecting = (): Collecting => ({
-  born: new Set(), added: new Set(), removed: new Set(), posed: new Set(), reparented: new Set(), reordered: new Set(),
+  born: new Set(), added: new Set(), removed: new Set(), posed: new Set(), poseAnchors: new Map(), reparented: new Set(), reordered: new Set(),
   dataChanged: new Set(), fieldsChanged: new Set(), docChanged: new Set(),
 });
 
@@ -117,6 +127,7 @@ const summaryOf = (c: Collecting): SceneEditSummary => ({
   added: new Set(c.added),
   removed: new Set(c.removed),
   posed: new Set(c.posed),
+  poseAnchors: new Map(c.poseAnchors),
   reparented: new Set(c.reparented),
   reordered: new Set(c.reordered),
   dataChanged: new Set(c.dataChanged),
@@ -129,6 +140,7 @@ const copyOf = (c: Collecting): Collecting => ({
   added: new Set(c.added),
   removed: new Set(c.removed),
   posed: new Set(c.posed),
+  poseAnchors: new Map(c.poseAnchors),
   reparented: new Set(c.reparented),
   reordered: new Set(c.reordered),
   dataChanged: new Set(c.dataChanged),
@@ -145,11 +157,17 @@ const FIELD_KINDS: ReadonlySet<string> = new Set([
 
 /** Note one kit op's ids into `into`. */
 function noteInto(into: Collecting, kind: string, payload: unknown): void {
-  const p = payload as { id?: NodeId; key?: string; nodes?: readonly { id: NodeId }[]; fromParent?: NodeId | null; toParent?: NodeId | null };
+  const p = payload as {
+    id?: NodeId; key?: string; nodes?: readonly { id: NodeId }[]; fromParent?: NodeId | null; toParent?: NodeId | null; anchor?: ResizeAnchor;
+  };
   switch (kind) {
     case 'kit:add': noteAdded(into, p.id!); break;
     case 'kit:remove': for (const n of p.nodes ?? []) noteRemoved(into, n.id); break;
-    case 'kit:setPose': into.posed.add(p.id!); break;
+    case 'kit:setPose':
+      into.posed.add(p.id!);
+      if (p.anchor === undefined) into.poseAnchors.delete(p.id!);
+      else into.poseAnchors.set(p.id!, p.anchor);
+      break;
     case 'kit:setData': into.dataChanged.add(p.id!); break;
     case 'kit:setDoc': into.docChanged.add(p.key!); break;
     case 'kit:move': (p.fromParent === p.toParent ? into.reordered : into.reparented).add(p.id!); break;
@@ -166,6 +184,7 @@ function noteAdded(into: Collecting, id: NodeId): void {
 function noteRemoved(into: Collecting, id: NodeId): void {
   into.added.delete(id);
   into.posed.delete(id);
+  into.poseAnchors.delete(id);
   into.reparented.delete(id);
   into.reordered.delete(id);
   into.dataChanged.delete(id);

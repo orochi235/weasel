@@ -1,4 +1,5 @@
 import { rectToRect, type Affine } from '@weasel-js/geom';
+import type { ResizeAnchor } from '@weasel-js/routing';
 import type { Op, NodeId } from '@weasel-js/core';
 import { defaultCommitAdapter, scenePoseFrame, type GeometryProjection } from '@weasel-js/core/engine';
 import { commitRunOps, positiveBox, reduceBehaviorEnd } from '@weasel-js/core';
@@ -37,9 +38,10 @@ function projectedGeometry(
  *  geometry projection answers for the node. Where the projection normalized a
  *  frame, what is stored in it is posed against the pose the frame commits, so
  *  it draws where it previewed. A node no longer in the scene is skipped, as the
- *  move's commit skips it. */
+ *  move's commit skips it. A written id's op names the side the box holds, so
+ *  the scene's quantize rule commits the pose its preview showed. */
 export function resizeOps(
-  leaves: Pick<ResizeSession, 'scene' | 'writeIds' | 'startPoses' | 'held' | 'geometryOf' | 'geometryProjection'>,
+  leaves: Pick<ResizeSession, 'scene' | 'writeIds' | 'startPoses' | 'held' | 'geometryOf' | 'geometryProjection' | 'box'>,
   previews: ReadonlyMap<NodeId, unknown>,
   label: string,
 ): Op[] {
@@ -48,15 +50,15 @@ export function resizeOps(
     ? projectedPoses({ ...leaves, geometryProjection }, previews, label)
     : { poses: previews, dataOps: new Map<NodeId, Op>() };
   const ops: Op[] = [];
-  const pose = (id: NodeId, from: unknown): void => {
+  const pose = (id: NodeId, from: unknown, anchor?: ResizeAnchor): void => {
     const to = poses.get(id);
     if (to === undefined || from === undefined || !scene.get(id)) return;
     const dataOp = dataOps.get(id);
     if (dataOp) ops.push(dataOp);
-    ops.push(coreOps.setPose<unknown>({ id: id as string, from, to, label }));
+    ops.push(coreOps.setPose<unknown>({ id: id as string, from, to, label, ...(anchor ? { anchor } : {}) }));
   };
   for (const [id, h] of held) pose(id, h.from);
-  for (const id of leaves.writeIds) pose(id, startPoses.get(id));
+  for (const id of leaves.writeIds) pose(id, startPoses.get(id), leaves.box.anchor);
   return ops;
 }
 

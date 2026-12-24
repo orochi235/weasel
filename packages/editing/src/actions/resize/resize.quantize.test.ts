@@ -114,6 +114,38 @@ describe('a resize under a quantize rule', () => {
       handle.onEnd!(ctx(to), 'commit');
     }
 
+    /** Whole widths, and the held side on a multiple of 10: idempotent for each anchor, and unlike under another. */
+    const EDGE: QuantizeRule<Data, RectPose> = {
+      stored: ({ pose }, grid, anchor) => {
+        const sized = quantizeSize(pose, snapToPitch(pose.width, grid.pitch), pose.height, anchor);
+        const x = anchor?.x === 'max'
+          ? Math.round((sized.x + sized.width) / 10) * 10 - sized.width
+          : Math.round(sized.x / 10) * 10;
+        return { pose: { ...sized, x } };
+      },
+    };
+    const edgeScene = () => {
+      const scene = createScene<Data, 'main', RectPose>({ systemLayers: [{ id: 'main' }], quantize: EDGE, doc: { [OUTPUT_GRID_KEY]: UNIT } });
+      scene.add({ id: asNodeId('n0'), kind: 'mark', layer: 'main', data: { kind: 'box' }, pose: { x: 0, y: 0, width: 20, height: 10 } });
+      return scene;
+    };
+
+    it('commits the pose it previewed under a rule that snaps the held side, dragged and replayed', () => {
+      const dragged = edgeScene();
+      let preview: RectPose | undefined;
+      dragIds(dragged, [asNodeId('n0')], { x: 0, y: 5 }, { x: 14.3, y: 5 }, [], {
+        anchor: { x: 'max', y: 'free' },
+        onPreview: () => { preview = dragged.overrides.read(asNodeId('n0'))?.pose as RectPose; },
+      });
+      expect(preview).toMatchObject({ x: 14, width: 6 });
+      expect(dragged.get(asNodeId('n0'))!.pose).toMatchObject({ x: 14, width: 6 });
+
+      const replayed = edgeScene();
+      const ops = resizeSelectionOps(replayed as never, [asNodeId('n0')], { x: 'max', y: 'free' }, { x: 0.7, y: 0, width: 0.3, height: 1 }, {}, 'Scale');
+      replayed.applyBatch(ops, 'Scale', defaultCommitAdapter(replayed));
+      expect(replayed.get(asNodeId('n0'))!.pose).toMatchObject({ x: 14, width: 6 });
+    });
+
     it('shows constraints the box the grid leaves', () => {
       const scene = unitScene({ x: 0, y: 0, width: 10, height: 10 });
       let current: { width: number } | undefined;
