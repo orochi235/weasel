@@ -38,7 +38,8 @@ for (const transform of ['none', 'rotate(90deg)', 'scale(0.75)']) {
   test(`with a rail of fractional width under transform ${transform}, a press at its drawn high end reads the maximum`, () => {
     const onInput = vi.fn();
     const { container } = render(
-      <div style={{ width: 99.6, margin: 160, transform }}>
+      // The track's 1px borders take 2px, which leaves the rail 99.6.
+      <div style={{ width: 101.6, margin: 160, transform }}>
         <Slider min={0} max={100} thumbFit="overhang" thumbs={[{ value: 10 }]} onInput={onInput} />
       </div>,
     );
