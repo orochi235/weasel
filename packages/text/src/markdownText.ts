@@ -177,7 +177,8 @@ export function layoutCanvasRuns(
     if (endsHyphenated(cps, line.end, line.wrapped)) {
       pieces.find((p) => p.run === seq.runOf[end - 1] && p.end === seq.endOf[end - 1])!.hyphen = true;
     }
-    return setter.setLine({ pieces, from: line.start, end, to: wrapped[i + 1]?.start ?? cps.length });
+    const to = line.end > line.start ? line.end : wrapped[i + 1]?.start ?? cps.length;
+    return setter.setLine({ pieces, from: line.start, end, to });
   });
 
   if (lines.length === 0) return { lines: [], width: 0, height: 0 };

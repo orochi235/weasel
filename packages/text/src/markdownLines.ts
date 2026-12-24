@@ -25,8 +25,9 @@ export interface PlacedRun {
 }
 
 /** What a line of the sequence covers: its pieces in the order they are set, its
- *  ink `[from, end)`, and the code points `[from, to)` whose sizes hold it, the
- *  white space it hangs and the hard break closing it included. */
+ *  ink `[from, end)`, and the code points `[from, to)` whose sizes hold it: the
+ *  line's own, the white space it hangs included and the hard break closing it
+ *  not, or for an empty line that break, the only size it has. */
 export interface LineSpan { pieces: Piece[]; from: number; end: number; to: number }
 
 /** The measures and line setting `layoutCanvasRuns` wraps with. */
@@ -100,8 +101,7 @@ export function createLineSetter(
       });
       x += width;
     }
-    // Every code point holds the line, as on the GL tier: a blank line is as tall
-    // as the break closing it, and white space it hangs still holds it.
+    // As on the GL tier, every code point on the line holds it, hung white space included.
     let maxSize = 0;
     for (let k = from; k < to; k++) maxSize = Math.max(maxSize, placed[seq.runOf[k]].holds);
     const dips = pieces.some((p) => placed[p.run].tracking < 0);
