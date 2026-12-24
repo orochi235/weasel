@@ -46,17 +46,19 @@ export function createLabScene(cfg: Config) {
     stroke: solidStroke('#8a8a8a', 1),
   });
   const bent = { ...pathEffectNode({ kind: 'bendAlong', ...settingsOf(cfg) }, [ribbon.id, spine.id], 'default', PATH_EFFECT_DERIVATIONS), id: asNodeId('bent') };
-  return createScene<unknown, 'default', RectPose>({
+  const scene = createScene<unknown, 'default', RectPose>({
     systemLayers: [{ id: 'default' }],
     registry: withPathEffectsRegistry(),
     initial: [ribbon, spine, bent],
   });
+  scene.setSelection([SPINE]);
+  return scene;
 }
 
 function BendTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
   const pen = usePenTool();
   const scene = useTrialScene(ctx, () => createLabScene(ctx.config));
-  const selection = useSelection({ scene, initial: [SPINE] });
+  const selection = useSelection({ scene });
   // A bend made from the bar or with Alt+Shift+W takes the panel's settings.
   const tune = usePathEffectSettings(scene, 'bendAlong', ctx.config, settingsOf);
   usePathEffectProbe(scene);

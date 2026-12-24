@@ -41,17 +41,19 @@ const PINS = [{ x: 110, y: 195 }, { x: 290, y: 195 }, { x: 480, y: 195 }].map((p
 const createLabScene = () => {
   const bare = pathLeaf('eel', eel(), '#7fb069');
   const pinned = withPathWarp(bare, { kind: 'pin', pins: PINS });
-  return createScene<unknown, 'default', RectPose>({
+  const scene = createScene<unknown, 'default', RectPose>({
     systemLayers: [{ id: 'default' }],
     initial: [{ ...bare, ...(pinned as { pose: RectPose; data: unknown }) }],
   });
+  scene.setSelection(SELECTED);
+  return scene;
 };
 
 const SELECTED = [asNodeId('eel')];
 
 function PinWarpTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
   const scene = useTrialScene(ctx, createLabScene);
-  const selection = useSelection({ scene, mode: 'multiple', initial: SELECTED });
+  const selection = useSelection({ scene, mode: 'multiple' });
   const { tolerance } = ctx.config;
   const settings = useMemo(() => ({ tolerance }), [tolerance]);
   useHeldWarpSettings('pin');

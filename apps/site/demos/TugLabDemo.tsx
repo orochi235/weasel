@@ -1,5 +1,5 @@
 import { solid } from '@weasel-js/paint';
-import { type ActionTunings, createScene, type RectPose, useLatest, pathNode } from '@weasel-js/core';
+import { asNodeId, type ActionTunings, createScene, type RectPose, useLatest, pathNode } from '@weasel-js/core';
 import { usePathEditMode, useTugTool } from '@weasel-js/path-tools';
 import * as pathTools from '@weasel-js/path-tools/presets';
 import {
@@ -36,11 +36,14 @@ type State = SceneTrialState<unknown, 'default', RectPose>;
 
 const tugNode = (id: PathId) => pathNode(id, PATHS[id].d, { stroke: { paint: solid(PATHS[id].color), width: 3 } });
 
-const createLabScene = () =>
-  createScene<unknown, 'default', RectPose>({
+const createLabScene = () => {
+  const scene = createScene<unknown, 'default', RectPose>({
     systemLayers: [{ id: 'default' }],
     initial: (Object.keys(PATHS) as PathId[]).map(tugNode),
   });
+  scene.setSelection([asNodeId(SEEDED_PATH_ID)]);
+  return scene;
+};
 
 // Each edit is its own undo step, as the lab's Undo button steps them.
 const NO_MODE_JOURNAL = (): boolean => false;
@@ -55,7 +58,6 @@ function TugTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
   const tune = useMemo<ActionTunings>(() => ({
     tugPath: { params: () => ({ mode: live.current.mode }) },
   }), [live]);
-  const selectionOptions = useMemo(() => ({ initial: [SEEDED_PATH_ID] }), []);
 
   return (
     <TrialSceneCanvas
@@ -66,7 +68,6 @@ function TugTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
       pathEdit={pathEdit}
       tools={tools}
       tune={tune}
-      selection={selectionOptions}
     />
   );
 }

@@ -47,10 +47,12 @@ export function createLabScene(preset: PresetId) {
   const { shape, pins } = PRESETS[preset];
   const bare = pathLeaf(SHAPE_ID, shape, '#ffffff1f', { stroke: { paint: solid('#14141a'), width: 2 } });
   const pinned = withPathWarp(bare, { kind: 'pin', pins });
-  return createScene<unknown, 'default', RectPose>({
+  const scene = createScene<unknown, 'default', RectPose>({
     systemLayers: [{ id: 'default' }],
     initial: [{ ...bare, ...(pinned as { pose: RectPose; data: unknown }) }],
   });
+  scene.setSelection(SELECTED);
+  return scene;
 }
 
 function SolverTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
@@ -58,7 +60,7 @@ function SolverTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
   const [step, setStep] = useState<StepPick>(null);
   const create = useCallback(() => createLabScene(preset), [preset]);
   const scene = useTrialScene(ctx, create);
-  const selection = useSelection({ scene, mode: 'multiple', initial: SELECTED });
+  const selection = useSelection({ scene, mode: 'multiple' });
   const pin = usePinWarpTool();
   const [readout] = useState(createReadout);
   const layers = useMemo(() => {

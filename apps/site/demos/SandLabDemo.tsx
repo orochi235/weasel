@@ -1,5 +1,5 @@
 import { solid } from '@weasel-js/paint';
-import { type ActionTunings, createScene, type RectPose, useLatest, pathNode } from '@weasel-js/core';
+import { asNodeId, type ActionTunings, createScene, type RectPose, useLatest, pathNode } from '@weasel-js/core';
 import { usePathEditMode, useSandTool } from '@weasel-js/path-tools';
 import * as pathTools from '@weasel-js/path-tools/presets';
 import {
@@ -64,14 +64,17 @@ const sandNode = (id: string, d: string, fill: string | null, stroke = { color: 
   stroke: { paint: solid(stroke.color), width: stroke.width },
 });
 
-const createLabScene = () =>
-  createScene<unknown, 'default', RectPose>({
+const createLabScene = () => {
+  const scene = createScene<unknown, 'default', RectPose>({
     systemLayers: [{ id: 'default' }],
     initial: [
       sandNode(SEEDED_PATH_ID, scribbleD(), null, { color: '#d9480f', width: 3 }),
       sandNode('cog', cogD(520, 340), '#e0a458'),
     ],
   });
+  scene.setSelection([asNodeId(SEEDED_PATH_ID)]);
+  return scene;
+};
 
 // Each edit is its own undo step, as the lab's Undo button steps them.
 const NO_MODE_JOURNAL = (): boolean => false;
@@ -88,7 +91,6 @@ function BrushTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
       params: () => ({ radiusPx: brush.current.radiusPx, tolerance: brush.current.tolerance }),
     },
   }), [brush]);
-  const selectionOptions = useMemo(() => ({ initial: [SEEDED_PATH_ID] }), []);
 
   return (
     <TrialSceneCanvas
@@ -99,7 +101,6 @@ function BrushTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
       pathEdit={pathEdit}
       tools={tools}
       tune={tune}
-      selection={selectionOptions}
     />
   );
 }
