@@ -26,33 +26,36 @@ const SIZE_PX = 10;
 export const HANDLE_FILL: ChromeColorRole = { token: '--wzl-stoat-chrome', fallback: '#08519c' };
 export const HANDLE_EDGE: ChromeColorRole = { token: '--wzl-stoat-chrome-edge', fallback: '#ffffff' };
 
-/** One handle on each selected box, off the middle of its right edge. Regions are asked for at every draw, so the
- *  colors are the theme's now. */
+/** One handle on each selected box this view draws, off the middle of its right edge: a box in a collapsed group has
+ *  none. Regions are asked for at every draw, so the colors are the theme's now. */
 function connectAffordance(sceneOf: () => Scene<unknown, string, unknown>): Affordance {
   const isBox = (id: NodeId) => (sceneOf().get(id)?.data as { role?: string } | undefined)?.role === 'box';
   return {
     id: CONNECT_HANDLE,
-    regions: (state: ChromeState) => state.selection.filter(isBox).flatMap((id): AffordanceRegion<ConnectScratch>[] => {
-      const b = state.boundsOf(id);
-      if (!b) return [];
-      const fill = chromeColorFrom(state, HANDLE_FILL);
-      const edge = chromeColorFrom(state, HANDLE_EDGE);
-      return [{
-        id: `${id}:connect`,
-        // The point is in the box's own frame, so the handle turns with a turned box.
-        targetId: id,
-        shape: {
-          kind: 'point', x: b.x + b.width, y: b.y + b.height / 2, hitRadiusPx: HANDLE_BASE_PX, turned: true,
-          standoff: { px: STANDOFF_PX, normal: { x: 1, y: 0 } },
-        },
-        paint: { kind: 'square', sizePx: SIZE_PX, fill: { paint: { color: fill } }, stroke: { paint: { color: edge }, width: 1 } },
-        cursor: CONNECT_CURSOR,
-        // A press here belongs to the handle's own bindings, whatever tool is active. A double-click is not claimed.
-        strength: 'exclusive',
-        claimedKinds: ['pointer'],
-        bind: () => ({ initialScratch: { from: id } }),
-      }];
-    }),
+    regions: (state: ChromeState) => {
+      const drawn = state.drawnNow?.();
+      return state.selection.filter(isBox).flatMap((id): AffordanceRegion<ConnectScratch>[] => {
+        const b = state.boundsOf(id);
+        if (!b || drawn?.(id) === null) return [];
+        const fill = chromeColorFrom(state, HANDLE_FILL);
+        const edge = chromeColorFrom(state, HANDLE_EDGE);
+        return [{
+          id: `${id}:connect`,
+          // The point is in the box's own frame, so the handle turns with a turned box.
+          targetId: id,
+          shape: {
+            kind: 'point', x: b.x + b.width, y: b.y + b.height / 2, hitRadiusPx: HANDLE_BASE_PX, turned: true,
+            standoff: { px: STANDOFF_PX, normal: { x: 1, y: 0 } },
+          },
+          paint: { kind: 'square', sizePx: SIZE_PX, fill: { paint: { color: fill } }, stroke: { paint: { color: edge }, width: 1 } },
+          cursor: CONNECT_CURSOR,
+          // A press here belongs to the handle's own bindings, whatever tool is active. A double-click is not claimed.
+          strength: 'exclusive',
+          claimedKinds: ['pointer'],
+          bind: () => ({ initialScratch: { from: id } }),
+        }];
+      });
+    },
   };
 }
 
