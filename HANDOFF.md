@@ -21,7 +21,10 @@ session and just fucking do it that way", then "time how long it takes". The clo
   1160-b1, and the rest) or were dropped.
 - **Pushed** 2026-12-23 ~11:20 EST at 5cd25e20e7 (Mike: "tidy. push. keep landing fixes. pass the baton as necessary"). Tidied:
   every batch worktree and `batch/2026-12-23-*` branch removed; skulkr's `audit-scour-fix*` and `.spare-*` are its own, left alone.
-- **Batches 4–18** landed 11:35–19:05 EST (not pushed), 40 fixes, 1171 through 1238 less 1175 and 1184; batch 18 (1238 alone,
+- **Batches 4–19** landed 11:35–20:10 EST (not pushed), 43 fixes, 1171 through 1247 less 1175 and 1184; batch 19 (1230, 1240,
+  1247) merged at 18842839e0, recorded at 891b11dec6. 1230's merge with `main` was fixed at the batch: `main`'s pick-walk gate (`layerIsPainted`,
+  `layerRanks`) and 1230's `ChromeState.layerRank` sit side by side in `useViewLayerGate`, and `useScenePicking` keeps `main`'s whole-gate
+  read. b0fb9e3fae gave `headless/protocol.test.ts`'s million-node test 30 s; it timed out on keiei twice. Batch 18 (1238 alone,
   after 30 min) merged at e65faab442, recorded at c7e0efada5. Batch 17 (1222, 1227, 1233)
   merged at f643b07281, recorded at c2771414c4. Batch 16 (1204, 1209, 1217,
   1218) merged at 71c128ca90, recorded at ce790c6185, with 1209's import clash in `text-dom/src/overlayOpen.ts` joined at the batch. Its first pre-run died silently on teitou beside a 31 GB verify job; the rerun passed. `git log --grep 'batch/2026-12-23-hand-'` lists them. Fixes made at the batch: core's exports inventory twice
@@ -35,7 +38,7 @@ session and just fucking do it that way", then "time how long it takes". The clo
 - **Next, the standing loop:** `bash /private/tmp/claude-501/s/932583107991/scratchpad/ready.sh` lists ready branches not on `main`
   (from the `ready:` lines in `~/.local/state/weasel-skulkr/scour/fix-*.log`); leave out 1175 and 1184. At 3 ready, or 30 min:
   `bash /private/tmp/claude-501/s/932583107991/scratchpad/mkbatch.sh <N> <branch>…` makes `.worktrees/batch-hand-<N>` off `main` (next N is
-  19), run `scripts/core-inventory.test.ts` there, then `npm run test:fleet -- HEAD --since main` and `npm run test:batch`, each to its own log
+  20), run `scripts/core-inventory.test.ts` there, then `npm run test:fleet -- HEAD --since main` and `npm run test:batch`, each to its own log
   and only with a clean tree. Green → `git merge --no-edit batch/…` on `main`, confirm with `git merge-base --is-ancestor` before removing
   anything (another process often holds the index lock: retry), remove the worktree and branch, then `skulkr scour land --hand`. Push only
   when Mike says to. Dropped and waiting on Mike: 1081 ui.components.Bar and 1107 renderer.shaders.glsl, both stale against `main`.
