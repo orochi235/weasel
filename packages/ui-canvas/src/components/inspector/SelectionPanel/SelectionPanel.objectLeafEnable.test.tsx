@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { SelectionApi } from '@weasel-js/routing';
@@ -56,7 +57,7 @@ describe('an object leaf its own enableIf turns off, paired with a disabled cont
   }
   const size = { kind: 'number', name: 'Size', description: '', default: 1, enableIf: { path: 'data.sizeOn' } } as PrefLeaf;
 
-  function setup(members: Record<string, PrefLeaf>, data: Record<string, unknown>, renderers?: Record<string, () => JSX.Element>) {
+  function setup(members: Record<string, PrefLeaf>, data: Record<string, unknown>, renderers?: Record<string, () => ReactNode>) {
     const scene = createScene<Data, 'default', Record<string, number>>({ composition: IDENTITY_POSE_COMPOSITION, systemLayers: [{ id: 'default' }] });
     scene.add({ id: asNodeId('a'), kind: 'mark', layer: 'default', pose: {}, data: { kind: 'thing', sizeOn: false, size: 1, ...data } });
     const properties: NodePropertiesEntry[] = [{ name: 'thing', schema: { name: 'Properties', members } }];
