@@ -54,7 +54,7 @@ export interface LayerListProps extends HoldProps {
   /** Refuse a move, by drag or by keyboard. A move across a fixed row, into a
    *  locked one, or into its own rows is refused regardless. */
   canMove?: (move: LayerMove) => boolean;
-  /** Giving both makes rows selectable: a click selects one, Cmd/Ctrl-click adds
+  /** Giving both makes rows selectable (one alone does not; an empty `selectedIds` counts): a click selects one, Cmd/Ctrl-click adds
    *  or removes one, shift-click selects every row from the last click to this
    *  one, and dragging a selected row drags the whole selection. */
   selectedIds?: readonly string[];
@@ -66,12 +66,14 @@ export interface LayerListProps extends HoldProps {
    *  click, several for an Alt-click, which locks that layer alone. */
   onLockChange?: (changes: Readonly<Record<string, boolean>>) => void;
   /** Lets a row be renamed: a double-click on its label, or F2 on the focused
-   *  row, opens a field; Enter or leaving it reports the new name, Escape drops it. */
+   *  row, opens a field; Enter or leaving it reports the new name, Escape drops it.
+   *  Makes the list a treegrid, as a toggle does, so the field sits in a gridcell. */
   onRename?: (id: string, label: string) => void;
   /** Adds a remove button to every layer that is neither fixed nor locked, nor inside a locked layer. */
   onRemove?: (id: string) => void;
   /** A right-click on a row. Select the row here if it should be; the
-   *  handler decides whether the browser menu is blocked. */
+   *  handler decides whether the browser menu is blocked. Not called while the list is disabled; called while
+   *  read-only, where rows still select. */
   onRowContextMenu?: (id: string, e: MouseEvent) => void;
   /** Ids whose children are folded away. Giving it makes folding
    *  controlled; `onCollapsedChange` fires either way. */

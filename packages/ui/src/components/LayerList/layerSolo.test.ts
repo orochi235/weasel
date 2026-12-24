@@ -22,6 +22,24 @@ describe('soloLayer', () => {
     expect(soloLayer(alone, 'g', 'visible')).toEqual({ b: true });
   });
 
+  it('changes nothing when a hidden container around the layer has no toggle', () => {
+    for (const lock of [{ hideable: false }, { fixed: true }]) {
+      const tree: LayerListItem[] = [
+        { id: 'g', label: 'Group', visible: false, ...lock, children: [{ id: 'g1', label: 'One' }] },
+        { id: 'b', label: 'Beta' },
+      ];
+      expect(soloLayer(tree, 'g1', 'visible')).toEqual({});
+    }
+  });
+
+  it('still solos inside a shown container that has no toggle', () => {
+    const tree: LayerListItem[] = [
+      { id: 'g', label: 'Group', hideable: false, children: [{ id: 'g1', label: 'One' }, { id: 'g2', label: 'Two' }] },
+      { id: 'b', label: 'Beta' },
+    ];
+    expect(soloLayer(tree, 'g1', 'visible')).toEqual({ g2: false, b: false });
+  });
+
   it('locks a layer alone, its container unlocked', () => {
     const locked = TREE.map((it) => ({ ...it, locked: true }));
     expect(soloLayer(locked, 'b', 'locked')).toEqual({ g: false });

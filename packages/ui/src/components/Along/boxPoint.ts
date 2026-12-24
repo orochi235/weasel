@@ -7,7 +7,8 @@ import type { Point } from '@weasel-js/geom';
  * which divides out the scale an ancestor draws the frame at. Null while a transform flattens the frame.
  */
 export function boxPoint(frame: Element, clientX: number, clientY: number): Point | null {
-  const m = frame instanceof SVGGraphicsElement ? frame.getScreenCTM?.() : null;
+  // Duck-typed, not `instanceof SVGGraphicsElement`: an SVG portaled into an iframe has that window's classes.
+  const m = 'getScreenCTM' in frame ? (frame as SVGGraphicsElement).getScreenCTM() : null;
   if (m) {
     // A flattening matrix has no inverse, and its DOM inverse is all NaN.
     const p = new DOMPoint(clientX, clientY).matrixTransform(m.inverse());

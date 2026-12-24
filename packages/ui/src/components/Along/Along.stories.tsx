@@ -37,7 +37,7 @@ export const Default = story({
     span: f.number(180).range(10, 720).step(5).label('Span'),
     unit: f.enum('deg', ['deg', 'px']).radio().label('Span in'),
     direction: f.enum('cw', ['cw', 'ccw']).radio().label('Direction'),
-    inset: f.number(0).range(0, 80).step(1).suffix('px').label('Inset'),
+    inset: f.number(0).range(0, 60).step(1).suffix('px').label('Inset'),
     align: f.enum('center', ['start', 'center', 'end']).radio().label('Align'),
     size: f.number(280).range(160, 480).step(10).suffix('px').label('Box'),
   }),

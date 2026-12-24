@@ -7919,3 +7919,26 @@ Calls the lanes made without a ruling:
 - 2026-12-24 (the fixer's call): a stroke whose reach painting cannot know (a `{ px }` width, a marker, or
   `vertexWidths`) counts as overlapping every glyph, so such text groups only consecutive glyphs. Assuming a scale of 1
   was the alternative, and would paint in the wrong order in a view zoomed out (text.layout D25).
+## Audit scour fix 1693 (2026-12-24): LayerList and Along
+
+- 2026-12-24 (the ruling's direction): a `LayerList` with `onRename` is a treegrid from the start, with or without
+  toggles, so its rename field sits in a gridcell rather than inside a treeitem. Switching roles only while a field is
+  open was the alternative, and would remount every row and lose focus (ui.components.LayerList D8).
+- 2026-12-24 (the ruling's direction): an Alt-click solo in a `LayerList`'s visibility column changes nothing when a
+  container around the layer is hidden and has no checkbox (fixed, or `hideable: false`), since the layer could not be
+  shown; `onVisibilityChange` is then not called. Hiding the other layers anyway was the alternative, and left nothing
+  visible. The lock column is unchanged (ui.components.LayerList D9).
+- 2026-12-24 (the ruling's direction): a `LayerList`'s fixed row is a wall at any depth: a drop into or out of a group
+  is refused when a fixed row stands between its two ends in the deepest list holding both. An end inside a fixed row
+  of that list is exempt, so a layer still moves between pages (fixed rows with children) past another page, and from
+  the pasteboard onto a page (ui.components.LayerList D6).
+- 2026-12-24 (the ruling's direction): `CurvedLabel` and the text-along path effect share one placement rule,
+  `placeLineAlong` in `@weasel-js/geom`: which side is up is judged at the text's own middle, a line keeps its stretch
+  when the run turns over, and a closed shape carries the text past its seam, a grapheme a whole lap on not shown
+  (kept mounted and hidden in `CurvedLabel`, whose widths are measured from its spans). Turning each grapheme a half
+  turn where its place is turned was the alternative, and reads the word backwards. A label long enough to cross 3 or
+  9 o'clock still tips over toward one end (ui.components.Along.lab D7, D8).
+- 2026-12-24 (the ruling's direction): an `Along`'s direct children take pointer input back from its box through a
+  zero-specificity `:where(.along) > :where(*)` rule, so an ordinary control in an `Along` is clickable as the doc
+  promises, while every curved control's root sets `pointer-events: none` itself and stays click-through. `Tabs`'
+  own `.panel` override went with it. Patching each ordinary child was the alternative (ui.components.Along.lab D4).

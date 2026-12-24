@@ -6,6 +6,7 @@ import type { RunAlign } from '../Along/alongContext';
 import { RunScope } from '../Run';
 import { useItemLengths, useRunGap } from '../Along/useItemLengths';
 import { layoutWidth } from '../Along/layoutWidth';
+import { hasLayoutBox } from '../Slider/useBoxes';
 import { RUN_SLACK, RunBand, RunEnds, useRunRow } from '../Along/useRunRow';
 import { positionAt } from '../Along/useRunScroll';
 import { sideAtRun } from './barSide';
@@ -151,7 +152,7 @@ function itemOf(root: HTMLElement | null, unit: HTMLElement): HTMLElement | null
 function middleWithin(item: HTMLElement, part: HTMLElement): number {
   if (part === item) return 0;
   let left = 0;
-  for (let at: Element | null = part; at instanceof HTMLElement && at !== item; at = at.offsetParent) left += at.offsetLeft;
+  for (let at: Element | null = part; at !== null && hasLayoutBox(at) && at !== item; at = at.offsetParent) left += at.offsetLeft;
   return left + (layoutWidth(part) - layoutWidth(item)) / 2;
 }
 
@@ -162,7 +163,7 @@ function drawnKeys(items: readonly LineItem[], lead: boolean, menu: boolean): st
 
 /** The length a curved bar's items take laid end to end `gap` apart, read from what is drawn now. */
 function drawnLength(root: HTMLElement, gap: number): number {
-  const lengths = Array.from(root.children, (child) => (barKeyOf(child) !== null && child instanceof HTMLElement ? layoutWidth(child) : null))
+  const lengths = Array.from(root.children, (child) => (barKeyOf(child) !== null && hasLayoutBox(child) ? layoutWidth(child) : null))
     .filter((length) => length !== null);
   return lengths.reduce((sum, length) => sum + length, 0) + gap * Math.max(0, lengths.length - 1);
 }
