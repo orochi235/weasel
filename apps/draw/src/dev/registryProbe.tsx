@@ -6,7 +6,8 @@ import { overriddenBindings } from '@weasel-js/routing';
 import { actionIcon } from '@weasel-js/ui/components/Icon';
 import { appCommandsContribution, type AppCommands } from '../appCommands';
 import { DRAW_PREFERENCES_COMMAND } from '../appCommands/actions';
-import { DRAW_LAYERS, type WeaselDrawData, type WeaselDrawLayer, type WeaselDrawPose } from '../drawDocument';
+import { createMeasurements, createMeasurementsContribution } from '@weasel-js/measure';
+import { ANNOTATION_LAYER, DRAW_LAYERS, type WeaselDrawData, type WeaselDrawLayer, type WeaselDrawPose } from '../drawDocument';
 import { DRAW_FEATURES } from '../drawFeatures';
 import { useFileCommands } from '../fileCommands';
 import { useDebugCommands } from './devRoutes';
@@ -40,7 +41,7 @@ const IDLE_COMMANDS: AppCommands = {
 };
 const AMBIENT = [appCommandsContribution(() => IDLE_COMMANDS)];
 
-/** Mounts a hidden SceneCanvas with the exhaustive tool bundle and the app's features, own commands,
+/** Mounts a hidden SceneCanvas with the exhaustive tool bundle and the app's features, own commands, measurements,
  *  the editor shell's Preferences, and file commands, lets it auto-wire their actions into the surrounding `ActionsProvider`, and
  *  calls `onSnapshot` with the resulting tool/action lists on every change. */
 export function RegistryProbe({ onSnapshot }: ProbeProps) {
@@ -48,6 +49,9 @@ export function RegistryProbe({ onSnapshot }: ProbeProps) {
     systemLayers: [...DRAW_LAYERS],
     initial: [],
   });
+  // The measurements' commands, which the app's measurement row menu names, as the workspace contributes them.
+  const [measurements] = useState(() => createMeasurements({ layer: ANNOTATION_LAYER }));
+  const ambient = useMemo(() => [...AMBIENT, createMeasurementsContribution(scene as never, measurements)], [scene, measurements]);
   useDebugCommands();
   const { label: prefsLabel, ...prefsOptions } = DRAW_PREFERENCES_COMMAND;
   useCommand(EDITOR_ACTIONS.preferences, prefsLabel, noop, { ...prefsOptions, keys: EDITOR_PREFS_KEY });
@@ -143,7 +147,7 @@ export function RegistryProbe({ onSnapshot }: ProbeProps) {
         width={200}
         height={200}
         features={DRAW_FEATURES} defaultTools={KIT_TOOL_IDS}
-        ambient={AMBIENT}
+        ambient={ambient}
         routing={defaultNodeRouting}
         onToolsCreated={handleToolsCreated}
       />
