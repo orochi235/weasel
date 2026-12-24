@@ -7209,3 +7209,12 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): a registered layer that `layerOrder` puts under a view no longer takes the view's
   presses. A view nested in one the canvas hides is still painted, and so still takes input
   (`core.canvas.viewHooks~b2` D52).
+## Audit scour fix 1238 (2026-12-23): React hooks and their test helpers
+
+- 2026-12-23 (the ruling's direction, built by the fixer): `actSettled` lets animation frames run while its function
+  does, and holds only those still due once the function settles. Documenting that a function must not await a frame was
+  the alternative (`react.hooks~b1` D57). When a held frame throws after `act` itself failed, the frame's error is logged
+  and `act`'s is the one thrown (D64).
+- 2026-12-23 (the ruling's direction, built by the fixer): a value handed to a `stubMatchMedia` setter from inside a
+  `change` listener takes effect once every list has heard the running change, as a browser reports it in a later update
+  (D58, D65).

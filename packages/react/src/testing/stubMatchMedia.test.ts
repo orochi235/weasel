@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { stubColorScheme } from './stubMatchMedia';
+import { stubColorScheme, stubReducedMotion } from './stubMatchMedia';
 
 afterEach(() => { vi.unstubAllGlobals(); });
 
@@ -40,5 +40,46 @@ describe('stubMatchMedia', () => {
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change', listener);
     set('dark');
     expect(seen).toEqual([{ matches: true, media: '(prefers-color-scheme: dark)' }]);
+  });
+
+  it('tells every list of each change when a listener sets another value', () => {
+    const set = stubReducedMotion(false);
+    const heard: string[] = [];
+    const [first, second] = ['first', 'second'].map((name) => {
+      const list = matchMedia('(prefers-reduced-motion: reduce)');
+      list.addEventListener('change', (event) => heard.push(`${name} ${event.matches} ${list.matches}`));
+      return list;
+    });
+    first.addEventListener('change', (event) => { if (event.matches) set(false); });
+    set(true);
+    expect(heard).toEqual(['first true true', 'second true true', 'first false false', 'second false false']);
+    expect(second.matches).toBe(false);
+  });
+
+  it('tells each list once when a listener sets the same value again', () => {
+    const set = stubReducedMotion(false);
+    const seen = vi.fn();
+    const list = matchMedia('(prefers-reduced-motion: reduce)');
+    list.addEventListener('change', () => set(true));
+    list.addEventListener('change', seen);
+    matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', seen);
+    set(true);
+    expect(seen).toHaveBeenCalledTimes(2);
+  });
+
+  it('supports the legacy listener methods and `onchange`', () => {
+    const set = stubReducedMotion(false);
+    const list = matchMedia('(prefers-reduced-motion: reduce)');
+    const legacy = vi.fn();
+    const property = vi.fn();
+    list.addListener(legacy);
+    list.onchange = property;
+    set(true);
+    list.removeListener(legacy);
+    list.onchange = null;
+    set(false);
+    expect(legacy).toHaveBeenCalledOnce();
+    expect(property).toHaveBeenCalledOnce();
+    expect(set.listeners.size).toBe(0);
   });
 });
