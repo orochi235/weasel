@@ -5,9 +5,8 @@ import {
 import { downloadExport } from '@weasel-js/editor';
 import { registerPdfExport } from '@weasel-js/pdf/export';
 import { registerSvgExport } from '@weasel-js/svg';
-import { DEFAULT_FILENAME } from './docPersistence';
 import type { DrawScene } from './drawDocument';
-import type { SavedDoc } from './saveSvg';
+import { fileStem, type SavedDoc } from './saveSvg';
 
 /** Output pixels per world unit in an exported PNG: 192 to the inch. */
 export const PNG_SCALE = 2;
@@ -22,8 +21,6 @@ export function registerDrawExports(): () => void {
   };
 }
 
-const stem = (filename: string): string => filename.trim().replace(/\.svg$/i, '').trim();
-const baseName = (doc: SavedDoc): string => stem(doc.filename) || stem(DEFAULT_FILENAME);
 
 /** The options of draw's own a format may be handed. */
 interface DrawExportOptions extends ExportOptions { scale?: number; title?: string }
@@ -49,7 +46,7 @@ async function writeExport(
  */
 export function exportPagesFile(scene: DrawScene, format: ExportFormat, pages: readonly PlacedPage[], doc: SavedDoc): Promise<void> {
   const [only] = pages;
-  const name = !format.multiRegion && only ? `${baseName(doc)} - ${pageName(only, only.index)}` : baseName(doc);
+  const name = !format.multiRegion && only ? `${fileStem(doc)} - ${pageName(only, only.index)}` : fileStem(doc);
   return writeExport(format, name, doc, (opts) => exportPages(scene, pages, format.id, opts));
 }
 
@@ -58,7 +55,7 @@ export function exportPagesFile(scene: DrawScene, format: ExportFormat, pages: r
  * the export draws. Nothing happens when they draw nothing.
  */
 export function exportSelectionFile(scene: DrawScene, format: ExportFormat, ids: readonly string[], doc: SavedDoc): Promise<void> {
-  const name = `${baseName(doc)} - Selection`;
+  const name = `${fileStem(doc)} - Selection`;
   if (selectionRegion(scene, ids) === null) return Promise.resolve();
   const { scale } = ownOptionsFor(format, { scale: PNG_SCALE });
   const regions = selectionRegionsSource(ids, { name: 'Selection', ...(scale !== undefined ? { scale } : {}) });

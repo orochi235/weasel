@@ -9,7 +9,7 @@ import {
   type DrawScene, type WeaselDrawData, type WeaselDrawLayer, type WeaselDrawPose,
 } from './drawDocument';
 import { openSvgText } from './openSvg';
-import { documentSvgOf } from './saveSvg';
+import { documentSvgOf, fileStem } from './saveSvg';
 import { drawScene } from './testScenes';
 
 type Spec = AddNodeSpec<WeaselDrawData, WeaselDrawLayer, WeaselDrawPose>;
@@ -71,5 +71,11 @@ describe('Save then Open: the page background', () => {
       + '<rect x="0" y="0" width="100" height="100" fill="#ffffcc"/></svg>', 'foreign.svg');
     expect(contentOf(scene)).toHaveLength(1);
     expect(backgroundOf(scene)).toBe('#ffffff');
+  });
+});
+
+describe('the saved file name', () => {
+  it('takes untitled for a name that is only the extension, and keeps a stem around it', () => {
+    expect(['.svg', ' .SVG ', '', 'map.svg', ' map .svg'].map((filename) => fileStem({ filename }))).toEqual(['untitled', 'untitled', 'untitled', 'map', 'map']);
   });
 });
