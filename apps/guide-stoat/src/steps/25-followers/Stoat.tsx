@@ -29,7 +29,7 @@ import { ARRANGE } from './arrange';
 import { useCommands } from './commands';
 import { FIRST_GRID, GRID_KEY, ID, PAGE_SIZE, STOAT_SCENE } from './document';
 import { BOX_COLORS, addBox, canAddBox, colorIndexOf, setBoxColor } from './edits';
-import { DispatchLog } from './DispatchLog';
+import { DispatchLog, WatchTrace } from './DispatchLog';
 import { GridField } from './GridField';
 import { HistoryPanel } from './HistoryPanel';
 import { icon } from '../../icons.gen';
@@ -251,6 +251,7 @@ function StoatEditor() {
             >
               {/* The kit's list of the open keymap's keys, docked in a corner of this canvas. */}
               <KeymapHint className="stoat-keymap" />
+              <WatchTrace />
             </SceneCanvas>
             {/* The rulers' chrome, over the canvas's top and left edges; the canvas's entry takes the drags. */}
             {showRulers && <Rulers rulers={rulers} />}
@@ -281,7 +282,9 @@ function StoatEditor() {
                 layers={{ page: { layer: paper, before: 'grid' } }}
                 yoke={yoke}
                 toolOptionValues={toolOptions}
-              />
+              >
+                <WatchTrace />
+              </SceneCanvas>
             </div>
           </SidebarPanel>
           <SidebarPanel title="Inspector">
