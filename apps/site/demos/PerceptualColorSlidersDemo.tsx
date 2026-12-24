@@ -43,9 +43,8 @@ const L_BOUNDS: Record<BoundsMode, LBounds> = {
 
 interface RampParams {
   hue: number;
-  midL: number;
-  lRange: [number, number];
-  chroma: { cTop: number; cPeak: number; cBot: number };
+  /** The curve as the ramp evaluates it, from {@link effectiveCurve}. */
+  curve: ChromaCurve;
 }
 
 /** Index → L. 0 → lightest, 1000 → darkest. */
@@ -54,13 +53,36 @@ function lAtIndex(idx: number, lRange: [number, number]): number {
   return lRange[1] - t * (lRange[1] - lRange[0]);
 }
 
-function curveOf(p: RampParams): ChromaCurve {
-  return { lRange: p.lRange, midL: p.midL, cBot: p.chroma.cBot, cPeak: p.chroma.cPeak, cTop: p.chroma.cTop };
+/** The lightness the chroma peak sits at, while the L range holds it. */
+const PEAK_L = 0.65;
+
+/**
+ * The one curve the swatches, the hue track, and the diagram all read: one chroma per lightness. While
+ * the range strictly holds {@link PEAK_L} the peak sits there with its own chroma; otherwise it lands on
+ * an end and takes that end's chroma, since `chromaAt` answers with the end's chroma there. A collapsed
+ * range is one lightness, at the `cBot` `chromaAt` returns for it.
+ */
+export function effectiveCurve(lRange: [number, number], chroma: { cTop: number; cPeak: number; cBot: number }): ChromaCurve {
+  const [lo, hi] = lRange;
+  const { cBot, cPeak, cTop } = chroma;
+  if (lo >= hi) return { lRange, midL: lo, cBot, cPeak: cBot, cTop: cBot };
+  if (PEAK_L <= lo) return { lRange, midL: lo, cBot, cPeak: cBot, cTop };
+  if (PEAK_L >= hi) return { lRange, midL: hi, cBot, cPeak: cTop, cTop };
+  return { lRange, midL: PEAK_L, cBot, cPeak, cTop };
+}
+
+/** The diagram's B, P, and T points, in lightness order. */
+export function plottedPoints(curve: ChromaCurve): { label: 'B' | 'P' | 'T'; L: number; C: number }[] {
+  return [
+    { label: 'B', L: curve.lRange[0], C: curve.cBot },
+    { label: 'P', L: curve.midL, C: curve.cPeak },
+    { label: 'T', L: curve.lRange[1], C: curve.cTop },
+  ];
 }
 
 function colorAtIndex(idx: number, p: RampParams): string {
-  const L = lAtIndex(idx, p.lRange);
-  return oklchDegToHex(L, chromaAt(L, curveOf(p)), p.hue);
+  const L = lAtIndex(idx, p.curve.lRange);
+  return oklchDegToHex(L, chromaAt(L, p.curve), p.hue);
 }
 
 /** Output swatch: row of color tiles, one per index. */
@@ -69,7 +91,7 @@ function OutputSwatchRow({ indices, params }: { indices: number[]; params: RampP
     <div className={s.swatches}>
       {indices.map((idx, i) => {
         const color = colorAtIndex(idx, params);
-        const L = lAtIndex(idx, params.lRange);
+        const L = lAtIndex(idx, params.curve.lRange);
         const labelColor = L > 0.55 ? 'rgba(0,0,0,0.7)' : 'rgba(255,255,255,0.85)';
         return (
           <div key={i} className={s.swatch} style={{ background: color, color: labelColor }}>
@@ -80,9 +102,6 @@ function OutputSwatchRow({ indices, params }: { indices: number[]; params: RampP
     </div>
   );
 }
-
-/** The lightness the chroma peak sits at, while the L range holds it. */
-const PEAK_L = 0.65;
 
 const DIAGRAM_W = 512;
 const DIAGRAM_H = 352;
@@ -107,12 +126,11 @@ function plotIn(size: Dims) {
  *  smoothly interpolates between the three corner colors. Frame, gridlines,
  *  and control-point markers are an SVG overlay above the canvas. */
 function ChromaCurveDiagram({ params, bounds }: { params: RampParams; bounds: ChromaBounds }) {
-  const [lo, hi] = params.lRange;
-  const points = useMemo(() => [
-    { L: lo,         C: params.chroma.cBot,  label: 'B', color: oklchDegToHex(lo,         params.chroma.cBot,  params.hue), bounds: bounds.cBot },
-    { L: params.midL, C: params.chroma.cPeak, label: 'P', color: oklchDegToHex(params.midL, params.chroma.cPeak, params.hue), bounds: bounds.cPeak },
-    { L: hi,         C: params.chroma.cTop,  label: 'T', color: oklchDegToHex(hi,         params.chroma.cTop,  params.hue), bounds: bounds.cTop },
-  ], [lo, hi, params.midL, params.hue, params.chroma.cBot, params.chroma.cPeak, params.chroma.cTop, bounds.cBot, bounds.cPeak, bounds.cTop]);
+  const { curve, hue } = params;
+  const points = useMemo(() => {
+    const thumbBounds = { B: bounds.cBot, P: bounds.cPeak, T: bounds.cTop };
+    return plottedPoints(curve).map((p) => ({ ...p, color: oklchDegToHex(p.L, p.C, hue), bounds: thumbBounds[p.label] }));
+  }, [curve, hue, bounds]);
 
   const layer: RenderLayer<unknown> = useMemo(() => ({
     id: 'chroma-curve-fill',
@@ -157,7 +175,7 @@ function ChromaCurveDiagram({ params, bounds }: { params: RampParams; bounds: Ch
           <line key={c} x1={DIAGRAM_PAD.l} y1={yAt(c)} x2={DIAGRAM_PAD.l + plotW} y2={yAt(c)} stroke="rgba(255,255,255,0.07)" />
         ))}
         {/* X marker at midL */}
-        <line x1={xAt(params.midL)} y1={DIAGRAM_PAD.t} x2={xAt(params.midL)} y2={DIAGRAM_PAD.t + plotH} stroke="rgba(255,255,255,0.10)" strokeDasharray="2 3" />
+        <line x1={xAt(curve.midL)} y1={DIAGRAM_PAD.t} x2={xAt(curve.midL)} y2={DIAGRAM_PAD.t + plotH} stroke="rgba(255,255,255,0.10)" strokeDasharray="2 3" />
         {/* Per-vertex slider-range tracks: dashed vertical line at each
          *  point's L, spanning [0, maxBound] of that thumb's chroma slider,
          *  with small perpendicular tails at each end. Drawn before the
@@ -198,9 +216,6 @@ export function PerceptualColorSlidersDemo() {
   const peakC = 0.16;
 
   const [lRange, setLRange] = useState<[number, number]>([0.16, 0.97]);
-  // The peak stays inside the range, so the curve plotted is the one the swatches are colored by.
-  const midL = Math.min(Math.max(PEAK_L, lRange[0]), lRange[1]);
-
   const [chroma, setChroma] = useState({ cTop: 0.04, cPeak: 0.16, cBot: 0.08 });
 
   const [indices, setIndices] = useState<number[]>([25, 50, 100, 200, 300, 400, 500, 600, 700, 800, 900]);
@@ -229,7 +244,9 @@ export function PerceptualColorSlidersDemo() {
     }));
   };
 
-  const params: RampParams = { hue, midL, lRange, chroma };
+  const curve = useMemo(() => effectiveCurve(lRange, chroma), [lRange, chroma]);
+  const { midL } = curve;
+  const params: RampParams = { hue, curve };
 
   return (
     <div className={s.demo}>
