@@ -7434,3 +7434,5 @@ Calls the lanes made without a ruling:
   one in a trap that lets focus go nowhere else or one that goes when focus leaves it, instead of passing it as
   ringed. A stop that loses focus for good while compared ends the walk, which the sweep reports too. An entry in
   `apps/forge/a11y.known.ts` can excuse either. Only a visible difference counts as a ring, never a style change alone.
+- 2026-12-24 (the fixer's call): forge's accessibility sweep follows the story tests' rule for an isolated story: it does
+  not judge one, the test page not being a document of its own, and reports it as a skipped test holding its reason.

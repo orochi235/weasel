@@ -39,10 +39,18 @@ const checkUnswept = (path: string, entry: Unswept) => {
   }, 120_000);
 };
 
-const judgeFile = (path: string) => {
+/** A skipped test for each isolated story of the file, named as forge's story tests name theirs. */
+const reportIsolated = async (path: string) => {
+  // A file that cannot load faults in the test that judges it.
+  const stories = await loadFile(path).then((file) => file.stories, () => []);
+  for (const story of stories) if (story.isolate !== null) it.skip(`${story.name} (isolated: ${story.isolate})`, () => {});
+};
+
+const judgeFile = async (path: string) => {
   const key = storyKey(path);
   const unswept = Object.hasOwn(UNSWEPT, key) ? UNSWEPT[key]! : null;
   if (unswept) checkUnswept(path, unswept);
+  await reportIsolated(path);
   const known = KNOWN[key] ?? {};
   const judged = JUDGED[key] ?? [];
   const off = Object.keys(OFF).filter((rule) => !judged.includes(rule));
