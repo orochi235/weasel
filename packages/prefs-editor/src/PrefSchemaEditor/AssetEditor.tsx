@@ -11,7 +11,7 @@ import { EditorBar } from './EditorBar';
 import { DRAFT_NOTICE, EditorNotice } from './EditorNotice';
 import { EditorPrefsButton, EditorPrefsProvider, useEditorPrefs } from './editorPrefs';
 import {
-  type Asset, BUILTIN_KINDS, changedAttributes, changedPaths, type CustomKinds, type DocumentCodec, type ListedAsset,
+  type Asset, BUILTIN_KINDS, catalogOf, changedAttributes, changedPaths, type CustomKinds, type DocumentCodec, type ListedAsset,
   NO_TYPES, overOf, type PrefTypes, sameRoots, type SchemaRoot, shownAssets, VALUE_LINKS, withRoots, type AssetSet,
 } from '@weasel-js/prefs/edit';
 import { ExportPanel, type SubmitChanges } from './ExportPanel';
@@ -28,6 +28,7 @@ import { useDocument, type EditorDocument } from './useDocument';
 import { useAssetChanges, type SubmitAssets, type AssetSetChanges } from './useAssetChanges';
 import { useActionCatalog } from './useActionCatalog';
 import { useBundleView } from './useBundleView';
+import { useFieldDraft } from './useFieldDraft';
 import { useAssetView } from './useAssetView';
 import s from './PrefSchemaEditor.module.css';
 
@@ -39,12 +40,14 @@ const ignore = (): void => {};
 /** Where Delete and Backspace belong to the control and not to the selection. */
 const TEXT_ENTRY = 'input, textarea, select, [contenteditable]';
 
-/** A key pressed in the editor: a history key steps, and Delete or Backspace calls `remove`, given while anything is selected. */
-function onEditorKey(e: KeyboardEvent<HTMLDivElement>, step: (to: 'undo' | 'redo') => void, remove: (() => void) | null): void {
+/** A key pressed in the editor: a history key steps, but for one in a field `drafts` says holds typing of its own to
+ *  undo, and Delete or Backspace calls `remove`, given while anything is selected. */
+function onEditorKey(e: KeyboardEvent<HTMLDivElement>, drafts: (target: EventTarget) => boolean, step: (to: 'undo' | 'redo') => void, remove: (() => void) | null): void {
   // A key pressed in a dialog of the editor's reaches here through React's tree, and is the dialog's.
   if (!e.currentTarget.contains(e.target as Node)) return;
   const to = historyKey(e);
   if (to) {
+    if (drafts(e.target)) return;
     e.preventDefault();
     step(to);
     return;
@@ -190,6 +193,7 @@ export function AssetEditor(
     onCopy: (paths, target) => copyTo(paths, target, beforePress.current),
     onAlias: (paths, target) => aliasTo(paths, target, beforePress.current),
   });
+  const fieldDraft = useFieldDraft(schema, catalogOf(assetSet)?.root);
   const attrKey = attrKeyOf(selection.paths);
   const annex = useKindsAnnex({ bar, kinds: kindsShown, types, renderers, prefs, className });
 
@@ -198,7 +202,8 @@ export function AssetEditor(
     {/* Capture: React Aria's fields and tree stop a keydown from bubbling past them. */}
     <div className={[s.editor, list && s.listed, className].filter(Boolean).join(' ')}
       style={widths.style}
-      onKeyDownCapture={(e) => onEditorKey(e, step, ofActions ? catalog.remove : selection.paths.length > 0 ? remove : null)}>
+      onFocusCapture={fieldDraft.onFocus}
+      onKeyDownCapture={(e) => onEditorKey(e, fieldDraft.in, step, ofActions ? catalog.remove : selection.paths.length > 0 ? remove : null)}>
       <EditorBar lead={annex.lead} toolSlot={setToolSlot} canUndo={doc.canUndo} canRedo={doc.canRedo} onStep={step}
         draftSavedAt={doc.draftSavedAt} onDiscard={() => { doc.commit(base); select([]); }} prefs={<EditorPrefsButton prefs={editorPrefs} />} />
       <StructurePane schema={schema} onChange={commit} selected={selection.paths} lead={selection.lead} onPick={pick} onSelect={select} changed={changed} kinds={kindList} custom={kindsShown} renderers={renderers} types={types}

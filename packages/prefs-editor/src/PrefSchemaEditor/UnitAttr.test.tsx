@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { useState } from 'react';
 import type { PrefGroup, PrefLinearUnit, PrefNumber } from '@weasel-js/prefs';
 import { ATTR_RENDERERS } from './attrRenderers';
@@ -138,8 +138,14 @@ describe('a number pref selected in PrefSchemaEditor', () => {
     renderWithIcons(<Live />);
     fireEvent.click(within(screen.getByRole('tree', { name: 'Schema structure' })).getByText('zoom'));
     const attributes = screen.getByRole('region', { name: 'Attributes' });
-    fireEvent.change(within(attributes).getByRole('textbox', { name: 'Unit suffix' }), { target: { value: '%' } });
     const zoom = () => (latest.children.view as PrefGroup).children.zoom as PrefNumber;
+    const suffix = within(attributes).getByRole('textbox', { name: 'Unit suffix' });
+    act(() => suffix.focus());
+    fireEvent.change(suffix, { target: { value: '%' } });
+    // Each keystroke is the schema's at once, so the field holds nothing of its own to undo.
+    fireEvent.keyDown(suffix, { key: 'z', ctrlKey: true });
+    expect(zoom()).not.toHaveProperty('unit');
+    fireEvent.keyDown(suffix, { key: 'z', ctrlKey: true, shiftKey: true });
     expect(zoom().unit).toEqual({ suffix: '%', scale: 1 });
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
     expect(zoom()).not.toHaveProperty('unit');
