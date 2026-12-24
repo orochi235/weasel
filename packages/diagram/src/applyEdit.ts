@@ -99,7 +99,8 @@ function relaned(was: readonly DataLane[], order: readonly { id: string; size: n
 }
 
 /** The container, pool or lane gone, its members in its place in whichever region held it: a pool's are its
- *  lanes', and a lane's go just before its pool, as the scene's release puts them. */
+ *  lanes', and a lane's go just past its pool, which stays and would paint over them, as the scene's release
+ *  puts them. */
 function release(containers: readonly DataContainer[], id: string): DataContainer[] {
   const gone = containers.find((c) => c.id === id);
   const pool = gone === undefined ? containers.find((c) => c.lanes?.some((l) => l.id === id)) : undefined;
@@ -109,7 +110,7 @@ function release(containers: readonly DataContainer[], id: string): DataContaine
     ? lane.members ?? []
     : gone!.role === 'pool' ? (gone!.lanes ?? []).flatMap((l) => l.members ?? []) : gone!.members ?? [];
   const lift = (ids: readonly string[] | undefined) => {
-    if (lane !== undefined) return ids?.includes(pool!.id) ? ids.flatMap((m) => (m === pool!.id ? [...freed, m] : [m])) : ids;
+    if (lane !== undefined) return ids?.includes(pool!.id) ? ids.flatMap((m) => (m === pool!.id ? [m, ...freed] : [m])) : ids;
     return ids?.includes(id) ? ids.flatMap((m) => (m === id ? freed : [m])) : ids;
   };
   return containers.filter((c) => c.id !== id).map((c) => {
