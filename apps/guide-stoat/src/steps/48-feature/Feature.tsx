@@ -1,10 +1,13 @@
 import { useState, useSyncExternalStore, type CSSProperties } from 'react';
-import { HOME_VIEW, SceneCanvas, WeaselProvider, toolSet, type FeaturePreset } from '@weasel-js/core';
+import {
+  HOME_VIEW, SceneCanvas, WeaselProvider, toolSet, useEditingSession, type FeaturePreset,
+} from '@weasel-js/core';
 import { SELECT_TOOLS, useSelection } from '@weasel-js/editing';
 import * as presets from '@weasel-js/editing/presets';
 import { ThemeProvider } from '@weasel-js/theme/react';
 import { Bar } from '@weasel-js/ui/components/Bar';
 import { Checkbox } from '@weasel-js/ui/components/Checkbox';
+import { Disabled } from '@weasel-js/ui/components/Disabled';
 import { ResizeHandle } from '@weasel-js/ui/components/ResizeHandle';
 import { SidebarPanel } from '@weasel-js/ui/components/SidebarPanel';
 import { ToolPalette } from '@weasel-js/ui/components/ToolPalette';
@@ -43,10 +46,12 @@ export function Feature() {
 function FeatureApp() {
   // A small document, made new on each visit: the example keeps no session.
   const [scene] = useState(createFeatureScene);
-  useSyncExternalStore(scene.subscribe, scene.getVersion, scene.getVersion);
-  const selection = useSelection({ scene, mode: 'multiple' });
   // Off, the canvas runs what a player would, so the boxes still draw and nothing edits them.
   const [editing, setEditing] = useState(true);
+  // What the canvas and the history edit through. Read-only, it refuses every edit, undo and redo included.
+  const session = useEditingSession(scene, { readOnly: !editing });
+  useSyncExternalStore(session.subscribe, session.getVersion, session.getVersion);
+  const selection = useSelection({ scene: session, mode: 'multiple' });
   const [dragged, setDragged] = useState(HISTORY.value);
   const { row, width, seam } = useSplit(HISTORY, dragged);
   // --8<-- [start:tool-palette]
@@ -65,7 +70,7 @@ function FeatureApp() {
           <SceneCanvas
             className="feature-workspace"
             height={CANVAS_HEIGHT}
-            scene={scene}
+            scene={session}
             selection={selection}
             features={editing ? COMPOSER : PLAYER}
             defaultView={HOME_VIEW}
@@ -74,7 +79,9 @@ function FeatureApp() {
         </div>
         <ResizeHandle {...seam} invert onInput={setDragged} onChange={setDragged} aria-label="Resize history" />
         <SidebarPanel className="feature-history" title="History">
-          <HistoryPanel scene={scene} />
+          <Disabled when={!editing} reason="Editing is off">
+            <HistoryPanel scene={session} />
+          </Disabled>
         </SidebarPanel>
       </div>
     </>

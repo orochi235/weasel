@@ -231,12 +231,13 @@ The example's app is a palette, a switch, a canvas, and the history beside it:
 ```
 
 With Editing on, the palette lists the kit's Select and Lasso from `SELECT_TOOLS` and the feature's Box from
-`BOX_TOOLS`. With it off, the canvas mounts none of them. `document.ts` holds the three boxes, `centers.ts` the snap
-source, and `Feature.css` the layout, in the theme's tokens. From step 47 the example imports, unchanged,
-`STOAT_PAINTERS` from `drawBox.ts`, `BOX_TOOL` from `tools.ts`, `BOX_ROUTING` and `BOX_PROPERTIES` from `properties.ts`,
-`BoxInsert`, `createBlankScene` from `document.ts`, `HistoryPanel`, the glyphs from `icons.ts`, and the theme from
-`theme.ts`. The resize behavior's figures are Stoat's from Chapter 14, which step 47 passes to its canvas inline. From
-step 37 it imports `useSplit`, which fits the history beside the canvas. The example keeps nothing between visits.
+`BOX_TOOLS`. With it off, the canvas mounts none of them, the session it edits through turns read-only, so undo and
+redo refuse, and the history is disabled. `document.ts` holds the three boxes, `centers.ts` the snap source, and
+`Feature.css` the layout, in the theme's tokens. From step 47 the example imports, unchanged, `STOAT_PAINTERS` from
+`drawBox.ts`, `BOX_TOOL` from `tools.ts`, `BOX_ROUTING` and `BOX_PROPERTIES` from `properties.ts`, `BoxInsert`,
+`createBlankScene` from `document.ts`, `HistoryPanel`, the glyphs from `icons.ts`, and the theme from `theme.ts`.
+The resize behavior's figures are Stoat's from Chapter 14, which step 47 passes to its canvas inline. From step 37
+it imports `useSplit`, which fits the history beside the canvas. The example keeps nothing between visits.
 
 ## Testing the step
 
@@ -249,6 +250,7 @@ rounded painter drew it, not the kit's plain rectangle. The second draws with th
 box entry. The third drags Done to half the source's reach from Work's center and finds Done's fill where only a
 box centered there reaches. The fourth drags Start's corner to a quarter of its size and finds its fill where only
 a box held to 60 by 40 reaches. The fifth clears Editing, pins that Box leaves the palette, and pans by a box's
-width to find Start's fill where the pan put it, in a frame only the runtime half painted. The last sends the seam
-to each end in a narrow frame and finds the canvas and the history inside it. Every point comes from the document's
-poses, the view, and the source's reach.
+width to find Start's fill where the pan put it, in a frame only the runtime half painted. The sixth moves Work,
+clears Editing, and finds that neither the history nor the undo key takes the move back until Editing is on again.
+The last sends the seam to each end in a narrow frame and finds the canvas and the history inside it. Every point
+comes from the document's poses, the view, and the source's reach.
