@@ -1,7 +1,7 @@
 import type { BaseSampler, EffectModule } from '../bases/types';
 import { OUTLINE_SAMPLES } from '../composeOutline';
 import { lastAtOrBefore, stationsOf } from '../outlineStations';
-import { wrapPositive } from '@weasel-js/geom';
+import { lerp, wrapPositive } from '@weasel-js/geom';
 import { finiteOr } from '@weasel-js/registry';
 import { clampParam } from '../shapes/params';
 import { rangeMask, type BadgeRangeMaskParams } from './rangeMask';
@@ -61,7 +61,7 @@ function along(walk: DrawnWalk, len: number): { s: number; x: number; y: number 
   const b = walk.pts[(i + 1) % walk.pts.length];
   const s0 = walk.s[i];
   const s1 = i + 1 < walk.s.length ? walk.s[i + 1] : walk.s[0] + walk.total;
-  return { s: s0 + (s1 - s0) * t, x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+  return { s: lerp(s0, s1, t), x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t) };
 }
 
 /**

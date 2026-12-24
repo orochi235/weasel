@@ -1,4 +1,4 @@
-import { trimNumber, wrapPositive } from '@weasel-js/geom';
+import { lerp, trimNumber, wrapPositive } from '@weasel-js/geom';
 import type { BaseSampler, PerimeterPoint } from './bases/types';
 import { findCornerLoops, inLoop } from './cornerLoops';
 import { EFFECTS, effectParams, type BadgeEffectSpec } from './effects';
@@ -62,7 +62,7 @@ function inwardLimit(base: BaseSampler, box: Box): (s: number) => number {
     const a = limits[k];
     const b = limits[j];
     if (!Number.isFinite(a) || !Number.isFinite(b)) return Math.min(a, b);
-    return a + (b - a) * (wrapPositive(s - from, base.totalCss) / span);
+    return lerp(a, b, wrapPositive(s - from, base.totalCss) / span);
   };
 }
 
