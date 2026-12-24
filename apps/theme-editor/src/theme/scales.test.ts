@@ -14,6 +14,12 @@ describe('scaleTable', () => {
     });
   });
 
+  it('shows the value a pinned reference resolves to in each column, not the reference', () => {
+    const pinned: ThemeDefinition = { ...spaced, pins: { 'space-sm': { value: '{space-md}', type: 'dimension' } } };
+    const columns = scaleTable(pinned, lookupOf(pinned), 'space').columns;
+    expect(columns.map((c) => c.values.sm)).toEqual(['12px', '10px']);
+  });
+
   it('gives a single column to a scale that varies on nothing', () => {
     const flat: ThemeDefinition = { ...spaced, scales: { space: { steps: ['xs', 'sm'], base: 4, ratio: 2 } } };
     expect(scaleTable(flat, lookupOf(flat), 'space').columns).toEqual([{ label: 'value', selection: {}, values: { xs: '4px', sm: '8px' } }]);
