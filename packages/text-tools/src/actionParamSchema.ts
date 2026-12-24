@@ -6,7 +6,7 @@ import type { ImmediateParams } from '@weasel-js/routing';
 
 declare module '@weasel-js/routing' {
   interface ActionParamSchema {
-    enterTextEditAt: Pick<ImmediateParams, 'world'>;
+    enterTextEditAt: Pick<ImmediateParams, 'world' | 'press'>;
     editEffectText: Pick<ImmediateParams, 'world'>;
   }
 }

@@ -31,6 +31,16 @@ describe('enterTextEditAtAction', () => {
     expect(t.startEdit).toHaveBeenCalledWith('t', { caret: 3 });
   });
 
+  it('opens the text a double-click pressed, though its release drifted', () => {
+    const t = deps();
+    const press = { x: 1, y: 2 };
+    const inv = enterTextEditAtAction.invoker;
+    if (inv?.timing !== 'immediate') throw new Error('expected immediate invoker');
+    inv.run(t.deps, { world: AT, press });
+    expect(t.textAt).toHaveBeenCalledWith(press);
+    expect(t.startEdit).toHaveBeenCalledWith('t', { caret: 3 });
+  });
+
   it('opens nothing with no text under the pointer, or no point', () => {
     const t = deps({ text: null });
     run(t.deps, AT);

@@ -75,10 +75,13 @@ export const enterPathEditAction = defineAction({
   invoker: {
     timing: 'immediate',
     run(deps, params) {
-      const target = pathEditTarget(deps, params?.world);
+      // A double-click's gate is asked at its press, and its run looks there too: a release that drifted onto
+      // another shape still opens the one pressed.
+      const at = params?.press ?? params?.world;
+      const target = pathEditTarget(deps, at);
       if (target === null) return;
       // Only a target under the pointer can be unselected: the fallbacks come from the selection.
-      if (params?.world && !selectTarget(deps, target)) return;
+      if (at && !selectTarget(deps, target)) return;
       deps.editAnchors!.setEditingId(target);
     },
   },

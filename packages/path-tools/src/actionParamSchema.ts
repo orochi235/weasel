@@ -52,7 +52,7 @@ declare module '@weasel-js/routing' {
     selectAnchor: { additive?: boolean } & Pick<ImmediateParams, 'world'>;
     cutPathAtAnchor: Pick<ImmediateParams, 'world'>;
     insertPathAnchor: Pick<ImmediateParams, 'world'>;
-    enterPathEdit: Pick<ImmediateParams, 'world'>;
+    enterPathEdit: Pick<ImmediateParams, 'world' | 'press'>;
     simplifyPath: { tolerance?: number };
     offsetPath: OffsetPathParams;
     tween: TweenParams;
