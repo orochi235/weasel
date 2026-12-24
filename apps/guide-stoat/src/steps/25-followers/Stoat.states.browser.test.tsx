@@ -92,7 +92,7 @@ async function atHome() {
   return { view, canvas, overview, button, drag, click, selectStart, entries };
 }
 
-it.each([
+it.each<[string, string | RegExp, string[]]>([
   ['the page', 'Show page-1 (page)', ['Page 2']],
   ['the page run', /^Show .* \(page run\)$/, []],
 ])("hides Page 1's paper and caption with %s, moves nothing, and brings them back on undo", async (_name, row, left) => {
