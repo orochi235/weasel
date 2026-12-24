@@ -2,8 +2,9 @@
 /* Only the draggable panel holds touches; a swipe over a read-only one scrolls the page. */
 .rrmd-panel--drag { touch-action: none; }
 .rrmd-panel:not(.rrmd-panel--drag) .ckd-canvas { touch-action: auto; }
-.rrmd-ghost { position: absolute; top: 0; left: 0; pointer-events: none; overflow: visible; }
-.rrmd-overlay-svg { display: block; pointer-events: none; overflow: visible; }
+/* Clipped to the stage, so what is painted is what a press can reach. */
+.rrmd-ghost { position: absolute; top: 0; left: 0; pointer-events: none; overflow: hidden; }
+.rrmd-overlay-svg { display: block; pointer-events: none; overflow: hidden; }
 .rrmd-caption {
   position: absolute; left: 6px; bottom: 6px;
   padding: var(--wzl-space-2) var(--wzl-space-3); font-size: 11px;
