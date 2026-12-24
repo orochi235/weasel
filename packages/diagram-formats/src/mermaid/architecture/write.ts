@@ -76,6 +76,17 @@ class ArchWriter {
     this.lines.push(`  service ${this.id(n.id)}${icon !== undefined ? `(${icon})` : ''}${named}${this.in(n.id)}`);
   }
 
+  /** The port an edge meets `id` at, its `own` over the one a layout `routed` it to, with a warning where it does not read back. */
+  port(id: string, own: string | undefined, routed: string | undefined): string | undefined {
+    const port = own ?? routed;
+    if (this.clusters.has(id)) {
+      if (own !== undefined) this.out.warnings.add('Mermaid architecture edges meet a group anywhere on its box; connectors\' ports on groups were dropped.');
+    } else if (port !== undefined && !PORT_SIDES.has(port)) {
+      this.out.warnings.add('Mermaid architecture edges meet a service on its n, s, e or w side; other ports were written as its right or left.');
+    }
+    return port;
+  }
+
   /** An edge's end: a service and its side, or a service directly in a group and `{group}`. Null for a group with no
    *  service directly in it, which `{group}` cannot name: it names the service's own group. */
   end(id: string, port: string | undefined, fallback: ArchSide): string | null {
@@ -88,12 +99,8 @@ class ArchWriter {
 
   edge(e: DataEdge): void {
     const style = edgeStyleIn(this.out, e);
-    const ports = [e.fromPort ?? e.routedPorts?.from, e.toPort ?? e.routedPorts?.to] as const;
-    if (ports.some((p) => p !== undefined && !PORT_SIDES.has(p))) {
-      this.out.warnings.add('Mermaid architecture edges meet a service on its n, s, e or w side; other ports were written as its right or left.');
-    }
-    const from = this.end(e.from, ports[0], 'R');
-    const to = this.end(e.to, ports[1], 'L');
+    const from = this.end(e.from, this.port(e.from, e.fromPort, e.routedPorts?.from), 'R');
+    const to = this.end(e.to, this.port(e.to, e.toPort, e.routedPorts?.to), 'L');
     if (from === null || to === null) {
       this.out.warnings.add('Mermaid architecture edges meet a group through a service in it; edges to groups holding no service of their own were dropped.');
       return;

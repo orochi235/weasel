@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { diagramThemeFrom, type DataNode } from '@weasel-js/diagram';
+import { diagramThemeFrom, type DataEdge, type DataNode } from '@weasel-js/diagram';
 import { laidOutPage } from '../../pageLayout';
 import { onlyPage, sortedPage } from '../../testing/samePage';
 import { parseArchitecture } from './parse';
@@ -233,5 +233,20 @@ describe('no-break spaces at the ends of a title', () => {
     expect(page(text).data.nodes[0]!.lines).toEqual(['\u00a0API\u00a0']);
     expect(page(text).data.containers![0]!.label).toBe('\u00a0Zone\u00a0');
     expect(warnings).toEqual([]);
+  });
+});
+
+describe('an edge\'s port on a group', () => {
+  const GROUP = 'Mermaid architecture edges meet a group anywhere on its box; connectors\' ports on groups were dropped.';
+  const warnings = (edge: Partial<DataEdge>) => writeArchitecture({ pages: [{ kind: 'graph', id: 'p', width: 100, height: 100, direction: 'right', data: {
+    nodes: [{ id: 'a' }, { id: 'b' }], edges: [{ from: 'g', to: 'b', ...edge }], containers: [{ id: 'g', role: 'container', members: ['a'] }],
+  } }] }).warnings;
+
+  it('is warned of, whichever port and end it is, and not where a layout picked it', () => {
+    expect(warnings({ fromPort: 'n' })).toEqual([GROUP]);
+    expect(warnings({ fromPort: 'ne' })).toEqual([GROUP]);
+    expect(warnings({ from: 'b', to: 'g', toPort: 's' })).toEqual([GROUP]);
+    expect(warnings({ toPort: 'n' })).toEqual([]);
+    expect(warnings({ routedPorts: { from: 'ne', to: 'w' } })).toEqual([]);
   });
 });
