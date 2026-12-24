@@ -222,26 +222,40 @@ function addText(text: string, face: Advances, size: number, spacing: number, sh
     // Most characters are read here, with no break between them to ask about.
     if (space === 0 && em >= 0 && c >= least && (!leftKerns || leftFace === face)) {
       const from = i;
-      const kerns = face.kerns;
       let ems = 0;
       let kern = 0;
       let next = c;
-      do {
-        ems += em;
-        c = next;
-        if (kerns) {
+      if (!face.kerns) {
+        do {
+          ems += em;
+          c = next;
+          if (++i === n) break;
+          next = text.charCodeAt(i);
+          em = next < LATIN ? latin[next] : Number.NaN;
+        } while (em >= 0 && next >= least);
+      } else {
+        const rows = face.kernRows;
+        let lead = leftKerns ? leftSize : 0;
+        do {
+          ems += em;
+          c = next;
           // As below: a soft hyphen's hyphen kerns against the character before, which the next reads through to.
           if (c === 0xad) {
-            if (leftKerns) kern += kernAfter(face, left, face.hyphen) * leftSize;
+            if (lead > 0) kern += kernAfter(face, left, face.hyphen) * lead;
           } else {
-            if (leftKerns) kern += kernAfter(face, left, c) * leftSize;
-            left = c; leftFace = face; leftSize = size; leftKerns = true;
+            if (lead > 0) {
+              const pair = left < LATIN ? rows[left]?.[c] ?? Number.NaN : Number.NaN;
+              kern += (pair === pair ? pair : kernAfter(face, left, c)) * lead;
+            }
+            left = c;
+            lead = size;
           }
-        }
-        if (++i === n) break;
-        next = text.charCodeAt(i);
-        em = next < LATIN ? latin[next] : Number.NaN;
-      } while (em >= 0 && next >= least);
+          if (++i === n) break;
+          next = text.charCodeAt(i);
+          em = next < LATIN ? latin[next] : Number.NaN;
+        } while (em >= 0 && next >= least);
+        if (lead > 0) { leftFace = face; leftSize = lead; leftKerns = true; }
+      }
       word += ems * k + (i - from) * spacing + kern;
       before = c;
       cr = false;
