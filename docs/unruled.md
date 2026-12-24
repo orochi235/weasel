@@ -24,6 +24,12 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-22 (the fixer's call): a WebGL shader with an active `u_weaselId` can supply the renderer's pick output
   without source injection. A shader without that uniform needs the draw to enable the pick attachment explicitly.
 
+## Audit scour fix 1687 (2026-12-24): labkit's undo stamps and palette drags
+
+- 2026-12-24 (the ruling's direction, scour fix 1687): `History.heldEntryIds()` is public, answering the id of every
+  entry on either stack or in any kept branch. It is optional, as `dropBranch` is, so a caller's own `History` that never
+  branches need not answer. Having `serialize` keep the entries it drops was the alternative.
+
 ## Plot (2026-12-24)
 
 - 2026-12-24 (the fixer's call, scour fix 1673, on a ruling's direction): `PlotView` takes its chart as either

@@ -27,4 +27,28 @@ describe('stampEdits', () => {
     expect(stampOf(history, stamps, 'redo')).toBe(stamp);
     expect(stamp).not.toBe(1000);
   });
+
+  it('keeps the stamps of a kept branch whose entries a snapshot leaves out', () => {
+    const history = createHistory(null, { branching: true, now: () => 1000 });
+    const stamps = new Map<number, number>();
+    const off = stampEdits(history, stamps);
+    const session: Op = { sessionOnly: true, apply: () => {}, invert: () => session };
+    const nameless: Op = { apply: () => {}, invert: () => nameless };
+    history.recordEntry([session], 'guide');
+    history.recordEntry([nameless], 'state');
+    history.recordEntry([step(1)], 'after');
+    const kept = history.entries().undo.map((e) => e.id);
+    const was = kept.map((id) => stamps.get(id));
+    history.goto(0);
+    for (let i = 0; i < 40; i++) history.recordEntry([step(i)], 'later');
+    off();
+    history.goto(0);
+    history.switchBranch(kept[0] as number);
+    const now = kept.map(() => {
+      const stamp = stampOf(history, stamps, 'redo');
+      history.redo();
+      return stamp;
+    });
+    expect(now).toEqual(was);
+  });
 });

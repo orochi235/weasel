@@ -3,17 +3,15 @@ import { maxOf } from '@weasel-js/geom';
 import { latestStamp } from '../state/savedUndo';
 import { editStamp, seedEditStamp } from './editStamp';
 
-/** A history, or a journal, which keeps no branches to serialize. */
-type Stamped = Pick<History, 'observe' | 'entries'> & Partial<Pick<History, 'serialize'>>;
+/** A history, or a journal, which keeps no branches: its `entries()` are all it holds. */
+type Stamped = Pick<History, 'observe' | 'entries' | 'heldEntryIds'>;
 
-/** The ids of every entry `history` still holds: its stacks', and those of the branches a branching history kept,
- *  which `switchBranch` can make the redo stack again. */
-function heldIds(history: Omit<Stamped, 'observe'>): Set<number> {
+/** The ids of every entry `history` can still step to, by `switchBranch` too. */
+function heldIds(history: Omit<Stamped, 'observe'>): ReadonlySet<number> {
+  const held = history.heldEntryIds?.();
+  if (held) return held;
   const { undo, redo } = history.entries();
-  const held = new Set([...undo, ...redo].map((e) => e.id));
-  for (const branch of history.serialize?.().branches ?? [])
-    for (const e of branch.entries) held.add(e.id);
-  return held;
+  return new Set([...undo, ...redo].map((e) => e.id));
 }
 
 /**
