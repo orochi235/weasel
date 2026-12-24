@@ -43,7 +43,9 @@ interface Advances {
   mixed: boolean;
   /** A character was served by a face that may kern it against the next. */
   kerns: boolean;
-  /** The positive kerning, in ems, a right character takes after a left one, by `left * 0x110000 + right`. */
+  /** The positive kerning, in ems, a right character takes after a left one: by left, then right, where both are
+   *  below {@link LATIN} (NaN for a pair not read yet), else by `left * 0x110000 + right`. */
+  kernRows: (Float64Array | undefined)[];
   kern: Map<number, number>;
   /** The code point a soft hyphen draws as. */
   hyphen: number;
@@ -78,7 +80,7 @@ function advancesOf(family: string, weight: number, style: FontStyle): Advances 
   const key = `${family}\n${weight}\n${style}`;
   let face = faces.get(key);
   if (face === undefined) {
-    face = { family, weight, style, latin: LATIN_START.slice(), rest: new Map(), mixed: false, kerns: false, kern: new Map(), hyphen: 0x2010 };
+    face = { family, weight, style, latin: LATIN_START.slice(), rest: new Map(), mixed: false, kerns: false, kernRows: [], kern: new Map(), hyphen: 0x2010 };
     if (faces.size >= FACES_LIMIT) faces.delete(faces.keys().next().value!);
   } else {
     faces.delete(key);
@@ -95,21 +97,29 @@ export function _lineBoundsFacesForTests(): number {
 /** The positive kerning, in ems of the left character's run, `right` takes after `left`, both set in `face`: in the
  *  metrics of the face that serves `left`, as layout reads it. */
 function kernAfter(face: Advances, left: number, right: number): number {
+  if (left < LATIN && right < LATIN) {
+    const row = face.kernRows[left] ??= KERN_ROW.slice();
+    const em = row[right];
+    return em === em ? em : row[right] = kernRead(face, left, right);
+  }
   const key = left * 0x110000 + right;
   let em = face.kern.get(key);
   if (em === undefined) {
-    const { family, weight, style } = face;
-    const resolved = cachedFontVariant(family, weight, style);
-    const metrics = glyphMetricsOf(resolved);
-    em = 0;
-    if (metrics) {
-      const served = left === 32 ? metrics : resolveGlyph(resolved, family, weight, style, left, false)?.metrics ?? metrics;
-      em = Math.max(0, served.kernOf(left, right)) / served.size;
-    }
+    em = kernRead(face, left, right);
     if (face.kern.size >= KERN_LIMIT) face.kern.clear();
     face.kern.set(key, em);
   }
   return em;
+}
+
+/** {@link kernAfter}'s answer, asked of the face. */
+function kernRead(face: Advances, left: number, right: number): number {
+  const { family, weight, style } = face;
+  const resolved = cachedFontVariant(family, weight, style);
+  const metrics = glyphMetricsOf(resolved);
+  if (!metrics) return 0;
+  const served = left === 32 ? metrics : resolveGlyph(resolved, family, weight, style, left, false)?.metrics ?? metrics;
+  return Math.max(0, served.kernOf(left, right)) / served.size;
 }
 
 /** How far `cp` advances in `face`, in ems, as layout measures it. */
@@ -149,6 +159,9 @@ function measure(face: Advances, cp: number): number {
   else face.rest.set(cp, em);
   return em;
 }
+
+/** A row of {@link Advances.kernRows} before any pair in it is read. */
+const KERN_ROW = new Float64Array(LATIN).fill(Number.NaN);
 
 /** A face's `latin` before anything is measured. */
 const LATIN_START = new Float64Array(LATIN).fill(Number.NaN);
@@ -206,19 +219,30 @@ function addText(text: string, face: Advances, size: number, spacing: number, sh
   for (let i = 0; i < n; i++) {
     let c = text.charCodeAt(i);
     let em = c < LATIN ? latin[c] : Number.NaN;
-    // Most characters are read here, with no break between them to ask about, in a face that does not kern.
-    if (space === 0 && em >= 0 && c >= least && !face.kerns && !leftKerns) {
+    // Most characters are read here, with no break between them to ask about.
+    if (space === 0 && em >= 0 && c >= least && (!leftKerns || leftFace === face)) {
       const from = i;
+      const kerns = face.kerns;
       let ems = 0;
+      let kern = 0;
       let next = c;
       do {
         ems += em;
         c = next;
+        if (kerns) {
+          // As below: a soft hyphen's hyphen kerns against the character before, which the next reads through to.
+          if (c === 0xad) {
+            if (leftKerns) kern += kernAfter(face, left, face.hyphen) * leftSize;
+          } else {
+            if (leftKerns) kern += kernAfter(face, left, c) * leftSize;
+            left = c; leftFace = face; leftSize = size; leftKerns = true;
+          }
+        }
         if (++i === n) break;
         next = text.charCodeAt(i);
         em = next < LATIN ? latin[next] : Number.NaN;
       } while (em >= 0 && next >= least);
-      word += ems * k + (i - from) * spacing;
+      word += ems * k + (i - from) * spacing + kern;
       before = c;
       cr = false;
       i--;
@@ -254,8 +278,8 @@ function addText(text: string, face: Advances, size: number, spacing: number, sh
     }
     cr = false;
     let kern = 0;
-    if (c === 9) {
-      // Kerning stops at a tab.
+    if (c === 9 || !(leftKerns || face.kerns)) {
+      // Kerning stops at a tab, and nothing in a face that never kerns is asked about it.
     } else if (cp === 0xad) {
       // Its hyphen kerns against the character before, and the character after reads through it.
       if (leftKerns) kern = kernAfter(leftFace!, left, face.hyphen) * leftSize;
@@ -381,7 +405,7 @@ function cut(bound: Rect, pose: TextBoundsPose, grow: number): Rect {
 const NO_RUN: StyledRun = { text: '' };
 /** No face: what reads a hard break alone. */
 const LAST: Advances = {
-  family: '', weight: 400, style: 'normal', latin: LATIN_START, rest: new Map(), mixed: false, kerns: false, kern: new Map(), hyphen: 0x2010,
+  family: '', weight: 400, style: 'normal', latin: LATIN_START, rest: new Map(), mixed: false, kerns: false, kernRows: [], kern: new Map(), hyphen: 0x2010,
 };
 
 /** A block at most `width` by `height`, set in `pose`'s box as its style aligns it. Tracking tighter than a glyph
