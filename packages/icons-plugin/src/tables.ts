@@ -5,8 +5,8 @@ import type { IconTable } from '@weasel-js/icons';
 /** A JSON file's value, less the byte-order mark some editors write and npm tolerates. */
 export const readJson = (file: string): unknown => JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
 /**
- * Hears a table that would not read, such as one caught mid-rewrite, which is then skipped. Without
- * one, the error throws.
+ * Hears a table or package manifest that would not read, such as one caught mid-rewrite, which is then
+ * skipped. Without one, the error throws.
  */
 export type Unreadable = (file: string, error: Error) => void;
 
@@ -16,14 +16,19 @@ export interface TableFile {
   readonly table: IconTable;
 }
 
-function read(file: string, unreadable?: Unreadable): TableFile | undefined {
-  if (!unreadable) return { file, table: readJson(file) as IconTable };
+function readOr<T>(file: string, unreadable?: Unreadable): T | undefined {
+  if (!unreadable) return readJson(file) as T;
   try {
-    return { file, table: readJson(file) as IconTable };
+    return readJson(file) as T;
   } catch (error) {
     unreadable(file, error as Error);
     return undefined;
   }
+}
+
+function read(file: string, unreadable?: Unreadable): TableFile | undefined {
+  const table = readOr<IconTable>(file, unreadable);
+  return table && { file, table };
 }
 
 /** Where the table beside a generated icons.gen module sits. */
@@ -49,24 +54,29 @@ export interface DeclaredTables {
   readonly files: readonly string[];
 }
 
-export function declaredTables(pkgDir: string): DeclaredTables {
+export function declaredTables(pkgDir: string, unreadable?: Unreadable): DeclaredTables {
   const pkgFile = join(pkgDir, 'package.json');
-  const field = existsSync(pkgFile) ? (readJson(pkgFile) as { weaselIcons?: { table?: string } }).weaselIcons : undefined;
+  const field = existsSync(pkgFile) ? readOr<{ weaselIcons?: { table?: string } }>(pkgFile, unreadable)?.weaselIcons : undefined;
   if (!field) return { built: undefined, files: [] };
   const built = field.table ? join(pkgDir, field.table) : undefined;
   return { built, files: built && existsSync(built) ? [built] : packageSourceTableFiles(pkgDir) };
 }
 
-// A manifest with no name, such as a `dist/package.json` holding only `type`, does not root a package.
-const named = (file: string) => existsSync(file) && typeof (readJson(file) as { name?: unknown }).name === 'string';
+// A manifest with no name, such as a `dist/package.json` holding only `type`, does not root a package. One that will
+// not read may hold a name, so its directory counts, and no package farther up is taken for the owner.
+function roots(file: string, unreadable?: Unreadable): boolean {
+  if (!existsSync(file)) return false;
+  const manifest = readOr<{ name?: unknown }>(file, unreadable);
+  return !manifest || typeof manifest.name === 'string';
+}
 
-/** Finds the package directory a file belongs to, caching by directory. */
-export function packageDirFinder() {
+/** Finds the package directory a file belongs to, caching by directory: one finder is good for as long as no manifest changes. */
+export function packageDirFinder(unreadable?: Unreadable) {
   const cache = new Map<string, string | undefined>();
   const find = (dir: string): string | undefined => {
     if (cache.has(dir)) return cache.get(dir);
     const parent = dirname(dir);
-    const out = named(join(dir, 'package.json')) ? dir : parent === dir ? undefined : find(parent);
+    const out = roots(join(dir, 'package.json'), unreadable) ? dir : parent === dir ? undefined : find(parent);
     cache.set(dir, out);
     return out;
   };
@@ -107,7 +117,7 @@ function packageTables(pkg: string, unreadable?: Unreadable): Reach {
   // By its real path, as a bundler and a file watcher name a linked package's files.
   const linked = lstatSync(pkg).isSymbolicLink();
   const dir = linked ? realpathSync(pkg) : pkg;
-  const { built, files } = declaredTables(dir);
+  const { built, files } = declaredTables(dir, unreadable);
   // A linked package's code is served from source, so its built table can lag a glyph just added.
   const own = linked ? packageSourceTableFiles(dir) : [];
   const fromSource = readTables(own, unreadable);
@@ -135,10 +145,10 @@ function pnpmWorkspacePatterns(file: string): string[] {
 }
 
 /** The workspace patterns a root declares: its `package.json` `workspaces` field, else its `pnpm-workspace.yaml`. */
-function workspacePatterns(rootDir: string): string[] | undefined {
+function workspacePatterns(rootDir: string, unreadable?: Unreadable): string[] | undefined {
   const file = join(rootDir, 'package.json');
   if (existsSync(file)) {
-    const field = (readJson(file) as { workspaces?: string[] | { packages?: string[] } }).workspaces;
+    const field = readOr<{ workspaces?: string[] | { packages?: string[] } }>(file, unreadable)?.workspaces;
     const patterns = Array.isArray(field) ? field : field?.packages;
     if (patterns) return patterns;
   }
@@ -147,8 +157,8 @@ function workspacePatterns(rootDir: string): string[] | undefined {
 }
 
 /** The package directories a workspace root declares, by any glob, less those a `!` pattern excludes. */
-export function workspacePackageDirs(rootDir: string): string[] | undefined {
-  const patterns = workspacePatterns(rootDir);
+export function workspacePackageDirs(rootDir: string, unreadable?: Unreadable): string[] | undefined {
+  const patterns = workspacePatterns(rootDir, unreadable);
   if (!patterns) return undefined;
   const expand = (pattern: string) =>
     globSync(pattern.replace(/\/+$/, ''), { cwd: rootDir, exclude: (p) => basename(p) === 'node_modules' }).map((d) =>
@@ -183,7 +193,7 @@ export function reachableTables(root: string, unreadable?: Unreadable): Reach {
   const takeFiles = (found: readonly string[]) => take({ files: found, tables: readTables(found, unreadable) });
   takeFiles(sourceTableFilesUnder(root));
   for (let dir = root; ; dir = dirname(dir)) {
-    const workspace = workspacePackageDirs(dir);
+    const workspace = workspacePackageDirs(dir, unreadable);
     for (const pkg of workspace ?? []) takeFiles(packageSourceTableFiles(pkg));
     const nm = join(dir, 'node_modules');
     if (existsSync(nm)) {

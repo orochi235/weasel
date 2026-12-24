@@ -341,7 +341,7 @@ not when the server starts, in every package the server's watcher does not ignor
 `node_modules`, though not a package linked into one). Where two copies of a table hold a glyph, one
 beside an `icons.gen` module the app loads wins, then the one nearest the app, whichever was regenerated
 last. A glyph a regenerated table drops stays until the server restarts. A
-table that will not read, as one caught mid-rewrite, is skipped with a warning.
+table or `package.json` that will not read, as one caught mid-rewrite, is skipped with a warning.
 
 ## Drawing a glyph
 

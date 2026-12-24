@@ -2,7 +2,7 @@ import type { IconGlyph, IconTable } from '@weasel-js/icons';
 // Relative, and so bundled in: vite and tsup configs load this from source, before any dist exists.
 import { splitIconRef } from '../../icons/src/names.ts';
 import { join } from 'node:path';
-import { declaredTables, readTables, tableBeside, tableFileBeside, type TableFile, type Unreadable } from './tables.ts';
+import { declaredTables, packageDirFinder, readTables, tableBeside, tableFileBeside, type TableFile, type Unreadable } from './tables.ts';
 import { USED, admits, subset, type VariantFilter } from './virtual.ts';
 
 /** What one transformed module read. */
@@ -10,7 +10,6 @@ export interface ModuleUse {
   readonly file: string;
   /** The icons.gen modules it imports. */
   readonly gens: readonly string[];
-  readonly pkg: string | undefined;
   readonly refs: readonly string[];
 }
 
@@ -36,7 +35,7 @@ export function tablesFrom(
 ): TableFile[] {
   const source = [...gens].map((g) => tableBeside(g, unreadable)).filter((t): t is TableFile => t !== undefined);
   const shadowed = (t: IconTable) => source.some((s) => s.table.namespace === t.namespace && s.table.owner === t.owner) || !!held?.(t);
-  const declared = [...pkgs].flatMap((p) => readTables(declaredTables(p).files, unreadable));
+  const declared = [...pkgs].flatMap((p) => readTables(declaredTables(p, unreadable).files, unreadable));
   return [...source, ...declared.filter((t) => !shadowed(t.table))];
 }
 
@@ -116,7 +115,8 @@ export function iconCatalog(variants: Record<string, VariantFilter>) {
       refs.clear();
       // By module id, not transform order, which a bundler does not fix: the same modules write the same bundle.
       const all = [...uses].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([, use]) => use);
-      const pkgs = new Set(all.flatMap((u) => (u.pkg ? [u.pkg] : [])));
+      const packageDir = packageDirFinder();
+      const pkgs = new Set(all.flatMap((u) => packageDir(u.file) ?? []));
       const gens = new Set(all.flatMap((u) => u.gens));
       for (const t of tablesFrom(gens, pkgs)) add(ctx, t);
       for (const u of all) for (const ref of u.refs) if (!refs.has(ref)) refs.set(ref, u.file);

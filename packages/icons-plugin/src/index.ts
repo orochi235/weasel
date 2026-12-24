@@ -9,7 +9,6 @@ import { SOURCE, genFiles, readGens } from './gens.ts';
 import { buildLoaders, type PluginBuild } from './loaders.ts';
 import { rewriteIconCalls } from './rewrite.ts';
 import { namespaceIn } from './namespace.ts';
-import { packageDirFinder } from './tables.ts';
 import { markedVariant, resolvedId, variantMarker, variantOf, type VariantFilter } from './virtual.ts';
 
 export type { VariantFilter } from './virtual.ts';
@@ -76,7 +75,6 @@ export const weaselIcons: UnpluginInstance<WeaselIconsOptions, true> = createUnp
   }
   const app = options.mode === 'app';
   const catalog = iconCatalog(variants);
-  const packageDir = packageDirFinder();
   const devTables = createDevTables(catalog);
   const library = libraryAnnotations();
   const marker = variantMarker();
@@ -111,7 +109,7 @@ export const weaselIcons: UnpluginInstance<WeaselIconsOptions, true> = createUnp
     const found = await genFiles(this, source, file, id);
     const namespaces = new Map<string, string | undefined>();
     for (const [spec, gen] of found) {
-      const { namespace, from } = namespaceIn(gen);
+      const { namespace, from } = namespaceIn(gen, dev ? () => {} : undefined);
       namespaces.set(spec, namespace);
       // The rewrite writes the namespace into this module, so a watch build has to transform it again when it changes.
       for (const f of from) this.addWatchFile(f);
@@ -124,10 +122,9 @@ export const weaselIcons: UnpluginInstance<WeaselIconsOptions, true> = createUnp
     if (!app) {
       library.record(id, named);
     } else {
-      const pkg = packageDir(file);
       const gens = [...new Set(found.values())];
-      if (dev) devTables.take(this, gens, pkg);
-      else catalog.record(id, { file, gens, pkg, refs: named });
+      if (dev) devTables.take(this, gens, file);
+      else catalog.record(id, { file, gens, refs: named });
     }
     return out ? { code: out.code, map: out.map } : null;
   }

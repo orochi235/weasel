@@ -34,7 +34,7 @@ export const unreadableBy =
  * package is watched instead: a file watcher can pass over a path that does not exist, or that is removed with its directory.
  */
 function followTables(server: ViteDevServer): (files: Iterable<string>) => void {
-  const packageDir = packageDirFinder();
+  const packageDir = packageDirFinder(() => {});
   /** Each file, and how far up its watch may climb. */
   const tops = new Map<string, string>();
   const aim = (file: string, top: string) => {
@@ -82,6 +82,8 @@ export function createDevTables(catalog: ReturnType<typeof iconCatalog>) {
 
   /** Take in a table file that changed: one known, or one beside an icons.gen holding more of a namespace already held. */
   const reread = (devServer: ViteDevServer, unreadable: Unreadable, file: string) => {
+    // Read again at its package's next transform, for the table it may now declare.
+    if (basename(file) === 'package.json') seenPackages.delete(dirname(file));
     const known = order.has(file);
     if (!known && basename(file) !== TABLE) return;
     try {
@@ -101,19 +103,22 @@ export function createDevTables(catalog: ReturnType<typeof iconCatalog>) {
       files.forEach(rankOf);
       for (const t of [...tables].reverse()) catalog.add(ctx, t, rankOf(t.file));
     },
-    /** Take in the tables beside `gens` and, the first time it is seen, those `pkg` declares. */
-    take(ctx: { warn: (message: string) => void }, gens: readonly string[], pkg: string | undefined) {
+    /** Take in the tables beside `gens` and, the first time it is seen, those the package holding `file` declares. */
+    take(ctx: { warn: (message: string) => void }, gens: readonly string[], file: string) {
+      // Found afresh each time, since a package.json can be added or removed while serving.
+      const pkg = packageDirFinder(() => {})(file);
       const fresh = pkg && !seenPackages.has(pkg) ? [pkg] : [];
       fresh.forEach((d) => seenPackages.add(d));
+      // A file caught mid-rewrite is skipped: the watcher brings a finished table, and its package is read again.
+      const unread = () => fresh.forEach((d) => seenPackages.delete(d));
       const beside = gens.map(tableFileBeside);
       beside.forEach((t) => inUse.add(t));
-      const met = [...beside, ...fresh.flatMap((d) => declaredTables(d).built ?? [])];
+      const met = [...beside, ...fresh.flatMap((d) => declaredTables(d, unread).built ?? [])];
       met.forEach(rankOf);
-      // A table caught mid-rewrite is skipped: the watcher brings the finished one, and its package is read again.
       const unreadable = unreadableBy((message) => ctx.warn(message));
-      const tables = tablesFrom(gens, fresh, catalog.holds, (file, error) => {
-        fresh.forEach((d) => seenPackages.delete(d));
-        unreadable(file, error);
+      const tables = tablesFrom(gens, fresh, catalog.holds, (at, error) => {
+        unread();
+        unreadable(at, error);
       });
       const changed = tables.map((t) => catalog.add(ctx, t, rankOf(t.file))).includes(true);
       follow?.(met);

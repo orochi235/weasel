@@ -21,6 +21,6 @@ it('refuses a table whose namespace is a reserved variant name', () => {
 it('names a ref with more than one colon as malformed, not as an unknown namespace', () => {
   const catalog = iconCatalog({});
   catalog.add(ctx, file('a'));
-  catalog.record('m', { file: 'm.ts', gens: [], pkg: undefined, refs: ['a:b:c'] });
+  catalog.record('m', { file: 'm.ts', gens: [], refs: ['a:b:c'] });
   expect(() => catalog.settle(ctx)).toThrow(/"a:b:c" is not an icon ref of the form namespace:name \(named in m\.ts\)/);
 });
