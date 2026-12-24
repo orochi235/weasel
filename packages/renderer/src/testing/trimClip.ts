@@ -5,15 +5,18 @@ import { trimSeam } from '../draw/clippedTrim';
  * same stroke rebuilt trimmed on the CPU. On a straight edge both end on the
  * same line square to it, but the two are cut into different triangles, and
  * the rasterizer holds no vertex exactly, so a pixel center or sample within
- * its snapping distance of a triangle's edge can go the other way. On a curve the rebuilt run ends on the curve and the clipped
+ * its snapping distance of the edge of what either covers can go the other way.
+ * An edge with triangles on both sides moves no coverage. On a curve the rebuilt run ends on the curve and the clipped
  * one on the chord beside it, so pixels beside the chord a cut lands on may
  * differ too. Nothing else may.
  */
 import { expect, it } from 'vitest';
 import { countPathAnchors, mat3, pathFromD, lengthAtCurve, pathLengthTable, pointAtLength, polylineFromPoints, type Affine, type Path } from '@weasel-js/geom';
+import type { Mesh } from '@weasel-js/geom/tessellate';
 import { clipRibbon, clipWindow, strokeMetricOf, tessellateStroke, trimSpan, type StrokeMetric } from '@weasel-js/stroke';
 import { resolveStrokeLengths } from '../strokeLengths';
-import { trimRibbonEdges } from './trimRibbonEdges';
+import { coverageEdges, type ConvexPolygon } from './coverageEdges';
+import { trimRibbonPolygons } from './trimRibbonPolygons';
 import { stencilledEvenOdd } from './stencilledEvenOdd';
 import type { CommandPaint, CommandStroke, StrokeTrim } from '@weasel-js/paint';
 import { WeaselRenderer } from '@weasel-js/renderer';
@@ -81,7 +84,18 @@ export function cutsOf(path: Path, trim: StrokeTrim): { x: number; y: number }[]
   });
 }
 
-/** Every triangle edge of either build of `stroke` along `path`, as x0, y0, x1, y1, on
+function trianglesOf(mesh: Mesh | null | undefined): ConvexPolygon[] {
+  const out: ConvexPolygon[] = [];
+  if (!mesh) return out;
+  const { vertices: v, indices, origin } = mesh;
+  const ox = origin?.x ?? 0, oy = origin?.y ?? 0;
+  for (let t = 0; t < indices.length; t += 3) {
+    out.push(Array.from(indices.subarray(t, t + 3)).flatMap((i) => [v[i * 2] + ox, v[i * 2 + 1] + oy]));
+  }
+  return out;
+}
+
+/** The edges of what each build of `stroke` along `path` covers, as x0, y0, x1, y1, on
  *  screen under `view`, built in `metric` where one is given. */
 export function edgesOf(
   path: Path, stroke: CommandStroke, insets: { start?: number; end?: number } = {},
@@ -92,24 +106,12 @@ export function edgesOf(
   const opts = { flattenTolerance: TOLERANCE, startInset: insets.start, endInset: insets.end, metric: metric ?? resolved.spaces.ribbon?.metric };
   const ribbon = clipRibbon(path, untrimmed, opts);
   const window = clipWindow(ribbon, path, trim, seam ?? trimSeam(mat3.fromAffine(view), opts.metric !== undefined));
-  const meshes = [tessellateStroke(path, { ...untrimmed, trim }, opts), window?.ends];
-  const out: number[] = [];
+  const rebuilt = trianglesOf(tessellateStroke(path, { ...untrimmed, trim }, opts));
+  const clipped = window ? [...trimRibbonPolygons(ribbon, window.ranges), ...trianglesOf(window.ends)] : [];
   const [a, b, c, d, e, f] = view;
-  const push = (x: number, y: number) => out.push(a * x + c * y + e, b * x + d * y + f);
-  if (window) trimRibbonEdges(ribbon, window.ranges, push);
-  for (const mesh of meshes) {
-    if (!mesh) continue;
-    const v = mesh.vertices, idx = mesh.indices;
-    const ox = mesh.origin?.x ?? 0, oy = mesh.origin?.y ?? 0;
-    for (let t = 0; t < idx.length; t += 3) {
-      for (let k = 0; k < 3; k++) {
-        const p = idx[t + k] * 2, q = idx[t + (k + 1) % 3] * 2;
-        push(v[p] + ox, v[p + 1] + oy);
-        push(v[q] + ox, v[q + 1] + oy);
-      }
-    }
-  }
-  return out;
+  const onScreen = (points: ConvexPolygon): ConvexPolygon =>
+    points.map((_, i) => (i % 2 ? b * points[i - 1] + d * points[i] + f : a * points[i] + c * points[i + 1] + e));
+  return [rebuilt, clipped].flatMap((build) => coverageEdges(build.map(onScreen)));
 }
 
 function bandsOf(path: Path, stroke: CommandStroke, trim: StrokeTrim, view: Affine = [1, 0, 0, 1, 0, 0]): CutBand[] {
