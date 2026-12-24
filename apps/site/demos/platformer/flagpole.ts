@@ -10,6 +10,8 @@ const GRAB_SLOP = TILE * 0.55;
 export const SLIDE_SPEED = 90;
 /** The flag hangs this far below the ball on top. */
 export const FLAG_DROP = TILE * 0.5;
+export const FLAG_W = TILE * 0.9;
+export const FLAG_H = TILE * 0.62;
 export const POLE_WIDTH = 3;
 export const BALL_R = 5;
 
@@ -40,9 +42,9 @@ export function grabsPole(body: Body, pole: Flagpole): boolean {
   return feet >= pole.topY && head <= pole.baseY;
 }
 
-/** Where the flag sits while the player is at `y` — it rides down with them. */
+/** The flag's top edge while the player is at `playerY`: it rides down with them, as far as the base. */
 export function flagY(pole: Flagpole, playerY: number | null): number {
   const top = pole.topY + FLAG_DROP;
   if (playerY === null) return top;
-  return Math.min(Math.max(playerY, top), pole.baseY - FLAG_DROP);
+  return Math.min(Math.max(playerY, top), pole.baseY - FLAG_H);
 }

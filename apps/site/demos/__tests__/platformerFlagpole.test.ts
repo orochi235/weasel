@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { flagpoleAt, flagY, grabsPole, SLIDE_SPEED } from '../platformer/flagpole';
+import { FLAG_H, flagpoleAt, flagY, grabsPole, SLIDE_SPEED } from '../platformer/flagpole';
 import { BODY_H, BODY_W, STEP } from '../platformer/physics';
 import { freshGame, stepEnding, stepWorld, NO_HOOKS, POLE, type WorldHooks } from '../platformer/world';
 import { WORLD } from '../platformer/worldLevel';
@@ -41,7 +41,9 @@ describe('flagpole geometry', () => {
 
   it('keeps the flag between the ball and the base', () => {
     expect(flagY(pole, pole.topY - 500)).toBeGreaterThan(pole.topY);
-    expect(flagY(pole, pole.baseY + 500)).toBeLessThan(pole.baseY);
+    for (const y of [pole.baseY - BODY_H / 2, pole.baseY + 500]) {
+      expect(flagY(pole, y) + FLAG_H).toBeLessThanOrEqual(pole.baseY);
+    }
   });
 });
 
