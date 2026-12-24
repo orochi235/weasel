@@ -77,6 +77,10 @@ export function resolveAutoConfig<TC>(
 
   const inFlight = new Set<string>();
   const done = new Set<string>();
+  const readable = new Set<string>();
+  for (const [path, resolve] of resolvers) {
+    if (resolve !== undefined || prefAutoValue(leaves.get(path) as PrefLeaf) !== undefined) readable.add(path);
+  }
 
   const need = (path: string): void => {
     if (done.has(path)) return;
@@ -94,7 +98,7 @@ export function resolveAutoConfig<TC>(
       // Read `out` only after the resolver has run: it forces its own
       // dependencies, and each of those replaced `out`.
       const computed = resolve?.(
-        demand(() => out, { resolvers, need, resolving: inFlight, self: path }),
+        demand(() => out, { readable, need, self: path }),
         resolved.asker,
       );
       const value = prefAutoValue(leaf, computed);
@@ -110,67 +114,67 @@ export function resolveAutoConfig<TC>(
 }
 
 interface Demand {
-  resolvers: ReadonlyMap<string, Resolver | undefined>;
+  /** Every auto path a resolver may read, each with a resolver or an `auto.value`: one with neither reads as nothing,
+   *  so a view leaves it out. */
+  readable: ReadonlySet<string>;
   need: (path: string) => void;
-  resolving: ReadonlySet<string>;
-  /** The path whose resolver reads this config: its own key reads as absent, as `in` says, never as a cycle. */
+  /** The path whose resolver reads this config: it is left out, as `in` says, never a cycle. */
   self: string;
 }
 
 /**
- * The config a resolver reads. A key that is itself unpinned is forced before it is handed back, at any depth: a
- * group holding unpinned leaves comes back as a view of its own that forces them the same way. That is what makes
- * declaration order irrelevant and turns a genuine loop into a named error. Enumerating the config or testing a key
- * with `in` forces every such key first, except one already being resolved, which reads as absent. The resolver's
- * own key always reads as absent, so it can fall back on something else.
+ * The config a resolver reads: a plain object with no prototype, built from the schema's auto paths rather than from
+ * how far resolution has got. A pinned value is an own data property. An auto leaf is an own enumerable getter that
+ * forces it first, at any depth, and a group holding one is a getter for a view of the same sort, whether or not the
+ * stored config holds that group. The resolver's own path is left out, so it can fall back on something else.
+ *
+ * So `in` and `Object.keys` answer from the schema and force nothing, while reading a value, a spread, JSON or
+ * `structuredClone` forces what it reads. Declaration order never changes an answer: a read that reaches a path
+ * still being resolved is a real cycle, and throws naming it.
  */
 function demand(read: () => Record<string, unknown>, d: Demand, at = ''): Record<string, unknown> {
   const pathOf = (key: string): string => (at === '' ? key : `${at}.${key}`);
-  const settle = (key: string | symbol): void => {
-    if (typeof key !== 'string') return;
+  const prefix = at === '' ? '' : `${at}.`;
+  const group = (): Record<string, unknown> => {
+    const held = at === '' ? read() : configValueAt(read(), at);
+    return isRecord(held) ? held : {};
+  };
+  // What each key under `at` is: an auto leaf to force, or a group holding one.
+  const autoKeys = new Map<string, 'leaf' | 'group'>();
+  for (const path of d.readable) {
+    if (path === d.self || !path.startsWith(prefix)) continue;
+    const rest = path.slice(prefix.length);
+    const dot = rest.indexOf('.');
+    if (dot === -1) autoKeys.set(rest, 'leaf');
+    else if (!autoKeys.has(rest.slice(0, dot))) autoKeys.set(rest.slice(0, dot), 'group');
+  }
+
+  const out = Object.create(null) as Record<string, unknown>;
+  const define = (key: string, how: 'leaf' | 'group'): void => {
     const path = pathOf(key);
-    if (d.resolvers.has(path) && !d.resolving.has(path)) d.need(path);
+    let nested: Record<string, unknown> | undefined;
+    Object.defineProperty(out, key, {
+      enumerable: true,
+      get:
+        how === 'leaf'
+          ? () => {
+              d.need(path);
+              return ownAt(group(), key);
+            }
+          : () => {
+              nested ??= demand(read, d, path);
+              return nested;
+            },
+    });
   };
-  const holdsAuto = (path: string): boolean => {
-    for (const p of d.resolvers.keys()) if (p.startsWith(`${path}.`)) return true;
-    return false;
-  };
-  /** `value`, read at `key`, as the resolver sees it: a group holding unpinned leaves as a view forcing them. */
-  const view = (key: string | symbol, value: unknown): unknown => {
-    if (typeof key !== 'string' || !isRecord(value) || !holdsAuto(pathOf(key))) return value;
-    const group = (): Record<string, unknown> => {
-      const held = ownAt(read(), key);
-      return isRecord(held) ? held : {};
-    };
-    return demand(group, d, pathOf(key));
-  };
-  // A target of its own, never the config: every trap reads `read()`, and a frozen config as the target would
-  // make reporting a key a resolver has since written break the proxy's invariants.
-  return new Proxy({} as Record<string, unknown>, {
-    get(_target, key) {
-      if (typeof key === 'string' && pathOf(key) !== d.self && d.resolvers.has(pathOf(key))) {
-        d.need(pathOf(key));
-      }
-      return view(key, Reflect.get(read(), key));
-    },
-    has(_target, key) {
-      settle(key);
-      return Reflect.has(read(), key);
-    },
-    ownKeys() {
-      const prefix = at === '' ? '' : `${at}.`;
-      for (const path of d.resolvers.keys()) {
-        const rest = path.slice(prefix.length);
-        if (path.startsWith(prefix) && !rest.includes('.')) settle(rest);
-      }
-      return Reflect.ownKeys(read());
-    },
-    getOwnPropertyDescriptor(_target, key) {
-      settle(key);
-      const found = Reflect.getOwnPropertyDescriptor(read(), key);
-      return found && { ...found, value: view(key, found.value), configurable: true };
-    },
-  });
+  const stored = group();
+  for (const key of Object.keys(stored)) {
+    const how = autoKeys.get(key);
+    if (how !== undefined) define(key, how);
+    else Object.defineProperty(out, key, { value: ownAt(stored, key), enumerable: true, writable: true });
+  }
+  for (const [key, how] of autoKeys) if (!Object.hasOwn(out, key)) define(key, how);
+  return out;
 }
 
 /** A copy of `config` with the dotted path removed, copying every record on

@@ -175,6 +175,69 @@ describe('resolveAutoConfig', () => {
   });
 });
 
+describe('the config a resolver reads', () => {
+  const both = <T>(build: (order: 'ab' | 'ba') => T) => [build('ab'), build('ba')];
+
+  it('answers `in` from the schema, so presence checks give one result in either order', () => {
+    const [ab, ba] = both((order) => {
+      const a = f.number(0).auto((c) => ('b' in c ? 10 : 1));
+      const b = f.number(0).auto((c) => ('a' in c ? 20 : 2));
+      return resolveConfigSchema(f.schema(order === 'ab' ? { a, b } : { b, a }));
+    });
+    for (const r of [ab, ba])
+      expect(resolveAutoConfig(r, {}, new Set(['a', 'b']))).toEqual({ a: 10, b: 20 });
+  });
+
+  it('reaches a nested auto value when the stored config has no group for it, in either order', () => {
+    for (const r of both((order) => {
+      const count = f.number(0).auto((c) => (c.grid as { size: number } | undefined)?.size ?? 1);
+      const grid = f.group({ size: f.number(0).auto(() => 8) });
+      return resolveConfigSchema(f.schema(order === 'ab' ? { count, grid } : { grid, count }));
+    }))
+      expect(resolveAutoConfig(r, {}, new Set(['count', 'grid.size']))).toEqual({
+        count: 8,
+        grid: { size: 8 },
+      });
+  });
+
+  it('can be cloned, spread and serialized, with the auto values it holds', () => {
+    let seen: unknown;
+    const r = resolveConfigSchema(
+      f.schema({
+        copy: f.number(0).auto((c) => {
+          seen = [structuredClone(c.grid), { ...(c.grid as object) }, JSON.stringify(c)];
+          return 1;
+        }),
+        grid: f.group({ size: f.number(0).auto(() => 8), gap: f.number(2) }),
+      }),
+    );
+    resolveAutoConfig(r, { grid: { gap: 2 } }, new Set(['copy', 'grid.size']));
+    expect(seen).toEqual([{ gap: 2, size: 8 }, { gap: 2, size: 8 }, '{"grid":{"gap":2,"size":8}}']);
+  });
+
+  it('inherits nothing: a setting it does not hold is absent, `constructor` included', () => {
+    const r = resolveConfigSchema(
+      f.schema({
+        constructor: f.number(0).auto().initial(AUTO),
+        pick: f.number(0).auto((c) => (c.constructor === undefined && !('constructor' in c) ? 1 : 2)),
+      }),
+    );
+    expect(resolveAutoConfig(r, {}, new Set(['constructor', 'pick']))).toEqual({ pick: 1 });
+  });
+
+  it('names the cycle a spread closes, in either order', () => {
+    for (const r of both((order) => {
+      const a = f.number(0).auto((c) => Number({ ...c }.fallback));
+      const b = f.number(0).auto((c) => Number(c.a));
+      const fallback = f.number(3);
+      return resolveConfigSchema(
+        f.schema(order === 'ab' ? { a, b, fallback } : { b, a, fallback }),
+      );
+    }))
+      expect(() => resolveAutoConfig(r, { fallback: 3 }, new Set(['a', 'b']))).toThrow(/cycle/);
+  });
+});
+
 describe('applyConfigWrite', () => {
   const schema = resolveConfigSchema(
     f.schema({

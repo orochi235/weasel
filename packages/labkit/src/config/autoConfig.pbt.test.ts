@@ -15,30 +15,48 @@ import { resolveConfigSchema } from './resolve';
 const RUNS = 300;
 const KEYS = ['a', 'b', 'c', 'd', '__proto__', 'constructor'] as const;
 
+/** How a resolver reads the config: a key at a time, or the whole of it first, by a spread or a clone. */
+type ReadMode = 'get' | 'in' | 'spread' | 'clone';
+
 interface LeafPlan {
   key: string;
   pinned: number;
   auto: boolean;
   /** The keys its resolver sums, or null for a leaf auto with no resolver. */
   reads: readonly string[] | null;
+  mode: ReadMode;
 }
 
-const plan = fc.tuple(
-  ...KEYS.map((key) =>
-    fc.record({
-      key: fc.constant(key),
-      pinned: fc.integer({ min: 0, max: 9 }),
-      auto: fc.constantFrom(true, true, false),
-      reads: fc.option(fc.subarray([...KEYS], { maxLength: 4 }), { nil: null, freq: 4 }),
-    }),
-  ),
-) as fc.Arbitrary<LeafPlan[]>;
+const plan = fc
+  .tuple(
+    ...KEYS.map((key) =>
+      fc.record({
+        key: fc.constant(key),
+        pinned: fc.integer({ min: 0, max: 9 }),
+        auto: fc.constantFrom(true, true, false),
+        reads: fc.option(fc.subarray([...KEYS], { maxLength: 4 }), { nil: null, freq: 4 }),
+        mode: fc.constantFrom<ReadMode>('get', 'get', 'in', 'spread', 'clone'),
+      }),
+    ),
+  )
+  // Declared in any order: no answer may depend on it.
+  .chain((leaves) => fc.shuffledSubarray(leaves, { minLength: leaves.length })) as fc.Arbitrary<
+  LeafPlan[]
+>;
 
 /** `c[k]` as a resolver reads it, which forces an unpinned `k` first; 0 for one `c` holds nothing at. */
 const read = (c: Record<string, unknown>, k: string): number => {
   const v = c[k];
   return Object.hasOwn(c, k) ? ((v as number | undefined) ?? 0) : 0;
 };
+
+/** The config as `mode` has a resolver see it: whole, after a spread or a clone, which read every value in it. */
+const seen = (c: Record<string, unknown>, mode: ReadMode): Record<string, unknown> =>
+  mode === 'spread' ? { ...c } : mode === 'clone' ? structuredClone(c) : c;
+
+/** `c[k]` read as `mode` reads it; `in` asks presence first, which forces nothing. */
+const readAs = (c: Record<string, unknown>, k: string, mode: ReadMode): number =>
+  mode === 'in' && !(k in c) ? 0 : read(c, k);
 
 /** What each leaf comes to, or the cycle that stops it, worked out from the plan alone. A resolver reading its own key
  *  finds nothing there, which is no cycle. */
@@ -54,6 +72,9 @@ function expected(leaves: readonly LeafPlan[]): Map<string, number | undefined> 
     if (out.has(k)) return out.get(k);
     if (visiting.has(k)) throw new Error('cycle');
     visiting.add(k);
+    // A spread or a clone reads every auto leaf with a resolver but its own, whatever it goes on to sum.
+    if (l.mode === 'spread' || l.mode === 'clone')
+      for (const o of leaves) if (o.key !== k && o.auto && o.reads !== null) value(o.key);
     const v = 1 + l.reads.reduce((sum, d) => sum + (d === k ? 0 : (value(d) ?? 0)), 0);
     visiting.delete(k);
     out.set(k, v);
@@ -83,7 +104,10 @@ describe('resolveAutoConfig', () => {
                   l.key,
                   reads === null
                     ? node.auto()
-                    : node.auto((c) => 1 + reads.reduce((sum, d) => sum + read(c, d), 0)),
+                    : node.auto((c) => {
+                        const whole = seen(c, l.mode);
+                        return 1 + reads.reduce((sum, d) => sum + readAs(whole, d, l.mode), 0);
+                      }),
                 ] as const;
               }),
             ),
@@ -126,6 +150,38 @@ describe('resolveAutoConfig', () => {
         t.atLeast(what, 30);
     },
     timeoutFor(RUNS, 5),
+  );
+});
+
+describe('resolveAutoConfig, nested', () => {
+  it(
+    'hands a resolver a nested auto value however it reads the group, whether or not the config holds it',
+    async () => {
+      await fc.assert(
+        fc.property(
+          fc.boolean(),
+          fc.boolean(),
+          fc.constantFrom<ReadMode>('get', 'in', 'spread', 'clone'),
+          (countFirst, held, mode) => {
+            const count = f.number(0).auto((c) => {
+              const whole = seen(c, mode);
+              if (mode === 'in' && !('g' in whole)) return -1;
+              const g = whole.g as { x?: number; z?: number } | undefined;
+              return (g?.x ?? 0) + (g?.z ?? 0);
+            });
+            const g = f.group({ x: f.number(0).auto(() => 8), z: f.number(1) });
+            const resolved = resolveConfigSchema(
+              f.schema(countFirst ? { count, g } : { g, count }),
+            );
+            const config = held ? { g: { z: 1 } } : {};
+            const out = resolveAutoConfig(resolved, config, new Set(['count', 'g.x']));
+            expect(out).toEqual({ count: held ? 9 : 8, g: held ? { z: 1, x: 8 } : { x: 8 } });
+          },
+        ),
+        runs(RUNS),
+      );
+    },
+    timeoutFor(RUNS, 2),
   );
 });
 
