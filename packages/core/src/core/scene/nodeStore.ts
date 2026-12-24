@@ -10,6 +10,7 @@ import { createDependentsIndex, type DependentsIndex } from './dependents';
 import { dropPoseKeyedMemoSlots } from './nodeMemo';
 import { restoreFn, type FnBearingNode, type NodeFn, type NodeFnField, type RecordedFn } from './nodeFnFields';
 import { SceneMembershipError } from './staleReplay';
+import { adoptChildList } from './childList';
 import { slotIndex } from './treeOrder';
 import type { AddNodeSpec, Node, NodeId } from './types';
 import type { MutableNode } from './nodeTypes';
@@ -47,9 +48,7 @@ function createTreeLinks<TData, TLayer extends string, TPose>(
 
   function siblingsOf(parent: NodeId | null): NodeId[] {
     if (parent === null) return state.roots;
-    const p = requireNode(parent);
-    p.children ??= [];
-    return p.children;
+    return adoptChildList(requireNode(parent));
   }
 
   function detach(id: NodeId): { parent: NodeId | null; index: number } {
