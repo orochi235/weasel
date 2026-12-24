@@ -24,6 +24,11 @@ describe('readPdf', () => {
     const long = 'x'.repeat(300_000);
     expect(readPdf(file({ [long]: text('v') })).objects.get(1)!.value).toHaveProperty(long);
   });
+
+  it('keeps the byte-order mark a name opens with', () => {
+    const { value } = readPdf(file({ Layer: text('a'), '\uFEFFLayer': text('b') })).objects.get(1)!;
+    expect(Object.keys(value as object)).toEqual(['Type', 'Layer', '\uFEFFLayer']);
+  });
 });
 
 describe('textOf', () => {

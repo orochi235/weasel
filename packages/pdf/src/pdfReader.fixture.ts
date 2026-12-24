@@ -62,7 +62,7 @@ export class Lexer {
       } else out.push(raw.charCodeAt(i));
     }
     if (out.includes(0)) throw new Error(`name /${raw} holds a NUL`);
-    return new Name(new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(out)));
+    return new Name(new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(Uint8Array.from(out)));
   }
 
   private literal(): Str {
