@@ -1,5 +1,5 @@
 import { expect, test } from './fixture';
-import type { ThemeDefinition } from '../../packages/theme/src/definition';
+import type { ThemeDefinition } from '../../packages/theme/src/model/definition';
 import { axisDependencies, bake, emitCss } from '../../packages/theme/src/engine';
 
 // `frame` varies by mode itself and reaches density only through `edge` → `gap`.

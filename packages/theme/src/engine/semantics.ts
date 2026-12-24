@@ -1,8 +1,8 @@
 import { isPlainObject, getOwn } from '@weasel-js/registry';
-import { pick, type AxisChoice, type Varying } from '../axes.ts';
-import type { PinObject, SemanticRule } from '../definition.ts';
-import { refTarget } from '../dtcg/resolve.ts';
-import type { RawToken, TokenValue } from '../dtcg/types.ts';
+import { pick, type AxisChoice, type Varying } from '../model/axes.ts';
+import type { PinObject, SemanticRule } from '../model/definition.ts';
+import { refTarget } from '../model/dtcg/resolve.ts';
+import type { RawToken, TokenValue } from '../model/dtcg/types.ts';
 import { contrast, solidHex, toLch } from './color/oklch.ts';
 import { settle, type SettleContext } from './entries.ts';
 import { checkProblem, ruleProblem } from './ruleShape.ts';

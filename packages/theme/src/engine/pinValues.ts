@@ -1,7 +1,7 @@
 import { hasOwnKey, isPlainObject } from '@weasel-js/registry';
-import { pick, type Varying } from '../axes.ts';
-import type { PinObject, PinValue } from '../definition.ts';
-import type { RawToken } from '../dtcg/types.ts';
+import { pick, type Varying } from '../model/axes.ts';
+import type { PinObject, PinValue } from '../model/definition.ts';
+import type { RawToken } from '../model/dtcg/types.ts';
 import type { SettleContext } from './entries.ts';
 import { UNTYPED } from './references.ts';
 import { pinProblem } from './ruleShape.ts';

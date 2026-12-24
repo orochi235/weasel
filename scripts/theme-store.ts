@@ -2,10 +2,10 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 // Relative on purpose: vite loads its config in Node, where the aliases don't apply and the package's exports name a dist that may predate this code.
-import { enumerateAxisChoices } from '../packages/theme/src/axes.ts';
-import type { ThemeDefinition } from '../packages/theme/src/definition.ts';
+import { enumerateAxisChoices } from '../packages/theme/src/model/axes.ts';
+import type { ThemeDefinition } from '../packages/theme/src/model/definition.ts';
 import { derive, generateTokens, mergeChain } from '../packages/theme/src/engine.ts';
-import { isStorableThemeName, serializeDefinition, type IssueReport, type PutResult, type StoredTheme } from '../packages/theme/src/store.ts';
+import { isStorableThemeName, serializeDefinition, type IssueReport, type PutResult, type StoredTheme } from '../packages/theme/src/model/store.ts';
 
 export interface ThemeStoreOptions {
   /** Emitted into `generatedDir`. A new theme is created here. */

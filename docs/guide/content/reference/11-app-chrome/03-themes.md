@@ -478,18 +478,19 @@ way.
 ## Read from
 
 `packages/theme/package.json`, `README.md`, `tsup.config.ts`, `fonts/README.md`, and in `packages/theme/src/`,
-`index.ts`, `engine.ts`, `prefs.ts`, `definition.ts`, `tokenGroup.ts`, `chainTokens.ts`, `generated/manifest.ts`,
-`generated/themes.ts` (its types and heads), `generated/tokens.css` (its selectors), `axes.ts`, `colorMode.ts`,
-`useColorMode.ts`, `theme.ts`, `resolveTheme.ts`, `applyTheme.ts`, `themeSheet.ts`, `warnOnce.ts`,
-`scrollbars.ts`, `store.ts`, `react.tsx`, `tokenPx.ts`, `currentColor.ts`, `colorSource.ts`, `colorList.ts`,
-`colorListItems.ts`, `boxShadow.ts`, `cssNumber.ts`, `appearance.ts`, `panel.ts`, `hooks.ts`, `hooks/controls.ts`,
-`hooks/frame.ts`, `hooks/panels.ts`, `blendTheme.ts`, `prefs/schema.ts`, `prefs/pins.ts`, `prefs/tokens.ts`,
-`prefs/leaf.ts`, `engine/derive.ts`, `engine/types.ts`, `engine/bake.ts`, `engine/ramps.ts`, `engine/scales.ts`,
-`engine/merge.ts`, `engine/deps.ts`, `engine/semantics.ts` (its exports), `engine/color/generate.ts`,
-`engine/color/oklch.ts`, `engine/emit/css.ts`, `engine/emit/dtcg.ts`, `engine/emit/tokens.ts`, `fromDtcg.ts`,
-`dtcg/types.ts`, `dtcg/resolve.ts`, `dtcg/value.ts`, `themes/win9x.ts`, `themes/platinum.ts`, the three
-`.theme.json` files' heads, and the CSS files; `packages/registry/src/grade.ts`; and `docs/traps/css-theme.md`
-(2026-12-13).
+`index.ts`, `engine.ts`, `prefs.ts`, `model/definition.ts`, `model/tokenGroup.ts`, `model/chainTokens.ts`,
+`generated/manifest.ts`, `generated/themes.ts` (its types and heads), `generated/tokens.css` (its selectors),
+`model/axes.ts`, `apply/colorMode.ts`, `apply/useColorMode.ts`, `model/theme.ts`, `model/resolveTheme.ts`,
+`apply/applyTheme.ts`, `apply/themeSheet.ts`, `apply/warnOnce.ts`, `apply/scrollbars.ts`, `model/store.ts`, `react.tsx`,
+`values/tokenPx.ts`, `values/currentColor.ts`, `values/colorSource.ts`, `values/colorList.ts`,
+`values/colorListItems.ts`, `values/boxShadow.ts`, `values/cssNumber.ts`, `values/appearance.ts`, `values/panel.ts`,
+`hooks.ts`, `hooks/controls.ts`, `hooks/frame.ts`, `hooks/panels.ts`, `values/blendTheme.ts`, `prefs/schema.ts`,
+`prefs/pins.ts`, `prefs/tokens.ts`, `prefs/leaf.ts`, `engine/derive.ts`, `engine/types.ts`, `engine/bake.ts`,
+`engine/ramps.ts`, `engine/scales.ts`, `engine/merge.ts`, `engine/deps.ts`, `engine/semantics.ts` (its exports),
+`engine/color/generate.ts`, `engine/color/oklch.ts`, `engine/emit/css.ts`, `engine/emit/dtcg.ts`,
+`engine/emit/tokens.ts`, `model/dtcg/fromDtcg.ts`, `model/dtcg/types.ts`, `model/dtcg/resolve.ts`,
+`model/dtcg/value.ts`, `themes/win9x.ts`, `themes/platinum.ts`, the three `.theme.json` files' heads, and the CSS files;
+`packages/registry/src/grade.ts`; and `docs/traps/css-theme.md` (2026-12-13).
 
 Not yet covered here, and still to be read from the source: the scrollbar tokens and the rules
 `scrollbarRules` writes; how `engine/emit/css.ts` splits a theme per axis set; `engine/steps.ts`,

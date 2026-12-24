@@ -1,9 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import React from 'react';
-import { colorAt } from './colorList';
+import { colorAt } from './values/colorList';
 import { ThemeProvider, useColorCss, useColorHex, useTheme, useTints } from './react';
-import { defineTheme } from './theme';
+import { defineTheme } from './model/theme';
 
 function Probe(): React.ReactElement {
   const { resolved, selection, theme } = useTheme();

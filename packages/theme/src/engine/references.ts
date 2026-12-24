@@ -1,6 +1,6 @@
 import { getOwn, hasOwnKey, setOwn } from '@weasel-js/registry';
-import { refTarget } from '../dtcg/resolve.ts';
-import type { RawToken, TokenValue } from '../dtcg/types.ts';
+import { refTarget } from '../model/dtcg/resolve.ts';
+import type { RawToken, TokenValue } from '../model/dtcg/types.ts';
 import type { Issue, Provenance } from './types.ts';
 
 /** The type of a token nothing has typed yet. */

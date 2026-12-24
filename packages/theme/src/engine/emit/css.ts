@@ -1,12 +1,12 @@
 import { getOwn, setOwn } from '@weasel-js/registry';
-import { axisNamesProblem, axisScheme, axisValueProblem, enumerateAxisChoices, fullAxisChoice, pickAll, schemeAxesProblem, wzlAttr, type AxisDefs, type AxisChoice } from '../../axes.ts';
-import { tokenAt } from '../../chainTokens.ts';
-import { mixAlpha } from '../../dtcg/color.ts';
-import { refTarget, resolveTokens } from '../../dtcg/resolve.ts';
-import type { RawToken } from '../../dtcg/types.ts';
+import { axisNamesProblem, axisScheme, axisValueProblem, enumerateAxisChoices, fullAxisChoice, pickAll, schemeAxesProblem, wzlAttr, type AxisDefs, type AxisChoice } from '../../model/axes.ts';
+import { tokenAt } from '../../model/chainTokens.ts';
+import { mixAlpha } from '../../model/dtcg/color.ts';
+import { refTarget, resolveTokens } from '../../model/dtcg/resolve.ts';
+import type { RawToken } from '../../model/dtcg/types.ts';
 import type { BakedTheme } from '../bake.ts';
 import { VAR_REF, type AxisDependency } from '../deps.ts';
-import { scrollbarRules, stylesScrollbars } from '../../scrollbars.ts';
+import { scrollbarRules, stylesScrollbars } from '../../apply/scrollbars.ts';
 import { chainDecls, toggleDecls, type Context, type Stamp } from './contexts.ts';
 
 /** One theme to write as CSS: its baked tokens and the axes each token depends on. */

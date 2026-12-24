@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { pick, type AxisDefs } from '../axes';
-import type { ThemeDefinition } from '../definition';
-import { tokenAt } from '../chainTokens';
+import { pick, type AxisDefs } from '../model/axes';
+import type { ThemeDefinition } from '../model/definition';
+import { tokenAt } from '../model/chainTokens';
 import { bake, bakeChain } from './bake';
 import { derive } from './derive';
 

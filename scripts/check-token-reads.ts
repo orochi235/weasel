@@ -17,7 +17,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { TOKEN_HOOKS, type TokenHook } from '../packages/theme/src/hooks';
-import { stanceSlotNames } from '../packages/theme/src/panel';
+import { stanceSlotNames } from '../packages/theme/src/values/panel';
 import { stripComments } from './lib/cssBlocks.ts';
 import { cli } from './lib/help.mjs';
 

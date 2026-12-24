@@ -1,6 +1,6 @@
 /** Counterexamples `derive.malformed.pbt.test.ts` shrank to for malformed axes, kept as plain examples. */
 import { describe, expect, it } from 'vitest';
-import type { ThemeDefinition } from '../definition';
+import type { ThemeDefinition } from '../model/definition';
 import { bake } from './bake';
 import { axisDependencies } from './deps';
 import { derive } from './derive';

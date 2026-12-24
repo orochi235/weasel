@@ -1,5 +1,5 @@
-import { enumerateAxisChoices } from '../../axes.ts';
-import type { ThemeDefinition } from '../../definition.ts';
+import { enumerateAxisChoices } from '../../model/axes.ts';
+import type { ThemeDefinition } from '../../model/definition.ts';
 import { bake } from '../bake.ts';
 import { axisDependencies } from '../deps.ts';
 import { derive } from '../derive.ts';

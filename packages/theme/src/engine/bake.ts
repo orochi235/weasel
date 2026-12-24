@@ -1,9 +1,9 @@
 import { deepEqual, setOwn, getOwn } from '@weasel-js/registry';
-import { enumerateAxisChoices, fullAxisChoice, axisChoiceKey, type AxisDefs, type AxisChoice, type Varying } from '../axes.ts';
-import { tokenAt } from '../chainTokens.ts';
-import type { SerializableColorList } from '../colorListItems.ts';
-import type { ThemeDefinition } from '../definition.ts';
-import { isSafeTokenName, type RawToken } from '../dtcg/types.ts';
+import { enumerateAxisChoices, fullAxisChoice, axisChoiceKey, type AxisDefs, type AxisChoice, type Varying } from '../model/axes.ts';
+import { tokenAt } from '../model/chainTokens.ts';
+import type { SerializableColorList } from '../values/colorListItems.ts';
+import type { ThemeDefinition } from '../model/definition.ts';
+import { isSafeTokenName, type RawToken } from '../model/dtcg/types.ts';
 import { derive } from './derive.ts';
 import { mergeChain, type Lookup } from './merge.ts';
 import { declaredSteps } from './steps.ts';

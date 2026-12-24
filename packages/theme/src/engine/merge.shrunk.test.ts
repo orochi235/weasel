@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ThemeDefinition } from '../definition';
+import type { ThemeDefinition } from '../model/definition';
 import { mergeChain } from './merge';
 
 const merge = (parent: ThemeDefinition, child: ThemeDefinition) => mergeChain(child, (n) => (n === parent.name ? parent : undefined));

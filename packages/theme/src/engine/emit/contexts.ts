@@ -1,4 +1,4 @@
-import { wzlValue } from '../../axes.ts';
+import { wzlValue } from '../../model/axes.ts';
 
 /** `[axis, value]`; the axis `theme` names a theme. */
 export type Stamp = readonly [string, string];

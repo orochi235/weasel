@@ -1,6 +1,6 @@
 import { isPrefScope, prefLeaves, prefStoredSelectors, type PrefGroup, type PrefLeaf, type PrefScope, type PrefScopeSpec } from '@weasel-js/prefs';
 import { getOwn, setOwn } from '@weasel-js/registry';
-import { weaselTheme, type Theme } from '../theme.ts';
+import { weaselTheme, type Theme } from '../model/theme.ts';
 import { aliasLeafKind, prefOfCss, tokenLeafKind, type TokenLeafKind } from './leaf.ts';
 import { foldAxes, rowCssAt, tokenTable, tokenTargets, type TokenRow } from './tokens.ts';
 

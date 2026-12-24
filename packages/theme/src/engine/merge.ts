@@ -1,6 +1,6 @@
 import { getOwn, isPlainObject, setOwn } from '@weasel-js/registry';
-import { type AxisChoice, type AxisDefs, fullAxisChoice, isByAxis, mergeAxes } from '../axes.ts';
-import type { ThemeDefinition } from '../definition.ts';
+import { type AxisChoice, type AxisDefs, fullAxisChoice, isByAxis, mergeAxes } from '../model/axes.ts';
+import type { ThemeDefinition } from '../model/definition.ts';
 import { alwaysDeclaredSteps, declaredSteps, stepsAt, type StepScope } from './steps.ts';
 
 /** Finds a definition by name, for resolving `extends`. */

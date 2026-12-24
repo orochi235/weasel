@@ -1,8 +1,8 @@
 import { checkPrefScopes, openPrefsSync, prefLeaves, prefStoredSelectors, type PrefGroup, type PrefNumber } from '@weasel-js/prefs';
 import { createMemoryAdapter } from '@weasel-js/storage';
 import { describe, expect, it } from 'vitest';
-import { resolveTheme } from '../resolveTheme';
-import { defineTheme, weaselTheme } from '../theme';
+import { resolveTheme } from '../model/resolveTheme';
+import { defineTheme, weaselTheme } from '../model/theme';
 import { themeFromPrefs, themePrefsPins, themePrefsSelection, themePrefsValues } from './pins';
 import { themePrefsReferences, themePrefsSchema } from './schema';
 

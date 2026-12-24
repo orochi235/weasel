@@ -1,6 +1,6 @@
 import { isPlainObject, isFiniteNumber } from '@weasel-js/registry';
-import { isByAxis } from '../axes.ts';
-import { isAlpha } from '../dtcg/types.ts';
+import { isByAxis } from '../model/axes.ts';
+import { isAlpha } from '../model/dtcg/types.ts';
 
 const DIRS = ['lighter', 'darker', 'away'];
 

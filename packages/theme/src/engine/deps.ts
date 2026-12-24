@@ -1,7 +1,7 @@
 import { getOwn, isPlainObject, setOwn } from '@weasel-js/registry';
-import { enumerateAxisChoices, isByAxis, pick, type AxisChoice, type Varying } from '../axes.ts';
-import { refTarget } from '../dtcg/resolve.ts';
-import type { PinValue, SemanticRule, ThemeDefinition } from '../definition.ts';
+import { enumerateAxisChoices, isByAxis, pick, type AxisChoice, type Varying } from '../model/axes.ts';
+import { refTarget } from '../model/dtcg/resolve.ts';
+import type { PinValue, SemanticRule, ThemeDefinition } from '../model/definition.ts';
 import { foldChain, stepKey, type Lookup } from './merge.ts';
 import { pinAt } from './pinValues.ts';
 import { ruleProblem } from './ruleShape.ts';

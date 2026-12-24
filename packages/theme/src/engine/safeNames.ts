@@ -1,5 +1,5 @@
-import type { ThemeDefinition } from '../definition.ts';
-import { isSafeTokenName, unsafeTokenName } from '../dtcg/types.ts';
+import type { ThemeDefinition } from '../model/definition.ts';
+import { isSafeTokenName, unsafeTokenName } from '../model/dtcg/types.ts';
 import type { Issue } from './types.ts';
 
 const NAMED_LAYERS = ['ramps', 'scales', 'semantics', 'components', 'pins'] as const;
