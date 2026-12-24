@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import {
-  ActionsProvider, DepRegistryProvider, createPageRun, createScene, dynamicActionId, pagesOf, useActionsRegistry, type ActionsRegistry,
+  ActionDisabledReason, ActionsProvider, DepRegistryProvider, createPageRun, createScene, dynamicActionId, pagesOf, useActionsRegistry, type ActionsRegistry,
   type RectPose,
 } from '@weasel-js/core';
 import type { ReactNode } from 'react';
@@ -80,6 +80,20 @@ describe('page commands', () => {
     trigger(ids.setup, { page: 'b' });
     expect(open).toHaveBeenCalledWith('b');
     expect(setup().reg().list().some((a) => a.id === PAGE_COMMANDS.setup)).toBe(false);
+  });
+
+  it('refuse Page Setup of a page deleted since its menu opened, rather than setting up the shown one', () => {
+    const open = vi.fn();
+    const { reg, trigger, ids } = setup({}, open);
+    const enabled = (page: string) => reg().list().find((a) => a.id === PAGE_COMMANDS.setup)!.enabled!({} as never, undefined, undefined, { page });
+    expect(enabled('b')).toBe(true);
+    trigger(PAGE_COMMANDS.remove, { page: 'b' });
+    expect(ids()).toEqual(['a']);
+    expect(enabled('b')).toBe(ActionDisabledReason.NotApplicable);
+    trigger(PAGE_COMMANDS.setup, { page: 'b' });
+    expect(open).not.toHaveBeenCalled();
+    trigger(PAGE_COMMANDS.setup);
+    expect(open).toHaveBeenCalledWith('a');
   });
 
   it('list Page Setup in the menus only when asked', () => {

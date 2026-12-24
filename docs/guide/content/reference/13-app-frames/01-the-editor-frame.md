@@ -321,7 +321,7 @@ open, ids?)` registers Page Setup. Delete Page and Page Setup act on `params.pag
 |---|---|---|---|---|
 | `add` | `page.add` | `Add Page` (`addLabel`) | none | Always |
 | `remove` | `page.delete` | `Delete Page` | none | `pages.removable` of the target |
-| `setup` | `page.setup` | `Page Setup…` | none | A target page exists |
+| `setup` | `page.setup` | `Page Setup…` | none | The target page is in the document |
 | `next` | `page.next` | `Next Page` | Page Down (`page.next.key`) | Always |
 | `previous` | `page.previous` | `Previous Page` | Page Up (`page.previous.key`) | Always |
 | `tabMenu` | `page.tab` | | | The tab's context menu id. |
