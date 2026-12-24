@@ -174,6 +174,27 @@ describe('an instance named by its subfamily, in a font holding several language
   });
 });
 
+describe('a name whose UTF-16 record is cut mid-character', () => {
+  const ascii = (s: string): number[] => [...s].map((c) => c.charCodeAt(0));
+  const cut = (id: number, s: string): NameEntry[] =>
+    [{ id, bytes: utf16(s).slice(0, -1) }, { id, bytes: ascii(s), platform: 1, language: 0 }];
+
+  it('is read from the intact record beside it, for a collection member', async () => {
+    const member = withTables(interBytes(), { name: nameTableOf(cut(6, 'Still-Regular')) });
+    const file = collectionOf([new Uint8Array(member)]);
+    await expect(createOpenTypeParser('Still-Regular')(file)).resolves.toHaveProperty('unitsPerEm');
+  });
+
+  it('is read from the intact record beside it, for a variable font\'s instance', async () => {
+    const file = withTables(interBytes(), {
+      name: nameTableOf([{ id: 1, bytes: utf16('Inter') }, { id: 6, bytes: utf16('Inter-Regular') }, ...cut(256, 'Bold')]),
+      fvar: fvar([[256, 700, 0xffff]]),
+      HVAR,
+    });
+    expect(await weightIn(file, 'Inter-Bold')).toBe(700);
+  });
+});
+
 describe('a named instance of a font in a collection', () => {
   const named = (postScriptName: string) => withTables(interBytes(), { name: nameTable({ 1: 'Still', 6: postScriptName }) });
   /** A variable font of `family` with a Bold at `weight`, named by its subfamily or by `explicit`. */
