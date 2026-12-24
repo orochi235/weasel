@@ -24,9 +24,12 @@ export const outlineStrokeAction: Action = {
     run: (deps) => {
       const adapter = deps.createOutlinesAdapter;
       if (!adapter) return;
-      const scale = deps.view?.get().scale;
       const ids = deps.operands?.get() ?? (adapter.getSelection() as readonly NodeId[]);
-      const pending = withOutlines(adapter, ids, (at) => applyOutlineStroke(adapter, scale ? { scale } : {}, at), 'outlineStroke', deps.notices);
+      const pending = withOutlines(adapter, ids, (at) => {
+        // Read on each try: the view may have zoomed while a face loaded.
+        const scale = deps.view?.get().scale;
+        return applyOutlineStroke(adapter, scale ? { scale } : {}, at);
+      }, 'outlineStroke', deps.notices);
       settleOutlines(pending, deps, adapter, 'outlineStroke', 'Outline Stroke');
     },
   } satisfies ImmediateInvoker,
