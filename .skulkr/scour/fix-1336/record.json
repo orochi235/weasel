@@ -1,0 +1,197 @@
+{
+ "run": 1336,
+ "areas": [
+  {
+   "area": "ui.components.PanelCells.render",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "57e30013e7c14d16bfe180500ff0d115a8e9eab0",
+     "defects": [
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/PanelCells/panelSections.tsx"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/PanelCells/panelSections.tsx"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/PanelCells/panelSections.tsx"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/PanelCells/panelSections.tsx",
+        "packages/ui-canvas/src/components/inspector/SelectionPanel/SelectionPanel.tsx"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/PanelCells/nodeBounds.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/PanelCells/nodeBounds.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/PanelCells/nodeBounds.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/PanelCells/objectFieldRows.tsx"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/PanelCells/objectFieldRows.tsx"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": true,
+       "files": [
+        "packages/ui-canvas/src/components/inspector/SelectionPanel/commitLeaf.ts",
+        "packages/ui/src/components/PanelCells/panelCells.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/PanelCells/panelSource.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/PanelCells/selection.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] section reset leaves a bounded field below its reset value (scour): fixed b4c06cbc91. The whole plan is settled together, and the whole plan is offered whenever that changes any record.",
+       "sha": "b4c06cbc91"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] hidden tab with a section reset draws two hidden badges (scour): fixed 341b9f8c20",
+       "sha": "341b9f8c20"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] switching to the other field of a pair doesn't reopen its tab (scour): fixed d6fceca25d. `PanelTabs` now keys mark arrival on both the lead and the asked mark, in sections and in `ObjectLeaf`.",
+       "sha": "d6fceca25d"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] custom renderer leaves the selection pointing at an empty row (scour): fixed 210e871503. A new `panelDraws` predicate goes into `panelMarkedPaths`, and SelectionPanel builds its cell scope before the marks. One part of this goes beyond the ruling: the last mark counts as `asked` only while it draws, otherwise its tab still opened over the lead's. One gap: a union's fields are taken as drawn.",
+       "sha": "210e871503"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] indexed reads lost inside a list write's bounds (scour): fixed 365d3e0141. The overlay now reads through the own keys of any object, arrays included.",
+       "sha": "365d3e0141"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] untouched dotted map key clamped by another entry's edit (scour): fixed a9c43e5a9b",
+       "sha": "a9c43e5a9b"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] sibling lifted from a stored scalar rewritten by a field edit (scour): fixed 0650b0b830",
+       "sha": "0650b0b830"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] focused paired field remounts when its first neighbor reappears (scour): fixed 4f93ae023c",
+       "sha": "4f93ae023c"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] disabled paired row disables an object field its condition leaves enabled (scour): fixed 5d7d2aa866. Each cell now gets its own disabled scope through a new `heldControls` helper, used for section rows and object-leaf rows.",
+       "sha": "5d7d2aa866"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] bound reads a sibling's proposed value rather than its clamped one (scour): fixed 365d3e0141. A new `boundWrites` in nodeBounds.ts replaces `boundAt` and `recordAfter`. It holds fields one at a time in declared order, sweeps until nothing changes, and is used by `writeLeaf` and `panelResets`. Removing `boundAt` and `recordAfter` from the public API is breaking, so it has its own `major` changeset.",
+       "sha": "365d3e0141"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] alias row offers the target schema's reset instead of its own (scour): fixed b4c06cbc91. Resets are planned by `panelLeafKey`, and each storage path gets one write, the direct leaf's where present.",
+       "sha": "b4c06cbc91"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] alias's shorter own prefix masks its longer target path (scour): fixed 83552cf230",
+       "sha": "83552cf230"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour1336-ui.components.PanelCells.render-b1",
+     "verify": {
+      "ok": true,
+      "files": 32,
+      "testFiles": {
+       "failed": 0,
+       "passed": 990,
+       "total": 990
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 4.455884400000002,
+     "minutes": 39.681066666666666
+    }
+   ]
+  }
+ ],
+ "commit": "57e30013e7c14d16bfe180500ff0d115a8e9eab0",
+ "on": "main",
+ "started": "2026-12-24T02:51:47.863Z"
+}

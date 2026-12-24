@@ -41,6 +41,13 @@ describe('a dash animation between none and a pattern', () => {
     expect(at(css(from, 'k 1s linear(0, 1, 0, 1) forwards'), 100, 333, 667, 900)).toEqual([SOLID, LIST, SOLID, LIST]);
   });
 
+  it('turns over however briefly the easing is past halfway, and however near its end', () => {
+    const from = 'from { stroke-dasharray: none } to { stroke-dasharray: 8 4 }';
+    expect(at(css(from, 'k 1s linear(0 99.8%, 1 100%) forwards'), 998, 999.5)).toEqual([SOLID, LIST]);
+    expect(at(css(from, 'k 1s linear(0 50%, 1 50.1%, 0 50.2%) forwards'), 500, 501, 502, 999)).toEqual([SOLID, LIST, SOLID, SOLID]);
+    expect(at(css(from, 'k 1s linear(0, 1 99.8%, 0 99.9%, 0) forwards'), 990, 999.5, 1000)).toEqual([LIST, SOLID, LIST]);
+  });
+
   it('turns back at the same place on an alternate pass', () => {
     const dashes = css('from { stroke-dasharray: none } to { stroke-dasharray: 8 4 }', 'k 1s ease-in 2 alternate forwards');
     expect(at(dashes, 600, 750, 1250, 1400)).toEqual([SOLID, LIST, LIST, SOLID]);

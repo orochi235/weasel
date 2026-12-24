@@ -4,8 +4,8 @@ Repeated blind reviews of the area `editing.actions.move.commit` (7 files, 935 l
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
-Not stopped yet. `skulkr scour report editing.actions.move.commit` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.30, or 40 occasions have run.
+Stopped: D10 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.22. `skulkr scour report editing.actions.move.commit` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -16,6 +16,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   # | source | findings | new | distinct |  Q1 |  Q2 | est. total | unseen | next-new |  cost | $/defect | minutes |
 |----:|--------|---------:|----:|---------:|----:|----:|-----------:|-------:|---------:|------:|---------:|--------:|
 |   1 | codex  |        1 |   1 |        1 |   1 |   0 |          – |      – |        – | $0.14 |    $0.14 |     0.1 |
+|   2 | codex  |        7 |   7 |        8 |   8 |   0 |       22.0 |   14.0 |    77.8% | $0.41 |    $0.07 |     1.9 |
+|   3 | codex  |        8 |   3 |       11 |   6 |   5 |       13.4 |    2.4 |    20.5% | $0.45 |    $0.09 |     2.0 |
+|   4 | codex  |        9 |   3 |       14 |   8 |   1 |       24.5 |   10.5 |    29.5% | $0.44 |    $0.10 |     2.1 |
+|   5 | codex  |        6 |   1 |       15 |   7 |   3 |       21.5 |    6.5 |    18.6% | $0.37 |    $0.12 |     1.6 |
+|   6 | codex  |        6 |   1 |       16 |   8 |   2 |       29.3 |   13.3 |    19.7% | $0.34 |    $0.13 |     1.3 |
 
 ## Estimates
 
@@ -24,9 +29,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         2 |        2 |        2.5 |    0.5 |    33.3% |       – |
-| claude      | Chao2     |        16 |        7 |       14.0 |    7.0 |    73.4% |       – |
-| all sources | Chao2     |        18 |        9 |        1.0 |   13.2 |    78.8% |       – |
+| codex       | Chao2     |         5 |       15 |       24.8 |    9.8 |    17.0% |       – |
+| all sources | Chao2     |        23 |       24 |        6.0 |   35.9 |    32.0% |       – |
 
 ## Defects
 
@@ -43,3 +47,18 @@ Each source's column counts the occasions that found the defect.
 | D7  | A cross-layer layout drop records the dragged node's undo pose in the destination's plane instead of the node's own plane, so undo restores it wrongly.                           | packages/editing/src/actions/move/commit/layoutDrop.ts:27 (layoutDropOps rebaseOpToLocal)                                                                                                |     – |     0 | low      |
 | D8  | pageDropOps computes a landing index against a cached child list that still holds a root an earlier op moved out, so the index is wrong                                           | packages/editing/src/actions/move/commit/pageDrop.ts:131 (pageDropOps, childrenOf cache)                                                                                                 |     – |     0 | low      |
 | D9  | A root reparented by a layout drop or snap slot carries its envelope descendants by a stored-pose delta that mixes the old and new parent frames, so they land in the wrong place | packages/editing/src/actions/move/commit/layoutDrop.ts:44 (layoutDropOps), packages/editing/src/actions/move/behaviors/snapToContainer.ts:197 (plantOps, slotted loop)                   |     – |     0 | medium   |
+| D10 | Deleting the hovered node during the swap dwell crashes the timer callback                                                                                                        | packages/editing/src/actions/move/behaviors/swapOnDrop.ts:140 (swapBehavior)                                                                                                             |     2 |     5 | medium   |
+| D11 | Swap leaves data-held paths in the old parent frame                                                                                                                               | packages/editing/src/actions/move/commit/geometryData.ts:65 (landingDataOps)                                                                                                             |     2 |     2 | medium   |
+| D12 | A page crossing suppresses reparent-on-drop for a selected node nested inside a group                                                                                             | packages/editing/src/actions/move/commit/pageDrop.ts:193 (pageDropOps)                                                                                                                   |     2 |     4 | medium   |
+| D13 | An exit-claimed connector can receive a second pose and data write from the plain-root pass                                                                                       | packages/editing/src/actions/move/commit/layoutRelease.ts:184 (layoutReleaseOps)                                                                                                         |     2 |     3 | medium   |
+| D14 | A second release hook sees stale sibling poses after the first release rearranges them                                                                                            | packages/editing/src/actions/move/commit/layoutRelease.ts:79 (releaseFrom)                                                                                                               |     2 |     5 | medium   |
+| D15 | Page drops discard same-parent sibling ordering in a mixed-page selection                                                                                                         | packages/editing/src/actions/move/commit/pageDrop.ts:124 (pageDrops)                                                                                                                     |     2 |     5 | medium   |
+| D16 | A connector goes to the page run when both of its endpoints move to the same page                                                                                                 | packages/editing/src/actions/move/commit/layoutRelease.ts:181 (layoutReleaseOps)                                                                                                         |     2 |     3 | medium   |
+| D17 | Locking a layout destination between the last move and the release can make the drop throw                                                                                        | packages/editing/src/actions/move/commit/layoutDrop.ts:40 (layoutDropOps)                                                                                                                |     3 |     1 | medium   |
+| D18 | Selecting a follower changes how a page drop rebases it                                                                                                                           | packages/editing/src/actions/move/commit/pageDrop.ts:179 (pageDropOps)                                                                                                                   |     3 |     1 | medium   |
+| D19 | Landing geometry omits shear and reflection stored in a pose                                                                                                                      | packages/editing/src/actions/move/commit/geometryData.ts:15 (landingAffine)                                                                                                              |     3 |     1 | medium   |
+| D20 | Swap preview outlines the unscrolled location of a target inside scrolled content                                                                                                 | packages/editing/src/actions/move/behaviors/swapOnDrop.ts:80 (arm)                                                                                                                       |     4 |     1 | medium   |
+| D21 | A layout drop can store a destination-local pose while leaving the child under another parent                                                                                     | packages/editing/src/actions/move/commit/layoutDrop.ts:46 (layoutDropOps)                                                                                                                |     4 |     1 | medium   |
+| D22 | Automatic follower departures invalidate the sibling index used for a page drop                                                                                                   | packages/editing/src/actions/move/commit/pageDrop.ts:182 (pageDropOps)                                                                                                                   |     4 |     2 | medium   |
+| D23 | A behavior's data edit suppresses projection of geometry it leaves untouched                                                                                                      | packages/editing/src/actions/move/commit/geometryData.ts:59 (landingDataOps)                                                                                                             |     5 |     1 | medium   |
+| D24 | A group can refuse a page drop that would never land in it                                                                                                                        | packages/editing/src/actions/move/commit/pageDrop.ts:104 (pageDrops)                                                                                                                     |     6 |     1 | low      |

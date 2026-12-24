@@ -28,7 +28,7 @@ import { useParamsPolicy } from '@weasel-js/ui/components/Prefs';
 import type { PanelCellScope } from '@weasel-js/ui/components/PanelCells';
 import { panelSections } from '@weasel-js/ui/components/PanelCells';
 import { sectionsInScopes } from './scopes';
-import { PanelMarksContext, panelMarkedPaths, type PanelMarks } from '@weasel-js/ui/components/PanelCells';
+import { PanelMarksContext, panelMarkedPaths, panelDraws, type PanelMarks } from '@weasel-js/ui/components/PanelCells';
 import s from './SelectionPanel.module.css';
 import { holdScope, type HoldProps } from '@weasel-js/ui/components/Disabled';
 import { compositeKey, sameList } from '@weasel-js/registry';
@@ -159,20 +159,8 @@ export function SelectionPanel<TData, TLayer extends string, TPose>(
   warnUnwritable(kinds, panelLeaves);
   const leaves = new Map(panelLeaves.map(({ path, leaf }) => [path, leaf] as const));
   const fields = prefFieldChoices({ name: '', members: Object.fromEntries(leaves) });
-  const shown = useStableByContent(
-    panelMarkedPaths(sections, props.marked ?? NO_MARKS, renderers, (path, union) => variantFor(records, path, union)),
-    sameList,
-  );
-  const asked = (props.marked ?? NO_MARKS).at(-1) ?? null;
-  const marks: PanelMarks = { selected: shown, lead: shown.at(-1) ?? null, asked, ...(props.markHidden ? { hidden: scope.hidden } : {}) };
-  // Rows report the paths they carry, so a press is checked against the marks as rows, not as given.
-  const rowSelection = useSelectedRow(shown, marks.lead ?? null, props.onMark);
   const { settles, textWaitMs } = useParamsPolicy('panel');
-
-  if (nodes.length === 0) {
-    return <div className={[s.root, className].filter(Boolean).join(' ')}>{emptyState}</div>;
-  }
-
+  // Built before the marks, which a leaf its renderer draws as nothing cannot carry.
   const cells: PanelCellScope = {
     records,
     renderers,
@@ -198,6 +186,21 @@ export function SelectionPanel<TData, TLayer extends string, TPose>(
     settles,
     textWaitMs,
   };
+  const variantAt: PanelVariantAt = (path, union) => variantFor(records, path, union);
+  const draws = panelDraws(sections, cells);
+  const shown = useStableByContent(panelMarkedPaths(sections, props.marked ?? NO_MARKS, renderers, variantAt, draws), sameList);
+  // The last mark as asked, while the panel draws it: a tab holding one it draws nothing for does not open.
+  const last = (props.marked ?? NO_MARKS).at(-1);
+  const asked = last !== undefined && panelMarkedPaths(sections, [last], renderers, variantAt, draws).length > 0 ? last : null;
+  const marks: PanelMarks = { selected: shown, lead: shown.at(-1) ?? null, asked, ...(props.markHidden ? { hidden: scope.hidden } : {}) };
+  // Rows report the paths they carry, so a press is checked against the marks as rows, not as given.
+  const rowSelection = useSelectedRow(shown, marks.lead ?? null, props.onMark);
+
+  if (nodes.length === 0) {
+    return <div className={[s.root, className].filter(Boolean).join(' ')}>{emptyState}</div>;
+  }
+
+
 
   return (
     <PrefsSource source={cells.source}>

@@ -114,10 +114,10 @@ describe('SelectionPanel markHidden', () => {
     expect(at(container, 'data.feather')).toHaveAttribute('data-pref-hidden');
   });
 
-  it('marks a hidden tab once, on its panel, as a hidden headed section is', () => {
+  it('marks a hidden tab once, on its panel, as a hidden headed section is, though it heads itself with a reset', () => {
     const scene = createScene<Data, 'default', Record<string, number>>({ composition: IDENTITY_POSE_COMPOSITION, systemLayers: [{ id: 'default' }] });
     scene.add({ id: asNodeId('n'), kind: 'mark', layer: 'default', pose: {}, data: { kind: 'thing', on: false } });
-    const tabbed: PrefSection['members'] = { look: { name: 'Look', as: 'tab', showIf: on, members: { 'data.radius': num('Radius') } } };
+    const tabbed: PrefSection['members'] = { look: { name: 'Look', as: 'tab', showIf: on, resettable: true, members: { 'data.radius': num('Radius') } } };
     const { container } = render(
       <SelectionPanel scene={scene} selection={{ current: ['n'] } as unknown as SelectionApi}
         properties={[{ name: 'thing', schema: { name: 'Properties', members: tabbed } }]} routing={routing} markHidden />,

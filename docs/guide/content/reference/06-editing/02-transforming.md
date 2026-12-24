@@ -175,16 +175,17 @@ The behaviors decide the commit in order, and the first whose `onEnd` answers ot
 |---|---|---|---|
 | 1 | the binding's `behaviors` | always | whatever they answer |
 | 2 | swap | `swapOnDrop` is `'dwell'` | trades the armed pair |
-| 3 | layout drop | the `layout` dep is present | the container's `commitDrop`, or, outside every container, what the source layouts' `releaseDrop` and the exits decide |
-| 4 | page drop | the scene is paged | keeps content on pages: a page's child released on another page moves into it; off every page it goes to the top of the tree with the pasteboard on, or stays in its page, shifted so part of it is on it, with the pasteboard off |
-| 5 | reparent-on-drop | `reparentOnDrop` is not `'off'` | reparents the dragged roots under the node released over |
+| 3 | layout drop | the `layout` dep is present | the container's `commitDrop`, or, outside every container, what the source layouts' `releaseDrop` and the exits decide, with the rest of the drag landing as rows 4 and 5 put it |
+| 4 | page drop | the scene is paged | keeps content on pages: a page's child released on another page moves into it; off every page it goes to the top of the tree with the pasteboard on, or stays in its page, shifted so part of it is on it, with the pasteboard off. The other dragged roots land as row 5 puts them |
+| 5 | reparent-on-drop | `reparentOnDrop` is not `'off'` | reparents the dragged roots under the node released over, less those the page rule keeps on another page than the pointer's |
 
 With no answer, the default commit translates every root and uncarried descendant by the final delta, one
 transform op each; a zero delta commits nothing. Whatever commits is followed by:
 
 - **Landed descendants.** A drop that places a root somewhere the delta does not describe (a slot, a page) brings
   the descendants stored in that root's frame along by the same offset (`landedDescendantOps`).
-- **Geometry data** for every node the batch moves and writes no data for.
+- **Geometry data** for every node the batch moves and writes no geometry for. A batch that writes a node's data and
+  leaves its geometry as it was keeps that edit, and the geometry follows the pose.
 - **Followers.** A reparent that moves nodes onto another page moves the nodes that follow them
   (`followerMoves`, [§3.7](../03-the-scene/07-derived-nodes.md#followers)), or refuses whole when one cannot
   keep its place. Then the `transformFollowers` dep finishes the batch.
@@ -194,9 +195,11 @@ Rules that bite:
 - **A press that never moved cancels its behaviors** rather than asking them to commit.
 - **A connector stays in its parent.** A dragged mark that derives its path and not its pose (`derivePath` with no
   `derivePose`) has no place of its own to land, so a drop leaves it where it is in the tree, takes in the rest of
-  the drag, and asks `canDropInto` about the rest alone.
+  the drag, and asks `canDropInto` about the rest alone. When the drop moves what it follows to another page, it
+  moves there too, at the place it has, selected or not.
 - **A refusing container is drawn.** Over a container or page whose `canDropInto` refuses with a reason, the move
-  draws its outline (role `'refused'`) and the reason at the pointer, and a release there moves nothing.
+  draws its outline (role `'refused'`) and the reason at the pointer, and a release there moves nothing. A page, and
+  a container on one, is asked only about the roots that would land in it.
 - **A drop that changes nothing commits nothing**, and a container that refuses what it was sent leaves the
   scene as it was.
 - **Transform again repeats only a translate.** A swap, a delete, or a slot or page placement moved nothing by the

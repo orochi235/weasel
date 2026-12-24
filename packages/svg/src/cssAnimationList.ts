@@ -2,7 +2,7 @@
 import { declaredOf } from './cascade';
 import { nameOf } from './cssScan';
 import {
-  COMPOSITIONS, cssEasing, cssTime, DIRECTIONS, FILLS, iterationCount, longhandOf, NAMED_EASE, nonNegativeTime, splitList,
+  COMPOSITIONS, cssEasing, cssTime, DIRECTIONS, FILLS, iterationCount, longhandOf, NAMED_EASE, nonNegativeTime, PLAY_STATES, splitList,
   type CssAnimation, type CssComposition, type CssDirection, type CssFillMode,
 } from './cssTiming';
 
@@ -31,6 +31,7 @@ export function animationsOf(el: Element): CssAnimation[] {
       direction: read('direction', word<CssDirection>(DIRECTIONS)) ?? 'normal',
       fill: read('fill-mode', word<CssFillMode>(FILLS)) ?? 'none',
       composition: read('composition', word<CssComposition>(COMPOSITIONS)) ?? 'replace',
+      paused: read('play-state', word(PLAY_STATES)) === 'paused',
     }];
   });
 }

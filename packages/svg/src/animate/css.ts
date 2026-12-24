@@ -24,17 +24,18 @@ export interface CssAnimatedOptions extends SerializeOptions {
 /** Properties CSS reads as lengths, which a bare number is not. */
 const LENGTHS = new Set(['stroke-width', 'font-size', 'letter-spacing', 'word-spacing']);
 
-/** `text` as `prop` takes it in CSS: a length in px, path data inside `path()`. */
+/** `text` as `prop` takes it in CSS: a length in px, path data inside `path()` on one line, `none` bare. */
 function cssValue(prop: string, text: string): string {
   if (LENGTHS.has(prop) && /^-?[\d.]+(?:e-?\d+)?$/.test(text)) return `${text}px`;
-  if (prop === 'd') return `path("${text}")`;
+  // A CSS string cannot hold the line breaks path data may.
+  if (prop === 'd') return /^\s*none\s*$/i.test(text) ? 'none' : `path("${text.replace(/\s+/g, ' ')}")`;
   return text;
 }
 
 /** `s` as a CSS identifier, escaping what an identifier cannot hold as it stands. */
 function cssIdent(s: string): string {
   const escape = (c: string): string => `\\${c.codePointAt(0)!.toString(16)} `;
-  return s.replace(/[^\w-]/gu, escape).replace(/^(-?)(\d)/, (_m, dash: string, d: string) => dash + escape(d));
+  return s.replace(/[^\w-]/gu, escape).replace(/^(-?)(\d)/, (_m, dash: string, d: string) => dash + escape(d)).replace(/^-$/, escape);
 }
 
 /** `frames` with each span eased by a curve made of bezier segments split into those segments, as keys. */

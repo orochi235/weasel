@@ -125,3 +125,24 @@ export function repeatsOf(a: CssAnimation): Repeats | undefined {
 export function periodKeys(values: SmilValue[], stops: Stop[], a: CssAnimation, lerps: boolean): ClipKey[] {
   return laidOut(values, stops, { ...a, delay: 0, iterations: periodOf(a) / a.duration }, lerps).keys;
 }
+
+/** What `a` shows as its first pass starts. */
+export const firstValue = (values: SmilValue[], stops: Stop[], a: CssAnimation, lerps: boolean): SmilValue =>
+  laidOut(values, stops, { ...a, delay: 0, duration: 1, iterations: 0 }, lerps).keys[0].value as SmilValue;
+
+/** What `a` shows once its passes end, whatever its duration, 0 included. */
+export function endValue(values: SmilValue[], stops: Stop[], a: CssAnimation, lerps: boolean): SmilValue {
+  // Endless passes of no length end as a forward one does, or as a backward one where every pass runs backward.
+  const timing = Number.isFinite(a.iterations)
+    ? { iterations: a.iterations > 4 ? 2 + (a.iterations % 2) : a.iterations }
+    : { iterations: 1, direction: a.direction === 'reverse' ? 'reverse' as const : 'normal' as const };
+  return laidOut(values, stops, { ...a, ...timing, delay: 0, duration: 1 }, lerps).keys.at(-1)!.value as SmilValue;
+}
+
+/** What `a` shows at 0, partway in by its delay, which is not positive. */
+export function valueAtZero(values: SmilValue[], stops: Stop[], a: CssAnimation, lerps: boolean): SmilValue {
+  const period = periodOf(a);
+  const past = Math.floor(-a.delay / period);
+  const near = { ...a, delay: a.delay + past * period, iterations: Math.min(4, a.iterations - (past * period) / a.duration) };
+  return valueAt(laidOut(values, stops, near, lerps).keys, 0, lerps);
+}

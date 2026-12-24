@@ -2,7 +2,7 @@ import type { NodeId } from '@weasel-js/routing';
 import type { NodePropertiesEntry, Scene } from '@weasel-js/core';
 import { prefHoldsValue } from '@weasel-js/prefs';
 import { createWarnOnce, isDev } from '@weasel-js/registry';
-import { boundAt, recordAfter } from '@weasel-js/ui/components/PanelCells';
+import { boundWrites } from '@weasel-js/ui/components/PanelCells';
 import { declaredField, nodeRoot } from './declaredFields';
 import { nodeLeafValue, setAtPath, type PanelLeaf, type PanelPaintAbove, type PanelRecord } from '@weasel-js/ui/components/PanelCells';
 import { nodeValueAt, type AnyNode } from './nodeModel';
@@ -39,7 +39,7 @@ export function writeLeaf<TData, TLayer extends string, TPose>(
     if (!node || scene.isLocked(id)) continue;
     const held = nodeValueAt(node as AnyNode, leaf.path);
     const given = next(nodeLeafValue(leaf.leaf, held), siblingsOf(node as AnyNode, leaf.path));
-    const value = boundAt(leaf.leaf, recordAfter(nodeRecord(node as AnyNode), leaf.path, given), given, held);
+    const [value] = boundWrites(nodeRecord(node as AnyNode), [{ path: leaf.path, leaf: leaf.leaf, value: given, held }]);
     const prev = { pose: node.pose as unknown, data: node.data as unknown };
     let written: Roots | null;
     if (declared) {

@@ -5,7 +5,9 @@
  */
 
 import { hasOwnKey } from '@weasel-js/registry';
+import { isAnimationLonghandRead } from './cssTiming';
 import { ConditionSyntaxError, evaluateCondition } from './condition';
+import { isContainerLonghandRead } from './container';
 import { parseDeclaration, splitTopLevel, stripComments } from './cssScan';
 import { CSS_WIDE_KEYWORDS, isDeclarationHonored, READ_PROPERTIES } from './properties';
 import { longhandsOf } from './shorthands';
@@ -51,5 +53,6 @@ function isHonoredDeclaration(text: string): boolean {
   if (splitTopLevel(text, ';').length !== 1) return false;
   const d = parseDeclaration(text);
   const longhands = d && longhandsOf(d.prop, d.value);
-  return longhands != null && longhands.every(([prop, value]) => isDeclarationHonored(prop, value) || onlyResets(prop, value));
+  return longhands != null && longhands.every(([prop, value]) => isDeclarationHonored(prop, value) || isAnimationLonghandRead(prop, value)
+    || isContainerLonghandRead(prop, value) || onlyResets(prop, value));
 }

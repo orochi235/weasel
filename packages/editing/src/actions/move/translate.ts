@@ -30,15 +30,20 @@ export function translateOps(session: MoveSession, ids: Iterable<NodeId>, delta:
 /** The default translate commit for the dragged roots among `roots` and the
  *  descendants that follow them, dragged ones included. Anything else in `roots` is ignored. */
 export function rootTranslateOps(session: MoveSession, roots: Iterable<string>, delta: { dx: number; dy: number }): Op[] {
+  return translateOps(session, followingIds(session, roots), delta);
+}
+
+/** The dragged roots among `roots` and the descendants that follow them. */
+export function followingIds(session: MoveSession, roots: Iterable<string>): NodeId[] {
   const wanted = new Set<string>(roots);
   const parentOf = (id: string): string | null => session.scene.get(id as NodeId)?.parent ?? null;
   const others = new Set<NodeId>(session.ids.filter((id) => holderOf(wanted, id, parentOf) === null));
-  return translateOps(session, unreleasedIds(session, others), delta);
+  return unreleasedIds(session, others);
 }
 
 /** Selected roots no source layout claimed on release, plus the descendants
  *  that follow them — the part of the selection the translate commit owns. */
-export function unreleasedIds(session: MoveSession, released: Set<NodeId>): NodeId[] {
+function unreleasedIds(session: MoveSession, released: Set<NodeId>): NodeId[] {
   const selected = new Set<NodeId>(session.ids);
   /** Whether a released root holds `id`, through no selected id that was not released. */
   const claimed = (id: NodeId): boolean => {

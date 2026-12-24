@@ -2,7 +2,7 @@
  * A panel's sections, drawn: a `bar` as one line, a run of `tab` sections as
  * one strip, a `panel` in a box, and the rest as rows under their headings.
  */
-import { Fragment, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { prefDrawsAsBox, prefTabRuns } from '@weasel-js/prefs';
 import { Bar } from '../Bar/Bar';
 import { BarItem } from '../Bar/barParts';
@@ -16,7 +16,7 @@ import { prefDrawsNoControl } from '../Prefs/PrefWords';
 import { prefDrawsActionRow } from '../Prefs/registeredActions';
 import { RAIL_ATTR, selectionAttrs } from '../Prefs/selection';
 import type { RenderedCell } from './cells';
-import { LabeledRow } from './LabeledRow';
+import { heldControls, LabeledRow } from './LabeledRow';
 import { RowScope } from '../Properties/rowScope';
 import { isPanelSection, panelLeafKey, panelLeafPlace, panelOwnRows, panelRowsOf, type PanelRow, type PanelSection } from './model';
 import { panelResets, rowCells, type PanelCellScope } from './panelCells';
@@ -106,20 +106,19 @@ function labeledRow(row: PanelRow, controls: readonly RenderedCell[], marks: Pan
   const due = panelResets(row.leaves.filter((leaf) => drawn.has(panelLeafKey(leaf))), scope);
   // A row several leaves share is drawn for its first, and is hidden only when they all are.
   const shared = row.leaves.length > 1;
+  const disabled = controls.every((cell) => cell.disabled);
   return (
     <RowScope key={panelLeafKey(first)} onReset={due.length > 0 ? () => scope.source.resetAs(due, row.label) : undefined}>
       <LabeledRow
         label={row.label}
         title={first.leaf.description}
         marked={marked}
-        disabled={controls.every((cell) => cell.disabled)}
+        disabled={disabled}
         disabledReason={first.leaf.disabledReason}
-        holds={!controls.every((cell) => cell.selfHeld === true)}
+        holds={false}
         attrs={{ ...selectionAttrs(panelLeafKey(first), shared ? selectedOnly(marks) : marks, true), ...(shared ? hiddenAttrs(marked) : {}) }}
       >
-        {controls.map(({ key, content }) => (
-          <Fragment key={key}>{content}</Fragment>
-        ))}
+        {heldControls(controls, { disabled, disabledReason: first.leaf.disabledReason })}
       </LabeledRow>
     </RowScope>
   );
@@ -166,6 +165,8 @@ function rowsSection(section: PanelSection, scope: PanelCellScope, marks: PanelM
   const allHidden = parts.filter(partDraws).every(partHidden) && headControl?.hidden !== false;
   const whole = !hush && (headed || section.as === 'tab') && allHidden;
   if (whole) parts = partsOf(true);
+  // A tab carries a whole section's mark on its panel, so its heading carries none.
+  const badged = whole && section.as !== 'tab';
   const quiet = hush || whole;
   const rowMarks: PanelMarks = quiet ? { ...marks, hidden: undefined } : marks;
   const marked = (controls: readonly RenderedCell[]): boolean => !quiet && controls.every((cell) => cell.hidden);
@@ -190,11 +191,11 @@ function rowsSection(section: PanelSection, scope: PanelCellScope, marks: PanelM
   const Heading = depth === 0 ? 'h3' : 'h5';
   const content = (
     <>
-      {headed && !control && <Heading className={s.sectionTitle}>{title}{whole && <HiddenBadge />}</Heading>}
+      {headed && !control && <Heading className={s.sectionTitle}>{title}{badged && <HiddenBadge />}</Heading>}
       {control && (
         // The title dims itself, so the control sits beside it rather than in it, where it would dim too.
         <div className={s.sectionHead}>
-          <Heading className={s.sectionTitle}>{title}{whole && <HiddenBadge />}</Heading>
+          <Heading className={s.sectionTitle}>{title}{badged && <HiddenBadge />}</Heading>
           {control}
         </div>
       )}
@@ -252,7 +253,7 @@ function placed(items: ReadonlyArray<DrawnSection | DrawnRow | Undrawn>, marks: 
         const shown = hidden ? <><HiddenBadge lead />{content}</> : content;
         return { id: at.key, name: at.name, content: shown, holds: sectionHolds(at, by), attrs, panelAttrs, disabled: off };
       });
-      out.push(<PanelTabs key={`tabs:${step.first.section!.run ?? step.first.section!.key}`} className={depth === 0 ? s.section : undefined} tabs={run} lead={lead} />);
+      out.push(<PanelTabs key={`tabs:${step.first.section!.run ?? step.first.section!.key}`} className={depth === 0 ? s.section : undefined} tabs={run} marks={marks} />);
       continue;
     }
     if (step.item.section === undefined) {

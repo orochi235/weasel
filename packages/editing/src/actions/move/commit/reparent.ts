@@ -1,11 +1,11 @@
-import { followerOpsFor, carryPose, planeOf } from '@weasel-js/core';
-import { isPageStructure, pageIdOf, planeToPlane, rebaseLocalPose, sceneViewPoseAdapter, refusalOf } from '@weasel-js/core/engine';
-import type { Op, NodeId, ReparentOnDrop } from '@weasel-js/core';
+import { carryPose, planeOf } from '@weasel-js/core';
+import { isPageStructure, planeToPlane, rebaseLocalPose, sceneViewPoseAdapter, refusalOf } from '@weasel-js/core/engine';
+import type { Op, NodeId } from '@weasel-js/core';
 import { draggedWorldPose, grabbedPoseAdapter } from '../delta';
 import type { MoveSession } from '../session';
-import { stayingOps } from '../landing';
 import { translateOps } from '../translate';
 import { worldBoundsOf, type MoveRefusal } from '../refusal';
+import type { AskDrop } from './pageRule';
 import * as coreOps from '@weasel-js/core/ops';
 
 /** Resolved drop target — the new parent + layer + (for `'above'` mode)
@@ -18,6 +18,13 @@ export interface DropTarget {
   hitSibling: NodeId | null;
 }
 
+/** The front-most node under `at` that the drag does not move. */
+export function nodeUnder(session: MoveSession, at: { x: number; y: number }): NodeId | null {
+  // Exclude moved roots + their descendants. Otherwise we'd happily
+  // reparent a node into itself (or under one of its own children).
+  return session.nodeAtPoint?.(at, new Set<NodeId>([...session.ids, ...session.cascadeIds])) ?? null;
+}
+
 /** Walk the hit chain to find the appropriate drop target. Returns
  *  `null` when no reparent should happen (drop on empty canvas, the
  *  only hits are the moved subtree itself, or a page or the run refuses
@@ -27,14 +34,9 @@ export function resolveDrop(
   session: MoveSession,
   at: { x: number; y: number },
   roots: readonly NodeId[] = session.landing,
+  ask: AskDrop = session.verdict,
 ): DropTarget | { refused: MoveRefusal } | null {
-  const dep = session.nodeAtPoint;
-  if (!dep) return null;
-
-  // Exclude moved roots + their descendants. Otherwise we'd happily
-  // reparent a node into itself (or under one of its own children).
-  const exclude = new Set<NodeId>([...session.ids, ...session.cascadeIds]);
-  const hit = dep(at, exclude);
+  const hit = nodeUnder(session, at);
   if (!hit) return null;
 
   const hitNode = session.scene.get(hit);
@@ -47,7 +49,7 @@ export function resolveDrop(
   let newParent: NodeId | null = hit;
   let hitSibling: NodeId | null = null;
   while (newParent !== null) {
-    const verdict = session.verdict(newParent, roots);
+    const verdict = ask(newParent, roots);
     if (verdict === true) break;
     const reason = refusalOf(verdict);
     if (reason !== null) return { refused: { id: newParent, bounds: worldBoundsOf(session, newParent), reason } };
@@ -160,47 +162,4 @@ export function landOps(
 ): Op[] {
   const node = session.scene.get(id)!;
   return landingOps(id as string, node.parent as string | null, node.layer, to as string | null, toIndex, layer, session.lifecycle.label);
-}
-
-/** Reparent and reposition each moved root as ops, keeping the world pose the
- *  drag showed, then the ops that bring uncarried descendants along, and the
- *  followers whose page that changes (`followerMoves`), and the roots that do
- *  not land, translated where they are. `null` when any of
- *  them would land in a singular frame, so the drop refuses whole. */
-export function reparentOps(
-  session: MoveSession,
-  target: DropTarget,
-  mode: ReparentOnDrop,
-  delta: { dx: number; dy: number },
-  landing: readonly NodeId[] = session.landing,
-): Op[] | null {
-  const { scene } = session;
-  const label = session.lifecycle.label;
-  const ops: Op[] = [];
-  // The destination's children as each op will find them: an earlier root's
-  // landing shifts where a later one goes.
-  const siblings = [...(target.newParent === null ? scene.roots : scene.childrenOf(target.newParent))];
-  const land = createAboveStack();
-  const roots = new Set(landing);
-  for (const id of roots) {
-    const node = scene.get(id);
-    // A node removed mid-drag is skipped, as the translate commit skips it.
-    if (!session.startPoses.has(id) || node === undefined) continue;
-    const to = landedLocalPose(session, id, target.newParent, target.newLayer, delta);
-    if (to === null) return null;
-    const toIndex = land(siblings, id, mode === 'above' ? target.hitSibling : null);
-    ops.push(...landOps(session, id, target.newParent, toIndex, target.newLayer));
-    ops.push(coreOps.setPose<unknown>({ id: id as string, from: node.pose, to, label }));
-  }
-  const under = (id: NodeId): boolean => {
-    for (let at = scene.get(id)?.parent ?? null; at !== null; at = scene.get(at)?.parent ?? null) if (roots.has(at)) return true;
-    return false;
-  };
-  const riders = [...new Set([...session.ids.filter((id) => !roots.has(id)), ...session.cascadeIds])].filter(under);
-  const page = target.newParent === null ? null : pageIdOf(scene, target.newParent);
-  const landed = new Map([...roots].filter((id) => session.startPoses.has(id) && scene.get(id) !== undefined)
-    .map((id) => [id as string, page]));
-  const cascade = landedCascadeOps(session, riders, target.newParent, delta, target.newLayer);
-  const followers = followerOpsFor(scene, landed, label);
-  return cascade === null || followers === null ? null : [...ops, ...cascade, ...followers, ...stayingOps(session, delta, followers)];
 }

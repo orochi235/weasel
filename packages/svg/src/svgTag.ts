@@ -12,6 +12,14 @@ export const SVG_NS = 'http://www.w3.org/2000/svg';
  * A registered paint kind's own `toSvg` may use this prefix too: the root
  * declares it whenever any paint in the document lacks a native SVG form.
  */
+/**
+ * Element tags we accept and lower; anything else triggers a warning. Held here, a module with no
+ * imports, so `conditional` can read it at load inside the lowerLeaf ↔ cssGeometry import cycle.
+ */
+export const SUPPORTED_LEAF_TAGS: ReadonlySet<string> = new Set([
+  'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon', 'path',
+]);
+
 export const WEASEL_NS = 'urn:weasel-js:svg';
 export const WEASEL_NS_PREFIX = 'wzl';
 

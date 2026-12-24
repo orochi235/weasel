@@ -6,6 +6,7 @@ import {
 } from '@weasel-js/core';
 import { pageIdOf } from '@weasel-js/core/engine';
 import * as coreOps from '@weasel-js/core/ops';
+import { landingDataOps } from '../move/commit/geometryData';
 
 
 /** Where a node sits: its parent, its layer, and the sibling it is just below (`null` when it is last). */
@@ -99,9 +100,12 @@ export function swapOps(
   const dx = to.x - from.x;
   const dy = to.y - from.y;
 
-  const moved = moveEachOps(doc, [{ ids: [a], dx, dy }, { ids: [b], dx: -dx, dy: -dy }], deps, label);
+  const moved = moveEachOps(doc, [{ ids: [a], dx, dy }, { ids: [b], dx: -dx, dy: -dy }], { poseDescriptor: deps.poseDescriptor }, label);
   if (moved.length === 0 && (dx !== 0 || dy !== 0)) return null;
   const ops: Op[] = [...moved];
+  // Written last, from where each node is finally stored: a new parent's frame moves the stored pose again.
+  const withGeometry = (): Op[] =>
+    [...ops, ...landingDataOps({ scene: doc, descriptorOf, geometryProjection: deps.geometryProjection }, ops, label)];
 
   const pa = placeOf(doc, ia);
   const pb = placeOf(doc, ib);
@@ -114,7 +118,7 @@ export function swapOps(
       ops.push(coreOps.setLayer({ id: a, from: pa.layer, to: pb.layer, label }));
       ops.push(coreOps.setLayer({ id: b, from: pb.layer, to: pa.layer, label }));
     }
-    return ops;
+    return withGeometry();
   }
 
   ops.push(...landOps(ia, pa, pb, label), ...landOps(ib, pb, pa, label));
@@ -134,5 +138,5 @@ export function swapOps(
   const followers = followerOpsFor(doc, new Map([[a, pageOf(pb.parent)], [b, pageOf(pa.parent)]]), label);
   if (followers === null) return null;
   ops.push(...followers);
-  return ops;
+  return withGeometry();
 }

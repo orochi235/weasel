@@ -16,7 +16,7 @@ import {
   DEFAULT_MEDIA_ENVIRONMENT, evaluateMediaQuery, mediaEnvironmentFor, type SvgMediaEnvironment,
 } from './media';
 import {
-  ATTRIBUTE_PROPERTIES, CARRIED_PROPERTIES, CSS_WIDE_KEYWORDS, isDeclarationInvalid, numericFontWeight, readProperty,
+  ATTRIBUTE_PROPERTIES, CARRIED_PROPERTIES, CSS_WIDE_KEYWORDS, numericFontWeight, readProperty,
   type InheritedPropertyName, type PropertyValue, type ReadPropertyName, type Warn,
 } from './properties';
 import {
@@ -24,7 +24,6 @@ import {
 } from './stylesheet';
 import { computeFontRelative, fontSizeOf } from './fontSize';
 import { parseUrlRef } from './color';
-import { isAnimationLonghandInvalid } from './cssTiming';
 import { isQuietAttribute } from './attributes';
 import { longhandsOf } from './shorthands';
 import { tagOf } from './svgTag';
@@ -183,13 +182,9 @@ const cascadeOf = createPart((el: Element): Cascade => {
       sheet?.onWarn?.(`${written} is not a valid ${prop}; it is ignored, as CSS ignores it`);
       return;
     }
-    for (const [longhand, part] of longhands) takeLonghand(longhand, part, written);
+    for (const [longhand, part] of longhands) takeLonghand(longhand, part);
   };
-  const takeLonghand = (prop: string, value: string, written: string): void => {
-    if (isDeclarationInvalid(prop, value) || isAnimationLonghandInvalid(prop, value)) {
-      sheet?.onWarn?.(`${written} is not a valid ${prop}; it is ignored, as CSS ignores it`);
-      return;
-    }
+  const takeLonghand = (prop: string, value: string): void => {
     const word = value.trim().toLowerCase();
     // Every declaration here is the author's, and no user-agent rule sets an SVG property.
     const rolledBack = word === 'revert' ? undefined : word === 'revert-layer' ? below.get(prop) : value;

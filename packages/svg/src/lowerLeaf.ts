@@ -17,10 +17,7 @@ import { cutStamp } from './cutStamp';
 import { isAnimated } from './smilShapes';
 
 // Every tag set here is compared against `tagOf` (svgTag.ts), lowercased.
-/** Element tags we accept and lower; anything else triggers a warning. */
-export const SUPPORTED_LEAF_TAGS = new Set([
-  'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon', 'path',
-]);
+export { SUPPORTED_LEAF_TAGS } from './svgTag';
 
 export const IGNORED_TAGS = new Set([
   'defs', 'lineargradient', 'radialgradient', 'pattern', 'marker', 'clippath',
