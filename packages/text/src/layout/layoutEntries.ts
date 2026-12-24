@@ -13,7 +13,7 @@
  */
 import {
   glyphIn, glyphMetricsOf, resolveColorCluster, cachedFontVariant, resolveGlyph, warnNoMetrics, isDefaultIgnorable,
-  type BmFont, type BmFontChar, type GlyphMetrics, type ResolvedGlyph, type ResolveResult,
+  type BmFont, type BmFontChar, type FontStyle, type GlyphMetrics, type ResolvedGlyph, type ResolveResult,
 } from '@weasel-js/font';
 import { graphemeEnds } from '../measure/graphemes';
 import type { ResolvedRun } from '../runs/resolveRuns';
@@ -368,18 +368,27 @@ function whiteSpace(e: Entry, run: ResolvedRun, resolved: ResolveResult, metrics
   return e;
 }
 
-/** The hyphen a soft hyphen in `run` draws when a line wraps at it, kerned
- *  against `prev`: in the run's own tier first, then the dynamic tier. */
-function hyphenFor(
-  run: ResolvedRun, resolved: ResolveResult, fontSize: number, prev: Entry | undefined, tracking: number,
-): Hyphen | null {
-  const { fontFamily: family, fontWeight: weight, fontStyle: style } = run;
+/** The hyphen a soft hyphen draws when a line wraps at it, in a run that asked for
+ *  `(family, weight, style)` and resolved to `resolved`: U+2010, then U+002D, in the
+ *  run's own tier, then the same in the dynamic tier; null where none serves. */
+export function softHyphenGlyph(
+  resolved: ResolveResult, family: string, weight: number, style: FontStyle,
+): { cp: number; hit: ResolvedGlyph } | null {
   let cp = HYPHEN;
   let hit = glyphIn(resolved, cp);
   if (!hit) hit = glyphIn(resolved, cp = HYPHEN_MINUS);
   if (!hit) hit = resolveGlyph(resolved, family, weight, style, cp = HYPHEN, false);
   if (!hit) hit = resolveGlyph(resolved, family, weight, style, cp = HYPHEN_MINUS, false);
-  if (!hit) return null;
+  return hit ? { cp, hit } : null;
+}
+
+/** The hyphen a soft hyphen in `run` draws when a line wraps at it, kerned against `prev`. */
+function hyphenFor(
+  run: ResolvedRun, resolved: ResolveResult, fontSize: number, prev: Entry | undefined, tracking: number,
+): Hyphen | null {
+  const glyph = softHyphenGlyph(resolved, run.fontFamily, run.fontWeight, run.fontStyle);
+  if (!glyph) return null;
+  const { cp, hit } = glyph;
   return {
     cp, resolved: hit.resolved, metrics: hit.metrics, font: hit.font, glyph: hit.glyph,
     advance: hit.advance * (fontSize / hit.metrics.size),

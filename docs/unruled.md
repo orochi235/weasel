@@ -6464,8 +6464,8 @@ Calls the lanes made without a ruling:
 - 2026-12-16 (the builder's call): a marquee or lasso over a text node's overflowing glyphs takes it, as a click there does, and the
   `centers` lasso still reads the pose box's center. A text node with a background counts the lines past it as its
   silhouette too, so `clip: 'outline'` on one no longer cuts them.
-- 2026-12-16 (the builder's call): `textLineBounds` allows a line a tenth more than its characters' advances and half an em
-  for what a shaper adds. Text it will not bound (a joined or reordered script with a shaper registered, small capitals, a
+- 2026-12-16 (the builder's call): `textLineBounds` allows a line a tenth more than its characters' advances and their
+  positive kerning (added pair by pair since scour fix 1709), and half an em for what a shaper adds. Text it will not bound (a joined or reordered script with a shaper registered, small capitals, a
   script run, a case change past ASCII, an emoji made by a variation selector) is laid out by the first pick that misses it.
 - 2026-12-16 (the builder's call): a node whose pose box stands wholly in a region or a culled view is painted without asking its
   `paintBounds`, so a command such a node draws far outside its box is kept where it used to be dropped.
@@ -7970,3 +7970,6 @@ Calls the lanes made without a ruling:
   `placeLine` do on the GL tier: a tab is a segment separator at the paragraph's level, so its stops count from the
   edge the paragraph starts at. Taking it from the visual pen was the alternative, and let a line overflow the width it
   was wrapped to (text.glyphs D14, text.measure D26).
+- 2026-12-24 (the ruling's direction, scour fix 1709): `textLineBounds` cuts a shrink-to-fit text's bound to its box, grown
+  by what tracking tighter than a glyph may pull a line; a box with no width or height keeps the whole bound
+  (text.measure D32).

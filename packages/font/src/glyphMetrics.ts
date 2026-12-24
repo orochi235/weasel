@@ -28,6 +28,8 @@ export interface GlyphMetrics {
    *  canvas tier this measures the glyph and queues its bake. */
   advanceOf(cp: number): number | null;
   kernOf(left: number, right: number): number;
+  /** False where `kernOf` answers 0 for every pair; absent where it may not. */
+  readonly kerns?: boolean;
 }
 
 /** A canvas face that cannot measure a code point reports no advance and no
@@ -63,6 +65,7 @@ function atlasMetrics(font: BmFont, advanceOf: (cp: number) => number | null): G
     get descent() { return stated() ? descent : undefined; },
     advanceOf,
     kernOf: (l, r) => font.kerningMap.get(l)?.get(r) ?? 0,
+    get kerns() { return font.kerningMap.size > 0; },
   };
 }
 
