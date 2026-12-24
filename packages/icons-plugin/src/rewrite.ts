@@ -2,13 +2,12 @@ import MagicString, { type SourceMap } from 'magic-string';
 // Relative, and so bundled in, as in catalog.ts: `refFor` is not exported from @weasel-js/icons.
 import { refFor } from '../../icons/src/names.ts';
 import { annotationAt } from './collect.ts';
+import { jsString } from './literal.ts';
 import { parseModule } from './parse.ts';
 import { unshadowedUses } from './scope.ts';
 import { walk } from './walk.ts';
 
 const ICONS_GEN = /icons\.gen(?:\.[cm]?[jt]sx?)?$/;
-const NAME = /^[^'"`\s\\]+$/;
-const LONE_SURROGATE = /[\uD800-\uDFFF]/gu;
 
 export interface RewriteResult {
   readonly code: string;
@@ -99,14 +98,12 @@ export function rewriteIconCalls(
   let others = 0;
   unshadowedUses(parsed.program, new Set(locals.keys()), (node, callee) => {
     const name = literalArg(node.arguments as Node[]);
-    const qualified = name !== undefined && NAME.test(name) ? refFor(locals.get(callee)!, name) : undefined;
-    if (qualified === undefined) {
+    const ref = name === undefined ? undefined : refFor(locals.get(callee)!, name);
+    if (ref === undefined) {
       dynamic++;
       return;
     }
-    // A lone surrogate written bare reaches the bundler's UTF-8 output as U+FFFD, naming another glyph.
-    const ref = qualified.replace(LONE_SURROGATE, (c) => `\\u${c.charCodeAt(0).toString(16)}`);
-    s.overwrite(node.start as number, node.end as number, `${annotationAt(code, node.start as number)}'${ref}'`);
+    s.overwrite(node.start as number, node.end as number, annotationAt(code, node.start as number) + jsString(ref));
   }, () => others++);
   if (others > 0) {
     warn?.(`${id}: icon from an icons.gen module is used other than as a direct call in ${others} place(s), which are not rewritten, so their glyphs can miss a trimmed build`);

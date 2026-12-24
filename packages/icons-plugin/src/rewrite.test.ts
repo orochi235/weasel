@@ -39,6 +39,13 @@ describe('rewriteIconCalls', () => {
     expect(code).toContain(`/* @icon */ 'core:c'`);
   });
 
+  it('rewrites a name or a namespace holding a quote or a backslash, as the runtime takes it', () => {
+    const src = `import { icon } from './icons.gen';\nconst a = icon("o'clock"), b = icon('a\\\\b'), c = icon('a b');\n`;
+    const out = rewriteIconCalls(src, 'h.ts', () => "it's")!;
+    expect(collectIconRefs(out.code, 'h.ts')).toEqual(["it's:o'clock", "it's:a\\b"]);
+    expect(out.dynamic).toBe(1);
+  });
+
   it('maps the rewritten call back to its source line', () => {
     const src = `import { icon } from './icons.gen';\nconst g = icon('undo');\n`;
     const { map } = rewriteIconCalls(src, 'g.ts', ns)!;
