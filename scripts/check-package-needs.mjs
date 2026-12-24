@@ -43,7 +43,7 @@ for (const { spec, dom } of REACT_FREE_ENTRIES) {
         'Find the import that reaches a barrel and import from the leaf instead.',
     );
   }
-  if (p.dom && !dom) {
+  if (p.domIn.length > 0 && !dom) {
     problems.push(
       `${spec} promises no DOM, but its source fails to typecheck without lib.dom. ` +
         'Find the import that reaches a browser-only module and import from a DOM-free leaf instead.',

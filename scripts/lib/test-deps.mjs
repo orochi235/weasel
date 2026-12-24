@@ -245,10 +245,10 @@ export const depGraph = ({ files, resolve, links, mode = 'name' }) => {
     mark[id] = epoch;
     return true;
   };
-  /** Every file `test` depends on, itself included. */
-  const depsOf = (test) => {
+  /** Every file `test` depends on, itself included; under `whole`, with everything it re-exports, as an entry is loaded. */
+  const depsOf = (test, { whole = false } = {}) => {
     epoch++;
-    const start = idOf(node(test, BODY));
+    const start = idOf(node(test, whole ? WHOLE : BODY));
     visit(start);
     const stack = [start];
     const fileSeen = new Set([fileOfNode[start]]);

@@ -457,8 +457,6 @@ scrolling twice; and Stoat's Box glyph, which could be read as a "remove" badge.
   needs a wait before the drag. labkit redraws a row's label when an auto lever pins, so query it again.
 
 **Open, found while writing it and filed nowhere else:**
-- The README's marks, which feed §1.2's map, say `menu` needs a browser, though its own code reads no `document`, `window`, or `navigator`,
-  and `dither` needs a browser and WebGL2, though `ditherPixels` runs anywhere.
 - No ontology section lists the properties trait (`createNodeProperties`), the flag ops (`createSetHiddenOp`, `createSetLockedOp`), or the
   color and trim override registries. No script measures a viewer's whole bundle.
 - In step 29, a node selected when connect mode is entered keeps its selection outline, since the kit's chrome rule hides the outline only

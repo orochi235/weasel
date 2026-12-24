@@ -122,7 +122,7 @@ repository README's package table, and the script's own list of sections. Don't 
 | `gestures` | `base` | a browser |  | [§5.1–§5.2](../../ontology.md#51-gestures) |
 | `history` | `base` |  |  | [§2.4](../02-foundations/04-history.md) |
 | `icons` | `base` | React under `/react` |  | [§11.4](../11-app-chrome/04-icons.md) |
-| `menu` | `base` | a browser |  | [§11.5](../11-app-chrome/05-menus.md) |
+| `menu` | `base` |  |  | [§11.5](../11-app-chrome/05-menus.md) |
 | `modes` | `base` | React under `/react` |  | [§5.19](../05-input/19-modes-and-capabilities.md) |
 | `paint` | `base` |  |  | [§2.2](../02-foundations/02-paint-and-stroke.md) |
 | `paint-kinds` | `base` | React, a browser |  | [§2.2](../02-foundations/02-paint-and-stroke.md) |
@@ -146,22 +146,22 @@ repository README's package table, and the script's own list of sections. Don't 
 | `hud` | `plugin` | React, a browser, WebGL2 | `core`, `font` | [§11.6](../11-app-chrome/06-widgets-on-the-canvas.md) |
 | `measure` | `plugin` | React, a browser | `core`, `geom` | [§6.12](../06-editing/12-measuring.md) |
 | `minimap` | `plugin` | React, a browser | `animator`, `core` | [§4.8](../04-drawing/08-views-within-a-canvas-and-parallax.md) |
-| `parallax` | `plugin` | React, a browser | `core` | [§4.8](../04-drawing/08-views-within-a-canvas-and-parallax.md) |
+| `parallax` | `plugin` | React | `core` | [§4.8](../04-drawing/08-views-within-a-canvas-and-parallax.md) |
 | `path-tools` | `plugin` | React, a browser | `core`, `geom` | [§6.8–§6.9](../../ontology.md#68-paths-path-tools) |
 | `plot` | `plugin` | React, a browser | `core`, `text-tools` | [§10.2](../10-other-spaces/02-scales-and-charts.md) |
 | `replay` | `plugin` | a browser | `core` (optional) | [§9.9](../09-data-in-and-out/09-recorded-input.md) |
-| `rig` | `plugin` | React, a browser | `core`, `geom` | [§6.14](../06-editing/14-rigging.md) |
-| `symmetry` | `plugin` | React, a browser | `core`, `geom` | [§6.13](../06-editing/13-symmetry.md) |
+| `rig` | `plugin` | React | `core`, `geom` | [§6.14](../06-editing/14-rigging.md) |
+| `symmetry` | `plugin` | React | `core`, `geom` | [§6.13](../06-editing/13-symmetry.md) |
 | `text-tools` | `plugin` | React, a browser | `core`, `geom` | [§6.10](../06-editing/10-text-on-a-canvas.md) |
 | `ui-canvas` | `plugin` | React, a browser | `core`, `editing`, `guides` | [§11.7](../11-app-chrome/07-components-bound-to-a-scene.md) |
 | `audio` | `other` | a browser, Web Audio |  | [§8.10](../08-motion/10-sound.md) |
 | `bidi` | `other` |  |  | [§7.4](../07-text/04-shaping-and-direction.md) |
-| `brush` | `other` | React, a browser |  | [§6.15](../06-editing/15-brushes-and-tool-options.md) |
-| `d3` | `other` | React, a browser | `animator`, `core` | [§8.9](../08-motion/09-data-joins.md) |
+| `brush` | `other` | React |  | [§6.15](../06-editing/15-brushes-and-tool-options.md) |
+| `d3` | `other` | React | `animator`, `core` | [§8.9](../08-motion/09-data-joins.md) |
 | `diagram-elk` | `other` |  | `core`, `diagram`, `geom` | [§10.3](../10-other-spaces/03-diagrams.md) |
 | `diagram-formats` | `other` | React, a browser | `core`, `diagram`, `export`, `plot`, `svg` | [§9.8](../09-data-in-and-out/08-diagram-files.md) |
 | `editor` | `other` | React, a browser | `core`, `editing`, `font`, `guides`, `prefs`, `prefs-schema`, `text-tools`, `ui` | [§13.1](../13-app-frames/01-the-editor-frame.md) |
-| `forge` | `other` | React, a browser | `core`, `labkit` | [§13.3](../13-app-frames/03-the-component-workshop.md) |
+| `forge` | `other` | React | `core`, `labkit` | [§13.3](../13-app-frames/03-the-component-workshop.md) |
 | `headless` | `other` | WebGL2 |  | [§4.10](../04-drawing/10-rendering-off-screen.md) |
 | `icons-plugin` | `other` |  |  | [§11.4](../11-app-chrome/04-icons.md) |
 | `kernel3d` | `other` | React, a browser | `core`, `editing` | [§10.1](../10-other-spaces/01-3d.md) |
