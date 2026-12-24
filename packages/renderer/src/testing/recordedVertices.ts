@@ -2,7 +2,7 @@ import type { GLCall } from './glRecorder';
 import { pendingUploads, type RecordedUpload } from './pendingUploads';
 import { tagOf } from './recordedArg';
 import {
-  enabledReaders, newLayout, readersOf, strideOf, type RecordedLayout, type RecordedStride,
+  enabledReaders, newLayout, readersOf, strideOf, uploadStride, type RecordedLayout, type RecordedStride,
 } from './recordedLayout';
 
 const ARRAY_BUFFER = 0x8892;
@@ -46,20 +46,6 @@ export function recordVertexState() {
   const pending = pendingUploads();
   const layout = () => (vao && layouts.get(vao)) || defaultLayout;
 
-  /** The stride a new upload to `handle` has, and the layout that says so: the bound one, else every other that agrees. */
-  function uploadStride(handle: object): { stride: RecordedStride | undefined; layout: RecordedLayout | undefined } {
-    const active = strideOf(readersOf(layout(), handle));
-    if (active !== undefined) return { stride: active, layout: layout() };
-    let found: { stride: RecordedStride; layout: RecordedLayout } | undefined;
-    for (const candidate of [defaultLayout, ...layouts.values()]) {
-      const stride = strideOf(readersOf(candidate, handle));
-      if (stride === undefined) continue;
-      if (found && found.stride !== stride) return { stride: null, layout: undefined };
-      found ??= { stride, layout: candidate };
-    }
-    return found ?? { stride: undefined, layout: undefined };
-  }
-
   function setPointer(index: number, components: number, type: number, byteStride: number, offset: number) {
     if (!buffer) return;
     const prior = layout().pointers.get(index)?.buffer;
@@ -86,7 +72,7 @@ export function recordVertexState() {
       else pending.cover(buffer, at, at + sourceBytes(data as ArrayBufferLike | ArrayBufferView, from, length));
     }
     if (!isFloats(data)) return;
-    const source = buffer ? uploadStride(buffer) : undefined;
+    const source = buffer ? uploadStride(buffer, layout(), [defaultLayout, ...layouts.values()]) : undefined;
     const upload = { data: data.subarray(from, from + (length || data.length - from)), stride: source?.stride };
     uploads.set(call, upload);
     if (buffer) pending.add(buffer, upload, at, source?.layout);

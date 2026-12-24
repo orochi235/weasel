@@ -60,3 +60,20 @@ export function strideOf(readers: readonly RecordedPointer[]): RecordedStride | 
   const floats = stride / Float32Array.BYTES_PER_ELEMENT;
   return to - from <= stride && Number.isInteger(floats) ? floats : null;
 }
+
+/** The stride a new upload to `buffer` has, and the layout that says so: the `bound` one, else the first of `all`
+ *  where every one reading the buffer agrees. */
+export function uploadStride(
+  buffer: object, bound: RecordedLayout, all: readonly RecordedLayout[],
+): { stride: RecordedStride | undefined; layout: RecordedLayout | undefined } {
+  const active = strideOf(readersOf(bound, buffer));
+  if (active !== undefined) return { stride: active, layout: bound };
+  let found: { stride: RecordedStride; layout: RecordedLayout } | undefined;
+  for (const layout of all) {
+    const stride = strideOf(readersOf(layout, buffer));
+    if (stride === undefined) continue;
+    if (found && found.stride !== stride) return { stride: null, layout: undefined };
+    found ??= { stride, layout };
+  }
+  return found ?? { stride: undefined, layout: undefined };
+}
