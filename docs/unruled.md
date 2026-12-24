@@ -7494,3 +7494,8 @@ Calls the lanes made without a ruling:
   it. A row that turned immovable or disabled is left behind, and nothing lands while a row picked up is missing. The
   release asks `onDragOutside` once more at its own point, and a render in between asks it nothing
   (ui.components.Tree D16, D17, D26, D29).
+- 2026-12-24 (the ruling's direction): Alt+Right under a closed `Tree` branch asks for it to open, and moves the row only
+  once a render shows it open. A refused expansion refuses the indent, as does one that takes longer than a frame, or
+  another key or press before it (ui.components.Tree D19).
+- 2026-12-24 (the ruling's direction): Alt+arrows on a `Tree` row beneath a selected one move that ancestor, with the rest
+  of the selection where it shares the ancestor's parent and alone where it does not (ui.components.Tree D34).

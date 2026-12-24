@@ -17,6 +17,7 @@ import { useUntabbedControls } from '../../rowControls';
 import { rowKeyDown, type TreeRowKeysHost } from './treeRowKeys';
 import { TreeRow } from './TreeRow';
 import { CONTROLS_ATTR } from './TreeRowControls';
+import { useMoveKeys } from './treeKeyboardMove';
 import type { TreeNode, TreeProps } from './treeTypes';
 import { nodeById } from './treeMoves';
 import { hasControls, useTreeFold, visibleRows } from './treeUtils';
@@ -61,7 +62,8 @@ const HELD_PASSES = {
  * it and indent it under the sibling above; each goes through `canDrop`. A
  * focused node beneath a selected one travels with it, as in a drag. Selected
  * nodes under different parents do not move together: only the focused one, or
- * the one holding it, does.
+ * the one holding it, does. Indenting under a closed branch opens it first, and
+ * moves nothing where an owner of `expandedIds` leaves it closed.
  *
  * **Activating** a row — click, Enter, Space — toggles it if it is a branch
  * (unless `pressFolds` is false), selects it under `selectionMode`, and calls `onAction`. Clicking the twisty
@@ -111,11 +113,7 @@ export const Tree = forwardRef(function Tree(
     visible, nodeAt, expanded, selection, selectionMode, selectionFollowsFocus, toggle, pressFolds, onAction, held: hold.disabled, grid,
   });
 
-  const treeEl = useRef<HTMLElement | null>(null);
-  const isEmpty = nodes.length === 0;
-  // The element behind the ref changes when the tree swaps with the empty state, or between a list and a treegrid.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useImperativeHandle(ref, () => treeEl.current as HTMLElement, [isEmpty, grid]);
+  const treeEl = useTreeElement(ref, nodes.length === 0, grid);
   useUntabbedControls(grid, treeEl, `[${CONTROLS_ATTR}]`);
   const drag = useTreeDrag({
     enabled: !!onMove,
@@ -128,13 +126,15 @@ export const Tree = forwardRef(function Tree(
     expand: (id) => { const node = nodeAt(id); if (node) expand(node); },
   });
 
+  const moveKey = useMoveKeys(onMove && { nodes, selected, expanded, expand, canDrop, onMove, focusAfterMove: nav.focusLater });
+
   if (nodes.length === 0) {
     return <div className={[s.empty, className].filter(Boolean).join(' ')} data-held={hold.held}>{empty ?? '—'}</div>;
   }
 
   const keysHost: TreeRowKeysHost = {
     grid, expanded, onRowKeyDown, held: hold.disabled,
-    moves: onMove && { nodes, selected, expanded, expand, canDrop, onMove, focusAfterMove: nav.focusLater },
+    moveKey,
     step: (id, delta, extend) => nav.go(id, (indexOf.get(id) ?? 0) + delta, extend),
     navKey: nav.onKeyDown,
   };
@@ -200,6 +200,15 @@ export const Tree = forwardRef(function Tree(
     </>
   );
 });
+
+/** The element a tree draws its list in, handed to the consumer's `ref` too. */
+function useTreeElement(ref: Ref<HTMLElement>, isEmpty: boolean, grid: boolean) {
+  const treeEl = useRef<HTMLElement | null>(null);
+  // The element behind the ref changes when the tree swaps with the empty state, or between a list and a treegrid.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useImperativeHandle(ref, () => treeEl.current as HTMLElement, [isEmpty, grid]);
+  return treeEl;
+}
 
 /**
  * What a tree draws outside its list: the open tooltip beside its row, and the ghost of a drag drawn from the tree

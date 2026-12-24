@@ -4,6 +4,7 @@ import { nudgeOf, rowKey, treeKey, type RowKeyAction, type RowKeysShape, type Tr
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { activeNear } from './focusNear';
 import { modsOf } from './useReorderDragList';
+import { afterRenderWindow } from './renderWindow';
 import { useRemovedRowFocus, type FocusRow } from './useRemovedRowFocus';
 import { useTypeahead } from './useTypeahead';
 import { inlineDirection } from './useRovingTabIndex';
@@ -81,8 +82,7 @@ export function useRowNavigation<E extends HTMLElement>(opts: RowNavigationOptio
   /** The row a range move is focusing, whose focus must not re-anchor. */
   const extending = useRef<string | null>(null);
   const pending = useRef<string | null>(null);
-  const pendingFrame = useRef(0);
-  const pendingTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const stopExpiry = useRef<(() => void) | null>(null);
   const typeahead = useTypeahead();
 
   const targetIn = (id: string, map: ReadonlyMap<string, E>) => (opts.target ? opts.target(id, map) : map.get(id));
@@ -97,19 +97,12 @@ export function useRowNavigation<E extends HTMLElement>(opts: RowNavigationOptio
     const el = targetOf(id);
     if (el && activeNear(el) !== el) el.focus();
   });
-  const stopExpiry = () => {
-    cancelAnimationFrame(pendingFrame.current);
-    clearTimeout(pendingTimer.current);
-  };
-  useEffect(() => stopExpiry, []);
+  useEffect(() => () => stopExpiry.current?.(), []);
 
   const focusLater = (id: string) => {
     pending.current = id;
-    stopExpiry();
-    const expire = () => { pending.current = null; stopExpiry(); };
-    pendingFrame.current = requestAnimationFrame(expire);
-    // A hidden tab never runs frames; the timer still bounds the window there.
-    pendingTimer.current = setTimeout(expire, 100);
+    stopExpiry.current?.();
+    stopExpiry.current = afterRenderWindow(() => { pending.current = null; });
   };
 
   const tabStop = rows.some((r) => r.id === focusId)

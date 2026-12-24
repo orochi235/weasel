@@ -1,10 +1,11 @@
 /** What Alt+arrows carry, and where a move that has to open a branch first lands. */
 import { useState } from 'react';
+import { flushSync } from 'react-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { renderWithIcons } from '../../testing/withIcons';
 import { applyMove } from './Tree.fixtures';
-import { Tree, type TreeNode } from './Tree';
+import { Tree, type TreeNode, type TreeProps } from './Tree';
 
 afterEach(cleanup);
 
@@ -57,5 +58,88 @@ describe('Alt+arrows on a row beneath a selected one', () => {
     const onMove = setup(['p', 'c', 'q'], [...NODES, { id: 'q', label: 'Q' }]);
     key('ArrowUp', 'C');
     expect(onMove).toHaveBeenCalledWith(['p'], { parentId: 'top', index: 0 });
+  });
+});
+
+describe('Alt+Right under a closed branch', () => {
+  const NODES: TreeNode[] = [
+    { id: 'g', label: 'G', children: [{ id: 'x', label: 'X' }] },
+    { id: 'b', label: 'B' },
+  ];
+  const INTO_G = [['b'], { parentId: 'g', index: 1 }];
+  /** `owner` decides what a tree whose expansion is controlled does when asked to open a branch. */
+  const setup = (props: Partial<TreeProps> = {}, owner?: (ids: Set<string>, open: (ids: string[]) => void) => void) => {
+    const onMove = vi.fn();
+    const live: { open(ids: string[]): void; become(props: Partial<TreeProps>): void } = { open: () => {}, become: () => {} };
+    function Live() {
+      const [nodes, setNodes] = useState<readonly TreeNode[]>(NODES);
+      const [open, setOpen] = useState<string[]>([]);
+      const [over, setOver] = useState<Partial<TreeProps>>({});
+      live.open = setOpen;
+      live.become = setOver;
+      return (
+        <Tree aria-label="T" nodes={nodes} {...(owner ? { expandedIds: open, onExpandedChange: (ids) => owner(ids, setOpen) } : {})}
+          onMove={(ids, target) => { onMove(ids, target); setNodes((n) => applyMove(n, ids, target)); }} {...props} {...over} />
+      );
+    }
+    renderWithIcons(<Live />);
+    return { onMove, live };
+  };
+  const lands = (onMove: ReturnType<typeof vi.fn>) => {
+    expect(onMove.mock.calls).toEqual([INTO_G]);
+    expect(item('B')).toHaveAttribute('aria-level', '2');
+    expect(document.activeElement).toBe(item('B'));
+  };
+  const stays = (onMove: ReturnType<typeof vi.fn>) => {
+    expect(onMove).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(item('B'));
+  };
+  const frame = () => act(async () => { await new Promise<void>((done) => { requestAnimationFrame(() => done()); }); });
+
+  it('opens it and moves the row in, focus and all', () => {
+    const { onMove } = setup();
+    key('ArrowRight', 'B');
+    lands(onMove);
+  });
+
+  it.each([
+    ['in its handler', (ids: Set<string>, open: (ids: string[]) => void) => open([...ids])],
+    ['by rendering before its handler returns', (ids: Set<string>, open: (ids: string[]) => void) => flushSync(() => open([...ids]))],
+  ])('does the same where the owner of `expandedIds` accepts %s', (_, owner) => {
+    const { onMove } = setup({}, owner);
+    key('ArrowRight', 'B');
+    lands(onMove);
+  });
+
+  it('moves nothing where the owner declines, even once the branch opens later', async () => {
+    const { onMove, live } = setup({}, () => {});
+    key('ArrowRight', 'B');
+    stays(onMove);
+    await frame();
+    act(() => live.open(['g']));
+    stays(onMove);
+  });
+
+  it.each([
+    ['another key', () => fireEvent.keyDown(document.body, { key: 'a' })],
+    ['a press', () => fireEvent.pointerDown(document.body)],
+  ])('is called off by %s before the branch opens', (_, interrupt) => {
+    const { onMove, live } = setup({}, () => {});
+    key('ArrowRight', 'B');
+    interrupt();
+    act(() => live.open(['g']));
+    stays(onMove);
+  });
+
+  it.each<[string, Partial<TreeProps>]>([
+    ['`canDrop` refuses', { canDrop: () => false }],
+    ['the row is immovable', { nodes: [NODES[0]!, { ...NODES[1]!, immovable: true }] }],
+    ['another row sits above it', { nodes: [NODES[0]!, { id: 'n', label: 'N', children: [] }, NODES[1]!] }],
+    ['the tree is read-only', { readOnly: true }],
+  ])('moves nothing if %s by the time the branch opens', (_, over) => {
+    const { onMove, live } = setup({}, () => {});
+    key('ArrowRight', 'B');
+    act(() => { live.become(over); live.open(['g']); });
+    stays(onMove);
   });
 });

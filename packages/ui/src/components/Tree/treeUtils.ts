@@ -51,7 +51,7 @@ export function useTreeFold(
     setExpanded(next);
     return true;
   };
-  /** Open a branch; false where it cannot be folded at all. */
+  /** Ask to open a branch; false where it cannot be folded at all. An owner of `expandedIds` may still decline. */
   const expand = (node: TreeNode): boolean => {
     if (!node.children || node.disabled || held) return false;
     if (!expanded.has(node.id)) setExpanded(new Set(expanded).add(node.id));
