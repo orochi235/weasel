@@ -32,8 +32,9 @@ describe('a rule that supplies a list’s item', () => {
   const itemOf = (leaf: unknown) => (leaf as { item: Record<string, unknown> }).item;
 
   it('keyed on the list’s path, supplies it once rather than for its own item without end', () => {
-    const { children } = resolveConfigSchema(f.schema({ tags: f.value([] as string[]) }), [atTags])
-      .group;
+    const { children } = resolveConfigSchema(f.schema({ tags: f.value([] as string[]) }), [
+      atTags,
+    ]).group;
     expect(itemOf(children.tags)).toMatchObject({ kind: 'string', default: '' });
     expect(itemOf(children.tags).item).toBeUndefined();
   });

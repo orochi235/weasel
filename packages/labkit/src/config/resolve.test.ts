@@ -427,7 +427,9 @@ describe("a leaf inside another's value", () => {
 
 describe('an empty key', () => {
   it('is refused, since the empty path names the whole config', () => {
-    expect(() => resolveConfigSchema(f.schema({ '': f.number(1) }))).toThrow(/config key "" is empty/);
+    expect(() => resolveConfigSchema(f.schema({ '': f.number(1) }))).toThrow(
+      /config key "" is empty/,
+    );
     expect(() => resolveConfigSchema(f.schema({ view: f.group({ '': f.number(1) }) }))).toThrow(
       /under "view"/,
     );

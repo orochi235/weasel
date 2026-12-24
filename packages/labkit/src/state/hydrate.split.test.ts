@@ -33,7 +33,13 @@ const hooks: InstrumentHooks = {
 };
 
 const load = (config: Record<string, unknown>) => {
-  const trial = { id: 't', instrumentName: 'Split', config, state: {}, view: null } as SerializedTrial;
+  const trial = {
+    id: 't',
+    instrumentName: 'Split',
+    config,
+    state: {},
+    view: null,
+  } as SerializedTrial;
   const [loaded] = hydrateTrials([trial], hooks.serializers, hooks);
   return loaded?.config as Record<string, unknown>;
 };

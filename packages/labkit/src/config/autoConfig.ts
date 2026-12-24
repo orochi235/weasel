@@ -1,7 +1,7 @@
 import { type PrefLeaf, prefAutoValue, prefCanAuto, prefStartsAuto } from '@weasel-js/prefs';
 import type { ConfigAsker } from './asker';
 import { isAuto } from './auto';
-import { type ConfigLeafSchema, configLeafAt, configLeaves } from './leaves';
+import { type ConfigLeafSchema, configLeaves } from './leaves';
 import {
   configPathJoin,
   configValueAt,
@@ -79,7 +79,8 @@ export function resolveAutoConfig<TC>(
   const done = new Set<string>();
   const readable = new Set<string>();
   for (const [path, resolve] of resolvers) {
-    if (resolve !== undefined || prefAutoValue(leaves.get(path) as PrefLeaf) !== undefined) readable.add(path);
+    if (resolve !== undefined || prefAutoValue(leaves.get(path) as PrefLeaf) !== undefined)
+      readable.add(path);
   }
 
   const need = (path: string): void => {
@@ -171,7 +172,12 @@ function demand(read: () => Record<string, unknown>, d: Demand, at = ''): Record
   for (const key of Object.keys(stored)) {
     const how = autoKeys.get(key);
     if (how !== undefined) define(key, how);
-    else Object.defineProperty(out, key, { value: ownAt(stored, key), enumerable: true, writable: true });
+    else
+      Object.defineProperty(out, key, {
+        value: ownAt(stored, key),
+        enumerable: true,
+        writable: true,
+      });
   }
   for (const [key, how] of autoKeys) if (!Object.hasOwn(out, key)) define(key, how);
   return out;
@@ -202,7 +208,8 @@ function autoLeavesOf(schema: ConfigLeafSchema): ReadonlyMap<string, PrefLeaf> {
   let found = autoLeavesBy.get(schema.group);
   if (!found) {
     const map = new Map<string, PrefLeaf>();
-    for (const [path, leaf] of configLeaves(schema.group)) if (prefCanAuto(leaf)) map.set(path, leaf);
+    for (const [path, leaf] of configLeaves(schema.group))
+      if (prefCanAuto(leaf)) map.set(path, leaf);
     autoLeavesBy.set(schema.group, map);
     found = map;
   }

@@ -26,7 +26,8 @@ export function heldAsSplit(leaf: PrefLeaf | undefined, held: unknown): held is 
 /** `split` with `fn` applied to each value it holds, through nested splits and the shared value; the same object
  *  where `fn` changes nothing. */
 export function mapSplitValues(split: PrefScope, fn: (value: unknown) => unknown): PrefScope {
-  const walk = (value: unknown): unknown => (isPrefScope(value) ? mapSplitValues(value, fn) : fn(value));
+  const walk = (value: unknown): unknown =>
+    isPrefScope(value) ? mapSplitValues(value, fn) : fn(value);
   let held: Record<string, unknown> | undefined;
   for (const [option, value] of Object.entries(split.$in)) {
     const next = walk(value);

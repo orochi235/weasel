@@ -97,7 +97,11 @@ function applyRulesBelow(
       if (k !== 'item') {
         setOwn(acc as Record<string, unknown>, k, v);
       } else if (!suppliers.has(rule)) {
-        setOwn(acc as Record<string, unknown>, k, ruledItem(v, ctx, rules, new Set([...suppliers, rule])));
+        setOwn(
+          acc as Record<string, unknown>,
+          k,
+          ruledItem(v, ctx, rules, new Set([...suppliers, rule])),
+        );
       }
     }
   }
@@ -115,7 +119,12 @@ function ruledItem(
   if (typeof item !== 'object' || item === null) return item;
   const { default: def } = item as { default?: unknown };
   return {
-    ...applyRulesBelow(item as LeafPatch, { key: '', path: ctx.path, default: def }, rules, suppliers),
+    ...applyRulesBelow(
+      item as LeafPatch,
+      { key: '', path: ctx.path, default: def },
+      rules,
+      suppliers,
+    ),
     default: def,
   };
 }

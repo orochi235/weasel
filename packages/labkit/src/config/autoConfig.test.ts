@@ -219,7 +219,9 @@ describe('the config a resolver reads', () => {
     const r = resolveConfigSchema(
       f.schema({
         constructor: f.number(0).auto().initial(AUTO),
-        pick: f.number(0).auto((c) => (c.constructor === undefined && !('constructor' in c) ? 1 : 2)),
+        pick: f
+          .number(0)
+          .auto((c) => (c.constructor === undefined && !('constructor' in c) ? 1 : 2)),
       }),
     );
     expect(resolveAutoConfig(r, {}, new Set(['constructor', 'pick']))).toEqual({ pick: 1 });
@@ -331,4 +333,3 @@ describe('applyConfigWrite', () => {
     expect((next.config as { ring: unknown }).ring).toBe(ring);
   });
 });
-
