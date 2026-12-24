@@ -1,0 +1,286 @@
+{
+ "run": 1701,
+ "areas": [
+  {
+   "area": "diagram.labels",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 17,
+   "batches": [
+    {
+     "n": 1,
+     "on": "aa094b97a407a5971affaaafec4edaada33e15e0",
+     "defects": [
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/graph.ts",
+        "packages/diagram/src/routeWrites.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/graph.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/graph.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/layoutAction.ts",
+        "packages/diagram/src/routeWrites.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/graph.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/moveLabelAction.ts",
+        "packages/diagram/src/edgeLabel.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/labelTrait.ts",
+        "packages/diagram/src/moveLabelAction.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/moveLabelAction.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/itemDropTarget.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/itemDropTarget.ts"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/fromData.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/edgeId.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/headerClick.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/imageRelease.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/releaseOnUnmount.ts",
+        "packages/renderer/src/images/imageCache.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/itemDrop.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] (scour): fixed 4d73bb5310 (guided)",
+       "sha": "4d73bb5310"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] (scour): fixed 4d73bb5310 (guided)",
+       "sha": "4d73bb5310"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed 4d73bb5310 (guided)",
+       "sha": "4d73bb5310"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] (scour): fixed 4d73bb5310 (guided)",
+       "sha": "4d73bb5310"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] (scour): fixed 36baacc7d9 (guided)",
+       "sha": "36baacc7d9"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] (scour): fixed 21de985e8a (guided)",
+       "sha": "21de985e8a"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] (scour): fixed 21de985e8a (guided)",
+       "sha": "21de985e8a"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] (scour): fixed f3c2635b24 (guided)",
+       "sha": "f3c2635b24"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] (scour): fixed 7282174624 (guided)",
+       "sha": "7282174624"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] (scour): fixed 7282174624 (guided)",
+       "sha": "7282174624"
+      },
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] (scour): fixed 4d73bb5310 (guided)",
+       "sha": "4d73bb5310"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] (scour): fixed 9322530db9 (guided)",
+       "sha": "9322530db9"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed 444b0618ae (guided)",
+       "sha": "444b0618ae"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] (scour): fixed b497d5416e (guided)",
+       "sha": "b497d5416e"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] (scour): fixed b497d5416e (guided)",
+       "sha": "b497d5416e"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] (scour): fixed 7282174624 (guided)",
+       "sha": "7282174624"
+      }
+     ],
+     "commits": 11,
+     "branch": "scour1701-diagram.labels-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": 12.816720800000002,
+     "minutes": 21.550416666666667,
+     "guided": true
+    },
+    {
+     "n": 2,
+     "on": "d18c207fddae1329d6789d30b862b4b1403430d6",
+     "defects": [
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/labelDragLayer.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] (scour): fixed 8e347d216d (guided)",
+       "sha": "8e347d216d"
+      }
+     ],
+     "commits": 1,
+     "branch": "scour1701-diagram.labels-b2",
+     "verify": {
+      "ok": true,
+      "files": 54,
+      "testFiles": {
+       "failed": 0,
+       "passed": 437,
+       "total": 437
+      },
+      "gui": true,
+      "tip": "8e347d216d7154f869f266589b37f5b4294657e1"
+     },
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 5.0297833333333335,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "aa094b97a407a5971affaaafec4edaada33e15e0",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 2,
+  "at": "2026-12-24T22:29:50.495Z"
+ },
+ "started": "2026-12-24T22:08:17.253Z"
+}
