@@ -42,7 +42,7 @@ describe('AssetEditor over a Bundles asset', () => {
   it('shows an atom as one row whose attributes take no edit, and lists what it holds', () => {
     renderWithIcons(<Live start={START} />);
     pickRow('lock');
-    expect(attributes().querySelector('fieldset')).toBeDisabled();
+    expect(within(attributes()).getByRole('textbox', { name: 'Name' })).toBeDisabled();
     expect(attributes().textContent).toContain('z');
     expect(row('lock').getAttribute('aria-expanded')).toBeNull();
   });

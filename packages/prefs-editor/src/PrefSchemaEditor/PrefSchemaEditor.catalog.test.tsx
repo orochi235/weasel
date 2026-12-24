@@ -35,7 +35,7 @@ describe('PrefSchemaEditor: the catalog of actions', () => {
     const onSchema = vi.fn();
     renderWithIcons(<Live onActionCatalogChange={onCatalog} onSchema={onSchema} />);
     pickAction('edit/editCopy');
-    expect(name().closest('fieldset:disabled')).toBeNull();
+    expect(name()).toBeEnabled();
     fireEvent.change(name(), { target: { value: 'Duplicate' } });
     expect(under(onCatalog.mock.lastCall![0] as PrefGroup, 'edit').editCopy).toMatchObject({ name: 'Duplicate', action: 'edit.copy' });
     expect(onSchema).not.toHaveBeenCalled();

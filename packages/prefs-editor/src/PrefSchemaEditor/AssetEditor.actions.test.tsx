@@ -41,7 +41,7 @@ describe('the action catalog in an asset editor', () => {
     pickRow('view');
     pickAction('edit/editCopy');
     expect(name().value).toBe('Copy');
-    expect(name().closest('fieldset:disabled')).toBeNull();
+    expect(name()).toBeEnabled();
     expect(within(attributes()).queryByRole('textbox', { name: 'Key' })).toBeNull();
     expect(within(attributes()).queryByRole('button', { name: /Kind/ })).toBeNull();
     expect(attributes()).toHaveTextContent(/action.*edit\.copy/);
@@ -109,7 +109,7 @@ describe('the action catalog in an asset editor', () => {
     expect(screen.queryByRole('button', { name: 'Add action group' })).toBeNull();
     pickAction('save');
     expect(name().value).toBe('Save');
-    expect(name().closest('fieldset:disabled')).not.toBeNull();
+    expect(name()).toBeDisabled();
   });
 
   it('keeps an editable catalog that holds nothing listed, to add its first group', () => {
