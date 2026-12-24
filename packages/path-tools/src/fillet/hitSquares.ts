@@ -25,21 +25,74 @@ function gridOf(points: readonly Point[], size: number) {
 const within = (a: Point, b: Point, reach: number): boolean =>
   Math.abs(a.x - b.x) < reach && Math.abs(a.y - b.y) < reach;
 
-/** The indices of `points`, on screen, whose square of half-extent `half` overlaps no other's. */
-export function uncrowdedSquares(points: readonly Point[], half: number): Set<number> {
+/** Hit squares of half-extent `half` around `points`, on screen. */
+export interface HitSquares {
+  points: readonly Point[];
+  half: number;
+}
+
+/** The indices of the squares that can be pressed: not wholly under the squares `above` them, which take a press first,
+ *  and overlapping no other that is not. */
+export function pressableSquares({ points, half }: HitSquares, above?: HitSquares): Set<number> {
+  const covered = above ? coveredBy(above, half) : () => false;
+  const known = new Map<number, boolean>();
+  const open = (i: number): boolean => {
+    const is = known.get(i) ?? !covered(points[i]);
+    known.set(i, is);
+    return is;
+  };
   const gap = 2 * half;
   const grid = gridOf(points, gap);
   const out = new Set<number>();
   for (const cell of grid.cells) {
     // Any two in one cell overlap, so only a point alone in its cell is compared with those around it.
-    if (cell.length > 1) continue;
-    const [i] = cell;
-    if (!someOther(grid.near(points[i]), i, (j) => within(points[i], points[j], gap))) out.add(i);
+    const i = theOnly(cell, open);
+    if (i !== null && !some(grid.near(points[i]), (j) => j !== i && within(points[i], points[j], gap) && open(j))) out.add(i);
   }
   return out;
 }
 
-function someOther(indices: Iterable<number>, i: number, test: (j: number) => boolean): boolean {
-  for (const j of indices) if (j !== i && test(j)) return true;
+/** The one of `indices` that passes `test`, or null when none or a second does. */
+function theOnly(indices: readonly number[], test: (i: number) => boolean): number | null {
+  let found: number | null = null;
+  for (const i of indices) {
+    if (!test(i)) continue;
+    if (found !== null) return null;
+    found = i;
+  }
+  return found;
+}
+
+function some(indices: Iterable<number>, test: (i: number) => boolean): boolean {
+  for (const i of indices) if (test(i)) return true;
   return false;
+}
+
+/** A box on screen: its left, top, right, and bottom. */
+type Box = readonly [number, number, number, number];
+
+/** Whether the square of half-extent `half` around a point lies wholly under `above`, taken together. */
+function coveredBy(above: HitSquares, half: number): (p: Point) => boolean {
+  const grid = gridOf(above.points, above.half + half);
+  return (p) => {
+    let bare: Box[] = [[p.x - half, p.y - half, p.x + half, p.y + half]];
+    for (const j of grid.near(p)) {
+      const { x, y } = above.points[j];
+      bare = bare.flatMap((box) => outside(box, [x - above.half, y - above.half, x + above.half, y + above.half]));
+      if (bare.length === 0) return true;
+    }
+    return false;
+  };
+}
+
+/** Narrower than this, in screen px, a strip is rounding. */
+const SLIVER_PX = 1e-6;
+
+/** The parts of `box` outside `cover`, as boxes. */
+function outside(box: Box, cover: Box): Box[] {
+  const [l, t, r, b] = box;
+  const cl = Math.max(l, cover[0]), ct = Math.max(t, cover[1]), cr = Math.min(r, cover[2]), cb = Math.min(b, cover[3]);
+  if (cl >= cr || ct >= cb) return [box];
+  const parts: Box[] = [[l, t, cl, b], [cr, t, r, b], [cl, t, cr, ct], [cl, cb, cr, b]];
+  return parts.filter((p) => p[2] - p[0] > SLIVER_PX && p[3] - p[1] > SLIVER_PX);
 }

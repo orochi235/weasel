@@ -55,6 +55,9 @@ export interface CreatePathEditingOverlayLayerOptions {
   getNode?(id: string): { pose: unknown; data: unknown; layer?: string } | null;
   /** The path-edit extensions whose marks are drawn, in order. */
   getExtensions?(): readonly PathEditExtension[];
+  /** The screen-px hit radius of the anchors and control handles, which extensions' marks read
+   *  (`PathEditTarget.anchorHitPx`): the one `createPathAnchorAffordances` is given. */
+  getAnchorHitPx?(): number;
   /** The selected extension mark, or null. */
   getSelectedMark?(): PathEditMark | null;
   /** Optional styling overrides. */
@@ -96,11 +99,13 @@ export function createPathEditingOverlayLayer(
       if (node) {
         const mark = opts.getSelectedMark?.() ?? null;
         const anchors = pathToAnchors(pose as PolygonPath) as AnchorSet;
+        const anchorHitPx = opts.getAnchorHitPx?.();
         const toScreen = (p: { x: number; y: number }) => viewWorldToScreen(view, p);
         for (const ext of opts.getExtensions?.() ?? []) {
           if (!ext.marks) continue;
           out.push(...ext.marks({
-            id, node, path: pose as PolygonPath, anchors, view, toScreen,
+            id, node, path: pose as PolygonPath, anchors, view, scale: view.scale, toScreen,
+            ...(anchorHitPx !== undefined ? { anchorHitPx } : {}),
             isVisible: isVisible ?? ALWAYS,
             color: (role) => chromeColorFrom(data, role),
             selected: mark?.owner === ext.id ? mark.index : null,

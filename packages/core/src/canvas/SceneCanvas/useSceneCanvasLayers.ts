@@ -136,7 +136,8 @@ export function useSceneCanvasLayers<TData, TLayer extends string, TPose>(
   const gestureStyle = gestureSlot && !isCustomEntry(gestureSlot) ? gestureSlot.style : undefined;
   const dispatcherOverlay = useDispatcherOverlayLayer({ dispatcher, ...(gestureStyle ? { style: gestureStyle } : {}) });
 
-  const hitRadiusPx = args.selectTool?.handleHitRadius ?? targetSizesPx(targetScale, baseSizes).handle;
+  const sizes = targetSizesPx(targetScale, baseSizes);
+  const hitRadiusPx = args.selectTool?.handleHitRadius ?? sizes.handle;
   const edges = args.selectTool?.resize?.edgeHandles ?? true;
   const resizeHandles = useMemo<ResizeHandleLayout>(() => ({ edges, hitRadiusPx }), [edges, hitRadiusPx]);
 
@@ -163,6 +164,7 @@ export function useSceneCanvasLayers<TData, TLayer extends string, TPose>(
     },
     planeOfNode: args.planeOfNode,
     frameOf: (id) => nodeFrameOf(scene as never, scene.get(id as NodeId)),
+    anchorHitPx: sizes.anchor,
   }, overlayConfig);
 
   const drawnScene = useMemo(() => drawnBoundsScene(scene), [scene]);

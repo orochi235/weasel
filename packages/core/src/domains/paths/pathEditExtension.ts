@@ -36,6 +36,9 @@ export interface PathEditTarget {
   /** The view's world-to-screen scale, where one is at hand: painting, a press, and the debug overlay
    *  all pass it, for parts placed or left out by their distance on screen. */
   scale?: { x: number; y: number };
+  /** How far on screen the path's anchors and control handles take a press, in px along each axis, where that is at
+   *  hand: painting, a press, and the debug overlay all pass it. A part under them cannot be pressed. */
+  anchorHitPx?: number;
 }
 
 /** What {@link PathEditExtension.marks} draws with. */

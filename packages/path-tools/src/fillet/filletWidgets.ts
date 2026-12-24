@@ -3,16 +3,17 @@
  * anchor, at the middle of its cut, pushed a fixed distance further in on
  * screen so that it clears the anchor square at a zero radius. The overlay
  * paints it and the hit-test presses it, as `fillet:N`, from this one
- * placement, and both leave out widgets crowded together on screen.
+ * placement, and both leave out widgets crowded together on screen or lying
+ * wholly under the path's anchors and handles, which a press reaches first.
  */
 import {
   cornerCuts, cornerFrames, cornerShapeK, cornerShapePieces, PathBuilder, standoff, viewWorldToScreen,
   type CornerFrame, type Point, type PolygonPath, type Scale2, type View,
 } from '@weasel-js/geom';
 import type { DrawCommand } from '@weasel-js/renderer';
-import { CHROME_COLORS, type PathEditExtension } from '@weasel-js/core';
+import { CHROME_COLORS, enumerateAnchors, type PathEditExtension } from '@weasel-js/core';
 import { DEFAULT_FILLET_SHAPE } from './editFillet';
-import { uncrowdedSquares } from './hitSquares';
+import { pressableSquares } from './hitSquares';
 
 /** Chrome-caps id the fillet widgets are drawn and hit-tested under. On by
  *  default. */
@@ -49,8 +50,9 @@ export interface FilletWidget {
 
 /** The widget of every corner anchor of `path` that shows one. Under a view of `scale`, the widgets that land
  *  within two hit radii of another along both screen axes, where their square hit areas overlap, are left out, every
- *  one of a crowded group alike. */
-export function filletWidgets(path: PolygonPath, scale?: Scale2): FilletWidget[] {
+ *  one of a crowded group alike. With `anchorHitPx`, how far on screen the path's anchors and handles take a press, so
+ *  are the widgets wholly under those, which are pressed first; one of them crowds no other. */
+export function filletWidgets(path: PolygonPath, scale?: Scale2, anchorHitPx?: number): FilletWidget[] {
   const middles = new Map<number, Point>();
   for (const cut of cornerCuts(path)) {
     middles.set(cut.index, { x: (cut.start.x + cut.end.x) / 2, y: (cut.start.y + cut.end.y) / 2 });
@@ -58,11 +60,17 @@ export function filletWidgets(path: PolygonPath, scale?: Scale2): FilletWidget[]
   const all = filletWidgetFrames(path)
     .map((frame) => ({ frame, middle: middles.get(frame.index) ?? { x: frame.x, y: frame.y } }));
   if (!scale) return all;
-  const shown = uncrowdedSquares(all.map((w) => {
-    const at = filletWidgetAt(w, scale);
-    return { x: at.x * scale.x, y: at.y * scale.y };
-  }), WIDGET_HIT_RADIUS_PX);
+  const onScreen = (p: Point): Point => ({ x: p.x * scale.x, y: p.y * scale.y });
+  const shown = pressableSquares(
+    { points: all.map((w) => onScreen(filletWidgetAt(w, scale))), half: WIDGET_HIT_RADIUS_PX },
+    anchorHitPx === undefined ? undefined : { points: anchorPoints(path).map(onScreen), half: anchorHitPx },
+  );
   return all.filter((_w, i) => shown.has(i));
+}
+
+/** Every anchor and control handle of `path`, as path edit offers them to a press. */
+function anchorPoints(path: PolygonPath): Point[] {
+  return enumerateAnchors(path).flatMap((a) => [a, ...(a.controlIn ? [a.controlIn] : []), ...(a.controlOut ? [a.controlOut] : [])]);
 }
 
 /** The widget's position in world coords under a view of `scale`. */
@@ -105,13 +113,16 @@ function cornerGlyph(c: Point, toward: Point, k: number): PolygonPath {
  * The widget of every corner anchor of `path`, in screen space: a small
  * square whose corner toward the anchor is cut in the corner's shape. A
  * corner with no spec draws as {@link DEFAULT_FILLET_SHAPE}, the shape an
- * untuned drag gives it.
+ * untuned drag gives it. With `anchorHitPx`, the screen-px reach of the path's
+ * anchors and handles, a widget wholly under them is left out.
  */
-export function filletWidgetCommands(path: PolygonPath, view: View, style: FilletWidgetStyle = {}): DrawCommand[] {
+export function filletWidgetCommands(
+  path: PolygonPath, view: View, style: FilletWidgetStyle = {}, anchorHitPx?: number,
+): DrawCommand[] {
   const out: DrawCommand[] = [];
   const fill = { paint: { kind: 'solid' as const, color: style.fill ?? CHROME_COLORS.anchorFill.fallback } };
   const stroke = { paint: { kind: 'solid' as const, color: style.stroke ?? CHROME_COLORS.anchor.fallback }, width: GLYPH_STROKE_PX };
-  for (const widget of filletWidgets(path, view.scale)) {
+  for (const widget of filletWidgets(path, view.scale, anchorHitPx)) {
     const { frame } = widget;
     const at = viewWorldToScreen(view, filletWidgetAt(widget, view.scale));
     // The glyph faces the anchor as the screen shows it, which a nonuniform scale turns off the bisector.
@@ -130,9 +141,9 @@ export function createFilletWidgetsExtension(style: FilletWidgetStyle = {}): Pat
   return {
     id: 'fillet',
     marks: (ctx) => (ctx.isVisible(PATH_FILLETS_CHROME_ID)
-      ? filletWidgetCommands(ctx.path, ctx.view, { fill: ctx.color(CHROME_COLORS.anchorFill), stroke: ctx.color(CHROME_COLORS.anchor), ...style })
+      ? filletWidgetCommands(ctx.path, ctx.view, { fill: ctx.color(CHROME_COLORS.anchorFill), stroke: ctx.color(CHROME_COLORS.anchor), ...style }, ctx.anchorHitPx)
       : []),
-    parts: (target) => filletWidgets(target.path, target.scale).map(({ frame, middle }) => ({
+    parts: (target) => filletWidgets(target.path, target.scale, target.anchorHitPx).map(({ frame, middle }) => ({
       ...middle,
       hitKind: `fillet:${frame.index}`,
       chromeId: PATH_FILLETS_CHROME_ID,

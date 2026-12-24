@@ -425,10 +425,11 @@ radius, kept on the path's `corners` by flat anchor index.
 The keywords (`FILLET_SHAPE_OPTIONS`) are `square`, `squircle`, `round`, `bevel`, `scoop`, and `notch`. A radius
 asked for is stored as it is drawn: two targets on one edge split it by what each can take. Every other corner keeps the
 cut it draws, and a neighbor that stores a larger radius than it draws has it lowered only where it would otherwise
-grow. The widgets (`FilletWidgetStyle`: `fill`, `stroke`, default path edit's anchor colors) stand `FILLET_WIDGET_STANDOFF_PX` (14) screen px inside each
-corner, show while chrome shows `path-edit.fillets`, which is on by default, and are skipped on anchors too flat to
-turn. `useFilletControls(scene, selection)` drives a corner panel from `FILLET_CONTROLS`, writing through
-`setFillets`; a `PathEditStore` serves as its `selection`.
+grow. The widgets (`FilletWidgetStyle`: `fill`, `stroke`, default path edit's anchor colors) stand
+`FILLET_WIDGET_STANDOFF_PX` (14) screen px inside each corner, show while chrome shows `path-edit.fillets`, which is
+on by default, and are skipped on anchors too flat to turn, where they crowd together on screen, and where they lie
+wholly under the path's anchors and handles. `useFilletControls(scene, selection)` drives a corner panel from
+`FILLET_CONTROLS`, writing through `setFillets`; a `PathEditStore` serves as its `selection`.
 
 ## Stroke width
 
@@ -454,7 +455,7 @@ A **path-edit extension** adds to path edit without path edit knowing it. A pres
 | Member | Called | Answers |
 |---|---|---|
 | `marks(ctx)` | Every frame the overlay paints | Draw commands in screen space, under the anchor markers. `ctx.isVisible(chromeId)` gates them. |
-| `parts(target)` | On a press | Grabbable points (`PathEditPart`: `x`, `y`, `hitKind`, `chromeId?`, `hitRadiusPx?`, `standoff?`), pressed ahead of segments and behind anchors; a press routes as an affordance of kind `hitKind`. |
+| `parts(target)` | On a press | Grabbable points (`PathEditPart`: `x`, `y`, `hitKind`, `chromeId?`, `hitRadiusPx?`, `standoff?`), pressed ahead of segments and behind anchors; a press routes as an affordance of kind `hitKind`. `target.scale` and `target.anchorHitPx`, which `marks` is given too, tell where on screen the anchors would take the press instead. |
 | `markAt(target, toScreen, screen)` | When a click misses every anchor | The index of its mark there, or -1. |
 | `deleteMark(target, index, store, edit?)` | On Delete with its mark selected | Commits the removal through `store`, or `edit` where every extension must finish it. |
 | `drag(start)` | Once, at an anchor or handle press | Its share of the drag (`PathEditDrag`: `weights`, `handle`, `wheel`, `overlays`, `end`), or null. With any `weights`, the drag moves anchors by the largest share given and moves no symmetric images. |

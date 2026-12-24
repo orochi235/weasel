@@ -64,10 +64,12 @@ export interface PathEditOverlayInputs {
   /** The frame the container above `id` gives its stored pose; absent or
    *  null, the stored pose is world. */
   frameOf?: (id: string) => NodeFrame | null;
+  /** The screen-px hit radius of the path's anchors and handles, as the canvas hit-tests them. */
+  anchorHitPx: number;
 }
 
 /** The anchor overlay for `state`, drawn as `config` says. Rebuilt when
- *  `config` changes, so pass a stable one; otherwise it reads `inputs` as of
+ *  `config` or the hit radius changes, so pass a stable one; otherwise it reads `inputs` as of
  *  the last commit and repaints itself when the state changes. */
 export function usePathEditOverlayLayer(
   state: PathEditState,
@@ -75,6 +77,7 @@ export function usePathEditOverlayLayer(
   config?: PathEditingOverlaySlotConfig,
 ): RenderLayer<unknown> {
   const live = useLatest(inputs);
+  const { anchorHitPx } = inputs;
   return useMemo<RenderLayer<unknown>>(() => ({
     ...createPathEditingOverlayLayer({
       // A path in a singular frame takes no edit (`storesEdits`), so it shows no anchors to grab.
@@ -92,6 +95,7 @@ export function usePathEditOverlayLayer(
       getSelectedAnchors: state.getSelectedAnchors,
       getSelectedMark: state.getSelectedMark,
       getExtensions: state.getExtensions,
+      getAnchorHitPx: () => anchorHitPx,
       getNode: (id) => {
         const node = live.current.nodeOf(id);
         return node ? shownIn(live.current.frameOf?.(id) ?? null, node) : null;
@@ -105,5 +109,5 @@ export function usePathEditOverlayLayer(
       ...(config?.style ? { style: config.style } : {}),
     }),
     subscribe: state.subscribe,
-  }), [state, live, config]);
+  }), [state, live, config, anchorHitPx]);
 }
