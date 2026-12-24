@@ -8,7 +8,7 @@
  * version, so every member that mutates routes through the scene's own
  * wrappers and one `notify()`; reads forward to the engine.
  */
-import { HistoryRestoreError, type History, type Journal, type RecordEntryOptions } from '@weasel-js/history';
+import { _heldOpsInternal, HistoryRestoreError, type History, type Journal, type RecordEntryOptions } from '@weasel-js/history';
 import type { Op } from 'core/ops/types';
 import { dwarn } from 'debug/flag';
 import { SCENE_HISTORY_FORM, type SerializedSceneHistory } from './historyForm';
@@ -91,26 +91,23 @@ export interface SceneHistoryParts {
   clear(): void;
 }
 
-/** Those of `named` an entry of `engine` can still bring back. */
-function stillNamed(named: Set<string>, engine: Pick<History, 'serialize'>): Set<string> {
-  if (named.size === 0) return named;
-  const still = idsNamedBy(engine.serialize());
-  return new Set([...named].filter((id) => still.has(id)));
-}
-
 export function createSceneHistory(env: SceneHistoryEnv): SceneHistoryParts {
   const { engine, replay, notify, refuseUntracked } = env;
 
   const journals = createSceneJournals(env);
+  /** The ids the last restored history named, live or gone: the only ones a restarted generator can offer again. */
   let named = new Set<string>();
   const clear = (): void => { engine.clear(); named = new Set(); };
-  /** A stack change that drops entries: an id no remaining entry can bring back is free to mint again. */
+  /** Asked of the entries held now, so an id is free to mint again once none can bring it back, however they went. */
+  const namesNode = (id: string): boolean => {
+    if (named.has(id)) for (const held of idsNamedBy(_heldOpsInternal(engine))) if (held === id) return true;
+    return false;
+  };
+  /** A stack change that notifies only when it changed something. */
   const dropping = <A extends unknown[]>(change: (...args: A) => void) => (...args: A): void => {
     const before = engine.getVersion();
     change(...args);
-    if (engine.getVersion() === before) return;
-    named = stillNamed(named, engine);
-    notify();
+    if (engine.getVersion() !== before) notify();
   };
 
   function step(can: () => boolean, run: () => void): boolean {
@@ -167,7 +164,7 @@ export function createSceneHistory(env: SceneHistoryEnv): SceneHistoryParts {
       // Only the stacks are rebuilt: no op applies.
       const report = env.restoring(() => engine.restore(snapshot, options));
       // Read what the engine kept: a best-effort restore drops entries too malformed to walk.
-      named = idsNamedBy(engine.serialize());
+      named = new Set(idsNamedBy(_heldOpsInternal(engine)));
       notify();
       return report;
     },
@@ -219,5 +216,5 @@ export function createSceneHistory(env: SceneHistoryEnv): SceneHistoryParts {
     openJournals: journals.unclosed,
   };
   return { history, methods, openJournal: journals.innermost, targetJournal: journals.target,
-    namesNode: (id) => named.has(id), clear };
+    namesNode, clear };
 }

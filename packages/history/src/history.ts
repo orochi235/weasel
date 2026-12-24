@@ -47,6 +47,19 @@ interface JournalAccess {
 
 const JOURNAL_ACCESS = new WeakMap<History, JournalAccess>();
 
+const HELD_ENTRIES = new WeakMap<History, () => Iterable<Entry>>();
+
+/** Every op `history` holds, both halves of each undo, redo, and kept-branch entry, so one in both comes twice. Unlike
+ *  `serialize`, it leaves out none that could not be saved. For `@weasel-js/core`. */
+export function* _heldOpsInternal(history: History): Generator<Op, void, undefined> {
+  const entries = HELD_ENTRIES.get(history);
+  if (!entries) throw new Error('Not a history built by createHistory');
+  for (const e of entries()) {
+    yield* e.forwardOps;
+    if (e.baseOps !== e.forwardOps) yield* e.baseOps;
+  }
+}
+
 /** Called by `Journal.commit`. Not part of the public API. */
 export function _journalAccessInternal(history: History): JournalAccess {
   const access = JOURNAL_ACCESS.get(history);
@@ -242,6 +255,7 @@ export function _createHistoryInternal(adapter: unknown, options: CreateHistoryO
       return { restored: true, unresolved };
     },
   };
+  HELD_ENTRIES.set(history, () => [...undoStack, ...redoStack, ...[...forks.state().forks.values()].flat(2)]);
   JOURNAL_ACCESS.set(history, {
     appliedOps: () => appliedHalves(undoStack),
     record,
