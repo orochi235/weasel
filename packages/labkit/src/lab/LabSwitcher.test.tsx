@@ -43,6 +43,9 @@ describe('currentPage', () => {
     expect(currentPage('/report.html.html', [twice])).toBe(0);
     expect(currentPage('/report.html.html', [once, twice])).toBe(1);
     expect(currentPage('/report', [twice, once])).toBe(1);
+    const pages = [once, twice];
+    const linked = pages.map((page) => currentPage(`/${extensionlessHref(page.href)}`, pages));
+    expect(linked).toEqual([0, 1]);
   });
 
   it('marks the page the path names over one whose path is a suffix of it', () => {
