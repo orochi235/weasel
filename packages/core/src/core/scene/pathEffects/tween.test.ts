@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { MAX_TWEEN_STEPS, tweenStations, type TweenEffect } from './tween';
+import { pathFromD, rectPath } from '@weasel-js/geom';
+import { MAX_TWEEN_STEPS, tweenParts, tweenStations, type TweenEffect } from './tween';
 
 const tween = (over: Partial<TweenEffect>): TweenEffect => ({ kind: 'tween', steps: 3, ...over }) as TweenEffect;
 
@@ -16,5 +17,13 @@ describe('tweenStations', () => {
     expect(tweenStations(tween({ steps: NaN }), 1000)).toEqual([]);
     expect(warn).toHaveBeenCalled();
     warn.mockRestore();
+  });
+});
+
+describe('tweenParts', () => {
+  it('gives nothing along a spine whose anchors have all come together', () => {
+    const a = { world: rectPath(0, 0, 10, 10), fill: null, stroke: null };
+    const b = { world: rectPath(50, 0, 10, 10), fill: null, stroke: null };
+    expect(tweenParts(tween({ steps: 3 }), a, b, pathFromD('M5 5 L5 5 L5 5'))).toBeNull();
   });
 });

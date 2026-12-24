@@ -84,7 +84,7 @@ export function tweenParts(effect: TweenEffect, a: EffectSource, b: EffectSource
   const from = middleOf(a);
   const to = middleOf(b);
   const along: PathMeasure | null = spine === undefined ? null : measurePath(spine);
-  if (spine !== undefined && along === null) return null;
+  if (spine !== undefined && !(along !== null && along.length > 0)) return null;
   const stations = tweenStations(effect, along ? along.length : Math.hypot(to.x - from.x, to.y - from.y));
   if (stations.length === 0) return [];
 
