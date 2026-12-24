@@ -26,9 +26,9 @@ export type LengthAxis = 'x' | 'y' | 'other';
 /** A side no attribute sizes is `NaN`. */
 type Viewport = { readonly width: number; readonly height: number };
 
-/** A copy a `<use>` draws walks up through the `<use>`, so it takes the viewport it is drawn in, not the one its
+/** The viewport around `el`, which its percentages are of. A copy a `<use>` draws walks up through the `<use>`, so it takes the viewport it is drawn in, not the one its
  *  target is defined in. */
-function viewportOf(el: Element): Viewport | undefined {
+export function viewportOf(el: Element): Viewport | undefined {
   return viewportFrom(instanceParentOf(el));
 }
 

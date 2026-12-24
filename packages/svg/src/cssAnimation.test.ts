@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bindClip, sampleTrack, type ClipSampledTrack } from '@weasel-js/animator';
+import { bindClip, sampleTrack, type ClipSampledTrack, type ClipTimelineTrack } from '@weasel-js/animator';
 import { createScene, type PoseComposition, type RectPose } from '@weasel-js/core';
 import { parseSvg, svgClipBinder, svgDraftSpecs, svgNodesToKitDrafts, type SvgDraftPose } from './index';
 import { cssTransformMatrix } from './cssTransformTrack';
@@ -112,6 +112,22 @@ describe('CSS animation import', () => {
     expect(t?.keys[1].easing).toBeUndefined();
   });
 
+  it('takes the last declaration of a keyframe that CSS does, passing over an important or invalid one', () => {
+    const keys = (frames: string, prop = 'opacity') => track(doc(`@keyframes k { ${frames} } #r { animation: k 1s forwards }`, '<rect id="r" width="10" height="10"/>'), `r.${prop}`).track?.keys;
+    expect(keys('from { opacity: 0; opacity: 1 !important } to { opacity: .5 }')?.map((k) => k.value)).toEqual([0, 0.5]);
+    expect(keys('from { opacity: 0; opacity: bogus } to { opacity: .5 }')?.map((k) => k.value)).toEqual([0, 0.5]);
+    const eased = (easings: string) => keys(`from { opacity: 0; ${easings} } to { opacity: 1 }`)?.[1].easing;
+    const by = (easing: string) => `animation-timing-function: ${easing};`;
+    expect(eased(by('ease-in') + by('linear'))).toBeUndefined();
+    expect(eased(by('linear') + by('ease-in !important') + by('cubic-bezier(2, 0, 1, 1)'))).toBeUndefined();
+  });
+
+  it('reads keyframe blocks past a brace in a string, and drops one whose selector is not all offsets', () => {
+    const values = (frames: string) => track(doc(`@keyframes k { ${frames} } #r { animation: k 1s forwards }`, '<rect id="r" width="10" height="10"/>'), 'r.opacity').track?.keys.map((k) => k.value);
+    expect(values('from { --note: "}"; opacity: 0.25 } to { opacity: 0.5 }')).toEqual([0.25, 0.5]);
+    expect(values('from { opacity: 0.25 } from, middle { opacity: 0.75 } to { opacity: 0.5 }')).toEqual([0.25, 0.5]);
+  });
+
   it('fades from the computed value where the keyframes give no 0% and the element sets none', () => {
     const { track: t } = track(doc('@keyframes fade { to { opacity: 0 } } #r { animation: fade 1s linear }',
       '<rect id="r" width="10" height="10"/>'), 'r.opacity');
@@ -216,6 +232,13 @@ describe('CSS animation import', () => {
     near(shown(t!, 2000), [1, 0, 0, 1, 4, 0]);
   });
 
+  it('reads a d keyframe\'s path() as the path data in it, and none as an empty path', () => {
+    const { parsed, track: t } = track(doc('@keyframes k { 50% { d: path("M0 0L20 0") } to { d: none } } #r { animation: k 1s linear forwards }',
+      '<path id="r" d="M0 0L10 0"/>'), 'r.d');
+    expect(parsed.warnings).toEqual([]);
+    expect(t?.keys.map((k) => k.value)).toEqual(['M0 0L10 0', 'M0 0L20 0', '']);
+  });
+
   it('adds an animation onto the element\'s own value where its composition says to', () => {
     const { parsed, track: o } = track(doc('@keyframes f { from { opacity: 0 } to { opacity: 0.5 } } #r { animation: f 1s linear forwards; animation-composition: add }',
       '<rect id="r" width="10" height="10" opacity="0.25"/>'), 'r.opacity');
@@ -233,8 +256,10 @@ describe('CSS animation import', () => {
     const parsed = parseSvg(doc('@keyframes a { to { opacity: 0 } } @keyframes b { to { opacity: 1 } } #r { animation: a 1s, b 1s; animation-composition: replace, add }',
       '<rect id="r" width="10" height="10"/>'));
     expect(parsed.warnings.filter((w) => w.includes('stack'))).toEqual([]);
-    const tracks = parsed.clip!.tracks as ClipSampledTrack[];
+    const [together, over] = parsed.clip!.tracks;
+    const tracks = (together as ClipTimelineTrack).timeline.tracks as ClipSampledTrack[];
     expect(tracks.map((t) => [t.target, t.composite])).toEqual([['r.opacity', undefined], ['r.opacity', 'add']]);
+    expect((over as ClipSampledTrack).keys).toEqual([{ t: 1000, value: 1 }]);
     // Its first keyframe gives no value, so it adds nothing there.
     expect(tracks[1].keys[0].value).toBe(0);
   });

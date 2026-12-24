@@ -309,7 +309,9 @@ A track named `<id>.<property>` moves that property of the node with that id, an
 does. A presentation property (`opacity`, `fill`, `stroke-width`, `visibility`, …) moves on any
 node, and `d` on a path; a track on anything else is skipped with a warning. A trim,
 `<id>.trim.start` and `<id>.trim.end`, is drawn as one dash on `pathLength="1"`, so it needs a
-stroked node written as one `<path>`; the node's own trim sets where an edge with no track rests, and
+stroked node written as one `<path>` with one subpath to draw, since SVG starts a dash again on each, and
+no markers, which a dash does not move; a trim on any other is skipped with a warning. While the trim is
+empty the dash lies off the path, and the node's fill and visibility stay as they are. The node's own trim sets where an edge with no track rests, and
 its own dash gives way to the trim's. `dashTracksOf(clip)` gives that lowering on its own.
 
 `reducedMotion: 'end'` shows a viewer whose system asks for reduced motion each animated property at

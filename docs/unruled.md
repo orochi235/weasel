@@ -1059,6 +1059,16 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 
 ## SVG and paths
 
+- 2026-12-23 (the fixer's call, scour fix 1316): an animated trim is written to SVG through its stroke's dash alone.
+  While it is empty the dash has no length and lies off the path, where a `visibility` track had hidden the whole
+  element, its fill included. A stroke with markers, which a dash does not hide, has its trim skipped with a warning.
+- 2026-12-23 (the fixer's call, scour fix 1316): the animated SVG writers skip a trim on a path with more than one
+  subpath of any length, with a warning, rather than write a dash SVG would start again on each. Drawing each subpath
+  as an element of its own would carry it and is a separate capability.
+- 2026-12-23 (the fixer's call, scour fix 1316): `parseSvg` imports a CSS animation whose `animation-play-state` is
+  `paused` as the one value it stands at, its time 0 (partway in under a negative delay), held for good, and as nothing
+  where it shows nothing there, rather than as a clip that plays. A clip has no play state to carry it, and the
+  document as written never moves.
 - 2026-12-23 (the fixer's call, scour fix 1132): `bendAlongPath` keeps a subpath that draws only at its start point, a
   dot under a round cap, as a dot at its bent point, and counts it in the box it stretches, where it had left both out.
   A shape of dots alone bends to dots rather than `null`; a lone move is still left out.

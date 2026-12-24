@@ -61,6 +61,12 @@ function pointsOf(prop: string, frames: readonly Frame[], lossy: () => void): { 
   return { points, mode };
 }
 
+/** `t` as a fraction of `duration`, both in ms, to the microsecond, so keys apart in time stay apart as written. */
+function keyTimeText(t: number, duration: number): string {
+  const decimals = Math.max(0, Math.ceil(Math.log10(duration))) + 3;
+  return (t / duration).toFixed(decimals).replace(/\.?0+$/, '');
+}
+
 /** One track as an `<animate>`, or a `<set>` where it never moves. */
 function animateOf({ id, prop, still, frames }: PlannedTrack, duration: number, timing: string, warn: Warn): string {
   if (still !== undefined) return `<set attributeName="${escapeAttr(prop)}" to="${escapeAttr(still.text)}"${timing}/>`;
@@ -69,7 +75,7 @@ function animateOf({ id, prop, still, frames }: PlannedTrack, duration: number, 
   if (lossy) warn(`${id}.${prop} eases between values SMIL cannot blend by an easing it has no form for; it is written as a linear tween`);
   const attrs: [string, string][] = [['attributeName', prop]];
   if (mode !== 'linear') attrs.push(['calcMode', mode]);
-  attrs.push(['values', points.map((p) => p.frame.text).join(';')], ['keyTimes', points.map((p) => numText(p.frame.t / duration)).join(';')]);
+  attrs.push(['values', points.map((p) => p.frame.text).join(';')], ['keyTimes', points.map((p) => keyTimeText(p.frame.t, duration)).join(';')]);
   if (mode === 'spline') attrs.push(['keySplines', points.slice(1).map((p) => p.into.keySpline ?? LINEAR_SPLINE).join(';')]);
   return `<animate ${attrs.map(([k, v]) => `${k}="${escapeAttr(v)}"`).join(' ')}${timing}/>`;
 }
@@ -81,7 +87,7 @@ function animationsOf({ duration, passes, tracks }: ClipPlan, warn: Warn): Map<s
     : ' fill="freeze"';
   const out = new Map<string, string>();
   for (const track of tracks) {
-    if ([track.still?.text, ...track.frames.map((f) => f.text)].some((text) => text?.includes(';'))) {
+    if (track.frames.some((f) => f.text.includes(';'))) {
       warn(`${track.id}.${track.prop} holds a value with a ";", which a SMIL values list cannot; it is skipped`);
       continue;
     }
