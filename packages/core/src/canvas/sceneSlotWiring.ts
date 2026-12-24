@@ -82,7 +82,7 @@ export function wireSceneSlotToScene<TData, TLayer extends string, TPose>(
       : {}),
     drawOne: withShownNode(scene.overrides, painted),
     ...(drawnAt ? { drawnPose: (node: Node<TData, TLayer, TPose>, pose: TPose) => drawnAt(nodeAsShown(scene.overrides, node), pose) } : {}),
-    derivedPathOf: (node) => derivedPathOf(nodeAsShown(scene.overrides, node)),
+    derivedPathOf: (node) => derivedPathOf(node),
     alphaFor: composeAlphaFor(scene, alphaFor),
     shapes: nodeShapesOf(scene),
     proposed: () => proposedWalkOf(scene),

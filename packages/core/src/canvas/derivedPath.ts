@@ -208,7 +208,7 @@ export function showsComputedPath<TData, TLayer extends string, TPose>(
 
 /**
  * `(node, pose) => the path it shows in place of its data's`: a pose override's `path`, else the
- * one it derives, read through {@link sceneDepLookup}. The override's path is answered in the
+ * one it derives from the data it shows, read through {@link sceneDepLookup}. The override's path is answered in the
  * unturned box of `pose`, the pose the node is painted at, as {@link sceneOverridePathAt} carries it.
  */
 export function sceneDerivedPathOf<TData, TLayer extends string, TPose>(
@@ -219,7 +219,7 @@ export function sceneDerivedPathOf<TData, TLayer extends string, TPose>(
   const slot = memoSlotFor(toPose, composesFrames(scene.composition));
   const childrenOf = (id: NodeId): readonly NodeId[] => scene.childrenOf(id);
   const derived = (node: Node<TData, TLayer, TPose>): Path | null =>
-    resolveDerivedPath(node, depOf, childrenOf, slot, scene);
+    resolveDerivedPath(nodeAsShown(scene.overrides, node), depOf, childrenOf, slot, scene);
   const overridePathAt = sceneOverridePathAt(scene, toPose);
   return (node, pose) => overridePathAt(node, pose) ?? derived(node);
 }
