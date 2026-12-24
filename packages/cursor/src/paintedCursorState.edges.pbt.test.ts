@@ -24,12 +24,14 @@ type Op =
   | { op: 'base'; c: PaintedCursor | null }
   | { op: 'override'; c: PaintedCursor | 'none' | null }
   | { op: 'pointer'; x: number; y: number }
+  | { op: 'from'; x: number; y: number }
   | { op: 'leave' };
 
 const op: fc.Arbitrary<Op> = fc.oneof(
   fc.option(cursor, { nil: null }).map((c) => ({ op: 'base' as const, c })),
   fc.oneof(fc.option(cursor, { nil: null }), fc.constant('none' as const)).map((c) => ({ op: 'override' as const, c })),
   { weight: 2, arbitrary: fc.record({ x: edge, y: edge }).map((p) => ({ op: 'pointer' as const, ...p })) },
+  fc.record({ x: edge, y: edge }).map((p) => ({ op: 'from' as const, ...p })),
   fc.constant({ op: 'leave' as const }),
 );
 
@@ -53,6 +55,7 @@ describe('createPaintedCursorState, at its edges', () => {
       let base: PaintedCursor | null = null;
       let override: PaintedCursor | 'none' | null = null;
       let at: { x: number; y: number } | null = null;
+      let lazy = false;
       const shown = () => (override === 'none' ? null : override ?? base);
       for (const o of ops) {
         const was = notes;
@@ -62,18 +65,23 @@ describe('createPaintedCursorState, at its edges', () => {
             quiet = sameCursor(base, o.c);
             state.setBase(o.c && { ...o.c });
             base = o.c;
-            if (!quiet && shown() === null) at = null;
             break;
           case 'override':
             quiet = sameCursor(override, o.c);
             state.setOverride(o.c && (o.c === 'none' ? 'none' : { ...o.c }));
             override = o.c;
-            if (!quiet && shown() === null) at = null;
             break;
           case 'pointer':
-            quiet = shown() === null || (at !== null && eq(at.x, o.x) && eq(at.y, o.y));
+            quiet = shown() === null || (!lazy && at !== null && eq(at.x, o.x) && eq(at.y, o.y));
             state.setPointer(o.x, o.y);
             at = { x: o.x, y: o.y };
+            lazy = false;
+            break;
+          case 'from':
+            quiet = shown() === null;
+            state.setPointerFrom(() => ({ x: o.x, y: o.y }));
+            at = { x: o.x, y: o.y };
+            lazy = true;
             break;
           case 'leave':
             quiet = at === null;

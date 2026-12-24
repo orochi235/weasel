@@ -2003,6 +2003,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 - 2026-12-23 (the fixer's call, cursor scour fix 1285): that padding also holds a hotspot outside the box, as a turn can
   carry one, so the baked glyph sits under the pointer where the painted one does. A padded image past the 128 px cap
   throws in `bakeCursor` and is painted by `resolveCursor`. Rejected: refusing the turn.
+- 2026-12-23 (the fixer's call, cursor scour fix 1285): a painted cursor shown again under a resting pointer draws at
+  once, at the pointer, where it had waited for the next move. While nothing is painted the hover pump leaves the
+  store a reader of the last client point (`PaintedCursorState.setPointerFrom`), so it still measures nothing then.
 - 2026-12-22 (cursor audit 1018): Cursor types allow marks only on glyphs with slots and allow either a fixed
   size or a world radius. Runtime resolution still rejects an invalid mark from an untyped caller and gives
   a valid world radius precedence over a fixed size.

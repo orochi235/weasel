@@ -32,17 +32,23 @@ describe('createPaintedCursorState', () => {
     expect(state.current()).toEqual({ cursor: ring, at: { x: 6, y: 7 } });
   });
 
-  it('drops the pointer position while nothing is painted, so a cursor shown again waits for a fresh one', () => {
+  it('draws a cursor shown again under a resting pointer at once, where the pointer is', () => {
     const state = createPaintedCursorState();
     state.setBase(ring);
     state.setPointer(4, 5);
     state.setOverride('none');
-    state.setOverride(null);
+    let at: { x: number; y: number } | null = { x: 6, y: 7 };
+    const read = vi.fn(() => at);
+    state.setPointerFrom(read);
     expect(state.current()).toBeNull();
-    state.setPointer(6, 7);
-    expect(state.current()).toEqual({ cursor: ring, at: { x: 6, y: 7 } });
-    state.setBase(null);
-    state.setBase(ring);
+    expect(read).not.toHaveBeenCalled();
+    at = { x: 8, y: 9 };
+    state.setOverride(null);
+    expect(state.current()).toEqual({ cursor: ring, at: { x: 8, y: 9 } });
+    at = null;
+    expect(state.current()).toBeNull();
+    at = { x: 8, y: 9 };
+    state.clearPointer();
     expect(state.current()).toBeNull();
   });
 

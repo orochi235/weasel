@@ -141,9 +141,19 @@ function hoverPainting(
   const { paintedCursor, pointersHeld } = src;
   const override = cursorOverride(canvas, paintedCursor, src.cursorSink ?? (() => undefined));
 
+  const restingLocal = () => {
+    const at = point();
+    return at && core.toCanvasLocal(at.clientX, at.clientY);
+  };
   const place = (at: Hover): void => {
     const painted = paintedCursor();
-    if (!painted?.active() || !canvas) return;
+    if (!painted || !canvas) return;
+    // Measuring the canvas on every move is worth it only for a cursor drawn there; one shown later, with the pointer
+    // still at rest, measures then.
+    if (!painted.active()) {
+      painted.setPointerFrom(restingLocal);
+      return;
+    }
     const local = core.toCanvasLocal(at.clientX, at.clientY);
     if (local) painted.setPointer(local.x, local.y);
   };
