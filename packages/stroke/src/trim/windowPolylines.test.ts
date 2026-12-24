@@ -300,3 +300,24 @@ describe('what a trim on a coarse flattening reaches, asked of the path', () => 
     expect(windowCoarse(d, {}, 5).runs).toHaveLength(2);
   });
 });
+
+describe('the dash phase of a run cut on a curve', () => {
+  it('holds while only the trim\'s end moves', () => {
+    // One chord stands for the whole curve, so the tail moves along the same chord the head is cut on.
+    const d = 'M0 0 Q50 4 100 0';
+    const table = pathLengthTable(pathFromD(d));
+    const at = (t: number) => lengthAtCurve(table, { run: 0, segment: 0, t });
+    const phases = [0.6, 0.75, 0.9, 1].map((end) => windowCoarse(d, { start: { length: at(0.5) }, end: { length: at(end) } }, 10).runs[0]);
+    expect(phases[0].polyline.points).toHaveLength(4);
+    for (const run of phases) expect(run.dashPhase).toBeCloseTo(phases[3].dashPhase, 9);
+  });
+
+  it('may be negative, to keep the pattern at the first vertex kept', () => {
+    const d = 'M0 0 Q0 30 10 0 L100 0';
+    const at = lengthAtCurve(pathLengthTable(pathFromD(d)), { run: 0, segment: 0, t: 0.1 });
+    const [run] = windowCoarse(d, { start: { length: at } }, 31).runs;
+    expect(run.polyline.points.slice(0, 2).map((v) => +v.toFixed(6))).toEqual([0.1, 5.4]);
+    expect(run.dashPhase).toBeCloseTo(10 - Math.hypot(9.9, 5.4), 9);
+    expect(run.cutAtStart).toBe(true);
+  });
+});

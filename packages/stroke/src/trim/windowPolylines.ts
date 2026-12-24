@@ -19,9 +19,12 @@ export interface WindowedRun {
   polyline: Polyline;
   /** Taken from a closed subpath, so it takes no start or end marker. */
   fromClosed: boolean;
-  /** How far along its subpath the run starts, in the polyline's own measure: the
-   *  dash phase that keeps a pattern where the untrimmed stroke puts it. 0 when uncut at the start. */
+  /** How far into its subpath's pattern the run starts, in the polyline's own measure: the dash phase that keeps
+   *  the pattern where the untrimmed stroke puts it. 0 when uncut at the start. Where the exact cut lies farther
+   *  from the first vertex kept than the subpath's start does, it is negative. */
   dashPhase: number;
+  /** Whether a cut, not the subpath's own start, begins the run. */
+  cutAtStart: boolean;
 }
 
 /**
@@ -51,39 +54,49 @@ export function windowPolylines(
     const tail = r === span.to.run && !reach.atEnd ? place(r, span.to) : null;
     // A dot, or a run the window covers whole, is drawn as it stands, though its flattening has no length.
     if (reach.isDot(r) || (!head && !tail && (pl.closed || total <= EPS))) {
-      out.push({ polyline: pl, fromClosed: pl.closed, dashPhase: 0 });
+      out.push({ polyline: pl, fromClosed: pl.closed, dashPhase: 0, cutAtStart: false });
       continue;
     }
     const lo = head?.length ?? 0;
     const hi = tail?.length ?? total;
     if (hi - lo <= EPS) {
       const polyline = shortStretch(pl, span, head, tail);
-      if (polyline) out.push({ polyline, fromClosed: pl.closed, dashPhase: lo });
+      if (polyline) out.push({ polyline, fromClosed: pl.closed, dashPhase: lo, cutAtStart: head !== null });
       continue;
     }
     const base = pl.closed ? opened(pl) : pl;
     const cut = cutPolyline(base, lo, hi);
     if (!cut) continue;
     if (!head && !tail) {
-      out.push({ polyline: cut, fromClosed: pl.closed, dashPhase: 0 });
+      out.push({ polyline: cut, fromClosed: pl.closed, dashPhase: 0, cutAtStart: false });
       continue;
     }
     // The chord a cut lands on only passes near the curve; the curve's own point ends the run, even where the cut
     // projects onto the chord's very end and leaves it uncut there.
     const q = cut.points.slice();
     const k = q.length - 2;
-    let dashPhase = lo;
-    if (head) {
-      // The first chord changes length with its start, so the phase is set by the first vertex kept,
-      // which must fall in the pattern where the untrimmed stroke puts it.
-      const next = (x: number, y: number) => (k >= 2 ? Math.hypot(q[2] - x, q[3] - y) : 0);
-      dashPhase = Math.max(0, lo + next(q[0], q[1]) - next(head.x, head.y));
-      [q[0], q[1]] = [head.x, head.y];
-    }
+    if (head) [q[0], q[1]] = [head.x, head.y];
     if (tail) [q[k], q[k + 1]] = [tail.x, tail.y];
-    out.push({ polyline: { ...cut, points: q }, fromClosed: pl.closed, dashPhase });
+    const dashPhase = head ? phaseAt(base, lo, head) : 0;
+    out.push({ polyline: { ...cut, points: q }, fromClosed: pl.closed, dashPhase, cutAtStart: head !== null });
   }
   return out;
+}
+
+/**
+ * The dash phase of a run cut from open `base` at `lo` along it, starting on the curve point `head`: the one
+ * that puts the first vertex of `base` past the cut where the untrimmed stroke puts it in the pattern, since the
+ * chord into it changes length with its start. Taken from `base`, so it is the same wherever the run ends; it may
+ * be negative. Past the last vertex, `lo` itself.
+ */
+function phaseAt(base: Polyline, lo: number, head: PolylinePlace): number {
+  const p = base.points;
+  let at = 0;
+  for (let i = 1; i < p.length / 2; i++) {
+    at += Math.hypot(p[i * 2] - p[i * 2 - 2], p[i * 2 + 1] - p[i * 2 - 1]);
+    if (at > lo + EPS) return at - Math.hypot(p[i * 2] - head.x, p[i * 2 + 1] - head.y);
+  }
+  return lo;
 }
 
 /** A trim resolved on a path and applied to a flattening of it. */

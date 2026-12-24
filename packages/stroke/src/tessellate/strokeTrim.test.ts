@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { tessellateStroke } from './stroke';
-import { PATH_M, PATH_L, PathBuilder, pathFromD, type PolygonPath } from '@weasel-js/geom';
+import { PATH_M, PATH_L, PathBuilder, lengthAtCurve, pathFromD, pathLengthTable, type PolygonPath } from '@weasel-js/geom';
+import { strokeMetricOf } from './metric';
 import type { Stroke } from '@weasel-js/paint';
 
 const LINE: PolygonPath = {
@@ -128,5 +129,33 @@ describe('a trim on a path whose last chord is shorter than float noise', () => 
     const whole = spanX(tessellateStroke(path, stroke))[1];
     expect(whole).toBeCloseTo(11, 5);
     for (const start of [0.7, 0.0001]) expect(spanX(tessellateStroke(path, { ...stroke, trim: { start } }))[1]).toBeCloseTo(whole, 5);
+  });
+});
+
+describe('a dashed trim cut on a curve the flattening leaves one chord', () => {
+  // The quadratic flattens to the chord (0, 0)–(10, 0), but its point at t = 0.1 is (0.1, 5.4), farther from the
+  // chord's end than the chord's start is: keeping the pattern at (10, 0) takes a negative phase.
+  const path = pathFromD('M0 0 Q0 30 10 0 L100 0');
+  const start = lengthAtCurve(pathLengthTable(path), { run: 0, segment: 0, t: 0.1 });
+  const stroke: Stroke = { ...BASE, width: 1, cap: 'butt', dash: [3, 2] };
+
+  /** Where the dashes along the straight run, past x = 15, begin and end. */
+  const straightDashes = (mesh: { vertices: Float32Array }) => {
+    const xs = new Set<number>();
+    for (let i = 0; i < mesh.vertices.length; i += 2) {
+      if (mesh.vertices[i] > 15 && Math.abs(mesh.vertices[i + 1]) < 2) xs.add(Math.round(mesh.vertices[i] * 1e3) / 1e3);
+    }
+    return [...xs].sort((a, b) => a - b);
+  };
+
+  it.each([
+    ['in world', undefined],
+    ['under a metric', strokeMetricOf(3, 0, 0, 1).metric!],
+  ])('keeps every dash on the straight run where the untrimmed stroke puts it, %s', (_label, metric) => {
+    const opts = { flattenTolerance: 31, ...(metric ? { metric } : {}) };
+    const whole = straightDashes(tessellateStroke(path, stroke, opts));
+    const trimmed = straightDashes(tessellateStroke(path, { ...stroke, trim: { start: { length: start } } }, opts));
+    expect(whole.length).toBeGreaterThan(10);
+    expect(trimmed).toEqual(whole);
   });
 });
