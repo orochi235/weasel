@@ -44,16 +44,18 @@ function targetAt(deps: ActionDeps | undefined, id: string | null | undefined): 
 }
 
 /** The members of the reorderable cluster or container a press at `at` carries
- *  one of, each with everything drawn with it, or `null` off any. */
+ *  one of, each with everything drawn with it, or `null` off any. `picked` is
+ *  the member under the press, and `sequence` the cluster or container. */
 export function clusterReorderSlots(deps: ActionDeps, at: Vec2): ReorderSlots | null {
   const scene = sceneOf(deps);
   const target = targetAt(deps, deps.nodeAtPoint?.(at));
   if (scene === undefined || target === null) return null;
-  return slotsAlong(target.axis, target.members.map((m) => ({
+  const slots = slotsAlong(target.axis, target.members.map((m) => ({
     id: m,
     bounds: worldRectOf(scene, m) ?? { x: 0, y: 0, width: 0, height: 0 },
     carries: [...carriedWith(scene as never, m)],
   })));
+  return { ...slots, picked: target.member, sequence: target.parent };
 }
 
 const STEPS: readonly { key: string; role: string; axis: 'x' | 'y'; step: -1 | 1 }[] = [
@@ -96,11 +98,19 @@ export function createStepReorderAction(report: (change: ReorderChange) => void)
   };
 }
 
-/** The box of the container `member` stands in, which a drag of it leaves to be moved out; `null` for a cluster's
- *  member, which has nowhere to go. */
-function containerRegion(deps: ActionDeps, member: string) {
+/** Whether `member` still reorders along the same axis in the cluster or container the drag picked it from, among the
+ *  same members. Where they stand now does not matter. */
+function stillStands(deps: ActionDeps, member: string, slots: ReorderSlots): boolean {
+  const now = targetAt(deps, member);
+  if (now === null || now.member !== member || now.parent !== slots.sequence || now.axis !== slots.axis) return false;
+  const held = new Set(slots.items.map((i) => i.id));
+  return now.members.length === held.size && now.members.every((m) => held.has(m));
+}
+
+/** The box of the container `parent`, which a drag of a member leaves to be moved out; `null` for a cluster, whose
+ *  members have nowhere to go. */
+function containerRegion(deps: ActionDeps, parent: string | undefined) {
   const scene = sceneOf(deps);
-  const parent = targetAt(deps, member)?.parent;
   const node = parent === undefined ? undefined : scene?.get(parent as never);
   if (scene === undefined || node === undefined || diagramContainerOf(node)?.role !== 'container') return null;
   return worldRectOf(scene, parent!);
@@ -116,10 +126,10 @@ function clusterReorderOptions(report: (change: ReorderChange) => void): Reorder
     requires: ['nodeAtPoint'],
     show: 'slide',
     on: onBody,
-    region: (deps, item) => containerRegion(deps, item.id),
-    commit: (move, ctx) => {
-      const parent = targetAt(ctx.deps, move.id)?.parent;
-      if (parent !== undefined) report({ parent, order: move.order });
+    region: (deps, _item, slots) => containerRegion(deps, slots.sequence),
+    stands: (deps, item, slots) => stillStands(deps, item.id, slots),
+    commit: ({ sequence, order }) => {
+      if (sequence !== undefined) report({ parent: sequence, order });
     },
   };
 }

@@ -62,6 +62,12 @@ describe('createReorderAction with the insertion bar', () => {
     expect(action.enabled!({ scene }, { x: 130, y: 10 })).not.toBe(true);
   });
 
+  it('picks up the item its slots name, wherever the press lands, and hands their sequence back', () => {
+    const { handle, commit } = open({ slots: () => ({ ...SLOTS, picked: 'b', sequence: 'row' }) });
+    handle.onEnd!(ctx(-200, 20), 'commit');
+    expect(commit.mock.calls[0]![0]).toEqual({ id: 'b', from: 1, to: 0, order: ['b', 'a', 'c'], sequence: 'row' });
+  });
+
   it('never picks up an item whose grip is null, but still gaps around it', () => {
     const slots = slotsAlong('x', [
       { id: 'a', bounds: box(0, 0, 10, 10), grip: null },
@@ -178,7 +184,7 @@ describe('createReorderAction with the insertion bar', () => {
   it('passes the drag on once it leaves its region, and keeps it while inside', () => {
     const region = vi.fn(() => box(-50, -50, 500, 150));
     const { handle, commit } = open({ region });
-    expect(region).toHaveBeenCalledWith({ scene }, SLOTS.items[0]);
+    expect(region).toHaveBeenCalledWith({ scene }, SLOTS.items[0], SLOTS);
     expect(handle.onMove!(ctx(250, 90))).toBeUndefined();
     expect(handle.onMove!(ctx(250, 120))).toBe('pass');
     handle.onEnd!(ctx(250, 120), 'cancel');
