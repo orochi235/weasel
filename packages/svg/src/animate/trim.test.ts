@@ -9,6 +9,9 @@ const clipOf = (tracks: Record<string, ClipKey[]>): Clip => ({
 });
 const keysOf = (clip: Clip, target: string) => (clip.tracks.find((t) => (t as ClipSampledTrack).target === target) as ClipSampledTrack | undefined)?.keys;
 
+/** The gap after the dash of a trim that is empty at times, which then lies a path's length before the path. */
+const EMPTIED = 1.0001 + 1;
+
 describe('dashTracksOf', () => {
   it('keys both edges at the union of their times, sampling the edge with no key there', () => {
     const { clip, trimmed } = dashTracksOf(clipOf({
@@ -28,16 +31,16 @@ describe('dashTracksOf', () => {
   it('keeps an edge\'s easing where it alone moves over a whole key segment', () => {
     const ease = { bezier: [0.4, 0, 0.2, 1] as [number, number, number, number] };
     const { clip } = dashTracksOf(clipOf({ 'a.trim.end': [{ t: 0, value: 0 }, { t: 1000, value: 1, easing: ease }] }));
-    expect(keysOf(clip, 'a.stroke-dasharray')?.[1]).toEqual({ t: 1000, value: [1, 1.0001], easing: ease });
-    expect(keysOf(clip, 'a.stroke-dashoffset')?.[1]).toEqual({ t: 1000, value: -0 });
+    expect(keysOf(clip, 'a.stroke-dasharray')?.[1]).toEqual({ t: 1000, value: [1, EMPTIED], easing: ease });
+    expect(keysOf(clip, 'a.stroke-dashoffset')).toEqual([{ t: 0, value: 1 }, { t: 0, value: -0 }, { t: 1000, value: -0 }]);
   });
 
   it('writes a jump in an edge as two keys at one time', () => {
     const { clip } = dashTracksOf(clipOf({ 'a.trim.end': [{ t: 0, value: 0 }, { t: 500, value: 0 }, { t: 500, value: 0.5 }] }));
     expect(keysOf(clip, 'a.stroke-dasharray')).toEqual([
-      { t: 0, value: [0, 1.0001] }, { t: 500, value: [0, 1.0001] }, { t: 500, value: [0.5, 1.0001] },
+      { t: 0, value: [0, EMPTIED] }, { t: 500, value: [0, EMPTIED] }, { t: 500, value: [0.5, EMPTIED] },
     ]);
-    expect(keysOf(clip, 'a.visibility')).toEqual([{ t: 0, value: 'hidden' }, { t: 500, value: 'hidden' }, { t: 500, value: 'visible' }]);
+    expect(keysOf(clip, 'a.stroke-dashoffset')).toEqual([{ t: 0, value: 1 }, { t: 500, value: 1 }, { t: 500, value: -0 }]);
   });
 
   it('samples a span whose edges move by different easings, showing the stroke where they part', () => {
@@ -49,14 +52,61 @@ describe('dashTracksOf', () => {
     const end = resolveKeyEasing({ bezier: [0, 1, 0, 1] })(0.5);
     expect((sampled('a.stroke-dasharray', 500) as number[])[0]).toBeCloseTo(end - 0.5, 6);
     expect(sampled('a.stroke-dashoffset', 500)).toBeCloseTo(-0.5, 6);
-    const shown = (t: number) => keysOf(clip, 'a.visibility')!.filter((k) => k.t <= t).at(-1)?.value;
-    expect([250, 500, 999].map(shown)).toEqual(['visible', 'visible', 'visible']);
   });
 
   it('rests an edge with no track where restOf puts it', () => {
     const { clip } = dashTracksOf(clipOf({ 'a.trim.end': [{ t: 0, value: 0.5 }, { t: 1000, value: 1 }] }), () => [0.25, 1]);
     expect(keysOf(clip, 'a.stroke-dasharray')).toEqual([{ t: 0, value: [0.25, 1.0001] }, { t: 1000, value: [0.75, 1.0001] }]);
     expect(keysOf(clip, 'a.stroke-dashoffset')).toEqual([{ t: 0, value: -0.25 }, { t: 1000, value: -0.25 }]);
+  });
+});
+
+/** The stretch of the path the dash of `clip`'s `a` covers at `t`; null where it draws nothing, not even a cap. */
+function drawnAt(clip: Clip, t: number): [number, number] | null {
+  const read = (target: string) => sampleTrack({ kind: 'sampled', keys: keysOf(clip, target)! } as SampledTrack<unknown>, t);
+  const [length, gap] = read('a.stroke-dasharray') as number[];
+  const start = -(read('a.stroke-dashoffset') as number);
+  expect(start + length + gap).toBeGreaterThan(1);
+  const [from, to] = [Math.max(0, start), Math.min(1, start + length)];
+  return start + length < 0 || start > 1 ? null : [from, to];
+}
+
+describe('dashTracksOf through a trim that is empty for part of its time', () => {
+  const drawn = (tracks: Record<string, ClipKey[]>, times: number[]) => {
+    const { clip } = dashTracksOf(clipOf(tracks));
+    return times.map((t) => drawnAt(clip, t)?.map((v) => Number(v.toFixed(3))) ?? null);
+  };
+
+  it('draws from where the end passes the start, and stops where it passes back', () => {
+    expect(drawn({ 'a.trim.start': [{ t: 0, value: 0.5 }], 'a.trim.end': [{ t: 0, value: 0.25 }, { t: 1000, value: 0.75 }] }, [0, 250, 499, 600, 1000]))
+      .toEqual([null, null, null, [0.5, 0.55], [0.5, 0.75]]);
+    expect(drawn({ 'a.trim.start': [{ t: 0, value: 0 }, { t: 1000, value: 1 }], 'a.trim.end': [{ t: 0, value: 0.5 }] }, [0, 400, 501, 1000]))
+      .toEqual([[0, 0.5], [0.4, 0.5], null, null]);
+  });
+
+  it('draws nothing under a step until it jumps', () => {
+    const end = (easing: ClipKey['easing']) => ({ 'a.trim.end': [{ t: 0, value: 0 }, { t: 1000, value: 1, easing }] });
+    expect(drawn(end({ steps: 1 }), [0, 500, 999, 1000])).toEqual([null, null, null, [0, 1]]);
+    expect(drawn(end({ steps: 4 }), [100, 249, 251, 499, 501])).toEqual([null, null, [0, 0.25], [0, 0.25], [0, 0.5]]);
+  });
+
+  it('draws what the edges enclose at every time, whatever they ease by', () => {
+    let seed = 7;
+    const random = (): number => (seed = (seed * 48271) % 2147483647) / 2147483647;
+    const easings: ClipKey['easing'][] = [undefined, 'easeInBack', 'easeOutBounce', { bezier: [0.4, 0, 0.2, 1] }, { steps: 3 }, { steps: 1 }, { linear: [0, 0.9, 1] }];
+    const edge = (): ClipKey[] => [0, 300 + 400 * random(), 1000].map((t) => ({ t, value: random() * 1.4 - 0.2, easing: easings[Math.floor(random() * easings.length)] }));
+    const valueOf = (keys: ClipKey[], t: number) => sampleTrack({ kind: 'sampled', keys } as SampledTrack<number>, t) as number;
+    for (let n = 0; n < 60; n++) {
+      const [start, end] = [edge(), edge()];
+      const { clip } = dashTracksOf(clipOf({ 'a.trim.start': start, 'a.trim.end': end }));
+      for (let t = 3; t < 1000; t += 31) {
+        const [s, e] = [start, end].map((keys) => Math.min(1, Math.max(0, valueOf(keys, t))));
+        const got = drawnAt(clip, t);
+        const note = JSON.stringify({ t, start, end, got });
+        if (e - s <= 0) expect(got === null || got[1] - got[0] < 0.02, note).toBe(true);
+        else expect(Math.abs((got?.[0] ?? s) - s) + Math.abs((got?.[1] ?? s) - e), note).toBeLessThan(0.05);
+      }
+    }
   });
 });
 

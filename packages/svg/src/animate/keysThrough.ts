@@ -10,21 +10,21 @@ const EPS = 1e-9;
 /** Halvings that take a time inside one sample to well under a millionth of its span. */
 const HALVINGS = 40;
 
-const keyAt = (t: number, value: number, easing?: ClipKey['easing']): ClipKey => (easing === undefined ? { t, value } : { t, value, easing });
+const keyAt = (t: number, value: ClipKey['value'], easing?: ClipKey['easing']): ClipKey => (easing === undefined ? { t, value } : { t, value, easing });
 
-/** The span `from`–`to` as spans that are each straight, one bezier, or a hold, ending on `to`. */
-function piecesInto(from: ClipKey, to: ClipKey): ClipKey[] {
+/** The span `from`–`to` as spans that are each straight, one bezier, or a hold, ending on `to`; `valueAt` is the value
+ *  a share of the way from one to the other. */
+export function piecesInto(from: ClipKey, to: ClipKey, valueAt: (v: number) => ClipKey['value']): ClipKey[] {
   const tangents = lottieTangentsOf(to.easing);
   if (!('expand' in tangents)) return [to];
   const pts = tangents.expand;
   const at = (u: number): number => lerp(from.t, to.t, u);
-  const valueAt = (v: number): number => lerp(from.value as number, to.value as number, v);
   const last = pts[pts.length - 1];
   const all = [
     keyAt(from.t, valueAt(pts[0].v)),
     ...pts.map((p) => keyAt(at(p.t), valueAt(p.v), p.ease && { bezier: p.ease })),
     keyAt(to.t, valueAt(last.v)),
-    keyAt(to.t, to.value as number),
+    keyAt(to.t, to.value),
   ];
   return all.filter((k, n) => {
     const before = all[n - 1] ?? from;
@@ -33,7 +33,7 @@ function piecesInto(from: ClipKey, to: ClipKey): ClipKey[] {
 }
 
 /** Where in 0..1 `value` passes any of `breaks`, `value` being sampled at the ends of each of `count` even steps. */
-function passesOf(value: (u: number) => number, breaks: readonly number[], count: number): number[] {
+export function passesOf(value: (u: number) => number, breaks: readonly number[], count: number): number[] {
   const out: number[] = [];
   for (let n = 0; n < count; n++) {
     for (const at of breaks) {
@@ -62,7 +62,7 @@ function spanThrough(from: ClipKey, to: ClipKey, map: (v: number) => number, bre
   const [lo, hi] = [Math.min(...reached), Math.max(...reached)];
   const inside = breaks.filter((v) => v > lo + EPS && v < hi - EPS);
   if (inside.length === 0) return [whole];
-  const pieces = piecesInto(from, to);
+  const pieces = piecesInto(from, to, (v) => lerp(a, b, v));
   if (pieces.length > 1) return pieces.flatMap((k, n) => spanThrough(pieces[n - 1] ?? from, k, map, breaks));
   const tangents = lottieTangentsOf(to.easing);
   if ('hold' in tangents) return [whole];

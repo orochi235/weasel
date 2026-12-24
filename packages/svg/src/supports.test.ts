@@ -86,6 +86,10 @@ describe('evaluateSupports', () => {
     expect(evaluateSupports('(font: italic bold 12px serif)')).toBe(true);
     expect(evaluateSupports('(font: condensed 12px serif)')).toBe(false);
     expect(evaluateSupports('(font: 12px)')).toBe(false);
+    expect(evaluateSupports('(animation: fade 1s linear)')).toBe(true);
+    expect(evaluateSupports('(animation: fade 1s, 2s red blue)')).toBe(false);
+    expect(evaluateSupports('(container: outer / size)')).toBe(true);
+    expect(evaluateSupports('(container: outer / size / garbage)')).toBe(false);
     expect(evaluateSupports('(font-variant-caps: small-caps)')).toBe(true);
     expect(evaluateSupports('(text-decoration-line: underline)')).toBe(true);
     expect(evaluateSupports('(fill: revert)')).toBe(true);

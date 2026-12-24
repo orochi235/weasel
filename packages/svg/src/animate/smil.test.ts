@@ -42,7 +42,7 @@ describe('serializeSmilAnimatedSvg', () => {
     expect(animateOf(out, 'opacity')).toMatchObject({
       calcMode: 'spline',
       values: '0;1;0.75;1;0.9375;1;0.9844;1',
-      keyTimes: '0;0.3636;0.5455;0.7273;0.8182;0.9091;0.9545;1',
+      keyTimes: '0;0.363636;0.545455;0.727273;0.818182;0.909091;0.954545;1',
       keySplines: Array.from({ length: 7 }, (_, i) => (i % 2 === 0 ? '0.3333 0 0.6667 0.3333' : '0.3333 0.6667 0.6667 1')).join(';'),
     });
   });
@@ -57,9 +57,25 @@ describe('serializeSmilAnimatedSvg', () => {
       'a.trim.start': [{ t: 0, value: 0.2 }], 'a.trim.end': [{ t: 0, value: 0.2 }, { t: 1000, value: 0.6 }],
     }));
     expect(out).toMatch(/<path id="a" [^>]*pathLength="1"/);
-    expect(animateOf(out, 'stroke-dasharray')).toMatchObject({ values: '0 1.0001;0.4 1.0001', keyTimes: '0;1' });
-    expect(animateOf(out, 'stroke-dashoffset')?.values).toBe('-0.2;-0.2');
-    expect(animateOf(out, 'visibility')).toMatchObject({ values: 'hidden;visible;visible', keyTimes: '0;0;1' });
+    expect(animateOf(out, 'stroke-dasharray')).toMatchObject({ values: '0 2.0001;0.4 2.0001', keyTimes: '0;1' });
+    expect(animateOf(out, 'stroke-dashoffset')).toMatchObject({ values: '1;-0.2;-0.2', keyTimes: '0;0;1' });
+    expect(out).not.toContain('visibility');
+  });
+
+  it('keeps keys a few milliseconds apart in a long clip apart', () => {
+    const out = serializeSmilAnimatedSvg([path('a')], clipOf({ 'a.opacity': [{ t: 0, value: 0 }, { t: 3, value: 1 }, { t: 60000, value: 0 }] }));
+    expect(animateOf(out, 'opacity')).toMatchObject({ values: '0;1;0', keyTimes: '0;0.00005;1' });
+  });
+
+  it('writes a value holding a ";" where the track holds it throughout, and skips a track that lists it', () => {
+    const warnings: string[] = [];
+    const family = '"A;B", serif';
+    const still = serializeSmilAnimatedSvg([path('a')], clipOf({ 'a.font-family': [{ t: 0, value: family }] }), { onWarn: (m) => warnings.push(m) });
+    expect(still).toContain('<set attributeName="font-family" to="&quot;A;B&quot;, serif"');
+    expect(warnings).toEqual([]);
+    const moving = serializeSmilAnimatedSvg([path('a')], clipOf({ 'a.font-family': [{ t: 0, value: family }, { t: 1000, value: 'serif' }] }), { onWarn: (m) => warnings.push(m) });
+    expect(moving).not.toContain('font-family');
+    expect(warnings[0]).toContain('a ";"');
   });
 
   it('writes two keys at one time as a jump, at equal keyTimes', () => {

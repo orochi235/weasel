@@ -1,28 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { bindClip, createHostedAnimator, createTarget, type Clip, type ClipTrack } from '@weasel-js/animator';
+import type { ClipTrack } from '@weasel-js/animator';
 import { parseSvg } from './index';
+import { opacityAt } from './clipPlayed.fixture';
 
 const doc = (css: string, body: string) => `<svg xmlns="http://www.w3.org/2000/svg"><style>${css}</style>${body}</svg>`;
-
-/** `#r`'s opacity as the clip plays it at each of `times`, `own` what it shows unanimated; every other element's
- *  tracks bound to a target of their own. */
-function opacityAt(clip: Clip, times: number[], own = 1): number[] {
-  let committed = own;
-  const target = createTarget<number>({ get: () => committed, set: (v) => { committed = v; } });
-  const elsewhere = createTarget<number>({ get: () => 1, set: () => {} });
-  let clock = 0;
-  const hosted = createHostedAnimator({ now: () => clock, requestFrame: () => {} });
-  const timeline = hosted.animator.timeline({ ...bindClip(clip, { target: (name) => (name.startsWith('r.') ? target : elsewhere) }), autoplay: false });
-  try {
-    return times.map((t) => {
-      timeline.seek(t);
-      hosted.tick(clock += 16);
-      return target.read();
-    });
-  } finally {
-    hosted.dispose();
-  }
-}
 
 /** How many keys `tracks` hold, nested timelines' included. */
 const keyCount = (tracks: readonly ClipTrack[]): number => tracks.reduce((n, t) =>

@@ -1,0 +1,187 @@
+/**
+ * The clip tracks of the CSS animations of one property of one element. An animation shows from its delay to its end,
+ * and past either where it fills there. One alone is keyed with the element's own value around that. Of several, the
+ * last in the list that is showing covers those before it, or adds onto them, and what it covers shows again once it
+ * lets go. A hold lies over those that joined its target before it, whatever their order in the clip, so time is cut
+ * wherever what shows changes: each stretch is a nested timeline holding just what shows there, from the bottom up.
+ */
+import type { ClipKey, ClipSampledTrack, ClipTimelineTrack, ClipTrack } from '@weasel-js/animator';
+import type { CssAnimation } from './cssTiming';
+import { endValue, firstValue, keysOf, periodKeys, periodOf, repeatsOf, valueAtZero, type Stop } from './cssKeys';
+import { commonTransformType, recastTransform } from './cssTransformTrack';
+import { FOREVER } from './smilLayout';
+import { addValues, type SmilValue } from './smilValues';
+
+/** Where a looping track starts, how long one period of it is, and whether it shows its first value before it starts,
+ *  as one filling backwards does. */
+export interface CssLoop { begin: number; period: number; backwards: boolean }
+
+/** What a property's stops come to: the values at each, the stops themselves, and the value shown where the animation is not. */
+export interface Moved {
+  target: string; values: SmilValue[]; stops: Stop[]; rest: SmilValue | null; lerps: boolean;
+  /** Whether it adds onto another animation of its property. */
+  adds?: boolean;
+  /** For a transform, the type its values are of. */
+  type?: string;
+}
+
+/** One animation of a property, and when it shows. */
+export interface Layer { a: CssAnimation; moved: Moved; from: number; to: number }
+
+/** The tracks of one property, with the loop of each that runs forever by itself, and whether any goes on for good. */
+export interface PropertyTracks { tracks: ClipTrack[]; loops: Map<ClipTrack, CssLoop>; endless: boolean }
+
+const STEP: ClipKey['easing'] = { steps: 1 };
+
+const fillsBackwards = (a: CssAnimation): boolean => a.fill === 'backwards' || a.fill === 'both';
+const fillsForwards = (a: CssAnimation): boolean => a.fill === 'forwards' || a.fill === 'both';
+const runsForever = (a: CssAnimation): boolean => !a.paused && a.duration > 0 && !Number.isFinite(a.iterations);
+
+/** When `a` shows, in ms from the start; null where it never does. */
+export function showingOf(a: CssAnimation): { from: number; to: number } | null {
+  const active = a.duration > 0 ? a.duration * a.iterations : 0;
+  const waits = a.delay > 0;
+  if (a.paused) return (waits ? fillsBackwards(a) : -a.delay < active || fillsForwards(a)) ? { from: 0, to: Infinity } : null;
+  const from = fillsBackwards(a) ? 0 : Math.max(0, a.delay);
+  const to = fillsForwards(a) ? Infinity : Math.max(0, a.delay + active);
+  return from < to ? { from, to } : null;
+}
+
+/** An animation's keys from its delay to its end, and what it shows before them where it fills backwards. A run forever
+ *  is one period from 0, or from where a negative delay starts it; a finite run of many periods loops them in `loop`,
+ *  a nested timeline, before its keys lay out the last. */
+interface Run { keys: ClipKey[]; first: SmilValue; end: number; loop?: ClipTimelineTrack }
+
+const labelOf = (id: string, { a }: Layer): string => `#${id} ${a.name}`;
+
+const sampledOf = (id: string, layer: Layer, keys: ClipKey[]): ClipSampledTrack => ({
+  kind: 'sampled', label: labelOf(id, layer), target: layer.moved.target, keys, ...(layer.moved.adds ? { composite: 'add' as const } : {}),
+});
+
+/** The one value a paused animation stands at. */
+function pausedValue({ a, moved: { values, stops, lerps } }: Layer): SmilValue {
+  if (a.delay > 0) return firstValue(values, stops, a, lerps);
+  const running = a.duration > 0 && -a.delay < a.duration * a.iterations;
+  return (running ? valueAtZero : endValue)(values, stops, a, lerps);
+}
+
+function runOf(id: string, layer: Layer): Run {
+  const { a, moved: { values, stops, lerps } } = layer;
+  if (a.paused) {
+    const value = pausedValue(layer);
+    return { keys: [{ t: 0, value }], first: value, end: 0 };
+  }
+  if (!(a.duration > 0)) {
+    const end = Math.max(0, a.delay);
+    return { keys: [{ t: end, value: endValue(values, stops, a, lerps) }], first: firstValue(values, stops, a, lerps), end };
+  }
+  if (runsForever(a)) {
+    const { keys } = keysOf(values, stops, { ...a, delay: Math.min(0, a.delay) }, lerps);
+    return { keys, first: keys[0].value as SmilValue, end: Infinity };
+  }
+  const repeats = repeatsOf(a);
+  const { keys, end } = keysOf(values, stops, repeats?.tail ?? a, lerps);
+  // Through its delay the loop shows its first frame, or lets go where the animation does not fill backwards.
+  const loop: ClipTimelineTrack | undefined = repeats && {
+    kind: 'timeline', label: labelOf(id, layer), at: repeats.at, loop: repeats.loops, window: [layer.from, repeats.tail.delay],
+    timeline: { tracks: [sampledOf(id, layer, periodKeys(values, stops, a, lerps))], duration: periodOf(a) },
+  };
+  return { keys, first: keys[0].value as SmilValue, end, ...(loop ? { loop } : {}) };
+}
+
+/** `run`'s keys led by the value `before` them, from 0. */
+function ledBy(run: Run, before: SmilValue): ClipKey[] {
+  const [first, ...others] = run.keys;
+  return [{ t: 0, value: before }, before === first.value ? first : { ...first, easing: STEP }, ...others];
+}
+
+/** Whether `run` leaves the time before its keys to a value of its own or the element's. */
+const waitsFirst = (run: Run): boolean => !run.loop && Number.isFinite(run.end) && run.keys[0].t > 0;
+
+/** One animation alone on its property: its run, with the element's own value wherever it does not show. */
+function aloneTracks(id: string, layer: Layer): PropertyTracks {
+  const { a, moved, from, to } = layer;
+  const run = runOf(id, layer);
+  const before = from === 0 ? run.first : moved.rest;
+  const keys = waitsFirst(run) && before !== null ? ledBy(run, before) : run.keys;
+  if (Number.isFinite(to) && moved.rest !== null) keys.push({ t: run.end, value: moved.rest, easing: STEP });
+  const track = sampledOf(id, layer, keys);
+  const loops = new Map<ClipTrack, CssLoop>();
+  if (runsForever(a)) loops.set(track, { begin: Math.max(0, a.delay), period: periodOf(a), backwards: fillsBackwards(a) });
+  return { tracks: [...(run.loop ? [run.loop] : []), track], loops, endless: false };
+}
+
+/** The tracks of `layer` for the stretches it shows in, held on past its end to `until` where it fills forwards. */
+function layerTracks(id: string, layer: Layer, run: Run, until: number): ClipTrack[] {
+  const { a, from, to } = layer;
+  if (runsForever(a)) {
+    return [{ kind: 'timeline', label: labelOf(id, layer), at: Math.max(0, a.delay), loop: true, timeline: { tracks: [sampledOf(id, layer, run.keys)], duration: periodOf(a) } }];
+  }
+  const keys = waitsFirst(run) && from === 0 ? ledBy(run, run.first) : [...run.keys];
+  if (to === Infinity && run.end < until) keys.push({ t: until, value: keys.at(-1)!.value, easing: STEP });
+  return [...(run.loop ? [run.loop] : []), sampledOf(id, layer, keys)];
+}
+
+/** Those of `layers` that show from `from` to `to`, a stretch none starts or ends within: the last that replaces, and what adds onto it. */
+function shownIn(layers: readonly Layer[], from: number, to: number): Layer[] {
+  const on = layers.filter((l) => l.from <= from && l.to >= to);
+  return on.slice(Math.max(0, on.map((l) => l.moved.adds !== true).lastIndexOf(true)));
+}
+
+/** The stretches `at` and 0 cut time into, the last going on for good. */
+function stretchesOf(at: readonly number[]): { from: number; to: number }[] {
+  const cuts = [...new Set([0, ...at.filter((t) => Number.isFinite(t) && t > 0)])].sort((x, y) => x - y);
+  return cuts.map((from, i) => ({ from, to: cuts[i + 1] ?? Infinity }));
+}
+
+/** `layers` of a transform with their values as one type, so they share a target; any others as they are. */
+function onOneTarget(id: string, layers: readonly Layer[]): Layer[] {
+  const types = layers.flatMap(({ moved }) => moved.type ?? []);
+  if (types.length === 0) return [...layers];
+  const type = commonTransformType(types);
+  return layers.map((layer): Layer => {
+    const { moved } = layer;
+    const recast = (v: SmilValue): SmilValue => recastTransform(moved.type!, type, v as number[]);
+    return { ...layer, moved: { ...moved, type, target: `${id}.transform.${type}`, values: moved.values.map(recast), rest: moved.rest && recast(moved.rest) } };
+  });
+}
+
+/** The tracks `layers`, the animations of one property of `#id` in the order its list has them, come to. */
+export function propertyTracks(id: string, layers: readonly Layer[]): PropertyTracks {
+  const seen = new Set(stretchesOf(layers.flatMap((l) => [l.from, l.to])).flatMap(({ from, to }) => shownIn(layers, from, to)));
+  const kept = layers.filter((l) => seen.has(l));
+  if (kept.length === 1) return aloneTracks(id, kept[0]);
+  const stacked = onOneTarget(id, kept);
+  // An animation that adds has no value of the element's own; the lowest never adds.
+  return stackedTracks(id, stacked, (stacked[0].moved.adds ? layers : stacked)[0].moved.rest);
+}
+
+function stackedTracks(id: string, layers: readonly Layer[], rest: SmilValue | null): PropertyTracks {
+  const runs = new Map(layers.map((l) => [l, runOf(id, l)]));
+  // A run's loop gives way to its last passes, whose hold would join over what adds onto it.
+  const stretches = stretchesOf(layers.flatMap((l) => {
+    const { end, loop } = runs.get(l)!;
+    return [l.from, l.to, end, loop?.window?.[1] ?? 0];
+  }));
+  const { from: end } = stretches.at(-1)!;
+  const { target } = layers[0].moved;
+  const own = (t: number[]): ClipTrack[] => (rest === null ? [] : [{ kind: 'sampled', label: `#${id}`, target, keys: t.map((at) => ({ t: at, value: rest })) }]);
+  const last = shownIn(layers, end, Infinity);
+  const endless = last.some((l) => runsForever(l.a));
+  const until = endless ? FOREVER : end;
+  const tracks = (endless ? stretches : stretches.slice(0, -1)).map(({ from, to }): ClipTimelineTrack => {
+    const shown = shownIn(layers, from, to);
+    const based = shown.length > 0 && !shown[0].moved.adds;
+    return {
+      kind: 'timeline', label: `#${id}`, at: 0, window: [from, Number.isFinite(to) ? to : null],
+      timeline: { tracks: [...(based ? [] : own([0, until])), ...shown.flatMap((l) => layerTracks(id, l, runs.get(l)!, until))], ...(Number.isFinite(to) ? { duration: to } : {}) },
+    };
+  });
+  if (endless) return { tracks, loops: new Map(), endless };
+  // What stands once they are over is left on the element.
+  const over = last.reduce<SmilValue | null>((under, l) => {
+    const v = runs.get(l)!.keys.at(-1)!.value as SmilValue;
+    return l.moved.adds && under !== null ? addValues(under, v) : v;
+  }, rest);
+  return { tracks: over === null ? tracks : [...tracks, { kind: 'sampled', label: `#${id}`, target, keys: [{ t: end, value: over }] }], loops: new Map(), endless };
+}

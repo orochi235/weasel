@@ -5,7 +5,7 @@
  * `<svg>`'s: the viewport the media environment already carries.
  */
 
-import { splitTopLevel } from './cssScan';
+import { nameOf, splitTopLevel } from './cssScan';
 import { DEFAULT_MEDIA_ENVIRONMENT, evaluateMediaQuery, type SvgMediaEnvironment } from './media';
 
 /** An element that declared itself a size container, and its box. */
@@ -17,14 +17,37 @@ export interface QueryContainer {
   readonly height: number;
 }
 
+const WIDE = /^(?:inherit|initial|unset|revert|revert-layer)$/i;
+const TYPES = /^(?:normal|(?:inline-)?size|scroll-state|(?:inline-)?size\s+scroll-state|scroll-state\s+(?:inline-)?size)$/i;
+/** Names a condition would read as its own words. */
+const RESERVED = /^(?:none|and|or|not)$/i;
+
 /** The `container` shorthand as the `container-name` and `container-type` it sets;
- *  a type it leaves out is `normal`, as CSS resets it. */
-export function containerLonghands(value: string): [string, string][] {
-  const [name, type] = value.split('/').map((part) => part.trim());
-  if (type === undefined && /^(?:inherit|initial|unset|revert|revert-layer)$/i.test(name)) {
-    return [['container-name', name], ['container-type', name]];
-  }
-  return [['container-name', name], ['container-type', type || 'normal']];
+ *  a type it leaves out is `normal`, as CSS resets it. Null where it is not a name and at most one type. */
+export function containerLonghands(value: string): [string, string][] | null {
+  const parts = splitTopLevel(value, '/').map((part) => part.trim());
+  const [name, type] = parts;
+  if (parts.length === 1 && WIDE.test(name)) return [['container-name', name], ['container-type', name]];
+  if (parts.length > 2 || parts.some((part) => part === '' || WIDE.test(part))) return null;
+  return [['container-name', name], ['container-type', type ?? 'normal']];
+}
+
+/** Whether CSS drops `prop: value` for a container longhand. False for any other property. */
+export function isContainerLonghandInvalid(prop: string, value: string): boolean {
+  const v = value.trim();
+  if (WIDE.test(v)) return false;
+  if (prop === 'container-type') return !TYPES.test(v);
+  if (prop !== 'container-name' || v.toLowerCase() === 'none') return false;
+  return splitTopLevel(v.replace(/\s+/g, ' '), ' ').some((word) => {
+    const name = nameOf(word);
+    return !name || name.quoted || WIDE.test(word) || RESERVED.test(word);
+  });
+}
+
+/** Whether `prop: value`, valid CSS, is a container longhand {@link queryContainerOf} reads as asked. */
+export function isContainerLonghandRead(prop: string, value: string): boolean {
+  const word = value.trim().toLowerCase();
+  return word !== 'inherit' && (prop === 'container-name' || (prop === 'container-type' && !word.includes('scroll-state')));
 }
 
 /**

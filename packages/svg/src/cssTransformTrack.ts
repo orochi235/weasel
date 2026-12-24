@@ -72,3 +72,14 @@ export function transformValuesOf<E>(
   if (stops.length === 1) out.pop();
   return { type: PREFIX + distinct.join('|'), stops: out };
 }
+
+/** One type whose values can show whatever a value of any of `types` shows. */
+export const commonTransformType = (types: readonly string[]): string => PREFIX + [...new Set(types.flatMap(schemasOf))].join('|');
+
+/** `v`, a value of type `from`, as the value of type `into` that shows the same; `into` has each of `from`'s schemas. */
+export function recastTransform(from: string, into: string, v: readonly number[]): number[] {
+  const blocks = new Map<string, readonly number[]>();
+  let at = 2;
+  for (const schema of schemasOf(from)) blocks.set(schema, v.slice(at, at += widthOf(schema)));
+  return [v[0], v[1], ...schemasOf(into).flatMap((schema) => blocks.get(schema) ?? neutralOf(schema)), ...v.slice(at)];
+}

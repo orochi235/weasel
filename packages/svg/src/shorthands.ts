@@ -1,6 +1,7 @@
 /** The CSS shorthands the cascade orders against the longhands they set, and the longhands read as the shorthand they are part of. */
-import { containerLonghands } from './container';
-import { animationLonghands } from './cssTiming';
+import { containerLonghands, isContainerLonghandInvalid } from './container';
+import { animationLonghands, isAnimationLonghandInvalid } from './cssTiming';
+import { isDeclarationInvalid } from './properties';
 import { splitTopLevel } from './cssScan';
 
 type Longhands = [string, string][];
@@ -40,7 +41,7 @@ function fontLonghands(value: string): Longhands | null {
   return FONT.map((prop) => [prop, set[prop]]);
 }
 
-/** Each shorthand's longhands for a value, or null for a value it does not take. */
+/** Each shorthand's longhands for a value, or null for a value it does not take; a longhand's own part may still be invalid. */
 export const SHORTHANDS: ReadonlyMap<string, (value: string) => Longhands | null> = new Map([
   ['container', containerLonghands],
   ['animation', animationLonghands],
@@ -51,13 +52,17 @@ export const SHORTHANDS: ReadonlyMap<string, (value: string) => Longhands | null
   ['text-decoration-line', (value: string): Longhands => [['text-decoration', value]]],
 ]);
 
+/** Whether CSS drops `prop: value` for a longhand. */
+const isLonghandInvalid = (prop: string, value: string): boolean =>
+  isDeclarationInvalid(prop, value) || isAnimationLonghandInvalid(prop, value) || isContainerLonghandInvalid(prop, value);
+
 /**
  * The longhands a declaration of `prop: value` sets, each shorthand expanded through the shorthands it names in turn:
- * `[[prop, value]]` for a longhand, and null when a shorthand on the way does not take its value.
+ * `[[prop, value]]` for a longhand, and null where CSS drops the declaration, whole, for any part of it.
  */
 export function longhandsOf(prop: string, value: string): Longhands | null {
   const expand = SHORTHANDS.get(prop);
-  if (!expand) return [[prop, value]];
+  if (!expand) return isLonghandInvalid(prop, value) ? null : [[prop, value]];
   const parts = expand(value);
   if (!parts) return null;
   const out: Longhands = [];

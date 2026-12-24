@@ -16,8 +16,7 @@ import { createDisplayTarget } from './smilDisplay';
 import { createDraftTree } from './smilReach';
 import { createTransformTargets } from './smilTransforms';
 import { createPlacements } from './smilPlacement';
-import { NEUTRAL, transformTypeOf } from './smilValues';
-import { isCssTransformType } from './cssTransformTrack';
+import { transformSplit } from './transformTarget';
 
 export type { SvgClipScene } from './smilGeometry';
 
@@ -37,18 +36,6 @@ export interface SvgClipBinderOptions {
   /** Where `<id>.trim.start` and `<id>.trim.end` move the trim of the stroke drafted from element `id`.
    *  Without one those names are left to `target`. */
   trims?: SvgTrimTargets;
-}
-
-/** `<id>.transform.<type>` split where `<type>` is one a transform target takes, or such a type's `<type>.<n>`, as an
- *  id may hold dots, `.transform.` included. */
-function transformSplit(name: string): { id: string; type: string } | null {
-  for (let at = name.lastIndexOf('.transform.'); at > 0; at = name.lastIndexOf('.transform.', at - 1)) {
-    const type = name.slice(at + 11);
-    const base = transformTypeOf(type);
-    const smil = Object.hasOwn(NEUTRAL, base) && (base === type || Number(type.slice(base.length + 1)) >= 2);
-    if (smil || isCssTransformType(type)) return { id: name.slice(0, at), type };
-  }
-  return null;
 }
 
 /** Every key value of the tracks moving `name`, at any depth of `tracks`. */

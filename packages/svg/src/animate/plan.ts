@@ -12,8 +12,10 @@ import { pathPartsOf, sameCommands, writePathData } from '../smilPathData';
 import { withTrimsDrawn } from '../trimmedStroke';
 import { writesStrokeGroup } from '../alignedTextStroke';
 import type { SvgNode, SvgPathNode, SvgStroke } from '../types';
+import { transformSplit } from '../transformTarget';
+import { keysWithin } from './cutKeys';
 import { fineText, numText } from './easing';
-import { dashTracksOf, holdsFractions, trimEdgesOf, trimmedIdOf, trimsByLength, writesOnePath } from './trim';
+import { dashTracksOf, drawnSubpathsOf, holdsFractions, trimEdgesOf, trimmedIdOf, trimsByLength, writesOnePath } from './trim';
 
 /** Where a writer reports what it could not write as given. */
 export type Warn = (message: string) => void;
@@ -161,7 +163,7 @@ export function planClip(
   for (const track of sampled) {
     const target = track.target;
     if (target === undefined || track.keys.length === 0) continue;
-    if (/\.transform\.[^.]+(\.\d+)?$/.test(target)) {
+    if (transformSplit(target)) {
       warn(`${target} moves a transform, which this writer does not write yet; it is skipped`);
       continue;
     }
@@ -184,11 +186,14 @@ export function planClip(
       warn(`${target} moves ${prop}, which ${format} cannot animate on text with an inner or outer stroke; it is skipped`);
       continue;
     }
-    const keys = track.keys.filter((k) => k.t >= 0 && k.t <= duration);
-    if (keys.length < track.keys.length) warn(`${target} has keys outside 0..${numText(duration)} ms, which ${format} cannot place; they are dropped`);
+    const keys = keysWithin(track.keys, duration, (a, b, k) => lerpFor(prop, a, b, k));
+    if (keys.length === 0) {
+      warn(`${target} has no key before the clip ends at ${numText(duration)} ms; it is skipped`);
+      continue;
+    }
     const texts = keys.map((k) => valueText(prop, k.value));
-    if (keys.length === 0 || texts.some((v) => v === null)) {
-      if (keys.length > 0) warn(`${target} holds a value ${format} cannot write; it is skipped`);
+    if (texts.some((v) => v === null)) {
+      warn(`${target} holds a value ${format} cannot write; it is skipped`);
       continue;
     }
     const frames = keys.map((k, i): Frame => ({ t: k.t, value: k.value, text: texts[i]!, easing: k.easing }));
@@ -233,6 +238,9 @@ function trimRefusal(id: string, node: SvgPathNode | undefined, kind: SvgNode['k
   if (!writesOnePath({ ...node, stroke: bareStroke(node.stroke) })) {
     return `#${id}'s trim is drawn as a dash along one <path>, but the node is not written as one; its trim tracks are skipped`;
   }
+  const { markerStart, markerMid, markerEnd } = node.stroke;
+  if (markerStart ?? markerMid ?? markerEnd) return `#${id}'s trim is drawn as a dash, which SVG leaves the stroke's markers out of; its trim tracks are skipped`;
+  if (drawnSubpathsOf(node) > 1) return `#${id}'s trim is drawn as a dash along one <path>, which SVG starts again on each of its subpaths; its trim tracks are skipped`;
   return null;
 }
 

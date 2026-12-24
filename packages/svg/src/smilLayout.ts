@@ -69,7 +69,7 @@ export function bezierPart([x1, y1, x2, y2]: Bezier, s0: number, s1: number): Be
   if (s0 > 0) c = splitCubicAt(...c, s0 / s1)[1];
   const w = c[6] - c[0];
   const h = c[7] - c[1];
-  if (!(w > 0 && h > 0)) return null;
+  if (!(w > 0) || h === 0) return null;
   return [(c[2] - c[0]) / w, (c[3] - c[1]) / h, (c[4] - c[0]) / w, (c[5] - c[1]) / h];
 }
 

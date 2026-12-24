@@ -25,6 +25,8 @@ export interface CssAnimation {
   fill: CssFillMode;
   /** How it composites onto the value beneath it. */
   composition: CssComposition;
+  /** Whether it stands at its time 0 for good, its `animation-play-state` being `paused`. */
+  paused: boolean;
 }
 
 export type CssComposition = 'replace' | 'add' | 'accumulate';
@@ -35,11 +37,15 @@ const NAMED: Readonly<Record<string, Bezier | 'linear'>> = {
 export const DIRECTIONS = new Set<string>(['normal', 'reverse', 'alternate', 'alternate-reverse']);
 export const FILLS = new Set<string>(['none', 'forwards', 'backwards', 'both']);
 
+export const PLAY_STATES: ReadonlySet<string> = new Set(['running', 'paused']);
+
 /** A CSS `<time>` in ms, or null for none. */
 export function cssTime(raw: string): number | null {
   const m = /^([+-]?(?:\d+\.?\d*|\.\d+))(ms|s)$/i.exec(raw.trim());
   return m ? Number(m[1]) * (m[2].toLowerCase() === 's' ? 1000 : 1) : null;
 }
+
+const NUMBER = /^[+-]?(?:\d*\.)?\d+(?:e[+-]?\d+)?$/i;
 
 /** A CSS `<easing-function>` as a clip key's easing: null where it is none, undefined for linear. */
 export function cssEasing(raw: string): CssEasing | undefined | null {
@@ -54,11 +60,12 @@ export function cssEasing(raw: string): CssEasing | undefined | null {
   if (!fn) return null;
   const args = fn[2].split(',').map((a) => a.trim());
   if (fn[1] === 'cubic-bezier') {
-    const b = args.map(Number);
-    return b.length === 4 && b.every(Number.isFinite) ? { bezier: b as Bezier } : null;
+    const b = args.map((a) => (NUMBER.test(a) ? Number(a) : NaN));
+    const timed = (x: number): boolean => x >= 0 && x <= 1;
+    return b.length === 4 && b.every(Number.isFinite) && timed(b[0]) && timed(b[2]) ? { bezier: b as Bezier } : null;
   }
   if (fn[1] === 'steps') {
-    const n = Number(args[0]);
+    const n = /^\+?\d+$/.test(args[0]) && args.length <= 2 ? Number(args[0]) : NaN;
     const pos = args[1] ?? 'end';
     if (!(Number.isInteger(n) && n > 0)) return null;
     if (pos === 'start' || pos === 'jump-start') return { steps: n, jump: 'start' };
@@ -94,46 +101,65 @@ type Longhand = (typeof LONGHANDS)[number];
 const INITIAL: Readonly<Record<Longhand, string>> = {
   name: 'none', duration: '0s', 'timing-function': 'ease', delay: '0s', 'iteration-count': '1', direction: 'normal', 'fill-mode': 'none', 'play-state': 'running',
 };
-const WIDE = new Set(['inherit', 'initial', 'unset', 'revert', 'revert-layer']);
+const WIDE: ReadonlySet<string> = new Set(['inherit', 'initial', 'unset', 'revert', 'revert-layer']);
 
-/** A shorthand item's parts as written, as `animation` lets them come in any order: the first time is the duration, the second the delay. */
-function shorthandParts(item: string): Partial<Record<Longhand, string>> {
+/** A name an animation can have, `none` included; null for anything else, a bare CSS-wide keyword among it. */
+function animationName(raw: string): ReturnType<typeof nameOf> {
+  const name = nameOf(raw);
+  return name && !name.quoted && WIDE.has(name.value.toLowerCase()) ? null : name;
+}
+
+/** The longhands `token` can stand for in the shorthand, in the order CSS tries them. */
+function slotsFor(token: string): Longhand[] {
+  const word = token.toLowerCase();
+  if (cssTime(token) !== null) return ['duration', 'delay'];
+  return [
+    ...(cssEasing(token) !== null ? ['timing-function' as const] : []),
+    ...(iterationCount(word) !== null ? ['iteration-count' as const] : []),
+    ...(DIRECTIONS.has(word) ? ['direction' as const] : []),
+    ...(FILLS.has(word) ? ['fill-mode' as const] : []),
+    ...(PLAY_STATES.has(word) ? ['play-state' as const] : []),
+    ...(animationName(token) ? ['name' as const] : []),
+  ];
+}
+
+/** A shorthand item's parts as written, in whatever order they come, each token taking the first longhand it can stand
+ *  for that none has taken; null where one is left over, or there is none. */
+function shorthandParts(item: string): Partial<Record<Longhand, string>> | null {
   const out: Partial<Record<Longhand, string>> = {};
-  for (const token of splitTopLevel(item.replace(/[\t\n\r\f]/g, ' '), ' ').filter(Boolean)) {
-    const word = token.toLowerCase();
-    if (cssTime(token) !== null) out[out.duration === undefined ? 'duration' : 'delay'] = token;
-    else if (iterationCount(word) !== null) out['iteration-count'] = token;
-    else if (DIRECTIONS.has(word) && out.direction === undefined) out.direction = word;
-    else if (FILLS.has(word) && out['fill-mode'] === undefined) out['fill-mode'] = word;
-    else if (word === 'running' || word === 'paused') out['play-state'] = word;
-    else if (cssEasing(token) !== null) out['timing-function'] = token;
-    else out.name = token;
+  const tokens = splitTopLevel(item.replace(/[\t\n\r\f]/g, ' '), ' ').filter(Boolean);
+  for (const token of tokens) {
+    const slot = slotsFor(token).find((l) => out[l] === undefined);
+    if (!slot) return null;
+    out[slot] = token;
   }
-  return out;
+  return tokens.length > 0 ? out : null;
 }
 
 /**
  * The `animation` shorthand as the longhands it sets, each a comma list, every one it leaves out at
- * its initial value, as the cascade expands a shorthand. `animation-composition` is not among them.
+ * its initial value, as the cascade expands a shorthand; null where an item is not an animation.
+ * `animation-composition` is not among them.
  */
-export function animationLonghands(value: string): [string, string][] {
+export function animationLonghands(value: string): [string, string][] | null {
   const word = value.trim().toLowerCase();
   if (WIDE.has(word)) return LONGHANDS.map((l) => [`animation-${l}`, word]);
-  const items = splitList(value).map(shorthandParts);
+  const items = splitTopLevel(value, ',').map(shorthandParts);
+  if (!items.every((i) => i !== null)) return null;
   return LONGHANDS.map((l) => [`animation-${l}`, items.map((i) => i[l] ?? INITIAL[l]).join(', ')]);
 }
 
 export const COMPOSITIONS: ReadonlySet<string> = new Set(['replace', 'add', 'accumulate']);
 /** How each longhand reads one item of its list; null where the item is not one. */
 const READERS: Readonly<Record<string, (raw: string) => unknown>> = {
-  'animation-name': nameOf,
+  'animation-name': animationName,
   'animation-duration': nonNegativeTime,
   'animation-timing-function': cssEasing,
   'animation-delay': cssTime,
   'animation-iteration-count': iterationCount,
   'animation-direction': (v) => (DIRECTIONS.has(v.toLowerCase()) ? v : null),
   'animation-fill-mode': (v) => (FILLS.has(v.toLowerCase()) ? v : null),
-  'animation-play-state': (v) => (/^(?:running|paused)$/i.test(v) ? v : null),
+  'animation-play-state': (v) => (PLAY_STATES.has(v.toLowerCase()) ? v : null),
   'animation-composition': (v) => (COMPOSITIONS.has(v.toLowerCase()) ? v : null),
 };
 
@@ -141,8 +167,12 @@ const READERS: Readonly<Record<string, (raw: string) => unknown>> = {
 export function isAnimationLonghandInvalid(prop: string, value: string): boolean {
   const read = Object.hasOwn(READERS, prop) ? READERS[prop] : undefined;
   if (!read || WIDE.has(value.trim().toLowerCase())) return false;
-  const items = splitList(value);
-  return items.length === 0 || items.some((i) => read(i) === null);
+  return splitTopLevel(value, ',').some((i) => read(i.trim()) === null);
+}
+
+/** Whether `prop: value` is an animation longhand the import reads as asked; `inherit` it does not follow. */
+export function isAnimationLonghandRead(prop: string, value: string): boolean {
+  return Object.hasOwn(READERS, prop) && value.trim().toLowerCase() !== 'inherit' && !isAnimationLonghandInvalid(prop, value);
 }
 
 /** Item `i` of a longhand's declared list, cycling as CSS repeats a short list; undefined where none is declared. */

@@ -154,6 +154,24 @@ describe('CSS animation import against Chromium', () => {
     '<rect id="r" width="10" height="10"/>', [0, 250, 500, 750, 1500, 2500]);
   });
 
+  it('shows an animation through the delay of one replacing it, and again after its end', () => {
+    const two = '@keyframes a { from { opacity: 0.1 } to { opacity: 0.9 } } @keyframes b { from { opacity: 0.8 } to { opacity: 0.2 } } ';
+    const body = '<rect id="r" width="10" height="10" opacity="0.5"/>';
+    const times = [0, 250, 600, 999, 1000, 1300, 1500, 1999, 2000, 2600];
+    for (const list of [
+      'a 1s linear, b 1s linear 1s forwards', 'a 2s linear forwards, b 500ms ease-in 500ms', 'a 1s linear 500ms, b 1s linear',
+      'a 400ms linear infinite, b 1s linear 1s', 'a 100ms linear 20, b 500ms linear 750ms both', 'a 1s linear, b 0s 500ms forwards',
+    ]) compareStackedOpacity(`${two}#r { animation: ${list} }`, body, times);
+  });
+
+  it('fills with an animation of no duration', () => {
+    const fade = '@keyframes f { from { opacity: 0.1 } to { opacity: 0.9 } } ';
+    const body = '<rect id="r" width="10" height="10" opacity="0.5"/>';
+    for (const list of ['f 0s forwards', 'f 0s 500ms both', 'f 0s 500ms backwards', 'f 0s 500ms infinite alternate-reverse forwards', 'f 0s linear 500ms 1.25 alternate forwards']) {
+      compareStackedOpacity(`${fade}#r { animation: ${list} }`, body, [0, 250, 499, 501, 900]);
+    }
+  });
+
   it('loops an animation running forever on a period another does not share, from its delay', () => {
     const fade = '@keyframes f { from { opacity: 0.1 } to { opacity: 0.9 } } ';
     const body = '<rect id="r" width="10" height="10" opacity="0.5"/><rect id="s" width="10" height="10"/>';
