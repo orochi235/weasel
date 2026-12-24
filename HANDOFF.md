@@ -4,6 +4,31 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
+## In flight: windease 3 + dependency sweep batch (2026-12-23 late)
+
+Mike, word for word (~21:20 EST): "yes to restart, then do the two filed items", then (~22:55) "let's do a dep upgrade sweep".
+
+- **Batch `batch/2026-12-23-upstream`** (worktree `.worktrees/batch-upstream`) holds `upstream-majors` (windease 3, blits 3, lockfile)
+  plus `deps-2026-12-23` (the sweep, its own worktree `.worktrees/deps-sweep`) plus `main` as of ~23:00. Its run:
+  `npm run test:batch -- HEAD --node teitou`, log `/private/tmp/claude-501/s/213985268066/scratchpad/batch-upstream-3.log`; read the
+  closing `test-batch:` line. Green: merge `main` into the batch once more (the drain keeps moving it; triage commits and drain-batched
+  fix runs), run `npm run test:fleet -- HEAD --since <the batch tip that went green> --node teitou`, then fast-forward `main`. Then
+  remove both worktrees and the `upstream-majors`, `deps-2026-12-23` and batch branches, and retire the "Ready and waiting on those two"
+  paragraph under "working towards a release" below. `subscribe-blits` (alpo 0.5) merges right after, never before.
+- **Pin batch runs off keiei.** Two runs today timed out there on `forge/.../CssVarsPanel.test.tsx` (20 s; whole file cascades) and five
+  site demos (5 s). Each passes alone here and on teitou (CssVarsPanel 29/29, slowest test 3.0 s alone, 31 s for the file on teitou).
+  keiei is weight 0.20. If CssVarsPanel times out on a strong node, the file is too slow and needs work, not more timeout.
+- **upstream-majors merge:** the one conflict was `ui/src/components/FloatingPanel/dragPlacement.ts`: `main` used windease 2's
+  `meta`, windease 3 reads `placement`; `main`'s `NEVER_SNAPS` guard kept (windease 3 still reads an empty `snapCorners` as every corner).
+- **The sweep** (commit message has the list): rolldown held at `~1.5.1` to match vite's own pin (`^` resolved a second copy at 1.6).
+  typedoc added to the minimatch-11 overrides, which clears Dependabot alerts 1 and 5 (no 10.x fix exists; typedoc 0.28.20 wants
+  `^10.2.5`). Held: typescript 7, `@types/node` 26, jsdom 31.3 (vitest still 5.1.2). The batch's postbuild runs typedoc via the site build.
+- **t-1429 done:** skulkr `3d5354c0`. The scour queue's ghost rule `[inert]:has(.scope)` matched the whole page a modal leaves inert.
+- **Draw's snap buttons:** "Snapping" (all snapping) and "Snap to grid" (the grid as a target) share the `ui:snap` glyph. Offered Mike
+  a distinct glyph for Snap to grid (his sketch, or a first draft); no answer yet.
+- **The fix drain** runs as pid 54420 (`scour fix drain --config /Users/mike/src/weasel/.skulkr/config.mjs`); its output is not in
+  `fix-drain.log`. Nothing pushed this session.
+
 ## Hand-landing the scour backlog (2026-12-23): done; automated landing has it
 
 Mike, word for word (2026-12-23, about 08:50 EST): "this is so fucking stupid. stop all the merge work. pick it up in this
