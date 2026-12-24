@@ -249,7 +249,7 @@ export function sectionTree(
     return out.join('.');
   };
   const toRail = railPathMap(group, pathAt);
-  addressRail(group, values, toRail);
+  addressRail(group, values, toRail, config);
   const toConfig = (railPath: string): string | undefined => {
     const config = pathAt(railPath);
     return toRail(config) === railPath ? config : undefined;
