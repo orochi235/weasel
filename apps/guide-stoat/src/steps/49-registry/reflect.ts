@@ -1,10 +1,10 @@
 import { useMemo, useSyncExternalStore } from 'react';
 import {
-  actionBindings, useActionsRegistry, useDepRegistry,
-  type Action, type GestureSpec, type ReflectedEntry, type Reflection,
+  actionBindings, liveScope, useActionsRegistry, useDepRegistry,
+  type Action, type Contribution, type EligibilityState, type GestureSpec, type ReflectedEntry, type Reflection,
 } from '@weasel-js/core';
 import { routesForSpec } from '@weasel-js/core/routing';
-import { useScopedTools } from '@weasel-js/routing/react';
+import { useOpenKeymap, useOptionalActiveToolContext, useScopedTools } from '@weasel-js/routing/react';
 
 /** One row of the inspector: a name set as code, what it reads as, and a note on where it came from. */
 export interface Row {
@@ -25,6 +25,8 @@ export interface RegistryRows {
 interface Owner {
   id: string;
   bindings?: readonly { spec: GestureSpec; actionId: string }[];
+  /** When its bindings are live. An action has none: its own always are. */
+  eligibility?: Contribution['eligibility'];
 }
 
 /** A tool or an always-on entry: an owner of bindings, with a name for a person. */
@@ -59,20 +61,22 @@ function actionRow(
   };
 }
 
-/** Each binding of each owner, one row apiece: the gesture as a route, the action it runs, and its owner. */
-function bindingRows(kind: string, owners: readonly Owner[]): Row[] {
+/** Each binding of each owner, one row apiece: the gesture as a route, the action it runs, and its owner, marked
+ *  inactive while the engine's own rule, `liveScope`, routes nothing to it. */
+function bindingRows(kind: string, owners: readonly Owner[], state: EligibilityState): Row[] {
+  const live = ({ id, eligibility }: Owner) => !eligibility || liveScope(id, eligibility, state) !== null;
   return owners.flatMap((owner, n) => (owner.bindings ?? []).map((binding, i) => ({
     key: `${kind}.${n}.${i}`,
     name: routesForSpec(binding.spec).join(', ') || binding.spec.kind,
     label: `→ ${binding.actionId}`,
-    note: owner.id,
+    note: live(owner) ? owner.id : `${owner.id}, inactive`,
   })));
 }
 
 /**
- * Every action the canvas can reach, every tool and always-on entry it mounts, and every binding live on it, read
- * from the registries that hold them and read again whenever one says it changed. Called beside the canvas, under
- * the same `WeaselProvider`.
+ * Every action the canvas can reach, every tool and always-on entry it mounts, and every binding they declare, those
+ * not live now marked, read from the registries that hold them and read again whenever one says it changed. Called
+ * beside the canvas, under the same `WeaselProvider`.
  */
 // --8<-- [start:use-registry-rows]
 export function useRegistryRows(): RegistryRows {
@@ -96,6 +100,9 @@ export function useRegistryRows(): RegistryRows {
   const mounted = useMemo((): readonly Mounted[] => (registered ? Object.values(registered) : NONE), [registered]);
   const ambient: readonly Mounted[] = tools?.ambient ?? NONE;
   const active = tools?.active ?? null;
+  // What decides which bindings are live: the active tool, the tools held on a key, and the open keymap.
+  const held = useOptionalActiveToolContext()?.hotkeyStack;
+  const openKeymap = useOpenKeymap()?.id ?? null;
   // --8<-- [end:use-registry-rows]
 
   const actionRows = useMemo(
@@ -111,11 +118,14 @@ export function useRegistryRows(): RegistryRows {
       key: `always.${i}.${entry.id}`, name: entry.id, label: entry.presentation?.label ?? entry.id, note: 'always on',
     })),
   ], [mounted, ambient, active]);
-  const bindings = useMemo(() => [
-    ...bindingRows('tool', mounted),
-    ...bindingRows('always', ambient),
-    ...bindingRows('preset', contributions),
-    ...bindingRows('action', actions.map((action) => ({ id: action.id, bindings: actionBindings(action) }))),
-  ], [mounted, ambient, contributions, actions]);
+  const bindings = useMemo(() => {
+    const state: EligibilityState = { focusedId: active, engagedIds: new Set(held), openKeymap };
+    return [
+      ...bindingRows('tool', mounted, state),
+      ...bindingRows('always', ambient, state),
+      ...bindingRows('preset', contributions, state),
+      ...bindingRows('action', actions.map((action) => ({ id: action.id, bindings: actionBindings(action) })), state),
+    ];
+  }, [mounted, ambient, contributions, actions, active, held, openKeymap]);
   return { actions: actionRows, tools: toolRows, bindings };
 }

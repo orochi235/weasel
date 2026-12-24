@@ -21,14 +21,16 @@ interface BoxListProps {
   onPick: (id: NodeId) => void;
 }
 
-/** The boxes as the kit's item list, each row marked while its box is selected. */
+/** The boxes as the kit's item list, each row marked while its box is selected. A pick selects one box; Shift with an
+ *  arrow key selects the rows it runs over, and leaves the camera alone. */
 export function BoxList({ scene, selection, onPick }: BoxListProps) {
   return (
     <ItemList
       containerProps={{ 'aria-label': 'Boxes' }}
-      selectionMode="single"
+      selectionMode="multiple"
       rows={boxesOf(scene).map(({ id, name }) => ({ id, label: name, selected: selection.contains(id) }))}
       onAction={(id) => onPick(asNodeId(id))}
+      onSelectRange={(ids) => selection.set(ids.map(asNodeId))}
     />
   );
 }

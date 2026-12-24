@@ -8,6 +8,7 @@ import { createFirstScene } from '../36-large/document';
 import { minimapRectIn, minimapViewFor } from './minimap';
 import { PANE_HEIGHT } from './Pane';
 import { LEFT_START, RIGHT_START, Views } from './Views';
+import { expectPanesFit } from './testing/narrowFrame';
 
 type At = { x: number; y: number };
 
@@ -110,4 +111,8 @@ it('moves the right view when its outline is dragged in the minimap', async () =
   await expect.poll(() => colorAt(right, spot)).toBe(START);
   // The left view, whose canvas took the drag, stays where it was.
   expect(colorAt(left, viewWorldToScreen(LEFT_START, IN_START))).toBe(START);
+});
+
+it('keeps both views inside a narrow frame, wherever the seam goes', async () => {
+  await expectPanesFit(<Views />, 'Resize views');
 });

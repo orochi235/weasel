@@ -13,6 +13,7 @@ import { Bar } from '@weasel-js/ui/components/Bar';
 import { ResizeHandle } from '@weasel-js/ui/components/ResizeHandle';
 import { SidebarPanel } from '@weasel-js/ui/components/SidebarPanel';
 import { icon } from '../../icons.gen';
+import { useSplit } from '../37-views/split';
 import { ActionButton } from '../40-export/ActionButton';
 import type { StoatLayer } from '../40-export/Stoat';
 import { PAPER, createFirstScene } from '../40-export/document';
@@ -31,7 +32,7 @@ import './SceneMotion.css';
 export const START_VIEW: View = { x: -20, y: -20, scale: { x: 0.9, y: 0.9 } };
 /** The canvas's height in CSS pixels. Its width is what the list leaves it. */
 const CANVAS_HEIGHT = 340;
-/** The list's width before its seam is dragged, and how far the seam may go, in CSS pixels. */
+/** The list's width before its seam is dragged, and how far the seam may go where there is room, in CSS pixels. */
 const LIST = { value: 200, min: 160, max: 320 };
 /** How a sibling a layout moves travels to its new place. */
 const GLIDE: ReflowTransitionOptions<RectPose> = { ms: 320, easing: 'easeOutCubic' };
@@ -84,7 +85,8 @@ function SceneMotionApp() {
   const [pages] = useState(() => placedPagesOf(scene));
   const paper = usePaperLayer(pages, PAPER);
   const [canvas, setCanvas] = useState<SceneCanvasApi | null>(null);
-  const [width, setWidth] = useState(LIST.value);
+  const [dragged, setDragged] = useState(LIST.value);
+  const { row, width, seam } = useSplit(LIST, dragged);
   // --8<-- [start:pick]
   // A pick in the list selects the box and takes the camera to it. A click on the canvas only selects.
   const pick = (id: NodeId) => {
@@ -99,7 +101,10 @@ function SceneMotionApp() {
         <ActionButton id="undo" />
         <ActionButton id="redo" />
       </Bar>
-      <div className="scene-motion-body" style={{ '--scene-motion-list-width': `${width}px` } as CSSProperties}>
+      <div
+        ref={row} className="scene-motion-body"
+        style={{ '--scene-motion-list-width': `${width}px` } as CSSProperties}
+      >
         {/* Positioned: the text editor mounts its overlay here, over the label being edited. */}
         <div className="scene-motion-stage">
           <SceneCanvas
@@ -116,7 +121,7 @@ function SceneMotionApp() {
             claimKeys
           />
         </div>
-        <ResizeHandle {...LIST} value={width} invert onInput={setWidth} onChange={setWidth} aria-label="Resize list" />
+        <ResizeHandle {...seam} invert onInput={setDragged} onChange={setDragged} aria-label="Resize list" />
         <SidebarPanel className="scene-motion-list" title="Boxes">
           <BoxList scene={scene} selection={selection} onPick={pick} />
         </SidebarPanel>

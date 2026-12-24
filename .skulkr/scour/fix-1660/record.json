@@ -1,0 +1,247 @@
+{
+ "run": 1660,
+ "areas": [
+  {
+   "area": "apps.guide-stoat.src.steps.part2",
+   "ledgerCommit": "2a9e52eb172c08cc90b536911084b959c1b23a01",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "0049a1a6fa6953deacc53a6152f6604382f2b865",
+     "defects": [
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/50-replay/Replay.tsx"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/50-replay/Replay.tsx"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/50-replay/Replay.tsx"
+       ]
+      },
+      {
+       "id": "D1",
+       "recurrent": true,
+       "files": [
+        "apps/guide-stoat/src/steps/37-views/Views.css"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": true,
+       "files": [
+        "apps/guide-stoat/src/steps/38-sessions/Sessions.tsx"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/50-replay/baseline.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/50-replay/baseline.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/41-motion/Motion.tsx"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/42-scene-motion/BoxList.tsx"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/43-rig/Walk.tsx"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": true,
+       "files": [
+        "apps/guide-stoat/src/steps/45-3d/renderer.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/47-diagram/HistoryPanel.tsx"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/49-registry/reflect.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/49-registry/Registry.css"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": true,
+       "files": [
+        "apps/guide-stoat/src/steps/50-replay/recording.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/51-viewer/Viewer.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "- [D8] replay reads a drag under whatever tool is active now (scour): fixed b9e69a7861",
+       "sha": "b9e69a7861"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "- [D17] a new `scene` prop leaves the recorder on the old document (scour): fixed b9e69a7861",
+       "sha": "b9e69a7861"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "- [D14] history jumps made in the panel are lost from a recording (scour): fixed b9e69a7861",
+       "sha": "b9e69a7861"
+      },
+      {
+       "id": "D1",
+       "verdict": "fixed",
+       "line": "- [D1] the second view runs out of canvas (scour): fixed 0dc86dc6a0",
+       "sha": "0dc86dc6a0"
+      },
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "- [D2] the right session loses its canvas in a narrow embed (scour): fixed 0dc86dc6a0",
+       "sha": "0dc86dc6a0"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "- [D7] replay uses the leftover selection (scour): fixed b9e69a7861",
+       "sha": "b9e69a7861"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "- [D9] aborting a replay leaves its wait for a paint subscribed (scour): fixed b9e69a7861",
+       "sha": "b9e69a7861"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "- [D13] Stop during an overshoot commits a zoom past the slider's range (scour): fixed ac048d54cb",
+       "sha": "ac048d54cb"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "- [D15] the Boxes list reads as single-select (scour): fixed 2a6ba5eea1. Shift with an arrow key now also selects a range.",
+       "sha": "2a6ba5eea1"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "- [D16] the walker opens outside a narrow canvas (scour): fixed 1275ee5b3a. The ground rect is also wider and deeper, so it spans the fitted view.",
+       "sha": "1275ee5b3a"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "- [D3] boxes paint through the floor (scour): fixed e1f807d3db. Boxes are cut by every floor face turned toward the eye, not only its top plane, so a box hanging off an edge or seen from below is also ordered correctly.",
+       "sha": "e1f807d3db"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "- [D4] the player switch leaves history editing on (scour): fixed cf5d3366ae. The undo and redo keys are refused too, through a session that turns read-only with the switch.",
+       "sha": "cf5d3366ae"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "- [D5] inactive tools' bindings are listed as live (scour): fixed 93e75552b9",
+       "sha": "93e75552b9"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "- [D12] the registry inspector can leave the canvas no width (scour): fixed 0dc86dc6a0",
+       "sha": "0dc86dc6a0"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "- [D6] replay loses the history a recorded Undo needs (scour): fixed b9e69a7861",
+       "sha": "b9e69a7861"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "- [D11] the viewer's note names only Cmd (scour): fixed 95a8def5bc",
+       "sha": "95a8def5bc"
+      }
+     ],
+     "commits": 9,
+     "branch": "scour1660-apps.guide-stoat.src.steps.part2-b1",
+     "verify": {
+      "ok": true,
+      "files": 46,
+      "testFiles": {
+       "failed": 0,
+       "passed": 17,
+       "total": 17
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 5.085448999999999,
+     "minutes": 32.248266666666666
+    }
+   ]
+  }
+ ],
+ "commit": "0049a1a6fa6953deacc53a6152f6604382f2b865",
+ "on": "main",
+ "started": "2026-12-24T15:04:17.993Z"
+}

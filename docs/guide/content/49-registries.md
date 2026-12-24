@@ -5,7 +5,7 @@ source in Chapter 10, a tool in Chapter 16, a glyph in Chapter 31, an export for
 where each registry lives and who can see it, what happens when two registrations claim one key, and how to read a
 registry back while the app runs. The example is a side example, off the line of Stoat: Stoat's first document on a
 canvas running Stoat's preset, beside an inspector that lists every action the canvas can reach, every tool it
-mounts, and every binding live on it, each read back from the engine.
+mounts, and every binding they declare, each read back from the engine.
 
 ```weasel-embed
 chapter: 49
@@ -17,7 +17,7 @@ In the Actions tab, find `stoat.paint`: Stoat's Paint, registered at the root. C
 Paint (locked), with "root, over Paint" beside it, while the Paint button above the canvas shows a lock and stays
 disabled whatever is selected. Clear Lock Paint, select a box, and Paint fills it yellow. Clear Hand tool: the
 hand leaves the palette, its row leaves the Tools tab, and its drag leaves the Bindings tab. Pick Box in the palette,
-and in the Tools tab "active" moves to it.
+and in the Tools tab "active" moves to it; in the Bindings tab its drag loses its "inactive", and Select's gain it.
 
 ## Why registries
 
@@ -56,9 +56,9 @@ Its **rule** is what a second registration under a key already held does:
 | Fixed | Not possible: the table is handed over whole, and a new table replaces it | `scene.registry`, a canvas's tools, and modes |
 
 Routing traits, property schemas, and modes throw on a name already taken, and have no `replace`. A baked font's
-refusal is a rejected promise rather than a throw. Most registries
-are built on `@weasel-js/registry`, the smallest package in the kit: a stacking or replacing store on
-`createReflectable`, and a refusing one on `createExtensionRegistry`, whose conflict is an `ExtensionConflictError`.
+refusal is a rejected promise rather than a throw. Most registries are built on `@weasel-js/registry`, the smallest
+package in the kit: a stacking or replacing store on `createReflectable`, and a refusing one on
+`createExtensionRegistry`, whose conflict is an `ExtensionConflictError`.
 [The registry catalog](reference/15-extending/03-the-registry-catalog.md) lists every registry, with its key, the
 call that adds to it, and its package.
 
@@ -213,14 +213,16 @@ nothing about the app is passed to it, so every row it shows came from the engin
 | `Registry.css` | The layout, in the theme's tokens. The inspector's width is the seam's, carried in a custom property. |
 
 An action's row notes the scope that holds it, `canvas` or `root`, and the labels of the registrants it covers. A
-tool's notes whether it is active, and an always-on entry says so. A binding's row is its route, the action it runs,
-and the tool, entry, or action that declares it. That covers the tools' bindings and the always-on entries', each
-action's own, and those of the entries the presets' behaviors bring, such as moving and resizing, which the published
-tools leave out and the `inspection` dep holds.
+tool's notes whether it is active, and an always-on entry says so. A binding's row is its route, the action it
+runs, and the tool, entry, or action that declares it, marked inactive while it is not live: a tool's bindings are
+live only while it is the active tool or held on its key. `liveScope` is the rule the dispatcher itself asks. That
+covers the tools' bindings and the always-on entries', each action's own, and those of the entries the presets'
+behaviors bring, such as moving and resizing, which the published tools leave out and the `inspection` dep holds.
 
 From step 47 it imports, unchanged, `createFirstScene` from `document.ts`, `stoatPreset` from `preset.ts`,
 `paintAction` from `paint.ts`, `STOAT_TOOLS` from `tools.ts`, `ActionButton`, `AvoidRouting` from `diagram.ts`, the
-glyphs from `icons.ts`, and the theme from `theme.ts`. It keeps nothing between visits.
+glyphs from `icons.ts`, and the theme from `theme.ts`. From step 37 it imports `useSplit`, which fits the inspector
+beside the canvas. It keeps nothing between visits.
 
 ## Testing the step
 
@@ -230,8 +232,10 @@ glyphs from `icons.ts`, and the theme from `theme.ts`. It keeps nothing between 
 
 The test mounts the app under a provider of its own, beside a probe that reads the same registries the inspector
 reads, so every expected row comes from the engine and none from a list written in the test. The first test pins
-that the Actions tab shows exactly what `list()` answers, in its order, before and after an action is registered and
-released from outside the app. The second checks Lock Paint against the root's reflection: the lock's label while it
-is live, Paint beneath it, and Paint again once it is released. The third pins the Tools tab to the canvas's published
-tools, and that clearing Hand tool takes the hand out of both the tools and the bindings. It runs in a real browser
-because the canvas, its presets, and the kit's tabs mount there as they do in the page.
+that the Actions tab shows exactly what `list()` answers, in its order, before and after an action is registered
+and released from outside the app. The second checks Lock Paint against the root's reflection: the lock's label
+while it is live, Paint beneath it, and Paint again once it is released. The third pins the Tools tab to the
+canvas's published tools, and that clearing Hand tool takes the hand out of both the tools and the bindings. The
+fourth moves from Select to the hand, and "inactive" moves the other way. The last sends the seam to each end in a
+narrow frame and finds the canvas and the inspector inside it. It runs in a real browser because the canvas, its
+presets, and the kit's tabs mount there as they do in the page.

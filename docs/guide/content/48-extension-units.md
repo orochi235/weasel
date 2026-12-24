@@ -78,12 +78,13 @@ A preset's painter is registered in the scene's own registry, `nodeShapesOf(scen
 paints any rect-posed mark nothing claimed as a plain rectangle in its `fill` and `stroke`, so a box with no painter
 looks almost right: only its square corners give it away.
 
-`createNodeKindPreset({ id, kind, matches, shape, insert, properties })` bundles the four under one name: `kind` and
-`matches` become the routing entry, `shape` the painter, `insert` a factory for `kind`, and `properties` the entry.
-Stoat's box uses none of it, for two reasons. Its insert makes two nodes, the box and its label, where a factory
-returns one node's data; so Stoat covers the `insert` dep instead, from `BoxInsert`. And one preset holding a painter
-and an insert cannot be split into the halves described under "Shipping it".
-[Node-kind traits](reference/05-input/14-presets.md#node-kind-traits) has the rules for two presets naming one kind.
+`createNodeKindPreset({ id, kind, matches, shape, insert, properties })` bundles the four under one name: `kind`
+and `matches` become the routing entry, `shape` the painter, `insert` a factory for `kind`, and `properties` the
+entry. Stoat's box uses none of it, for two reasons. Its insert makes two nodes, the box and its label, where a
+factory returns one node's data; so Stoat covers the `insert` dep instead, from `BoxInsert`. And one preset holding
+a painter and an insert cannot be split into the halves described under "Shipping it".
+[Node-kind traits](reference/05-input/14-presets.md#node-kind-traits) has the rules for two presets naming one
+kind.
 
 ## A pose shape
 
@@ -156,9 +157,9 @@ no canvas, so no preset carries one: the app calls `registerExportFormat` while 
 What the renderer draws with is registered for the whole page, never for one canvas (Chapter 39). A **paint kind**,
 from `registerPaintKind` in `@weasel-js/paint-kinds`, is a fill drawn through a program of its own, with what an
 editor needs: a label, a paint of the kind seeded from a color, and the one color it shows. A **shader program**
-(`registerProgram`) draws a shader command, and an **effect** (`registerEffect`) is a pass over a group's own pixels;
-both return a handle, and compile when a frame first draws with one. `registerMarker` from `@weasel-js/stroke` adds
-an arrowhead a stroke's `markerEnd` can name.
+(`registerProgram`) draws a shader command, and an **effect** (`registerEffect`) is a pass over a group's own
+pixels; both return a handle, and compile when a frame first draws with one. `registerMarker` from
+`@weasel-js/stroke` adds an arrowhead a stroke's `markerEnd` can name.
 [The renderer](reference/04-drawing/02-the-renderer.md) has each one's contract.
 
 ## Path-edit extensions
@@ -185,8 +186,8 @@ entries. Some roles only one of them has:
 Stoat's feature attaches nothing to the surface, so it carries no contribution. One with a layer to press or work to
 do each frame ships one, as measure's `createMeasurementsContribution` does.
 
-**Settings as a schema.** A standing preference goes in the package's kit settings, a schema whose leaves default to
-the constants the code falls back to; one run's setting goes in an action's `params`; one instance's goes in an
+**Settings as a schema.** A standing preference goes in the package's kit settings, a schema whose leaves default
+to the constants the code falls back to; one run's setting goes in an action's `params`; one instance's goes in an
 option of the function that builds the preset. A reach such as `CENTER_REACH_PX` is a hit radius, a leaf of the kit
 settings' `targets` group. `BoxInsert` opens Stoat's whole preferences store for a new box's two colors, where a
 shipped feature would declare only the leaves it reads.
@@ -230,12 +231,13 @@ The example's app is a palette, a switch, a canvas, and the history beside it:
 ```
 
 With Editing on, the palette lists the kit's Select and Lasso from `SELECT_TOOLS` and the feature's Box from
-`BOX_TOOLS`. With it off, the canvas mounts none of them. `document.ts` holds the three boxes, `centers.ts` the snap
-source, and `Feature.css` the layout, in the theme's tokens. From step 47 the example imports, unchanged,
-`STOAT_PAINTERS` from `drawBox.ts`, `BOX_TOOL` from `tools.ts`, `BOX_ROUTING` and `BOX_PROPERTIES` from `properties.ts`,
-`BoxInsert`, `createBlankScene` from `document.ts`, `HistoryPanel`, the glyphs from `icons.ts`, and the theme from
-`theme.ts`. The resize behavior's figures are Stoat's from Chapter 14, which step 47 passes to its canvas inline. The
-example keeps nothing between visits.
+`BOX_TOOLS`. With it off, the canvas mounts none of them, the session it edits through turns read-only, so undo and
+redo refuse, and the history is disabled. `document.ts` holds the three boxes, `centers.ts` the snap source, and
+`Feature.css` the layout, in the theme's tokens. From step 47 the example imports, unchanged, `STOAT_PAINTERS` from
+`drawBox.ts`, `BOX_TOOL` from `tools.ts`, `BOX_ROUTING` and `BOX_PROPERTIES` from `properties.ts`, `BoxInsert`,
+`createBlankScene` from `document.ts`, `HistoryPanel`, the glyphs from `icons.ts`, and the theme from `theme.ts`.
+The resize behavior's figures are Stoat's from Chapter 14, which step 47 passes to its canvas inline. From step 37
+it imports `useSplit`, which fits the history beside the canvas. The example keeps nothing between visits.
 
 ## Testing the step
 
@@ -244,9 +246,11 @@ example keeps nothing between visits.
 ```
 
 The first test finds Work's fill at its center and neither of its colors at its pose's corner, so the feature's
-rounded painter drew it, not the kit's plain rectangle. The second draws with the palette's Box and pins one Draw box
-entry. The third drags Done to half the source's reach from Work's center and finds Done's fill where only a box
-centered there reaches. The fourth drags Start's corner to a quarter of its size and finds its fill where only a box
-held to 60 by 40 reaches. The fifth clears Editing, pins that Box leaves the palette, and pans by a box's width to
-find Start's fill where the pan put it, in a frame only the runtime half painted. Every point comes from the
-document's poses, the view, and the source's reach.
+rounded painter drew it, not the kit's plain rectangle. The second draws with the palette's Box and pins one Draw
+box entry. The third drags Done to half the source's reach from Work's center and finds Done's fill where only a
+box centered there reaches. The fourth drags Start's corner to a quarter of its size and finds its fill where only
+a box held to 60 by 40 reaches. The fifth clears Editing, pins that Box leaves the palette, and pans by a box's
+width to find Start's fill where the pan put it, in a frame only the runtime half painted. The sixth moves Work,
+clears Editing, and finds that neither the history nor the undo key takes the move back until Editing is on again.
+The last sends the seam to each end in a narrow frame and finds the canvas and the history inside it. Every point
+comes from the document's poses, the view, and the source's reach.
