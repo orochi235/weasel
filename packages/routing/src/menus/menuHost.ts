@@ -41,7 +41,8 @@ export interface OpenMenu {
 /** Holds the declared menus and the one open menu. */
 export interface MenuHost {
   /** Declare a menu; `owner` is a tool id, or `null` for always. Returns a release. Throws, declaring nothing, when the
-   *  open menu it adds to cannot be drawn with it. */
+   *  open menu it adds to cannot be drawn with it. A release whose redraw of the open menu throws closes that menu, then
+   *  rethrows. */
   define(def: MenuDef, owner?: string | null): () => void;
   /** Pick, resolve and show. False when nothing matched or nothing resolved. */
   open(req: MenuOpenRequest): boolean;
@@ -148,7 +149,17 @@ function hostOver(store: MenuStore, src: HostSources): MenuHost {
         drop();
         throw error;
       }
-      return () => { if (drop()) changed(def.id); };
+      return () => {
+        if (!drop()) return;
+        const { open } = store;
+        try {
+          changed(def.id);
+        } catch (error) {
+          // The rows on screen include the ones just released.
+          if (store.open === open) close();
+          throw error;
+        }
+      };
     },
     open(req) {
       const def = pick(req);

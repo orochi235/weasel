@@ -226,6 +226,23 @@ describe('createMenuHost', () => {
     });
   });
 
+  it('closes the open menu when a release cannot redraw it, and rethrows', () => {
+    let broken = false;
+    const h = createMenuHost({
+      actions: () => actions, depsFor: () => undefined, trigger: () => true, activeTool: () => null, onChange: () => {},
+      values: () => { if (broken) throw new Error('no value'); return false; },
+    });
+    h.define({ id: 'm', menu: pref.group('', { on: pref.boolean('On', false) }) });
+    const release = h.define({ id: 'm', menu: pref.group('', { cut: pref.action('cut') }) });
+    h.open({ menu: 'm', client: { x: 0, y: 0 } });
+    broken = true;
+    expect(release).toThrow('no value');
+    expect(h.current()).toBeNull();
+    broken = false;
+    h.open({ menu: 'm', client: { x: 0, y: 0 } });
+    expect(h.current()!.entries).toHaveLength(1);
+  });
+
   describe('a write from a row of the open menu', () => {
     const PADS = { kind: 'map', name: 'Pads', description: '', default: {}, item: pref.number('Pad', 0) } as unknown as PrefLeaf;
     const rowsIn = (h: MenuHost): readonly MenuEntry[] => (h.current()!.entries[0] as MenuSubmenuEntry).entries;
