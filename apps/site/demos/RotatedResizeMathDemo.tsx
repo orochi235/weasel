@@ -61,8 +61,8 @@ export function RotatedResizeMathDemo() {
   const [activePanel, setActivePanel] = useState<PanelId | null>(null);
   const [originFixed, setOriginFixed] = useState<{ x: number; y: number } | null>(null);
   const [activeAnchor, setActiveAnchor] = useState<ResizeAnchor | null>(null);
-  // The corner the last resize pinned. Outlives the gesture so the ledger
-  // still reads that corner after release, instead of switching to another.
+  // The corner the last committed resize pinned. Outlives the gesture so the ledger still reads that
+  // corner after release; a canceled or unmoved press leaves it alone.
   const [ledgerAnchor, setLedgerAnchor] = useState<ResizeAnchor>({ x: 'min', y: 'min' });
 
   const COLORS: Record<PanelId, string> = {
@@ -105,6 +105,7 @@ export function RotatedResizeMathDemo() {
   const handleEnd = useCallback(({ moved, point }: HandleDragEnd) => {
     const drag = dragRef.current;
     if (moved && drag) {
+      if (drag.anchor) setLedgerAnchor(drag.anchor);
       const finalPoses = posesAt(drag, point);
       for (const panel of PANEL_IDS) {
         const scene = scenes[panel];
@@ -166,7 +167,6 @@ export function RotatedResizeMathDemo() {
       dragRef.current = { anchor: hitAnchor, startPt: pt, startPoses };
       setActivePanel(panel);
       if (hitAnchor) setActiveAnchor(hitAnchor);
-      if (hitAnchor) setLedgerAnchor(hitAnchor);
       if (hitAnchor) setOriginFixed(fixedCornerWorld(refPose, hitAnchor));
       setLive(startPoses);
     };
@@ -188,7 +188,7 @@ export function RotatedResizeMathDemo() {
         ghostColor={ghostColorFor('green')}
         fixedOrigin={originFixed}
         anchor={activeAnchor}
-        ledgerAnchor={ledgerAnchor}
+        ledgerAnchor={activeAnchor ?? ledgerAnchor}
         onPointerDown={(e) => handlePointerDown('green', e)}
       />
       <Panel
@@ -199,7 +199,7 @@ export function RotatedResizeMathDemo() {
         ghostColor={ghostColorFor('orange')}
         fixedOrigin={originFixed}
         anchor={activeAnchor}
-        ledgerAnchor={ledgerAnchor}
+        ledgerAnchor={activeAnchor ?? ledgerAnchor}
       />
       <Panel
         title="No correction — anchor drifts"
@@ -209,7 +209,7 @@ export function RotatedResizeMathDemo() {
         ghostColor={ghostColorFor('purple')}
         fixedOrigin={originFixed}
         anchor={activeAnchor}
-        ledgerAnchor={ledgerAnchor}
+        ledgerAnchor={activeAnchor ?? ledgerAnchor}
       />
       <Panel
         title="Coupled rotation — pivot follows size"
@@ -219,7 +219,7 @@ export function RotatedResizeMathDemo() {
         ghostColor={ghostColorFor('teal')}
         fixedOrigin={originFixed}
         anchor={activeAnchor}
-        ledgerAnchor={ledgerAnchor}
+        ledgerAnchor={activeAnchor ?? ledgerAnchor}
       />
       <StackedOverlayPanel
         poses={{

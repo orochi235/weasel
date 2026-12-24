@@ -95,6 +95,31 @@ describe('RotatedResizeMathDemo', () => {
     expect(after.y).toBeCloseTo(bottomRight.y, 1);
   });
 
+  it('keeps the last committed corner in the ledger after a canceled resize', () => {
+    const { green } = renderGreen();
+    const topLeft = rotatePoint(80, 70, 160, 120, Math.PI / 6);
+    fireEvent.pointerDown(green, { clientX: topLeft.x, clientY: topLeft.y, pointerId: 1, buttons: 1 });
+    fireEvent.pointerMove(green, { clientX: topLeft.x + 30, clientY: topLeft.y + 20, pointerId: 1, buttons: 1 });
+    fireEvent.pointerUp(green, { clientX: topLeft.x + 30, clientY: topLeft.y + 20, pointerId: 1 });
+    const committed = captionCoords(green);
+
+    // The ledger reads the pinned bottom-right corner; grab its handle, which pins the top-left, then cancel.
+    const bottomRight = committed;
+    fireEvent.pointerDown(green, { clientX: bottomRight.x, clientY: bottomRight.y, pointerId: 2, buttons: 1 });
+    fireEvent.pointerMove(green, { clientX: bottomRight.x + 15, clientY: bottomRight.y + 10, pointerId: 2, buttons: 1 });
+    fireEvent.keyDown(document, { key: 'Escape' });
+    const afterCancel = captionCoords(green);
+    expect(afterCancel.x).toBeCloseTo(committed.x, 1);
+    expect(afterCancel.y).toBeCloseTo(committed.y, 1);
+
+    // A click on the handle without moving changes nothing either.
+    fireEvent.pointerDown(green, { clientX: bottomRight.x, clientY: bottomRight.y, pointerId: 3, buttons: 1 });
+    fireEvent.pointerUp(green, { clientX: bottomRight.x, clientY: bottomRight.y, pointerId: 3 });
+    const afterClick = captionCoords(green);
+    expect(afterClick.x).toBeCloseTo(committed.x, 1);
+    expect(afterClick.y).toBeCloseTo(committed.y, 1);
+  });
+
   it('shows no drag preview for a secondary press on a handle', () => {
     const { container } = render(<RotatedResizeMathDemo />);
     const green = container.querySelector('.rrmd-panel')!;
