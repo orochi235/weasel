@@ -15,7 +15,7 @@ import { mixPercent } from './mixPercent';
  */
 /** What an effect of type `metal` takes as `params`. */
 export interface BadgeMetalEffectParams {
-  /** Base metal color. Defaults to a neutral steel; pass e.g. `'#c8a657'` for brass. */
+  /** Base metal color. Defaults to a neutral steel; pass e.g. `cssColorLiteral('#c8a657')` for brass. */
   accent?: ColorSource;
   /** 0 = matte, 1 = mirror. Multiplies the brightness of the equator, gloss,
    *  bezel, and rim simultaneously. */
