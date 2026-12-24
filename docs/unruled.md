@@ -7354,3 +7354,9 @@ Calls the lanes made without a ruling:
   geometry in it leaves that geometry to follow the pose; one that changes the geometry has the last word on it. The
   geometry is each top-level field the `geometryProjection` changes. Taking any `setData` as the geometry's was the
   alternative, and left the path behind when only a label changed.
+- 2026-12-23 (the fixer's call, scour fix 1319): in one release each dragged root lands as it would dragged alone: by
+  its layout, the page rule, or reparent-on-drop. Letting the first of those to move any root claim the whole
+  selection was the alternative, and left a mark nested in a group behind when a page child beside it changed page.
+- 2026-12-23 (the fixer's call, scour fix 1319): a page child or pasteboard root whose dragged box lands on another page
+  than the pointer's is not reparented at the pointer, and a page or group is asked only about the roots that would land
+  in it, with what the release already sends it. A refusal counts only when some root would land there.
