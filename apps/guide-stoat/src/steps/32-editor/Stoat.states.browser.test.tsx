@@ -148,3 +148,21 @@ it('draws a box into the group the canvas has entered, where it was drawn', asyn
   expect(box.pose.x).toBeCloseTo(351 - 210, 0);
   expect(box.pose.y).toBeCloseTo(51 - 30, 0);
 });
+
+it("cuts a long name short in the Boxes list, with its page's name still in view", async () => {
+  const { view, button, tab, saved, status } = await atHome();
+  await saved();
+  const long = 'A box whose label runs on for a whole sentence, well past the width of the sidebar';
+  disk.file = new Blob([(await disk.file!.text()).replaceAll('"Start"', JSON.stringify(long))]);
+  fireEvent.click(button('Open'));
+  await expect.poll(status).toMatch(/^Opened/);
+  tab('Boxes');
+  await view.findByRole('listbox', { name: 'Boxes' });
+  const row = [...view.container.querySelectorAll('.stoat-list-row')].find((el) => el.firstElementChild!.textContent === long)!;
+  const [name, pageName] = [...row.children] as HTMLElement[];
+  const bounds = row.closest('[role="option"]')!.getBoundingClientRect();
+  expect(pageName.getBoundingClientRect().right).toBeLessThanOrEqual(bounds.right);
+  expect(pageName.scrollWidth).toBeLessThanOrEqual(pageName.clientWidth);
+  expect(name.scrollWidth).toBeGreaterThan(name.clientWidth);
+  expect(name.getBoundingClientRect().right).toBeLessThanOrEqual(pageName.getBoundingClientRect().left);
+});
