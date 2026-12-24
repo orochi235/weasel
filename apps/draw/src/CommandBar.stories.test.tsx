@@ -1,7 +1,9 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { ComponentType, ReactElement } from 'react';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { checkEnabled, placedPagesOf, useActionsRegistry, useDepRegistry, type ActionsRegistry, type Scene } from '@weasel-js/core';
+import {
+  checkEnabled, createActionDeps, placedPagesOf, useActionsRegistry, useDepRegistry, type ActionsRegistry, type DepRegistry, type Scene,
+} from '@weasel-js/core';
 import { exportFormats } from '@weasel-js/export';
 import { FILLET_CONTROLS_PROMPT } from '@weasel-js/path-tools';
 import { storiesOf } from '@weasel-js/ui/testing/composeStory';
@@ -35,17 +37,17 @@ const decoratorOf = (story: { decorators?: unknown }) => (story.decorators as De
 
 /** A story's bar with a probe beside it that reads the registry and the document the story's host owns. */
 function mount(story: { decorators?: unknown }) {
-  const seen: { registry?: ActionsRegistry; scene?: Scene<unknown, string, unknown> } = {};
+  const seen: { registry?: ActionsRegistry; deps?: DepRegistry } = {};
   function Body() {
     seen.registry = useActionsRegistry() ?? undefined;
-    seen.scene = useDepRegistry().get('scene') as never;
+    seen.deps = useDepRegistry();
     return <>{meta.render!({}, {} as never)}</>;
   }
   render(decoratorOf(story)(Body), { wrapper: withIcons });
-  return seen;
+  return { registry: () => seen.registry!, scene: () => seen.deps!.get('scene') as Scene<unknown, string, unknown> | undefined, deps: () => seen.deps! };
 }
 
-const named = Object.fromEntries(storiesOf(stories as Record<string, unknown>));
+const named: Record<string, ComponentType> = Object.fromEntries(storiesOf(stories as Record<string, unknown>));
 const enabled = (el: HTMLElement) => !el.hasAttribute('disabled') && el.getAttribute('aria-disabled') !== 'true';
 
 describe('the CommandBar story', () => {
@@ -62,28 +64,34 @@ describe('the CommandBar story', () => {
   });
 
   it('enables Copy and Cut in With Selection, over real nodes and the app\'s clipboard', () => {
-    const Story = named['WithSelection']!;
-    render(<Story />, { wrapper: withIcons });
+    const seen = mount(WithSelection);
+    for (const id of ['clipboard.copy', 'clipboard.cut']) {
+      const action = seen.registry().list().find((a) => a.id === id)!;
+      const deps = createActionDeps(action, seen.deps());
+      expect({ id, enabled: checkEnabled(action, deps), operands: deps.operands?.get(), clipboard: deps.clipboard !== undefined })
+        .toEqual({ id, enabled: { enabled: true }, operands: ['n0', 'n1', 'n2'], clipboard: true });
+    }
     const bar = screen.getByRole('toolbar', { name: 'clipboard actions' });
-    expect(enabled(within(bar).getByRole('button', { name: 'Copy' }))).toBe(true);
+    const copy = within(bar).getByRole('button', { name: 'Copy' });
+    expect(enabled(copy), copy.outerHTML).toBe(true);
     expect(enabled(within(bar).getByRole('button', { name: 'Cut' }))).toBe(true);
   });
 
   it('enables a single-page export once New makes a page', () => {
     const seen = mount(EmptyDocument);
     const format = exportFormats().find((f) => !f.multiRegion)!;
-    const exportPage = () => checkEnabled(seen.registry!.list().find((a) => a.id === FILE_ACTIONS.exportPage)!, undefined, undefined, { format: format.id });
+    const exportPage = () => checkEnabled(seen.registry().list().find((a) => a.id === FILE_ACTIONS.exportPage)!, undefined, undefined, { format: format.id });
     expect(exportPage().enabled).toBe(false);
-    act(() => { seen.registry!.trigger(FILE_ACTIONS.new, { size: 'letter' }); });
-    expect(placedPagesOf(seen.scene as never)).toHaveLength(1);
+    act(() => { seen.registry().trigger(FILE_ACTIONS.new, { size: 'letter' }); });
+    expect(placedPagesOf(seen.scene() as never)).toHaveLength(1);
     expect(exportPage().enabled).toBe(true);
   });
 
   it('gives each mount a document of its own', () => {
     const a = mount(WithSelection);
     const b = mount(WithSelection);
-    expect(a.scene).toBeDefined();
-    expect(a.scene).not.toBe(b.scene);
+    expect(a.scene()).toBeDefined();
+    expect(a.scene()).not.toBe(b.scene());
   });
 
   it('opens Simplify and Fillet onto their controls', async () => {
